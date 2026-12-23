@@ -59,8 +59,11 @@ describe("the page a run is planned from", () => {
 
   it("says who comes in there alone in the game's own words, or counts the fights that bring one", () => {
     expect(plan.hard!.filter((l) => /more comes? in/.test(l))).toEqual(["In Acts 2 and 3 more come in on turn two, and the wall behind you opens."]);
-    const fights = Object.values(delve.content.cases), n = fights.filter((c) => c.hardWaves !== undefined).length;
-    expect(onHard(delve, fights.map((c) => c.id))).toContain(`${n} of the ${fights.length} fights bring in one more foe, as each fight's own page says.`);
+    const fights = Object.values(delve.content.cases), some = fights.filter((c) => c.hardWaves !== undefined);
+    const alone = some.filter((c) => c.hardWaves!.flatMap((w) => w.enemies).length === 1);
+    expect(alone.length).toBeLessThan(some.length);
+    expect(onHard(delve, fights.map((c) => c.id))).toContain(`${some.length} of the ${fights.length} fights bring in one to two more foes, as each fight's own page says.`);
+    expect(onHard(delve, alone.map((c) => c.id))).toContain(`${alone.length} of the ${alone.length} fights bring in one more foe, as each fight's own page says.`);
   });
 
   it("says what a run starts with", () => {

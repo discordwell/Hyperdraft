@@ -53,7 +53,7 @@ import { DigPage } from "../dig.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView, Gave } from "../event.ts";
 import { Given } from "../gave.tsx";
-import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, pageLegal, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -530,7 +530,7 @@ export const OWN_CAPTION = "Only at a stall: no fight gives these.";
  */
 export function PhoneTrader(props: Props) {
   const o = pageObs(props.model);
-  const s = o === null ? null : stallOf(o, props.model.legal);
+  const s = o === null ? null : stallOf(o, o.legal);
   if (o === null || s === null) return <PhonePage {...props} region="fence">{null}</PhonePage>;
   return <PhoneStall {...props} o={o} s={s} />;
 }
@@ -658,7 +658,7 @@ function gaveNeeds(gave: readonly Gave[], healed: number): Pick<EventNeeds, "gav
  */
 export function PhoneEvent(props: Props) {
   const o = pageObs(props.model);
-  const legal = props.model.legal;
+  const legal = pageLegal(props.model);
   const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const ev = o?.event;
   if (o === null || ev === undefined) return <PhonePage {...props} region="event">{null}</PhonePage>;

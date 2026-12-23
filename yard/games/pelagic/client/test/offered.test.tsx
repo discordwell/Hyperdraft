@@ -1,8 +1,8 @@
-// A look at her deck on the page (the owner, 2026-12-21: "we always show them the next 3 cards and then let them pick
-// one"): its cards stand in the water, in no box, each in the game's own face and each a press that takes it, with
-// Pelagic's word for where the others go, and the strikes stay in sight. Regression (the undo check, 2026-12-21): two
+// What she is offered inside a hunt stands in the water and in no box, and each thing is a press that takes it: her stones'
+// colours, and a look at her deck (the owner, 2026-12-21: "we always show them the next 3 cards and then let them pick
+// one"), its cards in the game's own face, with Pelagic's word for where the others go. Regression (the undo check, 2026-12-21): two
 // panels opened, one under the other, and the shell's DISCARD did not discard. From yard/:
-//   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/deck-look.test.tsx
+//   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/offered.test.tsx
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -23,6 +23,7 @@ import client from "../index.tsx";
 import { lookOf } from "../looking.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
+import { withStones } from "./held.ts";
 
 /** The first fight of a run, its cards' mana in the pool. */
 function firstFight(seed: number): PgState {
@@ -137,5 +138,38 @@ describe("a look at her deck", () => {
     const m = store.getSnapshot().model;
     expect(m.obs!.screen.view === "encounter" ? m.obs!.screen.pending : "no hunt").toBeNull();
     expect(lookOf(m)).toBeNull();
+  });
+});
+
+describe("her stones' colours", () => {
+  const s = withStones(firstFight(5), 2);
+
+  it("stand in the water once, each a press, with as many empty places in the pool as she has stones", () => {
+    const obs = engine.observe(s) as PgObs;
+    for (const l of engine.legal(obs)) {
+      const g = gestureFor(client, l.key as string, engine.legal(obs), obs);
+      const presses = g?.kind === "steps" ? g.steps : [];
+      expect(presses, l.key as string).toHaveLength(2);
+      for (const { form, w, h } of [SIZES[0]!, SIZES.at(-1)!]) {
+        const html = page(storeOf(s), boxOf(w, h, form));
+        expect(html.match(/data-hole="/g), form).toHaveLength(2);
+        for (const step of presses) expect(step.kind === "click" ? html.match(new RegExp(step.at.slice(1, -1), "g")) : null, form).toHaveLength(1);
+      }
+    }
+  });
+
+  it("stand inside the page and over the hand's top at every size of both forms, each as large as a finger", () => {
+    const store = storeOf(s);
+    for (const { form, w, h } of SIZES) {
+      const box = boxOf(w, h, form);
+      const at = `${form} ${w}x${h}`;
+      const stones = [...page(store, box).matchAll(/data-stone-offered="[a-z]+"[^>]*style="[^"]*?left:([\d.]+)px;top:([\d.]+)px;width:([\d.]+)px;height:([\d.]+)px/g)].map((x) => x.slice(1).map(Number) as [number, number, number, number]);
+      expect(stones, at).toHaveLength(3);
+      for (const [x, y, sw, sh] of stones) {
+        expect(Math.min(sw, sh), at).toBeGreaterThanOrEqual(44);
+        expect(x + sw, at).toBeLessThanOrEqual(box.size.w);
+        expect(y + sh, at).toBeLessThanOrEqual(layoutFor(store.getSnapshot().model, box)!.hand.y + 2);
+      }
+    }
   });
 });

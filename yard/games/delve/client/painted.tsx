@@ -3,39 +3,77 @@
 // and buttons are there before it.
 
 import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { surface } from "./skin/paint.ts";
 import type { Raster } from "./skin/voxels.ts";
 
-/** On a page that is never idle the next part comes after so long all the same, and the parts drawn take so long, in ms. */
-const LATE = 16, PART = 8;
+/** On a page that is never idle the next part comes after so long all the same: for a picture its page waits for, and for one painted ahead of its page, under a replay. The parts drawn at once take so long. All in ms. */
+const LATE = { asked: 16, ahead: 32 } as const, PART = 8;
 
-/** Draws `parts` in idle moments and hands over what they make; the way to stop it. */
-function inParts(parts: Generator<void, Raster>, done: (r: Raster) => void): () => void {
-  let stop = () => {};
+/** The last picture made of each region, for its page come back to. */
+const made = new Map<string, { readonly of: string; readonly raster: Raster }>();
+/** The picture on its way in each region, a part at a time, and who waits for it. */
+const making = new Map<string, { readonly of: string; late: number; stop: () => void; readonly waits: Set<(r: Raster) => void> }>();
+
+type Picture = { readonly region: string; readonly of: string; readonly parts: () => Generator<void, Raster> };
+
+/** Draws a picture in idle moments, or goes on with it where it is on its way; one of something else in its region is given up. */
+function draw({ region, of, parts }: Picture, late: number) {
+  const had = making.get(region);
+  if (had?.of === of) {
+    had.late = Math.min(had.late, late);
+    return had;
+  }
+  had?.stop();
+  const now = { of, late, stop: () => {}, waits: new Set<(r: Raster) => void>() }, steps = parts();
   const next = () => {
     if (typeof requestIdleCallback === "function") {
-      const id = requestIdleCallback(work, { timeout: LATE });
-      stop = () => cancelIdleCallback(id);
+      const id = requestIdleCallback(work, { timeout: now.late });
+      now.stop = () => cancelIdleCallback(id);
     } else {
-      const id = setTimeout(work, LATE);
-      stop = () => clearTimeout(id);
+      const id = setTimeout(work, now.late);
+      now.stop = () => clearTimeout(id);
     }
   };
   function work(left?: IdleDeadline) {
     const until = performance.now() + (left === undefined || left.didTimeout ? PART : left.timeRemaining());
     for (;;) {
-      const step = parts.next();
-      if (step.done) return done(step.value);
+      const step = steps.next();
+      if (step.done) {
+        making.delete(region);
+        made.set(region, { of, raster: step.value });
+        for (const then of now.waits) then(step.value);
+        return;
+      }
       if (performance.now() >= until) return next();
     }
   }
+  making.set(region, now);
   next();
-  return () => stop();
+  return now;
 }
 
-/** The last picture made of each region, for its page come back to. */
-const made = new Map<string, { readonly of: string; readonly raster: Raster }>();
+/** Hands over the picture once it is made; the way to wait for it no more, which gives up one that nobody else waits for. */
+function whenMade(p: Picture, then: (r: Raster) => void): () => void {
+  const was = made.get(p.region);
+  if (was?.of === p.of) {
+    then(was.raster);
+    return () => {};
+  }
+  const on = draw(p, LATE.asked);
+  on.waits.add(then);
+  return () => {
+    on.waits.delete(then);
+    if (on.waits.size > 0 || making.get(p.region) !== on) return;
+    on.stop();
+    making.delete(p.region);
+  };
+}
+
+/** Paints a page's picture before the page: it comes whole with the page, or as far on its way as the time before it let it (2026-12-23, as asked: "a painted scene is whole or is not there"). */
+export function paintAhead(p: Picture): void {
+  if (made.get(p.region)?.of !== p.of) draw(p, LATE.ahead);
+}
 
 /** A picture's rows of cells, about: one cell is a whole number of the screen's own pixels. A cell, in design px. */
 export const cellOf = (h: number, px: number, rows: number): number => Math.max(1, Math.round((h * px) / rows)) / px;
@@ -43,24 +81,22 @@ export const cellOf = (h: number, px: number, rows: number): number => Math.max(
 /**
  * The picture `parts` draw, `w` by `h` cells of `cell` design px, over the whole of what holds it, its foot on that one's
  * foot. `of`: what it is a picture of; it is drawn again as that changes. `bare`: the ground until it is there. It comes
- * in from its top down, or at once, and what stands on it with it.
+ * in from its top down, or at once, and what stands on it with it. One made before its page stands there from the first frame.
  */
 export function Painted(props: { readonly region: string; readonly w: number; readonly h: number; readonly cell: number; readonly of: string; readonly parts: () => Generator<void, Raster>; readonly bare: string; readonly comes: "down" | "at once"; readonly children?: ReactNode }) {
   const { region, w, h, cell, of } = props, canvas = useRef<HTMLCanvasElement>(null);
-  const [shown, show] = useState("");
-  useEffect(() => {
-    const paint = (raster: Raster) => {
-      const el = canvas.current;
-      made.set(region, { of, raster });
-      if (el === null) return;
-      [el.width, el.height] = [raster.w, raster.h];
-      el.getContext("2d")!.drawImage(surface(raster), 0, 0);
-      show(of);
-    };
-    const was = made.get(region);
-    if (was?.of === of) return paint(was.raster);
-    return inParts(props.parts(), paint);
-  }, [region, of]);
+  const [shown, show] = useState(() => (made.get(region)?.of === of ? of : ""));
+  useLayoutEffect(
+    () =>
+      whenMade({ region, of, parts: props.parts }, (raster) => {
+        const el = canvas.current;
+        if (el === null) return;
+        [el.width, el.height] = [raster.w, raster.h];
+        el.getContext("2d")!.drawImage(surface(raster), 0, 0);
+        show(of);
+      }),
+    [region, of],
+  );
   const there = shown === of;
   const comes = props.comes === "down" ? { clipPath: `inset(0 0 ${there ? 0 : 100}% 0)`, transition: "clip-path calc(2 * var(--t-slow)) ease-out" } : { opacity: there ? 1 : 0 };
   return (

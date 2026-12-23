@@ -917,6 +917,23 @@ export function CellsPaid(props: { readonly paid: Paid; /** The fight is just wo
   );
 }
 
+/** What his trophies healed him as the fight was won, beside its pay, and his health now: the page draws it nowhere else (slice.tsx `healedWon`). It comes in with its sound. */
+export function WonHeal(props: { readonly heal: number; readonly hp: number; readonly most: number }) {
+  const words = healedWords("other");
+  const tip = useTip({ title: words.note, line: words.noteLine(props.heal) }, { focusable: false });
+  const moves = useMoves();
+  return (
+    <span {...tip} data-won-heal={String(props.heal)} role="img" aria-label={`${words.chip(props.heal)}. Health ${props.hp} of ${props.most}`} className="display" style={{ ...RESTED_CHIP, gridColumn: 3, justifySelf: "start", boxSizing: "border-box", height: PAID_H, gap: 8, whiteSpace: "nowrap", ...(moves ? { animation: `beast-pays ${PAYS_IN.ms}ms ease-out backwards` } : {}) }}>
+      {moves && <style>{PAYS_IN.frames}</style>}
+      <Glyph name={words.glyph} size={22} />
+      <span style={{ fontSize: "var(--fs-lg)" }}>+{props.heal}</span>
+      <span style={{ fontSize: "var(--fs-md)" }}>
+        {props.hp}/{props.most}
+      </span>
+    </span>
+  );
+}
+
 /** The widest a card offered after a fight is drawn, and what stands on the page with the cards: its lines, its pay, SKIP. */
 const REWARD_W = 272;
 const REWARD_REST = 200;
@@ -942,6 +959,7 @@ function Reward(props: Dressed) {
   const head = rewardHeading(o);
   const shut = shutInOf(o);
   const taken = bonusTaken(props.model);
+  const healed = props.model.won?.healed ?? 0;
   return (
     <Page {...props} region="reward">
       {(room) => {
@@ -952,7 +970,13 @@ function Reward(props: Dressed) {
         <>
           {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} stop={stop} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP - (o.paid === undefined ? 0 : PAID_H + GAP) - bonusH} form="desk" />}
           {parts.trophies.length === 0 && head !== null && <Heading glyph={head.glyph} words={head.words} />}
-          {o?.paid !== undefined && <CellsPaid paid={o.paid} told={justPaid(props.model)} />}
+          {o !== null && (o.paid !== undefined || healed > 0) && (
+            // The heal has a column of its own, so the pay stands still as it comes in.
+            <div style={{ flex: "none", alignSelf: "stretch", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", columnGap: 20 }}>
+              <span style={{ gridColumn: 2 }}>{o.paid !== undefined && <CellsPaid paid={o.paid} told={justPaid(props.model)} />}</span>
+              {healed > 0 && <WonHeal heal={healed} hp={o.run.hp} most={o.run.maxHp} />}
+            </div>
+          )}
           {parts.cards.length > 0 && (
             <div className="col" style={{ flex: "none", alignItems: "center", gap: 8 }}>
               {cellH > 0 && <CardsCell shut={shut} cards={parts.cards.length} w={parts.cards.length * (size.w + 8)} h={cellH} />}
@@ -1969,6 +1993,13 @@ export function overOf(m: Model): "scene" | "rested" | null {
   return scenes ? "scene" : null;
 }
 
+/**
+ * Whether the page under what stands over it is the one the step came to: the step plays on to there and waits behind it,
+ * so the page he left is not seen again as it goes. Regression (played, 2026-12-23): Act 2's first fight began behind
+ * Act 1's closing, its bell, its arrivals and its deal heard over the picture, and everybody stood there when it closed.
+ */
+const cameTo = (m: Model): boolean => pageObs(m) === m.obs;
+
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
   // Every page has the pictures of the cards that may come next drawn (cards-next.ts).
@@ -2010,7 +2041,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
     over: (m) => {
       const what = overOf(m);
-      return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : what === "rested" ? { name: "rested", view: restedView } : null;
+      const holds = cameTo(m) ? { holds: true as const } : {};
+      return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, ...holds } : what === "rested" ? { name: "rested", view: restedView, ...holds } : null;
     },
     stage: stageScene,
     // The fight's keys (E presses), on the fight alone.

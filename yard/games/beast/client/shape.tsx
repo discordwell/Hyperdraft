@@ -363,7 +363,10 @@ export type Local = {
  * The last a fight's page showed as it was won (slice.tsx `wonAfter`): its observation, the one it was won to, and what
  * the replay had folded and told by then. The pages of what the fight pays stand over that room (room-behind.tsx).
  */
-export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told">;
+export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & {
+  /** What his trophies healed him once the fight was over, as it is told (slice.tsx `healedWon`); absent: nothing. */
+  readonly healed?: number;
+};
 
 /** The signs of a machine that has worked on a card of his. */
 export const MADE_SIGNS = ["refines", "doubles", "wrecks", "halves", "leaves"] as const satisfies readonly FoeSign["kind"][];

@@ -144,6 +144,17 @@ export function wonAfter(step: Pick<Committed<Shape>, "before" | "after">, won: 
 /** The room being won as a cue of the winning step lands: as the page shows it then, until the fight's end takes it off the page. */
 const wonTold = (won: WonRoom, view: View | undefined, told: CageTold | null): WonRoom => (view === undefined || view.encounter === null ? won : { ...won, view, told });
 
+/**
+ * The room just won, with what a cue after its fight healed him: a trophy's heal, told on the page of what the fight
+ * paid. Regression (seen in Act 2, 2026-12-23): the Snack Bag healed 4 behind the lockers, where no health is drawn, so
+ * the heal was heard and never seen.
+ */
+export function healedWon(won: WonRoom, d: Pick<Delivered<BeastEvent>, "cue">, view: View | undefined): WonRoom {
+  if (view === undefined || view.encounter !== null || d.cue.t !== "event") return won;
+  const e = d.cue.event;
+  return e.e === "hp" && e.cause === "heal" && e.unit.unit === "player" && e.delta > 0 ? { ...won, healed: (won.healed ?? 0) + e.delta } : won;
+}
+
 export const slice: Slice<Shape> = {
   init: () => NONE,
   model: (i) => ({
@@ -228,7 +239,7 @@ export const slice: Slice<Shape> = {
     const told = toldAfter(local.told, d);
     const was = local.cuts ?? [];
     const cuts = cutsAfter(was, d);
-    const won = local.won === undefined ? undefined : wonTold(local.won, view, told);
+    const won = local.won === undefined ? undefined : healedWon(wonTold(local.won, view, told), d, view);
     return told === local.told && cuts === was && won === local.won ? local : { ...local, told, ...(cuts === was ? {} : { cuts }), ...(won === undefined ? {} : { won }) };
   },
   // The page draws the newest observation from here, which holds who is in the cage.
