@@ -606,7 +606,7 @@ function useFelt(own: RefObject<HTMLDivElement>, places: Places) {
   useEffect(() => {
     const was = told.current;
     told.current = board;
-    if (!beat || !was || !board || !own.current) return;
+    if (!beat || !was || !board || !own.current || beat.kind === 'wake') return; // that one says it in words
     for (const who of SIDES) {
       const by = board[who].health - was[who].health;
       if (!by) continue;
