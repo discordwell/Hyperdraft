@@ -157,6 +157,8 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  // Its hand goes aside for a raised card by itself (hand.tsx).
+  handMoves: { way: 0 },
   // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
   // player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click took one unread.
   settleMs: 500,

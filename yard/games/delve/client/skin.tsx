@@ -202,11 +202,16 @@ export const voxel: Skin = {
 /** A name that takes three lines on a narrow face and leaves its words no room, as it is written there (2026-12-23, as asked: "shortening the name on that face"). */
 export const SHORT_NAMES: Readonly<Record<string, string>> = { "Quarryman's Bar": "Quarry Bar" };
 
-/** The least sizes a face `w` by `h` has its name and its words at on a desk (table.tsx `READ`), and its name as it is written there. */
-export function readsAt(face: Pick<CardFace, "title">, w: number, h: number): { readonly name: number; readonly words: number; readonly title: string } | null {
+/**
+ * The least sizes a face `w` by `h` has its name and its words at on a desk (table.tsx `READ`), and its name as it is written
+ * there. No name breaks inside a word (as asked, 2026-12-23): one too long for its card gets smaller letters.
+ */
+export function readsAt(face: Pick<CardFace, "title">, w: number, h: number): { readonly name: number; readonly words: number; readonly title: string; readonly whole: true } | null {
   // A card of the hand is as wide as its blocks: a little under 112 in a full one (table.tsx `HAND_LAID`).
-  if (w < 96 || h < 140) return null;
-  return { name: 15.5, words: 15.5, title: (w < 136 ? SHORT_NAMES[face.title] : undefined) ?? face.title };
+  if (h < 140) return null;
+  // One that lies under the next in the hand (hand.tsx) has its name over what is in sight of it.
+  const least = w < 96 ? 14 : 15.5;
+  return { name: least, words: least, title: (w < 136 ? SHORT_NAMES[face.title] : undefined) ?? face.title, whole: true };
 }
 
 /** What a face has pinned on it (`CardFace.pinned`): the tier it fires at, for its notches. */
