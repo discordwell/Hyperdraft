@@ -108,9 +108,11 @@
 .dp-flag i { font-style: normal; }
 @media (prefers-reduced-motion: no-preference) {
   .dp-flag { transform-origin: 0 50%; animation: dp-stamp .32s cubic-bezier(.2, .9, .3, 1); }
+  .dp-boat .dp-eye[data-open]:not([data-then]) { animation: dp-wakes .22s .38s cubic-bezier(.2, .9, .3, 1) backwards; } /* you are seen when their sound has reached you */
   .dp-boat[data-side=foe][data-seen=hull] .dp-tags { animation: dp-read .2s .38s backwards; } /* first the boat comes out of the dark, then its numbers */
 }
 @keyframes dp-read { from { opacity: 0; } }
+@keyframes dp-wakes { from { transform: scaleY(.24); } }
 @keyframes dp-stamp { from { opacity: 0; scale: 1.9; } }
 .dp-foe { --s: 32px; position: absolute; z-index: 9; right: 30px; top: 52px; display: flex; align-items: center; gap: 16px; }
 .dp-foe > span { display: inline-flex; align-items: center; }
