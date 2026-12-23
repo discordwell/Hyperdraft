@@ -12,6 +12,7 @@ import type { CardFaceView, CaseId, EncounterView, EnemyId, EnemyView, IntentVie
 import { actionDef, enemyMaxHp, gameForRun, onDifficulty } from "../../../packages/core/src/index.ts";
 import { CLASS } from "../../../packages/shell/src/stage/classes.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
+import type { DropTarget } from "../../../packages/shell/src/ui/drag.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Rect, Size, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" with { type: "json" };
 import { game } from "../content/index.ts";
@@ -49,7 +50,7 @@ import { poolLine } from "./ops/index.tsx";
 import { REACH, THEN, WHO } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
-import { HERO, KEY, foeFigure, isBlow, toldFigure } from "./shape.tsx";
+import { DROP, HERO, KEY, foeFigure, isBlow, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
 import { BELOW, DUSK } from "./plan.ts";
@@ -2124,6 +2125,12 @@ export type Held = { readonly uid: number; readonly over: string | null; readonl
 /** Over the very middle of a block, a card two blocks wide lies as much on the blocks before it as on those after: it goes on from there. */
 const LIES_ON = 0.1;
 
+/** Where along the blocks a held card's left end lies, by the pointer's place on `block` and on the card. */
+function liesAt(h: Held, block: number, width: number): number {
+  const along = h.on == null || h.on.w <= 0 ? 0.5 : Math.min(1, Math.max(0, (h.x - h.on.x) / h.on.w));
+  return block + along - (h.grab.x / Math.max(1, h.w)) * width + LIES_ON;
+}
+
 /**
  * The first blocks a card `width` blocks wide may take under a pointer on block `block`, the nearest to where the card lies
  * first: each set of blocks holds the pointer's own. A card held by its middle over the line between two blocks lies on
@@ -2131,26 +2138,45 @@ const LIES_ON = 0.1;
  * let go over blocks 2 and 3 was laid on 3 and 4.
  */
 export function liesOn(h: Held, block: number, width: number): readonly number[] {
-  const along = h.on == null || h.on.w <= 0 ? 0.5 : Math.min(1, Math.max(0, (h.x - h.on.x) / h.on.w));
-  const lies = block + along - (h.grab.x / Math.max(1, h.w)) * width + LIES_ON;
+  const lies = liesAt(h, block, width);
   return Array.from({ length: width }, (_, k) => block - k).sort((a, b) => Math.abs(a - lies) - Math.abs(b - lies));
+}
+
+/**
+ * The block a card let go at a point on none of them is nearest to: anywhere from the top of the blocks down to the hand,
+ * however far to a side (as asked, 2026-12-23: "A card let go near a block lands on it"). Null above the blocks.
+ */
+export function nearBlock(targets: readonly DropTarget[], p: { readonly x: number; readonly y: number }, hand: Rect | null): DropTarget | null {
+  const blocks = targets.flatMap((t) => (t.name.startsWith("block:") ? [{ at: Number(t.name.slice("block:".length)), rect: t.rect }] : []));
+  if (hand === null || blocks.length === 0 || p.y >= hand.y || p.y < Math.min(...blocks.map((b) => b.rect.y))) return null;
+  const off = (r: Rect): number => Math.max(r.x - p.x, 0, p.x - (r.x + r.w));
+  const b = blocks.reduce((a, x) => (off(x.rect) < off(a.rect) ? x : a));
+  return { name: DROP.near(b.at), rect: b.rect };
 }
 
 /**
  * What letting a held card go here does: the key of its lay, move or lift; why the block refuses it; or null where it
  * does nothing (a hand card off the course, a laid card where it already lies). The page's what-if and the drop both read
- * it, so the drop is what was shown. A laid card held off the course goes back to the hand. A wide card takes the blocks it
- * lies over (`liesOn`), or the next nearest where those refuse it.
+ * it, so the drop is what was shown. A laid card held off the course goes back to the hand. On a block that takes it, or
+ * makes room for it, it goes there, a wide card on the blocks it lies over (`liesOn`); by a block, or on one that refuses
+ * it, on the nearest free one (as asked, 2026-12-23), else the nearest that makes room. Only where none takes it is it refused.
  */
 export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, h: Held): { readonly key: ActionKey } | { readonly why: string; readonly at: number } | null {
-  const block = h.over?.startsWith("block:") === true ? Number(h.over.slice("block:".length)) : null;
-  const laid = turn.moves[h.uid] !== undefined;
-  if (block === null) return laid ? { key: KEY.lift(h.uid) } : null;
+  const [, by, n] = /^(block|near):(\d+)$/.exec(h.over ?? "") ?? [];
+  const moves = turn.moves[h.uid];
+  if (n === undefined) return moves === undefined ? null : { key: KEY.lift(h.uid) };
+  const block = Number(n);
+  // Each set of blocks it may stand on, by its first; null is where a laid card lies now, which takes it as it is.
+  const all: readonly (Spot | null)[] = moves ?? turn.spots[h.uid] ?? [];
   const width = turn.widths[h.uid] ?? 1;
-  const spots = liesOn(h, block, width).map((at) => (laid ? putFor(turn, h.uid, at) : (turn.spots[h.uid]?.[at] ?? null)));
-  // Where it lies already, a laid card goes nowhere, whatever other blocks would take it.
-  const r = laid && spots[0] === null ? null : (spots.find((s) => s !== null && "key" in s) ?? putFor(turn, h.uid, block));
-  return r === null || "key" in r ? r : { why: r.why, at: block };
+  const under = by === "block" ? liesOn(h, block, width) : [];
+  const lies = liesAt(h, block, width);
+  /** How far off a place is, the least first: the blocks under the card in their order, then the free ones, then those that make room. */
+  const off = (at: number, free: boolean): number => (under.includes(at) ? under.indexOf(at) : Math.abs(at - lies) + (free ? 100 : 200));
+  const taking = all.flatMap((s, at) => (s === null ? [{ to: null, off: off(at, true) }] : "key" in s ? [{ to: s, off: off(at, moves !== undefined || s.back === undefined) }] : []));
+  if (taking.length > 0) return taking.reduce((a, b) => (b.off < a.off ? b : a)).to;
+  const no = putFor(turn, h.uid, block);
+  return { why: no !== null && "why" in no ? no.why : `Block ${block + 1} cannot take it.`, at: block };
 }
 
 /** Whether a hand card may be laid anywhere on this turn's course. */

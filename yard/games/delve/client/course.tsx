@@ -1135,6 +1135,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // In the row's own order, kept while a hand rearranges it, so no card's drawing is taken out of the page and put back.
   const order = new Map(lies.laid.map((x, i) => [x.uid, i]));
   cards.sort((a, b) => (order.get(a.laid.uid) ?? cards.length) - (order.get(b.laid.uid) ?? cards.length));
+  const lands = dragged === null || row === lies ? undefined : row.laid.find((x) => x.uid === dragged);
   const lifting = liftingOf(shownTurn), laidNow = new Set(row.laid.map((x) => x.uid));
   // Each thing's fires are its own mark, keyed by its uid; over a block, the mark of what fires there (ask T5-beside-marks)
   // more than once. A card whose own number counts every time has none ("Hit 5×2", "Guard 12"; on a phone the number on
@@ -1339,6 +1340,8 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {cards.map(({ laid: x, handled }) => (
         <LaidCard key={`laid-${x.uid}`} laid={x} goes={goesBy(done, x.uid, l.course.block + l.course.gap)} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} up={lifting.to.has(x.uid) ? RAISED[phone ? "phone" : "desk"] : 0} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
       ))}
+      {/* Where the card in the hand lands if it is let go now: the brightest thing on the row (as asked, 2026-12-23: "it is lit before one lets go"). */}
+      {lands !== undefined && <span data-lands={lands.at} aria-hidden="true" style={{ ...place(cellAt(l.course, lands.at, widthOf(lands.uid))), borderRadius: 6, outline: "var(--stroke-heavy) solid var(--focus)", outlineOffset: 2, background: "color-mix(in srgb, var(--focus) 22%, transparent)", boxShadow: "0 0 18px 4px var(--focus)", pointerEvents: "none", zIndex: 3 }} />}
       <Ledges lifting={lifting} bearers={bearers.filter((b) => b.uid !== dragged)} course={l.course} phone={phone} />
       <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the

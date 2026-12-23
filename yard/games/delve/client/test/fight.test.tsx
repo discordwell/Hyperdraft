@@ -1087,19 +1087,24 @@ describe("a night thing's words on the Fell, with a light in the row", () => {
 });
 
 describe("a drop and a key", () => {
-  it("lays a card dropped on a block that takes it, says the course's words where it refuses, and does nothing off the course (M31, M50)", () => {
+  it("lays a card dropped on a block that takes it, on the nearest where that one refuses, says why where none takes it, and does nothing away from them (M31, M50)", () => {
     const acted: string[] = [];
     const said: [string, number][] = [];
-    const drop = dropper(() => turnOf() as CourseTurn, (k) => acted.push(k), (why, at) => said.push([why, at]));
+    const none = { widths: { 1: 1 }, moves: {}, spots: { 1: [0, 1, 2].map((at) => ({ why: `block ${at + 1} is frozen` })) } } as unknown as CourseTurn;
+    let turn = turnOf() as CourseTurn;
+    const drop = dropper(() => turn, (k) => acted.push(k), (why, at) => said.push([why, at]));
     const held = (over: string | null) => ({ uid: 1, over, x: 10, grab: { x: 10 }, w: 100 });
     expect(drop(held("block:1"))).toBe("taken");
-    expect(acted).toEqual([KEY.lay(1, 1)]);
-    expect(drop(held("block:2"))).toBe("none");
-    expect(said).toEqual([["block 3 is frozen", 2]]);
+    expect(drop(held("block:2"))).toBe("taken");
+    expect(acted).toEqual([KEY.lay(1, 1), KEY.lay(1, 3)]);
     expect(drop(held("hand"))).toBe("none");
     expect(drop(held(null))).toBe("none");
-    expect(acted).toHaveLength(1);
-    expect(said).toHaveLength(1);
+    expect(said).toEqual([]);
+    turn = none;
+    expect(drop(held("block:2"))).toBe("none");
+    expect(drop(held("near:1"))).toBe("none");
+    expect(said).toEqual([["block 3 is frozen", 2], ["block 2 is frozen", 1]]);
+    expect(acted).toHaveLength(2);
   });
 
   // T7 r11 fixer, 2026-12-11 (looker-first-timer F6): at 1024 by 768 the block's tooltip, opened as the card was dragged

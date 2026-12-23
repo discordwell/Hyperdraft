@@ -753,8 +753,8 @@ export const ZONE = {
   box: (foe: number) => `box:${foe}`,
 } as const;
 
-/** Drop targets (`data-drop`): each block of the course, by its index from 0; at the trader's, each card she trades, by its id, and where a card leaves the deck. */
-export const DROP = { block: (at: number) => `block:${at}`, trade: (card: string) => `trade:${card}`, takeOut: "take-out" } as const;
+/** Drop targets (`data-drop`): each block of the course, by its index from 0, and a place by a block and not on it (`table.tsx` `nearBlock`, no element's own); at the trader's, each card she trades, by its id, and where a card leaves the deck. */
+export const DROP = { block: (at: number) => `block:${at}`, near: (at: number) => `near:${at}`, trade: (card: string) => `trade:${card}`, takeOut: "take-out" } as const;
 
 /** Named controls (`data-control`) that take no action key of their own. Every other control carries its action's key. */
 export const CONTROL = {

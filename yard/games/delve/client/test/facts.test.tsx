@@ -18,7 +18,7 @@ import { CREDITS_TAG, PEEK_TAG, PIECE, PRESS_TAG, RUN_SEED, facts, frames, scrip
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
 import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure, scaleNumber } from "../shape.tsx";
 import { runCounts } from "../stats.tsx";
-import { COURSE_SPAN, nextInDark, nextOf } from "../table.tsx";
+import { COURSE_SPAN, nextOf } from "../table.tsx";
 import { hintNow } from "../hints.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];

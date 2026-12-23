@@ -308,6 +308,8 @@ export function startDrag(opts: {
   readonly away?: boolean;
   /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
   readonly over?: (x: number, y: number) => string | null;
+  /** A point on no target and not over the hand (`hand`, where it stands): the place near enough to take the card all the same, among the page's targets, or null. */
+  readonly near?: (targets: readonly DropTarget[], point: { readonly x: number; readonly y: number }, hand: Rect | null) => DropTarget | null;
   /** A card that can go nowhere: where a press would have lifted it this is asked in its place, once, and nothing is lifted. */
   readonly refuse?: (at: { readonly x: number; readonly y: number }) => void;
   /** The card lifted sprang back with nothing asked of `onDrop`: Escape, or a pointer taken away. */
@@ -336,7 +338,7 @@ export function startDrag(opts: {
   };
   const over = (point: { x: number; y: number }): Required<Pick<DragState, "over" | "on">> => {
     if (opts.over !== undefined) return { over: opts.over(point.x, point.y), on: null };
-    const t = hand !== null && inside(hand, point.x, point.y, 0) ? null : targetUnder(targets, point.x, point.y, opts.from === "hand" ? SEAM : SLOP);
+    const t = hand !== null && inside(hand, point.x, point.y, 0) ? null : (targetUnder(targets, point.x, point.y, opts.from === "hand" ? SEAM : SLOP) ?? opts.near?.(targets, point, hand) ?? null);
     return { over: t?.name ?? null, on: t?.rect ?? null };
   };
   /** The pointer's last place on the window, which a resize leaves where it was. */
