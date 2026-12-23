@@ -14,6 +14,8 @@ export const Corridor = laterPicture(SITE, (m) => m.Corridor);
 export const stills = laterStills(SITE, (m) => m.stills);
 /** The cards' pictures (stills.ts), by a card's key. */
 export const shots = laterStills(SITE, (m) => m.shots);
+/** The trophies' pictures (trophies.ts), by a trophy's id. */
+export const trophies = laterStills(SITE, (m) => m.trophies);
 
 /** The pictures to draw before their cards are shown (queue.ts `soon`): kept until the part is here, which this does not fetch. */
 let soon: readonly [next: readonly string[], rest: readonly string[]] | null = null;
