@@ -26,6 +26,24 @@ What every thing is called is in `names.md`. She is a ship in space, and nothing
 4. **What reaches one foe in one turn is added up. If it comes to its size, it breaks; if not, nothing has happened.** Ships, torpedoes and guns count together. So the skill is that things arrive in the same turn.
 5. **Her way** is where she will lie after this turn, outlined where she will lie after the next. What cannot get out of it is crushed, whatever its size, unless it says so.
 
+## Rubble
+
+Space is empty, and some of it is not: here and there lie blocks of ice and rock, four to twelve cells of it, each for a reason. Every shot and every torpedo ends there. A small ship sent into it stays there, safe from anything that is shot, while she goes on: something can be left behind, or wait for him. Getting in and out costs it half its pace. A great ship goes straight through and breaks it, but her side feels it when she swings into it: that costs 2, past armor. So it shuts one of three ways for two turns, and both captains see which.
+(First a ship in rubble went along with her like any other, and was out of its cover before anybody had shot at it.)
+
+## What a match does that a fight does not
+
+`duel.md` is the design; these came out of playing it.
+
+- He and she are the same thing with the same rules. Whoever hits, both hit: guns of the two go off at once, ships work at once.
+- **A boarded bay is shut for the rest of the match**, and what lay in it is the boarder's. It takes two turns at the same bay.
+- **What stays with a ship of his goes where that one goes, if it can fly.** The others are left behind.
+- **Small ships under the other's bow are crushed.** Flights and whoever is beside him get out of the way.
+- A stern without room keeps a swing from happening.
+- More than 26 spaces apart, or after turn 12, he is away: nothing lost, nothing won. Who holds the end of an act does not get away.
+- **Where he can lie in two turns is drawn, and it is true.** Three places by his wheel, and for whoever asks, those he can only reach by an order she would see first.
+- Seal the Bays and Hold Fire each take a turn's work from the bays for something that comes later. A match asks for both.
+
 ## The deck is her hangar
 
 At least half of all cards are things that go out and stay.

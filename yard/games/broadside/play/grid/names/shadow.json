@@ -35,13 +35,13 @@
     {"name": "open bay", "means": "Nothing lies in it, and it was neither hit nor fired last turn."},
     {"name": "fuel", "means": "Turns a flight can be out. Not aboard when it is gone, it is lost."},
     {"name": "with a foe", "means": "Beside it. The ship goes where that foe goes, until you send it elsewhere."},
-    {"name": "full side", "means": "Guns in all three bays of a side. Each counts double, and they break ridges."},
-    {"name": "ridge", "means": "Ice pressed up. No foe crosses it and no shot goes through it. She breaks it, and so does a full side."},
+    {"name": "full side", "means": "Guns in all three bays of a side. Each counts double, and they break rubble."},
+    {"name": "rubble", "means": "Blocks of ice and rock. No shot and no torpedo goes through, so a small ship of yours in it is safe from them. It stays there until you send it on. Into it and out of it each count as two spaces. A great ship breaks it."},
     {"name": "hull", "means": "What she can lose. At none she stops, and the fight is lost."}
   ],
   "notes": {
     "thrown": "What you do not play goes there at End turn.",
-    "ridge": "Ridges stand here. No foe crosses one and no shot goes through it. She breaks them, and so does a full side.",
+    "rubble": "Rubble lies here. No shot and no torpedo goes through it. She breaks it, but do not swing into it: that costs 2.",
     "leave": "Only small ones are left, and a Chaser counts as one. After this turn they break off.",
     "leaveLast": "It is turn eight. After this turn they break off.",
     "fuel": "A flight has fuel for one more turn. Send it to an open bay now, or it is lost."
