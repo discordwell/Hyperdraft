@@ -10,6 +10,7 @@ import { calm } from '../her/weight.js'
 import * as blows from './blows.js'
 import * as ridges from './ridges.js'
 import * as hurt from './hurt.js'
+import * as claw from './claw.js'
 import { hullOf, NAMES } from './models.js'
 import { INK } from './palette.js'
 
@@ -27,15 +28,15 @@ const S = 50, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) =>
 const all = new Set(); let light, bits, marks, space, size = 1, clock = 0, shots = [], left = [], halves = [], pricks = [], greats = [], look = V()
 
 /** On a phone a cell is less than half as wide, so there they are drawn larger still, as far as a cell goes */
-export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); bits = chips(600); marks = bars(160); space.scene.add(bits, marks, light); blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }) }
+export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); bits = chips(600); marks = bars(160); space.scene.add(bits, marks, light); blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }); claw.begin(space, { phone, still: calm, prick, plate, thrown: (g, ...a) => left.push(pieces({ it: { long: 20, ours: g.side === 'you', light }, k: 1.5, seed: clock }, ...a)) }) }
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
   const p = new T.Group(), own = hullOf(kind, side), it = boatOf(own, side); p.sway = new T.Group(); p.add(p.sway); p.hull = body(own, it, true); p.sway.add(p.hull)
   if (it.turns) { p.turret = body(it.turns.of, it); p.turret.position.set(...it.turns.at); p.sway.add(p.turret) }
   if (own === 'boardingBoat' || own === 'boarder') { p.arms = body(it.ours || it.his ? 'clamps' : 'foeClamps', it); p.arms.visible = false; p.sway.add(p.arms) }
   Object.assign(p, { kind, own, it, side, load: 1, boat: true, square, k: it.big ? 1 : it.burns ? 56 / 27 : Math.min(size, CELL / Math.max(it.long, it.wide)), seed: rnd(seed + 1, kind.length) * 50, queue: Promise.resolve(), run: 0, going: 0, warm: 0, dark: 0, bare: true }); p.rotation.order = 'YXZ'; p.sway.rotation.order = 'YXZ'
-  p.at0 = { x: 0, y: 0, z: 0, turn: 0, hurt: 0, lean: 0, sunk: false }; all.add(p); return put(p)
+  p.at0 = { x: 0, y: 0, z: 0, turn: 0, hurt: 0, lean: 0, sunk: false }; if (own === 'claw') claw.made(p); all.add(p); return put(p)
 }
-export function pose(p, o = {}) { if (o.sunk === false) p.out = null, p.waits = p.slow = false, p.over = p.burst = p.under = p.force = false; Object.assign(p.at0, o); return put(p) }
+export function pose(p, o = {}) { if (o.sunk === false) p.out = null, p.waits = p.slow = false, p.over = p.burst = p.under = p.force = false, p.claw && claw.rests(p); Object.assign(p.at0, o); return put(p) }
 /** It is called to the next thing before it is there: it ends where it was going, and falls in from where it is. (Before 2026-12-23 it began again where the last thing had begun: his torpedo came, was back at its start, and came once more.) */
 export function leave(p) { const a = p.act; if (!a || a.pass) return; const { x, z } = p.position, turn = -p.rotation.y; Object.assign(p.at0, a.end); p.out = [x - p.at0.x, z - p.at0.z, wrap(turn - p.at0.turn)] }
 /** What is to be seen of it besides its place: { load: 0 when it carries nothing } */
@@ -135,11 +136,11 @@ export function struck(p, from, n) {
 function ends(p, x, z, ux, uz, much, small, hollow) {
   if (hollow) return void left.push(pieces(p, 9, x, z, ux, uz, 12, { thin: 1 })); if (isTorpedo(p)) return void snaps(p, x, z, ux, uz); if (small) return void left.push(Object.assign(pieces(p, 10, x, z, ux, uz, 26), { flash: 0.6 }))
   const c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); if (!p.it.ours) {
-    left.push(Object.assign(pieces(p, 14, x, z, ux, uz, 60 + 24 * much, { long: 1 }), { flash: 1.15 + much * 0.35, hard: true, rays: [Math.atan2(uz, ux), n0++] })); const all = parted(p.own, p.it)
-    for (const [i, { g, at: m }] of all.entries()) { const X = (m.x * c - m.z * n) * p.k, Z = (m.x * n + m.z * c) * p.k, d = Math.hypot(X, Z) || 1, v = 15 + 13 * rnd(p.seed, i) + 10 * much; g.rotation.order = 'YXZ'; g.scale.setScalar(p.k); space.scene.add(g); halves.push({ g, s: i % 2 ? 1 : -1, k: p.k, it: p.it, seed: p.seed, x: x + X, z: z + Z, y: m.y * p.k, turn: p.at0.turn, v: [X / d * v + ux * (8 + 12 * much), Z / d * v + uz * (8 + 12 * much)], w: (rnd(p.seed, i + 9) - 0.5) * 1.7, t0: clock, dim: 0.55 }) } return
+    left.push(Object.assign(pieces(p, 14, x, z, ux, uz, 60 + 24 * much, { long: 1 }), { flash: 1.15 + much * 0.35, hard: true, rays: [Math.atan2(uz, ux), n0++] })); const all = parted(p.own, p.it); if (p.claw) for (const { g } of all) g.skins.forEach(claw.above)
+    for (const [i, { g, at: m }] of all.entries()) { const X = (m.x * c - m.z * n) * p.k, Z = (m.x * n + m.z * c) * p.k, d = Math.hypot(X, Z) || 1, v = 15 + 13 * rnd(p.seed, i) + 10 * much; g.rotation.order = 'YXZ'; g.scale.setScalar(p.k); space.scene.add(g); halves.push({ g, s: i % 2 ? 1 : -1, k: p.k, it: p.it, seed: p.seed, x: x + X, z: z + Z, y: p.at0.y + m.y * p.k, turn: p.at0.turn, v: [X / d * v + ux * (8 + 12 * much), Z / d * v + uz * (8 + 12 * much)], w: (rnd(p.seed, i + 9) - 0.5) * 1.7, t0: clock, dim: 0.55 }) } return
   }
   left.push(Object.assign(pieces(p, 14, x, z, ux, uz, 20 + 14 * much), { crack: p.at0.turn }))
-  for (const s of [1, -1]) { const g = body(p.own, p.it); g.dress({ uCut: s, uBite: p.bite ?? [0, 0, 0] }); g.rotation.order = 'YXZ'; g.scale.setScalar(p.k); space.scene.add(g); halves.push({ g, s, k: p.k, it: p.it, seed: p.seed, x, z, turn: p.at0.turn, v: [ux * (9 + 9 * much) + c * s * 8, uz * (9 + 9 * much) + n * s * 8], w: s * (0.28 + 0.3 * rnd(p.seed, 4)) * (ux * n - uz * c > 0 ? 1 : -1), t0: clock }) }
+  for (const s of [1, -1]) { const g = body(p.own, p.it); if (p.claw) g.skins.forEach(claw.above); g.dress({ uCut: s, uBite: p.bite ?? [0, 0, 0] }); g.rotation.order = 'YXZ'; g.scale.setScalar(p.k); space.scene.add(g); halves.push({ g, s, k: p.k, it: p.it, seed: p.seed, x, y: p.at0.y, z, turn: p.at0.turn, v: [ux * (9 + 9 * much) + c * s * 8, uz * (9 + 9 * much) + n * s * 8], w: s * (0.28 + 0.3 * rnd(p.seed, 4)) * (ux * n - uz * c > 0 ? 1 : -1), t0: clock }) }
 }
 /** A torpedo that is taken out breaks behind its head: a hard line of light, the head tumbles on, the engine still pushes and turns the rest of it round until it dies. A second, and there is nothing that could be taken for one that is still coming */
 function snaps(p, x, z, ux, uz) {
@@ -171,7 +172,11 @@ const GUN = {
   torpedoBoat: { n: 2, from: [10, 1, 5.2], high: 0, w: 2 }, gunboat: { n: 2, high: 0, w: 2.4 }, chaser: { n: 2, from: [6, 1.8, 0.7], high: 0, w: 1.4 }, monitor: { n: 1, from: [14.6, 1.4, 0], high: 0, w: 5 }, breaker: { n: 2, from: [13, 3, 2], high: 0, w: 2.4 }, flight: { n: 5, from: [3, 4, 4], high: 0, w: 1.1 }, carrier: { n: 2, from: [0, 4, 3], high: 0, w: 1.6 }, screen: { n: 2, from: [6, 3, 5], high: 0, w: 1.6 }, minelayer: { n: 1, from: [12, 1, 0], high: 0, w: 1.6 }, boarder: { n: 2, from: [12, 1, 2], high: 0, w: 1.6 },
   fighters: { n: 4, from: [4, 5, 5], high: 0, w: 1.3 }, leadFlight: { n: 4, from: [4, 5, 5], high: 0, w: 1.5 }, guardFlight: { n: 5, from: [0, 5, 8], high: 0, w: 1.3 }, drones: { n: 4, from: [6, 4, 3], high: 0, w: 1.2 }, bombers: { n: 3, from: [4, 4, 6], high: 0, w: 3.4 }, corvette: { n: 2, from: [6, 1.6, 6.6], high: 0, w: 1.8 }, frigate: { n: 4, from: [14.4, 3.1, 3.2], high: 0, w: 2.6 }, destroyer: { n: 2, from: [6, 1, 5.8], high: 0, w: 1.8 },
 }
-export function play(p, motion, o = {}) { if (!DO[motion]) return Promise.resolve(); p.waits = p.slow = false; return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...DO[motion](p, o), t0: null, done } })) }
+/** a claw comes, goes and breaks in ways of its own (claw.js) */
+const HOOK = { launch: claw.launch, spent: claw.spent, taken: (p, o) => claw.taken(p, o, DO.taken), under: (p, o) => claw.taken(p, { from: [p.at0.x + S, p.at0.z], ...o }, DO.taken) }
+export function play(p, motion, o = {}) { const how = (p.claw && HOOK[motion]) || DO[motion]; if (!how) return Promise.resolve(); p.waits = p.slow = false; return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...how(p, o), t0: null, done } })) }
+/** Whoever is held by a claw would go now: it pulls at the cable */
+export const strains = claw.strains
 function step(p, dt) { const a = p.act; if (p.out && !a?.pass && !p.waits) p.out = Math.hypot(p.out[0], p.out[1]) < 0.3 && Math.abs(p.out[2]) < 0.02 ? null : p.out.map((v) => v * Math.exp(-dt * (p.slow ? 1.1 : 7))); /* called away out of a pass: it falls in from where it is */ if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len && !a.over) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 
 // ---------------------------------------------------------------- what is left
@@ -217,7 +222,7 @@ const prick = (w, l, k = 1) => pricks.push({ w, l, k, t0: clock })
 const SUNNY = V()
 export function frame(camera, seconds) {
   greats = there(); const dt = clamp(seconds - clock, 0, 0.1), she = greats[0] ?? null; clock = seconds; look = camera.position; sunAt(SUNNY.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); bits.count = marks.count = 0
-  for (const p of all) { step(p, dt); if (p.parent) lie(p, dt) } for (const g of greats) sweep(g, dt)
+  for (const p of all) { step(p, dt); if (p.parent) lie(p, dt) } claw.frame(seconds, dt); for (const g of greats) sweep(g, dt)
   shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); pricks = pricks.filter(pricked)
   blows.frame(seconds, { light }); ridges.frame(seconds, { ships: greats, light }); hurt.frame(seconds, { light, she }); light.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0; marks.instanceMatrix.needsUpdate = marks.instanceColor.needsUpdate = true; marks.visible = marks.count > 0
 }
@@ -269,8 +274,8 @@ function grips(p, dt) {
 /** its engines and lamps, and what light falls on it */
 function lie(p, dt) {
   const { it, k } = p, l = it.light, a0 = -p.rotation.y, on = p.far && dt > 0 ? ((p.position.x - p.far.x) * Math.cos(a0) + (p.position.z - p.far.z) * Math.sin(a0)) / dt : 0; (p.far ??= V()).copy(p.position); p.going = Math.max(p.act ? p.going : 0, on > 25 && on < 900 ? clamp(on / 110) : 0) // whoever is carried forward by the table, as a tug when it pushes, burns too
-  p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); holds(p, dt); hangs(p, dt); if (p.shove) gives(p); if (p.arms) grips(p, dt); p.low = lerp(p.low ?? 0, p.fuel === 1 ? 1 : 0, 1 - Math.exp(-dt * 3)); if (p.low < 0.01) p.low = 0; p.hull.fly?.(clock + p.seed, p.run, p.load, p.low); const warm = [1, 0.7, 0.34].map((q) => q * p.warm)
-  for (const g of [p.hull, p.turret, p.arms]) if (g) g.dress({ uDark: Math.max(p.dark, 0.62 * (p.tired ?? 0)), uGone: p.gone, uWarm: warm, ...(p.hull === g && !it.swarm && { uBite: p.bite ?? [0, 0, 0] }) }); if (!p.visible) return
+  p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); holds(p, dt); hangs(p, dt); if (p.shove) gives(p); if (p.arms) grips(p, dt); if (p.claw) claw.lies(p); p.low = lerp(p.low ?? 0, p.fuel === 1 ? 1 : 0, 1 - Math.exp(-dt * 3)); if (p.low < 0.01) p.low = 0; p.hull.fly?.(clock + p.seed, p.run, p.load, p.low); const warm = [1, 0.7, 0.34].map((q) => q * p.warm)
+  for (const g of [p.hull, p.turret, p.arms, ...(p.talons ?? [])]) if (g) g.dress({ uDark: Math.max(p.dark, 0.62 * (p.tired ?? 0)), uGone: p.gone, uWarm: warm, ...(p.hull === g && !it.swarm && { uBite: p.bite ?? [0, 0, 0] }) }); if (!p.visible) return
   if (it.marks) lights(p, dt)
   if (p.hull.through) p.hull.through.visible = !p.under && hidden(p.position)
   if (p.turret) { const she = greats.find((g) => g.side !== p.side), a = -p.rotation.y, to = she && !p.dark ? Math.atan2(she.position.z - p.position.z, she.position.x - p.position.x) : a + Math.PI / 2; p.aim ??= to; if (!p.act) p.aim += wrap(to - p.aim) * (1 - Math.exp(-dt * 1.6)); p.turret.rotation.y = a - p.aim }

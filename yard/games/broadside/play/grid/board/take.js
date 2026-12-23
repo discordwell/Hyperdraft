@@ -1,4 +1,4 @@
-// take.js: what is taken at a stop goes where it belongs, when Go is pressed: a card to the deck, a part to its bay on her drawn hull, hands and plates to the marks of her hull, one after the other; steel is counted down.
+// take.js: what is taken at a stop goes where it belongs, when Go is pressed: a card to the deck, a part to its bay on her drawn hull, hands and plates to the marks of her hull, whose rooms close one after the other; steel is counted down.
 // What is left lying goes dark and falls. It is a function of its own seconds and nothing else, and it reads the page as it stands and knows no rule: road.js says what comes, from where, and to where.
 const FALL = 0.34, LIFT = 0.12, FLY = 0.40, REST = 0.22, MARK = 0.08, EACH = 0.10 // seconds: what is left falls, what is taken lifts, flies and has landed; between two marks of the hull; between two things
 const clamp = (q) => Math.max(0, Math.min(1, q)), smooth = (q) => { q = clamp(q); return q * q * (3 - 2 * q) }, bump = (q) => (q <= 0 || q >= 1 ? 0 : Math.sin(q * Math.PI)), lerp = (a, b, q) => a + (b - a) * q
@@ -24,7 +24,7 @@ export function take(sheet, { goes = [], falls = [], marks = [], counts = [], he
       once(f, () => { f.lands?.(); heard(f.how === 'bay' ? 'part' : f.how === 'hull' ? 'pressed' : 'card') }); const hit = bump(clamp(d) * 0.5 + 0.5) * (d < 1 ? 1 : 0); if (f.how !== 'hull') { f.to.style.transform = `scale(${1 + (f.how === 'bay' ? 0.10 : 0.08) * hit})`; f.to.style.filter = hit ? `brightness(${1 + 1.4 * hit})` : '' }
       if (f.how === 'bay') f.to.parentElement.style.transform = d < 1.2 ? `translateY(${3 * Math.sin(d * 9) * (1 - d / 1.2)}px)` : '' // it is heavy, and her hull feels it
     }
-    marks.forEach(({ e, is, n }, i) => { const d = t - first - i * MARK; if (d < 0) return; once(e, () => { e.className = is; n?.(); heard(is ? 'mark' : 'pressed') }); const hit = d < 0.16 ? 1 - d / 0.16 : 0; e.style.transform = hit ? `scale(${1 + 0.7 * hit})` : '' })
+    marks.forEach(({ e, is, n }, i) => { const d = t - first - i * MARK; if (d < 0) return; once(e, () => { e.className = is; n?.(); heard(is ? 'mark' : 'pressed') }) }) // how a room closes: frame.css
     for (const { e, from, to } of counts) e.textContent = String(Math.round(lerp(from, to, smooth(t / Math.max(0.3, last)))))
   }
   return { len, at, end: () => { at(len); for (const e of news) e.remove() } }
