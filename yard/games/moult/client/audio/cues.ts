@@ -465,7 +465,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     if (e.e === "cardUpgraded" && seen.some((b) => b.beat === "hold")) return REWRITTEN;
     const asks: readonly Ask[] = [...dries, ...(ends ? [...told.filter((a) => !a.sound.startsWith("hurt.")), { sound: "hurt.3", dip: 9 } as const, goesDown(at)] : told), ...gold];
     // Cards that come back all at once, and are not dealt, are heard one after another all the same.
-    return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
+    return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "hold") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
   }
   if (cue.t !== "block") return [];
   // From a boss's prize to the cards he leaves a leaf turns too.

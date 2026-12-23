@@ -25,7 +25,7 @@ const SAID: Readonly<Record<string, SoundName>> = {
 };
 
 /** What was pressed costs more than she has (pages/shop.tsx `Price`). */
-const tooDear = (): boolean => globalThis.document?.querySelector(":is(button, .m-dealt):hover .m-price[data-short]") != null;
+const tooDear = (): boolean => globalThis.document?.querySelector("button:hover .m-price[data-short]") != null;
 
 /** The card laid beside what it becomes goes back among the others: no leaf turns. */
 const putsBack = (id: string): boolean => id === "back" && globalThis.document?.querySelector('[data-region="study"] [data-control="back"]') != null;

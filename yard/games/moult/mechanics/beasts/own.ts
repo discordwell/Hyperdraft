@@ -59,8 +59,8 @@ export type At = {
   readonly anew: (e: EnemyState) => At;
   /** What another kind is still to be, after it. */
   readonly after: (id: string) => readonly Coming[];
-  /** A move of another kind it may become, or that kind's first, as it would land next turn: its name, its first hit and how many. */
-  readonly opens: (id: string, move?: string) => { readonly name: string; readonly n: number; readonly times: number };
+  /** A move of its own or of another kind it may become, or that kind's first, as it would land next turn: its name, its first hit and how many. `kept`: what is kept of it by then, where that is another than now. */
+  readonly opens: (id: string, move?: string, kept?: Partial<Own>) => { readonly name: string; readonly n: number; readonly times: number };
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
@@ -180,6 +180,11 @@ export const breaksBy = (a: At): void => { if (yourTurn(a.es)) a.s.beasts.broken
  * taken off as the blow ended was never taken off after a jar, and the next Cut said 25 and did nothing (2026-12-23, by hand).
  */
 export const isRest = (a: At): boolean => { const { brokenBy: b } = a.s.beasts; return b !== undefined && b.foe === a.e.uid && b.by === a.es.enc.piles.resolving; };
+/**
+ * A blow that comes next turn whatever she does, told a turn before it. The Doorhead's and the Master Gunner's came on one turn, 99 of
+ * them, and on the turn before the one kept the door and the other had 40 in the claw (2026-12-23).
+ */
+export const nextBlow = (a: At, move: string, kept?: Partial<Own>): readonly FoeTrait[] => { const { name, n, times } = a.opens(a.e.enemy as string, move, kept); return [{ id: "next", name: "Next turn", n: n * times, says: `${name}, ${n}${times > 1 ? `, ${times} times` : ""}.` }]; };
 /** The quarter of its health that some keep whatever she deals them. */
 export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.maxHp / 4);
 /** She has a limb to spare. */

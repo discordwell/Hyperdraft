@@ -10,8 +10,10 @@ import { EDGES_CSS } from "./edges.ts";
 import { LEAF_CSS } from "./leaf.ts";
 import { OYSTER_CSS } from "./oyster.tsx";
 import { ENTRY_CSS } from "./entry.tsx";
+import { STALL_CSS } from "./stallcss.ts";
 import { HERS_CSS } from "./hers.tsx";
 import { PHONE_CSS } from "./phone.ts";
+import { PRIZE_CSS } from "./prize.tsx";
 import { TAKES_CSS } from "./takes.tsx";
 import { GROWS_MS, SLEEPS, TAKES_MS } from "./times.ts";
 
@@ -220,9 +222,6 @@ const OFFERS = `
 .m-card:focus-visible { outline: 4px solid ${INK.iron}; outline-offset: calc(6 * var(--u)); }
 .m-card:hover, .m-card .card { outline: none; }
 button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; background: none; box-shadow: none; }
-.m-deal { display: flex; flex-wrap: wrap; justify-content: center; align-content: safe center; overflow-y: auto; overflow-x: hidden; padding: calc(12 * var(--u)) calc(12 * var(--u)) calc(16 * var(--u)); min-height: 0; margin: 0 auto; }
-.m-dealt { display: flex; flex-direction: column; align-items: center; gap: calc(12 * var(--u)); }
-.m-dealt[data-gone] .m-face { visibility: hidden; }
 /* A copy of what is on its way over the page (goes.tsx). */
 .m-lifted { position: absolute; z-index: 3; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
 .m-lifted > * { display: block; width: 100% !important; height: 100% !important; margin: 0 !important; }
@@ -248,7 +247,6 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 button.m-tile.m-tile:disabled { opacity: 1; cursor: default; border: none; background: ${INK.flake};  }
 .m-tile[data-gone] > * { visibility: hidden; }
 button.m-tile.m-tile.m-tile[data-gone] { background: none; box-shadow: none; }
-.m-tile[data-gone] .m-price { visibility: visible; margin-top: auto; }
 
 .m-top .m-foot { min-height: 0; }
 .m-top:has(~ [data-as="rows"]) { justify-content: flex-start; }
@@ -272,25 +270,11 @@ button.m-tile.m-tile.m-tile[data-gone] { background: none; box-shadow: none; }
 @keyframes m-under { from { clip-path: inset(-60% 104% -60% -4%); } to { clip-path: inset(-60% -4%); } }
 .m-price > em { position: absolute; left: 100%; top: 50%; translate: 0 -50%; margin-left: calc(10 * var(--u)); white-space: nowrap; font-style: normal; font-weight: 600; font-size: max(16px, .78em); color: ${INK.hornDark}; }
 .m-price > :is(.m-under, em) { transition: opacity 240ms; } .m-price[data-asked="goes"] > :is(.m-under, em) { opacity: 0; }
-.m-remove .m-price { margin-right: 3em; }
 .m-price.m-sold { font-size: max(14px, calc(22 * var(--u))); color: ${INK.umber}; }
 `;
 
 const SHOP = `
 .m-shop > .m-head { display: none; }
-.m-shop .m-deal { flex-wrap: nowrap; position: absolute; left: calc(40 * var(--u)); top: calc(26 * var(--u)); justify-content: flex-start; overflow: visible; margin: 0; }
-.m-shelf { position: absolute; left: calc(52 * var(--u)); top: calc(410 * var(--u)); display: flex; gap: calc(12 * var(--u)); align-items: stretch; }
-.m-shelf .m-tile { width: calc(206 * var(--u)); min-height: calc(328 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)); gap: calc(5 * var(--u)); }
-.m-shelf .m-tile > :first-child { width: calc(92 * var(--u)) !important; height: calc(92 * var(--u)) !important; }
-.m-shelf .m-tile b { font-size: max(14px, calc(24 * var(--u))); }
-.m-shelf .m-tile [data-words] { font-size: max(12px, calc(21.5 * var(--u))); line-height: 1.14; flex: 1; }
-.m-shelf .m-tile .m-price { align-self: flex-start; }
-.m-counter { position: absolute; left: calc(52 * var(--u)); top: calc(770 * var(--u)); width: calc(1078 * var(--u)); display: flex; align-items: stretch; justify-content: space-between; gap: calc(20 * var(--u)); }
-.m-counter > button:first-child:disabled { opacity: 1; border: none; }
-.m-counter > button:first-child { background: none; border: none; color: ${INK.iron};  padding: calc(16 * var(--u)) calc(28 * var(--u)); min-height: 0; }
-.m-remove { display: flex; align-items: center; gap: calc(20 * var(--u)); }
-.m-remove b { font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(30 * var(--u))); }
-.m-remove > svg { width: calc(44 * var(--u)); height: calc(44 * var(--u)); }
 `;
 
 const REST = `
@@ -429,6 +413,8 @@ const DECK = `
 .m-gilt { position: absolute; inset: calc(-8 * var(--u)); padding: calc(7 * var(--u)); border: 1.6px solid ${INK.iron}; background: linear-gradient(115deg, ${INK.horn} 42%, #fbeeb9 50%, ${INK.horn} 58%) 0 0 / 300% 100%; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .m-many { position: absolute; right: calc(-8 * var(--u)); bottom: calc(-10 * var(--u)); min-width: calc(48 * var(--u)); padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)); text-align: center; font-family: var(--font-display); font-weight: 600; font-size: max(15px, calc(26 * var(--u))); line-height: 1; }
 .m-out { position: absolute; left: var(--f-left); right: var(--f-right); top: var(--f-top); bottom: 0; z-index: 3; background: ${INK.chalk}; color: ${INK.iron}; }
+/* The tabs are sewn onto the leaf, and reach a little way over it. */
+.m-out[data-form="desk"] { right: calc(var(--f-right) + 21 * var(--k)); }
 .m-out .m-top { justify-content: flex-start; align-items: center; min-height: calc(98 * var(--u)); }
 .m-out .m-top p { font-size: max(14px, calc(24 * var(--u))); }
 /* What goes is at the left, and the ways on stay at the right, however long its name is. */
@@ -479,8 +465,8 @@ const DECK = `
 .m-run-door { position: absolute; left: 100%; bottom: 0; }
 .m-run[data-goes] .m-run-quill { left: calc(-1 * var(--side)); }
 .m-run-quill { position: absolute; left: 0; bottom: var(--under); width: 1px; height: 1px; overflow: visible; opacity: 0; pointer-events: none; }
-${(["attack", "skill", "habit", "junk"] as const).map((k) => `:is(.m-end-deck, .m-wares) [data-kind="${k}"] { --kind: ${MANNER.book.initial[k]}; }`).join(" ")}
+${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-kind="${k}"] { --kind: ${MANNER.book.initial[k]}; }`).join(" ")}
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

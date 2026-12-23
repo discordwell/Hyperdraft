@@ -3,6 +3,7 @@
 // with that mask laid on it, one mesh a figure, and one batch of small shapes. Nothing is made anew from frame to frame.
 
 import { MANNER } from "../book/manner.ts";
+import { LINE } from "../hand/lay.ts";
 import { LEAVES } from "./leaves.ts";
 import { BOOK } from "./bestiary.ts";
 import type { Burst, Ink, Sink } from "./bits.ts";
@@ -215,12 +216,12 @@ float inked(vec4 c) { return c.a * smoothstep(0.27, 0.18, light(c)); }
 vec3 leaf() {
   vec2 p = (vec2(gl_FragCoord.x, uLeaf.w - gl_FragCoord.y) - uLeaf.xy) / uLeaf.z;
   vec3 c = texture(uVellum, p / uRule.y).rgb;
-  float y = mod(p.y - uRule.x, 26.0), line = step(25.0, y);
+  float y = mod(p.y - uRule.x, ${LINE}.0), line = step(${LINE - 1}.0, y);
   // The two lines that bound the text run up the leaf beside her.
   line = max(line, step(abs(p.x - 256.5), 0.5) + step(abs(p.x - 260.5), 0.5));
   c = mix(c, RULE, 0.3 * line);
   // Pricked by a compass where it was measured.
-  float prick = length(p - vec2(256.0, uRule.x - 26.0 * 9.0));
+  float prick = length(p - vec2(256.0, uRule.x - ${LINE}.0 * 10.0));
   return mix(c, LINE, 0.7 * smoothstep(1.7, 0.9, prick));
 }
 /** The pen's line at a point of her: thin and sure, and here and there drawn a second time, where an arm was put right. */
