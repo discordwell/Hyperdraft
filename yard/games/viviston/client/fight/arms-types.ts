@@ -21,7 +21,7 @@ export type Reach = {
   readonly tone?: number;
   readonly palm: Spot;
   /** What it holds: its middle, how large it is, and what: a ship, a wound of hers, or another thing. The fingers close round it. Null: it holds nothing. */
-  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it. */ readonly hull?: "over" | "under" | /** It hangs between thumb and fingers: the arm and the thumb are drawn behind it, the fingers before it (asked for so, 2026-12-23). */ "between" }) | null;
+  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it; "box": it hangs from the hand, that lies on its upper edge. */ readonly hull?: "over" | "under" | "box" }) | null;
   /** Half the width of the palm. */
   readonly size: number;
   /** How far the fingers are closed, 0 open to 1 shut. */
@@ -47,7 +47,7 @@ export type Arms = {
   draw(arms: readonly Reach[], now: number, calm: boolean, /** The shields of the ships and hers, over them all. */ shields?: readonly Shield[]): void;
   /** The middle of an arm so many pixels above its wrist, as it was drawn last; null for one that was not. */
   along?(id: string, far: number): Spot | null;
-  /** Where what an arm holds `between` its fingers hangs from, as it was drawn last, and how far that is turned; null for one that holds nothing so. */
+  /** Where what hangs from a hand (`hull` "box") hangs, the middle of its upper edge, as it was drawn last, and how far that is turned; null for a hand that has nothing so. */
   web?(id: string): (Spot & { readonly turn: number }) | null;
   /** The canvas's place in CSS pixels, and pixels for each. */
   size(w: number, h: number, dpr: number): void;

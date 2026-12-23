@@ -34,8 +34,8 @@ const over = (a: Spot, b: Spot, root: Spot, high = 0.02): number => ((a.x - root
 const APART = 0.1418, PALM = 0.0217, BACK = 0.1245, ASIDE = 0.0125;
 /** The first of them lies no nearer to her stern than this from her middle, and the last no nearer to her brow. */
 const FIRST = -0.271, LAST = 0.335;
-/** What hangs between her fingers hangs from this far beyond and below the middle of her palm, in half palms. */
-const WEB = { x: 0.72, y: 0.89 } as const;
+/** What hangs from her hand hangs this far beyond and below the middle of its palm, in half palms. */
+const WEB = { x: 0.67, y: 0.86 } as const;
 /** How wide a container is in a collar, in halves of its opening. */
 const FITS = 1.35;
 
@@ -105,7 +105,7 @@ export class Crew {
       const lies = this.rest(i); if (lies === null) continue;
       const base: Reach = { id: `dock${i}`, looks: 'palm', metal: false, root: lies.root, out: lies.out, tone: 0, palm: { x: lies.palm.x, y: lies.palm.y + (this.how.calm ? 0 : (1.5 / 1382) * this.long * Math.sin(now / 900 + i)) }, on: null, size, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0 };
       const trip = busy.get(i), pulled = this.pulled?.arm === i ? this.pulled : null;
-      if (pulled !== null) { const palm = this.over(pulled.at, lies.root, size * 1.25); reaches.push({ ...base, size: size * 1.25, palm, on: { ...pulled.at, r: size, is: 'thing', hull: 'between' } }); after.push(() => { const web = this.arms.web?.(base.id); if (web != null) this.put(pulled.box, web, web.turn, 1, 1); }); continue; }
+      if (pulled !== null) { const palm = this.over(pulled.at, lies.root, size * 1.25); reaches.push({ ...base, size: size * 1.25, palm, on: { ...pulled.at, r: size, is: 'thing', hull: 'box' } }); after.push(() => { const web = this.arms.web?.(base.id); if (web != null) this.put(pulled.box, web, web.turn, 1, 1); }); continue; }
       if (trip === undefined) { reaches.push(base); continue; }
       reaches.push(this.goes(trip, (now - trip.from) / k, base, size, after));
     }
@@ -132,7 +132,7 @@ export class Crew {
       const go = span(t, WHEN.taken, WHEN.laid), hold = bow(rack, gate, go, 0.03 * this.long), small = mix(1, (FITS * collar.r) / boxes[0]!.w0, go);
       if (thing !== null) this.put(thing, hangs, 0, 1, 1);
       after.push(() => { const web = this.arms.web?.(base.id); if (web == null) return; boxes.forEach((b, i) => { const near = clamp((t - WHEN.taken) / 110), mine = { x: web.x + i * 5, y: web.y + i * b.h * small * 0.92 }; this.put(b, lerp({ x: b.from.x, y: b.from.y - b.h / 2 }, mine, i === 0 ? 1 : near), web.turn * go, small, 1); }); });
-      return { ...base, size: large, palm: this.over(hold, root, large), on: { ...hold, r: size, is: 'thing', hull: 'between' } };
+      return { ...base, size: large, palm: this.over(hold, root, large), on: { ...hold, r: size, is: 'thing', hull: 'box' } };
     }
     // They lie in the collar where the thing was, until whoever sold it has them.
     boxes.forEach((b, i) => { const small = (FITS * collar.r) / b.w0, high = b.h * small, sinks = span(t, WHEN.laid, WHEN.laid + 220); this.put(b, { x: collar.x, y: mix(gate.y + i * high * 0.92, collar.y + (i - boxes.length / 2) * high * 0.96, sinks) }, 0, small, 1 - clamp((t - WHEN.home) / 220)); });
@@ -140,7 +140,7 @@ export class Crew {
       const go = span(t, WHEN.laid, WHEN.home), top = { x: collar.x, y: collar.y - 0.82 * collar.r }, hold = bow(boxes.length > 0 ? gate : top, there, go, over(gate, there, root, 0.05) * this.long), small = mix(1, 0.42, go), gone = clamp((t - (WHEN.home - 80)) / 80);
       if (thing === null) return { ...base, size: mix(large, size, go), palm: bow(this.over(gate, root, large), there, go, over(gate, there, root, 0.03) * this.long), lit: 1 };
       after.push(() => { const web = this.arms.web?.(base.id); if (web != null) { const catches = clamp((t - WHEN.laid) / 70); this.put(thing, lerp(hangs, { x: web.x, y: web.y - 0.12 * thing.h * small }, catches), web.turn * catches, small, 1 - gone); } });
-      return { ...base, size: large, palm: this.over(hold, root, large), on: { ...hold, r: size, is: 'thing', hull: 'between' } };
+      return { ...base, size: large, palm: this.over(hold, root, large), on: { ...hold, r: size, is: 'thing', hull: 'box' } };
     }
     const go = span(t, WHEN.home, WHEN.folded);
     return { ...base, size: mix(large, size, go), palm: bow(this.over(there, root, large), base.palm, go, over(there, base.palm, root) * this.long), lit: go < 0.5 ? 1 : 0 };
