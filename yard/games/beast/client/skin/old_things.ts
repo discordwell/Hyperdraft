@@ -82,7 +82,7 @@ function chalkHand(part: Piece) {
   part.shape(white, new THREE.CylinderGeometry(1.8, 1.9, 2, 12), 11, 6, 2, -.62);
 }
 
-// The Thing in the White Room curls its spine round a scratched-on face.
+// The Thing in the White Room curls its spine round a long head with no face, only marks.
 // It counts with the worn ends of its fingers and draws the last stroke across the Beast.
 function whiteRoom(kit: Kit) {
   const { body, joint, move } = kit;
@@ -107,23 +107,11 @@ function whiteRoom(kit: Kit) {
   const head = joint(back, -21, 42, 7);
   head.ball(porcelain, 0, 0, 0, 15.5, 21, 13);
   const skin: Surface = (x, y) => [x, y, 13 * Math.sqrt(1 - (x / 15.5) ** 2 - (y / 21) ** 2)];
-  five(head, (x, y) => skin(x - 5, y + 11), 1.85);
-  five(head, (x, y) => skin(x + 4.6, y + 12), 1.68);
-  five(head, (x, y) => skin(x + 11, y + 5), 1.32);
-  five(head, (x, y) => skin(x + .4, y - 15), 1.31, false);
-  // Its eyes are scratched on too, and while it sleeps each is one stroke, with nothing scratched over it.
-  const eyes = joint(head, 0, -1), shut = joint(head, 0, -1);
-  for (const s of sides) {
-    const eye: Surface = (x, y) => { const [left, up, depth] = skin(s * 6 + x, y - 1); return [left, up + 1, depth]; };
-    for (let i = 0; i < 4; i++) {
-      score(eyes, eye, 1.1, [-4, 5 - i], [-2, 2 - i], [.2, -.3 - i * .3], [2, -2 - i * .4], [4, -5 - i * .5]);
-      score(eyes, eye, 1, [-4, -6 + i], [-2, -1 - i * .4], [-.6, -1 + i], [1, 1 + i], [3, 6]);
-    }
-    score(shut, eye, 1.3, [-5, 1], [-2.6, -1.2], [0, -2], [2.6, -1.2], [5, 1]);
-  }
-  kit.lids(eyes, shut);
-  score(head, skin, 1, [-10, -6], [-7, -9], [-1, -10], [3, -9], [7, -7], [11, -6]);
-  score(head, skin, .48, [-10, -8], [-6, -10], [2, -9], [6, -9], [10, -5]);
+  // It has no face: where its eyes would be there is a five and a five, and where its mouth would be the four that are left
+  // over, waiting for one more (2026-12-22, for the crosses and the smile scratched on it before).
+  five(head, (x, y) => skin(x, y + 13.4), 1.3);
+  for (const s of sides) five(head, (x, y) => skin(x + s * 6.2, y + 1.6), 1.72);
+  five(head, (x, y) => skin(x, y - 11.4), 1.7, false);
   const elbow: Point = [30, 13, 13], grip: Point = [1, 16, 21];
   const humerus = bone(kit, back, [8, 46, 4], elbow, 4.3, 2);
   const radius = bone(kit, back, elbow, grip, 3.9, 2);
@@ -150,16 +138,16 @@ function whiteRoom(kit: Kit) {
   });
   const tip = new THREE.Vector3();
   move((time, attack, hit) => {
-    const beat = time * 1.82 % 5;
+    const beat = time * 1.1 % 5;
     const count = sin(PI * (beat % 1)) ** 4 * (beat < 4 ? 1 : 0) * (1 - attack) * (1 - hit) * (1 - kit.stands('cocks', time));
     const arc = sin(attack * PI);
-    back.rotation.z = .035 * sin(time) + .135 * attack - .22 * hit;
+    back.rotation.z = .02 * sin(time * .8) + .135 * attack - .22 * hit;
     // Before a blow both its hands are up, one to a side, and it has turned from its wall.
     const up = kit.stands('cocks', time);
-    head.rotation.z = .42 + .15 * sin(time * 2) * (1 - up) - .64 * attack + hit * .6 - .42 * up;
+    head.rotation.z = .42 - .64 * attack + hit * .6 - .42 * up;
     head.rotation.y = -.16 * count + attack * .22;
     const out: Point = [30 + 7 * attack - 9 * hit + 14 * up, 13 + 20 * attack + 32 * up, 13 - 7 * up];
-    const inHand: Point = [1 + 32 * attack + 4 * hit + 41 * up, 16 + 1.2 * sin(time * 2.1) + 4 * arc - 11 * attack + 18 * hit + 56 * up, 21 - 12 * up];
+    const inHand: Point = [1 + 32 * attack + 4 * hit + 41 * up, 16 + 4 * arc - 11 * attack + 18 * hit + 56 * up, 21 - 12 * up];
     humerus([8, 46, 4], out);
     radius(out, inHand);
     folded.position.set(...inHand);

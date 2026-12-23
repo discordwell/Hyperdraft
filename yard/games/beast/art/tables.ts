@@ -352,10 +352,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a2_white: actThing({
     name: "The Thing in the White Room", act: 2, height: 0.85, noun: "thing",
     kind: "the thing in the white room, which has counted ninety-nine days on its wall and is waiting for one more",
-    look: "Something chalk-white and much too long, bent double with both knees up under its chin. Crosses for eyes and a crooked smile have been scratched onto the long blank face. Ninety-nine days are scored into its head and thin limbs in bunches of five, with four left over on its chin. Its fingers have worn down to stubs of chalk",
+    look: "Something chalk-white and much too long, bent double with both knees up under its chin. It has no face: ninety-nine days are scored into its long blank head and thin limbs in bunches of five, one bunch where each eye would be, and the four left over where its mouth would be. Its fingers have worn down to stubs of chalk",
     idle: `counting on the air with one raised finger, shedding chalk dust, ${LEFT}`,
     contact: `bent low, drawing the hundredth stroke across four bright marks in the air with the tip of its finger, ${LEFT}`,
-    caged: "sitting with its knees drawn up, scratching one more mark on the cage floor with a worn finger, sulking",
+    caged: "bent double quite still in the cage, its blank head to the bars and one worn finger up",
     fits: TALL_CAGE,
   }),
   beast_a2_quiet: actThing({
