@@ -1017,6 +1017,8 @@ function Reward(props: Dressed) {
         return (
         <>
           {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} stop={stop} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - NEXT_H - GAP - (o.paid === undefined ? 0 : PAID_H + 16 + GAP) - bonusH} form="desk" />}
+          {/* With the pay beside the cells there is room for the page to stand in its middle, and not over the way on. */}
+          {aside && <span aria-hidden="true" style={{ flex: "none", height: NEXT_H }} />}
           {!aside && pay}
           {parts.cards.length > 0 && (
             <div ref={cards} className="col" role="group" aria-label={head?.words ?? ""} {...(stop === null ? {} : { "data-taking": "" })} style={{ flex: "none", position: "relative", alignItems: "center", gap: 8 }}>

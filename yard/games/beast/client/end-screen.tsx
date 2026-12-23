@@ -24,7 +24,7 @@ const FRAME: CSSProperties = { background: "#04080e", borderRadius: 10, boxShado
 
 /** What a still's button wears (`ActionButton`), and the name its look goes by. */
 export const STILL_BUTTON: CSSProperties = { ...FRAME, padding: `${STILL.edge}px ${STILL.edge}px ${STILL.edge - 2}px`, gap: STILL.edge - 2 };
-export const STILL_ATTRS = { "data-still": "" } as const;
+export const STILL_ATTRS = { "data-next-still": "" } as const;
 
 const PLAYS_MS = 2600;
 /**
@@ -32,19 +32,19 @@ const PLAYS_MS = 2600;
  * not moved for this player, and it only stands out.
  */
 export function StillLook(props: { readonly moves: boolean }) {
-  const on = "[data-still]:is(:hover, :focus-visible)";
-  const moves = `[data-still] { transition: transform 140ms ease-out, filter 140ms ease-out; } [data-taking] [data-still] { transition: none; }
+  const on = "[data-next-still]:is(:hover, :focus-visible)";
+  const moves = `[data-next-still] { transition: transform 140ms ease-out, filter 140ms ease-out; } [data-taking] [data-next-still] { transition: none; }
 ${on} { transform: translateY(-8px) scale(1.04); }
-${on} [data-still-bar] > span { width: 100%; transition: width ${PLAYS_MS}ms linear; }
+${on} [data-next-still-bar] > span { width: 100%; transition: width ${PLAYS_MS}ms linear; }
 ${on} .card-window > * { animation: beast-still-plays ${PLAYS_MS}ms ease-in-out infinite alternate; }
 @keyframes beast-still-plays { from { scale: 1; } to { scale: 1.14; translate: 2% -2%; } }`;
-  return <style>{`[data-still] { filter: brightness(0.94); } ${on} { filter: none; z-index: 4; box-shadow: 0 0 0 3px ${PALETTE.paper}, 0 22px 40px rgb(0 0 0 / 0.7) !important; }\n${props.moves ? moves : ""}`}</style>;
+  return <style>{`[data-next-still] { filter: brightness(0.94); } ${on} { filter: none; z-index: 4; box-shadow: 0 0 0 3px ${PALETTE.paper}, 0 22px 40px rgb(0 0 0 / 0.7) !important; }\n${props.moves ? moves : ""}`}</style>;
 }
 
 /** The bar along a still's foot, as a video's: how far it has played. */
 export function StillBar(props: { readonly h: number }) {
   return (
-    <span data-still-bar="" aria-hidden="true" style={{ display: "block", alignSelf: "stretch", height: props.h, borderRadius: props.h, overflow: "hidden", background: "rgb(255 255 255 / 0.26)" }}>
+    <span data-next-still-bar="" aria-hidden="true" style={{ display: "block", alignSelf: "stretch", height: props.h, borderRadius: props.h, overflow: "hidden", background: "rgb(255 255 255 / 0.26)" }}>
       <span style={{ display: "block", width: 0, height: "100%", background: PALETTE.pink }} />
     </span>
   );
