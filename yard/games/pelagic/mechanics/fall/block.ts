@@ -339,7 +339,7 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
   const bites = kin || ownBitten(es, s);
   oneThing(es, s, () => {
     tell(es, s, FALL_EV.guard, Math.min(takes, room), { who, foe, cause, strike: strikeOf(es, s, e.uid) });
-    if (kin && ownBites(es, s)) holes(g, takes);
+    if (kin && ownBites(es, s)) holes(g, Math.min(takes, room));
     else g.damage += takes;
     hurtFrom(g, cause);
     if (o.gape) s.flags["gape"] = g.id;
@@ -361,9 +361,9 @@ function bites(es: EncSim, s: FallState, e: EnemyState, f: Follower, n: number):
   const who = { f: f.id } as const;
   const foe = { e: e.uid } as const;
   const shell = staticOf(es, s, f, "shell");
-  const takes = Math.max(0, n - shell);
+  const takes = Math.min(Math.max(0, n - shell), Math.max(0, leftOf(es, s, f)));
   oneThing(es, s, () => {
-    tell(es, s, FALL_EV.bitten, Math.min(takes, Math.max(0, leftOf(es, s, f))), { who, foe, cause, strike: strikeOf(es, s, e.uid) });
+    tell(es, s, FALL_EV.bitten, takes, { who, foe, cause, strike: strikeOf(es, s, e.uid) });
     holes(f, takes);
     hurtFrom(f, cause);
     blowHeard(es, s, [{ what: "struck", who, n: takes, foe, cause }]);
