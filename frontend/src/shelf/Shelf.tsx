@@ -11,10 +11,10 @@
  * I can't play block world yet)". Every Play starts its game; no screen stands between.
  */
 import { useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useShelf, type Roguelike } from '../roguelike/games';
 import { useRunsInProgress } from '../roguelike/visit';
-import { DOOR, DRAFT, OLDER, doorOf } from '../routes';
+import { DOOR, DRAFT, doorOf } from '../routes';
 import { listen } from '../table/audio';
 import { NOT_OPENED, useOpening } from '../table/opening';
 import { YourRecord } from '../table/YourRecord';
@@ -126,7 +126,7 @@ const emphasised = (text: string): ReactNode[] => text.split(/\*([^*]+)\*/g).map
 const columns = (games: number) => ({ '--columns': games < 6 ? Math.max(3, games) : Math.max(4, Math.ceil(games / 2)), '--fewer': games > 4 ? 3 : 2 }) as CSSProperties;
 
 function CardGames({ linked = false }: { linked?: boolean }) {
-  const { boxes, older } = sorted();
+  const { boxes, also } = sorted();
   const left = useLeft();
   const { busy, failed, open } = useOpening();
   // owner 2026-12-22: "I do want it to be something where people can hook up their own AI and it will actually play them
@@ -161,19 +161,7 @@ function CardGames({ linked = false }: { linked?: boolean }) {
         ))}
         {room && guest}
       </div>
-      {older.length > 0 && <p className="shelf-older"><Link to={OLDER}>Older boards</Link></p>}
+      {also.length > 0 && <p className="shelf-also">Also: {also.map((g) => <Link key={g.id} to={doorOf(g.id)}>{g.name}</Link>)}</p>}
     </section>
-  );
-}
-
-/** The card games that have no box: each at the door it had. */
-export function OlderBoardsPage() {
-  const { older } = sorted();
-  if (!older.length) return <Navigate to={DRAFT} replace />;
-  return (
-    <Page back>
-      <div className="shelf-head"><h2>Older boards</h2></div>
-      <ul className="shelf-list">{older.map((g) => <li key={g.id}><Link to={doorOf(g.id)}>{g.name}</Link></li>)}</ul>
-    </Page>
   );
 }

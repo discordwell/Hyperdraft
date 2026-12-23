@@ -3,11 +3,9 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { SHELF_URL } from '../roguelike/games';
-import DoorPage from '../table/Door';
-import { hasModule } from '../table/module';
 import { CARD_GAMES, sorted } from './cards';
 import { opened } from './news';
-import { CardShelfPage, OlderBoardsPage, rows, ShelfPage } from './Shelf';
+import { CardShelfPage, rows, ShelfPage } from './Shelf';
 
 const NOIR = { id: 'four-dollars', title: 'Harrow, 1931', hook: 'You’re a private eye.', cover: 'cover.webp', difficulties: ['regular', 'hard'], wiki: true };
 const DELVE = { ...NOIR, id: 'delve', title: 'Delve!', hook: 'You built a house but *somebody* blew it up.', cover: null, wiki: false };
@@ -302,37 +300,21 @@ describe('a card game on the shelf', () => {
   });
 });
 
-/** One still waiting for its board; none is when the last has landed, and what follows goes with the old doors. */
-const waiting = sorted().older.find((g) => !hasModule(g.id));
-
 describe('which card games have a box', () => {
   it('has a place for every game with a board', () => {
     const boards = Object.keys(import.meta.glob('../table/games/*/index.tsx')).map((path) => path.split('/')[3]);
     expect(CARD_GAMES.map((g) => g.id)).toEqual(expect.arrayContaining(boards));
   });
 
-  it('leaves a game without its board to the older boards, and one still being built to neither', () => {
+  it('gives Kindling the place of Pokémon, which is said by name; one still being built is in neither', () => {
     const ids = (drawn: string[]) => Object.values(sorted((id) => drawn.includes(id))).map((games) => games.map((g) => g.id));
-    const [boxes, older] = ids(['cats', 'pokemon']);
-    expect(boxes).toEqual(['pokemon', 'cats']);
-    expect(older).toContain('mtg');
-    expect(older).not.toContain('kindling');
-    // Kindling stands in Pokémon's place, and Pokémon goes behind the link.
-    const [now, then] = ids(['cats', 'pokemon', 'kindling']);
-    expect(now).toEqual(['kindling', 'cats']);
-    expect(then).toContain('pokemon');
+    expect(ids(['cats', 'pokemon'])).toEqual([['pokemon', 'cats'], []]);
+    expect(ids(['cats', 'pokemon', 'kindling'])).toEqual([['kindling', 'cats'], ['pokemon']]);
   });
 
-  // Magic's own page, which needs nothing of the table, said the server did not answer (2026-12-22).
-  it.skipIf(!waiting)('keeps each older game at its old door, whatever the table answers', async () => {
-    served['/api/table/games'] = 'down';
-    render(
-      <MemoryRouter initialEntries={['/draft/older']}>
-        <Routes><Route path="/draft/older" element={<OlderBoardsPage />} /><Route path="/draft/:game" element={<DoorPage />} /></Routes>
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByRole('link', { name: waiting!.name }));
-    expect(await screen.findByRole('button', { name: 'Play' })).toBeEnabled();
-    expect(screen.getByRole('heading', { name: waiting!.name })).toBeInTheDocument();
+  // It lay behind "Older boards" on an empty page, with the newest of boards (2026-12-23).
+  it('leads from under the boxes straight to its door', () => {
+    open(<CardShelfPage />);
+    expect(screen.getByRole('link', { name: 'Pokémon' }).getAttribute('href')).toBe('/draft/pokemon');
   });
 });
