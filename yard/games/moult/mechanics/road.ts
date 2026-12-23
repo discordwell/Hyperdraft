@@ -14,8 +14,8 @@ import { brokeFlag } from "../content/story.ts";
 import { MOULT } from "./kinds.ts";
 import { TUNING } from "./moult.ts";
 
-/** How long it lasts: so many fights, until the act ends, or for good. */
-export type Lasts = number | "act" | "run";
+/** How long it lasts: so many fights, wherever they are, or for good. Never "until the act ends": before the boss that is next to nothing. */
+export type Lasts = number | "run";
 
 /** What a choice costs. */
 export type Cost =
@@ -63,7 +63,7 @@ export type EventDef = {
 
 /** What waits in the fights ahead. */
 type Effect = "wears" | "limb" | "holds" | "might" | "cast" | "foesWear" | "foesMight" | "foesCracked" | "foesLeaking";
-export type Owed = { readonly what: Effect; readonly n: number; readonly lasts: Lasts; readonly act: number; readonly from: string };
+export type Owed = { readonly what: Effect; readonly n: number; readonly lasts: Lasts; readonly from: string };
 type Met = { readonly act: number; readonly stop: string; readonly event: string; readonly choice: number | "leave" };
 type Road = { readonly met: readonly Met[]; readonly owed?: readonly Owed[] };
 const roadOf = (r: Json | null | undefined): Road => ({ met: [], ...((r ?? {}) as Partial<Road>) });
@@ -128,8 +128,8 @@ export type Told = {
 };
 
 const list = (xs: readonly string[]): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)!}`);
-const inFights = (lasts: Lasts): string => (lasts === "run" ? "in every fight from now on" : lasts === "act" ? "in every fight of this act" : lasts === 1 ? "in your next fight" : `in your next ${lasts} fights`);
-const starts = (lasts: Lasts): string => (lasts === "run" ? "every fight from now on" : lasts === "act" ? "every fight of this act" : lasts === 1 ? "your next fight" : `your next ${lasts} fights`);
+const inFights = (lasts: Lasts): string => (lasts === "run" ? "in every fight from now on" : lasts === 1 ? "in your next fight" : `in your next ${lasts} fights`);
+const starts = (lasts: Lasts): string => (lasts === "run" ? "every fight from now on" : lasts === 1 ? "your next fight" : `your next ${lasts} fights`);
 const nameOf = (game: Game, id: string): string => game.content.cards[cardId(id)]?.name ?? id;
 
 export function tell(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, cost: boolean): Told {
@@ -202,7 +202,7 @@ function settle(sim: Sim, stop: MapStop, x: Cost | Gain, cost: boolean, from: st
   const { game } = sim;
   const run = sim.state.run;
   const sign = cost ? -1 : 1;
-  const owe = (what: Effect, n: number, lasts: Lasts): Owed => ({ what, n, lasts, act: run.act, from });
+  const owe = (what: Effect, n: number, lasts: Lasts): Owed => ({ what, n, lasts, from });
   if ("health" in x) {
     if (!cost) healRun(sim, x.health);
     else {
@@ -234,7 +234,7 @@ function settle(sim: Sim, stop: MapStop, x: Cost | Gain, cost: boolean, from: st
 
 /** About what a thing is worth in health, so the plain test player, who takes the first act listed, takes a good one. */
 function worth(run: RunState, x: Cost | Gain): number {
-  const fights = (lasts: Lasts): number => (lasts === "run" ? 20 : lasts === "act" ? 6 : lasts);
+  const fights = (lasts: Lasts): number => (lasts === "run" ? 20 : lasts);
   if ("health" in x) return Math.min(x.health, "health" in x ? 99 : 0) * (run.hp * 2 <= run.maxHp ? 1.6 : 1);
   if ("gold" in x) return x.gold / 5;
   if ("most" in x) return x.most * 1.1;
@@ -299,13 +299,12 @@ export function roadFaults(game: Game, events: readonly EventDef[]): MechFault[]
 
 // ---- in the fights ahead --------------------------------------------------------------------------------------------
 
-const holdsNow = (o: Owed, act: number): boolean => o.lasts === "run" || (o.lasts === "act" ? o.act === act : o.lasts > 0);
-const owedIn = (r: Json | null | undefined, act: number): readonly Owed[] => (roadOf(r).owed ?? []).filter((o) => holdsNow(o, act));
+const owedIn = (r: Json | null | undefined): readonly Owed[] => (roadOf(r).owed ?? []).filter((o) => o.lasts === "run" || o.lasts > 0);
 
 /** What is owed in a few words, one line a thing, for the bar and the map. */
-export function carriedLines(r: Json | null | undefined, act: number): string[] {
+export function carriedLines(r: Json | null | undefined): string[] {
   const all = new Map<string, { readonly o: Owed; n: number }>();
-  for (const o of owedIn(r, act)) {
+  for (const o of owedIn(r)) {
     const key = `${o.what}/${o.lasts}`;
     const had = all.get(key);
     if (had === undefined) all.set(key, { o, n: o.n });
@@ -314,7 +313,7 @@ export function carriedLines(r: Json | null | undefined, act: number): string[] 
   const more = (n: number): string => `${Math.abs(n)} ${n < 0 ? "less" : "more"}`;
   return [...all.values()].flatMap(({ o, n }) => {
     if (n === 0) return [];
-    const when = o.lasts === "run" ? "for good" : o.lasts === "act" ? "this act" : o.lasts === 1 ? "next fight" : `next ${o.lasts} fights`;
+    const when = o.lasts === "run" ? "for good" : o.lasts === 1 ? "next fight" : `next ${o.lasts} fights`;
     const what = o.what === "wears" ? `walks in wearing ${more(n)} Shell` : o.what === "limb" ? `walks in ${n === 1 ? "a limb" : `${n} limbs`} short` : o.what === "holds" ? `her shell holds ${more(n)}` : o.what === "might" ? `walks in with ${n} Might` : o.what === "cast" ? `a cast of ${n} lies there`
       : o.what === "foesWear" ? `foes wear ${n} Shell` : o.what === "foesMight" ? `foes have ${n} Might` : o.what === "foesCracked" ? `foes start Cracked ${n}` : `foes start Leaking ${n}`;
     return [`${when}: ${what}`];
@@ -333,7 +332,7 @@ export function withRoad(inner: Mechanic): Mechanic {
     ...inner,
     init: (es, run) => {
       const s = of(inner.init!(es, run));
-      s.road = owedIn(run, es.run.act);
+      s.road = owedIn(run);
       s.holds = Math.max(5, s.holds + total(s, "holds"));
       s.lost = Math.min(TUNING.limbs - 1, s.lost + total(s, "limb"));
       s.cast += total(s, "cast");
@@ -345,11 +344,11 @@ export function withRoad(inner: Mechanic): Mechanic {
         // Which of those the story has a line for it was (content/story.ts).
         for (const { enemy } of es.game.content.cases[es.enc.caseId]?.enemies ?? []) if (es.game.content.flags[brokeFlag(enemy)] !== undefined) setFlag(es, brokeFlag(enemy));
         const next = (inner.run?.close(es, s, r) ?? r) as unknown as Road;
-        const owed = (next.owed ?? []).flatMap((o) => (typeof o.lasts === "number" ? (o.lasts > 1 ? [{ ...o, lasts: o.lasts - 1 }] : []) : o.lasts === "act" && o.act !== es.run.act ? [] : [o]));
+        const owed = (next.owed ?? []).flatMap((o) => (typeof o.lasts === "number" ? (o.lasts > 1 ? [{ ...o, lasts: o.lasts - 1 }] : []) : [o]));
         return { ...next, owed } as unknown as Json;
       },
       carried: (game, r, fight, run) => {
-        const mine = run === undefined || fight !== undefined ? [] : carriedLines(r, run.act);
+        const mine = run === undefined || fight !== undefined ? [] : carriedLines(r);
         return [inner.run?.carried?.(game, r, fight, run) ?? null, ...mine].filter((x) => x !== null).join("; ") || null;
       },
     },

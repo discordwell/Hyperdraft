@@ -26,8 +26,8 @@ export const EVENTS: readonly EventDef[] = [
       "“Forty-one pound, on you. Thirty-eight off. There’s always a bit stays with the person. I pay on the thirty-eight.”",
     ],
     choices: [
-      { label: "Sell him the shoulders", pays: [{ wears: 6, lasts: "act" }], gets: [{ gold: 90 }] },
-      { label: "Sell him the small arm", pays: [{ limb: 1, lasts: "act" }], gets: [{ find: "relic" }] },
+      { label: "Sell him the shoulders", pays: [{ wears: 6, lasts: 5 }], gets: [{ gold: 90 }] },
+      { label: "Sell him the small arm", pays: [{ limb: 1, lasts: 5 }], gets: [{ find: "relic" }] },
     ],
   },
   // Crab's eyes were a stomach powder: the two stones a crayfish lays up inside itself before it moults, ground.
@@ -50,7 +50,7 @@ export const EVENTS: readonly EventDef[] = [
       "“You’d know. I put the spear in and it went on eating. Is that usual?” Sir Walkelin Fettiplace has a clean spear, and nine guests at six.",
     ],
     choices: [
-      { label: "Sell him an arm for the wall", pays: [{ limb: 1, lasts: "act" }], gets: [{ gold: 110 }] },
+      { label: "Sell him an arm for the wall", pays: [{ limb: 1, lasts: 5 }], gets: [{ gold: 110 }] },
       { label: "Let him try the spear on you", pays: [{ wears: 10, lasts: 1 }, { health: 4 }], gets: [{ better: 1 }] },
     ],
   },
@@ -87,7 +87,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Mind the door till it’s light", pays: [{ health: 12 }], gets: [{ better: 2 }] },
-      { label: "Buy his old plate, and wear it over yours", pays: [{ gold: 50 }], gets: [{ wears: 6, lasts: "act" }] },
+      { label: "Buy his old plate, and wear it over yours", pays: [{ gold: 50 }], gets: [{ wears: 6, lasts: 5 }] },
       { label: "Open it", pays: [{ curse: "grit_in" }], gets: [{ gold: 95 }] },
     ],
   },
@@ -100,7 +100,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Take your turn at it", pays: [{ most: 4 }], gets: [{ holds: 9, lasts: "run" }] },
-      { label: "Eat it by the handful", pays: [{ curse: "grit_in" }], gets: [{ wears: 6, lasts: "act" }] },
+      { label: "Eat it by the handful", pays: [{ curse: "grit_in" }], gets: [{ wears: 6, lasts: 5 }] },
     ],
   },
   {
@@ -158,7 +158,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Eat what’s put in front of you", pays: [{ curse: "grub_in" }], gets: [{ health: 32 }] },
-      { label: "Sell the kitchen an arm", pays: [{ limb: 1, lasts: "act" }], gets: [{ gold: 125 }] },
+      { label: "Sell the kitchen an arm", pays: [{ limb: 1, lasts: 5 }], gets: [{ gold: 125 }] },
       { label: "Go through the kitchen", pays: [{ health: 16 }], gets: [{ find: "relic" }] },
     ],
   },
@@ -192,7 +192,7 @@ export const EVENTS: readonly EventDef[] = [
       "Mrs Cheale has nine people in a cupboard, standing up, with their backs open. “Not that one,” she says. “That’s Sixteen, he’s still in it. He’s behind with the rent.”",
     ],
     choices: [
-      { label: "Wear the Twenty over your own", pays: [{ gold: 80 }], gets: [{ wears: 8, lasts: "act" }] },
+      { label: "Wear the Twenty over your own", pays: [{ gold: 80 }], gets: [{ wears: 8, lasts: 5 }] },
       { label: "Carry the Four about with you", pays: [{ health: 9 }], gets: [{ cast: 24, lasts: 4 }] },
     ],
   },
@@ -238,7 +238,7 @@ export const EVENTS: readonly EventDef[] = [
       "Dame Gunnora Tull is signing her likeness, a shilling each, and the queue goes round the corner. You have signed some yourself. People bring them back. They say the G is wrong.",
     ],
     choices: [
-      { label: "Get your left up", pays: [{ most: 4 }], gets: [{ wears: 6, lasts: "act" }] },
+      { label: "Get your left up", pays: [{ most: 4 }], gets: [{ wears: 6, lasts: 5 }] },
       { label: "Sign two hundred round the corner", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 100 }] },
       { label: "Say that it’s you", pays: [{ health: 15 }], gets: [{ might: 2, lasts: 3 }] },
     ],
@@ -288,8 +288,8 @@ export const EVENTS: readonly EventDef[] = [
       "“It’s to loosen him. It’s malt. We did try wine, and he came up in lumps.” They hand the buckets along a chain, up the stairs, and tip them down the King.",
     ],
     choices: [
-      { label: "Have a bucket down your own", pays: [{ wears: 10, lasts: "act" }], gets: [{ might: 2, lasts: "act" }] },
-      { label: "Carry one off with you", pays: [{ holds: 8, lasts: "act" }], gets: [{ foesCracked: 2, lasts: 4 }] },
+      { label: "Have a bucket down your own", pays: [{ wears: 10, lasts: 5 }], gets: [{ might: 2, lasts: 5 }] },
+      { label: "Carry one off with you", pays: [{ holds: 8, lasts: 5 }], gets: [{ foesCracked: 2, lasts: 4 }] },
     ],
   },
   {
@@ -300,7 +300,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Show him where it will split", pays: [{ health: 16 }], gets: [{ gold: 135 }] },
-      { label: "Sell him two of yours now, for Saturday", pays: [{ limb: 2, lasts: "act" }], gets: [{ find: "relic" }] },
+      { label: "Sell him two of yours now, for Saturday", pays: [{ limb: 2, lasts: 5 }], gets: [{ find: "relic" }] },
     ],
   },
   {
@@ -311,7 +311,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Tell him what’s underneath", pays: [{ health: 9 }], gets: [{ better: 2 }] },
-      { label: "Buy the rug, and what it’s on", pays: [{ gold: 110 }], gets: [{ wears: 12, lasts: "act" }] },
+      { label: "Buy the rug, and what it’s on", pays: [{ gold: 110 }], gets: [{ wears: 12, lasts: 5 }] },
       { label: "Have the sherry", pays: [], gets: [{ health: 12 }] },
     ],
   },
