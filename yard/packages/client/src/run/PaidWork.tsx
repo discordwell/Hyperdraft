@@ -17,7 +17,7 @@ import { LeavePiece } from "./LeavePiece.tsx";
 import type { Listed } from "./CardRoom.tsx";
 import { CardRoom, LIST_K, Many, once } from "./CardRoom.tsx";
 import { InHandPresses, PickTile, PickedUp } from "./PickedUp.tsx";
-import { CountPips, RunScreen, STUDY_K, faceScaleAt } from "./parts.tsx";
+import { CountPips, RunScreen, STUDY_K, faceScaleAt, useRoom } from "./parts.tsx";
 
 type Work = Exclude<NonNullable<StudyView["does"]>, "leavePiece">;
 
@@ -51,6 +51,7 @@ export function PaidWork(props: { readonly frame: Frame }) {
 function DeckWork(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const grid = useRef<HTMLDivElement>(null);
+  const room = useRoom(props.frame);
   const obs = snap.shown;
   const s = obs?.screen.view === "study" ? obs.screen : null;
   const does = s?.does === undefined || s.does === "leavePiece" ? "upgrade" : s.does;
@@ -72,7 +73,7 @@ function DeckWork(props: { readonly frame: Frame }) {
   const done = keyOf(obs, "finishStudy");
   const picked = tiles.find((t) => t.key !== null && t.key === snap.pickedUp);
   return (
-    <RunScreen region="study" room={snap.room === null ? undefined : { art: snap.room, act }}>
+    <RunScreen region="study" room={room}>
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head" data-paid-work={does}>
           <h1 style={{ margin: 0 }}>

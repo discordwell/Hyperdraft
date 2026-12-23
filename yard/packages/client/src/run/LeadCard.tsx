@@ -136,8 +136,8 @@ export function daysOf(l: LeadView, day: number): { readonly left: number; reado
 }
 
 /** The days a lead is still open as dots, today's included, the last day's red; its words a tooltip. */
-export function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string } }) {
-  const tip = useTip({ ...props.tip, page: "t:lead" });
+export function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string }; readonly focusable?: boolean }) {
+  const tip = useTip({ ...props.tip, page: "t:lead" }, { focusable: props.focusable ?? true });
   // On a phone the row of dots is pressed as a tap's size (DESIGN 1.1; verify r1: 9 px tall).
   const pad = useTapPad(true);
   return (
@@ -152,30 +152,25 @@ export function DayPips(props: { readonly left: number; readonly tip: { readonly
 
 /**
  * How long a lead stays open, on its card, its pin's tag and its door's: a pip a day. One that does not go cold but has to
- * be followed by a day (rules 120 and 132) says the day, since nothing else can be done on it. Regression (a player's
- * log, 2026-12-22): a day of study before such a day cost a lead, "and nothing on the way said so".
+ * be followed by a day (rules 120 and 132) shows that day in the calendar's own red ring (hub/style.ts .day-strip), since
+ * nothing else can be done on it. Regression (a player's log, 2026-12-22): a day of study before such a day cost a lead,
+ * "and nothing on the way said so". `focusable`: not where it stands inside a button.
  */
-export function OpenDays(props: { readonly lead: LeadView; readonly day: number; readonly tip?: { readonly title: string; readonly line: string } }) {
-  const { lead: l, tip } = props;
-  const { left } = daysOf(l, props.day);
-  if (l.goesCold.cold === "never") return <ByDay left={left} last={l.lastDay} tip={tip ?? null} />;
-  if (tip !== undefined) return <DayPips left={left} tip={tip} />;
-  return (
-    <span className="day-pips" data-lead-days={left} data-last={left <= 1 ? "true" : undefined}>
-      {Array.from({ length: Math.max(1, Math.min(left, 6)) }, (_, i) => (
-        <span key={i} className="day-pip" />
-      ))}
-    </span>
-  );
+export function OpenDays(props: { readonly lead: LeadView; readonly day: number; readonly focusable?: boolean }) {
+  const { lead: l } = props;
+  const tip = daysOf(l, props.day);
+  const focusable = props.focusable ?? true;
+  if (l.goesCold.cold === "never") return <ByDay left={tip.left} last={l.lastDay} tip={tip} focusable={focusable} />;
+  return <DayPips left={tip.left} tip={tip} focusable={focusable} />;
 }
 
-function ByDay(props: { readonly left: number; readonly last: number; readonly tip: { readonly title: string; readonly line: string } | null }) {
-  const tip = useTip({ ...(props.tip ?? { title: "", line: "" }), page: "t:lead" });
+function ByDay(props: { readonly left: number; readonly last: number; readonly tip: { readonly title: string; readonly line: string }; readonly focusable: boolean }) {
+  const tip = useTip({ ...props.tip, page: "t:lead" }, { focusable: props.focusable });
   const pad = useTapPad(true);
   return (
-    <span className="by-day" data-lead-days={props.left} data-by-day={props.last} data-last={props.left <= 1 ? "true" : undefined} {...(props.tip === null ? {} : { ...tip, style: pad.style })}>
-      {props.left <= 1 ? "TODAY" : `BY DAY ${props.last}`}
-      {props.tip !== null && pad.node}
+    <span {...tip} className="by-day" data-lead-days={props.left} data-by-day={props.last} data-last={props.left <= 1 ? "true" : undefined} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={pad.style}>
+      {props.last}
+      {pad.node}
     </span>
   );
 }
@@ -283,7 +278,7 @@ function When(props: { readonly lead: LeadView; readonly day: number }) {
             <Fact sym={h} tip={{ title: `Hint: ${h}`, line: "The symbol its case asks for most." }} data={{ hint: h }} />
           </span>
         ))}
-      <OpenDays lead={l} day={props.day} tip={daysOf(l, props.day)} />
+      <OpenDays lead={l} day={props.day} />
     </>
   );
 }

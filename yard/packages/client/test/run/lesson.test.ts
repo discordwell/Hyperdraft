@@ -87,10 +87,13 @@ describe("a position", () => {
     startLessons(p.store, "title");
     p.solve();
     const [guide] = tagsWith(render(p.store, frame.frame), { "data-region": "guide" });
-    const { file, stamp } = closedAt({ w, h });
-    // How far the stamp reaches down: half its letters and its turned length.
-    const foot = stamp.y + stamp.letters * 0.65 + stamp.letters * 2.4 * Math.sin((-stamp.turn * Math.PI) / 180);
-    expect(Number(/top:([\d.]+)px/.exec(guide!)![1])).toBeGreaterThan(Math.max(file.y + file.h, foot));
+    const { file, stamp } = closedAt({ w, h }, true);
+    // How far the stamp reaches: half its turned length to the left, and down half its letters too.
+    const half = stamp.letters * 2.4;
+    const foot = stamp.y + stamp.letters * 0.65 + half * Math.sin((-stamp.turn * Math.PI) / 180);
+    const [left, top, width] = ["left", "top", "width"].map((k) => Number(new RegExp(`[;"]${k}:([\\d.]+)px`).exec(guide!)![1])) as [number, number, number];
+    expect(top).toBeGreaterThan(file.y + file.h);
+    expect(left + width <= stamp.x - half || top >= foot, `words ${left} to ${left + width} from ${top}`).toBe(true);
   });
 
   it("marks its way only after a wrong turn, but for the first two, which show how a card is played and spent", () => {

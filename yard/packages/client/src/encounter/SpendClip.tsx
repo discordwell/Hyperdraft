@@ -8,14 +8,14 @@
 // is held for a later beat (rule 28, ruling 10) and the wilds the spend is
 // given (rules 26 and 29). Undo is its arrow over its name. END TURN is the owner's
 // pennant with nothing under it ("CLOSE THE CASE" when the staged spend closes
-// the case); pointing at it, or focusing it, opens the whole forecast above
-// the clip, the hand's fate at the end of the turn among its rows. END TURN
+// the case); its tooltip is the whole forecast, the hand's fate at the end of
+// the turn among its rows. END TURN
 // sends the legal end of turn whose spend equals the staging; when the plan
 // kills, it arms in two presses (§6.8). Every number and symbol is the plan's
 // (plan.ts, core's endTurnPlan).
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFaceView, CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -30,7 +30,7 @@ import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
-import { tips, useHoldUnder, useTip } from "../shared/ui/Tip.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
@@ -66,7 +66,7 @@ function EndFace(props: { readonly label: string; readonly state: PennantState; 
   return (
     <>
       <PennantArt w={props.w} h={props.h} state={props.state} />
-      {/* A long label (the armed "THIS KILLS YOU. PRESS AGAIN") breaks onto two lines at a size that reads on the cloth. */}
+      {/* The armed "THIS KILLS YOU. PRESS AGAIN" stands in two lines, as large as END TURN did. */}
       <span className="pennant-label" data-long={props.label.length > 16 ? "true" : undefined} {...words}>
         {props.label}
       </span>
@@ -80,56 +80,33 @@ function EndFace(props: { readonly label: string; readonly state: PennantState; 
 /** END TURN on its cloth: how the turn ends is read first at the right end. */
 const END_FS = "calc(var(--fs-xl) * 1.2)";
 
-const FORECAST = "At the end of this turn";
-
 type Planned = { readonly plan: EndTurnPlan; readonly m: EncounterModel; readonly staged: readonly CardUid[] };
 
-/** The forecast's rows, the rules' words in them marked. */
-function ReceiptRows(props: Planned) {
-  const { plan, m } = props;
-  const spends = [...props.staged.map((u) => m.faceOf(u)), ...m.enc.bothSpends].filter((x) => x !== null);
-  return receiptRows(plan, m.enc, props.staged, spends, m.enemyName).map(([head, body]) => (
-    <div key={head} data-receipt-row={head} style={{ display: "flex", gap: 8 }}>
-      <b style={{ width: 54, flex: "none" }}>{head}</b>
-      <span>
-        <Words text={body} />
-      </span>
-    </div>
-  ));
-}
-
-/** The forecast held, as END TURN's explanation: its words can be gone in to, and its page is one step away. */
-const forecastWords = (p: Planned): TipWords => ({
-  title: FORECAST,
-  line: "",
-  page: "t:turn",
-  extra: {
-    key: "forecast",
-    node: (
-      <div data-region="end-turn-forecast" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.4 }}>
-        <ReceiptRows {...p} />
-      </div>
-    ),
-  },
-});
-
-/** The whole forecast, standing on the clip's top edge over the stage's lower right: END TURN's tooltip. */
-function Receipt(props: Planned) {
-  const { m } = props;
-  return (
-    <div
-      data-region="end-turn-forecast"
-      data-words="tooltip"
-      className="paper enc-receipt"
-      role="note"
-      style={{ position: "absolute", left: right(m.layout.clip) - 384, width: 384, bottom: m.layout.bottom.y + m.layout.bottom.h - m.layout.clip.y + 8, zIndex: "var(--z-inspect)", padding: "8px 10px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)" }}
-    >
-      <div className="display" style={{ fontSize: "var(--fs-lg)" }}>
-        {FORECAST.toUpperCase()}
-      </div>
-      <ReceiptRows {...props} />
-    </div>
-  );
+/** The whole forecast, END TURN's tooltip: how the turn ends, a row for each thing, the rules' words in it marked. */
+function forecastWords(p: Planned): TipWords {
+  const { plan, m, staged } = p;
+  const spends = [...staged.map((u) => m.faceOf(u)), ...m.enc.bothSpends].filter((x) => x !== null);
+  const rows = receiptRows(plan, m.enc, staged, spends, m.enemyName);
+  return {
+    title: "At the end of this turn",
+    line: "",
+    page: "t:turn",
+    extra: {
+      key: JSON.stringify(rows),
+      node: (
+        <div data-region="end-turn-forecast" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.4 }}>
+          {rows.map(([head, body]) => (
+            <div key={head} data-receipt-row={head} style={{ display: "flex", gap: 8 }}>
+              <b style={{ width: 54, flex: "none" }}>{head}</b>
+              <span>
+                <Words text={body} />
+              </span>
+            </div>
+          ))}
+        </div>
+      ),
+    },
+  };
 }
 
 /**
@@ -305,23 +282,11 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const snap = useSnap();
   const drag = dragOf(store);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
-  const [open, setOpen] = useState(false);
-  const endTurn = useRef<HTMLDivElement>(null);
   const { m, plan: f, after, reduced } = props;
   const { enc, layout } = m;
   const u = layout.u;
   const pending = m.live && enc.pending !== null;
-  // The forecast is for the turn being planned: a press that ends the turn closes it, and it opens again
-  // only when the pointer comes back to END TURN, so the next turn's board is not hidden under it.
-  useEffect(() => setOpen(false), [snap.revision]);
   const staged = snap.staging.spend;
-  // Held by a right click or a finger (which does not end the turn; a tap still does), it stays with its words to go in
-  // to, in the hover's place.
-  const hold = useHoldUnder(() => {
-    if (f === null || pending || endTurn.current === null) return null;
-    setOpen(false);
-    return { words: forecastWords({ plan: f, m, staged }), el: endTurn.current };
-  });
   const limit = enc.spendLimit;
   const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
   const slots = (layout.phone === true ? phoneSlotRects : spendSlotRects)(layout.clip, layout.spendSlot, nSlots);
@@ -335,6 +300,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const guard = f === null || !m.live ? null : endTurnGuard(store, snap);
   const armed = guard === "kills" && snap.endArmed === "kills";
   const asking = guard === "ask" && snap.endArmed === "ask";
+  // Its words wait till the pointer has rested on it (Tip.tsx): on his way to press he reads nothing. Nor do they lie on the question he is asked.
+  const forecast = useTip(f === null ? { title: "", line: "" } : forecastWords({ plan: f, m, staged }), { reduced });
+  const said = f === null || pending || asking ? undefined : forecast;
   const closes = f?.closes === true;
   // A card that closes a spend slot for the turn (Under the Table) shows the slot it closes; a drink closes none.
   const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
@@ -468,21 +436,10 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
       )}
       <UndoButton m={m} reduced={reduced} />
       <div
-        ref={endTurn}
         data-region="end-turn"
         data-waiting={pending ? "true" : undefined}
         data-guide={guideMarks(snap)?.end === true ? "end" : undefined}
         style={at(layout.endTurn, { display: "flex", flexDirection: "column", zIndex: 2 })}
-        onPointerEnter={(e) => e.pointerType === "mouse" && tips.get()?.pinned !== true && setOpen(true)}
-        onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
-        {...hold}
-        onFocus={(e) => {
-          // Focus from the keyboard opens it at once; a press's focus leaves it to the pointer, as at every tooltip
-          // (Tip.tsx). Regression (the hosted phone build, 2026-12-20): a tap on END TURN focused it, so the forecast
-          // opened over the start of "End without spending?".
-          if (e.target.matches(":focus-visible")) setOpen(true);
-        }}
-        onBlur={() => setOpen(false)}
         onClickCapture={(e) => {
           // SPEC §6.8: a press right after a drop never ends the turn. (Nor does the release of a hold: Tip.tsx takes it.)
           if (store.clock.now() - drag.lastDropAt < DROP_QUIET_MS) {
@@ -494,6 +451,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {guard !== null && !armed && !asking && key !== null ? (
           <button
             type="button"
+            {...said}
             className={pennant ? "pennant" : undefined}
             data-control="end-turn-arm"
             data-move-on="end-turn"
@@ -519,7 +477,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             </ActionButton>
           </div>
         ) : (
-          <ActionButton actionKey={key} danger={armed} className={pennant ? "pennant" : undefined} moveOn="end-turn" style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : END_FS, borderWidth: "var(--stroke)" }}>
+          <ActionButton actionKey={key} tip={said} danger={armed} className={pennant ? "pennant" : undefined} moveOn="end-turn" style={{ flex: 1, fontSize: END_FS, borderWidth: "var(--stroke)" }}>
             {/* A choice pending keeps the ready cloth: the turn goes on after the choice (the owner's first game,
                 2026-12-06: the slate "off" cloth under the scry tray read as the turn being over). */}
             <EndFace label={label} state={armed ? "armed" : legal || pending ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
@@ -527,7 +485,6 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         )}
         {pending && <EndTurnWaits />}
       </div>
-      {open && f !== null && !pending && !(asking && layout.phone === true) && <Receipt plan={f} m={m} staged={staged} />}
     </>
   );
 }
