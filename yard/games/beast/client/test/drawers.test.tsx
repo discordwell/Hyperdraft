@@ -16,6 +16,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { listLay } from "../../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
@@ -37,12 +38,15 @@ function boxAt(w: number, h: number, form: "desk" | "phone" = "desk") {
   return b.box;
 }
 /** His deck of these cards, opened over the page of a new run. */
-function deckOf(cards: readonly CardId[], box = boxAt(1728, 934), raised = false) {
+function deckPage(cards: readonly CardId[], box = boxAt(1728, 934), raised = false) {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(structuredClone(newRun(game, { seed: seed(7), difficulty: "regular", deck: cards.map((card) => ({ card, upgraded: false })) })) as GameState as BeastState);
   const model = { ...store.getSnapshot().model!, raised }, o = model.obs!;
-  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(client.views.drawers[DRAWER.deck]!, { box, model, send: () => {} } as never))));
+  return { o, page: createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(client.views.drawers[DRAWER.deck]!, { box, model, send: () => {} } as never))) };
+}
+function deckOf(...of: Parameters<typeof deckPage>) {
+  const { o, page } = deckPage(...of), markup = renderToStaticMarkup(page);
   const [list, large] = markup.split("data-drawer-large=") as [string, string];
   return { o, groups: deckGroups(o.run.deck), markup, list, large };
 }
@@ -89,6 +93,25 @@ describe("the deck on a desk", () => {
       expect(lay.perRow * (lay.card.w + LIST.apart.x) + LIST.aside + lay.side, `${w} by ${h}`).toBeLessThanOrEqual(room.w + LIST.apart.x);
     }
   });
+});
+
+it("a click holds a card large while the pointer crosses others on its way to it, until another is clicked or the pointer comes back to the list", async () => {
+  const { o, page } = deckPage(STARTER.map(kindId)), [first, second, third] = deckGroups(o.run.deck).map((g) => String(g.card.uid)) as [string, string, string];
+  const at = await mounted(page), large = () => at.of("div").find((d) => d["data-drawer-large"] !== undefined)!["data-drawer-large"];
+  const on = (uid: string) => at.point("data-card-uid", uid);
+  await on(second);
+  expect(large(), "pointed at").toBe(second);
+  await at.click();
+  await on(third);
+  expect(large(), "crossed").toBe(second);
+  await at.point("data-drawer-large", second);
+  expect(large(), "on the large card").toBe(second);
+  await on(first);
+  expect(large(), "back in the list").toBe(first);
+  await at.click();
+  await on(third);
+  await at.click();
+  expect(large(), "another clicked").toBe(third);
 });
 
 describe("the deck on a phone", () => {

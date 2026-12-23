@@ -16,14 +16,14 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { OVER_FINGER, refusals } from "../../../../packages/shell/src/ui/refused.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import type { Ending } from "../fight.tsx";
-import { Ends, WickWords, costSays, endTurnKey, wickSaid } from "../fight.tsx";
+import { Ends, costSays, endTurnKey, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
 import { Lights, SINKS, Swell } from "../afloat.tsx";
 import { Burnt } from "../burnt.tsx";
 import { paceOf } from "../pace.ts";
 import { Played, standsOf } from "../flight.tsx";
 import { Rises } from "../rises.tsx";
-import { HandFull, LostCard, lostToDark, stakeOf, stakeTip } from "../lantern.tsx";
+import { HandFull, LostCard, OnOne, lostToDark } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
 import { Loss, Mouths, outcomeOf, sameFor, wonBy } from "../outcome.tsx";
 import { HAND_WORDS, HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, heroPlate, intentOf, marksOf, presentedHand, tellerOf } from "../table.tsx";
@@ -48,32 +48,13 @@ type Encounter = NonNullable<ReturnType<typeof encounterOf>>;
 /** A card for a foe let go over Pip goes back to the hand; one that needs none is played there as on the rest of the sea. */
 const onPip = (plays: Parameters<typeof aims>[0], target: string | null): string | null => (target === HERO && !aims(plays) ? "stage" : target);
 
-/** What winning now, or by the card held, would do to the lantern. Nothing for one that is never lit. */
-function Stake({ o, enc, l, would }: { readonly o: MothObs; readonly enc: Encounter; readonly l: PhoneFight; readonly would: Outcome["won"] }) {
-  const wick = wickOf(enc), stake = stakeOf(wick, would, o.lantern), tip = useTip(stakeTip(wick, o.run.act));
-  if (stake === null) return null;
-  const { kept, turns, lines } = stake;
-  return (
-    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="ph-stake display" style={{ ...at(l.lantern), ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}) }}>
-      {lines.map(({ says, glyph, now }, i) => (
-        <span key={says} data-now={now ? "" : undefined}>
-          {i === 0 && <Glyph name={kept ? "lantern" : "lantern-out"} size={16} />}
-          {says}
-          {glyph !== undefined && <Glyph name={glyph} size={12} />}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-function EndTurn({ says: { cost, wick, glows, would }, enc, action, l }: { readonly says: Ending; readonly enc: Encounter; readonly action: ActionKey | null; readonly l: PhoneFight }) {
-  const rule = wickOf(enc);
+function EndTurn({ says: { cost, wick, glows, would }, action, l }: { readonly says: Ending; readonly action: ActionKey | null; readonly l: PhoneFight }) {
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="ph-end" style={at(l.end)} attrs={{ ...(l.end.h < 56 ? { "data-tight": "" } : {}), ...(glows && action !== null ? { "data-lit": "" } : {}), ...(would ? { "data-would": "" } : {}) }}>
       <b>End turn</b>
       <span data-region="turn-cost" data-falls={cost.short === "You will fall" ? "" : undefined}>{cost.short}</span>
-      <small data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}><WickWords wick={wick} rule={rule} /></small>
+      {wick.short !== "" && <small data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}>{wick.short}</small>}
     </ActionButton>
   );
 }
@@ -239,8 +220,8 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         <UndoButton style={at(l.undo)} />
         {choice === null ? (
           <>
-            <Stake o={o} enc={enc} l={l} would={wonBy(tried !== null ? [tried] : enemies.map((e) => outcomeOf(m.obs, takesOf(e.uid))))} />
-            <Ends m={m} enc={enc} goes={would} drop={() => { setRead(null); send({ kind: "local", msg: { t: "drop" } }); }}>{(says) => <EndTurn says={says} enc={enc} action={endTurnKey(m.legal)} l={l} />}</Ends>
+            <span className="ph-stake" style={at(l.lantern)}><OnOne small act={o.run.act} lantern={o.lantern} wick={wickOf(enc)} energy={v?.energy ?? enc.energy} would={wonBy(tried !== null ? [tried] : enemies.map((e) => outcomeOf(m.obs, takesOf(e.uid))))} /></span>
+            <Ends m={m} enc={enc} goes={would} drop={() => { setRead(null); send({ kind: "local", msg: { t: "drop" } }); }}>{(says) => <EndTurn says={says} action={endTurnKey(m.legal)} l={l} />}</Ends>
           </>
         ) : (
           <Choosing left={choice.remaining} top={choice.choice === "topdeck"} upTo={choice.own?.ev === "burnUpTo"} choose={held === null ? null : chosen(held.uid)} done={m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null} l={l} />

@@ -780,9 +780,6 @@ describe("the skin", () => {
     const loud = slot(gloss.card!.over!(face(3, "starter"), 33));
     expect(loud).toContain('aria-label="Loud 3"');
     expect(loud).toContain(">3</span>");
-    const quiet = slot(gloss.card!.over!(face(0, "starter"), 33));
-    expect(quiet).toContain('aria-label="Quiet"');
-    expect(quiet).not.toMatch(/>0</);
     expect(slot(gloss.card!.over!(face(null, "starter"), 33))).toBe("<div></div>");
     // A picture its words left too low for the mark wears none of it, never a cut one.
     expect(slot(gloss.card!.over!(face(3, "starter"), 20))).toBe("<div></div>");

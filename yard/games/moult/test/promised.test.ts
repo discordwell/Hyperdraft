@@ -6,7 +6,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { cardId, createLog, favorId, gainFavor, legalActions, modulesOf, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { viewOf } from "../mechanics/moult.ts";
-import { promised } from "../mechanics/things.ts";
+import { gives, promised } from "../mechanics/things.ts";
 
 const press = (state: GameState, is: (key: string) => boolean): GameState => {
   const found = legalActions(game, state).find((l) => is(l.key));
@@ -63,6 +63,9 @@ describe("what the map promises", () => {
         expect(got.card, says).toBe(/a card/.test(says));
         const some = /(a|two) relics?\b/.exec(says);
         expect(got.relics, says).toBe(some === null ? 0 : NUMBER[some[1]!]);
+        // The list beside the map says it in two words.
+        const few = gives(game, at.state.run, kind);
+        expect(few, says).toBe(kind === "hard" ? ["", "a relic", "two relics"][got.relics] : got.card ? "a card" : "a jar");
         const range = /(\d+) to (\d+) pearls/.exec(says);
         if (range !== null) expect(got.gold >= Number(range[1]) && got.gold <= Number(range[2]), `${got.gold}: ${says}`).toBe(true);
         else expect(got.gold > 0, `${got.gold}: ${says}`).toBe(false);

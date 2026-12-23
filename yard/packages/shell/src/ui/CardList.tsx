@@ -52,21 +52,23 @@ export function CardList<T>(props: {
   readonly name: string;
   readonly point: (t: T | null) => void;
   readonly rests?: boolean;
+  /** A list that only shows: a click holds its card large, so that the pointer can cross others on its way there, until another is clicked or the pointer comes back from outside the list (as asked, 2026-12-23). */
+  readonly holds?: boolean;
   /** Attributes of the part that scrolls, of the rows in it, and of a card's place. */
   readonly attrs?: Attrs;
   readonly rows?: Attrs;
   readonly place?: (t: T) => Attrs;
 }) {
   const { items, lay, sizes: z } = props;
-  const list = useRef<HTMLDivElement | null>(null);
+  const list = useRef<HTMLDivElement | null>(null), held = useRef(false);
   const perRow = Math.max(1, Math.min(lay.perRow, items.length));
   const scrolls = Math.ceil(items.length / perRow) * (lay.card.h + z.apart.y) + ENDS > props.tall;
   return (
     <div className="col" style={{ alignItems: "center", minHeight: 0, maxHeight: props.tall, flex: "none" }}>
-      <div ref={list} {...props.attrs} {...(props.rests === true ? { onPointerLeave: () => props.point(null) } : {})} style={{ padding: `0 ${ENDS}px ${ENDS}px`, boxSizing: "border-box", ...(scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
+      <div ref={list} {...props.attrs} {...(props.rests === true ? { onPointerLeave: () => props.point(null) } : {})} {...(props.holds === true ? { onPointerEnter: () => void (held.current = false) } : {})} style={{ padding: `0 ${ENDS}px ${ENDS}px`, boxSizing: "border-box", ...(scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
         <div className="row" {...props.rows} style={{ justifyContent: "flex-start", flexWrap: "wrap", gap: `${z.apart.y}px ${z.apart.x}px`, width: perRow * (lay.card.w + z.apart.x) - z.apart.x, paddingTop: z.apart.y }}>
           {items.map((t) => (
-            <span key={props.keyOf(t)} data-list-card="" {...props.place?.(t)} onPointerEnter={() => props.point(t)} onFocus={() => props.point(t)} style={PLACE}>
+            <span key={props.keyOf(t)} data-list-card="" {...props.place?.(t)} onPointerEnter={() => held.current || props.point(t)} onFocus={() => props.point(t)} {...(props.holds === true ? { onClick: () => (held.current = true, props.point(t)) } : {})} style={PLACE}>
               {props.draw(t)}
             </span>
           ))}
