@@ -345,12 +345,12 @@ function Places({ who, at, board, house: now, tells, grown, leading, over, beat,
         {scene === 'sick' && <b className="cats-sick-word">Sick!</b>}
       </span>
       {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} told={tells} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} up={mine && !at.phone ? house.signs[p].y - house.touch[p].y - 14 * s : undefined} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
-      <Head who={who} house={house} score={side} told={tells} grown={grown} late={late} board={board} s={s} mine={mine} above={mine && at.phone} over={over} />
+      <Head who={who} house={house} score={side} told={tells} grown={grown} late={late} board={board} s={s} mine={mine} over={over} />
     </>
   );
 }
 
-function Head({ who, house, score, told, grown, late, board, s, mine, above, over }: { who: Who; house: HouseAt; score: House; told: boolean; grown: number; late: number; board: CatsBoard; s: number; mine: boolean; above: boolean; over: PlaceName | null }) {
+function Head({ who, house, score, told, grown, late, board, s, mine, over }: { who: Who; house: HouseAt; score: House; told: boolean; grown: number; late: number; board: CatsBoard; s: number; mine: boolean; over: PlaceName | null }) {
   const { head, next } = board[who], u = house.head.u * s, wide = 100 * u;
   return (
     <>
@@ -361,7 +361,8 @@ function Head({ who, house, score, told, grown, late, board, s, mine, above, ove
       <span className="cats-rule" style={{ ...areaOf(house.rule), zIndex: mine ? Z.you : Z.foe }}>
         <span className="cats-frame" data-look={`${who}_head`} data-small="no" data-who={who}><Marks says={board.cards[`${who}_head`]?.says} high={house.rule.h * 0.8} wide={house.rule.w * 0.9} /></span>
       </span>
-      {next > 0 && board.phase !== 'over' && <span className="cats-next" data-look={`${who}_next`} data-small="no" data-who={who} style={{ left: house.score.x, top: house.score.y + house.score.h * (above ? -0.5 : 0.5), translate: `-50% ${above ? '-102%' : '2%'}`, zIndex: mine ? Z.signs : Z.foe + 3 }}><Mark of={`gift:+${next}`} size={Math.max(28, house.score.h * 0.56)} /></span>}
+      {/* At the corner of your plate: under it hangs the rule. */}
+      {next > 0 && board.phase !== 'over' && <span className="cats-next" data-look={`${who}_next`} data-small="no" data-who={who} style={{ left: house.score.x - (mine ? house.score.h * 0.7 : 0), top: house.score.y + house.score.h * (mine ? -0.5 : 0.5), translate: `-50% ${mine ? '-50%' : '2%'}`, zIndex: mine ? Z.signs : Z.foe + 3 }}><Mark of={`gift:+${next}`} size={Math.max(28, house.score.h * 0.56)} /></span>}
     </>
   );
 }

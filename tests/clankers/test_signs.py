@@ -21,6 +21,6 @@ def test_the_number_of_a_sign_is_in_the_words_of_its_card():
             assert re.search(rf"\b({words.get(n, n)})\b", C.says(PARTS[name])), f"{name}: {told}"
 
 
-def test_the_page_draws_every_sign():
+def test_the_page_draws_every_sign_and_no_other_but_those_of_what_lies_ahead():
     drawn = set(re.findall(r"^  (\w+): <", (PAGE / "does.tsx").read_text(encoding="utf-8"), re.M))
-    assert {told.split()[0] for told in SIGNS.values()} == drawn
+    assert {told.split()[0] for told in SIGNS.values()} | {"open", "back", "end"} == drawn

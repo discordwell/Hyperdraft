@@ -11,6 +11,7 @@ let now: number;
 beforeEach(() => {
   now = 10_000;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(280); // as wide as in a pack on a phone: it can be read where it lies
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });
 afterEach(() => {
@@ -21,15 +22,17 @@ afterEach(() => {
 function Row({ leafs, pack }: { leafs?: boolean; pack: string }) {
   const [taken, take] = useState<string[]>([]);
   return (
-    <Cards cards={cards} came={pack} onTap={(name) => take((was) => [...was, name])} onDrop={() => undefined}>
+    <Cards cards={cards} came={pack} does={() => '+'} onTap={(name) => take((was) => [...was, name])} onDrop={(name, place) => take((was) => [...was, `${name} to ${place}`])}>
       <div data-leaf={leafs ? '' : undefined}>{NAMES.filter((n) => !taken.includes(n)).map((n) => <i key={n} data-card={n} role="button" aria-label={n} />)}</div>
       <p>{taken.join(', ')}</p>
     </Cards>
   );
 }
+const point = (el: EventTarget, type: string, x: number, y: number, pointerType: string) =>
+  act(() => { el.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 }), { pointerId: 1, isPrimary: true, pointerType })); });
 const tap = (name: string, x: number, pointerType: string) => {
-  const el = screen.getByRole('button', { name }), at = { bubbles: true, clientX: x, clientY: 300, button: 0 };
-  act(() => { for (const type of ['pointerdown', 'pointerup']) el.dispatchEvent(Object.assign(new MouseEvent(type, at), { pointerId: 1, isPrimary: true, pointerType })); });
+  const el = screen.getByRole('button', { name });
+  for (const type of ['pointerdown', 'pointerup']) point(el, type, x, 300, pointerType);
 };
 const taken = () => document.querySelector('p')!.textContent;
 
@@ -65,4 +68,22 @@ it('a pack that has only just come is not taken from by the tap that brought it'
   now += 300;
   tap('Naga', 180, 'touch');
   expect(taken()).toBe('Naga');
+});
+
+it('a card that is held up under the finger comes along when it is pulled', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  document.elementFromPoint = () => document.querySelector('p');
+  render(<Row leafs pack="1" />);
+  document.querySelector('p')!.dataset.drop = 'mine';
+  const naga = screen.getByRole('button', { name: 'Naga' });
+  point(naga, 'pointerdown', 180, 300, 'touch');
+  act(() => { vi.advanceTimersByTime(500); });
+  expect(screen.getByRole('tooltip', { name: 'Naga' })).toBeInTheDocument();
+  point(window, 'pointermove', 200, 300, 'touch');
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  expect(naga).toHaveAttribute('data-lifted');
+  point(window, 'pointermove', 200, 500, 'touch');
+  point(window, 'pointerup', 200, 500, 'touch');
+  expect(taken()).toBe('Naga to mine');
+  vi.useRealTimers();
 });
