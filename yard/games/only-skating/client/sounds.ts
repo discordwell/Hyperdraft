@@ -97,7 +97,7 @@ function golden(greeting: Greeting): AudioSound {
     bus: "effects",
     variants: 1,
     ms: MS,
-    level: 0,
+    level: -4,
     draw(ctx) {
       const out = ctx.destination;
       // It opens: air rushing in, and voices coming up under it.
@@ -159,7 +159,7 @@ function crowdNoise(loud: number, roar: boolean): AudioSound {
     variants: 1,
     ms: Math.round(end * 1000),
     // A small crowd sits well under a hit; a full one is as loud as anything.
-    level: Math.round((1 - k) * 14) + (roar ? 0 : 5),
+    level: -Math.round((1 - k) * 14) - (roar ? 4 : 9),
     draw(ctx) {
       const out = ctx.destination;
       const rise = roar ? 0.09 : 0.05;
@@ -216,7 +216,7 @@ const KNOCKS: AudioSound = {
   bus: "effects",
   variants: 1,
   ms: 900,
-  level: 4,
+  level: -6,
   draw(ctx) {
     const out = ctx.destination, end = 0.9;
     [0, 0.21, 0.42].forEach((at, i) => {
@@ -237,7 +237,7 @@ const TURNED: AudioSound = {
   bus: "effects",
   variants: 1,
   ms: 2100,
-  level: 0,
+  level: -4,
   draw(ctx) {
     const out = ctx.destination, end = 2.1, down = 0.62;
     // Links, falling faster and faster, and the last of it in a heap.
@@ -298,7 +298,7 @@ const OFF_THE_CART: AudioSound = {
   bus: "effects",
   variants: 1,
   ms: 1300,
-  level: 5,
+  level: -12,
   draw(ctx) {
     const out = ctx.destination;
     rolling(ctx, out, [[0, 0.1], [0.12, 0.42], [0.46, 0.2], [0.62, 0]], [0.09, 0.2, 0.36]);
@@ -316,7 +316,7 @@ const DROPPED: AudioSound = {
   bus: "effects",
   variants: 1,
   ms: 1250,
-  level: 2,
+  level: -9,
   draw(ctx) {
     const out = ctx.destination, thud = ctx.createOscillator();
     knock(ctx, out, 0, 1050, 1);
@@ -341,3 +341,6 @@ export function droppedSound(from: PageKind, to: PageKind, o: SkateObs | null): 
 export function offeredSound(from: string | null, to: string | null, o: SkateObs | null): SoundAsk | null {
   return to === null && from?.startsWith(SCENE_OVER) === true && o?.screen.view === "over" && o.screen.result === "won" && o.run.difficulty === "hard" ? { sound: "boards.off" } : null;
 }
+
+/** All of them. */
+export const OWN_SOUNDS: Readonly<Record<string, AudioSound>> = { ...HAND_SOUNDS, ...CROWD_SOUNDS, ...DEBT_SOUNDS, ...BOARD_SOUNDS };
