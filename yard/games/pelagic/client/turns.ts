@@ -10,10 +10,10 @@ import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { lastPress } from "../../../packages/shell/src/ui/click.ts";
 import { DARK_WATER } from "./ends.ts";
 import type { Shape } from "./shape.tsx";
-import { wonSheet, wonTurn } from "./turns-won.ts";
+import { wonSheet } from "./turns-won.ts";
 
 type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next" | "fades" | "yard" | "back";
-const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 540, next: 300, fades: 1100, yard: 320, back: 300 };
+const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 420, next: 300, fades: 1100, yard: 320, back: 300 };
 
 /** The part of a stop's page where one of her cards is chosen (route.ts). */
 export const YARD = "yard";
@@ -69,7 +69,7 @@ const ROUND = "pelagic-round";
 const SHEET = [
   // The line stands while the water behind it moves: as it was until the page that goes has gone, and the next page's hangs
   // as it did (line.tsx). A page of no run has none, and it goes with the one it hung on.
-  `html[data-goes-from][data-goes-to] [data-line]{view-transition-name:${ROUND}}`,
+  `html[data-goes-from][data-goes-to] [data-region="run-bar"][data-line]{view-transition-name:${ROUND}}`,
   each("won", ' [data-region="run-bar"]', `view-transition-name:${ROUND}`),
   `::view-transition-group(${ROUND}){z-index:1;animation:none}`,
   `::view-transition-old(${ROUND}){animation:none}`,
@@ -186,7 +186,6 @@ const SHEET_ID = "pelagic-turns";
 export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (from, to) => {
   const move = moveOf(from, to);
   if (move === null) return undefined;
-  if (move === "won") wonTurn();
   if (to === "fight") dove = performance.now();
   if (move === "into" && typeof document !== "undefined") {
     const her = document.querySelector("[data-her]");

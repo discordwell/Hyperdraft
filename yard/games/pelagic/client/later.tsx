@@ -34,11 +34,15 @@ export const Again = (props: { readonly part: Later<unknown> }) => (
   </div>
 );
 
+/** A page drawn with the last of them. */
+const page = (which: "Fight" | "Won") => function Deep(props: ViewProps<Shape>) {
+  const It = useLater(DEEP).it?.[which];
+  return It === undefined ? <Again part={DEEP} /> : <It {...props} />;
+};
 /** The fight's page. */
-export function Fight(props: ViewProps<Shape>) {
-  const { it } = useLater(DEEP);
-  return it === null ? <Again part={DEEP} /> : <it.Fight {...props} />;
-}
+export const Fight = page("Fight");
+/** The page after a hunt, which stands in the hunt's own water (reward.tsx). */
+export const Won = page("Won");
 
 export const fightKeys: NonNullable<Views<Shape>["keys"]> = (e, m, send) => DEEP.now().it?.fightKeys(e, m, send) ?? false;
 

@@ -25,6 +25,7 @@ import { useHoming } from "./homing.tsx";
 import { depthName } from "./run-said.ts";
 import { lostOf } from "../skin/arms.ts";
 import { Line } from "./line.tsx";
+import type { PlateSize } from "./plate.tsx";
 import { HerPlate, healthSaid } from "./plate.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
 import { Stays } from "./stays.tsx";
@@ -240,7 +241,7 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
  * The run bar: health, the catch and the keepsakes at its left; the depth, the Gang page and the map at its right; the
  * shell's settings last. Dressed as `dress` says (dress.tsx), the game's own dress by default.
  */
-export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: Point | null | undefined }) {
+export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: (Point & { readonly size?: PlateSize }) | null | undefined }) {
   useHoming();
   useCarriedBack();
   const o = pageObs(props.m);
@@ -253,7 +254,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
         <WentNote m={props.m} box={props.box} />
         <Stays m={props.m} box={props.box} />
         <Line o={o} now={now} box={props.box} send={props.send} foot={props.foot} />
-        {o.screen.view !== "encounter" && props.her !== null && <HerPlate hp={hp} max={now.run.maxHp} at={props.her ?? props.box} />}
+        {o.screen.view !== "encounter" && props.her !== null && <HerPlate hp={hp} max={now.run.maxHp} at={props.her ?? props.box} size={props.her?.size} />}
       </>
     );
   const fit = keepsakesFit(props.box, now);

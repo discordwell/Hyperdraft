@@ -88,6 +88,23 @@ describe("Maren", () => {
     expect(bare({ eight: spent(0) })).toBe(bare({ shut: 0 }));
     expect(new Set([0, 0.8, 1, 4, 7].map((n) => bare({ eight: spent(n) }))).size).toBe(5);
   });
+
+  it("has every arm back as it was once her ink comes down, however long it was up", async () => {
+    // The one that holds it was made shallower again with every picture and never set back: it lay under her as a black blot (2026-12-23).
+    const [{ model }, { rig, sample }] = await Promise.all([import("../skin/figures.ts"), import("../skin/poses.ts")]);
+    const her = rig(false), rest = sample("idle", 0);
+    model(her, "maren", "blue");
+    const sizes = (): readonly number[][] => {
+      const all: number[][] = [];
+      her.body.traverse((o) => all.push(o.scale.toArray()));
+      return all;
+    };
+    her.hold({ ...rest, inks: 0 });
+    const before = sizes();
+    for (let i = 0; i < 40; i++) her.hold({ ...rest, inks: 1 });
+    her.hold({ ...rest, inks: 0 });
+    expect(sizes()).toEqual(before);
+  });
 });
 
 describe("the Bottom's plates", () => {

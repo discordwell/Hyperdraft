@@ -21,10 +21,11 @@ import { waterOf } from "../../skin/waters.ts";
 import type { Cast } from "./cast.ts";
 import { cast3d, castFlat, learnCast, onSheet, readyCast } from "./cast.ts";
 import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
+import type { Solid } from "./left.ts";
+import { leaves } from "./left.ts";
 import { live } from "./live.ts";
 import { heardNow } from "./looms.ts";
 import type { Scene } from "./scene.ts";
-import type { Sea } from "./sea.ts";
 import { learnSea, readySea, sea3d } from "./sea.ts";
 import type { Pt } from "./measure.ts";
 import { GLOOM } from "./skin-paint.ts";
@@ -56,22 +57,19 @@ function darkens(el: HTMLDivElement | null, s: Scene): void {
   if (el.style.opacity !== seen) el.style.opacity = seen;
 }
 
-/** What a hunt is drawn with: its animals on their canvas, and the place they are in. */
-type Drawn = { readonly animals: Cast; readonly place: Sea | null; readonly canvas: HTMLCanvasElement };
-
-/** The 3D of it, its two canvases laid where the page has room for them: they were there before this hunt and stay after it (glass.ts). */
-function solidOn(at: HTMLElement, seaAt: HTMLElement, backdrop: string, act: Act): Drawn {
+/** The 3D of it, its two canvases laid where the page has room for them: they were there before this hunt and stay after it (glass.ts). `had`: as another page has them. */
+export function solidOn(at: HTMLElement, seaAt: HTMLElement, backdrop: string, act: Act, had: Solid | null = null): Solid {
   const lay = (canvas: HTMLCanvasElement, on: HTMLElement): void => {
     Object.assign(canvas.style, { position: "absolute", inset: "0", width: "100%", height: "100%", display: "block" });
     on.append(canvas);
   };
-  const animals = cast3d(act, backdrop.includes("broadbill"));
+  const animals = had?.animals ?? cast3d(act, backdrop.includes("broadbill"));
   try {
-    const place = sea3d(backdrop);
+    const place = had?.place ?? sea3d(backdrop);
     Object.assign(place.canvas.dataset, { cinema: "fight", coast: backdrop });
     lay(place.canvas, seaAt);
     lay(animals.canvas, at);
-    return { animals, place, canvas: animals.canvas };
+    return { animals, place };
   } catch (error) {
     animals.destroy();
     throw error;
@@ -106,15 +104,18 @@ export function WaterStage(props: StageProps) {
     const g = c2?.getContext("2d") ?? null;
     const o = c4?.getContext("2d") ?? null;
     if (c2 === null || c4 === null || g === null || o === null) return;
-    let drawn: Drawn;
+    let drawn: Solid | null;
+    let animals: Cast;
     try {
-      drawn = solid ? solidOn(solidAt.current!, sea.current!, backdrop, act) : { animals: castFlat(flat.current!, act), place: null, canvas: flat.current! };
+      drawn = solid ? solidOn(solidAt.current!, sea.current!, backdrop, act) : null;
+      animals = drawn?.animals ?? castFlat(flat.current!, act);
     } catch (error) {
       console.warn("The fight's 3D did not start; drawing it flat", error);
       setSolid(false);
       return;
     }
-    const { animals, place, canvas: c3 } = drawn;
+    const place = drawn?.place ?? null;
+    const c3 = drawn?.animals.canvas ?? flat.current!;
     const { clock, replay } = latest.current;
     const time = new StageClock(clock, replay);
     let on = true;
@@ -122,7 +123,9 @@ export function WaterStage(props: StageProps) {
     let real = clock.now();
     let shown = -1e9;
     let drifted = -1e9;
+    let seaAt = 0;
     let renders = 0;
+    let told: Scene | null = null;
     let present = "";
     let facts: StageProbe = { t: 0, acting: null, figures: [], moving: false, renders: 0 };
 
@@ -135,6 +138,7 @@ export function WaterStage(props: StageProps) {
       const level = levelOf(p.motion());
       const held = p.frozen && p.holding?.() !== true;
       if (s === null) return;
+      told = s;
       s.calm = level === "off" || held;
       s.telling = telling;
       s.fore = animals.fore;
@@ -169,7 +173,7 @@ export function WaterStage(props: StageProps) {
       if (place !== null) {
         const sized = place.size(w, h, Math.min(ratio, 1.25));
         if (sized || clock.now() - drifted > DRIFT_MS) {
-          place.draw(s.calm ? 0 : now / 1000);
+          place.draw((seaAt = s.calm ? 0 : now / 1000));
           drifted = clock.now();
         }
       }
@@ -261,8 +265,9 @@ export function WaterStage(props: StageProps) {
       replay.setGoing(null);
       replay.setPlaced(null);
       latest.current.onApi(null);
-      animals.destroy();
-      place?.destroy();
+      // The page after a hunt that is won is the same water.
+      leaves(told, seaAt, drawn);
+      if (drawn === null) animals.destroy();
     };
   }, [solid, backdrop, act]);
 

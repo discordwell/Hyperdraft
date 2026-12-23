@@ -1,7 +1,7 @@
 // The pages between two hunts: a part of the script behind the title (later.tsx). The run page, the act's
 // map in its drawer, and the stops' pages as they come and go. The fight is fight.tsx's; the ending is ended.tsx's; the
-// reward, the Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, rest.tsx, reward.tsx, shop.tsx); the
-// Gang page's drawer is gang.tsx's; the bar is bar.tsx's.
+// Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, rest.tsx, shop.tsx), and what a hunt pays is
+// reward.tsx's, which comes with the fight; the Gang page's drawer is gang.tsx's; the bar is bar.tsx's.
 //
 // The run page is the slope drawn as a thing of the sea (B5.27): the act's map going down toward the whale, over the
 // picture of the slope (`map/act<n>`), with the way taken, the ways open now and the ways shut, every stop ahead as what
@@ -25,14 +25,13 @@ import { layerOf, stopsOpen } from "./grid.tsx";
 import { HerPlate } from "./plate.tsx";
 import { useHuntReady } from "./ready.ts";
 import { Rest, Slept } from "./rest.tsx";
-import { Reward } from "./reward.tsx";
 import { leaves } from "./route.ts";
 import type { Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 import { Shop } from "./shop.tsx";
 import { type Ahead, NarrowSlope, SCROLL_BAR, Slope, useSlopeReady } from "./slope.tsx";
 import { footTaken } from "./stays.tsx";
-import { Treasure, Unknown } from "./stops.tsx";
+import { Reward, Treasure, Unknown } from "./stops.tsx";
 
 export { cues } from "./beats.tsx";
 

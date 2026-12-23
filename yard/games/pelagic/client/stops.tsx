@@ -31,6 +31,7 @@ import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import { terms } from "../wiki/terms.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
+import { Won } from "./later.tsx";
 import { RunBar, barHeight, lostNow } from "./bar.tsx";
 import { faceOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
@@ -41,8 +42,6 @@ import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
 import { YardPage, learners } from "./yard.tsx";
 import { Place } from "./place.tsx";
-import { SaidLine } from "./said.tsx";
-import type { Out } from "./reward.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
 import { footTaken } from "./stays.tsx";
@@ -371,7 +370,7 @@ export function MoveOn(props: { readonly k: ActionKey; readonly word: string; re
 // ---- cards offered ----------------------------------------------------------------------------------------------------------
 
 /** A card offered on a page: its face, the key that takes it (null: it cannot be taken now), and anything under it. */
-export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly tip: { readonly title: string; readonly line: string } | null; readonly under?: ReactNode; /** It has been taken, and its place stands empty. */ readonly gone?: boolean; /** She has not the catch for it. */ readonly short?: boolean; /** And how much is missing, as it is said where it is pressed. */ readonly lacks?: string | null };
+export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly tip: { readonly title: string; readonly line: string } | null; readonly under?: ReactNode; /** Who stands over it, a part of its button, in room `high`; and how it comes up to its place (reward.tsx). */ readonly over?: { readonly who: ReactNode; readonly high: number; readonly rises: CSSProperties }; /** It has been taken, and its place stands empty. */ readonly gone?: boolean; /** She has not the catch for it. */ readonly short?: boolean; /** And how much is missing, as it is said where it is pressed. */ readonly lacks?: string | null };
 
 /**
  * Cards offered, each the button that takes it, in rows that wrap: drawn as the hand draws them, with its wiki page on
@@ -389,24 +388,25 @@ const OFFERED = `
 [data-price] { transition: transform 140ms cubic-bezier(.2,.9,.3,1.4), color 140ms ease-out; }
 :is([data-offered], [data-tile]):has(button:enabled:is(:hover, :focus-visible)) [data-price] { transform: scale(1.22); color: var(--game-glow); }
 `;
-export function Offered(props: { readonly cards: readonly Offer[]; readonly zone: string; readonly size: Size; readonly gap: number; /** How each comes to its place, where it does not only stand there (reward.tsx). */ readonly out?: Out }) {
+export function Offered(props: { readonly cards: readonly Offer[]; readonly zone: string; readonly size: Size; readonly gap: number }) {
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", alignItems: "flex-start", gap: props.gap, flexWrap: "wrap", width: "100%" }}>
       <style>{OFFERED}</style>
-      {props.cards.map((c, i) => (c.gone === true ? <span key={c.uid} aria-hidden="true" data-empty="" style={{ width: props.size.w, height: props.size.h, flex: "none" }} /> : <OfferedCard key={c.uid} c={c} zone={props.zone} size={props.size} out={props.out?.(i) ?? null} />))}
+      {props.cards.map((c) => (c.gone === true ? <span key={c.uid} aria-hidden="true" data-empty="" style={{ width: props.size.w, height: props.size.h, flex: "none" }} /> : <OfferedCard key={c.uid} c={c} zone={props.zone} size={props.size} />))}
     </div>
   );
 }
 
-function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly size: Size; readonly out: ReturnType<Out> }) {
+function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly size: Size }) {
   const c = props.c;
   const tip = useTip(c.tip ?? { title: c.face.name, line: "" }, { page: THING.card(c.face.card) });
   // On a phone a tap on the card opens the card's own words, never a keyword's inside it (LN4012, the slice's fixer,
   // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
   const tips = useForm() !== "phone";
   return (
-    <span className="col" data-offered="" {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...props.out} style={{ alignItems: "center", gap: 4, ...props.out?.style }}>
-      <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+    <span className="col" data-offered="" {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...(c.over === undefined ? {} : { "data-rises": "" })} style={{ alignItems: "center", gap: 4, ...c.over?.rises }}>
+      <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: c.over === undefined ? 0 : `${c.over.high}px 0 0`, position: "relative", border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+        {c.over?.who}
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
         <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
       </ActionButton>
@@ -431,6 +431,13 @@ export type KeepsakeOffer = { readonly relic: string; readonly name: string; rea
 /** The keepsakes a reward offers, each with the key that takes it. */
 export function keepsakeOffers(m: Model, options: readonly { readonly relic: string; readonly name: string; readonly text: string }[]): readonly KeepsakeOffer[] {
   return options.map((r) => ({ ...r, key: keyWhere(m.legal, (a) => a.t === "takeRelic" && a.relic === r.relic) }));
+}
+
+/** After a hunt: who comes along, one card of three or none, and before that what a hard one or a boss leaves (reward.tsx); or a Treasure. */
+export function Reward(props: Props) {
+  const o = pageObs(props.model);
+  if (o === null || o.screen.view !== "reward") return null;
+  return o.screen.choice.choice === "prizeRelic" ? <Treasure {...props} /> : <Won {...props} />;
 }
 
 /** The Treasure (screens.json: an old octopus den's hoard): one of the keepsakes that lie in it, or none (LEAVE). */

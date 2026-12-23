@@ -21,12 +21,16 @@ import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, STOP } from "../../content/keys.ts";
-import { beaten } from "../../skin/stops/beaten.ts";
-import { stopArt } from "../../skin/stops/index.ts";
+import { figureOf } from "../../skin/roster.ts";
+import { barHeight } from "../bar.tsx";
+import { lainIn, lying } from "../board/left.ts";
+import { measureOf } from "../board/measure.ts";
 import client from "../index.tsx";
+import { rowAt } from "../reward.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { STOP_WORDS, othersOf, stopLayout, unknownNow } from "../stops.tsx";
+import { layoutOf } from "../table.tsx";
 import { paysOf, wonAt } from "./won.ts";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
@@ -193,14 +197,37 @@ describe("a boss's keepsake (LN2045)", () => {
   });
 });
 
-describe("the place a keepsake lies in", () => {
-  it("is where the hunter of the hunt just won went down, each hard one's and each boss's its own", () => {
-    for (const { key, tier } of FIGHTS) if (tier !== "normal") expect(draw(storeAt(wonAt(key)), [1440, 900]), key).toMatch(new RegExp(`data-art="stop/fallen-${key}["~]`));
+describe("the page after a hunt", () => {
+  const boxes = [...SIZE_GRID.map(([w, h]) => ({ w, h, form: "desk" as const })), ...PHONE_GRID.map(([w, h]) => ({ w, h, form: "phone" as const }))];
+
+  it("is the water of that hunt with the one that was beaten in it, whichever it was", () => {
+    for (const { key } of FIGHTS) {
+      const markup = draw(storeAt(wonAt(key)), [1440, 900]);
+      expect(markup, key).toContain('data-region="lain"');
+      const { figure } = lying(lainIn(key, measureOf({ w: 1384, h: 636 }, false)), Infinity);
+      expect([key, figure.art, Number.isFinite(figure.x + figure.y)]).toEqual([key, figureOf("foe", `hunter_${key.replaceAll("-", "_")}`), true]);
+    }
   });
 
-  it("is drawn for a hunt that says nothing of how its hunter lies, and every row that does is a hunt's", () => {
-    for (const name of ["a1", "a2-new", "boss-2-new"]) expect(stopArt(`fallen-${name}`)?.({ w: 1440, h: 900 }).body, name).toContain("<use");
-    expect(Object.keys(beaten).filter((key) => !FIGHTS.some((f) => f.key === key))).toEqual([]);
+  it("puts three cards side by side in the page, clear of PASS and of what else its foot holds, at every size", () => {
+    for (const v of boxes) {
+      const b = boxFor({ w: v.w, h: v.h }, v.form);
+      if (!b.ok) throw new Error("no box");
+      const { box } = b, o = obsOf(wonAt("a1-mackerel")), l = stopLayout(box, o, true);
+      const { stage, bandTop } = layoutOf(box, { top: barHeight(box, o) });
+      for (const taken of [0, 90]) {
+        const row = rowAt(box, l, bandTop, 3, measureOf(stage, v.form === "phone"), taken), at = `${v.w} by ${v.h}, ${taken} taken`;
+        expect(row, at).not.toBeNull();
+        const right = row!.x + 3 * row!.size.w + 2 * row!.gap, foot = row!.y + row!.size.h;
+        expect(row!.x, at).toBeGreaterThanOrEqual(0);
+        expect(right, at).toBeLessThanOrEqual(box.size.w);
+        expect(row!.y, at).toBeGreaterThanOrEqual(l.body.y);
+        if (v.form === "phone") continue;
+        expect(foot, at).toBeLessThanOrEqual(box.size.h - taken);
+        // PASS lies right of them, or under them.
+        expect(right <= box.size.w - l.pad - 190 || foot <= l.foot!.y, at).toBe(true);
+      }
+    }
   });
 });
 
