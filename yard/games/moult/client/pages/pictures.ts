@@ -70,6 +70,7 @@ export const PLATES: Readonly<Record<string, string>> = {
   "page/chest-shut": new URL("./pictures/page/chest-shut.webp", import.meta.url).href,
   "page/her-pen": new URL("./pictures/page/her-pen.webp", import.meta.url).href,
   "page/her": new URL("./pictures/page/her.webp", import.meta.url).href,
+  "page/lost": new URL("./pictures/page/lost.webp", import.meta.url).href,
   "page/rest-1": new URL("./pictures/page/rest-1.webp", import.meta.url).href,
   "page/shop-1": new URL("./pictures/page/shop-1.webp", import.meta.url).href,
   "scene/open-1": new URL("./pictures/scene/open-1.webp", import.meta.url).href,
@@ -84,7 +85,7 @@ export const PLATES: Readonly<Record<string, string>> = {
 };
 
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
-export const PAINTED: ReadonlySet<string> = new Set(["card/arm", "card/back", "card/backout", "card/behind", "card/better", "card/brace", "card/buckram", "card/busy", "card/chin", "card/claw", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/drag", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/joint", "card/left", "card/nail", "card/notyet", "card/nut", "card/pad", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivets", "card/same", "card/shoulder", "card/show", "card/sit", "card/slip", "card/stick", "card/stool", "card/straps", "card/stretch", "card/swing", "card/takedoor", "card/tight", "card/wait", "card/worry", "relic/bud", "relic/horn", "relic/jack", "relic/oil", "relic/peg", "relic/stone", "relic/token", "relic/wedge", "person/loy", "person/lugg", "page/chest-1", "page/chest-shut", "page/her", "page/rest-1", "page/shop-1", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4"]);
+export const PAINTED: ReadonlySet<string> = new Set(["card/arm", "card/back", "card/backout", "card/behind", "card/better", "card/brace", "card/buckram", "card/busy", "card/chin", "card/claw", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/drag", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/joint", "card/left", "card/nail", "card/notyet", "card/nut", "card/pad", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivets", "card/same", "card/shoulder", "card/show", "card/sit", "card/slip", "card/stick", "card/stool", "card/straps", "card/stretch", "card/swing", "card/takedoor", "card/tight", "card/wait", "card/worry", "relic/bud", "relic/horn", "relic/jack", "relic/oil", "relic/peg", "relic/stone", "relic/token", "relic/wedge", "person/loy", "person/lugg", "page/chest-1", "page/chest-shut", "page/her", "page/lost", "page/rest-1", "page/shop-1", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4"]);
 
 /** How wide each is for its height: one shown whole has a frame of its own shape. */
 export const SHAPES: Readonly<Record<string, number>> = {
@@ -156,6 +157,7 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "page/chest-shut": 1.000,
   "page/her-pen": 0.909,
   "page/her": 0.909,
+  "page/lost": 2.459,
   "page/rest-1": 2.804,
   "page/shop-1": 0.666,
   "scene/open-1": 2.999,

@@ -26,8 +26,8 @@ const alone = (from, to) => thing(read(from), to);
 const MAKE = {
   card: fit("720x", "84"), relic: alone, jar: alone,
   person: (from, to) => convert(from, "-trim", "+repage", "-resize", "x1100", "-quality", "84", to),
-  // The rest is a low mound with its own ends, and stands on the frame by its foot.
-  page: (from, to) => (/rest-/.test(from) ? convert(from, "-trim", "+repage", "-resize", "1800x>", "-quality", "82", to) : fit("1800x1400>", "82")(from, to)), scene: fit("2000x>", "82"), event: fit("1100x1500>", "82"),
+  // The rest and the empty shell are low mounds with their own ends, and stand on the frame by their foot.
+  page: (from, to) => (/rest-|lost/.test(from) ? convert(from, "-trim", "+repage", "-resize", "1800x>", "-quality", "82", to) : fit("1800x1400>", "82")(from, to)), scene: fit("2000x>", "82"), event: fit("1100x1500>", "82"),
 };
 /** The painter's own sheets, to keep a face the same: no picture of the game. */
 const SHEET = /-head\.\w+$/;

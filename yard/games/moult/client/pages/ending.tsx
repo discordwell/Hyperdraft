@@ -42,6 +42,8 @@ export function Ending(props: Props) {
   const told = over === null ? [] : panelsOf(over.ending);
   if (at < told.length) return <Scene box={props.box} pictures={told} at={at} onGo={() => setAt(at + 1)} onSkip={() => setAt(told.length)} />;
   const { last, tally } = moreOf(o);
+  // Nobody struck her down: it was her own card, a jar or a leak. Her shell is dug in, and nobody stands over it.
+  const alone = !won && (last?.by ?? null) === null;
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   const deck = o?.run.deck ?? [];
   const relics = o?.run.relics ?? [];
@@ -49,7 +51,7 @@ export function Ending(props: Props) {
   const figures = won ? victor(tally?.cast ?? null) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], piles = pilesOf(deck);
   return (
     <div className="m-page m-end" data-region="ending" data-form={props.box.form} style={sized(props.box)}>
-      <Picture figures={figures} field={fieldOf(ground)} ground={ground} at={frontAt(props.box)} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * (phone ? 1 : u)} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
+      <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={frontAt(props.box)} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * (phone ? 1 : u)} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
       <div className="m-end-side">
         <section className="m-end-how">
           <h1>{won ? "Won" : "Dead"}</h1>
