@@ -45,7 +45,9 @@ const USAGE = `usage: pnpm yard picture --game <id>, and one of
 with --scene:
   --message <file>    his message, for a game whose own.md does not hold it yet: it is written at its head
   --once              he will answer only once: six that differ in manner and in design, and --take goes on to the last four
-  --manners <file>    other manners, a line each: they come first, and ours fill up the six
+  --manners <file>    other manners, a line each: they come first, and ours fill up the six. Say what the hand leaves on the
+                      paper (cut edges, the marks of the tool, flat colour, bare ground between), never the name of a trade:
+                      "puppet film" came back as a photograph of people, "quick pen" as a finished watercolour (2026-12-23)
   --his "<words>"     his sentences for the orders and the top of the page, word for word (again for a second place in his
                       message). Without it: the one passage of his message that shares most with the paragraph
   --usual "<word>"    that word means here what everybody pictures by it (a ship at sea)
