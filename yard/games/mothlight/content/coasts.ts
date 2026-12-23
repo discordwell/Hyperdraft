@@ -90,8 +90,8 @@ export const acts = [
     hard("deep", "Deep Channel", [a.ray]),
     hard("lamps", "Harbour Mouth", [a.port, a.starboard]),
     hard("cellar", "Lamp Store", [a.snuffer]),
-    hard("roost", "Gulls' Roost", [a.thief, a.thief]),
-    hard("race", "The Tide Race", [a.bottlecap, a.seal], 15),
+    hard("roost", "Gulls' Roost", [a.egg, a.blackback, a.egg], -8),
+    hard("race", "The Tide Race", [a.horse]),
     hard("yard", "The Boatyard", [a.wright]),
     boss("beacon", "Harbour Light", [a.king]),
     boss("quay", "The Master's Quay", [a.master]),
@@ -122,9 +122,8 @@ export const acts = [
     hard("deep", "Organ Pit", [b.ray], 15, b.gull),
     hard("window", "West Window", [b.window], -10),
     hard("stalls", "First Rehearsal", [b.precentor, b.chorister, b.chorister], -12, b.chorister, b.chorister, b.chorister),
-    // The second acolyte comes once those two have fallen: all three at once struck for 51 of 64 health on the first turn, and the room ended 16 of the 34 runs that met it (2026-12-23).
-    hard("candles", "Candlemas", [b.acolyte, b.leech], 25, b.acolyte),
-    hard("under", "The Undercroft", [b.effigy, b.beadle, b.effigy], -15),
+    hard("candles", "Candlemas", [b.candle, b.acolyte]),
+    hard("under", "The Undercroft", [b.sexton, b.effigy]),
     hard("doors", "Locked Doors", [b.verger], -12),
     boss("beacon", "The Bell Tower", [b.mother]),
     boss("organ", "The Organ Loft", [b.organ]),
@@ -137,7 +136,8 @@ export const acts = [
     // Regression (players' lead, 2026-12-23): it ended 4 of 8 runs, one from 52 health on turn 2, when both threw Falling Stars at once.
     plain("pool", "Moon Pools", [c.moon, [c.moon, 1]], -32),
     // Two ordinary rooms that cost what a hard fight costs, 28 and 22 health, and each ended 2 of the few runs that met it (players' lead, 2026-12-23): Two Lights was at -20, Glass Shallows at -8.
-    plain("lights", "Two Lights", [c.angler, c.gloam], -30),
+    // At -30 Two Lights cost as much: both struck on turn 1 in 80 of 80 fights, and every fight lost was lost there (players' lead, 2026-12-23). So the Angler hangs still in that turn.
+    plain("lights", "Two Lights", [[c.angler, 2], c.gloam], -20),
     plain("trench", "The Trench", [[c.urchin, 1], c.lamprey], -22),
     plain("wreck", "The Wreck", [c.weight, c.urchin], -10),
     plain("kelp", "Black Kelp", [c.lamprey, c.gloam], -12),
@@ -156,8 +156,8 @@ export const acts = [
     hard("deep", "Noon Hole", [c.ray], -25, c.urchin),
     hard("compass", "The Still Point", [c.dial], 20),
     hard("wake", "The Wake", [c.mourner, c.moon], 5),
-    hard("rookery", "The Rookery", [c.heron, c.heron], -12),
-    hard("sunk", "Sunken Moon", [c.weight, c.moon]),
+    hard("rookery", "The Rookery", [c.albatross]),
+    hard("sunk", "Sunken Moon", [c.fallen]),
     hard("chambers", "Many Chambers", [c.nautilus]),
     boss("beacon", "The Last Beacon", [c.eclipse]),
     boss("light", "The Light That Walks", [c.lighthouse]),

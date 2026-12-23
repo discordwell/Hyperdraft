@@ -9,6 +9,7 @@ import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
 import type { Count } from "../types.ts";
 import { cardData } from "./data.ts";
 import { isPoolOp, poolScales } from "./ops/index.ts";
+import { courseTuning } from "./tuning.ts";
 
 /** The counts a course card grows with, in the module's words (`course:`) or core's (`turns`). */
 export const SCALES = {
@@ -22,7 +23,7 @@ export const SCALES = {
   oreDug: "course:ore dug this fight",
   /** Topple: the health of the drystone walls to its left, which it throws down (LN57: the measure's stand-in missed it). */
   toppled: "course:health of the walls to its left",
-  /** Light the Room and Struck Lode: their own number rises each Work with no top (core's word for a thing that grows each turn by itself). */
+  /** Struck Lode, and Temper since 2026-12-23: what they give rises each Work with no top (core's word for a thing that grows each turn by itself). */
   turns: "turns",
   // A3 r1 (the contract seat, 2026-12-12): the pool's counts (types.ts `Count`), each a word a family's `scales` names.
   /** Light the Room, Lamp in the Eyes, Bright as Day: the lights lit, on the course and beside it (S10; A4 r2, LN444: the one count of light). */
@@ -63,7 +64,7 @@ export function courseScales(game: Game, card: CardDef): readonly ScaleWord[] {
   const out: ScaleWord[] = [];
   for (const op of data.ops) {
     if (op.op === "hitStanding" || op.op === "foldMend") out.push(SCALES[op.count]);
-    else if (op.op === "edgeTier") out.push(SCALES.edges);
+    else if (op.op === "edgeTier") out.push(courseTuning(game).temperShape === "same" ? SCALES.turns : SCALES.edges);
     else if (op.op === "hitPer" && op.count !== "own") out.push(SCALES[op.count]);
     else if (op.op === "topple") out.push(SCALES.toppled);
     // A3 r1: a pool op's counts are its family's to name (ops/index.ts).

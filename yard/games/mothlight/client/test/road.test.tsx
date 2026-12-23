@@ -100,11 +100,12 @@ it("lets the last card of an act go at the press, and says what the next coast h
 it("the chart says what the dark costs past Act 1, and promises no light to a lantern that never stays lit", () => {
   const at = (act: number, lit: number, dark = false, never = false, short = true) => lightSaid({ act, lit, dark, all: false, road: { reach: 3, never, short } });
   expect([at(1, 0), at(1, 1), at(1, 0, false, true)]).toEqual([null, null, null]);
-  expect(at(1, 0, true)).toBe("Your lantern is out. Win with 1 energy left and it shows what waits in the dark water.");
-  expect(at(2, 0)).toBe("Your lantern is out. You start with 1 card fewer, foes with Flame. Win with 1 energy left and it is lit.");
-  expect(at(2, 0, false, false, false)).toBe("Your lantern is out. Foes start with Flame. Win with 1 energy left and it is lit.");
+  const said = (...of: Parameters<typeof at>) => { const told = at(...of)!; return [told.sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim()).join(", "), `${told.title}. ${told.line}`]; };
+  expect(said(1, 0, true)).toEqual(["dark", "Your lantern is out. Win with 1 energy left and it shows what waits in the dark water."]);
+  expect(said(2, 0)).toEqual(["dark, foe, flame, draw \u22121", "Your lantern is out. You start with 1 card fewer, foes with Flame. Win with 1 energy left and it is lit."]);
+  expect(said(2, 0, false, false, false)).toEqual(["dark, foe, flame", "Your lantern is out. Foes start with Flame. Win with 1 energy left and it is lit."]);
   expect(at(2, 0, true, true)).toBeNull();
-  expect(at(3, 2, true)).toBe("Your lantern shows the next 3 rows.");
+  expect(said(3, 2, true)).toEqual(["lantern, ahead 3", "Your lantern. It shows the next 3 rows."]);
 });
 
 // From the pictures of a run played by mouse, 2026-12-23: with four ways out of the harbour the first of them stood on the coast's name, and Pip then hid it.
