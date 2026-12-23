@@ -150,6 +150,21 @@ test("the ships of a new fight wait until the doors over her back have begun to 
   }
 });
 
+// With her doors open an arm stood in the air over an open bay, between two of her posts (2026-12-23).
+test("while her back is open an arm that has something over her stands on the post nearest to where that hangs, and stays there", async () => {
+  painted = rests = true; const { under } = lying(1728, 934), posts = [420, 560, 700, 840, 980, 1120].map((x) => x + 7);
+  herBack.at = (x) => under(x).y; herBack.belly = (x) => under(x).y + 200;
+  try {
+    for (const hand of [["palm:3"], ["palm:3", "palm:3", "palm:3", "palm:3", "palm:3"]]) for (const holds of hand.keys()) {
+      const s = board({ hand, foes: [{ kind: "picket", hull: 90, acts: [] }], things: [{ kind: "wreck", n: 6, of: "picket", in: `a${holds}` }] }) as unknown as Fight, id = `a${holds}`, stage = up(), seen = stage as unknown as { p(id: string): Spot; roots: ReadonlyMap<string, number>; home: ReadonlyMap<string, Spot> };
+      let t = 0; const root = (ms: number): number => { for (const end = t + ms; t < end; ) frame?.((t += 16)); return seen.roots.get(id) as number; };
+      herBack.posts = () => []; stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set() }); await opens(stage); root(1000);
+      herBack.posts = () => posts; const stands = root(1500), hangs = seen.home.get(s.things[0]!.id)!.x, nearest = posts.toSorted((a, b) => Math.abs(a - hangs) - Math.abs(b - hangs))[0] as number;
+      expect(stands, `${id} of ${hand.length}`).toBeCloseTo(nearest, 0); expect(Math.abs(root(500) - stands)).toBeLessThan(1); stage.dispose();
+    }
+  } finally { herBack.at = herBack.belly = () => null; herBack.posts = () => []; }
+});
+
 test("the turn that wins the fight ends with the last break, though the page after it is no fight", async () => {
   // The board got nothing to go by then, and the last ship, a boss too, broke like any other (2026-12-23).
   for (const [rank, why] of [["fight", "last"], ["boss", "boss"]] as const) {
