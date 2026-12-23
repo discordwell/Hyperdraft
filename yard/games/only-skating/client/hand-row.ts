@@ -10,10 +10,11 @@ import type { Aside, Row, Strip } from "../../../packages/shell/src/ui/hand/row.
 import { goAside, inSight, placeAt, stays } from "../../../packages/shell/src/ui/hand/row.ts";
 
 /**
- * A card's place: from where, how wide it is drawn, how much of that is in sight, from its left edge, and whether it shows
- * no words. `whole`: how wide it has its words, where it is covered only while the row lies round the card under the pointer: it still comes up as large as that makes it.
+ * A card's place: from where, how wide it is drawn, how much of that is in sight, from its left edge, whether it shows no
+ * words, and how wide it is laid out where it does not, to be looked at: as wide as it had them, where it is covered only
+ * while the row lies round the card under the pointer.
  */
-export type HandPlace = Strip & { readonly inSight: number; readonly narrow: boolean; readonly whole?: number };
+export type HandPlace = Strip & { readonly inSight: number; readonly narrow: boolean; readonly laid: number };
 
 export type HandRules = {
   /** The widest a card stands, and the narrowest one is that has its words on it (a phone's never has: Infinity). */
@@ -46,49 +47,30 @@ function evenly(k: number, room: number, r: HandRules): { readonly w: number; re
 export function handRowOf(uids: readonly number[], room: number, rules: HandRules): HandRow {
   const k = Math.max(rules.least, uids.length, 1), { w, step, narrow } = evenly(k, room, rules);
   const x0 = Math.round((room - step * (k - 1) - w) / 2);
-  return { uids, room, rules, spots: uids.map((_, i) => ({ x: x0 + i * step, w, inSight: i < uids.length - 1 ? Math.min(step, w) : w, narrow })) };
+  return { uids, room, rules, spots: uids.map((_, i) => ({ x: x0 + i * step, w, inSight: i < uids.length - 1 ? Math.min(step, w) : w, narrow, laid: narrow ? Math.round(rules.large / rules.grows) : w })) };
 }
 
 /** Which card the pointer is on at `x` of the row, by its place, or -1. */
 export const onAt = (row: HandRow, x: number): number => placeAt(row.spots, x + (row.off ?? 0)) ?? -1;
 
 /** How wide a card is laid out to be looked at, before it grows: as in its place, or, where that shows no words, as wide as has them whole. */
-export const laidW = (p: HandPlace, r: HandRules): number => (p.narrow ? (p.whole ?? Math.round(r.large / r.grows)) : p.w);
+export const laidW = (p: HandPlace): number => (p.narrow ? p.laid : p.w);
 /** How wide it is once it is looked at, where there is room. */
-const largeOf = (p: HandPlace, r: HandRules): number => (p.narrow && p.whole === undefined ? r.large : Math.round(laidW(p, r) * r.grows));
+const largeOf = (p: HandPlace, r: HandRules): number => Math.round(laidW(p) * r.grows);
 
 /** The card at `at` come up large: where it stands and how wide, and how far each of the others goes aside for it. */
 export const madeWay = (row: HandRow, at: number): Aside | null => (row.spots[at] === undefined ? null : goAside(row.spots, at, largeOf(row.spots[at], row.rules), { left: 0, right: row.room }));
 
 /** How much wider than its place the shell makes a card that is covered in the row, at the least (`goAside`). */
 const AT_LEAST = 1.2;
-/** The least of a card in sight while the row lies round another, and how narrow one that comes may stand there till the pointer has gone. */
+/** The least of a card in sight while the row lies round another. */
 const SIGHT_LEAST = 40;
-const COMES = [Number.POSITIVE_INFINITY, 96, 76, 58, 44] as const;
 
-/**
- * The row after cards came and went under a pointer that rests at `x` of it: the card it is on stays there. Where the ones
- * that come have no room beside it as wide as the others, they stand as narrow as they must; past that the row gives way.
- */
+/** The row after cards came and went under a pointer that rests at `x` of it: the card it is on stays there, by the shell's `stays`. */
 export function rowAfter(was: HandRow, uids: readonly number[], x: number): HandRow {
   const { room, rules } = was, now = handRowOf(uids, room, rules), [a, b] = now.spots;
-  const keeps = { room: { left: 0, right: room }, wide: Math.max(...was.spots.map((p) => Math.max(largeOf(p, rules), p.w * AT_LEAST))), gives: a === undefined || b === undefined ? 1 : Math.min(1, SIGHT_LEAST / (b.x - a.x)) };
-  const lies = COMES.map((most) => {
-    const spots = now.spots.map((p, i) => (p.w <= most || was.uids.includes(uids[i]!) ? p : { ...p, w: most, inSight: Math.min(p.inSight, most), narrow: true }));
-    return stays(was, { uids, spots }, x, keeps);
-  });
-  /** How far that row has gone from under the pointer, and how far a card of it reaches past the row's end, even one that lies under a narrower. */
-  const gave = (row: Row<HandPlace>): number => {
-    const at = placeAt(was.spots, x + (was.off ?? 0)), i = at === null ? -1 : row.uids.indexOf(was.uids[at]!);
-    const large = i < 0 ? null : madeWay({ ...row, room, rules }, i), ends = row.spots.map((p, j) => (j === i ? 0 : p.x + p.w + (large?.by[j] ?? 0)));
-    return (i < 0 ? 0 : Math.abs(row.spots[i]!.x - was.spots[at!]!.x)) + room * Math.max(0, Math.max(...ends) - room - 1);
-  };
-  const best = lies.reduce((least, row) => (gave(row) < gave(least) ? row : least));
-  const whole = new Map(was.uids.flatMap((uid, i) => { const p = was.spots[i]; return p === undefined || (p.narrow && p.whole === undefined) ? [] : [[uid, p.whole ?? p.w] as const]; }));
-  // None reaches out from under a last one that stands narrower.
-  const last = best.spots.at(-1), end = last === undefined ? 0 : last.x + last.w;
-  const spots = best.spots.map((p, i) => ({ ...p, w: Math.max(p.inSight, Math.min(p.w, end - p.x)), ...(p.narrow && whole.has(best.uids[i]!) ? { whole: whole.get(best.uids[i]!)! } : {}) }));
-  return { room, rules, ...best, spots };
+  const wide = Math.max(...was.spots.map((p) => Math.max(largeOf(p, rules), p.w * AT_LEAST)));
+  return { room, rules, ...stays(was, now, x, { room: { left: 0, right: room }, wide, gives: a === undefined || b === undefined ? 1 : Math.min(1, SIGHT_LEAST / (b.x - a.x)) }) };
 }
 
 /** How far inside a card the pointer counts as on it, where it came onto one that had gone aside. */

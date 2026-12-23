@@ -145,5 +145,13 @@ export function StonePlate(props: ComponentProps<typeof Plate> & { readonly high
   const px = foeFigures(high, wide, phone);
   const u = rest.u ?? Math.min(1.1 * (high / STONE), Math.max(0.8, (wide - String(p.hp).length * 0.4 * px - 12) / Math.max(1, p.statuses.length) / 48));
   const drawn = <span data-value-of={valueField.hp(p.figure)} style={{ ...STENCIL, fontSize: px, flex: "none" }}>{p.hp}</span>;
-  return <Plate {...rest} u={u} emptyRow={false} plate={p.instead === undefined ? { ...p, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />;
+  // With Block and no room beside the number for its shield and a bar: the shield stands with the bar (sheet.ts `TIGHT`).
+  const tight = p.block > 0 && wide - String(p.hp).length * 0.4 * px - TIGHT_ASKS.shield * u < (phone ? 0 : TIGHT_ASKS.bar);
+  return (
+    <span {...(tight ? { "data-tight": "" } : {})} style={{ display: "contents" }}>
+      <Plate {...rest} u={u} emptyRow={false} plate={p.instead === undefined ? { ...p, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />
+    </span>
+  );
 }
+/** What a shield takes beside a foe's number with the gaps round it, for a mark of its plate's size, and the least of a bar worth the name, in px. */
+const TIGHT_ASKS = { shield: 44, bar: 36 } as const;
