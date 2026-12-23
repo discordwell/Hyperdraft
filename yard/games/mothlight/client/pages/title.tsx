@@ -135,7 +135,7 @@ export function NewRun(props: Props) {
   // them. A press on one sets out with it, and the button with none.
   const hard = difficulty === "hard", deals = (store.dealsNow()?.offered.length ?? 0) > 0, laid = hard && deals;
   // The story is told at the first run, and after that to whoever asks for it (2026-12-23).
-  const told = save.kind === "ok" || store.past.last.length > 0, sets = (again: boolean) => () => props.send({ kind: "newRun", difficulty, variant, ...(again ? { again: true as const } : {}) });
+  const told = save.kind === "ok" || deals || store.past.last.length > 0, sets = (again: boolean) => () => props.send({ kind: "newRun", difficulty, variant, ...(again ? { again: true as const } : {}) });
   const notes: ReactNode[] = [];
   if (save.kind === "ok") notes.push(<GivesUp key="save" />);
   if (store.recordNotice) notes.push(<p key="record" data-region="record-notice">{RECORD_NOTICE}</p>);
