@@ -39,7 +39,7 @@ export default defineGame<MagicBoard>({
   about: (card, id, board) => {
     const about = magic.about!(card, id, board), read = !card.token && window.innerWidth >= 700;
     return {
-      ...about, wiki: card.token ? undefined : `card-src-cards-${slug(card.room ?? card.name)}`, announced: about.text,
+      ...about, wiki: card.token ? undefined : `card-src-cards-${slug(card.room ?? card.name)}`, announced: about.announced === null ? null : about.text,
       ...(read && { text: card.warped ? `Cast for its warp cost ${card.warped}: it leaves at end of turn.` : undefined, terms: [...new Set([...about.terms!, ...termsIn(about.text!, TERMS)])] }),
     };
   },
