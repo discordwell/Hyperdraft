@@ -409,7 +409,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   fatoumata: "It is counted among containers and wrecks. If a container and a wreck are equally small, she takes the wreck.",
   warden: "Shells too. The page does not let you put anything in front of that rib.",
   sunny: "Her blood when the fight began, less her blood at its end.",
-  junho: "The first empty hand from the left, and one that has let go this turn only if there is no other. It is not that hand's act. A hand without grip cannot. If there is none, the thing drifts.",
+  junho: "The first empty hand from the left that has not let go this turn. The catch is his act and not the hand's, so that hand can throw in the same turn. If every empty hand has let go, the first of them gets it, and throws next turn at the earliest. A hand without grip cannot catch. If there is no hand for it, it drifts.",
   wiebke: "One in each of the two strongest hands. Half of the number, rounded up. Each of them pays like a whole one.",
   norm: "Both, if they are still there after the throw.",
   bernadette: "Whatever its pull, through the end of that turn, as long as a hand is on it.",

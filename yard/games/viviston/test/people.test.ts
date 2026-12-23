@@ -370,6 +370,13 @@ describe("junho", () => {
     // The next turn he is ready again.
     expect(ask(press(end(s), "drop:a1")).adrift()).toEqual([]);
   });
+  it("puts the wreck of the ship a throw breaks into an empty hand, which throws it at the next ship in the same turn, as his card says", () => {
+    const s = press(board({ hand: ["palm", "palm"], foes: [{ hull: 7, pull: 99 }, POST], crates: 1, on: { a0: "c0" }, turn: 2, people: ["junho"] }), "throw:c0:f1");
+    const wreck = inHand(s, "a1");
+    expect(wreck?.kind).toBe("wreck");
+    expect(press(s, `throw:${wreck?.id}:f2`).foes.map((f) => f.hull)).toEqual([100 - 6]);
+    expect(tongue.personGives("junho")).toContain("can throw it at once");
+  });
   it("gives it to a hand that has let go already, when there is no other", () => {
     const o: Board = { hand: ["palm", "palm"], foes: [{ hull: 7, pull: 99 }, POST], crates: 1, on: { a0: "c0", a1: "c0" }, turn: 2, people: ["junho"] };
     const s = press(board(o), "throw:c0:f1");
