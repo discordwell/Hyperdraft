@@ -18,8 +18,8 @@
 // test (test/art.test.tsx) holds every ink here to both.
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
-import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import type { Paint } from "../mechanics/types.ts";
+import { FAMILY, loadLetters } from "./letters.ts";
 
 /** The packet's inks by role (section 1, "Colour by role"). */
 export const INK = {
@@ -86,14 +86,6 @@ export type Act = keyof typeof NIGHT;
  */
 export const RARITY = { plain: INK.boneDim, uncommon: INK.steel, rare: "#ADE85C" } as const;
 
-/** The faces: a heavy condensed sans for the display (the logo's kind of letter), a plain sans for the words. */
-export const FACES = {
-  display: { family: "Avenir Next Condensed", fallbacks: ["Arial Narrow", "Helvetica Neue", "Arial", "sans-serif"] },
-  body: { family: "Avenir Next", fallbacks: ["Avenir", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"] },
-} as const;
-
-const stack = (f: { readonly family: string; readonly fallbacks: readonly string[] }): string => [`"${f.family}"`, ...f.fallbacks.map((x) => (x === "sans-serif" ? x : `"${x}"`))].join(", ");
-
 const kebab = (s: string): string => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 export const nightLine: Skin = {
@@ -132,8 +124,8 @@ export const nightLine: Skin = {
   fonts: {
     // A card's rules are in the words' face wherever it stands: inside a button (the hand, a reward, the shop) they would
     // take the button's condensed one.
-    faces: { display: stack(FACES.display), body: stack(FACES.body), mono: "Menlo, Consolas, monospace", card: stack(FACES.body) },
-    load: (fonts) => loadFaces(fonts, [`700 20px "${FACES.display.family}"`, `400 16px "${FACES.body.family}"`, `600 16px "${FACES.body.family}"`]),
+    faces: { display: FAMILY.cut, body: FAMILY.words, mono: "Menlo, Consolas, monospace", card: FAMILY.words },
+    load: loadLetters,
   },
   game: {
     // ---- the paints (shape.tsx `paintToken`: `var(--game-paint-<paint>)`) ----
