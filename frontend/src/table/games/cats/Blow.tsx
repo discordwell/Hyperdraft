@@ -83,7 +83,7 @@ export function Blow({ of, bout, hard, u, over, style }: { of: string; bout: Bou
 export function Cloud({ bout, u, style }: { bout: Bout; u: number; style: CSSProperties }) {
   const own = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const [first] = bout.hits, last = bout.hits[bout.hits.length - 1], from = first * 0.84, ends = last + bout.hold * 4.5, k = (ms: number) => (ms - from) / (ends - from);
+    const [first] = bout.hits, last = bout.hits[bout.hits.length - 1], from = first * 0.84, ends = last + bout.hold * 3.4, k = (ms: number) => (ms - from) / (ends - from);
     const hits = bout.hits.flatMap((ms, i) => [{ transform: `scale(${1.02 + 0.05 * i}) rotate(${i % 2 ? 9 : -9}deg)`, opacity: 1, offset: k(ms) }, { transform: `scale(${1.2 + 0.08 * i}) rotate(${i % 2 ? 4 : -4}deg)`, opacity: 1, offset: k(ms + 45 * (bout.ms / 1365)) }]);
     const run = moves(own.current, [{ transform: 'scale(.3)', opacity: 0 }, ...hits, { transform: 'scale(1.7) rotate(6deg)', opacity: 0 }], ends - from, { delay: from, fill: 'both' });
     return () => run?.cancel();

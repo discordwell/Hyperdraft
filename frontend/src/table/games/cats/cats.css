@@ -147,6 +147,7 @@
 .cats-words em { font-style: normal; color: #4a4f78; }
 .cats-words em[data-wins] { color: var(--t-good); }
 .cats-margin { position: absolute; top: calc(-150px * var(--k)); font: 800 calc(34px * var(--k)) var(--t-display); color: #fff; -webkit-text-stroke: 6px #c93654; paint-order: stroke fill; scale: calc(.8 + .1 * var(--by, 1)); animation: cats-struck .34s cubic-bezier(.2, .8, .3, 1); }
+.cats[data-phone] .cats-margin { left: 0 !important; right: auto !important; top: calc(-128px * var(--k)); translate: -50% 0; }
 .cats-under > .cats-at { animation: cats-under .5s cubic-bezier(.3, 1.4, .5, 1); }
 
 /* ---- behind the hedge */
@@ -157,6 +158,8 @@
 
 /* ---- the hand */
 .cats-label { position: absolute; left: 3%; right: 3%; bottom: calc(8px * var(--k)); min-height: calc(50px * var(--k)); padding: calc(3px * var(--k)) calc(6px * var(--k)) calc(4px * var(--k)); display: flex; flex-direction: column; justify-content: center; text-align: center; border-radius: calc(5px * var(--k)); background: #fdf6e4; color: #3a2d45; font: 500 calc(15px * var(--k))/1.1 var(--t-font); box-shadow: 0 2px 5px rgb(15 10 50 / .4); }
+.cats-label { transition: opacity .16s; }
+.cats-thing[data-air] > :is(.cats-label, .cats-by) { opacity: 0; transition: none; }
 .cats-label > .cats-patch { position: absolute; left: calc(-9px * var(--k)); top: calc(-17px * var(--k)); }
 .cats-label b { font: italic 700 calc(16px * var(--k))/1.02 var(--t-display); white-space: nowrap; }
 .cats-label b[data-long] { font-size: calc(14px * var(--k)); letter-spacing: -.02em; }

@@ -201,7 +201,7 @@ export function Stander({ spot, at, bout, struck, order, waits }: { spot: Spot; 
   return (
     <Thing
       id={id} ghost={ghost} className="cats-thing" data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined}
-      data-home={homeOf(spot)} data-waits={waits ? '' : undefined}
+      data-home={homeOf(spot)} data-waits={waits ? '' : undefined} data-air={air ? '' : undefined}
       data-leap={where === 'ears' || !leaps ? undefined : Math.round(70 * at.k * s)} data-mood={spot.mood} data-bout={fights}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: spot.z, '--nth': order, ...(spot.aside ? { '--aside': spot.aside.toFixed(2) } : {}) } as CSSProperties}
     >

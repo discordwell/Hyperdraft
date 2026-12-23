@@ -261,7 +261,7 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
       {rivals && !trick?.answer && <Rivals rivals={rivals} box={at.rivals[trick?.covered ? 'covered' : 'open']} blanket={!!trick?.covered} held={hold !== null} />}
       {fight?.bout && fight.best.breed === 'scrappy' && <Cloud bout={fight.bout} u={at.standU * at.s * 0.86} style={{ left: (at.stand.you.x + at.stand.foe.x) / 2, top: at.stand.you.y - 60 * at.standU * at.s, zIndex: Z.stand + 4 }} />}
       {fight?.bout && trick?.winner && (
-        <Blow of={fight.best.key} bout={fight.bout} hard={hardOf(trick, board)} u={at.standU * at.s * 0.78} over={Z.curtain} style={{ left: at.stand[trick.winner === 'you' ? 'foe' : 'you'].x, top: at.stand.you.y - 66 * at.standU * at.s }} />
+        <Blow of={fight.best.key} bout={fight.bout} hard={hardOf(trick, board)} u={at.standU * at.s * 0.78} over={fight.best.breed === 'scrappy' ? Z.stand + 5 : Z.curtain} style={{ left: fight.best.breed === 'scrappy' ? (at.stand.you.x + at.stand.foe.x) / 2 : at.stand[trick.winner === 'you' ? 'foe' : 'you'].x, top: at.stand.you.y - 66 * at.standU * at.s }} />
       )}
       {trick?.covered && !trick.lead && <span className="cats-under"><Drawing name="blanket" u={at.standU * at.s} style={{ left: at.stand[trick.by].x, top: at.stand[trick.by].y, zIndex: Z.stand }} /></span>}
       {trick && phase === 'answer' && (['foe', 'you'] as const).filter((who) => { const id = who === trick.by ? trick.lead : trick.answer; return id == null || stands.has(id); }).map((who) => <Words key={who} who={who} at={at} board={board} trick={trick} />)}

@@ -52,7 +52,7 @@ interface Down { x: number; y: number; who: Who; where: 'hand' | 'sill' | 'house
 export function downScene(thing: HTMLElement, { x, y, who, where, place, card }: Down, at: Layout): void {
   const room = thing.closest('.cats'), layer = layerOf(room), heavy = heavyOf(card), size = where === 'house' && who === 'foe' ? 0.5 : 1, px = at.k * at.s * size, small = Math.max(size * 0.62, px);
   const how = { pan: panOf(x, at), theirs: who === 'foe', gain: -5 + 6 * heavy };
-  lands(thing.querySelector('.cats-act'), heavy);
+  if (!thing.dataset.bout) lands(thing.querySelector('.cats-act'), heavy); // on the fast pace it strikes out of its jump
   const puffs = (n: number, ink: string[], shape: Shape = 'puff') => {
     for (const way of [-168, -12]) burst(layer, { x: x + (way < -90 ? -26 : 26) * px, y: y - 5 * px, way, wide: 40, shape, n, ink, far: (36 + 50 * heavy) * px, sinks: -8 * px, size: (0.5 + 0.3 * heavy) * small, ms: 480 });
   };
