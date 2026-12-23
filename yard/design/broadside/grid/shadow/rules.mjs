@@ -1,6 +1,6 @@
 // Her Shadow on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md.
 import { DRILLED, FIGHTS, NOTES, WORDS } from './words.mjs'
-import { FIGHTS as ROADS, FIRST, TRADES } from './road.mjs'
+import { FIGHTS as ROADS, FIRST, HARD, LAST, TRADES } from './road.mjs'
 import { B, CARDS, FOES, ROWS, RULES, W, asNow, berth, bodyOf, canFire, canHide, canLay, canPull, canRing, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, hide, inWake, isShip, lay, lineOf, listen, marksOf, newFight, plain, pull, ring, shuffle, smallOf, tugOf, wheel } from './core.mjs'
 
 export const GRID = 'square'
@@ -39,8 +39,8 @@ export const ROAD = {
   ways: ['bowTugs', 'telegraph'],
   lineups: ROADS.map(({ id, name, about }) => ({ id, name, about })),
   fights: { first: FIRST.map((id) => `road.${id}`), trades: TRADES.map((l) => l.map((id) => `road.${id}`)) },
-  hard: [{ id: 'ferries', part: 'breech' }, { id: 'depot', part: 'grapnels' }],
-  last: ['convoy', 'last'],
+  hard: ['breech', 'grapnels', 'telegraph'].map((part, i) => ({ id: `road.${HARD[i]}`, part })),
+  last: LAST.map((id) => `road.${id}`),
   next: ['tailed'],
 }
 /** A harder start: one Chaser more, already astern. */

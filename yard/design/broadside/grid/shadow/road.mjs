@@ -121,7 +121,7 @@ const plain = {
     . . . . . . . . . . . . . . . # . . .
     . . . . . . . . . . . . . . . # . . .
     . . . . . . . # # # # # # # # # . . .`, [[1, 'chaser', -7, 2, 0], [2, 'freighter', -7, -4, 0], [3, 'freighter', -7, 3, 0]]),
-  ferry: at('A Ferry Line', 'It never leaves its line, and the line ends at two ridges. She lies across it soon. Which way does she swing then?', `
+  ferry: at('A Ferry Line', 'It runs on its line, and the line ends at two ridges. She lies across it soon. Which way does she swing then?', `
     . . . . . . . . . # # . . . . . . .
     . . . . . . . . . . . . . . . . . .
     . . . . . . . . . . . . . . . . . .
@@ -140,6 +140,69 @@ const plain = {
     . . . . . . . . . . . # # # . . . . . .
     . . . . . . . . . . . w! . # . . . . . .
     . . . . . . . . . . . . . # . . . . . .`, [[1, 'chaser', -7, -2, 0], [1, 'freighter', 8, -4, 2], [2, 'freighter', 8, 4, 2], [2, 'toll', 6, -4, 2]]),
+  // ------------------------------------------------ the hard ones, each with a part on its deck
+  laden: at('Two Laden Freighters', 'Their ice passes every card, and each shot leaves them 2 less. A full side of 10 now, or a smaller one later?', `
+    . . . . . . . . # w . # . . . . . .
+    . . . . . . . . # . . # . . . . . .
+    . . . . . . . . # w . # . . . . . .
+    . . . . . . . . # . . # . . . . . .
+    # # # # # # # # # . . # # # # # # #
+    . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . .
+    . . . @ . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . .`, [[1, 'freighter', 9, 4, 2], [2, 'toll', 6, 4, 2], [3, 'freighter', 8, 3, 2]]),
+  berth: at('A Depot in Its Berth', 'It throws its ice to where she will be, over the ridge around it. One side is open. Who goes in there?', `
+    . . . . . . . . . # # # # # . . . .
+    . . . . . . . . . # . . . # . . . .
+    . . . . . . . . . # d . . # . . . .
+    . . . . . . . . . # . . . # . . . .
+    . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . .
+    . . . @ . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . t . . . . . .`, [[1, 'freighter', 8, 4, 2], [2, 'laden', 9, 3, 2], [2, 'chaser', -7, -2, 0]]),
+  lines: at('Two Ferry Lines', 'Two Chain Ferries cross her way, one line behind the other. A swing along a line crushes whoever runs on it. Which one first?', `
+    . . . . . . . . # # . . . . . . . . . .
+    . . . . . . . . . . . . . # # . . . . .
+    . . . . . . . . . . . . . Y . . . . . .
+    . . . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . . . .
+    . . . @ . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . . . .
+    . . . . . . . . Y . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . . . .
+    . . . . . . . . # # . . . # # . . . . .`, [[1, 'chaser', -7, -2, 0], [2, 'freighter', 8, 4, 2], [4, 'freighter', 8, -4, 2]]),
+  // ------------------------------------------------ before the wall, where the road ends: ice that has come down from it lies about in ridges
+  wall: at('Before the Wall', 'Ice has come down from the wall and lies in ridges. She cannot crush the Icebreaker. Whom can she pin?', `
+    . . . . . . . . . . . . . . . . . . . . .
+    . . . . . . . # # # . . . . . # # . . . .
+    . . . . . . . . . . . . . . . . # # . . .
+    . . . . . . . . . . . i . . . . . . . . .
+    . . . . . . . . . . . . . . . . . . . . .
+    . . . @ . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . w . . . . . . . . .
+    . . . . . . . . . . . . . . . . # . . . .
+    . . . . . # # . . . # # # # # # # . . . .
+    . . . . . . # . . . . . . . . . . . . . .`, [[2, 'laden', 9, -4, 2], [4, 'freighter', 8, 3, 2]]),
+  works: at('The Depot Before the Wall', 'A Depot Ship lies moored in the ice that has come down from the wall. Reach it, or let it empty itself?', `
+    . . . . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . # # # # # # . . . . .
+    . . . . . . . . . . . . d . # . . . . . .
+    . . . . . . . . . . . . . . # . . . . . .
+    . . . . . . . . . . . . . . . . . . . . .
+    . . . @ . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . f . . . . . . . . . .
+    . . . . . # # # . . . . . . # # # . . . .`, [[1, 'laden', 9, 4, 2], [2, 'icebreaker', 8, 4, 2], [3, 'laden', 9, -3, 2]]),
 }
 export const FIGHTS = Object.entries(plain).map(([id, f]) => ({ id: `road.${id}`, ...f }))
 export const FIRST = ['channel', 'old', 'tail'], TRADES = [['row', 'behind', 'breaker'], ['open', 'boats', 'reach'], ['pocket', 'ferry', 'frozen']]
+export const HARD = ['laden', 'berth', 'lines']
+export const LAST = ['wall', 'works']

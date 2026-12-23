@@ -61,14 +61,14 @@ No Hook is offered. The first deck has the one that matters: without it, it won 
 
 ## The road
 
-The twelve fights of the road are places. `road.mjs` draws each as a map of letters, and says at its top what the letters are. Two things lie on the ice there that no menu fight has.
+The fights of the road are places: three for a first stop, three for each plan, three hard ones and two before the wall. `road.mjs` draws each as a map of letters, and says at its top what the letters are. Two things lie on the ice there that no menu fight has.
 
 - **A ridge** is ice pressed up. No foe crosses it and no shot goes through it. She breaks it when she comes over it, and a full side breaks it when it fires through. A Gust against it counts more, as against anything.
 - **Open water** is there from the start and is the same as her wake: whoever fires from it hits past any card.
 
 On turn one a line under the board says which of the two is there. The seed turns port and starboard about and moves the whole place by a space.
 
-What a fight costs of 12 districts, on Hard, for a player who looks three turns ahead with the first deck and two cards more (`node shadow/count.mjs road seeds=20 from=500`, 60 fights each, 22 December):
+What each of the twelve ordinary fights costs of 12 districts, on Hard, for a player who looks three turns ahead with the first deck and two cards more (`node shadow/count.mjs road seeds=20 from=500`, 60 fights each, 22 December):
 
 | Fight | Stands at | The answer | Costs | Turns |
 |---|---|---|---|---|
@@ -86,6 +86,18 @@ What a fight costs of 12 districts, on Hard, for a player who looks three turns 
 | Fast in the Ice (`frozen`) | under her | order the wheel a turn early, so that she comes down there | 1.6 | 8.0 |
 
 No fight was lost. Another 60 seeds moved single numbers by up to 1. PARK, which never touches the wheel, pays 4 to 11 for the same fights and loses 60 to 88 of 100 of Out of Reach and of all three under her.
+
+The three hard fights ask for about 4 and carry a part on their deck; the two before the wall ask for about 7. All five are places as well (120 fights each, `from=500` and `from=900`):
+
+| Fight | Stands at | The answer | Costs | Lost of 100 | Turns |
+|---|---|---|---|---|---|
+| Two Laden Freighters (`laden`) | a full side, a Twin Breech on the deck | swing into the mouth of the crack, or a full side of 10 | 3.0 | 0 | 5.0 |
+| A Depot in Its Berth (`berth`) | small ships, Grapnels | small ships over the open side, or let it empty itself | 6.5 | 5 | 6.2 |
+| Two Ferry Lines (`lines`) | under her, a Telegraph | swing along one line, then along the other | 3.6 | 6 | 6.7 |
+| Before the Wall (`wall`) | the wall | a full side for the Icebreaker, the ridges pin the others | 7.4 | 20 | 5.8 |
+| The Depot Before the Wall (`works`) | the wall | reach it before its third throw | 8.0 | 8 | 6.9 |
+
+The menu's Chain Ferries and Depot Ship cost 5.2 and 6.7 with the same deck. That is why they are not the road's hard fights.
 
 A Chaser that is there from the start costs 3 in every fight, whatever is done. So it comes a turn later, or from farther astern.
 
@@ -114,7 +126,7 @@ Counted with `node shadow/count.mjs drill seeds=20 from=700` on The Chain Ferrie
 | Deep Note | holds the others when she swings as well | 1.0 | 5.1 | 4.6 |
 | Bombers | come back to the spent cards | 0.5 | 5.6 | 5.5 |
 
-One drilled card moves a fight little. A drilled Torpedo is worth the most: 1.6 districts less in one count of 90 fights and nothing in the next of 60. A plain Torpedo often meets nobody.
+One drilled card moves a fight little. With 150 fights each (`from=2000`) the plain deck pays 4.9, and a drilled Fighters 4.9, Hook 4.8, Tug 4.6 and Charge 4.5: what the table says against those four is luck. A drilled Torpedo is worth the most: 1.6 districts less in one count of 90 fights and nothing in the next of 60. A plain Torpedo often meets nobody.
 
 ## How it was counted
 
