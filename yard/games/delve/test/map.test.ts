@@ -168,7 +168,10 @@ describe("what each stop shows and does (LN28, LN46)", () => {
           expect(who !== null, at).toBe(stop.kind === "vein" || stop.kind === LAST_STOP);
           if (who === null) continue;
           if (stop.kind === "vein") hard.push(who.foe);
-          const s = boardAt(n, act, (m) => m.stops.find((x) => x.to.includes(stop.id))!.id, stop.row + 1);
+          // From a stop with nothing left to do on it: an Event holds the way on until its choice is made.
+          const from = map.stops.find((x) => x.to.includes(stop.id) && x.kind !== "bench");
+          if (from === undefined) continue;
+          const s = boardAt(n, act, () => from.id, stop.row + 1);
           const r = step(game, s, legalAction(game, s, `travel:${stop.id}`)!.action);
           if (!r.ok || r.state.screen.screen !== "encounter") throw new Error(`${at}: no fight`);
           expect(r.state.screen.enc.enemies.map((e) => e.enemy), at).toContain(who.foe);
