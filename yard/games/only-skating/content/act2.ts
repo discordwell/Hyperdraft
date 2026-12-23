@@ -272,7 +272,7 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
  * moves in, so a deck that fells them as they come pays nothing, and one that is a few points short pays all of it. The
  * Block she lands with meets it, and the sign of who is next in says it from the fight's first turn (as in Act 3, act3.ts).
  */
-const SWINGS_IN: ReadonlySet<string> = new Set(["a2-gravy"]);
+const SWINGS_IN: ReadonlySet<string> = new Set(["a2-gravy", "a2-larder"]);
 const swingsIn = (foes: NonEmpty<FoeKey>, level: number): readonly Op[] =>
   [...new Set(foes)].flatMap((k): Op[] => {
     const first = FOES2.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
@@ -292,6 +292,8 @@ const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
 
 /** What each of a room does first, where it isn't his own order from its start. */
 const ORDERS2: Orders = {
+  // They bite in turns: one ties his bib on while the other has his mouth full, and from there he is a move behind him.
+  "a2-larder": [[], does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
   // His bite isn't the turn the other one hits hardest on.
   "a2-gravy": [BIB_FIRST],
 };
