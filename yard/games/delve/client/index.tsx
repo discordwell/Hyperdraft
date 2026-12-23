@@ -163,7 +163,6 @@ export default defineGame<Shape>({
   settleMs: 500,
   // A blow's number in blocks, over the wound, as large as the blow (2026-12-23, as asked).
   numbers,
-  // A card taken back by UNDO glides home in 170 ms, and is heard (as asked, 2026-12-23).
   // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
   turn,
   runSaid,
