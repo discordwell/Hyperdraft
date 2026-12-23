@@ -114,7 +114,7 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 .m-choice > :not(.m-slip) { position: relative; }
 .m-choice > .m-slip.m-slip { left: ${u(-18)}; right: auto; top: ${u(-6)}; width: calc(100% + ${u(32)}); height: calc(100% + ${u(12)}); opacity: 0; transition: opacity .1s; }
 .m-choice:not(:disabled):hover > .m-slip.m-slip, .m-choice:focus-visible > .m-slip.m-slip, .m-choice[data-picked] > .m-slip.m-slip { opacity: 1; }
-.m-choice:focus-visible { outline: none; } .m-choice:focus-visible > .m-slip path { stroke-width: 3; }
+.m-choice.m-choice:focus-visible { outline: none; box-shadow: none; } .m-choice:focus-visible > .m-slip path { stroke-width: 3; }
 /* Pressed, the slip is held by a heavier edge: the shell would sink and darken it. */
 .m-choice:is(:active, [data-down]):not(:disabled) { translate: none; filter: none; } .m-choice:is(:active, [data-down], [data-picked]) > .m-slip path { stroke-width: 2.6; }
 .m-paraph { width: ${u(32)}; height: ${u(34)}; overflow: visible; } .m-paraph > :first-child { fill: ${initial.skill}; } [data-shut] > .m-paraph > :first-child { fill: none; }
@@ -125,7 +125,7 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 .m-terms { display: flex; flex-direction: column; gap: ${u(12)}; padding-top: ${u(3)}; }
 .m-terms[data-side="pays"] { color: ${INK.umber}; } .m-terms[data-side="gets"] { color: ${INK.verdigris}; } .m-choice[data-shut] > .m-terms { color: ${INK.iron}; }
 /* What costs nothing gives it where the others say their price: no column stands empty. */
-.m-choice-says + .m-terms[data-side="gets"] { grid-column: 3 / -1; } .m-choice-says + .m-terms > .m-term:not([data-of="cards"]) { max-width: ${u(560)}; } .m-choice-says + .m-terms > .m-term[data-of="cards"] > span { grid-template-columns: 1fr 1fr; }
+.m-choice-says + .m-terms[data-side="gets"] { grid-column: 3 / -1; } .m-choice-says + .m-terms > .m-term:not([data-of="cards"]) { max-width: ${u(650)}; } .m-choice-says + .m-terms > .m-term[data-of="cards"] > span { grid-template-columns: 1fr 1fr; }
 .m-term { display: grid; grid-template-columns: ${u(38)} 1fr; align-items: start; column-gap: ${u(12)}; font-family: var(--font-body); font-weight: 700; font-size: max(15px, ${u(24)}); line-height: 1.16; text-wrap: pretty; }
 .m-term > svg { width: ${u(36)}; height: ${u(36)}; margin-top: ${u(-3)}; }
 [data-shut] .m-term [data-sign="paint"] { display: none; } [data-shut] .m-term [data-sign="ink"] { display: inline; }
@@ -136,7 +136,7 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 .m-term[data-of="thing"] [data-words], .m-entered [data-words] { font-weight: 500; font-size: ${read(20)}; line-height: 1.17; color: ${INK.iron}; }
 .m-term[data-of="thing"] { grid-template-columns: ${u(92)} 1fr; } .m-term-thing > [data-art] { display: block; width: ${u(92)} !important; height: ${u(92)} !important; }
 .m-entered { display: grid; grid-template-columns: ${u(38)} minmax(0, 1fr); column-gap: ${u(12)}; align-items: start; box-sizing: border-box; padding: ${u(8)}; margin: ${u(-8)}; font-family: var(--font-body); font-size: max(15px, ${u(24)}); line-height: 1.16; text-wrap: pretty; }
-.m-entered > .m-initial { width: ${u(38)}; height: ${u(38)}; font-size: ${u(29)}; } .m-entered b { line-height: 1.04; } .m-entered .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; } [data-shut] .m-entered .card-new { color: inherit; }
+.m-entered > .m-initial { width: ${u(38)}; height: ${u(38)}; font-size: ${u(29)}; } .m-entered b { line-height: 1.04; margin-bottom: ${u(3)}; } .m-entered .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; } [data-shut] .m-entered .card-new { color: inherit; }
 .m-entered-mini { float: right; box-sizing: border-box; border: 1.6px solid ${INK.iron}; width: ${u(108)}; height: ${u(76)}; margin: ${u(1)} 0 ${u(4)} ${u(12)}; overflow: hidden; }
 :is([data-shut], [data-gone]) .m-entered > .m-initial { background: none; color: ${INK.iron}; }
 /* Cut out of the leaf, or on its way into the deck, it is a slip of it. */
