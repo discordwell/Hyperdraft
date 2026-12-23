@@ -981,9 +981,9 @@ export class Store {
     this.askFor({ difficulty: "hard", variant: tuning ?? own, again: true });
   }
 
-  /** The witnesses laid out on a page have been called by name. */
-  markCalled(ids: readonly DealId[]): void {
-    this.session?.markCalled(ids);
+  /** The witnesses laid out on a page have been called by name, `first` with a word from Strand. */
+  markCalled(ids: readonly DealId[], first: DealId | null): void {
+    this.session?.markCalled(ids, first);
     this.emit();
   }
 
