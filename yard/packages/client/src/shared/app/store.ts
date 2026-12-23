@@ -32,6 +32,8 @@ import { onLook } from "./looks.ts";
 import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
+import { firstDeal } from "./opening.ts";
+import { paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, seamPlanOf } from "./seam.ts";
 
@@ -676,8 +678,21 @@ export class Store {
     else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : bare ? null : { phase: "act" };
     if (!replay && next !== null && next.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
-    if (next === null && !replay) this.nameTheCase();
+    if (next === null && !replay) {
+      this.nameTheCase();
+      this.dealFirst();
+    }
     this.emit();
+  }
+
+  /** The run's first hand is dealt as its opening lifts (opening.ts), where anything moves. */
+  private dealFirst(): void {
+    const expected = this.timeline.view();
+    const deal = this.timeline.busy() || paced(1) === 0 ? null : firstDeal(expected);
+    if (deal === null) return;
+    this.lastKind = "own";
+    this.timeline.reset(deal.from);
+    this.timeline.play({ events: deal.events, expected, kind: "own" });
   }
 
   /**
