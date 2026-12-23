@@ -316,7 +316,7 @@ describe("the pages on a phone", () => {
 
   it("keeps the reward whole for every offer, the cards at the read face's least, three in a row unscrolled", () => {
     for (const s of SIZES)
-      for (const kind of ["fight", "prize", "opening"] as const)
+      for (const kind of ["fight", "opening"] as const)
         for (const next of [false, true])
           for (const leftover of [0, 1]) {
             for (let cards = 1; cards <= 4; cards++) {

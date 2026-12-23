@@ -203,7 +203,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
   const ink = metalInk(f.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   const pip = tight ? 8 : Math.round(h * 0.24);
-  // As wide as it has been: each dig takes a figure off its tally, and "You won the fight." beside it went 17 px along (seen in a film, 2026-12-23).
+  // As wide as it has been: each dig takes a figure off its tally, and what stood beside it went 17 px along (seen in a film, 2026-12-23).
   const box = useRef<HTMLSpanElement | null>(null), widest = useRef(0);
   useLayoutEffect(() => void (widest.current = Math.max(widest.current, box.current?.offsetWidth ?? 0)));
   // On a phone they stand between the line of the ore and the noise and his health, whatever height the column had left.

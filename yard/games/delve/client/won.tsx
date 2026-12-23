@@ -1,5 +1,5 @@
 // What a fight won gives, seen and heard coming in (2026-12-23, as asked: "the ore and gold won come in as things and go to
-// their places on the bar"): the health, the gold and the ore spring from their marks beside "You won the fight.", fly to
+// their places on the bar"): the health, the gold and the ore spring from their marks by the last foe, fly to
 // their counts on the run bar a few at a time, and each count goes up as they land. The bar said the sum already as the page
 // came. The ore of a dig on (digon.tsx `Swing`) is counted as it lands too.
 

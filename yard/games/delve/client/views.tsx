@@ -979,6 +979,8 @@ function Reward(props: Props) {
   return o !== null && rewardKind(o.inner) === "fight" ? <WonReward {...props} o={o} /> : <OpeningReward {...props} />;
 }
 
+/** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 7.5. */
+const offerTall = ({ name, text }: { readonly name: string; readonly text: string }, w: number): number => 186 + 24 * Math.ceil((name.length * 13) / (w - 32)) + 20 * Math.ceil((text.length * 7.5) / (w - 32));
 /** The most a card stands in the rock across. */
 const SLAB_MOST = 200;
 
@@ -992,10 +994,12 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   const skips = skipWords(o, relics.length), skipTip = useTip(skips.card), leaveTip = useTip(skips.relics);
   const n = cards.length || relics.length, pairBox = deskPair(w), pairs = cards.some((c) => c.partner !== null), fell = fellOn(m);
   const wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pairBox.size.w : SLAB_MOST;
-  const places = useMemo(
-    () => wonPlaces({ w, h }, fell, { n, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pairBox.size : CARD, most: wide, dig: o.face !== undefined }),
-    [w, h, fell?.enemy, fell?.i, fell?.of, n, relics.length, wide, pairs, o.face === undefined],
-  );
+  const places = useMemo(() => {
+    const p = wonPlaces({ w, h }, fell, { n, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pairBox.size : CARD, most: wide, dig: o.face !== undefined });
+    // Every keepsake's slab is as tall as the wordiest needs.
+    const tall = Math.max(0, ...relics.map((r) => offerTall(r, p.offers[0]!.w)));
+    return { ...p, offers: p.offers.map((r) => ({ ...r, h: Math.max(r.h, tall) })) };
+  }, [w, h, fell?.enemy, fell?.i, fell?.of, n, relics.map((r) => r.relic).join(), wide, pairs, o.face === undefined]);
   const raising = raisingIn(m), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
   useStone(true);
   useWayOut(wonWay(places, size, BAR));

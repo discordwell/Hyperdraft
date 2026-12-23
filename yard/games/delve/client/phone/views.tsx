@@ -120,7 +120,7 @@ function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: De
   const across = props.r.w > COL_W;
   return (
     <div data-phone-forge="" style={{ ...at(props.r), overflowX: across ? "auto" : "hidden", overflowY: across ? "hidden" : "auto", display: "flex", justifyContent: across ? "flex-start" : "center" }}>
-      <Forge grid={forgeGrid(props.o, props.tiles, props.m.raised, across ? 99 : 1, across ? props.r.h : 999, 0, PHONE_TILE)} bare o={props.o} />
+      <Forge grid={forgeGrid(props.o, props.tiles, props.m.raised, across ? 99 : 1, across ? props.r.h : 999, 0, { ...PHONE_TILE, h: Math.min(PHONE_TILE.h, props.r.h - 4) })} bare o={props.o} />
     </div>
   );
 }
@@ -323,8 +323,10 @@ function RelicRow(props: { readonly relic: string; readonly name: string; readon
       <span data-offered={keepsakeArt(props.relic)} style={{ ...at(props.pic), borderRadius: 6, overflow: "hidden" }}>
         <Art artKey={keepsakeArt(props.relic)} w={props.pic.w} h={props.pic.h} fit="contain" />
       </span>
-      <span data-relic-words={props.relic} data-offered="" style={{ ...at(props.words), fontSize: 12, lineHeight: 1.32, overflow: "hidden" }}>
-        <b>{props.name}</b> — <Named text={props.text} />
+      <span data-relic-words={props.relic} data-offered="" style={{ ...at(props.words), fontSize: 12, lineHeight: 1.32, overflow: "hidden", display: "flex", alignItems: "center" }}>
+        <span>
+          <b>{props.name}</b> — <Named text={props.text} />
+        </span>
       </span>
       {props.k !== null && (
         <ActionButton actionKey={props.k} tip={tip} moveOn="relic" attrs={{ "data-offered": "" }} style={{ ...at(props.take), minHeight: TAP }}>
