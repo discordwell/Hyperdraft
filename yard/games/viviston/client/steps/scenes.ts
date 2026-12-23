@@ -395,7 +395,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     ] },
     own: { cast: { p: "usher", q: "colin", w: 9 }, steps: [
       { says: "Hold one of us", acts: ["grab:me:p"] },
-      { says: "Next turn, another, too", acts: ["end", "grab:me:q"] },
+      { says: "Next turn, another", acts: ["end", "grab:me:q"] },
       { says: "Both do it twice", acts: ["end"], during: true, arrow: ["q", "w"], hits: ["w"] },
     ] },
     metal: { cast: { b: "greatArm", f: [60, 20], p: "tam" }, steps: [

@@ -162,6 +162,14 @@ describe("the steps of a card", () => {
     expect(swing?.bodies.find((b) => b.role === "f")?.hits).toEqual([-(s.arms[1]?.grip ?? 0) - 7]);
     expect(of(back, "f")).toBe(36 - (s.arms[1]?.grip ?? 0) - 7);
   });
+  test("what a step says happens, whatever the moment is", () => {
+    for (const blood of [3, 70]) {
+      const s = board({ hand: ["bilgePump:2", "palm"], foes: ["picket"], crates: 3, wounds: { 2: 9 }, blood }), [holds, out, after] = stepsNow(s, "a0") ?? [];
+      expect(holds?.blood?.n).toBe(blood === 3 ? 3 : steps("bilgePump", null)?.[0]?.blood?.n);
+      expect((out?.blood?.n ?? 0) + (out?.blood?.by ?? 0), `with ${blood}`).toBeLessThanOrEqual(0);
+      expect(after?.bodies.some((b) => b.role === "box")).toBe(false);
+    }
+  });
   test("where the fight has nobody to play them, the plain example stands there", () => {
     expect(stepsNow(board({ hand: ["halfABridge"], foes: ["picket"] }), "a0")).toEqual(steps("halfABridge", null));
     expect(stepsNow(board({ hand: ["palm"], foes: ["picket"] }), "a0")).toBeNull();
