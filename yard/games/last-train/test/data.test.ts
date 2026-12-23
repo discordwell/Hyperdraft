@@ -105,14 +105,15 @@ describe("the train's check, each fault on a planted definition", () => {
     expect([face("played", { ...kept, till: "nextTurn" }), face("played", kept)]).toEqual([[], ["train.card-data"]]);
   });
 
-  it("break: a fitting whose rules are no rules, or that sets a carriage going, caught by train.check", () => {
+  it("break: a fitting whose rules are no rules, or that sets a carriage going where it would never end, caught by train.check", () => {
     const withRules = (rules: readonly unknown[]): string[] => {
       const id = fitting("cab_lantern");
       return codes(withContent((c) => ({ ...c, relics: { ...c.relics, [id]: { ...c.relics[id]!, mech: { rules } as unknown as Json } } })));
     };
     expect(withRules([{ do: "on", hears: "lost", then: [{ do: "energy", n: 1 }] }])).toEqual([]);
     expect(withRules([{ do: "energy", n: 1 }])).toEqual(["train.fitting-rules"]);
-    expect(withRules([{ do: "on", hears: "lost", then: [{ do: "activate", who: "all" }] }])).toEqual(["train.fitting-rules"]);
+    expect(withRules([{ do: "on", hears: "turnEnd", then: [{ do: "activate", who: "all" }] }])).toEqual([]);
+    expect(withRules([{ do: "on", hears: "dealt", then: [{ do: "activate", who: "all" }] }])).toEqual(["train.fitting-rules"]);
     expect(withRules([{ do: "while", what: "moreGlory", n: 1 }])).toEqual(["train.fitting-rules"]);
   });
 

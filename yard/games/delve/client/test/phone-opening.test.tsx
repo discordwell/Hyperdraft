@@ -51,6 +51,8 @@ describe("what a phone's fight opens with", () => {
         const title = openingOn(f.between, f.opening) ?? openingOn(f.past, f.opening);
         expect(title, `${f.name}'s title`).not.toBeNull();
         expect(clear(title!), `${f.name}'s title`).toBe(true);
+        // The King comes out of his gate, which is between them, so his name stands past the last block (2026-12-23: it covered him there).
+        if (f.name === "The King") expect(openingOn(f.past, f.opening), "his name").not.toBeNull();
         // The smallest phone's estimate is a line short for two of them; drawn, each takes three lines and stands whole.
         if (f.line !== null && size.w > 712) expect(lineOn(f.past, f.line) || lineOn(f.between, f.line), `${f.name}'s line`).toBe(true);
       }

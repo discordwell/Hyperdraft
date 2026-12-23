@@ -26,7 +26,7 @@ import { chipBox, intentRect, leverPlace, leverRect, leverRim, trainLayout, undo
 import { angleAt, handAt, notchAt } from "../lever.tsx";
 import type { LayoutInput, Lever, LtEvent, LtState, Model, Shape, TurnAhead } from "../shape.tsx";
 import { CONTROL } from "../shape.tsx";
-import { aimsOf, endsOf, enemyPlate, orderFrom, presentedHand } from "../table.tsx";
+import { aimsOf, endsOf, enemyPlate, presentedHand } from "../table.tsx";
 import { madeBy } from "../slice.tsx";
 import { readTaught } from "../taught.tsx";
 import { sightOver, signsOf } from "./sight.ts";
@@ -452,13 +452,12 @@ describe("the order of a foe's moves", () => {
     const said = (at: LtState): readonly string[] => {
       const o = client.engine.observe(at).inner.screen;
       if (o.view !== "encounter") throw new Error("the fight ended");
-      return o.enemies.map((e) => /(It opens with [^.]*\. After that its|Its) moves/.exec(enemyPlate(e, null, false).tip ?? "")![1]!);
+      return o.enemies.map((e) => (enemyPlate(e, null, false).tip ?? "").replace(/^.*?(?=After this move|Its moves go|It opens with)/, ""));
     };
-    expect(said(s)).toEqual(["It opens with Catch Up. After that its", "It opens with Snap, then Catch Up. After that its"]);
+    const round = "go in order: Nip the Heels, then Snap, then round again.";
+    expect(said(s)).toEqual([`After this move its moves ${round}`, `After this move comes Catch Up. Then its moves ${round}`]);
     const third = press(press(s, endsOf(legalOf(s)).endTurn!), endsOf(legalOf(press(s, endsOf(legalOf(s)).endTurn!))).endTurn!);
-    expect(said(third)).toEqual(["Its", "Its"]);
-    const heeler = game.content.enemies[foeId("heeler")]!;
-    expect(orderFrom(heeler, heeler.pattern.opener[0]!).pattern.opener).toEqual(heeler.pattern.opener);
+    expect(said(third)).toEqual([`Its moves ${round}`, `Its moves ${round}`]);
   });
 });
 

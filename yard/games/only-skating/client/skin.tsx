@@ -18,63 +18,16 @@
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import type { Kind } from "./shape.tsx";
+import courier from "./fonts/courier-prime-400.woff2";
+import gothic from "./fonts/league-gothic-400.woff2";
+import serifItalic from "./fonts/source-serif-4-400-italic.woff2";
+import serif from "./fonts/source-serif-4-400.woff2";
+import serifBold from "./fonts/source-serif-4-600.woff2";
+import { SHEET } from "./sheet.ts";
+import { CardSigns } from "./signs.tsx";
+import { DISPLAY, PALETTE, RULE } from "./skin/inks.ts";
 
-/** The page's inks, by role (the composed overlay's, client/skin/ui.ts). */
-export const PALETTE = {
-  // ---- the interface: dark iron and slate ----
-  /** The page's dark, behind everything (ui.ts `ink`). */
-  ink: "#171b25",
-  /** A deeper dark: a shadow, the stage's shade. */
-  night: "#090b10",
-  /** Slate: a card's face, a chip, the line's read-out. */
-  slate: "#262f3a",
-  slateDeep: "#1e2630",
-  /** A plate's trough, the bar under a figure's health. */
-  trough: "#292d3c",
-  /** An iron plate: a control (the kicktail, Continue, the map). */
-  iron: "#334051",
-  /** The iron's worn edge. */
-  ironEdge: "#8797a6",
-  /** A card frame's edge, and the line between parts. */
-  rule: "#83878a",
-  line: "#67646a",
-  // ---- the letters ----
-  /** Bone: the letters (ui.ts `paper`). */
-  bone: "#f1ebd8",
-  boneDim: "#e6dbc3",
-  /** Pearl: a quieter letter, a pile's word, a mark of no one's. */
-  pearl: "#b9c5d3",
-  /** Dull brass: the act, the trim, a rare card, a coin. */
-  brass: "#d6c58b",
-  brassDeep: "#ad8b4f",
-  // ---- the light ----
-  /** The war's rose, light alone: a hit, a landing's ring, a figure's rim (packet 1: never a cloth). */
-  rose: "#ff8fbe",
-  /** The landing ring's well. */
-  roseDeep: "#451c34",
-  /** A foe's health on its plate, in the war light's shade. */
-  roseShade: "#581c3f",
-  // ---- Scuff's ----
-  /** Weathered verdigris (ui.ts `sea`): her plate, her health's ink, the focus, her pen. */
-  verdigris: "#7cdcbc",
-  verdigrisDeep: "#0f5949",
-  // ---- the gods' ----
-  /** Their violet (ui.ts `violet`): a crack's lip, a debt's count, a blessing's frame. */
-  violet: "#ceacff",
-  /** Black at the heart of a crack. */
-  pitch: "#090611",
-  /** A blessing's plate: black edged violet. */
-  godsGround: "#302940",
-  // ---- the kinds of trick (ui.ts `kindInk`; LN617) ----
-  flip: "#9bc8ea",
-  spin: "#f2da85",
-  grind: "#e3b16e",
-  hands: "#c3d28d",
-  // ---- Grip, her own count (LN600): a fist on a brass plate ----
-  gripPlate: "#563e28",
-  gripEdge: "#987849",
-  gripFist: "#efd983",
-} as const;
+export { PALETTE };
 
 export type InkName = keyof typeof PALETTE;
 
@@ -138,12 +91,24 @@ export const FIGURE_INKS = {
   concrete2: "#474c5a",
 } as const;
 
+/** The page's typefaces (fonts/, its licence beside them). League Gothic is narrow: it is drawn a quarter larger than a size says, so one size fits a line of any of them. */
+const FACES: readonly ({ readonly family: string; readonly url: string; readonly sizeAdjust?: string } & FontFaceDescriptors)[] = [
+  { family: "League Gothic", url: gothic, weight: "400", sizeAdjust: "125%" },
+  { family: "Source Serif 4", url: serif, weight: "400" },
+  { family: "Source Serif 4", url: serifItalic, weight: "400", style: "italic" },
+  { family: "Source Serif 4", url: serifBold, weight: "600" },
+  { family: "Courier Prime", url: courier, weight: "400" },
+];
+
 /** camelCase to a custom property's lower-case name: `roseDeep` is `--game-rose-deep`, `paper2` is `--game-paper-2`. */
 const kebab = (s: string): string => s.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`);
 
 export const vigil: Skin = {
   id: "vigil",
   title: "Vigil",
+  sheet: SHEET,
+  // The kinds of trick a card lays on the line, by their signs.
+  card: { pinned: (symbols, h) => <CardSigns symbols={symbols} h={h} /> },
   tokens: {
     ink: PALETTE.ink,
     // The words on the page are bone on its dark; a light thing's words are its dark.
@@ -181,11 +146,14 @@ export const vigil: Skin = {
     stage: { keyline: null, flash: PALETTE.bone, pool: PALETTE.rose, dark: PALETTE.ink, rim: PALETTE.rose, shade: PALETTE.night },
   },
   fonts: {
-    // The look's type is League Gothic, Courier Prime and Source Serif 4 (packet 3), which the shell's build does not
-    // ship; a condensed sans, a serif and a typewriter's face stand for them.
-    // A card's rule is in one face wherever the card is shown, the deck's list too (2026-12-22, yardkit: Georgia there).
-    faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', card: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: 'Georgia, "Times New Roman", serif', mono: '"Courier New", Courier, monospace' },
-    load: (fonts) => loadFaces(fonts, []),
+    // Names, numbers and buttons are League Gothic, what is told is Source Serif, and Courier is where a typewriter wrote.
+    // A card's rule is in one face wherever the card is shown, the deck's list too (2026-12-22, yardkit: Georgia there):
+    // a plain sans, for League Gothic cannot be read at 16.
+    faces: { display: DISPLAY, card: RULE, body: '"Source Serif 4", Georgia, "Times New Roman", serif', mono: '"Courier Prime", "Courier New", Courier, monospace' },
+    load(fonts) {
+      for (const { family, url, ...how } of FACES) fonts.add(new FontFace(family, `url("${url}")`, how));
+      return loadFaces(fonts, FACES.map((f) => `${f.style ?? "normal"} ${f.weight} 16px "${f.family}"`));
+    },
   },
   game: {
     // Every ink by its name (`--game-bone`, `--game-iron-edge`, `--game-spin`), for a page that draws with the look's inks.

@@ -148,7 +148,7 @@ export const TOOLS_CARDS = {
       [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 5 }] }],
       [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 8 }] }],
     ],
-    own: { played: "Deal {hit} damage. If this fells the foe, gain {scrip} money." },
+    own: { played: "Deal {hit} damage. If the foe falls, gain {scrip} money." },
   },
   tune_up: {
     name: "Tune-Up", rarity: "uncommon", cost: [1, 1], paint: "bone",

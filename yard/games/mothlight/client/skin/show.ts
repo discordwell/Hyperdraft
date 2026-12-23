@@ -20,6 +20,7 @@ import { makeShell } from "./silk.ts";
 import { makeFoe, placeOf } from "./foes.ts";
 import type { Tells } from "./foes/kit.ts";
 import { join } from "./foes/kit.ts";
+import { falteringAt } from "../falter.ts";
 
 /** Where one figure stands this frame, on the glass: its middle, its size, and how it moves. */
 export type Stand = {
@@ -31,6 +32,8 @@ export type Stand = {
   readonly act: Act | null; readonly away: number;
   /** 0 to 1: how far a felled foe has gone down into the sea. */
   readonly sunk: number;
+  /** How far under the water one still is that comes up out of it: 1 all of it, below 0 clear of its place (rise.ts). */
+  readonly under?: number;
   /** What a foe's body is told of the fight (tells.ts), eased. */
   readonly tells?: Tells;
   /** How far Pip's lantern swings, in radians (quake.ts). */
@@ -201,7 +204,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
 
   /**
    * One step toward having everyone in `arts` whole before they come, an art as often as it can come at once, and the
-   * blows' colours before the first blow. All the steps at once, as a boss came back in its next shape, held the page
+   * blows' colours before the first blow; the last of its steps let go of whoever is not among them. All the steps at once, as a boss came back in its next shape, held the page
    * still for seconds on a slow machine. False: nothing left.
    */
   function prepare(arts: readonly string[]): boolean {
@@ -248,7 +251,13 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     const next = spare.find((s) => s.step !== "whole");
     if (next === undefined) {
       const need = arts.find((art, i) => arts.slice(0, i + 1).filter((x) => x === art).length > spare.filter((s) => s.a.art === art).length);
-      if (need === undefined) return false;
+      if (need === undefined) {
+        // Those of the stops Pip did not go to are let go, one at a time, once all who are wanted are there.
+        const idle = spare.findIndex((s, i) => spare.slice(0, i + 1).filter((x) => x.a.art === s.a.art).length > arts.filter((art) => art === s.a.art).length);
+        if (idle < 0) return false;
+        release(spare.splice(idle, 1)[0]!.a.group);
+        return true;
+      }
       const a = actor(need, edge);
       a.group.visible = false;
       stage.add(a.group);
@@ -298,15 +307,15 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       }
       const { group } = a, shown = Math.sqrt(Math.max(0, s.alpha));
       group.visible = s.alpha > 0.01;
-      const down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground);
-      a.sinks = a.wades || s.sunk > 0;
+      const under = s.under ?? 0, down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground) + under * (s.y + s.size * (a.moves.body.high + 0.04) - ground);
+      a.sinks = a.wades || s.sunk > 0 || under !== 0;
       a.line?.set(a.sinks ? 1 : 0, a.sinks ? -ground : 1);
       group.position.set(s.x, s.y - down + 0.02 * Math.sin(time * (a.pip === null ? 2.2 : 3.6) + s.x) * s.size, 0);
       group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
       group.rotation.z = s.turn - 0.35 * s.sunk;
       a.pip?.light(burn);
       a.pip?.swing(s.swing ?? 0);
-      a.pip?.worn(s.tells?.worn ?? 0, s.tells?.fed ?? 0);
+      a.pip?.worn(s.tells?.worn ?? 0, s.tells?.fed ?? 0, time === 0 ? undefined : falteringAt(performance.now()));
       if (a.pip === null) a.told.now = s.tells ?? {};
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
       const [across, up] = (a.stands = a.moves.animate(time, s.attack, s.hit, s.act, s.away));
@@ -326,13 +335,14 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
           if (burns < 0.05) continue;
           at.copy(eye.at);
           part.localToWorld(at);
+          if (under > 0 && at.y < ground) continue;
           const wide = eye.size * part.getWorldScale(new THREE.Vector3()).x * shown;
           const c: readonly [number, number, number] = [0.4 + 0.6 * eye.color.r, 0.4 + 0.6 * eye.color.g, 0.4 + 0.6 * eye.color.b];
           air.put("dot", at.x, at.y, wide * 3.4, wide * 3.4, 0, c, (0.3 + 0.25 * l.cover + 0.35 * flares) * awake * burns, 1, 0, 2.2);
           if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * flares) * awake * burns, color: eye.color });
         }
       }
-      air.put("dot", x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, (0.5 * s.alpha * (1 - s.sunk)) / (1 + Math.max(0, up)), 0, 0, -2.5);
+      air.put("dot", x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, (0.5 * s.alpha * (1 - s.sunk) * (1 - Math.min(1, Math.max(0, under)))) / (1 + Math.max(0, up)), 0, 0, -2.5);
     }
     const ties = [...cast.values()].flatMap((a) => (a.tie !== null && a.group.visible ? [a.tie] : []));
     if (ties.length === 2) join(ties[0]!, ties[1]!);

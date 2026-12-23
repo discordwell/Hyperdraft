@@ -4,7 +4,7 @@
 
 import type { Beat, BeatKind, FallHow, MotionLevel, OwnMove, Speed } from "../game.ts";
 import { melee } from "./beats.ts";
-import { ACT_LEAD, defeatMs, windowPause } from "./weight.ts";
+import { ACT_LEAD, blowPause, defeatMs, windowPause } from "./weight.ts";
 
 /**
  * `dur`: how long the beat's motion runs. `gap`: how long until the next cue may start (less than `dur` overlaps it).
@@ -87,7 +87,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
     if (b.hits <= 0) return fixed(100);
     const first = b.at[0];
     const step = melee(b.swing) && first !== undefined ? Math.max(0, c.reach(b.who, first)) : 0;
-    return fixed(ACT_LEAD[b.weight] + step);
+    return fixed(ACT_LEAD[b.weight] + step + (b.swing === "shot" ? (b.flies ?? 0) : 0));
   },
   hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : 220 + windowPause(b.amount, b.by, b.force)),
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
@@ -125,6 +125,17 @@ export function beatTiming(b: Beat, c: TimingCtx): Timing {
 }
 
 /**
+ * One that goes down under a blow of the same cue goes over once the blow's pause is out, and what comes next may start
+ * as he meets the floor: he is not getting up, so nobody waits to see him lie. Null for any other beat.
+ */
+function felledIn(b: Beat, beats: readonly Beat[], c: TimingCtx): Timing | null {
+  if (b.beat !== "defeat" || b.how !== "down" || c.level === "off") return null;
+  const blow = beats.find((x) => x.beat === "hit" && x.who === b.who);
+  if (blow?.beat !== "hit") return null;
+  return fixed(blowPause(blow) + GOES_DOWN.fall);
+}
+
+/**
  * The beats of one cue start together: the cue lasts as long as its longest beat and holds the next as long as its
  * longest gap.
  */
@@ -132,7 +143,7 @@ export function cueTiming(beats: readonly Beat[], c: TimingCtx): Timing {
   let dur = 0;
   let gap = 0;
   for (const b of beats) {
-    const t = beatTiming(b, c);
+    const t = felledIn(b, beats, c) ?? beatTiming(b, c);
     dur = Math.max(dur, t.dur);
     gap = Math.max(gap, t.gap);
   }

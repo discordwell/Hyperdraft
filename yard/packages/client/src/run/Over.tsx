@@ -26,9 +26,9 @@ import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { useFrameNow } from "../shared/layout/phone.ts";
 import { spare } from "../shared/layout/screens.ts";
-import { WonOnHard } from "./Bench.tsx";
+import { Bench, othersFor, WonOnHard } from "./Bench.tsx";
 import { RunScreen } from "./parts.tsx";
-import { StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
+import { PaperDrops, StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
 import { EndCount } from "./Streak.tsx";
 import { strandLine } from "./again.ts";
 
@@ -56,7 +56,7 @@ function EndFace(props: { readonly name: string; /** What it means that they are
 }
 
 /** Who finished him, or whoever walked down the hill with him: their faces and names. Nobody where the run has nobody to show. */
-function EndPeople(props: { readonly won: boolean; readonly run: RunView }) {
+function EndPeople(props: { readonly won: boolean; readonly run: RunView; /** Others stand on the page under him: he takes less of it. */ readonly small: boolean }) {
   const store = useStore();
   const by = useSnap().profile.beatenBy;
   const phone = useFrameNow()?.form === "phone";
@@ -78,7 +78,7 @@ function EndPeople(props: { readonly won: boolean; readonly run: RunView }) {
   return (
     <div className="end-people" data-region="end-people">
       <EndFace name={name}>
-        <EnemyFace enemy={castFigure(by.enemy, by.cast, []) ?? by.enemy} act={run.act} size={phone ? 84 : 200} ring="var(--mark)" />
+        <EnemyFace enemy={castFigure(by.enemy, by.cast, []) ?? by.enemy} act={run.act} size={phone ? (props.small ? 48 : 84) : props.small ? 120 : 200} ring="var(--mark)" />
       </EndFace>
     </div>
   );
@@ -97,6 +97,8 @@ export function Over() {
   // The ending panel shows once it is drawn (real art or a stand-in); its typeset placeholder says nothing the quote does not.
   const endingArt = (resolveAsset("panel/ending", run.act)?.status ?? "drawn") !== "drawn";
   const strand = strandLine(snap.profile, null);
+  // After a loss as after a win, somebody else may tell the next.
+  const others = won ? null : othersFor(store.pageGame, snap, run);
   // A page wider than 1440 would stand mostly empty after a short run: the place the run ended in is behind it.
   const wide = frame !== null && spare(frame) > 0;
   return (
@@ -105,13 +107,15 @@ export function Over() {
         {/* Over a painted place the result stands on an ink cover, as the title's menu does. */}
         <section className="col" style={{ gap: 14, minHeight: 0, ...(wide ? { padding: "32px 36px", background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" } : {}) }}>
           {won && endingArt && (
-            <div className="over-ending" style={{ width: "100%", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
+            <PaperDrops className="over-ending" style={{ width: "100%", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
               <Art assetKey="panel/ending" act={run.act} />
-            </div>
+            </PaperDrops>
           )}
-          <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "You won." : "You lost."}</h1>
-          <EndCount end={snap.runEnd} />
-          <EndPeople won={won} run={run} />
+          <div className="over-head" data-beside={others !== null ? "true" : undefined}>
+            <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "You won." : "You lost."}</h1>
+            <EndCount end={snap.runEnd} />
+            <EndPeople won={won} run={run} small={others !== null} />
+          </div>
           {/* Room 9's win (R9): Strand beside his portrait squaring the statement, no name under it (BUILD-WORDS W10). */}
           {won && strand !== null && (
             <div data-region="strand" className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
@@ -129,6 +133,7 @@ export function Over() {
               {/* The owner, 2026-12-08 (BRIEF 5.17): the refrain begins again from the top, as Strand's statement does (story v3 7.5). */}
               {won ? "NEW RUN" : "AGAIN, FROM THE TOP"}
             </button>
+            {others !== null && <Bench {...others} act={run.act} />}
             <button type="button" data-control="title" data-move-on="title" onClick={() => store.toTitle()}>
               TITLE
             </button>

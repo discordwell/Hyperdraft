@@ -8,6 +8,8 @@
 //   node tools/pairs/pairs.ts weigh built ROWS...                every pair of `built` by what the two do a turn beyond either
 //                                                               without the other, best first (TOP=30 of them)
 //
+//   AT=3,17,41  plays those fights alone: the same ones, dealt alike, before a change and after it.
+//
 // LIST has a pair a line, "relic relic" or "relic card", by their ids. A fight is a hard case or a boss as a real run met it
 // (runs.ts), with that run's deck, its relics changed for those of the lot and health enough to see how much it would have
 // cost. Since the halves are dealt by lot, a pair's extra is what is left of a fight once the case and each half are taken off.
@@ -46,7 +48,8 @@ type Lot = { readonly relics: readonly string[]; readonly cards: readonly string
 function play(from: number, n: number, files: readonly string[], acts: readonly number[], put: (rnd: (n: number) => number, i: number) => Lot): void {
   const boards = files.flatMap(boardsIn).filter((b) => acts.includes(b.act) && (b.kind === "hard" || b.kind === "boss" || (b.act > 1 && b.kind === "midpoint")));
   const bot = player();
-  for (let i = from; i < from + n; i++) {
+  const at = process.env["AT"]?.split(",").map(Number) ?? Array.from({ length: n }, (_, j) => from + j);
+  for (const i of at) {
     const rnd = lot(i); const b = boards[rnd(boards.length)]!; const p = put(rnd, i);
     const f = fight(begun(b, { relics: p.relics, cards: p.cards, habits: p.habits ?? [], only: true, hp: 150, maxHp: 150 }, i), bot);
     const own = p.d === undefined ? Object.values(b.run.deck).filter((c) => c.lifetime === "run" && inPool.has(c.card)).map((c) => c.card as string) : [];

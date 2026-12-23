@@ -1,4 +1,5 @@
 import type { Drawn, Size } from "../../../../packages/shell/src/game.ts";
+import { bedrockOf, type Ground } from "../plan.ts";
 import type { BlockLook, Place } from "../shape.tsx";
 import { GROUND, INK as I, METAL, tone } from "../skin.tsx";
 import { Raster, cached } from "./voxels.ts";
@@ -26,9 +27,9 @@ export function backdrop(place: Place | "home" | "run"): Drawn {
 
 const cut = cached(6, key => {
   const [name, unit, sw, sh] = key.split(":");
-  const place = name as Place, block = Number(unit);
+  const place = name as Ground, block = Number(unit);
   const size = { w: Number(sw), h: Number(sh) };
-  const g = GROUND[place];
+  const g = GROUND[bedrockOf(place)];
   const w = Math.ceil(size.w * BLOCK / block), h = Math.ceil(size.h * BLOCK / block);
   const r = land(w,h,h);
   r.fill(0, 0, w, h, g.under);
@@ -36,7 +37,7 @@ const cut = cached(6, key => {
   return r.svg(size);
 });
 
-export function strata(place: Place, block: number): Drawn {
+export function strata(place: Ground, block: number): Drawn {
   return size => cut(`${place}:${block}:${size.w}:${size.h}`);
 }
 

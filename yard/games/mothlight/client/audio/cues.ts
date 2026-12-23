@@ -16,6 +16,7 @@ import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
 import { deedOf } from "../road/deed.ts";
 import { BEACON, say } from "../skin/light.ts";
 import { HEAVY, HUSHED, HUSH_MS, TORN_MS } from "../skin/quake.ts";
+import { COMES, fromTheSea } from "../skin/rise.ts";
 import { HURT } from "../skin/tells.ts";
 import { enemyId, marksOf, weightOf } from "../table.tsx";
 import { comesIn, risesIn } from "../rises.tsx";
@@ -116,7 +117,7 @@ function hurt(e: Event<"hit">, at: At): Ask[] {
   return e.absorbed > 0 ? [{ sound: "hurt.torn", rate: semitones(-Math.min(4, e.absorbed / 6)) }, { ...felt, after: TORN_MS }] : [felt];
 }
 
-/** Your health going under a third, where the heart begins to be heard (hurt.ts), or going down further from there. */
+/** Your health going under a third, where Pip's wings begin to give out (hurt.ts), or going down further from there. */
 function low(e: Event<"hp">, at: At): Ask[] {
   if (e.unit.unit !== "player" || e.delta >= 0 || e.after <= 0 || share(e.after, at) >= HURT) return [];
   return [{ sound: "hurt.low", after: 600, gain: share(e.after - e.delta, at) >= HURT ? 0 : -6 }];
@@ -244,6 +245,8 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "cardMoved":
       return moved(e, within);
     case "shuffled":
+      // The deck a keeper's fight begins with is laid out before it is seen.
+      if (blockOf(within, "encounterStart") !== null && isBoss(fightOf(at.obs)?.enemies[0]?.enemy ?? null)) return [];
       return [{ sound: "card.shuffle", gain: e.from === "deck" ? -6 : 0 }];
     case "cardGained":
       return [{ sound: JUNK.has(e.def) ? "card.shadow" : "card.gain" }];
@@ -302,6 +305,10 @@ function speaks(uid: number, at: At): boolean {
 
 /** The sounds of one cue; `seen` is what the stage shows for it. */
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
+  const comes = seen.filter((b) => b.beat === "own" && (b.move === say.awaits || b.move === say.rises)), up = comes.some((b) => b.beat === "own" && b.move === say.rises);
+  // One bell in the quiet, let ring to its end before the music comes with the cards. Whoever comes up is heard over the water.
+  if (comes.length > 0 && !up) return [{ sound: "keeper.bell", after: 160, alone: COMES.dark + COMES.all - 160 }];
+  if (up && at.level !== "off" && cue.t === "event") return [...(fromTheSea(cue.event.e === "arrived" ? cue.event.def : "") ? [{ sound: "keeper.rises", dip: 6 } as const] : []), ...ofEvent(cue.event, cue.within, at).map((a) => ({ ...a, after: (a.after ?? 0) + 420 }))];
   // An answer to the dark water is heard part by part, as it is seen: its events add nothing.
   const day = cue.t === "block" ? cue.block : cue.t === "event" ? cue.within.at(-1) : undefined, deed = day?.block === "day" ? deedOf(at.before, at.obs) : null;
   if (deed !== null) return cue.t === "block" && cue.edge === "start" ? deedAsks(deed, at.level === "off") : [];

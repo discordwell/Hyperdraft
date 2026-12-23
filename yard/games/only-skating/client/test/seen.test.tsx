@@ -215,6 +215,14 @@ describe("a foe's intent", () => {
     expect(chip.n).toBe(3);
     expect(chip.times).toBe(2);
   });
+
+  // Regression: the chip counted the kinds that come and not how many of each, so three men called in read as one.
+  it("counts everybody a call brings in, three of a kind as three", () => {
+    const e = enc();
+    const one = e.enemies[0]!;
+    const three = { part: "call", arrivals: [{ enemy: one.enemy, name: one.name, count: 3 }] } as unknown as PartView;
+    expect(intentOf({ ...one, intent: { ...one.intent!, parts: [three] } } as EnemyView, e)!.chips[0]!.n).toBe(3);
+  });
 });
 
 describe("the debts' chip under her plate", () => {

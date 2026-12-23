@@ -182,6 +182,12 @@ export class FxLayer {
           L.poly(star(x, y, 18 * k, 0.35, 6, 0)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(1.5, 2 * k) });
           break;
         }
+        case "shot": {
+          // Its star as it leaves; the flat stage shows no more of it.
+          if (t < f.t0 || t > f.t0 + 80) break;
+          L.poly(star(sp.front + sp.side * 6 * k, sp.feetY - sp.height * 0.62, 18 * k, 0.35, 6, 0)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(1.5, 2 * k) });
+          break;
+        }
         case "tracer": {
           const to = spots.get(f.to);
           if (to === undefined) break;

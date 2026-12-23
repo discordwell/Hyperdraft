@@ -49,6 +49,7 @@ export const SPANS: Readonly<Record<string, Span>> = {
   swarm_mother: { left: 0.4, right: 0.33 },
   trooper: { left: 0.543, right: 0.27, canvas: [1600, 1200] },
   unbending: { left: 0.176, right: 0.259 },
+  unpaid: { left: 0.543, right: 0.27, canvas: [1600, 1200] },
   velvet: { left: 0.371, right: 0.375, canvas: [1040, 1200], lifts: { attack: 0.104, hit: 0.083 } },
   villain: { left: 0.371, right: 0.375, canvas: [1040, 1200], lifts: { attack: 0.104, hit: 0.083 } },
   wright: { left: 0.319, right: 0.234 },

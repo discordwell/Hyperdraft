@@ -27,6 +27,8 @@ import type { Effect } from "./ops.ts";
 import type { AnswerView, IntentView, SecondView, TellView } from "./observe.ts";
 import { answerOf, answeringCards, answersTo } from "./engine/answer.ts";
 import { secondOf } from "./engine/second.ts";
+import type { GameEvent } from "./events.ts";
+import { tradeOf } from "./ops/trade.ts";
 import type { ActorForecast, FoeThen, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { isFoundOut } from "./engine/public-sample.ts";
@@ -41,7 +43,7 @@ import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { arrivalOf, landingAndStopped, partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
-import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
+import { onInAt, toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
 import { hereOf } from "./engine/down.ts";
 import { caseSteps, openBeatIndex, openSteps } from "./query.ts";
 import type { ArrivalView } from "./parts.ts";
@@ -147,6 +149,12 @@ export type EndTurnPlan = {
    * them. Absent when the modules say nothing.
    */
   readonly mech?: readonly MechEvent[];
+  /**
+   * You change places with one of them before your next turn (ops/trade.ts), once everybody has swung: what that has
+   * taken by then, the health it leaves you, which is his from then on, and what you get for it. `lost` has it all in
+   * one number. Absent when nobody does, and where you fall first.
+   */
+  readonly trade?: { readonly foe: EnemyUid; readonly lost: number; readonly had: number; readonly gets: number };
 };
 
 /** Every hit an end of turn brings you, and what gets past your Block: the ones that land as your turn ends (a car hitting something) and the ones that come after. */
@@ -303,7 +311,7 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
 
 /** Rule 176 (ruling 27): wave `i`'s own effect the first time it comes in, as the case's, or null (none, or it has come). */
 function onInOf(es: EncSim, i: number): { readonly effect: Effect; readonly ctx: EffectCtx } | null {
-  const effect = caseHere(es).waves[i]?.onIn;
+  const effect = onInAt(es, i);
   if (effect === undefined || effect.length === 0 || es.enc.waves[i]!.came > 0) return null;
   return { effect, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } };
 }
@@ -345,9 +353,11 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
   let certain = true;
   const mech: MechEvent[] = [];
+  const trades: Extract<GameEvent, { readonly e: "mech" }>[] = [];
   const fc = forecastTurn(es, {
     payload,
     listen(e, enemyTurn) {
+      if (e.e === "mech" && tradeOf(e) !== null) trades.push(e);
       if (enemyTurn) return;
       // Ask T3-plan-about: what each is about, as the log's events keep it, so a screen draws who runs and who is caught.
       if (isFoundOut(e)) certain = false;
@@ -375,7 +385,9 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  return { lost: fc.lost, foes: fc.foes, falls: fc.falls, landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
+  const last = trades.at(-1);
+  const trade = last === undefined ? null : tradeOf(last);
+  return { lost: fc.lost, foes: fc.foes, falls: fc.falls, landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

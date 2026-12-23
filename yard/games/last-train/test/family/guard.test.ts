@@ -194,7 +194,7 @@ describe("Bull Bar: Gain 2 Block. Deal 2 damage for each carriage that has gaine
   });
 });
 
-describe("Circle the Wagons: Gain 1 Block for each carriage on your train that makes Block.", () => {
+describe("Circle the Wagons: Gain 1 Block for each carriage that can gain you Block.", () => {
   it("counts a carriage by its Couple side, whatever it asks before it makes any, and this one", () => {
     const f = fight({
       foes: [foe([IDLE])],
@@ -513,7 +513,7 @@ describe("Sacred Cow", () => {
     expect(trainIn(ends(f, hitOnce.state).state, f.game).boarders).toEqual({ "2": uidOf(f) });
   });
 
-  it("played: until your next turn no carriage can be boarded or destroyed, and with none to board nobody climbs", () => {
+  it("played: until your next turn no carriage can be destroyed, and no foe can climb aboard, and with none to board nobody climbs", () => {
     const f = fight({ foes: [foe([[word("board:rear")]]), foe([[BACK(10)]])], cards: { steam_hammer: { played: [{ do: "while", what: "safe", who: "all", till: "nextTurn" }] } }, hand: ["steam_hammer"], cars: ["brace", "headbutt"] });
     const next = ends(f, plays(f, f.hand[0]!)).state;
     expect([Object.keys(carsOf(f, next)), trainIn(next, f.game).boarders]).toEqual([["1", "2"], {}]);

@@ -20,9 +20,10 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
   const [burning, setBurning] = useState(false);
   /** The fire's price stands on its button once it has been asked. */
   const [asked, setAsked] = useState(false);
-  const [selling, setSelling] = useState(false);
+  // How many lights there were as the sale was asked for: sold, the next one is asked for anew.
+  const [selling, setSelling] = useState(0);
   // On the front of the counter, under the relics: beside the fire it stood on the way out.
-  const sale = { position: "absolute", width: 420, left: 735 * k - 210, bottom: 28, textAlign: "center", padding: "10px 18px" } as const;
+  const sale = { position: "absolute", width: 470, left: 735 * k - 235, bottom: 28, textAlign: "center", padding: "10px 18px" } as const;
   const has = (key: string): string | null => (props.legal.some(l => l.key === key) ? key : null);
   const may = props.deck.filter(c => has(`removeCard:${c.uid}`) !== null);
   const short = gold < stock.removalPrice;
@@ -50,10 +51,10 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
           {asked && <Price n={stock.removalPrice} short={short} />}
         </TipButton>
       )}
-      {props.light !== null && (selling ? (
-        <ActionButton actionKey={props.light.key} className="road-answer" control="sell" style={sale}><SaleLine gold={props.light.gold}>{SELL.sure}</SaleLine></ActionButton>
+      {props.light !== null && (selling === props.light.lights ? (
+        <ActionButton actionKey={props.light.key} className="road-answer" control="sell" style={sale}><SaleLine gold={props.light.gold}>{props.light.sure}</SaleLine></ActionButton>
       ) : (
-        <TipButton words={{ title: SELL.name, line: SELL.line }} className="road-answer" data-control="sell" onClick={() => setSelling(true)} style={sale}><SaleLine gold={props.light.gold}>{SELL.name}</SaleLine></TipButton>
+        <TipButton words={{ title: SELL.name, line: SELL.line(props.light) }} className="road-answer" data-control="sell" onClick={() => setSelling(props.light!.lights)} style={sale}><SaleLine gold={props.light.gold}>{SELL.name}</SaleLine></TipButton>
       ))}
       <ActionButton actionKey={has("leaveFence")} className="road-quiet" control="leave" moveOn="leave" style={{ position: "absolute", right: 54, bottom: 40, fontSize: 21 }}>Sail on</ActionButton>
       {burning && may.length > 0 && !stock.removalUsed && <PickCard title={`Remove a card for ${stock.removalPrice} gold`} cards={may} wide={wide} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
@@ -66,5 +67,5 @@ function Price(props: { readonly n: number; readonly short: boolean }) {
 }
 
 function SaleLine(props: { readonly gold: number; readonly children: string }) {
-  return <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 16, fontSize: 24 }}>{props.children}<span style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "var(--warm)" }}><Glyph name="gold" size={22} />+{props.gold}</span></span>;
+  return <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 16, fontSize: 24, whiteSpace: "nowrap" }}>{props.children}<span style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "var(--warm)" }}><Glyph name="gold" size={22} />+{props.gold}</span></span>;
 }

@@ -287,8 +287,11 @@ function nearLine(o: { readonly H: number; readonly line: readonly string[]; rea
   const width = (kind: string): number => tall * (isRider(kind) ? RIDER : 1) * o.wide(ART.foe(kind));
   const ws = o.line.map(width);
   const first = o.LO + ws[0]! / 2;
-  const heroFrom = first + INTENT.w / 2 + PLATE_GAP;
   const heroW = Math.max(PLATE.least, Math.min(PLATE.w, o.engine.w * 0.8));
+  // Past one who stands alone there, as far as the plate stays under the engine. Regression (a player's run, 2026-12-23): it
+  // lay over the head of the Rail Gang's third.
+  const pastOne = o.line.length === 1 ? Math.min(o.LO + ws[0]! + PLATE_GAP, o.engine.x + o.engine.w - heroW) : 0;
+  const heroFrom = Math.max(first + INTENT.w / 2 + PLATE_GAP, pastOne);
   const heroTo = Math.max(heroFrom, o.engine.x + (o.engine.w - heroW) / 2) + heroW;
   const centres = [first];
   for (let i = 1; i < ws.length; i++) centres.push(Math.max(centres[i - 1]! + (ws[i - 1]! + ws[i]!) / 2 + NEAR.gap, i === 1 ? heroTo + PLATE_GAP + INTENT.w / 2 : 0));

@@ -31,7 +31,7 @@ const caller = (c: Omit<CallerDef, "act">): CallerDef => ({ act: 2, ...c });
 
 export const act2Callers: readonly CallerDef[] = [
   caller({
-    id: "after_the_ragman", name: "The Morning After the Ragman", by: "bust/dot", on: { act: 2, day: 1 },
+    id: "after_the_ragman", name: "Dot in the Doorway", by: "bust/dot", at: "dayoff/dot_doorway", on: { act: 2, day: 1 },
     ways: [
       way("sleep", "Sleep till noon", [], [{ heal: "all" }]),
       way("files", "Let Dot go through the files", [], [{ favors: [MRS_ABERNATHY, CAPTAIN_TOOMEY, EMIL_OSTROW, JUDGE_BIRDSALL, LT_STRAND] }]),
@@ -47,7 +47,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_wrong_coat", name: "Somebody Else's Coat", by: "bust/nightbird", at: "bg/case/last_call_at_the_gilded_bell",
+    id: "the_wrong_coat", name: "Somebody Else's Coat", by: "bust/nightbird", at: "dayoff/coat_check",
     ways: [
       way("left", "The left pocket", [], [{ relics: 2 }, lends(coat, -50)]),
       way("right", "The right pocket", [], [gold(45)]),
@@ -55,7 +55,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_strike_fund", name: "The Strike Fund", by: "bust/shift_boss", at: "bg/case/the_women_at_the_gate",
+    id: "the_strike_fund", name: "The Strike Fund", by: "bust/shift_boss", at: "dayoff/strike_hat",
     ways: [
       way("fifty", "Put in fifty", [gold(50)], [lends(local, 72)]),
       way("line", "Put in a day on the line", [{ days: 1 }], [{ favors: [LOCAL_12] }, { heal: 10 }]),
@@ -63,7 +63,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "miss_toole_trades", name: "Miss Toole Proposes a Trade", by: "bust/miss_vera_toole", at: "bg/case/closing_time_at_the_anchor",
+    id: "miss_toole_trades", name: "Miss Toole Proposes a Trade", by: "bust/miss_vera_toole", at: "dayoff/toole_table",
     ways: [
       way("give", "Give it to her", [{ card: "best" }], [{ relics: 3 }]),
       way("cut", "\"Cut you for it\"", [{ card: "any" }], [{ cards: "any", better: true }]),
@@ -71,7 +71,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "ostrows_studio", name: "Ostrow's Studio", by: "bust/ostrow", at: "bg/case/glass_plates",
+    id: "ostrows_studio", name: "Ostrow's Studio", by: "bust/ostrow", at: "dayoff/darkroom",
     ways: [
       way("print", "Pay him for a print", [gold(45)], [{ work: "copy" }]),
       way("sit", "Sit for a portrait", [{ days: 1 }], [{ work: "upgrade", n: 2 }]),
@@ -79,7 +79,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_company_tonic", name: "The Company Doctor's Tonic", by: "bust/company_doctor", at: "bg/case/the_women_at_the_gate", says: "All the men on the deep shift take it.",
+    id: "the_company_tonic", name: "The Company Doctor's Tonic", by: "bust/company_doctor", at: "dayoff/tonic", says: "All the men on the deep shift take it.",
     ways: [
       way("drink", "Drink it, and sign", [{ holds: STATEMENT }], [{ heal: "all" }, { maxHp: 8 }]),
       way("doc", "Show the bottle to another doctor", [], [{ exhibit: TONIC_BOTTLE }], "In Act 3 it fills 1 symbol of \"Serve the papers\"."),
@@ -87,7 +87,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_headline", name: "The Headline", by: "bust/june", at: "bg/case/stop_press",
+    id: "the_headline", name: "The Headline", by: "bust/june", at: "dayoff/newsroom",
     ways: [
       way("picture", "\"Name and picture\"", [], [lends(picture, 36)]),
       way("out", "\"Keep me out of it\"", [], [lends(quiet, 40)]),

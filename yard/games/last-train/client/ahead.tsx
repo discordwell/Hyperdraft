@@ -10,7 +10,7 @@
 
 import { Fragment } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { ActionKey, PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, IntentChip, PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -95,7 +95,10 @@ export function foeAfter(a: TurnAhead | null, uid: number, hp: number): PlateMod
 export function daisyAfter(a: TurnAhead | null): PlateModel["after"] {
   if (a === null) return undefined;
   if (a.daisy.falls) return { hp: 0, glyph: FALLS };
-  return a.daisy.sure ? { hp: a.daisy.n } : { hp: null, mark: "?" };
+  if (!a.daisy.sure) return { hp: null, mark: "?" };
+  const up = a.daisy.stands;
+  // Where she stands up again on the way, both steps stand before what she has then: "0, 25, 12".
+  return up === null ? { hp: a.daisy.n } : { hp: a.daisy.n, mark: up.n === a.daisy.n ? "0, " : `0, ${up.n}, ` };
 }
 
 /** A foe's plate's words for it. */
@@ -107,12 +110,14 @@ export function foeAfterLine(a: TurnAhead | null, uid: number): string {
   return f.sure ? ` After this turn: ${f.n}.` : ` After this turn: ${f.n} or less.`;
 }
 
-/** Daisy's. */
-export function daisyAfterLine(a: TurnAhead | null): string {
+/** Daisy's. `fitting`: a fitting's name by its key; what is none of hers and stands her up again is Death's favour. */
+export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => string | undefined): string {
   if (a === null) return "";
   if (a.daisy.falls) return " This turn: she falls.";
   if (a.daisy.unseen) return " After this turn: you can't tell. One of them hides what it will do.";
-  return a.daisy.sure ? ` After this turn: ${a.daisy.n}.` : ` After this turn: ${a.daisy.n} or less, by what you draw.`;
+  if (!a.daisy.sure) return ` After this turn: ${a.daisy.n} or less, by what you draw.`;
+  const up = a.daisy.stands;
+  return `${up === null ? "" : ` This turn her health reaches 0, and ${fitting(up.by) ?? "Death"} makes it ${up.n}.`} After this turn: ${a.daisy.n}.`;
 }
 
 /** Whether a foe never acts this turn: it falls first. */
@@ -397,8 +402,8 @@ export function burntOf(a: TurnAhead | null, uid: number): { readonly n: number;
 export function burntLine(a: TurnAhead | null, uid: number): string {
   const b = burntOf(a, uid);
   if (b === null) return "";
-  if (b.falls) return " End your next turn too, and it falls as your carriages burn up.";
-  return ` End your next turn too, and once your carriages burn up it has ${b.n}${b.sure ? "" : " or less"}.`;
+  if (b.falls) return " If you only end your next turn too, your carriages burn up and it falls.";
+  return ` If you only end your next turn too, your carriages burn up and leave it ${b.n}${b.sure ? "" : " or less"}.`;
 }
 
 /**
@@ -435,18 +440,29 @@ export function goneAt(a: TurnAhead | null, card: number, alight: number | null)
 /** Its words on the carriage. `now`: it is alight already, and its card says so. */
 export const goneLine = (at: GoneAt | null, now: boolean): string => (at === null || now ? "" : ` It will be alight: gone after ${at === "this" ? "this turn" : "next turn"}.`);
 
-/** The cows aboard a carriage, in a line of its tooltip. */
-export const cowsLine = (n: number): string => (n === 0 ? "" : ` ${n === 1 ? "1 cow" : `${n} cows`} aboard: ${n} more on each damage and Block number.`);
+/**
+ * The cows aboard a carriage, and what they give its numbers (view.ts `herd`), in a line of its tooltip. Regression (a
+ * player's run with a Herd Bull, 2026-12-23): it said 1 more where the cow gave 2.
+ */
+export const cowsLine = (n: number, herd: number): string => (herd === 0 ? "" : ` ${n === 0 ? "The herd" : n === 1 ? "1 cow aboard" : `${n} cows aboard`}: ${herd} more on each damage and Block number.`);
+
+/** How far right of the card's number a mark may reach on a carriage `length` long. */
+export function goneRoom(chip: Rect, length: number, clear: readonly Rect[]): number {
+  const [x, y] = [chip.x + 16, chip.y + chip.h - 11];
+  const plates = clear.filter((r) => r.x > x && r.y < y + 16 && r.y + r.h > y).map((r) => r.x - 4 - x);
+  return Math.min(chip.w / 2 + length / 2 - 16, ...plates);
+}
 
 /** The room a mark's words take: "NEXT TURN", and "NEXT" or "NOW". */
 const GONE_WORDS = { whole: 92, short: 58 } as const;
 /**
  * The mark on a carriage that will be gone, at the foot of its card right of its number: a flame and when, solid for one
- * alight already, its words as many as the carriage `length` long has room for.
+ * alight already, its words as many as the carriage `length` long has room for, short of a plate (`clear`). Regression (a
+ * player's run, 2026-12-23): on the carriage a foe stood on they lay over the Strength on his plate.
  */
-export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; readonly chip: Rect; readonly length: number }) {
+export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; readonly chip: Rect; readonly length: number; readonly clear: readonly Rect[] }) {
   const { chip } = props;
-  const room = chip.w / 2 + props.length / 2 - 16;
+  const room = goneRoom(chip, props.length, props.clear);
   const hot = props.at === "this";
   const words = room >= GONE_WORDS.whole ? (hot ? "this turn" : "next turn") : room >= GONE_WORDS.short ? (hot ? "now" : "next") : null;
   return (
@@ -595,6 +611,24 @@ export const chipsAt = (at: { readonly x: number; readonly y: number }, n: numbe
   const all = n * w + (n - 1) * 5 - 2 * CHIP_IN;
   return { x: at.x - all / 2, y: at.y - 28, w: all, h: 28 };
 };
+
+/** How wide a foe's chips are drawn on a desk: a glyph each, and its number. */
+const chipsWide = (chips: readonly IntentChip[]): number => chips.reduce((w, c) => w + 34 + (c.n === null ? 0 : 4 + 9 * (c.times > 1 ? `${c.times}×${c.n}` : String(c.n)).length), (chips.length - 1) * 5);
+
+/**
+ * Where a foe's chips stand on a desk `W` wide: over their point (layout.tsx, which keeps room for three), stepped aside
+ * from a plate they would lie on. Regression (a player's run, 2026-12-23): the Tie Burner's four lay over Daisy's plate.
+ */
+export function meantAt(at: Point, chips: readonly IntentChip[], plates: readonly Rect[], W: number): Point {
+  const w = chipsWide(chips);
+  const y = at.y - 28;
+  let { x } = at;
+  for (const p of plates) {
+    if (x + w / 2 <= p.x || x - w / 2 >= p.x + p.w || y >= p.y + p.h || at.y <= p.y) continue;
+    x = x < p.x + p.w / 2 ? p.x - 6 - w / 2 : p.x + p.w + 6 + w / 2;
+  }
+  return { x: Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x)), y: at.y };
+}
 
 /**
  * Where on its plate's top edge the sight stands, clear of what every foe means to do and of the other foes' badges

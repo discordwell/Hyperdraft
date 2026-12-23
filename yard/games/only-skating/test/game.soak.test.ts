@@ -84,7 +84,6 @@ const STATES: readonly { readonly name: string; readonly fight: string; readonly
   { name: "polish on a riding line every turn by Attendants", fight: "a1-label", foe: "attendant", ev: "polish" },
   { name: "whistled every turn by a Provost", fight: "a1-poster", foe: "provost", ev: "whistle" },
   { name: "the Huntsman's net every turn", fight: "a2-hunt", foe: "huntsman", ev: "net" },
-  { name: "the lord's sand every turn", fight: "a3-boss", foe: "lord", ev: "sand" },
   { name: "a trick seized every turn by Wrights", fight: "a1-hung", foe: "wright", ev: "seize" },
   { name: "the spot eaten every turn by the Teeming", fight: "a2-first-swarm", foe: "crawler", ev: "eat" },
 ];

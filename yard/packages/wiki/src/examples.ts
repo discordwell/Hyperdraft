@@ -66,6 +66,8 @@ export type ExampleStyle = {
   readonly shown?: true;
   /** A pile's name in the game's words, where the chassis's word is not the game's (a game whose cards stand is not "exhausted"). */
   readonly piles?: Partial<Readonly<Record<PileId, string>>>;
+  /** An example fought in the last act is told with its foe unnamed (left-out.ts), and stands open where that act's own pages fold away. */
+  readonly unnamed?: true;
 };
 
 /** The module checks a game words for itself (`ExampleWords`); a `can` check is worded as every game's is. */
@@ -88,8 +90,8 @@ export type ExampleView = {
   readonly failures: readonly ExampleFailure[];
   /** Where it starts, as a heading: the case's name, or "Day 4 of Act 1". */
   readonly where: string;
-  /** The act it is set in (an Act 3 case folds the example behind a spoiler). */
-  readonly act: number;
+  /** The act it is set in (an Act 3 case folds the example behind a spoiler); null where its foe goes unnamed, which leaves nothing to fold. */
+  readonly act: number | null;
   /** Setup lines: HP, gold, deck, relics, flags, the board, the stated shuffles and picks. */
   readonly setup: readonly string[];
   readonly steps: readonly ShownStep[];
@@ -819,13 +821,13 @@ function withFlagMeanings(game: Game, line: string): string {
 }
 
 /**
- * An example as the wiki shows it. `out`: what the wiki leaves out (left-out.ts), so an example of a left-out fight is
- * told with its foe unnamed, never by its name or its moves'.
+ * An example as the wiki shows it. `out`: the act whose foes its examples don't name (left-out.ts), so an example of a
+ * fight there is told with its foe unnamed, never by its name or its moves'.
  */
 export function viewExample(game: Game, ex: AnyExample, words: ExampleWords | null = null, style: ExampleStyle = {}, out: LeftOut | null = null): ExampleView {
   const as = out === null || isRunExample(ex) ? game : disguised(game, out, ex.setup.case);
   const v = isRunExample(ex) ? viewRunExample(game, ex) : viewEncounterExample(game, ex, words, style, as);
   const line = (l: string): string => (as === game ? withFlagMeanings(game, l) : midSentence(withFlagMeanings(game, l)));
   const said = v.steps.map((st): ShownStep => (st.kind === "act" ? { ...st, text: as === game ? st.text : midSentence(st.text), narration: st.narration.map(line) } : as === game ? st : { ...st, sentences: st.sentences.map(midSentence) }));
-  return { ...v, steps: said, setup: v.setup.map(line), caption: as === game ? v.caption : v.caption.map(midSentence) };
+  return { ...v, ...(as === game ? {} : { act: null, cases: new Set() }), steps: said, setup: v.setup.map(line), caption: as === game ? v.caption : v.caption.map(midSentence) };
 }

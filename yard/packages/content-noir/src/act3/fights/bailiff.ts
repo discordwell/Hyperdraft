@@ -17,7 +17,7 @@ const TAGS = 6;
 /** What he hits for with nothing in writing, and with tags: this, and so much more for each. */
 const HITS = 18;
 const WITH_TAGS = { base: 14, per: 4 };
-const ON_HARD = { base: 20, per: 8 };
+const ON_HARD = { base: 24, per: 10 };
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const tagsAndHits = ({ base, per }: { readonly base: number; readonly per: number }) => [{ op: "tag" as const, of: TAGS }, attack({ base, per, of: { count: "tagged" } })];

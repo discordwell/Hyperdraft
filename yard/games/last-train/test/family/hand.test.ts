@@ -592,7 +592,7 @@ describe("the foes that take something", () => {
   it("the Auditor deals 2 damage for each carriage loaded, in one hit, and his intent says what that comes to as you lay", () => {
     const game = gameOfFoes(taker(move("Audit", "fist", [word("bill", 2)], 1)), ["taker"], quiet);
     const { s, hand } = fightWith(game, { foes: "second", hand: ["headbutt"], cars: ["headbutt", "headbutt"] });
-    expect(intent(game, s).text).toMatch(/^Audit: deals 2 damage for each carriage you have loaded \(4 now\)/);
+    expect(intent(game, s).text).toMatch(/^Audit: deals 2 damage for each loaded carriage \(4 now\)/);
     const laid = lay(game, s, hand[0]!, 3);
     expect(intent(game, laid).parts[0]).toMatchObject({ part: "hit", hits: 1, perHit: 6 });
     const { said, state } = endsAsSaid(game, laid);

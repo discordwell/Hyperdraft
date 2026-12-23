@@ -23,6 +23,7 @@ import { laidWords, rowFace } from "../course.tsx";
 import { nextFace } from "../peek.tsx";
 import type { CourseView } from "../../mechanics/course/words.ts";
 import type { DelveObs } from "../shape.tsx";
+import { tierPinned } from "../skin.tsx";
 import { faceOf, fireMarks, liftWords, withoutWidth } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { upgradesOf } from "../wiki.tsx";
@@ -53,17 +54,15 @@ const view = (o: Observation, k: KindKey): CardFaceView & { readonly uid: number
 };
 
 /** The face of `k` in the hand and laid alone on the second block (what one block alone adds, Plumb Line's and Double Hook's on the first, is the preview's). */
-function both(s: GameState, k: KindKey): { readonly hand: string; readonly laid: string; readonly handWords: string; readonly laidWords: string; /** How often the Work fires it, and all its tooltip says once laid. */ readonly fires: number; readonly tip: string } {
+function both(s: GameState, k: KindKey): { /** Their signs, and the tier their frames' notches say. */ readonly hand: string; readonly laid: string; readonly tiers: readonly number[]; readonly handWords: string; readonly laidWords: string; /** How often the Work fires it, and all its tooltip says once laid. */ readonly fires: number; readonly tip: string } {
   const inner = observe(game, s);
   const c = view(inner, k);
   const row = [{ uid: c.uid, at: 1 }];
   const hand = faceOf(c, c.uid, inner);
   const o = { inner, row, turn: turnOf(game, s, row) } as unknown as DelveObs;
   const laid = rowFace(o, c.uid)!;
-  return { hand: withoutWidth(hand.face.text), laid: laid.face.text, handWords: hand.said.line, laidWords: laid.said.line, fires: fireMarks(o.turn!.fires).get(c.uid)?.times ?? 0, tip: laidWords(o, c.uid, laid.said).line };
+  return { hand: withoutWidth(hand.face.text), laid: laid.face.text, tiers: [tierPinned(hand.face.pinned), tierPinned(laid.face.pinned)], handWords: hand.said.line, laidWords: laid.said.line, fires: fireMarks(o.turn!.fires).get(c.uid)?.times ?? 0, tip: laidWords(o, c.uid, laid.said).line };
 }
-
-const tierOf = (line: string): number => Number(/\{glyph:tier\}(\d+)/.exec(line)?.[1]);
 
 /** The keepsakes that fire a card at a higher tier wherever it is laid, with what each gives an edge, a Pick and any other card here. */
 const LIFTS: Readonly<Record<string, readonly [edge: number, pick: number, other: number]>> = { bargain: [1, 1, 1], heavyhammer: [1, 1, 0], stamp: [0, 1, 0], echostone: [2, 2, 2], box: [1, 1, 1] };
@@ -80,7 +79,7 @@ describe("a card in the hand says what it says laid on an empty course", () => {
         const f = both(fight([[k, tier]], [relic]), k), at = `${k} at tier ${tier} under ${relic}`;
         // The hand cannot know which edge of a Work comes first, which Forge Bellows fire once more: laid, the sign counts
         // both fires, and the words say there are two.
-        if (f.fires <= 1) expect([f.hand, f.handWords], at).toEqual([f.laid, f.laidWords]);
+        if (f.fires <= 1) expect([f.hand, f.handWords, f.tiers[0]], at).toEqual([f.laid, f.laidWords, f.tiers[1]]);
         else expect([again.add(relic).size, f.tip.includes(` This Work fires it ${f.fires} times.`)], `${at}: ${f.tip}`).toEqual([1, true]);
       }
     expect([...again]).toEqual([kept("bellows")]);
@@ -101,7 +100,7 @@ describe("a card in the hand says what it says laid on an empty course", () => {
       for (const k of KEYS) {
         const f = both(fight([[k, 1]], [kept(key)]), k);
         const lift = k === "pick" ? pick : cardData(game, kindId(k))!.kind === "edge" ? edge : other;
-        expect([tierOf(f.hand), tierOf(f.laid)], `${k} under ${key}`).toEqual([1 + lift, 1 + lift]);
+        expect(f.tiers, `${k} under ${key}`).toEqual([1 + lift, 1 + lift]);
         expect(f.handWords.includes(liftWords(Math.max(1, lift))), `${k} under ${key}: ${f.handWords}`).toBe(lift > 0);
       }
   });
@@ -116,7 +115,9 @@ describe("a card in the hand says what it says laid on an empty course", () => {
       const up = nextFace(c, c.uid, o);
       const next = upgradesOf(faceOf(c, c.uid, o).face, { obs: { inner: o }, shown: null } as never)![0];
       if (up === null) continue;
-      expect([tierOf(up.face.text), up.face.text], k).toEqual([up.tier + 1, both(fight([[k, up.tier]], relics), k).hand.replace(/^/, up.face.text.slice(0, up.face.text.indexOf(" ") + 1))]);
+      const then = both(fight([[k, up.tier]], relics), k);
+      expect([tierPinned(up.face.pinned), withoutWidth(up.face.text)], k).toEqual([then.tiers[0], then.hand]);
+      expect(then.tiers[0], k).toBe(up.tier + 1);
       expect(next?.text, k).toBe(up.face.text);
     }
   });
@@ -127,7 +128,7 @@ describe("a card in the hand says what it says laid on an empty course", () => {
     if (s.screen.screen !== "encounter") throw new Error("no fight");
     (s.screen.enc.mech![COURSE] as unknown as CourseState).kept = { [String(uid)]: 2 };
     const f = both(s, "hammer");
-    expect([tierOf(f.hand), f.hand]).toEqual([4, f.laid]);
+    expect([f.tiers, f.hand]).toEqual([[4, 4], f.laid]);
   });
 
   // The first fight's hint and the text game read it (`CourseView.reach`): it read the card's own metal, and said no card

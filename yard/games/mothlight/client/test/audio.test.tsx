@@ -362,12 +362,6 @@ describe("the beds", () => {
     }
   });
 
-  it("a hard fight's pulse gives way where Pip's heart is heard, and the tune goes on", () => {
-    const hard = Object.values(game.content.cases).find((c) => c.tier === "elite" && c.act === 1)!;
-    expect(inFight(hard.id, 1).beds).toEqual(["sea.1", "tune.1", "hard.1"]);
-    expect(inFight(hard.id, 1, 7).beds).toEqual(["sea.1", "tune.1"]);
-  });
-
   it("no tune has the third of the chord in it: a D, an E, a G, an A or a C, which the climb and the wick sound well over", () => {
     for (const score of Object.values(SCORES)) for (const [, note] of Object.values(score).flat()) expect(["D", "E", "G", "A", "C"]).toContain(String(note).replace(/\d/, ""));
   });

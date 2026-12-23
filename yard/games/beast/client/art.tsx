@@ -30,7 +30,7 @@
 
 import type { ArtTable, Drawn, Rect, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
-import type { CageBent, FallenRole, Look } from "./shape.tsx";
+import type { FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { GIVES_WAY } from "./unlocks.ts";
 import { chalk, eye, inked } from "./ink.ts";
@@ -40,6 +40,7 @@ import type { RoomSet } from "./sets.ts";
 import { NEAR_FOOT, drawSet, edgesOver, frontOf, hornIn, lightOf, loudspeaker, setOf, shadowUnder } from "./sets.ts";
 import { PALETTE } from "./skin.tsx";
 import { CAGE_BODY } from "./shares.ts";
+import * as steel from "./skin/cage.ts";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, ROOM_DOOR_ART, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
@@ -522,16 +523,16 @@ function arm(k: number, grown: number): string {
 
 /**
  * SCP-3125 as his camera has it: a soft pale mark on the glass with no ink line, `grown` from 0, where it could be a
- * thumb's, to 1, where the glass shows what stands up at the gate (skin/scp_3125.ts): five arms bent over at their ends,
+ * thumb's but for five ends that show in it (2026-12-23: with none it was taken for a fault of the picture), to 1, where the glass shows what stands up at the gate (skin/scp_3125.ts): five arms bent over at their ends,
  * about nothing. Nobody ever says it (the coordinator, 2026-12-23, ADDENDUM-289: "a little larger each time, and the
  * last boss is that shape standing up"). `id` keeps two of one picture apart.
  */
 function smudge(id = "smudge", grown = 1): Drawing {
-  const by = (from: number, to: number): number => from + (to - from) * grown;
-  const arms = `<path d="${ARMS.map((_, k) => arm(k, grown)).join("")}" fill="${PALETTE.creamLight}"/>`;
+  const out = 0.3 + 0.7 * grown, by = (from: number, to: number): number => from + (to - from) * out;
+  const arms = `<path d="${ARMS.map((_, k) => arm(k, out)).join("")}" fill="${PALETTE.creamLight}"/>`;
   const middle = `<circle cx="100" cy="100" r="${n(by(30, 24))}" fill="none" stroke="${PALETTE.creamLight}" stroke-width="${n(by(60, 20))}"/>`;
   // While it is small a thumb's ridges lie in it.
-  const ridges = [12, 23, 34].map((r, i) => `<ellipse cx="100" cy="${n(98 + i * 3)}" rx="${r}" ry="${n(r * 1.35)}" fill="none" stroke="${PALETTE.paper}" stroke-opacity="${n(Math.max(0, 0.8 - 2 * grown))}" stroke-width="3"/>`).join("");
+  const ridges = [12, 23, 34].map((r, i) => `<ellipse cx="100" cy="${n(98 + i * 3)}" rx="${r}" ry="${n(r * 1.35)}" fill="none" stroke="${PALETTE.paper}" stroke-opacity="${n(Math.max(0, 0.8 - 2 * out))}" stroke-width="3"/>`).join("");
   return {
     box: "0 0 200 200",
     body: `<defs><filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><feGaussianBlur stdDeviation="${n(by(8, 2.8))}"/></filter></defs><g opacity="${n(by(0.6, 0.82))}"><g filter="url(#${id})">${middle}${arms}</g>${ridges}</g>`,
@@ -954,8 +955,8 @@ function onHisLens(scene: Scene | undefined, view: View): string {
 }
 
 /** SCP-3125 on his lens over a fight's picture, as far as it has `grown` (`lensGrown`), drawn to `size`. */
-export function lensSmudgeSvg(size: Size, grown: number): string {
-  const d = smudge("lens-smudge", grown);
+export function lensSmudgeSvg(size: Size, grown: number, id = "lens-smudge"): string {
+  const d = smudge(id, grown);
   return svg(size, d.body, d.box, "xMidYMid meet");
 }
 
@@ -1454,7 +1455,7 @@ const tally = (count: number): Drawn => (size) => svg(size, tallyBody(count, siz
 export const cagePainted = (key: string): boolean => figureUrl(key, "defeat") !== null;
 
 /**
- * A shut cell drawn over a caught figure whose caged pose is not painted (packet section 9: a flat steel base, a flat
+ * A shut cell as the story's pictures draw it, in their ink line (a fight's is in steel, skin/cage.ts): drawn over a caught figure whose caged pose is not painted (packet section 9: a flat steel base, a flat
  * steel top, four thick upright bars, one ink line round every part, his pink paper tag on a string; never mesh across a
  * figure). Regression (the lookers, T7 r1 p1, 2026-12-11): the Office Chair shut in stood in the room like a fighter,
  * with no cage and no tag, since its stand-in has no caged pose.
@@ -1475,42 +1476,6 @@ const cell: Drawn = (size) => {
 };
 
 /**
- * The one open cage of a fight (synthesis 2.4; packet section 9), drawn over what has run into it, at the cage's box:
- * the cell's flat steel base and top, the hinge post and three thick upright bars across its front with wide gaps
- * (never mesh across a figure), and its gate swung open on its hinge at the right, so the room can run in; his pink tag
- * hangs from the top. Each part takes the one ink line. The door shuts as the turn ends (the cell drawn over a caught
- * figure, `cell`, is the same cage with its gate to). `bent`: with more in it than its bars hold (door.tsx `CageBars`).
- */
-const openCage = (size: Size, bent: CageBent = { bow: 0, gate: 1 }): string => {
-  const { w, h } = size;
-  const lw = Math.max(1.5, w * 0.014);
-  const rail = Math.max(5, h * 0.07);
-  const bar = Math.max(5, w * 0.075);
-  // The body takes the left of the box; the gate stands open in the rest.
-  const bw = w * CAGE_BODY;
-  // Bowed, each bar's middle goes out from the cage's own, the outer ones furthest, and the top goes up over them.
-  const lift = -h * 0.1 * bent.bow;
-  const top = inked(bent.bow === 0 ? box(lw, lw, bw - 2 * lw, rail) : `M${n(lw)} ${n(lw)}Q${n(bw / 2)} ${n(lw + 2 * lift)} ${n(bw - lw)} ${n(lw)}v${n(rail)}Q${n(bw / 2)} ${n(lw + rail + 2 * lift)} ${n(lw)} ${n(lw + rail)}Z`, PALETTE.steel, lw);
-  const base = inked(box(lw, h - rail - lw, bw - 2 * lw, rail), PALETTE.steelDark, lw);
-  const bars = [0.08, 0.36, 0.64, 0.94].map((f) => {
-    const [x, y, high] = [bw * f - bar / 2, rail + lw, h - 2 * rail - 2 * lw];
-    if (bent.bow === 0) return inked(box(x, y, bar, high), PALETTE.steel, lw);
-    const out = 2 * bw * 0.32 * (f - 0.5) * bent.bow, up = lift * 4 * f * (1 - f);
-    return inked(`M${n(x)} ${n(y + up)}Q${n(x + out)} ${n(y + high / 2)} ${n(x)} ${n(y + high)}h${n(bar)}Q${n(x + bar + out)} ${n(y + high / 2)} ${n(x + bar)} ${n(y + up)}Z`, PALETTE.steel, lw);
-  }).join("");
-  // The gate, hinged on the last post and swung out toward the viewer: drawn narrow and leaning, its two bars and rails.
-  const hx = bw * 0.94 + bar / 2;
-  const gx = hx + (w - lw - hx) * Math.max(0.12, bent.gate ?? 0);
-  const gate = bent.gate === null ? "" :
-    inked(poly([[hx, rail + lw], [gx, rail * 0.4 + lw], [gx, h - rail * 0.4 - lw], [hx, h - rail - lw]]), PALETTE.steelDark, lw) +
-    inked(poly([[hx + (gx - hx) * 0.3, rail * 0.82 + lw], [hx + (gx - hx) * 0.5, rail * 0.7 + lw], [hx + (gx - hx) * 0.5, h - rail * 0.7 - lw], [hx + (gx - hx) * 0.3, h - rail * 0.82 - lw]]), PALETTE.steel, lw);
-  const sx = bw * 0.5;
-  const string = stroke(`M${n(sx)} ${n(rail + lw)}L${n(sx + w * 0.02)} ${n(rail + h * 0.12)}`, PALETTE.ink, Math.max(1, lw * 0.7));
-  const tag = inked(poly([[sx - w * 0.05, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.22], [sx - w * 0.05, rail + h * 0.22]]), PALETTE.pink, lw);
-  return svg(size, `<g data-cage="open">${bars + top + base + gate + string + tag}</g>`, `0 0 ${n(w)} ${n(h)}`, "none", bent.bow !== 0);
-};
-
-/**
  * The Doorman's own key in the lock of the cell he was shut in, from inside, in his white glove, over the cell (`cell`):
  * `into` the lock, 0 to 1, and `turned` in it.
  */
@@ -1520,7 +1485,7 @@ const hisKey = (size: Size, o: { readonly into: number; readonly turned: number 
   const u = Math.min(w, h * 0.8), lw = Math.max(1.5, u * 0.014);
   const [x, y] = [w * 0.9 - 0.24 * u * (1 - o.into), h * 0.56];
   const at = (dx: number, dy: number): readonly [number, number] => [x + dx * u, y + dy * u];
-  const lock = inked(box(w * 0.9 - 0.075 * u, y - 0.085 * u, 0.15 * u, 0.17 * u), PALETTE.steelDark, lw);
+  const lock = steel.lock(w * 0.9 - 0.075 * u, y - 0.085 * u, 0.15 * u, 0.17 * u);
   const round = (dx: number, dy: number, r: number): string => { const [a, b] = at(dx, dy); return `M${n(a - r * u)} ${n(b)}a${n(r * u)} ${n(r * u)} 0 1 0 ${n(2 * r * u)} 0a${n(r * u)} ${n(r * u)} 0 1 0 ${n(-2 * r * u)} 0Z`; };
   // It turns over in the lock: its teeth, down, come up.
   const side = Math.cos(Math.PI * o.turned);
@@ -1550,25 +1515,23 @@ const ownCell = (size: Size, o: { readonly open: number; readonly apart?: number
   const part = (d: string, x: number, y: number, deg: number, about: readonly [number, number], falls = 3.4): string =>
     flown === 0 ? d : `<g opacity="${n(fades(0.42, 0.72, flown))}" transform="translate(${n(x * flown * w)} ${n((y * flown + falls * flown * flown) * h)}) rotate(${n(deg * flown)} ${n(about[0])} ${n(about[1])})">${d}</g>`;
   const post = (f: number, out: number): string => {
-    const [x, y, high] = [w * f - bar / 2, rail + lw, h - 2 * rail - 2 * lw];
-    const by = 0.36 * w * out * bow;
-    return inked(`M${n(x)} ${n(y)}Q${n(x + by)} ${n(y + high / 2)} ${n(x)} ${n(y + high)}h${n(bar)}Q${n(x + bar + by)} ${n(y + high / 2)} ${n(x + bar)} ${n(y)}Z`, PALETTE.steel, lw);
+    return steel.bar(w * f, rail / 2, h - rail / 2, bar, 0.18 * w * out * bow);
   };
-  const lift = -0.12 * h * bow;
-  const top = inked(`M${n(lw)} ${n(lw)}Q${n(w / 2)} ${n(lw + 2 * lift)} ${n(w - lw)} ${n(lw)}v${n(rail)}Q${n(w / 2)} ${n(lw + rail + 2 * lift)} ${n(lw)} ${n(lw + rail)}Z`, PALETTE.steel, lw);
-  const half = (x: number): string => inked(box(x, h - rail - lw, w / 2 - lw, rail), PALETTE.steelDark, lw);
-  const base = flown === 0 ? inked(box(lw, h - rail - lw, w - 2 * lw, rail), PALETTE.steelDark, lw) : part(half(lw), -0.9, 0, -30, [lw, h], 0) + part(half(w / 2), 0.9, 0, 30, [w, h], 0);
+  const up = 0.12 * h * bow, held = rail * 0.17;
+  const top = steel.top(1, w - 1, rail / 2 + 1, rail, up) + [0.1, 0.9].map((f) => steel.rivet(w * f, rail / 2 + 1 - up * 4 * f * (1 - f), held)).join("");
+  const foot = (from: number, to: number): string => steel.foot(from, to, h - rail / 2 - 1, rail);
+  const base = flown === 0 ? foot(1, w - 1) + [0.1, 0.9].map((f) => steel.rivet(w * f, h - rail / 2 - 1, held)).join("") : part(foot(1, w / 2), -0.9, 0, -30, [lw, h], 0) + part(foot(w / 2, w - 1), 0.9, 0, 30, [w, h], 0);
   // The front, seen from before it: past edge on, its far end nearer and so taller.
   const angle = o.open * 2.1, cos = Math.cos(angle), sin = Math.sin(angle), mid = h / 2, long = 0.8 * w;
   const at = (u: number, y: number): readonly [number, number] => [w * 0.1 + cos * long * u, mid + (y - mid) * (1 + 0.2 * sin * u)];
   const [y0, y1] = [rail + lw, h - rail - lw];
-  const strip = (u0: number, u1: number, a: number, b: number, ink: string): string => inked(poly([at(u0, a), at(u1, a), at(u1, b), at(u0, b)]), ink, lw);
-  const wide = bar / 2 / long;
-  const front = strip(0, 1, y0, y0 + rail * 0.6, PALETTE.steelDark) + strip(0, 1, y1 - rail * 0.6, y1, PALETTE.steelDark)
-    + [0.3375, 0.6625, 1 - wide].map((u) => strip(u - wide, u + wide, y0, y1, PALETTE.steel)).join("") + strip(1 - 3 * wide, 1, mid, mid + 0.14 * h, PALETTE.steelDark);
-  const sx = w * 0.9;
-  const tag = stroke(`M${n(sx)} ${n(rail + lw)}L${n(sx + w * 0.02)} ${n(rail + h * 0.12)}`, PALETTE.ink, Math.max(1, lw * 0.7)) + inked(poly([[sx - w * 0.05, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.22], [sx - w * 0.05, rail + h * 0.22]]), PALETTE.pink, lw);
-  const cell = part(post(0.1, -1), -1.5, -1.3, -330, [w * 0.1, mid]) + part(post(0.9, 1), 1.7, -1.4, 380, [w * 0.9, mid]) + base + part(top + tag, 0.35, -2.5, 170, [w / 2, rail]) + part(front, -2, -0.9, -240, at(0.5, mid));
+  // Its bars are round, and so as wide from every side.
+  const upright = (u: number): string => steel.bar(at(u, y0)[0], at(u, y0)[1], at(u, y1)[1], bar * (1 + 0.2 * sin * u));
+  const across = (y: number): string => steel.across(at(0, y), at(1, y), rail * 0.6);
+  const [lx, ly] = at(1, mid);
+  const front = across(y0 + rail * 0.3) + across(y1 - rail * 0.3) + [0.3375, 0.6625, 1].map(upright).join("") + steel.lock(lx - bar * 0.75, ly, bar * 1.5, 0.14 * h);
+  const tag = steel.tag(w * 0.9, rail, w, h);
+  const cell = (flown === 0 ? steel.shadow(w / 2, h - rail * 0.4, w * 0.5, rail * 0.8) : "") + part(post(0.1, -1), -1.5, -1.3, -330, [w * 0.1, mid]) + part(post(0.9, 1), 1.7, -1.4, 380, [w * 0.9, mid]) + base + part(top + tag, 0.35, -2.5, 170, [w / 2, rail]) + part(front, -2, -0.9, -240, at(0.5, mid));
   // It goes off him all over at once, and comes down.
   const s = ms / 1000, u = Math.min(w, h);
   const cloth = o.apart === undefined || s >= 1 ? "" : Array.from({ length: 34 }, (_, i) => {
@@ -1588,30 +1551,19 @@ const star: Drawn = (size) => {
   return svg(size, inked(poly(points), PALETTE.pink, 3));
 };
 
-/** The open cage's gate by itself, seen from the front: what flies off as the cage bursts (door.tsx `CageBars`). */
-const gate: Drawn = (size) => {
-  const { w, h } = size;
-  const lw = Math.max(1.5, w * 0.03), post = Math.max(4, w * 0.16);
-  const bars = [0.35, 0.65].map((f) => inked(box(w * f - post / 2, post, post, h - 2 * post), PALETTE.steel, lw)).join("");
-  const frame = [box(lw, lw, w - 2 * lw, post), box(lw, h - post - lw, w - 2 * lw, post), box(lw, lw, post, h - 2 * lw), box(w - post - lw, lw, post, h - 2 * lw)].map((d) => inked(d, PALETTE.steelDark, lw)).join("");
-  return svg(size, bars + frame, `0 0 ${n(w)} ${n(h)}`, "none");
-};
-
 /**
  * His camera set down in the room, pointed at him (packet section 2, "His camera": the Site's cream bullet camera on the
  * stub of its bracket; story 5.4, "set down while he fights"): the fight reads as his video at a glance (LN18, LN26). A
- * cream body, its lens of night blue toward screen-right, where he stands from the floor at his left, the bracket's
- * steel stub on a foot plate. No light and no dot on it (section 2: no viewfinder, nothing red).
+ * cream body, round at its edges, with one highlight, its lens of night blue toward screen-right, where he stands from the
+ * floor at his left, the bracket's stub and foot plate of the cage's steel. No light and no dot on it (section 2: no viewfinder, nothing red).
  */
 const camera: Drawn = (size) => {
-  const hood = inked("M8 30C8 22 14 18 22 18L30 18L30 50L22 50C14 50 8 46 8 38Z", PALETTE.creamLight, 3);
-  const body = inked("M28 16C28 12 32 10 36 10L104 10C110 10 114 14 114 20L114 48C114 54 110 58 104 58L36 58C32 58 28 56 28 52Z", PALETTE.cream, 3);
-  const shade = flat("M34 48L110 48C110 53 107 56 102 56L38 56C35 56 34 54 34 52Z", PALETTE.grey);
-  const lens = inked(ellipse(16, 34, 9, 12), PALETTE.night, 2.6) + flat(ellipse(13, 30, 3, 4), PALETTE.nightLight);
-  const stub = inked("M64 58L64 74L80 74L80 58Z", PALETTE.steel, 2.6);
-  const joint = inked(ellipse(72, 60, 9, 6), PALETTE.steelDark, 2.4);
-  const foot = inked("M50 74L94 74C98 74 100 77 100 80L100 84L44 84L44 80C44 77 46 74 50 74Z", PALETTE.steel, 2.6);
-  return svg(size, `<g transform="translate(120 0) scale(-1 1)">${hood + body + shade + lens + stub + joint + foot}</g>`, "0 0 120 88", "xMidYMax meet");
+  const slab = (x: number, y: number, w: number, h: number, r: number, ink: string): string => flat(`M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}Z`, ink);
+  const stands = steel.shadow(72, 83, 34, 4.5) + steel.bar(72, 54, 78, 15) + steel.foot(45, 99, 79, 10);
+  const hood = slab(7, 17, 34, 35, 10, "#7f7562") + slab(8, 17.5, 33, 31, 10, "#c9bb97") + slab(11, 18.5, 28, 14, 7, PALETTE.cream);
+  const lens = flat(ellipse(16.5, 34.5, 10, 13), "#0c1430") + flat(ellipse(16, 34.5, 7.6, 10.4), PALETTE.night) + flat(ellipse(15.6, 38, 5.2, 5.6), PALETTE.nightLight) + flat(ellipse(18, 29, 2.4, 3.4), "#ffffff");
+  const body = slab(28, 9, 87, 50, 14, "#7f7562") + slab(29, 9.5, 85, 45.5, 13.5, "#cdbf9a") + slab(30.5, 10, 82, 35, 13, PALETTE.cream) + slab(35, 12.5, 73, 15, 7.5, PALETTE.creamLight) + slab(50, 15, 48, 4, 2, "#ffffff");
+  return svg(size, `<g transform="translate(120 0) scale(-1 1)">${stands + hood + body + lens}</g>`, "0 0 120 88", "xMidYMax meet");
 };
 
 /** The Cardboard Box's front, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */
@@ -1798,12 +1750,12 @@ export const look: Look = {
     const plate = ACT_PLATE[act];
     return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? ART.hall : plate;
   },
-  cage: openCage,
+  cage: (size, bent = { bow: 0, gate: 1 }) => steel.openCage(size, bent, CAGE_BODY),
   hisKey,
   ownCell,
-  gate,
+  gate: steel.gate,
   star,
-  cell,
+  cell: steel.cell,
   cagePainted: (figure) => cagePainted(figure),
   tally,
   camera,

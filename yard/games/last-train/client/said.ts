@@ -7,7 +7,6 @@
 
 import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
-import type { Observation } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
 
@@ -56,30 +55,10 @@ const sceneOfCase = (caseId: string) => {
 /** The fights whose foe comes alongside, says his line and only then lets the train run: each act's boss. */
 const BOSSES: ReadonlySet<string> = new Set(FIGHT_KEYS.filter((k) => FIGHTS[k].tier === "boss").map((k) => fight(k) as string));
 
-/**
- * The opening line of the fight a case plays, in caption breaths; none for a case the bible gives no spoken opening.
- * `met`: how many times this run has come through it before. A line is said once: the second time it is the bible's
- * other line for it (`again/<scene>`), by whoever said the first, and after that nobody says anything. Regression (a
- * player's look, 2026-12-21): the Drovers came back three stops later on the same words.
- */
-export function openingOf(caseId: string, met = 0): readonly Said[] {
+/** The opening line of the fight a case plays, in caption breaths; none for a case that opens with nobody speaking. */
+export function openingOf(caseId: string): readonly Said[] {
   const line = sceneOfCase(caseId)?.opening;
-  if (line === undefined || line.text === "" || line.by === "narrator" || met > 1) return [];
-  const text = met === 0 ? line.text : (story.strings ?? []).find((x) => x.path === `again/${SCENE_OF.get(caseId)!}`)?.text;
-  return text === undefined ? [] : captionBreaths(castName(line.by), text);
-}
-
-/** How many times this run has come through a fight of this name before the stop it stands on, by the act's map. */
-export function metBefore(o: Observation, name: string): number {
-  const map = o.run.map;
-  return map == null ? 0 : map.stops.filter((s) => s.been === "taken" && s.name === name && s.id !== map.at).length;
-}
-
-/** What a boss's crew say back once he has said his line, through the first turn: his scene's next line; none elsewhere. */
-export function answerOf(caseId: string): readonly Said[] {
-  if (!BOSSES.has(caseId)) return [];
-  const line = sceneOfCase(caseId)?.lines?.[0];
-  return line === undefined ? [] : captionBreaths(castName(line.by), line.text);
+  return line === undefined || line.text === "" ? [] : captionBreaths(castName(line.by), line.text);
 }
 
 /** How long a boss's line is held before the train runs, in ms: as long as it takes to hear it said. None elsewhere. */
@@ -96,15 +75,9 @@ export function lastWordsOf(caseId: string): { readonly by: string; readonly tex
   return line === undefined ? null : { by: castName(line.by), text: line.text };
 }
 
-/**
- * The closing line of the fight a case plays, as the reward page says it under the fight beaten: who says it and what;
- * null for a case the bible gives no spoken close. Regression (T7 r1 p1, looker-rules 2): each fight's close ("Tell him
- * it was open." after the Yard Gate) was said only in the narration for a screen reader, and no page drew it.
- */
-export function closingOf(caseId: string, met = 0): { readonly by: string; readonly text: string } | null {
-  if (met > 0) return null;
-  const key = SCENE_OF.get(caseId);
-  const line = key === undefined ? undefined : story.scenes.find((s) => s.key === key)?.close;
-  if (line === undefined || line.text === "" || line.by === "narrator") return null;
-  return { by: castName(line.by), text: line.text };
+/** What is said as the fight a case plays closes, as the page that says it is beaten says it: by anybody but the foe himself. None for most. */
+export function closingOf(caseId: string): readonly { readonly by: string; readonly text: string }[] {
+  const s = sceneOfCase(caseId);
+  if (s === undefined) return [];
+  return [...(s.lines ?? []).filter((l) => l.by !== s.opening?.by), ...(s.close === undefined ? [] : [s.close])].filter((l) => l.text !== "").map((l) => ({ by: castName(l.by), text: l.text }));
 }

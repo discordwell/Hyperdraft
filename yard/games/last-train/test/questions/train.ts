@@ -1246,7 +1246,8 @@ export const PROOFS: Proofs = {
       },
       {
         setup: fightOf("a3_devil", { Devil: 1 }, [c("Switch", "dead_mans_switch"), c("Shovel", "coal_shovel"), ...spares(18)]),
-        script: [end("{Switch}@1,{Shovel}@2"), end(), end(), now(events("pull:0@0/Switch", ...shovels("Shovel", 2), "run:0"))],
+        // A Brace a turn: his first three hits are more than her health.
+        script: [play("Spare1"), end("{Switch}@1,{Shovel}@2"), play("Spare4"), end(), end(), now(events("pull:0@0/Switch", ...shovels("Shovel", 2), "run:0"))],
       },
       {
         setup: gang([c("Shovel", "coal_shovel"), c("Switch", "dead_mans_switch"), ...spares(3), c("Cut", "cut_loose"), ...many("Next", "brace", 6)]),

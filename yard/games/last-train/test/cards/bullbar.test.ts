@@ -17,7 +17,7 @@ describe("the Bull Bar's cards", () => {
     bull_bar: { says: "Play: Gain # Block and deal # damage. Couple: Gain # Block. Deal # damage for each carriage that has gained you Block this pass.", grows: [SCALE_COUNTS.walls] },
     buffer_stop: { says: "Play: Gain # Block now and # more next turn. Couple: Gain # Block; # if this is your back carriage." },
     pressure_cooker: {
-      says: "Play: Lose all your Block. Gain # Heat for each. Couple for #: Block you still have as your turn starts becomes Heat, # for each.",
+      says: "Play: Lose all your Block. Generate # Heat for each. Couple for #: Block you still have as your turn starts becomes Heat, # for each.",
       grows: [SCALE_COUNTS.block],
     },
     armour_plate: { says: "Play: Gain # Block, and # more for each carriage a foe is going for. Couple: Gain # Block, and # more for each carriage a foe is going for.", grows: [SCALE_COUNTS.named] },
@@ -28,10 +28,10 @@ describe("the Bull Bar's cards", () => {
     },
     beef_up: { says: "Play: For the rest of this fight, whenever you gain Block, gain # more. Couple: Whenever you gain Block, gain # more." },
     barbed_wire: {
-      says: "Play: Gain # Block. Until your next turn, a foe takes # damage each time it hits. Couple: A foe that boards or hits a carriage takes # damage.",
+      says: "Play: Gain # Block. Until your next turn, a foe takes # damage each time it hits. Couple: A foe that hits a carriage or climbs aboard one takes # damage.",
       grows: [SCALE_COUNTS.hurt],
     },
-    circle_the_wagons: { says: "Play: Gain # Block for each carriage on your train. Couple: Gain # Block for each carriage on your train that makes Block.", grows: [SCALE_COUNTS.cars] },
+    circle_the_wagons: { says: "Play: Gain # Block for each loaded carriage. Couple: Gain # Block for each carriage that can gain you Block.", grows: [SCALE_COUNTS.cars] },
     emergency_brake: { says: "Play: Gain # Block. Your train makes no pass as your next turn starts. Couple: Gain # Block. The carriage behind sits out this pass." },
     ram: { says: "Play: Lose all your Block. Deal # damage for each. Couple: Lose half your Block. Deal # damage for each.", grows: [SCALE_COUNTS.block] },
     iron_hide: {

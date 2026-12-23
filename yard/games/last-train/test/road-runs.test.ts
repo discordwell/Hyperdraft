@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, dayScenes, deckCards, encSim, createLog, initialRun, legalActions, makeMap, mapView, newRun, observe, seed, step, stopAt } from "../../../packages/core/src/index.ts";
+import { cloneState, dayScenes, deckCards, encSim, createLog, initialRun, legalActions, makeMap, mapView, newRun, observe, seed, standOnStop, step, stopAt } from "../../../packages/core/src/index.ts";
 import { BOT_DEFAULTS, LOOKAHEAD_DEFAULTS, LookaheadBot, publicModel, rand, runChoice, runKind } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { CardKey } from "../content/keys.ts";
@@ -13,11 +13,13 @@ import { MOST_DEALS } from "../content/events/offers.ts";
 import { BILLED } from "../content/flags.ts";
 import { game } from "../content/index.ts";
 import { STOP_SCENES } from "../content/seams.ts";
+import type { Standing } from "../mechanics/road/chart.ts";
 import { dealt, rowOfScene } from "../mechanics/road/chart.ts";
 import { stopNow } from "../mechanics/road/index.ts";
 import { moneyWorth, shopsAhead } from "../mechanics/road/worth.ts";
+import { TRAIN } from "../mechanics/types.ts";
 import { runTrain } from "./helpers/chart-walk.ts";
-import { standing } from "./helpers/road-stops.ts";
+import { between, standing } from "./helpers/road-stops.ts";
 
 const act = (s: GameState, a: Action): GameState => {
   const r = step(game, s, a, { events: false });
@@ -192,6 +194,39 @@ describe("what stands at the Unknown stops of a chart", () => {
   });
 });
 
+// The stop kept only what it was dealt, so once she had answered the Sorry Steer the page of his gift stood under the name
+// of the stop he had come in place of ("The Offer").
+describe("a stop she has answered keeps the name of what stood there", () => {
+  /** At an Unknown stop of Act 1's line far enough on for the Sorry Steer, dealt `stands`, with `met` behind her. */
+  const lateOn = (stands: Standing, met: string): GameState => {
+    const s = between({ act: 1 });
+    const map = s.run.map!;
+    const late = map.stops.find((x) => x.row === rowOfScene("a1-sorry"))!.id;
+    s.run.map = { ...map, stops: map.stops.map((x) => (x.id === late ? { ...x, kind: "unknown" as const, case: null } : x.kind === "unknown" ? { ...x, kind: "water" as const } : x)) };
+    s.run.mech = { ...s.run.mech, [TRAIN]: { ...runTrain(s), road: { met: [met], act: 1, stands: { [late]: stands } } } };
+    standOnStop({ game, state: s, log: createLog(false) }, "unknown");
+    return s;
+  };
+  const nameOf = (s: GameState): string | undefined => mapView(game, s.run)!.stops.find((x) => x.id === s.run.map!.at)?.name;
+
+  it("whatever it was dealt, and however she answered", () => {
+    const stops = [
+      { stands: "deal", met: "a1-points/trust", is: "a1-sorry" },
+      { stands: "a1-yard", met: "a1-points/on", is: "a1-sorry" },
+      // Dealt what she has met already, and so another.
+      { stands: "a1-yard", met: "a1-yard/on", is: null },
+    ] as const;
+    for (const { stands, met, is } of stops) {
+      const s = lateOn(stands, met);
+      const now = stopNow(game, s.run)!;
+      if (is !== null) expect(now.key).toBe(is);
+      const { title } = story.scenes.find((x) => x.key === now.key)!;
+      expect(nameOf(s)).toBe(title);
+      for (const l of legalActions(game, s).filter((x) => x.action.t === "mech" && x.action.payload.startsWith("road:"))) expect([l.key, nameOf(act(s, l.action))]).toEqual([l.key, title]);
+    }
+  });
+});
+
 // The one the train had come to was taken for one behind it, so the Wreck of the 602 stood twice on a line that dealt it twice.
 describe("nothing comes twice in a run", () => {
   it("a stop dealt what she has met already is another, as the train stands at it", () => {
@@ -209,20 +244,20 @@ describe("no line is said that a run has made false", () => {
       const run = { ...initialRun(game, { seed: seed(1), difficulty: "regular" }), act: 2 as const, day: row + 1 };
       return JSON.stringify(dayScenes(game, { ...run, flags: billed ? [BILLED] : [] }, []));
     };
-    expect([shown(true).includes("We've done business before"), shown(false).includes("We've done business before")]).toEqual([true, false]);
+    expect([shown(true).includes("I'll tear your bill up"), shown(false).includes("I'll tear your bill up")]).toEqual([true, false]);
     // As Act 3 opens he has collected, or there was nothing to collect.
     const act3 = game.content.acts[2]!.opening!;
     const says = (billed: boolean): string => JSON.stringify(act3.map((slot) => slot.find((p) => p.when.every((c) => c.cond !== "flag" || c.set === billed))));
-    expect([says(true).includes("He wasn't asking."), says(false).includes("He wasn't asking.")]).toEqual([true, false]);
+    expect([says(true).includes("his bill of sale on them"), says(false).includes("his bill of sale on them")]).toEqual([true, false]);
   });
 
-  it("a rider come to twice does not meet her twice, and one taken is answered by her own lines", () => {
+  it("a rider come to twice does not meet her twice", () => {
     const first = standing("pickup", { act: 1 });
     const [a, b] = stopNow(game, first.run)!.ways.map((w) => w.payload.slice("road:".length)) as [string, string];
     const shown = (s: GameState): string[] => (mapView(game, s.run)?.scenes ?? []).map((x) => x.id);
     expect(stopNow(game, first.run)!.scenes).toEqual([`ride/${a}`, `ride/${b}`]);
     const again = standing("pickup", { act: 1, train: { riders: [a], road: { left: [b] } } });
-    expect(shown(again)[0]).toBe(`ride/${b}/again`);
+    expect(shown(again)).toHaveLength(1);
     expect(shown(again)).not.toContain(`ride/${b}`);
   });
 });

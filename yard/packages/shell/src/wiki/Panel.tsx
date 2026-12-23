@@ -11,6 +11,7 @@ import type { AskFile, AskPage, GameTerms, Question } from "../../../wiki/src/re
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { Art, Picture } from "../ui/Art.tsx";
+import { Glyph } from "../ui/Glyph.tsx";
 import { foeFrame, paintedOf, useFoePicture } from "../ui/Foe.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
@@ -19,7 +20,7 @@ import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
 import type { Answered } from "./questions.ts";
 import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
-import { actReached, openPages, pagesNow, showHeld, subscribePages, termPages } from "./pages.ts";
+import { actReached, onHard, openPages, pagesNow, showHeld, subscribePages, termPages } from "./pages.ts";
 import { answerLinks, answerLocal, lineBeside, pagesTyped } from "./search.ts";
 import type { WhyAsk } from "./store.ts";
 import { PLAN_PAGE, questionOf, WHY_PAGE, wiki } from "./store.ts";
@@ -143,7 +144,12 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
           <Said key={place} question={question} why={place === WHY_PAGE ? state.why : null} file={open} pages={pages} byId={byId} tap={tap} onAsk={ask} />
         ) : place === null ? (
           // The names typed take the place of the list of words: a word of both stood there twice.
-          naming.length === 0 && <WordsIndex pages={pages} terms={given} tap={tap} />
+          naming.length === 0 && (
+            <>
+              {store.game.wiki?.front !== undefined && <FrontRow {...store.game.wiki.front} tap={tap} onAsk={(msg) => (wiki.close(), store.send({ kind: "local", msg }))} />}
+              <WordsIndex pages={pages} terms={given} tap={tap} />
+            </>
+          )
         ) : (
           <PageView id={place} byId={byId} tap={tap} />
         )}
@@ -342,6 +348,15 @@ function PageRow(props: { readonly page: AskPage; readonly says: string; readonl
   );
 }
 
+/** The game's own line at the head of the list (game.ts `WikiParts.front`). */
+function FrontRow<M>(props: { readonly title: string; readonly says: string; readonly msg: M; readonly tap: number; readonly onAsk: (msg: M) => void }) {
+  return (
+    <button type="button" className="wiki-row" data-wiki-front="" onClick={() => props.onAsk(props.msg)} style={{ minHeight: props.tap, marginBottom: 12 }}>
+      <span className="kw">{props.title}</span> {props.says}
+    </button>
+  );
+}
+
 /** The game's own questions nearest to the one asked, each a tap from its answer. */
 function Like(props: { readonly of: readonly Answered[]; readonly tap: number; readonly onChoose: ((x: Answered) => void) | undefined }) {
   if (props.of.length === 0) return null;
@@ -435,10 +450,25 @@ function PagePicture(props: { readonly page: AskPage }) {
   );
 }
 
+/** A foe's move by its signs, as the fight draws them over it: each glyph with its number, before the move's own line. */
+function MoveSigns(props: { readonly signs: readonly { readonly glyph: string; readonly n: string }[] }) {
+  return (
+    <span data-wiki-signs="" style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginRight: 8, verticalAlign: "middle", fontWeight: 700 }}>
+      {props.signs.map((s, i) => (
+        <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+          <Glyph name={s.glyph} size={18} />
+          {s.n}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** A term page's lines that list its makers and readers, as the wiki file writes them. */
 const LISTED = { makes: /^(Makes it: |Made by the rules? )/, reads: /^Reads it: / } as const;
 
 export function PageView(props: { readonly id: string; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number }) {
+  const { game, lastDifficulty } = useStore();
   const p = props.byId.get(props.id);
   if (p === undefined)
     return (
@@ -453,11 +483,21 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
   const lines = p.text.split("\n").filter((l) => l.trim() !== "" && l.trim() !== p.short?.trim() && l.trim() !== p.title.trim() && !listedBelow(l.trim()));
   const rests = p.links.filter((id) => id.startsWith("u:"));
   const rest = p.links.filter((id) => !id.startsWith("u:") && !(p.makes ?? []).includes(id) && !(p.reads ?? []).includes(id));
-  const out: ReactNode[] = lines.map((l, i) => (
-    <p key={i} style={{ margin: "0 0 6px" }}>
-      <Words text={l} not={own} way="link" />
-    </p>
-  ));
+  // The numbers of a foe's moves are those of the run being played, where the game says its moves apart.
+  const hard = lastDifficulty === "hard";
+  const moves = p.kind === "foe" ? (game.wiki?.foeSigns?.(p.id.slice(2), hard) ?? []) : [];
+  const moveOf = (l: string) => moves.find((m) => l.startsWith(`${m.of}: `));
+  const out: ReactNode[] = lines.map((line, i) => {
+    const move = moveOf(line);
+    const signs = (move?.signs.length ?? 0) > 0 ? move!.signs : undefined;
+    const l = hard && moves.length > 0 && (move !== undefined || line.startsWith("Health ")) ? onHard(line) : line;
+    return (
+      <p key={i} style={{ margin: "0 0 6px" }}>
+        {signs !== undefined && <MoveSigns signs={signs} />}
+        <Words text={l} not={own} way="link" />
+      </p>
+    );
+  });
   return (
     <article data-wiki-page={p.id} data-wiki-kind={p.kind}>
       <PagePicture page={p} />

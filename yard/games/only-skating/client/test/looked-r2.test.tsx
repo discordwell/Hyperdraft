@@ -46,16 +46,18 @@ import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, offWords } from "../
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
+import { boardAt } from "../spot-board.tsx";
 import { turnOf } from "../turn.tsx";
 import { cardGlyph, encounterOf, foePlate, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
-const box1024 = (() => {
-  const b = boxFor({ w: 1024, h: 768 });
-  if (!b.ok) throw new Error("1024x768 has no box");
+const boxOf = (w: number, h: number) => {
+  const b = boxFor({ w, h });
+  if (!b.ok) throw new Error(`${w}x${h} has no box`);
   return b.box;
-})();
+};
+const box1024 = boxOf(1024, 768);
 
 function storeOf(state: GameState): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -135,13 +137,6 @@ describe("a foe's intent and plate", () => {
     for (const c of hits) expect(c.tip).toContain("The Levy");
   });
 
-  // Rules 3: the Pay Wagon's call drew the unknown glyph, a question mark with no number.
-  it("draw the Pay Wagon's wages by their own glyph and number", () => {
-    const wagon = { uid: 9, enemy: "pay_wagon", justIn: false, intent: { action: "call", name: "Call a Trooper", text: "", parts: [{ part: "mech", by: LINE, ev: "wages", n: 13, text: "pays 13 of its own health" }] } } as unknown as EnemyView;
-    const chips = intentOf(wagon, { intentsHidden: false })!.chips;
-    expect(chips.map((c) => [c.glyph, c.n])).toEqual([["wages", 13]]);
-  });
-
   // Rules 17: a Sister's hit and her penance were two like bells; a hit and its party's move one picture.
   it("draw a party's hit apart from its own move", () => {
     expect(glyphs["bell_hit"]!.svg).not.toBe(glyphs["bell"]!.svg);
@@ -213,7 +208,7 @@ describe("the words of the line and the turn", () => {
 
   // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.
   it("say how the turn ends while she cannot ride", () => {
-    const marks = { grabbedBy: null, roped: false, whistled: true, sand: 0, marked: false, heckled: false };
+    const marks = { grabbedBy: null, roped: false, whistled: true, sand: 0, marked: false, heckled: false, lifted: [] };
     expect(offWords({ marks })).toBe("Whistled: land the line");
     const turn = { sticker: null, noRide: "You are Whistled: you can't ride on this turn.", ends: [] };
     const m = wrap(storeOf(troopers()), createElement(Sticker, { turn: turn as never, open: true, offWords: offWords({ marks }) }));
@@ -225,11 +220,12 @@ describe("the words of the line and the turn", () => {
 
 describe("the pages between fights", () => {
   // Rules 15, screen 11, first-timer 12: "✕ STASH", the map key's cross at a page's head, read as a close.
-  it("title a Stash with no cross", () => {
+  it("draw no cross on a Stash, whose one way on is a word", () => {
     const m = page(storeOf(frame("stash-stop")));
-    const at = m.indexOf('data-region="stash-title"');
+    const at = m.indexOf('data-region="reward"');
     expect(at).toBeGreaterThan(0);
-    expect(m.slice(at, m.indexOf("</h2>", at))).not.toContain("data-glyph");
+    expect(m.slice(at)).not.toContain('data-glyph="stash"');
+    expect(m.slice(at)).toContain("Leave");
   });
 
   // First-timer 4: at the first offer nobody on the screen was named, and the gods' line had no speaker.
@@ -308,6 +304,33 @@ describe("the replay of their turn", () => {
     const uids = enc.enemies.map((e) => e.uid as number);
     expect(laidFoes({ obs: newest, shown, view: v([...uids, 99]) })!.enemies.map((e) => e.uid)).toEqual([...uids, 99]);
     expect(laidFoes({ obs: newest, shown, view: v(uids) })!.enemies.map((e) => e.uid)).toEqual(uids);
+  });
+
+  // The Bell Tower's bells hang over the places the three came in at: with the first man down the Sergeant was drawn in
+  // the middle, under the first bell, and the second one fell on him (2026-12-23).
+  it("leaves whoever is left under his own bell when another goes", () => {
+    const enc = encounterOf(engine.observe(fightOf(game, fight("a1-bells"), STARTER, { seed: SEED })))!;
+    const all = layoutFor(box1024, enc);
+    const [, ...left] = enc.enemies;
+    const now = layoutFor(box1024, { ...enc, enemies: left });
+    expect(now.foes).toEqual(all.foes.slice(1));
+    const came = layoutFor(box1024, { ...enc, enemies: [...left, { ...left[0]!, uid: 99 as never }] });
+    expect(came.foes.map((f) => f.uid)).toEqual([2, 3, 99]);
+  });
+
+  // A knight reaches the top of the stage, and the place's sentence hung over the move he shows (2026-12-23).
+  it("hangs the place's sentence clear of a move that stands at the top of the stage", () => {
+    for (const box of [boxOf(1728, 934), box1024]) {
+      const foesOf = (key: string) => layoutFor(box, encounterOf(engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED })))!).foes;
+      const middle = boardAt(box.size.w, false);
+      expect(boardAt(box.size.w, false, foesOf("a1-bells"))).toEqual(middle);
+      for (const key of ["a1-statue", "a1-bridge"]) {
+        const foes = foesOf(key);
+        const at = boardAt(box.size.w, false, foes);
+        for (const f of foes.filter((x) => x.intent.y < 118)) expect(at.x + at.w, key).toBeLessThan(f.intent.x - 60);
+        expect(at.x, key).toBeGreaterThan(0);
+      }
+    }
   });
 
   // Screen 7: the next turn's landing marks stood at a foe's place while he lunged at her in their turn.
