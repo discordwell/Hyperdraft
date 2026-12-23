@@ -53,7 +53,7 @@ import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
 import { StoneToken, Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
-import { TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
+import { HAND_WORDS, TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
@@ -546,9 +546,9 @@ export function Fight(props: Props) {
         digits={false}
         askAt={ask}
         {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
-        // The words shrink to leave room for its picture: at the hand's own least of 14 px Beaked Whale has none, and in a
-        // window 800 high half the cards have none.
-        least={0}
+        // 2026-12-23, from a film of a hand (232 of 413 faces stood at 11 px in a hand of seven): the picture gives its height
+        // before the words go under 14. A size or two less still saves half a picture (the shell's `fitText`).
+        least={HAND_WORDS}
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : isSmall(card) ? { draw: () => undefined } : {})}
       />
       {/* What the play she holds would draw or look at. */}

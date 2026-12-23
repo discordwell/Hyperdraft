@@ -21,7 +21,7 @@ import { faceOf } from "./cards.tsx";
 import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, paceOf, saidRoom, setAway, swim } from "./offered.tsx";
 import type { Model } from "./shape.tsx";
 import { ZONE, mechOf } from "./shape.tsx";
-import { encounterOf } from "./table.tsx";
+import { HAND_WORDS, encounterOf } from "./table.tsx";
 
 /** Where the cards she leaves go. */
 const LET_GO = {
@@ -196,7 +196,7 @@ function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth
         <span style={{ ...LAID, ...(pace > 0 && turned && to === null ? { animation: `pg-look-stands ${3.4 + nth * 0.5}s ease-in-out infinite` } : {}) }}>
           <span ref={sides} style={{ ...LAID, transformStyle: "preserve-3d" }}>
             {/* A finger's hold reads the card; its words open on their own only for a mouse. */}
-            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" tips={!phone && to === null} kindWord={false} /></span>
+            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" tips={!phone && to === null} kindWord={false} textLeast={HAND_WORDS} /></span>
             {(!turned || to === "draw") && <span data-side="back" style={{ transform: "rotateY(180deg)" }}><Card face={face} w={at.w} h={at.h} faceDown tips={false} /></span>}
           </span>
         </span>
