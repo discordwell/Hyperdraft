@@ -181,6 +181,8 @@ const STATES: GlyphSet = {
   toNext: { svg: cut(TO + EGG), title: "Runs for the next shell" },
   // The one side of it.
   half: { svg: line("M12 3.2A8.8 8.8 0 1 1 11.99 3.2Z", 2.2) + cut("M12 2.2A9.8 9.8 0 0 0 12 21.8Z"), title: "First hit" },
+  // The quarter it keeps.
+  strikesFirst: { svg: line("M12 2.2C16.6 2.6 20 6.4 20 12S16.6 21.4 12 21.8C7.4 21.4 4 17.6 4 12S7.4 2.6 12 2.2Z", 2) + cut("M4.6 16H19.4C18 19.6 15.4 21.6 12 21.8C8.6 21.6 6 19.6 4.6 16ZM0.8 14H23.2V16.2H0.8Z"), title: "Strikes before it breaks" },
   // What she has done to it (mechanics/moult.ts): it is inside the cast; it strikes itself; it stands before her.
   shutIn: { svg: line("M12 2.2C17 2.6 20.6 6.4 20.6 12S17 21.4 12 21.8C7 21.4 3.4 17.6 3.4 12S7 2.6 12 2.2ZM8 4V20M12 2.4V21.6M16 4V20", 2), title: "Shut in" },
   turned: { svg: line("M5 22.4V10.6C5 6 8 3.4 11.6 3.4S18.2 6 18.2 10.6V13", 3.4) + cut("M12.8 12.2H23.6L18.2 20.4Z"), title: "Between its own legs" },
@@ -207,7 +209,7 @@ const WAITS: GlyphSet = {
 
 /** The same thing done or standing, by another name: the state is its rule's own number. */
 const SAME: Readonly<Record<string, string>> = {
-  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice",
+  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst",
 };
 const ALL: GlyphSet = { ...RULES, ...STATES, ...WAITS };
 /** Each mark there is, once (tools/outlines.mjs --marks). */

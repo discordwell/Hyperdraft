@@ -67,12 +67,12 @@ export function PartPops(props: { readonly pops: readonly PartPop[]; readonly re
 }
 
 /** A part in the run bar, ringed as it does something. */
-export function PartHeld(props: { readonly part: Observation["run"]["relics"][number]; readonly pops: readonly PartPop[] }) {
+export function PartHeld(props: { readonly part: Observation["run"]["relics"][number]; readonly pops: readonly PartPop[]; readonly size?: number }) {
   const { part, pops } = props;
   const lit = pops.filter((p) => p.relic === part.relic).at(-1);
   return (
     <span style={{ position: "relative", display: "inline-flex" }}>
-      <ThingHeld thing={{ picture: ART.part(part.relic), name: part.name, text: part.text }} />
+      <ThingHeld thing={{ picture: ART.part(part.relic), name: part.name, text: part.text }} {...(props.size === undefined ? {} : { size: props.size })} />
       {lit !== undefined && <span key={lit.k} data-lit="" aria-hidden="true" style={{ position: "absolute", inset: -3, borderRadius: "50%", border: "3px solid var(--hot)", boxShadow: "0 0 10px 2px var(--hot)", opacity: 0, animation: `skate-held ${POP_MS}ms ease-out`, pointerEvents: "none" }} />}
     </span>
   );

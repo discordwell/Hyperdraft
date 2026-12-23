@@ -55,24 +55,28 @@ export const PEOPLE = {
   "fall.wood": fx(480, -6, (s) => down(s, "wood", 1)),
   "fall.stone": fx(480, -6, (s) => down(s, "stone", 1)),
   // The last of them: the same weight in a street gone quiet.
-  "fall.last": fx(1700, -2, (s) => {
+  "fall.last": fx(1700, -5, (s) => {
     const street = room(s, { long: 1.3, wet: 0.55, bright: 1400, near: 0.03 });
     down(street, "stone", 1.2);
     push(s, 0, 74, 31, 0.42, 0.9);
     coin(s, 0.36, 1500, 0.12);
     coin(s, 0.47, 1430, 0.08);
   }, 2),
-  // Somebody the room has been waiting for: three steps in the dark, 260 ms apart, each nearer, and a low note as there is light on him.
-  "boss.step": fx(2500, -3, (s) => {
+  // Somebody the room has been waiting for: three steps in the dark, 260 ms apart, each nearer, and then none.
+  "boss.step": fx(1900, -3, (s) => {
     const hall = room(s, { long: 1.3, wet: 0.6, bright: 1300, near: 0.024 });
     for (const [i, loud] of [0.55, 0.8, 1.3].entries()) {
       boot(hall, 0.26 * i, loud);
       push(hall, 0.26 * i, 90, 36, 0.24, 0.75 * loud);
     }
-    bass(hall, 0.78, 55, 1.5, 0.75);
-    bass(hall, 0.78, 58.3, 1.5, 0.3);
   }, 2),
-  "boss.end": fx(2800, 0, (s) => {
+  // There is light on him.
+  "boss.light": fx(1800, -7, (s) => {
+    const hall = room(s, { long: 1.3, wet: 0.6, bright: 1300, near: 0.024 });
+    bass(hall, 0, 55, 1.5, 0.75);
+    bass(hall, 0, 58.3, 1.5, 0.3);
+  }, 1),
+  "boss.end": fx(2800, -2, (s) => {
     const hall = room(s, { long: 1.8, wet: 0.6, bright: 1300, near: 0.03 });
     down(hall, "wood", 1.45);
     push(s, 0, 66, 27, 0.6, 1);

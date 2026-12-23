@@ -40,16 +40,16 @@ const CARD_TALL = 356;
 const COIN = { tip: (n: number) => ({ title: `${n} coin`, line: "A shop takes it." }) } as const;
 const TAKE = "Take it";
 
-/** What stands under the ledge, on a desk's page and at the least: the words, the way on, and the page's edge. */
-const UNDER = { word: 110, wordLeast: 46, way: 56, edge: 12 } as const;
+/** What stands under the ledge, on a desk's page and at the least: the words, and the page's edge. */
+const UNDER = { word: 110, wordLeast: 46, edge: 12 } as const;
 
-/** The Stash as it lies open: the place, the things in the hole, and the one way on in the middle under them. */
-export function StashPlace(props: { readonly things: readonly ThingView[]; readonly legal: readonly Legal<Shape>[]; readonly room: Room; /** The run bar's height, over it. */ readonly top: number; readonly behind?: ReactNode; readonly way: ReactNode }) {
-  const { things, top } = props;
-  const room = { w: props.room.w, h: props.room.h - top };
+/** The Stash as it lies open: the place, the things in the hole, and the one way on (`way`), which stands on the kerb. */
+export function StashPlace(props: { readonly things: readonly ThingView[]; readonly legal: readonly Legal<Shape>[]; readonly room: Room; /** The kerb's height, under it. */ readonly foot: number; readonly behind?: ReactNode; readonly way: ReactNode }) {
+  const { things } = props;
+  const room = { w: props.room.w, h: props.room.h - props.foot };
   const word = (k: number): number => Math.max(UNDER.wordLeast, Math.round(UNDER.word * k));
   const scale = Math.max(room.w / HIDE.w, room.h / HIDE.h);
-  const at = placeIn(HIDE, room, word(scale) + UNDER.way + UNDER.edge);
+  const at = placeIn(HIDE, room, word(scale) + UNDER.edge);
   const under = word(at.k), slot = at.w / Math.max(3, things.length), start = at.x + (at.w - slot * things.length) / 2;
   const keyOf = (i: number): ActionKey | null => props.legal.find((l) => l.action.t === "takeThing" && l.action.at === i)?.key ?? null;
   // No taller than the hole under the bar, no wider than its share of the ledge.
@@ -66,7 +66,8 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
       zone={ZONE.reward}
       find={find}
       page={(look) => (
-        <div data-region="reward" style={{ position: "absolute", left: 0, top, width: room.w, height: room.h, overflow: "hidden" }}>
+        <>
+        <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h, overflow: "hidden" }}>
           <PlacePicture art="thing/hide" frame={HIDE} at={at} />
           {props.behind}
           <div data-region="options" data-zone={ZONE.reward} style={{ position: "absolute", inset: 0 }}>
@@ -94,10 +95,9 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
               );
             })}
           </div>
-          <div style={{ position: "absolute", left: at.x, width: at.w, top: Math.round(at.ledge + under), bottom: UNDER.edge, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-            <div style={{ pointerEvents: "auto" }}>{props.way}</div>
-          </div>
         </div>
+        {props.way}
+        </>
       )}
     />
   );
