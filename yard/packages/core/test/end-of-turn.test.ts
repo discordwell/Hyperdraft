@@ -2,8 +2,8 @@
 // everything that can take her health as a turn ends takes some.
 
 import { expect, it } from "vitest";
-import type { EnemyDef, EnemyUid, EncSim, Game, GameState, Mechanic, RelicDef } from "../src/index.ts";
-import { actionId, addBlock, buildExampleState, caseId, createLog, dealHit, encSim, enemyId, forecastTurn, healPlayer, loseHp, observe, relicId, step } from "../src/index.ts";
+import type { EnemyDef, EnemyUid, EncSim, FallenFoe, Game, GameState, Mechanic, RelicDef } from "../src/index.ts";
+import { actionId, addBlock, buildExampleState, caseId, createLog, dealHit, defeatEnemies, encSim, enemyId, forecastTurn, healPlayer, loseHp, observe, raiseFallen, relicId, step } from "../src/index.ts";
 import { noir } from "../../content-noir/src/index.ts";
 
 const HER = { unit: "player" } as const;
@@ -51,7 +51,8 @@ function toldAndDone({ game, state }: ReturnType<typeof fight>) {
   const r = step(game, state, { t: "endTurn", payload: "" });
   if (!r.ok) throw new Error(r.rejected.reason);
   const foes = r.state.screen.screen === "encounter" ? Object.fromEntries(r.state.screen.enc.enemies.map((e) => [e.uid, { hp: e.hp, block: e.block }])) : null;
-  return { told, page: page.view === "encounter" ? page.incoming : null, lost: state.run.hp - r.state.run.hp, foes };
+  const over = r.state.screen.screen === "over";
+  return { told, page: page.view === "encounter" ? page.incoming : null, lost: state.run.hp - r.state.run.hp, foes, over };
 }
 
 it("END TURN's number is all the health she has lost as her next turn begins, and each foe as it stands then", () => {
@@ -77,7 +78,8 @@ it("END TURN's number is all the health she has lost as her next turn begins, an
 });
 
 it("counts on past her last health, but with the health she has where a rule keeps her up or changes it", () => {
-  expect(toldAndDone(fight({}, 5)).told.lost).toBe(8);
+  const dies = toldAndDone(fight({}, 5));
+  expect([dies.told.lost, dies.told.falls, dies.over]).toEqual([8, true, true]);
   const keepsUp = (es: EncSim, s: { kept: boolean }): boolean => !s.kept && ((s.kept = true), (es.run.hp = 1), true);
   const once = { init: () => ({ kept: false }), keepsUp } as unknown as Partial<Mechanic>;
   const { told, lost } = toldAndDone(fight(once, 5, 0));
@@ -85,6 +87,26 @@ it("counts on past her last health, but with the health she has where a rule kee
   // A rule that gives her somebody else's health: 60 for her 5, less the 5 past Block.
   const swapped = toldAndDone(fight({ hooks: { turnEnd: (es: EncSim) => void (es.run.hp = 60) } }, 5, 0));
   expect([swapped.told.lost, swapped.lost]).toEqual([-50, -50]);
+});
+
+// Regressions (2026-12-23, a count of 60,000 real ends of turn): a page took a number of all her health for a fall, where
+// the blow that took it had won her the fight (Last Train); and a foe that fell in the enemy turn and stood again as hers
+// opened was told as gone (Harrow's Around the Block).
+it("a fight won by the blow that takes her last health is no fall", () => {
+  const all = (es: EncSim) => es.enc.enemies.map((e) => e.uid);
+  const { told, over } = toldAndDone(fight({ beforeBlock: (es, _s, hit) => (defeatEnemies(es, all(es), "killed"), { pass: hit.amount, block: true }) }, 5, 0));
+  expect([told.lost, told.falls, over]).toEqual([5, false, false]);
+});
+
+it("a foe that falls in its turn and stands again as hers opens is told as it stands", () => {
+  let fell: FallenFoe | null = null;
+  const f = fight({ foes: { gone: (_es, _s, _foe, was) => void (fell = was) }, hooks: { turnStart: (es: EncSim) => void (fell !== null && es.enc.enemies.length === 1 && raiseFallen(es, fell, { hp: 12 })) } }, 50, 0);
+  if (f.state.screen.screen !== "encounter") throw new Error("no fight");
+  const brawler = f.state.screen.enc.enemies[0]!;
+  brawler.statuses = { ...brawler.statuses, bleeding: 30 };
+  const { told, foes } = toldAndDone(f);
+  expect(told.foes[brawler.uid]).toEqual({ hp: 12, block: 0 });
+  expect(told.foes).toEqual(foes);
 });
 
 it('"At the end of your turn" comes before the module\'s own turn end, with the hand and the energy still there, and the number has it', () => {

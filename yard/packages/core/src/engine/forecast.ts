@@ -136,13 +136,17 @@ export type TurnForecast = {
   /**
    * The health you will have lost when your next turn begins, whatever took it: the hits past your Block, your Bleeding,
    * a price a module takes as this turn ends or as the next one starts, less what heals you. Below 0 where you end up
-   * with more. It counts on past your last health, so `lost >= run.hp` is a fall. With anything in `unknown`, it is the
-   * part that is known. The next turn has begun once all that comes before its draw is done (turn.ts `openPlayerTurn`).
+   * with more. It counts on past your last health; whether you fall is `falls`. With anything in `unknown`, it is the
+   * part that is known: a hidden hit adds to it, and once in a long while a hidden move takes from it (it heals you, or
+   * ends the fight before a shown one lands). The next turn has begun once all that comes before its draw is done
+   * (turn.ts `openPlayerTurn`).
    */
   readonly lost: number;
+  /** The known part of it takes your last health and the run ends. Not the same as `lost >= run.hp`: a fight won by the blow that takes you to 0 is won. */
+  readonly falls: boolean;
   /**
-   * Each foe as your next turn begins, by its id: everyone on the board now, and everyone who comes in by the end of the
-   * enemy turn. One a module brings in as your next turn starts is its own to tell: when it comes may be a roll (delve).
+   * Each foe as your next turn begins, by its id: everyone on the board now, and everyone who came in and stood as the
+   * enemy turn ended. One a module brings in as your next turn starts is its own to tell: when it comes may be a roll (delve).
    */
   readonly foes: Readonly<Record<EnemyUid, FoeThen>>;
   /** What of it cannot be known, and why; empty when the numbers are what happens. */
@@ -227,7 +231,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     const over = playEnd(es, fell === "turn" ? opts : opts.payload === undefined ? {} : { payload: opts.payload }, SPARE).told;
     const all = fell === "turn" ? over : told;
     // What she changes for his health there is the spare too, and says nothing.
-    return over.lost * 2 < SPARE ? { ...all, lost: Math.max(told.lost, over.lost), foes: over.foes } : { ...all, lost: told.lost, foes: told.foes };
+    return { ...all, falls: true, ...(over.lost * 2 < SPARE ? { lost: Math.max(told.lost, over.lost), foes: over.foes } : { lost: told.lost, foes: told.foes }) };
   });
 }
 
@@ -423,8 +427,11 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
       arrivals.set(e.uid, { ...now({ actor: "enemy", uid: e.uid }, unknown ? null : move, true), at: later!, arrival: { origin: e.origin, from: brought.get(e.uid) ?? null }, unknown });
     }
     lost = es.run.hp + spare - sim.run.hp;
-    for (const e of es.enc.enemies) then[e.uid] = { hp: 0, block: 0 };
-    standing(sim, new Set(ended.enemies.map((e) => e.uid)));
+    // One who fell in the enemy turn may stand again as your turn opens (Harrow's Around the Block), and one who came in
+    // may be gone by then.
+    const everyone = new Set([...onBoard, ...ended.enemies.map((e) => e.uid)]);
+    for (const uid of everyone) then[uid] = { hp: 0, block: 0 };
+    standing(sim, everyone);
     // The turn after is shown as it will read, Breath Mints' drop on a dry turn included, wherever it stands.
     if (ended.outcome === null) drunk = { next: nextDrunk, then: nextDrunk > 0 ? dryTurnDrunk(next) : 0 };
   }
@@ -464,6 +471,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   if (foundOut) unknown.push({ why: "foundOut" });
   const told: TurnForecast = {
     lost,
+    falls: fell !== null,
     foes: then,
     unknown,
     enemies: new Map([...enemies].map(([uid, x]) => [uid, shown(x)])),

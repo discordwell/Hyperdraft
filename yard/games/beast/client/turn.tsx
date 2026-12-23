@@ -112,8 +112,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : barsStanding(game, state, o, l, unknown),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
-    // The known part of what it costs: a hidden move never says the run ends.
-    endsRun: !p.closes && p.lost >= state.run.hp,
+    endsRun: p.falls,
     dare,
   };
 }
