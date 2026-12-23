@@ -790,7 +790,7 @@ def blow_back(s: State) -> State:
     """A copy in which every robot that stands on the other side now has attacked in its next turn, and what is ready here then
     stood in the way, the most body before the hardest hit. An attack under way is fought out first, as ``forecast`` does."""
     c = forecast(s) if s.sent else clone(s)
-    i, d = c.active, 1 - c.active
+    d = 1 - c.active
     if c.phase == "over":
         return c
     c.asks, c.sent, c.blocks, c.fought, c.phase, c.active, c.log = [], [], {}, False, "main", d, None
@@ -798,6 +798,12 @@ def blow_back(s: State) -> State:
         r.turn = 0
     for r in c.seats[d].floor:
         r.ready, r.fresh = not r.stuck, False
+    return _all_attack(c)
+
+
+def _all_attack(c: State) -> State:
+    """In a copy: whoever may attack does, and what is ready across stands in the way, the most body before the hardest hit."""
+    d, i = c.active, 1 - c.active
     c.sent = [r.id for r in c.seats[d].floor if why_no_attack(c, r) is None]
     if not c.sent:
         return c
@@ -811,6 +817,24 @@ def blow_back(s: State) -> State:
                 c.blocks[r.id] = b.id
         hold(c)
     return c
+
+
+def their_answer(s: State) -> State:
+    """What the board foretells: a copy in which the turn has ended, the next one has begun and everybody over there has attacked in
+    it, met as in ``blow_back``. By the rules' own turns, with all that fires between the two; what a card asks there is left alone.
+    ``blow_back`` is what the bot weighs, thousands of times a turn, and leaves that out."""
+    c = forecast(s) if s.sent else clone(s)
+    if c.phase == "over":
+        return c
+    c.asks, c.sent, c.blocks, c.log = [], [], {}, None
+    end_turn(c)
+    if c.phase == "ending":
+        c.asks = []
+        _pass(c)
+    if c.phase == "over":
+        return c
+    c.asks = []
+    return _all_attack(c)
 
 
 def struck_back(s: State) -> int:
