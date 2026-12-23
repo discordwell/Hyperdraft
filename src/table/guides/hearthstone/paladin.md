@@ -10,7 +10,7 @@ Late, The Field Marshal in play makes every new Retainer attack minions at once,
 
 ## What to keep
 
-Lord of the Castle, to burn on turn one (20 more matches won in 100): from the hearth he makes your power call two. Put Muster and Break of Day back: they want a side that stands, and cost about 10 in 100 in the first hand.
+Lord of the Castle, to burn on turn one (20 more matches won in 100): from the hearth he makes your power call two. Put Lay Down Arms and Muster back (7 and 6 fewer): the one waits for a giant, the other for a side that stands.
 
 ## Lines
 
