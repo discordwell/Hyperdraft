@@ -26,7 +26,7 @@ const ORDINARY = [
 const ALL = [...ROOMS, ...ORDINARY];
 /** The new middle fights of Act 2: the two who come, front first. */
 const MIDDLE_ROOMS: readonly (readonly [string, readonly string[]])[] = [
-  ["The Flooded Stair", ["Lake Eel", "Crawler"]],
+  ["The Flooded Stair", ["Crawler"]],
   ["Shell and Climber", ["Ravine Climber", "Hod-carrier"]],
 ];
 

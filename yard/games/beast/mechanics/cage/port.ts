@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
@@ -271,6 +271,11 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     },
     block: (n) => touch(n > 0),
     hurt: (n) => touch(n > 0),
+    heal: (n) => {
+      const got = Math.min(Math.max(0, n), es.run.maxHp - es.run.hp);
+      touch(got > 0);
+      return got;
+    },
     emit: () => undefined,
     sign: () => touch(true),
     strikeFlat: (_by, n) => touch(n > 0),
@@ -395,6 +400,11 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     block: (n) => addBlock(es, PLAYER, n),
     hurt: (n) => {
       if (n > 0) loseHp(es, PLAYER, n);
+    },
+    heal: (n) => {
+      const got = n > 0 ? healPlayer(es.run, n) : 0;
+      if (got > 0) es.log.emit({ e: "hp", unit: { unit: "player" }, delta: got, after: es.run.hp, cause: "heal" });
+      return got;
     },
     health: () => es.run.hp,
     row: () => runRow(es.game, es.run),

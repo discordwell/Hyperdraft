@@ -127,6 +127,8 @@ export const RUNS_BACK = "runs-back";
 export const HURLS = "hurls";
 /** The blow that fells a foe with no last act has landed: it goes down under it in one movement (2026-12-23), and its `defeat` beat, which comes later, only takes it off the stage. */
 export const FELLED = "felled";
+/** The blow that takes Wren's last health throws her down, and she lies where it did (2026-12-23; skin/struck.ts `fallenBody`). */
+export const WREN_FALLS = "wren-falls";
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
 /**

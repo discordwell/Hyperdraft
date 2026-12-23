@@ -420,10 +420,13 @@ describe("A boss's fall", () => {
     const f = foeFight([{ key, hp: 2 }, { key: other }], [null, null, null, null, "pick"], { lit: true, len: 5 }), boss = foeFigure(f.foes[0]!);
     let down = false;
     const { seen, stage } = played(lay(f), (st) => void (down ||= st.boss.down(boss)));
-    const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), first = seen.find(falls)!, over = seen[seen.findLastIndex(falls) + 1]!;
+    const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), over = seen[seen.findLastIndex(falls) + 1]!;
+    const fell = seen.filter((c) => c.beats.some((b) => b.beat === "own" && b.move === BOSS_FALLS)), first = fell[0]!;
     expect(down).toBe(true);
-    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "own", move: BOSS_FALLS }));
-    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "ends" }));
+    // Regression (a film of each boss's last blow, 2026-12-23): he stood there whole again for 300 ms and more before he fell.
+    expect(fell).toHaveLength(1);
+    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hit", who: boss }));
+    expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "ends" }));
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
   });

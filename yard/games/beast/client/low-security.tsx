@@ -173,7 +173,7 @@ function locker(b: Brush, p: Plan, r: Rect, floor: number): void {
 }
 
 /** Years of trolleys and boots: short bright scratches and a little rust, the same at every drawing. */
-function worn(b: Brush, r: Rect, u: number, seed: number): void {
+export function worn(b: Brush, r: Rect, u: number, seed: number): void {
   const any = randomSource(Math.round(seed) + 29);
   for (let k = 0; k < r.w / (26 * u); k++) {
     const x = r.x + any() * r.w, y = r.y + r.h * (0.25 + any() * 0.6), long = (5 + any() * 16) * u;
@@ -244,7 +244,7 @@ function keys(b: Brush, x: number, y: number, u: number): void {
 const CHIP = "M-9 1C-8-5-4-4-2-7 1-8 3-4 7-4 10-1 7 2 8 4 4 7 1 4-2 6-5 7-7 4-9 1Z";
 
 /** Enamel on steel, hung over the lockers: bottle green inside a cream line, chipped at its edge. */
-function sign(b: Brush, r: Rect, top: number, words: string): void {
+export function sign(b: Brush, r: Rect, top: number, words: string): void {
   const { x, y, w, h } = r;
   const s = h / 74;
   for (const at of [x + w * 0.12, x + w * 0.88]) b.rect(at - 4 * s, y + h - 4 * s, 8 * s, top - y - h + 6 * s, "#0a1c2a");

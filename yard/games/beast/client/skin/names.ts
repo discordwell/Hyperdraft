@@ -9,3 +9,6 @@ export const DIRECTOR = "enemy/beast_director";
 
 /** The Doorman at the front gate keeps the Porter's art key (doorman.ts). */
 export const PORTER = "enemy/villain";
+
+/** The side door one more waits behind on Hard (../side-door.ts; side_door.ts builds it). */
+export const SIDE_DOOR = "enemy/beast_side_door";

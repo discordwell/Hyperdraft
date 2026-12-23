@@ -318,7 +318,9 @@ export type WasCut = { readonly card: number; readonly n: number };
  * is up against the cage's bars, one more of the prices a cell pays is counted, the `step`th, or a cell shut is carried off
  * to its place or is set down in it (door.tsx; 2026-12-23).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits"; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits" | ScriptHeard; readonly step?: number };
+/** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER. */
+export type ScriptHeard = "opens" | "shuts" | "his" | "hers" | "types" | "keys" | "enter";
 
 /**
  * Before an action: a card picked up, waiting for its target (a click on the card, then on a thing); a heal just taken
@@ -404,6 +406,8 @@ export type CageTold = {
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
+  /** The last room's script (content/act3/script.ts; 2026-12-23): its turn, which of the turn's lines was told last and when in the replay, and whether what follows it is on. */
+  readonly script?: { readonly turn: number; readonly line: number; readonly at: number; readonly over?: true };
 };
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
@@ -774,6 +778,8 @@ export const ART = {
    */
   endCard: "panel/end_card",
   reading: "panel/reading",
+  /** What the lesson ends on (lesson-end.tsx): two in one shut cell, and him beside it with his thumb up. */
+  together: "panel/together",
 } as const;
 
 /**
@@ -817,7 +823,8 @@ export type Layout = {
   /** The open cage, and its plate ("bars 6 / push 7") on it: a count is drawn on the thing it acts on (the packet). */
   readonly cage: Rect;
   readonly plate: Rect;
-  readonly things: readonly (Placed & { readonly uid: number; readonly stand: ThingStand })[];
+  /** `nth`: its place in the spiders' line of SCP-3125's room (shares.ts `lineUp`), 0 in front. */
+  readonly things: readonly (Placed & { readonly uid: number; readonly stand: ThingStand; readonly nth?: number })[];
   readonly fallen: readonly Placed[];
   /** The hand's band, the ends of the turn, the piles. */
   readonly hand: Rect;

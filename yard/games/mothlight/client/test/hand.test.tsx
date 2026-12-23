@@ -15,7 +15,9 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { Shape } from "../engine.tsx";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { waysOf } from "../fight.tsx";
+import { standsOf } from "../flight.tsx";
 import client from "../index.tsx";
+import { presentedHand } from "../table.tsx";
 
 const storeOf = (s: Shape["state"], aim: number | null = null): Store<Shape> => {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -83,5 +85,32 @@ describe("a card of the hand", () => {
     expect(m).not.toContain('data-words="rules"');
     const uid = Number(m.match(/data-hand-card="(\d+)"(?![^>]*data-cant)/)![1]);
     expect(drawn(storeOf(big, uid)).match(/data-peek=""[\s\S]*data-words="rules"/)).not.toBeNull();
+  });
+
+  // Filmed 2026-12-23: "Deal 20 damage." in the hand flew off as "Deal 4 damage, 3 more for each energy left."
+  it("flies off, once played, with the words it had in the hand", () => {
+    const h = of("a card whose number the fight changes", ({ s, uid }) => ((o) => o.screen.view === "encounter" && o.screen.hand.find((c) => c.uid === uid)?.text !== o.run.deck.find((c) => c.uid === uid)?.text)(client.engine.observe(s)));
+    const obs = client.engine.observe(h.s), hand = presentedHand({ obs, shown: obs, view: client.engine.present(h.s) })!.hand;
+    const places = hand.map((_, i) => ({ x: 10 * i, y: 0, w: 9, h: 12 }));
+    const stand = standsOf(hand, places, { x: 100, y: 200 }).get(h.uid)!, i = hand.findIndex((c) => c.uid === h.uid);
+    expect([stand.held.text, stand.at]).toEqual([hand[i]!.text, { x: 100 + 10 * i, y: 200, w: 9, h: 12 }]);
+    expect(stand.held.text).not.toBe(obs.run.deck.find((c) => c.uid === h.uid)!.text);
+  });
+
+  // Filmed 2026-12-23: the blow that won a fight struck out the cost of every card left in the hand, and so did End turn
+  // with energy left: the page asked the next screen, or the next turn, what could be played in this one.
+  it("stands as it stood while the page shows a turn the game has left", () => {
+    const h = of("a foe alone and a card for it, with another to spare", ({ s, uid, ways }) => ((o) => o.screen.view === "encounter" && o.screen.enemies.length === 1 && ways.some((w) => w.at !== TABLE) && o.screen.hand.some((c) => c.uid !== uid && c.playable))(client.engine.observe(s)));
+    const state = structuredClone(h.s) as Shape["state"];
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    state.screen.enc.enemies[0]!.hp = 1;
+    const shown = client.engine.observe(state), start = presentedHand({ obs: shown, shown, view: client.engine.present(state) })!.hand;
+    const end = client.engine.legal(shown).find((l) => l.action.t === "endTurn")!.key;
+    for (const key of [h.ways.find((w) => w.at !== TABLE)!.key, end]) {
+      const r = client.engine.step(state, key);
+      if (!r.ok) throw new Error(r.reason);
+      const obs = client.engine.observe(r.state), left = presentedHand({ obs, shown, view: client.engine.present(state) })!.hand;
+      expect(left.map((c) => [c.uid, c.playable, c.waits]), key).toEqual(start.map((c) => [c.uid, c.playable, true]));
+    }
   });
 });

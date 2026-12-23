@@ -128,26 +128,28 @@ export function cellsRow(cells: readonly number[], w: number, tall: number, post
   return cells.map((n) => ({ w: post + n * room, ...cellRow(n, post + n * room, tall, post) }));
 }
 
+/** A cell's inside, as the lockers' and the Rest room's walls are painted (low-security.tsx): steel, with a lamp over it. */
+const LIT_WALL = "radial-gradient(ellipse 60% 75% at 50% 0, #4af3ff66, transparent), linear-gradient(#2f6a82, #245069 45%, #0b2232)";
+
 /** The cells he filled, over the cards they gave and as wide as their row, each thing he shut in whole behind the bars. */
 export function CardsCell(props: { readonly shut: readonly (readonly string[])[]; readonly cards: number; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
   const tip = useTip(offerTip(props.cards), { focusable: false });
   const rail = Math.max(5, Math.round(props.h * 0.1));
   const post = Math.max(4, Math.round(props.h * 0.08));
   const cells = cellsRow(props.shut.map((c) => c.length), props.w, props.h - 2 * rail, post);
-  const line = `${Math.max(1.5, post * 0.18)}px solid ${PALETTE.ink}`;
-  const bar = (style: CSSProperties, key?: number): ReactNode => <span key={key} style={{ position: "absolute", boxSizing: "border-box", border: line, ...style }} />;
+  const bar = (style: CSSProperties, key?: number): ReactNode => <span key={key} style={{ position: "absolute", boxShadow: "0 0 0 1px #04101b", ...style }} />;
   return (
     <div {...tip} role="img" aria-label={`${offerTip(props.cards).title}. ${offerTip(props.cards).line}`} data-cards-cell={props.shut.flat().length} style={{ position: "relative", display: "flex", gap: CELL_GAP, width: props.w, height: props.h, flex: "none", ...props.style }}>
       {cells.map((c, k) => (
-        <span key={k} style={{ position: "relative", display: "block", width: c.w, height: props.h, flex: "none", background: PALETTE.night, borderRadius: 3 }}>
+        <span key={k} style={{ position: "relative", display: "block", width: c.w, height: props.h, flex: "none", background: LIT_WALL, borderRadius: 3, boxShadow: "0 0 0 2px #04101b, 0 6px 14px #00000080" }}>
           <span style={{ position: "absolute", left: post / 2, right: post / 2, top: rail, bottom: rail, display: "flex", justifyContent: "space-around", alignItems: "flex-end" }}>
             {props.shut[k]!.map((kind, i) => (
               <ThingPicture key={i} enemy={kind} size={c.size} />
             ))}
           </span>
-          {c.bars.map((left, i) => bar({ left, top: rail / 2, bottom: rail / 2, width: post, background: PALETTE.steel }, i))}
-          {bar({ left: 0, right: 0, top: 0, height: rail, background: PALETTE.steel, borderRadius: 3 })}
-          {bar({ left: 0, right: 0, bottom: 0, height: rail, background: PALETTE.steelDark, borderRadius: 3 })}
+          {c.bars.map((left, i) => bar({ left, top: rail / 2, bottom: rail / 2, width: post, background: "linear-gradient(90deg, #16384c, #a5d2e0 32%, #4b8299 56%, #0b1f2e)" }, i))}
+          {bar({ left: 0, right: 0, top: 0, height: rail, background: "linear-gradient(#8fc0d0, #35667e 45%, #0e2a3b)", borderRadius: 3 })}
+          {bar({ left: 0, right: 0, bottom: 0, height: rail, background: "linear-gradient(#5b93a9, #1c4358 50%, #081622)", borderRadius: 3 })}
         </span>
       ))}
     </div>

@@ -50,12 +50,53 @@ const THROWS: Readonly<Record<From, Motion>> = {
 };
 
 export type Struck = { readonly from: From; readonly t: number; readonly ms: number; /** How much of the throw, 0 to 1. */ readonly much: number };
-/** What a blow that lands at `t` with `amount` through to her does; `pace`: how much of its time a replay gives it. */
-export function throwsHer(from: From, amount: number, t: number, pace: number): Struck {
+/** What a blow that lands at `t` with `amount` through to her does, in the stage's own time, which Fast runs through twice as fast. */
+export function throwsHer(from: From, amount: number, t: number): Struck {
   const much = from === "held" ? .8 : .36+.64*Math.min(1, amount/18);
-  return { from, t, much, ms: (from === "held" ? 280 : 340+260*much)*pace };
+  return { from, t, much, ms: from === "held" ? 280 : 340+260*much };
 }
+/** The way a blow that comes through to her throws her: `toward` as its beat has it, `heaved` up through her block. */
+export const wayOf = (toward: number | undefined, heaved: boolean): Exclude<From, "held"> => toward === 1 ? "behind" : heaved ? "under" : "front";
 /** Her body at `now`, or null once she stands again as she stood. */
 export function struckBody(s: Struck | null, now: number): Body | null {
   return s === null || now < s.t || now >= s.t+s.ms ? null : between(REST, poseAt(THROWS[s.from], (now-s.t)/s.ms), s.much);
 }
+
+/**
+ * The blow that takes her last health (2026-12-23, as asked of a run's end: "the blow, the fall, a beat of quiet"): she got
+ * up from it, walked home and stood there with no health. It throws her down the way it goes, and she lies there.
+ */
+const FELLS: Readonly<Record<Exclude<From, "held">, Motion>> = {
+  // Off her feet and on to her back, her heels up after her.
+  front: { keys: [
+    [0, { x: -3, lean: -16, twist: -14, nod: -14, hx: 7, hy: 18, ta: -24, gx: -11, gy: 18, shut: 1, bx: -5, fy: 2 }],
+    [.24, { x: -7, y: 4, roll: -26, lean: -16, nod: -20, hx: 4, hy: 25, ta: -60, gx: -14, gy: 22, fx: -4, fy: 9, ft: 10, bx: -10, by: 4 }, out],
+    [.52, { x: -7, y: -8, roll: -88, lean: -6, nod: 8, hx: 6, hy: 22, ta: -30, gx: -12, gy: 16, fx: -1, fy: -3, ft: 0, bx: -7, by: -7 }, fall],
+    [.64, { x: -8, y: -6, roll: -94, nod: -6, fx: 1, fy: -2, bx: -7, by: -4 }, out],
+    [.8, { x: -8, y: -8, roll: -90, nod: 4, hx: 8, hy: 20, ta: -8, gx: -10, gy: 9, fx: -7, fy: -7, bx: -9, by: -8 }, fall],
+    [1, { nod: 9, lean: 0, twist: -6, gx: -9, gy: 7, shut: 1 }],
+  ] },
+  // On to her hands, and down on her face.
+  behind: { keys: [
+    [0, { x: 3, lean: 18, twist: 12, nod: -12, hx: 4, hy: 19, ta: -30, gx: -12, gy: 19, shut: 1, fx: 5, by: 2 }],
+    [.24, { x: 7, y: 3, roll: 26, lean: 26, nod: -18, hx: 12, hy: 20, ta: 20, gx: -4, gy: 22, fx: 7, fy: 3, bx: 0, by: 7, bt: 8 }, out],
+    [.52, { x: 11, y: -4, roll: 88, lean: 6, nod: -6, hx: 4, hy: 24, ta: -60, gx: -9, gy: 18, fx: 11, fy: -3, bx: 5, by: 1, bt: 0 }, fall],
+    [.64, { x: 12, y: -2, roll: 94, nod: 6, fx: 11, fy: 0, bx: 3, by: 2 }, out],
+    [.8, { x: 12, y: -4, roll: 90, nod: 0, hx: 3, hy: 24, ta: -80, fx: 13, fy: -4, bx: 11, by: -3, gx: -9, gy: 10 }, fall],
+    [1, { nod: 7, lean: 0, twist: 4, gx: -8, gy: 8, shut: 1 }],
+  ] },
+  // Up with the block, and down on her back with nothing under her.
+  under: { keys: [
+    [0, { y: 5, lean: 4, nod: -18, hx: 8, hy: 22, ta: -20, gx: -10, gy: 22, shut: 1, fy: 4, by: 3 }],
+    [.3, { y: 17, x: -4, roll: -38, lean: -8, nod: -24, hx: 6, hy: 27, ta: -40, gx: -13, gy: 25, fx: 2, fy: 20, ft: 12, bx: -7, by: 16, bt: 10 }, out],
+    [.58, { y: -8, x: -5, roll: -88, lean: -4, nod: 10, hx: 6, hy: 22, ta: -30, gx: -12, gy: 16, fx: 1, fy: -3, ft: 0, bx: -5, by: -7, bt: 0 }, fall],
+    [.7, { y: -5, x: -6, roll: -94, nod: -6, fx: 3, fy: -2, by: -3 }, out],
+    [.84, { y: -8, x: -6, roll: -90, nod: 4, hx: 8, hy: 20, ta: -8, gx: -10, gy: 9, fx: -5, fy: -7, bx: -7, by: -8 }, fall],
+    [1, { nod: 9, lean: 0, twist: -6, gx: -9, gy: 7, shut: 1 }],
+  ] },
+};
+/** How long she takes to lie there, ms, and how far into it she meets the ground. */
+export const LIES = { ms: 820, down: .52 } as const;
+export type Fallen = { readonly from: Exclude<From, "held">; readonly t: number; readonly ms: number };
+/** Her body at `now` from the blow that fells her on: once she lies there she stays so. */
+export const fallenBody = (s: Fallen, now: number): Body => poseAt(FELLS[s.from], Math.min(1, Math.max(0, now-s.t)/s.ms));

@@ -179,7 +179,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   stayed: null,
   gapped: null,
   rebuilt: null,
-  thrown: null,
+  thrown: "course.toppled",
   seamed: null,
   thawed: null,
   drew: null,

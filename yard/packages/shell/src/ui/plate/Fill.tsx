@@ -22,12 +22,14 @@ export function fillTo(was: FillAt | null, share: number, sure: number): FillAt 
 export function Fill(props: { readonly share: number; readonly sure?: number; readonly ink: string }) {
   const at = useRef<FillAt | null>(null);
   at.current = fillTo(at.current, props.share, props.sure ?? props.share);
-  const { sure, runs } = at.current;
-  const part = (moves: boolean): CSSProperties => ({ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * sure}%`, background: props.ink, transition: moves ? `width ${RUN.runs}ms ease-in ${RUN.stands}ms` : "none" });
+  const { share, sure, runs } = at.current;
+  const part = (of: number, moves: boolean): CSSProperties => ({ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * of}%`, background: props.ink, transition: moves ? `width ${RUN.runs}ms ease-in ${RUN.stands}ms` : "none" });
+  // The pale part stands as far as what was so, seen or not: a blow whose toll the page had said beforehand (`sure`) runs
+  // out from there too. It went in one frame, since the pale part had stood at what was sure (filmed 2026-12-23).
   return (
     <>
-      <span data-fill-runs={runs ?? undefined} style={{ ...part(runs === "down"), opacity: 0.45 }} />
-      <span style={part(runs === "up")} />
+      <span data-fill-runs={runs ?? undefined} style={{ ...part(share, runs === "down"), opacity: runs === null ? 0 : 0.45 }} />
+      <span style={part(sure, runs === "up")} />
     </>
   );
 }
