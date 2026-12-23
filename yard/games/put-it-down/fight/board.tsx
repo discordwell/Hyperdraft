@@ -222,7 +222,7 @@ const Figure = ({ w, ev, old, gone = false }: { readonly w: Body; readonly ev: E
 /** Bleached, with a pale line round him: he stands out before the painted wall and is not taken for one who is there. */
 const PALE = `grayscale(.7) brightness(1.5) contrast(.7) drop-shadow(0 0 1px ${INK.ivory}) drop-shadow(0 0 2px ${INK.ivory})`;
 /** Somebody where he will be, and as he will be, pale. */
-const Pale = ({ w, spot }: { readonly w: Body; readonly spot: Spot }) => <div aria-hidden="true" data-pale="" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.62, filter: PALE, pointerEvents: "none", zIndex: 2 }}>{((x) => (x === undefined ? <Flat w={w} /> : <Cut p={x.p} flip={x.flip} />))(looks(w, null)[0])}</div>;
+const Pale = ({ w, spot }: { readonly w: Body; readonly spot: Spot }) => <div aria-hidden="true" data-pale="" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.62, filter: PALE, pointerEvents: "none", zIndex: 1 }}>{((x) => (x === undefined ? <Flat w={w} /> : <Cut p={x.p} flip={x.flip} />))(looks(w, null)[0])}</div>;
 /** One who is gone after this moment, and is still seen to go. */
 const Goer = ({ w, ev }: { readonly w: Body; readonly ev: Ev | null }) => (
   <div aria-hidden="true" data-goer={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2, visibility: "hidden" }}>
@@ -312,7 +312,8 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly left: n
   const tip = useTip({ title: k.name, line: `Wants it ${w.want}. Weighs ${w.weight}${k.grip < 9 ? ` and slides at a slope of ${k.grip}` : ""}. ${props.will}` }, { page: `e:${w.id}` });
   const now = stand(spot), glide = `transform ${props.glide}`;
   return (
-    <div data-body={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2 }}>
+    // One whose words are held up over another's stands behind him, so that what points down to his head goes behind that one's number too; and a crate on the floor stands behind everybody.
+    <div data-body={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: props.talk.up > 24 || (isThing(w) && w.place < 0) ? 1 : 2 }}>
       <div aria-hidden="true" data-shade={w.uid} style={{ ...SHADE, transform: shadeAt(now), transition: glide }} />
       <div data-box={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(now), transition: glide }}><Figure w={w} ev={props.ev} old={props.old} /></div>
       <div {...tip} data-chip={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transform: chipAt(now), transition: glide, pointerEvents: "auto", display: "flex", justifyContent: "center", alignItems: "flex-start" }}>

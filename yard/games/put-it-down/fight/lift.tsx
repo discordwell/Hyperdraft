@@ -70,7 +70,7 @@ export function Doors({ l, f, now, end, was, ev }: { readonly l: Lay; readonly f
           </div>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
           <div {...tip} data-lift={`${on}/${n}`} data-tip-clear="" role="img" aria-label={`The lift: ${on} of ${n} squares lit, ${trips(shows.lift!).toLowerCase()}`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: full || then ? INK.lacquer : INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, pointerEvents: "auto" }}>
-            <span className="display" style={{ fontSize: 18, lineHeight: 1, padding: "3px 6px", borderRadius: 5, whiteSpace: "nowrap", background: full || then ? INK.lamp : "transparent" }}>{full ? "FULL: IT GOES DOWN" : then ? "GOES AT THE TURN'S END" : trips(shows.lift!)}</span>
+            <span className="display" style={{ fontSize: 18, lineHeight: 1, padding: "3px 6px", borderRadius: 5, whiteSpace: "nowrap", background: full || then ? INK.lamp : "transparent" }}>{full ? "FULL: IT GOES DOWN" : then ? "GOES THIS TURN" : trips(shows.lift!)}</span>
             <span style={{ display: "flex", gap: 4 }}>{Array.from({ length: n }, (_, i) => <span key={i} data-square={i < on ? "lit" : ""} style={{ width: squares, height: squares, boxSizing: "border-box", borderRadius: 4, background: i < on ? INK.lamp : INK.seam, border: `2px solid ${i < on ? INK.ivory : INK.dust}`, boxShadow: i < on ? `0 0 9px ${INK.lamp}` : undefined }} />)}</span>
           </div>
         </div>
