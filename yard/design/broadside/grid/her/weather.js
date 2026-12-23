@@ -37,12 +37,12 @@ export function weather({ phone = false } = {}) {
     /** one picture of her, dt seconds after the last. hush: how far she holds her breath, 0 to 1 */
     tick(p, dt, hush = 0) {
       for (const o of [over, run]) if (o && o.parent !== (o === run ? p.body : p.sway)) (o === run ? p.body : p.sway).add(o)
-      const open = Air.uClose.value < 1 && !p.dawn; for (const o of [steam, over]) if (o) o.visible = open
+      const open = Air.uClose.value < 1 && !p.wall; for (const o of [steam, over]) if (o) o.visible = open
       const { x, z } = p.position; if (Math.hypot(x - was.x, z - was.y) > 60 + 150 * dt) last = null; was.set(x, z) // somebody took a move back: she never was where her steam stands
       if (steam && last !== p) { last = p; steam.a.aP.array.fill(-1e6); STACKS.forEach((_, i) => { for (let a = i * 0.7; a < 80; a += EVERY * (1 + 0.15 * i)) breathe(p, i, t - a) }); due = STACKS.map(() => t + EVERY * noise()) }
       if (!calm) t += dt; Air.uAir1.value = t; Air.uDrift.value.x = WIND[0] * t; Air.uDrift.value.y = WIND[1] * t
       for (const [i, bit] of [['x', 1], ['y', 2]]) { const on = !calm && roll & bit; torn[i] = on ? Math.min(1, torn[i] + dt * 1.1) : torn[i] * Math.exp(-dt / 13); if (on && torn[i] >= 1) roll &= ~bit }
       if (steam && !calm) STACKS.forEach((_, i) => { while (due[i] <= t) { breathe(p, i, due[i], 1 - 0.7 * hush); due[i] += EVERY * (0.85 + noise() * 0.3) } })
-      if (!run) return; run.heads.forEach((h, s) => { const q = calm ? LINE.T0[1].t + 0.5 : (t + s * ROUND * 0.46) % ROUND, d = head(LINE, Math.min(q, LINE.all)) / M; h.set(q > LINE.all || p.dawn ? HIDDEN : s ? TO - d : FROM + d, 1 - 0.72 * hush) })
+      if (!run) return; run.heads.forEach((h, s) => { const q = calm ? LINE.T0[1].t + 0.5 : (t + s * ROUND * 0.46) % ROUND, d = head(LINE, Math.min(q, LINE.all)) / M; h.set(q > LINE.all || p.wall ? HIDDEN : s ? TO - d : FROM + d, 1 - 0.72 * hush) })
     } }
 }

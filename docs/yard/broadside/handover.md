@@ -18,11 +18,11 @@ Everything stands on `broadside/main`, in `yard/design/broadside/grid/`. Each to
 | `sixsides` | Hexes. She goes on by herself; the rows at the left are the futures you can still choose | [design](grid/six-sides.md), `sixsides/` |
 | `shadow` | Squares without an edge. The black in front of her is where she will be; what cannot leave it is crushed | [design](grid/her-shadow.md), `shadow/` |
 
-All three have the refresher, a voyage of three fights with one deck, three strong decks, two real ships, the first look at the start and a film at the end: the wall of ice she opens with everything she has (`grid/pieces/wall.js`; until it is in, the old one, `dawn.js`).
+All three have the refresher, a voyage of three fights with one deck, three strong decks, two real ships, the first look at the start and a film at the end: the wall of ice she opens with everything she has (`grid/pieces/wall.js`, `cliff.js`, `gauges.js`, `heavens.js`).
 The owner picks one, and the game moves onto it. In reserve is [The Narrows](grid/narrows/design.md), where the small ships are the game; it exists as a model with its players, without a page.
 Not chosen: [The Long Side](grid/long-side.md).
 
-Behind the address of a toy: `#fight` skips the refresher, `#look` is the first look, `#dawn` the old last film, `#wall` the new one, `#speed` says what a picture costs, `?ship=dam` is the asleep ship.
+Behind the address of a toy: `#fight` skips the refresher, `#look` is the first look, `#wall` the last film, `#speed` says what a picture costs, `?ship=dam` is the asleep ship.
 
 ## How to work on it
 
@@ -32,7 +32,7 @@ From `yard/design/broadside/`:
 - `node --test grid/<folder>/test.mjs` runs the tests of a folder: orders, rules, board, lesson, players, fullside, sixsides, shadow.
 - `node _bench/hand.mjs open|shot|click|drag|key|eval|errors|close <session> ...` is a hand on a page. It draws in software, a few pictures a second.
 - `node grid/players/table.mjs grid/<toy>/proof.mjs` (Her Shadow: `grid/shadow/rules.mjs`) is the table of the test players: THREE looks three turns ahead, HIDE, TAIL, PARK and RUN are the dull ones, NOW looks at this turn only.
-- `node grid/pieces/dawn.check.mjs <toy>` and `<toy>#look` hold the two films: nothing of the table on the stage, a changed window breaks nothing, and every shader compiles (the ice under the first lamp was missing for three hours, and nothing said so).
+- `node grid/pieces/wall.check.mjs <toy>#wall` and `<toy>#look` hold the two films: nothing of the table on the stage, a changed window breaks nothing, and every shader compiles (the ice under the first lamp was missing for three hours, and nothing said so).
 - On a merge, a conflict in a built `index.html` means nothing: take either and build again.
 
 Shared by all three: `board/` (the table, the scene, the voyage, the refresher), `rules/`, `orders/`, `players/`, `pieces/` (small ships, crowd, the two films), `organ/` and `her/` (the two ships), `names/`.
@@ -72,7 +72,10 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 ## The run around the fights (since 22 December, 22:15)
 
 - `world-ship/run.md` is the design, and it is decided: three roads, a chart that is dealt and wholly known, a wheel that answers one stop late on it too, districts at work as pay, one kind of stop for each thing that grows. `world-ship/first-stops.md` has twelve stops in full words. Every number stands in `yard/design/broadside/run/table.mjs`; the wiki's plan page will read the same table.
-- The Harbor, the first road, plays from the desk to the first wall by the mouse, in the menu of each toy as "Sail the Harbor", on the branch `broadside/the-road` (merged into the main line when its next round is in): `run/road.mjs` (the rules, plain JSON), `run/README.md` (what a toy brings, `ROAD`), `board/road.js` (the pages). Full Side fills it first. A fresh player won its three fights on Hard with 1 of 12 lights and wanted to sail again, so its Hard is left alone.
+- The Harbor, the first road, plays from the desk to the first wall by the mouse, in the menu of each toy as "Sail the Harbor": `run/road.mjs` (the rules, plain JSON), `run/README.md` (what a toy brings, `ROAD`), `board/road.js` (the pages), `board/chart.js` (the chart).
+- Full Side brings nine plain fights, four hard ones, the chain at the mouth as its last one, eight cards for each trade, twelve parts, and a drilled form of every card (`fullside/road.mjs`, `fullside/README.md`). Whole roads on Hard: three turns ahead gets 69 of 100 through, two turns 23, this turn only 3. Of the 30 that end, 11 end at the wall. A fresh player reached the wall with 12 of 12, so the counts say less than a person does. Her Shadow brings seventeen fights that are places and sixteen drilled cards. Six Sides brings the fewest fights of its own, and nobody works on it now.
+- `node grid/board/road.check.mjs <toy>` sails the built page through every kind of stop, desk and phone, and then random roads. It was written because one build broke at every stop that is not a fight and no test of the rules could see it. It holds a push back; a time-out on a busy machine is no fault, so run it again alone.
+- Roads two and three (the Cracks, the Last Mile) are designed in `run.md` and wait for the owner's pick.
 - `run.md` stands above the old `run.md` of the closed game, which only the numbers of Spire are still read from.
 
 ## What comes next

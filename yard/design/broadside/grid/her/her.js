@@ -10,7 +10,7 @@ import { weather } from './weather.js'
 import { after, fails } from '../pieces/hurt.js'
 import { lane } from './ring.js'
 import { calm, late } from './weight.js'
-export { dawn, eyes, folk, near } from './dawn.js'
+export { eyes, folk, near, wall } from './close.js'
 /** the ice of the fights, for the first look */
 export const ground = () => below
 import { sound } from '../pieces/pieces.js'
@@ -95,7 +95,7 @@ function volley(p, dt) {
 const FALLS_AT = (p, s) => p.body.falls.filter((f) => f.s === s).map((f) => { const m = p.body.localToWorld(V(f.x, f.y, f.z)), c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); return { i: [m.x, m.y, m.z], k: [-s * n, s * c] } })
 /** while all of a side fires her districts burn low, and they come back one after the other, from her bow */
 const RANK = MIDDLE.map(([x]) => MIDDLE.filter(([u]) => u > x).length)
-const hushed = (p, i) => { const q = p.quiet; if (!q || p.dawn) return 0; if (!p.act && !p.roll && clock < q.to - 1) p.quiet = null /* taken back, or its end was asked for */; return 0.80 * q.k * smooth(0, 0.35, clock - q.from) * (1 - smooth(0, 0.6, clock - q.to - RANK[i] * 0.10)) }
+const hushed = (p, i) => { const q = p.quiet; if (!q || p.wall) return 0; if (!p.act && !p.roll && clock < q.to - 1) p.quiet = null /* taken back, or its end was asked for */; return 0.80 * q.k * smooth(0, 0.35, clock - q.from) * (1 - smooth(0, 0.6, clock - q.to - RANK[i] * 0.10)) }
 /** everything that follows her with a weight of its own */
 function follow(p, dt) {
   const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n; for (let i = 0; i < n; i++) { p.heelV += (-1.9 * p.heel - 0.95 * p.heelV) * h; p.heel += p.heelV * h; p.shoveV += (-2.4 * p.shove - 1.5 * p.shoveV) * h; p.shove += p.shoveV * h }
@@ -103,22 +103,22 @@ function follow(p, dt) {
   if (!jump) { p.swing += (w - p.swing) * soft; p.drive += (vx - p.drive) * soft } else p.swing = p.drive = 0
   p.sway.rotation.x = calm ? 0 : p.heel + clamp(-p.swing * 0.14, -0.10, 0.10) + 0.0016 * Math.sin(clock * 0.31); p.sway.position.z = calm ? 0 : p.shove; if (!calm) p.body.hang.step(jump ? 0 : w, p.goes ?? 0, dt); p.body.hang.put(p.body.iron, 20); U.uLag.value.set(clamp(p.swing * 0.5, -0.3, 0.3), clamp(p.drive * 14, -500, 500))
   const L = p.leans ?? 0, push = U.uPush.value, ease = (v, to, k = 5) => v + (to - v) * (1 - Math.exp(-dt * k)); push.set(ease(push.x, Math.max(0, L)), ease(push.y, Math.max(0, -L)), ease(push.z, Math.max(0, -L)), ease(push.w, Math.max(0, L))); U.uDrive.value = ease(U.uDrive.value, p.goes ?? 0, 2.2)
-  p.guns.forEach((g, i) => { const t = clock - g.at, busy = t < 2.4, [o1, g1] = p.dawn ? g.say : !busy ? g.want : t < 0 ? [0, 0] : [1, t < 0.55 ? 1 : 0]; // what has fired is dark at once: a gun that glowed on looked like a loaded one
-     g.open = ease(g.open, o1, busy ? 20 : 2.2); g.glow = ease(g.glow, g1, p.dawn ? 7 : busy ? (t < 0.55 ? 24 : 9) : 1.2); g.flash *= Math.exp(-dt * 5); g.leak = ease(g.leak ?? 0, p.dawn ? g.say[2] : t < 0 && t > -4 ? smooth(-0.9, -0.05, t) : 0, 12); U.uGun.value[i].set(g.open, g.glow, g.flash, g.leak) })
-  p.blows = p.blows.filter((b) => clock - b.t0 < 3); for (let i = 0; i < LIGHTS; i++) { const to = p.dark.includes(i) ? 1 : 0, b = to && p.blows.find((q) => q.gone.includes(i)); p.out[i] = b ? 1 - fails(clock - b.t0 - after(b.gone.indexOf(i)), i) : Math.abs(to - p.out[i]) < 0.004 ? to : ease(p.out[i], to, 2.0); U.uOut.value[i] = Math.max(p.out[i], hushed(p, i)) }
-  const few = U.uFew.value = p.dawn ? 0 : smooth(6.4, 2.4, p.out.reduce((a, v) => a + 1 - Math.max(0, v), 0)); if (few) for (let i = 0; i < LIGHTS; i++) U.uOut.value[i] += (1 - U.uOut.value[i]) * few * 0.30 * (0.5 + 0.5 * Math.sin(clock * (2.1 + 0.37 * i) + i * 2)) ** 2 // the last of them waver
+  p.guns.forEach((g, i) => { const t = clock - g.at, busy = t < 2.4, [o1, g1] = p.wall ? g.say : !busy ? g.want : t < 0 ? [0, 0] : [1, t < 0.55 ? 1 : 0]; // what has fired is dark at once: a gun that glowed on looked like a loaded one
+     g.open = ease(g.open, o1, busy ? 20 : 2.2); g.glow = ease(g.glow, g1, p.wall ? 7 : busy ? (t < 0.55 ? 24 : 9) : 1.2); g.flash *= Math.exp(-dt * 5); g.leak = ease(g.leak ?? 0, p.wall ? g.say[2] : t < 0 && t > -4 ? smooth(-0.9, -0.05, t) : 0, 12); U.uGun.value[i].set(g.open, g.glow, g.flash, g.leak) })
+  p.blows = p.blows.filter((b) => clock - b.t0 < 3); for (let i = 0; i < LIGHTS; i++) { const to = p.dark.includes(i) ? 1 : 0, b = to && p.blows.find((q) => q.gone.includes(i)); p.out[i] = b ? 1 - fails(clock - b.t0 - after(b.gone.indexOf(i)), i) : Math.abs(to - p.out[i]) < 0.004 ? to : ease(p.out[i], to, 2.0); U.uOut.value[i] = p.wall ? 0 : Math.max(p.out[i], hushed(p, i)) }
+  const few = U.uFew.value = p.wall ? 0 : smooth(6.4, 2.4, p.out.reduce((a, v) => a + 1 - Math.max(0, v), 0)); if (few) for (let i = 0; i < LIGHTS; i++) U.uOut.value[i] += (1 - U.uOut.value[i]) * few * 0.30 * (0.5 + 0.5 * Math.sin(clock * (2.1 + 0.37 * i) + i * 2)) ** 2 // the last of them waver
   p.last = few ? MIDDLE.flatMap((_, i) => (p.out[i] < 0.5 ? [{ ...lies(i), k: few * (1 - U.uOut.value[i]) }] : [])) : null
 }
 /** her shadows on herself are painted again when she or the light has moved, and twice a second for whatever small thing stirs on her */
 function shadows() {
-  for (const p of all) if (p.dawn) return // the first lamp says itself when: ../pieces/dawn.js
-  const { sun } = space, q = sun.position, l = [q.x, q.y, q.z, sun.target.position.x, sun.target.position.z]; for (const p of all) l.push(p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 200, p.body.hang.side * 60, p.body.hang.round * 40, p.body.hang.along * 60, p.sway.children.length, p.dawn ? 1 : 0)
+  for (const p of all) if (p.wall) return // the wall says itself when: ../pieces/wall.js
+  const { sun } = space, q = sun.position, l = [q.x, q.y, q.z, sun.target.position.x, sun.target.position.z]; for (const p of all) l.push(p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 200, p.body.hang.side * 60, p.body.hang.round * 40, p.body.hang.along * 60, p.sway.children.length)
   space.shades(l, clock, 0.5)
 }
 /** everything as it is at this second, before every picture */
 export function frame(camera, seconds) {
   const dt = clamp(seconds - clock, 0, 0.25); clock = seconds; U.uTime.value = seconds; U.uLamps.value += (awake * (phone && U.uNight.value <= 0 ? 1.5 : 1) - U.uLamps.value) * (1 - Math.exp(-dt * 6)); U.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize(); below.position.set(camera.position.x, ICE, camera.position.z - 1100); U.uPx.value = camera.projectionMatrix.elements[5] * (globalThis.innerHeight ?? 934) * Math.min(globalThis.devicePixelRatio || 1, phone ? 2 : 1.5) / 2
-  for (const p of all) { step(p); put(p); late(p, dt); lane.step(p.position.x, p.position.z, -p.rotation.y, dt); follow(p, dt); volley(p, dt); p.hush = (p.hush ?? 0) + ((p.roll ? 1 : 0) - (p.hush ?? 0)) * (1 - Math.exp(-dt * (p.roll ? 2.5 : 0.5))); air.tick(p, dt, p.hush); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part && !p.dawn) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
+  for (const p of all) { step(p); put(p); late(p, dt); lane.step(p.position.x, p.position.z, -p.rotation.y, dt); follow(p, dt); volley(p, dt); p.hush = (p.hush ?? 0) + ((p.roll ? 1 : 0) - (p.hush ?? 0)) * (1 - Math.exp(-dt * (p.roll ? 2.5 : 0.5))); air.tick(p, dt, p.hush); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part && !p.wall) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
   for (const w of [...waits]) if (clock >= w.t) { waits.splice(waits.indexOf(w), 1); if (w.p.act) w.go() }
   let lit = LIGHTS; for (const v of U.uOut.value) lit -= v; U.uAlive.value = lit / LIGHTS
   fx.tick(clock); track.tick(clock)
