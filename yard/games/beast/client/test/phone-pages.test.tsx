@@ -230,8 +230,10 @@ describe("the run's pages on a phone", () => {
       expect(trays.length, at(s)).toBe(parts.trays.length);
       const l = phoneShopLayout(box.size, { bar: barNeedsOf(o, true), trays: parts.trays.length });
       for (const [i, t] of trays.entries()) {
-        const { w, h } = l.parts.find((p) => p.name === `tray ${i + 1}`)!.r;
-        expect(boxOf(t), at(s)).toEqual({ x: 0, y: 0, w, h });
+        // Each is placed in the machine's window, whose corner is the first tray's.
+        const r = l.parts.find((p) => p.name === `tray ${i + 1}`)!.r;
+        const first = l.parts.find((p) => p.name === "tray 1")!.r;
+        near(boxOf(t), { ...r, x: r.x - first.x, y: r.y - first.y }, `${at(s)}: tray ${i + 1}`);
         expect(Math.min(boxOf(t).w, boxOf(t).h), at(s)).toBeGreaterThanOrEqual(TAP);
       }
       expect(tagsWith(markup, { "data-mini": null }).length, at(s)).toBe(2 * parts.trays.length);

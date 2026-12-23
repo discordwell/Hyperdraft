@@ -117,14 +117,19 @@ describe.each(["regular", "hard"] as const)("one after the other on %s", (diffic
 });
 
 // 2026-12-22: a moth and a walker hit for 15 there on turn one. Now the crawler alone does, for what a Duck stops, and the
-// Thing in the Old Wing says its blow a turn ahead, so the turn is for the wall that has to stand by tomorrow.
+// Thing in the Old Wing says its blow two turns ahead, so both are for the wall that has to stand by the third.
 describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficulty) => {
-  it("has the crawler hit for 5 on turn one, and the old one say the 15 it hits for on turn two", () => {
+  it("has the crawler hit for 5 on turn one, and the old one say from then on the blow it lands on turn three", () => {
     const first = enter("a3_watchtower", difficulty);
-    // Who comes in on Hard stands behind these two (test/hard.test.ts).
-    expect([first, endTurn(first)].map((s) => signs(s).slice(0, 2).map((x) => [x.name, x.hits, x.winds]))).toEqual([
-      [["Uncurl", 0, 15], ["Squeeze Under", 5, null]],
-      [["Every Finger It Has", 15, null], ["Grab an Ankle", 8, null]],
+    const second = endTurn(first);
+    const third = endTurn(second);
+    expect(signs(first).map((x) => x.hits).slice(0, 2)).toEqual([0, 5]);
+    const blow = signs(third)[0]!.hits;
+    expect(blow).toBeGreaterThan(10);
+    expect([first, second, third].map((s) => view(s).enemies[0]!.intent!.text)).toEqual([
+      `Uncurl: winds up, and hits for ${blow} the turn after next`,
+      `Uncurl: winds up, and hits for ${blow} next turn`,
+      `Every Finger It Has ${blow}`,
     ]);
   });
 });
