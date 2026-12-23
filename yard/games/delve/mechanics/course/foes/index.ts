@@ -203,6 +203,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     open: () => freeBlocks(c, es.enc.turn, workRules(es.game, c.place)).flatMap((free, b) => (free && !c.built.some((t) => t.at <= b && b < t.at + t.width) ? [b] : [])),
     nth: line.slice(0, Math.max(0, line.findIndex((e) => e.uid === foe))).filter((e) => c.foes?.[e.uid]?.ask === me.ask).length,
     sign,
+    steps: (who, block, by) => say(es, { foe: who, kind: "steps", on: { block }, ...(by === undefined ? {} : { by }) }),
     strike: (amount, flags, unmet) => {
       if (amount <= 0 || (was === null && enemyByUid(es, foe as EnemyUid) === null)) return;
       if (unmet !== undefined) c.unmet = unmet;
@@ -326,6 +327,7 @@ export const FOE_RULES: FoeRules = {
       shade(c);
     }
     each(es, c, "sees", (hook, x) => hook(x, was));
+    shade(c);
   },
   move: (es, s, foe, picked) => {
     const a = asked(es, stateOf(s), foe);
@@ -396,7 +398,9 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
     landed: (foe, hit, dealt) => {
       if (dealt.lost > 0 || (dealt.guard ?? 0) > 0) tally.push({ foe, card: hit.card, block: hit.block, width: hit.width, health: dealt.lost, guard: dealt.guard ?? 0 });
       const a = enemyByUid(es, foe as EnemyUid) === null ? null : on(foe);
-      a?.foe.landed?.(a.x, hit, dealt, tally);
+      if (a?.foe.landed === undefined) return;
+      a.foe.landed(a.x, hit, dealt, tally);
+      shade(a.x.c);
     },
     snapsPast: (foe) => on(foe)?.foe.snapsPast === true,
     stripped: (foe, by, guard) => {
@@ -487,6 +491,9 @@ export function shieldOver(c: CourseState, at: number, width: number): FoeRef | 
   }
   return null;
 }
+
+/** Whether a foe covers any block now. */
+export const covered = (c: CourseState): boolean => Object.values(c.foes ?? {}).some((me) => (FOES[me.ask]?.covers?.(me) ?? null) !== null);
 
 /** Marks what stands under a shield now, and unmarks the rest (types.ts `Built.under`): whenever a shield comes, turns or goes, and as a Work starts. */
 export function shade(c: CourseState): void {

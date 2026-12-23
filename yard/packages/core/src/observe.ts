@@ -1231,7 +1231,10 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   // next falls (rule 79), so what they do is part of what the clear brings: Gold Tooth's Fill on the last kill may fill
   // a step that closes the case or brings a wave. Only the last kill's meet the wave a clear brings (the doubled pool's
   // review, 2026-12-20: felled together, two enemies beside Mop the Floor sent both kills' hits onto the wave).
+  // Down, as a blow leaves him: what a room does for a man beaten and not for one who left asks his health (Grudge Night's
+  // brothers, 2026-12-23: the page promised the case passed, and the next one came in).
   for (const e of [...sim.enc.enemies]) {
+    e.hp = 0;
     defeatEnemies(sim, [e.uid], "killed");
     drive(sim);
   }

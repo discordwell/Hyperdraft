@@ -38,7 +38,7 @@ import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
 import { DEN, denW } from "./skin/den.ts";
 import { figureAspect, look } from "./art.tsx";
-import { LIES, doingArt, doingOf, KING_STANDS, kingOver, slabsUnder } from "./foe-looks.ts";
+import { LIES, doingArt, doingOf, KING_STANDS, kingOver, menOn, slabsUnder } from "./foe-looks.ts";
 import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
@@ -49,6 +49,7 @@ import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphNa
 import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene } from "./plan.ts";
+import { BELOW } from "./plan.ts";
 import { chipsApart, phoneFightLayout } from "./phone/fight.tsx";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
@@ -762,8 +763,17 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   const l = fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
   // The King's marks stand over his head, which goes up with what he stands on.
   const boss = bossSeen(m, box.form);
-  return boss?.is !== "stowe" ? l : { ...l, figures: l.figures.map((f) => (f.id === boss.who ? { ...f, intent: { ...f.intent, y: f.intent.y - Math.round(kingOver(boss.body, slabsUnder(boss.rise)) * f.height) } } : f)) };
+  if (boss?.is !== "stowe") return l;
+  const down = belowOn(m);
+  return { ...l, figures: l.figures.map((f) => {
+    if (f.id === boss.who) return { ...f, intent: { ...f.intent, y: f.intent.y - Math.round(kingOver(boss.body, slabsUnder(boss.rise)) * f.height) } };
+    const drop = down.has(f.id) ? Math.round(BELOW * f.height) : 0;
+    return drop === 0 ? f : { ...f, feet: { ...f.feet, y: f.feet.y + drop }, intent: { ...f.intent, y: f.intent.y + drop } };
+  }) };
 }
+
+/** Who has climbed down onto the course as the page has it now: a Hall Miner on a block (2026-12-23, as asked: "he no longer stands in front: say which it is on his figure"). */
+const belowOn = (m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<FigureId> => new Set([...menOn(courseOf(pageObs(m)) ?? { foes: [] }, stillDone(m))].map(([uid]) => foeFigure(uid)));
 
 /** The bosses who have a stage of their own (skin/boss.ts), by their content ids. */
 export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_maren: "maren", delve_stowe: "stowe" };
@@ -884,7 +894,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   });
   // Where each block of the course is, across the stage: Wren goes to the block her card lies on (plan.ts).
   const spots = Array.from({ length: course?.len ?? 0 }, (_, i) => cellAt(l.course, i)).map((r) => r.x + r.w / 2 - l.stage.x);
-  const scene: CourseScene = { rect: l.stage, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, yard: course?.foes.some((f) => f.ask === "maren") === true, boss: bossSeen(m, box.form) };
+  const scene: CourseScene = { rect: l.stage, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, yard: course?.foes.some((f) => f.ask === "maren") === true, boss: bossSeen(m, box.form), below: [...belowOn(m)] };
   return scene;
 }
 

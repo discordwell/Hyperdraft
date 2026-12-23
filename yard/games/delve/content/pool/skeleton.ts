@@ -398,7 +398,7 @@ export const RUN_POOL = {
   offers: {
     normal: { common: 5500, uncommon: 3700, rare: 800 },
     elite: { common: 3000, uncommon: 5000, rare: 2000 },
-    eliteRelicOffer: 1,
+    eliteRelicOffer: 2,
     bossRaresOnly: true,
     rarePity: { start: 0, perCommon: 100 },
     upgradedOfferByAct: [0, 2500, 5000],

@@ -735,18 +735,27 @@ export function stopAt(map: Pick<MapState, "stops" | "at">): MapStop | null {
   return map.at === null ? null : (map.stops.find((s) => s.id === map.at) ?? null);
 }
 
-/** The act's scenes of a row (content `MapRules.scenes`), in the order listed. */
-export const rowScenes = (rules: MapRules, act: ActNo, row: number): RowScene[] => (rules.scenes ?? []).filter((x) => x.act === act && x.row === row);
+/** The act's scenes that play as the run comes to a row (content `MapRules.scenes`), in the order listed: the first choice's own plays with it (`playOpening`). */
+export const rowScenes = (game: Game, act: ActNo, row: number): RowScene[] =>
+  (mapRulesOf(game)?.scenes ?? []).filter((x) => x.act === act && x.row === row && x.id !== game.content.firstChoice?.scene);
 
 /**
  * The scenes of the row a day comes to (its row is the day less one), whatever stop is then taken: each one's pictures
  * as the flags choose them once the act's calendar has set the day's (`flags`), for the day's event.
  */
 export function dayScenes(game: Game, run: RunState, flags: readonly FlagId[]): MapSceneShown[] {
-  const rules = mapRulesOf(game);
-  if (rules === null) return [];
   const held: RunState = { ...run, flags: [...run.flags, ...flags.filter((f) => !run.flags.includes(f))] };
-  return rowScenes(rules, run.act, run.day - 1).map((x) => ({ scene: x.id, panels: panelsOf(game, held, x.panels) }));
+  return rowScenes(game, run.act, run.day - 1).map((x) => ({ scene: x.id, panels: panelsOf(game, held, x.panels) }));
+}
+
+/** The scene of the run's first choice plays as the choice opens (content `FirstChoice.scene`), until the player's next action. */
+export function playOpening(sim: Sim): void {
+  const id = sim.game.content.firstChoice?.scene;
+  if (id === undefined) return;
+  const scene = mapRulesOf(sim.game)?.scenes?.find((x) => x.id === id);
+  if (scene === undefined) throw new Error(`firstChoice plays ${id}, which is no scene of the map's`);
+  ensureMap(sim).scenes = [id];
+  playSceneAct(sim, scene);
 }
 
 /** The player acts, wherever: the scenes showing since the step before have been seen (engine/step.ts). */
@@ -1030,7 +1039,7 @@ export type MapView = {
   /** Stops hidden on purpose, still unknown and still reachable from where the player stands: one walked past, or on a branch left behind, is not counted (beast T5 r1, F8; T5-unknown-passed). */
   readonly hidden: number;
   /**
-   * The scenes played as the run came to its row (content `MapRules.scenes`), each with its pictures, on whatever
+   * The scenes played as the run came to its row, or to its first choice (state.ts `MapState.scenes`), each with its pictures, on whatever
    * screen the step left, until the player's next action; absent when none shows.
    */
   readonly scenes?: readonly { readonly id: string; readonly panels: readonly EndingPanel[] }[];
