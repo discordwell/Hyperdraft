@@ -72,11 +72,11 @@
     "over": {"name": "Hard Over", "text": "The wheel answers this turn. Once a fight.", "drilled": "For one order: the wheel answers this turn. Once a fight.", "goes": "On the side she swings to", "piece": null}
   },
   "parts": {
-    "deck2": {"name": "Second Deck", "text": "Seven ships can be out. You hold four cards, not five.", "piece": "hangar"},
-    "bunkers": {"name": "Fuel Bunkers", "text": "Fuel lasts two turns longer. A hit on a bay costs hull as well.", "piece": "plating"},
+    "deck2": {"name": "Second Deck", "text": "Seven ships can be out, and each has 1 more hull. You hold four cards, not five.", "piece": "hangar"},
+    "bunkers": {"name": "Fuel Bunkers", "text": "Every ship goes one space further, and fuel lasts two turns longer. A hit on a bay costs hull as well.", "piece": "plating"},
     "catapult": {"name": "Catapult", "text": "What is laid on her port bow bay leaves at once. No gun lies there.", "piece": "thruster"},
-    "ram": {"name": "Ram", "text": "A foe she can only shove aside takes 6. A hit on her bow costs double.", "piece": "claw"},
-    "magazine": {"name": "Magazine", "text": "Your torpedoes bring 2 more, and run one space a turn less.", "piece": "twin"},
+    "ram": {"name": "Ram", "text": "Every foe right beside her when she has gone takes 2, and one she shoves aside takes 6. A hit on her bow costs double.", "piece": "claw"},
+    "magazine": {"name": "Magazine", "text": "A Torpedo lies ready in both bow bays when a fight begins. Your torpedoes bring 2 more, and run one space a turn less.", "piece": "twin"},
     "crew": {"name": "Repair Crew", "text": "A bay that was hit opens again at once.", "piece": "turret"},
     "bowTugs": {"name": "Bow Tugs", "text": "Once a fight, for all three orders, she swings this turn and not the next.", "piece": "claw"},
     "telegraph": {"name": "Telegraph", "text": "An order, answered at once: she goes one space more or less, from 1 to 4.", "piece": "thruster"}

@@ -1,8 +1,8 @@
 {
   "id": "broadside",
-  "title": "Student Driver",
-  "hook": "Take your driving test in a battleship. Load her sides with cards, steer her past the other drivers, and honk.",
-  "pack": { "module": "yard/games/broadside/content/index.ts", "export": "game" },
+  "title": "Slow Ahead",
+  "hook": "You command a ship too heavy to turn in time, so you send out fighters, small ships and torpedoes to hold them where she will be.",
+  "pack": { "module": "yard/games/broadside/content/index.ts", "export": "run" },
   "rules": "own",
   "client": "yard/games/broadside/client/index.tsx"
 }

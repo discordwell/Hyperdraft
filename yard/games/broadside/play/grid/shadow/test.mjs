@@ -73,7 +73,7 @@ test('far astern nobody is pushed into anybody by the rim of the board', () => {
 
 test('loose ice is never told while she swings: then only the dear one of its two prices is left', () => { // 23 December: 2284 of 18781 falls
   const [id] = Object.keys(rules.PLACE_OF).filter((k) => rules.PLACE_OF[k].falls?.every); if (!id) return
-  for (let seed = 1; seed < 20; seed++) { let s = rules.start(seed, id, 'regular'); for (let i = 0; i < 12 && !rules.over(s); i++) { const was = rules.see(s).falls.map((q) => q.id); if (rules.legal(s).some((k) => k.key === 'wheel:1')) s = press(s, 'wheel:1'); s = press(s, 'end'); if (rules.over(s)) break; const v = rules.see(s); if (v.falls.some((q) => q.kind === 'ice' && !was.includes(q.id))) assert.ok(!s.helm, 'she is swinging') } }
+  for (let seed = 1; seed < 20; seed++) { let s = rules.start(seed, id, 'regular'); for (let i = 0; i < 12 && !rules.over(s); i++) { const was = rules.see(s).falls.map((q) => q.id); if (rules.legal(s).some((k) => k.key === 'wheel:1')) s = press(s, 'wheel:1'); s = press(s, 'end'); const v = rules.see(s); if (!rules.over(s) && v.falls.some((q) => q.kind === 'ice' && !was.includes(q.id))) assert.ok(!s.helm, 'she is swinging') } }
 })
 
 test('a card says the numbers it plays by', () => {

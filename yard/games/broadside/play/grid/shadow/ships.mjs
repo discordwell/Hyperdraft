@@ -1,5 +1,5 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
-// A ship: { id, kind, card, x, y, face, hull, fuel, load, guard, sent, on: the id of the foe it stays with, keep: [ahead, to starboard] beside her, bay: where it is coming aboard, prey: the torpedo it is sent for, boarded: turns with that foe }.
+// A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, on: the id of the foe it stays with, keep: [ahead, to starboard] beside her, bay: where it is coming aboard, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
 import { B, D, IN, ROWS, W, berth, cell, free, gone, grid, her, hitHer, reach, say, smallOf, struck, sunk } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
@@ -33,9 +33,11 @@ export function fits(s, id, b) {
   return !(K.gun && b === 0 && has(s, 'catapult'))
 }
 const whatOf = (K) => (K.ship ? 'out' : K.gun ? 'gun' : K.mine ? 'mine' : 'torpedo')
+/** How much a card can take, in its bay and out of it. */
+export const hullOf = (s, id) => (CARDS[id].ship ? CARDS[id].hull + (has(s, 'deck2') ? PARTS.deck2.hull : 0) : 1)
 /** A card goes on bay b. */
 export function load(s, id, b) {
-  const K = CARDS[id], c = { card: id, what: whatOf(K), hull: K.ship ? K.hull : 1 }
+  const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(s, id) }
   if (K.side) { const q = K.both ? [0, 1, 2, 3, 4, 5] : [0, 1, 2].map((i) => b - (b % 3) + i); for (const k of q) if (k === b || open(s, k)) s.bays[k] = { ...c, part: k === b ? 0 : 1 } } // the card itself lies on the bay that was pressed
   else s.bays[b] = c
   if (K.at === 'once' || (b === 0 && has(s, 'catapult'))) leaves(s, b)
@@ -47,7 +49,7 @@ function leaves(s, b) {
   s.bays[b] = null
   if (K.ship) for (let i = 0; i < pieces(c.card); i++) {
     const at = near(grid(s), x, y); if (!at) return
-    const p = { id: s.next++, kind: plain(c.card), card: c.card, x: at[0], y: at[1], face: s.face, hull: c.hull, fuel: K.fuel ? K.fuel + (has(s, 'bunkers') ? PARTS.bunkers.fuel : 0) : null, load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), bay: null, prey: null, boarded: 0, age: 0, struck: 0 }
+    const p = { id: s.next++, kind: plain(c.card), card: c.card, x: at[0], y: at[1], face: s.face, hull: c.hull, of: hullOf(s, c.card), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: K.fuel ? K.fuel + (has(s, 'bunkers') ? PARTS.bunkers.fuel : 0) : null, load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), bay: null, prey: null, boarded: 0, age: 0, struck: 0 }
     s.ships.push(p); say({ t: 'new', piece: shipOf(p), bay: b })
   } else {
     const [ax, ay] = cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -1 : 1), more = K.torp && has(s, 'magazine')
@@ -57,12 +59,12 @@ function leaves(s, b) {
     else run(s, p, 1)
   }
 }
-export const shipOf = (p) => ({ id: sid(p), kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull, hullMax: CARDS[p.card].hull, mine: true, ship: true, big: CARDS[p.card].hull > 2 ? 2.1 : 1.4 })
+export const shipOf = (p) => ({ id: sid(p), kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull, hullMax: p.of, mine: true, ship: true, big: CARDS[p.card].hull > 2 ? 2.1 : 1.4 })
 
 // ---------------------------------------------------------------- where it can be sent
 /** Every place it can be sent to: cell number to how far. Flights go over everything, boats only where a way is free, through each other. */
 export function ways(s, p, g = grid(s)) {
-  const K = CARDS[p.card], to = new Map(), go = K.go
+  const K = CARDS[p.card], to = new Map(), { go } = p
   if (K.fly) { for (let i = -go; i <= go; i++) for (let j = Math.abs(i) - go; j <= go - Math.abs(i); j++) { const x = p.x + i, y = p.y + j; if ((i || j) && IN(x, y) && !g[y * W + x]) to.set(y * W + x, Math.abs(i) + Math.abs(j)) } return to }
   const from = p.y * W + p.x, seen = new Map([[from, 0]]), line = [from]
   for (const c of line) { const k = seen.get(c); if (k === go) continue; const x = c % W, y = (c - x) / W; for (const [dx, dy] of D) { const a = x + dx, b = y + dy, n = b * W + a; if (!IN(a, b) || seen.has(n) || (g[n] && !(g[n] >= 40 && g[n] < 70))) continue; seen.set(n, k + 1); line.push(n); if (!g[n]) to.set(n, k + 1) } }
@@ -77,7 +79,7 @@ const preyOf = (s) => s.torps.filter((q) => !q.mine && q.kind === 'torpedo')
 /** The bays it can come aboard by. */
 export function homes(s, p, to) {
   const K = CARDS[p.card]; if (K.stays) return []
-  return [0, 1, 2, 3, 4, 5].filter((b) => open(s, b) && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return (x === p.x && y === p.y) || (K.fly ? Math.abs(x - p.x) + Math.abs(y - p.y) <= K.go : to.has(y * W + x)) }))
+  return [0, 1, 2, 3, 4, 5].filter((b) => open(s, b) && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return (x === p.x && y === p.y) || (K.fly ? Math.abs(x - p.x) + Math.abs(y - p.y) <= p.go : to.has(y * W + x)) }))
 }
 /** It lies beside a foe: it stays with that one. Anywhere else it keeps its place beside her. */
 function stands(s, p, f = s.foes.filter((q) => touches(q, p.x, p.y)).sort(biggest)[0]) { p.on = f ? f.id : null; p.keep = f ? null : rel(s, p.x, p.y) }
@@ -189,8 +191,8 @@ export function bays(s) {
   for (const p of s.ships.filter((q) => q.bay !== null)) { s.ships = s.ships.filter((q) => q !== p); s.bays[p.bay] = null; s.home.push(p.card); say({ t: 'home', id: sid(p), bay: p.bay, card: p.card }); say({ t: 'gone', id: sid(p), at: [p.x, p.y], why: 'home' }) }
   const tenders = s.ships.filter((p) => CARDS[p.card].mends), tended = (p) => tenders.some((t) => t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)
   for (const p of s.ships.slice()) {
-    const K = CARDS[p.card], by = tended(p); if (by) { p.hull = K.hull; if (K.loads && tenders.some((t) => CARDS[t.card].loads && t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= 2)) p.load = K.loads }
-    if (K.heals && !p.struck) p.hull = K.hull
+    const K = CARDS[p.card], by = tended(p); if (by) { p.hull = p.of; if (K.loads && tenders.some((t) => CARDS[t.card].loads && t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= 2)) p.load = K.loads }
+    if (K.heals && !p.struck) p.hull = p.of
     if (p.fuel !== null && !by && --p.fuel <= 0) lose(s, p, 'fuel')
   }
   for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over) leaves(s, b)
