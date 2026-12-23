@@ -135,15 +135,15 @@ export const plan: Plan = {
   },
   mechanics: { defining: "course", risk: "noise" },
   // LN94 (2026-12-11): for each count `course.scales` names, the words a card's own text says it grows with it, read off
-  // the cards as T4 round 4 words them (course/words.ts), for the gate `mechanic.scales-said`.
+  // the cards as they are worded since 2026-12-23 (course/words.ts), for the gate `mechanic.scales-said`.
   scalesSaid: {
-    [SCALES.cairn]: "each Cairn standing on the course",
-    [SCALES.wall]: "with more drystone walls on the course",
+    [SCALES.cairn]: /per Cairn|with (?:each|one) Cairn/,
+    [SCALES.wall]: /per wall|beside walls give \d+, \d+ with two others/,
     // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's cards of the hand by the edges side by side.
-    [SCALES.edges]: /with one edge\b[^.]*, \d+ with two|for each edge (there|laid|in an unbroken row|you lay this Work)\b/,
-    [SCALES.oreDug]: "for each ore dug this fight",
+    [SCALES.edges]: /per edge (?:there|you lay this Work|in a row to its right)\b/,
+    [SCALES.oreDug]: "per ore dug this fight",
     [SCALES.toppled]: /each hits for their total health/,
-    [SCALES.turns]: /\d+ more each time it fires/,
+    [SCALES.turns]: /(?<!Wall \d+), \+\d+ each fire/,
   },
   // Section 7 and 17.2, and the pool (A3 r1 synthesis, 2026-12-12): seven systems; the first five multiply inside one
   // Work.

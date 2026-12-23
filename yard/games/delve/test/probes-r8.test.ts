@@ -79,8 +79,8 @@ describe("F4: Struck Lode's ore is said as it falls, heard or quiet", () => {
 describe("F5: Raise the Fold's words say it lies flat, and the rule and the keyword say when a flat Fold stands again", () => {
   it("F5's guard: the Fold's words say it lies flat, and that a wall hits for the card just right of it", () => {
     const text = cardText(pack, card("fold"), 1) ?? "";
-    expect(text).toContain("At 0 health it lies flat");
-    expect(text).toContain("just right, that wall hits for 5.");
+    expect(text).toContain("Lies flat.");
+    expect(text).toContain("left mends, right hits.");
   });
 
   it("F5: rule course.wall-flat says that a flat Fold stands again only when it next fires", () => {

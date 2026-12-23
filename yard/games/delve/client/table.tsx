@@ -1861,7 +1861,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     if (line !== "") parts.push(line);
   }
   if (rings !== "" && data.wall !== undefined) parts.push(rings);
-  if (data.digs !== undefined) parts.push(`${g("seam")}${data.digs * digAt(t, tier)}`);
+  if (data.digs !== undefined) parts.push(`${g("digs")}${data.digs * digAt(t, tier)}`);
   if (data.usedUp === true) parts.push(g("exhausted"));
   return sameHits(parts).flatMap((p) => p.split(THEN)).map(held).join(" ");
 }

@@ -79,9 +79,9 @@ describe("looker-first-timer F4: a spike's ring says what it does", () => {
   // fire and what noise does (client/test/words.test.tsx); Temper says when it rings, and Struck Lode its loose ore.
   it("F4: a spike's words say a ring is noise the dark hears", () => {
     const g = withTuning({});
-    expect(course.cardText!(g, g.content.cards["delve_fold" as never]!, 1)).toMatch(/ Noise 1\. Width 1\.$/);
-    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/ Noise 1 when laid and each Work it lifts\. No forge raises it\. Width 1\.$/);
-    expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/ It shakes 1 ore loose each fire, which makes 1 noise\. /);
+    expect(course.cardText!(g, g.content.cards["delve_fold" as never]!, 1)).toMatch(/ Noise 1\.$/);
+    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/ Noise 1 when laid or lifting\. The forge can't raise it\.$/);
+    expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/ Shake 1 ore loose\. /);
   });
 });
 
