@@ -19,6 +19,7 @@ import { LONGER, goesOf, heardAs } from "./ends.ts";
 import { isHunter, weightOf } from "./foes.ts";
 import { RUSH, feltMs, heardComing, heardGoing, heardLanding, rowOf, throughMs, windMs } from "./blow.ts";
 import { blowOf, clashes } from "./strikes.ts";
+import { turnedIn } from "./turned.ts";
 import type { Works } from "./works.ts";
 import { COMES, doing, heardOf, worksOf } from "./works.ts";
 
@@ -131,6 +132,8 @@ const MS = {
   mad: { on: 1300, off: 300 },
 } as const;
 type Move = keyof typeof MS;
+/** How long the cards of a look nobody is asked about are there, coming in it, and how far they are on their way before anything else. */
+const TURNED_MS = { stands: 640, goes: 120 } as const;
 
 /** From a card leaving a place to the next thing that happens (the shell's own time for it). */
 const FLIES_MS = 90;
@@ -467,7 +470,11 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     else row.push(i);
   });
 
+  const turned = turnedIn(kids.map((x) => (isBlock(x) ? null : x)));
   const beatsAt = (i: number): readonly Beat[] => {
+    // They come, stand to be seen, and go (looking.tsx); a cue with no beat starts with the one before it.
+    const look = turned.get(i);
+    if (look !== undefined) return look === "up" ? [{ beat: "hold", ms: TURNED_MS.stands }] : look === "goes" ? [{ beat: "hold", ms: TURNED_MS.goes }] : [];
     const e = kids[i] as GameEvent;
     const { cause } = chain[i]!;
     const by = doer(cause);
