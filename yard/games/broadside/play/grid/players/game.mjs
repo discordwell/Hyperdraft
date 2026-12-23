@@ -1,7 +1,7 @@
 // The rules of the game as the players use them: one object G with the names of small.mjs, over ../shadow/core.mjs. A plan is tried thousands of times a turn, so the keys are done here to a copy
 // in place and not by `step` of rules.mjs, which copies the fight and tells every event. What a key does is core's own.
 import * as C from '../shadow/core.mjs'
-import { send, ways, fits, sid } from '../shadow/ships.mjs'
+import { send, ways, fits, inTube, sid } from '../shadow/ships.mjs'
 
 const { CARDS, FOES } = C
 /** What a ship does, in the words the search uses: works (a turn, to the foe it is with), once (loads), takes (turns to board), and the rest as in cards.mjs. */
@@ -30,7 +30,7 @@ const midway = (s, f) => (f.x - s.x) * -C.D[s.face][1] + (f.y - s.y) * C.D[s.fac
 function lays(s, c) {
   if (s.orders < C.costs(s, c)) return []
   const K = CARDS[c.id]; if (K.order) return C.marksOf(s, c.id).map((m) => [`card:${c.uid}:${m}`])
-  const open = [0, 1, 2, 3, 4, 5].filter((b) => fits(s, c.id, b)); if (K.at !== 'once') return open.map((b) => [`card:${c.uid}:${b}`])
+  const open = [0, 1, 2, 3, 4, 5].filter((b) => fits(s, c.id, b)); if (K.at !== 'once') return [...open, ...(inTube(s, c.id) ? ['bow'] : [])].map((b) => [`card:${c.uid}:${b}`])
   const out = [], side = (o) => [1, 0, 2].map((i) => i + (o < 0 ? 0 : 3)).concat([1, 0, 2].map((i) => i + (o < 0 ? 3 : 0))).find((b) => open.includes(b))
   for (const [q, id] of [...s.foes.map((f) => [f, C.fid(f)]), ...(K.clears ? s.torps.filter((t) => !t.mine).map((t) => [t, sid(t)]) : [])]) { const b = side(midway(s, q)); if (b !== undefined) out.push([`card:${c.uid}:${b}`, `send:new:${id}`]) }
   for (const o of [-1, 1]) { const b = side(o); if (b !== undefined) out.push([`card:${c.uid}:${b}`]) }

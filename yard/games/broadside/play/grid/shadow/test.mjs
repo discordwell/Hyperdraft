@@ -127,6 +127,11 @@ test('whoever is held stays where it is, and nobody who goes along with her is c
   const held = at(2), t = rules.step(s, 'end').state, [tug, corvette] = t.ships; assert.deepEqual([corvette.x, corvette.y], held); assert.notDeepEqual([tug.x, tug.y], held)
 })
 
+test('a match that ends with one of the two at the rim of the window can still be looked at', () => { // 23 December: The Salvo made off at four spaces a turn as it ended, and the page stopped
+  const s = rules.now(rules.start(1, 'match.salvo', 'hard', { deck: ['gun'] })); Object.assign(s, { waits: 0, x: 8, y: 6, face: 3 }); Object.assign(s.him, { x: 40, y: 36, face: 0, speed: 4, helm: null })
+  for (const over of ['won', 'lost', 'away']) assert.deepEqual(rules.see({ ...s, over }).him.shadow, [], over)
+})
+
 test('a Decoy draws the guns of a captain, all that bear on its side, and none when it lies behind her', () => { // 23 December: in a match nobody aimed at it
   const lost = (off) => {
     const s = rules.now(rules.start(1, 'match.fullside', 'hard', { deck: ['gun'] })), h = s.him, [x, y] = cell(s, 0, off), gun = () => ({ card: 'gun', what: 'gun', hull: 1 })
@@ -289,6 +294,19 @@ test('what lies in a bay that a Boarding Pod holds stays inside until it lets go
     const lies = (q) => (his ? q.him : q).bays[4]?.card; s = press(s, 'his:'); const now = rules.see(s)[his ? 'him' : 'me'].bays[4]; if (!his) { assert.equal(now.next, undefined, id); assert.equal(now.shut, 'boarded') }
     const held = press(s, 'end'); assert.equal(lies(held), id, `${id} went out`); const free = rules.now(held); (his ? free : free.him).ships = []; assert.equal(lies(press(free, 'his:', 'end')), undefined, `${id} stays in for good`)
   }
+})
+
+test('her bow has a tube and his has one: one torpedo a turn and nothing else, straight ahead, at once when the bows touch, past any Pod, and what is told of it is what comes', () => { // the lead, 2026-12-23: bow against bow, three Torpedoes in the hand could only leave sideways
+  const cards = ['torpedo', 'slow2', 'spread', 'gun', 'mine', 'corvette', 'hold'], at = (gap, his) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); s.rubble = []; [s.him.x, s.him.y] = cell(s, 7 + gap, 0); s.him.face = (s.face + 2) % 4; s.still = s.him.still = 1; s.him.parts = []; s.hand = []; s.him.hand = []; (his ? s.him : s).hand = cards.map((id) => ({ uid: id, id })); s.waits = 1; return s }
+  for (const his of [false, true]) for (const [id, gap, hull, worn] of [['torpedo', 0, 0, 1], ['slow2', 0, 4, 1], ['spread', 0, 2, 1], ['torpedo', 2, 0, 0], ['spread', 2, 0, 0]]) {
+    const s = at(gap, his), of = (q) => (his ? q.him : q), to = (q) => (his ? q : q.him), key = `card:${id}:bow`, chair = his ? { ...rules.turned(s), waits: 0 } : press(s, 'his:'), had = to(s).lights, bows = (q) => rules.legal(q).filter((k) => k.key.endsWith(':bow')).map((k) => k.card)
+    assert.deepEqual(bows(chair), ['torpedo', 'slow2', 'spread']); assert.deepEqual(bows(press(chair, key)), [], 'two in one tube')
+    const laid = his ? press(s, `his:${key}`) : press(s, 'his:', key), v = rules.see(laid), { tube } = v[his ? 'him' : 'me'], { bow } = v[his ? 'me' : 'him'].armor, { state: next, events } = rules.step(laid, 'end')
+    assert.equal(tube.id, id); assert.equal(of(next).tube, null); assert.equal([...of(next).pile, ...of(next).deck, ...of(next).hand.map((c) => c.id)].filter((q) => q === id).length, 1, 'the card is in the deck once')
+    assert.deepEqual([had - to(next).lights, to(next).worn], [hull, worn], `${id} at ${gap}`); assert.deepEqual([bow.hull, bow.off], [hull, worn])
+    const went = events.filter((e) => e.t === 'go' && /^s/.test(e.id)).map((e) => String(e.at)); assert.equal(went.length, gap ? (id === 'spread' ? 3 : 1) : 0); assert.ok(went.every((c) => tube.run[0].cells.map(String).includes(c))); if (!gap) assert.equal(tube.run[0].meets, his ? 'me' : 'him')
+  }
+  const s = at(2, false); them(s, () => shipIn(s, 'boat', cell(s.him, 5, 1))); s.him.ships[0].on = 'him'; s.him.ships[0].keep = [3, 2]; assert.equal(press(s, 'his:', 'card:torpedo:bow', 'end').tube, null, 'a Pod held the tube')
 })
 
 test('a Close Gun goes off by itself at three spaces, not at four, stays loaded, and waits like every gun under Hold Fire', () => { // the lead, 2026-12-23: with a reach of one it was worth nothing

@@ -12,14 +12,14 @@ const gain = (k, to) => { const g = A.createGain(); g.gain.value = k; if (to) g.
 const LOUD = 0.9 // the master level
 /** How loud each thing is as a whole, in dB: the one place to make one of them louder or softer. In this order: bed < page < launch < gun < full side < torpedo in the hull < ram < the end; play/_bench/sound.mjs measures it */
 const LEVEL = {
-  bed: -0.5, loads: -0.4, groan: -9.5,
-  'sails on': -0.5, 'sails into': -8, 'sails first': -9.9, 'lands yard': -11.3, 'lands wreck': -10.1, 'lands quiet': -15, 'lands signal': -3, steel: -6.2,
-  laid: 1.2, taken: 4.3, dead: 1.4, turn: -6.7, pressed: 4.1, lifted: 2.8, drawn: 0.4, spent: -3.2,
-  'far goes': -2.8, 'far turns': 2.8, 'far shot': -0.5, 'far gun': -2.8, 'far hit': 3.5, 'far stopped': 4.7, 'far held': 5.3, 'far in': 1.5, 'far lost': 2.5, 'far breaks': 4.1, 'far sweeps': -0.1, 'far blunt': 3.1, 'far blown': -2.2, runs: -5, 'stops his': 2.2, 'stops hers': 3.6,
-  'lies gun': -2.6, 'lies again': -3, 'lies torpedo': 1.5, 'lies ship': 3.7, lid: -4.4, 'leaves flight': -0.2, 'leaves ship': -2.8, 'leaves torpedo': -5.1, home: -0.4, mends: -7.3,
-  aims: -4.1, 'gun 1': -2.1, 'gun 2': -4.7, 'gun 3': -8.9,
-  'knock shots': 1.1, 'knock gun': 3.4, 'knock torpedo': -1.5, 'knock torpedo into': -11.5, 'knock ice': -12.3, held: -3.8, 'out shots': -7.2, 'out gun': -6.2, 'out torpedo': -6.2, 'out torpedo into': -8.8, 'out ice': -12.3, 'out ram': -7.6,
-  'strip hers': -2.5, 'strip his': 0.4, ice: -5.3, crush: -3.7, comes: -8.1, board: 0.7, holds: -7.2, ram: -7.6, won: 0.3, lost: -0.9,
+  bed: -2.4, loads: -0.4, groan: -7.8,
+  'sails on': -0.6, 'sails into': -7.9, 'sails first': -8.2, 'lands yard': -10.2, 'lands wreck': -11.1, 'lands quiet': -11.8, 'lands signal': 1.5, steel: 1.3,
+  laid: 2.8, taken: 5.1, dead: 2.9, turn: -6.9, pressed: 3, lifted: 0.3, drawn: 0, spent: -1.3,
+  'far goes': -3.6, 'far turns': 0.1, 'far shot': 1.5, 'far gun': -3.8, 'far hit': 1.2, 'far stopped': 1.7, 'far held': 5.7, 'far in': 2.6, 'far lost': 1, 'far breaks': 2.5, 'far dries': 0.5, 'far sweeps': 0.5, 'far blunt': 1.8, 'far blown': -0.9, runs: -1.3, 'stops his': 4.1, 'stops hers': 2.2,
+  'lies gun': -1.9, 'lies again': -1.8, 'lies torpedo': 2.2, 'lies ship': 3, lid: -4, 'leaves flight': -0.3, 'leaves ship': -2.7, 'leaves torpedo': -4, home: 0.7, mends: -6.9,
+  aims: -3.8, 'gun 1': -2.3, 'gun 2': -4.1, 'gun 3': -6.7,
+  'knock shots': 0.3, 'knock gun': 3, 'knock torpedo': -1, 'knock torpedo into': -10.9, 'knock ice': -10.4, held: -4.4, 'out shots': -7, 'out gun': -7.6, 'out torpedo': -6.3, 'out torpedo into': -10.1, 'out ice': -10.4, 'out ram': -7.7,
+  'strip hers': 0.1, 'strip his': 2, ice: -6.9, crush: -3.7, comes: -8.9, board: 1, holds: -8.8, ram: -7.7, won: 0.2, lost: -0.9,
 }
 /** what else decides which row it is */
 const ROW = { lies: (what) => (/^(gun|again)$/.test(what) ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, sails: (sec, how = 'on') => how, lands: (kind) => kind, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), knock: (p, by = 'gun') => by.replace(/ (slow|small)$/, ''), out: (p, n, first, step, by = 'gun') => by.replace(/ (slow|small)$/, ''), stops: (p, his = true) => (his ? 'his' : 'hers') }
@@ -81,9 +81,9 @@ const later = (n, f) => { for (let i = 0; i < n; i++) f(i) }
 
 // ---------------------------------------------------------------- the bed: her engines, always
 /** rounds that never stop, each with a level of its own and a ceiling over it */
-const LAYERS = { low: 900, hum: 900, limp: 1400, strains: 2200, loads: 240, dust: 5200, sand: 5200, pull: 900 }, layers = {}
+const LAYERS = { low: 900, hum: 900, limp: 1400, strains: 2200, loads: 240, dust: 5200, sand: 5200, pull: 1500 }, layers = {}
 /** Where she is, by acts, and only the bed says it: how much of her low and of her hum is left there, how fast she runs, and what there is besides. In the Outer Ring there is nothing but her; in the Dense Ring small things run along her skin; at the Inner Edge she works against what pulls at her */
-const PLACES = [{ low: 1, hum: 1, rate: 1, dust: 0, pull: 0 }, { low: 0.9, hum: 0.9, rate: 1.04, dust: 0.12, pull: 0 }, { low: 1.1, hum: 0.7, rate: 0.86, dust: 0, pull: 0.2 }]
+const PLACES = [{ low: 1, hum: 1, rate: 1, dust: 0, pull: 0 }, { low: 0.9, hum: 0.9, rate: 1.04, dust: 0.12, pull: 0 }, { low: 0.75, hum: 0.45, rate: 0.84, dust: 0, pull: 0.34 }]
 const STRAINS = 0.3 // how loud the high of a waiting swing is beside the low of it
 let she = { run: 0, swing: 0, q: 0, dead: false }, place = 0, loads = 0, creaks = null
 function begins(name, b) { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0, bed); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = LAYERS[name]; f.Q.value = 0.4; s.connect(f); f.connect(g); s.start(now(), r() * b.duration); layers[name] = { s, f, g }; stands(1.2); if (name === 'loads') { const turns = loads; loads = 0; voice.loads(turns) } }
@@ -229,6 +229,8 @@ let far = {}, tore = {}, broke = -9, said = 0 // when the last of these was hear
 const FAR = {
   goes: [['pushed', { k: 0.05, rate: 1.7, low: 900, high: 220 }]], turns: [['bolt', { k: 0.03, rate: 1.3, high: 400 }]], shot: [['grain', { k: 0.08 }]], gun: [['rap', { k: 0.10, rate: 0.55, low: 1200, high: 160 }]], hit: [['rap', { k: 0.08, rate: 1.35, high: 400 }]],
   stopped: [['stopped', { k: 0.08, rate: 1.2, high: 500 }]], held: [['stopped', { k: 0.05, rate: 0.9, high: 300 }], ['inside', { at: 0.05, k: 0.06, rate: 1.2, low: 1200, high: 150 }]], in: [['inside', { k: 0.12, rate: 1.1, low: 1400, high: 110 }], ['loose', { at: 0.12, k: 0.03, high: 500 }]],
+  // a flight runs dry, in the seconds of the picture (../pieces/ridges.js, OUT and TOGETHER): its engines cough and are out, one after another, each lower, and then its craft drift together and touch
+  dries: [...[0, 1, 2, 3, 4].map((i) => ['rap', { at: 0.18 + 0.24 * i, k: 0.075 - 0.008 * i, rate: 0.72 - 0.07 * i, high: 180 }]), ['laid', { at: 1.75, k: 0.05, rate: 0.7, high: 200 }], ['laid', { at: 2.2, k: 0.06, rate: 0.6, high: 160 }]],
   // four quick shots of a flight that goes through where a torpedo was, in the seconds of the picture (../pieces/boats.js, pass)
   sweeps: [0, 1, 2, 3].map((i) => ['rap', { at: 0.12 + 0.07 * i, k: 0.035 + 0.012 * i, rate: 1.45 + 0.08 * i, high: 500 }]),
   // a torpedo of hers: armor throws it off, or it is in him. His strikes her as hard
