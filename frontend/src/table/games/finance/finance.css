@@ -152,6 +152,8 @@
 
 /* ---- Traders */
 .fi .fi-trader { position: absolute; transition: left .26s cubic-bezier(.3, .1, .3, 1), top .26s cubic-bezier(.3, .1, .3, 1), opacity .14s; }
+/* From the block on the two stand side by side: he makes room, and the other swings in on its string, a little too far and back. */
+.fi .fi-trader[data-fights=blocks] { transition: left .3s cubic-bezier(.4, 0, .35, 1.32), top .3s cubic-bezier(.4, 0, .3, 1); }
 .fi[data-closing] .fi-trader { transition-delay: .24s; } /* the others close up when the bang is over */
 .fi-shade { position: absolute; left: 50%; bottom: calc(-3 * var(--u)); width: 94%; height: calc(30 * var(--u)); translate: -50% 0; border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgb(24 14 58 / .42), rgb(24 14 58 / .22) 55%, transparent); pointer-events: none; }
 .fi-trader[data-ghost] .fi-shade { display: none; }
@@ -164,12 +166,14 @@
 /* Balloons may stand before each other, their numbers never: the bodies are laid at --z, every row above all of them. */
 .fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-struck], :focus-visible) { z-index: 24; }
 .fi-body { position: absolute; z-index: var(--z); left: 0; right: 0; top: 0; height: var(--h); animation: fi-sway 5s steps(20) var(--sway) infinite alternate; transform-origin: 50% 160%; pointer-events: none; }
+/* Whoever of theirs strikes, or steps in between, turns to you. */
+.fi-body { transition: scale .2s ease-in-out; } .fi-trader[data-turned] .fi-body { scale: -1 1; }
 .fi-trader[data-rest] .fi-body, .t-play[data-holding] .fi-body { animation-play-state: paused; }
 .fi-air { position: absolute; inset: 0; transition: transform .25s; transform-origin: 50% 100%; }
 .fi-air img { transition: left .3s cubic-bezier(.3, 1.9, .5, 1), top .3s cubic-bezier(.3, 1.9, .5, 1), width .3s cubic-bezier(.3, 1.9, .5, 1), height .3s cubic-bezier(.3, 1.9, .5, 1); }
 .fi-trader:is(:hover, [data-aimed]) .fi-air { transform: scale(1.035); }
 /* It strains at its rope towards the banner it will strike. */
-.fi-trader[data-lined] .fi-air { transform: rotate(5deg) scale(1.09); } .fi-trader[data-who=foe][data-lined] .fi-air { transform: rotate(-6deg) scale(1.09); }
+.fi-trader[data-lined] .fi-air { transform: rotate(5deg) scale(1.09); } .fi-trader[data-who=foe][data-lined]:not([data-turned]) .fi-air { transform: rotate(-6deg) scale(1.09); }
 .fi-trader[data-can=use] .fi-air { filter: drop-shadow(0 0 1.5px #fff6cf) drop-shadow(0 0 calc(5 * var(--u)) rgb(255 226 120 / .9)); }
 .fi-trader[data-can=spot] .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(6 * var(--u)) #fff); }
 .fi-trader[data-aimed] .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(12 * var(--u)) #ffe27a); }
@@ -384,6 +388,10 @@ button.fi-pin { cursor: pointer; }
 
 /* The words are on the card that is held up. */
 .t-table:has(.fi) .t-announce-words { display: none; }
+
+/* ---- the breath before the blow (`Breath.tsx`): it gets quiet and dim round the two whom it is about */
+.fi-hush { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .16s ease-out; background: radial-gradient(56% 62% at 50% 62%, transparent 34%, rgb(22 14 52 / .5)); }
+.fi-hush[data-on] { opacity: 1; transition: opacity .9s cubic-bezier(.2, .6, .3, 1); }
 
 /* ---- a blow lands, an order flies */
 .fi-throws { position: absolute; inset: 0; z-index: 49; pointer-events: none; }

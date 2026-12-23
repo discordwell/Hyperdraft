@@ -156,6 +156,17 @@ describe('the length of the other side\'s turn', () => {
       expect(told.beats[0] * PACE_MS).toBeGreaterThan(300);
     });
 
+    it('the answer that was waited for comes at once, and the blow with it, whoever struck and at whomever', () => {
+      const goesOn: Reader['goesOn'] = ({ kind }, last) => /^(fight|block)$/.test(last.kind) && /^(block|done)$/.test(kind);
+      const falls = { beats: [{ kind: 'blow', struck: 'mine', set: {} } as Step['beats'][number]], board: board([], 18) };
+      const waits = (by: Step['by'], ...then: Partial<Step>[]) => inTurn(stepsOf([{ board: board([]) }, { by, kind: 'fight', board: board([]) }, ...then]), { goesOn }).slice(2).map((told) => told.before + told.stands);
+      expect(waits('you', foe('done', [], falls))).toEqual([0]);
+      expect(waits('foe', { by: 'you', kind: 'done', ...falls })).toEqual([0]);
+      const [comes, blow] = waits('you', foe('block', [], { source: 'k', targets: ['mine'] }), foe('done', [], falls));
+      expect(comes * PACE_MS).toBeLessThan(400);
+      expect(blow).toBe(0);
+    });
+
     const ability = (hand: string[], more: Partial<Step> = {}) => foe('ability', hand, { source: 'k', ...more });
     it('the same thing used again in one turn goes by faster each time and is not held up again; in the next turn it is', () => {
       const told = inTurn(stepsOf([

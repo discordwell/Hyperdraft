@@ -38,6 +38,7 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
   const at = told.indexOf(given), raw = all[at];
   if (out && (board[out].capital <= 0 || (all.some(strikes) && /^(grow|now|debt|come)$/.test(raw.what ?? '')))) return null; // it is over: nothing after the last blow, and nothing small before it
   const { id = '', n = 0, seat = 'you' } = raw;
+  const poised = step.kind === 'done'; // while the blocks were chosen they have drawn back already
   const card = board.cards[id] as Card | undefined;
   const home = SIDES.find((s) => board[s].floor.includes(id));
   /** What the log calls it, always from your side of the street: "your Fox 2", "their Hawk". */
@@ -100,7 +101,7 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
     }
     case 'clash': {
       const a = String(raw.attacker), b = String(raw.blocker);
-      return { kind: 'blow', striker: a, struck: b, dealt: Number(raw.there), back: Number(raw.back), says: line(`${named(a)} hits ${named(b)} for ${raw.there}${Number(raw.back) > 0 ? ` and takes ${raw.back}` : ''}`), set: { ...more(b, 'health', -Number(raw.there)), ...more(a, 'health', -Number(raw.back)) } };
+      return { kind: 'blow', poised, striker: a, struck: b, dealt: Number(raw.there), back: Number(raw.back), says: line(`${named(a)} hits ${named(b)} for ${raw.there}${Number(raw.back) > 0 ? ` and takes ${raw.back}` : ''}`), set: { ...more(b, 'health', -Number(raw.there)), ...more(a, 'health', -Number(raw.back)) } };
     }
     case 'hurt': {
       if (ofClash(at) || !home) return null;
@@ -121,7 +122,7 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
       }
       const left = board[seat].capital_after_bill;
       const set = { [`${seat}.capital`]: Math.max(0, board[seat].capital + n), ...(raw.why === 'rate' ? { [`${seat}.bill`]: 0 } : { [`${seat}.capital_after_bill`]: left + n }) };
-      if (raw.why === 'attack') return { kind: 'blow', striker: raw.by, struck: seat, dealt: -n, ends: endsIt(board, seat, -n), set, by: seat, says: `loses ${-n} Capital to ${named(raw.by)}` };
+      if (raw.why === 'attack') return { kind: 'blow', poised, striker: raw.by, struck: seat, dealt: -n, ends: endsIt(board, seat, -n), set, by: seat, says: `loses ${-n} Capital to ${named(raw.by)}` };
       const it = board.cards[raw.by ?? ''] as Card | undefined;
       const card = raw.why && !/^(rate|dry|gain)$/.test(raw.why as string); // the card that does it: named, and seen to do it while it stands there
       const source = it && SIDES.some((s) => board[s].floor.includes(raw.by!)) ? raw.by! : null;
