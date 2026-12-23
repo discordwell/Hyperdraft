@@ -18,11 +18,14 @@ export type Ring = {
   readonly warn: string;
 };
 
-export function ringed(t: CanvasRenderingContext2D, at: Spot, r: number, z: number, { pull, lit, grip, will, caught, freed, stays, since, warn }: Ring): void {
+export function ringed(t: CanvasRenderingContext2D, at: Spot, r: number, z: number, { pull, lit, grip, will, caught, freed, stays, since, warn }: Ring, /** Takes out of it where words and signs stand. */ opens: () => void): void {
   const step = WHOLE / pull, gap = Math.min(0.06, 0.9 / pull), line = (from: number, to: number, wide: number, color: string): void => { if (to <= from) return; t.strokeStyle = color; t.lineWidth = wide * z; t.beginPath(); t.arc(at.x, at.y, r, TOP + from, TOP + to); t.stroke(); };
   const notch = (i: number, wide: number, color: string): void => { line(i * step + gap, (i + 1) * step - gap, wide + 4, DARK); line(i * step + gap, (i + 1) * step - gap, wide, color); };
+  const filled = caught ? Math.max(lit, (pull * since) / FILLS) : lit, run = caught && !freed ? Math.max(0, Math.min(1, (since - FILLS) / RUNS)) : 0, held = stays === undefined ? pull : Math.min(pull, stays), closed = run * WHOLE, to = Math.min(closed, held * step), glow = run === 0 ? 0 : run < 1 ? 1 : Math.max(0, 1 - (since - FILLS - RUNS) / GLOWS);
   t.save(); t.lineCap = "butt";
-  const filled = caught ? Math.max(lit, (pull * since) / FILLS) : lit, run = caught && !freed ? Math.max(0, Math.min(1, (since - FILLS) / RUNS)) : 0, held = stays === undefined ? pull : Math.min(pull, stays), closed = run * WHOLE;
+  // Its light lies under the words and signs, and only the line itself stops for them: cut off with it, the light had a black box round each. It is the shadow of a line that is drawn outside the page.
+  if (glow > 0) { const off = 20_000; t.save(); t.translate(-off, 0); t.shadowColor = C.lamp; t.shadowBlur = 24 * z * glow; t.shadowOffsetX = off * t.getTransform().a; line(0, to, 12, C.lamp); t.restore(); }
+  opens();
   const fills = caught ? since < FILLS : filled < Math.min(pull, grip);
   for (let i = 0; i < pull; i++) {
     if (run > 0 && (i + 1) * step <= closed + 1e-6 && i < held) continue;
@@ -34,8 +37,7 @@ export function ringed(t: CanvasRenderingContext2D, at: Spot, r: number, z: numb
     else line(i * step + gap, (i + 1) * step - gap, 4.5, OPEN);
   }
   if (run > 0) {
-    const to = Math.min(closed, held * step), glow = run < 1 ? 1 : Math.max(0, 1 - (since - FILLS - RUNS) / GLOWS);
-    line(0, to, 13, DARK); if (glow > 0) { t.shadowColor = C.lamp; t.shadowBlur = 24 * z * glow; } line(0, to, 9 + 5 * (run < 1 ? 0 : glow), C.lamp);
+    line(0, to, 13, DARK); line(0, to, 9 + 5 * (run < 1 ? 0 : glow), C.lamp);
     if (run < 1) line(Math.max(0, closed - 0.7), closed, 17, WHITE); else if (glow > 0) { t.globalAlpha *= glow; line(0, to, 9, WHITE); }
   }
   t.restore();
