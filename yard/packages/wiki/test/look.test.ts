@@ -23,6 +23,7 @@ const LOOK: WikiLook = {
   faces: { display: "system-ui", text: "system-ui", label: "system-ui" },
   name: { svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1"/>', shape: 4 },
   front: "hero",
+  sheet: ".tile { border-radius: 0; }",
 };
 /** The fixture with a foe no fight sends. */
 const dummy = fixture.content.enemies[enemyId("scaffold_dummy")]!;
@@ -44,6 +45,7 @@ describe("a game's own look", () => {
     const css = own.get("assets/site.css")!;
     expect(css.startsWith(CSS)).toBe(true);
     expect(css.slice(CSS.length)).toContain("--paper: #102030;");
+    expect(css.endsWith(`}\n${LOOK.sheet}`)).toBe(true);
     for (const [path, body] of own) if (path.endsWith(".html")) expect([path, body.includes("fonts.googleapis.com")]).toEqual([path, false]);
   });
 

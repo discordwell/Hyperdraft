@@ -1,6 +1,6 @@
 // One run of a game played in a real browser, from its title to an ending, every action made by the game's own gesture
 // for it (packages/shell/gfx/drive.ts), as `pnpm full` makes them (whole.ts). It asks less than that test does, and is
-// what a stage's end asks of the page (harness/run/playable.ts): does it load, does it take what it offers, is there
+// what `pnpm yard playable` asks of the page (harness/run/playable.ts): does it load, does it take what it offers, is there
 // always a way on, does it end? A number the page shows that the engine does not hold, or an error it logs and gets
 // past, is printed and holds nothing. So is a record the site's store of people's runs would refuse, or one that does not
 // play again (run-store.ts).
@@ -31,7 +31,7 @@ import { launch } from "../packages/shell/gfx/browser.ts";
 import { perform, seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
-import { firstDifference } from "../harness/checks/screen/whole.ts";
+import { firstDifference } from "./whole-record.ts";
 import type { ActionKey } from "../packages/shell/src/engine.ts";
 import { thrown } from "../packages/sim/bin/walk-run.ts";
 import { gameRefOf, loadGame, makeBot } from "../packages/sim/src/index.ts";
@@ -169,6 +169,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   });
   let n = 0;
   let hooked = 0;
+  /** The kinds of action a gesture of the game's was named for and could not be made. */
+  const misnamed = new Set<string>();
   const errors = (): Promise<readonly string[]> => page.evaluate(() => ("__yard" in window ? (window as unknown as Win).__yard.errors() : []));
   const said = new Set<string>();
   let last = "the start";
@@ -231,7 +233,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     };
     /**
      * `make` for a page of the game's own, which may have no control for an action (a drag on a canvas) or one that never
-     * stands still: pressed where it is seen, and taken through the page's hook when that moved nothing.
+     * stands still: pressed where it is seen, a drag or a press behind another made by hand where the game says how, and
+     * taken through the page's hook when that moved nothing.
      */
     const makeOwn = async (key: ActionKey): ReturnType<typeof make> => {
       const before = await revisionOf(page);
@@ -241,10 +244,15 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         return (await revisionOf(page)) !== before;
       };
       const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), key);
-      const at = g?.kind === "click" ? await seenPoint(page, g.at) : null;
-      if (at !== null) {
-        await page.mouse.click(at.x, at.y);
-        if (await settled()) return null;
+      if (g?.kind === "click" && g.via === undefined) {
+        const at = await seenPoint(page, g.at);
+        if (at !== null) await page.mouse.click(at.x, at.y);
+        if (at !== null && (await settled())) return null;
+      } else if (g !== null) {
+        const no = await perform(page, key).then(() => null, words);
+        if (no === null && (await settled())) return null;
+        const kind = key.replace(/\d+/g, "#");
+        if (!misnamed.has(kind)) misnamed.add(kind), logged.push(`${no ?? `${key}: its ${g.kind} was made and the run did not move`}; it was taken through the page's hook, so a hand was not tried`);
       }
       const took = await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key);
       if (!took.ok) return { why: "refused", said: took.reason };

@@ -13,7 +13,7 @@ export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMat
       #ifdef PART
         l = instanceMatrix*l; n = mat3(instanceMatrix)*n; vNow = now;
       #endif
-      vL = l.xyz; vN = normalize(mat3(modelMatrix)*n); vC = color; vKind = floor(aMat.x*8.0 + 0.5); vec4 worldPosition = modelMatrix*l; vec3 transformedNormal = normalize(mat3(viewMatrix)*vN);
+      vL = l.xyz; vN = normalize(mat3(modelMatrix)*n); vC = color; vKind = floor(aMat.x*8.0 + 0.5); if(vKind > 6.5 && vKind < 7.5) vNow.z = abs(n.x); /* how deep in an engine: 1 is its ground */ vec4 worldPosition = modelMatrix*l; vec3 transformedNormal = normalize(mat3(viewMatrix)*vN);
       #include <shadowmap_vertex>
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
   fragmentShader: /* glsl */`varying vec3 vL, vN, vC; varying vec4 vNow; flat varying float vKind; uniform vec3 uLine, uSun; uniform vec2 uEnd; uniform vec3 uBreak; uniform vec4 uBay[6]; uniform float uRun, uHush, uDark; ${LIT_F}${GREAT}${FLAT}
@@ -28,7 +28,7 @@ export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMat
       else if(k > 3.5 && k < 4.5) c = N.y > 0.86 ? mix(c, line, 0.55*sun) : c; // a gun: dark, and one line of light along it
       else if(k > 4.5 && k < 5.5) c = vNow.y >= 0.0 && vNow.y < 0.5 ? ${vec(INK.fire)} : c;
       else if(k > 7.5) c = line*(well < 0.5 && vNow.w < 0.5 ? 0.62 : 1.0); // the edge of a bow is seen even when it is burnt out: it says which way she lies
-      else if(k > 6.5) c = uRun > 0.02 ? ${vec(INK.fire)} : c; // the throat of an engine
+      else if(k > 6.5) c = uRun > 0.02 ? mix(c, vNow.z > 0.8 ? ${vec(INK.fire)} : ${vec(side === 'you' ? INK.hersShot : INK.foe)}, clamp(uRun + (vNow.z > 0.8 ? 0.45 : vNow.z > 0.35 ? 0.0 : -0.3), 0.0, 1.0)) : c; // the throat of an engine: hottest at its ground
       else if(k > 1.5) c = tone(c, N, uSun, sun); else c = lined(c, line, N, uSun, sun);
       if(bay.z > 0.0 && k < 2.5 && out1 > 0.0 && along < 47.0 && abs(vL.z) > 53.0) c = mix(c, line, 0.7); // armor that holds: for a moment the whole edge of her side there is bright
       if(k < 2.5) c *= full(vL, 26.0) > 0.22 ? 1.35 : 1.0; // when a gun fires, what lies about it is one tone lighter

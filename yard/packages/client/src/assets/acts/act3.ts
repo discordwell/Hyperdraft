@@ -11,6 +11,8 @@ function houseCases(): readonly string[] {
 }
 
 export const act3Look: ActLook = {
+  asleep: ["the_midnight_incline"],
+  onHisBack: ["ten_cards"],
   settings: {
     the_civic_improvement_ball: s("crown_hill", "room", "hearth", "the Civic Improvement Ball in the Athenaeum's ballroom"),
     the_reading_room: s("crown_hill", "room", "shelves", "the Athenaeum's reading room at night"),

@@ -10,7 +10,7 @@ import type { Game, RunState, Seed } from "../../../../packages/core/src/index.t
 import { cardTextAt, effectiveCase, enemyMaxHp, initialRun, relicText, setPath, topTier } from "../../../../packages/core/src/index.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
-import { periodWordsIn, readVoice } from "../../../../harness/readers/voice.ts";
+import { periodWordsIn, readVoice } from "../../../../packages/lint/src/voice.ts";
 import { trackOf } from "../../../../tools/audio/tracks.ts";
 import { TRACK } from "../../audio/track.ts";
 import { story } from "../../bible/story.ts";

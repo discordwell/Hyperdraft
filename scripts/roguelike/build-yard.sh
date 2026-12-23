@@ -3,14 +3,14 @@
 #
 #   scripts/roguelike/build-yard.sh <ref> <out-dir> <id>...
 #
-# A game's pin at <ref> is yard/games/<id>/release.json, {commit, art, note}: the commit the site's build of it is made
-# from, so its unfinished head is never published. The pinned commit's yard folder is copied out of git and its own
+# A game's pin at <ref> is yard/games/<id>/release.json, {commit, art, note, news}: the commit the site's build of it is
+# made from, so its unfinished head is never published. The pinned commit's yard folder is copied out of git and its own
 # `pnpm shelf:build --game <id>` builds the game (the steps travel with the game; nothing here names one). Its client
 # is either a folder with its own build (the first game's) or a module the shell draws (yard/packages/core clientOf);
-# shelf:build builds both. OUT gets a folder a game:
+# shelf:build builds both, and both take their music from one cache. OUT gets a folder a game:
 #
 #   OUT/<id>/build      the build (a link into the cache below, unless that is off)
-#   OUT/<id>/pin.json   {id, commit (8 hex, as a run's header names it), art, note, date (the pinned commit's)}
+#   OUT/<id>/pin.json   {id, commit (8 hex, as a run's header names it), art, note, news, date (the pinned commit's)}
 #
 # which is what scripts/roguelike/published.py describes and publish.sh copies to the site.
 #
@@ -20,9 +20,12 @@
 # node alone.
 #
 # Music beds are downloaded once and kept in YARD_AUDIO_CACHE (default: this checkout's own
-# yard/packages/client/node_modules/.cache/yard-audio), for every game: shelf:build makes a shell game's beds from it and
-# says on lines of their own which it could not make, which holds nothing back; a folder client's own build finds it at
-# its place in that client. For a folder client a missing bed fails the build, unless YARD_MUSIC=optional.
+# yard/packages/client/node_modules/.cache/yard-audio). YARD_MUSIC=optional ships without a bed that could not be
+# downloaded; by default a missing bed fails the build.
+#
+# Each script, style sheet and JSON file of a build is written once more beside itself pressed with brotli at its hardest
+# (<file>.br, frontend/press.mjs), and the site's server sends that copy. What comes before a title is over a quarter
+# smaller than as the proxy presses it: Last Train's 310 KB for 423, the Beast's 440 for 614 (2026-12-22).
 #
 # A game's build is its pinned commit's, its art folder's and the settings' below, so it is kept in YARD_SHELF_CACHE
 # (default: yard/shelf in the git folder every worktree shares) and only a moved pin is built: seven games took over
@@ -36,6 +39,7 @@ OUT="${2:?${USAGE}}"
 shift 2
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 YARD_MUSIC="${YARD_MUSIC:-required}"
+PRESS="${ROOT}/frontend/press.mjs"
 CACHE="${YARD_AUDIO_CACHE:-${ROOT}/yard/packages/client/node_modules/.cache/yard-audio}"
 WORK="$(mktemp -d)"
 PART=""
@@ -64,7 +68,7 @@ for ID in "$@"; do
   fi
   { read -r COMMIT; read -r ART; read -r SAID; } < <(node -e '
     const p = JSON.parse(process.argv[1]);
-    console.log(`${p.commit ?? ""}\n${p.art ?? ""}\n${JSON.stringify({ art: p.art ?? null, note: p.note ?? null }).slice(1)}`);
+    console.log(`${p.commit ?? ""}\n${p.art ?? ""}\n${JSON.stringify({ art: p.art ?? null, note: p.note ?? null, news: p.news ?? null }).slice(1)}`);
   ' "${RELEASE}")
   if [ -z "${COMMIT}" ] || ! THE_COMMIT="$(git -C "${ROOT}" show -s --abbrev=8 --format='%H %h %cI' "${COMMIT}^{commit}" 2>/dev/null)"; then
     echo "ERROR: ${PIN} names commit '${COMMIT}', which this repository does not hold (git fetch origin)" >&2
@@ -73,7 +77,7 @@ for ID in "$@"; do
   read -r FULL SHORT DATE <<< "${THE_COMMIT}"
   mkdir "${OUT}/${ID}"
   printf '{"id":"%s","commit":"%s","date":"%s",%s\n' "${ID}" "${SHORT}" "${DATE}" "${SAID}" > "${OUT}/${ID}/pin.json"
-  KEY="$(printf '%s\n' "${FULL}" "${ART}" "${VITE_YARD_HOME}" "${VITE_YARD_HOME_LABEL}" "${VITE_YARD_RUNLOG}" "${YARD_MUSIC}" | git hash-object --stdin)"
+  KEY="$(printf '%s\n' "${FULL}" "${ART}" "${VITE_YARD_HOME}" "${VITE_YARD_HOME_LABEL}" "${VITE_YARD_RUNLOG}" "${YARD_MUSIC}" "$(git hash-object "${PRESS}")" | git hash-object --stdin)"
   KEPT="${KEEP}/${ID}-${SHORT}-${KEY:0:12}"
   if [ "${KEEP}" != off ] && [ -d "${KEPT}" ]; then
     echo ">> ${ID}: ${SHORT} as it was built before"
@@ -104,12 +108,14 @@ for ID in "$@"; do
       mkdir -p "${G}/${CLIENT}/node_modules/.cache"
       ln -sfn "${CACHE}" "${G}/${CLIENT}/node_modules/.cache/yard-audio"
     fi
-    # The commit every run this build records names (vite.config.ts): a copy out of git has no .git to ask.
+    # The commit every run this build records names (vite.config.ts): a copy out of git has no .git to ask. A shell game's
+    # build makes its music itself and reads the cache by its name, so a fresh copy downloads no track again.
     VITE_YARD_COMMIT="${SHORT}" YARD_AUDIO_CACHE="${CACHE}" pnpm -s shelf:build --game "${ID}" --out "${OUT}/${ID}/build"
   )
   if [ -n "${CLIENT}" ] && [ -f "${G}/${CLIENT}/src/audio/beds.ts" ]; then
     node "${ROOT}/scripts/roguelike/yard-beds-built.mjs" "${G}/${CLIENT}" "${YARD_MUSIC}"
   fi
+  node "${PRESS}" "${OUT}/${ID}/build"
   if [ "${KEEP}" != off ]; then
     # Named in one step, and only by the first of two that built it at once.
     PART="$(mktemp -d "${KEEP}/.part-XXXXXX")"

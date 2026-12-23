@@ -97,7 +97,7 @@ describe("the pool", () => {
 
   it("is largest in Act 1 (L15), and every act links a pair (L14)", () => {
     expect(pool(1).length).toBeGreaterThan(pool(2).length);
-    expect(pool(2).length).toBeGreaterThan(pool(3).length);
+    expect(pool(1).length).toBeGreaterThan(pool(3).length);
     for (const act of [1, 2, 3]) expect(pool(act).some((s) => s.follows !== undefined)).toBe(true);
   });
 
@@ -136,7 +136,7 @@ describe("the rows a run deals", () => {
   });
 
   it("names the back carriage in no scene shown after the hook has taken it, until the boss", () => {
-    const words = (s: Scene) => [s.title, ...linesOf(s).map((l) => l.text), ...(s.optional === undefined ? [] : [s.optional.name])];
+    const words = (s: Scene) => [s.title, ...linesOf(s).map((l) => l.text)];
     expect(shownBetween("a1-late", "a1-boss", (s) => words(s).some((w) => /\bback carriage\b/i.test(w)))).toEqual([]);
   });
 

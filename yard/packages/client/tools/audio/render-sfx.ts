@@ -25,6 +25,9 @@ import type { Patch } from "./patches.ts";
 import { SFX_DIR, writeIndex } from "./paths.ts";
 import { Synth, takeSeed } from "./synth.ts";
 
+/** What sound is drawn in outside a browser, for a game's own audio tools: this package alone depends on it. */
+export { OfflineAudioContext };
+
 /** The momentary ceiling sits this far under the bus's sample peak. */
 export const MOMENTARY_UNDER_PEAK = 12;
 /** The last few ms fade to zero, so a cut tail never clicks. */

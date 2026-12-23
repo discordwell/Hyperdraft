@@ -63,16 +63,16 @@ describe("who comes to the whale", () => {
     expect(won(fight("a3-first-slime", 3, [KIT_FIXED])).run.kit).toEqual([KIT_FIXED]);
   });
 
-  it("is what a fight finds: a hard fight's always, the squid left behind only where he has not come already", () => {
+  it("is whom a won fight finds, whoever has come already", () => {
     expect(won(fight("a3-unfed", 3, [KIT_FIXED])).run.kit).toEqual([KIT_FIXED, "kit-unfed"]);
     expect(won(fight("a3-first-frozen", 3, [KIT_FIXED])).run.kit).toEqual([KIT_FIXED, "kit-deserter-late"]);
-    expect(won(fight("a3-first-frozen", 3, [KIT_FIXED, "kit-deserter"])).run.kit).toEqual([KIT_FIXED, "kit-deserter"]);
+    expect(won(fight("a3-first-frozen", 3, [KIT_FIXED, "kit-deserter"])).run.kit).toEqual([KIT_FIXED, "kit-deserter", "kit-deserter-late"]);
   });
 
   it("is said by name beside her catch, but in the fight they stand in", () => {
     const r = (...kit: string[]): FallRun => ({ ...fallRunOf(fresh(game).run), kit });
     expect(fallCarried(game, r())).toBeNull();
-    expect(fallCarried(game, r("kit-freed", "kit-sparks", KIT_FIXED))).toBe("Coming to the whale: The Fish from the Net, The Firefly Squid and The First Ones There");
+    expect(fallCarried(game, r("kit-freed", "kit-sparks", KIT_FIXED))).toBe("Beside you at the whale: The Fish from the Net, The Firefly Squid and The First Ones There");
     expect(kitName(game, "kit-pigs")).toBe("The Sea Pigs");
     expect(fallCarried(game, r("kit-freed"), { es: fight("boss-3", 3, ["kit-freed"]), s: null })).toBeNull();
     expect(fallCarried(game, r("kit-freed"), { es: fight("a3-spider", 3), s: null })).not.toBeNull();

@@ -68,13 +68,12 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(content.flags["cave_in_unanswered" as FlagId]).toBeUndefined();
   });
 
-  it("the midpoint is Down Number Nine: its lead names it, Nell at the cage, the Miner's line, its steps, and Say Nell's name heals 5 and brings Walt home", () => {
+  it("the midpoint is Down Number Nine: its lead names it, Nell at the cage, its steps, and Say Nell's name heals 5 and brings Walt home", () => {
     expect(act2.midpoint).toBe("a2_midpoint_down_number_nine");
     expect(leadOf(act2.midpoint).target).toEqual({ kind: "case", case: "down_number_nine" });
     const nine = caseOf("down_number_nine");
-    expect([nine.name, nine.place.plate, nine.people, nine.opening]).toEqual([
+    expect([nine.name, nine.place.plate, nine.people]).toEqual([
       "Down Number Nine", "bg/case/down_number_nine", [{ who: "nell", at: 0.06 }],
-      { who: { by: "enemy", enemy: "sandhog" }, says: "Turn that lamp out. They don't like the light down here." },
     ]);
     // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last (spine.ts says why).
     expect(nine.enemies.map((e) => e.enemy)).toEqual(["deep_shift", "sandhog"]);
@@ -191,7 +190,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     // Dunne is off the reverse shot (the told last wave stood on him there); his shout comes with his face beside it.
     expect(rally.beats[1]!.people!.map((p) => [p.who, p.figure ?? null])).toEqual([["chairman", "person.chairman_seated"], ["dot", "person.dot_clerk"]]);
     const debts = rally.beats[1]!.steps[0]!;
-    expect([debts.name, debts.line]).toEqual(["The men's debts", { who: { by: "person", person: "dunne" }, says: "Go on, sit down in Number Nine! I hope you drown down there." }]);
+    expect([debts.name, debts.line]).toEqual(["The men's debts", { who: { by: "person", person: "dunne" }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." }]);
     expect(debts.onFill.map((op) => op.op)).toEqual(["flee", "swapAction"]);
     expect(rally.optional?.reward).toEqual([{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "setFlag", flag: "lapel_lamp" }]);
   });

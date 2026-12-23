@@ -2,13 +2,14 @@
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
+import { comersWith, fallBy } from "./fell.ts";
 import { blowOf, foeBlow } from "./skin/blows.ts";
 import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
-const ZONE: Readonly<Partial<Record<Zone, string>>> = { hand: "hand", unseen: "draw", window: "draw", discard: "discard", exhausted: "exhausted", deck: "deck" };
+const ZONE: Readonly<Partial<Record<Zone, string>>> = { hand: "hand", unseen: "draw", window: "draw", discard: "discard", exhausted: "exhausted", deck: "deck", taken: "taken" };
 
 function actorOf(block: Block<GameEvent>, within: readonly Block<GameEvent>[], at: At): FigureId | null {
   const turn = within.at(-1);
@@ -87,22 +88,30 @@ function endOf(e: Extract<GameEvent, { e: "encounterEnded" }>, at: At): readonly
 }
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
+  const comers = cue.t === "event" ? comersWith(e, cue.within) : [];
   switch (e.e) {
     case "hit": {
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }];
+      const falls = fallBy(e, cue.t === "event" ? cue.within : []) !== null && weightAt(whoOf(e.target), at) !== "boss";
+      return some({ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }, falls ? { beat: "own", move: say.fells, who: whoOf(e.target), ms: 0 } : null);
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
-      return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
+      // What a newcomer brings along it comes in with.
+      return comers.some((x) => e.unit.unit === "enemy" && x.enemy === e.unit.uid) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
-      return [{ beat: "arrive", who: enemyId(e.enemy), from: "right" }];
+      return comers[0] === e ? comers.map((x) => ({ beat: "arrive", who: enemyId(x.enemy), from: "right" })) : [];
     case "defeated":
       return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at) }];
     case "cardMoved": {
+      if (e.to === "taken" && e.by !== undefined && cue.t === "event") {
+        // All it swallows at once goes down together.
+        const all = (cue.within.at(-1)?.children ?? []).filter((x): x is typeof e => "e" in x && x.e === "cardMoved" && x.to === "taken" && x.by === e.by);
+        if (all.length > 0 && all.indexOf(e) === 0) return [{ beat: "pose", who: enemyId(e.by), pose: say.gulp(all.length), as: "idle" }, wait(520, at)];
+      }
       const from = ZONE[e.from];
       const to = ZONE[e.to];
       return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];

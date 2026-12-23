@@ -4,8 +4,9 @@
 import { endsOf } from "./met.ts";
 import { Odds, alike, isWare, laidAt } from "./odds.ts";
 import type { Point } from "./odds.ts";
-import type { Offer, RunPlan, StopId, Who } from "./plan.ts";
+import type { Offer, RunPlan, Stop, StopId, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
+import { besideLike } from "./words.ts";
 
 /** What can bring it: the run's start, a stop, or one who stands at a stop (`page`: its own, as `Who.page`), and how. `acts`: how often one of them has it, act by act, 0 where none stands. */
 export type Source = { readonly name: string; readonly page?: string; readonly how: Offer["how"]; readonly acts: readonly number[] };
@@ -51,9 +52,14 @@ function sourcesOf(plan: RunPlan, odds: Odds, id: string): readonly Source[] {
     acts: plan.acts.map((_, a) => (stands(a) && (o.acts === undefined || o.acts.includes(a + 1)) ? odds.inOne(o, a) : 0)),
   });
   const stands = (kind: StopId) => (a: number): boolean => (plan.acts[a]!.holds[kind]?.most ?? 0) > 0 || (plan.acts[a]!.rows ?? []).some((r) => (r[kind] ?? 0) > 0);
+  /** What a stop brings that the one it is like does not bring too, wherever this one stands: of two alike, one line says it. */
+  const offersOf = (s: Stop): readonly Offer[] => {
+    const beside = besideLike(plan, s);
+    return beside !== null && plan.acts.every((_, a) => !stands(s.id)(a) || stands(beside.like.id)(a)) ? beside.offers : (s.offers ?? []);
+  };
   return [
     ...(plan.opens ?? []).filter(holds).map((o) => source({ name: "As a run starts" }, o, (a) => a === 0)),
-    ...plan.stops.flatMap((s) => (s.offers ?? []).filter(holds).map((o) => source({ name: s.name }, o, stands(s.id)))),
+    ...plan.stops.flatMap((s) => offersOf(s).filter(holds).map((o) => source({ name: s.name }, o, stands(s.id)))),
     ...plan.stops.flatMap((s) => {
       const crew = new Map<string, Who>();
       for (const a of plan.acts) for (const w of a.who?.[s.id] ?? []) crew.set(w.name, w);

@@ -1,7 +1,7 @@
 /**
  * Cats: the board (`CatsBoardInner`) and the deckbuilder module (`cats`, which registry.ts registers).
  *
- * The board draws one client state (`CatsView`, hooks/useCatsGame.ts) on the client kit
+ * The board draws one client state (`CatsView`, games/catsView.ts) on the client kit
  * (components/draft), the template the other Draft-door boards copy:
  *  - `TurnBanner` above the board says whose move it is and what to do;
  *  - the trick area holds the last trick resolved (`mode_state.last_trick`) until the next one
@@ -61,7 +61,7 @@ import {
   type CatsTrinkets,
   type CatsView,
   type ScoreBreakdown,
-} from '../hooks/useCatsGame';
+} from './catsView';
 
 // ---------------------------------------------------------------------------
 // Palette and words

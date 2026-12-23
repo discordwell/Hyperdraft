@@ -10,12 +10,77 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { hash01 } from "../../../../packages/shell/src/stage/rig.ts";
 import type { Running } from "../scene.tsx";
+import { FIG } from "../shape.tsx";
 
 /** A foe's own place in the beat, so no two run in step. */
 export const saltOf = (who: FigureId): number => hash01(who, 11);
 
 /** A figure of the scene where it stands this frame, its ride counted: the middle of its foot, and its size. */
 export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number };
+
+/**
+ * What rides a carriage beside its card, by the card (its uid), so a fire and a herd go where their card goes: `who` is the
+ * carriage it stands on now; `alight` the turn ends its fire has left, 0 for none; `cows` how many are aboard.
+ */
+export type Load = { readonly card: number; readonly who: FigureId; readonly alight: number; readonly cows: number };
+/** Every carriage on fire or with a cow aboard, front to back, and the cows in the cab, where none has a carriage to ride. */
+export type Aboard = { readonly loads: readonly Load[]; readonly cab: number };
+export const NOBODY: Aboard = { loads: [], cab: 0 };
+
+/** What rides the train as its rules keep it (mechanics `TrainState`): by card uid as text, and the cows in the cab. */
+export type Riding = { readonly alight: Readonly<Record<string, number>>; readonly cows: Readonly<Record<string, number>>; readonly cab: number };
+
+/** An empty train's. */
+export const NO_RIDING: Riding = { alight: {}, cows: {}, cab: 0 };
+
+const less = (r: Readonly<Record<string, number>>, card: string): Readonly<Record<string, number>> => (r[card] === undefined ? r : Object.fromEntries(Object.entries(r).filter(([k]) => k !== card)));
+
+/** What rides it after the train tells `ev` of a card, `n` with it: the page plays a step event by event (engine.tsx `fold`). */
+export function ridingAfter(r: Riding, ev: string, card: number | undefined, n: number): Riding {
+  const k = String(card);
+  switch (ev) {
+    case "light":
+      return card === undefined ? r : { ...r, alight: { ...r.alight, [k]: n } };
+    case "cows":
+      return card === undefined ? r : { ...r, cows: { ...r.cows, [k]: (r.cows[k] ?? 0) + n } };
+    case "cab":
+      return { ...r, cab: r.cab + n };
+    // Every cow but those of the carriage they gather on is on its way there, or to the cab.
+    case "gather":
+      return { ...r, cows: r.cows[k] === undefined ? {} : { [k]: r.cows[k] }, cab: card === undefined ? r.cab : 0 };
+    case "out":
+      return { ...r, alight: less(r.alight, k) };
+    // The next card coupled takes the cab's cows: it is told as `cows`, just after.
+    case "couple":
+      return { ...r, cab: 0 };
+    case "burnUp":
+    case "loose":
+    case "saved":
+    case "tip":
+    case "cut":
+    case "kick":
+    case "uncouple":
+    case "hook":
+    case "pull":
+      return { ...r, alight: less(r.alight, k), cows: less(r.cows, k) };
+    default:
+      return r;
+  }
+}
+
+/** What rides it as a turn starts: the end of the one before took a turn end off every fire. */
+export const ridingNext = (r: Riding): Riding => ({ ...r, alight: Object.fromEntries(Object.entries(r.alight).map(([k, ends]) => [k, Math.max(1, ends - 1)])) });
+
+/** What rides each carriage, front to back, by the card on each flatcar. */
+export function aboardOf(cars: Readonly<Record<string, number>>, r: Riding): Aboard {
+  const loads = Object.entries(cars)
+    .map(([flatcar, card]): Load & { readonly at: number } => ({ at: Number(flatcar), card, who: FIG.car(Number(flatcar)), alight: r.alight[String(card)] ?? 0, cows: r.cows[String(card)] ?? 0 }))
+    .filter((l) => l.alight > 0 || l.cows > 0)
+    .sort((a, b) => a.at - b.at);
+  return { loads: loads.map(({ card, who, alight, cows }) => ({ card, who, alight, cows })), cab: r.cab };
+}
+/** What a scene says of it (scene.tsx `Running.aboard`), read. */
+export const aboardIn = (said: string | undefined): Aboard => (said === undefined ? NOBODY : (JSON.parse(said) as Aboard));
 
 export type Going = {
   readonly moving: boolean;
@@ -42,6 +107,8 @@ export type Going = {
   /** The Heat in the boiler, and how that burns: 0 cold to 1, half way at 8. */
   readonly heat: number;
   readonly fire: number;
+  /** How much deeper the night is drawn round what burns, 0 to 1 (fire.ts): a lamp shows more in it. */
+  readonly night: number;
   readonly engine: Standing;
   /** Every figure on the stage, the engine among them. */
   readonly standing: readonly Standing[];

@@ -10,7 +10,7 @@ import { game } from "../content/index.ts";
 import { T, terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { DRESS_TIPS } from "./dress.tsx";
-import { TAKES_THING } from "./shape.tsx";
+import { CONTROL, TAKES_THING } from "./shape.tsx";
 import { freeNow } from "./cage.tsx";
 import { cageOf, encounterOf, faceOf, loudNow, loudNumber, pageObs, presentedHand } from "./table.tsx";
 
@@ -101,6 +101,22 @@ const pastNoise = (m: Model): boolean => {
 };
 
 const cageSeen = (m: Model) => cageOf(pageObs(m));
+
+/** The first card of his hand that puts up bars as it is played now, by the plays' own previews; null for none. */
+function barsCard(m: Model): number | null {
+  const [turn, bars] = [pageObs(m)?.turn, cageSeen(m)?.bars ?? 0];
+  const puts = (uid: number): boolean => m.legal.some((l) => l.action.t === "play" && (l.action.card as unknown as number) === uid && (turn?.previews[l.key]?.bars ?? 0) > bars);
+  return presentedHand(m)?.hand.find((h) => puts(h.uid))?.uid ?? null;
+}
+
+const END_TURN = `[data-control="${CONTROL.endTurn}"]`;
+/** What the guide points at as it says what the cage pushes: END TURN once the bars hold; until then a card that puts some up, and the cage with none in the hand. */
+function doorAt(m: Model): string {
+  if ((cageSeen(m)?.door.short ?? 0) <= 0) return END_TURN;
+  const card = barsCard(m);
+  return card === null ? CAGE : `[data-card-zone="hand"][data-card-uid="${card}"]`;
+}
+
 /** A door has shut on something, or something got out. */
 const doorDone = (m: Model): boolean => {
   const c = cageSeen(m);
@@ -153,7 +169,8 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
       const n = c.door.short;
       return n > 0 ? `${push} Put up ${n} ${c.bars > 0 ? "more " : ""}${n === 1 ? "bar" : "bars"} to shut it in.` : `${push} Your ${c.bars} bars hold, and the door shuts.`;
     },
-    at: '[data-control="end-turn"]',
+    // Regression (a fresh player on Hard, 2026-12-22, shot 0024): it said "Put up 8 bars" with its ring round END TURN.
+    at: (s) => doorAt(s.model),
     clear: `${FIGHT}, ${CAGE}`,
     when: (s) => (cageSeen(s.model)?.door.heads ?? 0) > 0,
     done: (s) => doorDone(s.model),

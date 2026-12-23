@@ -5,7 +5,7 @@ import { gold, ink, ivory, palettes, pigments, shine } from "../../skin-sprites.
 /** One foe drawn, facing left: striking, hurt, or neither. */
 export type Drawing = (strike: boolean, hurt: boolean) => string;
 
-export const shell = "url(#shell)", deep = "url(#deep)", brass = "url(#brass)", silk = "url(#silk)", lamp = "url(#lamp)";
+export const shell = "url(#shell)", deep = "url(#deep)", brass = "url(#brass)", silk = "url(#silk)", lamp = "url(#lamp)", wing = "url(#wing)", hem = pigments.hem;
 export const bone = "url(#bone)", blue = "url(#blue)", iron = "url(#iron)", silver = "url(#silver)", red = "url(#red)", dusk = "url(#dusk)", weed = "url(#weed)";
 export const repeat = (count: number, draw: (index: number) => string) => Array.from({ length: count }, (_, index) => draw(index)).join("");
 export const group = (transform: string, body: string) => `<g transform="${transform}">${body}</g>`;
@@ -34,7 +34,7 @@ export function gradient(name: string, colors: readonly string[]) {
   return `<linearGradient id="${name}" x1="25%" x2="65%" y2="100%">${colors.map((color, index) => `<stop offset="${index / (colors.length - 1)}" stop-color="${color}"/>`).join("")}</linearGradient>`;
 }
 export function paints(act: number) {
-  return `<defs>${gradient("shell", palettes[act]!)}${gradient("deep", pigments.deep)}${gradient("silk", pigments.silk)}${gradient("brass", pigments.brass)}
+  return `<defs>${gradient("shell", palettes[act]!)}${gradient("deep", pigments.deep)}${gradient("silk", pigments.silk)}${gradient("wing", pigments.wing)}${gradient("brass", pigments.brass)}
     ${gradient("bone", ["#fffaf0", "#e9dcc8", "#8f86a6"])}${gradient("blue", ["#6db4f2", "#2b5cb4", "#141d55"])}${gradient("iron", ["#8d8cb8", "#3d3a5e", "#14122a"])}
     ${gradient("silver", ["#ffffff", "#b9c8ea", "#5d62a0"])}${gradient("red", ["#ff9c7e", "#d9483f", "#6a1734"])}${gradient("dusk", ["#8d5cd6", "#432a86", "#150e33"])}${gradient("soft", ["#fbeaff", "#d9b4ea", "#8a5fb8"])}${gradient("green", ["#c8ffc4", "#3fae6a", "#114a44"])}${gradient("weed", ["#6fd0b4", "#237c74", "#0d3a47"])}
     <linearGradient id="beam"><stop stop-color="#fff6cf" stop-opacity="0"/><stop offset="1" stop-color="#fff6cf" stop-opacity=".9"/></linearGradient>

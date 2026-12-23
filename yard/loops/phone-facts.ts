@@ -2,7 +2,7 @@
 // draws, after the desk pass (loops/facts.ts): the page is opened at the first size of the phone grid
 // (harness/targets.ts PHONE_GRID) in a touch context, a phone's (a touch screen, a mobile viewport, a device pixel ratio
 // of 3: `screen.phone-device`), and the form it draws there is read (`[data-region=app][data-form]`). A game drawn in
-// the desk form alone is read no further: its index says `form: "desk"`, and the phone checks give it one plain finding.
+// the desk form alone is read no further: its index says `form: "desk"`, and the step's last line says so.
 // A game drawn in the phone form is read:
 //
 // - every frame at every phone size: the frame facts (packages/shell/gfx/facts.ts, with no photograph) and the phone
@@ -56,7 +56,7 @@ export const PHONE_NAMES: readonly string[] = PHONE.map(sizeName);
 /** What decides a phone page's read: the phone walker, the frame facts' walker, this pass and the finger. */
 export const PHONE_WALKER = sha(String(PHONE_FACTS_VERSION), read("../packages/shell/gfx/phone.ts"), read("../packages/shell/gfx/facts.ts"), read("./phone-facts.ts"), read("../packages/shell/gfx/input/finger.ts")).slice(0, 12);
 
-/** The touch context every phone page is read in: a phone's pixel ratio (`screen.phone-device`), touch, a mobile viewport. */
+/** The touch context every phone page is read in: a phone's pixel ratio (harness/targets.ts `screen.phone-device`), touch, a mobile viewport. */
 export const PHONE_DEVICE = { scale: (LIMITS["screen.phone-device"].value as readonly number[])[0]!, touch: true, mobile: true } as const;
 
 /**
@@ -433,7 +433,7 @@ export async function phonePass(o: { readonly browser: Browser; readonly url: st
 // The seven planted faults: each laid on a frame of the game's own at the first phone size, on a page of its own, and
 // shown only when the phone read finds it.
 
-/** A button 40 px square, under the floor of 44 (`screen.phone-press`). */
+/** A button 40 px square, under the floor of 44 (harness/targets.ts `screen.phone-press`). */
 export const PLANT_SMALL = "a 40 px button";
 /** Words shown by a `:hover` rule alone. */
 export const PLANT_HOVER = "words shown on hover alone";

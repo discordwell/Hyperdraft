@@ -13,8 +13,8 @@ import type { CardUid, CaseDef, EncSim, EventBlock, Game, GameEvent, GameState, 
 import { caseId, cloneState, createLog, dealHit, emitMech, encSim, indexById, legalAction, legalActions, startEncounter, step, toExhausted } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
-import type { FittingKey } from "../../content/keys.ts";
 import { CINDER, fitting } from "../../content/keys.ts";
+import { relicOf } from "../../content/relics.ts";
 import { ash } from "../../mechanics/ash/index.ts";
 import { ASH_TUNING, ashTuning } from "../../mechanics/ash/tuning.ts";
 import { CINDER_DEF } from "../../mechanics/train/cards.ts";
@@ -104,11 +104,8 @@ export const HP = 200;
 
 const base = scaffold.content;
 
-const FITTINGS: readonly (readonly [FittingKey, string])[] = [
-  ["spark_arrestor", "Spark Arrestor"],
-  ["asbestos_gloves", "Asbestos Gloves"],
-];
-const RELICS: RelicDef[] = FITTINGS.map(([k, name]) => ({ id: fitting(k), name, rarity: "common", passives: { triggers: [], statics: [] } }));
+/** The game's two fittings the ash reads. */
+const RELICS: readonly RelicDef[] = (["spark_arrestor", "asbestos_gloves"] as const).map(relicOf);
 export const SPARK_ARRESTOR = fitting("spark_arrestor");
 export const GLOVES = fitting("asbestos_gloves");
 

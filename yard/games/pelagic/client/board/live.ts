@@ -60,6 +60,7 @@ const WORD_MS = 2400;
 /** What a fish let go where it may not act is told. */
 export const REFUSED: Readonly<Record<Exclude<Refusal, Does> | "taken", string>> = {
   new: "New this turn: it can guard or wait",
+  last: "It leaves before the hunt strikes",
   empty: "Nothing to eat yet: what dies leaves food",
   taken: "The food is already spoken for",
 };
@@ -74,8 +75,8 @@ type May = (fish: number, order: OrderChoice) => boolean;
 /** The order a fish takes put at a place: one that can strike or eat and still guard keeps the one when it is given the other (turn.tsx `putAt`). */
 type Put = (fish: number, place: OrderChoice) => OrderChoice;
 
-/** What a fish was let go to do. */
-export type Dropped = { readonly fish: number; readonly order: OrderChoice; readonly does: Does | null };
+/** What a fish was let go to do: the order of the place it was over, or what it does there. `refused`: that place would not have it. */
+export type Dropped = { readonly fish: number; readonly order: OrderChoice; readonly does: Does | null; readonly refused: boolean };
 
 class Live {
   scene: Scene | null = null;
@@ -288,7 +289,7 @@ class Live {
     }
     this.told();
     this.draw();
-    return back ? null : { fish: h.id, order: h.does === null ? this.put(h.id, h.order) : h.order, does: h.does };
+    return back ? null : { fish: h.id, order: h.does === null ? this.put(h.id, h.order) : h.order, does: h.does, refused: h.refused !== null };
   }
 
   /**
