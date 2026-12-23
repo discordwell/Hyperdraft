@@ -107,8 +107,8 @@ const LISTS = {
   105: cards(true),
   109: cards(false),
   106: [...OLD.keys()].filter((k) => /^(page|person)\//.test(k) && k !== "person/loy"),
-  // Six scenes are no longer in the story (2026-12-23): the way between acts is two or three pictures, most without a line.
-  107: [...OLD.keys()].filter((k) => /^(scene|event)\//.test(k) && !/^scene\/(left-|yard$|letters$|minds-back$)/.test(k)),
+  // The story's pictures are thought anew in scenes.mjs (113, 114), as friezes; here only what stands at an event.
+  107: [...OLD.keys()].filter((k) => /^event\//.test(k)),
   108: [...OLD.keys()].filter((k) => /^(relic|jar)\//.test(k)),
 };
 let all = 0;
