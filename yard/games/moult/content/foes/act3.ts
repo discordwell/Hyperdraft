@@ -38,9 +38,10 @@ export const beasts3: EnemyDef[] = [
     moves: [move("looks", "Stops and looks", "bite", does("looks"), aside(8)), move("runs", "Runs you down", "bite", strikes(9, 3)), move("runs_on", "Runs you down", "bite", strikes(9, 3))],
     rules: [{ is: "courses", on: "looks", under: 15, least: 20 }],
   }),
+  // 39 as three knocks, and open as she walks in (the fights below). 2026-12-23: it stood shut on turn 1, and from turn 2 on every hit of a late deck is one of 20, which shuts it for nothing; one Miss took all of the 39.
   beast("doorhead", "Doorhead", {
     acts, hp: 165,
-    moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(39))],
+    moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(13, 3))],
     rules: [{ is: "doors", on: "shut", then: "butts", shell: 25, least: 20 }],
   }),
   beast("master_gunner", "Master Gunner", {
@@ -237,8 +238,8 @@ export const fights3: CaseDef[] = [
   fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"),
   or(fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"), "courser", "courser"),
   or(fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"), "vinegaroon", "taster@forks"),
-  fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead", "vinegaroon@claws"),
-  or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead", "master_gunner"), "doorhead", "master_gunner@0"),
+  fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead@butts", "vinegaroon@claws"),
+  or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"),
   fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"),
   or(fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"), "petitioner", "headsman@holds"),
   or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"),
