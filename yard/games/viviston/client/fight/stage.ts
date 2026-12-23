@@ -2145,7 +2145,7 @@ export class Stage {
   /** How a container of hers is painted, and what tells this look from another. */
   /** On trial a container that held a blow is a picture of its own. */
   private crushed(id: string): ((g: CanvasRenderingContext2D) => void) | null { return this.o.her.rests === true && /* only a long one is painted so */ this.deep() < 0.6 * this.crate() ? crushed(this.paint(id), this.crate()) : null; }
-  private boxed(id: string): { readonly key: string; readonly paint: (g: CanvasRenderingContext2D) => void } { const paint = this.paint(id); return { key: `${paint} ${boxSeen(paint)}`, paint: (g) => box(g, paint, this.crate(), this.trial ? this.deep() : undefined) }; }
+  private boxed(id: string, wide = this.crate(), high = this.deep()): { readonly key: string; readonly paint: (g: CanvasRenderingContext2D) => void } { const paint = this.paint(id); return { key: `${paint} ${boxSeen(paint)}`, paint: (g) => box(g, paint, wide, this.trial ? high : undefined) }; }
   /** What she holds before a rib has stopped a blow of `n`, and `left` of it is there: it is driven back towards her with every hand on it, comes up again, and shows for good where it was struck (asked for so, 2026-12-23). */
   checks(id: string, by: string, rib: number, n: number, left: number): void {
     const v = this.view as Fight, p = this.p(id), to = this.rib(rib), long = Math.hypot(to.x - p.x, to.y - p.y) || 1, hard = n / Math.max(1, n + left);
@@ -2249,12 +2249,11 @@ export class Stage {
     if (stowed && (own || this.unmoored())) { /* she carries it herself, or will in a moment */ }
     else if (q.kind === "crate" && stowed && !this.trial) box(g, this.paint(q.id), 50 * this.k);
     else if (q.kind === "crate") {
-      const { key, paint } = this.boxed(q.id), lit = this.onto === q.id || this.quick(v, q.id);
+      const /* one that the fight stowed in another cubicle is as large there as those that she draws */ there = stowed && where !== null ? this.o.her.place(where) : null, wide = there?.wide ?? this.crate(), high = there?.high ?? this.deep();
+      const { key, paint } = this.boxed(q.id, wide, high), lit = this.onto === q.id || this.quick(v, q.id);
       // One in her hand shines softly round its own edge, and has no frame (asked for so, 2026-12-23).
       if (this.trial && held && !flies) { g.save(); g.shadowColor = lit ? "rgba(255,214,140,1)" : "rgba(255,226,190,.85)"; g.shadowBlur = (lit ? 34 : 24) * z * g.getTransform().a; g.fillStyle = "#1a0f16"; this.bends.edge(g, q.id, 0, 0, this.crate(), this.deep(), this.crushed(q.id) !== null); g.fill(); g.restore(); }
-      // One that the fight stowed in another cubicle is as large there as those that she draws.
-      const there = stowed && where !== null ? this.o.her.place(where) : null;
-      this.bends.draw(g, q.id, key, there?.wide ?? this.crate(), there?.high ?? this.deep(), paint, this.now, this.o.calm, this.crushed(q.id)); }
+      this.bends.draw(g, q.id, key, wide, high, paint, this.now, this.o.calm, this.crushed(q.id)); }
     else if (q.kind === "shell") { g.rotate(this.points(q) - Math.PI / 2); missile(g, 96 * z, !held, this.o.calm ? 0 : this.now, this.iron()); }
     else if (q.kind === "plate") plate(g, 50 * z);
     else if (this.hulls === null || q.kind !== "wreck") wreck(g, q.of ?? "pike", 54 * z);
