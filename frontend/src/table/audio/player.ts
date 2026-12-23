@@ -8,7 +8,7 @@ import { Synth, seedOf } from './synth';
 import type { Cue, Palette, Room, Voice } from './types';
 
 /** The last gain: how loud the greatest blow leaves the page, LUFS over its loudest 0.4 s. Everything else hangs from this one number. */
-export const LOUD = -11;
+export const LOUD = -10;
 /** One step of a voice's level is this many dB: a blow stands out, and the pointer stays near where it is hardly heard. */
 const SPREAD = 1.4;
 /** A place of level -14, its whole round: 20 dB under a common blow. The levels of places lie half a dB apart. */
