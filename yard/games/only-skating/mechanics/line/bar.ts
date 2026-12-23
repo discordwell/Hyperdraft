@@ -144,7 +144,7 @@ export function timesParts(t: LineTuning, bar: BarRead, spins: number, spinSpot:
   const kinds = kindsOn(bar).length;
   const own = (what: TimesPart["what"]): number => more.reduce((n, p) => n + (p.what === what ? p.adds : 0), 0);
   const parts: readonly TimesPart[] = [
-    { what: "tricks", n: barSize(bar), adds: t.adds.perTrick * barSize(bar) },
+    { what: "tricks", n: barSize(bar), adds: t.adds.perTrick * barSize(bar), of: { ...bar } },
     { what: "spin", n: spins, adds: spinTimes(t, spins, spinSpot) - 1 + own("spin") },
     { what: "kinds", n: kinds, adds: (t.adds.kinds[kinds] ?? 0) + own("kinds") },
     ...more.filter((p) => p.what !== "spin" && p.what !== "kinds"),

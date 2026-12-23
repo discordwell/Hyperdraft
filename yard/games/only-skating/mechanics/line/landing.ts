@@ -92,8 +92,10 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
   let plain = 0;
   return s.cards.map((c, i) => {
     for (const k of KINDS) bar[k] += puts[i]![k];
-    if (c.plain) plain += c.points;
-    else tricks += c.points * line.times(c);
+    if (c.plain) {
+      plain += c.points - (c.into ?? 0);
+      tricks += c.into ?? 0;
+    } else tricks += c.points * line.times(c);
     const last = i === s.cards.length - 1;
     const read = barLanded(es, bar);
     const spins = spinsCounted(es, s, read);
@@ -195,7 +197,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
     deals = floorOf(deals * on.share);
     items.push({ what: "thing", n: on.share, words: `${shareWord(on.share)} on each` });
   } else if (on?.all !== undefined) {
-    items.push({ what: "thing", n: on.all, words: `${on.name}'s ${on.all} on each` });
+    items.push({ what: "thing", n: on.all, whole: true, words: `${on.name}'s ${on.all} on each` });
     deals = on.all;
   }
 
