@@ -839,7 +839,7 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.gulp > 0 && !words.includes(`Gulp ${f.gulp}`)) marks.push(`has Gulp ${f.gulp}`);
   if (f.counts.length > 0) marks.push(countWords(f.counts));
   if (f.holds.length > 0) marks.push(`holds ${andList(f.holds)}`);
-  if (f.tapped) marks.push("tapped");
+  if (f.tapped) marks.push("tired");
   else if (f.isNew && !f.ready) marks.push(`new: can guard, not strike, eat${f.rise === null ? " or act" : ", act or rise"}`);
   if (f.last) marks.push("leaves as this turn ends, before the hunt strikes: cannot guard");
   if (f.act !== null && (f.act.can || f.ready)) marks.push(f.act.can ? "can act" : "cannot act now");
@@ -931,7 +931,7 @@ const goesSaid = (p: PackView, hunter: string): string => (p.him === null ? (p.h
 
 /** `striker`: whom it blocks, by name. `passes`: why it steps in front of nobody though it could, where some are told to strike. */
 function kinLine(k: KinView, striker: (id: number) => string, passes: string): string {
-  const can = k.dazzled ? "Dazzled, does nothing" : k.tapped ? "tapped, cannot block" : !k.canBlock ? "has blocked this turn" : k.blocks === null ? `can block${passes}` : blockSaid(k.blocks, striker(k.blocks.striker));
+  const can = k.dazzled ? "Dazzled, does nothing" : k.tapped ? "tired, cannot block" : !k.canBlock ? "has blocked this turn" : k.blocks === null ? `can block${passes}` : blockSaid(k.blocks, striker(k.blocks.striker));
   const marks = [k.damage > 0 ? `${k.damage} damage this round` : "", k.growth > 0 ? `grown ${k.growth}` : "", k.stung > 0 ? `Stung ${k.stung}` : "", k.shell > 0 ? `each hit on it is ${k.shell} smaller` : "", k.threads > 0 ? `what it hits, or what hits it, is Stung ${k.threads}` : ""].filter((x) => x !== "");
   return `  ${k.name} ${k.uid}, ${bodyWord(k.plate)}: ${[can, ...marks].join("; ")}.`;
 }
@@ -951,7 +951,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     const from = x.pulls === null ? undefined : v.strikes.slice(i + 1).find((y) => y.guards.includes(x.pulls!));
     const guards = x.pulls !== null ? `its Beckon pulls ${named([x.pulls])} in its way${from === undefined ? "" : ` and off ${from.says}`}${stand.length < 2 ? "" : `, then ${named(stand.slice(1))}`}` : stand.length === 0 ? (bitten === undefined ? "nothing guards it" : `nothing guards ${mine.get(bitten.follower) ?? "follower"} ${bitten.follower} from it`) : `guarded by ${stand.map((id) => `${mine.get(id) ?? "follower"} ${id}`).join(", then ")}`;
     const flags = x.flags.map((f) => FLAG_WORD[f]).join(", ");
-    const marks = [...(x.flags.includes("beckon") && x.pulls === null ? ["its Beckon pulls your smallest that stands untapped"] : []), ...(x.flags.includes("gape") ? ["what its Gape sinks leaves no food"] : [])].map((says) => `; ${says}`).join("");
+    const marks = [...(x.flags.includes("beckon") && x.pulls === null ? ["its Beckon pulls your smallest that is not tired"] : []), ...(x.flags.includes("gape") ? ["what its Gape sinks leaves no food"] : [])].map((says) => `; ${says}`).join("");
     const pack = v.pack.find((p) => p.foe === x.ref);
     lines.push(`${x.says.replace(/^the hunter/, "The hunter")}: ${x.n ?? "?"}${flags === "" ? "" : ` (${flags})`}, ${pack === undefined ? "" : `${goesSaid(pack, v.hunter?.name ?? "the hunter")}, `}${guards}${marks}.`);
   }
@@ -971,7 +971,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     ...(v.unfound.length === 0 ? [] : [`${named(v.unfound)} will not ${v.hunter?.own?.word === "tall" ? "reach" : "find"} it.`]),
     ...(v.swallows.length === 0 ? [] : [`The hunter swallows ${named(v.swallows)}${v.ownAfter?.count?.what !== "toughness" ? "" : `, and holds ${v.ownAfter.count.n} of ${v.ownAfter.count.of} ${v.ownAfter.count.what}`}.`]),
     ...(will === null ? [] : [`It will then have ${will.n}${will.of === null ? "" : ` of ${will.of}`} ${will.what}.`]),
-    ...(v.stuns.length === 0 ? [] : [`${v.hunter?.own?.word === "hooks" ? "Its hooks hold" : "Its tail stuns"} ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tapped next turn.`]),
+    ...(v.stuns.length === 0 ? [] : [`${v.hunter?.own?.word === "hooks" ? "Its hooks hold" : "Its tail stuns"} ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tired next turn.`]),
     ...(v.crosses.length === 0 ? [] : [`What is left of ${named(v.crosses)} joins the hunt.`]),
     ...(v.bitten.length === 0 ? [] : [`${andList(v.bitten.map((b) => `${v.kin.find((k) => k.uid === b.foe)?.name ?? "A kin"} ${b.foe} bites ${b.n} power and ${b.n} toughness out of ${named([b.follower])}`))}, for good.`]),
     ...bossSaid(v, named),
