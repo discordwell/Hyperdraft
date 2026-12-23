@@ -259,7 +259,7 @@ export class Scene {
   drops: Drop[] = [];
   lineup: number[] = [];
   /** What has already played out this turn. */
-  readonly past = { attack: false, hunt: false, raked: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
+  readonly past = { attack: false, hunt: false, raked: false, jetted: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
   readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; two: boolean } = { v: {}, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
   /** Whether a replay is telling what happened (stage.tsx): until it has, who goes has not gone and who comes has not come. */
   telling: () => boolean = () => false;
@@ -340,6 +340,7 @@ export class Scene {
       this.past.attack = false;
       this.past.hunt = false;
       this.past.raked = false;
+      this.past.jetted = false;
       this.blow = null;
       this.sent.clear();
       this.sums.clear();
@@ -1180,6 +1181,11 @@ export class Scene {
         this.counted = n;
         this.fizz(a.x, a.y, 10);
         return;
+      case "jets":
+        // Off in its own ink (sparks.ts), and it does not lie turned from the blow.
+        this.past.jetted = true;
+        a.play = null;
+        return;
       case "wakes": {
         // It comes round with its eyes open, and blows up what it has on its nose.
         this.counted = 1;
@@ -1584,6 +1590,8 @@ export class Scene {
           return;
         }
         if (this.past.dead.has(a.id)) return;
+        // His turn begins with it: one that had jetted off is back for it.
+        this.past.hunt = true;
         // His arm has it, and it goes into his mouth: his strikes are so much harder for it.
         this.past.dead.add(a.id);
         const arm = this.boss.arms.find((x) => x.who === a.id);
@@ -1726,20 +1734,20 @@ export class Scene {
       const n = Math.max(0.4, (5 * Math.max(0, own.count.n - Math.max(0, h.foe.hp - h.hp))) / own.count.of!);
       return { n, then: n };
     }
-    // It fills with each hit as its health goes, and has all its room again as the hunt's turn begins.
-    if (running && own !== null && h != null && jets(h)) {
-      const n = this.past.hunt ? 0 : clamp(own.wears + Math.max(0, h.foe.hp - h.hp) / own.count!.of!);
-      return { n, then: n };
-    }
+    if (running && own?.word === "jets") return { n: this.had(), then: this.had() };
     const n = lost ?? this.counted ?? own?.wears ?? 0;
     // Those stay loose until they go, and one that is waking stays half awake until it does.
     if (this.board.playing && own !== null && (lost !== null || own.wakes !== null)) return { n, then: Math.max(n, own.will) };
     return { n, then: running ? n : (own?.will ?? n) };
   }
 
-  /** How much of what its rule counts the hunter wears by now. */
-  wears(): number {
-    return this.counts().n;
+  /** The share of what it takes in a turn that one that jets off has had by now: more with each hit as its health goes, and all its room again as the hunt's turn begins. */
+  had(): number {
+    const h = this.board.hunter;
+    const jet = h?.own?.jet ?? null;
+    if (h === null || jet === null) return 0;
+    if (!this.board.playing && !this.telling()) return jet.had;
+    return this.past.hunt ? 0 : clamp(jet.had + Math.max(0, h.foe.hp - h.hp) / h.own!.count!.of!);
   }
 
   /** Whether the rehearsal has come past the last of her strikes that finds the hunter, and the hunt's own have still to come: always, where nothing moves. */

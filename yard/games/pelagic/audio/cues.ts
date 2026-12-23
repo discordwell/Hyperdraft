@@ -37,6 +37,8 @@ export const ONES = [
   "boss.holds", "boss.closes",
   // The Bottom's: they smell what lies there, its arms draw back, a strike goes into the mud, and it goes up to breathe
   "hunt.smells", "hunt.arms", "hunt.mud", "hunt.air",
+  // One that has had enough for this turn: off in its own ink
+  "hunt.jets",
   // The run
   "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.better", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
   "ui.full",
@@ -159,6 +161,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   feeds: "hunt.eats",
   curls: "hunt.rests",
   slimes: "hunt.mud",
+  jets: "hunt.jets",
   wakes: "stage.hunts",
   swallowed: "hunt.eats",
   bitten: "hurt",

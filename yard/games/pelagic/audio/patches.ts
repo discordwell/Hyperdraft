@@ -506,6 +506,8 @@ const ONE: { readonly [K in One]: Patch } = {
   "hunt.arms": fx(740, -7, (s) => { s.voice(0, 0.5, 92, 150, 0.8, 16, 0.4); s.rush(0, 0.5, 300, 1500, 0.7, 0.8, 0.9); for (let i = 0; i < 5; i++) s.drop(0.08 + i * 0.075, note(D4, i * 2), 0.07, 0.4, 0.9); }),
   // It goes in with a soft thud, the mud closes, and there was nobody there.
   "hunt.mud": fx(820, -6, (s) => { s.boom(0, 74, 0.2, 0.8); s.rush(0, 0.6, 900, 130, 0.9, 0.12, 0.6); s.glup(0.16, 96, 0.3, 1.1); s.bubbles(0.24, 0.5, 7, 200, 620, 0.5); }),
+  // It draws the water in, and all of it goes out behind it at once: a thud, a long rush that is soon far off, and ink that boils where it was.
+  "hunt.jets": fx(1300, -4, (s) => { s.rush(0, 0.09, 420, 2700, 0.7, 0.92, 1.2); s.boom(0.08, 82, 0.26, 1.1, 0.7); s.rush(0.08, 0.72, 2600, 170, 1, 0.05, 0.8); s.glup(0.14, 118, 0.28, 1.1); s.bubbles(0.2, 0.95, 22, 190, 980, 0.6); }, 1, 0.4),
   // It lets go of its last breath, turns, and all that weight goes straight up to the light.
   "hunt.air": fx(2600, -4, (s) => { s.glup(0, 110, 0.3, 1.1); s.bubbles(0.1, 1.4, 26, 220, 1400, 0.6); s.voice(0.2, 0.9, 62, 96, 0.9, 8, 0.45); s.rush(0.8, 1.4, 160, 2100, 1, 0.5, 0.7); s.call(1, 1.2, [[0, 98], [0.5, 165], [1, 294]], 0.6); }, 2, 0.6, 0.9),
   // ---- the run
