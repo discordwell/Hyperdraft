@@ -12,4 +12,5 @@ export { landsAt, swingOf, type Swing } from './strike';
 export { Words } from './Words';
 export { useCanvasKey } from './canvas';
 export { Question, Skull } from './icons';
+export { useArrival, useSeen, wayOf, type Arrival, type Seen } from './foreseen';
 export { valueAt, zonesOf, type Change, type Fate, type Shown } from './compare';
