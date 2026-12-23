@@ -52,7 +52,7 @@ function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly u
     void (of === null ? Promise.resolve() : brings(of)).then(() => { there = true; });
     const look = (): void => {
       // Her arms carry numbers: these are not seen before them.
-      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look[data-arms]") !== null) || performance.now() - t0 > LONGEST) frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => lift(true)); });
+      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look[data-arms]") !== null) || performance.now() - t0 > LONGEST) lift(true);
       else frame = requestAnimationFrame(look);
     };
     look();

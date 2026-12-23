@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { rowsOf } from '../client/fit.ts';
 import type { Stand } from '../client/her-layer.tsx';
-import { OVER_HER, UNDER_HER } from './dock-lay.ts';
+import { UNDER_HER } from './dock-lay.ts';
 import type { Shot } from './people.ts';
 import type { Sized } from './row.ts';
 import { over } from './somebody.tsx';
@@ -14,7 +14,7 @@ import { over } from './somebody.tsx';
 export type One = { readonly shot: Shot | null; readonly aspect: number; readonly says: readonly string[] };
 /** `thing`: what is seen of the picture, and `middle`: where it is cut at its sides, 0 all of it at the right, 1 at the left. `answer`: where the button under it begins, if there is one under each. */
 export type Laid = { readonly thing: Sized; readonly middle: number; readonly words: CSSProperties; readonly answer?: { readonly left: number; readonly top: number } };
-/** `foot`: the middle of the answers at the foot of the page, and how far up they are moved; in a narrow column one stands over the other. `edge`: the picture stands at the left, where Undo is elsewhere. `back`: only her back is seen, and so much of her is there to come to. */
+/** `foot`: the middle of the answers at the foot of the page, and how far up they are moved; in a narrow column one stands over the other. `edge`: the picture stands at the left, where Undo is elsewhere. `back`: she is not seen, and there at the lower edge one comes to her. */
 export type Asks = { readonly laid: readonly Laid[]; readonly stand: Stand; readonly foot: { readonly x: number; readonly up: number; readonly stacks: boolean }; readonly edge: 'left' | 'right' | null; readonly narrow: boolean; readonly back: Sized | null };
 
 /** So wide the words beside a picture are at the least; so far in the answers begin that stand beside Undo; so much black is round an object, which is never cut. */
@@ -37,16 +37,16 @@ function alone({ shot, aspect }: One, { size: { w, h }, form }: DesignBox, bar: 
 function together(all: readonly One[], { size: { w, h }, form }: DesignBox, bar: number, refuse: boolean): Asks {
   const n = all.length, phone = form === 'phone', gap = phone ? 14 : 40, side = phone ? 14 : 58, room = w - 2 * side - gap * (n - 1), /* the longest answer stands under its own picture and touches none beside it */ least = Math.min(phone ? 236 : 330, room / n), sum = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0);
   /** What stands under the answers: whether nobody comes, and what becomes of the others. */
-  const foot = phone ? 40 + (refuse ? /* on a phone both are in one line */ 36 : 18) : 46 + 40 + (refuse ? 54 : 0), size = phone ? 12 : 17, /* of her back so much is always seen */ shown = phone ? 26 : 50;
+  const foot = phone ? 40 + (refuse ? /* on a phone both are in one line */ 36 : 18) : 46 + 40 + (refuse ? 54 : 0), size = phone ? 12 : 17, /* so much of the lower edge stays free for whoever is pulled to it */ shown = phone ? 26 : 50;
   const at = (high: number): { readonly high: number; readonly cols: readonly number[]; readonly under: number; readonly answers: number } => {
     const cols = all.map((one) => Math.max(least, high * one.aspect)), under = bar + high + (phone ? 6 : 16), tall = Math.max(...all.map(({ says }, i) => (phone ? 34 : 64) + size * (phone ? 1.18 : 1.3) * sum(says.map((p) => rowsOf(p, 0.88 * (cols[i]! - (phone ? 34 : 60)), size)))));
     return { high, cols, under, answers: under + tall + /* the last line touches no button */ (phone ? 11 : 20) };
   };
   // As high as they can be side by side, with everything that stands under them still on the page.
   let it = at((h - bar) * (phone ? 0.36 : 0.5)); while (it.high > 60 && (sum(it.cols) > room + 1 || it.answers + foot > h - (phone ? shown : 0))) it = at(it.high - 2);
-  // What is left at the foot is her back, and before it the words under the answers.
+  // What is left at the foot is where they are pulled to, and before it the words under the answers.
   const { high, cols, under, answers } = it, back = Math.min(answers + foot, h - shown), long = 0.72 * w;
   let x = (w - sum(cols) - gap * (n - 1)) / 2;
   const laid = cols.map((col, i): Laid => { const wide = high * all[i]!.aspect, from = x; x += col + gap; return { thing: { x: from + wide / 2, y: bar + high / 2, w: wide, h: high }, middle: 0.5, words: { left: from, top: under, width: col }, answer: { left: from, top: answers } }; });
-  return { laid, stand: { x: w / 2, y: back + OVER_HER * long, w: long }, foot: { x: w / 2, up: h - back - (phone ? 0 : 8), stacks: false }, edge: null, narrow: false, back: { x: w / 2, y: (back + h) / 2, w: 0.62 * w, h: h - back } };
+  return { laid, /* all of her or nothing: she lies below the page, cranes and all, and whoever is pulled to its lower edge goes to her */ stand: { x: w / 2, y: h + 0.5 * long, w: long }, foot: { x: w / 2, up: h - back - (phone ? 0 : 8), stacks: false }, edge: null, narrow: false, back: { x: w / 2, y: (back + h) / 2, w: 0.62 * w, h: h - back } };
 }

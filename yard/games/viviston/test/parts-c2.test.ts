@@ -220,23 +220,21 @@ describe("Sunday Best", () => {
     const after = press(s, "end");
     expect([hull(after, "f1"), thing(after, "c0")?.n]).toEqual([90, 7]);
   });
-  it("a hit sent back tires it by one more, so it slips; Spit and Polish: it does not", () => {
-    const after = (way: string, n: number) => arm(press(board({ hand: [`sundayBest${way}:2`], foes: [{ shots: n ? [{ rib: 0, n }] : [] }], crates: 1 }), "grab:a0:c0", "end"), "a0");
-    expect([after("", 0)?.grip, after("+own", 9)?.grip, after("+own", 9)?.on]).toEqual([1, 1, "c0"]);
-    expect(after("", 9)?.on ?? null).toBeNull();
+  it("a hit sent back costs it nothing; grown its own way it sends back two", () => {
+    const after = (way: string) => press(board({ hand: [`sundayBest${way}:2`], foes: [{ shots: [9, 5, 1].map((n) => ({ rib: 0, n })) }], crates: 1 }), "grab:a0:c0", "end");
+    for (const [way, back, left] of [["", 9, 1], ["+own", 14, 6]] as const) expect([hull(after(way), "f1"), thing(after(way), "c0")?.n, arm(after(way), "a0")?.grip]).toEqual([100 - back, left, 1]);
   });
   it("Hall of Mirrors: the first at each thing she holds", () => {
     const at = (way: string): State => press(board({ hand: [`sundayBest${way}`, "palm", "palm"], foes: [{ shots: [{ rib: 0, n: 9 }, { rib: 1, n: 9 }] }], crates: 2 }), "grab:a1:c0", "grab:a2:c1", "end");
     expect([hull(at("+metal"), "f1"), thing(at("+metal"), "c0")?.n, thing(at("+metal"), "c1")?.n]).toEqual([82, 7, 7]);
     expect(hull(at(""), "f1")).toBe(100);
   });
-  it("Hall of Mirrors sends back as many as it has grip, though it holds nothing", () => {
+  it("Hall of Mirrors does so though it holds nothing, one for each, grown both ways too", () => {
     const at = (way: string): (number | undefined)[] => {
-      const s = press(board({ hand: [`sundayBest+${way}:2`, "palm", "palm", "palm"], foes: [{ shots: [0, 1, 3].map((rib) => ({ rib, n: 5 })) }], crates: 3 }), "grab:a1:c0", "grab:a2:c1", "grab:a3:c2", "end");
-      return [hull(s, "f1"), ...["c0", "c1", "c2"].map((id) => thing(s, id)?.n)];
+      const s = press(board({ hand: [`sundayBest+${way}:2`, "palm", "palm"], foes: [{ shots: [0, 1, 1].map((rib) => ({ rib, n: 5 })) }], crates: 2 }), "grab:a1:c0", "grab:a2:c1", "end");
+      return [hull(s, "f1"), ...["c0", "c1"].map((id) => thing(s, id)?.n)];
     };
-    expect(at("metal")).toEqual([90, 7, 7, 2]);
-    expect(at("both")).toEqual([85, 7, 7, 7]);
+    expect([at("metal"), at("both")]).toEqual([[90, 7, 2], [90, 7, 2]]);
   });
 });
 

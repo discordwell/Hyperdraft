@@ -10,6 +10,9 @@ import { painted } from "../art.ts";
 import { CSS } from "../css.ts";
 import type { Stand } from "../her-layer.tsx";
 import { MOVE_CSS } from "../move/css.ts";
+import { LOOK_TITLE_CSS } from "../../look/title-css.ts";
+import { wanted } from "../../look/wanted.ts";
+import { TITLE_CSS } from "../spine.ts";
 import picture from "./her.webp?inline";
 import at from "./her.json";
 
@@ -32,9 +35,8 @@ const worn = (rule: string): boolean => {
   return WORN.test(on) || (/^\.hf(?![-\w])/.test(on) && !/[.#](?!hf(?![-\w]))/.test(on));
 };
 /** Its buttons look as they will, and one that was pressed stays in until the script has done what it asks. */
-const FIRST = `
-html, body { background: var(--game-dusk); }
-#hf-under { background: var(--game-dusk); }
+const GROUND = wanted ? "#0d0310" : "var(--game-dusk)", FIRST = `
+html, body, #hf-under, .hf-water[data-place="title"] { background: ${GROUND}; }
 [data-early] { --font-display: "First Serif", "Averia Serif", Georgia, serif; --font-body: "First Sans", "Averia Sans", sans-serif; }
 [data-early] > [role="status"] { display: none !important; }
 [data-early] .hf button { opacity: 1; cursor: pointer; }
@@ -43,7 +45,7 @@ html, body { background: var(--game-dusk); }
 [data-early] :is(.hf-water, .hf-her) { animation: hf-first .5s ease-out both; } @keyframes hf-first { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { [data-early] * { animation: none !important; } }`;
 let sheet = "";
-const css = (): string => (sheet ||= [...rules(CSS), ...rules(MOVE_CSS)].filter(worn).join("\n") + FIRST);
+const css = (): string => (sheet ||= [CSS, MOVE_CSS, ...(wanted ? [TITLE_CSS, LOOK_TITLE_CSS] : [])].flatMap((all) => [...rules(all)]).filter(worn).join("\n") + FIRST);
 
 /** `other`: the run that goes on has made another of her, so she is only seen as a shape in the dark until she comes. */
 export function First({ stand, other }: { readonly size: DesignBox; readonly stand: Stand; readonly other: boolean }): ReactNode {
@@ -53,11 +55,12 @@ export function First({ stand, other }: { readonly size: DesignBox; readonly sta
       <style>{css()}</style>
       <div id="hf-under">
         <div className="hf-water" data-place="title">
-          {still !== null && <i className="hf-sky" style={{ backgroundImage: `url("${still}")` }} />}
-          <div className="hf-place"><i className="hf-light" /><i className="hf-fog" /><i className="hf-fog" data-near="true" /></div>
+          {/* The new look stands on black, and she comes up on it herself. */}
+          {!wanted && still !== null && <i className="hf-sky" style={{ backgroundImage: `url("${still}")` }} />}
+          {!wanted && <div className="hf-place"><i className="hf-light" /><i className="hf-fog" /><i className="hf-fog" data-near="true" /></div>}
         </div>
         <div className="hf-sheet" /><div className="hf-hold" />
-        <div className="hf-her"><i className="hf-first" {...(other ? { "data-other": "true" } : {})} style={{ left: stand.x + at.x * stand.w, top: stand.y + at.y * stand.w, width: at.w * stand.w, height: at.h * stand.w, backgroundImage: `url("${picture}")` }} /></div>
+        <div className="hf-her">{!wanted && <i className="hf-first" {...(other ? { "data-other": "true" } : {})} style={{ left: stand.x + at.x * stand.w, top: stand.y + at.y * stand.w, width: at.w * stand.w, height: at.h * stand.w, backgroundImage: `url("${picture}")` }} />}</div>
         <div className="hf-front" />
       </div>
     </>
