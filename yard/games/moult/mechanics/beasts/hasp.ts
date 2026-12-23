@@ -122,7 +122,7 @@ export const HASP: Table<HaspRule> = {
   },
   // in: it has lost its head; n: turns it still walks; at: whom it walks into.
   walks: {
-    words: { name: "Goes on without its head", says: (r) => `Killed, it walks on for ${r.turns} turns, or for 1 if no other foe is left, and kicks whoever it walks into. Nothing hurts it then.` },
+    words: { name: "Goes on without its head", says: (r) => `Killed, it walks on for ${r.turns} turns, kicks whoever it walks into, and cannot be hurt. With no other foe left, it walks for 1.` },
     live: true,
     put: (a) => (!a.mine.in ? null : intoWhom(a) === null ? "kicks" : "blunders"),
     open: (a) => !a.mine.in,
@@ -223,7 +223,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down on everybody, you and all foes, for ${r.falls}, and ${r.more} more each time.` },
+    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down: ${r.falls} on everybody, you too, and ${r.more} more each time.` },
     card(a, r) {
       const { es, mine } = a;
       mine.n += mine.in ? 2 : 1;
@@ -235,7 +235,7 @@ export const HASP: Table<HaspRule> = {
       for (const e of [...es.enc.enemies]) dealHit(es, SELF.source, null, unit(e), n, false);
     },
     acted: (a, _r, move) => void (a.mine.in = move === "listens"),
-    marks: ({ mine }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `Play ${counted(cardsTo(mine, r), "more card")} and the ceiling comes down: ${r.falls + r.more * mine.more} on everybody, you too. Then it counts again.${mine.in ? " It listens: each card counts for two this turn." : ""}` }],
+    marks: ({ mine }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `Play ${cardsTo(mine, r) === 1 ? "one more card" : counted(cardsTo(mine, r), "more card")} and the ceiling comes down: ${r.falls + r.more * mine.more} on everybody, you too. Then it counts again.${mine.in ? " It listens: each card counts for two this turn." : ""}` }],
   },
   // n: cards it has counted.
   door: {

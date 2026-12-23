@@ -158,7 +158,7 @@ export const WOOD: Table<WoodRule> = {
   },
   // n: steps down; more: what its sand has grown by; done: the sand has taken health this turn.
   pit: {
-    words: { name: "The pit", says: (r) => `You slide a step each turn, two if the sand takes health. Each step, your hits deal ${r.more} more; ${r.deep} down, it bites for ${r.bite}. A moult puts you back at the top.` },
+    words: { name: "The pit", says: (r) => `You slide a step each turn, two if the sand takes health. Each step adds ${r.more} to your hits; ${r.deep} down, it bites for ${r.bite}. A moult puts you back at the top.` },
     from: (r) => r.from,
     live: true,
     put: (a, r) => (a.mine.n >= r.deep ? "jaws" : null),
@@ -206,12 +206,12 @@ export const WOOD: Table<WoodRule> = {
     size: (a, _r, move, n) => (move === "throws" ? a.es.enc.player.block : n),
   },
   rasps: {
-    words: { name: "Wants lime", says: () => "The Shell it rasps off you, it puts on." },
+    words: { name: "Wants lime", says: () => "It puts on the Shell it rasps off you." },
     landed: (a, r, hit, move) => void (move === r.on && addBlock(a.es, unit(a.e), hit.absorbed ?? 0)),
   },
   // in: it is behind its lid; done: it has had it.
   lid: {
-    words: { name: "Shuts its door", says: (r) => `At half its health it goes in, once, behind a lid of ${r.shell} Shell. The hit that sends it in takes it no lower than half. In there it heals ${r.heals} a turn and cannot smell you.` },
+    words: { name: "Shuts its door", says: (r) => `At half its health it goes in, once, behind a lid of ${r.shell} Shell. The hit that sends it in takes it no lower than half. In there it heals ${r.heals} a turn and cannot smell you. Break the lid and it comes out to strike next turn.` },
     put: (a) => (a.mine.in ? "shut" : null),
     // The blow that would have carried it past half meets the door.
     takes: ({ e, mine }, _r, n) => (mine.done ? n : Math.min(n, e.block + Math.max(0, e.hp - Math.floor(e.maxHp / 2)))),

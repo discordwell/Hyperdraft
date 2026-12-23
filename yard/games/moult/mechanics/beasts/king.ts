@@ -161,7 +161,7 @@ export const KING: Table<KingRule> = {
     },
   },
   doors: {
-    words: { name: "Is the door", says: (r) => `One hit of ${r.least} or more while it is open and it shuts until its next move: ${r.shell} Shell, no blow, you cannot hit anybody behind it, and no hit takes it below a quarter.` },
+    words: { name: "Is the door", says: (r) => `While it is open, one hit of ${r.least} or more shuts it until its next move: ${r.shell} Shell and no blow. You cannot hit anybody behind it, and no hit takes it below a quarter.` },
     // It puts up again what she has knocked off it.
     turn: (a, r) => void (shows(a.e) === r.on && addBlock(a.es, unit(a.e), r.shell - a.e.block)),
     bars: (a, r) => shows(a.e) === r.on,
@@ -225,7 +225,7 @@ export const KING: Table<KingRule> = {
   },
   // in: it is on her.
   begs: {
-    words: { name: "Waits to be hit", says: (r) => `Hit it and leave it alive, moult, or end a turn alone with it, and it fastens on you: ${r.n} a turn, past Shell, and ${r.more} more each time. A moult does not take it off.` },
+    words: { name: "Waits to be hit", says: (r) => `It fastens on you if you moult, hit it without killing it, or end a turn alone with it: ${r.n} a turn, past Shell, and ${r.more} more each time. A moult does not take it off.` },
     live: true,
     put: (a) => (a.mine.in ? "sucks" : null),
     struck: (a) => fastens(a),
@@ -239,7 +239,7 @@ export const KING: Table<KingRule> = {
   minds: {
     words: { name: "Minds the Sac", says: () => "Every second turn the Sac lives, Sir Aubrey strikes once more. Kill the Sac and Sir Aubrey gives up." },
     again: (a, r, _move, times) => times + moreOf(a, r),
-    marks: (a, r) => (moreOf(a, r) > 0 ? [{ id: "again", name: "Strikes more", n: moreOf(a, r), says: `Once more again on turn ${(moreOf(a, r) + 1) * r.every + 1}, if the Sac lives.` }] : []),
+    marks: (a, r) => (moreOf(a, r) > 0 ? [{ id: "again", name: "Strikes more", n: moreOf(a, r), says: `One more on turn ${(moreOf(a, r) + 1) * r.every + 1}, if the Sac lives.` }] : []),
     mourns(a, r, fallen) {
       if ((fallen.enemy as string) !== r.what) return;
       say(a, "sits", 1, "Puts the sword down.");
@@ -248,7 +248,7 @@ export const KING: Table<KingRule> = {
   },
   // in: it has grown into her.
   roots: {
-    words: { name: "Needs a body", says: (r) => `If Sir Aubrey dies first it grows into you: ${r.n} a turn, past Shell, and ${r.more} more each time. Shell you would gain goes on it, and you cannot moult. Kill it before turn ${r.ripe}, there or in you, and it bursts over you.` },
+    words: { name: "Needs a body", says: (r) => `If Sir Aubrey dies first it grows into you: ${r.n} a turn, past Shell, and ${r.more} more each time. Shell you would gain goes on it, and you cannot moult. Kill it before turn ${r.ripe} and it bursts over you, wherever it is.` },
     live: true,
     begins: (a, r) => addBlock(a.es, unit(a.e), r.shell),
     put: (a) => (a.mine.in ? "feeds" : null),
@@ -348,7 +348,7 @@ export const KING: Table<KingRule> = {
   // flat: it is stepping out.
   // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and broke two sizes in it. Each is held only till it has stepped out; it need not have struck.
   climbsOut: {
-    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. In the turn it climbs out, no hit takes it below a quarter. As the turn ends it eats what is left of the empty one: that much Shell, and it is no longer Cracked.") },
+    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. In the turn it climbs out, no hit takes it below a quarter. As the turn ends it eats what is left of the empty one, gains that much Shell, and is no longer Cracked.") },
     put: (a) => (a.mine.flat ? "steps_out" : null),
     takes: (a, _r, n) => (isRest(a) ? 0 : n),
     floor: (a) => (a.mine.flat ? quarterOf(a.e) : null),

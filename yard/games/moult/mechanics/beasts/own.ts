@@ -9,7 +9,7 @@ import type { Fight } from "../moult.ts";
 import { TUNING } from "../moult.ts";
 
 /** Said of every foe that draws a blow back. */
-export const STAYS_DRAWN = "A blow it has drawn back stays drawn.";
+export const STAYS_DRAWN = "The blow it was winding up still comes.";
 /** Words on a beast's hit: it goes past Shell; it is the fall, which is as deep as the Shell she wears; it is the bang after the fist; no
  *  cast of hers takes it; it comes beside what the foe is really doing, which is no attack: it can still smell her. */
 export const PAST = "past", FALL = "fall", BANG = "bang", OVER = "over", ASIDE = "aside";
