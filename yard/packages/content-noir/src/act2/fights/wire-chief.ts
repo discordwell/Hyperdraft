@@ -1,5 +1,6 @@
 // The Wire Chief (docs/yard/four-dollars/fights.md, 34): a man who listens to every line in Harrow. What you pitched last
-// turn he has heard, so it counts for nothing in this one, and each turn he rings somebody else to come and see you.
+// turn he has heard, so it counts for nothing in this one, and each turn he rings somebody else to come and see you. Get
+// round him and you hear what he hears; beat him and the callers hang up.
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
@@ -29,7 +30,7 @@ const people: readonly EnemyDef[] = [
 export const wireChief: Fight = {
   kase: {
     id: WIRE_CHIEF, name: "The Wire Chief", act: 2, tier: "elite", street: false,
-    mech: says("A symbol you spent last turn is dead this turn.", "Last turn's symbols are dead", { rule: { id: "heard" } }),
+    mech: says("A symbol you spent last turn is dead this turn.", "Last turn's symbols are dead", { rule: { id: "heard", by: VOSS, calls: OVERHEARD } }),
     place: { plate: "bg/case/the_wire_chief", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: VOSS }, says: "Say something new. I've heard the rest." },
     people: [],
@@ -43,7 +44,7 @@ export const wireChief: Fight = {
         step("tell_him_something_new", "Tell him something new", [symbols(7, "lips", "book", "boot"), defeat(VOSS)], { at: 0.3, pose: "lips", names: VOSS }),
       ),
     ],
-    optional: null, rival: null, onClose: [eliteTake, { op: "reward", grant: { grant: "nextLead", from: OVERHEARD } }], followUps: [],
+    optional: null, rival: null, onClose: [eliteTake, { op: "if", cond: { cond: "compare", of: { count: "mech", id: "case", of: "on the line" }, atLeast: 1 }, then: [{ op: "reward", grant: { grant: "nextLead", from: OVERHEARD } }], else: [] }], followUps: [],
   },
   enemies: people,
   leads: [

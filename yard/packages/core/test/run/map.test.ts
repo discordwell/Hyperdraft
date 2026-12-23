@@ -268,6 +268,48 @@ describe("MapRules.apart: no fight stands beside or right after one with the sam
   });
 });
 
+describe('MapRules.apart "foe": no foe of a fight comes again in the next on a road', () => {
+  // Ask classic, 2026-12-23: Moult's Heap came alone and then beside a Widow, two line-ups and one beast twice running.
+  const room = (id: string, ...foes: string[]): CaseDef => ({ ...mkCase(id), enemies: foes.map((f) => ({ enemy: enemyId(f), cast: null, ownStep: null })) });
+  const pool = [room("n1", "heap"), room("n2", "heap", "widow"), room("n3", "crab"), room("n4", "crab", "gull"), room("n5", "eel"), room("n6", "eel", "eel")];
+  const rules: MapRules = { ...RULES, kinds: { ...KINDS, fight: { ...KINDS["fight"]!, does: { does: "fight", tier: "normal", cases: pool.map((c) => c.id) } } }, rows: 6, width: [2, 3], spacing: { first: ["fight"], notTwice: ["elite", "rest", "shop", "study"], from: { fight: 0, elite: 2, rest: 2, shop: 1, study: 1 } } };
+  const of = (r: MapRules): Game => {
+    const g = world({ cases: pool });
+    return { ...g, content: { ...g.content, map: r } };
+  };
+  const foes = (c: string | null): string[] => pool.find((x) => x.id === c)?.enemies.map((e) => e.enemy as string) ?? [];
+  const twice = (m: MapState): string[] => {
+    const byId = new Map(m.stops.map((s) => [s.id, s]));
+    const next = (id: string): MapStop[] => byId.get(id)!.to.flatMap((t) => (byId.get(t)!.case === null ? next(t) : [byId.get(t)!]));
+    return m.stops.filter((s) => s.case !== null).flatMap((s) => next(s.id).filter((x) => foes(x.case).some((f) => foes(s.case).includes(f))).map((x) => `${s.id} ${x.id}`));
+  };
+
+  it("where `true` lets one beast come twice running in two line-ups", () => {
+    const seeds = SEEDS.slice(0, 80);
+    expect(seeds.filter((s) => twice(mapOf(of({ ...rules, apart: true }), s)).length > 0).length).toBeGreaterThan(0);
+    const g = of({ ...rules, apart: "foe" });
+    for (const s of seeds) {
+      const m = mapOf(g, s);
+      expect(twice(m), `seed ${s}`).toEqual([]);
+      expect(mapFaults(g, m), `seed ${s}`).toEqual([]);
+    }
+  });
+
+  it("and a fight dealt as it is entered keeps to it", () => {
+    const g = of({ ...rules, apart: "foe", kinds: { ...rules.kinds, again: { does: { does: "fight", tier: "normal", cases: pool.slice(0, 5).map((c) => c.id) }, word: "Fight", weight: 0, dealt: "entered" } } });
+    const stops: MapStop[] = [
+      { id: "1a", row: 0, col: 0, kind: "fight", case: pool[0]!.id, to: ["2a"] },
+      { id: "2a", row: 1, col: 0, kind: "again", case: null, to: ["3a"] },
+      { id: "3a", row: 2, col: 0, kind: "fight", case: pool[2]!.id, to: ["4a"] },
+      { id: "4a", row: 3, col: 0, kind: LAST_STOP, case: null, to: [] },
+    ];
+    for (let n = 1; n <= 20; n++) {
+      const run = initialRun(g, { seed: seed(n), difficulty: "regular" });
+      expect(dealOnEntry(g, run, { act: 1, stops, at: "2a", taken: ["1a", "2a"], passed: [] }, stops[1]!), `seed ${n}`).toBe(pool[4]!.id);
+    }
+  });
+});
+
 describe("a kind declared only for a row every path runs through", () => {
   it("stands there though it is never drawn elsewhere (weight 0), with its own pool", () => {
     // HP-A: a game's spine stop (a cold open, a midpoint) is a kind of its own, weight 0 so no other row draws it; the

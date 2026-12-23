@@ -9,6 +9,7 @@ import type { CourseState, FoeState } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { letGo, rowPort } from "../ops/row.ts";
 import type { FoeCtx } from "./foe.ts";
+import { stepAside } from "./steps.ts";
 
 /** The course never goes below this many blocks: he takes the card and leaves the block. */
 const LEAST = 3;
@@ -64,6 +65,7 @@ function closeUp(c: CourseState, at: number): void {
   for (const b of c.built) if (b.at > at) b.at -= 1;
   if (c.sand !== undefined) c.sand = shut(c.sand);
   if (c.stones !== undefined) c.stones = shut(c.stones);
+  stepAside(c, at);
 }
 
 /** What the King or a Hall Miner has, as his hover says it; null with nothing. */

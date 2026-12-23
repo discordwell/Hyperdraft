@@ -20,7 +20,7 @@ export const PRACTISE_WORDS = {
   title: "Practise a card",
   tip: (n: number, can: boolean) => ({ title: `Practise a card: ${n} catch`, line: can ? "Shows each card beside what it becomes." : `You need ${n} catch.` }),
   poor: (n: number) => `You need ${n} catch.`,
-  ends: "Ends your visit",
+  next: (n: number) => `The next one costs ${n}.`,
   back: "BACK",
   backTip: { title: "Back", line: "Back to the stock. Nothing is paid." },
 } as const;
@@ -39,17 +39,6 @@ export function practices(o: PgObs): readonly StepCard[] {
   });
 }
 
-/**
- * Whether paying for one leaves nothing here she can pay for, so the visit ends with it (core run/fence.ts
- * `leaveIfOneWay`, on a map): said before the press, as the clean-out says it (shop.tsx `removalEnds`).
- */
-export function practiceEnds(o: PgObs): boolean {
-  if (o.screen.view !== "fence" || o.deck === null) return false;
-  const f = o.screen;
-  const left = o.run.gold - o.deck.practice;
-  return ![...f.cards, ...f.relics].some((x) => !x.sold && x.price <= left) && (o.deck.dearer > left || practices(o).length < 2);
-}
-
 function Cost(props: { readonly n: number; readonly on: readonly ActionKey[] }) {
   const claim = props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: props.on });
   return (
@@ -61,7 +50,7 @@ function Cost(props: { readonly n: number; readonly on: readonly ActionKey[] }) 
 }
 
 /** The practice, closed: its price, and shut where she has not the catch for it. None once every card is practised. */
-export function PractiseButton(props: ViewProps<Shape> & { /** The page says already that any one thing ends the visit. */ readonly quiet?: boolean }) {
+export function PractiseButton(props: ViewProps<Shape>) {
   const o = pageObs(props.model)!;
   const cards = practices(o);
   const price = o.deck?.practice ?? 0;
@@ -76,7 +65,6 @@ export function PractiseButton(props: ViewProps<Shape> & { /** The page says alr
         <Cost n={price} on={cards.map((c) => c.key)} />
       </UiButton>
       {!can && <span style={{ fontSize: "var(--fs-sm)" }}>{PRACTISE_WORDS.poor(price)}</span>}
-      {can && props.quiet !== true && practiceEnds(o) && <span>{PRACTISE_WORDS.ends}</span>}
     </div>
   );
 }
@@ -95,7 +83,7 @@ export function Practise(props: ViewProps<Shape>) {
   const said = (
     <>
       <Cost n={o.deck?.practice ?? 0} on={cards.map((c) => c.key)} />
-      {practiceEnds(o) && <span>{PRACTISE_WORDS.ends}</span>}
+      {o.deck !== null && <span style={{ fontSize: "var(--fs-sm)" }}>{PRACTISE_WORDS.next(o.deck.dearer)}</span>}
     </>
   );
   // On a phone the price stands beside the title, so a line of pairs stands whole under it.

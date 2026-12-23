@@ -115,6 +115,19 @@ describe("the fight's layout on a phone", () => {
     });
 
   for (const [w, h] of SIZES)
+    it(`keeps seven foes' plates even and apart at ${w}x${h}, each intent a row above or below its neighbours' (the Last Park with four debts owed)`, () => {
+      const l = phoneLayoutOf(phoneBox(w, h), ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_spin", "bailiff_flip", "bailiff_grind"].map((enemy, i) => ({ uid: i + 1, enemy })), "last-park");
+      const foes = [...l.foes].sort((a, b) => a.intent.x - b.intent.x);
+      const widths = foes.map((f) => f.plate.w);
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+      for (let i = 1; i < foes.length; i++) {
+        expect(meet(foes[i]!.plate, foes[i - 1]!.plate), `plates ${i} and ${i + 1}`).toBe(false);
+        // A joined row is drawn 21 high.
+        expect(Math.abs(foes[i]!.intent.y - foes[i - 1]!.intent.y), `intents ${i} and ${i + 1}`).toBeGreaterThanOrEqual(21);
+      }
+    });
+
+  for (const [w, h] of SIZES)
     it(`keeps every figure under the line at ${w}x${h}: Scuff, and each foe whose drawing reaches under it, its intent too`, () => {
       const box = phoneBox(w, h);
       for (const place of PLACES_FOUGHT)

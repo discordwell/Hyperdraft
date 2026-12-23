@@ -178,7 +178,7 @@ export function encounterObservation(): Observation {
       case: { id: caseId("wine_cellar"), name: "Down in the Wine Cellar" },
       turn: 2,
       energy: 3,
-      energyPerTurn: 3,
+      energyPerTurn: 3, handCap: 10,
       drunk: 0,
       drinking: { free: 2, cap: 10, refuses: false, chances: { miss: 0, dead: 0 }, debuff: null, tip: null, thisTurn: { drunk: 0, miss: 0, dead: 0 }, next: null, relief: { missPaid: null, deadSpendsWild: false } },
       spendLimit: 2,

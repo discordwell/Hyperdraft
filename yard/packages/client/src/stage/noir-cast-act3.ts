@@ -44,5 +44,7 @@ export const act3Bodies: Readonly<Record<string, Body>> = {
   man_in_gray: { like: "torpedo", cut: [0x7e828c, 0xc9ccd3, 0.98, "felt", 0.03] },
   // The Wake: five in black crepe.
   hired_mourner: { like: "chorister", cut: [0x1c1a22, 0x4a4654, 0.96, "", 0.12] },
+  // The Dead Cart: one of the League's, in what they buried him in.
+  cart_passenger: { like: "hollow_man" },
   window_dummy: { like: "masked_guest", cut: [0x1f1d2b, 0xf1e8dc, 0.9, "", 0] },
 };

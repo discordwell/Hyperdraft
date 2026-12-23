@@ -631,8 +631,8 @@ function swallower({ body, moves, material }: Rig) {
   const gullet = head.joint(-4, -5)
   gullet.oval('#4a2b52', 8, -7, 0, 13, 15, 7.4, .3)
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0, held }: Told) => {
-    // `n` is how far the belly has grown, 0 to 5; `held` how many are in it. Told only the first, it guesses the other.
-    const live = 1 - sink, inside = held ?? min(3, Math.ceil(n * .6 - .01)), size = 38 + 5.2 * min(5, max(0, n))
+    // `n` is how far the belly has grown, 0 to 5, or under 0 how far it has shrunk; `held` how many are in it. Told only the first, it guesses the other.
+    const live = 1 - sink, inside = held ?? min(3, Math.ceil(n * .6 - .01)), size = 38 + 5.2 * min(5, max(-5, n))
     // First the jaw comes off its hinge and stands open, wider than the head; then all of it goes forward, and shuts.
     const gape = min(1, ease(strike, 0, .6) * (1 - .5 * ease(strike, .8, 1)) + .3 * coil), snap = ease(strike, .74, 1)
     const x = 26 + 8 * gape + 40 * snap - 20 * coil - 8 * recoil, y = 34 + .24 * (size - 38) + 1.6 * breath
