@@ -30,19 +30,22 @@ export function knot(): string {
   return (tied = c.toDataURL());
 }
 
-/** One of several that are equal: the second of a kind lies mirrored, the third is a little turned as well, and so on in turns, each with a scratch and a dent of its own, that are always the same in the same seat (asked for so, 2026-12-23). `nth`: how many of its kind stand before it. */
+/** One of several that are equal: the second of a kind lies mirrored, the third is turned and a little smaller, the fourth both, and each is worn in its own way, always the same in the same seat (asked for so, 2026-12-23). `nth`: how many of its kind stand before it. */
 export type Twin = { readonly nth: number; readonly seat: number };
+const LIES = [{ way: 1, turn: 0, size: 1 }, { way: -1, turn: 0, size: 1 }, { way: 1, turn: 0.3, size: 0.92 }, { way: -1, turn: 0.3, size: 0.92 }] as const;
+/** What the years have done to it: soot, rust, or bleached by the sun. */
+const YEARS = ['rgba(18,8,22,.58)', 'rgba(150,62,30,.5)', 'rgba(236,222,206,.42)'] as const;
 const worn = new Map<string, HTMLCanvasElement>();
-const TURNS = [0, 0, 0.14, -0.12] as const;
-function wornOf(im: HTMLImageElement, seat: number): CanvasImageSource {
-  const key = `${im.src} ${seat}`, had = worn.get(key); if (had !== undefined) return had;
+function wornOf(im: HTMLImageElement, seat: number, nth: number): CanvasImageSource {
+  const key = `${im.src} ${seat} ${nth}`, had = worn.get(key); if (had !== undefined) return had;
   const c = document.createElement('canvas'), w = (c.width = im.naturalWidth), h = (c.height = im.naturalHeight), g = c.getContext('2d')!, any = (n: number, a: number, b: number): number => a + (b - a) * hash(`worn ${seat} ${n}`);
-  g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.lineCap = 'round';
-  // The dent: a shallow dark hollow, its lower edge in the light.
-  const x = any(1, 0.34, 0.66) * w, y = any(2, 0.2, 0.6) * h, r = any(3, 0.09, 0.14) * h, d = g.createRadialGradient(x, y - 0.25 * r, 0.1 * r, x, y, r); d.addColorStop(0, 'rgba(14,4,16,.62)'); d.addColorStop(0.75, 'rgba(14,4,16,.34)'); d.addColorStop(1, 'rgba(14,4,16,0)'); g.fillStyle = d; g.beginPath(); g.ellipse(x, y, r, 0.8 * r, any(4, -0.6, 0.6), 0, 7); g.fill();
-  g.strokeStyle = 'rgba(255,238,222,.55)'; g.lineWidth = 0.012 * h; g.beginPath(); g.ellipse(x, y, 0.9 * r, 0.72 * r, 0, 0.5, 2.4); g.stroke();
-  // The scratches: a long one and a short one beside it, down to the bare metal.
-  const a = any(5, -1.1, 1.1), sx = any(6, 0.3, 0.7) * w, sy = any(7, 0.25, 0.65) * h; for (const [at, long, thick] of [[0, 0.3, 0.02], [0.07, 0.17, 0.014]] as const) { const cx = sx - Math.sin(a) * at * h, cy = sy + Math.cos(a) * at * h, dx = Math.cos(a) * long * 0.5 * h, dy = Math.sin(a) * long * 0.5 * h; for (const [css, off] of [['rgba(14,4,16,.6)', 0.014], ['rgba(255,240,226,.85)', 0]] as const) { g.strokeStyle = css; g.lineWidth = thick * h; g.beginPath(); g.moveTo(cx - dx, cy - dy + off * h); g.lineTo(cx + dx, cy + dy + off * h); g.stroke(); } }
+  g.drawImage(im, 0, 0); const dots = g.getImageData(0, 0, w, h).data, there = (x: number, y: number): boolean => dots[(Math.round(y) * w + Math.round(x)) * 4 + 3]! > 128;
+  // The years come from one side and are gone before the other. Two that are equal never have the same.
+  g.globalCompositeOperation = 'source-atop'; const from = any(1, 0, 1) < 0.5 ? 0 : h * 0.8, gone = g.createLinearGradient(any(2, 0, w), from, any(3, 0, w), from === 0 ? 0.72 * h : 0.1 * h), css = YEARS[(nth + 2) % YEARS.length]!; gone.addColorStop(0, css); gone.addColorStop(0.55, css); gone.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gone; g.fillRect(0, 0, w, h);
+  // Two scratches down to the bare metal, a long one and a short one.
+  g.lineCap = 'round'; const a = any(5, -1.1, 1.1), sx = any(6, 0.3, 0.7) * w, sy = any(7, 0.25, 0.65) * h; for (const [at, long, thick] of [[0, 0.42, 0.028], [0.09, 0.22, 0.02]] as const) { const cx = sx - Math.sin(a) * at * h, cy = sy + Math.cos(a) * at * h, dx = Math.cos(a) * long * 0.5 * h, dy = Math.sin(a) * long * 0.5 * h; for (const [ink, off] of [['rgba(14,4,16,.7)', 0.02], ['rgba(255,240,226,.95)', 0]] as const) { g.strokeStyle = ink; g.lineWidth = thick * h; g.beginPath(); g.moveTo(cx - dx, cy - dy + off * h); g.lineTo(cx + dx, cy + dy + off * h); g.stroke(); } }
+  // And a piece is broken out of its edge.
+  const y = any(8, 0.12, 0.5) * h, left = any(9, 0, 1) < 0.5, row = Array.from({ length: w }, (_, x) => (left ? x : w - 1 - x)), edge = row.find((x) => there(x, y)); if (edge !== undefined) { const way = left ? 1 : -1, r = 0.085 * h; g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(edge - way * 4, y - r); g.lineTo(edge + way * 0.7 * r, y - 0.35 * r); g.lineTo(edge + way * r, y + 0.2 * r); g.lineTo(edge + way * 0.3 * r, y + 0.5 * r); g.lineTo(edge - way * 4, y + r); g.closePath(); g.fill(); }
   worn.set(key, c); return c;
 }
 
@@ -57,7 +60,7 @@ export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, p
   if (open > 0.02) { g.fillStyle = `rgba(12,3,14,${0.75 * Math.min(1, 3 * open)})`; g.beginPath(); g.ellipse(x, gum, a, b, 0, 0, 7); g.fill(); }
   if (set > 0) {
     g.save(); g.globalAlpha *= Math.min(1, 3 * set); g.beginPath(); g.rect(x - 2 * high, y - 4 * high, 4 * high, gum - y + 4 * high); g.ellipse(x, gum, a, b, 0, 0, 7); g.clip();
-    g.translate(x, foot - (FOOT * high + 0.3 * high * (1 - set)) * open); if (nth > 0) { if (nth % 4 !== 3) g.scale(-1, 1); g.rotate(TURNS[nth % 4]!); } g.drawImage(nth > 0 ? wornOf(im, seat) : im, -(w * near) / 2, -high * near, w * near, high * near); g.restore();
+    g.translate(x, foot - (FOOT * high + 0.3 * high * (1 - set)) * open); const lies = LIES[nth % LIES.length]!; g.rotate(lies.turn); g.scale(lies.way * lies.size, lies.size); g.drawImage(nth > 0 ? wornOf(im, seat, nth) : im, -(w * near) / 2, -high * near, w * near, high * near); g.restore();
     // The hide is drawn up a little where it goes in, and takes the light.
     g.strokeStyle = hide[0]; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.ellipse(x, gum - 0.4, a, b, 0, 0.12, Math.PI - 0.12); g.stroke();
   }
