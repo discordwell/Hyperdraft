@@ -12,11 +12,11 @@ const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 
 
 const LASTS = 1150;
 /** At the contact everything stands still for a moment, a great blow longer than a small one. */
-const holds = (n: number) => (n >= 150 ? 80 : n > 50 ? 60 : 40);
+export const holds = (n: number) => (n >= 150 ? 80 : n > 50 ? 60 : 40);
 /** How hard a blow is, 0 to 1: what it does to the picture goes by this. */
-const weight = (n: number) => Math.min(1, n / 260);
+export const weight = (n: number) => Math.min(1, n / 260);
 /** When what is Knocked Out meets the ground (`pk-fall`, and `fall` in sound.ts). */
-const FELL_MS = 420;
+export const FELL_MS = 420;
 const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
 const FOUND = 1900; // nothing was found: the same, in a few words
 

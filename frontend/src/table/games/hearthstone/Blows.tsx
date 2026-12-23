@@ -99,11 +99,14 @@ function tintsOf(art: string, small: ImageBitmap | undefined): readonly string[]
   return tints.get(art)!;
 }
 
+/** Their fire licks again after this. */
+const LICK_MS = 560;
+
 /** One who strikes or is struck: the thing itself, or for one that is gone now a likeness of it that stands until it breaks. */
 interface Body { e: HTMLElement; at: Spot; w: number; h: number; gone: boolean }
 
 export function Blows({ l }: { l: Layout }) {
-  const { board, table: { beatMs, shows, steps, step }, el, landed } = usePlay<Hearthstone>(), doing = useContext(Now), k = useScale();
+  const { board, table: { beatMs, coming, shows, standsMs, steps, step }, el, landed } = usePlay<Hearthstone>(), doing = useContext(Now), k = useScale();
   const canvas = useRef<HTMLCanvasElement>(null), own = useRef<Sheet | null>(null), spots = useRef(new Map<string, Spot>());
   const heldUp = useRef<HeldUp | null>(null);
   // Read while the next picture is made, before the frame takes the card away: from here it goes on, wherever it was on its way.
@@ -129,6 +132,11 @@ export function Blows({ l }: { l: Layout }) {
   useEffect(() => {
     if (!shows) return;
     say('held', { theirs: true, pan: 0.25 });
+    if (coming?.kind !== 'burn' || coming.by !== 'foe' || coming.source !== shows.id) return;
+    // The fire at its foot is heard for as long as it climbs, and no longer.
+    const licks = Array.from({ length: Math.max(1, Math.round(standsMs / LICK_MS)) }, (_, i) => setTimeout(say, i * LICK_MS, 'licks', { theirs: true, pan: 0.25 }));
+    return () => licks.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shows]);
   // The glass of what they will hold up is cut while they are still at what comes before it, and with it what it becomes.
   const told = steps.length;
