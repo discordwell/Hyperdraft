@@ -234,7 +234,7 @@ export function makeRoad(table, toy, words) {
   const hide = () => { W?.stops(); sailing = null; sheet.hidden = true; root.classList.remove('on-road') }
   function draw() {
     if (!on || s.place === 'fight') return hide()
-    const last = fought && { near: table.scene.seen(), shot: table.scene.shot() }, q = s.log.at(-1); if (last && last.near.him) lain(q, last.near.him.end)
+    const last = fought && { near: table.scene.seen(), shot: table.scene.shot() }, q = s.log.at(-1); if (fought === 'lesson') last.near.him = null; if (last && last.near.him) lain(q, last.near.him.end)
     const comes = floats(), v = R.see(s), { course: c } = v
     // That she swings one stop late no sentence says: the two next stops lie in her wake ahead with 1 and 2 on them, the one she can no longer change is solid, the one that is being chosen blinks, and at most four words stand under it. (The lead, 2026-12-23.)
     const odd = s.place === 'stop' && c.next === null && c.nexts.length ? '<p class="odd">Order the first stop</p>' : s.place === 'stop' && c.after === null && c.afters.length ? '<p class="odd">Order the stop after</p>' : c.back ? `<p class="odd">She is turned off her way: ${TURNED.hull} hull.</p>` : ''
@@ -384,7 +384,8 @@ export function makeRoad(table, toy, words) {
     /** Whether an order may be taken back: who holds the run takes it back first. */
     undoes: () => !host || !on || s.place !== 'fight' || host.undo(),
     /** The run as its holder has it now: another one was begun, or the lesson is over. was: the run had the table before the lesson. */
-    back: (was = false) => { if (root.matches('.last') && !table.scene.flying) table.passes(); if (host) held(); else if (was) { on = true; keep() } else return false; root.querySelector('.tb-panel').hidden = true; if (W && !W.gone && s.at === 0) table.scene.home(); enter(); return true },
+    /** learned: out of the lesson, so the eye goes up from her there. */
+    back: (was = false, learned = false) => { if (root.matches('.last') && !table.scene.flying) table.passes(); if (host) held(); else if (was) { on = true; keep() } else return false; root.querySelector('.tb-panel').hidden = true; if (W && !W.gone && s.at === 0) table.scene.home(); if (learned && !calm && s.place !== 'fight') fought = 'lesson'; enter(); return true },
     /** After every order. Who holds the run is past a fight as soon as it is over; here its end has still to be seen (`landed`). */
     keep: (fight) => { if (!on || s.place !== 'fight') return; if (!host) { s = R.stands(s, fight); return keep() } const is = host.run(); if (is.place === 'fight') s = is },
     /** The pictures that are wanted first, while the chart is up: what lies at this stop, then what the stops ahead carry. */

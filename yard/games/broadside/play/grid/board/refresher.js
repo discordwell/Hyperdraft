@@ -6,7 +6,7 @@
 function caption(table, cls) {
   table.root.querySelector('.tb-guide')?.remove()
   const e = document.createElement('div'); e.className = `tb-guide ${cls}`; table.root.append(e)
-  return { gone: () => e.remove(), say(where, title, text, buttons, tone = '') {
+  return { gone: () => e.remove(), comes: () => { for (const q of e.children) if (!q.querySelector('button')) q.animate([{ opacity: 0 }, {}], 300) }, say(where, title, text, buttons, tone = '') {
     e.dataset.tone = tone; e.replaceChildren()
     const add = (tag, t, to = e) => { const q = document.createElement(tag); q.textContent = t; to.append(q); return q }
     add('small', where); add('h2', title); add('p', text); const row = add('div', '')
@@ -17,7 +17,7 @@ function caption(table, cls) {
 /** Is the order given that this lesson wants? */
 export const given = (l, state) => (l.done ? l.done(state) : state !== l.state)
 /** Which keys are open: the orders of the lesson, and End turn when they are given, as often as it has turns. */
-export const opens = (l, state, key) => { const ended = state.turn - l.state.turn; return key === 'end' ? given(l, state) && !ended || ended > 0 && ended < l.then.length : !ended && !given(l, state) && l.moves.test(key) }
+export const opens = (l, state, key) => { const ended = state.turn - l.state.turn; return key === 'end' ? given(l, state) && !ended || ended > 0 && ended < l.then.length : !ended && !given(l, state) && (l.moves.test?.(key) ?? l.moves(key, state)) }
 
 /** Leads through the lessons. `leave({ skipped })` when they are over; Skip is there at every moment. */
 export function refresher(table, lessons, leave) {
@@ -31,7 +31,7 @@ export function refresher(table, lessons, leave) {
       await shown; if (mine !== run) return
       if (l.good(s, l.state)) say(l.answer, [next], 'good'); else say(l.wrong, [['Again', () => ask(i), 'on'], [next[0], next[1]]], 'bad')
     }
-    table.begin(l.state, undefined, { only: (k) => opens(l, table.state, k), changed, his: () => 'his:' }); changed()
+    const by = { only: (k) => opens(l, table.state, k), changed, his: () => 'his:' }; if (mine > 1) table.follows(l.state, by); else table.begin(l.state, undefined, by); changed(); if (mine > 1) box.comes()
   }
   ask(0)
 }
