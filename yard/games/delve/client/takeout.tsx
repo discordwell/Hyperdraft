@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { CardView, Game } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
 import type { TakeOutAt, TakeOutWords } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -93,7 +94,7 @@ const goes = ({ card, key, goes }: Going, large: boolean) => (key === null ? {} 
 
 /** A card of the opened deck on a desk, in the list or large beside it. */
 function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonly o: DelveObs }) {
-  const { at, going } = props, { card, alike = 1 } = going;
+  const { at, going } = props, { card, alike = 1 } = going, phone = useForm() === "phone";
   const f = faceOf(card, uidOf(card), props.o.inner), layout = at.w < LISTED.w ? at : LISTED;
   const tip = useListed(f.said, cardPage(f.face));
   return (
@@ -102,7 +103,8 @@ function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonl
       <SmallCard layout={layout} size={at}>
         <Card face={f.face} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
       </SmallCard>
-      <Alike n={alike} hangs="over" />
+      {/* On a phone the large card's column has no room over it for the tag: it was cut by the page's top. */}
+      <Alike n={alike} {...(phone ? {} : { hangs: "over" })} />
     </span>
   );
 }

@@ -754,6 +754,25 @@ describe("what the second touch player left open (delve-merge)", () => {
     }
   });
 
+  // Regression (2026-12-23, four foes at 844 by 390): a foe's Guard was written 11 px high in a shield 14 px wide, and could
+  // hardly be read. As asked: "at least 15.5 px in their plates".
+  it("writes every figure's Guard at 15.5 px, in a shield as wide as its number with the health beside it", () => {
+    const guards = [8, 14, 120, 45];
+    const f = foeFight(["bearer", "crawler", "hound", "thief"].map((key) => ({ key })), ["pick", null, null, null, null], { hard: true, before: (es) => {
+      es.enc.enemies.forEach((e, i) => (e.block = guards[i]!));
+      es.enc.player.block = 24;
+    } });
+    for (const s of PHONES) {
+      const { markup } = onPhone({ inner: f.s, row: [] } as unknown as DelveState, s);
+      const shields = tagsWith(markup, { "data-plate-of": null }).map((tag) => ({ room: Number(/padding-left:([\d.]+)px/.exec(tag)?.[1]), said: /data-value-of="[^"]*\.block"[^>]*font-size:([\d.]+)px[^>]*>(\d+)</.exec(innerDiv(markup, markup.indexOf(tag))) }));
+      expect(shields.map((x) => Number(x.said?.[2])).sort((a, b) => a - b), at(s)).toEqual([24, ...guards].sort((a, b) => a - b));
+      for (const { room, said } of shields) {
+        expect(Number(said![1]), at(s)).toBeGreaterThanOrEqual(15.5);
+        expect(room, `${at(s)}: ${said![2]}`).toBeGreaterThan(said![2]!.length * 0.56 * 15.5 + 6);
+      }
+    }
+  });
+
   // Regression (2026-12-23, four wolves at 844 by 390): two rows of signs over each plate covered the wolves' bodies. As
   // asked: "BODIES FIRST ... No box over a head or over a body", "nothing hides behind dots: a small number says how many
   // more there are", with four of the widest foes of Act 2 and Act 3 side by side.
