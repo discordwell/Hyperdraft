@@ -173,11 +173,13 @@ export const HAND_X = 150;
  * picture to a strip or to nothing. At 134 by 196 one face keeps half its picture and every other three quarters or more.
  */
 export const SLOT = { w: 134, h: 196, gap: 10 } as const;
-/** The hand's row: its cards whole while their words, a Play and a Couple, read at 14 px; else their names and marks. */
-export const HAND_LAY: HandLay = { h: SLOT.h, w: 167, whole: 150 };
-/** The hand's row: its top under the band's edge, room under it for a picked card's outline. */
-const HAND_TOP = 8;
-const HAND_H = 200;
+/**
+ * The hand's rack (ticket.tsx, cardwords.ts): tickets as wide as the row lets them, their sentences whole while they read at
+ * `WORDS_READ`, else signs and numbers. She can pay for the ones that stand `up` over the band's edge; the rest sink. Their
+ * feet stand behind the rack's `lip`.
+ */
+export const HAND_LAY: HandLay = { h: 216, w: 228, whole: 172, gap: 12 };
+export const RACK = { up: 13, lip: 13.5 } as const;
 
 const enemies = game.content.enemies as Readonly<Record<string, { readonly mech?: Readonly<Record<string, unknown>> } | undefined>>;
 const foeData = (kind: string): FoeData | undefined => enemies[kind]?.mech?.[TRAIN] as FoeData | undefined;
@@ -544,7 +546,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     const top = under === undefined ? trainTop : spot.box.y;
     return { ...spot, flatcar: n, drop: { x: spot.box.x - gap / 2, y: top, w: spot.box.w + gap, h: rail + DROP_UNDER - top }, chip };
   });
-  const hand: Rect = { x: HAND_X, y: bandTop + HAND_TOP, w: W - HAND_X - endColumn(box.size), h: HAND_H };
+  const hand: Rect = { x: HAND_X, y: bandTop - RACK.up, w: W - HAND_X - endColumn(box.size), h: HAND_LAY.h };
   const heatAt: Point = { x: x0 + 0.3 * El, y: rail - 0.55 * Eh };
   // The Drag over the caboose's roof, as a car's chip stands over its car. Regression (T7 r1 p1, looker-screen 5): on
   // its side, at ten flatcars, the count covered most of the caboose.

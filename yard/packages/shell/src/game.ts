@@ -11,7 +11,7 @@
 
 import type { ComponentType, ReactNode } from "react";
 import type { Credits } from "../../protocol/src/credits.ts";
-import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
+import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Says, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Stills } from "./cinema/use-still.ts";
 import type { DesignBox, Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
@@ -1131,8 +1131,27 @@ export type CardMark = { readonly glyph?: string; readonly text?: string };
 /** A part of a card's words (`CardSlots.sides`): "Play", ": ", "Deal 6 damage." */
 export type CardSide = { readonly name: string; readonly mark: string; readonly text: string };
 
-/** A face as its shape is drawn (`CardSlots.shape`): `ink`, its frame's, and `seam`, how far down it the line between its words' two parts stands, null where they are one or the page has not laid them out yet. */
-export type CardShape = { readonly face: CardFace; readonly w: number; readonly h: number; readonly ink: string; readonly seam: number | null };
+/** A face as the game draws it whole (`CardSlots.whole`). */
+export type CardDrawn = {
+  readonly face: CardFace;
+  readonly w: number;
+  readonly h: number;
+  /** Where it stands (`hand`, `peek`, `reward`), or null for a face shown apart. */
+  readonly zone: string | null;
+  /** Its words are read elsewhere (the hand's look): too narrow a face for them, or one of a fan. */
+  readonly narrow: boolean;
+  /** How much of its width is in sight, from its left edge. */
+  readonly inSight: number;
+  readonly playable: boolean;
+  readonly selected: boolean;
+  /** Its words say what they mean when they are pointed at. */
+  readonly tips: boolean;
+  /** What its cost says playing it takes: the attributes go on the mark that shows the cost (page.ts `saysAttrs`). */
+  readonly says: Says | null;
+  /** Told once the face is drawn and its words stand whole in it at no size, or at none of `readAt` px or more. */
+  readonly onCut: (() => void) | undefined;
+  readonly readAt: number;
+};
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
 export type CardSlots = {
@@ -1159,14 +1178,11 @@ export type CardSlots = {
    * between the two is kept unseen, so the words read as the engine says them. Null: they are one sentence after another.
    */
   readonly sides?: (text: string) => readonly CardSide[] | null;
-  /** The sizes a face `w` px wide tries its name at, on one line, before the shell's own (ui/card/name.ts `nameSteps`): for a display face so narrow that a short name stands larger. */
-  readonly nameFrom?: (w: number) => readonly number[];
   /**
-   * The face's ground and frame in a shape of the game's own (a ticket with its notches), in place of the shell's round
-   * box: what stands in an `svg` of the face's size under all that is on it. It tells an upgraded face apart too, so the
-   * shell draws no second line in the frame and keeps the "+" of its name unseen.
+   * All that stands on a face, drawn by the game (a ticket torn between its two uses): the shell keeps the card's element
+   * with what the page reads of it, its explanation, its presses and its flight. Absent: the shell's face, with the slots.
    */
-  readonly shape?: (s: CardShape) => ReactNode;
+  readonly whole?: (card: CardDrawn) => ReactNode;
   /**
    * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
    * `--card-frame`; "game", always the game's (a card wrapper may set it, as the second game's metal frames do), the

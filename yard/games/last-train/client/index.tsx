@@ -18,7 +18,6 @@ import { game } from "../content/index.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
-import { CARD_WORDS } from "./cardwords.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
@@ -34,6 +33,7 @@ import { nightLine } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { BILL } from "./road.tsx";
 import { BillOn } from "./stop.tsx";
+import { cardSides } from "./sides.ts";
 import { TicketFace } from "./ticket.tsx";
 import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
 import { turn } from "./turn.tsx";
@@ -46,8 +46,8 @@ const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the game's own id. */
 const id = env["VITE_YARD_GAME"] ?? "last-train";
 
-/** The skin with a card as a ticket, its words in their parts, and with what is pinned on a card, which the game's own art draws (skin.tsx stands under the art). */
-const worn = { ...nightLine, card: { ...CARD_WORDS, shape: TicketFace, pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
+/** The skin with a card drawn as a ticket, and with what is pinned on a card, which the game's own art draws (skin.tsx stands under the art). */
+const worn = { ...nightLine, card: { sides: cardSides, whole: TicketFace, pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
 const skin: SkinSet = { skins: [worn], pick: () => worn };
 
 export const client: GameClient<Shape> = {
