@@ -53,7 +53,7 @@ export const CARDS = {
   heave: { name: 'HEAVE', who: 's', cost: 1, aim: 'swing', text: 'STRONG swings a notch and hits for 3 more.' },
   stride: { name: 'STRIDE', who: 'q', cost: 1, aim: 'step', text: 'Both walk one step.' },
   elbow: { name: 'ELBOW', who: 's', cost: 1, aim: 'near', text: 'Hit a person beside the piano for 2, and throw them back 3.' },
-  word: { name: 'A QUIET WORD', who: 'q', cost: 1, aim: 'hear', word: 1, text: 'Somebody within 3 of QUICK loses 3.' },
+  word: { name: 'A QUIET WORD', who: 'q', cost: 1, aim: 'hear', word: 1, text: 'Somebody within 2 of QUICK loses 3.' },
   feet: { name: 'FEET APART', who: 's', cost: 1, aim: '', text: 'Save 4 breath. Nobody can pull the piano this turn.' },
   // swing
   whirl: { name: 'WHIRL', who: 'q', cost: 2, aim: 'swing', text: 'QUICK swings three notches and hits for 1 more.' },
@@ -61,8 +61,8 @@ export const CARDS = {
   carousel: { name: 'BOTH ROUND', who: 's', cost: 1, aim: 'turn', text: 'QUICK swings a notch, then STRONG, the same way.' },
   catchit: { name: 'SECOND WIND', who: 'q', cost: 0, aim: '', text: 'For each person hit this turn: 1 more for STRONG, and 2 breath saved.' },
   // talk
-  crowd: { name: 'TELL THEM ALL', who: 'q', cost: 1, aim: '', word: 1, text: 'Everybody within 3 of QUICK loses 2.' },
-  help: { name: 'GIVE US A HAND', who: 'q', cost: 1, aim: 'weak', word: 1, text: 'Somebody within 3 with 3 or less left comes to help: 1 more for each of the two, every turn.' },
+  crowd: { name: 'TELL THEM ALL', who: 'q', cost: 1, aim: '', word: 1, text: 'Everybody within 2 of QUICK loses 2.' },
+  help: { name: 'GIVE US A HAND', who: 'q', cost: 1, aim: 'weak', word: 1, text: 'Somebody within 2 with 3 or less left comes to help: 1 more for STRONG, every turn.' },
   patter: { name: 'PATTER', who: 'q', cost: 1, aim: '', stays: 1, text: 'Stays. Each word you say makes the next ones take 1 more, this fight.' },
   wait: { name: 'ONE MOMENT', who: 's', cost: 1, aim: 'any', word: 1, text: 'Somebody does nothing this turn and loses 1.' },
   // chairs
@@ -84,11 +84,11 @@ export const DECKS = {
 // ---------- the people ----------
 // Each wants it put down for a reason of his own, and the reason is his rule.
 export const KINDS = {
-  rug: { name: 'WANTS IT HERE', hp: 8, feet: 3, text: 'Pulls the piano one move nearer the rug. If it stands on the rug, it stays there.' },
-  quiet: { name: 'WANTS QUIET', hp: 6, feet: 3, n: 5, text: 'Goes up to one of the two and argues: breath lost.' },
-  leg: { name: 'WANTS A RIDE', hp: 5, feet: 3, n: 3, text: 'Takes hold of an end: a notch of that end costs 1 more, and 3 breath go each turn. Every notch shakes them.' },
-  seat: { name: 'WANTS A SEAT', hp: 6, feet: 1, text: 'Puts a chair in the way out. QUICK is stopped by a chair that has nowhere to go; STRONG breaks it.' },
-  big: { name: 'OWNS THE FLOOR', hp: 18, feet: 4, n: 7, text: 'Is not knocked aside: the piano stops at him. Stands in the way out, rolls out the rug beside you, pulls twice.' },
+  rug: { name: 'WANTS IT HERE', hp: 9, feet: 3, text: 'Pulls the piano one move nearer the rug. If it stands on the rug, it stays there.' },
+  quiet: { name: 'WANTS QUIET', hp: 7, feet: 3, n: 5, text: 'Goes up to one of the two and argues: breath lost.' },
+  leg: { name: 'WANTS A RIDE', hp: 6, feet: 3, n: 3, text: 'Takes hold of an end: a notch of that end costs 1 more, and 3 breath go each turn. Every notch shakes them.' },
+  seat: { name: 'WANTS A SEAT', hp: 7, feet: 1, text: 'Puts a chair in the way out. QUICK is stopped by a chair that has nowhere to go; STRONG breaks it.' },
+  big: { name: 'OWNS THE FLOOR', hp: 18, feet: 4, n: 6, text: 'Is not knocked aside: the piano stops at him. Stands in the way out, rolls out the rug beside you, pulls twice.' },
 }
 export const FIGHTS = {
   first: { people: ['rug', 'quiet'], chairs: 1 },
@@ -112,7 +112,7 @@ function steps(st, from, most, mind = true) {
 const apart = (st, a, b) => { const d = steps(st, [a], 12, false)[b]; return d < 0 ? 99 : d }
 const reach = (st, from, n) => { const d = steps(st, from, n, false); return (c) => d[c] >= 0 }
 
-export function start({ seed = 1, fight = 'first', deck = 'plain', health = 26, land } = {}) {
+export function start({ seed = 1, fight = 'first', deck = 'plain', health = 22, land } = {}) {
   const st = { seed, fight, deck, rng: seed * 7919 | 0, turn: 0, land: 0, hp: health, max: health, s: IN, d: 0, eff: { q: 0, s: 0 }, helpers: 0, people: [], chairs: [], rug: null, guard: 0, planted: false, stays: {}, words: 0, spin: 0, way: 0, hit: [], hand: [], draw: [], gone: [], kept: [], next: 1, over: null }
   st.land = land ?? roll(st, LANDS.length)
   st.draw = shuffle(st, (Array.isArray(deck) ? deck : DECKS[deck]).slice())
@@ -132,7 +132,7 @@ export function start({ seed = 1, fight = 'first', deck = 'plain', health = 26, 
 }
 
 function deal(st) {
-  st.turn++; st.eff = { q: 2 + st.helpers, s: 2 + st.helpers }; st.guard = 0; st.planted = false; st.hit = []
+  st.turn++; st.eff = { q: 2, s: 2 + st.helpers }; st.guard = 0; st.planted = false; st.hit = []
   st.gone.push(...st.hand); st.hand = []
   while (st.hand.length < 5) { if (!st.draw.length) { if (!st.gone.length) break; st.draw = shuffle(st, st.gone); st.gone = [] } st.hand.push(st.draw.pop()) }
   for (const p of st.people) { p.off = false; p.plan = plan(st, p) }
@@ -226,13 +226,13 @@ const can = (st, end, way) => {
 const pays = (st, C) => (C.who === 'b' ? st.eff.q >= C.cost && st.eff.s >= C.cost : st.eff[C.who] >= C.cost)
 function aims(st, id) {
   const C = CARDS[id], on = tiles(st.s, st.d)
-  if (C.aim === '') return id === 'catchit' || id === 'sorry' ? (st.hit.length ? [''] : []) : id === 'crowd' ? (st.people.some((p) => hears(st, p, 3)) ? [''] : []) : ['']
+  if (C.aim === '') return id === 'catchit' || id === 'sorry' ? (st.hit.length ? [''] : []) : id === 'crowd' ? (st.people.some((p) => hears(st, p, 2)) ? [''] : []) : ['']
   if (C.aim === 'swing') return ['+', '-'].filter((w) => can(st, C.who, w === '+' ? 1 : -1))
   if (C.aim === 'turn') return ['+', '-'].filter((w) => can(st, 'q', w === '+' ? 1 : -1))
   if (C.aim === 'step') return [0, 1, 2, 3, 4, 5].filter((d) => can(st, 'w', d)).map(String)
   if (C.aim === 'near') { const r = reach(st, on, 1); return st.people.filter((p) => p.hold || r(p.cell)).map((p) => String(p.id)) }
-  if (C.aim === 'hear') return st.people.filter((p) => hears(st, p, 3)).map((p) => String(p.id))
-  if (C.aim === 'weak') return st.people.filter((p) => p.hp <= 3 && hears(st, p, 3)).map((p) => String(p.id))
+  if (C.aim === 'hear') return st.people.filter((p) => hears(st, p, 2)).map((p) => String(p.id))
+  if (C.aim === 'weak') return st.people.filter((p) => p.hp <= 3 && hears(st, p, 2)).map((p) => String(p.id))
   if (C.aim === 'any') return st.people.map((p) => String(p.id))
   if (C.aim === 'tile') { const d = steps(st, on, 2, false), a = []; for (let c = 0; c < NOWHERE; c++) if (d[c] > 0 && open(st, c) && !LANE.has(c)) a.push(String(c)); return a }
   if (C.aim === 'kick') { const r = reach(st, on, 1); return st.chairs.filter((c) => r(c.cell)).map((c) => String(c.id)) }
@@ -280,8 +280,8 @@ function card(st, key, ev) {
   if (id === 'feet') { st.guard += 4; st.planted = true }
   if (id === 'momentum' || id === 'patter' || id === 'bowl' || id === 'wall') st.stays[id] = (st.stays[id] ?? 0) + 1
   if (id === 'catchit') { st.eff.s += st.hit.length; st.guard += 2 * st.hit.length }
-  if (id === 'crowd') for (const p of st.people.filter((p) => hears(st, p, 3))) talk(st, p, 2, ev)
-  if (id === 'help') { st.helpers++; st.eff.q++; st.eff.s++; ev.push({ t: 'helps', id: who.id, cell: who.cell }); st.people = st.people.filter((p) => p !== who) }
+  if (id === 'crowd') for (const p of st.people.filter((p) => hears(st, p, 2))) talk(st, p, 2, ev)
+  if (id === 'help') { st.helpers++; st.eff.s++; ev.push({ t: 'helps', id: who.id, cell: who.cell }); st.people = st.people.filter((p) => p !== who) }
   if (id === 'wait') { who.off = true; talk(st, who, 1, ev) }
   if (id === 'sorry') for (const p of st.people.filter((p) => st.hit.includes(p.id))) { p.off = true; talk(st, p, 2, ev) }
   if (id === 'chair') { st.chairs.push({ id: st.next++, cell: +aim }); st.guard += 3; ev.push({ t: 'chair', id: st.next - 1, cell: +aim }) }
