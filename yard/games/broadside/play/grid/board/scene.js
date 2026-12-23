@@ -162,8 +162,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     if (guest) return; const now = goes?.to ?? eye; if (calm && holds(now) && now.far < nearest().far * 1.3) return
     airy = calm ? 1.05 : 1; nears(s)
   }
-  /** How this board shows her, for the map (chart.js): where she is on the page, how far off, how steeply it is looked at, and which way she lies there. */
-  const seen = () => { const p = on.get('me'); return { x: px([p.at0.x, p.at0.z])[0], y: px([p.at0.x, p.at0.z])[1], far: eye.far, pitch, turn: wrap(p.at0.turn - eye.a) } }
+  /** How this board shows her, for the map (chart.js): where she is on the page, how far off, how steeply it is looked at, and which way she lies there. him: he has broken up, where his wreck is from her, and how it broke. */
+  const seen = () => { const p = on.get('me'), q = on.get('him'), e = q?.wreck && q.end, dx = e && q.at0.x - p.at0.x, dz = e && q.at0.z - p.at0.z, c = Math.cos(eye.a), n = Math.sin(eye.a); return { him: e ? { x: dx * c + dz * n, z: dz * c - dx * n, turn: wrap(q.at0.turn - eye.a), end: { x: e.at.x, z: e.at.z, way: e.way } } : null, x: px([p.at0.x, p.at0.z])[0], y: px([p.at0.x, p.at0.z])[1], far: eye.far, pitch, turn: wrap(p.at0.turn - eye.a) } }
   /** How a fight will lie: which way she does in the picture, and where he is from her. me, him: { at, face } as rules.see has them. */
   function lies(me, him) { const a = face(me.face), h = heads(a), [x, z] = flat(me.at), at = (b) => { const [u, w] = flat(b.at), c = Math.cos(h), n = Math.sin(h); return { x: (u - x) * c + (w - z) * n, z: (w - z) * c - (u - x) * n, turn: wrap(face(b.face) - h) } }; return { turn: wrap(a - h), him: him?.at ? at(him) : null } }
   /** A fight has begun that the map has led into: the eye stands where the map has left it, as `seen` says it, and in s seconds it is where this fight wants it. */

@@ -14,7 +14,7 @@ declare module "*/run/road.mjs" {
     readonly hull: number; readonly of: number; readonly steel: number;
     readonly here: Here | null; readonly want: { readonly next?: number }; readonly ordered: number | null;
     readonly fight: Fight | null; readonly match: Match | null; readonly fighting: string | null;
-    readonly log: readonly { readonly at: number; readonly id: string; readonly kind: string; readonly before: number; readonly left: number; /** he, or she, got away */ readonly away?: 1; readonly match?: Match | null }[];
+    readonly log: readonly { readonly at: number; readonly id: string; readonly kind: string; readonly before: number; readonly left: number; /** he, or she, got away */ readonly away?: 1; /** a captain who broke up: he lies at his stop */ readonly broke?: 1; readonly match?: Match | null }[];
     readonly chart: { readonly rows: readonly (readonly Stop[])[]; readonly end: string; readonly cross: readonly (readonly number[])[] };
   };
   /** Who waits in a match, as he stands on the map. */
