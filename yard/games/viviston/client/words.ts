@@ -16,7 +16,8 @@ export const TITLE_WORDS = {
   hook: "You are a living freight ship, bringing containers to Viviston, a city under siege. One of its lights goes out each day.",
   /** On the page of another way to set out, in place of the hook. */
   begins: (parts: readonly string[]): string => `She begins with ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)} beside her usual parts. A run from here counts in no row of wins.`,
-  fresh: "New run",
+  /** Over the two that begin one: what Hard does is said without pointing at anything (asked for so, 2026-12-23). */
+  fresh: "New run. On Hard, ships strike at full strength; on Regular, for less.",
   regular: { title: "Regular", line: "Ships strike for less. All else is the same." },
   hard: { title: "Hard", line: "Ships strike at full strength." },
   go: { title: "Continue", line: "Go on with the run you left." },
