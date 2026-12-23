@@ -67,6 +67,7 @@ ${fireInks}
 /* With no motion it stands until the next step. */
 @media (prefers-reduced-motion: reduce) { .burnt { animation: none; } }
 @keyframes burnt-off { 0% { opacity: 0; transform: translateY(18px); -webkit-mask-position: 0 0; mask-position: 0 0; } 9%, 62% { opacity: 1; transform: none; -webkit-mask-position: 0 0; mask-position: 0 0; filter: none; } 80% { filter: brightness(1.35) saturate(1.2); } 100% { opacity: 0; -webkit-mask-position: 0 100%; mask-position: 0 100%; visibility: hidden; } }
+@keyframes played-burns { 0%, 18% { -webkit-mask-position: 0 0; mask-position: 0 0; } 100% { opacity: 0.4; -webkit-mask-position: 0 100%; mask-position: 0 100%; visibility: hidden; } }
 @keyframes shore-twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.95; } }
 @keyframes shore-drift { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
 @keyframes beacon-sweep { from { transform: rotate(3deg) scaleX(-1); } to { transform: rotate(-3deg) scaleX(1); } }
@@ -82,6 +83,11 @@ ${fireInks}
 .shore-page[data-stand="quay"] .shore-main { justify-content: flex-end; }
 .shore-side { grid-area: left; align-self: end; display: flex; justify-content: center; min-width: 0; }
 .shore-side[data-at="right"] { grid-area: right; }
+/* On the sea itself Pip stands at the left, and what is said of the lantern is said at his feet. */
+.shore[data-sea] { background: none; }
+.shore[data-sea]::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(${NIGHT}, 0.72), transparent 34%), linear-gradient(180deg, rgba(${NIGHT}, 0.5), transparent 26%); }
+.shore[data-sea] .shore-page:not([data-wide]) { grid-template-columns: var(--side) minmax(0, 1fr) var(--other); }
+.shore[data-sea] .shore-side:not([data-at]) { position: absolute; left: 0; width: var(--side); top: calc(var(--feet) + ${u(8, 4)}); align-self: start; }
 .shore-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: ${u(14, 8)}; padding-bottom: ${u(14)}; }
 
 /* What is pressed to go on, and what is pressed to do without */
@@ -183,6 +189,17 @@ ${fireInks}
 .setting-out[data-deals] .setting-how { width: ${u(900, 520)}; padding-bottom: 0; }
 .setting-out[data-deals] .ways { flex-direction: row; }
 .setting-out[data-deals] .ways > * { flex: 1 1 0; }
+/* On the sea itself it stands where the title's own words stood, Pip and the harbour staying as they were (skin/harbour.ts). */
+.shore[data-sea][data-region="new-run"]::before { background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
+.shore[data-sea][data-region="new-run"] .shore-page { left: max(26px, ${u(118)}); right: auto; width: ${u(560, 320)}; grid-template: "head" auto "main" auto "foot" auto / minmax(0, 1fr); align-content: center; row-gap: ${u(30, 8)}; }
+.shore[data-sea][data-region="new-run"] .shore-page:has([data-deals]) { width: ${u(900, 520)}; row-gap: ${u(20, 6)}; }
+.shore[data-sea][data-region="new-run"] .shore-head { text-align: left; padding: 0; }
+.shore[data-sea][data-region="new-run"] .shore-head h2 { font-size: ${u(64, 28)}; }
+.shore[data-sea][data-region="new-run"] .setting-out { gap: ${u(24, 8)}; justify-content: flex-start; }
+.shore[data-sea][data-region="new-run"] .setting-how { width: 100%; padding-bottom: 0; }
+.shore[data-sea][data-region="new-run"] .setting-out[data-deals] .setting-how { width: 100%; }
+.shore[data-sea][data-region="new-run"] .shore-foot { justify-content: flex-start; padding-bottom: 0; }
+.shore[data-sea][data-region="new-run"] .ways-notes { text-align: left; }
 .run-said { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: ${u(16, 8)}; padding-bottom: ${u(30, 8)}; font-family: var(--font-display); font-size: ${u(30, 16)}; text-align: center; }
 
 /* The story's pictures fill the window, and are told on the quay */
@@ -227,6 +244,29 @@ ${fireInks}
 @keyframes lock-clear { from { background: rgba(46, 54, 80, 0.66); } }
 @keyframes lock-fall { 0% { opacity: 1; transform: none; } 14% { transform: translateY(-5px) scale(1.12); } 34% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(74px) rotate(24deg); } }
 @keyframes lock-bow { from { transform: none; } }
+
+/* A page comes piece by piece: its line, what it offers one after another, then the ways on. \`--n\` is a thing's place in the row, \`--pace\` the speed asked for (0.5 is fast). */
+.shore-head { animation: page-line calc(300ms * var(--pace, 1)) ease-out both; }
+.deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
+.shore-foot, .setting-how, .shore-side { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(220ms * var(--pace, 1)) both; }
+.paid-row { animation: page-paid calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((160ms + 120ms * var(--n, 0)) * var(--pace, 1)) both; }
+@keyframes page-line { from { opacity: 0; translate: 0 ${u(-12)}; } }
+@keyframes page-dealt { from { opacity: 0; translate: 0 ${u(120)}; } }
+@keyframes page-paid { from { opacity: 0; translate: ${u(60)} 0; } }
+
+/* A card under the pointer comes up out of the hand, over those beside it. */
+@media (hover: hover) {
+  [data-hand-card] > * { transition: translate 130ms cubic-bezier(0.2, 0.8, 0.3, 1), scale 130ms cubic-bezier(0.2, 0.8, 0.3, 1); transform-origin: 50% 100%; }
+  [data-region="fight"]:not([data-won]) [data-hand-card]:hover { z-index: 40 !important; }
+  [data-region="fight"]:not([data-won]) [data-hand-card]:hover > * { translate: 0 -14px; scale: 1.08; }
+}
+.played[data-burns] { animation: played-burns var(--burns, 0.62s) ease-in both; -webkit-mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; }
+.shore[data-leaving]::before { display: none; }
+[data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
+/* The last foe down, the hand is put away and what the turn was played with goes out: nothing here is to be pressed now. */
+[data-region="fight"] > :is([data-hand], [data-region="band"], [data-shade], [data-region="hand-full"], [data-region="lost-to-dark"]) { transition: translate 420ms cubic-bezier(0.5, 0, 0.8, 0.3), opacity 420ms ease-in; }
+[data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 260px; opacity: 0; }
+[data-region="fight"][data-won] > [data-shade] { opacity: 0; }
 
 .shore[data-still] *, .shore[data-still] *::before, .shore[data-still] *::after { animation: none !important; }
 .shore[data-still] .shore-star, .shore[data-still] .shore-glitter { opacity: 0.5; }

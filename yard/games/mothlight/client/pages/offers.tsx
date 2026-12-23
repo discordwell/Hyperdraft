@@ -1,7 +1,7 @@
 // The pages where a run is offered something: cards to add, relics and lanterns to carry, cards to make better. What is
 // offered is the page, as large as the window lets it be; what it means stands beside it in a few words.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
@@ -13,11 +13,13 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Model, Shape } from "../engine.tsx";
 import { ASKS, LanternStand } from "../lantern.tsx";
 import { lanternFire } from "../relic-art/lanterns.ts";
+import { useSea } from "../sea.tsx";
 import type { ShoreProps } from "../shore.tsx";
 import { Shore, unitOf } from "../shore.tsx";
 import { PHONE_LEAST, plainFace } from "../phone/face.tsx";
 import { useReading } from "../phone/sheet.tsx";
 import { barOf, faceOf, upgradesOf } from "../table.tsx";
+import { PHONE_SIDE, lampOn, otherOf, sideOf } from "../water.ts";
 import { Pile, pilesOf } from "./deck.tsx";
 
 type Box = ShoreProps["box"];
@@ -66,17 +68,16 @@ export function fitCards(n: number, room: { readonly w: number; readonly h: numb
   return { face, gap, cols, size: least, scrolls: Math.ceil(n / cols) * (face.h * least + under + gap) - gap > room.h };
 }
 
-/** The width of each side of a phone's page: three cards stand between them on the narrowest (skin/phone.ts). */
-export const PHONE_SIDE = 118;
-
 /**
  * The room a page's middle has (skin/pages.ts lays it out): `sides` for a page with something standing at each side,
- * `strip` where a phone's head stands in the strip over it, as it does on a page full of cards (skin/phone.ts).
+ * `strip` where a phone's head stands in the strip over it, as it does on a page full of cards (skin/phone.ts); `sea`
+ * where Pip has one of the sides (water.ts).
  */
-export function roomOf(box: Box, sides: boolean, strip = !sides): { readonly w: number; readonly h: number } {
+export function roomOf(box: Box, sides: boolean, strip = !sides, sea = false): { readonly w: number; readonly h: number } {
   const u = unitOf(box);
   const head = box.form === "phone" && strip ? 6 : Math.max(8, 34 * u) + Math.max(21, 40 * u) * 1.15;
   const foot = Math.max(52, 88 * u);
+  if (sides && sea) return { w: box.size.w - sideOf(box) - otherOf(box, false), h: box.size.h - barOf(box) - head - foot - Math.max(12, 34 * u) };
   return { w: box.size.w - 2 * (sides ? (box.form === "phone" ? PHONE_SIDE : Math.max(124, 272 * u)) : Math.max(12, 40 * u)), h: box.size.h - barOf(box) - head - foot - Math.max(12, 34 * u) };
 }
 
@@ -94,8 +95,8 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
   const reads = useReading() !== null;
   return (
     <div className="deal" data-zone={props.zone} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 40 : 1) }}>
-      {props.cards.map((c) => (
-        <div key={c.face.uid}>
+      {props.cards.map((c, n) => (
+        <div key={c.face.uid} style={{ "--n": n } as CSSProperties}>
           <Pile of={1 + (c.copies?.length ?? 0)} {...(c.copies === undefined || reads ? {} : { keys: c.copies })}>
             <DealCard {...c} at={face} size={size} zone={props.zone} />
           </Pile>
@@ -146,16 +147,17 @@ export function Reward(props: PageProps) {
   const { legal } = props.model;
   const cards = choice?.choice === "card" ? choice.options : [], picks = choice?.choice === "card" ? (choice.picks ?? 1) : 1;
   const skip = legal.filter((l) => l.action.t !== "takeCard" && l.action.t !== "takeRelic" && l.action.t !== "travel");
-  const phone = props.box.form === "phone";
+  const phone = props.box.form === "phone", sea = useSea();
   // Regression (750 by 340, 2026-12-22): the cards stood taller than their room, and the last line of each faded over Skip.
   const strip = phone && roomOf(props.box, true).h < FACE.phone.h;
   return (
     <Shore
       {...props}
       region="reward"
+      open
       strip={strip}
       {...(cards.length > 0 ? { head: picks > 1 ? `Add ${picks} cards to your deck` : "Add a card to your deck" } : {})}
-      left={o === null ? null : <LanternStand o={o} told />}
+      left={o === null ? null : <LanternStand o={o} told inHand={sea} />}
       right={<Paid model={props.model} />}
       foot={skip.map((l) => (
         <OnButton key={l.key} k={l.key} moveOn="skip">
@@ -163,7 +165,7 @@ export function Reward(props: PageProps) {
         </OnButton>
       ))}
     >
-      <Deal zone="reward" fit={fitCards(Math.max(1, cards.length), roomOf(props.box, true, strip), unitOf(props.box), phone)} cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))} />
+      <Deal zone="reward" fit={fitCards(Math.max(1, cards.length), roomOf(props.box, true, strip, sea), unitOf(props.box), phone)} cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))} />
     </Shore>
   );
 }
@@ -176,17 +178,17 @@ function Paid({ model }: { readonly model: Model }) {
     <div className="stand" data-region="paid">
       <div className="paid">
         {paid.gold > 0 && <PaidRow art="found/coins" n={paid.gold} says={`${paid.gold} gold`} />}
-        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health back`} />}
+        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health back`} at={1} />}
       </div>
       <div className="stand-words" />
     </div>
   );
 }
 
-function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string }) {
+function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; readonly at?: number }) {
   const tip = useTip({ title: `+${props.says}`, line: "For winning the fight." });
   return (
-    <span className="paid-row" {...tip} role="img" aria-label={props.says}>
+    <span className="paid-row" {...tip} role="img" aria-label={props.says} style={{ "--n": props.at ?? 0 } as CSSProperties}>
       <i>
         <Art artKey={props.art} w={72} h={72} fit="contain" />
       </i>
@@ -210,7 +212,7 @@ function Things(props: PageProps & { readonly choice: Choice }) {
   const leave = legal.filter((l) => l.action.t !== "takeRelic");
   const one = choice.options.length === 1;
   // Under a thumb a thing is picked first, its words there to read, and taken by the warm button.
-  const phone = props.box.form === "phone";
+  const phone = props.box.form === "phone", sea = useSea();
   const [picked, setPicked] = useState<string | null>(null);
   const taken = phone ? keyOf(legal, (a) => a.t === "takeRelic" && a.relic === picked) : null;
   return (
@@ -219,11 +221,13 @@ function Things(props: PageProps & { readonly choice: Choice }) {
       region="reward"
       // Regression (750 by 340, 2026-12-23): the middle lantern stood over "Choose your lantern", the first words of a run.
       strip={phone && roomOf(props.box, true, false).h < THING_H}
+      open
       stand="quay"
-      wide={lanterns}
+      goes={lanterns && sea ? lampOn(props.box) : undefined}
+      wide={lanterns && !sea}
       head={lanterns ? "Choose your lantern" : one ? "Something on the shore" : "Take one with you"}
-      left={o === null ? null : <LanternStand o={o} told />}
-      right={<Paid model={props.model} />}
+      left={o === null || lanterns ? null : <LanternStand o={o} told inHand={sea} />}
+      right={lanterns ? null : <Paid model={props.model} />}
       foot={
         <>
           {leave.map((l) => (
@@ -236,17 +240,18 @@ function Things(props: PageProps & { readonly choice: Choice }) {
       }
     >
       <div className="things" data-region="options" data-of={lanterns ? "lantern" : "relic"}>
-        {choice.options.map((r) => (
-          <Thing key={r.relic} relic={r} {...(phone ? { picked: picked === r.relic, pick: () => setPicked(picked === r.relic ? null : r.relic) } : {})} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} asks={lanterns ? ASKS[r.relic] : undefined} />
+        {choice.options.map((r, n) => (
+          <Thing n={n} key={r.relic} relic={r} {...(phone ? { picked: picked === r.relic, pick: () => setPicked(picked === r.relic ? null : r.relic) } : {})} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} asks={lanterns ? ASKS[r.relic] : undefined} />
         ))}
       </div>
     </Shore>
   );
 }
 
-export function Thing(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly k: ActionKey | null; readonly asks?: string | undefined; readonly picked?: boolean; readonly pick?: () => void; readonly under?: ReactNode }) {
+export function Thing(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly k: ActionKey | null; readonly asks?: string | undefined; readonly picked?: boolean; readonly pick?: () => void; readonly under?: ReactNode; /** Its place in the row. */ readonly n?: number }) {
   const { relic, name, text } = props.relic;
   const tip = useTip({ title: `Take ${name}`, line: "It works for the rest of the run." }, { page: `r:${relic}` });
+  const style = { "--n": props.n ?? 0 } as CSSProperties;
   const attrs = { "data-offer": `relic/${relic}`, ...(lanternFire[relic] === undefined ? {} : { "data-fire": lanternFire[relic] }) };
   const body = (
     <>
@@ -265,12 +270,12 @@ export function Thing(props: { readonly relic: { readonly relic: string; readonl
   );
   if (props.pick !== undefined)
     return (
-      <button type="button" className="thing" aria-pressed={props.picked} data-picked={props.picked === true ? "" : undefined} data-opens={props.k ?? undefined} aria-label={name} onClick={props.pick} {...attrs}>
+      <button type="button" className="thing" aria-pressed={props.picked} data-picked={props.picked === true ? "" : undefined} data-opens={props.k ?? undefined} aria-label={name} onClick={props.pick} style={style} {...attrs}>
         {body}
       </button>
     );
   return (
-    <ActionButton actionKey={props.k} tip={tip} moveOn="relic" className="thing" attrs={attrs}>
+    <ActionButton actionKey={props.k} tip={tip} moveOn="relic" className="thing" style={style} attrs={attrs}>
       {body}
     </ActionButton>
   );
@@ -294,6 +299,7 @@ export function Study(props: PageProps) {
     <Shore
       {...props}
       region="study"
+      open
       quiet
       wide
       head={left === 1 ? "Upgrade a card" : `Upgrade ${left} cards`}

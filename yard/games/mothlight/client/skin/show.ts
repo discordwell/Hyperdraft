@@ -113,16 +113,22 @@ function actor(art: string, edge: THREE.IUniform<number>) {
 
 export type Show = ReturnType<typeof makeShow>;
 
-export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number, unlit = 0) {
+/** `beacons`: how many burn already, far off; the rest of the three stand out there dark. */
+export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.autoClear = false;
-  const night = makeNight(act, beacons, unlit);
+  let night = makeNight(act, beacons);
   const scene = new THREE.Scene(), stage = new THREE.Group();
   scene.add(stage);
   const camera = new THREE.OrthographicCamera(-1, 1, 2.5, -2.5, 0.01, 50);
   camera.position.z = 10;
   const moon = new THREE.DirectionalLight(night.night.moon, 3);
-  moon.position.set(night.night.at[0] * 3, 5, -5);
+  /** The moon over the figures is the night's own. */
+  function under() {
+    moon.color.copy(new THREE.Color(night.night.moon));
+    moon.position.set(night.night.at[0] * 3, 5, -5);
+  }
+  under();
   const heavens = new THREE.HemisphereLight(new THREE.Color("#9fc4ff"), new THREE.Color("#1c2a4c"), 1);
   const lantern = new THREE.PointLight(WARMTH.clone(), 0, 8, 0.5), blow = new THREE.PointLight("#ffffff", 0, 7, 1);
   stage.add(moon, moon.target, heavens, lantern, blow);
@@ -138,6 +144,23 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   let sent = false, inked = false;
   const at = new THREE.Vector3(), edge = { value: 1 };
   let half = 4, width = 0, height = 0;
+
+  /** Another act's night over the same stage: whoever stands on it goes on standing there. */
+  function sail(to: number, burning: number) {
+    const was = night;
+    night = makeNight(to, burning);
+    act = to;
+    if (width > 0) night.size(width, height);
+    under();
+    // The new one is drawn with the old one's programs, so the old goes last.
+    renderer.compile(night.scene, night.camera);
+    letGo(was);
+  }
+  function letGo(n: typeof night) {
+    release(n.scene);
+    for (const m of Object.values(n.maps)) m.dispose();
+    n.destroy();
+  }
 
   function size(scale: number, form: Form, share = 1) {
     const ratio = stageResolution(devicePixelRatio || 1, scale, form, "three", canvas.clientWidth) * share;
@@ -389,15 +412,14 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   }
 
   return {
-    size, draw, prepare, half: () => half,
+    size, sail, draw, prepare, half: () => half,
     /** As the shell's own scene answers (cinema/scene.tsx): a figure's moves, how far it was drawn from its place, its height. */
     plays: (id: string, name: string) => cast.get(id)?.moves.plays(name) ?? false,
     stands: (id: string) => cast.get(id)?.stands ?? ([0, 0] as const),
     body: (id: string) => cast.get(id)?.moves.body ?? { low: -0.5, high: 0.5 },
     destroy() {
-      for (const s of [scene, afloat, night.scene]) release(s);
-      for (const m of Object.values(night.maps)) m.dispose();
-      night.destroy();
+      for (const s of [scene, afloat]) release(s);
+      letGo(night);
       nowhere.dispose();
       renderer.dispose();
     },

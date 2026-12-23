@@ -166,8 +166,11 @@ function after({ lit, last, gave = 0, healed = 0 }: Lantern, act: number, short:
   return { title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: healed > 0 ? `Its light healed you ${healed}` : act > 1 ? darkShort(short) : "Win with exactly 1 energy left to light it" };
 }
 
-/** The run's own lantern as it stands now. `told`: over a reward, with what the last fight did to it. */
-export function LanternStand({ o, told = false }: { readonly o: MothObs; readonly told?: boolean }) {
+/**
+ * The run's own lantern as it stands now. `told`: over a reward, with what the last fight did to it. `inHand`: Pip stands
+ * there on the sea with it, its lights on the water round him, so only the words are said, at his feet.
+ */
+export function LanternStand({ o, told = false, inHand = false }: { readonly o: MothObs; readonly told?: boolean; readonly inHand?: boolean }) {
   const { lantern } = o;
   const own = o.run.relics.find((r) => lanternArt[r.relic] !== undefined)?.relic ?? null;
   const lit = lantern.lit > 0;
@@ -175,13 +178,13 @@ export function LanternStand({ o, told = false }: { readonly o: MothObs; readonl
   const tip = useTip({ title: lit ? lights(lantern.lit) : "Your lantern is dark", line: useCarryRule(o.road.never) });
   return (
     <div className="stand" data-region={told ? "lantern-after" : "lantern-stand"} role="status" data-fire={lanternFire[own ?? ""] ?? "warm"} style={{ "--lit": Math.min(6, lantern.lit) } as CSSProperties}>
-      <div className="stand-thing" {...tip}>
+      {!inHand && <div className="stand-thing" {...tip}>
         {lit && <i className="stand-glow" />}
         {lit && <i className="stand-pool" />}
         <img src={lanternUrl(own, lit)} alt={lit ? "Your lantern, lit" : "Your lantern, dark"} draggable={false} />
         <Moths lit={lantern.lit} />
-      </div>
-      <div className="stand-words">
+      </div>}
+      <div className="stand-words" {...(inHand ? tip : {})}>
         {said !== null && <b className={lit ? "lit" : undefined}>{said.title}</b>}
         {said !== null && <span><Words text={said.line} /></span>}
       </div>

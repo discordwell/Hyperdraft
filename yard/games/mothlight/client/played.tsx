@@ -1,0 +1,104 @@
+// A card as it is played: let go of over the sea, or sent from where it stands in the hand, it draws in to a light and
+// goes to the pile it will lie in; a Power goes into Pip's lantern, and a card that burns goes up where it was. It went
+// out between one frame and the next (filmed 2026-12-23).
+
+import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { CardFaceView, GameEvent, Observation } from "../../../packages/core/src/index.ts";
+import type { Block, Cue, Rect } from "../../../packages/shell/src/game.ts";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
+import { plainFace } from "./phone/face.tsx";
+import { Rest, restFace } from "./phone/hand.tsx";
+import type { HandCard } from "./table.tsx";
+import { encounterOf, faceOf } from "./table.tsx";
+
+export type PlayedCard = { readonly uid: number; readonly to: "discard" | "exhausted" | "habits" | "draw" };
+
+const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
+const LIES: Readonly<Record<string, PlayedCard["to"]>> = { exhausted: "exhausted", habits: "habits", unseen: "draw", window: "draw" };
+
+/** The card a play of the step begins with, and where it will lie; `before` for any other cue. */
+export function playedBy(cue: Cue<GameEvent>, before: PlayedCard | null): PlayedCard | null {
+  if (cue.t !== "block" || cue.edge !== "start" || cue.block.block !== "play") return before;
+  const moved = flat(cue.block).filter((e) => e.e === "cardMoved"), up = moved.find((e) => e.to === "resolving" && e.from === "hand");
+  if (up === undefined) return before;
+  const down = moved.find((e) => e.card === up.card && e.from === "resolving");
+  return { uid: up.card as number, to: LIES[down?.to ?? "discard"] ?? "discard" };
+}
+
+/** How long it takes, at the plain speed: over before the next can be played. */
+const GOES_MS = 460, BURNS_MS = 620;
+/** How far a press moves before it is a drag, and how long after it is let go a play is that drag's. */
+const DRAGS = 12, JUST = 500;
+
+/** Where a card was last let go of, in the page's px, or null for one that was sent by a press. */
+function useDrop(): () => { readonly x: number; readonly y: number } | null {
+  const last = useRef<{ x: number; y: number; at: number; from: { x: number; y: number } | null }>({ x: 0, y: 0, at: -1e9, from: null });
+  useLayoutEffect(() => {
+    const down = (e: PointerEvent) => { last.current.from = e.target instanceof Element && e.target.closest('[data-zone="hand"]') !== null ? { x: e.clientX, y: e.clientY } : null; };
+    const up = (e: PointerEvent) => {
+      const { from } = last.current;
+      if (from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > DRAGS) last.current = { x: e.clientX, y: e.clientY, at: performance.now(), from: null };
+    };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointerup", up, true);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointerup", up, true);
+    };
+  }, []);
+  return () => (performance.now() - last.current.at < JUST ? designPoint(last.current.x, last.current.y) : null);
+}
+
+type Flight = { readonly n: number; readonly card: PlayedCard; readonly from: Rect };
+
+/** `stands`: where each card of the hand stands now. `lamp`: Pip's lantern. `pace`: 0 for no moves (pace.ts). */
+export function Played(props: { readonly played: PlayedCard | null; readonly o: Observation; readonly stands: ReadonlyMap<number, Rect>; readonly lamp: { readonly x: number; readonly y: number }; readonly pace: number; readonly small?: boolean }) {
+  const { played, pace } = props;
+  const stood = useRef(new Map<number, Rect>()), last = useRef<PlayedCard | null>(null), made = useRef(0);
+  const [flights, set] = useState<readonly Flight[]>([]);
+  const dropped = useDrop();
+  useLayoutEffect(() => {
+    if (played !== last.current) {
+      last.current = played;
+      const from = played === null ? undefined : stood.current.get(played.uid);
+      if (played !== null && from !== undefined && pace > 0) {
+        const at = dropped();
+        set((all) => [...all, { n: ++made.current, card: played, from: at === null ? from : { ...from, x: at.x - from.w / 2, y: at.y - from.h / 2 } }]);
+      }
+    }
+    for (const [uid, r] of props.stands) stood.current.set(uid, r);
+  });
+  return flights.map((f) => <Flying key={f.n} {...f} o={props.o} lamp={props.lamp} pace={pace} small={props.small === true} onOver={() => set((all) => all.filter((x) => x.n !== f.n))} />);
+}
+
+function Flying({ card, from, o, lamp, pace, small, onOver }: Flight & { readonly o: Observation; readonly lamp: { readonly x: number; readonly y: number }; readonly pace: number; readonly small: boolean; readonly onOver: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const enc = encounterOf(o), found = [...o.run.deck, ...(enc?.hand ?? []), ...(enc?.exhausted ?? []), ...(enc?.discard ?? [])].find((c) => (c.uid as number) === card.uid);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el === null || typeof el.animate !== "function") return onOver();
+    const burns = card.to === "exhausted", pile = card.to === "habits" ? null : designRect(document.querySelector(`[data-region="fight"] [data-zone="${card.to}"]`));
+    const to = pile === null || pile.w === 0 ? lamp : { x: pile.x + pile.w / 2, y: pile.y + pile.h / 2 };
+    const x = to.x - from.x - from.w / 2, y = to.y - from.y - from.h / 2, k = Math.min(1, 26 / from.w);
+    const moves: Keyframe[] = burns
+      ? [{ scale: 1, filter: "brightness(1)" }, { scale: 1.04, filter: "brightness(1.5) saturate(1.3)", offset: 0.2 }, { scale: 0.98, filter: "brightness(1.1)", offset: 1 }]
+      : [
+          { translate: "0 0", scale: 1, opacity: 1, filter: "brightness(1)", easing: "cubic-bezier(0.2, 0.9, 0.4, 1)" },
+          { translate: `${x * 0.06}px ${y * 0.06 - 22}px`, scale: 0.42, opacity: 1, filter: "brightness(1.9)", offset: 0.34, easing: "cubic-bezier(0.55, 0, 0.75, 0.6)" },
+          { translate: `${x}px ${y}px`, scale: k, opacity: 0.9, filter: "brightness(2.4)" },
+        ];
+    const run = el.animate(moves, { duration: (burns ? BURNS_MS : GOES_MS) * pace, fill: "both" });
+    let over = false;
+    void run.finished.then(() => { if (!over) onOver(); }, () => {});
+    return () => { over = true; };
+  }, []);
+  if (found === undefined) return null;
+  const held: HandCard = { ...(found as unknown as CardFaceView), uid: card.uid, playable: true }, { w, h } = from;
+  return (
+    <div ref={box} aria-hidden="true" className="played" data-burns={card.to === "exhausted" ? "" : undefined} style={{ position: "absolute", left: from.x, top: from.y, width: w, height: h, zIndex: "var(--z-flight)", pointerEvents: "none", "--burns": `${BURNS_MS * pace}ms` } as CSSProperties}>
+      {small ? <><Card face={restFace(held)} w={w} h={h} zone="played" kindWord={false} spine /><Rest card={held} width={w} live /></> : <Card face={plainFace(faceOf(held))} w={w} h={h} zone="played" />}
+    </div>
+  );
+}

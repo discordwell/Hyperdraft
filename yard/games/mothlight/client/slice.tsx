@@ -1,9 +1,10 @@
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import type { Local, Shape } from "./engine.tsx";
 import { burntBy } from "./burnt.tsx";
+import { playedBy } from "./played.tsx";
 import { NO_LOCKS, before, settled, told } from "./locks.tsx";
 
-const NONE: Local = { burnt: [], fired: null, paid: null, aim: null, rest: null, lit: null, chart: false, scene: 0, locks: NO_LOCKS };
+const NONE: Local = { burnt: [], fired: null, paid: null, aim: null, rest: null, lit: null, chart: false, scene: 0, locks: NO_LOCKS, won: false, played: null };
 
 export const cancel = (l: Local): Local | null => (l.chart ? { ...l, chart: false } : l.aim === null ? null : { ...l, aim: null });
 
@@ -26,7 +27,7 @@ function paidBy(step: Committed<Shape>, local: Local): Local["paid"] {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, burnt: i.local.burnt, lit: i.local.lit, chart: i.local.chart, scene: i.local.scene, locks: i.local.locks, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, burnt: i.local.burnt, lit: i.local.lit, chart: i.local.chart, scene: i.local.scene, locks: i.local.locks, won: i.local.won, played: i.local.played, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -48,6 +49,9 @@ export const slice: Slice<Shape> = {
     return { ...NONE, paid: paidBy(step, local), rest: healed === null ? null : { heal: healed }, lit: step.after.run.act > step.before.run.act ? step.before : null, locks: before(step) };
   },
   onCue: ({ cue }, local) => {
+    if (cue.t === "block" && cue.edge === "start" && cue.block.block === "encounterEnd") return { ...local, won: true };
+    const played = playedBy(cue, local.played);
+    if (played !== local.played) return { ...local, played };
     if (cue.t !== "event") return local;
     const locks = told(cue.event, local.locks);
     if (locks !== local.locks) return { ...local, locks };
@@ -56,6 +60,6 @@ export const slice: Slice<Shape> = {
     if (cue.event.e !== "triggered" || cue.event.by.src !== "habit") return local;
     return { ...local, fired: { uid: cue.event.by.card as number, n: (local.fired?.n ?? 0) + 1 } };
   },
-  onSettle: (obs, local) => ({ ...local, locks: settled(local.locks), aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  onSettle: (obs, local) => ({ ...local, won: false, locks: settled(local.locks), aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
 };

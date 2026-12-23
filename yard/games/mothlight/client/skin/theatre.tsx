@@ -1,12 +1,12 @@
 // Mothlight's own stage: the shell's figure motion (stage/driver.ts) played in the night of night.ts, lit by the state of
-// the fight. Where a screen has no graphics for it, the shell's painted stage takes its place.
+// the fight. It is one stage from the title to the end of a run (art.tsx `stage.pages`): behind an open page Pip stands
+// on the same water, and goes to its place there from where the page before left it; under a page that covers it, it
+// rests. Where a screen has no graphics for it, the shell's painted stage takes its place in a fight.
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { EnemyId } from "../../../../packages/core/src/index.ts";
-import { useDesignBox } from "../../../../packages/shell/src/app/box.ts";
-import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
-import type { StageCue, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
-import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import { stageGaveUp, unavailable } from "../../../../packages/shell/src/cinema/available.ts";
+import type { StageCue, StageFigure, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
 import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
@@ -17,7 +17,7 @@ import type { Tell, Tells } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
 import type { Mood } from "./light.ts";
-import { CATCHES, beaconAt, eclipseOf, say } from "./light.ts";
+import { CATCHES, PAGE, beaconAt, eclipseOf, say } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
 
@@ -44,6 +44,9 @@ class Drift {
 }
 
 const NEVER = -1e9;
+const HERO = "hero";
+/** How long a page that covers the sea takes to come over it (skin/pages.ts). */
+const COVERS_MS = 700;
 /** A blow's number and a status's stamp stand on ink of their own: they are read over fire, foam and the lantern alike. */
 const crossingStyle = `[data-region=fx] [data-fx=pop] span{font-size:38px!important;letter-spacing:2px;color:#fff6dc;-webkit-text-stroke:9px #04101e;paint-order:stroke fill}
       [data-region=fx] [data-fx=stamp]{color:#fff6dc;filter:drop-shadow(0 0 2px #04101e) drop-shadow(0 0 3px #04101e) drop-shadow(0 0 7px #04101e)}`;
@@ -79,7 +82,7 @@ export function makePace() {
 
 /** The light over a fight's course: the scene's numbers, each eased, and the moments cues bring. */
 function makeWeather(first: Mood) {
-  const flame = new Drift(first.flame), caught = new Drift(first.energy === CATCHES ? 1 : 0), alive = new Drift(1), dark = new Drift(0);
+  const flame = new Drift(first.flame), caught = new Drift(first.energy === CATCHES ? 1 : 0), alive = new Drift(first.alive), dark = new Drift(0), cover = new Drift(eclipseOf(first.act, first.tier));
   let mood = first, come = false, caughtAt = NEVER, keptAt = NEVER, beaconFrom = NEVER, given = false;
   return {
     mood: () => mood,
@@ -87,14 +90,18 @@ function makeWeather(first: Mood) {
       const lit = next.energy === CATCHES, catches = lit && mood.energy !== CATCHES;
       flame.send(t, next.flame, still ? 0 : 420);
       caught.send(t, lit ? 1 : 0, still ? 0 : lit ? 180 : 260);
+      cover.send(t, eclipseOf(next.act, next.tier), still || next.page === PAGE.covered ? 0 : 900);
       if (catches && !still) caughtAt = t;
       if (next.waiting !== mood.waiting) come = false;
       mood = next;
     },
-    stand() {
-      keptAt = beaconFrom = NEVER;
-      alive.send(0, 1, 0);
-      dark.send(0, 0, 0);
+    /** Nothing is under way: the lantern and the beacon are as `next` says, whatever a cue told before. A beacon seen to be lit goes on being lit behind the page after. */
+    stand(t: number, next: Mood) {
+      keptAt = NEVER;
+      if (next.beacon === 0) beaconFrom = NEVER;
+      else if (beaconFrom === NEVER) { beaconFrom = t - 9999; given = false; }
+      alive.send(t, next.alive, 0);
+      dark.send(t, 0, 0);
     },
     cue(t: number, pose: string, still: boolean) {
       if (pose === say.kept) keptAt = t;
@@ -109,11 +116,11 @@ function makeWeather(first: Mood) {
       return {
         time, flame: flame.at(t), caught: caught.at(t) * alive.at(t), catching: t - caughtAt < 1500 ? t - caughtAt : -1, alive: alive.at(t) * gutter,
         afloat: mood.lit + (keptAt === NEVER ? 0 : 1), newest: keptAt === NEVER ? 1 : Math.min(1, Math.max(0, (t - keptAt) / 420)), given: given && beaconFrom !== NEVER ? t - beaconFrom : -1, waiting: come ? 0 : mood.waiting,
-        cover: eclipseOf(mood.act, mood.tier) * (1 - beacon.beam), beacon, dark: dark.at(t),
+        cover: cover.at(t) * (1 - beacon.beam), beacon, dark: dark.at(t),
       };
     },
     /** Something of it still moving at `t`. */
-    moving: (t: number) => !flame.still(t) || !caught.still(t) || !alive.still(t) || !dark.still(t) || t - caughtAt < 1500 || t - keptAt < 500 || t - beaconFrom < 4200,
+    moving: (t: number) => !flame.still(t) || !caught.still(t) || !alive.still(t) || !dark.still(t) || !cover.still(t) || t - caughtAt < 1500 || t - keptAt < 500 || t - beaconFrom < 4200,
   };
 }
 
@@ -152,7 +159,28 @@ function makeTold() {
   };
 }
 
-const PLAIN: Mood = { act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0 };
+const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0 };
+
+/** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
+const GOES_MS = 760, TURNS_MS = 260;
+
+/** Where Pip stands on the page. From one open page to the next it goes there; anywhere else it is simply there. */
+function makeHome() {
+  const x = new Drift(0), feet = new Drift(0), height = new Drift(1), face = new Drift(1);
+  let stood = false;
+  return {
+    set(t: number, f: StageFigure, goes: boolean) {
+      const ms = goes && stood ? GOES_MS : 0, to = f.faces === "right" ? 1 : -1;
+      x.send(t, f.feet.x, ms);
+      feet.send(t, f.feet.y, ms);
+      height.send(t, f.height, ms);
+      face.send(t + (ms === 0 || to === face.to ? 0 : 120), to, ms === 0 ? 0 : TURNS_MS);
+      stood = true;
+    },
+    at: (t: number) => ({ x: x.at(t), feet: feet.at(t), height: height.at(t), face: face.at(t) }),
+    moving: (t: number) => !x.still(t) || !feet.still(t) || !height.still(t) || !face.still(t),
+  };
+}
 
 export function Crossing(props: StageProps) {
   const latest = useRef(props);
@@ -165,18 +193,26 @@ export function Crossing(props: StageProps) {
     const surface = canvas.current;
     if (failed || surface === null) return;
     const { clock, replay, table } = latest.current;
-    const driver = new StageDriver(clock, replay, {
-      poses: table.poses, looks: table.looks, pictured: () => true,
-      plays: (who, name) => show.plays(who, name),
-      drawn: (who) => { const { low, high } = show.body(who); return { unit: UNIT, foot: MIDDLE + low * UNIT, tall: (high - low) * UNIT }; },
-    });
-    const director = driver.director;
-    director.enters = true;
     const moodNow = (): Mood => ({ ...PLAIN, ...latest.current.scene.mood });
-    const weather = makeWeather(moodNow()), fray = makeFray(), told = makeTold();
+    /** Those who stand on the stage: a fight's come in from their own sides, and on an open page Pip is there from its first frame. */
+    const castOff = () => {
+      const made = new StageDriver(clock, replay, {
+        poses: table.poses, looks: table.looks, pictured: () => true,
+        plays: (who, name) => show.plays(who, name),
+        drawn: (who) => { const { low, high } = show.body(who); return { unit: UNIT, foot: MIDDLE + low * UNIT, tall: (high - low) * UNIT }; },
+      });
+      made.director.enters = moodNow().page === PAGE.fight;
+      return made;
+    };
+    let driver = castOff(), director = driver.director;
+    let weather = makeWeather(moodNow()), home = makeHome();
+    const fray = makeFray(), told = makeTold();
     let show: ReturnType<typeof makeShow>;
-    try { show = makeShow(surface, moodNow().act, moodNow().beacons); }
-    catch (error) { console.warn("Using illustrated stage", error); fail(true); return; }
+    const gaveUp = () => { fail(true); stageGaveUp(); };
+    /** The night it was made for. */
+    let night = { act: moodNow().act, beacons: moodNow().beacons }, page: number = moodNow().page, fought = latest.current.scene.backdrop;
+    try { show = makeShow(surface, night.act, night.beacons); }
+    catch (error) { console.warn("Using illustrated stage", error); gaveUp(); return; }
     const pace = makePace(), calm = makeCalm(() => latest.current.form === "phone");
     /** Foes felled: when each begins to go down, when it is gone, and when it was struck down. */
     const felled = new Map<string, readonly [from: number, gone: number, at: number]>();
@@ -184,7 +220,16 @@ export function Crossing(props: StageProps) {
     /** Who can still come into this fight, as the show knows them; and whether their bodies are all built. */
     let coming: readonly string[] = [], met = false, stepped = 0;
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
-    let facts: StageProbe;
+    let facts: StageProbe, coveredAt = NEVER;
+
+    /** The act's own night: another's is made ready while a page lies over it, where nobody waits for it. */
+    function dress({ act, beacons }: Mood) {
+      if (act === night.act && beacons === night.beacons) return;
+      night = { act, beacons };
+      show.sail(act, beacons);
+    }
+    /** Under a page that covers it, once that page is all there. */
+    const rests = () => page === PAGE.covered && clock.now() - coveredAt > COVERS_MS;
 
     function draw() {
       end.drew();
@@ -195,26 +240,30 @@ export function Crossing(props: StageProps) {
       director.prune(stamp);
       show.size(now.scale, now.form ?? "desk", pace.share());
       let feet = h * 0.65;
+      const at = home.at(stamp);
       const cast = [...director.rigs.values()].map((rig) => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
-        feet = rig.feetY;
-        const pose = director.sampleOf(rig, stamp, { now: sea, reduced, idles: idle, level, scale: w / 1440 });
-        const rise = (pose.body?.rise ?? 0) * rig.height;
+        const own = rig.who === HERO, tall = own ? at.height : rig.height;
+        feet = own ? at.feet : rig.feetY;
+        const said = director.sampleOf(rig, stamp, { now: sea, reduced, idles: idle, level, scale: w / 1440 });
+        // What Pip does in its place it does on the way to another.
+        const pose = own && page !== PAGE.fight ? { ...said, x: at.x, y: at.feet } : said;
+        const rise = (pose.body?.rise ?? 0) * tall;
         // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
         const move = director.actAt(rig, stamp), act = move && show.plays(rig.who, move.name) ? move : null;
         const lean = act !== null ? 0 : pose.pose === "attack" ? 0.45 : pose.pose === "play" ? 0.32 : 0;
-        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp)) / (rig.height * 0.62) + lean);
+        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp)) / (tall * 0.62) + lean);
         // A foe struck keeps its own colours under the blow's light: its body's flash is only a part of it.
         const flash = rig.side === 1 ? 0.7 : 0.1;
         let hit = pose.flash ? flash : 0;
         for (const fx of director.fx) if (!reduced && fx.who === rig.who && fx.kind === "impact" && stamp >= fx.t0) hit = Math.max(hit, (flash * (fx.t1 - stamp)) / (fx.t1 - fx.t0));
         const fell = felled.get(rig.who), sunk = fell === undefined || pose.alpha === 0 ? 0 : Math.min(1, Math.max(0, (stamp - fell[0]) / (fell[1] - fell[0])));
-        const size = rig.height * UNIT, down = rig.kind === "down";
+        const size = tall * UNIT, down = rig.kind === "down";
         const stand: Stand = {
           id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, act, away: director.awayAt(rig, stamp), tells: told.at(stamp, rig.who, fell?.[2]),
           x: (pose.x - w / 2 + director.punchAt(stamp)) * unit,
-          y: (h / 2 - pose.y + rig.height * MIDDLE + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
-          ...(fell === undefined ? { sx: pose.sx, sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 } : { sx: 1, sy: 1, turn: 0 }),
+          y: (h / 2 - pose.y + tall * MIDDLE + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
+          ...(fell === undefined ? { sx: pose.sx * (own ? at.face : 1), sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 } : { sx: 1, sy: 1, turn: 0 }),
         };
         return { rig, pose, rise, size, act, stand };
       });
@@ -227,7 +276,7 @@ export function Crossing(props: StageProps) {
           box: { x: x - size * 0.5, y: y - size, w: size, h: size }, ...(act === null ? {} : { act: { name: act.name, at: act.at } }),
         };
       });
-      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp), renders: ++renders };
+      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp), renders: ++renders };
       const ids = director.present(stamp);
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
     }
@@ -235,24 +284,41 @@ export function Crossing(props: StageProps) {
     update.current = () => {
       const now = latest.current, still = levelOf(now.motion()) === "off";
       const playing = replay.progress() !== null;
+      const mood = moodNow(), before = page, held = now.frozen === true && now.holding?.() !== true;
+      page = mood.page;
+      if (page === PAGE.fight && (before !== PAGE.fight || fought !== now.scene.backdrop)) {
+        driver = castOff();
+        director = driver.director;
+        // The new one's clock begins again, so nothing runs on from the old one's.
+        weather = makeWeather(mood);
+        home = makeHome();
+        fray.clear();
+        told.keep(new Set());
+        opened = false;
+      }
+      if (page === PAGE.fight) fought = now.scene.backdrop;
+      if (page === PAGE.covered) { if (before !== PAGE.covered) coveredAt = clock.now(); }
+      else dress(mood);
       driver.place(now.scene, still, playing);
       // With nothing under way the fight stands as its numbers say, whatever end was told before it (a play undone).
-      if (!playing) { weather.stand(); felled.clear(); }
-      const held = now.frozen === true && now.holding?.() !== true;
-      weather.set(driver.time.now(), moodNow(), still || held);
+      if (!playing) { weather.stand(driver.time.now(), mood); felled.clear(); }
+      const hero = now.scene.figures.find((f) => f.id === HERO);
+      if (hero !== undefined) home.set(driver.time.now(), hero, page === PAGE.open && before !== PAGE.covered && !still && !held);
+      weather.set(driver.time.now(), mood, still || held);
       for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
       told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
       opened = true;
-      coming = comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
+      coming = page !== PAGE.fight ? [] : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
       met = false;
       if (held) { director.snap(); fray.clear(); }
-      draw();
+      if (rests() && facts !== undefined) facts = { ...facts, moving: false };
+      else draw();
     };
     // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
     const drawn = () => {
       if (!active) return;
       try { draw(); }
-      catch (error) { active = false; console.warn("Using illustrated stage", error); fail(true); }
+      catch (error) { active = false; console.warn("Using illustrated stage", error); gaveUp(); }
     };
     const end = frameEnd(drawn);
     const graphics = graphicsOf(surface, clock, drawn);
@@ -275,12 +341,17 @@ export function Crossing(props: StageProps) {
     latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     clock.loop(() => {
       if (!active) return false;
-      if (graphics.gone()) { fail(true); return false; }
+      if (graphics.gone()) { gaveUp(); return false; }
       const now = clock.now(), after = drew;
       if (!latest.current.frozen) pace.seen(now - seen, drew);
       seen = now;
       drew = false;
-      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp);
+      if (rests()) {
+        if (facts.moving) facts = { ...facts, moving: false };
+        if (now - coveredAt > COVERS_MS + 400) dress(moodNow());
+        return active;
+      }
+      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp);
       calm.at(stamp, moving);
       if (moving || (!calm.rests() && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
         end.ask();
@@ -305,48 +376,11 @@ export function Crossing(props: StageProps) {
       update.current = () => {};
       show.destroy();
     };
-  }, [failed, backdrop]);
+  }, [failed]);
   useLayoutEffect(() => { update.current(); }, [props.scene, props.scale, props.form]);
   if (failed) return <><style>{crossingStyle}</style><StandardStage {...props} /></>;
   return <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
     <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{ display: "block", width: "100%", height: "100%" }} />
     <style>{crossingStyle}</style>
   </div>;
-}
-
-/** The harbour before a run: every beacon dark, and Pip's lantern the one light on the water. */
-export function Harbour({ still }: { still: boolean }) {
-  const surface = useRef<HTMLCanvasElement>(null);
-  // The box the title is drawn in, for its resolution, as the fight's stage reads it.
-  const box = useDesignBox();
-  const fit = useRef({ scale: 1, form: "desk" as Form });
-  fit.current = { scale: box?.scale ?? 1, form: box?.form ?? "desk" };
-  const redraw = useRef<() => void>(() => {});
-  useLayoutEffect(() => {
-    const canvas = surface.current;
-    if (canvas === null || unavailable()) return;
-    let show: ReturnType<typeof makeShow>;
-    try { show = makeShow(canvas, 1, 0, 2); } catch { return; }
-    let frame = 0, previous = -100, sea = 0;
-    const calm = makeCalm(() => fit.current.form === "phone");
-    const weather = makeWeather({ ...PLAIN, flame: 5 });
-    const draw = (ms: number) => {
-      show.size(fit.current.scale, fit.current.form);
-      const time = still ? 0 : sea / 1000;
-      show.draw([{ id: "hero", art: "hero", x: show.half() * 0.5, y: -0.05, size: 2.5, sx: -1, sy: 1, turn: 0.02 * Math.sin(time * 0.6), attack: 0, hit: 0, alpha: 1, act: null, away: 0, sunk: 0 }], -1.5, weather.lights(1e6, time), () => {});
-    };
-    const tick = (ms: number) => {
-      sea = calm.at(ms, false);
-      if (ms - previous >= 32 && !calm.rests()) { draw(ms); previous = ms; }
-      if (!still) frame = requestAnimationFrame(tick);
-    };
-    tick(0);
-    redraw.current = () => draw(previous);
-    const resize = new ResizeObserver(() => draw(previous));
-    resize.observe(canvas);
-    return () => { cancelAnimationFrame(frame); resize.disconnect(); redraw.current = () => {}; show.destroy(); };
-  }, [still]);
-  // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
-  useLayoutEffect(() => { redraw.current(); }, [fit.current.scale, fit.current.form]);
-  return <canvas ref={surface} aria-hidden="true" data-cinema="title" style={{ position: "absolute", inset: 0, pointerEvents: "none", width: "100%", height: "100%", display: "block" }} />;
 }

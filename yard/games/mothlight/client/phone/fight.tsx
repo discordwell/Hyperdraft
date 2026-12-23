@@ -17,6 +17,8 @@ import type { MothObs, Shape } from "../engine.tsx";
 import { costSaid, costSays, endTurnKey, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
 import { Burnt } from "../burnt.tsx";
+import { paceOf } from "../pace.ts";
+import { Played } from "../played.tsx";
 import { HandFull, LostCard, lostToDark, numbers, stakeOf, stakeTip } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
 import { Loss, outcomeOf, wonBy } from "../outcome.tsx";
@@ -191,7 +193,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const sea = { ...l.stage, x: l.stage.x + 4, w: l.stage.w - 8 };
   const ask = held === null ? null : choice !== null ? null : goes.length === 0 ? lockedLine(lockOn(m, held.uid)) ?? "It can't be played now" : goes.some((x) => x.target === null) ? "Tap the sea to play it" : "Tap a foe";
   return (
-    <div data-region="fight" className="ph" data-dragging={dragged === null ? undefined : ""} style={{ position: "absolute", inset: 0, ...scaled(box) }}>
+    <div data-region="fight" data-won={m.won ? "" : undefined} className="ph" data-dragging={dragged === null ? undefined : ""} style={{ position: "absolute", inset: 0, ...scaled(box) }}>
       <div aria-hidden="true" className="ph-shade" style={{ top: l.bandTop - 26 }} />
       <Strip o={o} send={send} middle={ask === null ? enc.case.name : <span data-words="prompt" className="ph-says">{ask}</span>} />
 
@@ -247,6 +249,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
           })}
           {lost && <LostCard rect={slots.at(-1)!} over={slots.length} small />}
         </div>
+        <Played played={m.played} o={o} small stands={new Map(hand.hand.map((h, i) => [h.uid, { x: l.hand.x + slots[i]!.x, y: l.hand.y + slots[i]!.y, w: slots[i]!.w, h: slots[i]!.h }]))} lamp={{ x: l.figures[0]!.feet.x + l.figures[0]!.height * 0.42, y: l.figures[0]!.feet.y - l.figures[0]!.height * 0.36 }} pace={paceOf(m)} />
         <Burnt uids={m.burnt} o={o} x={l.piles.x} y={l.bandTop - 46} small />
         <HandFull hand={hand.hand.length} x={l.energy.x + l.energy.w / 2} y={l.piles.y + 5} small />
         <UndoButton style={at(l.undo)} />
