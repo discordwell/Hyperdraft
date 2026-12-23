@@ -26,7 +26,7 @@ export const OPENING =
 export const ARRIVES = {
   1: "We've fallen down this way sixty times. The Melk are all over it now, and they look pleased to see us.",
   2: "The Bitaxi keep gardens here, green behind glass. Somebody aboard knows the light in there. It used to come in at her window.",
-  3: "You can see the city from here, what's lit of it. There's a ship lying across our berth. It doesn't move, and it's as long as we are.",
+  3: "You can see the city from here, what's lit of it. There's a ship lying across our berth. It doesn't move, and we can't see the other end of it.",
 } as const
 
 export const SEAMS = {
@@ -57,7 +57,7 @@ export const SEAMS = {
 
 /** Before the last fight. All of it is one man; nobody knows that yet. */
 export const LAST_MEETING: Scene = {
-  picture: "Absolute, lying across our berth, eight pale staves from end to end, and one shutter open with gold behind it.",
+  picture: "Absolute, lying across our berth, eight pale staves going out of sight both ways, and one shutter open with gold behind it.",
   says: [
     "The first rank asks us to turn round. The second asks how many of us there are. The third asks us not to hurry.",
     "Every one of them is a little out of breath. It's the same breath.",

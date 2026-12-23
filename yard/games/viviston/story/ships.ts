@@ -205,7 +205,7 @@ export const HARD = {
     does: "Whatever we did most of last turn, it does to us this turn.",
     asks: "What would you mind least having done to you?",
     parts: ["sundayBest", "oneWithButtons", "politeCough"],
-    cell: "He'd been throwing the same bolt at it for a week. It had been throwing it back.",
+    cell: "She'd been throwing the same bolt at it for a week. It had been throwing it back.",
   },
   handsToYourself: {
     name: "Flayer", act: 1, prisoner: "ulla",
@@ -288,7 +288,7 @@ export const BOSSES = {
   // goes round a hand. Everything that speaks from it speaks in one voice (`said.ts`, `departments`).
   everythingInItsPlace: {
     name: "Absolute", act: 3, frees: null,
-    looks: "Eight staves, as long as we are, with ninety shutters along them. Hardly any are open.",
+    looks: "Eight staves, forty kilometres long, and the warships beside it are specks. Of its ninety shutters hardly any are open.",
     does: "Ninety shutters, and two of them open. An open one fires. Then the next ones open, and it goes past any that a hand holds shut.",
     half: "Now it's three at once.",
     asks: "It has only so many hands, too. Which gun do you hold?",
