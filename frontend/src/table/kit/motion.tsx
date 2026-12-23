@@ -223,7 +223,7 @@ class Mover extends Component<Drawn & { play: Play }> {
         const played = next && !!fate?.to && !HAND.test(fate.to) && (!!shown || (fate.from !== null && HAND.test(fate.from)));
         if (played && !el.dataset.leap) {
           this.goesDown(el, id, to, a.x - b.x, a.y - b.y, grown);
-        } else if (dealt && this.over) {
+        } else if (dealt && !shown && this.over) {
           this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, nth++ * APART_MS);
         } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
           const leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
