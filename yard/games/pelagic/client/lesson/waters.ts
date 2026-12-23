@@ -215,6 +215,8 @@ const steps = (): readonly Taught[] => {
     {
       over: "Ink",
       goesOn: true,
+      // Her arm, and what the card in it can do, reach up to where the sentence stands on a phone.
+      low: true,
       comes: true,
       heard: "kin.comes",
       state: ink,

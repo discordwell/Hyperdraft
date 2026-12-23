@@ -35,11 +35,12 @@ const seaOf = (o: Model["obs"]): string => (o === null || encounterOf(o) === nul
  * Nor is a refusal given a reason before ink is taught: a source let go on Maren was told "She has inked this turn", to
  * somebody who had never heard of ink. It goes home, and the bubbles show its way.
  */
-const css = (phone: boolean, over: string, still: boolean, leaves: boolean): string => `
+const css = (phone: number | null, over: string, still: boolean, leaves: boolean): string => `
 [data-region="lesson"] { inset: 0 0 auto; transform: none; width: auto; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 12px; padding: ${phone ? "4px 6px" : "8px 14px"}; background: none; border: none; box-shadow: none; pointer-events: none; }
 [data-region="lesson"] b, [data-region="lesson"] button:not([data-is="skip"]) { display: none; }
 [data-region="lesson"] small { color: var(--paper); font-size: ${phone ? PHONE.text : 18}px; }
 [data-region="lesson"] p { grid-column: 2; padding: ${phone ? "5px 14px 6px" : "9px 26px 11px"}; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: ${phone ? 17 : 27}px; line-height: 1.15; }
+${phone === null ? "" : `[data-region="lesson"][data-low] p { position: absolute; top: ${phone - 7}px; left: 226px; right: 196px; width: fit-content; margin: 0 auto; translate: 0 -100%; border-radius: 22px; text-wrap: balance; text-align: center; }`}
 [data-region="lesson"] > span:last-child { grid-column: 3; justify-self: end; }
 [data-region="lesson"] button { min-height: ${PHONE.tap}px; font-size: ${phone ? 15 : 18}px; pointer-events: auto; }
 body:has([data-region="lesson-look"][data-plays]) [data-region="lesson"] p, [data-region="lesson"] p:empty { display: none; }
@@ -178,7 +179,7 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
   const wide = phone ? 3 : 4;
   return (
     <>
-      <style>{css(phone, said.over, still, said.good === true && waters()[said.at + 1]?.goesOn !== true)}</style>
+      <style>{css(phone ? box.size.h : null, said.over, still, said.good === true && waters()[said.at + 1]?.goesOn !== true)}</style>
       <svg data-region="lesson-look" data-plays={plays ? "" : undefined} aria-hidden="true" width={box.size.w} height={box.size.h} style={{ position: "absolute", inset: 0, zIndex: 12, pointerEvents: "none", overflow: "visible" }}>
         {at !== null && (
           <>
