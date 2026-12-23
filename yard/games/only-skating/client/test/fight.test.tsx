@@ -20,6 +20,8 @@ import type { GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { yoursFigures } from "../yours.tsx";
+import { fixCards } from "../views.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
@@ -117,6 +119,23 @@ const tagsWith = (markup: string, attr: string): { readonly tag: string; readonl
 
 // ---- the tests ------------------------------------------------------------------------------------------------------------
 
+describe("a page of her deck", () => {
+  // Regression (2026-12-23, a run of 37 cards at 1728 by 934): "Take one out" stood under the bar and Done off the page.
+  it("holds a deck of up to 48 between what it asks and its button, on the owner's desk", () => {
+    const b = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!b.ok) throw new Error("no box");
+    const edge = 16;
+    const room = { w: b.box.size.w - 2 * edge, h: b.box.size.h - BAR_H - 2 * edge };
+    const [asked, under, gap] = [52, 80, 12];
+    for (let n = 1; n <= 48; n++) {
+      const { size, width } = fixCards(n, room, true);
+      const rows = Math.ceil(n / Math.floor(width / (size.w + gap)));
+      expect(width - gap, `${n} cards across`).toBeLessThanOrEqual(room.w);
+      expect(asked + rows * (size.h + gap) - gap + under, `${n} cards down`).toBeLessThanOrEqual(room.h + edge);
+    }
+  });
+});
+
 describe("the fight's layout", () => {
   const three = [1, 2, 3].map((uid) => ({ uid, enemy: "trooper" }));
 
@@ -137,6 +156,14 @@ describe("the fight's layout", () => {
       for (const f of alone) expect(f.feet, f.id).toEqual(all.find((x) => x.id === f.id)!.feet);
     }
   });
+  // Regression (2026-12-23, a run with five debts paid, at 1728 by 934): the fifth Bailiff on her side stood off the screen.
+  it("stands every Bailiff on her side on the stage whole, however many she has: eight gifts are the most", () => {
+    const eight = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, god: "flip" as const }));
+    for (const { name, box } of boxes)
+      for (let n = 1; n <= eight.length; n++)
+        for (const f of yoursFigures(eight.slice(0, n), layoutOf(box, three), (id) => id)) expect(f.feet.x - 0.3 * f.height, `${f.id} of ${n} at ${name}`).toBeGreaterThanOrEqual(0);
+  });
+
   for (const { name, box } of boxes) {
     it(`holds three foes, the line and ten cards inside ${name} with no part over another`, () => {
       const { w, h } = box.size;

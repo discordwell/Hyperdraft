@@ -62,6 +62,11 @@ ${fireInks}
 .beacon-glow { left: calc(var(--reach) * -0.36); top: calc(var(--reach) * -0.36); width: calc(var(--reach) * 0.72); height: calc(var(--reach) * 0.72); background: radial-gradient(closest-side, rgba(${LAMP}, 0.5), rgba(${LAMP}, 0.13) 42%, transparent); animation: beacon-pulse 9s cubic-bezier(0.37, 0, 0.63, 1) var(--lag) infinite alternate; }
 .beacon-beam { left: 0; top: calc(var(--reach) * -0.13); width: var(--reach); height: calc(var(--reach) * 0.26); transform-origin: 0 50%; transform: rotate(3deg) scaleX(-1); clip-path: polygon(0 48.5%, 100% 0, 100% 100%, 0 51.5%); filter: blur(${u(2)}); background: linear-gradient(90deg, rgba(${LAMP}, 0.62), rgba(${LAMP}, 0.22) 38%, transparent 96%); animation: beacon-sweep 9s cubic-bezier(0.37, 0, 0.63, 1) var(--lag) infinite alternate; }
 .beacon-water { left: calc(var(--reach) * -0.05); width: calc(var(--reach) * 0.1); height: calc(var(--reach) * 0.24); background: radial-gradient(50% 100% at 50% 0, rgba(${LAMP}, 0.8), rgba(${LAMP}, 0.22) 55%, transparent); -webkit-mask: repeating-linear-gradient(179.2deg, #000 0 2.5px, transparent 4px 7px); mask: repeating-linear-gradient(179.2deg, #000 0 2.5px, transparent 4px 7px); }
+/* A card burned off the draw pile stands long enough to be read, then goes from its foot up. */
+.burnt { animation: burnt-off 1.9s ease-in both; -webkit-mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; }
+/* With no motion it stands until the next step. */
+@media (prefers-reduced-motion: reduce) { .burnt { animation: none; } }
+@keyframes burnt-off { 0% { opacity: 0; transform: translateY(18px); -webkit-mask-position: 0 0; mask-position: 0 0; } 9%, 62% { opacity: 1; transform: none; -webkit-mask-position: 0 0; mask-position: 0 0; filter: none; } 80% { filter: brightness(1.35) saturate(1.2); } 100% { opacity: 0; -webkit-mask-position: 0 100%; mask-position: 0 100%; visibility: hidden; } }
 @keyframes shore-twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.95; } }
 @keyframes shore-drift { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
 @keyframes beacon-sweep { from { transform: rotate(3deg) scaleX(-1); } to { transform: rotate(-3deg) scaleX(1); } }

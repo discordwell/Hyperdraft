@@ -40,7 +40,7 @@ export const everybodySitDown: Fight = {
     }),
     // Turned round: the glass stands on Augie's side.
     place: { plate: "bg/case/everybody_sit_down", mirror: true, ways: [] },
-    opening: { who: { by: "enemy", enemy: MOTHER }, says: "Do be quick, Mr. Sloane. Dinner is at eight." },
+    opening: null,
     people: [],
     enemies: [slot(DOCTOR), slot(COUSIN_1), slot(MOTHER), slot(COUSIN_2), slot(JULIAN)],
     waves: [],
@@ -65,7 +65,7 @@ export const everybodySitDown: Fight = {
   leads: [
     {
       def: { id: leadId("a2_39_everybody_sit_down"), act: 2, kind: "pool", title: "Everybody Sit Down", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: SIT_DOWN }, reads: [] },
-      says: "Old Mr. Voorhees drank something. They are all in the drawing room, sir, and nobody has cried yet.",
+      says: "Old Mr. Voorhees drank something, and he's dead. The family are all in the drawing room, sir.",
       by: "bust/housekeeper",
       story: { channel: "door", circles: ["hill", "house"] },
     },
@@ -73,7 +73,7 @@ export const everybodySitDown: Fight = {
   spot: { district: "crown_hill", spot: [0.89, 0.45] },
   story: {
     speaker: "bust/housekeeper", knows: ["hill", "house"],
-    cracked: ["Mrs. Voorhees asks if you would use the side door. She still wants dinner at eight."],
+    cracked: [],
     hands: {},
   },
 };

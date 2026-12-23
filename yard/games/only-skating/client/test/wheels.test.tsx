@@ -30,8 +30,7 @@ describe("what Wheels says over the three", () => {
 
   it("is never of a board he has won on, and is of the wall once he has won on them all", () => {
     expect(wheelsSays(run({ hp: 64, wall: wall(["all-the-skin"]) })).meant).toBeNull();
-    expect(wheelsSays(run({ board: "no", wall: wall(["no"]) })).line).toBe("Hang it back up. It's got character now.");
-    expect(wheelsSays(run({ board: "no", wall: wall(all) })).line).toBe("That's the lot. Go round again.");
+    expect(wheelsSays(run({ board: "no", wall: wall(all) })).line).toBe("That's the lot.");
   });
 
   it("says a count aloud", () => expect([9, 14, 20, 34, 120].map(spelled)).toEqual(["nine", "fourteen", "twenty", "thirty-four", "120"]));

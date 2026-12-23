@@ -72,6 +72,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   hunch: "silent",
   floor: "silent",
   placed: "silent",
+  unplaced: "silent",
   symbolsLost: "silent",
   held: "silent",
   stepFilled: "silent",
