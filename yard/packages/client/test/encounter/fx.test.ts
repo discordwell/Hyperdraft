@@ -8,8 +8,8 @@ import type { CardSymbol } from "@yard/core";
 import { listen } from "../../src/audio/door.ts";
 import type { Told } from "../../src/audio/door.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
-import { CARD_TO_HAND } from "../../src/shared/timeline/durations.ts";
-import { EncounterFx, acceptsOf, pickTokens } from "../../src/encounter/fx/fx.ts";
+import { CARD_TO_HAND, SYMBOL_FLIGHT } from "../../src/shared/timeline/durations.ts";
+import { DISC, EncounterFx, acceptsOf, pickTokens, tokenAt } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -63,6 +63,32 @@ describe("the effects layer", () => {
     expect(fx.incoming("who_sent_you" as never)).toBe(0);
   });
 
+  it("brings each symbol up over the heads into its own ring, one after another, and stands the step up for them", async () => {
+    await assets();
+    const { store, clock } = s1("normal");
+    const fx = new EncounterFx(store, (sel) => (sel.includes("ring-index") ? { x: 60, y: 90, w: 14, h: 14 } : { x: 1400, y: 640, w: 80, h: 100 }));
+    store.stage(uidOf(store, "Shot of Rye"));
+    store.stage(uidOf(store, "Case File"));
+    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
+    store.press(store.endTurnKey()!);
+    const way: { x: number; y: number; w: number }[] = [];
+    let home = 0;
+    for (let t = 0; t < 2500 && store.timeline.busy(); t += 10) {
+      clock.advance(10);
+      const first = fx.active().find((it) => it.kind === "token" && it.id === "tok1");
+      if (first?.kind !== "token" || first.flight === null) continue;
+      if (fx.now() >= first.flight.t0) way.push(tokenAt(first, fx.now()).r);
+      if (first.step !== null && fx.now() < first.lands) expect(fx.takes(first.step)).toBe(true);
+      home = first.lands;
+    }
+    expect(home).toBeGreaterThan(SYMBOL_FLIGHT);
+    // Up its own side first, then left: half its rise is behind it before it has gone a third of the way across.
+    const mid = way.find((r) => r.y < 370)!;
+    expect(mid.x).toBeGreaterThan(1000);
+    expect(way.at(-1)!.w).toBeLessThan(DISC);
+    expect(Math.abs(way.at(-1)!.y + way.at(-1)!.w / 2 - 97)).toBeLessThan(8);
+  });
+
   // Regression (2026-12-23, two watchers): the symbol that goes into a step, which is what this game is about, was silent.
   it("tells each symbol as it leaves its card and as it goes home, at the moment it lands in its ring", async () => {
     await assets();
@@ -77,7 +103,7 @@ describe("the effects layer", () => {
       expect(store.press(store.endTurnKey()!)).toBeNull();
       const lands = new Map<string, number>();
       for (; now < 1600 && store.timeline.busy(); now += 10) {
-        for (const it of fx.active()) if (it.kind === "token" && it.step !== null) lands.set(it.sym, now + it.lands - store.timeline.progress().t);
+        for (const it of fx.active()) if (it.kind === "token" && it.step !== null) lands.set(it.sym, now + it.lands - fx.now());
         clock.advance(10);
       }
       const of = (name: string) => told.filter((x) => x.name === name);

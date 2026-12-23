@@ -64,18 +64,20 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const fx = fxOf(store);
   const drag = dragOf(store);
   const spendingKey = useSyncExternalStore(fx.subscribe, fx.getSpendingKey, fx.getSpendingKey);
+  const placing = useSyncExternalStore(fx.subscribe, fx.getPlacing, fx.getPlacing);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   // A card springing back (DragLayer) hides its hand slot until it lands.
   useSyncExternalStore(drag.subscribe, drag.getBack, drag.getBack);
   const [reduced] = useState(() => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
+  const reducedMotion = motionLevel(snap.settings.motion, reduced) === "off";
   const away = useMemo(() => new Set(spendingKey === "" ? [] : spendingKey.split(",").map(Number)), [spendingKey]);
   // The row's scale as the stage drew it (stage/fit.ts), so what stands by the figures stands by them as drawn.
   const fit = stageFit(store);
   const rowK = useSyncExternalStore(fit.subscribe, fit.get, fit.get);
-  const m = encounterModel(snap, props.frame, store.game.content, away, rowK);
+  const m = encounterModel(snap, props.frame, store.game.content, away, rowK, placing);
   const session = store.currentSession();
   if (m !== null) {
-    fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card);
+    fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, reducedMotion);
     rememberModel(store, m);
   }
   const settled = m !== null && m.live && !snap.busy;
@@ -106,7 +108,6 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const after = settled ? playAfter(session, playKey) : null;
   // A dragged card that names a target stands lifted in its place over the stage (AimLayer's line runs from it).
   const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend, handPlaces(store).of(m)) : null;
-  const reducedMotion = motionLevel(snap.settings.motion, reduced) === "off";
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
     () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent, intents: snap.intents })),

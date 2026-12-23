@@ -565,6 +565,7 @@ export class StageApp {
       this.views.delete(who);
     }
     this.showPlate(t);
+    d.work(t);
     if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street);
     const row: RowFigure[] = [];
     for (const r of d.rigs.values()) {

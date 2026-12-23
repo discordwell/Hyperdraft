@@ -106,8 +106,11 @@ export function splitRow(whole: EncounterLayout, row: ReturnType<typeof rowOf>):
   return { layout: { ...whole, enemySlots: standing(enemySlots), enemyFeet: standing(enemyFeet), enemyHeights: standing(enemyHeights), enemyDrawn: standing(enemyDrawn), heads: standing(heads), enemyPlates: standing(enemyPlates), chips: standing(chips) }, lying };
 }
 
-/** `away`: cards the effects layer is carrying out of the clip during a spend replay. `content` sizes the figures. */
-export function encounterModel(snap: Snapshot, frame: Frame, content: Content, away: ReadonlySet<number> = new Set(), rowK = 1): EncounterModel | null {
+/**
+ * `away`: cards the effects layer is carrying out of the clip during a spend replay. `content` sizes the figures. `placing`:
+ * the step Augie is putting symbols on now.
+ */
+export function encounterModel(snap: Snapshot, frame: Frame, content: Content, away: ReadonlySet<number> = new Set(), rowK = 1, placing: StepKey | null = null): EncounterModel | null {
   const obs = snap.obs;
   const enc = snap.encounter;
   const pv = snap.view?.encounter ?? snap.stillEncounter;
@@ -153,7 +156,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     return k === null ? null : k.cast;
   };
   const drawnAs = (uid: number): string | null => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid);
-  const augie = augieOf(enc, pv);
+  const augie = augieOf(enc, pv, placing);
   const row = rowOf(pv);
   const near = ((enc.mech?.["case"] as CaseView | undefined)?.now as { readonly near?: number } | undefined)?.near;
   const whole = encounterLayout(frame, {
@@ -202,11 +205,11 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
 }
 
 /**
- * Augie's step as presented and its spot and pose. A Rewrite keeps a step's key, spot and pose (core/src/stage.ts
+ * Augie's step as presented, or the one he is putting symbols on, and its spot and pose. A Rewrite keeps a step's key, spot and pose (core/src/stage.ts
  * `stepStaging`), so the presented key finds them among the newest observation's steps.
  */
-export function augieOf(enc: EncounterView, pv: Presented): EncounterModel["augie"] {
-  const worked = stepsOf(enc.beats).find((s) => s.key === pv.augie);
+export function augieOf(enc: EncounterView, pv: Presented, placing: StepKey | null = null): EncounterModel["augie"] {
+  const worked = stepsOf(enc.beats).find((s) => s.key === (placing ?? pv.augie));
   return worked === undefined ? enc.stage.augie : { step: worked.key, at: worked.at, pose: worked.pose, faces: worked.faces };
 }
 
