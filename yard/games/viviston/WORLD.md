@@ -38,7 +38,7 @@ engineering. The Lishanist Court has looked for the trick for sixty years, and i
 People learned to grow bodies, and then stopped minding which one they had. You ask, and you are grown again: for work, for love,
 out of vanity, for a bet. The face mostly stays, because the others have to know who it is. Everything under it may be anything at all.
 Some of us went further and went in together. **She** is one of those: a freighter, four hundred and some people, one body, bone and
-tendon and skin, larger than anything of the same strength. Her fins are radiators. Anybody in her could step out tomorrow and be
+tendon and skin, larger than anything of the same strength. Her heat leaves by flat panels on her frame. Anybody in her could step out tomorrow and be
 one person again, with knees. Hardly anybody does. A body of ours is flesh: skin, muscle, tendon, bone, membrane, vessel, gland, tubes, and machines taken into tissue.
 **No shells, no claws, no pincers, no insects, no crabs**: that is another game's.
 
@@ -94,8 +94,7 @@ strip everybody, a piece of anybody's ship may turn up in a wreck of theirs. The
 What rams, saws, crushes and takes from us is theirs.
 
 **The Bitaxi** hold the Cordon. They have no world: what they have, they carry. They build as light as bird's bone: long thin hollow spars of pale
-ivory-coloured metal, dark blue-green skin stretched between them, radiator blades set along the spars one over the other like flight feathers, dull red at the
-edge. The small ones are birds of prey in the moment of the stoop: a long lance of a bow and one small clean blue-white flame.
+ivory-coloured ceramic. The small ones are birds of prey in the moment of the stoop: a long lance of a bow and one small clean blue-white flame.
 They strike in turns and are gone. The large ones are long keels with galleries of glass, wet and green and lit inside, and the corvettes perch
 along them. **A garden needs light, and out here there is little.** The Court has promised them the mirrors of Viviston, and has already let them have some:
 the light in their gardens is the city's. It is the only warm thing among the enemy, and what they are defending. Breaking the glass is never
@@ -114,43 +113,19 @@ where he is, one opens and the ram comes out. He can be in two places at once. W
 He put out the lights so that no more would leave. (That is why the shutters can be left alone and the ship has to break,
 and why the light goes past the one we hold: he goes round our hand.)
 
-## The craft
+## Her body
 
-A part off a ship is a piece of that ship, and she has grown round it. The owner, 2026-12-23; the words stay as they are: "we need actual ship pieces
-and it should look like a ship piece kinda organically integrated." The work is **surgery and shipbuilding at once, as both were done in about 1921**
-(asked for so by the lead, 2026-12-23). That year is in the tools and the joins, never in the clothes. The 34 pieces, one by one: `ship/GRAFTS.md`.
+Asked for so, 2026-12-23.
 
-**Who does it.** Doctor Weight, the xenosurgeon, first of all: she grew the ship, and her fingers divide down to the width of a nerve. Until she is
-aboard, and she comes late, the four hundred sew for themselves. Whoever else is aboard helps. Wiebke Harms cuts the bed for the piece with her one
-long nail. Ferenc Szabo holds the rivet while it is red. Ngaire Tautari plaits tendon into wire. Esperanza Quiroga gets her small hands in behind the
-plate. A terrato holds the piece still.
+- **She** is a straight frame of living bone in equal bays. Containers are clamped on, muscle lies in clean bundles, organs in clear sacs. Arms stand on her like cranes and end in human
+  hands. In front is a docking ring, behind are the engines. She has no head, eye, tail, fin or ribcage.
+- **Heat** leaves her by flat panels that lie on the frame. No red sheets on spars, on anything.
+- **Every part plugs into one of her bays and stays in sight.** She starts clean and ends as a biomechanical horror. That is the arc of a run, and one must see it.
+- **Only what is ours is flesh.** The enemy is dark alloy and ceramic with saws, hammers and rams. The Bitaxi's plants stand behind glass.
+- **Shown and never said:** a container is the feed that bodies are grown from, so it is also money. A wound is a cut vessel that a hand pinches shut. Healing is tissue growing back with
+  everything switched off. A dock is a clinic. Whoever goes home is made a body out of the arm that leaves. The chart is her lanes, drawn as vessels.
 
-**With what.** Bone saw, clamps, ratchet drill, riveting hammer, curved needles as long as a forearm, waxed thread, steel staples, brass clips, copper
-rivets. The piece is filed, and warmed until it no longer chills flesh. Tendon goes through the bolt holes, a vein is laid along the cable, and the
-skin is drawn over the edge.
-
-**How old it is.** On the first day it is red, wet and stapled, and the metal still has its burnt edge. After some weeks a row of dots is left, and
-pink skin has come over the rim. After a year the skin has her colour up to the rivets, and the vein has sunk in. Iron does not rust out here. It gets
-bright where she uses it.
-
-**Whose work it is.** Cheap work has its seam in plain sight. The four hundred sew thick and uneven, and it holds. Ngaire ties flat knots at equal
-distances. A surgeon at a dock sets brass clips in a straight row. Doctor Weight's seam is hidden under an edge, as fine as a hair. She says she would
-do it differently now.
-
-**What it costs her.** A rack, until that part goes home or is cut loose. If every rack is full, a container goes for it, or another part. The wreck
-is then neither eaten for blood nor stripped for a container. The graft itself takes no blood and no day. Growing a part further takes days in the
-drift: one for the first thing done there, two for the second, three for the third. Each day is a light gone out in Viviston, or 3 blood once none is
-left. A surgeon at a dock does it for a container and no day. With Doctor Weight aboard, a part can grow its other way in the drift, too, for two days
-more.
-
-**The three peoples do the same work.** *The Melk* breed their plate for ramming, a layer a year, and cut a mark in it for each kill (asked for so by
-the lead, 2026-12-23). They close a hole with somebody else's plate and hot rivets, and show the scar. *The Bitaxi* graft as one grafts a tree: a
-slanting cut, spar laid to spar, bound and waxed, and sap closes it. *The Court* shows ivory, equal halves and no seam. Under the ivory is a body that
-must not fail: every bearing wrapped, oiled and there twice, and a staff that tends it daily.
-
-**Always:** a piece one can name, whose ship it was, the join and its age, and the rule of the card in the piece itself. The flesh is alive and well
-cared for. **Never:** a hand that only holds a thing, a household object, a musical instrument, a face or an animal in the piece, pain, dirt in a
-wound, gore for its own sake, a glow for show, a screen.
+Every part, and what moves when it is used: `ship/GRAFTS.md` for those off ships, `ship/GROWN.md` for those she grows.
 
 ## The ships
 
@@ -235,6 +210,6 @@ Container, rack, rib, blood, hand, grip, wound, light, day, prison ship, signal 
 
 ## The picture
 
-Photographed, not illustrated. One hard white sun from the upper left, black shadow, a little cold light from Corrigan underneath. In Act 3 there is no sun,
-for Viviston hangs in Corrigan's shadow: there the light is the city's, the Court's cold gold, and the thin bright edge of Corrigan. Real
-scale: beside most of these a shipping container is a speck. In the dark: dirty orange fire is Melk, green behind glass is Bitaxi, a cold gold line is the Court, and warm light is Viviston.
+Opaque gouache with clean planes and sure edges, about three values to a plane, and a thin light line along an edge turned to the sun (asked for so,
+2026-12-23). No gloss, no texture. Bone, pale rose, plum in the depths, slate for foreign machines, dull red heat. The containers, red, yellow, blue and
+olive, are the only strong colours. Space is nearly black, with a breath of plum. One hard sun, upper left.
