@@ -121,8 +121,6 @@ function band(face: CardFace, small?: boolean, at?: SlotAt) {
  */
 const SHEET = `
 [data-form="desk"] :is([data-tip-hold-key], [data-tip-hold-mouse], [data-upgrades] > .small) { font-size: var(--fs-xs) !important; }
-[data-form="desk"] .card-bar[style*="flex-wrap: wrap"] [data-card-name] { margin-right: 2px; }
-[data-form="desk"] [data-hand-card] [data-fit-name='9'] { font-size: 13px; letter-spacing: -0.07em !important; }
 `;
 
 const panel = { fill: p.ink, text: p.paper, frame: p.glow };
