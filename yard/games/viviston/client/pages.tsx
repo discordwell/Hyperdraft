@@ -22,6 +22,7 @@ import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPho
 import { boxPart, racksOf } from "./her.ts";
 import { signalWords, wasOf, wayOf } from "./say.ts";
 import type { Will } from "./point.ts";
+import { Asks, shortOf } from "./short.tsx";
 import { ABOARD, ARM, CHART, FURTHER, GRAVES, HOME, PARTS, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
 
@@ -366,12 +367,12 @@ export function SignalPage(props: Props) {
       <h1>{words.name}</h1>
       {words.says.map((line) => <p key={line}>{line}</p>)}
       <div className="hf-choices">
-        {page.choices.map((c) => (
-          <Choice key={c.id} k={`choose:${c.id}`} className="hf-answer" control={`choose-${c.id}`} can={c} will={c.after ?? undefined} {...shows(c.gives)} send={send}>
+        {page.choices.map((c) => { const short = c.open ? null : shortOf(obs, c.pays); return (
+          <Choice key={c.id} k={`choose:${c.id}`} short={short?.of} className="hf-answer" control={`choose-${c.id}`} can={c} will={c.after ?? undefined} {...shows(c.gives)} send={send}>
             <b>{words.choice(c.id)}</b>
-            <span>{c.price !== "" && <em className="hf-bad">{c.price}</em>}{c.gain !== "" && <em className="hf-good">{c.gain}</em>}</span>
+            <span>{c.price !== "" && <em className="hf-bad">{c.price}<Asks short={short} racks={obs.racks.all} size={isPhone(props.box) ? 13 : 22} /></em>}{c.gain !== "" && <em className="hf-good">{c.gain}</em>}</span>
           </Choice>
-        ))}
+        ); })}
       </div>
     </StoryPage>
   );

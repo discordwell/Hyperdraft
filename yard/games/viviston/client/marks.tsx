@@ -18,9 +18,19 @@ export const Hand = ({ size = 20, open = false }: { readonly size?: number; read
 export const Hands = ({ n, size = 20 }: { readonly n: number | null; readonly size?: number }) =>
   n === null ? null : <span className="hf-hands" data-n={n} aria-label={`${n} ${n === 1 ? "hand" : "hands"}`}>{n === 0 ? <><b style={{ fontSize: size * 0.95 }}>0</b><Hand size={size} open /></> : Array.from({ length: n }, (_, i) => <Hand key={i} size={size} />)}</span>;
 
+/** A container that is not there: its side is two doors, and behind them it is hollow. */
+const Hollow = ({ paint, size }: { readonly paint: string; readonly size: number }) => (
+  <svg className="hf-box" viewBox="0 0 34 20" width={size * 1.7} height={size} aria-hidden="true" data-lacks="true">
+    <rect x={0.6} y={0.6} width={32.8} height={18.8} rx={0.8} fill="#0b1013" />
+    <path d="M1.4 18.8L8.4 13.8H25.6L32.6 18.8Z" fill="#34444a" /><path d="M8.4 5.2H25.6V13.8H8.4Z" fill="#172024" /><path d="M1 1L8.4 5.2M33 1L25.6 5.2" stroke="#4a5b61" strokeWidth={0.7} />
+    <rect x={1} y={1} width={32} height={18} fill="none" stroke={paint} strokeWidth={1.3} />
+    {[0, 1].map((n) => <g key={n} className="hf-leaf" data-side={n}><rect x={0.6 + 16.4 * n} y={0.6} width={16.4} height={18.8} fill={paint} /><path d={[4, 7.6, 11.2, 14.8].map((x) => `M${x + 16.2 * n} 3.5V16.5`).join("")} stroke="#00000038" strokeWidth={1.3} /><path d={`M${0.6 + 16.4 * n} 1.6h16.4`} stroke="#ffffff50" strokeWidth={1.6} /></g>)}
+  </svg>
+);
 /** A shipping container, seen from its side: the one in this rack of so many. */
-export function Box({ i, racks, size = 20, gone = false }: { readonly i: number; readonly racks?: number | undefined; readonly size?: number; readonly gone?: boolean }) {
+export function Box({ i, racks, size = 20, gone = false, lacks = false }: { readonly i: number; readonly racks?: number | undefined; readonly size?: number; readonly gone?: boolean; /** She has not got it (`short.tsx`). */ readonly lacks?: boolean }) {
   const paint = boxPaint(i, racks);
+  if (lacks) return <Hollow paint={paint} size={size} />;
   return (
     <svg className="hf-box" viewBox="0 0 34 20" width={size * 1.7} height={size} aria-hidden="true" data-gone={gone}>
       <rect x={0.6} y={0.6} width={32.8} height={18.8} rx={0.8} fill={paint} />

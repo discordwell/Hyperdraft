@@ -57,7 +57,7 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.fuse()`, `sound.tick()` | A fuse in the bone round it: it flares; one tick |
 | `sound.trinket()`, `sound.halves()` | A small hard thing comes to rest in her palm; half of the four hundred pull and half let go |
 | `sound.taut()`, `sound.bump()`, `sound.winds()` | A steel line takes a weight; dead iron comes against her side, slowly; a Bitaxi engine is put out |
-| `sound.take()`, `sound.lay()`, `sound.choice()`, `sound.no()` | Something taken up; put down; a choice made; it cannot be done |
+| `sound.take()`, `sound.lay()`, `sound.choice()`, `sound.no()`, `sound.empty()` | Something taken up; put down; a choice made; it cannot be done; it costs a container she has not got (`move/refuse.ts`): one dull knock on an empty one |
 | `sound.day()` | One light goes out: once for each, some 450 ms apart |
 | `sound.still(over)`, `sound.again()` | The music is over, gone within so many ms, until the page is another; it was not over after all. The board says `again` itself at an UNDO |
 | `sound.hush()` | The act was skipped |
