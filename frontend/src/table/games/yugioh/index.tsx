@@ -8,6 +8,7 @@ import { heavy } from './Field';
 import { AnswerScreen, Court, DeckStone, StrengthScreen } from './intro';
 import { layCourt } from './paintings';
 import { MOMENTS, Sign, wordsOf } from './signs';
+import { Ending, cutAhead } from './Ending';
 import { ends } from './Ruin';
 import { Story } from './Story';
 import terms from './terms.json';
@@ -121,9 +122,13 @@ export default defineGame<DuelBoard>({
   beat,
   modeName,
   pickWord,
-  ends,
+  ends: (steps) => {
+    cutAhead(steps);
+    return ends(steps);
+  },
   heavy,
   Story,
+  Ending,
   emptyDeck: 'Whoever must draw from an empty deck loses.',
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
   yourMove: (board) => (board.active === 'you' ? 'Your turn' : 'Your answer'),
