@@ -10,7 +10,7 @@ import { drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import type { FightAct, FightResult } from "./fight-door.ts";
 import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWrecks, mayRefuse, show, shownAt, somebody } from "./stock.ts";
 import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
@@ -80,7 +80,10 @@ export function runOf(book: Book): Run {
     const leave: Act = { key: "leave", do: "leave" };
     switch (place.at) {
       case "chart":
-        return [...journeys(s.chart, s.at, s.been)].flatMap(([stop, j]) => (j.halts === null ? [{ key: `go:${stop}`, do: "go", stop } as Act] : []));
+        return [
+          ...[...journeys(s.chart, s.at, s.been)].flatMap(([stop, j]) => (j.halts === null ? [{ key: `go:${stop}`, do: "go", stop } as Act] : [])),
+          ...(fedBy(book, s) > 0 ? [{ key: "feed", do: "feed" } as Act] : []),
+        ];
       case "fight":
         return door.legal(place.fight).map((a) => ({ key: `f:${a.key}`, do: "fight", fight: a }));
       case "port": {
@@ -163,8 +166,8 @@ class Work {
   readonly s: RunState;
   readonly log: RunEvent[] = [];
   readonly did: Did[] = [];
-  /** The part that grew further last, for whoever answers that. */
-  private grown: CardInDeck | null = null;
+  /** The part that grew further last, as it was before, for whoever answers that. */
+  private grown: CardOffer | null = null;
   constructor(book: Book, s: RunState) {
     this.book = book;
     this.s = s;
@@ -174,6 +177,12 @@ class Work {
     const { s, book } = this;
     switch (a.do) {
       case "go": return this.go(a.stop);
+      case "feed": {
+        const n = fedBy(book, s), { containers, days } = book.numbers.feed;
+        this.containers(-containers, "paid");
+        this.days(days, "other");
+        return this.heal(n, "other");
+      }
       case "graft": {
         const w = this.wreck(a.wreck);
         const card = w.parts.find((c) => c.id === a.card) as CardOffer;
@@ -449,12 +458,12 @@ class Work {
     if (ask.pays.deal !== null) this.payDeal(ask.pays.deal);
     const card = s.deck.find((c) => c.uid === ask.uid) as CardInDeck;
     if (ask.pays.days > 0) this.lieStill(daysMore(this.book, s, card));
+    this.grown = { id: card.id, level: card.level, way: card.way };
     if (card.level === 1) card.both = true;
     else {
       card.level = 1;
       card.way = way;
     }
-    this.grown = card;
     s.tally.furthered++;
     this.log.push({ e: "part", what: "furthered", uid: card.uid, id: card.id, level: 1, way });
     this.tell({ what: "furthered", id: card.id, way });
@@ -629,8 +638,10 @@ class Work {
     s.people.push({ id, counts: {} });
     this.log.push({ e: "person", what: "aboard", id });
     this.tell({ what: "aboard", id, from });
-    // What a person does as they come aboard is their own: the others do not hear it.
+    // What a person does as they come aboard is their own: the others do not hear it. What it asks comes before what waited.
+    const waited = s.asks.splice(0);
     for (const hook of book.people[id]?.run?.when ?? []) if (hook.on === "gained") this.say(hook.does);
+    s.asks.push(...waited);
   }
 
   /** Whoever was locked up in a ship she has opened. A hard one always held somebody. */
@@ -689,7 +700,7 @@ class Work {
       if (furtherable(this.book, this.s).length > 0) this.s.asks.push({ ask: "further", uid: null, back: false, pays: { days: 0, deal: null }, then: [] });
     },
     twin: () => {
-      if (this.grown) this.join({ id: this.grown.id, level: 0, way: null }, "twin");
+      if (this.grown) this.join(this.grown, "twin");
     },
     home: () => {
       if (this.s.deck.length > 1) this.s.asks.push({ ask: "home", back: false, then: [] });
