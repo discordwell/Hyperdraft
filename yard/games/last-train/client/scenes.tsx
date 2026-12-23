@@ -22,20 +22,24 @@ import type { Model } from "./shape.tsx";
 import { Front, Moving, PAINTED_LOW, moves, painted, shownOf } from "./staged.tsx";
 
 /**
- * Where a plate points in a painting, as shares of it: the mouth, or the head just over it. `side`: the mouth is under the
- * plate or over it. `grows`: which way the plate goes from there, clear of whoever else is seen. `unseen`: the speaker is not in the
- * painting, and the plate points at what he is in.
+ * Where a plate points in a painting, as shares of it: the mouth, or the head just over it, or who speaks where the mouth is
+ * turned away. `side`: where the mouth is beside the plate. `grows`: which way the plate goes from a mouth over or under it,
+ * clear of whoever else is seen. `most`: the most of the painting's width the plate takes, where it stands between two who
+ * are seen. `unseen`: the speaker is not in the painting, and the plate points at what he is in.
  */
-type Mouth = { readonly at: readonly [x: number, y: number]; readonly side: "above" | "below"; readonly grows: "left" | "right"; readonly unseen?: true };
-/** Who speaks in each painting, by the bible's cast. */
-export const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth>>>> = {
+type Mouth = { readonly at: readonly [x: number, y: number]; readonly side: "above" | "below" | "left" | "right"; readonly grows?: "left" | "right"; readonly most?: number; readonly unseen?: true };
+/** Who speaks in each painting, by the bible's cast; for one who speaks again after an answer, each of his plates in turn. */
+export const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | readonly Mouth[]>>>> = {
   // The cab with nobody in it: whoever speaks there stands where Buck's cards are held out (gift.tsx).
   "panel/home_cab": { stoker: { at: [0.18, 0.55], side: "below", grows: "right", unseen: true }, ox: { at: [0.82, 0.55], side: "below", grows: "left", unseen: true } },
-  "panel/a1_mid": { villain: { at: [0.69, 0.2], side: "below", grows: "right" }, player: { at: [0.458, 0.275], side: "above", grows: "right" } },
+  // Between his face and her ear; her answer over her muzzle; then lower down by his saddle, so they are read in turn.
+  "panel/a1_mid": { villain: [{ at: [0.385, 0.2], side: "left", most: 0.2 }, { at: [0.48, 0.56], side: "above", grows: "right", most: 0.2 }], player: { at: [0.708, 0.545], side: "below", grows: "left" } },
   "panel/a1_late": { stoker: { at: [0.345, 0.42], side: "below", grows: "left", unseen: true }, ox: { at: [0.583, 0.35], side: "below", grows: "left" }, player: { at: [0.375, 0.42], side: "below", grows: "left" } },
-  "panel/a1_close": { villain: { at: [0.6, 0.2], side: "below", grows: "left" } },
+  // He rides far off beside the train: the plate stands in the empty sky over him.
+  "panel/a1_close": { villain: { at: [0.322, 0.445], side: "below", grows: "left" } },
   "panel/a2_open": { ox: { at: [0.355, 0.545], side: "below", grows: "left" } },
-  "panel/a2_mid": { villain: { at: [0.855, 0.21], side: "below", grows: "left" }, player: { at: [0.37, 0.41], side: "below", grows: "left" } },
+  // Seen from straight above: his plates at his hat's edge, over it and then beside it; hers under her head in the cab's door.
+  "panel/a2_mid": { villain: [{ at: [0.63, 0.522], side: "below", grows: "right" }, { at: [0.722, 0.6], side: "left", most: 0.2 }], player: { at: [0.367, 0.435], side: "above", grows: "left" } },
   "panel/a2_late": { ox: { at: [0.4, 0.39], side: "below", grows: "left" }, yokemate: { at: [0.6, 0.42], side: "below", grows: "right" } },
   "panel/a2_close": { "boss-2": { at: [0.64, 0.25], side: "below", grows: "right" } },
   "panel/act3_open": { villain: { at: [0.7, 0.18], side: "below", grows: "left" }, player: { at: [0.42, 0.26], side: "below", grows: "left" }, stoker: { at: [0.42, 0.26], side: "below", grows: "left", unseen: true } },
@@ -46,15 +50,21 @@ export const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth>>>> =
   "panel/a3_end_3": { ox: { at: [0.468, 0.54], side: "above", grows: "left" } },
   "panel/a3_end_5": { villain: { at: [0.76, 0.17], side: "below", grows: "left" } },
 };
-const mouthOf = (picture: string | null, by: string | null): Mouth | null => Object.entries(MOUTHS[picture ?? ""] ?? {}).find(([id]) => castName(id) === by)?.[1] ?? null;
+/** Where the plate of `by` points, `n` of his plates in the painting before it. */
+function mouthOf(picture: string | null, by: string | null, n: number): Mouth | null {
+  const own = Object.entries(MOUTHS[picture ?? ""] ?? {}).find(([id]) => castName(id) === by)?.[1];
+  return own === undefined ? null : [own].flat()[n] ?? [own].flat().at(-1)!;
+}
 
 /** A scene's picture, and where a window wider than it cuts it (staged.tsx `Staging.low`). */
 export type StoryPicture = ScenePicture & { readonly low?: number; /** The files of whoever stands in front of it. */ readonly files?: readonly string[] };
 
 /** The type's size in a plate as the page was drawn and the least it is, how wide a plate is at most, and its own edges: the room round its words and the corner drawn out to the mouth (kit.tsx `data-say`). */
 const PLATE = { desk: { px: 26, least: 16, w: 560, pad: { x: 36, y: 26 }, tail: { w: 26, h: 24 } }, phone: { px: 14, least: 14, w: 300, pad: { x: 20, y: 13 }, tail: { w: 14, h: 13 } } } as const;
-/** The least a plate stands off the page's edges, and how far along itself its corner is from its near end. */
-const EDGE = 10, ALONG = 44;
+/** The least a plate stands off the page's edges, how far along itself its corner is from its near end, and how far down its side where the mouth is beside it. */
+const EDGE = 10, ALONG = 44, LEVEL = 0.6;
+/** CONTINUE's corner of the page, its own edges in it: no plate stands there. */
+const GOES_ON = { desk: { w: 320, h: 100 }, phone: { w: 176, h: 58 } } as const;
 /** How wide words are in a plate's letters: measured where there is a page to measure on, else by their count. */
 let pen: CanvasRenderingContext2D | null | undefined;
 function wide(words: string, px: number): number {
@@ -100,22 +110,30 @@ export function plateSize(says: readonly string[], px: number, most: number, pad
   return { w: Math.ceil(w + pad.x) + 2, h: Math.ceil(lines * px * 1.2 + (says.length - 1) * px * 0.35 + pad.y) };
 }
 
-/** Where a plate stands over `area` if its speaker says no more than it, how large its type is and where its corner is drawn out; `i`: how many plates came before it. */
-function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly says: readonly string[] }, i: number, area: Size, phone: boolean, s: number) {
+/** Where a plate stands over `area` if nothing stands there yet, how large its type is and where its corner is drawn out; `i`: how many plates came before it, `n` of them its speaker's. */
+function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly says: readonly string[] }, i: number, n: number, area: Size, phone: boolean, s: number) {
   const { by, says } = said;
   const t = PLATE[phone ? "phone" : "desk"];
   const k = phone ? Math.max(1, s) : s;
   const px = Math.max(t.least, t.px * k);
-  const mouth = mouthOf(p.picture, by);
+  const mouth = mouthOf(p.picture, by, n);
   const named = by !== null && (mouth === null || mouth.unseen === true);
-  const { w, h } = plateSize(named ? [`${by}  ${says[0]}`, ...says.slice(1)] : says, px, Math.min(t.w * k, area.w - 2 * EDGE), t.pad);
-  if (mouth === null) return { px, named, w, h, left: (area.w - w) / 2, top: area.h - (phone ? 64 : 120 * s) - (i + 1) * (h + 8), mouth: undefined };
   const on = shownOf(area, p.low ?? PAINTED_LOW[p.picture ?? ""] ?? 0.5);
+  const { w, h } = plateSize(named ? [`${by}  ${says[0]}`, ...says.slice(1)] : says, px, Math.min(t.w * k, area.w - 2 * EDGE, ((mouth?.most ?? 1) * area.w) / on.w), t.pad);
+  if (mouth === null) return { px, named, w, h, left: (area.w - w) / 2, top: area.h - (phone ? 64 : 120 * s) - (i + 1) * (h + 8), mouth: undefined };
   const [x, y] = [((mouth.at[0] - on.from) / on.w) * area.w, ((mouth.at[1] - on.top) / on.h) * area.h];
+  const c = GOES_ON[phone ? "phone" : "desk"];
+  const foot = (left: number): number => area.h - h - (left + w > area.w - c.w * k ? c.h * k : 6);
+  if (mouth.side === "left" || mouth.side === "right") {
+    const left = Math.max(EDGE, Math.min(area.w - EDGE - w, mouth.side === "left" ? x + t.tail.h : x - t.tail.h - w));
+    const top = Math.max(6, Math.min(foot(left), y - h * LEVEL));
+    return { px, named, w, h, left, top, mouth: { side: mouth.side, at: Math.max(t.tail.h, Math.min(h - t.tail.h, y - top)) } as const };
+  }
   const right = mouth.grows === "right";
-  const left = Math.max(EDGE, Math.min(area.w - EDGE - w, right ? x - ALONG * k : x + ALONG * k - w));
+  const along = Math.min(ALONG * k, w / 2);
+  const left = Math.max(EDGE, Math.min(area.w - EDGE - w, right ? x - along : x + along - w));
   const at = Math.max(6, Math.min(w - t.tail.w - 6, right ? x - left : x - left - t.tail.w));
-  const top = Math.max(6, Math.min(area.h - h - 6, mouth.side === "below" ? y - t.tail.h - h : y + t.tail.h));
+  const top = Math.max(6, Math.min(foot(left), mouth.side === "below" ? y - t.tail.h - h : y + t.tail.h));
   return { px, named, w, h, left, top, mouth: { side: mouth.side, at, toward: right ? "left" : "right" } as const };
 }
 
@@ -126,9 +144,10 @@ function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly s
  * pages, 2026-12-23): the Devil's second line stood over his first, and half of what he offers could not be read.
  */
 export function platesOver(p: StoryPicture, area: Size, phone: boolean, s: number) {
-  const out = plates(p.lines).map((said, i) => ({ ...said, ...plateAt(p, said, i, area, phone, s) }));
+  const said = plates(p.lines);
+  const out = said.map((x, i) => ({ ...x, ...plateAt(p, x, i, said.slice(0, i).filter((y) => y.by === x.by).length, area, phone, s) }));
   const gap = phone ? 2 : 6 * s;
-  const foot = phone ? 58 : 100 * s;
+  const foot = phone ? GOES_ON.phone.h : GOES_ON.desk.h * s;
   for (let i = out.length - 2; i >= 0; i--) {
     const [own, later] = [out[i]!, out.slice(i + 1)];
     const free = (x: number, y: number): boolean => later.every((b) => x >= b.left + b.w || b.left >= x + own.w || y >= b.top + b.h || b.top >= y + own.h);
@@ -143,6 +162,9 @@ export function platesOver(p: StoryPicture, area: Size, phone: boolean, s: numbe
   return out;
 }
 
+/** A plate comes out of the corner that is drawn out to the mouth, `at` px along its side. */
+const ORIGIN = { below: (at: number) => `${at}px 100%`, above: (at: number) => `${at}px 0`, left: (at: number) => `0 ${at}px`, right: (at: number) => `100% ${at}px` } as const;
+
 /** What is said, `i` plates in, `ms` after the painting began to come. */
 const SAID = { first: 0.55, each: 160 } as const;
 
@@ -154,7 +176,7 @@ function Spoken(props: { readonly picture: StoryPicture; readonly area: Size; re
       {platesOver(props.picture, area, props.phone, props.s).map(({ by, says, px, named, w, h, left, top, mouth }, i) => {
         const comes: CSSProperties = ms === 0 ? {} : { animation: `lt-said ${Math.round(ms * 0.45)}ms cubic-bezier(.2, .8, .3, 1) ${Math.round(ms * SAID.first + i * SAID.each * (ms / GOES.closes))}ms both` };
         return (
-          <div key={i} {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left, ...(mouth?.side === "above" ? { top } : { bottom: area.h - top - h }), transformOrigin: mouth === undefined ? undefined : `${mouth.at}px ${mouth.side === "below" ? "100%" : "0"}`, ...comes }}>
+          <div key={i} {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left, ...(mouth?.side === "above" ? { top } : { bottom: area.h - top - h }), transformOrigin: mouth === undefined ? undefined : ORIGIN[mouth.side](mouth.at), ...comes }}>
             <Say {...(mouth === undefined ? {} : { mouth })} style={{ fontSize: px, width: w, maxWidth: "none" }}>
               {named ? (
                 <span className="display" data-words="screen" style={{ fontSize: "0.8em", marginRight: ".5em", opacity: 0.8 }}>{by}</span>

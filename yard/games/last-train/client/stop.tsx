@@ -84,6 +84,8 @@ function paintedStop(act: number, key: string | null): string | null {
 
 /** Where a stop's page cuts its place: the sky goes first, and the ground keeps room for who stands on it. */
 export const STOP_LOW = { desk: 0.42, phone: 0.62 } as const;
+/** Where the Devil sits in the middle of the page: on a phone what his bill takes stands to the left of him, in short lines, clear of his face. */
+const IN_THE_MIDDLE: readonly string[] = ["panel/a2_deal"];
 
 /**
  * The stop's place in `box`: the run's own train on the line, every carriage of it in the window. A painted scene stands
@@ -344,6 +346,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
     );
   const { choices } = waysOf(stop);
   const bills = billsOf(stop);
+  const aside = phone && IN_THE_MIDDLE.includes(staging.picture);
   const lines = stopLines(stop);
   // What he says of both his offers stands under them.
   const under = stop.kind === "deal" && lines.length > 0;
@@ -374,10 +377,10 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
                   <Wreck act={o.run.act} />
                 </div>
               )}
-              <div style={{ gridColumn: `${first} / -1`, gridRow: 1, minHeight: 0, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 24 }}>
+              <div style={{ gridColumn: `${first} / -1`, gridRow: 1, minHeight: 0, display: "flex", alignItems: "flex-end", justifyContent: aside ? "flex-start" : "center", gap: 24 }}>
                 <span style={{ display: "flex", flexDirection: "column", gap: phone ? 4 : 12, minWidth: 0 }}>
                   {!under && <Calls lines={lines} />}
-                  {phone && bills.words !== null && <BillWords words={bills.words} px={12} style={{ padding: "4px 8px" }} />}
+                  {phone && bills.words !== null && <BillWords words={bills.words} px={12} style={{ padding: "4px 8px", ...(aside ? { maxWidth: 186 } : {}) }} />}
                 </span>
                 {!phone && bills.cards.length > 0 && (
                   <span style={{ flex: "none", display: "flex", alignItems: "center", gap: 14 }}>
