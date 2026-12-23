@@ -350,6 +350,10 @@ function offered(at: At): number {
   return screen?.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.length : 0;
 }
 
+/** Those cards come in, the first after `after` ms, and are turned over one by one. */
+const dealtAsks = (at: At, after: number): readonly Ask[] =>
+  Array.from({ length: offered(at) }, (_, i): readonly Ask[] => [{ sound: "card.slide", after: after + 70 * i, rate: 1 + 0.05 * i }, { sound: "card.flip", after: after + 240 + 70 * i, rate: 1 + 0.05 * i }]).flat();
+
 /** They close in on her as she rides by: one boot, and a fist that ends as it lands. Her ride is held as long as that takes (beats.tsx `HOLD.ride`). */
 function closeIn(cue: EventCue, beats: readonly Beat[]): readonly Ask[] {
   const [next] = besideOf(cue).after;
@@ -400,7 +404,7 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
       return fight ? [] : [{ sound: coinSound(e.delta) }];
     // A page that shows a thing on its way to her holds for it: it is heard as it is there.
     case "relic":
-      return [{ sound: "part.on", after: Math.max(0, heldFor(beats) - 285) }];
+      return [{ sound: "part.on", after: Math.max(0, heldFor(beats) - 285) }, ...(at.before?.screen.view === "reward" ? dealtAsks(at, heldFor(beats)) : [])];
     case "cardGained": {
       if (fight) return [];
       const way = heldFor(beats);
@@ -420,7 +424,7 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
       // The cards she may take one of come in and are turned over, with the coin, over the sound of a fight won. One that
       // wins the run is heard as the run's.
       if (e.result !== "victory" || at.obs?.screen.view === "over") return [];
-      return [{ sound: "fight.won", after: 120 }, ...Array.from({ length: offered(at) }, (_, i): readonly Ask[] => [{ sound: "card.slide", after: PAGE + 70 * i, rate: 1 + 0.05 * i }, { sound: "card.flip", after: PAGE + 240 + 70 * i, rate: 1 + 0.05 * i }]).flat()];
+      return [{ sound: "fight.won", after: 120 }, ...dealtAsks(at, PAGE)];
     case "runEnded":
       // The last of them is still falling as the page turns; one lost is heard from the blow that ends her on (`herEnd`).
       return e.result === "won" ? [{ sound: "run.won", after: 420, dip: 14 }] : [];
