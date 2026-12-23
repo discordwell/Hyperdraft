@@ -186,6 +186,16 @@ export type HunterView = {
   readonly own: OwnView | null;
 };
 
+/** What changes of a follower, of a kin and of the hunter while it stands. */
+type FollowerNumbers = Pick<FollowerView, "printed" | "now" | "plate" | "growth" | "sword" | "pump" | "damage" | "holes" | "slimed" | "stung" | "strikes" | "young">;
+type KinNumbers = Pick<KinView, "printed" | "now" | "plate" | "growth" | "damage" | "stung" | "dazzled">;
+/** The numbers of a fight at one moment of a step (stand.ts): followers by id, kin by uid. */
+export type Stand = Pick<FallView, "sources" | "mana" | "manaNow" | "fall"> & {
+  readonly followers: Readonly<Record<string, FollowerNumbers>>;
+  readonly kin: Readonly<Record<string, KinNumbers>>;
+  readonly hunter: Pick<HunterView, "growth" | "stung" | "dazzled"> | null;
+};
+
 /** A strike the hunt shows this turn. `n`: as it would land with nothing in its way, or null where it does not show. */
 export type StrikeView = {
   readonly ref: StrikeRef;
@@ -422,16 +432,13 @@ function riseView(es: EncSim, s: FallState, f: Follower): RiseView | null {
 
 const KEYWORDS: readonly KeywordName[] = ["shoal", "through", "quick", "rise", "guest"];
 
-function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: number, orders: readonly Order[]): FollowerView {
+function followerNumbers(es: EncSim, s: FallState, f: Follower): FollowerNumbers {
   const sword = swordOf(s);
-  const own = creature(es, s, f);
   const fc = cardOf(es.game, idOf(f.key) as never);
   const body = f.young === null ? (fc === null ? undefined : faceAt(fc, f.tier).body) : undefined;
   const printed: Body = body ?? { power: f.power, toughness: f.toughness };
   const now: Body = { power: powerOf(es, s, f), toughness: toughnessOf(es, s, f) };
-  const o = orders.find((x) => x.follower === f.id);
   return {
-    ...own,
     printed,
     now,
     plate: plateOf(printed, now, f.damage),
@@ -442,9 +449,18 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     holes: f.holes ?? 0,
     slimed: f.slimed === true,
     stung: f.stung,
+    strikes: strikesOf(es, s, f),
+    young: foodNeeded(es, s, f),
+  };
+}
+
+function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: number, orders: readonly Order[]): FollowerView {
+  const o = orders.find((x) => x.follower === f.id);
+  return {
+    ...creature(es, s, f),
+    ...followerNumbers(es, s, f),
     keywords: KEYWORDS.filter((kw) => has(es, s, f, kw)),
     gulp: gulpOf(es, s, f),
-    strikes: strikesOf(es, s, f),
     isNew: f.isNew,
     tapped: f.tapped,
     kept: f.kept === true,
@@ -460,6 +476,15 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
   };
 }
 
+function kinNumbers(es: EncSim, s: FallState, e: EnemyState): KinNumbers {
+  const mine = foeRead(s, e.uid);
+  const printed: Body = { power: foeOf(es.game, e.enemy)?.power ?? 0, toughness: enemyDef(es.game.content, e.enemy).hp };
+  // A kin's toughness is its most health and the damage on it what is gone of it.
+  const now: Body = { power: kinPower(es, s, e), toughness: e.maxHp };
+  const damage = e.maxHp - e.hp;
+  return { printed, now, plate: plateOf(printed, now, damage), growth: mine.growth, damage, stung: mine.stung, dazzled: mine.dazzled > 0 };
+}
+
 /** The kin standing as the screen draws them, each with the block it makes among these. */
 export function kinViews(es: EncSim, s: FallState, blocks: readonly KinBlock[]): readonly KinView[] {
   return es.enc.enemies
@@ -468,22 +493,11 @@ export function kinViews(es: EncSim, s: FallState, blocks: readonly KinBlock[]):
       const uid = Number(e.uid);
       const foe = foeOf(es.game, e.enemy);
       const mine = foeRead(s, e.uid);
-      const def = enemyDef(es.game.content, e.enemy);
-      const printed: Body = { power: foe?.power ?? 0, toughness: def.hp };
-      // A kin's toughness is its most health and the damage on it what is gone of it.
-      const now: Body = { power: kinPower(es, s, e), toughness: e.maxHp };
-      const damage = e.maxHp - e.hp;
       const b = blocks.find((x) => x.kin === uid);
       return {
         uid,
-        name: def.name,
-        printed,
-        now,
-        plate: plateOf(printed, now, damage),
-        growth: mine.growth,
-        damage,
-        stung: mine.stung,
-        dazzled: mine.dazzled > 0,
+        name: enemyDef(es.game.content, e.enemy).name,
+        ...kinNumbers(es, s, e),
         tapped: mine.tapped,
         canBlock: canBlock(s, e),
         shell: foe?.shell ?? 0,
@@ -678,6 +692,30 @@ function packOf(told: readonly Told[]): readonly PackView[] {
   return [...goes].map(([foe, at]) => ({ foe, ...at }));
 }
 
+/** Her sources and what she may spend. */
+const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "mana" | "manaNow"> => ({
+  sources: s.sources.map((x) => ({ card: x.card, name: cardNamed(es, x.card), colours: [...x.colours], rested: x.rested })),
+  mana: { ...s.mana },
+  manaNow: manaNow(s),
+});
+
+export function standOf(es: EncSim, s: FallState): Stand {
+  const uid = theHunter(es);
+  const his = uid === null ? null : foeRead(s, uid);
+  return {
+    ...purseOf(es, s),
+    fall: s.fall,
+    followers: Object.fromEntries(s.followers.map((f) => [f.id, followerNumbers(es, s, f)])),
+    kin: Object.fromEntries(es.enc.enemies.flatMap((e) => (isKin(es, e) ? [[Number(e.uid), kinNumbers(es, s, e)]] : []))),
+    hunter: his === null ? null : { growth: his.growth, stung: his.stung, dazzled: his.dazzled },
+  };
+}
+
+function cardNamed(es: EncSim, uid: number): string {
+  const inst = es.run.deck[uid as CardUid];
+  return inst === undefined ? `card #${uid}` : (es.game.content.cards[inst.card]?.name ?? inst.card);
+}
+
 export function fallView(es: EncSim, s: FallState): FallView {
   const { game } = es;
   const t = fallTuning(game);
@@ -685,10 +723,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
   const { proposed, orders } = shownOrders(es, s);
   const followers = [...s.followers].sort((a, b) => a.joined - b.joined).map((f, i) => followerView(es, s, f, i, perRow, orders));
   const met = kinBlocks(es, s, orders);
-  const named = (uid: number): string => {
-    const inst = es.run.deck[uid as CardUid];
-    return inst === undefined ? `card #${uid}` : (game.content.cards[inst.card]?.name ?? inst.card);
-  };
+  const named = (uid: number): string => cardNamed(es, uid);
   const end = proposed === null ? null : endAhead(es, proposed);
   const strikes = strikesOn(es, s, orders);
   const striking = followers.filter((f) => f.order === "s").length;
@@ -699,11 +734,9 @@ export function fallView(es: EncSim, s: FallState): FallView {
     floor: floorNow(es, s),
     places: t.floor,
     hand: es.enc.piles.hand.flatMap((h) => handView(es, s, h.uid) ?? []),
-    sources: s.sources.map((x) => ({ card: x.card, name: named(x.card), colours: [...x.colours], rested: x.rested })),
+    ...purseOf(es, s),
     lays: s.lays,
     stones: { n: s.stones.n, colours: s.stones.colours, wait: s.stones.n > 0 && s.stones.colours === null },
-    mana: { ...s.mana },
-    manaNow: manaNow(s),
     ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: "Dazzles every foe", drift: `a 0/${t.ink.ghost} ghost joins you`, heat: `each kin takes ${t.ink.kin} and the hunter ${t.ink.hunter}` } },
     kept: s.kept.map((k) => {
       const fc = cardOf(game, idOf(k.key) as never);

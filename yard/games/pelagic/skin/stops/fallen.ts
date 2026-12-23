@@ -76,7 +76,7 @@ export function fallenArt(hunt: string, act: Act, w: number, h: number, aside = 
     const plant = (x: number, y: number, k: number) => c.grows[Math.floor(3*s())]!(round(x),round(y),k)
     return lit(back(round(x0/w*1960),380,act === 'blue' ? .5 : .4,act === 'blue' ? .35 : .5) +
       plant(w*(.05+.05*s()),y1-60*k,1.1*k) + plant(w*(.87+.07*s()),y1-60*k,1.1*k) +
-      ledge(act,edge(y1,rise),'bank') + (floats ? bodies(y1) : oval(x0,y1+4,wide*k,18*k,line(),.35) + puffs(7,x0,y1-6,wide,.6) + bodies(y1) + puffs(8,x0,y1+14,wide,.9)) +
+      ledge(act,edge(y1,rise),'bank') + (floats ? bodies(y1) : oval(x0,y1+4,wide*k,18*k,line(),.35) + puffs(9,x0,y1+2,1.3*wide,.8) + bodies(y1) + puffs(9,x0,y1+30,1.2*wide,.42)) +
       (breath ? bubbles(...[[0,0,11],[26,-52,16],[8,-116,22]].map(([x,y,r]): [number, number, number] => [round(m+(breath[0]+x!)*k),round(y1-(breath[1]-y!)*k),r!*k])) : '') +
       octopus(act,round(aside ? besides.edge : m+maren*k),round(y1-50*k),230*k,{ flip: maren > 0 }) +
       ledge(act,edge(y0,[20*s(),30*s(),24,30*s(),20*s()]),'near') + plant(w*(.02+.04*s()),y0+40,1.5*k) + plant(w*(.94+.04*s()),y0+40,1.3*k) + bits(y0,h*.8))
