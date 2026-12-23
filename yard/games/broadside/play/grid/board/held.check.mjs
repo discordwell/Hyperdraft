@@ -31,7 +31,7 @@ const full = [['road.vanguard', 2, 5], ['road.launchers', 2, 5], ['match.boarder
 const CASES = {
   // (The list of 23 December, 2: a Gunship's body did not answer the pointer, the Grapple was refused inside the green, a press meant for a lit space hit the "×2" over it. A net of points over all three.)
   ...Object.fromEntries([false, true].map((phone) => [`${phone ? 'a finger' : 'the mouse'}: any point of a ship is that ship, any point of a lit space takes what is held, and no label stands before either`, async (page) => {
-    if (phone) { await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 60000 }) }
+    if (phone) { await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000) /* the machine may be busy with other things: how long that takes is no question here */; await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 }) }
     let n = 0, m = 0; for (const [i, s] of full.entries()) { const r = await page.evaluate(async ({ s, kind }) => {
       const t = window.table, sc = t.scene, w = (ms) => new Promise((go) => setTimeout(go, ms)), canvas = document.querySelector('canvas'), shut = (e) => !e || !e.closest('.tag') && e !== canvas /* a button, a card, a bar: no place of the board */, send = (type, x, y) => canvas.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, pointerId: 1, pointerType: kind }))
       t.begin(s); await w(300); for (let k = 0; k < 60 && !sc.still; k++) await w(100); let n = 0, m = 0; const wrong = []
@@ -45,7 +45,7 @@ const CASES = {
   }])),
   'a great ship that broke lies broken beside the last page, and so does one whose turn was skipped': async (page) => { // (it was whole again there, 2026-12-23)
     for (const skip of [false, true]) { await page.evaluate((s) => window.table.begin({ ...s, him: { ...s.him, lights: 1 } }), struck); await page.waitForFunction(() => !window.table.busy); await page.evaluate((skip) => { void window.table.press('end', true); if (skip) for (const ms of [300, 900]) setTimeout(() => window.table.skip(), ms) }, skip)
-      await page.waitForFunction(() => !document.querySelector('.tb-panel').hidden, null, { timeout: 60000 }); if (!await page.evaluate(() => window.table.scene.broken('him'))) return skip ? 'after a skip he is whole' : 'he is whole' }
+      await page.waitForFunction(() => !document.querySelector('.tb-panel').hidden, null, { timeout: 150000 }); if (!await page.evaluate(() => window.table.scene.broken('him'))) return skip ? 'after a skip he is whole' : 'he is whole' }
     return true
   },
   'both bars say the hull that is left, whether a turn is seen, skipped, taken back or opened again': async (page) => { // (a stranger, 2026-12-23: "0" at his name and 1 in his box)
@@ -58,7 +58,7 @@ const CASES = {
   'on a phone every order she can have lies on the screen, and a finger gives it': async () => { // (a player on the phone, 2026-12-23: "'Swing to starboard now' is wholly off the screen": four ships were out, and the part had cost 60 steel)
     const s = { ...structuredClone(all), parts: ['telegraph', 'bowTugs'], helm: null, rung: 0, tugged: 0, dash: 0, stuck: 0, still: 0, fire: 0, aim: 0, orders: all.crew }; s.bays[0] = { what: 'gun', card: 'gun' }; s.guns = [null, 'gun', 'gun', 'gun2', 'gun', 'gun']; for (const b of [1, 2, 3, 4, 5]) { s.bays[b] = null; s.shut[b] = null } s.ships = [0, 1, 2, 3].map((i) => ({ ...s.ships[0], id: 90 + i, x: s.x - 4 + i, y: s.y + 5, bay: null })); s.hand = ['slow2', 'lead2', 'boat2', 'tender2', 'frigate2', 'guard2', 'grapple2', 'torpedo2'].map((id, i) => ({ uid: `w${i}`, id })) // eight cards, those with the most words (the lead, 2026-12-23: with six a finger on Fire took up the Slow Torpedo)
     for (const [width, height] of [[844, 390], [844, 340], [667, 375]]) {
-      const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }); await page.goto(`file://${file}#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 60000 })
+      const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 })
       const begin = async () => { await page.evaluate((s) => window.table.begin(s), s); await page.waitForTimeout(250); await page.waitForFunction(() => !window.table.busy) }; await begin()
       const lie = await page.evaluate(() => [...document.querySelectorAll('.tb-orders button, .tag [data-key]')].map((b) => { const r = b.getBoundingClientRect(), least = b.closest('.tag') ? 26 : 40, x = r.x + r.width / 2, y = r.y + r.height / 2; return { key: b.dataset.key, x, y, ok: r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.height >= least && r.width >= least && b.contains(document.elementFromPoint(x, y)) } }))
       const can = await page.evaluate(() => window.table.keys().filter((k) => /^(wheel|tugs|ring|fire|load)/.test(k))); if (can.length !== 12 || !(await page.locator('.outs').isVisible())) return `it should be all seven, five guns to load and the ships that are out: ${can}`
@@ -104,6 +104,17 @@ const CASES = {
     const fire = await page.evaluate(() => document.querySelector('[data-key=fire]').innerText); if (!fire.includes('Corvette is in the way')) return `Fire says ${fire.replace(/\n/g, ' ')}`
     await page.mouse.move(...await page.evaluate(() => { const t = window.table; return t.scene.px(t.scene.flat(t.seen.him.at), t.scene.UP) })); await page.waitForTimeout(300); return await page.evaluate(() => document.querySelector('.tag.inway')?.innerText === 'Corvette is in the way') || 'nothing at the ship'
   },
+  // Held by a Grapple, a torpedo at her side, his ram next turn and a ship of hers idle: five lines pushed "End turn" out over its edge on the phone (the lead, 2026-12-23)
+  'End turn and what it costs stand whole, whatever else there is to say': async (page) => {
+    const s = duel.now(duel.start(1, 'match.deadstop', 'hard', { deck: ['gun', 'torpedo', 'corvette', 'torpedo', 'boat'] })), [x, y] = cell(s, -1, -3); Object.assign(s, { rubble: [], ships: [], grip: 2, mass: [], torps: [{ id: 90, kind: 'torpedo', card: 'torpedo', mine: 0, x, y, face: (s.face + 1) % 4, n: 4, run: 3, hull: 1 }] })
+    ;[s.him.x, s.him.y] = cell(s, -4, -7); Object.assign(s.him, { face: (s.face + 1) % 4, ships: [], bays: Array.from({ length: 6 }, () => ({ card: 'long', what: 'gun', hull: 1 })) }); shipIn(s, 'corvette', cell(s, -5, -5))
+    const held = duel.see(s).waits ? duel.step(s, 'his:').state : s
+    for (const size of [null, [844, 390], [667, 375]]) { if (size) { await page.close(); page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state) }
+      for (const [is, state] of [['costs 2', held], ['she is lost', { ...held, lights: 2 }]]) {
+        await page.evaluate((s) => window.table.begin(s), state); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters')); const [text, ...out] = await page.evaluate(() => { const b = document.querySelector('.tb-end'), q = b.getBoundingClientRect(); return [b.innerText.replace(/\s*\n\s*/g, ' | '), ...[...b.children].map((e) => e.getBoundingClientRect()).map((r) => Math.min(r.top - q.top, q.bottom - r.bottom, r.height - 10, q.right - r.right))] })
+        if (!text.startsWith(`End turn | ${is}`) || text.split(' | ').length > 4 || text.split(' | ').length < 3 || out.some((n) => n < 0)) return `${size ?? 'on the desk'}: "${text}", inside by ${out.map(Math.round)}`
+      } } return true
+  },
   // Three captains had her Throttle, Side Plates and Standing Patrol in their box (a player who won act 1, 2026-12-23): the places of her six bays were read for him too
   'the box of a captain and his page name his parts, and none of hers': async (page) => {
     const s = duel.start(3, 'match.headlong', 'hard', { deck: Array(9).fill('corvette'), parts: ['telegraph', 'patrol'], sits: [null, 'telegraph', null, 'patrol', null, null] }), names = Object.fromEntries(Object.entries(JSON.parse(readFileSync(join(here, '../names/shadow.json'), 'utf8')).parts).map(([id, w]) => [id, w.name]))
@@ -114,7 +125,7 @@ const CASES = {
   },
   // (The owner's helper, 2026-12-23: "a Corvette missed, and the next press, meant for the Fighters, sent the Corvette". Pressed or dragged, a ship or a card, by a finger as by the mouse.)
   ...Object.fromEntries([false, true].map((phone) => [`${phone ? 'a finger' : 'the mouse'}: what missed is put down, and a press on another ship of hers takes that one up and sends nothing`, async (page) => {
-    if (phone) { await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 60000 }) }
+    if (phone) { await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 }) }
     const n = { ship: 0, dragged: 0, other: 0, card: 0, 'card dragged': 0 }; for (const [i, s] of [...full, duel.step(duel.start(3, 'match.boarder', 'hard'), 'his:').state].entries()) /* the last one is fresh: its cards go */ { const r = await page.evaluate(async ({ s, kind }) => {
       const t = window.table, sc = t.scene, w = (ms) => new Promise((go) => setTimeout(go, ms)), canvas = document.querySelector('canvas'), send = (el, type, [x, y]) => el.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, pointerId: 1, pointerType: kind })), press = async (el, at) => { if (!at) return; send(el, 'pointerdown', at); send(el, 'pointerup', at); await w(30) }, off = async () => { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(20) }
       t.begin(s); await w(300); for (let k = 0; k < 60 && !sc.still; k++) await w(100); const was = t.state, wrong = [], n = { ship: 0, dragged: 0, other: 0, card: 0, 'card dragged': 0 }
@@ -141,6 +152,6 @@ const CASES = {
 }
 const does = async ([name, go]) => {
   const page = await browser.newPage({ viewport: { width: 1000, height: 540 } }), errors = []; page.on('pageerror', (e) => errors.push(e.message)); await page.addInitScript(helpers)
-  try { await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 60000 }); const r = await go(page); return [name, r === true && errors.length ? errors[0] : r] } catch (e) { return [name, e.message.split('\n')[0]] } finally { await page.close() }
+  try { page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 }); const r = await go(page); return [name, r === true && errors.length ? errors[0] : r] } catch (e) { return [name, e.message.split('\n')[0]] } finally { await page.close() }
 }
 try { const all = [], left = Object.entries(CASES).filter(([name]) => name.includes(process.argv[3] ?? '')); await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) all.push(await does(left.shift())) })); for (const [name, r] of all) console.log(r === true ? 'holds ' : 'FAILS ', name, r === true ? '' : `: ${r}`); process.exitCode = all.every(([, r]) => r === true) ? 0 : 1 } finally { await browser.close() }

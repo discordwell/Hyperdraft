@@ -49,7 +49,7 @@
 .tag.fly.shed{margin-top:0}.tag.fly.shed i{font:600 20px/1 Barlow}.phone .tag.fly.shed i{font-size:14px}
 .tag.work.none{background:#33435f;color:#fff}
 /* End turn is the end of her: two lines more. On the phone Undo gives it the room (tall: whatever has more lines than fit), and the column stays as high as it is. */
-.tb-end.fatal em{font-size:max(15px,var(--least));line-height:1.15}.tb:not(.phone) .tb-end.fatal{padding-block:4px;gap:0}.phone .tb-end.fatal b{display:none}.phone .tb .tb-end.tall,.tb.phone .tb-end.tall{height:72px}.phone .tb-end.tall b{font-size:18px}.phone .tb-end.fatal span{font-size:18px;font-weight:700;line-height:1.05}.phone .tb-end.fatal em{font-size:12px;line-height:1.06;margin-top:1px}.phone .tb-right:has(.tall) [data-do=undo]{min-height:0;height:30px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tb-end em{line-height:1.12;text-wrap:balance}.tb:not(.phone) .tb-end.more{padding-block:4px;gap:0}.phone .tb .tb-end.tall,.tb.phone .tb-end.tall{height:72px}.phone .tb-end.tall b{font-size:18px}.phone .tb-end.more{gap:0}.phone .tb-end.more span{line-height:1.08}.phone .tb-end.fatal span{font-size:15px;font-weight:700;line-height:1.05}.phone .tb-end em{font-size:12px;line-height:1.06}.phone .tb-right:has(.tall) [data-do=undo]{min-height:0;height:30px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 /* What takes hull of hers when the turn ends. */
 .tag.burns{padding:1px 9px 2px;border-radius:6px;background:var(--harm);color:#fff;font:700 32px/1.05 "Barlow Condensed";border:2px solid #fff;z-index:3}.phone .tag.burns{font-size:21px;padding:0 6px 1px;border-width:1px}
 .tag.burns i{font:inherit;display:inline-block;margin-left:9px;padding:0 9px;border-radius:4px;background:#fff;color:#0c3b2a}

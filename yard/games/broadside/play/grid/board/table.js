@@ -9,7 +9,7 @@ import { step as walk } from './cells.js'
 import { faces } from './faces.js'
 import { bodies, future, rowsOf, sides, leaves } from './future.js'
 import { makeScene } from './scene.js'
-import { makeSix, robbed, taken, struck } from './six.js'
+import { makeSix, taken, struck } from './six.js'
 import { pulse } from './pulse.js'
 import { speed } from './speed.js'
 import * as Voyage from './voyage.js'
@@ -495,13 +495,12 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function cost() {
     const e = right.querySelector('.tb-end span'), f = peek?.F ?? F; if (!e || !f?.turns) return
     const lost = f.over === 'lost', won = f.over === 'won', so = phone ? String : some; /* on the phone the number is enough */ const breaks = won && f.turns.length && V.him && f.turns[0].after.him?.hull <= 0; const holds = breaks && f.turns[0].events.some((q) => q.t === 'holds' && q.id === 'me'); e.textContent = holds ? 'He breaks, she holds with 1' /* both fall, and she does not (the lead, 2026-12-23: "not 'lost', but that he falls and she holds with 1") */ : breaks ? `He breaks${f.cost > 0 ? `, costs ${so(f.cost)}` : ''}` /* the lead's words, 2026-12-23 */ : V.him && words.gone && (won || f.over === 'away') ? `${words.gone[f.over]}${f.cost > 0 ? `, costs ${so(f.cost)}` : ''}` : won ? `${f.turns.length ? (ran(f.turns.at(-1).gone) ? words.ran?.(leaves(f.turns.at(-1)).map((q) => ({ ...q, name: kinds[q.kind].name }))) ?? 'the last ones run: you win' : 'wins the fight') : 'that order wins the fight'}${f.cost > 0 ? `, costs ${so(f.cost)}` : ''}` : lost ? (f.why === 'late' && words.away ? words.away(f.turns[0].after.foes.map((b) => kinds[b.kind].name), phone) : 'she is lost') : f.cost > 0 ? `costs ${so(f.cost)}` : f.cost < 0 ? `brings ${so(-f.cost)} back` : `costs no ${her}`; e.className = won ? 'good' : lost || f.cost > 0 ? 'bad' : ''
-    const less = won || !words.robbed || !V.me.sides ? [] : robbed((f.seen ?? V).me.sides, f.turns[0], still(f)); if (less.length) { if (phone) e.textContent = `${lost ? e.textContent : f.cost > 0 ? `−${f.cost}` : 'free'}, ${words.robbed(less, true)}`; else el('small', 'bad', esc(words.robbed(less)), e) }
-    const why = lost ? options.undone?.(api, f, !peek) ?? [] : []; e.parentElement.classList.toggle('fatal', why.length > 0); for (const l of why) e.insertAdjacentHTML('beforeend', `<em>${esc(l)}</em>`)
-    const idle = won ? 0 : options.idles?.(api, f) ?? 0; if (idle) e.insertAdjacentHTML('afterbegin', `<em class="idle">${idle} ${idle === 1 ? 'ship' : 'ships'} idle</em>`) // before what it costs: the lead's words and place, 2026-12-23
-    const [now, next] = won ? [] : options.held?.(f) ?? []; for (const l of [now && `held by ${now}`, next && !lost && `next turn held${phone ? "" : ` by ${next}`}`]) if (l) e.insertAdjacentHTML('beforeend', `<em class="held">${esc(l)}</em>`) // she was held, rammed and lost, and nothing had said "held" (a stranger, 2026-12-23)
-    const soon = !won && !lost && f.over !== 'away' && lasts()?.soon(f.turns[0]?.after.him?.hull ?? V.him?.hull); if (soon) e.insertAdjacentHTML('beforeend', `<em class="soon${/^beaten/.test(soon) ? ' good' : ''}">${esc(soon)}</em>`)
-    const then = !won && !lost && options.then?.(f); if (then) e.insertAdjacentHTML('beforeend', `<em>${esc(then)}</em>`) // what the END after it brings, as things stand
-    { const b = e.parentElement; b.classList.remove('tall'); b.classList.toggle('tall', phone && b.scrollHeight > b.clientHeight + 1) }
+    const why = lost ? options.undone?.(api, f, !peek) ?? [] : [], idle = options.idles?.(api, f) ?? 0, [now, next] = options.held?.(f) ?? [], soon = f.over !== 'away' && lasts()?.soon(f.turns[0]?.after.him?.hull ?? V.him?.hull), b = e.parentElement
+    // At most two short lines more, the worst first, and only what has room: "End turn" and what it costs stand whole in every case. What is left out is told at the ship it concerns. (The lead, 2026-12-23: five lines pushed "End turn" out over its edge, "she was held, rammed and lost, and nothing had said held", and "1 ship idle" are his words)
+    const more = (won ? [] : lost ? why.map((l) => ['', l]) : [['', options.then?.(f)], [`soon${/^beaten/.test(soon) ? ' good' : ''}`, soon], ['idle', idle && `${idle} ${idle === 1 ? 'ship' : 'ships'} idle`], ['held', now && `held by ${now}`], ['held', next && `next turn held${phone ? '' : ` by ${next}`}`]]).filter(([, l]) => l)
+    const whole = () => { const r = b.getBoundingClientRect(); return !r.height || b.firstElementChild.getBoundingClientRect().top >= r.top + 3 && e.getBoundingClientRect().bottom <= r.bottom - 3 }
+    b.classList.toggle('fatal', why.length > 0); b.classList.toggle('more', more.length > 0); b.classList.toggle('tall', phone); let n = 0; for (const [cls, l] of more) { if (n === 2) break; const q = el('em', cls, esc(l), e); if (whole()) n++; else q.remove() }
+    b.classList.remove('tall'); if (phone && !whole()) b.classList.add('tall')
   }
   /** What is said of a ship lies neither on it nor on a great ship, where there is a place that does not. */
   const bare = (e = info) => { e.style.left = e.style.top = e.style.right = e.style.bottom = '' }
