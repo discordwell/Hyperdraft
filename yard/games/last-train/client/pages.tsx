@@ -233,7 +233,7 @@ function PileRows(props: { readonly zone: string; readonly laid: Laid; readonly 
 }
 
 /** A copy of a card in a pile: the card, the action that takes it, and what its tooltip says. */
-export type Copy = { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly tip: TipWords; readonly why: TipWords; /** Drawn to be read, with no control of its own and nothing refused. */ readonly still?: true };
+export type Copy = { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly tip: TipWords; readonly why: TipWords; /** Drawn to be read, with no control of its own and nothing refused. */ readonly still?: true; /** The card it is made of: its face marks what is new (the shell's `CardFace.was`). */ readonly was?: CardFaceView | undefined };
 
 /**
  * Copies of one card as a pile: each a whole face laid over the one before, `PILE_STEP` to its right, so each copy
@@ -260,7 +260,8 @@ function PileCopy(props: { readonly copy: Copy; readonly zone: string; readonly 
   const tip = useTip(c.tip);
   const why = useTip(c.why);
   const spine = props.inSight < props.w;
-  const card = <Card face={faceOf(c.face, c.uid)} w={props.w} h={props.h} zone={props.zone} kindWord={false} tips={!spine} spine={spine} inSight={props.inSight} />;
+  const face = { ...faceOf(c.face, c.uid), ...(c.was === undefined ? {} : { was: { text: c.was.text, cost: c.was.cost } }) };
+  const card = <Card face={face} w={props.w} h={props.h} zone={props.zone} kindWord={false} tips={!spine} spine={spine} inSight={props.inSight} />;
   const at: CSSProperties = { position: "absolute", left: props.left, top: 0, width: props.inSight, height: props.h, overflow: "visible" };
   if (c.still === true) return <span style={{ ...at, display: "block" }}>{card}</span>;
   if (c.actionKey === null)
@@ -894,7 +895,8 @@ export function shedRows(box: DesignBox, copies: readonly number[]): Laid {
  * One of the deck's cards in the shed, on the desk and on a phone: every copy of it as it is, fanned, then the one card
  * the work makes of one of them. That card is the control for the copy on top; each copy under it is its own.
  * Regression (a player's run, 2026-12-22): one Brace stood before a fan of five with Brace+ on top, which read as five
- * Braces made better. He chose it for that, and one was.
+ * Braces made better. He chose it for that, and one was. The card made has its new words marked: he compared two cards
+ * word by word each time (a player's three runs, 2026-12-23).
  */
 export function ShedPair(props: { readonly copies: readonly { readonly up: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null }[]; readonly now: (uid: number) => CardFaceView | undefined; readonly berth: number | undefined; readonly face: { readonly w: number; readonly h: number }; readonly arrow: number; readonly step?: number }) {
   const { copies, face } = props;
@@ -909,7 +911,7 @@ export function ShedPair(props: { readonly copies: readonly { readonly up: CardF
       <span aria-hidden="true" className="display" style={{ width: props.arrow, textAlign: "center", fontSize: "var(--fs-xl)" }}>
         ›
       </span>
-      <Pile zone={ZONE.shed} {...size} berth={props.berth} copies={copies.slice(top).map((c) => ({ face: c.up, uid: c.uid, actionKey: c.actionKey, tip: tip(c.up), why: { title: c.up.name, line: "Not now." } }))} />
+      <Pile zone={ZONE.shed} {...size} berth={props.berth} copies={copies.slice(top).map((c) => ({ face: c.up, was: props.now(c.uid), uid: c.uid, actionKey: c.actionKey, tip: tip(c.up), why: { title: c.up.name, line: "Not now." } }))} />
     </div>
   );
 }
