@@ -97,7 +97,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   favor: "silent",
   answered: "silent",
   encounterStarted: ["fight.start"],
-  encounterEnded: "picked",
+  // By its beat (client/beats.tsx `wonBeats`): a lost fight ends the run, and the run's end is heard.
+  encounterEnded: "silent",
   runEnded: "picked",
   gold: "picked",
   // By its beat: heard as it is in the bar.
@@ -276,7 +277,7 @@ export function slam(force: number): readonly (SoundAsk & { readonly sound: Beas
   return force === 0 ? [door] : [door, { sound: "door.quake", rate: 1.15 - 0.3 * force, gain: 10 * (force - 1) }];
 }
 
-/** The door that wins a boss's fight (client/boss-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
+/** The door that wins a boss's fight (client/last-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
 export const BOSS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "door.boss", dip: 30 }];
 
 /** From this much of a blow (client/beats.tsx `blowForce`) the room under it is heard too: 9 and more. */
@@ -376,9 +377,6 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;
-    case "encounterEnded":
-      // A lost fight ends the run, and the run's end is heard.
-      return e.result === "victory" ? "fight.won" : null;
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
     case "gold":

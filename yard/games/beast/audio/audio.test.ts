@@ -54,7 +54,6 @@ const EVENTS: readonly GameEvent[] = [
   ev({ e: "arrived", enemy: 5, def: "beast_a3_door", hp: 5, cast: null, from: null }),
   ev({ e: "arrived", enemy: 6, def: "beast_a3_scp_3125", hp: 138, cast: null, from: null }),
   ev({ e: "defeated", enemy: 1, how: "killed", caged: true }),
-  ev({ e: "encounterEnded", result: "victory", way: null, turn: 3 }),
   ev({ e: "runEnded", result: "won" }),
   ev({ e: "runEnded", result: "lost" }),
   ev({ e: "gold", delta: 9, after: 20 }),
@@ -185,7 +184,7 @@ describe("the cue table", () => {
     }
     for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
     // These are the page's own (client/audio.ts `modelSound`).
-    for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits", "lens.lands"] as const) played.add(s);
+    for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits", "lens.lands", "fight.won"] as const) played.add(s);
     // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
     for (const s of ["star.shuts", "spider.gone", "line.door"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
