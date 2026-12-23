@@ -4,8 +4,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { fresh, road } from './road.mjs'
-import { DISTRICTS, FIGHT, HARD, QUIET, STOPS, TAKEN_BACK, WALL, WRECK } from './table.mjs'
-import { WORDS as SAID } from './words.mjs'
+import { choice, DISTRICTS, FIGHT, HARD, QUIET, STOPS, TAKEN_BACK, told, WALL, WRECK } from './table.mjs'
+import { WHO, WORDS as SAID } from './words.mjs'
+import { heard, meets, unheard } from '../grid/board/voices.mjs'
 
 const TOYS = ['fullside', 'sixsides', 'shadow'], ROADS = 200, MOST = 6000
 const toys = await Promise.all(TOYS.map(async (id) => ({ id, rules: await import(`../grid/${id}/rules.mjs`), words: (await import(`../grid/${id}/words.mjs`)).WORDS })))
@@ -153,4 +154,22 @@ test('no style of the road reaches past its own sheet', () => {
 })
 test('an offer after a fight is two cards of the trade the chart has promised, and one of another', () => {
   for (const { id, rules } of toys) { const R = road(standIn(rules)); for (let seed = 1; seed <= 30; seed++) { const s = to(R, 'fight', seed * 60), { trade } = R.see(s).stop, won = s.place === 'fight' ? ends(R, s, s.districts) : s; assert.equal(won.here.offer.filter((c) => rules.ROAD.cards[c][0] === trade).length, 2, `${id}, road ${seed}`) } }
+})
+// The first fresh player, 23 December, on what he met at the Chain and in the fights.
+test('no answer gives what only a road that is not built can use, and the box of one that gives nothing says so', () => {
+  for (const [id, stop] of Object.entries(STOPS)) if (stop.road === 'harbor') for (const answer of Object.keys(stop.choices)) { const [costs, gives] = choice(id, answer), says = told([costs, gives]); assert.ok(!gives.promise, `${id}, ${answer}: ${says.gives}`); assert.ok(says.costs && says.gives) }
+})
+test('at the Chain: the boilers keep one of them away, what was promised comes and can be left, and the card is drilled and of her own trade', () => {
+  for (const { id, rules } of toys) {
+    const T = rules.ROAD, toy = standIn(rules), R = road(toy), s = to(R, 'chain', 1), coming = (f) => (f.late ?? f.due).length, plain = press(R, s, 'answer:on', 'sail').fight, fewer = press(R, s, 'answer:boilers', 'sail')
+    assert.equal(coming(fewer.fight), coming(plain) - 1, id); assert.equal(fewer.fewer, 0)
+    const base = Object.fromEntries(Object.entries(T.drilled).map(([a, b]) => [b, a])), trade = (c) => T.cards[base[c] ?? c]?.[0], count = [0, 1, 2].map((t) => s.deck.filter((c) => trade(c) === t).length); assert.equal(count[trade(s.here.card)], Math.max(...count), id); if (Object.keys(T.drilled).length) assert.ok(base[s.here.card], `${id}: ${s.here.card}`)
+    const quiet = to(R, 'quiet', 1), last = (q) => { let t = q; while (R.see(t).stop.kind !== 'chain') { if (t.place === 'fight') { t = ends(R, t, t.districts); continue } const keys = R.legal(t).map((k) => k.key); t = R.step(t, keys.includes('sail') ? 'sail' : keys.find((k) => /^(card:none|answer:(leave|on|wait)|leave:|after:)/.test(k))).state } return t }
+    const came = last({ ...quiet, promises: ['six'], districts: 5 }), tug = T.ships.tug, tugs = (q) => q.deck.filter((c) => c === tug).length; assert.deepEqual(came.promises, []); assert.equal(came.here.kept[0].ship, tug)
+    assert.equal(tugs(press(R, came, 'answer:on', 'sail')) - tugs(press(R, came, 'kept:leave', 'answer:on', 'sail')), 1, id)
+  }
+})
+test('whoever speaks first is named once, and a line that has been heard waits for the others', () => {
+  const who = Object.keys(WHO)[0]; assert.equal(meets(who, 'a'), WHO[who]); assert.equal(meets(who, 'a'), WHO[who]); assert.equal(meets(who, 'b'), ''); assert.equal(meets('The tug', 'a'), '')
+  const lines = ['one', { says: 'two' }, 'three'], said = []; for (const n of [0, 0, 0, 2, 2, 2]) { const l = unheard(lines, n); said.push(l.says ?? l) } assert.equal(new Set(said.slice(0, 3)).size, 3); assert.equal(new Set(said.slice(3)).size, 3); heard.clear()
 })
