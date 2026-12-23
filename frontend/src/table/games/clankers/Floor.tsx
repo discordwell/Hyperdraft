@@ -1,6 +1,6 @@
 /** What stands and lies in the hall: the robots with their numbers, the yard, the machines at the back, the two AIs. */
 import { memo, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
-import { Thing, usePlay } from '../../kit';
+import { Thing, useArrival, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { say } from '../../audio';
 import type { Who } from '../../types';
@@ -10,7 +10,7 @@ import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
 import { across, inPack, sizeOf, type Hall, type Lying, type Spot } from './layout';
 import { Chains, Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, usePart } from './Machine';
-import { Digits, Live, Sign, useArrived } from './signs';
+import { Digits, Live, Sign } from './signs';
 import { isShot, moves, recoil, settles, strike, thrown, walks } from './strike';
 import SAID from './said.json';
 import { bulkOf, hangs as hangsNow, isPart, shopOf, type Card, type Clankers, type Robot } from './types';
@@ -151,7 +151,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
   const blow = struck?.beat, hurt = blow?.side === who && !!blow.through;
   // The hit comes by way of a robot in between, or straight; only then is anything seen of it.
   const times = hurt ? struck!.clock : null, there = times ? (blow!.kind === 'clash' ? times.arrives : times.hits) : 0, late = times ? there + times.gives - times.hits : 0;
-  const left = useArrived(side.workshop, late), ai = useRef<HTMLSpanElement>(null);
+  const { now: left } = useArrival(side.workshop, null, late), ai = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const u = (hall.phone ? 0.24 : 0.36) * hall.s, plain = (frames: Keyframe[]) => frames.map(({ translate, rotate, scale, ...f }) => ({ ...f, transform: `translate(${String(translate).replace(' ', ', ')}) rotate(${rotate}) scale(${String(scale).replace(' ', ', ')})` }));
     if (blow?.thrown === side.core) moves(ai.current, plain(strike('gun', struck!.clock, { way: who === 'you' ? -1 : 1, go: 0, goY: 0, u: u * 1.3 })), { duration: struck!.clock.ends });
@@ -176,7 +176,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       </span>
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
-        <Live of={`${who}.workshop`} kind="nut" n={left} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" late={late} />
+        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {open && next !== undefined && <span className="clk-if"><small>{open}</small></span>}
       </span>
     </Thing>

@@ -35,11 +35,12 @@
 .clk-live { display: inline-block; line-height: 0; }
 /* What moves for ever moves in jerks, as a machine does: the hall is drawn anew a few times a second and not at every picture. */
 .clk-sign[data-turns] .clk-saw { animation: clk-turn 14s steps(42) infinite; }
-.clk-was { position: absolute; inset: 0; transform: translate(1.02em, -.86em) scale(.68); opacity: .95; }
-.clk-was[data-side='-1'] { transform: translate(-1.02em, -.86em) scale(.68); }
-.clk-ring { inset: -.6em !important; width: 3.6em !important; height: 3.6em !important; bottom: auto; left: auto; margin: 0; padding: 0; min-width: 0; translate: none; background: none !important; box-shadow: none; border-radius: 0; animation: clk-ring .16s; }
+.clk-will.t-then { position: absolute; inset: 0; bottom: auto; margin: 0; padding: 0; min-width: 0; width: auto; height: 100%; border-radius: 0; background: none !important; box-shadow: none; translate: none; transform: translate(1.16em, -1.06em) scale(.78); filter: drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); }
+.clk-will[data-side='-1'].t-then { transform: translate(-1.16em, -1.06em) scale(.78); }
+.clk-will[data-gone].t-then { scale: 1.2; }
+.clk-ring { animation: clk-ring .16s; }
+.clk-sign .clk-ring { inset: -.6em; width: 3.6em; height: 3.6em; }
 .clk-ring path { fill: none; stroke: #fffdf4; stroke-width: .13; stroke-linecap: round; filter: drop-shadow(0 0 .04em rgb(40 34 40 / .7)); }
-.clk-plain .clk-was, .clk-plain .clk-ring { display: none; }
 .clk-duo { position: absolute; display: flex; line-height: 0; transform: translate(-50%, -50%); white-space: nowrap; }
 .clk-duo .clk-sign + .clk-sign { margin-left: -.02em; }
 
