@@ -60,6 +60,16 @@ describe("a fight's start on the stage", () => {
     expect(d.present(s.time.now())).toEqual(["e1", "e2", "hero"]);
   });
 
+  // Regression (the look at last-train's stops, 2026-12-23): the chart's train hung for 600 ms in the arches of the shed she had gone into.
+  it("has nobody of the place before in another one, from its first frame, on their way out or not", () => {
+    const d = staged({ reduced: true });
+    d.reduced = false;
+    d.place(scene([{ id: "e1" }]), 1000);
+    expect(d.rigs.get("e2")!.alpha.at(1001)).toBeGreaterThan(0.9);
+    d.place({ ...scene([]), figures: [], elsewhere: true }, 1010);
+    expect([...d.rigs.keys()]).toEqual([]);
+  });
+
   // As the first lesson ends (StageProps.clears): its foes run off in 300 ms, and only the hero, who stays, is there.
   it("runs whoever leaves off its edge as the lesson's things clear, and he stands", () => {
     let now = 0;

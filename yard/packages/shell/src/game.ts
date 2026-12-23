@@ -979,6 +979,12 @@ export type StageScene = {
   /** What the game's own drawing on the stage reads of the scene (`StageTable.scenery`, and the 3D stage's `Cinema.makeWorld`): a train's heat, its act, the name on a sign. */
   readonly scenery?: Readonly<Record<string, string | number>>;
   /**
+   * It is another place than the scene before it, and the page came to it at once (a room gone into from a road): who
+   * stood there and is not named here is gone with the first frame, where one who leaves a place goes off it. Absent: the
+   * same place.
+   */
+  readonly elsewhere?: true;
+  /**
    * The page covers the stage whole: it is kept as it stands and draws nothing until a scene is shown again (a game
    * whose stage stands on more pages than the fight, `StageTable.pages`, on one that has no room for it).
    */

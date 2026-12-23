@@ -748,8 +748,11 @@ export class Director {
       if (!this.snapped) play();
     }
     for (const [who, r] of this.rigs) {
-      if (live.has(who) || r.leaveAt !== null) continue;
-      if (clears && r.kind !== "down" && !this.reduced && !this.snapped) this.flee(r, t, CLEARS.offMs);
+      if (live.has(who)) continue;
+      // Regression (the look at last-train's stops, 2026-12-23): in the engine shed the chart's own train hung in the arches for 600 ms.
+      if (scene.elsewhere === true) this.rigs.delete(who);
+      else if (r.leaveAt !== null) continue;
+      else if (clears && r.kind !== "down" && !this.reduced && !this.snapped) this.flee(r, t, CLEARS.offMs);
       else this.exit(r, t);
     }
     const first = !this.placedOnce;
