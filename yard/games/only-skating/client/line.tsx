@@ -801,7 +801,6 @@ export function LandHarm(props: { readonly end: Pick<End, "goesOn" | "wins" | "a
   const wins = props.then == null || props.then.wins === UNSURE ? e.wins : props.then.wins;
   const thenOwn = props.then == null || props.then.own === UNSURE ? undefined : props.then.own;
   const now = harmOf(e.after, props.hp, e.own);
-  if (e.goesOn === true && (e.after?.takes ?? 0) === 0 && !e.wins) return null;
   const look: CSSProperties = wins && e.wins ? {} : { background: "var(--game-iron)", color: "var(--paper)" };
   // What it takes off her though nobody is left to do it (Blood In). Regression (2026-12-23, a fresh player): the seal
   // said that all of them were down, and the landing took the last of her health.
