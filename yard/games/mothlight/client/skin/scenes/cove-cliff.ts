@@ -50,12 +50,14 @@ function column(heap: Heap, x: number, z: number, low: number, high: number, own
   };
   // The further from the lantern, the blacker: the night there has only its edges.
   const tone = (color: string) => (_u: number, _v: number, px: number, y: number): THREE.Color => new THREE.Color(color).multiplyScalar(mix(1, 0.1, ramp(sqrt(px * px + (y - 1.5) ** 2 * 0.8), 1.5, 3.8)));
-  heap.sheet(rock, 12, high - low > 2 ? 4 : 1, (u, v): V3 => { const [a, b] = ring(u, R * 0.985), y = mix(high - 0.014, low + 0.014, v); return [x + a + lean * y, y, z + b]; }, (_x, y, _z, u) => [u * 1.05 + own * 9, y, own], true, tone(rock.color as string));
+  // The two sides it turns to the rock are never seen.
+  heap.sheet(rock, 8, high - low > 2 ? 4 : 1, (u, v): V3 => { const [a, b] = ring((u * 8 + 8) / 12, R * 0.985), y = mix(high - 0.014, low + 0.014, v); return [x + a + lean * y, y, z + b]; }, (_x, y, _z, u) => [u * 0.7 + own * 9, y, own], false, tone(rock.color as string));
   const cap = (y: number, way: 1 | -1): void => {
     const out = way > 0 && abs(x) > WIDE, pale: Stuff = way > 0 ? { ...rock, color: out ? "#d9bccb" : "#7d6c74", under: out ? "#6d5668" : "#3d3340" } : rock;
     heap.sheet(pale, 12, 2, (u, v): V3 => { const [a, b] = ring(way > 0 ? u : 1 - u, R * [0.985, 0.93, 0][Math.round(v * 2)]!); return [x + a + lean * y, y + way * [-0.014, 0, 0.008][Math.round(v * 2)]!, z + b]; }, (px) => [px * 0.6 + own * 9, way > 0 ? 3 : y, own], true);
   };
-  if (ends[1]) cap(high, 1);
+  // Nor is the top of one that is higher than the eye.
+  if (ends[1] && high < 1.6) cap(high, 1);
   if (ends[0]) cap(low, -1);
 }
 /** Each column of the rows from the face's own, 0, inward. */
