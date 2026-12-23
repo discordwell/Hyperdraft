@@ -20,7 +20,7 @@ import { REFERENCES, STAGE_STATES, referenceGame, referenceState } from "./refer
 const REFERENCE_IDS: readonly ReferenceId[] = [...REFERENCES, ...STAGE_STATES].map((r) => r.id);
 
 export type FixtureSpec =
-  | { readonly newRun: { readonly seed: number; readonly difficulty: "regular" | "hard"; readonly coldOpen?: string } }
+  | { readonly newRun: { readonly seed: number; readonly difficulty: "regular" | "hard"; readonly coldOpen?: string; readonly tuning?: string } }
   | {
       readonly example: string;
       readonly at: "start" | "end" | number;
