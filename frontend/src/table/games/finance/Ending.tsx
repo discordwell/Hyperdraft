@@ -2,6 +2,7 @@
  *  have flown, down here in their blue and in the rain when yours have. Why, and the ways on, stand on the ledge, which comes up for them. */
 import type { CSSProperties } from 'react';
 import type { EndingProps } from '../../module';
+import { imageOf } from './art';
 import { Fitted } from './signs';
 import { Air } from './Sky';
 import type { FinanceBoard } from './types';
@@ -19,6 +20,7 @@ const kept = new Map<string, HTMLImageElement>();
 /** While the banner falls: so that they are there when they are let up. */
 export function blowUp(won: boolean) {
   if (typeof Image === 'undefined') return;
+  imageOf('bell');
   for (const letter of won ? 'YOUWN' : 'YOULST') {
     const src = fileOf(letter, colourOf(won));
     if (!src || kept.has(src)) continue;
@@ -41,7 +43,7 @@ function Letters({ text, colour }: { text: string; colour: Colour }) {
         <span key={i} aria-hidden>
           {[...word].map((letter, k) => {
             const src = fileOf(letter, colour);
-            return <i key={k} style={{ '--nth': nth++, '--wide': wide(letter) } as CSSProperties}>{src ? <img src={src} alt="" draggable={false} /> : <b>{letter}</b>}</i>;
+            return <i key={k} style={{ '--nth': nth++, '--wide': wide(letter) } as CSSProperties}>{src ? <img src={src} alt="" decoding="sync" draggable={false} /> : <b>{letter}</b>}</i>;
           })}
         </span>
       ))}

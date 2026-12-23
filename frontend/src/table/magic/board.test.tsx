@@ -78,7 +78,8 @@ describe('the draft', () => {
   it('shows whose ability it is once: at its card while it is only watched, and beside it to be aimed at while you may answer', async () => {
     await sit('draft', board(), [], 'foe');
     await waitFor(() => expect(document.querySelector('.t-line[data-quiet]')).not.toBeNull());
-    expect(document.querySelector('.mx-item')).toBeNull();
+    // Whose card it is is known once that card stands on the table, one drawing after the first.
+    await waitFor(() => expect(document.querySelector('.mx-item')).toBeNull());
     expect(document.querySelectorAll('[data-thing=gun]')).toHaveLength(1);
     expect(document.querySelector('.mx-says')).toHaveTextContent('1 damage');
     now = page('draft', board(), [PASS]);

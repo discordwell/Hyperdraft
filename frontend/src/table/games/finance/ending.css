@@ -3,7 +3,7 @@
 .fi-last-words { position: absolute; left: 0; right: 0; top: calc(124 * var(--u)); --l: min(232 * var(--u), 1330 * var(--u) / var(--all)); display: flex; justify-content: center; gap: calc(.36 * var(--l)); pointer-events: none; }
 .fi-last[data-mood=lost] .fi-last-words { top: auto; bottom: calc((var(--up) + 62) * var(--u)); }
 .fi-last-words > span { display: flex; }
-.fi-last-words i { position: relative; width: calc(var(--wide) * var(--l)); height: var(--l); margin: 0 calc(-.022 * var(--l)); animation: fi-last-sways calc(4.2s + mod(var(--nth) * 1.3s, 2.1s)) steps(22) calc(var(--nth) * -1.7s) infinite alternate; transform-origin: 50% 130%; }
+.fi-last-words i { position: relative; width: calc(var(--wide) * var(--l)); height: var(--l); margin: 0 calc(-.022 * var(--l)); animation: fi-last-sways 4.8s steps(24) calc(var(--nth) * -1.4s) infinite alternate; transform-origin: 50% 130%; }
 .fi-last-words img, .fi-last-words b { position: relative; display: block; width: 100%; height: 100%; max-width: none; user-select: none; }
 .fi-last-words b { font: 900 calc(.98 * var(--l)) / 1 var(--t-display); font-style: normal; text-align: center; color: #ffc936; }
 .fi-last[data-mood=lost] .fi-last-words b { color: #3f6fe6; }
@@ -36,6 +36,8 @@
 
 /* What you held is put down behind the ledge, no bill comes any more, and who is out lets go of what was in the hand too. */
 .t-table:has(.fi-last) :is(.fi-hand, .fi-till, .fi-controls, .fi-flag-slips) { opacity: 0; transition: opacity .2s; }
+/* They have flown by now. Where nothing moves, and where a match that was over is opened again, nobody saw it: they are gone all the same. */
+.t-table:has(.fi-last[data-mood=won]) :is(.fi-trader, .fi-banner)[data-who=foe], .t-table:has(.fi-last[data-mood=lost]) :is(.fi-trader, .fi-banner)[data-who=you] { opacity: 0; transition: opacity .4s .4s; }
 .t-table:has(.fi-last[data-mood=won]) .fi-their { translate: calc(30 * var(--u)) calc(-260 * var(--u)); transition: translate .9s cubic-bezier(.5, 0, .8, .6); }
 
 .t-ending:not([data-again]) .fi-last-words img, .t-ending:not([data-again]) .fi-last-words b { animation: fi-last-up .74s calc(var(--nth) * 50ms) backwards; }
@@ -61,7 +63,7 @@
 @keyframes fi-last-rises { from { transform: translateY(38%); } }
 @keyframes fi-last-sways { from { transform: translateY(calc(-3 * var(--u))) rotate(-1.3deg); } to { transform: translateY(calc(5 * var(--u))) rotate(1.4deg); } }
 @keyframes fi-last-rings { 20% { rotate: 17deg; } 45% { rotate: -13deg; } 68% { rotate: 7deg; } 86% { rotate: -3deg; } }
-@media (prefers-reduced-motion: reduce) { .t-ending .fi-last :is(*, *::before) { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .t-ending .fi-last :is(*, *::before) { animation: none !important; } .t-table:has(.fi-last) :is(.fi-trader, .fi-banner, .fi-hand, .fi-till, .fi-controls, .fi-flag-slips, .fi-their) { transition: none !important; } }
 
 /* On a phone the words stand one under the other. */
 @media (max-width: 700px) {

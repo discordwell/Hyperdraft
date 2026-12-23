@@ -65,7 +65,7 @@ function whiten(body: HTMLElement, delay: number, ms: number) {
 export function strike(s: Strike): () => void {
   const met = s.whole * MEETS / 1000, stops = !s.falls.to && !!s.to;
   say(s.kind, { after: Math.max(0, met - LEADS[s.kind]), gain: -5 + s.hard * 5, pan: s.pan });
-  say(stops && !s.falls.from ? 'blocked' : s.hard > 0.62 ? 'slam' : s.hard > 0.24 ? 'hit' : 'graze', { after: met, gain: s.hard > 0.62 ? (s.hard - 1) * 6 : 0, pan: s.pan });
+  say(stops && !s.falls.from ? 'blocked' : s.hard > 0.62 ? 'slam' : s.hard > 0.24 ? 'hit' : 'graze', { after: met, gain: (s.hard > 0.62 ? (s.hard - 1) * 6 : 0) - (s.life && s.way === 1 ? 4 : 0), pan: s.pan }); // your own life says `hurt` at the same moment: one blow, not two
   if (still()) return () => {};
   const { way, whole, hard } = s, near = NEAR.has(s.kind), meets = whole * MEETS, holds = whole * (HOLDS - MEETS), blocked = stops;
   const y = (part: number, body: HTMLElement) => `0 ${(way * part * body.offsetHeight).toFixed(1)}px`;
