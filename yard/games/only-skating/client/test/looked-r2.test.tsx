@@ -52,11 +52,12 @@ import { cardGlyph, encounterOf, foePlate, intentOf, laidFoes, layoutFor, traitW
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
-const box1024 = (() => {
-  const b = boxFor({ w: 1024, h: 768 });
-  if (!b.ok) throw new Error("1024x768 has no box");
+const boxOf = (w: number, h: number) => {
+  const b = boxFor({ w, h });
+  if (!b.ok) throw new Error(`${w}x${h} has no box`);
   return b.box;
-})();
+};
+const box1024 = boxOf(1024, 768);
 
 function storeOf(state: GameState): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -328,7 +329,7 @@ describe("the replay of their turn", () => {
 
   // A knight reaches the top of the stage, and the place's sentence hung over the move he shows (2026-12-23).
   it("hangs the place's sentence clear of a move that stands at the top of the stage", () => {
-    for (const box of [boxFor(1728, 934), box1024]) {
+    for (const box of [boxOf(1728, 934), box1024]) {
       const foesOf = (key: string) => layoutFor(box, encounterOf(engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED })))!).foes;
       const middle = boardAt(box.size.w, false);
       expect(boardAt(box.size.w, false, foesOf("a1-bells"))).toEqual(middle);
