@@ -39,7 +39,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "docs_table", name: "Doc's Table", by: "bust/doc", at: "bg/case/a_clean_pair_of_hands", needs: { hurt: true },
+    id: "docs_table", name: "Doc's Table", by: "bust/doc", at: "dayoff/rest.a2", needs: { hurt: true },
     ways: [
       way("sew", "\"Sew it up properly\"", [{ days: 1 }], [{ heal: 30 }]),
       way("needle", "\"Something for the pain\"", [{ holds: HANGOVER }], [{ heal: 30 }]),

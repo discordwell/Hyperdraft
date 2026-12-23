@@ -11,8 +11,8 @@ import { Face } from "./parts.tsx";
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The places whose painting has him in it already: no portrait of him stands before it, and nothing hides him. */
-const PAINTED_THERE: ReadonlySet<string> = new Set(["bg/case/sorkin_writes_everything_down", "bg/case/a_clean_pair_of_hands"]);
+/** The paintings that have him in his place already: no portrait of him stands before one, and the answers lie below him. */
+const PAINTED_THERE: ReadonlySet<string> = new Set(["dayoff/counter", "dayoff/counter.nailed", "dayoff/rest.a2", "dayoff/shop.a2", "dayoff/shop.a3"]);
 
 export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]>; readonly act: number }) {
   const { name, by, at, says, ways } = props.caller;

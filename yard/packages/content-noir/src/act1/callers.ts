@@ -38,7 +38,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "sorkins_window", name: "Sorkin's Window", by: "bust/sorkin", at: "bg/case/sorkin_writes_everything_down", needs: { relic: true },
+    id: "sorkins_window", name: "Sorkin's Window", by: "bust/sorkin", at: "dayoff/counter", needs: { relic: true },
     ways: [
       way("pawn", "Pawn it", [{ relic: "last" }], [gold(90)]),
       way("ticket", "Leave it on a ticket", [{ relic: "last" }], [], "On Act 3's first morning the ticket is worth 1 of 3 boss relics."),
@@ -54,7 +54,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "rosa_wants_a_partner", name: "Rosa Wants a Partner", by: "bust/rosa", at: "bg/case/last_call_at_the_gilded_bell", says: "The Gilded Bell needs a roof, honey. You'd own a piece of the place.",
+    id: "rosa_wants_a_partner", name: "Rosa Wants a Partner", by: "bust/rosa", at: "dayoff/shop.a2", says: "The Gilded Bell needs a roof, honey. You'd own a piece of the place.",
     ways: [
       way("partner", "Go in with her", [gold(ROSA.asks)], [], `In Act 2 she gives you ${ROSA.back} back. In Act 3 the place pays you ${ROSA.pays} gold and 1 of 2 relics.`),
       way("small", "Lend her a little", [gold(ROSA.small)], [], `In Act 2 she gives you ${ROSA.smallBack} back.`),
@@ -102,22 +102,22 @@ export const act1Callers: readonly CallerDef[] = [
     ways: [way("open", "Open it", [{ opens: SEALED_LETTER }], [{ cards: "rare", better: true }])],
   },
   {
-    id: "the_ticket", act: 3, name: "Sorkin's Window", by: "bust/sorkin", at: "bg/case/sorkin_writes_everything_down",
+    id: "the_ticket", act: 3, name: "Sorkin's Window", by: "bust/sorkin", at: "dayoff/counter.nailed",
     on: { act: 3, day: 1, answered: { caller: "sorkins_window", way: "ticket" } },
     ways: [way("redeem", "Slide it across", [], [{ bossRelics: true }])],
   },
   {
-    id: "rosa_pays_a_little", act: 2, name: "Rosa Pays Up", by: "bust/rosa", at: "bg/case/last_call_at_the_gilded_bell",
+    id: "rosa_pays_a_little", act: 2, name: "Rosa Pays Up", by: "bust/rosa", at: "dayoff/shop.a2",
     on: { act: 2, day: 2, answered: { caller: "rosa_wants_a_partner", way: "partner" } },
     ways: [way("take", "Put it in your pocket", [], [gold(ROSA.back)])],
   },
   {
-    id: "rosa_pays_back", act: 2, name: "Rosa Pays Up", by: "bust/rosa", at: "bg/case/last_call_at_the_gilded_bell",
+    id: "rosa_pays_back", act: 2, name: "Rosa Pays Up", by: "bust/rosa", at: "dayoff/shop.a2",
     on: { act: 2, day: 2, answered: { caller: "rosa_wants_a_partner", way: "small" } },
     ways: [way("take", "Put it in your pocket", [], [gold(ROSA.smallBack)])],
   },
   {
-    id: "rosa_cuts_you_in", act: 3, name: "Rosa Pays Up", by: "bust/rosa", at: "bg/case/last_call_at_the_gilded_bell",
+    id: "rosa_cuts_you_in", act: 3, name: "Rosa Pays Up", by: "bust/rosa", at: "dayoff/shop.a3",
     on: { act: 3, day: 2, answered: { caller: "rosa_wants_a_partner", way: "partner" } },
     ways: [way("take", "Take your cut", [], [gold(ROSA.pays), { relics: 2 }])],
   },
