@@ -22,6 +22,9 @@ export const COLOURS: readonly Colour[] = ["glow", "drift", "heat"];
 const DRAWN = 0.2;
 const AFTER = 0.7;
 const LONGEST = 4;
+/** An ink made, the arm the next one wants more goes up beside the sleeping ones: all the way at first, its place lit, for this long in seconds; then it stays half up. */
+const SHOWN = 1.3;
+const HALF_UP = 0.56;
 
 /** A card in an arm, or over her, and the colours it goes in as. */
 export type InArm = { readonly card: number; readonly as: readonly Colour[] };
@@ -32,6 +35,8 @@ export type Told = {
   readonly takes: number;
   /** She takes none now: inked already, or too few cards in the hand. */
   readonly asleep: boolean;
+  /** She has inked this turn, and `takes` is what the next one wants. */
+  readonly done: boolean;
   readonly arms: readonly Given[];
   /** The choice of a card in an arm that the pointer is on. */
   readonly look: { readonly card: number; readonly colour: Colour } | null;
@@ -71,11 +76,13 @@ export const choosing = (arms: readonly Given[]): readonly Given[] => { const op
 export const armSlot = (n: number, m: Measure, i: number): Slot => slotsAt(n, m)[n - 1 - i]!;
 
 export class InkPainter {
-  told: Told = { takes: 1, asleep: true, arms: [], look: null, held: null };
+  told: Told = { takes: 1, asleep: true, done: false, arms: [], look: null, held: null };
   /** Where the held card is, in the stage's units. */
   at: Pt | null = null;
   private arms: ArmNow[] = [arm()];
   private pour: { readonly at: number; readonly cards: readonly InArm[]; readonly n: number } | null = null;
+  /** When the arm the next ink wants more went up: null while the ink is made, long ago where it was made before this page. */
+  private moreAt: number | null = -9;
   private clock = -1;
   private full = 0;
   private no = 0;
@@ -117,21 +124,27 @@ export class InkPainter {
     const meant = held === null || told.asleep ? -1 : freeArm(told);
     // An ink begun wants one card more: the arm with none asks for it, down to the hand and up again (a stranger's run, 2026-12-23: with one card of two in her arms "nothing happened and nothing said why").
     const wants = held === null && !told.asleep && !going && told.arms.length > 0 && told.arms.length < n ? told.arms.length : -1;
+    // What the next ink wants is seen as this one is made: one arm more, with its empty place (a stranger, 2026-12-23: "I was not told that the second ink wants two cards").
+    const more = told.done && !going && !comes ? n - 1 : -1;
+    if (going) this.moreAt = null;
+    else if (!told.asleep) this.moreAt = -9;
+    else if (more >= 0) this.moreAt ??= s.clock;
+    const shown = more >= 0 && s.clock - (this.moreAt ?? s.clock) < SHOWN;
     const asks = s.calm ? 0.6 : 0.5 - 0.5 * Math.cos(s.clock * 3.4);
     this.arms.forEach((a, i) => {
       const has = inArms[i];
-      const up = going || told.asleep || comes ? 0 : 1;
+      const up = i === more ? (shown && !s.calm ? 1 : HALF_UP) : going || told.asleep || comes ? 0 : 1;
       a.upV += (68 * (up - a.up) - 12.5 * a.upV) * dt;
       a.up += a.upV * dt;
       if (since < DRAWN) Object.assign(a, { up: 1 - 0.82 * (since / DRAWN) ** 2, upV: 0 });
       if (s.calm) Object.assign(a, { up, upV: 0 });
       a.full = has !== undefined && !(going && since > DRAWN);
-      a.dusk = ease(a.dusk, told.asleep && !going ? 1 : 0, 5, dt);
+      a.dusk = ease(a.dusk, i === more && shown ? 0 : told.asleep && !going ? 1 : 0, 5, dt);
       a.grip = ease(a.grip, a.full || i !== meant ? 1 : 0.12, a.full ? 17 : 9, dt);
-      a.low = comes ? 1 : ease(a.low, going ? 1 : told.asleep ? 0.3 - 0.3 * this.no : 0, going ? 14 : 4.2, dt);
+      a.low = comes ? 1 : ease(a.low, going ? 1 : i === more ? 0 : told.asleep ? 0.3 - 0.3 * this.no : 0, going ? 14 : 4.2, dt);
       a.fill = ease(a.fill, a.full ? 1 : 0, a.full ? (going ? 17 : 5.5) : 14, dt);
       if (has !== undefined) a.cols = has.as.map((c) => IN_INK[c]);
-      a.lit = ease(a.lit, i === wants ? 0.45 + 0.55 * asks : a.full || held === null || told.asleep ? 0 : i === meant ? 1 : 0.3, 12, dt);
+      a.lit = ease(a.lit, i === more ? (shown ? 0.8 : 0) : i === wants ? 0.45 + 0.55 * asks : a.full || held === null || told.asleep ? 0 : i === meant ? 1 : 0.3, 12, dt);
       a.told = ease(a.told, i === meant && !a.full ? 1 : 0, 12, dt);
       if (i === meant && held !== null) a.deeds = held.clouds.length === 0 ? COLOURS : held.clouds;
       const slot = slots[n - 1 - i]!;
