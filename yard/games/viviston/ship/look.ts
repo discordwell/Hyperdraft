@@ -124,8 +124,8 @@ void main(){
 }`;
 
 // One part by itself, for its card (`still`): all of it, and of her what lies within `alone.w` of it and no deeper than its foot.
-const ALONE = /* glsl */ `uniform vec4 alone; uniform vec3 aloneOut;
-float kept(float rag){ if (alone.w <= 0.) return 1.; vec3 d = vPos - alone.xyz; float n = dot(d, aloneOut); float side = length(d-n*aloneOut)/alone.w; if (aloneOut.y > .7 && d.y < -.31) return 0.; if (vMine > .12) return max(smoothstep(-.42,-.34, n)*(1.-smoothstep(.9,1.,side)), smoothstep(.1,.2,n)); return (1.-smoothstep(.80,1., side + rag))*smoothstep(-.06,.10,n); }`;
+const ALONE = /* glsl */ `uniform vec4 alone, aloneEnds; uniform vec3 aloneOut;
+float kept(float rag){ if (alone.w <= 0.) return 1.; vec3 d = vPos - alone.xyz; float n = dot(d, aloneOut); float side = length(d-n*aloneOut)/alone.w, end = 1.-smoothstep(.90,1.04, distance(vPos, aloneEnds.xyz)/aloneEnds.w + rag*.6); if (aloneOut.y > .7 && d.y < -.31) return 0.; if (vMine > .12) return end*max(smoothstep(-.42,-.34, n)*(1.-smoothstep(.9,1.,side)), smoothstep(.1,.2,n)); return end* (1.-smoothstep(.80,1., side + rag))*smoothstep(-.06,.10,n); }`;
 const FLESH = /* glsl */ `
 ${COMMON}
 uniform sampler3D pores, cords, cloud; uniform mediump sampler2DArray painted;

@@ -111,7 +111,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const states = table(), G = grains();
   const blank = noTiles();
   const common: Shared = {
-    time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, spot: { value: 0 }, alone: { value: new THREE.Vector4() }, aloneOut: { value: new THREE.Vector3(0, 0, 1) },
+    time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, spot: { value: 0 }, alone: { value: new THREE.Vector4(0, 0, 0, 0) }, aloneOut: { value: new THREE.Vector3(0, 0, 1) }, aloneEnds: { value: new THREE.Vector4() },
     sunDir: { value: new THREE.Vector3(0, 1, 0) }, lowDir: { value: new THREE.Vector3(0, -1, 0) }, work: { value: 0 }, eye: { value: new THREE.Vector3(0, 0, 1) }, up: { value: new THREE.Vector3(0, 1, 0) },
     shadowMap: { value: shadow.depthTexture }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 1 }, reads: { value: 14 }, grain: { value: 1 }, pores: { value: G.pores }, cords: { value: G.cords }, cloud: { value: G.cloud }, letters: { value: letters() },
   };
@@ -441,7 +441,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const was = { time: common['time']!.value, tone: common['tone']!.value, breathe: common['breathe']!.value, blowT: common['blowT']!.value };
     common['spot']!.value = v.from === 'close' && v.part ? (b.plan.placed.find((p) => p.part.id === v.part)?.index ?? 0) : 0;
     const one = v.alone ? b.plan.placed.find((p) => p.part.id === v.part) : undefined;
-    if (one) { (common['alone']!.value as THREE.Vector4).set(...one.frame.o, one.frame.n[1] > 0.7 ? 0.62 : 0.95); (common['aloneOut']!.value as THREE.Vector3).set(...one.frame.n); }
+    if (one) { const far = one.ends ? Math.hypot(...one.frame.o.map((v, i) => v - one.ends![0][i]!)) > one.ends[1] * 0.8 : false; (common['alone']!.value as THREE.Vector4).set(...one.frame.o, far ? 0.01 : one.frame.n[1] > 0.7 ? 0.62 : 0.95); (common['aloneOut']!.value as THREE.Vector3).set(...one.frame.n); (common['aloneEnds']!.value as THREE.Vector4).set(...(one.ends?.[0] ?? one.seen), one.ends?.[1] ?? 99); }
     point(aim(v, b.plan, w / h), w / h, c);
     common['time']!.value = 0; common['breathe']!.value = 0; common['blowT']!.value = 99; common['tone']!.value = b.plan.tone; common['states']!.value = t2; write(b.plan, t2, true);
     shades(b); s.add(b.group);

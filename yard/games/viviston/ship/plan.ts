@@ -15,7 +15,7 @@ import { Sculpt, add, clamp, inFrame, mul, rng, smooth, unit } from './sculpt.ts
 import type { Part } from './part.ts';
 
 /** A part with its place found. */
-export type Placed = { readonly part: Part; readonly index: number; readonly at: number; readonly around: number; readonly frame: Frame; readonly root: V3; /** it sits in one of the sixteen bays */ readonly bay: boolean; readonly mid: V3; readonly reach: number; /** the middle and size of all of it, for the eye */ readonly seen: V3; readonly wide: number; /** the middle of its palm, for an arm */ readonly tip: V3; /** points on its outside, to frame a picture by */ readonly cloud: readonly V3[]; /** the way its picture is taken from, if it is not the usual one */ readonly from?: V3; /** its picture is filled to the edges: a stretch of something long */ readonly cut?: true; /** how far its farthest end is from its root */ readonly long: number; /** a made thing: metal that joined her */ readonly metal: boolean };
+export type Placed = { readonly part: Part; readonly index: number; readonly at: number; readonly around: number; readonly frame: Frame; readonly root: V3; /** it sits in one of the sixteen bays */ readonly bay: boolean; readonly mid: V3; /** its picture ends this far from here, when it does not show all of it */ readonly ends?: readonly [V3, number]; readonly reach: number; /** the middle and size of all of it, for the eye */ readonly seen: V3; readonly wide: number; /** the middle of its palm, for an arm */ readonly tip: V3; /** points on its outside, to frame a picture by */ readonly cloud: readonly V3[]; /** the way its picture is taken from, if it is not the usual one */ readonly from?: V3; /** its picture is filled to the edges: a stretch of something long */ readonly cut?: true; /** how far its farthest end is from its root */ readonly long: number; /** a made thing: metal that joined her */ readonly metal: boolean };
 export type Plan = {
   readonly prims: Float32Array; readonly tables: Float32Array; readonly crates: readonly Crate[]; readonly placed: readonly Placed[];
   readonly sculpt: Sculpt; readonly body: Body; readonly g: number; readonly tone: number; readonly arms: readonly V3[];
@@ -172,7 +172,7 @@ export function plan(all: readonly Part[], seed: number, memory: Map<string, rea
       const T = tools(G);
       if (own) own.draw?.(T, G); else m.grow(G);
       const way = part.way ?? ((part.level ?? 0) > 0 && own ? (own.metal ? 'metal' : 'own') : undefined);
-      if (way && own?.metal && bay !== null) heavier(T, G, way, own.up === true); else if (way) further(T, G, way, part.level ?? 1, !(own?.metal ?? m.origin === 'taken'));
+      if (way && (own?.metal ?? m.origin === 'taken')) heavier(T, G, way, out === 'up'); else if (way) further(T, G, way);
     }
     const end = S.forms.length; S.seat = null;
     if (bay !== null) organ(S, body, bay, part.kind, own ? own.metal ?? false : m.origin === 'taken', out, F, r);
@@ -190,7 +190,7 @@ export function plan(all: readonly Part[], seed: number, memory: Map<string, rea
     if (lo[0] > hi[0]) { lo = add(F.o, [-z / 2, -z / 2, -z / 2]); hi = add(F.o, [z / 2, z / 2, z / 2]); }
     const root = bay ?? F.o, far = cloud.reduce((m, c) => Math.max(m, Math.hypot(c[0] - root[0], c[1] - root[1], c[2] - root[2])), 0.4 * z);
     const seen = mul(add(lo, hi), 0.5), wide = Math.max(0.35 * z, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
-    return { part, index, at, around, frame: F, root, bay: bay !== null, mid: bay === null ? seen : [bay[0], bay[1], bay[2] + 0.3] as V3, reach: bay === null ? wide : 0.55, seen, wide, tip: S.palm ?? seen, long: far, metal: own?.metal ?? (own ? false : m.origin === 'taken'), cloud: L ? shown(cloud, L, L.c ?? S.palm ?? seen) : cloud, ...(L?.d ? { from: L.d } : {}), ...(L?.cut ? { cut: true as const } : {}) };
+    return { part, index, at, around, frame: F, root, bay: bay !== null, mid: bay === null ? seen : [bay[0], bay[1], bay[2] + 0.3] as V3, reach: bay === null ? wide : 0.55, seen, wide, tip: S.palm ?? seen, long: far, metal: own?.metal ?? (own ? false : m.origin === 'taken'), cloud: L ? shown(cloud, L, L.c ?? S.palm ?? seen) : cloud, ...(L ? { ends: [L.c ?? S.palm ?? seen, L.r] as const } : {}), ...(L?.d ? { from: L.d } : {}), ...(L?.cut ? { cut: true as const } : {}) };
   });
 
   // in the order they join; a chain stays together

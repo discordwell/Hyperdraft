@@ -19,7 +19,7 @@ export const TALL = 1.42;
 /** A part's picture, whole in a place of `w` by `h`, or in all the room it is left. */
 export function Organ({ card, w, h }: { readonly card: Pick<CardOffer, "id" | "way">; readonly w?: number; readonly h?: number }) {
   const pic = partPicture(card), people = madeBy(card.id);
-  return <span className="hf-organ" data-way={card.way ?? undefined} data-ground={pic?.ground} style={w === undefined || h === undefined ? undefined : { width: w, height: h, padding: pic?.ground === false ? Math.min(w, h) * 0.04 : 0 }}>{pic !== null ? <img src={pic.url} alt="" draggable={false} /> : people !== null && <Piece people={people} />}</span>;
+  return <span className="hf-organ" data-way={pic?.shows === true ? undefined : (card.way ?? undefined)} style={w === undefined || h === undefined ? undefined : { width: w, height: h, padding: pic === null ? 0 : Math.min(w, h) * 0.04 }}>{pic !== null ? <img src={pic.url} alt="" draggable={false} /> : people !== null && <Piece people={people} />}</span>;
 }
 
 /** What a part does, its changed words marked. */
