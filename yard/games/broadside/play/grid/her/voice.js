@@ -140,6 +140,12 @@ export const voice = {
     else if (what === 'seam') play('seam', { k: 0.17, rate: 0.24 / sec, wet: 0.06, onto: page })
     else if (what === 'cools') { let at = 0; later(3, (i) => { play('grain', { at, k: 0.13 / (1 + 0.6 * i), rate: 1.3 - 0.12 * i, wet: 0.1, onto: page }); at += 0.05 + 0.045 * i + 0.02 * r() }) }
   },
+  /** The whole refit of a card, by the seconds the picture has (board/weld.js). It gives back what hushes it, for whoever presses on. */
+  welds({ cut, falls, arc, done }) {
+    if (!A) return; const was = new Set(page.live)
+    for (const [at, what, sec] of [[cut, 'cut', falls - cut], [falls, 'falls'], [arc, 'seam', done - arc], [done, 'cools']]) wait(at, () => voice.refit(what, sec))
+    const its = [...page.live].filter((q) => !was.has(q)); return () => { for (const q of its) q.stop(now() + 0.04) }
+  },
   /** A captain comes in and crosses before her, in so many seconds: his engines, which are not hers, grow and pass, his own strokes in them. who: his name */
   enters(who = '', sec = 1.5) { const { n, rate } = stroked(who); play('drives', { k: 0.55, rate: rate * 1.9 / sec, p: -0.6, wet: 0.5 }); later(n, (i) => play('stroke', { at: sec * (0.12 + 0.62 * i / n), k: 0.34 + 0.12 * i, rate, p: -0.7 + 1.2 * i / n, wet: 0.5 })); play('groan', { at: sec * 0.7, k: 0.12, rate: 0.75, low: 1300, p: 0.4, wet: 0.9 }) },
   /** She comes round, in so many seconds: the engines at one end of a flank, then those at the other end of the other, then her whole length, and near the end what burns against it; then it settles. a, b: where her bow and her stern lie in the picture */
