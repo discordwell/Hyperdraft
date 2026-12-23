@@ -39,6 +39,9 @@ export const WORDS = {
     },
   },
   chain: {
+    kept: {
+      six: "The tug lies at the chain ahead of you, with the six made fast behind her, the coat hook last. \"You turned for us. Where do you want us?\"",
+    },
     place: "A chain lies across the way out. There is a house on the middle link, with a fence around it, and smoke coming out of the chimney. Everything that floats has made fast to it. A mile behind the house the way out ends in ice. It shut in the night. The Harbormaster stands at her gate in a coat and slippers.",
     says: [["The Harbormaster", "You're taking the heat out of my children's stove."], ["Una Hale", "She's right. We are."]],
     answers: {
@@ -125,6 +128,10 @@ export const WORDS = {
     won: { place: "Teo plays the one pipe first, twice, so that whoever is behind the wall can step back. Then she turns her side to it, and the needles go round to forty. Behind the ice are stairs, and chimneys, and washing lines. It is the harbor, from the back. Some children are standing on the lowest step, each with one red ear. Sabine reads twenty-four names, and has twenty-four answers.", says: [["The Harbormaster", "You're letting the cold in.", "in her slippers"], ["Kit Larkin", "I can see both ends of you. I can see both ends!"], ["The captain of the Prompt", "Next week, then."], ["Una Hale", "It'll want doing again by then. Slow ahead."]] },
   },
 }
+/** Who he is, and why she leaves this morning: the first thing on the desk. `n` captains have been lost before him. (Asked for on 23 December, by a fresh player who won a road and could not say who he was.) */
+export const YOU = (n) => `You are the ${n < 9 ? `eighty-${['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'][n]}` : `${81 + n}th`} captain since anybody gave her an order. The last way into the harbor is freezing shut, and nothing else is heavy enough to open it, so this morning you take her out.`
+/** Half a line on each of the four who speak, for the first time they do. (A fresh player, 23 December, at "That is us": he did not know who that was.) */
+export const WHO = { 'Una Hale': 'first hand of the Works, who oil every wheel aboard', 'Teo Marsh': 'the Organist, who calls her guns pipes', 'Sabine Orr': 'the Reader, who reads the news to the whole ship', 'Kit Larkin': 'nineteen, in the first boat out' }
 /** The three that say the same every time. */
 export const PLACES = {
   wreck: ["A wreck", "She has been frozen in for longer than anybody has been afloat. One thing lies near the door.", "Further in it takes hands. Whole districts have to go over, and they are out until they are mended."],

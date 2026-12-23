@@ -32,7 +32,7 @@ function ahead(t, f) {
 function ice(t, me, after) {
   const { low } = t.scene
   t.scene.opens(me.wake) // her wake is the lane she leaves in the ice, and the ice draws it: ../her/ring.js
-  for (const c of me.ridge) ridge(t, c)
+  t.scene.heaps(me.ridge, after.ridge) // ice pressed up, one wall where the cells touch: ../pieces/ridges.js
   const dark = me.shadow.filter((c) => !has(me.cells, c)), then = after.shadow.filter((c) => !has(me.shadow, c) && !has(me.cells, c))
   for (const c of then) low.poly(t.scene.poly(c), DARK, 0.5, 0.3)
   if (then.length) t.outline(low, then, THEN, 0.75, { w: 2.4, dash: 11, y: 0.5 })
@@ -45,18 +45,6 @@ function cracks(t, cells, wide = false) {
   const rays = wide ? 21 : 13, far = wide ? 14 : 4
   const { S, low } = t.scene, pts = cells.map((c) => t.scene.flat(c)), x = pts.reduce((a, q) => a + q[0], 0) / pts.length, z = pts.reduce((a, q) => a + q[1], 0) / pts.length, r = (n) => { const v = Math.sin(x * 1.3 + z * 2.7 + n * 74.7) * 43758.5; return v - Math.floor(v) }
   for (let i = 0; i < rays; i++) { let a = (i + r(i)) / rays * 6.283, p = [x + Math.cos(a) * S * 0.3, z + Math.sin(a) * S * 0.3]; for (let k = 0; k < far; k++) { const d = S * (0.35 + 0.55 * r(i * 7 + k)), q = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d]; low.line([p, q], 4.2 - (4 * k) / far, '#eaf6ff', 0.95 - (0.8 * k) / far, { y: 0.9 }); p = q; a += (r(i * 5 + k + 30) - 0.5) * 1.3 } }
-}
-/** A number from 0 to 1 that is always the same for a space. */
-const lot = ([x, y]) => (n) => { const v = Math.sin((x * 127.1 + y * 311.7 + n * 74.7) % 6283) * 43758.5; return v - Math.floor(v) }
-const middle = (t, c) => { const q = t.scene.poly(c); return [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2] }
-/** Ice pressed up into slabs that lean on each other: a bright face, a dark one away from the light, rubble at the foot and the shadow they throw. */
-function ridge(t, c) {
-  const { low, S } = t.scene, [mx, mz] = middle(t, c), r = lot(c)
-  low.poly(Array.from({ length: 8 }, (_, k) => { const a = k * 0.785 + r(k), d = S * (0.52 + 0.3 * r(k + 9)); return [mx + Math.cos(a) * d + S * 0.12, mz + Math.sin(a) * d + S * 0.22] }), '#040d1f', 0.62, 0.2)
-  for (let i = 0; i < 5; i++) {
-    const cx = mx + (r(i) - 0.5) * S * 0.95, cz = mz + (i / 4 - 0.5) * S * 0.62, half = S * (0.16 + 0.26 * r(i + 5)), tall = S * (0.16 + 0.34 * r(i + 10)), lean = (r(i + 15) - 0.5) * S * 0.4, y = 0.3 + i * 0.03, top = [cx + lean, cz - tall]
-    low.poly([[cx - half, cz], top, [cx + half * 0.25, cz + S * 0.07]], '#a5bfd9', 0.85, y); low.poly([top, [cx + half, cz - S * 0.02], [cx + half * 0.25, cz + S * 0.07]], '#3c5c82', 0.95, y)
-  }
 }
 
 // ---------------------------------------------------------------- her bays, the foes, who comes
