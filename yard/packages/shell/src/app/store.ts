@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
+import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Intro, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, storageKey } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
@@ -15,6 +15,7 @@ import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
+import { readTold, writeTold } from "../session/told.ts";
 import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
@@ -25,6 +26,7 @@ import type { Settling } from "../ui/settle.ts";
 import { readGuide, readTaught, writeTaught } from "../wiki/taught.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
+import { standsAt } from "./stands.ts";
 import type { Said } from "../lesson/lead.ts";
 
 /** Why a press behind the run's introduction is refused. */
@@ -117,6 +119,7 @@ export type StoreDeps<G extends GameShape> = {
 export type Ended = { readonly won: boolean | null; readonly where: string | null; readonly by: Beater | null; readonly end: RunEnd | null };
 
 const NOT_SAID: RunSaid = { where: null, by: null };
+const NOTHING_TOLD: ReadonlySet<string> = new Set();
 
 /** What this device keeps across runs (Slice.device), as stored under `yard.<ns>.device`, or null. */
 function readDevice(storage: KeyValueStore | null, ns: Namespace): { raw: unknown; text: string | null } {
@@ -177,8 +180,8 @@ export class Store<G extends GameShape> {
   private leftWith: readonly Legal<G>[] | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
-  /** The run's introduction drawn over the page (ShellState.intro), and the screen of it drawn (ShellState.introAt). */
-  private introOpen = false;
+  /** The introduction drawn over the page (ShellState.intro; null for none), and the screen of it drawn (ShellState.introAt). */
+  intro: Intro | null = null;
   private introAt = 0;
   /** The lesson on the page (GameClient.boards), what its last try came to, and whether it goes back to a run; or null. */
   private board: OnBoards | null = null;
@@ -268,6 +271,7 @@ export class Store<G extends GameShape> {
     this.last = readLast(deps.storage, deps.game.ns);
     this.pastNow = firstPast(deps.storage, deps.game.ns);
     this.device = readDevice(deps.storage, deps.game.ns);
+    this.pictures = readTold(deps.storage, deps.game.ns);
     this.local = this.withDevice(deps.game.slice.init());
     this.replayer = deps.replayer({
       clock: deps.clock,
@@ -369,12 +373,10 @@ export class Store<G extends GameShape> {
     return run === null ? null : { where: this.said(run.obs, null).where, difficulty: run.difficulty, ends: run.counts ? this.pastNow.streaks[run.difficulty].now : 0 };
   }
 
-  /** Where the run CONTINUE goes back to stands, in the game's words (game.ts `goesOn`); null for a game that says nothing, or with no such run. */
-  goesOnAt(): string | null {
-    const env = this.slot.env;
-    if (env === null || this.game.goesOn === undefined) return null;
+  /** Where a run stands, for its save and the title to say (stands.ts); null with none to say. */
+  private standsAt(state: G["state"]): string | null {
     try {
-      return this.game.goesOn(this.game.engine.observe(env.state));
+      return standsAt(this.game, this.game.engine.observe(state));
     } catch {
       return null;
     }
@@ -456,6 +458,28 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
+  /** The story's pictures this browser has gone through, by the game's names for them (session/told.ts). */
+  private pictures: ReadonlySet<string>;
+
+  /** The run has gone through these pictures of its story: they do not stand in the way again. */
+  private tell(what: readonly string[]): void {
+    if (this.session?.mode !== "run" || what.every((x) => this.pictures.has(x))) return;
+    this.pictures = new Set([...this.pictures, ...what]);
+    writeTold(this.deps.storage, this.game.ns, this.pictures);
+  }
+
+  /** Whether pictures of the story went by here, which asking for the guide or the lesson again brings back (`tellAgain`). */
+  get tells(): boolean {
+    return this.pictures.size > 0;
+  }
+
+  /** Asked for the guide or the lesson again: the pictures of the story's way come again too. */
+  tellAgain(): void {
+    this.pictures = NOTHING_TOLD;
+    writeTold(this.deps.storage, this.game.ns, this.pictures);
+    this.emit();
+  }
+
   /** What this device keeps across runs, as stored (Slice.device), and its text as last written. */
   private device: { raw: unknown; text: string | null } = { raw: null, text: null };
 
@@ -530,10 +554,11 @@ export class Store<G extends GameShape> {
       mode: s?.mode ?? null,
       revision: s?.revision ?? 0,
       session: this.sessions,
-      intro: this.introOpen,
-      introAt: this.introOpen ? this.introAt : 0,
+      intro: this.intro !== null,
+      introAt: this.intro === null ? 0 : this.introAt,
       boards: this.board?.now ?? null,
       coached: this.coached === null ? null : { at: this.coached.at, wrong: this.coached.wrong },
+      told: s?.mode === "run" ? this.pictures : NOTHING_TOLD,
     };
   }
 
@@ -638,6 +663,10 @@ export class Store<G extends GameShape> {
       case "look":
         this.look(input.what);
         return null;
+      case "told":
+        this.tell(input.what);
+        this.emit();
+        return null;
       case "newRun":
         // The ending's control stands where the presses that skipped the last replay fell: it waits out the still moment
         // after it, as an action does, so no such press throws the ending away.
@@ -671,7 +700,7 @@ export class Store<G extends GameShape> {
     }
     if (this.isInert()) return "inert";
     // No action is taken behind the run's introduction: the player acts on the page once they can see it.
-    if (this.introOpen) return INTRO_OPEN;
+    if (this.intro !== null) return INTRO_OPEN;
     if (this.coachedOver()) return COACHED_OVER;
     // A press on what the page that is going had: a second one on the same thing is that step's, and one on anything else
     // hurries the page on, but for what the next page has too, which is taken now (another card of the shop).
@@ -840,7 +869,7 @@ export class Store<G extends GameShape> {
   /** Esc: close a drawer first, then let go of what a view holds, then end a replay. Never skips a choice. */
   cancel(): void {
     // Escape over the run's introduction skips the rest of it, as SKIP does.
-    if (this.introOpen) return this.closeIntro();
+    if (this.intro !== null) return this.closeIntro();
     if (this.coachedOver()) return this.endCoached();
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
@@ -874,7 +903,7 @@ export class Store<G extends GameShape> {
 
   undo(): boolean {
     // Nothing is taken back behind the run's introduction: the player has not seen the page (ask T7-intro-keys).
-    if (this.introOpen || this.coachedOver()) return false;
+    if (this.intro !== null || this.coachedOver()) return false;
     const held = this.game.slice.undo?.(this.local) ?? null;
     if (held !== null) {
       this.local = held;
@@ -1039,7 +1068,8 @@ export class Store<G extends GameShape> {
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
     // pictures and a summary, and CONTINUE opens them where the player was (ask G2-won-reload).
     if (over(env)) return { view: { kind: "none" }, profile: env.profile, env: null };
-    return { view: { kind: "ok", variant: env.variant, ...(env.won === true ? { won: true } : {}) }, profile: env.profile, env };
+    const at = env.won === true ? null : this.standsAt(env.state);
+    return { view: { kind: "ok", variant: env.variant, ...(at === null ? {} : { at }), ...(env.won === true ? { won: true } : {}) }, profile: env.profile, env };
   }
 
   /** Whether a saved run has ended: nothing is legal in it. */
@@ -1124,7 +1154,7 @@ export class Store<G extends GameShape> {
     const session = Session.newRun(
       this.game,
       setup,
-      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), by: this.deps.by },
+      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by },
     );
     if (run) {
       this.slot = { view: { kind: "none" }, profile: session.profile, env: null };
@@ -1163,21 +1193,23 @@ export class Store<G extends GameShape> {
 
   /**
    * Draws the run's introduction over the page (a new run, a press on the new-run page, or a frame tagged `intro`), at its
-   * screen `at` (from 0, held to the screens it has); nothing for a game with none.
+   * screen `at` (from 0, held to the screens it has); nothing for a game with none. Read on the new-run page, what the
+   * story has shown since follows it (GameClient.storySince).
    */
   openIntro(at = 0): void {
-    const intro = this.game.words.intro;
-    if (intro === undefined || this.screen === "title") return;
-    this.introOpen = true;
+    const first = this.game.words.intro;
+    if (first === undefined || this.screen === "title") return;
+    const since = this.screen === "newRun" ? (this.game.storySince?.(this.modelNow()) ?? []) : [];
+    const intro: Intro = first.screens === undefined || since.length === 0 ? first : { ...first, screens: [...first.screens, ...since] };
+    this.intro = intro;
     this.introAt = Math.max(0, Math.min(introScreens(intro).length - 1, Math.floor(at)));
     this.emit();
   }
 
   /** The press that goes on: the next screen of the introduction, or past its last into the run. */
   introOn(): void {
-    const intro = this.game.words.intro;
-    if (!this.introOpen || intro === undefined) return;
-    if (this.introAt < introScreens(intro).length - 1) {
+    if (this.intro === null) return;
+    if (this.introAt < introScreens(this.intro).length - 1) {
       this.introAt++;
       this.emit();
     } else this.closeIntro();
@@ -1185,8 +1217,8 @@ export class Store<G extends GameShape> {
 
   /** Closes the run's introduction, whatever screen is drawn: the press that skips the rest, and Escape. */
   closeIntro(): void {
-    if (!this.introOpen) return;
-    this.introOpen = false;
+    if (this.intro === null) return;
+    this.intro = null;
     this.introAt = 0;
     // Read on the new-run page, it leads back there.
     if (this.screen !== "game") return this.emit();
@@ -1329,7 +1361,7 @@ export class Store<G extends GameShape> {
     const env = this.slot.env;
     if (env === null) return false;
     const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
-    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), by: this.deps.by }), kept ?? this.game.slice.init());
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init());
     return true;
   }
 
@@ -1478,7 +1510,7 @@ export class Store<G extends GameShape> {
   private clearUi(): void {
     this.boardsNext = false;
     this.drawer = null;
-    this.introOpen = false;
+    this.intro = null;
     this.introAt = 0;
     this.status = null;
     this.announce = [];

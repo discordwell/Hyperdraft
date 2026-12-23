@@ -164,7 +164,8 @@ const plotted = new Map<string, readonly string[]>();
 const listeners = new Set<() => void>();
 const signature = (map: MapFacts): string => map.stops.map((s) => `${s.id}:${s.kind}`).join(" ");
 
-function useCourse(map: MapFacts): readonly [readonly string[], (id: string) => void] {
+/** The stops of the course plotted on `map`, and what plots one or takes it off: for a map a game draws itself too, along ways of its own. */
+export function useCourse(map: MapFacts): readonly [course: readonly string[], toggle: (id: string) => void] {
   const key = signature(map);
   const course = useSyncExternalStore(
     (fn) => {
@@ -507,7 +508,7 @@ function Stop(props: {
   // Marked beside the stop, on its left where there is room, so the paths going on from it are not covered.
   const leftOf = props.x - size / 2 - 84 >= 0;
   const marker = !props.here ? null : props.hereOver ? (
-    <span className="display" aria-hidden="true" style={{ position: "absolute", left: props.x, top: props.y - size / 2 - 8, transform: "translateX(-50%)", padding: "0 6px", borderRadius: 999, background: "var(--ink)", color: "var(--paper)", border: `1px solid ${props.ink.here}`, fontSize: 11, lineHeight: "14px", whiteSpace: "nowrap", pointerEvents: "none" }}>
+    <span className="display" aria-hidden="true" style={{ position: "absolute", left: props.x, top: props.y - size / 2 - 8, transform: "translateX(-50%)", padding: "0 6px", borderRadius: 999, background: "var(--ink)", color: "var(--paper)", border: `1px solid ${props.ink.here}`, fontSize: "var(--fs-2xs)", lineHeight: 1.25, whiteSpace: "nowrap", pointerEvents: "none" }}>
       {props.hereWord}
     </span>
   ) : (

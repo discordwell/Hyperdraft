@@ -27,8 +27,9 @@ import { BESIDE, FADES, LEFT, placeOfStop, shadeOver, stageScene, wonModel } fro
 import { ART, HERO } from "../shape.tsx";
 import { PALETTE } from "../skin.tsx";
 import { carriedOff, fightLayout } from "../table.tsx";
+import { script } from "./scripted.ts";
 
-const frames = client.frames.scripted(null);
+const frames = script(null).frames;
 const saved = (id: string): GameState => {
   const f = frames.find((x) => x.id === id);
   if (f?.save == null) throw new Error(`no frame ${id}`);

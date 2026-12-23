@@ -17,6 +17,7 @@
 import type { CSSProperties } from "react";
 import type { ActionId, CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { GREY_MAN, HIS_SIGN, unlit } from "./all-along.ts";
+import { nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -509,8 +510,6 @@ export type FightLayout = Layout & {
   readonly choice: Rect;
   readonly done: Rect;
   readonly exhausted: Rect;
-  /** Where a refused drop's words stand for a moment: across the stage, clear of the lines and the band. */
-  readonly refusal: Rect;
   /** His camera, set down on the floor at his left and pointed at him (LN18, LN26; packet section 2). */
   readonly camera: Rect;
   /** The table's card slots for a hand of `n`, inside `hand`: side by side while they fit, else fanned (ui/hand.ts). */
@@ -829,7 +828,6 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     // (T7 r10 p1, looker-screen 10, 2026-12-15: the top card's tag covered the "A" of DISCARD at 1280).
     piles: { draw: { x: win.x + 8, y: bandTop + 8, w: HAND_X - 16, h: 34 }, discard: { x: win.x + 8, y: bandTop + 44, w: HAND_X - 16, h: 34 }, played: { x: win.x + 8, y: bandTop + 82 + TAG_ABOVE, w: HAND_X - 16, h: OUT_CARD.h + 4 } },
     exhausted: { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
-    refusal: { x: win.x + 16, y: Math.round(stage.y + stage.h * 0.42), w: w - 32, h: 30 },
     camera,
     slots: (count) => handSlots(count, handW, slot),
   };
@@ -1113,7 +1111,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const close = closing(m);
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
     const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
-    return { rect: l.stage, ...(his ? { scenery: { sign: HIS_SIGN } } : {}), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(won === null ? {} : { won }), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
+    const sign = his ? HIS_SIGN : inTheRoom(m) ? null : nameOver(m, enc.case.id as string, standing(m).map((e) => e.enemy as string));
+    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(won === null ? {} : { won }), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
 }
 

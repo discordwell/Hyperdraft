@@ -21,6 +21,7 @@ import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
+import { heldX } from "../phone/hand.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, SHELF_CUT, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
@@ -231,6 +232,20 @@ describe("a raised card on a phone", () => {
 
 // ---- the hand --------------------------------------------------------------------------------------------------------
 
+describe("the card under a finger", () => {
+  // 2026-12-23, by finger: the words a hold opens lay on the right end of the face of the card it was on.
+  it("stands whole beside the words of its hold, whichever side they open on", () => {
+    const W = 132, wide = 844, words = 332;
+    for (const tab of [66, 194, 332, 425, 520, 610].map((x) => ({ x, w: 87 })))
+      for (const at of [tab.x + tab.w + 8, tab.x - 8 - words].filter((x) => x >= 8 && x + words <= wide - 8)) {
+        const x = heldX(tab, { x: at, w: words }, wide);
+        expect(x + W <= at || x >= at + words, `${tab.x} ${at}: ${x}`).toBe(true);
+        expect(x >= 6 && x + W <= wide - 6, `${tab.x} ${at}: ${x}`).toBe(true);
+      }
+    expect(heldX({ x: 300, w: 87 }, null, wide)).toBe(300 + 87 / 2 - W / 2);
+  });
+});
+
 describe("the hand on a phone", () => {
   const check = (s: Size, n: number) => {
     const l = phoneFightLayout({ size: s }, [1, 2], 0, 6, 0);
@@ -316,17 +331,17 @@ describe("the pages on a phone", () => {
 
   it("keeps the reward whole for every offer, the cards at the read face's least, three in a row unscrolled", () => {
     for (const s of SIZES)
-      for (const kind of ["fight", "prize", "opening"] as const)
+      for (const kind of ["fight", "opening"] as const)
         for (const next of [false, true])
-          for (const leftover of [0, 1]) {
+          for (const [leftover, waits] of [[0, false], [1, false], [0, true], [1, true]] as const) {
             for (let cards = 1; cards <= 4; cards++) {
-              const r = phoneRewardLayout(s, { kind, cards, relics: 0, gains: kind === "fight" ? 5 : 0, digOn: kind === "fight", next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+              const r = phoneRewardLayout(s, { kind, cards, relics: 0, gains: kind === "fight" ? 5 : 0, digOn: kind === "fight" && !waits, waits: kind === "fight" && waits, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
               keep(r, `the reward, ${kind}, ${cards} cards, next ${next}`);
               expect(r.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
               if (cards <= 3) expect(r.cardsScroll, `${at(s)} ${cards} cards`).toBe(false);
             }
             for (let relics = 1; relics <= 3; relics++) {
-              const r = phoneRewardLayout(s, { kind, cards: 0, relics, gains: 5, digOn: kind === "fight", next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+              const r = phoneRewardLayout(s, { kind, cards: 0, relics, gains: 5, digOn: kind === "fight" && !waits, waits: kind === "fight" && waits, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
               keep(r, `the reward, ${relics} keepsakes`);
               // A boss's three keepsakes stand whole, words and all, on every phone: the longest's words broken at spaces.
               expect(r.relicsScroll, `${at(s)} ${relics} keepsakes, next ${next}`).toBe(false);

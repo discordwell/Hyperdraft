@@ -238,7 +238,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 12: the front gate. The Doorman alone (LN696); his second form lets the queue through, a guard and a walker of
   // the yard at its end; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).
-  { key: "a3_gate", scene: "a3-boss", kind: "boss", things: ["gate_one"], says: "After you.", calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
+  { key: "a3_gate", scene: "a3-boss", kind: "boss", things: ["gate_one"], calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
 ];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss" };

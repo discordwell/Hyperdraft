@@ -3,9 +3,10 @@
 // the title lies on a picture of it.
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
@@ -48,19 +49,26 @@ const WATER = art.picture("panel/sea")!, PIP = art.picture("panel/pip")!;
 const NOTHING = () => svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>');
 /** How tall Pip's picture is beside Pip in it (skin/stills.ts `drawPip`), its shape, and how high over Pip's feet its middle is (skin/theatre.tsx). */
 const PIP_STILL = { tall: 1.141, wide: 1.2, middle: 0.53 } as const;
+/** When Pip began to hover in the page's first frame, before this script: Pip goes on from there. */
+const HOVERS = globalThis.document?.querySelector(".title-pip")?.getAnimations?.()[0]?.startTime ?? null;
 
 /**
  * The title's sea with Pip on it in pictures, until the sea itself is drawn and lies where they lay. Each is there from the
  * page's first frame in a small copy of itself, before any script (art/use-coming.ts): the title was a name on dark blue
- * for five seconds, and Pip came four after the water (filmed 2026-12-23).
+ * for five seconds, and Pip came four after the water (filmed 2026-12-23). Pip hovers in it as over the sea itself, which on
+ * a slow line is twelve seconds on its way (skin/harbour.ts; filmed 2026-12-23).
  */
 function Still({ box, gone }: { readonly box: Props["box"]; readonly gone: boolean }) {
   const { x, y, w } = windowIn(box), { feet, height } = pipOn("title", box), h = height * PIP_STILL.tall;
   const sea = useComing(WATER, NOTHING, { across: w, fit: "cover" }), pip = useComing(PIP, NOTHING, { across: h * PIP_STILL.wide, fit: "contain" });
+  useLayoutEffect(() => {
+    const hover = pip.ref.current?.getAnimations?.()[0];
+    if (hover !== undefined && HOVERS !== null) hover.startTime = HOVERS;
+  }, []);
   return (
     <div className="title-still" data-gone={gone ? "" : undefined}>
       <img ref={sea.ref} src={sea.src} alt="" draggable={false} onLoad={sea.onLoad} onError={sea.onError} className="title-sky" style={sea.style} />
-      <img ref={pip.ref} src={pip.src} alt="" draggable={false} onLoad={pip.onLoad} onError={pip.onError} style={{ left: feet.x - x - (h * PIP_STILL.wide) / 2, top: feet.y - y - height * PIP_STILL.middle - h / 2, width: h * PIP_STILL.wide, height: h, transform: "scaleX(-1)", ...pip.style }} />
+      <img ref={pip.ref} src={pip.src} alt="" draggable={false} onLoad={pip.onLoad} onError={pip.onError} className="title-pip" style={{ left: feet.x - x - (h * PIP_STILL.wide) / 2, top: feet.y - y - height * PIP_STILL.middle - h / 2, width: h * PIP_STILL.wide, height: h, transform: "scaleX(-1)", ...pip.style }} />
     </div>
   );
 }
@@ -71,10 +79,11 @@ export function Title({ box, model, send }: Props) {
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
       {going.words.title}
+      <GoesOn going={going} />
     </TipButton>
   );
   return (
-    <div ref={page} className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
+    <div ref={page} className="harbour" data-region="title" data-still={paceOf(model) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
         <Still box={box} gone={sea} />
         <div className="title-shade" />

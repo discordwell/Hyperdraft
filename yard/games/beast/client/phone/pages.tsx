@@ -536,15 +536,17 @@ export function phoneEndingLayout(size: Size, need: { readonly bar: BarNeeds; re
 export const TITLE_PX = 30;
 export const COVER_DISC = 64;
 export const COVER_BUTTON = { w: 136, h: TAP } as const;
+/** Where the run he left stands, under the disc and the buttons. */
+export const STANDS_PX = 13;
 
 /**
  * The title (cover.tsx `Cover`): his video's cover card at the left, over the picture of him: the title, the line, the
  * hook, his wins in a row with the marks of his last runs (`ran`), the play disc (CONTINUE, or NEW RUN), and the other buttons (NEW RUN, SETTINGS, CREDITS, PAST VIDEOS, THE BOOK)
- * two to a row beside the disc, three to a row where the box is too short for the card at two. Where a save that was not
- * loaded is said on the card too (`refusedChars`), the shortest phone has no room for both, and his runs give theirs
- * (`ran` false).
+ * two to a row beside the disc, three to a row where the box is too short for the card at two. Where a run waits, a line
+ * under them says where it stands (`stands`): the disc's column is too narrow for it. Where that line or a save that was not
+ * loaded (`refusedChars`) is on the card too, the shortest phone has no room for both, and his runs give theirs (`ran` false).
  */
-export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly ran: boolean; readonly titleChars: number; readonly hookChars: number; readonly refusedChars?: number }): Page & { readonly titlePx: number; readonly cols: number; readonly ran: boolean } {
+export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly ran: boolean; readonly titleChars: number; readonly hookChars: number; readonly refusedChars?: number; readonly stands?: boolean }): Page & { readonly titlePx: number; readonly cols: number; readonly ran: boolean } {
   const room = size.h - 2 * FOOT;
   const refused = need.refusedChars ?? 0;
   const shape = (cols: number, ran = need.ran) => {
@@ -556,10 +558,11 @@ export function phoneTitleLayout(size: Size, need: { readonly buttons: number; r
     const rows = Math.ceil(need.buttons / cols);
     const playH = Math.max(COVER_DISC, rows * TAP + (rows - 1) * GAP);
     const refusedH = refused === 0 ? 0 : 6 + linesOf(refused, 12, inner) * lineH(12);
-    const h = 12 + lineH(titlePx) + 4 + lineH(14) + 6 + hookH + (hookH === 0 ? 0 : 10) + (ran ? TAP + 6 : 0) + playH + 12 + refusedH;
-    return { cols, cardW, inner, titlePx, hookH, h, ran };
+    const standsH = need.stands === true ? 6 + lineH(STANDS_PX) : 0;
+    const h = 12 + lineH(titlePx) + 4 + lineH(14) + 6 + hookH + (hookH === 0 ? 0 : 10) + (ran ? TAP + 6 : 0) + playH + standsH + 12 + refusedH;
+    return { cols, cardW, inner, titlePx, hookH, playH, h, ran };
   };
-  const tries = [shape(2), shape(3), ...(refused === 0 ? [] : [shape(2, false), shape(3, false)])];
+  const tries = [shape(2), shape(3), ...(refused === 0 && need.stands !== true ? [] : [shape(2, false), shape(3, false)])];
   const t = tries.find((x) => x.h <= room) ?? tries.at(-1)!;
   const card: Rect = { x: SIDE, y: Math.max(FOOT, size.h - FOOT - t.h), w: t.cardW, h: Math.min(t.h, room) };
   const parts: Part[] = [part("him", "picture", { x: 0, y: 0, w: size.w, h: size.h }, { layer: -1 }), part("card", "area", card)];
@@ -583,6 +586,7 @@ export function phoneTitleLayout(size: Size, need: { readonly buttons: number; r
   const bx = card.x + 16 + COVER_DISC + GAP + 6;
   const bw = Math.floor((card.x + card.w - 16 - bx - (t.cols - 1) * GAP) / t.cols);
   for (let k = 0; k < need.buttons; k++) parts.push(part(`button ${k + 1}`, "control", { x: bx + (k % t.cols) * (bw + GAP), y: y + Math.floor(k / t.cols) * (TAP + GAP), w: bw, h: TAP }, { in: "card", px: 13 }));
+  if (need.stands === true) parts.push(part("where his run stands", "words", { x: card.x + 16, y: y + t.playH + 6, w: t.inner, h: lineH(STANDS_PX) }, { in: "card", px: STANDS_PX }));
   return { size, parts, titlePx: t.titlePx, cols: t.cols, ran: t.ran };
 }
 

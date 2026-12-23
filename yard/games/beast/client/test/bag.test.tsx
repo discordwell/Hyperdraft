@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CardId, GameState } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, cloneState, createCard, gainPlace, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
+import { publicModel } from "../../../../packages/sim/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -22,6 +22,7 @@ import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { takeOutMeans } from "../views.tsx";
+import { walker } from "./walker.ts";
 
 const bag = (cards: number) => ({ cards, free: 25, over: Math.max(0, cards - 25) });
 
@@ -45,12 +46,11 @@ function deckOf(s: GameState, n: number): GameState {
   return c;
 }
 
-/** The first state of a run each of these finds, the sim's greedy player playing and taking a shop where one is open. */
+/** The first state of a run each of these finds, the quick player playing (walker.ts: only the pages are read, not how well he plays) and taking a shop where one is open. */
 const at: { first?: GameState; map?: GameState; later?: GameState; shop?: GameState } = {};
 beforeAll(() => {
-  const bot = makeBot(game, parseFlags(["--bot", "greedy", "--game", "beast"]).spec);
   for (let n = 1; n <= 12 && at.shop === undefined; n++) {
-    bot.reset();
+    const bot = walker();
     let s = newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE });
     for (let i = 0; i < 600 && s.screen.screen !== "over"; i++) {
       const o = observe(game, s);

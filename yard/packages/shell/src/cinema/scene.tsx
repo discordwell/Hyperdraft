@@ -313,8 +313,8 @@ export function light(scene: THREE.Scene, style: Pick<Cinema, "rim" | "key">) {
 export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
   const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true || style.front !== undefined, powerPreference:"high-performance"});
   renderer.autoClear = false;
-  // See-through for the sake of `front` alone: over black it looks as it does with no way through.
-  if (style.over !== true && style.front !== undefined) canvas.style.background = "#000";
+  // See-through for the sake of `front` alone: over what it is cleared to it looks as it does with no way through.
+  if (style.over !== true && style.front !== undefined) canvas.style.background = renderer.getClearColor(new THREE.Color()).getStyle();
   const sky = new THREE.Scene();
   const scenery = style.makeWorld(backdrop,title);
   sky.add(scenery.root);

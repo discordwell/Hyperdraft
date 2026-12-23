@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { shaking } from './fear.ts';
+import { saysNo } from './no.ts';
 import { walkMs, type Act } from '../../../../packages/shell/src/stage/director.ts';
 import type { Sight } from '../../../../packages/shell/src/cinema/sight.ts';
 import type { Kit, Motion as Move, Piece } from './kit.ts';
@@ -189,12 +190,27 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     }
     // Under a quarter of his health (asked for so, 2026-12-23): "his mouth shuts, his shoulders sink, he breathes fast"; and he trembles.
     const f = (kit.fear?.() ?? 0) * (1 - attack);
-    shuts(f);
+    const no = saysNo(performance.now()) * (1 - attack);
+    shuts(max(f, no));
     eyes.scale.x = 1 + .14 * f;
     if (f === 0) eyes.scale.y = min(1, eyes.scale.y);
     else cowers(f, time);
     look(kit.sight(), time);
+    if (no > 0) refuses(no);
   };
+  /** His No by `f` (no.ts): his empty palms out to the lens on both sides of him, his shoulders up and his head on one side. */
+  function refuses(f: number): void {
+    suit.position.y += 2 * f;
+    head.position.y -= 3 * f;
+    head.rotation.z += .16 * f;
+    for (const { side, arm, elbow, palm } of arms) {
+      arm.position.y += 4 * f;
+      arm.rotation.y = mix(arm.rotation.y, 0, f);
+      arm.rotation.z = mix(arm.rotation.z, side * -.12, f);
+      elbow.rotation.set(mix(elbow.rotation.x, .1, f), 0, mix(elbow.rotation.z, side * -.62, f));
+      palm.rotation.set(0, 0, mix(palm.rotation.z, side * -.3, f));
+    }
+  }
   /** Afraid by `f`, over how he stands. */
   function cowers(f: number, time: number): void {
     // Wide, and he blinks twice as often.

@@ -58,13 +58,17 @@ export function BarItem(props: { readonly glyph: string; readonly n?: number | s
 /** What the settings' button says when pointed at, on the run bar and the title. */
 export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names and recording runs." } as const;
 
+/** What a game that draws a bar of its own gives its two buttons: a drawing (`children`) in the shell's sign's place, and how they look. */
+type OwnButton = { readonly children?: ReactNode; readonly className?: string; readonly style?: CSSProperties };
+
 /** The settings' button, a glyph with its words a tooltip like every other control (ask T7-settings-tip). */
-function SettingsButton(props: { readonly onClick: () => void }) {
+export function SettingsButton(props: OwnButton) {
+  const store = useStore();
   const tip = useTip(SETTINGS_TIP);
   const phone = useForm() === "phone";
   return (
-    <button type="button" {...tip} data-control="settings" style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={props.onClick} aria-label="Settings">
-      ≡
+    <button type="button" {...tip} data-control="settings" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} aria-label="Settings">
+      {props.children ?? "≡"}
     </button>
   );
 }
@@ -81,12 +85,12 @@ export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrad
  * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a
  * row of controls (`row`) the row's, as tall as the control beside it.
  */
-export function RulesButton(props: { readonly stop?: boolean; readonly row?: boolean }) {
+export function RulesButton(props: OwnButton & { readonly stop?: boolean; readonly row?: boolean }) {
   const tip = useTip(RULES_TIP);
   const phone = useForm() === "phone";
   return (
-    <button type="button" {...tip} data-control="rules" style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())} aria-label="Rules">
-      ?
+    <button type="button" {...tip} data-control="rules" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())} aria-label="Rules">
+      {props.children ?? "?"}
     </button>
   );
 }
@@ -104,7 +108,7 @@ export function RulesControl(props: { readonly stop?: boolean }) {
   return store.game.words.terms === undefined ? null : <RulesButton {...props} row />;
 }
 
-const STORY_TIP = { title: "The story", line: "Shows how it begins." } as const;
+const STORY_TIP = { title: "The story", line: "Shows the story so far." } as const;
 
 /**
  * The Rules control of a page with no run bar (the title and the new-run page, the ending: the game's own page or the
@@ -280,7 +284,7 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
         <span style={{ flex: 1 }} />
         {props.right}
         {store.game.words.terms !== undefined && <RulesButton />}
-        <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
+        <SettingsButton />
         {unsaved}
       </div>
     );
@@ -299,7 +303,7 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
       {items.length > 0 && <span aria-hidden="true" style={{ alignSelf: "stretch", margin: "8px 0", borderLeft: "var(--stroke-hair) solid var(--line)" }} />}
       {props.right}
       {store.game.words.terms !== undefined && <RulesButton />}
-      <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
+      <SettingsButton />
       {unsaved}
     </div>
   );

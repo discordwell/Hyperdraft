@@ -29,6 +29,7 @@ import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
 import { ANSWERS_CSS } from "./answers.ts";
+import { NO_CSS, watchNo } from "./no.ts";
 import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
@@ -125,8 +126,11 @@ const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + NOTES_CSS;
+  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + NOTES_CSS + NO_CSS;
   document.head.append(dress);
+  // The built page's title is drawn in Node, where a document stands in for the sheets and nobody presses. Regression
+  // (2026-12-23): this listened on a window there, and the built game opened on a bare waiting page.
+  if (typeof window !== "undefined") watchNo();
 }
 
 export default defineGame<Shape>({
@@ -163,8 +167,6 @@ export default defineGame<Shape>({
   settleMs: 500,
   // A blow's number in blocks, over the wound, as large as the blow (2026-12-23, as asked).
   numbers,
-  // A card taken back by UNDO glides home in 170 ms, and is heard (as asked, 2026-12-23).
-  handMoves: { undone: 170 },
   // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
   turn,
   runSaid,

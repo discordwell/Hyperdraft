@@ -25,12 +25,15 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import type { ScriptHeard } from "../client/shape.tsx";
 import type { Move } from "../client/turns.ts";
 import type { BedId } from "./beds.ts";
+import { type Refuses, refusedBy } from "../client/skin/no.ts";
 import { KIND_ENTERS, KIND_LANDS } from "./kinds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
   // The hand
   "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent", "card.lift", "card.over", "card.back",
+  // SCP-106 behind a card of it, and the card that goes down with him and comes back
+  "rot.comes", "rot.takes", "rot.gives",
   // His scare, and what it does to a thing
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
   // It comes for him, by the kind of body it has (`COMES_SOUND`)
@@ -46,22 +49,24 @@ export const SOUNDS = [
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
   // Prize money and dares
-  "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat",
+  "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "dare.mat",
   // His body
   "hit.beast", "hit.blocked", "blow.deep", "block.breaks", "block.up", "heal",
   // The run
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // What is done at a stop, asked for by its own beats (client/stops.ts)
-  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "plan.walks", "plan.lands",
+  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "plan.walks", "plan.lands",
   // SCP-3125's room: the star, what comes out of it, and what lets go at the end
   "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
   // How one page becomes the next
-  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "lamps.out", "lamps.contact",
+  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "lamps.out", "lamps.contact", "tape.long", "tape.short",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
   "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter", "term.sends",
   // The interface
-  "ui.full", "ui.dud", "ui.press", "ui.over", "ui.shut",
+  "ui.full", "ui.dud", "ui.press", "ui.over",
+  // The two who refuse (client/skin/no.ts)
+  "him.no", "vend.back",
 ] as const;
 export type BeastSound = (typeof SOUNDS)[number];
 
@@ -262,9 +267,11 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   noBars: "bars.down", burns: "bars.broken",
   // The noise, eaten.
   eatsInside: "show.hush", eatsOutside: "show.hush",
-  comesUp: "thing.found", tomorrow: "status.counted",
+  // SCP-106: behind another card of the hand, and down into the wall with one.
+  comesUp: "rot.comes", sinks: "rot.takes",
+  tomorrow: "status.counted",
   // A small mark, made.
-  sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other", sinks: "status.other",
+  sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other",
   ticks: "status.other", blots: "status.other", fills: "status.other",
 };
 
@@ -312,7 +319,8 @@ export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
   lost: "dare.lost",
   owed: "dare.lost",
   last: "dare.lost",
-  forfeit: "dare.forfeit",
+  // Its sign snaps; the bonk is heard as the loss lands on him (client/beats.tsx).
+  forfeit: "dare.snaps",
   mat: "dare.mat",
 };
 
@@ -411,11 +419,15 @@ export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
  * still (as asked: "a soft tick; the foe looks at the pointer"); a card up off the table and back in its place, a control
  * pressed, and one that takes no press now. What a press then does has its own cues.
  */
-export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | null {
+export function touchSound(what: Touch, kind: Touched["kind"], id = ""): BeastSound | null {
+  if (what === "refused") return NO_SOUND[refusedBy(kind, id)];
   if (what === "over") return kind === "card" ? "card.over" : "ui.over";
-  if (kind === "control") return what === "press" ? "ui.press" : what === "refused" ? "ui.shut" : null;
+  if (kind === "control") return what === "press" ? "ui.press" : null;
   return what === "lift" ? "card.lift" : what === "press" ? "ui.press" : "card.back";
 }
+
+/** The machine gives his coin back, and he shuts his mouth: one No for each, and no other (2026-12-23, as asked). */
+export const NO_SOUND: Readonly<Record<Refuses, BeastSound>> = { machine: "vend.back", him: "him.no" };
 
 /** What is heard as one page becomes the next, by what the camera does (client/turns.ts; 2026-12-23). */
 export const TURN_SOUND: Readonly<Record<Exclude<Move, "leaf">, SoundAsk & { readonly sound: BeastSound }>> = {
