@@ -1,7 +1,8 @@
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
-import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
+import type { HandLay, HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf as givesOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
@@ -37,6 +38,12 @@ export const END_W = END_COLUMN - 38;
 
 /** A whole card of the hand says its rules at 16 px from 150 px wide; narrower, it is its name and its marks (`MARKS`). */
 export const HAND_LAY: HandLay = { h: 224, w: 200, whole: 150 };
+/** Where a hand stands in its row. Up to seven cards say their rules on a smaller page too, at 14 px and close together. */
+export function handSpots(cards: number, places: number, room: number): { readonly spots: readonly HandSpot[]; readonly least: number } {
+  const close = cards > 7 ? [] : layHand(places, room, { ...HAND_LAY, whole: 136, gap: 3 });
+  const spots = layHand(places, room, HAND_LAY), small = spots[0]?.narrow === true && close[0]?.narrow === false;
+  return small ? { spots: close, least: 14 } : { spots, least: 16 };
+}
 
 const times = (m: RegExpMatchArray): string => `${m[1]}${m[2] !== undefined ? "+" : ""}${m[3] !== undefined ? `×${m[3]}` : m[4] !== undefined ? "×2" : ""}`;
 /** What a card gives, as its words say it, for a hand too large for the words. */

@@ -9,7 +9,6 @@ import type { Says } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
-import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
@@ -43,7 +42,7 @@ import { Loss, Mouths, afterAll, outcomeOf, sameFor, wonBy } from "./outcome.tsx
 import type { Afloat } from "./afloat.tsx";
 import { Dish, EndBoard, NearWater, SINKS, WaterLine, sunkTo } from "./afloat.tsx";
 import { installHandCss } from "./skin/hand.ts";
-import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, heroPlate, intentOf, layoutOf, marksOf, presentedHand, tellerOf } from "./table.tsx";
+import { BAR_H, END_W, HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, heroPlate, handSpots, intentOf, layoutOf, marksOf, presentedHand, tellerOf } from "./table.tsx";
 
 installHandCss();
 
@@ -215,7 +214,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const lock = lockOn(m, h.uid);
     return { uid: h.uid, face: faceOf(h), over: (seen: number) => lock === null ? null : <Lock on={lock} size={40} seen={seen} />, ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length > 0 ? {} : h.waits && h.playable ? { waits: true } : { tip: whyNot(m, h, rule) }) };
   });
-  const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), spots = layHand(cards.length + (lost ? 1 : 0), l.hand.w, HAND_LAY);
+  const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), { spots, least } = handSpots(cards.length, cards.length + (lost ? 1 : 0), l.hand.w);
   const afloat = cards.map((c): Afloat => ({ uid: c.uid, lit: c.answer !== undefined ? c.answer !== null : c.ways.length > 0 || c.waits === true }));
   const stands = standsOf(held.hand, sunkTo(spots, afloat, SINKS.desk), l.hand);
   const energy = v === null || v.turn === 0 ? null : v.energy, wick = wickOf(enc), ending = endingOf(m, enc, goes), pace = paceOf(m);
@@ -309,7 +308,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         table={{ rect: l.ground, says: "the sea" }}
         ask={choice === null ? undefined : askOf(choice)}
         places={places}
-        least={16}
+        least={least}
         wordsFirst
         look={{ w: 240, h: 324 }}
         kindWord={(c) => c.face.kind === "power"}

@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
+import { cardUid } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -23,7 +24,7 @@ const drawn = (s: GameState, at: { readonly w: number; readonly h: number }, aim
   store.loadFixture(s as Shape["state"]);
   store.settleNow();
   if (aim !== null) store.send({ kind: "local", msg: { t: "aim", card: aim } });
-  const b = boxFor(at, at === PHONE ? "phone" : "desk");
+  const b = boxFor(at, at === PHONE ? "phone" : "desk", true);
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 };
@@ -67,6 +68,18 @@ it("sinks a card by its place in the hand, not by the button the shell draws ane
   expect(moves.length).toBeGreaterThan(0);
   for (const r of moves) expect(r.on).not.toMatch(/> :is\(button|\.card/);
   expect(rules.filter((r) => /> :is\(button|> \.ph-slot/.test(r.on) && /transition:[^;]*translate/.test(r.does)).map((r) => r.on)).toEqual([]);
+});
+
+it("says the rules on up to seven cards from a page 1440 wide on, and has a face for every hand on every page", () => {
+  const deck = ["beam", "buoy", "low", "dance", "still", "fold", "sootfall", "comet", "swarm+", "boats"];
+  for (const [w, h] of [[1024, 768], [1366, 768], [1440, 900], [1728, 934], [2560, 1080]] as const)
+    for (const n of [1, 3, 5, 7, 8, 10]) {
+      const s = fight(deck), enc = (s.screen as Extract<GameState["screen"], { screen: "encounter" }>).enc;
+      enc.piles = { ...enc.piles, unseen: [], hand: deck.slice(0, n).map((_, i) => ({ uid: cardUid(i + 1), paired: false })) };
+      const m = drawn(s, { w, h });
+      expect(m.match(/data-hand-card="/g), `${n} at ${w}`).toHaveLength(n);
+      if (w >= 1440 && n <= 7) expect(m.match(/data-hand-card="\d+".*?data-words="rules"/g), `${n} at ${w}`).toHaveLength(n);
+    }
 });
 
 describe("the order the cards go in", () => {
