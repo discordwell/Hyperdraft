@@ -566,7 +566,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   coil: v("", 0, (c) => {
     const waits = c.s.followers.filter((f) => leftOf(c.es, c.s, f) > 0 && !c.s.orders.some((o) => o.follower === f.id));
     const f = waits.reduce<Follower | null>((a, b) => (a === null || sizeOf(c.es, c.s, b) > sizeOf(c.es, c.s, a) ? b : a), null);
-    if (f !== null) f.coiled = true;
+    if (f === null) return;
+    f.coiled = true;
+    given(c, "coils", 1, f);
   }),
   rejoins: v("b", 1, (c, b) => void (isFollower(b) && doOwn(c.es, c.s, b, "joins"))),
   sail: v("x", 1, (c, x) => {

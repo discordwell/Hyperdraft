@@ -118,15 +118,15 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   // ---- the bosses' own -------------------------------------------------------------------------------------------
 
-  // `sails` and `dazzles_kin` are read by the bot alone, for the turns to come (mechanics/fall/value.ts).
+  // `sails`, `dazzles_kin`, `guards_bite`, `coils` and `rejoins` are read by the bot alone, for the turns to come (mechanics/fall/value.ts).
   "bill-chip": boss(1, "Bill Chip", "Your first strike each turn has Through, and +2 power for each turn of the fight so far.", "static firststriker: 2*turn"),
   "torn-sail": boss(1, "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)", "static sails: 1"),
-  "silkys-tooth": boss(1, "Silky's Tooth", "If the hunter has lost health this turn, each of your guards bites it for 2.", "guards yours if hunterbled>0: hit(hunter,2)"),
+  "silkys-tooth": boss(1, "Silky's Tooth", "If the hunter has lost health this turn, each of your guards bites it for 2.", "guards yours if hunterbled>0: hit(hunter,2)", "static guards_bite: 2"),
   "white-glove": boss(1, "White Glove", "If you lost no health last turn, your followers join Quick.", "static clean_quick: 1"),
   "scrap-of-glims-light": boss(2, "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
   "glims-rod": boss(2, "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)", "static dazzles_kin: 1"),
-  "rolled-up-arm": boss(2, "Rolled-Up Arm", "Your biggest follower to wait each turn strikes twice the next.", "ends: coil()"),
-  "yellow-bell": boss(2, "Yellow Bell", "The first of your followers to sink each turn does again what it did as it joined.", "sinks yours once: rejoins(it)"),
+  "rolled-up-arm": boss(2, "Rolled-Up Arm", "Your biggest follower to wait each turn strikes twice the next.", "ends: coil()", "static coils: 1"),
+  "yellow-bell": boss(2, "Yellow Bell", "The first of your followers to sink each turn does again what it did as it joined.", "sinks yours once: rejoins(it)", "static rejoins: 1"),
 };
 
 const here = (w: Waits | undefined): boolean => w === undefined || (w === "home" ? FALL_TUNING.collection : w !== "run" && STEPS_IN.includes(w));

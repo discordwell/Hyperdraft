@@ -515,6 +515,8 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
       return `your next trick this turn happens ${n === 1 ? "once" : `${n} times`} more`;
     case "saves":
       return "the next of your followers to sink joins again";
+    case "coils":
+      return `${who} waited, and strikes twice next turn`;
     case "weaker":
       return `${who}'s strikes are weaker by its Sting`;
   }

@@ -58,11 +58,13 @@ type Moments = {
  * `until`: the turn it does by itself what it has not done yet; null where nothing waits so.
  *
  * Of a boss, whose rule turns its fight once: `later` says how, and what comes then, until it has; `turned` is the first turn
- * that comes otherwise, null until it is known; `holder` is the follower that has his sword, and the power that gives it.
+ * that comes otherwise, null until it is known; `holder` is the follower that has his sword, and the power that gives it;
+ * `bled` is the health each of the two has lost this turn, where his pack goes by it.
  */
 export type OwnView = {
   readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null; readonly now: string | null; readonly figure: number | null; readonly inside: readonly string[]; readonly until: number | null;
   readonly later: string | null; readonly turned: number | null; readonly holder: { readonly f: number; readonly n: number } | null;
+  readonly bled: { readonly her: number; readonly him: number } | null;
 };
 type Word<R> = {
   readonly count?: (at: At<R>) => OwnCount | null;
@@ -319,7 +321,11 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   // Whose blood they smell: what each of the two has lost since her turn started, his Sting too, read as each of the pack strikes.
   blood: {
     later: (own, at) => `At ${at(own.at)} health his pack goes mad: ${numberWord(own.more)} more come, and all bite you both every turn.`,
-    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "His pack is mad: it bites you both every turn."),
+    now: ({ s }) => {
+      if (s.flags[TURNED] !== undefined) return "His pack is mad: it bites you both every turn.";
+      const [her, him] = [s.ledger.turn.bled > 0, s.ledger.turn.hunterbled > 0];
+      return her && him ? "You have both bled this turn." : him ? "He has bled this turn." : her ? "You have bled this turn." : null;
+    },
     // His blood brings more of them on the first of those turns.
     starts: ({ es, s, own }) => {
       if (s.flags[TURNED] === es.enc.turn) for (let i = 0; i < own.more; i++) joinsHunt(es, s, own.kin);
@@ -454,6 +460,7 @@ export function ownShown(es: EncSim, s: FallState): OwnView | null {
     word: r.at.own.word, says: r.at.own.says, count, now: r.word.now?.(r.at) ?? null, figure: r.word.figure?.(r.at) ?? count?.n ?? null,
     inside: r.word.keeps === undefined ? insideOf(s) : (s.mouth ?? []).map((f) => f.key), until: r.word.until?.(r.at) ?? null,
     later: turned === null ? laterSaid(r.at.own, (hard) => onHealth(es, r.at.e, hard)) : null, turned, holder: swordOf(s),
+    bled: r.word.goesAt === undefined ? null : { her: s.ledger.turn.bled, him: s.ledger.turn.hunterbled },
   };
 }
 /** Which of hers has his sword, and the power it gives; null while nobody does. */
