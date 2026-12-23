@@ -158,6 +158,8 @@ const NEAR = 205;
 const ASIDE = 330;
 /** How far along her an arm may reach from where it leaves her. */
 const FARTHEST = 430;
+/** How far over her back the middle of a caught ship is at least, on trial: in the lesson, whose words take room above, it sank onto her (asked for so, 2026-12-23). */
+const HELD = 150;
 /** So much larger is what bleeds next turn when it is half of what she has or more. */
 const GRAVE = 26 / 21;
 /** Seconds a turn may wait to begin its playing. */
@@ -517,7 +519,7 @@ export class Stage {
     let x = this.w * 0.53 - room / 2 + (off.length < 2 ? room / 2 - (wide[0] ?? 0) : 0);
     off.forEach((f, i) => {
       const r = wide[i]!, caught = rules.caught(v, f), sway = this.o.calm ? 0 : Math.sin(this.now * 0.7 + f.slot * 1.9) * 5 * this.k;
-      at.set(f.id, f.rib !== null && moved(f) ? { x: this.frontOf(f.rib).x, y: this.frontOf(f.rib).y - r * 0.35 - (this.trial ? /* on trial it is held over her back, so that the ribs are free and the hands reach up to it */ 0.15 * r + 104 * this.k : 0) + lower(f) } : { x: x + r, y: y + r * (this.phone ? 0.2 : 0.24) + (caught ? (this.o.her.rests === true ? 116 : 34) * this.k : 0) + sway });
+      at.set(f.id, f.rib !== null && moved(f) ? { x: this.frontOf(f.rib).x, y: this.frontOf(f.rib).y - r * 0.35 - (this.trial ? /* on trial it is held over her back, so that the ribs are free and the hands reach up to it */ 0.15 * r + 104 * this.k : 0) + lower(f) } : { x: x + r, y: Math.min(y + r * (this.phone ? 0.2 : 0.24) + (caught ? (this.o.her.rests === true ? 116 : 34) * this.k : 0), caught && this.trial ? (this.o.her.under(x + r)?.y ?? Infinity) - HELD * this.k : Infinity) + sway });
       x += 2 * r + gap;
     });
     // The ship on the cable is hauled in with it.

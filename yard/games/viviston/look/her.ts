@@ -33,6 +33,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
 
   // The arms grow out of the line of her back as it is painted.
   const line = Array.from({ length: F.w }, (_, X) => { for (let Y = 0; Y < F.h; Y++) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return Y; return null; });
+  /** Her outline from her back to her belly, her openings with it. */
+  const outline = new Path2D(); { const low = line.map((top, X) => { if (top === null) return null; for (let Y = F.h - 1; Y > top; Y--) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return Y; return top; }), on = line.flatMap((top, X) => (top === null ? [] : [X])); for (const X of on) outline.lineTo(X, line[X]! + 1); for (const X of on.reverse()) outline.lineTo(X, low[X]! - 1); outline.closePath(); }
   herBack.from = () => (seen() ? ox + F.back[0]![0] * k + shift().x : -Infinity);
   herBack.at = (x) => { if (!seen()) return null; const o = shift(), X = (x - ox - o.x) / k, Y = line[Math.round(X)]; return Y == null ? null : oy + Y * k + o.y; };
 
@@ -75,7 +77,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     head(g, bright, gape);
     for (const l of glows) if (l.on > 0.01) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = l.on; g.beginPath(); g.rect(l.x - LAMP.r, 0, LAMP.r * 2, F.h); g.clip(); g.drawImage(rims(l.x), l.x - LAMP.r, 0); g.restore(); }
     // A wound lies askew as it is painted, 520 dots from end to end, and gapes the more the worse it is. From about 12 on it is torn wide open, a picture of its own (asked for so, 2026-12-23). Its rim is her own skin, wherever it opens: it only shades it, with a little of its own light.
-    wounds.forEach((o, i) => { if (o > 0.01) { const [x, y] = F.lanes[i]!, wide = clamp((o - 0.9) / 0.1); cuts.forEach((cut, n) => { const seen = n === 0 ? 1 - wide : wide, s = (76 + 96 * o + 34 * wide) / 520; if (seen <= 0) return; g.save(); g.translate(x, y); g.scale(s, s * (n === 0 ? 1.3 + 1.3 * o : 1.25)); for (const [how, much] of [['multiply', 1], ['source-over', 0.24]] as const) { g.globalCompositeOperation = how; g.globalAlpha = much * seen; g.drawImage(cut, -cut.width / 2, -cut.height / 2); } g.restore(); }); } });
+    g.save(); g.clip(outline); /* a very large one ran past her belly (asked for so, 2026-12-23) */ wounds.forEach((o, i) => { if (o > 0.01) { const [x, y] = F.lanes[i]!, wide = clamp((o - 0.9) / 0.1); cuts.forEach((cut, n) => { const seen = n === 0 ? 1 - wide : wide, s = (76 + 96 * o + 34 * wide) / 520; if (seen <= 0) return; g.save(); g.translate(x, y); g.scale(s, s * (n === 0 ? 1.3 + 1.3 * o : 1.25)); for (const [how, much] of [['multiply', 1], ['source-over', 0.24]] as const) { g.globalCompositeOperation = how; g.globalAlpha = much * seen; g.drawImage(cut, -cut.width / 2, -cut.height / 2); } g.restore(); }); } }); g.restore();
     for (const q of parts) { const s = q.lit && q.kind !== 'container' && /* what is only thought of has a lamp */ glows.length === 0 ? places.get(q.id) : undefined; if (s === undefined) continue; g.lineWidth = 3 / k; g.strokeStyle = `rgba(255,214,140,${0.9 * (q.lit ?? 0)})`; g.beginPath(); g.arc(s.x, s.y, s.r * 1.25, 0, 7); g.stroke(); }
     canvas.dataset['her'] = 'here'; shine();
   }
