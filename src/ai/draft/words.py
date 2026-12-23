@@ -85,7 +85,7 @@ class Words:
 
     def aimed(self, refs: tuple) -> str:
         aims = [self.thing(r) for r in refs if r is not None]
-        return f" → {listed(aims)}" if aims else ""
+        return f" → {listed(aims)}" if aims else " without a target" if refs else ""
 
     def cast(self, move: tuple) -> str:
         _, oid, how, refs, x, kick, m = move
