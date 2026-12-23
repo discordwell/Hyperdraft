@@ -17,7 +17,7 @@ import { tendon } from "./shapes.ts";
 import { armsOpen } from "../ship-painted/ahead.ts";
 import { cardFree } from "../ship/card.ts";
 import { answered, nextFrame } from "../ship/waits.ts";
-import type { Her as Living, Mark, Part, View } from "./ship.ts";
+import type { Her as Living, Mark, Part, Told, View } from "./ship.ts";
 import { body as made } from "./ship.ts";
 
 /** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, her, and those of her hands that come before her. */
@@ -154,7 +154,7 @@ export type HerProps = Body & {
   /** The doors of her back stand open. */
   readonly open?: boolean;
   /** And are seen to move there (`Told`). */
-  readonly swings?: boolean | "unheard";
+  readonly swings?: Told["swings"];
   /** Parts that are out of sight for now (a container that a hand has lifted), by id. She is not built again for it. */
   readonly hidden?: readonly string[];
 };

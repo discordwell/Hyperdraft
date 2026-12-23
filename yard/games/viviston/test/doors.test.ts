@@ -2,22 +2,28 @@
 
 import { expect, test } from "vitest";
 import { FLANK } from "../look/flank.ts";
-import { HEARD, knock, RUNS, shutAt } from "../look/doors.ts";
+import { lasts, OPENS, settles, SHUTS, shutAt, stillAt, trembleAt } from "../look/doors.ts";
 
-/** When each leaf comes to rest, from her tail on, in thousandths of a second. */
-const rests = (shuts: boolean): readonly number[] => shutAt(shuts, 0).map((_, i) => { let ms = 0; while (shutAt(shuts, ms / 1000)[i] !== (shuts ? 1 : 0)) ms++; return ms; });
+/** When each leaf first is where it goes, from her tail on, in hundredths of a second. */
+const there = (shuts: boolean): readonly number[] => shutAt(shuts, 0).map((_, i) => { let t = 0; while (shuts ? shutAt(true, t / 100)[i]! < 0.9999 : shutAt(false, t / 100)[i]! > 0.0001) t++; return t; });
 
-test("one after another, half a second in all: shut from her head to her tail, open from her tail to her head, and each comes to rest as it is heard", () => {
-  // The sound has the nth of ten at n times 50 ms, and begins a little after the first leaf does.
-  const heard = Array.from({ length: 10 }, (_, n) => Math.round(1000 * HEARD) + 50 * (n + 1));
-  for (const [i, ms] of rests(true).toReversed().entries()) expect(Math.abs(ms - heard[i]!)).toBeLessThanOrEqual(1);
-  for (const [i, ms] of rests(false).entries()) expect(Math.abs(ms - heard[i]!)).toBeLessThanOrEqual(1);
-  expect(shutAt(true, 0).every((how) => how === 0) && shutAt(false, 0).every((how) => how === 1)).toBe(true);
+test("one after another they fall from her head to her tail, and rise from her tail to her head: each strikes when its sound does", () => {
+  there(true).toReversed().forEach((t, n) => expect(Math.abs(t / 100 - (SHUTS.runs + n * SHUTS.each)), `falls ${n}`).toBeLessThan(0.011));
+  there(false).forEach((t, n) => expect(Math.abs(t / 100 - (OPENS.runs + n * OPENS.each)), `rises ${n}`).toBeLessThan(0.03));
+  expect([shutAt(true, 0), shutAt(false, 99)].flat().every((how) => how === 0)).toBe(true); expect([shutAt(true, 99), shutAt(false, 0)].flat().every((how) => how === 1)).toBe(true);
 });
 
-test("the knock through her comes with the last of them, and is soon over", () => {
-  expect(knock(RUNS - 0.01)).toBe(0); expect(Math.max(...[0.02, 0.04, 0.06].map((t) => knock(RUNS + t)))).toBeGreaterThan(2); expect(Math.abs(knock(RUNS + 0.5))).toBeLessThan(0.1);
+test("a leaf has weight: two thirds of its way down in time it has not fallen half of it, and one that rises is quick at first", () => {
+  expect(shutAt(true, (2 / 3) * SHUTS.runs)[9]!).toBeLessThan(0.4); expect(shutAt(false, OPENS.runs / 3)[0]!).toBeLessThan(0.45);
 });
+
+test("a leaf that is struck by the next one trembles, one that stands does not, and with the last all of her settles by two or three pixels and comes back", () => {
+  const next = SHUTS.runs + SHUTS.each, most = (i: number): number => Math.max(...Array.from({ length: 10 }, (_, n) => Math.abs(trembleAt(true, next + n / 200)[i]!)));
+  expect(most(9)).toBeGreaterThan(1); expect(most(9)).toBeLessThan(2.5); expect(most(6)).toBe(0);
+  const down = Array.from({ length: 90 }, (_, n) => settles(lasts(true) + n / 100)); expect(settles(lasts(true) - 0.01)).toBe(0); expect(Math.max(...down)).toBeGreaterThan(2); expect(Math.max(...down)).toBeLessThan(3); expect(down.every((y) => y >= 0) && down.at(-1)! < 0.05).toBe(true);
+});
+
+test("what lies between the leaves is out when all of them lie, and gone when they stand", () => { expect(stillAt(true, lasts(true), 8)).toEqual(Array.from({ length: 8 }, () => 1)); expect(stillAt(false, lasts(false), 8)).toEqual(Array.from({ length: 8 }, () => 0)); });
 
 test("two leaves over each bay, one from either post, and shut they reach over all of it", () => {
   const { doors, bays } = FLANK; expect(doors!.flat.map((q) => q.way)).toEqual(Array.from({ length: 10 }, (_, i) => (i % 2 === 0 ? 1 : -1)));
