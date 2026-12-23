@@ -181,7 +181,7 @@ function Count(props: { /** The colour of what a card looked at would make it (`
   const now = typeof props.n === "number" ? figure(props.n) : props.n;
   return (
     <span {...tip} {...attrs} {...props.attrs} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-lg)", lineHeight: 1, flex: "none", ...props.style }}>
-      <Glyph name={props.glyph} size={20} />
+      <Glyph name={props.glyph} size={24} />
       <Num now={now} would={props.would} by={OVER} takes={COUNTS} ink={props.ink} attrs={{ "data-value-of": typeof props.n === "number" && !wholeFigure(props.n) ? undefined : props.valueOf }} />
       {props.children}
     </span>
@@ -1355,7 +1355,7 @@ export function SkateMark(props: { readonly end: End; readonly at?: Point; reado
   const where: CSSProperties = props.topLeft !== undefined ? { position: "absolute", left: props.topLeft.x, top: props.topLeft.y } : props.at !== undefined ? { position: "absolute", left: props.at.x + 34, top: props.at.y - 22 } : { position: "relative" };
   return (
     <ActionButton actionKey={e.key} tip={tip} control="skate" attrs={{ "data-skate": FIG.foe(e.foe ?? 0) }} style={{ ...where, minHeight: 44, padding: "0 12px", display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", textTransform: "none", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-heavy) solid var(--game-uv, var(--hot))", zIndex: "var(--z-live)" }}>
-      <Glyph name="skate" size={20} />
+      <Glyph name="skate" size={24} />
       <span className="display">{SKATE_WITH_HER}</span>
     </ActionButton>
   );
