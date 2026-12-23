@@ -6,7 +6,6 @@ import { Table } from './Board';
 import { Face, lineOf } from './Face';
 import { heavy } from './Field';
 import { AnswerScreen, Court, DeckStone, PAGES, StrengthScreen } from './intro';
-import { finishes } from './Once';
 import { Opening } from './Opening';
 import { layCourt } from './paintings';
 import { MOMENTS, Sign, wordsOf } from './signs';
@@ -124,7 +123,6 @@ export default defineGame<DuelBoard>({
   DeckFace: DeckStone,
   terms,
   about,
-  reminder: (board) => (finishes(board) ? 'They can finish you next turn' : null), // what they see of your face-down cards is said once (`SaidOnce`)
   intro: [{ ...PAGES[0], picture: <AnswerScreen /> }, { ...PAGES[1], picture: <StrengthScreen /> }],
   Intro: Opening,
   wiki: true,

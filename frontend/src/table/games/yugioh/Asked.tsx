@@ -49,7 +49,8 @@ export function Question({ answers }: { answers: string[] }) {
     if (pass && !aimed && !hold) rest(pass);
   }, [pass, aimed, hold, rest]);
   useEffect(() => () => rest(null), [rest]);
-  const touched = [hold?.source, looking?.id].find((id) => id && answers.includes(id)), reads = touched ? card(touched) : undefined;
+  // Its own words stand here under a pointer. A finger holds it to read it, as it does any card, and one tap leaves what happens here.
+  const touched = court.phone || court.short ? undefined : [hold?.source, looking?.id].find((id) => id && answers.includes(id)), reads = touched ? card(touched) : undefined;
   return (
     <div className="yg-question" style={{ '--n': answers.length + 1 } as CSSProperties} data-many={answers.length > 3 ? '' : undefined}>
       <p className="yg-says" data-reads={reads ? '' : undefined}>{reads ? <><b>{reads.name}</b> {reads.text}</> : said(board.moment!, board)}</p>
@@ -83,6 +84,8 @@ export const ASKS: Record<string, [question: string, does: string, none?: string
 const TRAY_HIGH = 350, SMALL_HIGH = 290;
 /** What a phone needs under the line with the buttons to hold them out there, px. */
 const OVER_HAND = 200;
+/** What their monsters can take hangs so far under your life there, px. */
+const CHIP = 14;
 
 /** Answers that no card stands for: none of them, or one of two things said in words. */
 export const inWords = (moves: readonly Move[]): Move[] => moves.filter((m) => m.kind === 'pick' && !m.targets.length && m.why_not === null);
@@ -118,7 +121,7 @@ export function Tray() {
     ];
   });
   const spans = asks ? rows((id) => picks.includes(id)) : [], line = court.controls.top + court.controls.height, small = !court.phone && wanted.length > 6;
-  const free = !asks || spans.length ? null : court.phone ? [line, court.H] as Point : clearOf(court.H, rows(() => true));
+  const free = !asks || spans.length ? null : court.phone ? [line + CHIP, court.H] as Point : clearOf(court.H, rows(() => true));
   const clear = spans.length ? clearOf(court.H, court.phone ? [...spans, [court.controls.top, line]] : spans) : free && free[1] - free[0] >= (court.phone ? OVER_HAND : small ? SMALL_HIGH : TRAY_HIGH) ? free : null;
   const few = !court.phone && !hold?.source;
   const by = hold?.source ? card(hold.source) : asks?.card ? board.cards[asks.card] : undefined;

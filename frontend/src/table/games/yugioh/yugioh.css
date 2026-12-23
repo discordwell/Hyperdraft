@@ -266,8 +266,6 @@
 
 /* ---- the buttons: slabs too */
 .yg-corner { position: absolute; z-index: 9; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: none; }
-.yg-once { position: absolute; z-index: 9; pointer-events: none; animation: yg-in .2s, yg-in .5s 5.5s reverse forwards; }
-.yg-once[data-hushed], .t-play[data-holding] .yg-once { visibility: hidden; }
 .yg-controls { flex-direction: row; align-items: stretch; gap: calc(12 * var(--s)); }
 .yg-controls .t-button { flex-direction: column; min-height: 0; border-radius: 0; font: 400 max(17px, calc(33 * var(--s)))/1 Nib, var(--t-font); }
 .yg-controls .t-undo { gap: 0; width: calc(122 * var(--s)); padding: calc(8 * var(--s)); background: #f3ecdf; color: #1c2140; font-size: calc(24 * var(--s)); box-shadow: 0 calc(11 * var(--s)) 0 #cabda8, 0 calc(20 * var(--s)) calc(16 * var(--s)) rgb(20 20 50 / .38); }
@@ -485,7 +483,7 @@
 .t-table:has(.yg-door) .t-start:active { transform: translateY(6px); }
 .t-table:has(.yg) .t-strip-name { padding-top: 3px; font: 400 20px/1 Nib, var(--t-display); text-transform: uppercase; }
 @media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 14.5px; } }
-@media (max-width: 380px) { .t-table:has(.yg) .t-strip:has(.t-strip-said:not(:empty)) .t-strip-name { display: none; } } /* "Your answer" whole; the name leads to the door, and so does the menu */
+@media (max-width: 380px) { .t-table:has(.yg) .t-strip:has(.t-strip-said:not(:empty)) .t-strip-name { display: none; } } /* "Your answer" whole: the name goes, as in every game where the words need its room */
 .t-table:has(.yg) .t-note { padding: .5em .8em .36em; border-radius: 0; background: #f3ecdf; color: #1c2140; font: 400 21px/1.1 Nib, var(--t-font); text-transform: uppercase; box-shadow: inset 0 0 0 1px #fffaf0, 0 6px 0 #cabda8, 0 12px 12px rgb(20 20 50 / .38); }
 .t-table:has(.yg-door) .t-level .t-button:not([aria-checked=true]) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
 .t-table:has(.yg-door) :is(.t-seat-face, .t-seat-deck) { border-radius: 3px; }
@@ -541,8 +539,9 @@
  * nothing that comes there means the opposite of what one has just touched there. */
 .yg:is([data-phone], [data-short]) .yg-question { --big: clamp(56px, calc(var(--yg-under) * .34), 84px); --fires: 44px; }
 .yg[data-short] .yg-question { --big: 62px; }
-.yg:is([data-phone], [data-short]) .yg-question .yg-controls { flex: none; flex-direction: column-reverse; gap: 10px; margin-bottom: 8px; }
-.yg:is([data-phone], [data-short]) .yg-question .yg-controls:not(:has([data-back])) { flex-direction: column; }
+.yg:is([data-phone], [data-short]) .yg-question .yg-controls { flex: none; flex-direction: column-reverse; gap: 10px; min-height: min(138px, calc(var(--yg-under) - 110px)); margin-bottom: 8px; } /* as high as with both, where there is room: nothing moves at a touch */
+.yg[data-short] .yg-question .yg-controls { min-height: 116px; }
+.yg:is([data-phone], [data-short]) .yg-question .yg-controls:not(:has([data-back])) { flex-direction: column; justify-content: flex-end; }
 .yg:is([data-phone], [data-short]) .yg-question .yg-controls :is(.t-end, .t-undo[data-back]) { width: 108px; height: var(--big); padding: 0 6px; font-size: 22px; text-wrap: balance; }
 .yg:is([data-phone], [data-short]) .yg-question .yg-controls .t-undo { width: 108px; height: var(--fires); }
 .yg:is([data-phone], [data-short]) .yg-question .yg-controls .t-undo[data-back] span { display: none; }
@@ -554,9 +553,10 @@
 .yg[data-phone] .yg-question[data-many] .yg-controls:is(*, :has([data-back])) { flex: 0 0 100%; flex-direction: row-reverse; justify-content: center; }
 .yg[data-phone] .yg-question[data-many] .yg-controls .t-button { width: 150px !important; }
 /* What it costs stands behind your piles, where your buttons are gone, and not on the words. */
-.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] :is(.yg-loss, .yg-danger) { left: auto; right: calc(100% - 100vw + 12px); top: 0; bottom: auto; font-size: 27px; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] :is(.yg-loss, .yg-danger) { left: 57.5vw; top: 0; bottom: auto; font-size: 27px; }
 .yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] .yg-danger { font-size: 20px; }
-.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] .yg-more { top: 36px; font-size: 17px; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] .yg-more { left: auto; right: calc(100% - 100vw + 12px); top: 36px; font-size: 17px; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you]:has(.yg-loss, .yg-danger) { z-index: 3; }
 .yg[data-phone] .yg-held .yg-face-numbers .yg-chip[data-tone=attack] { font-size: min(20cqw, calc(68cqw / max(1, var(--n, 1) - 1))); padding: .16em .14em .08em; } /* as large as what the next card leaves to see */
 .yg[data-phone] .yg-held .yg-chip[data-tone=attack] .yg-sign { display: none; }
 /* while its weather goes over a phone, the card in the middle steps aside: it would lie over all it is about */
@@ -579,6 +579,7 @@
 .yg:is([data-phone], [data-short]) .yg-asks[data-words] .t-button { height: clamp(64px, calc(var(--yg-under) * .85 - 62px), 137px); padding: 6px 12px; font-size: 23px; line-height: 1.06; white-space: normal; text-wrap: balance; }
 .yg[data-short] .yg-asks[data-words] { top: auto; bottom: 20px; width: 440px; transform: translateX(-50%); text-align: center; }
 .yg[data-short] .yg-asks[data-words] .t-button { height: 66px; font-size: 19px; }
+.yg[data-short] .yg-tray-head { gap: 6px 12px; } .yg[data-short] .yg-tray-head :is(strong, span:not(.yg-tray-ways)) { font-size: 18px; }
 .yg:is([data-phone], [data-short]) .yg-court[data-words] .yg-hand { translate: 0 70%; opacity: 0; pointer-events: none; }
 .yg[data-phone] .yg-asks[data-hand-asked] { bottom: calc(100% - var(--yg-line) + 8px); }
 /* It ends above Undo and the button that says yes. */

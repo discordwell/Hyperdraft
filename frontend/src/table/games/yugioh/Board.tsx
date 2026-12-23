@@ -11,7 +11,6 @@ import { Face } from './Face';
 import { Field, useFight } from './Field';
 import { Fight } from './Fight';
 import { Guessed } from './Guessed';
-import { SaidOnce } from './Once';
 import { fetchPaintings } from './paintings';
 import { Passing } from './Passing';
 import { courtOf, type Court } from './layout';
@@ -68,7 +67,6 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
           <div className="yg-corner" style={{ ...court.controls }}><Controls className="yg-controls" /></div>
         </>
       )}
-      <SaidOnce />
       <Sinks asked={asked} />
       <Passing board={board} beat={table.beat} step={table.coming ?? table.step} landed={landed} court={court} el={el} cast={castOf(board, table)} />
       <Tray />
@@ -144,9 +142,6 @@ export function isDull({ shows, coming, page }: Pick<Shown<DuelBoard>, 'shows' |
   return !!(coming.board.cards[shows.id] as { hidden?: true } | undefined)?.hidden;
 }
 
-/** A phone on its side, px: laid out like a desk, and touched with a finger. */
-const SHORT = 440;
-
 export function Table({ board }: BoardProps<DuelBoard>) {
   const own = useRef<HTMLDivElement>(null), { table } = usePlay<DuelBoard>();
   const [size, setSize] = useState<[number, number]>([1728, 894]);
@@ -172,7 +167,7 @@ export function Table({ board }: BoardProps<DuelBoard>) {
   const dull = isDull(table);
   return (
     <Place3.Provider value={court}>
-      <div ref={own} className="yg" data-phone={court.phone ? '' : undefined} data-short={court.H < SHORT ? '' : undefined} data-dull={dull ? '' : undefined} style={{ '--s': `${court.s}px`, '--yg-line': `${court.controls.top}px`, '--yg-under': `${court.H - court.controls.top - court.controls.height}px` } as CSSProperties}><Scene board={board} court={court} /></div>
+      <div ref={own} className="yg" data-phone={court.phone ? '' : undefined} data-short={court.short ? '' : undefined} data-dull={dull ? '' : undefined} style={{ '--s': `${court.s}px`, '--yg-line': `${court.controls.top}px`, '--yg-under': `${court.H - court.controls.top - court.controls.height}px` } as CSSProperties}><Scene board={board} court={court} /></div>
     </Place3.Provider>
   );
 }
