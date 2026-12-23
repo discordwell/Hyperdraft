@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
+import { forecastTurn } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
@@ -48,10 +49,11 @@ describe("the table", () => {
 // one, so it cost nothing most times and the run the next.
 describe("a room's hardest blows", () => {
   it("fall in different turns, and a Greedygut ties his bib on in front of her before he bites", () => {
+    expect(turns(spotFight("a2-larder"), 6)).toEqual([["Grab", "Grab"], ["Take a Bite", "Bib Up"], ["Bib Up", "Take a Bite"], ["Grab", "Bib Up"], ["Take a Bite", "Grab"], ["Bib Up", "Take a Bite"]]);
     expect(turns(spotFight("a2-gravy"), 3)).toEqual([["Grab", "Pass It On"], ["Bib Up", "Lash Out"], ["Take a Bite", "Pass It On"]]);
   });
   it("don't leave the turns before them free: who steps in swings as he comes, and the sign says it from the first turn", () => {
-    for (const [key, swing] of [["a2-gravy", 13]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
+    for (const [key, swing] of [["a2-gravy", 13], ["a2-larder", 13]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
   });
 });
 
@@ -364,6 +366,13 @@ describe("The Larder", () => {
     }
     expect(grants(s).map((g) => (g.grant === "deck" ? g.does : g.grant))).toEqual(["maxHp", "card", "upgrade"]);
     expect(trickNow(s)!.state).toBe("done");
+  });
+  it("comes down on the one she lands on, who does nothing that turn but eat", () => {
+    const s = tricksFor(S, pair("spin"));
+    const [him, other] = standing(S).map((e) => e.uid) as [number, number];
+    expect(landing(s, him).landing.trick?.says).toBe("All spins: that shelf comes down, and he stops to eat.");
+    expect(forecastTurn(read(game, s), { payload: `land:${him}` }).bySource.map((x) => x.actor)).toEqual([other]);
+    expect(forecastTurn(read(game, tricksFor(S, [[3, "spin"], [3, "flip"]])), { payload: `land:${him}` }).bySource).toHaveLength(2);
   });
   it("wants two at the least, and no other kind", () => {
     expect(landing(tricksFor(S, [[3, "spin"]]), first(S)).landing.trick).toBeUndefined();
