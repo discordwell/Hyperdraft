@@ -13,7 +13,7 @@ export const monitor = foe({
 const open = (f: SeenFoe): boolean => f.memo["held"] === 1 || f.acts.some((a) => a.t === "shot");
 /** Do you wait for it, or leave a hand there? */
 export const oyster = foe({
-  act: 3, hull: 64, pull: 20, wreck: 9, parts: CARRIES.oyster, n: { hit: 22, every: 2 },
+  act: 3, blunt: true, hull: 64, pull: 20, wreck: 9, parts: CARRIES.oyster, n: { hit: 18, every: 2 },
   text: "Shut, it can't be hurt. It opens to strike, and stays open while there's a hand on it.",
   plan: (f, turn, roll, n) => [(turn + f.slot) % n.every === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: 1 }],
   on: {
@@ -45,7 +45,7 @@ export const blockship = foe({
 
 /** What are you saving, if not for this? */
 export const ram = foe({
-  act: 3, hull: 92, pull: 21, wreck: 10, parts: CARRIES.ram, n: { hit: 43, turns: 3, tires: 2 },
+  act: 3, blunt: true, hull: 92, pull: 21, wreck: 10, parts: CARRIES.ram, n: { hit: 26, turns: 3, tires: 2 },
   text: "Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it tire by {tires} a turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }],
   on: { tire: (_c, _f, n) => n.tires },
@@ -66,7 +66,7 @@ export const duellist = foe({
 
 /** Do you use them before it takes them? */
 export const lighter = foe({
-  act: 3, hull: 71, pull: 17, wreck: 8, parts: CARRIES.lighter, n: { hit: 13 },
+  act: 3, blunt: true, hull: 71, pull: 17, wreck: 8, parts: CARRIES.lighter, n: { hit: 10 },
   text: "Lifts a container off us every turn. Broken, it drops the lot.",
   plan: (_f, _turn, roll, n) => [{ t: "lift" }, { t: "shot", rib: roll(5), n: n.hit }],
 });
@@ -75,14 +75,14 @@ export const lighter = foe({
 const JOBS: Readonly<Record<string, FoeKind>> = { monitor, oyster, hospital, ram, duellist, lighter };
 /** What order do you do them in? */
 export const relief = foe({
-  act: 3, hull: 62, pull: 16, wreck: 9, parts: CARRIES.relief, n: { hit: 15 },
+  act: 3, blunt: true, hull: 62, pull: 16, wreck: 9, parts: CARRIES.relief, n: { hit: 13 },
   text: "Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops the lot.",
   plan: (f, turn, roll, n, c) => {
     const id = f.memo["job"];
     if (id === undefined) return [{ t: "none" }];
     const job = JOBS[String(id)];
     // Whatever that one did though it was caught, this one doesn't: its own line promises nothing of the kind.
-    return job ? job.plan(f, turn, roll, job.n, c).map((a) => ({ ...a, always: false })) : [{ t: "shot", rib: roll(5), n: n.hit }];
+    return job ? job.plan(f, turn, roll, job.n, c).map((a) => ({ ...a, always: false, blunt: job.blunt ?? false })) : [{ t: "shot", rib: roll(5), n: n.hit }];
   },
   does: { nurse: { text: "Mends the others.", run: (c, f, _n, act) => hospital.does?.["nurse"]?.run(c, f, hospital.n, act) } },
   on: {

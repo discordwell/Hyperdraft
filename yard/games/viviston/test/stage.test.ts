@@ -2215,6 +2215,25 @@ test("in the new look no sentence stands on the board, and every icon says what 
   expect(said.size).toBeGreaterThan(20);
 }, 120_000);
 
+// "Having the numbered ring is sufficient for how much grip does it take to catch" (asked for so, 2026-12-23).
+test("in the new look the ring with its number says what catches a ship, it fills as hands take hold, and closes in the colour of what is hers", async () => {
+  const gold = "#ffe6a3", foes = [{ kind: "picket", hull: 90, acts: [] }], at = (on: Readonly<Record<string, string>>): State => board({ hand: ["palm:4", "palm:9"], foes, on, turn: 2 });
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    rests = painted = whole = true; let clock = 9000;
+    const seen = async (s: State): Promise<{ icons: readonly { readonly says: string }[]; words: readonly string[]; colors: ReadonlySet<string>; told: string | undefined }> => {
+      const stage = up(w, h, phone), its = stage as unknown as { p(id: string): Spot; radius(id: string): number; icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] };
+      await lies(stage, s); frame?.((clock += 200));
+      const f = its.p("f1"), r = its.radius("f1"), colors = new Set(rings.filter((q) => Math.hypot(q.x - f.x, q.y - f.y) < 1 && q.r > r).map((q) => q.color)), icons = its.icons.filter((q) => q.id === "f1"), words = written.map((q) => q.s), q = icons.find((i) => /^Grip|^Caught/.test(i.says))!;
+      stage.move({ x: q.x + q.w / 2, y: q.y + q.h / 2 }); frame?.((clock += 200)); const told = (asks as unknown as { readonly told: { readonly words: string } } | null)?.told.words; stage.dispose();
+      return { icons, words, colors, told };
+    };
+    const pull = rules.pull(at({}) as unknown as Fight, (at({}) as unknown as Fight).foes[0]!)!, open = await seen(at({})), half = await seen(at({ a0: "f1" })), shut = await seen(at({ a1: "f1" })), where = `${w}`;
+    expect(open.words, where).toContain(`${pull}`); expect(open.colors.has(gold), where).toBe(false); expect(open.told, where).toBe(`Grip ${pull} catches it.`);
+    expect(half.words, where).toContain(`4/${pull}`); expect(half.colors.size, `${where}: filled and open`).toBeGreaterThan(open.colors.size); expect(half.colors.has(gold), where).toBe(false); expect(half.told, where).toContain("Our hands have 4 on it.");
+    expect(shut.colors.has(gold), where).toBe(true); expect([...shut.colors].some((c) => c === "rgba(235,228,216,.34)"), `${where}: closed`).toBe(false); expect(shut.told, where).toMatch(/^Caught/);
+  }
+});
+
 test("in the new look what drifts, comes loose or is not paid for says it by an icon, and in words where it is pointed at", async () => {
   const foes = [{ kind: "picket", hull: 90, acts: [] }], hand = ["palm:9", "palm:9"], wreck = { kind: "wreck" as const, of: "boom", n: 9 };
   const open = board({ hand, foes, crates: 3, things: [wreck], turn: 2 }), it = open.things.find((q) => q.kind === "wreck")!.id, held = { hand, foes, crates: 3, things: [wreck], on: { a0: "c2", a1: it }, turn: 2 };

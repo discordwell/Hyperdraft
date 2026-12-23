@@ -161,7 +161,8 @@ beforeAll(() => {
       if (!f.showed && !events(f.events, "unknown")) compared.ends++;
       if (f.state.over !== null) compared.wins++;
       if (!f.showed && !events(f.events, "unknown") && text(r.events.slice(0, f.events.length)) !== text(f.events)) fault("the end of the turn is not as foretold", how());
-      if (!f.showed && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
+      // A blow at a place nobody knows yet can bring in what stops the next one: Petty's container before a rib.
+      if (!f.showed && !(f.state.over === "lost" && events(f.events, "unknown")) && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
       const other = step(K, { ...s, dice: 12345 }, "end");
       if (!f.showed && !events(f.events, "unknown") && text(other.events.slice(0, f.events.length)) !== text(f.events)) fault("the forecast hangs on hidden dice", how());
     }

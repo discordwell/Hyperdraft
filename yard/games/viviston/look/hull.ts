@@ -1,7 +1,7 @@
 // One ship of the Melk as a painter would lay it down, in the dots of its own picture: quiet, as it strikes, bent over a hand, or what is left of it. Where it is, how large and how it leans is for whoever asks.
 import { clamp } from './art.ts';
 import { isBeaten, type P, type Ship, type Torn } from './ships.ts';
-import { splinter } from './splinter.ts';
+import { CRUSHED, SHEET, splinter, tornEnd } from './splinter.ts';
 
 type G = CanvasRenderingContext2D;
 export type Art = (name: string) => HTMLImageElement;
@@ -13,10 +13,11 @@ export type Stands = {
   /** What it sends out is away from it: where the part that meets the rib is, how it is turned against how it is painted, and how the line swings, in dots. */ readonly out?: { readonly at: P; readonly turn: number; readonly swings: number; /** How much of it is left to be seen. */ readonly seen?: number } | null;
   /** How much it has gathered, 0 to 1. */ readonly grown?: number;
   /** What it has of ours: where its middle is, if not where such a thing hangs, how it is turned, and how large it is drawn. */ readonly load?: { readonly at: P | null; readonly turn: number; readonly size: number; draw(g: G): void } | null;
+  /** How many small ships have flown from its perches. */ readonly gone?: number;
   /** It is about to go off: how white it is, 0 to 1. */ readonly white?: number;
   /** How far the dark has it, 0 to 1, from its stern to its bow. */ readonly dark?: number; /** And how much of it lies over all of the hull. */ readonly dusk?: number;
 };
-export const QUIET: Stands = { open: 0, buckled: 0, burst: 0 };
+export const QUIET: Stands = { open: 0, buckled: 0, burst: 0 }, /** What is left of one: nobody sits there any more. */ LEFT: Stands = { ...QUIET, gone: Infinity };
 
 /** How far each half of a bow opens, in radians. */
 const WIDE = 0.17;
@@ -32,7 +33,7 @@ function blade(g: G, im: HTMLImageElement, { hinge: [x, y], shuts }: Shears, ope
 /** The blade that lies before what the two of them cut. */
 export const paintFront = (g: G, art: Art, made: Shears, open: number): void => { blade(g, art(made.rest), made, open, 1); };
 
-function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, out, white = 0, grown, load }: Stands): void {
+function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, out, white = 0, grown, load, gone = 0 }: Stands): void {
   const part = (name: string, x = 0, y = 0): void => g.drawImage(art(name), x, y);
   const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
   // A net and a hold have it behind them; a hook goes over it.
@@ -73,6 +74,10 @@ function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, 
       // Dark between the jaws, and both of them open.
       if (open > 0.02) { const far = x - 60, c = Math.cos(WIDE * open), z = Math.sin(WIDE * open); g.fillStyle = '#17070f'; g.beginPath(); g.moveTo(x, y - 26); g.lineTo(x - far * 0.55 * c, y - far * 0.55 * z); g.lineTo(x - far * 0.30, y); g.lineTo(x - far * 0.55 * c, y + far * 0.55 * z); g.lineTo(x, y + 26); g.closePath(); g.fill(); }
       part(made.body); for (const [name, side] of [[made.beak, 1], [made.jaw, -1]] as const) { g.save(); g.translate(x, y); g.rotate(side * WIDE * open); g.translate(-x, -y); part(name); g.restore(); } return;
+    }
+    case 'perches': {
+      if (gone < 1) { part(made.rest); return; } const im = art(made.rest), bare = art(made.empty), { y, at } = made, x = at[Math.min(gone, at.length - 1)]!;
+      g.drawImage(im, 0, 0, im.width, y, 0, 0, im.width, y); if (x < im.width) g.drawImage(im, x, y, im.width - x, im.height - y, x, y, im.width - x, im.height - y); g.drawImage(bare, 0, 0, x, bare.height, 0, y, x, bare.height); return;
     }
     case 'lance': {
       if (open < 0.01) { part(made.rest); return; } const im = art(made.rest), from = made.point * open; g.save(); g.beginPath(); g.rect(from, -im.height, im.width, 3 * im.height); g.clip(); part(made.rest); g.restore(); return;
@@ -115,31 +120,40 @@ function darkened(g: G, art: Art, s: Ship, how: Stands, dark: number): void {
 export function paintShip(g: G, art: Art, s: Ship, how: Stands): void {
   const [x, y] = s.mid, under = y + 0.55 * s.thick, was = g.globalAlpha, { buckled, burst } = how;
   // It breaks its back: bow and stern hang down on both sides of the hand.
-  if ((how.dark ?? 0) > 0.01) darkened(g, art, s, how, how.dark!); else if (buckled < 0.01) whole(g, art, s, how); else for (const side of [-1, 1]) { g.save(); g.translate(x, under); g.rotate(side * buckled); g.translate(-x, -under); g.beginPath(); if (s.forks !== true) g.rect(side < 0 ? -s.w : x - 1, -s.w, side < 0 ? s.w + x + 2 : 2 * s.w, 3 * s.w); else { g.rect(x - 1, y - 0.6 * s.thick, 2 * s.w, 1.2 * s.thick); if (side < 0) g.rect(-s.w, -s.w, 4 * s.w, 4 * s.w); } g.clip('evenodd'); whole(g, art, s, how); g.restore(); }
-  // What is built of spars has no plates that burst: it splinters along its length, three long ones and the rest short, and no star stands in its middle (asked for so, 2026-12-23).
-  if (burst > 0.02 && s.glass !== undefined) { g.save(); g.globalAlpha = was * Math.min(1, burst); for (const [i, [along, aside, turn, long]] of SPLIT.entries()) { g.save(); g.translate(x + along, y + aside * s.thick); g.rotate(turn); splinter(g, art('peregrine'), i, long); g.restore(); } g.restore(); }
+  if ((how.dark ?? 0) > 0.01) darkened(g, art, s, how, how.dark!); else if (buckled < 0.01) whole(g, art, s, how); else for (const side of [-1, 1]) {
+    const half = (): void => { g.beginPath(); g.rect(side < 0 ? x - 2 * s.w : x - 1, -s.w, side < 0 ? 2 * s.w + 1 : 2 * s.w, 3 * s.w); g.clip(); };
+    // Plates part over the hand; spars bend there, and leave no gap.
+    g.save(); if (s.glass !== undefined && s.forks !== true) half(); g.translate(x, under); g.rotate(side * buckled); g.translate(-x, -under); if (s.glass === undefined) half();
+    if (s.forks === true) { g.beginPath(); g.rect(x - 1, y - 0.6 * s.thick, 2 * s.w, 1.2 * s.thick); if (side < 0) g.rect(-s.w, -s.w, 4 * s.w, 4 * s.w); g.clip('evenodd'); } whole(g, art, s, how); g.restore();
+  }
+  if (burst > 0.02 && s.glass !== undefined) splits(g, art, s, burst);
   else if (burst > 0.02) { const k = s.great === undefined ? s.thick / TORN.thick : 1.1; g.save(); g.globalAlpha = was * Math.min(1, burst); g.translate(x, y); g.scale(TORN.wide * Math.min(1.2, k), TORN.high * k); g.drawImage(art('burst'), -TORN.x, -TORN.y); g.restore(); }
 }
 
-/** Where the splinters of a spar stand out of it: how far along it from the hand, and aside by parts of how thick it is; how they are turned, and how long they are. */
-const SPLIT = [[-96, -0.10, 0.13, 168], [64, 0.12, 0.10, 150], [-14, 0.03, -0.17, 186], [-52, 0.20, 0.34, 62], [112, -0.14, -0.30, 70], [22, -0.22, 0.42, 52], [-128, 0.10, -0.26, 58], [84, 0.24, -0.38, 46]] as const;
+/** Where the splinters stand out of what is built of spars: which one, how far along it from the hand, and aside by parts of how thick it is; how they are turned, and how long they are on a ship of 1240. */
+const SPLIT = [[0, -106, 0.02, 0.10, 190], [1, 92, 0.10, 0.07 + Math.PI, 176], [3, 10, -0.26, -0.13, 168], [4, -52, 0.24, 0.34, 66], [6, 118, -0.16, 2.84, 74], [7, -128, -0.16, -0.26, 60], [4, 84, 0.28, 2.76, 50]] as const;
+/** Its side breaks open there, glass and all, and splinters stand out of it along its length: three long ones and the rest short, and no star stands in its middle (asked for so, 2026-12-23). */
+function splits(g: G, art: Art, { mid: [x, y], thick, w, bare }: Ship, burst: number): void {
+  const k = thick / CRUSHED.thick, im = art(CRUSHED.name), long = Math.sqrt(w / 1240); g.save(); g.globalAlpha *= Math.min(1, burst); if (bare === undefined) g.drawImage(im, x - CRUSHED.at[0] * k, y - CRUSHED.at[1] * k, im.width * k, im.height * k);
+  for (const [n, along, aside, turn, size] of SPLIT) { g.save(); g.translate(x + along * long, (bare ?? y) + aside * thick); g.rotate(turn); splinter(g, art(SHEET), n, size * long); g.restore(); } g.restore();
+}
 /** The sheet of what a hull tears into (torn.webp): the open end of a piece that points to the bow and of one that points to the stern, frames and all, each with the place where it goes on as a hull and how thick it is there; and three plates. */
 const ENDS = { bow: { box: [0, 0, 169, 172], at: [46, 87], thick: 150 }, stern: { box: [173, 0, 167, 164], at: [128, 82], thick: 150 } } as const;
 const PLATES = [[0, 176, 277, 128], [281, 176, 294, 125], [0, 308, 285, 130]] as const;
 
 /** One half of it, torn off, where it lay in the whole. */
-export function paintHalf(g: G, art: Art, s: Ship, torn: Torn, side: 'bow' | 'stern', how: Stands = QUIET): void {
+export function paintHalf(g: G, art: Art, s: Ship, torn: Torn, side: 'bow' | 'stern', how: Stands = LEFT): void {
   const { box: [x, y, w, h], at, thick } = ENDS[side], far = 4 * s.w, ragged = side === 'bow' ? 1 : -1; g.save(); g.beginPath();
   // Its edge goes to and fro, and further out where the open end lies over it.
-  const under = (at: number): number => torn.hulls.reduce((n, [middle, one]) => Math.max(n, Math.abs(at - middle) < 0.36 * one ? 0.36 * one : 0), 0);
+  const under = (at: number): number => torn.hulls.reduce((n, [middle, one]) => Math.max(n, s.glass === undefined && Math.abs(at - middle) < 0.36 * one ? 0.36 * one : 0), 0);
   g.moveTo(torn.x - ragged * far, -far); g.lineTo(torn.x, -far); for (let i = 0; i <= 40; i++) { const at = s.mid[1] * (i / 20); g.lineTo(torn.x + ragged * (under(at) + (i % 2 === 0 ? 0 : 0.05 * s.thick)), at); } g.lineTo(torn.x, far); g.lineTo(torn.x - ragged * far, far); g.closePath(); g.clip(); whole(g, art, s, how); g.restore();
-  if (s.glass !== undefined) { for (const [middle, one] of torn.hulls) for (let i = 0; i < 5; i++) { g.save(); g.translate(torn.x + ragged * 10, middle + (i / 4 - 0.5) * 0.8 * one); g.rotate((side === 'bow' ? 0 : Math.PI) + (i / 4 - 0.5) * 0.9 + (i % 2 === 0 ? 0.12 : -0.1)); g.translate(24, 0); splinter(g, art('peregrine'), i, 74 + 16 * ((i * 3) % 4)); g.restore(); } return; }
+  if (s.glass !== undefined) { for (const [n, [middle, one, lies]] of torn.hulls.entries()) { g.save(); g.translate(torn.x, middle); tornEnd(g, art(SHEET), side, one, lies === undefined ? null : { n, lies }); g.restore(); } return; }
   for (const [middle, one] of torn.hulls) { const k = one / thick, kx = Math.min(k * 1.15, 1.5); g.drawImage(art('torn'), x, y, w, h, torn.x - at[0] * kx, middle - at[1] * k, w * kx, h * k); }
 }
 /** One of the plates that fly off, its middle at 0,0. */
-export function paintPlate(g: G, art: Art, s: Ship, n: number, long: number): void { if (s.glass !== undefined) return splinter(g, art('peregrine'), n, long); const [x, y, w, h] = PLATES[n % PLATES.length]!, k = long / w; g.drawImage(art('torn'), x, y, w, h, -long / 2, (-h * k) / 2, long, h * k); }
+export function paintPlate(g: G, art: Art, s: Ship, n: number, long: number): void { if (s.glass !== undefined) return splinter(g, art(SHEET), n, long); const [x, y, w, h] = PLATES[n % PLATES.length]!, k = long / w; g.drawImage(art('torn'), x, y, w, h, -long / 2, (-h * k) / 2, long, h * k); }
 /** Where the middle of what is left of it lies in the whole, and how long that is. */
-export const leftOf = (s: Ship): { readonly mid: P; readonly w: number } => { if (typeof s.left === 'string') return { mid: s.mid, w: s.w }; if (isBeaten(s.left)) return { mid: [s.left.bowAt[0] + 155, s.left.bowAt[1] + 216], w: 311 }; const from = Math.min(0, s.bow[0]); return { mid: [(from + s.left.x) / 2, s.mid[1]], w: (s.left.x - from) * 1.12 }; };
+export const leftOf = (s: Ship): { readonly mid: P; readonly w: number } => { if (typeof s.left === 'string') return { mid: s.mid, w: s.w }; if (isBeaten(s.left)) return { mid: [s.left.bowAt[0] + 155, s.left.bowAt[1] + 216], w: 311 }; const from = Math.min(0, s.bow[0]); const to = s.left.x + (s.glass === undefined ? 0 : 0.45 * Math.max(...s.left.hulls.map(([, one]) => one))); return { mid: [(from + to) / 2, s.mid[1]], w: (to - from) * 1.12 }; };
 /** What is left of it, its middle at 0,0 and `long` from end to end. */
 export function paintWreck(g: G, art: Art, s: Ship, long: number): void {
   g.save(); if (typeof s.left === 'string' || isBeaten(s.left)) { const im = art(typeof s.left === 'string' ? s.left : s.left.bow), k = long / im.width; g.scale(k, k); g.drawImage(im, -im.width / 2, -im.height / 2); } else { const { mid, w } = leftOf(s), k = long / w; g.scale(k, k); g.translate(-mid[0], -mid[1]); paintHalf(g, art, s, s.left, 'bow'); } g.restore();
