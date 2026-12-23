@@ -98,7 +98,6 @@ export class Player {
   private readonly playing = new Map<Room, Playing>();
   private palette: Palette | null = null;
   private wanted: Room[] = [];
-  private soon: Room[] = [];
   private drawing = false;
   private owed: { cue: Cue; theirs: boolean; until: number }[] = [];
 
@@ -116,12 +115,10 @@ export class Player {
     this.place.gain.value = loudOfPlace;
   }
 
-  /** The sounds of a game's page, or of none; the rooms heard there now, and those that will be wanted next. */
-  enter(palette: Palette | null, rooms: readonly string[], soon: readonly string[] = []): void {
+  /** The sounds of a game's page, or of none, and the rooms heard there now. */
+  enter(palette: Palette | null, rooms: readonly string[]): void {
     this.palette = palette;
-    const named = (names: readonly string[]): Room[] => names.flatMap((name) => palette?.rooms[name] ?? []);
-    this.wanted = named(rooms);
-    this.soon = named(soon).filter((room) => !this.wanted.includes(room));
+    this.wanted = rooms.flatMap((name) => palette?.rooms[name] ?? []);
     this.lay();
     void this.drawNext();
   }
@@ -212,7 +209,7 @@ export class Player {
     }
   }
 
-  /** What is still to be drawn, the first thing first: a take of every voice, the frame's before the game's own; the rooms of this page; the other takes; the rooms to come. */
+  /** What is still to be drawn, the first thing first: a take of every voice, the frame's before the game's own; the rooms of this page; the other takes. */
   private next(): (() => Promise<void>) | null {
     const own = Object.entries(this.palette?.voices ?? {});
     const theirs = Object.entries(this.common.voices);
@@ -230,18 +227,18 @@ export class Player {
         this.settleOwed();
       });
     };
-    const loop = (rooms: Room[]) => {
-      const due = rooms.find((room) => !this.loops.has(room));
+    const loop = () => {
+      const due = this.wanted.find((room) => !this.loops.has(room));
       return due && (async () => {
         const name = Object.entries(this.palette?.rooms ?? {}).find(([, room]) => room === due)?.[0] ?? 'room';
         this.loops.set(due, await drawRoom(name, due).catch(() => null));
         for (const old of [...this.loops.keys()]) {
-          if (this.loops.size > ROOMS_KEPT && ![...this.wanted, ...this.soon].includes(old) && !this.playing.has(old)) this.loops.delete(old);
+          if (this.loops.size > ROOMS_KEPT && !this.wanted.includes(old) && !this.playing.has(old)) this.loops.delete(old);
         }
         this.lay();
       });
     };
-    return take(0) ?? loop(this.wanted) ?? take(1) ?? take(2) ?? loop(this.soon) ?? null;
+    return take(0) ?? loop() ?? take(1) ?? take(2) ?? null;
   }
 
   private async drawNext(): Promise<void> {
