@@ -11,8 +11,17 @@ ${of('.hb-index [aria-current] button')} { background: #311932; color: #fbefe3; 
 /* No frame and no ground: what is painted for this look stands on the black; an older picture has its own ground and ends softly. */
 ${of('.hb-art')} { background: none; border-radius: 0; } ${of('.hb-art[data-old] img')} { border-radius: 50%; } ${of('svg:has(> image)')} { overflow: visible; } ${of('.hb-kinds [aria-pressed="true"] svg')} { filter: none; }
 /* A part as the game shows it: in her hand, with what it does under it, and no card round it. */
-[data-look="new"] .hb-leaf { filter: none !important; } [data-look="new"] .hb-leaf > .hf-hide :is(.fill, .rim) { display: none; } [data-look="new"] .hb-leaf > .hf-words { left: 0; right: 0; }
-[data-look="new"] .hb-leaf > .hb-hand { position: absolute; inset: 0 0 auto; display: grid; place-items: center; } [data-look="new"] .hb-hand > img { max-width: 100%; max-height: 100%; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+[data-look="new"] .hb-leaf { filter: none !important; } [data-look="new"] .hb-leaf > .hf-words { position: static; margin-top: 8px; } [data-look="new"] .hb-leaf .hf-card-name i { font-size: max(var(--least), .72em); }
+[data-look="new"] .hb-hand { display: block; } [data-look="new"] .hb-hand > img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+[data-look="new"] .hb-hand[data-old] > img { object-fit: cover; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
 [data-look="new"] .hb-leaf > .hf-grip-of { left: 0; color: #fbefe3 !important; } [data-look="new"] .hb-leaf > .hf-grip-of b { text-shadow: 0 0 3px #0d0310, 0 0 8px #0d0310 !important; } [data-look="new"] .hb-leaf > .hf-grip-of[data-changed="true"] { color: #9ad6c9 !important; }
-[data-look="new"] .hb-lift:hover > * { transform: none; } [data-look="new"] .hb-lift:hover .hf-card-name { color: #f0a096; }
+[data-look="new"] .hb-lift:hover > * { transform: none; } [data-look="new"] .hb-lift:hover .hf-card-name { color: #f0a096; } ${of('.hb-three figure')} { grid-template-rows: 1fr auto; }
+/* Somebody in their place: it ends softly. */
+${of('.hf-figure[data-place]')} { object-fit: cover; -webkit-mask-image: radial-gradient(closest-side, #000 66%, transparent); mask-image: radial-gradient(closest-side, #000 66%, transparent); }
+/* What is chosen is filled as in the settings, and no louder. */
+${of('.hb-views [aria-pressed="true"], .hb-sift [aria-pressed="true"]')} { background: #6f1d3b !important; color: #fbefe3; }
+/* A stop has the room its picture takes. The ways between them are cords of hers, on the black: no frame, and no plate under a stop. */
+${of('svg:has(> image)')} { margin-inline: var(--over, 0px); } ${of('.hb-legend button')} { grid-template-columns: 70px 1fr; } ${of('.hb-from-stop')} { grid-template-columns: 62px 1fr; } ${of('.hb-from-stop > svg')} { justify-self: center; }
+${of('.hb-chart')} { background: none; box-shadow: none; } ${of('.hb-chart > svg path')} { stroke: #a8737f; stroke-width: 2.4; } ${of("button.hb-at, .hb-at")} { background: none !important; }
+${of('.hb-stops > section')} { border-top: 1.5px solid var(--rule); }
 `;

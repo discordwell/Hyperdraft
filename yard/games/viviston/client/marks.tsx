@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { StopKind } from "../rules/types.ts";
 import { wanted } from "../look/wanted.ts";
 import { Node } from "./node.tsx";
-import { paintedFace } from "../look/people.ts";
+import { paintedFace, shotOf } from "../look/people.ts";
 import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
 import { HEADS } from "./heads.ts";
@@ -127,5 +127,5 @@ export function Figure({ id, w, h }: { readonly id: string; readonly w: number |
   const { src: url, head } = seen(id), style = { width: w, height: h };
   if (url === null) return <Pod id={id} w={w} h={h} />;
   if (head?.[3] === "waist") return <span className="hf-figure hf-window" style={style}><span><img src={url} alt="" draggable={false} /></span></span>;
-  return <img className="hf-figure" src={url} alt="" draggable={false} style={style} />;
+  return <img className="hf-figure" data-place={(wanted && shotOf(id, "again")?.is === "place") || undefined} src={url} alt="" draggable={false} style={style} />;
 }
