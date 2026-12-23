@@ -109,7 +109,7 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
           <ThingOnTray key={thingName(x)} t={x} o={props.o} w={w} h={h} short={off ? short : null} />
         ))}
       </span>
-      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: TAG, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, color: PALETTE.paper }}>
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: TAG, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
         {t.things.some((x) => x.on === "card" && x.own) && <OwnCaption />}
         <Tag t={t} off={off} />
       </span>

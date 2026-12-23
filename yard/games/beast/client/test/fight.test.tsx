@@ -959,11 +959,11 @@ describe("the gesture table", () => {
   });
 
   // Regression (the fight unit, T7 r10, 2026-12-15): the table read every action but a play and an end as a click on its
-  // key, and Nan's hatch draws no control with a removal's key until a card is picked (round 1's rule, kept by the pages):
+  // key, and the Shop draws no control with a removal's key until a card is picked (round 1's rule, kept by the pages):
   // a removal had no gesture the page could take.
-  // Since LN539 (2026-12-19) his deck is drawn only once Nan's take-out offer is pressed: the gesture opens it, picks the
+  // Since LN539 (2026-12-19) his deck is drawn only once the take-out offer is pressed: the gesture opens it, picks the
   // card, then presses the take-out control, which carries the key once the card is picked; never one click on a card.
-  it("makes a removal through Nan's offer, the card's pick and the take-out control, never a single click", () => {
+  it("makes a removal through the Shop's offer, the card's pick and the take-out control, never a single click", () => {
     const removal = { key: "removeCard:7" as ActionKey, action: { t: "removeCard", card: 7 } } as unknown as Parameters<typeof gestures>[0];
     expect(gestures(removal, o)).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]', via: [`[data-control="${TAKE_OUT.open}"]`, '[data-control="pick-out:7"]'] });
   });
@@ -1258,14 +1258,25 @@ describe("SCP-3125 on his lens", () => {
   const obs = (s: GameState): BeastObs => engine.observe(s as BeastState) as BeastObs;
 
   it("sits on his lens in a fight from the control room on, and not before it, in Act 1, or in the run's last fight", () => {
-    expect(lensOn(obs(start))).toBe(false);
-    expect(lensOn(obs(on(2, 9)))).toBe(false);
-    expect(lensOn(obs(on(2, 10)))).toBe(true);
-    expect(lensOn(obs(on(3, 1)))).toBe(true);
+    expect(lensOn(obs(start))).toBeNull();
+    expect(lensOn(obs(on(2, 9)))).toBeNull();
+    expect(lensOn(obs(on(2, 10)))).toBe(0);
+    expect(lensOn(obs(on(3, 1)))).toBeGreaterThan(0);
     const three = obs(on(3, 1));
     if (three.screen.view !== "encounter") throw new Error("no fight");
     const gate = { ...three, screen: { ...three.screen, case: { id: lastCaseOf(gameAt(three), three)!.id, name: "gate" } } } as BeastObs;
-    expect(lensOn(gate)).toBe(false);
+    expect(lensOn(gate)).toBeNull();
+  });
+
+  // The coordinator, 2026-12-23 (ADDENDUM-289): "in the same corner of his video, a little larger each time".
+  it("is a little larger every day, in the same corner", () => {
+    const days = [...[10, 11, 12].map((d) => [2, d] as const), ...Array.from({ length: 11 }, (_, i) => [3, i + 1] as const)];
+    const { layout } = render(on(2, 12), 1728, 934);
+    const spots = days.map(([act, day]) => lensSpot(layout, [], [], lensOn(obs(on(act, day)))!)!);
+    for (const [i, s] of spots.entries()) {
+      expect([s.x, s.y]).toEqual([spots[0]!.x, spots[0]!.y]);
+      if (i > 0) expect(s.w, days[i]!.join(" day ")).toBeGreaterThan(spots[i - 1]!.w);
+    }
   });
 
   // Regression (G2 r2 p0, the looker-screen 3, 2026-12-17): at 1024 by 768 the Director's first beat broke onto two short
@@ -1299,7 +1310,7 @@ describe("SCP-3125 on his lens", () => {
       const { markup, model, layout } = render(on(2, 12), w, h);
       const said = DRESS.captions!(model);
       const figures = [layout.stands.get(HERO)!, ...layout.things.flatMap((t) => (t.stand === "shut" ? [] : [layout.stands.get(t.figure)!]))];
-      const spot = lensSpot(layout, figures, said);
+      const spot = lensSpot(layout, figures, said, 1);
       expect(spot, size).not.toBeNull();
       expect(onPage(markup, '[data-lens-smudge=""]'), size).toBe(true);
       expect(spot!.w, size).toBeLessThanOrEqual(LENS.most);

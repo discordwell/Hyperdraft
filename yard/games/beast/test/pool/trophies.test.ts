@@ -46,7 +46,7 @@ describe("P-trophies", () => {
     expect(trophyRuleFaults("P-trophies")).toEqual([]);
   });
 
-  it("every trophy of the skeleton has its relic in the pack, at its rarity (boss and Nan's shelf among them)", () => {
+  it("every trophy of the skeleton has its relic in the pack, at its rarity (the bosses' and the opening's among them)", () => {
     expect(relicsMissing()).toEqual([]);
   });
 });
@@ -67,7 +67,7 @@ describe("P-trophies: the relics", () => {
     expect([...CORE].sort()).toEqual(["clipboard", "reading_glasses", "snack_bag", "sticky_note"]);
   });
 
-  it("gives each trophy the skeleton's name and rarity: 17 common, 19 uncommon, 12 rare, 10 boss, none on Nan's shelf yet", () => {
+  it("gives each trophy the skeleton's name and rarity: 17 common, 19 uncommon, 12 rare, 10 boss, none of the Shop's own yet", () => {
     for (const k of SKELETON_KEYS) expect([k, relicOf(k)?.name, relicOf(k)?.rarity]).toEqual([k, TROPHIES[k].name, TROPHIES[k].rarity]);
     const count = (r: string): number => RELICS.filter((x) => x.rarity === r).length;
     expect([count("common"), count("uncommon"), count("rare"), count("boss"), count("fence")]).toEqual([17, 19, 12, 10, 0]);
@@ -90,7 +90,7 @@ describe("P-trophies: the relics", () => {
     }
   });
 
-  it("opens the run on three of Nan's ten, drawn by the run (synthesis 6; A3 r2, ask A3-nan-draw)", () => {
+  it("opens the run on three of the storeroom's ten, drawn by the run (synthesis 6; A3 r2, ask A3-nan-draw)", () => {
     const opening = SKELETON_KEYS.filter((k) => TROPHIES[k].opening);
     expect([...LOCKER_TEN].sort()).toEqual([...opening].sort());
     expect(game.content.firstChoice?.relics).toEqual(LOCKER_TEN.map(trophyId));
