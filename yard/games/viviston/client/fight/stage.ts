@@ -35,6 +35,7 @@ import { shows } from "./shows.ts";
 import { behind, DRAWN, grazes, hooked, longship, moorings, moved, near, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { asNow, END, known, leads, learnt, line, stays } from "./teach.ts";
+import { takes } from "./taken.ts";
 import type { News } from "./left.ts";
 import { counts, reads } from "./left.ts";
 import { comes } from "./play.ts";
@@ -1123,7 +1124,7 @@ export class Stage {
   /** The fight a playing turn is on its way to. */
   get next(): Fight { const s = this.shown as Shown; return s.next ?? s.see; }
   /** The fight is won. */
-  homeward(): void { const v = this.view as Fight; this.going = { from: this.now, ids: new Set(this.o.rules.keeps(v)) }; }
+  homeward(): void { const v = this.view as Fight; const ids = this.o.rules.keeps(v); this.going = { from: this.now, ids: new Set(ids) }; takes(ids.flatMap((id) => { const q = thingOf(v, id); return q?.kind === "wreck" ? [{ id, kind: q.of ?? "picket" }] : []; })); }
   /** The paint of a container, the same in her hand as on her back. */
   private paint(id: string): string | null {
     const at = this.berths.get(id), now = at === undefined ? null : this.o.her.paint(at);
