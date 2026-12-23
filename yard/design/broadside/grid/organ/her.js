@@ -54,7 +54,7 @@ const part7 = (q) => (q.end ? (q.end > 0 ? q.i % 2 : 6 - q.i % 2) : Math.round(c
 // ---------------------------------------------------------------- she herself
 export function make(kind, { side = 'you', square = S } = {}) {
   const p = new T.Group(), b = build({ fine: !phone && !without('town') }); p.sway = new T.Group(); p.sway.name = 'her'; p.add(p.sway); p.sway.add(b.all); p.rotation.order = 'YXZ'
-  Object.assign(p, { kind, side, square, u: square / S, body: b, queue: Promise.resolve(), bolted: [], blows: [], fired: [], heel: 0, heelV: 0, spin: 0, lit: new Float32Array(LIGHTS).fill(1), shown: new Float32Array(LIGHTS).fill(1), woke: -99, deep: 0, dark: [], house: [1, 1], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
+  Object.assign(p, { kind, side, square, u: square / S, body: b, queue: Promise.resolve(), bolted: [], blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, spin: 0, lit: new Float32Array(LIGHTS).fill(1), shown: new Float32Array(LIGHTS).fill(1), woke: -99, deep: 0, dark: [], house: [1, 1], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.air = air; p.scale.setScalar(p.u); fill(p, { port: Array(7).fill(1), starboard: Array(7).fill(1) }); she = p; return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); return put(p) }
@@ -100,7 +100,7 @@ const DO = {
     /* She draws breath: what is ready goes down in all her pipes at once, and then they fill one after the other from her bow, and for a moment all of them stand there full */
     const turn = new Map(list.filter((e) => e.q && !e.again).map((e, i, l) => [e.q, i / Math.max(1, l.length)])), each = 1 / Math.max(1, turn.size), up = first * 0.92, fill = all < 0.3 ? undefined : (q, x, t) => { const i = turn.get(q); if (i == null) return 1; const at = 0.24 + (up - 0.24) * (i + each * x) * 0.80; return Math.max(1 - 0.9 * smooth(0, 0.20, t), smooth(at, at + (up - 0.24) * 0.20, t)) }
     return { len, f(t) {
-      list.forEach((e, i) => { if (e.gone || t < e.t) return; e.gone = true; e.t0 = clock - (t - e.t); p.heelV -= e.s * 0.052 * all / Math.max(5, n) * 5; const q = e.q; if (!e.again) { q.air = 0; q.want = 0; q.shot = e.t0; q.back = clock + 5 } U.uGun.value[e.k].set(e.end ? e.end * 161 : e.x, e.end ? 0 : e.s * 62); U.uLine.value[e.k].set(...e.l); p.fired[e.k] = e; voice.gun(q ? part7(q) : 3, e.s, last - e.t, i === n - 1, e.again) })
+      list.forEach((e, i) => { if (e.gone || t < e.t) return; e.gone = true; e.t0 = clock - (t - e.t); p.backV -= e.s * 0.050 * all / Math.max(5, n) * 5; const q = e.q; if (!e.again) { q.air = 0; q.want = 0; q.shot = e.t0; q.back = clock + 5 } U.uGun.value[e.k].set(e.end ? e.end * 161 : e.x, e.end ? 0 : e.s * 62); U.uLine.value[e.k].set(...e.l); p.fired[e.k] = e; voice.gun(q ? part7(q) : 3, e.s, last - e.t, i === n - 1, e.again) })
       const push = smooth(first, first + span, t) * (1 - smooth(first + span * 0.9, len, t)), quiet = t < last + 1.15; put(p, { fill: fill && t < first ? (q, x) => fill(q, x, t) : undefined, dims: quiet ? dims : undefined, hush: quiet ? all : 0, kick: -way * 7 * push }) } }
   },
   /** slow to begin, the whole length of her. Her anchor comes last (sway) */
@@ -146,9 +146,9 @@ export const now = () => clock, points = (n) => { U.uPx.value = n }
 /** For one picture off the board (../pieces/cards.js) she is as it says there, and then as she was. full(part): how full a part of a side is, 0 to 1 (seven to a side, x along her, s 1 starboard); shots: [{ x, s, far, age }] guns that have just spoken (mute: only their light on her and on the ice);
  *  dark: districts that are out; house: how bright her rooms are; close: how near she is seen, as in the first look. Nothing here goes by the clock, so it can be done between two pictures of the fight. Gives back what undoes it */
 export function sit(p, { full = () => 1, shots = [], dark = [], house = 1, hush = 0, close = 1, mute = false } = {}) {
-  const own1 = ['parts', 'of', 'fired', 'dark', 'blows', 'act', 'bolted', 'shape', 'told', 'laid', 'down', 'woke', 'deep', 'heel', 'spin', 'hush', 'fill', 'dims', 'close', 'lit', 'shown', 'house', 'late'], was = own1.map((k) => p[k]), u = { hush: U.uHush.value, close: U.uClose.value, fine: U.uFine.value, gun: U.uGun.value.map((v) => v.clone()), line: U.uLine.value.map((v) => v.clone()) }
+  const own1 = ['parts', 'of', 'fired', 'dark', 'blows', 'act', 'bolted', 'shape', 'told', 'laid', 'down', 'woke', 'deep', 'heel', 'back', 'spin', 'hush', 'fill', 'dims', 'close', 'lit', 'shown', 'house', 'late'], was = own1.map((k) => p[k]), u = { hush: U.uHush.value, close: U.uClose.value, fine: U.uFine.value, gun: U.uGun.value.map((v) => v.clone()), line: U.uLine.value.map((v) => v.clone()) }
   const off = p.sway.children.filter((c) => c.ship === p && c.at0), rest = p.children.filter((c) => c !== p.sway && c.visible); for (const c of off) p.sway.remove(c); for (const c of rest) c.visible = false
-  Object.assign(p, { parts: [], bolted: [], blows: [], shape: '', told: true, act: null, close: undefined, woke: -99, deep: 0, heel: 0, spin: 0, late: null, dark: [...dark], lit: Float32Array.from({ length: LIGHTS }, (_, i) => (dark.includes(i) ? 0 : 1)), shown: new Float32Array(LIGHTS), house: [house, house], fired: [] })
+  Object.assign(p, { parts: [], bolted: [], blows: [], shape: '', told: true, act: null, close: undefined, woke: -99, deep: 0, heel: 0, back: 0, spin: 0, late: null, dark: [...dark], lit: Float32Array.from({ length: LIGHTS }, (_, i) => (dark.includes(i) ? 0 : 1)), shown: new Float32Array(LIGHTS), house: [house, house], fired: [] })
   fill(p, { port: Array(7).fill(1), starboard: Array(7).fill(1) }, true); for (const q of p.parts) { q.air = q.want = full(q); q.shot = -99 }
   shots.forEach(({ x, s = 1, far = 120, age = 0.1 }, k) => { const q = p.parts.find((q) => q.s === s && Math.abs(q.x - x) <= 25), l = [...world(p, x, s * S), ...world(p, x, s * (S + far))]; if (q) { q.shot = clock - age; q.air = 0 } U.uGun.value[k].set(x, s * 62); U.uLine.value[k].set(...l); p.fired[k] = { s, end: 0, x, q, l, t0: clock - age, hung: true, guns: mute ? [] : p.body.guns.filter((g) => g.s === s && Math.abs(g.x0 - x) <= 25.1) } })
   p.act = { t0: clock, len: Infinity, f: () => put(p, { dims: [house, house] }) }; RING.uLaneOf.value.w = 0 /* where she has been in this fight is not what the card tells */; U.uHush.value = hush; U.uClose.value = close; U.uFine.value = 1; p.body.round(true)
@@ -169,7 +169,7 @@ export function frame(camera, seconds) {
 /** her shadows are painted again when she, the light or one of her guns has moved */
 function shadows(p) {
   if (p.wall) return // the wall says itself when: ../pieces/wall.js
-  const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 200, p.sway.position.z * 4, p.body.hang.side * 60, p.body.hang.round * 40, p.body.hang.along * 60, p.sway.children.length, p.sway.children.some((c) => c.act) ? clock * 1e3 : 0, p.laid, p.close === undefined ? 0 : 1, ...p.parts.map((g) => g.air * 50)], clock, 5)
+  const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 140, p.sway.position.z * 4, p.body.hang.side * 60, p.body.hang.round * 40, p.body.hang.along * 60, p.sway.children.length, p.sway.children.some((c) => c.act) ? clock * 1e3 : 0, p.laid, p.close === undefined ? 0 : 1, ...p.parts.map((g) => g.air * 50)], clock, 5)
 }
 function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 function live(p, dt) {
@@ -182,11 +182,11 @@ function live(p, dt) {
   p.body.breathe((g) => { const q = p.of.get(g), air1 = q && (p.fill ? Math.min(q.air, p.fill(q, g.end ? 0.5 : clamp((q.x + 25 - g.x) / 50))) : q.air); if (m) return g.end || g.s > 0 ? [0, -1] : [m.guns, m.age(g.x)]; return q ? [air1 * (1 - 0.8 * (p.close ?? 0)), clock - q.shot > 6 ? -1 : clock - q.shot] : g.end ? null : [0, -1] })
   U.uRun.value += (p.run - U.uRun.value) * (1 - Math.exp(-dt * 3)); shine(p); air.tick(p, dt, light, U.uHush.value)
 }
-/** What is heavy goes on by itself: she leans into a side and out of a swing and comes back when it is long over, and her anchor swings when she has stopped */
+/** What is heavy goes on by itself: she leans out of a swing and comes back when it is long over, and her anchor swings when she has stopped. A side of hers is slower still: she lies furthest over when the last gun is long quiet, and takes seven seconds to come up again */
 function sway(p, rate, dt) {
   p.spin += (rate - p.spin) * (1 - Math.exp(-dt * 3)); const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n, to = clamp(-p.spin * 0.14, -0.12, 0.12)
-  for (let i = 0; i < n; i++) { p.heelV += (-3.2 * (p.heel - to) - 1.5 * p.heelV) * h; p.heel += p.heelV * h }
-  if (!calm) { p.sway.rotation.x += p.heel; p.body.hang.step(rate, p.run, dt) } p.body.hang.put(p.body.iron)
+  for (let i = 0; i < n; i++) { p.heelV += (-3.2 * (p.heel - to) - 1.5 * p.heelV) * h; p.heel += p.heelV * h; p.backV += (-0.72 * p.back - 0.92 * p.backV) * h; p.back += p.backV * h }
+  if (!calm) { p.sway.rotation.x += p.heel + p.back; p.body.hang.step(rate, p.run, dt) } p.body.hang.put(p.body.iron)
 }
 /** what is brighter than a surface can be: the mouths of her guns and the shots that leave them */
 function shine(p) {

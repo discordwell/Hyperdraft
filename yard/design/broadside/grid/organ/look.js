@@ -78,7 +78,7 @@ const CAST = /* glsl */`
     #endif
   }
 `
-const LIT_V = '\n#include <common>\n#include <shadowmap_pars_vertex>\n', LIT_F = '\n#include <common>\n#include <packing>\n#include <lights_pars_begin>\n#include <shadowmap_pars_fragment>\n' + CAST
+export const LIT_V = '\n#include <common>\n#include <shadowmap_pars_vertex>\n', LIT_F = '\n#include <common>\n#include <packing>\n#include <lights_pars_begin>\n#include <shadowmap_pars_fragment>\n' + CAST
 export const GLSL = COMMON
 const lit = (o) => new T.ShaderMaterial({ lights: true, toneMapped: false, ...o, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), ...U } })
 
@@ -208,7 +208,7 @@ export function ice() {
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
     fragmentShader: /* glsl */`varying vec3 vP; ${LIT_F}${COMMON}${RINGED}
       void main(){ vec2 p = vP.xz; vec2 e0 = p - uEye.xy; float far = length(vec2(dot(e0, vec2(cos(uEye.z), sin(uEye.z)))*0.8, dot(e0, vec2(-sin(uEye.z), cos(uEye.z)))))*434.0/uEye.w; vec3 q = (uInv*vec4(vP, 1.0)).xyz; float off = beside(q.xz);
-        vec4 ring = ringed(vP, 5.0 - off); float light = ring.g*5.4;
+        vec4 ring = ringed(vP, 5.0 - off, smoothstep(mix(uPress.y, uPress.x, smoothstep(-24.0, 24.0, q.z)), -4.0, off)); float light = ring.g*5.4;
         vec2 way = (uInv*vec4(uSun, 0.0)).xz/uSun.y*110.0 + 1e-4, a0 = (vec2(-200.0, -90.0) - q.xz)/way, b0 = (vec2(200.0, 90.0) - q.xz)/way, in0 = min(a0, b0), out0 = max(a0, b0); bool over = min(out0.x, out0.y) >= max(max(in0.x, in0.y), 0.0) && max(in0.x, in0.y) <= 1.0; /* her shadow is asked for only where the way to the sun goes over her: it is a third of what the ice costs */
         float sun = mix(1.0, sunOn(over ? 1 : -1), uCast)*(0.55 + 0.45*shade(vP));
         vec3 col = ring.rgb*(vec3(1.0, 0.86, 0.76)*0.34*sun*(1.0 - 0.75*uHush) + vec3(0.15, 0.21, 0.33)*(1.0 - 0.30*uHush));

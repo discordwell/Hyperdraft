@@ -12,7 +12,7 @@ const LONG = 178, HALF = 66 // she, a little more than she is: what comes in the
 const GONE = 5.5 // seconds until the last of it is under
 
 /** a plate one unit across its half, a corner or two broken off, lying level */
-function slab(seed) {
+export function slab(seed) {
   const n = 5 + Math.floor(rnd(seed, 1) * 3), P = [], N = [], thick = 0.17, a = Array.from({ length: n }, (_, i) => { const w = (i + 0.7 * rnd(i, seed)) / n * Math.PI * 2, r = 0.74 + 0.34 * rnd(i, seed + 3); return [Math.cos(w) * r * 1.15, Math.sin(w) * r * 0.9] })
   const tri = (p, q, r) => { const u = new T.Vector3().subVectors(q, p), v = new T.Vector3().subVectors(r, p), m = u.cross(v).normalize(); for (const c of [p, q, r]) { P.push(c.x, c.y, c.z); N.push(m.x, m.y, m.z) } }, at = ([x, z], y, k = 1) => new T.Vector3(x * k, y, z * k)
   for (let i = 0; i < n; i++) { const p = a[i], q = a[(i + 1) % n]; tri(at([0, 0], thick), at(q, thick, 0.95), at(p, thick, 0.95)); tri(at([0, 0], -thick), at(p, -thick, 0.9), at(q, -thick, 0.9)); tri(at(p, thick, 0.95), at(q, thick, 0.95), at(q, -thick, 0.9)); tri(at(p, thick, 0.95), at(q, -thick, 0.9), at(p, -thick, 0.9)) }

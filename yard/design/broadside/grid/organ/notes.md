@@ -35,5 +35,6 @@
 - A gun or two do not put her lamps out any more (`p.deep` in `her.js`): dark is what she has lost.
 - How she fires a full side: her rooms and lamps go dark, her pipes go down together and fill one after the other from the bow, the row goes, a ship it kills stands up as one column, and the lamps come back one by one. Three strangers were shown six pictures of it: "massive overkill", "very heavy", and of the dark "like a held breath before the shot". In stills nobody sees the push of the guns.
 - How she swings: late, past the heading and back, with the ice cracking before she stirs. Strangers said "big but only moderately heavy" of the old swing and "a huge, slow mass" of this one. The ice and the wake say it; the lean is hardly seen in a still.
+- How she takes a side of her own: slower than she swings. She lies furthest over (six degrees) when the last gun is long quiet, and is upright again some seven seconds later, while the next order is given.
 - Her windows lie on the ice as streaks of light toward the eye (`uFine`, not on a phone). It is what the ice beside a lit town looks like, and it says how high she stands over it.
 - A cloud fades along her length as well as across. Before, it ended at the last cell of her bow in a straight edge.
