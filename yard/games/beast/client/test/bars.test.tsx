@@ -57,14 +57,19 @@ describe("the open cage's bars", () => {
     expect(told?.bars).toBe(3);
   });
 
-  it("lets the guard's pole go with him as he strikes or runs in", () => {
-    const cage = { things: [{ uid: 7, inCage: false, foe: { ask: "guard" } }] } as unknown as Parameters<typeof atTheDoor>[0];
-    const told: CageTold = { ran: [], burst: false };
-    expect(atTheDoor(cage)).toBe(7);
-    expect(atTheDoor(cage, told)).toBe(7);
-    expect(atTheDoor(cage, { ...told, strikes: thingFigure(7) })).toBeNull();
-    expect(atTheDoor(cage, { ...told, struck: [thingFigure(7)] })).toBeNull();
-    expect(atTheDoor(cage, { ...told, ran: [7] })).toBeNull();
-    expect(atTheDoor(cage, { ...told, struck: [thingFigure(8)] })).toBe(7);
+  it("lets the guard's pole go with him as he strikes, runs in or is shut in", () => {
+    type Cage = Parameters<typeof atTheDoor>[0];
+    const cage = (inCage: boolean): Cage => ({ things: [{ uid: 7, inCage, foe: { ask: "guard" } }] }) as unknown as Cage;
+    const quiet: CageTold = { ran: [], burst: false };
+    // The step began with him `inCage`, and the replay has told this much of it.
+    const at = (told: CageTold | null, inCage = false): number | null => {
+      const shown = { turn: { cage: cage(inCage) } };
+      return atTheDoor(cage(false), { obs: shown, shown, view: null, told } as unknown as Parameters<typeof atTheDoor>[1]);
+    };
+    expect(atTheDoor(cage(false))).toBe(7);
+    expect([at(null), at(quiet), at({ ...quiet, struck: [thingFigure(8)] }), at({ ...quiet, shut: 0 })]).toEqual([7, 7, 7, 7]);
+    expect([at({ ...quiet, strikes: thingFigure(7) }), at({ ...quiet, struck: [thingFigure(7)] }), at({ ...quiet, ran: [7] })]).toEqual([null, null, null]);
+    // Regression (filmed 2026-12-23): as the door went to on him, his pole was back in his hand for 0.3 s.
+    expect(at({ ...quiet, shut: 0 }, true)).toBeNull();
   });
 });
