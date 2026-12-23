@@ -98,13 +98,13 @@ const named = (names: readonly string[]): string => `:not([data-press]):is(${nam
 const LIT = `:is([data-press="next"], [data-danger="true"], ${named(["continue", "start", "again", "intro-continue", "scene-continue"])})`;
 const SHADE = `:is([data-press="back"], [role="radio"][aria-checked="false"], ${named(["back", "intro-skip"])})`;
 
-/** The plum round cut letters: their own shape, once round and once more under it. */
+/** The plum round cut letters: their own shape, once round and once more under it, each a touch soft, or their edges together make steps. */
 const ROUND = (() => {
-  const of = 20;
+  const of = 16;
   const at = (i: number, down: string) => `calc(var(--round) * ${Math.cos((2 * Math.PI * i) / of).toFixed(3)}) calc(var(--round) * ${Math.sin((2 * Math.PI * i) / of).toFixed(3)}${down})`;
   const ring = Array.from({ length: of }, (_, i) => at(i, ""));
   const under = Array.from({ length: of / 2 + 1 }, (_, i) => at(i, " + var(--under)"));
-  return [...ring, ...under].map((o) => `${o} ${DEEP}`).join(", ");
+  return [...ring, ...under].map((o) => `${o} .018em ${DEEP}`).join(", ");
 })();
 
 export const KIT_CSS = `
