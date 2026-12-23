@@ -96,6 +96,7 @@ export default defineGame<McBoard>({
     '--t-ground': '#d9ecec', '--t-ink': '#231a33', '--t-panel': '#fff6df', '--t-panel-ink': '#231a33', '--t-accent': '#2c7a45', '--t-accent-ink': '#fffaf0',
     '--t-can': '#ffd45a', '--t-aim': '#e23245', '--t-good': '#1f8f4d', '--t-bad': '#c3203a', '--t-display': "Blockhand, 'Geist', sans-serif", '--t-radius': '3px', '--t-card-w': '124px',
   },
+  drifts: 'heavy', // a block
   Board: World,
   Face,
   Ending,

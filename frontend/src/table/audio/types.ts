@@ -46,12 +46,12 @@ export interface Cue {
  * missing. `graze`, `hit` and `slam` are one blow in three weights and `hurt` is what falls on the person: a game that has
  * only `hit` is heard with it in all four, softer and louder. `down` is the frame's own only where `play` is: a game with a `play`
  * of its own says what touching the table sounds like, or it is not heard; and what a game lets be heard itself in that moment
- * takes the place of it.
+ * takes the place of it. In `dealt` the card slides first, and touches the table 0.05 s into it.
  */
 export const FRAME = [
   'press', 'over', 'lift', 'aim', 'drop', 'back', 'refuse', // the hand: a button; the pointer comes onto a card; it is taken up; held over a place that takes it; let go there; it goes home unplayed; it may not
   'play', 'down', 'draw', 'hit', 'graze', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall', // the table: a card is played, it touches the table (`t-lands`, louder for a heavy one), one is drawn, blows, a blow stopped, a guard put up, life given back, something dies
-  'end', 'turn', 'theirs', 'deal', 'begin', 'win', 'loss', // the match: you end your turn, yours begins, theirs begins, the opening hand, the start, the end
+  'end', 'turn', 'theirs', 'dealt', 'deal', 'begin', 'win', 'loss', // the match: you end your turn, yours begins, theirs begins, one card of the opening hand lies down, the whole hand (of a game that `dealsItself`), the start, the end
 ] as const;
 export type FrameVoice = (typeof FRAME)[number];
 

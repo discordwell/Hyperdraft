@@ -1,7 +1,8 @@
 /** The whole table. The two rows of creatures, the shadows one of them throws on the wall, the candles, the ghosts, and what lies by your hand. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Controls, Hand, Pile, Place, usePlay } from '../../kit';
-import { still } from '../../kit/motion';
+import { say } from '../../audio';
+import { fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
 import { Asked } from './Asked';
@@ -10,7 +11,7 @@ import { Chooses } from './Chooses';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
 import { keepsTheWall } from './keeps';
-import { Kin } from './Kin';
+import { Kin, type Points } from './Kin';
 import { PlanHere, at, u, underLights, usePlan, usePlanOfWindow } from './layout';
 import { Candles, PlaceOnWall, Room } from './Room';
 import { Bell, Match, Spool } from './signs';
@@ -56,7 +57,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   return (
     <PlanHere.Provider value={plan}>
       <div ref={room} className="kin" data-own-blow="" data-own-spent="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-over={ended ? '' : undefined} data-asks={board.deciding ?? undefined}
-        data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place') ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
+        data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place' || (b.burnsOn && !still())) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
 }
@@ -78,22 +79,36 @@ function useShown(board: KinBoard, pointed: string | null): Record<Who, string |
 
 const ON_ITS_WAY = 1200; // ms
 
-/** The creature pointed at. It stays so for a moment after the pointer has left it, which may be on its way to a shadow to read it. */
-function usePointed(): [string | null, (id: string | null) => void] {
-  const [pointed, set] = useState<string | null>(null);
+/** The creature pointed at. It stays so for a moment after the pointer has left it, which may be on its way to a shadow to read it.
+ * When somebody comes to the front of its side that is over: the pointer still lies where the last blow, or your own hand, has left it, and for as
+ * long as he walked the wall went to whoever he took the place of (2026-12-23). It has a say again once it moves. */
+function usePointed(board: KinBoard): [string | null, Points] {
+  const { pointer } = usePlay();
+  const frontOf = (id: string) => { const who = sideOf(board, id); return who && board[who].front; };
+  const [on, set] = useState<{ id: string; front: string | null } | null>(null);
   const leaves = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const point = useCallback((id: string | null) => {
+  const now = useRef(frontOf), lies = useRef<{ x: number; y: number } | null>(null);
+  const [mine, theirs] = [board.you.front, board.foe.front], were = useRef([mine, theirs]);
+  useLayoutEffect(() => {
+    now.current = frontOf;
+    if (were.current[0] !== mine || were.current[1] !== theirs) lies.current = { ...pointer.current };
+    were.current = [mine, theirs];
+  });
+  const point = useCallback<Points>((id, at) => {
     clearTimeout(leaves.current);
-    if (id) set(id);
-    else leaves.current = setTimeout(() => set(null), ON_ITS_WAY);
+    if (!id) leaves.current = setTimeout(() => set(null), ON_ITS_WAY);
+    else if (!lies.current || Math.hypot(at.clientX - lies.current.x, at.clientY - lies.current.y) > 1) {
+      lies.current = null;
+      set({ id, front: now.current(id) });
+    }
   }, []);
   useEffect(() => () => clearTimeout(leaves.current), []);
-  return [pointed, point];
+  return [on && on.front === frontOf(on.id) ? on.id : null, point];
 }
 
 function On({ board }: { board: KinBoard }) {
   const plan = usePlan();
-  const [pointed, point] = usePointed();
+  const [pointed, point] = usePointed(board);
   const shown = useShown(board, pointed);
   return (
     <>
@@ -106,7 +121,7 @@ function On({ board }: { board: KinBoard }) {
       <Pins board={board} />
       <Piles who="foe" />
       <Piles who="you" />
-      <Matches board={board} />
+      {SIDES.map((who) => <Matches key={who} who={who} board={board} />)}
       <Hand className="kin-hand" fan={9} />
       <div className="kin-tools" style={{ top: underLights(plan) }}><Controls /><i className="kin-tool-pictures" aria-hidden><Spool /><Bell /></i></div>
       <Asked board={board} />
@@ -116,7 +131,7 @@ function On({ board }: { board: KinBoard }) {
   );
 }
 
-function Creatures({ who, board, onPoint }: { who: Who; board: KinBoard; onPoint: (id: string | null) => void }) {
+function Creatures({ who, board, onPoint }: { who: Who; board: KinBoard; onPoint: Points }) {
   const plan = usePlan();
   const { zone, table } = usePlay<KinBoard>();
   const half = plan.half[who];
@@ -189,14 +204,31 @@ function Piles({ who }: { who: Who }) {
   );
 }
 
-/** A match for each card you may still feed this turn. */
-function Matches({ board }: { board: KinBoard }) {
-  const { preview } = usePlay<KinBoard>();
-  const n = board.you.cards_to_feed ?? 0;
-  const then = known((preview?.board as KinBoard | undefined)?.you.cards_to_feed) ?? n;
+const FALLS_MS = 300;
+
+/** A match for each card a side may still feed this turn: yours beside your hand, theirs beside their creature. */
+function Matches({ who, board }: { who: Who; board: KinBoard }) {
+  const { preview, table, bind, el } = usePlay<KinBoard>(), lie = `kin:matches:${who}`;
+  const had = useRef(0);
+  const n = board[who].cards_to_feed ?? 0;
+  const then = (who === 'you' && known((preview?.board as KinBoard | undefined)?.you.cards_to_feed)) || n;
   const most = Math.max(n, board.whose === 'you' ? then : n);
+  const card = table.step?.kind === 'play';
+  // Theirs fall on the cloth beside it, out of the card that brought them.
+  useLayoutEffect(() => {
+    const came = [...(el(lie)?.children ?? [])].slice(had.current, n);
+    had.current = n;
+    if (who === 'you') return;
+    came.forEach((e, i) => {
+      const delay = i * 90;
+      if (card) say('clack', { after: (delay + FALLS_MS * 0.55) / 1000, gain: -9, pan: 0.3, theirs: true });
+      if (!still()) fromNow(e.animate([{ opacity: 0, translate: '0 -90%', rotate: '40deg', easing: 'ease-in' }, { opacity: 1, offset: 0.2 }, { translate: '0 0', rotate: '-24deg', offset: 0.55, easing: 'ease-out' }, { translate: '0 -14%', offset: 0.75, easing: 'ease-in' }, {}], { duration: FALLS_MS, delay, fill: 'backwards' }));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n]);
+  const [says, may] = who === 'you' ? ['Cards you may still feed', 'You may'] : ['Cards they may still feed', 'They may'];
   return (
-    <div className="kin-matches" title={n === 1 ? 'You may feed one more card this turn' : `You may feed ${n} more cards this turn`} aria-label={`Cards you may still feed: ${n}`}>
+    <div className="kin-matches" data-who={who} ref={bind(lie)} title={n ? `${may} feed ${n === 1 ? 'one more card' : `${n} more cards`} this turn` : undefined} aria-label={`${says}: ${n}`}>
       {Array.from({ length: most }, (_, i) => <span key={i} data-goes={i >= then ? '' : undefined} data-comes={i >= n ? '' : undefined} style={{ '--i': i } as CSSProperties}><Match /></span>)}
     </div>
   );

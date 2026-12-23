@@ -113,7 +113,7 @@ class Admired(Power):
     short = "Wins: 1 point per cat there"
 
     def won(self, h, t, side):
-        h.score_more(side, h.totals[side][t.place], t.best)
+        h.score_more(side, h.totals[side][t.place], t.best, among=True)
 
 
 class GuardsTheBowl(Power):

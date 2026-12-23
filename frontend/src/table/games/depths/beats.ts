@@ -47,22 +47,24 @@ function answerAt(step: Step<DepthsBoard>, raw: Raw): DepthsBeat['answer'] {
 
 /** What each card that does damage without a torpedo looks like. */
 const BLOWS: Record<string, How> = {
-  'Charge Pattern': 'charges', 'Hunter-Killer': 'charges', 'Heavy Torpedo': 'heavy', Hammerhead: 'heavy', 'Ditching Run': 'dive', 'Black Sea Doctrine': 'volley',
+  'Charge Pattern': 'charges', 'Hunter-Killer': 'charges', 'Heavy Torpedo': 'heavy', Hammerhead: 'heavy', 'Ditching Run': 'dive', 'Magnetic Mine': 'dive', 'Black Sea Doctrine': 'volley',
 };
 
 const QUIET = new Set(['enter', 'moves']);
 
 /** What goes out from the bow, and not from somewhere in the boat. */
 const FROM_THE_BOW = new Set(['Periscope Sweep', 'Heavy Torpedo']);
+/** What comes down over all the boats of its side, and goes into none. */
+const OVER_ALL = 'Whisper Below';
 /** Where a card does its work: in the boat of its own side that it is for, else in the Flagship, who passes it on. */
 function goesTo(step: Step<DepthsBoard>, board: DepthsBoard, by: Who, raw: Raw): { to: string; into: Into } {
   const { flagship, boats } = board[by], has = (kind: string) => step.beats.some((b) => b.kind === kind);
   const own = step.targets.find((id) => boats.includes(id));
   if (own) return { to: own, into: 'hull' };
-  return { to: flagship, into: step.board[by].standing.includes(raw.source as string) ? 'orders' : has('light') ? 'sun' : has('charge') ? 'rack' : FROM_THE_BOW.has(raw.card as string) ? 'bow' : 'hull' };
+  return { to: flagship, into: step.board[by].standing.includes(raw.source as string) ? 'orders' : has('light') ? 'sun' : has('charge') ? 'rack' : raw.card === OVER_ALL ? 'over' : FROM_THE_BOW.has(raw.card as string) ? 'bow' : 'hull' };
 }
-/** For so long a card is on its way, against the other beats: yours is let go of already, theirs has been read. */
-const GOES = { you: 0.68, foe: 0.95 };
+/** For so long a card is on its way, against the other beats. */
+const GOES = { you: 0.68, foe: 0.75 };
 
 /** Where somebody might step in, for all you know, your shot takes as long as if they had been asked: so its time never tells that nobody could.
  * As long as they mostly think, and then the way it runs when they have answered. */
@@ -104,7 +106,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     const card = raw.source as string, by = step.by, is = step.board.cards[card];
     if (!by || !is) return null;
     const side = board[by], { to, into } = goesTo(step, board, by, raw), [torpedoes, sonar] = is.price ?? [0, 0];
-    return { kind: 'goes', card, to, into, says: null, acts: by === 'you', down: true, lasts: GOES[by], set: { // it is paid for as it leaves the hand
+    return { kind: 'goes', card, to, into, says: null, targets: [to], acts: by === 'you', down: true, lasts: GOES[by], set: { // it is paid for as it leaves the hand
       [`${by}.torpedoes`]: Math.max(0, side.torpedoes - torpedoes), [`${by}.sonar`]: Math.max(0, side.sonar - sonar),
       ...(by === 'you' ? { 'you.hand': side.hand.filter((id) => id !== card) } : { 'foe.hand_size': side.hand_size - 1 }),
       ...(into === 'orders' ? { cards: { ...board.cards, [card]: is }, [`${by}.standing`]: [...side.standing, card] } : {}),
@@ -155,7 +157,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     case 'load':
       return { kind, to: id, words: 'Loaded', targets: [id], says: `${called} is loaded again`, good: true, set: { [`${id}.loaded`]: true } };
     case 'mine':
-      return { kind, to: raw.by as string, from: id, blows: { [raw.by as string]: blowOn(step, raw, raw.by as string) } };
+      return { kind, to: raw.by as string, from: id, says: null, lasts: 0.8, set: { [id]: { art: 'sonar_buoy', ...now, name: 'Magnetic Mine', kind: 'mine', seen: true, known: true } } }; // she tears loose, whoever has seen her before; the blow is the strike that follows
     case 'light': {
       const cards = { ...board.cards };
       for (const [k, c] of Object.entries(step.board.cards)) {

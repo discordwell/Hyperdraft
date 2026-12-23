@@ -20,6 +20,21 @@ it('a card held up moves off what it is about, though its words are hidden', () 
   expect(left + 165 <= 222 || top + 231 <= 553).toBe(true);
 });
 
+// Pokémon at a desk, in a film of 23 December 2026: Bravery Charm, for one at their back, was held up over their Active for a second and a half.
+it('puts its words beside it where only they lie over what it is about, and stays where their cards stand', () => {
+  document.body.innerHTML = '<div><div></div><p></p></div>';
+  Object.assign(window, { innerWidth: 1728, innerHeight: 930 });
+  const box = document.body.firstElementChild as HTMLElement, [face, words] = [...box.children] as HTMLElement[], target = new DOMRect(1470, 450, 120, 190);
+  at(box, 1450, 60, 250, 430);
+  at(face, 1450, 60, 250, 350);
+  words.getBoundingClientRect = () => (box.dataset.beside === undefined ? new DOMRect(1440, 420, 270, 70) : new DOMRect(1190, 340, 250, 70));
+  expect({ ...standClear(box, [target]) }).toEqual({ left: 1450, top: 60, width: 250, height: 350 });
+  expect([box.dataset.beside, box.style.left]).toEqual(['', '']);
+  standClear(box, [new DOMRect(1470, 300, 120, 190)]); // its picture lies over this one as well: it goes aside with all of it
+  expect(box.dataset.beside).toBeUndefined();
+  expect(parseFloat(box.style.left)).toBeLessThanOrEqual(1470 - 250);
+});
+
 // Magic on a phone, in a film of 23 December 2026: No More Lies left the creature it was aimed at, and lay over the hand and the big button.
 it('and never moves over your hand', () => {
   document.body.innerHTML = '<div class="t-table"><div class="t-play"><div data-hand></div></div><div id="box"><div></div></div></div>';

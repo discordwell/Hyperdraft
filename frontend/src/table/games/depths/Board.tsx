@@ -6,7 +6,7 @@ import { Component, createRef, useEffect, useLayoutEffect, useMemo, useRef, useS
 import { say } from '../../audio';
 import { Controls, Hand, Painting, Pile, Place, Skull, Stat, Thing, useArrival, usePlay, type Play } from '../../kit';
 import { TABLE } from '../../kit/acting';
-import { copyOf, still } from '../../kit/motion';
+import { copyOf, fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
 import { PRESS_MS } from '../../reading';
 import type { DepthsBeat } from './beats';
@@ -242,8 +242,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   };
 
   // The stage hears first what happened, then how things stand.
-  const raised = table.shows?.id ?? null; // from where a card is held up, its boats go in
-  const told = useRef<{ beat: unknown; step: number | null; raised: string | null }>({ beat: null, step: null, raised: null });
+  const up = document.querySelector('.t-announce-face')?.getBoundingClientRect(); // read before the frame takes the card away: from there its boats go in, wherever it was on its way
+  const told = useRef<{ beat: unknown; step: number | null; raised: 'you' | 'foe' | null }>({ beat: null, step: null, raised: null });
   useLayoutEffect(() => {
     const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say, (id, by) => says(root.current!, stage.current!, id, by));
     const n = table.step?.n ?? null;
@@ -258,20 +258,17 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!, table.beatMs, blow);
       else if (beat.kind === 'mend') s.mend(beat.to!, beat.n ?? 1);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
-      else if (beat.kind === 'mine') s.hit(beat.to!, blow(beat.to!).n);
+      else if (beat.kind === 'mine') s.tears(beat.from!, beat.to!);
       else if (beat.kind === 'sunk') s.sink(beat.to!);
       else if (beat.kind === 'found') s.ping(flag(sideOf(board, beat.to!) === 'you' ? 'foe' : 'you'), beat.to!);
       if (beat.answer) s.answer(beat.answer.by, beat.answer.at, table.beatMs, beat.answer.blow);
     }
-    if (raised !== null && raised !== told.current.raised) {
-      const at = document.querySelector('.t-announce-face')?.getBoundingClientRect();
-      if (at?.width) s.raise({ who: table.coming?.by === 'you' ? 'you' : 'foe', at: { x: at.left + at.width / 2, y: at.top + at.height / 2 } });
-    }
+    if (up?.width && told.current.raised) s.raise({ who: told.current.raised, at: { x: up.left + up.width / 2, y: up.top + up.height / 2 } });
     const step = table.step;
     if (step && told.current.step !== null && n !== told.current.step && step.kind === 'play' && step.by && step.beats.every((b) => /^(play|draw|charge)$/.test(b.kind))) s.signal(step.by);
-    told.current = { beat, step: n, raised };
+    told.current = { beat, step: n, raised: !table.shows ? null : table.coming?.by === 'you' ? 'you' : 'foe' };
     s.set(view);
-    if (raised === null) s.raise(null);
+    if (!table.shows) s.raise(null);
   });
   // Whoever fires winds up while that is on its way: mine as soon as I let go, theirs while it is said.
   const winds = held?.sent && held.can.fire && held.target ? held.id : table.coming?.kind === 'fire' && !table.beats.length ? table.coming.source ?? table.coming.beats[0]?.source ?? null : null;
@@ -471,6 +468,10 @@ function Boat({ b, m, stage, lie, then, may, quiet, saved, guards, finds, lensed
     return () => s.follow(id, null);
   });
   const dark = !mine && !card.seen;
+  useLayoutEffect(() => { // theirs: what is left to be known of it comes with the dark
+    const tags = dark ? el(`thing:${id}`)?.querySelector('.dp-tags') : null, late = (stage.current?.darkIn(id) ?? 0) * 1000;
+    if (tags && late && typeof tags.animate === 'function') fromNow(tags.animate([{ opacity: 0 }, { opacity: 0, offset: late / (late + 160) }, { opacity: 1 }], { duration: late + 160 }));
+  }, [dark]);
   const spot = !!hold && open(`thing:${id}`);
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
   const { now, then: will, went, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = will ?? went;
@@ -592,7 +593,7 @@ class Goes extends Component<Going> {
         const at = place();
         if (!at || still() || typeof at.animate !== 'function') return;
         if (into === 'orders') at.style.visibility = 'visible';
-        at.animate([{ scale: '1' }, { scale: into === 'sun' ? '1.35' : '1.1', offset: 0.3, easing: 'ease-out' }, { scale: '1' }], { duration: 260 });
+        fromNow(at.animate([{ scale: '1' }, { scale: into === 'sun' ? '1.35' : '1.1', offset: 0.3, easing: 'ease-out' }, { scale: '1' }], { duration: 260 }));
       },
     });
   }

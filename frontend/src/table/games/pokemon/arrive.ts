@@ -59,11 +59,11 @@ export const GROWS_APART = 190;
 export const usedAsItCame = (step: Pick<Step, 'kind' | 'beats'>): PkBeat | null =>
   (step.kind === 'evolve' ? (step.beats as unknown as PkBeat[]).find((b) => b.kind === 'strike') ?? null : null);
 const USED_FOR = 330; // what it brings comes out of it while it still burns
-/** So long nothing else begins: the new one has been seen, and is on its way home. */
-export function growsFor(was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 'kind' | 'beats'>): number {
+/** So long nothing else begins: the new one has been seen, and is on its way home. `whole`: it is home, and lies there (your turn is called after that). */
+export function growsFor(was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 'kind' | 'beats'>, whole = false): number {
   return Math.max(0, ...evolved(was, now).map((id, i) => {
     const { comes, glows, stands, home } = growthOf(now.cards[id]);
-    return i * GROWS_APART + comes + glows + stands + (usedAsItCame(step) ? home + USED_FOR : 0);
+    return i * GROWS_APART + comes + glows + stands + (usedAsItCame(step) ? home + USED_FOR : whole ? home : 0);
   }));
 }
 
