@@ -16,7 +16,7 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, listedOr, manyHits, numberWord, readMakes, removal, restHeals, share, waiting } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
@@ -353,4 +353,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["How much harder is Hard?", "What does Hard change?"],
     },
   ],
+  // 2026-12-22: these three come only to a run that holds something they act on, and nothing on their pages said so.
+  ...Object.fromEntries(
+    waiting.map(({ key, id, name, mark, makers }) => [
+      `r:${id}`,
+      [
+        {
+          id: `${key.replaceAll("_", "-")}-comes`,
+          q: `When can I be offered ${name}?`,
+          a: `${name} is offered only once you have ${listedOr(makers)}, which can make a thing ${mark === "Special Guest" ? "a Special Guest" : mark}.`,
+          also: [`Where do I get ${name}?`, `Why do I never see ${name}?`],
+        },
+      ],
+    ]),
+  ),
 };

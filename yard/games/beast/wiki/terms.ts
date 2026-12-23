@@ -20,7 +20,7 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
-import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, makersOf, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
@@ -898,7 +898,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Special Guests?"],
       short: "In the cage it counts 1 more head for each, at its door, in its cell and in a dare.",
-      page: ["Plus One makes a thing a Special Guest: in the cage it counts 1 more head for each."],
+      page: [`${listedAnd(makersOf("Special Guest"))} make a thing a Special Guest: in the cage it counts 1 more head for each.`],
       rules: [],
     }),
     // 2026-12-22 (the cards round): the one word for what stays on a thing and shows on its line, and for nothing else.

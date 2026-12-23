@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, ActNo, CaseId, Check, DeckEntry, Difficulty, EnemyDef, ExampleSetup, ExampleStep, GameState, Json, MechAction, MechCheck, RunState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, bossCase, cloneState, createLog, encSim, enemyMaxHp, finishEncounter, initialRun, legalActions, makeMap, newRun, observe, ownStatus, relicText, removalPrice, runExample, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, cloneState, createLog, encSim, enemyMaxHp, finishEncounter, initialRun, legalActions, makeMap, newRun, observe, ownStatus, relicPool, relicText, removalPrice, runExample, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { ACT_THREE_THINGS } from "../content/act3/things.ts";
@@ -128,6 +128,7 @@ const opsOf = (e: EnemyDef) => e.pattern.actions.flatMap((a) => a.effect as read
 /** How many cards of the deck stand better than they started. */
 const better = (s: GameState): number => Object.values(s.run.deck).filter((c) => c.tier > 0).length;
 /** An answer by its question's id. */
+const comesId = (key: string): string => `${key.replaceAll("_", "-")}-comes`;
 const answer = (id: string): string => Object.values(QUESTIONS).flat().find((x) => x.id === id)!.a;
 
 const HELLOS = [card("Hello1", "hello"), card("Hello2", "hello"), card("Bars1", "put_up_bars")];
@@ -692,6 +693,21 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(answer("hard-differs")).toContain("Buffering");
     },
   },
+  // Each of these comes once the run holds any one of what its answer names (test/trophy-offers.test.ts), and here none before.
+  ...Object.fromEntries(
+    ([["velvet_rope", "Plus One, Knitted for You or Name Tags"], ["collector_shelf", "Plus One, Knitted for You or Name Tags"], ["seekers_lamp", "Peekaboo or Musical Chairs"]] as const).map(([key, makers]): [string, Proof] => [
+      comesId(key),
+      {
+        says: "fact",
+        shows: "The starting deck is never offered it, on either difficulty, and the answer names what brings it.",
+        plays: [],
+        holds: () => {
+          for (const difficulty of ["regular", "hard"] as const) expect(relicPool(game, newRun(game, { seed: seed(7), difficulty }).run, ["common", "uncommon", "rare", "boss"])).not.toContain(trophyId(key));
+          expect(answer(comesId(key))).toContain(`once you have ${makers}, `);
+        },
+      },
+    ]),
+  ),
 };
 
 const asked = Object.entries(QUESTIONS).flatMap(([page, qs]) => qs.map((q) => ({ page, ...q })));
