@@ -37,10 +37,10 @@ export function fits(s, id, b) {
 }
 const whatOf = (K) => (K.ship ? 'out' : K.gun ? 'gun' : K.mine ? 'mine' : 'torpedo')
 /** How much a card can take, in its bay and out of it. */
-export const hullOf = (id) => (CARDS[id].ship ? CARDS[id].hull : 1)
+export const hullOf = (s, id) => (CARDS[id].ship ? CARDS[id].hull + (has(s, 'deck2') ? PARTS.deck2.hull : 0) : 1)
 /** A card goes on bay b. */
 export function load(s, id, b) {
-  const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(id) }
+  const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(s, id) }
   if (K.side) { const q = K.both ? [0, 1, 2, 3, 4, 5] : [0, 1, 2].map((i) => b - (b % 3) + i); for (const k of q) if (k === b || open(s, k)) s.bays[k] = { ...c, part: k === b ? 0 : 1 } } // the card itself lies on the bay that was pressed
   else s.bays[b] = c
   if (K.at === 'once' || (b === 0 && has(s, 'catapult'))) leaves(s, b)
@@ -52,12 +52,12 @@ function leaves(s, b) {
   s.bays[b] = null
   if (K.ship) for (let i = 0; i < pieces(c.card); i++) {
     const at = near(grid(s), x, y); if (!at) return
-    const p = { id: s.next++, kind: plain(c.card), card: c.card, x: at[0], y: at[1], face: s.face, hull: c.hull, of: hullOf(c.card), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: K.fuel ?? null, load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), bay: null, prey: null, boarded: 0, age: 0, struck: 0 }
+    const p = { id: s.next++, kind: plain(c.card), card: c.card, x: at[0], y: at[1], face: s.face, hull: c.hull, of: hullOf(s, c.card), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: K.fuel ?? null, load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), bay: null, prey: null, boarded: 0, age: 0, struck: 0 }
     s.ships.push(p); say({ t: 'new', piece: shipOf(p), bay: b })
   } else {
     const [ax, ay] = cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -1 : 1), more = K.torp && has(s, 'magazine')
-    const p = { id: s.next++, kind: K.mine ? 'mine' : 'torpedo', x: ax, y: ay, face, mine: 1, card: c.card, n: K.hits + (more ? PARTS.magazine.hits : 0), run: K.run ? Math.max(1, K.run + (more ? PARTS.magazine.run : 0)) : 0, turns: K.turns ?? 0, hull: K.hull ?? 1 }
-    s.torps.push(p); say({ t: 'new', piece: smallOf(p), bay: b }); s.pile.push(c.card)
+    const p = { id: s.next++, kind: K.mine ? 'mine' : 'torpedo', x: ax, y: ay, face, mine: 1, card: c.card, n: K.hits + (more ? PARTS.magazine.hits : 0), run: K.run ?? 0, turns: K.turns ?? 0, hull: K.hull ?? 1 }
+    s.torps.push(p); say({ t: 'new', piece: smallOf(p), bay: b }); if (!c.part) s.pile.push(c.card)
     p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] })
   }
 }
@@ -227,7 +227,7 @@ export function work(s) {
 /** Destroyers send their torpedoes, Minelayers leave their mines. */
 function leavesBehind(s) {
   for (const p of s.ships.filter((q) => q.bay === null)) { const K = CARDS[p.card]
-    if (K.sends && p.age % K.sends === 0) { const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (IN(x, y)) { const q = { id: s.next++, kind: 'torpedo', x: p.x, y: p.y, face: p.face, mine: 1, card: 'torpedo', n: CARDS.torpedo.hits, run: CARDS.torpedo.run, turns: 0, hull: 1, from: p.id }; s.torps.push(q); say({ t: 'work', id: sid(p), to: null, n: q.n, how: 'send' }); say({ t: 'new', piece: smallOf(q) }) } }
+    if (K.sends && p.age % K.sends === 0) { const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (IN(x, y)) { const q = { id: s.next++, kind: 'torpedo', x: p.x, y: p.y, face: p.face, mine: 1, card: 'torpedo', n: CARDS.torpedo.hits + (has(s, 'magazine') ? PARTS.magazine.hits : 0), run: CARDS.torpedo.run, turns: 0, hull: 1, from: p.id }; s.torps.push(q); say({ t: 'work', id: sid(p), to: null, n: q.n, how: 'send' }); say({ t: 'new', piece: smallOf(q) }) } }
     if (K.lays && p.left) { const [x, y] = p.left, [dx, dy] = D[p.face]; p.left = null; for (const [a, b] of K.lays > 1 ? [[x, y], [x - dy, y + dx], [x + dy, y - dx]] : [[x, y]]) if (IN(a, b) && !grid(s)[b * W + a]) { const q = { id: s.next++, kind: 'mine', x: a, y: b, face: p.face, mine: 1, card: 'mine', n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }; s.torps.push(q); say({ t: 'new', piece: smallOf(q) }) } } }
 }
 /** A Tug shoves the foe beside it straight away from itself, a great one one space and not two; upgraded, it can pull it along instead. What it is shoved it cannot go this turn. */
