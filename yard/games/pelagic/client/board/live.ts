@@ -317,7 +317,7 @@ class Live {
   }
   /**
    * What rides has a layer of its own while it moves: without one the page's own, every card of the hand with it, is painted
-   * anew at each of its steps, and a fish that never lies still (a Rockfish) moves at every frame. Once it rests its words are the page's again.
+   * anew at each of its steps, and some fish never lie still. Once it rests its words are the page's again.
    */
   private readonly rode = new WeakMap<HTMLElement, { readonly at: string; readonly since: number | null }>();
   private layers(el: HTMLElement, at: string, clock: number): void {
