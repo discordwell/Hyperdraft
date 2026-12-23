@@ -93,23 +93,27 @@ export function listen(): void {
   up = true;
   document.head.append(Object.assign(document.createElement("style"), { id: "hs-css", textContent: CSS }));
   const on = <K extends keyof WindowEventMap>(type: K, f: (e: WindowEventMap[K]) => void): void => addEventListener(type, f, { capture: true, passive: true });
-  let down = { x: 0, y: 0 }, held = false;
-  on("pointerover", (e) => {
-    if (e.pointerType !== "mouse") return;
+  let down = { x: 0, y: 0 }, held = false, still = false;
+  const pointed = (e: Event): void => {
     for (const [it, el, open, rest] of [[word, over(e, "[data-word]"), openWord, REST], [card, over(e, "[data-card]"), (at: HTMLElement) => openCard(at, false), DWELL]] as const) {
       if (el === null) it.later(it.at === null ? 0 : AWAY, () => it.shut()); else if (el === it.at) it.stay(); else it.later(rest, () => open(el));
     }
-  });
+  };
+  // What comes under a mouse that has pressed and has not moved since is not pointed at.
+  on("pointerover", (e) => { if (e.pointerType === "mouse" && !still) pointed(e); });
   on("pointermove", (e) => {
-    if (e.pointerType === "mouse") uses("mouse");
-    else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) card.stay();
+    if (e.pointerType === "mouse") {
+      uses("mouse");
+      if (still && e.buttons === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) { still = false; pointed(e); }
+    } else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) card.stay();
   });
   on("pointerdown", (e) => {
     shut();
     held = false;
     uses(e.pointerType === "mouse" ? "mouse" : "finger");
-    if (e.pointerType === "mouse" || !(e.target instanceof Element)) return;
     down = { x: e.clientX, y: e.clientY };
+    still = e.pointerType === "mouse";
+    if (still || !(e.target instanceof Element)) return;
     const on = e.target.closest(ACTS);
     // A tap on a card is the card's: its words open when the finger stays.
     if (on !== null && (wordsOn(on).length > 0 || stepsIn(on) !== null)) card.later(HOLD, () => { held = true; openCard(on, true); });
