@@ -131,7 +131,8 @@ function ground(hall: Hall, who: Who, room: number, yard: boolean): Spot[] {
   if (hall.phone) {
     const lo = yard ? 30 : 12, top = hall.wall + 92, low = hall.bench - 16;
     if (room > 4) return best(ranks(hall, who, room, { lo, hi: 192, low, top, roof: hall.wall + 24, tall: 118 }));
-    const gap = (low - top) / (room - 1), column = Array.from({ length: room }, (_, i) => ({ ...stand(hall, across(hall, who, (lo + 190) / 2 + (i % 2 ? -15 : 13)), top + gap * i, Math.min(132, gap * 1.02), 128), spread: 1.6 }));
+    const FREE = 124; // the uppermost stands beside its own workshop's number, and not before it with its gun's beside it (the critic, 2026-12-23)
+    const gap = (low - top) / (room - 1), column = Array.from({ length: room }, (_, i) => ({ ...stand(hall, across(hall, who, i ? (lo + 190) / 2 + (i % 2 ? -15 : 13) : (lo + FREE) / 2), top + gap * i, Math.min(132, gap * 1.02), i ? 128 : FREE - lo, i ? undefined : FREE - lo), spread: i ? 1.6 : 1.45 }));
     return room === 3 ? [column[1], column[2], column[0]] : column.reverse(); // the first one stands in the middle
   }
   if (FLOOR[room]) return FLOOR[room].map(([d, y, h]) => stand(hall, across(hall, who, d * hall.k), y, h, room === 3 ? h * 1.1 : 180 * hall.k));

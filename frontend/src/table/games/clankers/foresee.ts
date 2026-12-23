@@ -1,6 +1,7 @@
 /** What the board shows in chalk: what the move under the pointer would do, and how the fight goes as it stands. */
 import type { Preview } from '../../kit';
 import { isUnsure, type Who } from '../../types';
+import { fades } from './fades';
 import { struck } from './layout';
 import type { Attack, Clankers, Robot } from './types';
 
@@ -39,7 +40,7 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
         continue;
       }
       if (is.body !== was.body) body.set(id, is.body);
-      if (is.power !== was.power) power.set(id, is.power);
+      if (is.power !== was.power && !(preview!.move.kind === 'end' && fades(board, then, id, 'power'))) power.set(id, is.power); // that a bonus runs out with the turn is no news
       if (Array.isArray(is.parts)) was.parts.forEach((p) => !is.parts.includes(p) && lost.add(p));
     }
     for (const who of ['you', 'foe'] as const) if (then[who].workshop !== board[who].workshop) shop[who] = then[who].workshop;

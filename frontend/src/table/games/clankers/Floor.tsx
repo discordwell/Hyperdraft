@@ -6,6 +6,7 @@ import { say } from '../../audio';
 import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
 import { clockOf, styleOf, type SetsOut } from './beat';
+import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
 import { across, grownFor, inPack, sizeOf, type Hall, type Lying, type Meets, type Spot, type Way } from './layout';
@@ -79,6 +80,11 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
     else if (robot && !ghost && far > (hall.phone ? 26 : 70) && !still()) fig.current?.animate?.(walks(far, bulkOf(robot), u), { duration: home?.ms ?? 330, delay: home?.wait ?? 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot.x, spot.y, robot?.sent]);
+  // What it has less of this moment without anybody having hit it.
+  const { board: all } = play, had = useRef(all), less = (of: 'power' | 'body') => had.current !== all && !table.lookingBack && fades(had.current, all, id, of);
+  useLayoutEffect(() => {
+    had.current = all;
+  });
   // Your turn begins, and those that slept straighten up, one after another.
   const won = !!table.over && table.over.won === (who === 'you'); // whoever has won is not tired
   const tired = !!robot && !won && (!robot.ready || !!robot.held_by) && !robot.sent, slept = useRef(tired);
@@ -111,9 +117,9 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
       {tag > 0 && <span className="clk-marks clk-tags" data-quiet={spot.behind ? '' : undefined}><Tags robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} /></span>}
       <span className="clk-marks">
         <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: box.h - px(phone ? 3 : 6) } as CSSProperties}>
-          <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" late={struck?.clock.gives ?? 0} />
+          <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" late={struck?.clock.gives ?? 0} fades={less('power')} />
           <Pips robot={robot} parts={parts} lost={seen.lost} extra={coming && isPart(coming) ? coming : undefined} />
-          <Live of={`${id}.body`} kind="nut" n={robot.body} next={body} gone={gone} label="body" late={struck?.clock.gives ?? 0} />
+          <Live of={`${id}.body`} kind="nut" n={robot.body} next={body} gone={gone} label="body" late={struck?.clock.gives ?? 0} fades={less('body')} />
           {(robot.stays_exhausted_next_turn || robot.held_by) && <Lock why={robot.held_by ? `held by ${robot.held_by}` : 'stays exhausted next turn'} />}
           {dear && <Sign kind="dial" n={price} className="clk-dear" />}
         </span>

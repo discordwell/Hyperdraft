@@ -2,7 +2,7 @@
  * The crane over the hall. It carries whatever you hold: over the floor, and down onto the mount it would be welded on. Its
  * sign says whose hands are on it, and asks what a card asks.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { say } from '../../audio';
 import { usePlay, Words } from '../../kit';
 import { still } from '../../kit/motion';
@@ -109,30 +109,12 @@ const LEANS = 0.42;
 /** So far the trolley runs from one tooth of its rail to the next, and no quicker is it heard. */
 const TOOTH = 44, QUICK = 58;
 
-/** What the sign says of a card: one they build or weld, or (`mine`) one that you have between your fingers. */
-export interface Order { id: string; card: Card; board: Clankers; mine?: { /** It hangs on the hook. */ held: boolean; cost: number } }
-
-/** What a card of yours costs: where it is held over, or for itself. Undefined: that depends on where it goes. */
-function costOf(board: Clankers, { id, over }: Pick<Load, 'id' | 'over'>, aim: string | null): number | undefined {
-  const card = board.cards[id];
-  return (over ? card.cost_on?.[over] : aim === 'place:floor' ? card.cost_alone : undefined) ?? (board.yard.includes(id) ? board.yard_price : card.drone ? undefined : card.cost);
-}
-
-/** What of yours a finger has on the hook, touches, goes along or was just told cannot be used: the sign says what it is and does. A mouse points at it, and there it is told (`kit/Inspect.tsx`). */
-export function useTouched(board: Clankers, load: Load | null): Order | null {
-  const { hold, raised, notes, looking, pointer, aim, table } = usePlay<Clankers>();
-  if (!pointer.current.touch || looking || table.lookingBack || table.over) return null;
-  const id = hold ? hold.source : raised ?? (notes?.at?.startsWith('thing:') ? notes.at.slice(6) : null), card = id ? board.cards[id] : undefined;
-  if (!id || !card || !(board.you.hand.includes(id) || board.yard.includes(id))) return null;
-  return { id, card, board, mine: { held: !!hold, cost: costOf(board, { id, over: load?.id === id ? load.over : null }, hold ? aim : null) ?? card.cost ?? card.printed_cost } };
-}
-
-/** What stands on a card's order or on their program: its name, its price and the words that count now. */
-function Bill({ card, id, board, mine }: Order) {
+/** What stands on their order or their program: its name, its price and the words that count now. */
+function Bill({ card, id, board }: { card: Card; id: string; board: Clankers }) {
   const { game } = usePlay(), { text: all, announced: text = all } = aboutOf(game, card, id, board);
   return (
     <>
-      <b><Sign kind="dial" n={mine?.cost ?? card.paid ?? card.cost ?? card.printed_cost} />{card.name}</b>
+      <b><Sign kind="dial" n={card.paid ?? card.cost ?? card.printed_cost} />{card.name}</b>
       {text && <p><Words text={text} terms={game.spoken ?? game.terms ?? {}} draw={game.signs} /></p>}
     </>
   );
@@ -151,7 +133,7 @@ const ease = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
 /** The parts of the way of one that is lifted out: the hook is on it, it hangs high, it goes. */
 const HOOKED = 0.2, HIGH = 0.56;
 
-export function Crane({ board, hall, places, homes, aside, load, told, foot }: { board: Clankers; hall: Hall; places: Map<string, Spot>; homes: Homes; aside: boolean; load: Load | null; /** What you hold is on the sign, with its price. */ told: boolean; /** Where the sign ends then; else 0. */ foot: MutableRefObject<number> }) {
+export function Crane({ board, hall, places, homes, aside, load }: { board: Clankers; hall: Hall; places: Map<string, Spot>; homes: Homes; aside: boolean; load: Load | null }) {
   const play = usePlay<Clankers>();
   const { pointer, by, table, aim, asked, sent, landed, el } = play;
   const [taken, isAway] = useTaken(board, places);
@@ -319,7 +301,7 @@ export function Crane({ board, hall, places, homes, aside, load, told, foot }: {
         at.v = 0;
         at.cart += (at.x - at.cart) * near(0.0006);
       } else { // by itself: the trolley runs there, what hangs on it swings after it, and is let down at the end
-        const hangs = !l.goal && l.load ? Math.max(phone ? hall.wall + 60 : 330, foot.current && foot.current + l.high / 2 + (phone ? 27 : 60)) : 0; // under the sign that says what it is
+        const hangs = phone ? hall.wall + 60 : 330;
         const x = l.goal?.x ?? (l.load ? hangsAt((phone ? [50, 10, -30, -70, -110] : [150, 50, -50, -150, -260]).map((d) => hall.mid + d), hangs, l.wide, l.high, l.needs) : hall.mid + (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k); // empty: out of the way of the sign's words
         // Swung there high over the floor, and let down without a stop for as long as its card is read: it is there when that goes.
         if (l.goal?.over && !there.current && Math.abs(x - at.x) < (phone ? 40 : 110)) there.current = t;
@@ -369,7 +351,7 @@ export function Crane({ board, hall, places, homes, aside, load, told, foot }: {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [hall, s, phone, pointer, landed, el, foot]);
+  }, [hall, s, phone, pointer, landed, el]);
 
   // It strikes: out of the sheet itself.
   const { beat } = table;
@@ -385,7 +367,8 @@ export function Crane({ board, hall, places, homes, aside, load, told, foot }: {
     if (sent && pic && live.current.load && !live.current.load.theirs) landed.current = { id: live.current.load.id, rect: pic.getBoundingClientRect() };
   }, [sent, landed]);
 
-  const cost = card && load && !load.theirs && !load.runs && !told ? costOf(board, load, aim) : undefined;
+  const cost = card && load && !load.theirs && !load.runs
+    ? (load.over ? card.cost_on?.[load.over] : aim === 'place:floor' ? card.cost_alone : undefined) ?? (board.yard.includes(load.id) ? board.yard_price : card.drone ? undefined : card.cost) : undefined;
   const sling = high / 2 + (phone ? 12 : 34);
   return (
     <div ref={root} className="clk-crane" aria-hidden>
@@ -456,14 +439,11 @@ const EYES: Record<string, string> = {
   x: 'M-5-5 5 5M5-5-5 5',
 };
 
-/** The sign on its two chains: the shop's face, the question that is asked, or what a card is and does while that is to be read. */
-export function Plate({ hall, words, eyes, shop, order, foot }: { hall: Hall; words: ReactNode; eyes: 'o' | 'O' | '^' | 'x'; shop: string; order: Order | null; foot: MutableRefObject<number> }) {
-  const { s, phone } = hall, w = phone ? 66 : 128, own = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    foot.current = order?.mine && own.current ? (own.current.offsetTop + own.current.offsetHeight) / s : 0;
-  });
+/** The sign on its two chains: the shop's face, or the question that is asked. */
+export function Plate({ hall, words, eyes, shop, order }: { hall: Hall; words: ReactNode; eyes: 'o' | 'O' | '^' | 'x'; shop: string; /** What they build or weld, while it is to be read. */ order: { id: string; card: Card; board: Clankers } | null }) {
+  const { s, phone } = hall, w = phone ? 66 : 128;
   const top = hall.girder * s;
-  if (order) return <div ref={own} className="clk-plate" key={order.id} data-shop={shop} data-order={order.mine ? 'mine' : ''} data-look={order.mine ? undefined : order.id} style={{ top, left: hall.mid * s }}><Bill {...order} /></div>;
+  if (order) return <div className="clk-plate" key={order.id} data-shop={shop} data-order="" data-look={order.id} style={{ top, left: hall.mid * s }}><Bill {...order} /></div>;
   return (
     <div className="clk-plate" data-shop={shop} data-asks={words ? '' : undefined} style={{ top, left: hall.mid * s, fontSize: (phone ? 13.5 : 19) * s, ...(words ? { maxWidth: (phone ? 250 : 620) * s } : { width: w * s, height: w * 0.42 * s }) }}>
       {words ? <span>{words}</span> : (
