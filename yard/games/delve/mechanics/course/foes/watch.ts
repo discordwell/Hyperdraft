@@ -24,7 +24,7 @@ export const watch: Foe = {
   says: (hard) => `A card laid in his lamplight draws his spear${hard ? ", even as he falls" : ""}: ${SPEAR[hard ? 1 : 0]}, past walls. The lamp moves one block each turn.`,
   more: [
     "The lamp lights the last block as he comes in. Each turn he moves it one block nearer to you, and from block 1 it goes back to the last. If he loses his move, the lamp stays where it is.",
-    "The spear comes once for a card, after the card has fired for the last time. If he falls first, on Hard he throws it as he falls, and on Regular he throws nothing. What already stands on the lit block draws nothing. Guard stops the spear.",
+    "The spear comes once for a card, after the card has activated for the last time. If he falls first, on Hard he throws it as he falls, and on Regular he throws nothing. What already stands on the lit block draws nothing. Guard stops the spear.",
     `Where he opens a fight on ${LOWERS}, his spear is up on that turn, and a card laid in his light draws nothing.`,
     "While he stands, his lamp is one of your lights. It settles the caves' night things, and a card that counts lights counts it. Two Stair Watches never light one block.",
   ],

@@ -9,7 +9,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CardView } from "../../../packages/core/src/index.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -25,7 +24,7 @@ import { usePace } from "./lively.ts";
 import type { DelveObs, GivenNow, Model } from "./shape.tsx";
 import { CONTROL, keepsakeArt } from "./shape.tsx";
 import { WARE } from "./stall-times.ts";
-import { faceFor, faceOf } from "./table.tsx";
+import { faceOf } from "./table.tsx";
 import { keepsakePage } from "./things.tsx";
 import { CARD, Gain, SmallCard, pageObs } from "./views.tsx";
 
@@ -62,12 +61,11 @@ function CardGiven(props: { readonly card: CardView; readonly o: DelveObs; reado
   const uid = card.uid as unknown as number;
   const f = faceOf(card, uid, o.inner);
   const tip = useSaid(f.said);
-  const names = useSnap().shell.settings.labels;
   return (
     <Peekable card={card} uid={uid} o={o.inner} w={size.w} h={size.h} face={CARD}>
       <span {...tip} style={{ display: "block" }}>
         <SmallCard layout={CARD} size={size}>
-          <Card face={faceFor(f.face, names)} w={CARD.w} h={CARD.h} zone={GAVE_ZONE} tips kindWord={false} />
+          <Card face={f.face} w={CARD.w} h={CARD.h} zone={GAVE_ZONE} tips kindWord={false} />
         </SmallCard>
       </span>
     </Peekable>
@@ -191,7 +189,6 @@ function Flying(props: { readonly f: Flight; readonly o: DelveObs; readonly over
   const at = useRef<HTMLDivElement | null>(null);
   const over = useRef(props.over);
   over.current = props.over;
-  const names = useSnap().shell.settings.labels;
   useLayoutEffect(() => {
     const el = at.current;
     if (el === null || typeof el.animate !== "function") return over.current();
@@ -225,7 +222,7 @@ function Flying(props: { readonly f: Flight; readonly o: DelveObs; readonly over
         <Art artKey={keepsakeArt(thing.relic)} w={from.w} h={from.h} fit="contain" />
       ) : (
         <SmallCard layout={CARD} size={{ w: from.w, h: from.h }}>
-          <Card face={faceFor(faceOf(thing.card, thing.card.uid as unknown as number, o.inner).face, names)} w={CARD.w} h={CARD.h} zone="flies" kindWord={false} />
+          <Card face={faceOf(thing.card, thing.card.uid as unknown as number, o.inner).face} w={CARD.w} h={CARD.h} zone="flies" kindWord={false} />
         </SmallCard>
       )}
     </div>

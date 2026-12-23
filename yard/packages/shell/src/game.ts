@@ -477,6 +477,13 @@ export type Views<G extends GameShape> = {
    * it never does.
    */
   waits?(model: ModelOf<G>, at: Waiting): boolean;
+  /**
+   * Whether the page this model draws would come whole, now: a picture as large as the page is there. Asked as that page
+   * is about to come, and again until it is so; the first ask has it made. Until then the page that goes stays on the
+   * glass, what moves there by the browser's own time going on and nothing taking a press, for `HOLD_MS` at the most
+   * (app/turn.ts): then the page comes as it is. Absent: every page is whole.
+   */
+  whole?(model: ModelOf<G>, box: DesignBox): boolean;
   /** The figures (art keys) the pages just ahead may stand on their stage: their pictures are loaded now. Absent: none. */
   soon?(model: ModelOf<G>): readonly string[];
   /** What the stage stands now on `page` (the fight unless `StageTable.pages` names more), or null for a page with no stage. */
@@ -1143,6 +1150,14 @@ export type CardFace = {
   readonly title: string;
   /** Rules text; `{glyph:<name>}` is drawn as the glyph, its title the tooltip. */
   readonly text: string;
+  /**
+   * The first thing it does, in words with its number ("Hit 5"), for a game whose cards say what they do and use no signs: it
+   * is drawn the largest under the picture, its number larger still, and `text` after it, a sentence to a line ("\n"); one that begins small goes on from it ("every foe.").
+   * "" for a card with nothing to say so large. Absent, as in every other game: `text` alone, drawn as it always was.
+   */
+  readonly first?: string;
+  /** What `first` says comes to nothing now (a foe keeps the hit): its number stands where it was, struck through. */
+  readonly stopped?: true;
   /** Its type word, for the frame's shape and its tooltip. */
   readonly kind: string;
   /** Shown on every card view by the frame (B 5.14). */
@@ -1165,7 +1180,7 @@ export type CardFace = {
    * The card it was before a change the page is offering (an upgrade): the face marks the words that are new and a cost
    * that is not the same. Absent, as everywhere but there: nothing is marked.
    */
-  readonly was?: { readonly text: string; readonly cost: number | null };
+  readonly was?: { readonly text: string; readonly cost: number | null; readonly first?: string };
   /**
    * What it gives, as rows of icons and numbers: printed under the name where the face is too small for its text (a
    * phone's hand, a fan with its names in sight: `CardProps.spine`), so the card is read without being lifted. Absent,
@@ -1945,8 +1960,9 @@ export type GameClient<G extends GameShape> = {
    * The game's own picture for the page of a phone held upright (app/Upright.tsx): by its art keys, `ground` filling the
    * page and `figure` on it, its feet on the ground picture's row `stands` (a share of its height; absent, over the
    * words); or the title's own scene, for a game that draws one at any shape. Absent, the page is the game's name alone.
+   * `early`: rules alone lay the scene in any window, so the page stands before the script too (app/early.ts `upright`).
    */
-  readonly cover?: { readonly ground: string; readonly figure?: string; readonly stands?: number } | { readonly scene: ComponentType };
+  readonly cover?: { readonly ground: string; readonly figure?: string; readonly stands?: number } | { readonly scene: ComponentType; readonly early?: true };
   /**
    * The screens the story has shown on this device since the introduction, in the story's order, by the new-run page's
    * model: THE STORY draws them after the introduction's own (as asked, 2026-12-23). Absent, or none yet: the

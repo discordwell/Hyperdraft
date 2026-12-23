@@ -28,7 +28,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFaceView, CardView, FenceView, Observation, OnSale, RelicId, TradeWorth } from "../../../packages/core/src/index.ts";
 import { cardsForSale, tradeWorth } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -55,7 +54,7 @@ import { ROWS } from "./skin/digs.ts";
 import { CRUSHER, IN_MOUTH, OVER_STONES, type CartAt } from "./skin/stall.ts";
 import { RoadsideStall } from "./skin/theatre.tsx";
 import { UnderCart } from "./stall-life.tsx";
-import { faceFor, faceOf, playedGame } from "./table.tsx";
+import { faceOf, playedGame } from "./table.tsx";
 import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./takeout.tsx";
 import { whyMore } from "./things.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
@@ -447,7 +446,6 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   const lit = litFor(props.s, c.slot, held);
   const target = DROP.trade(c.slot.card.card);
   const over = useOver() === target;
-  const names = useSnap().shell.settings.labels;
   const shown = lit.as === "lit" ? inMetal(c.slot.card, held!.card.tier, props.o) : c.slot.card;
   const uid = WARE_UID + c.index;
   const f = faceOf(shown, uid, props.o);
@@ -468,7 +466,7 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
             <span {...comesUp(over)} style={{ display: "block" }}>
               <span style={{ display: "block", ...light }}>
                 <SmallCard layout={layout} size={size}>
-                  <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone="shop" tips kindWord={false} />
+                  <Card face={f.face} w={layout.w} h={layout.h} zone="shop" tips kindWord={false} />
                 </SmallCard>
               </span>
             </span>
@@ -531,7 +529,6 @@ export function Crusher(props: { readonly s: Stall; readonly held: PackCard | nu
 function Crushed(props: { readonly card: CardView; readonly o: Observation; readonly in: Size }) {
   const c = props.card;
   const f = faceOf(c, c.uid, props.o);
-  const names = useSnap().shell.settings.labels;
   const w = Math.round((props.in.w * IN_MOUTH.w) / CRUSHER.w);
   const size = { w, h: Math.round((w * SMALL_LAYOUT.h) / SMALL_LAYOUT.w) };
   const at = { x: (props.in.w * IN_MOUTH.x) / CRUSHER.w, y: props.in.h * (1 - IN_MOUTH.y / CRUSHER.h) };
@@ -539,7 +536,7 @@ function Crushed(props: { readonly card: CardView; readonly o: Observation; read
     <span aria-hidden="true" style={{ position: "absolute", inset: 0, clipPath: OVER }}>
       <span data-removed={String(c.uid)} style={{ position: "absolute", left: at.x - size.w / 2, top: at.y - size.h / 2, width: size.w, height: size.h, transform: `rotate(${IN_MOUTH.leans}deg)` }}>
         <SmallCard layout={SMALL_LAYOUT} size={size}>
-          <Card face={faceFor(f.face, names)} w={SMALL_LAYOUT.w} h={SMALL_LAYOUT.h} zone="removed" kindWord={false} />
+          <Card face={f.face} w={SMALL_LAYOUT.w} h={SMALL_LAYOUT.h} zone="removed" kindWord={false} short="sentences" />
         </SmallCard>
       </span>
     </span>
@@ -578,7 +575,6 @@ export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; r
 function PackTile(props: { readonly change?: Change | undefined; readonly c: PackCard; readonly o: Observation; readonly size: Size; readonly lit: boolean; readonly picked: boolean; readonly came: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
   const { card, uid } = props.c;
   const f = faceOf(card, uid, props.o);
-  const names = useSnap().shell.settings.labels;
   const tip = useSaid({ title: f.said.title, line: `${worthLine(props.c.worth)} ${f.said.line}` });
   const layout = SMALL_LAYOUT;
   return (
@@ -586,7 +582,7 @@ function PackTile(props: { readonly change?: Change | undefined; readonly c: Pac
       <Peekable change={props.change} card={card} uid={uid} o={props.o} w={props.size.w} h={props.size.h} face={CARD}>
         <UiButton control={TRADE.mine(uid)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} style={{ ...CARD_BUTTON, display: "block" }}>
           <SmallCard layout={layout} size={props.size}>
-            <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={ZONE.hand} kindWord={false} onPointerDown={props.lift} />
+            <Card face={f.face} w={layout.w} h={layout.h} zone={ZONE.hand} kindWord={false} short="sentences" onPointerDown={props.lift} />
           </SmallCard>
         </UiButton>
       </Peekable>
@@ -730,7 +726,6 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const held = t.inHand;
   const came = useCame(s);
   const lift = useLift(props, s, o);
-  const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
   const l = stallLayout(FRAMED ? { ...props.box.size, w: props.box.size.w - WALL.desk + 8 } : props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
   const grid = packGrid(s.pack.length, l.pack, l.ware.w);
@@ -803,7 +798,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       {opened && <StallTakeOut s={s} o={props.o} top={0} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}
       <LiftedFromHand />
-      <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o).face, names)))(s.pack.find((x) => x.uid === uid))} />
+      <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceOf(c.card, uid, o).face))(s.pack.find((x) => x.uid === uid))} />
     </Page>
   );
 }

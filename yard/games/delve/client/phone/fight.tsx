@@ -5,7 +5,7 @@
 // Top to bottom (the reasons are the notes' "fight"):
 //   the run bar, 44 tall, so each of its buttons is a finger's size;
 //   the stage, full width, Wren at the left and the foes toward the rim, each foe's blow or its one sign over its head,
-//   its plate under its feet (health, Guard and its bar on one row; under it what changes something this turn, a "+N" for
+//   its plate under its feet (health, Guard and its bar on one row; under it what changes something this turn, an "N more" for
 //   its other signs, which its column lists, and what the Work as laid leaves of it). Nothing stands over a body;
 //   the course along the floor: UNDO at the left edge, the things beside the course, the blocks, WORK at the far end;
 //   the hand under it, a row of tabs, each as wide as the blocks its card takes, its name whole on it, right of the
@@ -167,15 +167,15 @@ const TOLD_STEP = 0.5;
 const EXIT_SLIDE = 30;
 
 /**
- * Where the chips over the waiting figures stand, each given its own figure's head: from the lowest up, one that would
- * lie on the chip under it stands `step` over it, and one that is clear already stays at its head. Regression (a player's
- * notes on a Hard run, 2026-12-22): each later chip was lifted by its place alone, so the chip of a wolf in front of a
- * Mender, twice its height, was lifted onto the Mender's own and hid it.
+ * Where the chips over the waiting figures stand, each given its own figure's head: one over the other, `step` apart,
+ * all of them over the highest head, whose own is the lowest. The figures stand half behind each other, so a chip at a
+ * lower head lay on the body beside it (2026-12-23, as asked: "one over the other above BOTH heads, or beside them, never
+ * on a body"). Regression (a player's notes on a Hard run, 2026-12-22): the chip of a wolf in front of a Mender, twice
+ * its height, lay on the Mender's own and hid it.
  */
 export function chipsApart(heads: readonly number[], step: number): readonly number[] {
-  const out = [...heads];
-  let under = Infinity;
-  for (const i of heads.map((_, k) => k).sort((a, b) => heads[b]! - heads[a]! || a - b)) under = out[i] = Math.min(heads[i]!, under - step);
+  const out = [...heads], top = Math.min(...heads);
+  heads.map((_, k) => k).sort((a, b) => heads[a]! - heads[b]! || a - b).forEach((i, k) => (out[i] = top - k * step));
   return out;
 }
 /** The line over a waiting figure's chip, its name or its count of turns (fight.tsx `Told`). */
@@ -319,7 +319,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   // With a line over them they stand as much further apart, as far as the run bar leaves room (2026-12-23: two who join a
   // fight on turn two lay one over the other, name and turn).
   const heads = waiting.map((p) => p.intent.y), high = TOLD_CHIP_H + (shapes.lined === true ? TOLD_LINE_H : 0);
-  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.max(...heads) - TOP_Y - high) / Math.max(1, told - 1))));
+  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.min(...heads) - TOP_Y - high) / Math.max(1, told - 1))));
 
   // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the
   // course's top, where the blocks' marks are read: a foe's plate reaches into their row on a short phone (verify-r1).
@@ -388,10 +388,10 @@ export const TAB_PAD = 4;
 export const TAB_PAD_Y = 3;
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and how they were fitted. */
-export type HandTabs = { readonly slots: readonly Rect[]; readonly px: number; readonly lines: number; readonly lh: number; readonly whole: boolean; readonly scrolls: boolean; readonly span: number; /** How tall a card's main sign stands under its name, in px; 0 where the names take the room. */ readonly sign: number; /** The room at a tab's sides, inside its border. */ readonly pad: number };
+export type HandTabs = { readonly slots: readonly Rect[]; readonly px: number; readonly lines: number; readonly lh: number; readonly whole: boolean; readonly scrolls: boolean; readonly span: number; /** How tall the first thing a card does stands under its name, in px; 0 where the names take the room. */ readonly first: number; /** The room at a tab's sides, inside its border. */ readonly pad: number };
 
-/** The least and the most a tab's sign is drawn at (2026-12-23: a phone's hand said names only, and a card held had to be opened to know what it does). */
-export const TAB_SIGN = { least: TEXT_LEAST, most: 20 } as const;
+/** The least and the most a tab says the first thing its card does at (2026-12-23: a phone's hand said names only, and a card held had to be opened to know what it does). */
+export const TAB_FIRST = { least: TEXT_LEAST, most: 20 } as const;
 
 /** A tab's border, a side (hand.tsx `Tab`). */
 export const TAB_BORDER = 2;
@@ -444,8 +444,8 @@ export function nameLines(name: string, w: number, px: number): number {
   return lines;
 }
 
-/** How a hand's names are set: their size, their lines, a line's height, and the main sign's under them. */
-type Setting = Pick<HandTabs, "px" | "lines" | "lh" | "sign" | "pad">;
+/** How a hand's names are set: their size, their lines, a line's height, and that of the first thing a card does under them. */
+type Setting = Pick<HandTabs, "px" | "lines" | "lh" | "first" | "pad">;
 /** The least width of the tab a name stands on as it is set. */
 const NEEDS = new Map<string, number>();
 function nameNeed(name: string, t: Setting): number {
@@ -460,16 +460,16 @@ function nameNeed(name: string, t: Setting): number {
 /**
  * Each hand card's tab, left to right in the hand's rect (relative to it): as wide as the blocks its card takes, one, two
  * or three (as asked, 2026-12-23), a finger's width a block at least, all in one row. Its name stands whole on it, a long
- * word broken at a syllable, with the card's main sign under it: in two lines at 12 px, in three, in three at 11 px, nearer to
+ * word broken at a syllable, with the first thing its card does under it (as asked, 2026-12-23: a tab says its name and that): in two lines at 12 px, in three, in three at 11 px, nearer to
  * the tab's edge. In a full hand a tab whose name needs more than its blocks has it from the others; where even that has no
- * room, on a small phone, the names go without the signs, and the row scrolls (`scrolls`): no name is ever cut.
+ * room, on a small phone, the names go without it, and the row scrolls (`scrolls`): no name is ever cut.
  */
 export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], takes: readonly number[]): HandTabs & { /** The names, with the places a word may break at. */ readonly names: readonly string[] } {
-  if (names.length === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, lh: TAB_TIGHT_LH + 1, whole: true, scrolls: false, span: 0, sign: 0, pad: TAB_PAD, names };
+  if (names.length === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, lh: TAB_TIGHT_LH + 1, whole: true, scrolls: false, span: 0, first: 0, pad: TAB_PAD, names };
   const blocks = takes.reduce((a, n) => a + n, 0), high = l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER), room = l.hand.w - (names.length - 1) * TAB_GAP;
-  const set = (px: number, lines: number, lh: number, pad: number): Setting => ({ px, lines, lh, pad, sign: Math.min(TAB_SIGN.most, high - lines * lh) });
+  const set = (px: number, lines: number, lh: number, pad: number): Setting => ({ px, lines, lh, pad, first: Math.min(TAB_FIRST.most, high - lines * lh) });
   const all = [TAB_PAD, TAB_PAD / 2].flatMap((pad) => [set(TAB_NAME_PX, 2, TAB_TIGHT_LH + 1, pad), set(TAB_NAME_PX, 3, TAB_TIGHT_LH, pad), set(TEXT_LEAST, 3, TAB_TIGHT_LH, pad)]);
-  const signed = all.filter((t) => t.sign >= TAB_SIGN.least), bare = [set(TAB_NAME_PX, 2, TAB_TIGHT_LH + 1, TAB_PAD), set(TEXT_LEAST, Math.min(3, Math.floor(high / TAB_TIGHT_LH)), TAB_TIGHT_LH, TAB_PAD / 2)].map((t) => ({ ...t, sign: 0 }));
+  const whole = all.filter((t) => t.first >= TAB_FIRST.least), bare = [set(TAB_NAME_PX, 2, TAB_TIGHT_LH + 1, TAB_PAD), set(TEXT_LEAST, Math.min(3, Math.floor(high / TAB_TIGHT_LH)), TAB_TIGHT_LH, TAB_PAD / 2)].map((t) => ({ ...t, first: 0 }));
   const wide = (n: number, one: number): number => n * (one + TAB_GAP) - TAB_GAP;
   const widths = (t: Setting, one: number): readonly number[] => takes.map((n, i) => Math.max(wide(n, one), nameNeed(names[i]!, t)));
   const sum = (w: readonly number[]): number => w.reduce((a, b) => a + b, 0);
@@ -480,8 +480,8 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
     while (one > TAP && sum(widths(t, one)) > room) one = Math.max(TAP, one - 0.5);
     return one;
   };
-  const even = signed.find((t) => sum(widths(t, full)) <= room + 0.01), fits = (t: Setting | undefined) => t !== undefined && sum(widths(t, TAP)) <= room;
-  const t = even ?? [signed.at(-1), ...bare].find(fits) ?? bare.at(-1)!, own = widths(t, even === undefined ? shared(t) : full);
+  const even = whole.find((t) => sum(widths(t, full)) <= room + 0.01), fits = (t: Setting | undefined) => t !== undefined && sum(widths(t, TAP)) <= room;
+  const t = even ?? [whole.at(-1), ...bare].find(fits) ?? bare.at(-1)!, own = widths(t, even === undefined ? shared(t) : full);
   const span = sum(own) + (names.length - 1) * TAB_GAP, scrolls = span > l.hand.w + 0.5;
   let x = scrolls ? 0 : (l.hand.w - span) / 2;
   const slots = own.map((w) => {
@@ -489,7 +489,7 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
     x += w + TAB_GAP;
     return r;
   });
-  return { slots, px: t.px, lines: t.lines, lh: t.lh, whole: true, scrolls, span, sign: t.sign, pad: t.pad, names: names.map(breaking) };
+  return { slots, px: t.px, lines: t.lines, lh: t.lh, whole: true, scrolls, span, first: t.first, pad: t.pad, names: names.map(breaking) };
 }
 /** The most a block of the hand is wide on a phone. */
 const TAB_BLOCK_MOST = 96;

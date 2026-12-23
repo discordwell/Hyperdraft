@@ -23,7 +23,7 @@ import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
-import { driveTimes, foldGives, goesBeside, temperTiers } from "../../mechanics/course/standing.ts";
+import { driveTimes, foldGives, goesBeside, temperStep, temperTiers } from "../../mechanics/course/standing.ts";
 import type { CourseOp, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
@@ -369,8 +369,8 @@ describe("what the turn promises", () => {
         if (a.turn === null || a.inner.screen.view !== "encounter") continue;
         for (const h of a.inner.screen.hand) {
           // A card's width is the last sentence of its words (A1 r1, ask T7-width-opening), and one that says none is one
-          // block wide (2026-12-23, the keyword Width's tip).
-          const said = Number(/(?:^|\. )Width (\d+)\.$/.exec(h.text)?.[1] ?? 1);
+          // block wide (2026-12-23, the word's tip).
+          const said = Number(/(?:^|\. )Takes (\d+) blocks\.$/.exec(h.text)?.[1] ?? 1);
           expect(a.turn.widths[h.uid as unknown as number], `${h.name}: ${h.text}`).toBe(said);
           seen.add(said);
         }
@@ -490,7 +490,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     const pick = uidsOf(s, "pick")[0]!;
     const laid = layRow(s, [[heirlooms[0]!, 0], [temper, 1], [heirlooms[1]!, 2], [pick, 3]]);
     const scales = engine.observe(laid).turn!.scales;
-    expect(scales[temper]).toEqual({ op: "edgeTier", count: 2, tiers: temperTiers(rules.t, 2, true, 0), counts: true });
+    expect(scales[temper]).toEqual({ op: "edgeTier", count: 2, tiers: temperTiers(rules.t, 2, true, 0, 1), more: temperStep(rules.t, 2, 1), counts: true });
     // What the page reads is what the Work does: the Temper's own number after the forecast's Work is its lift.
     expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n).toBe((scales[temper] as Extract<Scale, { readonly op: "edgeTier" }>).tiers);
   });
@@ -520,7 +520,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     const picks = uidsOf(s, "pick");
     const laid = layRow(s, [[temper, 0], [uidsOf(s, "mark")[0]!, 1], [picks[0]!, 2], [picks[1]!, 3]]);
     const read = engine.observe(laid).turn!.scales[temper] as Extract<Scale, { readonly op: "edgeTier" }>;
-    expect(read).toEqual({ op: "edgeTier", count: 2, tiers: temperTiers(rules.t, 2, true, 0), counts: true });
+    expect(read).toEqual({ op: "edgeTier", count: 2, tiers: temperTiers(rules.t, 2, true, 0, 1), more: temperStep(rules.t, 2, 1), counts: true });
     expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n).toBe(read.tiers);
   });
 

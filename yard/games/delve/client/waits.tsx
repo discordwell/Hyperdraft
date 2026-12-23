@@ -35,23 +35,20 @@ export const Rise = (props: { readonly n: number; readonly size: number }) => (
   </span>
 );
 
-/**
- * His figure `h` tall, and the health he has now on a chip at his feet, or at his side (`beside`) where a small figure
- * would stand behind it. `to`: the health he goes up to. `bare`: no chip, his health said beside him.
- */
-export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: number; readonly to?: number | null; readonly bare?: boolean; readonly beside?: boolean }) {
+/** His figure `h` tall, and the health he has now on a chip at his feet, or at his side (`beside`) where a small figure would stand behind it. `to`: the health he goes up to. */
+export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: number; readonly to?: number | null; readonly beside?: boolean }) {
   const { h, who } = props;
   const to = props.to ?? null;
   const art = look.figureArt(who.kind);
   const w = Math.round(Math.min(h * 1.15, h * figureAspect(art)));
   return (
-    <span data-wait-hp={props.bare === true ? undefined : who.hp} data-wait-to={to ?? undefined} style={{ position: "relative", flex: "none", ...(props.beside === true ? { display: "inline-flex", alignItems: "flex-end", height: h } : { display: "inline-block", width: w, height: h }) }}>
+    <span data-wait-hp={who.hp} data-wait-to={to ?? undefined} style={{ position: "relative", flex: "none", ...(props.beside === true ? { display: "inline-flex", alignItems: "flex-end", height: h } : { display: "inline-block", width: w, height: h }) }}>
       <Art artKey={art} w={w} h={h} fit="contain" />
-      {props.bare !== true && <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12 }}>
+      <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12 }}>
         <Glyph name="arrive" size={11} />
         {to === null ? who.hp : `${who.hp} → ${to}`}
         {to === null && who.rise > 0 && <Rise n={who.rise} size={11} />}
-      </span>}
+      </span>
     </span>
   );
 }
@@ -182,13 +179,13 @@ export function useGrowing(grew: AtBoss["grew"], who: ArrivalView): Growing {
   if (step === 0) return { who: was, runs: grew.by, gained: null };
   if (was === null) return { who, runs: null, gained: null };
   const up = (from: number, to: number): number => Math.round(from + ((to - from) * step) / RUNS.steps);
-  return { who: { ...who, hp: up(was.hp, who.hp), rise: up(was.rise, who.rise) }, runs: null, gained: { hp: who.hp - was.hp, rise: who.rise - was.rise } };
+  return { who: { ...who, hp: up(was.hp, who.hp), rise: up(was.rise, who.rise), hit: up(was.hit, who.hit) }, runs: null, gained: { hp: who.hp - was.hp, rise: who.rise - was.rise } };
 }
 
 const GROWS_CSS = `@keyframes delve-wait-grows{0%{transform:none}35%{transform:scale(1.25)}100%{transform:none}}@keyframes delve-wait-gained{0%{opacity:0;translate:0 10px}100%{opacity:1;translate:0 0}}`;
 
-/** He who waits, as `useGrowing` has him: `children` his figure, the one that runs up to him over it, `h` tall, and what he gained over his head. */
-export function GrowingFigure(props: { readonly g: Growing; readonly h: number; readonly children: ReactNode }) {
+/** He who waits, as `useGrowing` has him: `children` his figure, the one that runs up to him over it, `h` tall, and what he gained over his head (not where he is `bare`). */
+export function GrowingFigure(props: { readonly g: Growing; readonly h: number; readonly bare?: true; readonly children: ReactNode }) {
   const { g, h } = props;
   const lively = useLively();
   const art = g.runs === null ? null : look.figureArt(g.runs);
@@ -201,7 +198,7 @@ export function GrowingFigure(props: { readonly g: Growing; readonly h: number; 
           <Art artKey={art} w={Math.round(Math.min(h * 1.15, h * figureAspect(art)))} h={h} fit="contain" />
         </span>
       )}
-      {g.gained !== null && (
+      {g.gained !== null && props.bare !== true && (
         <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", background: "var(--game-ink-coal)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(lively ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
           <Glyph name="arrive" size={11} />
           {`+${g.gained.hp}`}

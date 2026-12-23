@@ -109,7 +109,7 @@ export function dugNow(o: DelveObs, landed?: number): { readonly metal: number; 
 /** The words of one metal's ore on the bar, and of what this fight has won of it so far. */
 export function oreWords(metal: number, n: number, dug: number): { readonly title: string; readonly line: string } {
   const name = metalName(metal);
-  const held = n === 0 ? "Dig the seam in a fight, and you keep what you dig when you win." : "The forge spends it to raise a card a tier.";
+  const held = n === 0 ? "Dig the seam in a fight, and you keep what you dig when you win." : "The forge spends it to raise a card a level.";
   return { title: `${n} ${name} ore`, line: dug === 0 ? held : `${held} This fight has given ${dug} more so far, yours when you win.` };
 }
 

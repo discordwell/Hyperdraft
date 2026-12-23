@@ -16,6 +16,7 @@
 // rule for the page that comes bends the one that goes in its picture; while that one has yet to be kept both ends stand there
 // as `data-goes-from` and `data-goes-to`, for a sheet that gives a piece of it a name in some turns only.
 //
+// A page that comes with a picture of its own may ask for a moment to have it whole (`Views.whole`): the page that goes stays.
 // A game may have the page that goes stay for as long as something the page that comes is drawn with is not here
 // (`GameClient.needs`): it stands on the glass as it did, `data-waits` on the page's root for the game's sheet, and then the turn begins.
 //
@@ -136,6 +137,12 @@ export function browserTurns(): TurnWorld | null {
 
 /** The longest the page waits for the browser's picture: a page that draws slower than this cuts. */
 export const LATEST_MS = 1000;
+/**
+ * The longest the page that goes stays for one that is not whole yet (`Views.whole`), and how often that one is asked. With
+ * what a press sets off before the page turns (a card's flight, 470 ms) it is the 1.2 s asked for (2026-12-23: "a press
+ * must be answered at once", "only the picture's change waits", "it waits at most about 1.2 s, then the map comes as it is").
+ */
+export const HOLD_MS = 700, ASKS_MS = 30;
 
 /** The page's clock as a turn stands it (stage/clock.ts `BrowserClock`). */
 type Standing = { frozen(): boolean; stand(): () => void };
@@ -194,12 +201,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       world!.dress(how);
       world!.draw(tell);
     };
-    const t = world!.begin(change, how);
-    const late = world!.after(LATEST_MS, () => {
-      change();
-      t.end();
-    });
-    let begun = false;
+    let begun = false, late = () => {};
     // The page that comes begins as it is seen: its clock, and what is heard of it.
     const began = () => {
       late();
@@ -215,9 +217,30 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       store.turning = null;
       world!.dress(null);
     };
-    t.changed.then(late, late);
-    t.drawn.then(began, began);
-    t.gone.then(over, over);
+    const begin = () => {
+      const t = world!.begin(change, how);
+      late = world!.after(LATEST_MS, () => {
+        change();
+        t.end();
+      });
+      t.changed.then(late, late);
+      t.drawn.then(began, began);
+      t.gone.then(over, over);
+    };
+    const { views } = store.game;
+    const whole = () => store.box === null || store.getSnapshot().shell.screen !== "game" || views.whole?.(store.getSnapshot().model, store.box) !== false;
+    if (whole()) return begin();
+    let asks = () => {};
+    const most = world!.after(HOLD_MS, () => {
+      asks();
+      begin();
+    });
+    const ask = () => {
+      if (!whole()) return void (asks = world!.after(ASKS_MS, ask));
+      most();
+      begin();
+    };
+    asks = world!.after(ASKS_MS, ask);
   }
 
   /** The page that goes stays, alive but for the page's clock, until `here`. */

@@ -5,6 +5,10 @@
 // desk's own pages are the other tests'. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/phone-pages.test.tsx
 
+import { readsFirst } from "../named.tsx";
+import { EVENTS } from "../../content/events.ts";
+import { eventAt } from "./event-at.ts";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -635,8 +639,51 @@ describe("what the second touch player left open (delve-merge)", () => {
     for (const size of TWO)
       for (const r of raises) {
         const { markup } = onPhone(with2, size, "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));
-        expect(textOf(/<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup)![1]!), at(size)).toContain(r.card.name === "Cairn" ? "and the next one 1 more" : "fires twice and gains a tier");
+        expect(textOf(/<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup)![1]!), at(size)).toContain(r.card.name === "Cairn" ? "the next one 1 more" : "activates twice and gains a level");
       }
+  });
+
+  // Fault (the first act by finger, 2026-12-23): a tap on a marked word under a pair took the pair, and the first fight began.
+  it("keeps the marked words under the first morning's pairs out of the buttons that take them", () => {
+    const { markup } = onPhone(frame(FRAME.opening), PHONE_SIZES[0]!);
+    const buttons = markup.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+    expect(tagsWith(markup, { "data-pair-says": null }).length).toBe(3);
+    expect(buttons.filter((b) => b.includes("data-pair-says")).length).toBe(0);
+  });
+
+  // Fault (the first act by finger, 2026-12-23): at the stonecutter's a tap on "Cairn", to read what one is, paid 45 gold for it.
+  it("reads a marked word of an event's choice to a finger, and leaves the mouse's click and a tap beside the word to the choice", () => {
+    const button = {};
+    const chooses = (pointerType: string, onWord: boolean): boolean => {
+      let goes = true;
+      const e = { currentTarget: { closest: () => button }, target: { closest: () => (onWord ? {} : null) }, nativeEvent: { pointerType }, preventDefault: () => {}, stopPropagation: () => void (goes = false) };
+      readsFirst({ title: "Buy a Cairn", line: "Pay 45 gold, get a Cairn." }).onClickCapture(e as unknown as Parameters<ReturnType<typeof readsFirst>["onClickCapture"]>[0]);
+      return goes;
+    };
+    expect([chooses("touch", true), chooses("touch", false), chooses("mouse", true)]).toEqual([false, true, true]);
+    expect(tips.get()?.words.title).toBe("Buy a Cairn");
+    tips.clear();
+  });
+
+  it("has no marked word on any event's page that presses its choice, in every act it comes in, with gold and without", () => {
+    /** A button's markup without the lines that read a tapped word first. */
+    const rest = (button: string): string => {
+      const from = button.search(/<span[^>]*data-reads-first/);
+      if (from < 0) return button;
+      let depth = 0;
+      for (const m of button.slice(from).matchAll(/<span\b|<\/span>/g)) if ((depth += m[0] === "</span>" ? -1 : 1) === 0) return rest(button.slice(0, from) + button.slice(from + m.index + 7));
+      throw new Error("an unclosed line");
+    };
+    const words = new Map<string, number>();
+    for (const ev of EVENTS)
+      for (const act of ev.acts)
+        for (const gold of [0, 200]) {
+          const buttons = onPhone(eventAt(ev.id, { act, gold }), PHONE_SIZES[0]!, "touch").markup.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+          expect(buttons.map(rest).filter((b) => b.includes("data-names-card") || b.includes("data-keyword")), `${ev.id}, act ${act}, ${gold} gold`).toEqual([]);
+          words.set(ev.id, (words.get(ev.id) ?? 0) + buttons.join("").split('class="kw"').length - 1);
+        }
+    // Each event with choices to read has a marked word in them, so the page was drawn and looked at.
+    expect(EVENTS.filter((e) => e.choices.length > 0 && words.get(e.id) === 0).map((e) => e.id)).toEqual([]);
   });
 
   // Fault (5d): at 800 and 750 the opening's two lines took the whole column, the forge drew nothing, and its line of
@@ -711,6 +758,11 @@ describe("what the second touch player left open (delve-merge)", () => {
         const { markup, model, box } = onPhone(state, s);
         const l = layoutOfModel(model, box);
         if (!isPhone(l)) throw new Error("no phone layout");
+        // Her lights stand under her health, at the left of what her next turn finds of her: beside her bar they lay on the red "→ 0".
+        const hers = tagsWith(markup, { "data-line-of": "hero" })[0]!;
+        expect(boxOf(hers).y, `${name} ${at(s)}`).toBeGreaterThanOrEqual(l.figures[0]!.plate.y + 20);
+        expect(innerDiv(markup, markup.indexOf(hers)), `${name} ${at(s)}`).toContain('data-status="lamp"');
+        expect(innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-plate-of": "hero" })[0]!)), `${name} ${at(s)}`).not.toContain("data-status-of");
         for (const f of l.figures.slice(1)) {
           const what = `${name} ${at(s)} ${f.id}`, top = f.feet.y - f.height;
           const line = tagsWith(markup, { "data-marks-of": f.id })[0]!, r = boxOf(line);
@@ -725,7 +777,7 @@ describe("what the second touch player left open (delve-merge)", () => {
             expect(headFoot(markup, f.id).foot, what).toBeLessThanOrEqual(top);
           }
           // Every sign it counts is in its column.
-          const folded = /data-lists="([^"]*)"[^>]*data-folded[^>]*><span[^>]*>\+(\d+)/.exec(innerDiv(markup, markup.indexOf(line)));
+          const folded = /data-lists="([^"]*)"[^>]*data-folded[^>]*>\+?(\d+)<span/.exec(innerDiv(markup, markup.indexOf(line)));
           if (folded === null) continue;
           more++;
           const lists = listsOf(tagsWith(markup, { "data-column-of": f.id })[0]!);

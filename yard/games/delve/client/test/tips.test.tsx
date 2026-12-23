@@ -15,7 +15,7 @@
 import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { INTRO_TAG, introScreenOf } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -115,23 +115,37 @@ function rendered(store: Store<Shape>, w: number, h: number): string {
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, ...layers));
 }
 
-describe("every control delve draws", () => {
-  const frames = script(null).frames;
+const frames = script(null).frames;
 
-  it("anchors a tooltip with words, on every scripted frame at every size of the grid", () => {
-    const bare: string[] = [];
-    let read = 0;
-    for (const f of frames) {
-      const store = loaded(f);
-      for (const [w, h] of SIZE_GRID) {
-        for (const e of elements(rendered(store, w, h)).filter(isControl)) {
-          read++;
-          if (!anchorsTip(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
-        }
-      }
+/** A use of the root 'work' for anything but the Work: "worked", "working", "works" in lower case, a lower "work". */
+const other = (text: string): string[] =>
+  [...text.replace(/\b(?:Works?|WORKS?)\b/g, "").matchAll(/.{0,40}\bwork(?:ed|s|ing|er|ers)?\b.{0,40}/gi)].map((m) => m[0].replace(/\s+/g, " ").trim());
+
+// Every scripted frame at every size of the grid, drawn once; the tests below read what it drew (2026-12-23). `controls`
+// and `keys` by frame, and `work` ("work" said of anything but the Work), are of the pages at 1440 by 900.
+const drawn = { read: 0, untipped: [] as string[], controls: new Map<string, number>(), keys: new Set<string>(), work: new Set<string>() };
+beforeAll(() => {
+  for (const f of frames) {
+    const store = loaded(f);
+    for (const [w, h] of SIZE_GRID) {
+      const markup = rendered(store, w, h);
+      const els = elements(markup), controls = els.filter(isControl);
+      drawn.read += controls.length;
+      for (const e of controls) if (!anchorsTip(e)) drawn.untipped.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
+      if (w !== 1440) continue;
+      drawn.controls.set(f.id, controls.length);
+      for (const e of controls) drawn.keys.add((e.attrs["data-control"] ?? (e.attrs["data-action-key"] ?? "").split(":")[0]!).replace(/^stop-\w+$/, "stop"));
+      for (const e of els)
+        for (const [k, v] of Object.entries(e.attrs)) if (k.startsWith("data-tip") || k === "aria-label" || k === "title") for (const x of other(v)) drawn.work.add(`${k}: ${x}`);
+      for (const x of other(markup.replace(/<[^>]*>/g, " "))) drawn.work.add(`text: ${x}`);
     }
-    expect(read).toBeGreaterThan(0);
-    expect([...new Set(bare)]).toEqual([]);
+  }
+}, 600_000);
+
+describe("every control delve draws", () => {
+  it("anchors a tooltip with words, on every scripted frame at every size of the grid", () => {
+    expect(drawn.read).toBeGreaterThan(0);
+    expect([...new Set(drawn.untipped)]).toEqual([]);
   });
 
   // LN158: the shell's own pages are read with the game's: the title, its settings, the new-run page, and the settings
@@ -140,23 +154,14 @@ describe("every control delve draws", () => {
     const ids = new Set(frames.filter((f) => f.save === null || f.tags.includes(INTRO_TAG)).map((f) => f.id));
     for (const id of ["title", "title-settings", "new-run"]) expect([...ids], id).toContain(id);
     expect([...ids].filter((id) => id.startsWith("intro"))).toEqual([]);
-    const read = (id: string): number => {
-      const f = frames.find((x) => x.id === id)!;
-      return elements(rendered(loaded(f), 1440, 900)).filter(isControl).length;
-    };
-    for (const id of ["title", "title-settings", "new-run", FRAME.pause]) expect(read(id), id).toBeGreaterThan(0);
+    for (const id of ["title", "title-settings", "new-run", FRAME.pause]) expect(drawn.controls.get(id), id).toBeGreaterThan(0);
   });
 
   it("reads the frames that hold the controls a player touches most: Work, a lay, a lift, the reward's take and skip, the forge, a way on and the ending", () => {
-    const keys = new Set<string>();
-    for (const f of frames) {
-      const page = rendered(loaded(f), 1440, 900);
-      for (const e of elements(page).filter(isControl)) keys.add((e.attrs["data-control"] ?? (e.attrs["data-action-key"] ?? "").split(":")[0]!).replace(/^stop-\w+$/, "stop"));
-    }
     // A1 r2 (2026-12-12, LN162): a way on is a stop of the act's map (the shell's RunMap, `stop-<id>`), and the trader's
     // controls are read too. A scene's CONTINUE is the shell's panel over the page (App), with its own tooltip. G2
     // (2026-12-12): the run bar's button to the run's counts.
-    for (const k of [CONTROL.work, CONTROL.toTitle, CONTROL.deck, CONTROL.stats, "lay", "lift", "takeCard", "skipCard", "takeRelic", "mech", "stop", "buyCard", "leaveFence"]) expect([...keys], k).toContain(k);
+    for (const k of [CONTROL.work, CONTROL.toTitle, CONTROL.deck, CONTROL.stats, "lay", "lift", "takeCard", "skipCard", "takeRelic", "mech", "stop", "buyCard", "leaveFence"]) expect([...drawn.keys], k).toContain(k);
     expect(Object.keys(client.views.drawers)).toContain(DRAWER.stats);
   });
 });
@@ -165,19 +170,7 @@ describe("every control delve draws", () => {
 // meaning, the turn's act. A4 r2's words test reads the keywords and the glyphs' titles; the discard pile's tooltip still
 // said "Cards laid and Worked". Here every scripted frame is read whole, its words and every tooltip and label on it.
 describe("every word a frame draws, its tooltips and labels among them", () => {
-  const frames = script(null).frames;
-  /** A use of the root 'work' for anything but the Work: "worked", "working", "works" in lower case, a lower "work". */
-  const other = (text: string): string[] =>
-    [...text.replace(/\b(?:Works?|WORKS?)\b/g, "").matchAll(/.{0,40}\bwork(?:ed|s|ing|er|ers)?\b.{0,40}/gi)].map((m) => m[0].replace(/\s+/g, " ").trim());
-
   it("says 'work' for the Work alone (LN449)", () => {
-    const said = new Set<string>();
-    for (const f of frames) {
-      const markup = rendered(loaded(f), 1440, 900);
-      for (const e of elements(markup))
-        for (const [k, v] of Object.entries(e.attrs)) if (k.startsWith("data-tip") || k === "aria-label" || k === "title") for (const x of other(v)) said.add(`${k}: ${x}`);
-      for (const x of other(markup.replace(/<[^>]*>/g, " "))) said.add(`text: ${x}`);
-    }
-    expect([...said]).toEqual([]);
+    expect([...drawn.work]).toEqual([]);
   });
 });

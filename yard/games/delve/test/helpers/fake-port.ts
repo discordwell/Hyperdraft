@@ -12,7 +12,7 @@ import { COURSE_TUNING as SHIPPED } from "../../mechanics/course/tuning.ts";
  * smith's measure chose (mechanics/course/tuning.ts); they are held by test/pool/edge.test.ts, the examples
  * (examples/spikes.ts) and the tests that play the pack (`game`).
  */
-export const COURSE_TUNING: CourseTuning = { ...SHIPPED, temperBar: "raised", temperPer: 1, temperShape: "rising", temperGrows: false };
+export const COURSE_TUNING: CourseTuning & { readonly temperPer: number } = { ...SHIPPED, temperBar: "raised", temperPer: 1, temperShape: "rising", temperGrows: false };
 import { KINDS, kindId, type KindKey } from "../../mechanics/course/kinds.ts";
 import type { About, CourseCardData, CourseEvent, CourseState, CourseTuning, FoeRef, HandCard, InHand, LaidCard, Place, PoolPort, RowView, StatusUnit, StatusWord, Tier, WorkPort, WorkRules } from "../../mechanics/types.ts";
 import { placeIndex } from "../../mechanics/types.ts";

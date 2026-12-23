@@ -7,6 +7,7 @@
 // tier it fires at laid alone on the first free block, and the face's words say why.
 
 import { describe, expect, it } from "vitest";
+import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import type { CardFaceView, CaseId, GameState, RelicId } from "../../../../packages/core/src/index.ts";
 import { cloneState, observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
@@ -22,7 +23,6 @@ import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import type { CourseView } from "../../mechanics/course/words.ts";
 import { besideWords } from "../course.tsx";
-import { honedLine } from "../ops/edges.tsx";
 import { nextFace } from "../peek.tsx";
 import { tierPinned } from "../skin.tsx";
 import { faceOf } from "../table.tsx";
@@ -64,6 +64,9 @@ function work(s: GameState, ks: readonly KindKey[]): GameState {
   return r.state;
 }
 
+/** All a face says. */
+const said = (f: CardFace): string => `${f.first ?? ""} ${f.text}`.trim();
+
 /** The tier the hand's face of kind `k` shows, and the tier the Work fires it at laid alone on block 0. */
 function shownAndFired(s: GameState, k: KindKey): { readonly shown: number; readonly fired: number; readonly line: string; readonly words: string } {
   const c = inHand(s, k);
@@ -74,7 +77,7 @@ function shownAndFired(s: GameState, k: KindKey): { readonly shown: number; read
   const at = [0, 1, 2, 3].find((b) => !standing.includes(b))!;
   const p = preview(game, s, payloadOf([{ uid: c.uid as number, at }]));
   const fired = p?.fires.find((x) => x.uid === (c.uid as number))?.tier ?? NaN;
-  return { shown, fired, line: f.face.text, words: f.said.line };
+  return { shown, fired, line: said(f.face), words: f.said.line };
 }
 
 /** The tiers the fight keeps for an edge: its own, and every edge's (Keld's Mark). */
@@ -96,7 +99,7 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
   ])("%s: back in the hand, the card shows the tier it keeps, and its words say it keeps it this fight", (_, row, k) => {
     const s = work(fight([...row, ...Array<KindKey>(5 - row.length).fill("brace")]), row);
     const uid = inHand(s, k).uid as number;
-    expect(keptOf(s, uid), "the fight keeps a tier for it").toBe(1);
+    expect(keptOf(s, uid), "the fight keeps a level for it").toBe(1);
     const got = shownAndFired(s, k);
     expect([got.shown, got.fired]).toEqual([2, 2]);
     expect(got.words).toMatch(/for the rest of this fight/);
@@ -118,17 +121,17 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     const back = inHand(later, "pick");
     const inHandNow = faceOf(back, back.uid as number, observe(game, later));
     for (const f of [laid, inHandNow]) {
-      expect(f.face.text).toContain(honedLine(1));
-      expect(f.said.line).toContain("it gains a tier each time it fires, for the rest of this fight");
+      expect(f.face.text).toContain("Gains a level each time.");
+      expect(f.said.line).toContain("it gains a level each time it activates, for the rest of this fight");
     }
-    expect(faceOf(pick, pick.uid as number, observe(game, s)).face.text).not.toContain(honedLine(1));
+    expect(faceOf(pick, pick.uid as number, observe(game, s)).face.text).not.toContain("each time");
   });
 
-  it("Keld's Heirloom, honed, says its own tier and the Hone's as one number", () => {
+  it("Keld's Heirloom, honed, says its own gain and the Hone's", () => {
     const s = fight(["hone", "heirloom", "brace", "brace", "brace"]);
     const back = inHand(work(s, ["hone", "heirloom"]), "heirloom");
     const text = faceOf(back, back.uid as number, observe(game, work(s, ["hone", "heirloom"]))).face.text;
-    expect([text.includes(honedLine(2)), text.includes(honedLine(1))]).toEqual([true, false]);
+    expect(text).toMatch(/Returns next turn, a level higher\.\nGains a level each time\./);
   });
 
   it("a card after Draw the Edge is counted on the row, and what a Keld's Mark will give the edges is said before Work and stands by it after, beside the course (2026-12-23)", () => {
@@ -142,14 +145,14 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     expect(turnOf(game, s, [mark])!.after.edgesUp).toEqual({});
     const stone = (observe(game, work(s, ["mark", "pick"])).screen as unknown as { readonly mech: Record<string, CourseView> }).mech[COURSE]!.beside[0]!;
     expect(stone).toMatchObject({ uid: mark.uid, edgesUp: 1 });
-    expect(besideWords({ name: stone.name, look: "spike", n: 1, edgesUp: stone.edgesUp! }, null).line).toContain("It has given your edges a tier, kept for the rest of this fight.");
+    expect(besideWords({ name: stone.name, look: "spike", n: 1, edgesUp: stone.edgesUp! }, null).line).toContain("It has given your tools a level, kept for the rest of this fight.");
   });
 
   it("Keld's Stamp: a Pick's face shows the tier it fires at and no dig, as its words say", () => {
     const s = fight(["pick", "brace", "brace", "brace", "brace"], [keepsakeId("stamp")]);
     const got = shownAndFired(s, "pick");
     expect([got.shown, got.fired]).toEqual([2, 2]);
-    expect(got.line).not.toContain("{glyph:digs}");
+    expect(got.line).not.toMatch(/\bdig\b/);
     expect(got.words).not.toMatch(/for the rest of this fight/);
   });
 });
@@ -175,15 +178,15 @@ describe("Wren's Rise is on the hits of the cards in the hand", () => {
     const turn = turnOf(game, s, [{ uid, at: 0 }])!;
     const laid = faceOf(pick, uid, observe(game, s), 1, undefined, turn.counted[uid], null, turn.dealt[uid] ?? []);
     const hand = inTheHand(s, "pick");
-    expect(hand.face.text).toBe(laid.face.text);
+    expect(said(hand.face)).toBe(said(laid.face));
     expect(hand.said.line).toContain("Your Rise adds 2 to each hit.");
     const plain = inTheHand(risen(s, 0), "pick");
-    expect(plain.face.text).not.toBe(hand.face.text);
+    expect(said(plain.face)).not.toBe(said(hand.face));
     expect(plain.said.line).not.toContain("Rise");
   });
 
   it("says it of each hit of several, once for a hit a count makes, and not on a card that hits nothing", () => {
-    const line = (k: KindKey, n: number) => inTheHand(risen(fight([k, "brace", "brace", "brace", "brace"]), n), k).face.text;
+    const line = (k: KindKey, n: number) => said(inTheHand(risen(fight([k, "brace", "brace", "brace", "brace"]), n), k).face);
     expect(line("brace", 2)).toBe(line("brace", 0));
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const ops = KINDS[k].course.ops ?? [];
@@ -197,7 +200,7 @@ describe("Wren's Rise is on the hits of the cards in the hand", () => {
 // and the count is read at the metal the forge gave the card, so a lift on the row changes the tier it fires at and not
 // that count. What the forge offers, the wiki's row of tiers and a card lifted on the row each say so.
 describe("what a raise gives is shown before it is bought", () => {
-  const LIFTERS = [["cairn", "the next one 1 more", "the next one 2 more"], ["swing", "gains a tier", "gains 2 tiers"]] as const;
+  const LIFTERS = [["cairn", "the next one 1 more", "the next one 2 more"], ["swing", "gains a level", "gains 2 levels"]] as const;
 
   it.each(LIFTERS)("%s: the forge's offer says the lift, and each metal's face on the wiki draws one more", (key, first, second) => {
     const at = (tier: number): string => cardText(game, game.content.cards[kindId(key)]!, tier, [])!;
@@ -205,11 +208,11 @@ describe("what a raise gives is shown before it is bought", () => {
     expect(at(2)).toContain(first);
     expect(at(3)).toContain(second);
     const raised = upgradesOf(cardFace(kindId(key))!, null)!;
-    expect(new Set(raised.map((f) => f.text)).size).toBe(raised.length);
+    expect(new Set(raised.map(said)).size).toBe(raised.length);
     const s = fight([key, "brace", "brace", "brace", "brace"]);
     const c = inHand(s, key);
     const up = nextFace(c, c.uid as number, observe(game, s))!;
-    expect(up.face.text).toBe(raised.find((f) => f.tier === 2)!.text);
+    expect(said(up.face)).toBe(said(raised.find((f) => f.tier === 2)!));
     expect(up.said.line).toContain(first);
   });
 
@@ -222,7 +225,7 @@ describe("what a raise gives is shown before it is bought", () => {
       if (def.type === "junk") continue;
       const face = cardFace(def.id)!;
       const shown = [face, ...upgradesOf(face, null)!];
-      expect(new Set(shown.map((f) => f.text)).size, def.name).toBe(shown.length);
+      expect(new Set(shown.map(said)).size, def.name).toBe(shown.length);
       expect(neverRaised(game, def.id), def.name).toBe(shown.length === 1);
       if (shown.length === 1) none.push(def.name);
     }

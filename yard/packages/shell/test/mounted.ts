@@ -11,7 +11,7 @@ class Knot {
   parentNode: Knot | null = null;
   readonly childNodes: Knot[] = [];
   readonly attrs = new Map<string, string>();
-  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string) => this.attrs.set(`style ${name}`, value), removeProperty: (name: string) => this.attrs.delete(`style ${name}`) };
+  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string) => this.attrs.set(`style ${name}`, value), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
   readonly namespaceURI = "http://www.w3.org/1999/xhtml";
   readonly ownerDocument: unknown;
   readonly nodeType: number;
@@ -28,6 +28,8 @@ class Knot {
   get offsetHeight() { return Number.parseFloat(String(this.style["height"])) || 0; }
   get tagName() { return this.nodeName; }
   get firstChild() { return this.childNodes[0] ?? null; }
+  get parentElement() { return this.parentNode; }
+  get firstElementChild() { return this.childNodes.find((k) => k.nodeType === 1) ?? null; }
   get lastChild() { return this.childNodes.at(-1) ?? null; }
   get src() { return this.attrs.get("src") ?? ""; }
   set src(url: string) { this.attrs.set("src", url); }
@@ -38,6 +40,8 @@ class Knot {
   setAttribute(name: string, value: unknown) { this.attrs.set(name, String(value)); }
   getAttribute(name: string) { return this.attrs.get(name) ?? null; }
   removeAttribute(name: string) { this.attrs.delete(name); }
+  hasAttribute(name: string) { return this.attrs.has(name); }
+  toggleAttribute(name: string, on: boolean) { on ? this.attrs.set(name, "") : this.attrs.delete(name); }
   appendChild(k: Knot) { return this.insertBefore(k, null); }
   insertBefore(k: Knot, before: Knot | null) {
     k.parentNode?.removeChild(k);
@@ -56,6 +60,8 @@ class Knot {
   /** Of what a page asks for by a selector, a class alone (`.card-window`). */
   querySelector(what: string) { return this.all().slice(1).find((k) => (k.attrs.get("class") ?? "").split(" ").includes(what.slice(1))) ?? null; }
   querySelectorAll() { return []; }
+  closest() { return null; }
+  getClientRects() { return []; }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
   addEventListener() {}
   removeEventListener() {}
@@ -65,7 +71,7 @@ class Knot {
 export async function mounted(node: ReactNode) {
   const doc: Knot = Object.assign(new Knot(null, 9, "#document"), {
     createElement: (name: string) => new Knot(doc, 1, name), createElementNS: (_: string, name: string) => new Knot(doc, 1, name),
-    createRange: () => ({}),
+    createRange: () => ({ selectNodeContents() {}, getClientRects: () => [] }),
     createTextNode: (words: string) => Object.assign(new Knot(doc, 3, "#text"), { nodeValue: words }),
   });
   const body = new Knot(doc, 1, "body"), win = { document: doc, HTMLIFrameElement: class {}, addEventListener() {}, removeEventListener() {} };
