@@ -81,8 +81,8 @@ const set: SpotSet = {
     }
     // The letters. Each takes its turn to burn.
     const letters = burnt ? [...'OWE'].map((letter, i) => {
-      const at = 352-i*96, cold = k.part(gun, 0, at, 46), hot = k.part(gun, 0, at, 49) as Group; words(cold, P.rubbed, letter, 0, 0, 0, 70, () => .5, .19); words(hot, 0xffd98a, letter, 0, 0, 0, 70, () => .5, .19);
-      const glow = halo(hot, 96, [0, 0, -30], '.9,.3,.06', clock, .7), lick = flames(hot, 92, 60, [0, 56, 8], clock, .8, i); hot.visible = false;
+      const at = 352-i*96, cold = k.part(gun, 0, at, 46), hot = k.part(gun, 0, at, 49) as Group; words(cold, P.wax, letter, 0, 0, 0, 66, () => .5, .2); words(hot, P.wick, letter, 0, 0, 2, 66, () => .5, .2); cold.scale.x = hot.scale.x = 1.5;
+      const glow = halo(hot, 84, [0, 0, 4], '.9,.3,.06', clock, .5), lick = flames(hot, 52, 104, [0, 22, 14], clock, .7, i); hot.visible = false;
       return { hot, glow, lick, at };
     }) : [];
 
@@ -121,7 +121,7 @@ const set: SpotSet = {
     };
     float(0);
     return {
-      play: burnt ? { letters: (t) => letters.forEach(({ hot, glow, lick }, i) => { const s = Math.min(1, Math.max(0, t*3-i)); hot.visible = s>0; push(glow, s); push(lick, s*(t>=1 ? .7 : 1)); }) }
+      play: burnt ? { letters: (t) => letters.forEach(({ hot, glow, lick }, i) => { const s = Math.min(1, Math.max(0, t*3-i)); hot.visible = s>0; push(glow, s); push(lick, s*.62); }) }
         : { floater: (t) => { near_ = t; float(clock.value); } },
       idle(time) { clock.value = time; if (!burnt) float(time); },
     };
