@@ -156,7 +156,7 @@ export function Picture({ e, size }: { readonly e: Entry; readonly size: number 
   }
 }
 
-const RULE_MARKS: Readonly<Record<string, MarkName>> = { blood: "blood", rack: "home", part: "her", arm: "her", further: "own", graft: "her", eat: "blood", light: "lamp", day: "day", "open-water": "gate", aboard: "lifeboat", home: "home", between: "go", undo: "undo", difficulty: "lock", wreck: "graveyard", wound: "blood", bleed: "blood", open: "blood", plate: "metal", pays: "graveyard", siege: "lamp" };
+const RULE_MARKS: Readonly<Record<string, MarkName>> = { blood: "blood", rack: "home", part: "hand", arm: "hand", further: "own", graft: "hand", eat: "blood", light: "lamp", day: "day", "open-water": "gate", aboard: "lifeboat", home: "home", between: "go", undo: "undo", difficulty: "lock", wreck: "graveyard", wound: "blood", bleed: "blood", open: "blood", plate: "metal", pays: "graveyard", siege: "lamp" };
 export function RuleMark({ id, size }: { readonly id: string; readonly size: number }) {
   if (["hand", "limp", "grab", "held", "let-go", "come", "act", "finger", "place", "grip", "squeeze", "tire", "slip", "spent", "pass", "caught"].includes(id)) return <Hands n={1} size={size} />;
   if (id === "container" || id === "strip" || id === "rack") return <span className="hb-boxes" style={{ width: size * 1.1 }}>{[1, 4, 2].slice(0, id === "rack" ? 3 : 1).map((i) => <BoxShape key={i} i={i} open={id === "rack" && i === 2} />)}</span>;

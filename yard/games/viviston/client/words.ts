@@ -105,6 +105,8 @@ export const CHART = {
 
 export const WRECKS = {
   title: (n: number): string => (n === 0 ? "Her hands are empty" : n === 1 ? "She holds a wreck" : `She holds ${n} wrecks`),
+  /** What to do here, and with what. */
+  choose: (n: number, feasts: boolean): string => `${n === 1 ? "Choose one" : "Choose one for each"}: ${feasts ? "graft a part, or eat it and strip it" : "graft a part, eat it, or strip it"}.`,
   graft: "Graft",
   eat: "Eat",
   strip: "Strip",
@@ -138,6 +140,8 @@ export const ARM = {
 export const PARTS = { grow: "What shall we grow?", signal: "Take one", none: "None of them" } as const;
 export const FURTHER = {
   title: "What grows further?", ways: "Which way?", own: "Our own way", metal: "The metal's way",
+  /** Before the names of the two ways, under a part that is pointed at. */
+  can: ["Can grow further into", "or into"],
   pays: (d: number, price: number): string => [d > 0 ? days(d) : "", price > 0 ? boxes(price) : ""].filter((x) => x !== "").join(" and "),
 } as const;
 export const HOME = { title: "Who goes home?", frees: "One that joined us on the way leaves its rack free. The ones from the start never had a rack.", bye: "Goodbye" } as const;

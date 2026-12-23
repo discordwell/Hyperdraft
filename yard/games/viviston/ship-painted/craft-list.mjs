@@ -11,7 +11,12 @@ export const CRAFT = {
   picket: { picture: 'navy/melk-corvette', form: 'slab', gun: [0.02, 0.97], size: 1.25 },
   lighter: { picture: 'navy/melk-larger', form: 'slab', gun: [0.32, 0.60], size: 1.5 },
   usualChannels: { picture: 'navy/melk-largest', form: 'slab', gun: [0.05, 0.93], size: 3.1, hold: [0.30, 0.66] },
-  // Dark shapes (shapes.mjs) for whoever has no painting yet, small, larger and largest.
-  bitaxi1: { shape: ['bitaxi', 1], gun: [0.02, 0.9], size: 1.3 }, bitaxi2: { shape: ['bitaxi', 2], gun: [0.02, 0.92], size: 1.6 }, bitaxi3: { shape: ['bitaxi', 3], gun: [0.02, 0.94], size: 3.1, hold: [0.30, 0.64] },
-  court1: { shape: ['court', 1], gun: [0.06, 0.8], size: 1.15 }, court2: { shape: ['court', 2], gun: [0.06, 0.8], size: 1.5 }, court3: { shape: ['court', 3], gun: [0.4, 0.8], vast: true },
+  // The nine photographs stand for all the others of their people until the look of the ships is chosen: a picture is never taken out before the one that comes for it is in (asked for so, 2026-12-23).
+  // The small Bitaxi has lost the two limbs it had: none of theirs has a hand.
+  bitaxi1: { picture: 'navy/bitaxi-corvette', form: 'planes', gun: [0.02, 0.97], size: 1.35 },
+  bitaxi2: { picture: 'navy/bitaxi-larger', form: 'planes', gun: [0.03, 0.95], size: 1.6 },
+  bitaxi3: { picture: 'navy/bitaxi-largest', form: 'planes', gun: [0.03, 0.95], size: 3.1, hold: [0.30, 0.64] },
+  court1: { picture: 'navy/court-corvette', form: 'round', gun: [0.30, 0.72], size: 1.3 },
+  court2: { picture: 'navy/court-larger', form: 'round', gun: [0.03, 0.96], size: 1.55 },
+  court3: { picture: 'navy/court-largest', form: 'round', gun: [0.03, 0.96], size: 3.1, hold: [0.30, 0.64] },
 };

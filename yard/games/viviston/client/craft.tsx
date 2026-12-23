@@ -1,10 +1,10 @@
-// A ship of theirs, small, where a page of ours names it. Its picture is `client/art/craft/<id>.webp`. A ship that has none
-// is a dark shape with the light of its people: nothing more is known of it from here.
+// A ship of theirs, small, where a page of ours names it: the very picture the fight shows, its own or that of whoever
+// stands for it. What is no ship, a line or a shutter, is a dark shape with the light of its people.
 
 import type { CSSProperties, ReactNode } from "react";
 import { painted } from "./art.ts";
 import type { People } from "./peoples.ts";
-import { LIGHT, peopleOf } from "./peoples.ts";
+import { LIGHT, peopleOf, standIn } from "./peoples.ts";
 
 const HULL = "#1a2026";
 const EDGE = "#7d8b94";
@@ -34,9 +34,13 @@ const SHAPES: Readonly<Record<People, (light: string) => ReactNode>> = {
   ),
 };
 
+const NO_SHIP: ReadonlySet<string> = new Set(["station", "cable"]);
+/** The address of its picture; null for what is no ship. */
+export const craftOf = (id: string): string | null => painted(`foe/${id}`) ?? (NO_SHIP.has(id) ? null : painted(`foe/${standIn(id)}`));
+
 export function Craft({ id, w, dead = false }: { readonly id: string; readonly w: number; /** Nothing on it is lit any more. */ readonly dead?: boolean }) {
-  const url = painted(`craft/${id}`);
-  if (url !== null) return <img className="pl-craft" src={url} alt="" style={{ width: w, height: w * 0.7, objectFit: "contain" }} />;
+  const url = craftOf(id);
+  if (url !== null) return <img className="pl-craft" data-dead={dead || undefined} src={url} alt="" style={{ width: w, height: w * 0.7, objectFit: "contain" }} />;
   const people = peopleOf(id) ?? "melk";
   return <svg className="pl-craft" viewBox="0 0 120 84" width={w} height={w * 0.7} aria-hidden="true">{SHAPES[people](dead ? "transparent" : LIGHT[people])}</svg>;
 }
