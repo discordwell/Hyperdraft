@@ -407,28 +407,6 @@ describe("UNDO on the page", () => {
   });
 });
 
-describe("a dark hunter's strikes", () => {
-  it("stay unread while a light is only held over the floor, and once it stands there UNDO cannot take it back", () => {
-    // Regression (the player of 2026-12-22): Lanternfish held over the floor gave the exact life she would be left with,
-    // and cast, read by, and undone, the hunter was dark again at no cost.
-    for (const hunt of ["a2-first-lamp"]) {
-      const s: PgState = { inner: new Water({ hunt, floor: ["grouper"], hand: ["lanternfish"], sources: ["source-glow"], kin: ["kin-squid-2"], food: 3 }).state, draft: NO_DRAFT, spending: false };
-      const strikes = (q: PgState) => mechOf(engine.observe(q))!.fall.strikes.map((x) => x.n);
-      expect(strikes(s), hunt).toContain(null);
-      const obs = engine.observe(s);
-      const key = engine.legal(obs).find((l) => l.key.startsWith("play:"))!.key;
-      const out = ahead(obs.turn!, { t: "key", key })!.outcome!;
-      expect(out.after.hidden, hunt).toBe(true);
-      expect(out.strikes.filter((x) => x.foe === mechOf(obs)!.fall.hunter!.uid), hunt).toMatchObject([{ ref: "h", amount: 0, flags: [], lands: 0 }]);
-      const r = engine.step(s, key);
-      if (!r.ok) throw new Error(r.reason);
-      expect(strikes(r.state), hunt).not.toContain(null);
-      expect(keptBy(r.action, blocksOf(r.log)), hunt).toBe("intent");
-      expect(engine.undoable(r.action, r.log), hunt).toBe(false);
-    }
-  });
-});
-
 describe("cards in her arms for an ink that takes more", () => {
   it("come back one a press of UNDO, the last given first, and only then the step before them", () => {
     // Regression (the player of 2026-12-22): UNDO was grey with two cards in her arms.

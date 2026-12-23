@@ -163,8 +163,6 @@ export const COIL: Readonly<Record<Weight, { readonly pull: number; readonly lif
 const OVERLAP_PX = 24;
 /** How far behind its nose his fist comes down on what is on the floor (`char.augie.low`), a share of his height: between his feet, on its head and shoulders. */
 const FIST_DOWN = 0.22;
-/** What is lower than this share of his height lies under his fist; a dog on her feet stands before it. */
-const FLAT = 0.4;
 /** A wind-up never travels in less than this share of its class's reach, so a blow from close by still moves. */
 const CLOSE_SHARE = 0.4;
 /**
@@ -278,6 +276,8 @@ const FALLEN_DRAIN = 220;
 const RUN = { from: 300, ms: 950 } as const;
 /** How long Augie settles on in a card's painting after its first beat: past the end of most plays, which cut it short. */
 const SETTLE_MS = 700;
+/** A symbol comes home at a door: his shoulder is into it over `in` before it lands, stays, and he stands again over `out`. */
+const WORK = { in: 60, stays: 110, out: 140 } as const;
 /** A hit of this much or more that gets through puts Augie on one knee, where his stagger is painted (art top-up 4). */
 export const STAGGER_AT = 15;
 /**
@@ -312,8 +312,6 @@ export type Rig = {
   pole: NonNullable<StagePerson["pole"]> | null;
   /** Asleep on his feet: who he stands there as once he is woken (scene.ts `StagePerson.asleep`); null for one awake. */
   asleep: string | null;
-  /** Down in his blow at the floor over something so flat that it lies between his feet: he is drawn behind it, his fist on it. */
-  astride: boolean;
   /** He has a seat, and stays in it. */
   sits: boolean;
   /** Where the face of a figure seen from the chest up through an opening shows, on the canvas; null otherwise. */
@@ -498,7 +496,6 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     clip: null,
     pole: null,
     asleep: null,
-    astride: false,
     sits: false,
     face: null,
     side,
@@ -591,6 +588,9 @@ export class Director {
   private readonly flashes: number[] = [];
   /** A snap landed since the scene was last placed, so the next placement lands without sliding. */
   private snapped = false;
+  /** The painting of the work at Augie's step, and when the symbols on their way there come home (`work`). */
+  private works = "idle";
+  private homes: number[] = [];
   /** Whether a scene has been placed: figures in the first stand there, later ones come in. */
   private placedOnce = false;
   private picture = { x: 0, y: 0, w: 1440, h: 810 };
@@ -742,7 +742,10 @@ export class Director {
   }
 
   private putAugie(scene: StageScene, t: number): void {
-    const { as = "augie", feet, height, pose } = scene.augie;
+    const { as = "augie", feet, height } = scene.augie;
+    // At a door he waits and watches it: the painting of his shoulder or his foot against it is for when it goes in (`work`).
+    this.works = scene.augie.pose;
+    const pose = this.works.replace(/^(boot|force)(?=$|\.)/, "look");
     let r = this.rigs.get("augie");
     if (r === undefined) {
       r = newRig("augie", 1);
@@ -1134,20 +1137,48 @@ export class Director {
     a.swept = false;
   }
 
-  /**
-   * The spend (§8.4 `spend`): each spent card lifts from the clip and Augie works his step, a small lift a card, in the
-   * step's own pose: encounter v2 2.6 authors the pose per step, not from the symbol spent, so a boot spent on a door
-   * never shows a punch (the maintainer's ruling 4). A spend that lands on another step walks him there (`stepWorked`).
-   */
-  spent(cards: readonly number[], t: number): void {
+  /** The spend (§8.4 `spend`): the lamp is on Augie, whose symbols are coming off their cards. */
+  spent(t: number): void {
+    this.light("augie", t);
+  }
+
+  /** A card pays somebody off: a small lift as it goes. */
+  answered(t: number): void {
     const a = this.rigs.get("augie");
     if (a === undefined) return;
     this.light("augie", t);
-    const step = Math.min(260, 1100 / Math.max(1, cards.length));
-    cards.forEach((_, i) => {
-      const at = t + i * step;
-      if (!this.reduced) a.lift.to(at, 70, -6 * this.scale(), ease.out).to(at + 70, 120, 0, ease.in);
-    });
+    if (!this.reduced) a.lift.to(t, 70, -6 * this.scale(), ease.out).to(t + 70, 120, 0, ease.in);
+  }
+
+  /** Symbols are on their way to his step and come home at `lands`, each worked as it does (`work`). */
+  placed(lands: readonly number[]): void {
+    this.homes = [...lands];
+  }
+
+  /**
+   * Each frame: a symbol about to come home in his step is Augie's work. He gives a little under it, and at a door his
+   * shoulder or his foot goes in with it, and is out again: between them he watches it (`putAugie`). One still on his way
+   * there works the last of them as he arrives. The pose is the step's own (encounter v2 2.6), never the symbol's, so a boot
+   * spent on a door shows no punch (the maintainer's ruling 4).
+   */
+  work(t: number): void {
+    const a = this.rigs.get("augie");
+    while (this.homes.length > 0 && t >= this.homes[0]! - WORK.in) {
+      const home = this.homes.shift()!;
+      if (a === undefined || this.reduced || this.snapped) continue;
+      const there = a.walk?.t1 ?? 0;
+      if (there > home && this.homes.length > 0) continue;
+      const at = Math.max(t, home - WORK.in, there);
+      const s = this.scale();
+      const hit = at + WORK.in;
+      if (this.works === a.rest) {
+        a.lift.to(at, WORK.in, -6 * s, ease.out).to(hit, 120, 0, ease.in);
+        continue;
+      }
+      a.pose.cut(at, this.works, WORK.in).cut(hit + WORK.stays, a.rest, WORK.out);
+      a.lunge.to(at, WORK.in, 18 * s * (this.works.endsWith(".left") ? -1 : 1), ease.in).to(hit, WORK.stays + WORK.out, 0, ease.out);
+      a.squash.to(at, WORK.in, 0.05, ease.in).to(hit, 160, 0, ease.out);
+    }
   }
 
   spendEnd(t: number): void {
@@ -1690,10 +1721,7 @@ export class Director {
       a.blows++;
       a.coil = null;
       pose = this.strikePose(a);
-      if (pose === "boot" && a.approach > 0 && v !== undefined && this.stoopsTo(a, v)) {
-        pose = "low";
-        a.astride = v.height < FLAT * a.height;
-      }
+      if (pose === "boot" && a.approach > 0 && v !== undefined && this.stoopsTo(a, v)) pose = "low";
       a.pose.cut(t, pose);
     }
     const by = this.struckAt(a, t);
@@ -2359,6 +2387,7 @@ export class Director {
    */
   snap(): void {
     this.snapped = true;
+    this.homes = [];
     this.arrivals.clear();
     this.entries = [];
     this.cut = null;

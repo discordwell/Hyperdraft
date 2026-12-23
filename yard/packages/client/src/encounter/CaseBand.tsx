@@ -50,7 +50,7 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
-  const band = bandOf(enc, { shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const band = bandOf(enc, { shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
@@ -89,11 +89,11 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   });
   const tip = useTip(band.tip, { reduced });
   const inspect = (key: Tile["key"]) => store.inspect({ kind: "step", key });
-  const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.has(t.key) ? (props.rewrites.get(t.key) ?? null) : undefined} named={named} onInspect={() => inspect(t.key)} />;
+  const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.has(t.key) ? (props.rewrites.get(t.key) ?? null) : undefined} named={named} onInspect={() => inspect(t.key)} />;
   const told = foundSoFar(band, store.currentSession()?.filled(m.enc.case.id) ?? []);
   return (
     <>
-    <FoundSlip told={told} stampAt={(k) => fx.stampAt(k)} panel={ref} room={strip(m)} fit={fit} u={u} phone={phone} />
+    <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} fit={fit} u={u} phone={phone} />
     <div
       ref={ref}
       data-band="true"
@@ -109,7 +109,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
       onPointerDown={(e) => (e.target === e.currentTarget || (phone && e.target instanceof Element && e.target.closest(".enc-join") !== null)) && tip.onPointerDown(e)}
       // On a phone the panel, its words read by a hold on its edge, is drawn a tap tall however small it is fitted (mend r1:
       // the last act's band beside the kit's bar at 750 by 340 drew 42 tall).
-      style={{ ...({ "--u": `${u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, transform: fit < 1 ? `scale(${fit})` : undefined, transformOrigin: "0 0", zIndex: "var(--z-live)", ...(phone ? { minHeight: PHONE.tap / fit } : {}) }}
+      style={{ ...({ "--u": `${u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, translate: `0 ${fx.given()}px`, transform: fit < 1 ? `scale(${fit})` : undefined, transformOrigin: "0 0", zIndex: "var(--z-live)", ...(phone ? { minHeight: PHONE.tap / fit } : {}) }}
     >
       {band.beats.map((b, bi) => (
         <Fragment key={bi}>
@@ -135,7 +135,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           <span className="enc-gap" aria-hidden="true" />
           {band.optional.state === "done" ? (
             <div className="enc-beat enc-optional" data-optional-beat="true" data-done="true">
-              <TileView t={band.optional} m={m} reduced={reduced} stamp={fx.stampOf(band.optional.key)} rewritten={false} optional named={named} onInspect={() => inspect(band.optional!.key)} />
+              <TileView t={band.optional} m={m} reduced={reduced} stamp={fx.stampOf(band.optional.key)} takes={false} rewritten={false} optional named={named} onInspect={() => inspect(band.optional!.key)} />
             </div>
           ) : (
             <OpenOptional t={band.optional} m={m} reduced={reduced} named={named} />
@@ -213,7 +213,7 @@ function tileExtra(t: Tile, act: number): { readonly key: string; readonly node:
   };
 }
 
-function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; readonly rewritten: boolean; readonly coming?: number | null | undefined; readonly optional?: boolean; readonly named?: boolean; /** Null where what it stands in is pressed instead (`OpenOptional`): it takes no pointer of its own. */ readonly onInspect: (() => void) | null }) {
+function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; /** Symbols are on their way to it. */ readonly takes: boolean; readonly rewritten: boolean; readonly coming?: number | null | undefined; readonly optional?: boolean; readonly named?: boolean; /** Null where what it stands in is pressed instead (`OpenOptional`): it takes no pointer of its own. */ readonly onInspect: (() => void) | null }) {
   const { t, m } = props;
   const u = m.layout.u;
   const extra = tileExtra(t, m.act);
@@ -245,6 +245,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
       data-current={t.state === "open" ? "true" : undefined}
       data-filled={t.state === "done" ? "true" : undefined}
       data-tone={optional && t.state !== "done" ? "optional" : tone}
+      data-takes={props.takes ? "true" : undefined}
       data-ghost-done={t.ghostDone ? "true" : undefined}
       data-step-piece={t.piece?.kind}
       data-started={t.startedBy.length > 0 ? t.startedBy.length : undefined}
@@ -261,7 +262,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
               onInspect();
             },
           })}
-      style={{ ...(t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})` } : {}), ...(t.state === "done" && wide > 0 ? { minWidth: wide } : {}) }}
+      style={{ ...(t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})`, zIndex: 1 } : {}), ...(t.state === "done" && wide > 0 ? { minWidth: wide } : {}) }}
     >
       {lost ? (
         <EnemyFace enemy={t.life!.rises} act={m.act} size={34 * u} />
@@ -353,7 +354,7 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
       }}
       style={pad.style}
     >
-      <TileView t={t} m={m} reduced={props.reduced} stamp={1} rewritten={false} optional named={props.named} onInspect={null} />
+      <TileView t={t} m={m} reduced={props.reduced} stamp={1} takes={fxOf(store).takes(t.key)} rewritten={false} optional named={props.named} onInspect={null} />
       {t.reward.length > 0 && (
         <span className="enc-pay" data-optional-pay="true">
           {t.reward.map((r, i) => (

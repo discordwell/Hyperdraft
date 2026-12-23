@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { sound } from "../audio/door.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
+import { STAMP } from "../shared/timeline/durations.ts";
 import type { Band } from "./band.ts";
 import { ease } from "./fx/fx.ts";
 import { chipBox } from "./LineBubble.tsx";
@@ -35,11 +36,11 @@ export function strip(m: EncounterModel): Rect {
 
 /** Its letters, its widest and the least it needs beside the band, its one line where it hangs under it, its margins and how far it reaches under the band's edge, in parts of the screen's u. */
 const SLIP = { letters: 21, wide: 230, least: 170, line: 420, tall: 32, pad: 12, under: 12 } as const;
-/** Of the stamp's time: when the slip before is gone, and when the new one starts out, the stamp having landed. */
-const GONE = 0.4, OUT = 0.5;
+/** In ms from where the stamp begins to fall: the slip before is gone as the band has taken the blow, then the new one starts out, and is whole before the stamp's time is over (durations.ts `stepFilled`). */
+const GONE = STAMP + 60, OUT = GONE + 30, WHOLE = OUT + 240;
 
-export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `stampAt`. */ readonly stampAt: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; readonly fit: number; readonly u: number; readonly phone: boolean }) {
-  const { told, stampAt, panel, room, fit, u } = props;
+export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `sinceStamp`. */ readonly since: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; readonly fit: number; readonly u: number; readonly phone: boolean }) {
+  const { told, since, panel, room, fit, u } = props;
   // The right edge and height of what it comes out from under: the band, or the list of what the case pays where that hangs
   // beside it (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
   const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number } | null>(null);
@@ -56,15 +57,15 @@ export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `st
   useLayoutEffect(measure);
   useEffect(measure);
   const last = told.at(-1);
-  const stamping = last === undefined ? null : stampAt(last.key);
+  const stamping = last === undefined ? null : since(last.key);
   const starts = stamping !== null && stamping >= OUT;
   useEffect(() => {
     if (starts) sound("fly");
   }, [starts]);
   if (last === undefined || edge === null) return null;
   const out = (k: StepKey): number => {
-    const f = stampAt(k);
-    return f === null ? 1 : ease((f - OUT) / (1 - OUT));
+    const ms = since(k);
+    return ms === null ? 1 : ease((ms - OUT) / (WHOLE - OUT));
   };
   const before = told.at(-2);
   const leaving = stamping !== null && stamping < GONE && before !== undefined;

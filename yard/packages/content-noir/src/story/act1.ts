@@ -129,7 +129,7 @@ export const act1Cases: readonly CaseStory[] = [
     case: BIG_SAL_OFFICE, speaker: "bust/big_sal", knows: ["street", "flats"],
     head: "bust/big_sal",
     picture: { cracked: "close/sal" },
-    cracked: [],
+    cracked: ["There's your Pruitt. Look who witnessed it."],
     hands: { by: "bust/sal_boy" },
   },
   {
