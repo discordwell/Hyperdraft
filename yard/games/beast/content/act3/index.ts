@@ -176,7 +176,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // 2026-12-22, later: the second waited on turn one, and they hit for 9, 9 and 14, one at a time. That cost the
   // strongest test player 4 health, too little for this act. Now the second opens with a leg up while the first steps over twice:
   // 9, then 23, the 14 of it seen from turn one, then 9, then 14.
-  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], hardDoor: ["gate_guard", "moth"], twoOnTwo: true, people: [RUTH_BEHIND] },
+  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], hardDoor: true, twoOnTwo: true, people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], hardDoor: ["scp_1048", "moth"], people: [RUTH_BEHIND] },
   // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
