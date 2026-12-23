@@ -35,7 +35,7 @@ import { CAST } from "../assets/cast.ts";
 import type { Band, ComingRewrite, TabPart, Tile, Way } from "./band.ts";
 import { bandOf } from "./band.ts";
 import { signed } from "./chips.ts";
-import { fxOf } from "./fx/fx.ts";
+import { STANDS, fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
@@ -276,7 +276,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
               onInspect();
             },
           })}
-      style={{ ...(t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})`, zIndex: 1 } : {}), ...(t.state === "done" && wide > 0 ? { minWidth: wide } : {}) }}
+      style={{ ...(props.takes ? { scale: String(STANDS), zIndex: 2 } : {}), ...(t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})`, zIndex: 2 } : {}), ...(t.state === "done" && wide > 0 ? { minWidth: wide } : {}) }}
     >
       {lost ? (
         <EnemyFace enemy={t.life!.rises} act={m.act} size={34 * u} />
