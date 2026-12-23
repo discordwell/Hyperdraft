@@ -203,6 +203,32 @@ async function walk(): Promise<void> {
     await still(page);
     await page.waitForTimeout(1200);
     await see("after");
+    // The card it sent home is put back by a click, another goes home by the mouse, and a third may not.
+    await click("THE GANG", control("gang"), 900);
+    const middle = async (sel: string): Promise<Point> => {
+      const b = (await page.locator(sel).first().boundingBox())!;
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+    const homeRow = '[data-zone="deck-home"]';
+    const mine = '[data-zone="deck-down"] [data-deck-card]';
+    await over("a card at home", await middle(`${homeRow} [data-deck-card]`));
+    await press("a card at home, put back", 900);
+    const sends = page.locator(mine).nth(1);
+    const uid = await sends.getAttribute("data-deck-card");
+    await over("a card of the deck", await middle(`[data-deck-card="${uid}"]`));
+    await mark("take up a card of the deck", true);
+    await page.mouse.down();
+    const home = await middle(homeRow);
+    await page.mouse.move(home.x, home.y, { steps: 22 });
+    await page.waitForTimeout(150);
+    await see("deck-drag");
+    await mark("let go of a card of the deck, at home", true);
+    await page.mouse.up();
+    await page.waitForTimeout(900);
+    await see("deck");
+    await over("one that cannot stay", await middle(mine));
+    await press("one that cannot stay", 900);
+    await click("the drawer's cross", control("drawer-close"), 700);
   }
 
   // ---- the other things her hand does -------------------------------------------------------------------------------------
