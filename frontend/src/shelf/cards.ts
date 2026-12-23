@@ -46,7 +46,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Your orders go aboard the boat they are for', at: '2026-12-23T19:18:02Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'Guards see the thieves look behind their curtains', at: '2026-12-23T19:08:34Z' } },
+    news: { said: 'Guards watch the thieves wade over and climb', at: '2026-12-23T20:10:10Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'There is floor between the pairs that fight', at: '2026-12-23T18:15:19Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
