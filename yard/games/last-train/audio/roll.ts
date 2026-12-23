@@ -41,7 +41,15 @@ function breath(t: Tape): Stroke {
   return t.burst(s, { at: 0.02, rise: 0.05, fall: 0.24, hz: 1500, to: 800, q: 0.7, amp: 0.25 });
 }
 
-const many = <T>(n: number, make: () => T): readonly T[] => Array.from({ length: n }, make);
+/** So many of a stroke, each a piece of work of its own for the page (`drawn`). */
+function* many<T>(n: number, make: () => T): Generator<void, readonly T[]> {
+  const all: T[] = [];
+  for (let i = 0; i < n; i++) {
+    all.push(make());
+    yield;
+  }
+  return all;
+}
 
 type Rolling = {
   readonly joints: number;
@@ -54,12 +62,9 @@ type Rolling = {
 function* rolling(t: Tape, o: Rolling): Generator<void> {
   const long = o.joints * BEAT;
   const edge = around(long);
-  const hers = many(7, () => wheel(t, t.between(0.85, 1), o.far));
-  yield;
-  const theirs = many(9, () => wheel(t, t.between(0.6, 0.9), o.far));
-  yield;
-  const breaths = many(6, () => breath(t));
-  yield;
+  const hers = yield* many(7, () => wheel(t, t.between(0.85, 1), o.far));
+  const theirs = yield* many(9, () => wheel(t, t.between(0.6, 0.9), o.far));
+  const breaths = yield* many(6, () => breath(t));
   const [near, second, third, steam] = [t.wander(23, long), t.wander(13, long), t.wander(17, long), t.wander(19, long)];
   let last = -1;
   /** Any of them but the one just heard. */
@@ -83,7 +88,7 @@ function* rolling(t: Tape, o: Rolling): Generator<void> {
       if (t.rng() < 0.82) t.lay(other(theirs), when + t.between(0.078, 0.1), g * t.between(0.45, 0.95), { pan: pan + 0.06 }, t.vary(1.02, 0.05));
     }
     for (const half of [0.02, 0.4775]) t.lay(breaths[Math.floor(t.rng() * breaths.length)]!, at + half, o.level.steam * steam(at + half) ** 2.2 * t.between(0.6, 1), { pan: -0.4 }, t.vary(1, 0.07));
-    if (j % 16 === 15) yield;
+    if (j % 4 === 3) yield;
   }
   const [low, gust, veer] = [t.wander(8, long), t.wander(11, long), t.wander(7, long)];
   yield* t.air({ from: 0, to: long + TAIL, hz: () => 105, q: 0.75, amp: (x) => o.level.rumble * (0.6 + 0.4 * low(x)) * edge(x), wide: 0.5 });
@@ -94,8 +99,7 @@ function* rolling(t: Tape, o: Rolling): Generator<void> {
 /** Standing at a stop, in steam: the boiler simmers, the brake pump wakes for a few strokes and stops, hot iron ticks. */
 function* standing(t: Tape, long: number): Generator<void> {
   const edge = around(long);
-  const thumps = many(4, () => t.burst(t.struck(t.stroke(0.3), 0, [[t.vary(118, 0.04), 0.14, 0.7], [t.vary(236, 0.04), 0.1, 0.5], [t.vary(431, 0.04), 0.06, 0.3]], 0.004), { at: 0.03, rise: 0.02, fall: 0.2, hz: t.vary(1500, 0.1), to: 900, q: 0.8, amp: 0.55 }));
-  yield;
+  const thumps = yield* many(4, () => t.burst(t.struck(t.stroke(0.3), 0, [[t.vary(118, 0.04), 0.14, 0.7], [t.vary(236, 0.04), 0.1, 0.5], [t.vary(431, 0.04), 0.06, 0.3]], 0.004), { at: 0.03, rise: 0.02, fall: 0.2, hz: t.vary(1500, 0.1), to: 900, q: 0.8, amp: 0.55 }));
   for (const [from, strokes] of [[3.4, 6], [19.7, 4], [33.1, 7]] as const) {
     let at = from;
     for (let i = 0; i < strokes; i++) {
@@ -134,8 +138,7 @@ function clonk(t: Tape): Stroke {
 
 /** Her steps are no longer the wheels': every third or fourth joint, and never on it, the bell swings once, or knocks back. */
 function* bell(t: Tape, joints: number): Generator<void> {
-  const strokes = many(5, () => clonk(t));
-  yield;
+  const strokes = yield* many(5, () => clonk(t));
   for (let j = 0; j < joints - 1; j += t.rng() < 0.55 ? 3 : 4) {
     let at = (j + t.between(0.16, 0.44)) * BEAT;
     let w = 0.13 * t.between(0.7, 1);
@@ -145,6 +148,7 @@ function* bell(t: Tape, joints: number): Generator<void> {
       at += t.between(0.17, 0.31);
       w *= t.between(0.35, 0.65);
     }
+    yield;
   }
 }
 
@@ -173,9 +177,8 @@ function hoof(t: Tape): Stroke {
  * of the bed under it, as a layer is, it is in step when he is.
  */
 function* comes(t: Tape, rides: boolean): Generator<void> {
-  const falls = many(6, () => (rides ? hoof(t) : wheel(t, t.between(0.9, 1.1), false)));
-  const steam = many(4, () => breath(t));
-  yield;
+  const falls = yield* many(6, () => (rides ? hoof(t) : wheel(t, t.between(0.9, 1.1), false)));
+  const steam = yield* many(4, () => breath(t));
   let n = 0;
   const lay = (at: number, gain: number, pan: number, speed: number): void => t.lay(falls[n++ % falls.length]!, at, gain, { pan }, t.vary(speed, 0.02));
   /** One turn of his, `at` joints in, `k` of its full weight. */
@@ -194,7 +197,7 @@ function* comes(t: Tape, rides: boolean): Generator<void> {
   yield;
   for (let j = FALLS_IN; j < 100; j += rides ? 0.5 : 1) {
     turn(j, j % 1 === 0 ? 1 : 0.7);
-    if (j % 16 === 0) yield;
+    if (j % 4 === 0) yield;
   }
   yield* t.air({ from: 0, to: 24 * BEAT, hz: () => 88, q: 0.8, amp: (x) => (rides ? 0.02 : 0.06) * nears(x / BEAT) * Math.max(0, 1 - x / (24 * BEAT)), wide: 0.4 });
 }
@@ -222,10 +225,13 @@ function drawn(id: string, seconds: number, rate: number, write: (t: Tape) => Ge
         since = performance.now();
       }
       const b = ctx.createBuffer(2, t.l.length, rate);
-      for (const [c, x] of [t.l, t.r].entries()) b.getChannelData(c).set(x.map((v) => v * LEVEL));
+      b.getChannelData(0).set(t.l);
+      b.getChannelData(1).set(t.r);
       const src = ctx.createBufferSource();
       src.buffer = b;
-      src.connect(ctx.destination);
+      const level = ctx.createGain();
+      level.gain.value = LEVEL;
+      src.connect(level).connect(ctx.destination);
       src.start(0);
     },
   };
