@@ -1,6 +1,6 @@
 {
   "seed": 27,
-  "later": "That has to wait, so end your turn.",
+  "later": "What comes next has to wait, so end your turn.",
   "steps": [
     { "say": "That shadow is theirs, so spend Sonar and look at it.", "do": { "kind": "look" } },
     { "say": "Fire at it, and each depth between takes one off.", "do": { "kind": "fire" },

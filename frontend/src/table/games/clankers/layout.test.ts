@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hallFor, placesOf } from './layout';
+import { hallFor, placesOf, sizeOf } from './layout';
 import type { Card, Clankers, Lane } from './types';
 
 const BODIES = ['tinkerling', 'tungsten_walker', 'embankment', 'foundryman', 'counterweight_walker', 'scout_drone', 'heavy_assembly', 'loop_engine'];
@@ -17,7 +17,7 @@ function hall(foe: number, you: number, by: 'you' | 'foe', sent: number, blocked
 
 // The power of a robot that attacked stood under another one's body just when a block was asked for (2026-12-22).
 describe('the two numbers of every robot', () => {
-  it.each([[1728, 894], [1440, 860], [1280, 680], [390, 800], [360, 596]])('lie on nobody else’s and inside the hall: %i by %i', (w, h) => {
+  it.each([[1728, 894], [1440, 860], [1280, 680], [390, 800], [360, 596]])('lie on nobody else’s, and they and the figure inside the hall: %i by %i', (w, h) => {
     const at = hallFor(w, h), wrong: string[] = [];
     for (const [foe, you] of [[1, 2], [2, 2], [3, 3], [2, 5], [5, 4], [8, 3], [6, 9], [12, 12]]) {
       for (const by of ['you', 'foe'] as const) {
@@ -27,6 +27,10 @@ describe('the two numbers of every robot', () => {
             const board = hall(foe, you, by, sent, blocked), places = placesOf(at, board, (who) => board[who].robots);
             const signs = [...places].flatMap(([id, s]) => [-1, 1].map((d) => ({ id, x: s.x + d * s.spread * s.r, y: s.y, r: s.r })));
             if (places.size !== foe + you) wrong.push(`${foe} v ${you}: ${places.size} places`);
+            for (const [id, s] of places) { // a robot farthest out stood with its elbow off the screen (2026-12-23)
+              const { w: wide } = sizeOf(board.cards[id], s);
+              if (s.x - wide / 2 < -0.01 || s.x + wide / 2 > at.w + 0.01) wrong.push(`${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked: the figure of ${id} outside`);
+            }
             signs.forEach((a, i) => {
               if (a.x - a.r < -1 || a.x + a.r > at.w + 1) wrong.push(`${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked: ${a.id} outside`);
               signs.slice(i + 1).forEach((b) => {
