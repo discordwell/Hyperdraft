@@ -346,6 +346,20 @@ describe("a page that turns", () => {
     expect(takes(p.world, SOUNDS.page)).toHaveLength(1);
   });
 
+  it("is heard at each of several moments where its table lists them, told the model the page then shows", async () => {
+    const models: boolean[] = [];
+    const p = page(table({ page: (_, to, __, model) => (models.push(model !== null), to === "title" ? null : [{ sound: "page" }, { sound: "blow", after: 200, real: true }]) }));
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await flush();
+    expect(p.player.probe().log.map((x) => x.sound)).toEqual(["page", "blow"]);
+    p.store.toTitle();
+    await flush();
+    expect(p.player.probe().log).toEqual([]);
+    expect(models).toEqual([true, false]);
+  });
+
   it("and so does what lies over it: a panel opened, turned and closed", async () => {
     const turns: string[] = [];
     let over: string | null = null;

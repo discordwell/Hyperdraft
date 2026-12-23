@@ -10,6 +10,8 @@ be written for it, and `GameClient.turn: false` puts the cut back.
 - The page's clock stands until the page that comes is drawn, so its replay and its stage begin at their beginning, however
   long a slow phone took.
 - `__yard.idle()` is false until the turn is over.
+- In a game that holds a new control for a moment (`GameClient.settleMs`), what his last press brought up takes his next one
+  at once, however late the page came, unless it lies where he pressed or that press was a card of his hand.
 
 ## A turn in the game's own manner
 

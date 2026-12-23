@@ -13,7 +13,7 @@ import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
 import { lineKeyOf } from "./table.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
-import type { DelveEvent, Gained, GivenNow, HintId, Local, Opening, Shape, Spent } from "./shape.tsx";
+import type { DelveEvent, Gained, GivenNow, HintId, Local, Opening, PaidNow, Shape, Spent } from "./shape.tsx";
 import { HINT_IDS, actWord } from "./shape.tsx";
 import { tookOff } from "./taken.tsx";
 import { walkOf } from "./walk.tsx";
@@ -158,6 +158,14 @@ export function givenBy(step: Pick<Committed<Shape>, "before" | "after">, night:
   return given.relics.length + given.cards.length === 0 ? null : given;
 }
 
+/** What a step at the stall paid with; null for any other step, and for one that leaves it. */
+export function paidBy(step: Pick<Committed<Shape>, "before" | "after" | "action">): PaidNow | null {
+  const { before, after, action: a } = step;
+  if (a.t !== "inner" || before.inner.screen.view !== "fence" || after.inner.screen.view !== "fence") return null;
+  const crushed = removedBy(step), gave = a.action.t === "tradeCard" ? (a.action.give as unknown) : null;
+  return { card: crushed ?? before.inner.run.deck.find((c) => (c.uid as unknown) === gave) ?? null, crushed: crushed !== null, gold: Math.max(0, before.inner.run.gold - after.inner.run.gold) };
+}
+
 /**
  * The card a step had the trader take out of the deck (a `removeCard`), as the deck held it before the step; null for any
  * other step (G2 r1 p1, looker-first-timer F2: after a removal no word said which card went).
@@ -207,6 +215,7 @@ export const slice: Slice<Shape> = {
     removes: i.local.removes ?? null,
     more: i.local.more ?? [],
     given: i.local.given ?? null,
+    paid: i.local.paid ?? null,
     picked: i.local.picked ?? null,
     refused: i.local.refused ?? null,
     walk: i.local.walk ?? null,
@@ -292,6 +301,7 @@ export const slice: Slice<Shape> = {
       removes: null,
       ...handOpened(step, local),
       given: givenBy(step, night),
+      paid: paidBy(step),
       picked: null,
       refused: null,
       walk: walkOf(step.before, step.after),

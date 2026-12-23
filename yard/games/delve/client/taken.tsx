@@ -32,7 +32,7 @@ export function tookOff(step: Pick<Committed<Shape>, "before" | "action">): Took
   return { cards: [offerUid(i), ...(options[i]!.partner === undefined ? [] : [offerUid(options.length + i)])], relic: null };
 }
 
-/** The page waits while what was taken flies, and each is heard as it goes and as it lands. Gained anywhere else it is heard at once. */
+/** The page waits while what was taken flies, and each is heard as it goes and as it lands. */
 export function gainBeats(e: Extract<GameEvent, { readonly e: "cardGained" | "relic" }>, before: DelveObs | null | undefined, level: MotionLevel): readonly Beat[] {
   const lands = e.e === "relic" ? "keepsake.take" : "card.gain";
   if (level === "off" || before?.inner.screen.view !== "reward") return [{ beat: "sound", sound: lands }];
