@@ -1,14 +1,15 @@
 // How a foe bears itself through a turn, on top of what the shell has it do (stage/director.ts) and of its gait (ride.ts):
-// one struck out of its stride gets up in a spring, where its drawing changed between two frames; one that grows stronger
-// rears and stamps, so it is seen to do it itself; and one running to its victim or home goes round whoever stands in its
-// way, a dog over him on the way out and in front of him on the way home, and any other in front of him.
+// one struck out of its stride gets up in a spring, where its drawing changed between two frames (one painted at rest alone
+// has not changed, and only leans back); one that grows stronger rears and stamps, so it is seen to do it itself; and one
+// running to its victim or home goes round whoever stands in its way, a dog over him on the way out and in front of him on
+// the way home, and any other in front of him.
 
 import type { Beat, FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { CLASS } from "../../../../packages/shell/src/stage/classes.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import { FORCE_PAUSE, hitPause } from "../../../../packages/shell/src/stage/weight.ts";
 import { STRENGTH } from "../../content/foes.ts";
-import { aspectOf } from "../art.tsx";
+import { aspectOf, stage } from "../art.tsx";
 import type { Marks } from "./marks.ts";
 import { out, over, thud } from "./marks.ts";
 
@@ -40,7 +41,7 @@ export class Bearing {
   private readonly reached = new Map<FigureId, number>();
 
   struck(b: Hit, f: StageFigure, t: number): void {
-    if (b.blocked || b.amount === 0 || b.light === true) return;
+    if (b.blocked || b.amount === 0 || b.light === true || !stage.poses(f.art).includes("hit")) return;
     this.ups.set(b.who, t + Math.max(STANDS_MS, hitPause(b.amount, "medium") + FORCE_PAUSE * (b.force ?? 0) + CLASS[f.weight].hold));
   }
 

@@ -30,9 +30,10 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * share of its height: the two are painted with their feet at different places, and this lays their bodies over each
  * other (measured off the finals). `rig`: the rig gear.ts drew by hand onto this very picture, for its wheels or its
  * horse. `wheels`: a machine's seen from a corner, which art/take_in.py does not find, by pose: its middle as shares of
- * the painted part's width and height, its radius as a share of the height, and how narrow it is seen. `round`: its
- * pictures in the game face right, where all others face left. `strikes`: it runs before the train and strikes behind
- * itself, so its blow's picture goes that way and not the way it runs. `burst`: its attack is painted as it lands, the burst
+ * the painted part's width and height, its radius as a share of the height, and how narrow it is seen; one with something
+ * painted inside it, as the Company Town's have an ox each, has 1.6 times its radius, which lays the glint that goes round
+ * on its rim. `round`: its pictures in the game face right, where all others face left. `strikes`: it runs before the
+ * train and strikes behind itself, so its blow's picture goes that way and not the way it runs. `burst`: its attack is painted as it lands, the burst
  * in it. `foot`: the middle of its foot in that picture, a share of the picture's width, where the burst or the weapon comes
  * down to the ground and would be read as its foot: he stood up to 190 px further back in his blow than before and after it
  * (measured off the finals, by what both pictures have the same near the ground). `throws`: what a machine strikes with, which crosses to the train while it stays on its rail; a bolt where it does not
