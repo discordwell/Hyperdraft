@@ -4,5 +4,5 @@
 export const HULL = {
   headlong: 6, fuse: 14, fullside: 9, interceptor: 7, heldfire: 8, sealed: 7, ambush: 9, carrier: 11,
   belt: 8, escort: 10, range: 8, boarder: 10, inout: 6, spearhead: 9, salvo: 14,
-  twice: 6, deadstop: 10, blindside: 11, onepass: 14, closing: 9, other: 12,
+  twice: 6, deadstop: 10, blindside: 11, onepass: 14, closing: 9, other: 16,
 }
