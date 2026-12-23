@@ -19,6 +19,8 @@ export type Contact = {
   readonly much: number;
   readonly t0: number;
   readonly seed: number;
+  /** Blocks of Guard: larger, and off both ways. */
+  readonly blocks?: true;
 };
 /** From the contact to the last of it. */
 export const CONTACT = { ms: 520, star: 120 } as const;
@@ -34,12 +36,12 @@ export function contactOn(v: View, o: Contact) {
     for (const [dx, dy, reach] of [[1,0,1.25],[-1,0,.6],[0,1,.8],[0,-1,1],[.72,.6,.62],[.72,-.6,.75],[-.6,.6,.4],[-.6,-.6,.5]] as const)
       for (let r = hollow; r < far*reach; r += 1) chip(v, r < far*.55 ? I.rime : I.lamp, [o.x+dx*o.way*r*cell, o.y+dy*r*cell], r < far*.5 ? 3 : 2, 1-u*.5);
   }
-  const many = Math.round(6+16*o.much), g = 240;
+  const many = Math.round((o.blocks ? 14 : 6)+16*o.much), g = 240;
   for (let i = 0; i < many; i++) {
     const a = chance(o.seed, i), b = chance(o.seed, i+40), c = chance(o.seed, i+80);
-    const out = o.way*(16+128*a*(.4+.6*o.much)), rise = 14+76*b*(.5+.5*o.much), up0 = (o.floor-o.y)/cell+(c-.5)*8;
+    const out = (o.blocks && i%6 === 0 ? -.5 : 1)*o.way*(16+128*a*(.4+.6*o.much)), rise = 14+76*b*(.5+.5*o.much), up0 = (o.floor-o.y)/cell+(c-.5)*8;
     const lands = (rise+Math.sqrt(rise*rise+2*g*Math.max(0, up0)))/g, on = Math.min(s, lands), up = Math.max(0, up0+rise*on-g*on*on/2);
     const fade = 1-Math.max(0, (s*1000-CONTACT.ms*.62)/(CONTACT.ms*.38));
-    chip(v, o.inks[i%3 === 2 ? Math.min(1+i%2, o.inks.length-1) : 0]!, [o.x+out*on*cell, o.floor-up*cell], c > .72 && o.much > .4 ? 3 : c > .3 ? 2 : 1, fade);
+    chip(v, o.inks[i%3 === 2 ? Math.min(1+i%2, o.inks.length-1) : 0]!, [o.x+out*on*cell, o.floor-up*cell], (o.blocks ? 2 : 0)+(c > .72 && o.much > .4 ? 3 : c > .3 ? 2 : 1), fade);
   }
 }

@@ -583,8 +583,8 @@ function treadsHome(cue: EventCue, at: At): readonly Beat[] {
   return Array.from({ length: TREADS.strides }, (_, k) => ({ beat: "sound", sound: "body.stone", after: TREADS.from + (k + 1) * STRIDE.ms, rate: 0.5, gain: -6 - 2 * k }));
 }
 
-/** A blow of `amount` lands, `through` of it to health: a knock and a number, what reached health, or the whole of it `blocked` when Guard and walls took it all. */
-const lands = (who: FigureId, amount: number, through: number): Extract<Beat, { readonly beat: "hit" }> => ({ beat: "hit", who, amount: through > 0 ? through : amount, blocked: amount > 0 && through <= 0, by: null });
+/** A blow of `amount` lands, `through` of it to health: a knock and a number, what reached health, or the whole of it `blocked` when Guard and walls took it all. `held`: Guard's part of it, which is said by itself (2026-12-23, as asked: "Held, half held … Foes' Guard too"). */
+const lands = (who: FigureId, amount: number, through: number, held = 0): Extract<Beat, { readonly beat: "hit" }> => ({ beat: "hit", who, amount: through > 0 ? through : amount, blocked: amount > 0 && through <= 0, by: null, ...(held > 0 ? { held } : {}) });
 
 /** What of a hit on Wren comes from behind her (mechanics/course/behind.ts), which the rules say on the line before it; 0 for one whole from the front. */
 const rearOf = (cue: EventCue): number => {
@@ -597,8 +597,8 @@ const rearOf = (cue: EventCue): number => {
  * and this is the second, which her Guard meets first and no wall does: it throws her to the right.
  */
 function hitBeat(e: Of<"hit">, rear: number): Beat {
-  if (rear > 0) return { ...lands(HERO, rear, rear - Math.min(rear, e.absorbed)), toward: 1 };
-  return lands(whoOf(e.target), e.amount, e.amount - (e.taken ?? 0) - e.absorbed);
+  if (rear > 0) return { ...lands(HERO, rear, rear - Math.min(rear, e.absorbed), Math.min(rear, e.absorbed)), toward: 1 };
+  return lands(whoOf(e.target), e.amount, e.amount - (e.taken ?? 0) - e.absorbed, e.absorbed);
 }
 
 const losesHealth = (e: DelveEvent): e is Of<"hp"> => e.e === "hp" && e.unit.unit === "player" && e.delta < 0;
@@ -620,8 +620,8 @@ function wrenFalls(cue: EventCue, at: At): readonly Beat[] {
 function frontOf(rear: number, cue: EventCue): readonly Beat[] {
   const { list, i } = placeOf(cue), hit = list.slice(i + 1).flatMap(flat).find(isHeroHit);
   if (hit === undefined) return [];
-  const front = hit.amount - rear, home = cue.within.some((x) => x.block === "enemyAct");
-  return [lands(HERO, front, front - (hit.taken ?? 0) - Math.max(0, hit.absorbed - rear)), ...(home ? [{ beat: "attack", who: IN_HOLE, at: [HERO], hits: 1, swing: "sweep", weight: "medium" } as const] : [])];
+  const front = hit.amount - rear, held = Math.max(0, hit.absorbed - rear), home = cue.within.some((x) => x.block === "enemyAct");
+  return [lands(HERO, front, front - (hit.taken ?? 0) - held, held), ...(home ? [{ beat: "attack", who: IN_HOLE, at: [HERO], hits: 1, swing: "sweep", weight: "medium" } as const] : [])];
 }
 
 /** The foe whose sign of `kind` on the card `uid` is told next, before any other sign; null where there is none. */
