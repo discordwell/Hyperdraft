@@ -1,5 +1,5 @@
 // places.js: where she has stopped, as it is there: a wreck with a ship still lit in its hangar, a gap full of mines, three freighters. Made of the things of the cards (things.js) and of the great ships, in the light the cards have, and what is chosen is seen being done.
-// (The Mac's list, 2026-12-23, 14: "There the place itself, drawn like the cards: the ship lit in its hangar, gliding out when chosen.") The map draws it on the lower part of the page (../board/chart.js, `holds`), and ../board/road.js says what is chosen.
+// (The Mac's list, 2026-12-23, 14: "There the place itself, drawn like the cards: the ship lit in its hangar, gliding out when chosen.") It lies beyond her on the map (../board/there.js), and ../board/road.js says what is chosen.
 import * as T from 'three'
 import { bake, bell, hue, KIND, mirror, rect } from '../her/build.js'
 import { BAYS } from '../her/line.js'
@@ -8,15 +8,13 @@ import { U } from '../her/look.js'
 import { his } from '../her/his.js'
 import { slabs } from '../her/slabs.js'
 import { lain } from '../her/wreck.js'
-import { clamp, lerp, rnd, smooth, SUN } from './hulls.js'
-import { Light } from './light.js'
+import { clamp, lerp, rnd, smooth } from './hulls.js'
 import { INK, vec } from './palette.js'
 import { rock } from './rock.js'
 import { bays, metal, PICTURES, things } from './things.js'
-import { flat, hang, stars, world } from './worlds.js'
+import { flat } from './worlds.js'
 
-const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), SHOULDER = [-0.50, 0.72, 0.48]
-const TAKES = 0.9 // seconds: what is chosen is done; any press ends it
+const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 
 // ---------------------------------------------------------------- what stands there
 /** One of their freighters, bow to +x: a spine with an engine behind, and along it what it carries, which is steel. half: 1 the part before the middle, -1 behind it. */
@@ -125,10 +123,20 @@ const PLACES = {
     const offs = [-126, 0, 84].map((x, i) => k.plate([x, -4, 101], [-PI / 2, 0, 0], [x + 14, 8 + i * 5, 152], 40, 36))
     return (q) => { offs.forEach((f, i) => f(clamp(q.strip * 1.3 - i * 0.15))) }
   }, { lie: [-56, 34, 0], strip: [84, -4, 101] }],
-  /** Cover: she lies in the hard shadow of a rock, and nobody sees her there. */
-  cover: [[24, 36, 460, 170, [30, 0, 0]], (k) => {
-    k.stone(8, [-10, 10, -170], 176, { turn: [0.3, 1.1, 0.2] }); k.stone(3, [250, -40, -40], 60, { ice: true }); k.stone(21, [-250, -50, 40], 54); k.rubble(20, [[-330, 330], [-90, 20], [-120, 140]], 6, (x, y, z) => Math.abs(z) > 90 || y < -50)
-    const she = k.thing((a) => a.her({ run: 0 }), { at: [20, -20, 20], turn: -0.06, size: 0.86, lit: 0 }); return () => she
+  /** Cover: the near side of a rock, where nobody sees her, and in front of it what her hours can go to: plates for her hull, a hold that is jammed, one of her ships. */
+  cover: [[16, 30, 420, 108, [0, 6, 0]], (k, { pic, jammed }) => {
+    const m = jammed ? -142 : -96, n = -m, ships = {}; k.at.mend = [m, 12, 0]; k.at.clear = [0, 2, 30]; k.at.strip = [n, 14, 0]
+    k.stone(8, [-60, -40, -250], 250, { turn: [0.3, 1.1, 0.2] }); k.stone(3, [230, -70, -190], 150, { ice: true }); k.rubble(14, [[-280, 280], [-60, 40], [-60, 70]], 6, (x, y) => Math.abs(x) > 190 || y < -30)
+    const plates = [0, 1, 2, 3, 4, 5].map((i) => k.steel(slab(54, 36, i % 2 ? INK.herToo : INK.her))) /* three go, and three lie there for the next hour */, tugs = [-1, 1].map(() => k.thing((a) => a.ship('tug', { run: 0.5 }))), torn = [0, 1, 2, 3].map((i) => k.steel(slab(26, 20, i % 2 ? INK.herToo : INK.her)))
+    if (jammed) k.steel(bays(1), { at: [0, -16, -6], size: 1.7 }); const stuck = jammed && k.steel((g) => { hue(g, INK.herToo).box(0, 0, 0, 34, 20, 26, { bev: 1 }); hue(g, INK.herDark).box(0, 0, 13.4, 24, 3, 1, { bev: 0 }) })
+    return (q, t, what) => {
+      plates.forEach((g, j) => { const i = j % 3, go = j < 3 ? 0 : slowly(clamp((q.mend - i * 0.12) / 0.7)); k.puts(g, bow([m, -8 + i * 11, 0], [m + 20, 40, 60], [m + 60, -30, 190], go), [go * 0.7, 0.12 * i + 0.3 - go * 0.6, 0]); g.visible = j < 3 || (go > 0 && go < 1) })
+      tugs.forEach((g, i) => { const s = i ? 46 : -46; k.puts(g, bow([m + s, 8 + 2 * Math.sin(t + i * 2), 10], [m + 30 + s, 46, 70], [m + 60 + s, -20, 200], slowly(q.mend)), i ? PI - 0.3 : 0.3, 1.2) })
+      if (stuck) { const go = slowly(q.clear); k.puts(stuck, bow([4, -2, 26], [0, 40, 70], [-20, -30, 190], go), [0.2 + go * 1.2, 0.5 + go, 0.35 * (1 - go)], 1.2); stuck.visible = go < 1 }
+      for (const i in ships) ships[i].visible = false; const go = q.strip, far = slowly(clamp((go - 0.45) / 0.55)), id = go < 0.5 ? (go && what.pic) || pic : go < 1 ? null : what.next // the ship that is broken up is the one that lies there, and after it her next one
+      if (id) { const ship = ships[id] ??= k.of(id, { size: 2.6 }); k.puts(ship, [n, 6 + 2 * Math.sin(t * 0.9), 0], 0.35, 2.6); ship.visible = true; ship.lit = go < 0.5 ? 1 - smooth(0, 0.2, go) : 1 } k.burst([n, 12, 6], (go - 0.35) / 0.35, 70)
+      torn.forEach((g, i) => { g.visible = go >= 0.5 && go < 1; k.puts(g, bow([n - 24 + i * 16, 6, 0], [n - 40 + i * 20, 50, 60], [n - 90 + i * 34, -30, 190], far), [far * 1.4, i + far * 2, far]) })
+    }
   }],
 }
 /** a shape that is gone with its place */
@@ -136,34 +144,3 @@ const own = (a, shape) => { const geo = bake(shape, 6, 1.2); a.gone.push(geo); r
 
 /** One of them for whoever has a stage: { root, k: its kit, pose, round, up, wide, high, mid, at: where the thing is that each choice is about }. light: what shines there, which stands in the world and not in the root. */
 export function built(kind, here, light) { const [[round, up, wide, high, mid], make, at = {}] = PLACES[kind], root = new T.Group(), k = kit(root, light); return { root, k, pose: make(k, here), round, up, wide, high, mid, at: { ...at, ...k.at } } }
-
-let shared = null
-/** kind: of SIGNALS in ../../run/table.mjs, or 'cover'. here: { pic, part }. act: which world lies behind it. Null where nobody has built the place. */
-export function place(R, kind, here = {}, { act = 0, calm = false } = {}) {
-  if (!PLACES[kind]) return null; const [[round, up, wide, high, mid], make] = PLACES[kind]
-  const scene = new T.Scene(), sun = new T.DirectionalLight('#ffffff', 1), light = shared ??= new Light({ glows: 90, streaks: 220, marks: 1, bits: 1 }), cam = new T.PerspectiveCamera(16, 1, 200, 6000), root = new T.Group(), sky = stars(), far = world(act, 1), k = kit(root, light)
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0012; sun.shadow.autoUpdate = false; far.dark = 0.55; far.w.renderOrder = -85; scene.add(sun, sun.target, light, root, sky, far.w)
-  const pose = make(k, here), M = V(...mid), [t, e] = [round, up].map((d) => d * PI / 180), way = V(Math.sin(t) * Math.cos(e), Math.sin(e), Math.cos(t) * Math.cos(e)), THERE = V(...SHOULDER).applyAxisAngle(V(0, 1, 0), t).normalize(), FAR = 1500
-  sun.position.copy(M).addScaledVector(THERE, 900); sun.target.position.copy(M); const c = sun.shadow.camera; Object.assign(c, { left: -330, right: 330, top: 330, bottom: -330, near: 200, far: 1700 }); c.updateProjectionMatrix(); sun.shadow.normalBias = 0.7
-  const q = new Proxy({}, { get: (o, id) => o[id] ?? 0 }), what = {}, size = new T.Vector2(); let chosen = null, box = null, fresh = true, begun = false, gets = null
-  const self = {
-    held: null, // so much of what is chosen is done, and it stays so: for a picture of it
-    /** Where on the page it is seen, and where in that what it is about has room: left, top, right, bottom in pixels. */
-    fit(all, room) { box = all && [all, room]; if (!box) return; const [l, a, r, b] = all, W = r - l, H = b - a, one = Math.max(wide / (room[2] - room[0]), high / (room[3] - room[1])); cam.aspect = W / H; cam.fov = 2 * Math.atan(H * one / 2 / FAR) * 180 / PI; cam.position.copy(M).addScaledVector(way, FAR); cam.lookAt(M); cam.setViewOffset(W, H, W / 2 - ((room[0] + room[2]) / 2 - l), H / 2 - ((room[1] + room[3]) / 2 - a), W, H); cam.updateMatrixWorld(true); hang(far, cam, { x: 0.94, y: 0.75, r: 1.1 }); fresh = true },
-    /** This is chosen now, or nothing: it is seen being done. What was chosen before the place was there is done already. pic: of the card that is given for it. */
-    choose(id, pic) { if (id === chosen && begun && what.pic === pic) return; if (id && what.pic !== pic) { what.pic = pic; q[id] = 0 } chosen = id; fresh = true; if (calm || !begun) self.ends(); begun = true },
-    ends() { for (const i in q) q[i] = 0; if (chosen) q[chosen] = 1; fresh = true },
-    get moves() { return !!box && (fresh || Object.keys(q).some((i) => q[i] !== (i === chosen ? 1 : 0)) || (!!chosen && q[chosen] < 1)) },
-    frame(dt, clock) {
-      if (!box) return; const moved = self.moves; if (chosen && !(q[chosen] > 0)) q[chosen] = 1e-4; for (const i in q) q[i] = self.held != null && i === chosen ? self.held : clamp(q[i] + (i === chosen ? dt : -2 * dt) / TAKES); fresh = false
-      const suns = [U.uSun.value.clone(), SUN.value.clone()], auto = R.shadowMap.autoUpdate, clear = R.autoClear, [[l, a, r, b]] = box; U.uSun.value.copy(THERE); SUN.value.copy(THERE)
-      light.begin(); gets = pose(q, calm ? 0 : clock, what); for (const m of k.stones) if (m.turns && !calm) m.rotation.y = m.turns * clock; root.updateMatrixWorld(true); for (const g of k.all) if (g.visible) g.a.shines(g.lit); light.end(0)
-      sun.shadow.needsUpdate = moved || k.shadows !== true; k.shadows = true; R.getSize(size); sky.material.uniforms.uDots.value = R.getPixelRatio(); R.shadowMap.autoUpdate = true; R.autoClear = false; R.setViewport(l, size.y - b, r - l, b - a); R.setScissor(l, size.y - b, r - l, b - a); R.setScissorTest(true); R.clearDepth(); R.render(scene, cam)
-      R.setScissorTest(false); R.setViewport(0, 0, size.x, size.y); R.autoClear = clear; R.shadowMap.autoUpdate = auto; U.uSun.value.copy(suns[0]); SUN.value.copy(suns[1])
-    },
-    /** Where on the page that stands which one can have there: a point of it, for whoever lets a card come out of it. */
-    get gets() { if (!gets || !box) return null; const p = gets.getWorldPosition(V()).project(cam), [[l, a, r, b]] = box; return [l + (p.x + 1) / 2 * (r - l), a + (1 - p.y) / 2 * (b - a)] },
-    leave() { light.removeFromParent(); for (const g of k.all) { for (const o of g.a.gone) o.dispose(); g.traverse((m) => m.isInstancedMesh && m.dispose()) } for (const m of k.stones) { m.geometry.dispose(); m.material.dispose() } sun.shadow.map?.dispose(); sky.geometry.dispose() },
-  }
-  return self
-}
