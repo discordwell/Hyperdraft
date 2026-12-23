@@ -82,13 +82,14 @@ describe("the last blow", () => {
     for (const [form, size, lever] of [["desk", { w: 1728, h: 934 }, leverPlace], ["phone", { w: 844, h: 390 }, phoneLeverPlace]] as const) {
       const box = boxAt(size, form);
       const lain = stageScene(page, box, "reward")!.figures.find((f) => f.lies !== undefined)!;
-      const [, , , , tall, , nearer] = LIES[kind as keyof typeof LIES] as readonly number[];
+      const { nearer } = lain.lies!;
+      const tall = LIES[kind as keyof typeof LIES][4]!;
       expect(lain.art).toContain(kind);
       // The line he lies on goes through him, his lowest part past it.
       expect(Math.abs(lain.lies!.foot)).toBeLessThan(0.35);
       expect(nearer).toBeGreaterThan(0.2);
       const { hub, k } = lever(size);
-      expect(lain.feet.y + nearer! * tall! * lain.height).toBeLessThanOrEqual(hub.y - LEVER.press * k);
+      expect(lain.feet.y + nearer! * tall * lain.height).toBeLessThanOrEqual(hub.y - LEVER.press * k);
     }
   });
 
@@ -278,7 +279,7 @@ describe("the page she leaves by the lever", () => {
   it("keeps dim what she leaves: no rule that dims it reads a name the copy of the page is without", () => {
     const dims = `${LIT}${NEAR_CSS}`.split("\n").filter((rule) => /^\[[^{]*data-(leaves|dropped)\b/.test(rule));
     expect(dims.length).toBeGreaterThan(2);
-    for (const rule of dims) for (const name of NAMES) expect(rule.slice(0, rule.indexOf("{")), name).not.toContain(`[${name}`);
+    for (const rule of dims) for (const name of NAMES) expect(rule.slice(0, rule.indexOf("{")), name).not.toMatch(new RegExp(`\\[${name}[\\]=]`));
   });
 });
 

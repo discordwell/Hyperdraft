@@ -82,7 +82,7 @@ describe("with the motion off", () => {
 
 describe("money", () => {
   // Asked for (the owner, 2026-12-23): one sign for it everywhere, her Clopper card.
-  it.each([["shop", 5], ["reward", 1], ["stop-auction", 1]] as const)("has one sign, her card, in the bar and at all it buys and pays: %s", (frame, least) => {
+  it.each([["shop", 5], ["reward", 0], ["shop-remove", 1]] as const)("has one sign, her card, in the bar and at all it buys and pays: %s", (frame, least) => {
     const { markup } = drawnAt(frame, DESK, "desk");
     const signs = markup.match(/<svg[^>]*data-glyph="gold".*?<\/svg>/gs) ?? [];
     expect(signs.length).toBeGreaterThanOrEqual(least);

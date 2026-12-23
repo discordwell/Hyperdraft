@@ -299,7 +299,7 @@ function fallenOn(m: Model, box: DesignBox): StageFigure | null {
     weight: weightOf(kind),
     kind: "down",
     dark: false,
-    lies: { turn: (turn * Math.PI) / 180, foot, from, to, ...(cut === 0 ? {} : { cut }) },
+    lies: { turn: (turn * Math.PI) / 180, foot, from, to, ...(cut === 0 ? {} : { cut }), ...(nearer === 0 ? {} : { nearer }) },
   };
 }
 
