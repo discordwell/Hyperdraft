@@ -123,6 +123,7 @@ export default defineGame<McBoard>({
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
   calmDeck: true,
+  emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 500 : 1000), // they fall and jump (`Stage.fell`)
   intro: [
     { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },

@@ -26,7 +26,14 @@
   "Block": "Stands on a square of your base and takes strikes. Some monsters climb over blocks or dig through them.",
   "Building": "Stands on a square of your base and takes strikes, and does what it says.",
   "Gear": "You wear it: one weapon, one armor, one tool.",
-  "Graveyard": "Where cards lie once they are used or destroyed. Either side may look through both."
+  "Graveyard": "Where cards lie once they are used, destroyed or discarded. Either side may look through both."
+ },
+ "mined": {
+  "wood": "Mined in the forest.",
+  "stone": "Mined in the hills.",
+  "iron": "Mined in the cave, and in the hills from the second time on.",
+  "redstone": "Mined in the cave.",
+  "diamond": "Mined in the cave, from the third time on."
  },
  "decks": {
   "builder": [
