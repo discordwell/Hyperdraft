@@ -62,7 +62,7 @@ function said(x: Cost | Gain, cost: boolean): string {
 }
 /** An event's words and each choice's price and gain, a paragraph each. Whoever goes by her name there is not named here. */
 const eventLines = (e: EventDef): string[] => [
-  `**${e.name}**${e.who === undefined || e.who === "loy" ? "" : ` (${PEOPLE[e.who].name})`}: ${typeof e.says === "string" ? e.says : e.says[0]}`,
+  `**${e.name}**${e.who === undefined || e.who === "loy" ? "" : ` (${PEOPLE[e.who].name})`}: ${e.says}`,
   ...e.choices.map((c) => `“${c.label}”: ${[...c.pays.map((x) => said(x, true)), ...c.gets.map((x) => said(x, false))].join(". ")}.`),
 ];
 

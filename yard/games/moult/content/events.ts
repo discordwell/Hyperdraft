@@ -1,8 +1,11 @@
-// The stops where nobody fights. At most 45 words before the choices. A choice is data (mechanics/road.ts): what it
-// takes, then what it gives, both on its button before it is pressed. Where `says` has several, a run is told one of
-// them and the next run may be told another. Walking on costs nothing. `after` is the last thing
-// said or seen there, on the page that shows what the choice did (`cameAt`): it says nothing that page shows, and two in three
-// answers have one, so that a run does not end every stop on a remark.
+// The stops where nobody fights. A choice is data (mechanics/road.ts): what it takes, then what it gives, both on its
+// button before it is pressed. Walking on costs nothing.
+//
+// 2026-12-23, the lead: `says` is one, two sentences or fewer and about 25 words at most: what is there, and what makes the
+// choices make sense. A label says what one does. `after` is only for a thing that has happened and that its page does not
+// show. An event whose reason cannot be given in one plain sentence does not stand here. Where somebody is there (`who`),
+// the page has the name over the words, so they say "he" or "she". At most seven of these lie on one road of an act, and
+// fewer than seven would make a run meet one twice.
 
 import type { EventDef } from "../mechanics/road.ts";
 
@@ -11,365 +14,215 @@ export const EVENTS: readonly EventDef[] = [
   // Pismires do this: whatever smells dead goes on the heap, alive or not, and goes back there until it smells right.
   {
     id: "heap", act: 1, name: "The Heap", leave: "Get off and run",
-    says: [
-      "You trod in something. To a pismire you now smell dead, and four of them have put you on the heap with the others. You got off. They have put you back.",
-      "Pismires carry out whatever smells dead. This morning that is a shrew, six of their own, and you. You have said you are well. One of them has gone back for your glove.",
-    ],
+    says: "Pismires carry their dead to a heap, and they know the dead by the smell. You trod in something. They have put you back twice.",
     choices: [
-      { label: "Lie there till dark", pays: [{ wears: 6, lasts: 2 }], gets: [{ health: 18 }], after: "By dark you smell of yourself again. They carry you off the heap, and drop you in the road." },
-      { label: "Go through the heap", pays: [{ health: 7 }], gets: [{ gold: 65 }] },
-      { label: "Take one of the others with you", pays: [{ curse: "grit_in" }], gets: [{ stands: 15, lasts: 4 }], after: "They come after you for it as far as the stream." },
+      { label: "Lie there till dark", pays: [{ wears: 6, lasts: 2 }], gets: [{ health: 18 }] },
+      { label: "Search the heap", pays: [{ health: 7 }], gets: [{ gold: 65 }] },
+      { label: "Carry one of the dead off with you", pays: [{ curse: "grit_in" }], gets: [{ stands: 15, lasts: 4 }] },
     ],
   },
   {
     id: "scales", act: 1, name: "Plate by the Pound", who: "pask", leave: "Keep it on",
-    says: [
-      "“Blue. Fluted. Grown, not bought. I’d go seven a pound for what you stand in. You’d want it back, they all do. I don’t do back.”",
-      "“Forty-one pound, on you. Thirty-eight off. There’s always a bit stays with the person. I pay on the thirty-eight.”",
-    ],
+    says: "“Seven a pound for what you stand in. For an arm, have something off the cart.”",
     choices: [
-      { label: "Sell him the shoulders", pays: [{ wears: 6, lasts: 5 }], gets: [{ gold: 90 }], after: "“I’ll be by for the rest. No hurry.”" },
-      { label: "Sell him the small arm", pays: [{ limb: 1, lasts: "run" }], gets: [{ find: "relic" }], after: "“I’ve not the money on me for an arm. Have something off the cart.”" },
+      { label: "Sell him the shoulders", pays: [{ wears: 6, lasts: 5 }], gets: [{ gold: 90 }] },
+      { label: "Sell him the small arm", pays: [{ limb: 1, lasts: "run" }], gets: [{ find: "relic" }] },
     ],
   },
   // Crab's eyes were a stomach powder: the two stones a crayfish lays up inside itself before it moults, ground.
   {
-    id: "stones", act: 1, name: "Good for the Stomach", leave: "Keep yours",
-    says: [
-      "He sells stones for the stomach, out of a tray. “They’re out of crayfish,” he says. You know what they’re out of. You have two.",
-      "The tray says CRAB’S EYES. They are not eyes. “Lovely for the stomach,” he says. “Do you get stones at all?”",
-    ],
+    id: "stones", act: 1, name: "Good for the Stomach", leave: "Walk on",
+    says: "A man sells crayfish stones for the stomach, whole or ground. You carry two of the same, and he buys as well.",
     choices: [
-      { label: "Sell him your own", pays: [{ card: "eyes" }], gets: [{ gold: 45 }], after: "He puts them in the tray with the others. You couldn’t say now which were yours." },
+      { label: "Sell him your own", pays: [{ card: "eyes" }], gets: [{ gold: 45 }] },
       { label: "Eat a spoonful", pays: [{ gold: 35 }], gets: [{ most: 6 }] },
-      { label: "Buy the big one", pays: [{ gold: 75 }], gets: [{ relic: "stone" }], after: "“That one wasn’t a crayfish,” he says." },
-    ],
-  },
-  {
-    id: "mantel", act: 1, name: "A Space over the Mantel", who: "walkelin", leave: "Leave him to it",
-    says: [
-      "He has lost his horse and the beast. He looks at your claw. “I’ve twelve guests coming and a space over the mantel. Did I kill anything this morning, do you think?”",
-      "“You’d know. I put the spear in and it went on eating. Is that usual?” He has a clean spear, and twelve guests at six.",
-    ],
-    choices: [
-      { label: "Sell him an arm for the wall", pays: [{ limb: 1, lasts: 5 }], gets: [{ gold: 75 }], after: "“I’ll say it put up a fight. Did it? I’ll say it did.”" },
-      { label: "Let him try the spear on you", pays: [{ wears: 10, lasts: 1 }, { health: 4 }], gets: [{ better: 1 }] },
+      { label: "Buy the big one", pays: [{ gold: 75 }], gets: [{ relic: "stone" }] },
     ],
   },
   {
     id: "trestle", act: 1, name: "Plates Set, Limbs Off", who: "lugg", leave: "Stay as you are",
-    says: [
-      "“I can set it or have it off,” he says. “Off’s cheaper. You’ll grow another, you people always do.”",
-      "“Does that hurt? That’s only where I’m holding it. Does that?” He has set nine since breakfast, on a trestle by the road. You ask how they are. “They were all right when they left.”",
-    ],
+    says: "He sets cracked plate and takes off bad limbs, by the road. “Off’s cheaper. You’ll grow another.”",
     choices: [
-      { label: "Lose it", pays: [{ limb: 1, lasts: 3 }], gets: [{ health: 18 }], after: "He puts it in the bucket. “Was that the one?”" },
-      { label: "Have it set", pays: [{ gold: 45 }], gets: [{ wears: 3, lasts: "run" }], after: "“Don’t put any weight on it. Or do. I’d be interested.”" },
-      { label: "Let the boy practise", pays: [{ health: 3 }], gets: [{ without: "cut" }] },
+      { label: "Have a bad limb off", pays: [{ limb: 1, lasts: 3 }], gets: [{ health: 18 }] },
+      { label: "Have your plate set", pays: [{ gold: 45 }], gets: [{ wears: 3, lasts: "run" }] },
+      { label: "Have your arm straightened", pays: [{ health: 3 }], gets: [{ without: "cut" }] },
     ],
   },
   {
     id: "crown", act: 1, name: "The Crown", leave: "Sleep in a field",
-    says: [
-      "“Dame Gunnora’s upstairs,” says the landlord, “and she’s a good foot taller than you. Don’t take it hard. We get two or three of you a year.”",
-      "There is a Dame Gunnora in the best room already. The landlord has seen her plate, and now he has seen yours. “It’s a nice copy,” he says. “I’d mend the left side.”",
-    ],
+    says: "There is a Dame Gunnora Tull in the best room already. The landlord takes you for somebody got up as her.",
     choices: [
-      { label: "Eat, and put it on her bill", pays: [], gets: [{ health: 10 }], after: "You sign for it. The landlord holds it up against hers, and says yours is close." },
-      { label: "Get as far as the landing", pays: [{ health: 16 }], gets: [{ find: "relic" }], after: "The man on the landing was a light sleeper. This was outside her door, to be cleaned." },
-      { label: "Wrestle the room for money", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 70 }] },
+      { label: "Eat, and put it on her bill", pays: [], gets: [{ health: 10 }] },
+      { label: "Fight the man at her door", pays: [{ health: 16 }], gets: [{ find: "relic" }], after: "This was outside her door, to be cleaned." },
+      { label: "Wrestle the taproom for money", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 70 }] },
     ],
   },
   // Whoever has cast lies soft for three days, and the door is all there is between him and everybody.
   {
-    id: "foot", act: 1, name: "A Hut with the Door Shut", leave: "Say it was nobody",
-    says: [
-      "“Two days gone,” says whoever is on the other end of the foot. “It’s meant to be three. Are you stopping out there long? Only something’s been at the wood.”",
-      "“I’ve nothing on,” says a voice behind the door. “If it’s about the rent, I’m paid up. If it’s the other thing, I’ve got a spade.” He has not got a spade.",
-    ],
+    id: "foot", act: 1, name: "A Hut with the Door Shut", leave: "Walk on",
+    says: "A man lies soft in here, with a day still to go. Something has been gnawing at the door, and nobody is minding it.",
     choices: [
-      { label: "Mind the door till it’s light", pays: [{ health: 18 }], gets: [{ better: 2 }], after: "“Was there anything?” says the voice in the morning. You say there wasn’t, and wipe down the door." },
+      { label: "Mind the door till it’s light", pays: [{ health: 18 }], gets: [{ better: 2 }] },
       { label: "Buy his old plate, and wear it over yours", pays: [{ gold: 30 }], gets: [{ wears: 6, lasts: 5 }] },
-      { label: "Open it", pays: [{ curse: "grit_in" }], gets: [{ gold: 95 }], after: "The rent was on the table, in a jug, counted." },
+      { label: "Open it, and rob him", pays: [{ curse: "grit_in" }], gets: [{ gold: 95 }] },
     ],
   },
   // Snails and woodlice rasp chalk for the lime in it: it is what a shell is made of.
   {
     id: "lick", act: 1, name: "The Lick", leave: "Go round",
-    says: [
-      "The hollows are from tongues. Everything in the wood comes here for its plate. There is one at your height, and it is wet.",
-      "Shell is chalk, so they come here and lick it, and nobody fights at the bank. There is a snail in your place. It has seen you. It is not hurrying.",
-    ],
+    says: "A bank of wet chalk, hollowed by tongues. Everything here comes for it: chalk is what shell is made of.",
     choices: [
-      { label: "Take your turn at it", pays: [{ most: 3 }], gets: [{ wears: 3, lasts: "run" }], after: "The snail gets there about noon, and has the place next to yours." },
+      { label: "Lick it", pays: [{ most: 3 }], gets: [{ wears: 3, lasts: "run" }] },
       { label: "Eat it by the handful", pays: [{ curse: "grit_in" }], gets: [{ wears: 5, lasts: "run" }] },
     ],
   },
   {
-    id: "squires", act: 1, name: "Squires, by the Year", leave: "You’ve had one",
-    says: [
-      "They have their references on their knees. The one at the end has very good ones. You read them. They are from you.",
-      "“Can you lock a door?” He can. “And leave it locked?” He looks along the bench at the others. It has been asked already, by a Dame Gunnora Tull.",
-    ],
+    id: "squires", act: 1, name: "Squires, by the Year", leave: "Hire nobody",
+    says: "Squires sit on a bench, to be hired. The one at the end was trained by Dame Gunnora Tull, and it wasn’t you.",
     choices: [
-      { label: "Take him on for the week, with a pole", pays: [{ gold: 30 }], gets: [{ foesCracked: 2, lasts: 4 }], after: "“What do I do with the pole?” he says. He writes down what you tell him." },
-      { label: "Buy him a drink, and ask what she taught him", pays: [{ gold: 25 }], gets: [{ draft: "uncommon" }], after: "“She said it was her own, that one,” he says. It’s yours, and you’d forgotten it." },
+      { label: "Hire him for the week, with a pole", pays: [{ gold: 30 }], gets: [{ foesCracked: 2, lasts: 4 }] },
+      { label: "Buy him a drink, and ask what he was taught", pays: [{ gold: 25 }], gets: [{ draft: "uncommon" }] },
     ],
   },
   {
-    id: "weight", act: 1, name: "A Penny to Guess the Weight", leave: "Let them guess",
-    says: [
-      "The stag has been dead since Sunday. You know from here, to the pound. The man has seen your claw, and is putting the lid on the box.",
-      "“Not her,” says the man with the box, to everybody, before you have opened your mouth.",
-    ],
+    id: "weight", act: 1, name: "A Penny to Guess the Weight", leave: "Walk on",
+    says: "A penny a guess at what the dead stag weighs, and whoever is right takes the box. You can tell by looking.",
     choices: [
-      { label: "Say it, and take the box", pays: [{ health: 6 }], gets: [{ gold: 60 }], after: "You were right. The man did not let go of the box at once." },
-      { label: "Buy the stag", pays: [{ gold: 75 }], gets: [{ stands: 15, lasts: 4 }] },
+      { label: "Guess right, and fight for the box", pays: [{ health: 6 }], gets: [{ gold: 60 }] },
+      { label: "Buy the stag’s shell", pays: [{ gold: 75 }], gets: [{ stands: 15, lasts: 4 }] },
     ],
   },
   // ---- Hasp ----
   {
-    id: "yard", act: 2, name: "The Yard", who: "cheale", leave: "Say good morning",
-    says: [
-      "“Good morning, Yard. Fourteen’s complained. He can see you asleep from his window, and he says it isn’t decent, a person just lying there where people can get at them.”",
-      "“No guests, and nothing boiled after nine. That’s none of it you, you’re the yard.” She looks up at the sky. “I do have to charge for the three days.”",
-    ],
+    id: "yard", act: 2, name: "The Yard", who: "cheale", leave: "Walk on",
+    says: "Every room has a door, so you sleep in her yard. She charges for the three days all the same.",
     choices: [
-      { label: "Stay the three days", pays: [{ gold: 70 }], gets: [{ health: 26 }], after: "“You’ve left it very tidy,” she says. “I’ve put you down for the grass.”" },
-      { label: "Take a room, and sit up in it", pays: [{ health: 4 }], gets: [{ better: 2 }] },
-      { label: "Have the egg. The egg is extra", pays: [{ gold: 35 }], gets: [{ most: 5 }] },
+      { label: "Stay the three days", pays: [{ gold: 70 }], gets: [{ health: 26 }] },
+      { label: "Sit up one night, and practise", pays: [{ health: 4 }], gets: [{ better: 2 }] },
+      { label: "Buy the breakfast", pays: [{ gold: 35 }], gets: [{ most: 5 }] },
     ],
   },
   // Where Loy unlocked the door. The town has the story from him.
   {
-    id: "dent", act: 2, name: "Number Twelve", who: "cheale", leave: "Say it looks comfortable",
-    says: [
-      "“And this is Twelve, where Dame Gunnora Tull lay soft eleven years ago, and walked out a new woman. It’s a shilling. Don’t touch the bed.” The dent in it is yours.",
-      "“Her squire stood there, where you are. Three days and he never sat down. You don’t get that now.” There is not a scratch on the lock of Twelve. He had the key.",
-    ],
+    id: "dent", act: 2, name: "Number Twelve", who: "cheale", leave: "Walk on",
+    says: "She charges to see the room where Dame Gunnora Tull lay soft eleven years ago. The dent in the bed is yours.",
     choices: [
-      { label: "Lie down in it", pays: [{ gold: 60 }], gets: [{ most: 7 }], after: "It still fits. “You’ll have to get up now,” she says. “There’s people waiting.”" },
-      { label: "Look at the lock for some time", pays: [{ wears: 6, lasts: 3 }], gets: [{ might: 2, lasts: 3 }] },
+      { label: "Pay, and lie down in it", pays: [{ gold: 60 }], gets: [{ most: 7 }] },
+      { label: "Look at the lock he opened", pays: [{ wears: 6, lasts: 3 }], gets: [{ might: 2, lasts: 3 }] },
     ],
   },
   {
-    id: "butter", act: 2, name: "Soft, with Butter", leave: "Just the soup",
-    says: [
-      "The bill of fare says KNIGHT, SOFT, WITH BUTTER. You ask if it’s fresh. “He was upstairs last night,” says the waiter. “He rang down about the noise.”",
-      "“It’s a very young knight, madam. You can cut him with a spoon.” The next table is having one between two.",
-    ],
+    id: "butter", act: 2, name: "Soft, with Butter", leave: "Walk out",
+    says: "The bill of fare says KNIGHT, SOFT, WITH BUTTER. “He was upstairs last night,” says the waiter.",
     choices: [
-      { label: "Eat what’s put in front of you", pays: [{ curse: "grit_in" }], gets: [{ health: 32 }], after: "There’s a ring in it. The waiter asks if you’d like that wrapped." },
+      { label: "Eat what’s put in front of you", pays: [{ curse: "grit_in" }], gets: [{ health: 32 }], after: "There’s a ring in it." },
       { label: "Sell the kitchen an arm", pays: [{ limb: 1, lasts: 5 }], gets: [{ gold: 150 }] },
-      { label: "Go through the kitchen", pays: [{ health: 8 }], gets: [{ find: "relic" }], after: "The cook took you for the order. You left by the back, with something off the shelf." },
+      { label: "Fight your way through the kitchen", pays: [{ health: 8 }], gets: [{ find: "relic" }] },
     ],
   },
   {
-    id: "wall", act: 2, name: "Through the Wall", leave: "Tell him to push the bed against it",
-    says: [
-      "“Are you soft?” says the wall. “I’m soft. It’s my third day. There’s a man at my door who says he’s the man who minds my door. Only mine had a cough.”",
-      "Somebody is knocking on the other side of the wall, low down, as if from a bed. “Would you go round and see who’s at my door?” it says. “I’d go myself.”",
-    ],
+    id: "locks", act: 2, name: "Good Locks", leave: "Walk on",
+    says: "The best lock in Hasp took the locksmith’s brother eight days to open. The locksmith sells it, and the brother will show you how.",
     choices: [
-      { label: "Go round", pays: [{ health: 6 }], gets: [{ gold: 110 }], after: "There were two of them. “It’s under the mat,” says the wall, when you tell it. “Have what you like.”" },
-      { label: "Go round, and cough", pays: [{ curse: "grit_in" }], gets: [{ find: "relic" }], after: "“Oh, it’s you,” says the wall, and tells you where things are." },
-    ],
-  },
-  {
-    id: "locks", act: 2, name: "Good Locks", leave: "You sleep in the yard",
-    says: [
-      "“I’ve sold four hundred locks in this town, and my brother’s opened most of them. He says they’re good locks. We don’t talk about it at meals.”",
-      "“That’s the best there is. It took my brother a week.” “Eight days,” says his brother.",
-    ],
-    choices: [
-      { label: "Buy the one that took eight days", pays: [{ gold: 60 }], gets: [{ holds: 12, lasts: "run" }, { wears: 4, lasts: "run" }] },
-      { label: "Have the brother see to your straps", pays: [{ wears: 6, lasts: 2 }], gets: [{ draft: "rare" }], after: "He has them undone before you’ve finished asking. He gives you most of them back." },
+      { label: "Buy it, for your straps", pays: [{ gold: 60 }], gets: [{ holds: 12, lasts: "run" }, { wears: 4, lasts: "run" }] },
+      { label: "Have the brother show you, on your own straps", pays: [{ wears: 6, lasts: 2 }], gets: [{ draft: "rare" }] },
     ],
   },
   // Most people leave the old one behind: they are bigger than it is.
   {
-    id: "cupboard", act: 2, name: "Left in the Rooms", who: "cheale", leave: "Shut the cupboard",
-    says: [
-      "“People leave them. I hold them a month, and after that it’s storage. That was a Four. That was a Twenty, and very clean he was. I could do you the Twenty.”",
-      "“I keep them in the cupboard till they’re sent for. Not that one, that’s Sixteen, he’s still in it. He’s behind with the rent.”",
-    ],
+    id: "cupboard", act: 2, name: "Left in the Rooms", who: "cheale", leave: "Walk on",
+    says: "People who cast here leave the old shell behind. She keeps it a month, and then sells it.",
     choices: [
-      { label: "Wear the Twenty over your own", pays: [{ gold: 60 }], gets: [{ wears: 8, lasts: 5 }], after: "“He’d have liked to see it used. He’s in Nine.”" },
-      { label: "Carry the Four about with you", pays: [{ health: 9 }], gets: [{ stands: 12, lasts: 3 }], after: "“Mind the third stair with it,” she says. You find the third stair." },
+      { label: "Buy one, and wear it over your own", pays: [{ gold: 60 }], gets: [{ wears: 8, lasts: 5 }] },
+      { label: "Carry off the one too heavy to sell", pays: [{ health: 9 }], gets: [{ stands: 12, lasts: 3 }] },
     ],
   },
   {
-    id: "acres", act: 2, name: "Eleven Acres, South Side", who: "walkelin", leave: "Say you’re only looking",
-    says: [
-      "“Drains well. Faces south. My father shot over it.” He is selling his part of the King, today if possible. “Why does everybody keep asking what happens Friday?”",
-      "“I’d like to be out by Thursday,” he says. “No particular reason. It’s sound land. It’s never once moved in my lifetime.”",
-    ],
+    id: "acres", act: 2, name: "Eleven Acres, South Side", who: "walkelin", leave: "Walk on",
+    says: "He owns eleven acres of the King’s back, and wants them sold before the King climbs out.",
     choices: [
-      { label: "Buy a square yard, and have it cut out", pays: [{ gold: 60 }], gets: [{ wears: 4, lasts: "run" }], after: "“Which yard?” he says. “Not that one. I was married on that one.”" },
-      { label: "Find him somebody who hasn’t heard", pays: [{ curse: "grit_in" }], gets: [{ gold: 150 }], after: "She was up from the coast, and it was for the children. She paid cash." },
-      { label: "Have lunch on it", pays: [], gets: [{ health: 10 }] },
+      { label: "Buy a square yard, and have it cut out", pays: [{ gold: 60 }], gets: [{ wears: 4, lasts: "run" }] },
+      { label: "Find him a buyer who hasn’t heard", pays: [{ curse: "grit_in" }], gets: [{ gold: 150 }] },
+      { label: "Let him give you lunch", pays: [], gets: [{ health: 10 }] },
     ],
   },
   {
     id: "left", act: 2, name: "A Left, Hardly Used", who: "lugg", leave: "Keep the one you have",
-    says: [
-      "“I did nine in the wood, and eight have written to thank me.” And the ninth? “His wife wrote.”",
-      "“It’s a left. He’d only just got it how he liked it.” It is a foot longer than yours. “You’d lean,” he says. “People lean.”",
-    ],
+    says: "He buys arms, and puts them on other people. The left he has today is a foot longer than yours.",
     choices: [
-      { label: "Have it put on", pays: [{ most: 8 }], gets: [{ might: 1, lasts: "run" }], after: "“It’ll want to do things its own way at first. Let it.”" },
-      { label: "Sell him the pair of yours", pays: [{ limb: 2, lasts: 3 }], gets: [{ gold: 150 }] },
-      { label: "Have him look at the rest of you", pays: [{ gold: 70 }], gets: [{ health: 28 }], after: "“You’ve a very good heart,” he says. “If you ever wanted to.”" },
+      { label: "Have it put on", pays: [{ most: 8 }], gets: [{ might: 1, lasts: "run" }] },
+      { label: "Sell him two limbs", pays: [{ limb: 2, lasts: 3 }], gets: [{ gold: 150 }] },
+      { label: "Have your wounds seen to", pays: [{ gold: 70 }], gets: [{ health: 28 }] },
     ],
   },
   {
-    id: "fourth", act: 2, name: "The Fourth Plate", who: "thrupp", leave: "You went in where you went in",
-    says: [
-      "“Is this yours? You went in at the third plate.” She has been taking it apart since six. “Everybody goes in at the third. Go in at the fourth and it comes off like a lid.”",
-      "“Lift. Higher. They sent me a boy for this, and he’s gone home.” You lift. “You can stop on if you like,” she says.",
-    ],
+    id: "steps", act: 2, name: "Dame Gunnora Tull Will Speak", who: "loy", leave: "Walk on",
+    says: "“Keep your left up,” Dame Gunnora Tull tells six hundred people, from the steps. He is right about yours.",
     choices: [
-      { label: "Have her show you the fourth", pays: [{ gold: 40 }], gets: [{ better: 2 }] },
-      { label: "Hold the other end till she’s done", pays: [{ wears: 8, lasts: 2 }], gets: [{ gold: 95 }], after: "“That’s your half,” she says. “It isn’t half. But you only lifted.”" },
-    ],
-  },
-  {
-    id: "steps", act: 2, name: "Dame Gunnora Tull Will Speak", who: "loy", leave: "Clap",
-    says: [
-      "“Know who minds your door,” says Dame Gunnora Tull, from the steps, to six hundred people. “I always have.” She looks very well. She sees you at the back, and lifts her left a little, to remind you.",
-      "Dame Gunnora Tull is signing her likeness, a shilling each, and the queue goes round the corner. You have signed some yourself. People bring them back. They say the G is wrong.",
-    ],
-    choices: [
-      { label: "Get your left up", pays: [{ most: 4 }], gets: [{ wears: 6, lasts: 5 }], after: "Six hundred people put their left up. They think it’s the salute." },
-      { label: "Sign two hundred round the corner", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 80 }] },
-      { label: "Say that it’s you", pays: [{ health: 8 }], gets: [{ might: 2, lasts: 3 }], after: "“There’s always one,” says a man, and six of them see you to the corner." },
-    ],
-  },
-  {
-    id: "song", act: 2, name: "Nine Verses", leave: "Finish your drink",
-    says: [
-      "They are singing about you in the taproom. You have the wrong arm in it, and a sister. There are nine verses, and you die in the last.",
-      "The taproom can’t agree which of Dame Gunnora Tull’s arms was the big one. You have it on the table in front of you.",
-    ],
-    choices: [
-      { label: "Learn one of your own blows off it", pays: [{ gold: 25 }], gets: [{ draft: "uncommon" }] },
-      { label: "Stand the room a drink", pays: [{ gold: 60 }], gets: [{ health: 24 }], after: "They sing it again for you, and ask if you knew her." },
-      { label: "Put them right about the arm", pays: [{ health: 4 }], gets: [{ better: 2 }], after: "They have changed it. It doesn’t rhyme now, and they blame you." },
+      { label: "Keep your left up", pays: [{ most: 4 }], gets: [{ wears: 6, lasts: 5 }] },
+      { label: "Sell your signature round the corner", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 80 }] },
+      { label: "Shout that it’s you", pays: [{ health: 8 }], gets: [{ might: 2, lasts: 3 }], after: "Six of them see you to the corner." },
     ],
   },
   // ---- the King ----
   {
     id: "clerk", act: 3, name: "Somebody Else", who: "clerk", leave: "Go round by the kitchens",
-    says: [
-      "“Dame Gunnora Tull went in at ten past nine. I’ve got her down here. You’ll have to be somebody else.”",
-      "“Name?” You tell him. “She’s in,” says the clerk. He is sorry about it, and goes down the list with his pen. “I’ve a Sir Lambert Voyle who hasn’t turned up.”",
-    ],
+    says: "He has Dame Gunnora Tull down as inside already. A Sir Lambert Voyle hasn’t come, and his place is free.",
     choices: [
-      { label: "Be Sir Lambert, and have his dinner", pays: [{ most: 6 }], gets: [{ health: 34 }], after: "Two people at the table ask after your leg. Nobody asks if you’re him." },
-      { label: "Sell Sir Lambert’s place", pays: [{ health: 3 }], gets: [{ gold: 190 }], after: "Sir Lambert turns up while you’re counting it." },
-      { label: "Write yourself in above her", pays: [{ foesMight: 1, lasts: 2 }], gets: [{ might: 2, lasts: 5 }] },
+      { label: "Be Sir Lambert, and have his dinner", pays: [{ most: 6 }], gets: [{ health: 34 }] },
+      { label: "Sell Sir Lambert’s place", pays: [{ health: 3 }], gets: [{ gold: 190 }] },
+      { label: "Go in under your own name", pays: [{ foesMight: 1, lasts: 2 }], gets: [{ might: 2, lasts: 5 }] },
     ],
   },
   // Loy's rooms. He has not slept behind a door since, either.
   {
     id: "rooms", act: 3, name: "The Champion’s Rooms", leave: "Leave it as you found it",
-    says: [
-      "In the champion’s desk are eleven years of letters to you, with copies of the answers. They are good answers. Your mother died in the spring. You sent lilies.",
-      "“She had the door off the first winter,” says the maid. “And the one at the bottom of the stairs. She says it’s for the air.”",
-    ],
+    says: "In the champion’s desk are eleven years of letters to you, every one of them answered.",
     choices: [
-      { label: "Sit down and read all of it", pays: [{ wears: 10, lasts: 2 }], gets: [{ most: 9 }], after: "The last answer isn’t finished. It says that you are well, and sleep." },
-      { label: "Take what’s yours", pays: [{ foesMight: 1, lasts: 1 }], gets: [{ find: "relic" }], after: "“She said somebody would come for that,” says the maid." },
+      { label: "Take your plate off, and read them all", pays: [{ wears: 10, lasts: 2 }], gets: [{ most: 9 }], after: "The last answer isn’t finished. It says that you are well, and sleep." },
+      { label: "Take back something of yours", pays: [{ foesMight: 1, lasts: 1 }], gets: [{ find: "relic" }] },
       { label: "Sleep in the bed", pays: [{ curse: "grit_in" }], gets: [{ health: 34 }] },
     ],
   },
   {
-    id: "vinegar", act: 3, name: "Forty Gallons of Malt", leave: "Mind the buckets",
-    says: [
-      "“Does it hurt him?” you ask. The man with the bucket stops to think. He has poured vinegar down the King since Monday. “He’s never said.”",
-      "“It’s to loosen him. It’s malt. We did try wine, and he came up in lumps.”",
-    ],
+    id: "vinegar", act: 3, name: "Forty Gallons of Malt", leave: "Walk on",
+    says: "The court is pouring vinegar down the King’s seams, to loosen his shell before he climbs out.",
     choices: [
-      { label: "Have a bucket down your own", pays: [{ wears: 6, lasts: 5 }], gets: [{ might: 2, lasts: 5 }], after: "It’s cold, and it finds every joint. “Does it hurt?” says the man with the bucket." },
-      { label: "Carry one off with you", pays: [{ holds: 4, lasts: 5 }], gets: [{ foesCracked: 2, lasts: 4 }] },
+      { label: "Have a bucket poured down your own", pays: [{ wears: 6, lasts: 5 }], gets: [{ might: 2, lasts: 5 }] },
+      { label: "Carry some off, to throw at foes", pays: [{ holds: 4, lasts: 5 }], gets: [{ foesCracked: 2, lasts: 4 }] },
     ],
   },
   {
-    id: "neck", act: 3, name: "Spoken For", who: "pask", leave: "Leave him to his sums",
-    says: [
-      "“He’s spoken for, the King. Every yard of him. Dame Gunnora put her name down in August. She’s been up twice to measure the neck.”",
-      "“The King’s the biggest there’s ever been, and I’ve five carts.”",
-    ],
+    id: "neck", act: 3, name: "Spoken For", who: "pask", leave: "Walk on",
+    says: "Dame Gunnora Tull has bought the King’s shell, every yard of it, and he has come to measure.",
     choices: [
-      { label: "Show him where it will split, and be paid in plate", pays: [{ health: 6 }], gets: [{ wears: 10, lasts: "run" }], after: "The King moved while you were up there. Pask had his chalk on the place already." },
-      { label: "Sell him two of yours now, for Saturday", pays: [{ limb: 2, lasts: 1 }], gets: [{ find: "relic" }] },
+      { label: "Show him where it will split, and be paid in plate", pays: [{ health: 6 }], gets: [{ wears: 10, lasts: "run" }] },
+      { label: "Sell him two limbs", pays: [{ limb: 2, lasts: 1 }], gets: [{ find: "relic" }] },
+    ],
+  },
+  // A lobster that sticks fast in its old shell gets out by leaving a claw in it.
+  {
+    id: "saw", act: 3, name: "A Second Opinion", who: "lugg", leave: "Walk on",
+    says: "The court wants his price for the King’s left arm: without it the King would be out sooner.",
+    choices: [
+      { label: "Have your small arm off for good", pays: [{ limb: 1, lasts: "run" }], gets: [{ might: 2, lasts: "run" }] },
+      { label: "Have your wounds seen to", pays: [{ gold: 90 }], gets: [{ health: 32 }] },
     ],
   },
   {
-    id: "stairs", act: 3, name: "Mind the Sixth Step", who: "walkelin", leave: "Wipe your feet",
-    says: [
-      "“Up to the fifth it’s the Crown’s. From the rug on, it’s me.” He has asked you to use the edge.",
-      "“If it all comes off on Friday, do I own it where it falls, or do I own what’s underneath? I’ve asked. They gave me a glass of sherry.”",
-    ],
+    id: "notice", act: 3, name: "Until Further Notice", leave: "Walk on",
+    says: "By the King’s order nobody at court may sit down. An old lord will pay to lean on you.",
     choices: [
-      { label: "Tell him what’s underneath", pays: [{ health: 3 }], gets: [{ might: 2, lasts: 2 }], after: "“I’d rather you hadn’t said,” he says. He sits down, on the fifth." },
-      { label: "Buy the rug, and what it’s on", pays: [{ gold: 90 }], gets: [{ wears: 12, lasts: 5 }] },
-      { label: "Have the sherry", pays: [], gets: [{ health: 12 }], after: "“They gave me the small glass. Is yours the small glass?”" },
+      { label: "Be leaned on, for money", pays: [{ health: 3 }], gets: [{ gold: 160 }] },
+      { label: "Sit down all the same", pays: [{ foesMight: 1, lasts: 2 }], gets: [{ health: 34 }] },
     ],
   },
   {
-    id: "saw", act: 3, name: "A Second Opinion", who: "lugg", leave: "Say you’d ask somebody else",
-    says: [
-      "“They want a price for his left arm. They think he’d come out quicker. I’ve told them I’ve only the one saw.”",
-      "“I had a letter from a man’s wife. She was upset to begin with. She’s written again. She says it’s quieter.”",
-    ],
+    id: "four", act: 3, name: "The King at Four", leave: "Walk on",
+    says: "The King’s old shells are kept here, one for each time he climbed out. At four he was as big as a cow.",
     choices: [
-      { label: "Lose the small one, and stop minding it", pays: [{ limb: 1, lasts: "run" }], gets: [{ might: 2, lasts: "run" }] },
-      { label: "Be set properly, by daylight", pays: [{ gold: 90 }], gets: [{ health: 32 }], after: "“Who did this last?” he says. You tell him it was him." },
-    ],
-  },
-  {
-    id: "tape", act: 3, name: "Nothing That Size", who: "cheale", leave: "Wish her luck",
-    says: [
-      "“He’ll want three days, and nobody’s thought where. I’ve said I’ve nothing that size. I’ve said there’s the yard.”",
-      "“I’ve let him the town. All four hundred, three days, in advance. He’s to have his feet in the river, and no visitors. I’ve come to go through the rules with him.”",
-    ],
-    choices: [
-      { label: "Take the other end of the tape", pays: [{ wears: 6, lasts: 1 }], gets: [{ gold: 150 }] },
-      { label: "Let her see to your back", pays: [{ gold: 65 }], gets: [{ wears: 5, lasts: "run" }], after: "“You had a gap there you could post a letter through,” she says." },
-    ],
-  },
-  {
-    id: "price", act: 3, name: "What He Weighs", who: "thrupp", leave: "Say you never touched him",
-    says: [
-      "“They want him priced. I said what’s he weigh, and they said it’s treason to know. You’d know.”",
-      "“Fourth plate,” she says. “Same as anything. You’d want a ladder.”",
-    ],
-    choices: [
-      { label: "Tell her, to the pound", pays: [{ foesMight: 1, lasts: 1 }], gets: [{ gold: 170 }], after: "She doesn’t write it down. “I never asked you.”" },
-      { label: "Hold her bag, and watch her hands", pays: [{ health: 4 }], gets: [{ foesCracked: 2, lasts: 3 }], after: "“You were looking at my face. Look at the hands.” She does it again." },
-    ],
-  },
-  {
-    id: "notice", act: 3, name: "Until Further Notice", leave: "Stand up straight",
-    says: [
-      "Nobody is to sit down until further notice. It has been up since March, and it is signed by the King. An old lord asks whether you would mind being leaned on.",
-      "Nobody is to sit down until further notice. “There was further notice,” says an old lord. “In June. It was about hats.”",
-    ],
-    choices: [
-      { label: "Be leaned on, for money", pays: [{ health: 3 }], gets: [{ gold: 160 }], after: "There were seven of them by dinner, and one was asleep." },
-      { label: "Sit down", pays: [{ foesMight: 1, lasts: 2 }], gets: [{ health: 34 }], after: "They all sit. Then the door opens, and they are all up again, and you aren’t." },
-    ],
-  },
-  {
-    id: "four", act: 3, name: "The King at Four", leave: "Walk on to the King at Five",
-    says: [
-      "They keep his old ones. At four he was as big as a cow. There is a dent in that one, low down, the size of a man’s boot.",
-      "“He didn’t want to come out of that one,” says the attendant. “He’s been no trouble since.”",
-    ],
-    choices: [
-      { label: "Get in, and sleep there. It has no door", pays: [{ gold: 55 }], gets: [{ health: 36 }] },
-      { label: "Take it with you", pays: [{ health: 10 }], gets: [{ stands: 20, lasts: 5 }], after: "It went down the stairs first, and you after it. “He came down them like that,” says the attendant." },
+      { label: "Pay, and sleep in it: it has no door", pays: [{ gold: 55 }], gets: [{ health: 36 }] },
+      { label: "Carry it off, to stand in front of you", pays: [{ health: 10 }], gets: [{ stands: 20, lasts: 5 }] },
     ],
   },
 ];

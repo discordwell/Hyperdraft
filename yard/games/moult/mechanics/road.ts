@@ -48,7 +48,7 @@ export type Gain =
 
 export type Choice = {
   readonly label: string; readonly pays: readonly Cost[]; readonly gets: readonly Gain[];
-  /** The last thing said or seen there, on the page that shows what the choice did. None where there is nothing worth saying. */
+  /** What happened that the page of what the choice did does not show; nearly always nothing. */
   readonly after?: string;
 };
 export type EventDef = {
@@ -56,8 +56,8 @@ export type EventDef = {
   readonly id: string;
   readonly act: 1 | 2 | 3;
   readonly name: string;
-  /** What stands there. Where there are several, a run is told one. */
-  readonly says: string | readonly [string, ...string[]];
+  /** What is there, and what makes the choices make sense. */
+  readonly says: string;
   /** Who is there (content/people.ts), and the picture of the place (art key `event/<id>`). */
   readonly who?: PersonId;
   readonly choices: readonly Choice[];
@@ -201,7 +201,7 @@ function barred(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, cost: 
   if (cost) {
     if ("health" in x) return run.hp <= x.health ? "You would not live through it." : null;
     if ("gold" in x) return run.gold < x.gold ? `You have ${run.gold} gold.` : null;
-    if ("most" in x) return run.maxHp - x.most < 20 ? "There is not enough of you." : null;
+    if ("most" in x) return run.maxHp - x.most < 20 ? `You have only ${run.maxHp} max health.` : null;
     if ("card" in x) return mayGo(game, run, x.card) ? null : `You have no ${nameOf(game, x.card)}.`;
     return null;
   }
@@ -470,10 +470,9 @@ export function eventAt(game: Game, state: GameState): EventAt | null {
   const here = state.screen.screen === "board" ? standing(hub?.events ?? [], game, run, r) : null;
   if (here === null) return null;
   const { def, stop } = here;
-  const says = typeof def.says === "string" ? def.says : drawFrom(mapSeed(run.map!), keyAt(run, stop, "says"), 0, def.says, (x) => x)!;
   const keyOf = (way: number | "leave"): string => `mech:${MOULT}:${payloadOf(def, way)}`;
   return {
-    id: def.id, name: def.name, says, who: def.who ?? null, leave: { label: def.leave, key: keyOf("leave") },
+    id: def.id, name: def.name, says: def.says, who: def.who ?? null, leave: { label: def.leave, key: keyOf("leave") },
     choices: def.choices.map((c, i) => {
       const not = whyNot(game, run, stop, c);
       return { label: c.label, pays: c.pays.map((x) => tell(game, run, stop, x, true)), gets: c.gets.map((x) => tell(game, paid(run, c), stop, x, false)), key: not === null ? keyOf(i) : null, not };
