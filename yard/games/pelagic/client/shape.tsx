@@ -235,9 +235,12 @@ export type TurnView = {
    * owner, 2026-12-21: what a foe will do in answer to the player is seen before he commits).
    */
   readonly blocks: readonly KinBlock[];
-  /** The spend step: open, how many must go, and the cards marked (the newest first unless she picks). Null: none needed. */
-  readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[] } | null;
-  /** What END TURN sends now: `spend:open` while the hand is above its limit and the step is shut, else the pack's end. `why`: the module's refusal while it takes no end of the turn (her stones wait for their colours). */
+  /**
+   * The spend step: open, how many must go as this turn ends, those of them she knows (once it is open), and the cards that
+   * come to her hand before then, null for one nobody has seen. What is not marked of `extra` is cards nobody has seen. Null: none needed.
+   */
+  readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[]; readonly comes: readonly (number | null)[] } | null;
+  /** What END TURN sends now: `spend:open` while the hand will be above its limit and the step is shut, else the pack's end. `why`: the module's refusal while it takes no end of the turn (her stones wait for their colours). */
   readonly end: { readonly key: ActionKey; readonly name: string; readonly why: string | null };
   readonly outcome: Outcome | null;
 };
