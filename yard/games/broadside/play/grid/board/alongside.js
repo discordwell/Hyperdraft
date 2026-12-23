@@ -10,7 +10,7 @@ import { BOATS, boatOf, clamp, lerp, parted, rnd, smooth } from '../pieces/hulls
 import { INK, vec } from '../pieces/palette.js'
 import * as boats from '../pieces/boats.js'
 import { wall } from '../pieces/places.js'
-import { metal, PICTURES, things } from '../pieces/things.js'
+import { metal, PLAIN, things } from '../pieces/things.js'
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 const HE = -204, WIDE = 46 // where he lies; how wide a thing is
@@ -49,7 +49,7 @@ export function alongside({ ship, scene }, { him = null, hulks = [], foundry = f
   const probe = new T.Group(); probe.rotation.x = UP
   const row = [...hangs, ...prizes.map((prize) => ({ prize, to: 0 }))].map(({ pic, prize, to, deep = false }) => {
     const g = new T.Group(), hook = put(claw), car = put(trolley), line = put((q) => hue(q, INK.herDark).box(0, 0, 0, 1, 1, 1, { bev: 0 })), it = { g, hook, car, line, to, half: 9, x: 0, from: 0, at: 0, q: 0, on: false, near: 0, has: !!(pic || prize), prize, own: 1, room: true, out: deep ? 0 : 1, deep }; all.add(g)
-    const picture = pic === 'steel' ? STEEL : PICTURES[pic]; if (prize || picture) {
+    const picture = pic === 'steel' ? STEEL : PLAIN[pic]; if (prize || picture) {
       const [round, up, f] = prize ? [-26, 46] : picture, tilt = new T.Group(), inner = new T.Group(); probe.add(tilt); tilt.add(inner); inner.rotation.y = -round * PI / 180; tilt.rotation.x = up * PI / 180 - UP; if (prize) { const p = it.p = boats.hers(boats.make(prize, { side: 'them' })); p.hull.fly?.(0, 0.3, 1); inner.add(p); hers.push(p) } else { const a = things(inner, null); f(a); gone.push(...a.gone) } probe.updateMatrixWorld(true)
       const box = new T.Box3().setFromObject(tilt, true), size = box.getSize(V()), mid = box.getCenter(V()).applyAxisAngle(V(1, 0, 0), -UP), k = Math.min(WIDE / size.x, WIDE * 0.86 / size.y); tilt.position.sub(mid).multiplyScalar(k); tilt.scale.setScalar(k); it.half = size.y * k / 2; g.add(tilt)
     }
