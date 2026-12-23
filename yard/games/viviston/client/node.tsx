@@ -29,7 +29,7 @@ const FOUGHT: ReadonlySet<StopKind> = new Set(["fight", "hard", "boss"]);
 export const STOP_PICTURES: readonly string[] = Object.keys(PAINTED).map((kind) => `stop-${kind}`);
 /** A stop, `size` across, on the chart and wherever the wiki shows one. `whose`: its rim has the colour of a people. A painted one goes out over both sides by `--over`. */
 export function Node({ kind, size, whose, className }: { readonly kind: StopKind; readonly size: number; readonly whose?: string | undefined; readonly className?: string | undefined }) {
-  const paint = kind === "boss" && whose !== "melk" ? undefined : PAINTED[kind];
+  const paint = PAINTED[kind];
   if (paint !== undefined) return <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", "--over": `${Math.max(0, ((paint[0] - 64) * size) / 128).toFixed(1)}px` } as CSSProperties}><image href={url(`stop-${kind}`)} x={32 - paint[0] / 2} y={32 - paint[1] / 2} width={paint[0]} height={paint[1]} /></svg>;
   return (
     <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", ...(FOUGHT.has(kind) ? FOUGHT_IN : ELSE_IN) }}>
