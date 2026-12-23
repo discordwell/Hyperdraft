@@ -20,6 +20,9 @@ const SIZES = [[200, 14, 23, 8, 12, 39], [280, 24, 39, 11, 19, 62], [380, 36, 46
 /** The shell Loy fell out of comes down on her; he does not strike. */
 const COMES_DOWN = [move("tumbles_king", "The King's shell comes down", "earth", strikes(11, 5)), move("tumbles", "The shell comes down", "earth", strikes(13, 5))];
 
+/** What no foe of weight falls before (mechanics/beasts/king.ts `strikesFirst`). */
+const TURN = "Not before its turn";
+
 export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
   // It sprays with its tail over its back, and that comes down behind whatever stands in front of her. 2026-12-23: a standing cast of 77 to 103 Shell answered everything that came late.
@@ -37,7 +40,7 @@ export const beasts3: EnemyDef[] = [
   beast("courser", "Courser", {
     acts, hp: 160,
     moves: [move("looks", "Stops and looks", "bite", does("looks"), aside(8)), move("runs", "Runs you down", "bite", strikes(9, 3)), move("runs_on", "Runs you down", "bite", strikes(9, 3))],
-    rules: [{ is: "courses", on: "looks", under: 15, least: 20 }],
+    rules: [{ is: "courses", on: "looks", under: 15, least: 20 }, { is: "strikesFirst", name: TURN, deed: "it has run you down", till: ["runs", "runs_on"], last: true }],
   }),
   // 39 as three knocks, and open as she walks in (the fights below). 2026-12-23: it stood shut on turn 1, and from turn 2 on every hit of a late deck is one of 20, which shuts it for nothing; one Miss took all of the 39.
   beast("doorhead", "Doorhead", {
@@ -115,6 +118,8 @@ export const beasts3: EnemyDef[] = [
     acts, hp: 170, role: "elite",
     moves: [move("drinks", "Drinks", null, does("mends", 12)), move("hook", "Hook", "hook", strikes(9, 2)), move("drinks_on", "Drinks", "bite", aside(7), does("mends", 12))],
     lunge: move("lunge", "Hook", "hook", strikes(26)), grows: { hook: 4 },
+    // His is the hardest blow of the three when the leg comes: he is there for it to come down on. 2026-12-23: the room was over before it came.
+    rules: [{ is: "strikesFirst", name: TURN, deed: "the King's leg has come down once", till: ["scratches", "scrapes"], by: "kings_leg" }],
   }),
   beast("kings_leg", "The King's Leg", {
     acts, hp: 1, role: "elite",
@@ -127,7 +132,7 @@ export const beasts3: EnemyDef[] = [
   beast("kings_tongue", "The King's Tongue", {
     acts, hp: 560, role: "elite",
     moves: LICKS, put: [...LICKS, TONGUE].map(guarded), lunge: TONGUE,
-    rules: [{ is: "orders", guards: 31, more: 4, grows: 4 }],
+    rules: [{ is: "orders", guards: 31, more: 4, grows: 4 }, { is: "strikesFirst", name: TURN, deed: "it has had a turn" }],
   }),
   ...SIZES.map(([hp, stick, shell, skirts, lunge], i) => beast(`dowager_${i + 1}`, "The Dowager", {
     acts, hp, role: "elite" as const,
@@ -147,7 +152,7 @@ export const beasts3: EnemyDef[] = [
     acts, hp: 165, role: "elite",
     moves: [move("lifts", "Lifts the claw", null, winds()), move("falls", "Lets it fall", "club", strikes(18, 2))],
     put: [move("pulls", "Pulls", "club", strikes(23), winds()), move("kneels", "Is on its knees", null, does("still"))],
-    rules: [{ is: "levers", n: 23, grows: {}, draws: true }], grows: { falls: 2 },
+    rules: [{ is: "levers", n: 23, grows: {}, draws: true }, { is: "strikesFirst", name: TURN, deed: "the claw has come down once", whom: "the Lord at the Claw", till: ["falls"] }], grows: { falls: 2 },
   }),
   beast("lord_legs", "Lord at the Legs", {
     acts, hp: 165, role: "elite",

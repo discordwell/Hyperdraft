@@ -296,7 +296,7 @@ describe("a card's hits left when its foe has fallen", () => {
   it("go on with the Two Collars, and of And the One Behind Him, with what the killing hit had over", () => {
     expect(against("a3_coursers", ["couple"], "four", [1, 50])).toEqual({ 2: 47 });
     expect(against("a3_coursers", ["couple", "trap"], "joint", [5, 50])).toEqual({ 2: 50 - 2 - 7 });
-    expect(against("a3_coursers", ["trap"], "behind", [5, 50])).toEqual({ 2: 50 - 11 - 16 });
+    expect(against("a3_coursers", ["trap"], "behind", [5, 90])).toEqual({ 2: 90 - 11 - 16 });
   });
   // "Nothing hurts it", and a left-over hit of All Four at Once+ killed it as it got up (a hand run, 2026-12-23).
   it("do nothing to a Blackbeetle that gets up without its head", () => {
