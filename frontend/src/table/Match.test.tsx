@@ -154,13 +154,13 @@ describe('a match in the page', () => {
       expect(said.filter((s) => s !== '8' && s !== '7')).toEqual(['9', '9 (6)', '6']);
     });
 
-    it('through two blows in one move, to the last of them', async () => {
+    it('through two blows in one move, until the first of them: from there each says its own', async () => {
       moved = page([step(1, hit(5), { source: 'bolt', targets: ['imp'], beats: [7, 5].map((left) => ({ kind: 'strike', source: 'bolt', targets: ['imp'], set: { 'foe.life': left } })) })], { moves: [MOVES[2]] });
       const { said, end } = await aim(hit(5));
       letGo();
       await is('5');
       end();
-      expect(said.filter((s) => !/^[86]/.test(s))).toEqual(['9', '9 (5)', '7 (5)', '5']);
+      expect(said.filter((s) => !/^[86]/.test(s))).toEqual(['9', '9 (5)', '7', '5']);
     });
 
     it('through their answer to a spell, until it does what it was to do', async () => {
