@@ -348,8 +348,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Let nobody sink: guards thick enough to live, or none, where a thin one is what any other hunt wants there.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 100,
     own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health." },
-    turns: [[grow(1)], [heavy(8, "gape"), light(6), light(4)], [heavy(11, "gape"), light(7), light(5)], [heavy(9, "gape"), heavy(8, "gape"), light(6)], [heavy(13, "gape"), light(8), light(5)], [heavy(10, "gape"), heavy(9, "gape"), light(6)]],
-    frenzy: [[heavy(12, "gape"), light(7), light(4)]], grows: 2 },
+    turns: [[grow(1)], [heavy(8, "gape"), light(6), light(4)], [heavy(11, "gape"), light(7), light(5)], [heavy(9, "gape"), heavy(8, "gape"), light(6)], [heavy(12, "gape"), light(8), light(5)], [heavy(10, "gape"), heavy(9, "gape"), light(6)]],
+    frenzy: [[heavy(13, "gape"), light(7), light(5)]], grows: 2 },
   // A race: who grows as fast as it does, and who goes with whom, since a crowd with Shoal reaches as high as one great one.
   "a3-spider": { name: "Long Legs", health: 104, how: "reach",
     own: { word: "tall", at: 3, each: 1, says: "It stands taller each turn, and only strong strikes reach it." },
