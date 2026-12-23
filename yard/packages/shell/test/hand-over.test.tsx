@@ -68,3 +68,9 @@ it("leaves a card's place faint until the card is home", () => {
   expect([at(1), at(2), at(3)].map((s) => s.includes("opacity:0.35"))).toEqual([false, true, false]);
   expect(drawn(3)).not.toContain("opacity:0.35");
 });
+
+it("leans the cards a game gives a lean, but for the one that is up, and lays nothing round the others", () => {
+  const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), ways: [] }));
+  const html = markup({ cards, up: 2, spots: lay(3).map((s, i) => (i === 2 ? s : { ...s, lean: 3 })) });
+  expect(html.match(/data-lean="\d"/g)).toEqual(['data-lean="3"', 'data-lean="0"']);
+});

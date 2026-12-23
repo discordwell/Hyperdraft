@@ -150,6 +150,9 @@ function tipOf(card: HandCard, how: string): TipWords {
   return card.tip ?? { title: `${card.face.title}${card.face.upgraded ? "+" : ""}`, line: rule === null ? how : `${rule} ${how}` };
 }
 
+/** The narrowest a held card is drawn whole over a place that is smaller than the row's, in px: under it its words are too small to read, and it wears the narrow face (Pelagic, 2026-12-23). */
+const HELD_WHOLE = 118;
+
 /** A tooltip that opens only when it is held (a finger's hold, a right click), never by pointing or by the focus. */
 const onlyHeld = (tip: TipProps): TipProps => ({ ...tip, onPointerEnter: () => undefined, onPointerMove: (e) => e.pointerType !== "mouse" && tip.onPointerMove(e), onFocus: () => undefined });
 
@@ -210,6 +213,14 @@ function Look(props: { readonly card: HandCard; readonly how: string; readonly r
 /** What stands on a card in its place, drawn once the card is there: a card dealt or played flies on its own (stage/fx/fx.ts). */
 function OnCard(props: { readonly uid: number; readonly children: ReactNode }) {
   return useFlying(props.uid) ? null : <>{props.children}</>;
+}
+
+/** A card as it leans in the row (`HandSpot.lean`). Its place itself stays straight: what flies to it and glides beside it is measured there. */
+function Leaning(props: { readonly uid: number; readonly by: number | null; readonly children: ReactNode }) {
+  const flying = useFlying(props.uid);
+  if (props.by === null) return <>{props.children}</>;
+  const lean = flying ? 0 : props.by;
+  return <div data-lean={lean} style={{ width: "100%", height: "100%", rotate: `${lean}deg`, transition: "rotate var(--t-fast) ease-out" }}>{props.children}</div>;
 }
 
 /** A slash over the cost of a card that can't be played now, so it reads apart from one that can at a glance. */
@@ -561,6 +572,9 @@ export function Hand(props: HandProps) {
       <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={props.up === c.uid || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={least} wordsFirst={props.wordsFirst} nameLeast={least} tips />
     ));
 
+  /** Whether a card stands straight now, whatever its lean: it is pointed at, read, up, held or on its way home. */
+  const straight = (uid: number): boolean => [hover, readUid, props.up, drag, home].includes(uid);
+
   const lookUid = dragged ? null : (cardAt(readUid)?.uid ?? up?.uid ?? null);
   const lookCard = cardAt(lookUid);
   const lookSpot = lookCard === null ? undefined : stand[cards.indexOf(lookCard)];
@@ -657,17 +671,19 @@ export function Hand(props: HandProps) {
               style={{ position: "absolute", left: s.x, top: s.y + pad - (isUp ? LIFT : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "auto", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none", ...(drag === c.uid || home === c.uid ? { opacity: 0.35 } : {}) }}
             >
               <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)}>
-                {faceIn(c, s)}
-                {props.draw === undefined && c.over === undefined && c.answer === undefined && !playable(c) && c.face.cost !== null && (
-                  <OnCard uid={c.uid}>
-                    <CantMark narrow={s.narrow} ink={props.cantInk ?? "var(--hot)"} />
-                  </OnCard>
-                )}
-                {c.over !== undefined && (
-                  <OnCard uid={c.uid}>
-                    <div data-over="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 }}>{c.over(Math.min(s.w, s.inSight))}</div>
-                  </OnCard>
-                )}
+                <Leaning uid={c.uid} by={s.lean === undefined ? null : straight(c.uid) ? 0 : s.lean}>
+                  {faceIn(c, s)}
+                  {props.draw === undefined && c.over === undefined && c.answer === undefined && !playable(c) && c.face.cost !== null && (
+                    <OnCard uid={c.uid}>
+                      <CantMark narrow={s.narrow} ink={props.cantInk ?? "var(--hot)"} />
+                    </OnCard>
+                  )}
+                  {c.over !== undefined && (
+                    <OnCard uid={c.uid}>
+                      <div data-over="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 }}>{c.over(Math.min(s.w, s.inSight))}</div>
+                    </OnCard>
+                  )}
+                </Leaning>
               </CardControl>
               {input === "keys" && !phone && props.digits !== false && i < HAND_KEYS.length && (
                 <OnCard uid={c.uid}>
@@ -704,7 +720,7 @@ export function Hand(props: HandProps) {
         // Seen through over a place, so it hides nothing of what it is about to be played on.
         clear={(over) => over !== null && over !== TABLE && (props.heldOver === undefined || (props.heldOver(over) === null ? 0 : false))}
         sizeAt={({ over }) => (over === null || over === TABLE ? null : (props.heldOver?.(over) ?? null))}
-        draw={(face: CardFace, w, h) => (stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />)}
+        draw={(face: CardFace, w, h) => ((w < HELD_WHOLE && stand.every((s) => w < s.w)) || stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />)}
       />
       {dragged && lit?.does.t === "shut" && (
         <div data-shut={lit.name} aria-hidden="true" style={{ ...at(lit.rect), pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)", boxSizing: "border-box", border: "3px solid var(--ink)", borderRadius: 6, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
