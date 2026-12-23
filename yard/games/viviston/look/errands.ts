@@ -162,7 +162,7 @@ export class Crew {
       const go = span(t, WHEN.laid, WHEN.home), from = thing?.hung ?? lay;
       if (thing === null) return { ...base, size: mix(large, size, go), palm: bow(this.over(lay, root, large), base.palm, go, rises(lay, base.palm, root, 0.03) * this.long), lit: go < 0.6 ? 1 : 0 };
       const hold = bow(from, there, go, rises(from, there, root, 0.05) * this.long), s = mix(1, 0.42, go), gone = clamp((t - (WHEN.home - 80)) / 80);
-      after.push(() => { const web = this.arms.web?.(base.id); if (web != null) this.put(thing, lerp(thing.hung, web, clamp((t - WHEN.laid) / 70)), web.turn * go, s, 1 - gone); });
+      /* until then it hangs in the other hand, also where nothing was laid into that */ if (t >= WHEN.laid) after.push(() => { const web = this.arms.web?.(base.id); if (web != null) this.put(thing, lerp(thing.hung, web, clamp((t - WHEN.laid) / 70)), web.turn * go, s, 1 - gone); });
       return this.holding(base, hold, large);
     }
     if (thing === null) return base;

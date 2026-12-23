@@ -54,13 +54,13 @@ const LOST: Readonly<Record<'desk' | 'phone', Drifts>> = {
 const layOf = (box: DesignBox, won: boolean): Lay => (won ? WON : LOST)[isPhone(box) ? 'phone' : 'desk'];
 const along = ([a, b, c, d]: readonly [At, At, At, At], t: number): At => { const u = 1 - t, of = (i: 0 | 1): number => u * u * u * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t * t * t * d[i]; return [of(0), of(1)]; };
 
-/** Where each container comes to be, the first to go the farthest: a loose string of them, none over another, nor over what is written under them. */
-function berths(many: number, box: DesignBox): readonly Berth[] {
-  const { trail, wide, long, low } = LOST[isPhone(box) ? 'phone' : 'desk'], { w, h } = box.size;
+/** Where each container comes to be, the first to go the farthest: a loose string of them, none over another, nor over what is written under them, nor over the names of so many guests. */
+function berths(many: number, box: DesignBox, guests: number): readonly Berth[] {
+  const { trail, wide, long, low } = LOST[isPhone(box) ? 'phone' : 'desk'], { w, h } = box.size, under = guests > 3 && !isPhone(box) ? 0.45 : 0.37;
   const all = inTurn(many).map((i, nth) => { const t = many === 1 ? 0.45 : 1 - (0.92 * nth) / (many - 1), [x, y] = along(trail, t), side = (nth % 2 === 0 ? 1 : -1) * hash(`side ${i}`) * wide * w * Math.min(1, many / 5); return { x: x * w + side * 0.5, y: y * h + side, long: long * (0.74 + 0.48 * hash(`near ${i}`)) }; });
   for (let turn = 0; turn < 60; turn++) {
     for (const a of all) for (const b of all) { const dx = (b.x - a.x) || 0.1, dy = b.y - a.y, far = Math.hypot(dx, dy), least = 0.62 * (a.long + b.long); if (a === b || far >= least) continue; const by = (least - far) / far / 5; a.x -= dx * by; a.y -= dy * by; b.x += dx * by; b.y += dy * by; }
-    for (const a of all) { a.x = Math.max(a.long * 0.6, a.x); a.y = Math.min(h * low, Math.max(h * (a.x < w * 0.3 ? 0.37 : 0.235), a.y)); }
+    for (const a of all) { a.x = Math.max(a.long * 0.6, a.x); a.y = Math.min(h * low, Math.max(h * (a.x < w * 0.3 ? under : 0.235), a.y)); }
   }
   return all.map(({ x, y, long: l }) => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y, long: l * box.scale }));
 }
@@ -129,7 +129,7 @@ function Guest({ id, size, named }: { readonly id: string; readonly size: number
 /** Even rows of them, `most` beside one another; so many that their names have no room in these `rows` say them when they are pointed at. In one row over her raised hands a name has one line (`wide`). */
 function Guests({ people, phone, most, rows, wide: line }: { readonly people: Observation['people']; readonly phone: boolean; readonly most: number; readonly rows: number; readonly wide: number }) {
   const n = people.length, named = n <= rows * most, k = phone ? 0.56 : 1, size = (n <= most ? 64 : 48) * k, wide = named ? line : 64 * k; if (n === 0) return null;
-  return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${Math.min(n, named ? most : 6)}, ${wide}px)`, marginLeft: (size - wide) / 2 }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
+  return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${Math.min(n, named ? most : rows > 1 ? 5 : 10)}, ${wide}px)`, marginLeft: (size - wide) / 2 }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
 }
 
 /** The city she has come to, behind her and her arms: its quarters come on from the heart out. */
@@ -156,7 +156,7 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
     const it = (told.current = adrift(host, { calm: calm(), pace: pace(), out: leaves })), own = (limbs.current = limbsNow(armsFor(phone), won)); go.current?.focus({ preventScroll: true });
     return () => { it.dispose(); own.dispose(); host.remove(); told.current = limbs.current = null; };
   }, [won, phone]);
-  useEffect(() => told.current?.tell({ boxes: many, racks: obs.racks.all, ends: won ? piled(many, box) : berths(many, box), lands: won }), [many, obs.racks.all, box, won]);
+  useEffect(() => told.current?.tell({ boxes: many, racks: obs.racks.all, ends: won ? piled(many, box) : berths(many, box, obs.people.length), lands: won }), [many, obs.racks.all, obs.people.length, box, won]);
   useEffect(() => limbs.current?.tell(arms.map((a) => a.float)), [arms]);
   const hidden = useMemo(() => inTurn(many).slice(0, out).map(boxPart), [many, out]);
   const how = (won ? [] : [obs.tally.lostTo === null ? '' : END.lostLine(groupSaid(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== ''), { city, lights, cargo } = lay, wide = city.w * w, hard = obs.difficulty === 'hard';
@@ -165,7 +165,7 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
     <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
       {won && <Arrived obs={obs} box={box} at={city} />}
       <div className="lk-end" data-won={won}>
-        <div className="lk-words"><h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 4} rows={won ? 1 : 2} wide={phone ? 66 : won ? 138 : 104} /></div>
+        <div className="lk-words"><h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 3} rows={won ? 1 : 2} wide={phone ? 66 : won ? 138 : 104} /></div>
         {!won && <span className="lk-far" style={{ left: city.x * w - wide / 2, top: city.y * h - (wide * CITY) / 2, width: wide, height: wide * CITY }}><Quarters s={wide / 1000} shown={box.scale} far of={obs.lightsMax} quarter={(q) => ({ 'data-lit': q < obs.lights })} /></span>}
         <p className="lk-lights" style={{ left: lights[0] * w, top: lights[1] * h }}><b>{obs.lights}</b> {END.lights(obs.lights).replace(/^\d+ /, '')}</p>
         {many > 0 && <p className="lk-cargo" style={{ left: cargo[0] * w, top: cargo[1] * h }}><b>{many}</b> {(won ? END.arrived : END.carried)(many).replace(/^\d+ /, '')}</p>}

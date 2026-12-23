@@ -27,7 +27,7 @@ const heard: Readonly<Record<Said, () => void>> = {
 };
 
 /** `long`: how long she is, in the window's pixels. `boxes`: how many racks she has. */
-export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly string[]; readonly long: number; readonly racks: number }): ReactNode {
+export function Greets({ arms: kinds, long, racks, phone }: { readonly arms: readonly string[]; readonly long: number; readonly racks: number; readonly phone: boolean }): ReactNode {
   useEffect(() => {
     const host = under().front, calm = still() || turning() === 0, k = long / 1624;
     const hands = new Hands(kinds.length, Math.random, (what) => heard[what]());
@@ -35,6 +35,8 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
     const large = Math.max(31 * k, 17);
     // On trial they lie along her back, as large as in a fight, and the nearest opens and goes after the pointer (asked for so, 2026-12-23).
     const rests = body.rests === true, sizes = rests ? { large, small: large } : { large }, FOLDED = 172 * k;
+    // On a desk they stand over her back like cranes, as in the fight: how high a hand hangs, and how far beside it its arm leaves her (asked for so, 2026-12-23).
+    const cranes = rests && !phone ? body.cranes : undefined, high = cranes === undefined ? 0.1 * large : 0.078 * long, aside = cranes === undefined ? FOLDED : 0.0985 * long;
     // Made when she stands: what draws them holds the page up for as long as making half of her does (2026-12-23, measured).
     let arms: Arms | null = null;
     let room: Room = { k, ...sizes, above: [], below: [] }, pressable: readonly Clear[] = [], size = "", hung = "", frame = 0, last = 0, moved = -1e6, gone = false, folded = false;
@@ -73,14 +75,14 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       const ship = her();
       if (ship === null) return;
       // Told before she is seen: these are her arms here. Their paint is asked for after what she herself is made of.
-      if (!folded) { folded = true; bear({ hang: false }); afterHer(() => { if (!gone && rests) arms = body.arms(host); /* a few pictures, and nothing to prepare */ else if (!gone) void ahead({ hands: ["plain"], foes: [] }).then(() => idle(() => { if (!gone) arms = body.arms(host); })); }); }
+      if (!folded) { folded = true; bear({ hang: false }); afterHer(() => { if (!gone && rests) arms = cranes === undefined ? body.arms(host) : cranes(host); /* a few pictures, and nothing to prepare */ else if (!gone) void ahead({ hands: ["plain"], foes: [] }).then(() => idle(() => { if (!gone) arms = body.arms(host); })); }); }
       if (ship.coming() || arms === null) return;
       const [w, h, dots] = [innerWidth, innerHeight, Math.min(pace.ratio(), 2)], as = `${w}x${h}x${dots}`;
       if (size !== as) { size = as; arms.size(w, h, dots); read(); }
       const dt = last === 0 ? 0 : Math.min(0.05, (t - last) / 1000); last = t;
       for (let i = 0; i < kinds.length; i++) {
         const seat = rests ? along(i) : placeOf(`arm:${i}`)?.x; if (seat === undefined) continue;
-        const x = (seats[i] = seats[i] === null ? seat : seats[i]! + (seat - seats[i]!) * 0.08), side = ship.under(rests ? x - FOLDED : x), back = rests ? ship.under(x) : null; roots[i] = side === null ? null : { ...(back === null ? {} : { lies: { x, y: back.y - 0.1 * large } }), x: side.x, y: side.y, nx: side.nx, ny: side.ny, tone: side.tone };
+        const x = (seats[i] = seats[i] === null ? seat : seats[i]! + (seat - seats[i]!) * 0.08), side = ship.under(rests ? x - aside : x), back = rests ? ship.under(x) : null; roots[i] = side === null ? null : { ...(back === null ? {} : { lies: { x, y: back.y - high } }), x: side.x, y: side.y, nx: side.nx, ny: side.ny, tone: side.tone };
       }
       const free = at !== null && !theirs && (down || !beside(at.x, at.y)) ? at : null;
       if (!calm) hands.step(t / 1000, dt, roots, room, { at: free, down, quiet: (performance.now() - moved) / 1000 }, where);
@@ -131,6 +133,6 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       if (told.box !== "") void her()?.tell({ handled: { box: told.box, out: 0, roll: 0 } });
       fades(); arms?.dispose(); bear({ hang: true });
     };
-  }, [kinds.join(), long, racks]);
+  }, [kinds.join(), long, racks, phone]);
   return null;
 }
