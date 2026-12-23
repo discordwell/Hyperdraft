@@ -214,9 +214,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const cut = (p) => { p.act = null; p.held = null; p.queue = Promise.resolve(); p.rate = 1 }
   const rest = (b) => { const [x, z] = flat(b.at); return { x, z, turn: face(b.face), hurt: b.hullMax ? (ship.has(kindOf(b)) ? 1 : 0.8) * (1 - b.hull / b.hullMax) : 0, run: 0, sunk: false } }
   function put(b) {
-    const kind = kindOf(b); let p = on.get(b.id); if (p?.kind === kind) { if (b.hull > 0) p.wreck = false; return p }
+    const kind = kindOf(b), side = b.mine || b.id === 'me' ? 'you' : 'them'; let p = on.get(b.id); if (p?.kind === kind && p.side === side /* his torpedo flew in her colors: one of hers had had its number in the fight before */) { if (b.hull > 0) p.wreck = false; return p }
     if (p) drop(p) // another fight, and another ship by the same number
-    p = make(kind, { side: b.mine || b.id === 'me' ? 'you' : 'them', square: S * (b.big ?? 1), seed: Number(b.id.replace(/\D/g, '')) })
+    p = make(kind, { side, square: S * (b.big ?? 1), seed: Number(b.id.replace(/\D/g, '')) })
     p.is = b.kind; if (b.id === 'me') p.add(onDeck)
     p.rides = b.rides; if (p.boat) pose(p, { y: depth(p) })
     cut(p); space.scene.add(p); on.set(b.id, p); return p
@@ -458,6 +458,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     mood: (id, o) => { const p = on.get(id); if (p?.boat) boats.mood(p, o) }, // what of it changes besides its place: ../pieces/models.js, NAMES
+    sideOf: (id) => on.get(id)?.side, // in whose colors is it drawn? For held.check.mjs
     broken: (id) => !!on.get(id)?.end, // does it lie there in pieces? For held.check.mjs
     plates: (id) => ship.platesOn(on.get(id)), // how many are seen on its bow, and the next:
     great: (id) => ship.has(on.get(id)?.kind), // is it drawn as a great ship? For shadow/open.check.mjs
