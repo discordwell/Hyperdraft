@@ -181,8 +181,7 @@ function land(what, d, t) {
 const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
 /** Whatever fight stood there stands there again. */
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state; show(t, () => { seen(true); if (t.road?.back()) return; t.begin(stood); if (first) t.menu() }) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
-const options = { marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, refresher: led((t, back) => refresher(t, lessons, back)) }
-options.host = window.host // who holds the run, when this page stands in the shell: ../../../client/play.tsx
+const options = { host: window.host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 if (options.refresher && !seen() && !/fight|wall|look/.test(location.hash)) options.refresher(table, true)

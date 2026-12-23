@@ -7,7 +7,9 @@ const near = (a, b, x, y) => Math.abs(a - x) + Math.abs(b - y)
 export function look(G, s) {
   const g = G.grid(s), black = G.course(s), then = G.course({ ...s, x: black.x, y: black.y, face: black.face, dash: 0, helm: s.helm && s.helm.in === 2 ? { ...s.helm, in: 1 } : null })
   const lines = [], hit = new Set()
-  for (const f of s.foes) if (f.aims && G.FOES[f.kind].reach) for (const l of G.lineOf(f, g)) if (l.v === 1) { lines.push({ f, cells: l.cells }); const b = bayOf(G, s, l.x, l.y, f.face); if (b >= 0) hit.add(b) }
+  const meets = (f, l) => { if (l?.v !== 1) return; lines.push({ f, cells: l.cells }); const b = bayOf(G, s, l.x, l.y, f.face); if (b >= 0) hit.add(b) }
+  for (const f of s.foes) if (f.aims && G.FOES[f.kind].reach) for (const l of G.lineOf(f, g, s)) meets(f, l)
+  for (const c of s.chains) if (c.row != null && c.in === 1) { const f = s.foes.find((q) => q.id === c.by); if (f) meets(f, G.lineOf(f, g, s)[c.row]) } // a Railgun's shot that falls this turn
   return { g, black, then, lines, hit, torps: s.torps.filter((p) => !p.mine && p.kind === 'torpedo') }
 }
 /** The bay of hers that a shot flying along `way` meets at [x, y]; -1 for her bow and her stern. */
