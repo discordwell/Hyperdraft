@@ -343,7 +343,7 @@ function Foe({ board }: { board: McBoard }) {
   const { foe } = board;
   return (
     <div className="mc-foe">
-      <span className="mc-count" title={`${foe.hand_size} cards in their hand, ${foe.library} in their deck`}><Sign of="cards" /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
+      <span className="mc-count" data-their-hand="" title={`${foe.hand_size} cards in their hand, ${foe.library} in their deck`}><Sign of="cards" /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
       {foe.hand.map((id) => known(card(id)) && <Thing key={id} id={id} className="mc-worn"><Picture of={card(id)!.name} /></Thing>)}
       <Purse who="foe" />
       <Pile of="foe.graveyard" label="What they have lost" className="mc-grave"><Sign of="grave" /></Pile>

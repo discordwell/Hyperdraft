@@ -305,7 +305,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px` } as CSSProperties}
     >
       <canvas ref={sea} className="dp-sea" aria-hidden />
-      <canvas ref={live} className="dp-sea" data-arriving="" aria-hidden />{/* the stage takes that away with its first whole picture */}
+      <canvas ref={live} className="dp-sea" data-arriving="" data-empty="" aria-hidden />{/* the stage takes that away with its first whole picture */}
 
       {DEPTHS.map((d) => {
         const top = d === 0 ? 40 : m.band[d] - m.pitch / 2;
@@ -543,7 +543,7 @@ function Foe() {
     <div className="dp-foe">
       <Pile of="foe.wreck" label="Their wrecks"><Wreck /></Pile>
       <Pile of="foe.library" label="Their deck"><Chart /></Pile>
-      <span className="dp-count" title="Cards in their hand"><Chart /><Chart /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
+      <span className="dp-count" data-their-hand="" title="Cards in their hand"><Chart /><Chart /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
       <span title="Their Sonar"><Plate is="sonar">{board.foe.sonar}</Plate></span>
       <span title="Their Torpedoes"><Plate is="torpedo">{board.foe.torpedoes}</Plate></span>
     </div>
