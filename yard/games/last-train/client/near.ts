@@ -79,11 +79,11 @@ export type ShopLay = Near & {
 
 /** What a fitting says on its plate. */
 type Plate = { readonly name: string; readonly text: string };
-/** A plate's own measures: its line of words over their size, what stands round them, its picture's column and the price under that. */
+/** A plate's own measures: its line of words over their size, what stands round them, its picture's column and the price under that, how tall and how wide. */
 export const PLATE = {
   line: 1.18,
-  desk: { top: 8, foot: 8, right: 10, border: 3, column: 118, price: 36, name: [24, 21, 18], words: [18, 17, 16, 15, 14, 13, 12] },
-  phone: { top: 3, foot: 4, right: 5, border: 2, column: 65, price: 22, name: [14], words: [12, 11.5, 11] },
+  desk: { top: 8, foot: 8, right: 10, border: 3, column: 118, price: 36, tag: 100, name: [24, 21, 18], words: [18, 17, 16, 15, 14, 13, 12] },
+  phone: { top: 3, foot: 4, right: 5, border: 2, column: 65, price: 22, tag: 62, name: [14], words: [12, 11.5, 11] },
 } as const;
 type Measures = (typeof PLATE)["desk" | "phone"];
 /** A letter of a plate's words over their size: `wrap` counts a wide one, and a plate is as large as its words need. */
@@ -96,7 +96,8 @@ export function plateNeeds(f: Plate, w: number, px: number, m: Measures, column:
 /** Its picture and its price in a plate `h` tall. */
 const onPlate = (h: number, m: Measures, column: number, name: number, words: number) => ({
   picture: { x: m.border + 4, y: m.border + 2, w: column - 10, h: h - m.price - 2 * m.border - 6 },
-  price: { x: m.border + column / 2, y: h - m.price - m.border - 2 },
+  // A price of three figures (`tag` wide) hangs over the plate's edge in a narrow window before it touches a word.
+  price: { x: m.border + Math.min(column / 2, column - m.tag / 2), y: h - m.price - m.border - 2 },
   words: column,
   px: { name, words },
 });
@@ -177,8 +178,7 @@ export function shopLay(box: DesignBox, cards: number, fittings: readonly Plate[
   // The fittings hang on the car's side between the cards' prices and the row under them, and end before the lever.
   const [from, foot, apart] = [deck + 12 * s + 46, button.y - 12 * s, 14 * u];
   const pw = Math.min(500 * s, (leverAt(box).r.x - 14 * s - x0 - apart * (fittings.length - 1)) / Math.max(1, fittings.length));
-  // Never narrower than a price of three figures: it hangs under the picture and touches no word.
-  const column = Math.min(m.column * s, Math.max(100, pw * 0.36));
+  const column = Math.min(m.column * s, pw * 0.36);
   // As large as they have room for, the words before the names over them.
   const sizes = m.words.flatMap((words) => m.name.map((n) => ({ words, name: Math.max(16, Math.round(n * s)) })));
   const px = sizes.find((p) => fittings.every((f) => plateNeeds(f, pw, p.words, m, column, p.name) <= foot - from)) ?? { words: 11, name: 16 };
