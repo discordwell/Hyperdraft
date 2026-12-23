@@ -68,7 +68,7 @@ function under(r: Raster, from: number, ink: string, pale: string) {
     put(x+B-1, y, 1, B, tone(ink, dark-2));
     for (let n = 0; n < 5; n++) {
       const s = noise(i*7+n, j, 17);
-      put(x+1+s%9, y+2+(s>>4)%8, 1+s%3, 1, tone(ink, dark+(s%2 ? 1 : -1)));
+      put(x+1+s%9, y+2+(s>>>4)%8, 1+s%3, 1, tone(ink, dark+(s%2 ? 1 : -1)));
     }
     if (seed%11 === 0) put(x+3+seed%5, y+4, 3, 2, tone(pale, -4));
   }
