@@ -36,11 +36,11 @@ export const beaten: Readonly<Record<string,Beaten>> = {
   'boss-3': { who: [] },
 
   // Only this end of it lies here, its lights out; the rest goes on past the edge of the page, still lit.
-  'a1-long': { who: [{ w: 430, x: -130, angle: -3, deep: .5, out: { '#e8f7b8': '#9a90aa' } }, { w: 430, x: 250, angle: 4, deep: .5, out: { '#e8f7b8': '#c2c0a8' } }, { w: 430, x: 630, angle: -4, deep: .5 }, { w: 430, x: 1010, angle: 3, deep: .5 }] },
+  'a1-long': { who: [{ w: 430, x: -130, angle: -3, deep: .5, out: { '#e8f7b8': '#9a90aa' } }, { w: 430, x: 250, angle: 4, deep: .5, out: { '#e8f7b8': '#c2c0a8' } }, { w: 430, x: 630, angle: -4, deep: .5 }, { w: 430, x: 1010, angle: 3, deep: .5 }, { w: 430, x: 1390, angle: -4, deep: .5 }] },
   // On its back: a shark turned over lies still.
   'a1-shark': { maren: 440, who: [{ w: 660, x: -80, angle: 172, deep: .3 }] },
   // The pack that came with it lies round it.
-  'a1-biggest': { who: [{ w: 560, x: 60, angle: -7, deep: .26 }, { id: 'pack_squid', w: 210, x: 450, angle: 16, flip: true }, { id: 'pack_squid', w: 180, x: 620, angle: -12 }, { id: 'pack_squid', w: 190, x: -330, angle: 20 }], maren: -560 },
+  'a1-biggest': { who: [{ w: 560, x: 60, angle: -7, deep: .26 }, { id: 'pack_squid', w: 210, x: 450, angle: 16, flip: true }, { id: 'pack_squid', w: 180, x: 620, angle: -12 }, { id: 'pack_squid', w: 190, x: -330, angle: 20 }], maren: -560, ground: 2 },
   // Its tail has come down.
   'a1-thresher': { who: [{ w: 800, x: 70, angle: -9, deep: .3, held: { sink: 1 } }], maren: -500 },
   // Only sleeping.
@@ -53,7 +53,7 @@ export const beaten: Readonly<Record<string,Beaten>> = {
   'a2-giant': { who: [{ w: 680, x: 130, angle: -3, flip: true, deep: .42, held: { sink: 1 } }], maren: -400 },
   // Its belly is empty, and who was in it is out.
   'a2-swallower': { maren: 440, who: [{ w: 580, x: -60, angle: 6, deep: .2, held: { n: -4, sink: 1 } }, { id: 'lanternfish', w: 90, x: 290, y: 240, angle: -24, lid: 'open' }, { id: 'krill', w: 70, x: 400, y: 300, angle: -18, lid: 'open' }] },
-  // On its back beside somebody's empty skin, and somebody is asleep in there too.
+  // The barrel it lived in lies by it, and somebody is asleep in there.
   'a2-phronima': { who: [{ w: 400, x: 0, angle: 18, held: { sink: 1 } }, { id: 'barrel', w: 260, x: 370, angle: 24 }], maren: -440 },
 
   // It comes with them, and it still has not eaten.
