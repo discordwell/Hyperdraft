@@ -2,9 +2,10 @@
 import { say } from '../../audio';
 import { fromNow, still } from '../../kit/motion';
 import { asItMoves, burst, flash, lands, moves, shakes, type Shape } from './act';
+import { friendFrom } from './beats';
 import type { Share } from './count';
 import type { Bout } from './fight';
-import { ringOf, type Layout } from './layout';
+import { edgeAt, ringOf, type Layout } from './layout';
 import { coatOf } from './paint/coats';
 import type { Breed, CatCard, PlaceName, Who } from './types';
 import { growlsAt } from './wait';
@@ -161,6 +162,38 @@ export function overHedge(thing: HTMLElement, at: Layout, ms: number, springs: (
     springsHeard();
   }, ms * LOOKS);
   return flight;
+}
+
+/** A friend who is brought runs in after who brings her: up out of your basket, over the floor before the blanket in a few bounds, and up to where she lies; theirs comes from behind the hedge and runs along it. */
+export function friendComes(thing: HTMLElement, { x, y, who }: { x: number; y: number; who: Who }, at: Layout, ms: number): Animation | null {
+  const { hedge, lap, k, s } = at, yours = who === 'you', px = k * s * (yours ? 1 : 0.6), from = friendFrom(who, at), way = Math.sign(x - from.x) || 1, far = Math.abs(x - from.x), room = thing.closest('.cats');
+  const [cx, cy] = [thing.offsetLeft + thing.offsetWidth / 2, thing.offsetTop + thing.offsetHeight / 2], floor = (fx: number) => (yours ? edgeAt(lap, fx) - 7 * px : hedge.y - 14 * k * s);
+  const [out, up] = [Math.min(150 * px, far * 0.35), Math.min(190 * px, far * 0.45)], bounds = Math.min(3, Math.round((far - out - up) / (200 * px))), run = (far - out - up) * way;
+  /** Where her feet are down, how long the way there takes, how high it goes, and in front of what. */
+  const feet = [
+    { x: from.x, y: from.y, takes: 0, high: 0, z: yours ? 36 : 6 }, { x: from.x + out * way, y: floor(from.x + out * way), takes: 1.35, high: 70 * px, z: yours ? 36 : 6 },
+    ...Array.from({ length: bounds }, (_, i) => {
+      const fx = from.x + out * way + (run * (i + 1)) / bounds;
+      return { x: fx, y: floor(fx), takes: 1, high: 34 * px, z: yours ? 25 : 6 };
+    }),
+    { x, y, takes: 1.7, high: 62 * px, z: yours ? 36 : 6 },
+  ];
+  const all = feet.reduce((sum, f) => sum + f.takes, 0), frames: Keyframe[] = [];
+  let since = 0;
+  feet.slice(1).forEach((to, i) => {
+    const was = feet[i];
+    for (let n = i ? 1 : 0; n <= 5; n++) {
+      const t = n / 5, size = yours && !i ? 0.6 + 0.4 * t : 1, [fx, fy] = [was.x + (to.x - was.x) * t, was.y + (to.y - was.y) * t - to.high * 4 * t * (1 - t)];
+      frames.push({ offset: Math.min(1, (since + to.takes * t) / all), translate: `${(fx - cx - size * (x - cx)).toFixed(1)}px ${(fy - cy - size * (y - cy)).toFixed(1)}px`, scale: size.toFixed(2), rotate: `${(way * (t - 0.5) * 16).toFixed(1)}deg`, zIndex: to.z });
+    }
+    since += to.takes;
+    if (i < feet.length - 2) burst(layerOf(room), { x: to.x, y: to.y, way: way > 0 ? -160 : -20, wide: 40, shape: 'puff', n: 2, ink: ['#fbf4e2', '#e9dcc0'], far: 40 * px, sinks: -8 * px, size: 0.5 * Math.max(0.5, px), ms: 380, after: (since / all) * ms });
+  });
+  const flight = moves(thing, frames, ms, { fill: 'backwards' });
+  if (!flight) return null;
+  if (yours) moves(room?.querySelector('.cats-basket'), [0, -6, 5, -2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 280);
+  else moves(room?.querySelector('.cats-hedge'), [0, -4, 3, -1.5, 0].map((n) => ({ transform: `translateY(${n * k * s}px)` })), 260, { easing: 'ease-in-out' });
+  return fromNow(flight);
 }
 
 const HOP_MS = 380;
