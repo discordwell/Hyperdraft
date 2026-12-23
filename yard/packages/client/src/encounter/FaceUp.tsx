@@ -7,7 +7,7 @@ import type { CaseView } from "@yard/mechanics";
 import { useState } from "react";
 import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
-import { BAR, Card } from "../shared/ui/card/Card.tsx";
+import { BAR, Card, wordsRead } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
@@ -21,7 +21,7 @@ import { TabName } from "./TabName.tsx";
 const SHAPE = 0.72;
 const TALL = { desk: 0.46, phone: 0.62 } as const;
 const GAP = 8;
-/** Of two or more, the one pointed at stands up this much larger, with its words on it; lying, they are pictures, names and symbols. */
+/** Where they lie too small for words to be read, they are pictures, names and symbols, and the one pointed at stands up this much larger with its words on it. */
 const UP = 1.4;
 /** Two or more on a phone lie as the hand's own tabs do: whole cards that small would cut their words. */
 const TAB = { w: 78, h: 46 } as const;
@@ -70,12 +70,12 @@ export function FaceUp(props: { readonly m: EncounterModel }) {
     <div data-region="face-up" role="group" aria-label="Your next cards, face up">
       {cards.map(({ uid, rect }, i) => {
         const face = m.faceOf(uid);
-        const some = cards.length > 1, stands = some && up === uid;
+        const small = !wordsRead(rect.h), stands = small && up === uid;
         const [w, h] = stands ? [rect.w * UP, rect.h * UP] : [rect.w, rect.h];
         const down = () => setUp((was) => (was === uid ? null : was));
         return face === null ? null : (
           <div key={uid} data-face-up={i} data-up={stands ? "true" : undefined} onPointerEnter={() => setUp(uid)} onPointerLeave={down} onFocus={() => setUp(uid)} onBlur={down} style={at({ x: rect.x - (w - rect.w) / 2, y: rect.y - (h - rect.h) / 2, w, h }, { zIndex: stands ? 2 : 1 })}>
-            <Card face={face} act={m.act} w={w} h={h} wordless={some && !stands} tips typeWord={false} />
+            <Card face={face} act={m.act} w={w} h={h} wordless={small && !stands} tips typeWord={false} />
             {i === 0 && fate !== null && <HandTagMark looked tag={{ by: null, pic: view?.says?.sign.pic ?? null, words: { page: "t:odd-rule", title: fate, line: view?.says?.line ?? "" } }} />}
           </div>
         );

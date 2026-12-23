@@ -152,9 +152,11 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
     <div data-region="drag" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
       {!targeted && (
         <div className="enc-zone enc-zone-play" data-zone="play" data-hot={d.zone === "play" ? "true" : undefined} style={at({ x: l.stage.x + 8, y: l.stage.y + 8, w: l.stage.w - 16, h: l.stage.h - 16 })}>
-          <span className="enc-zone-label" data-no-play={options.length === 0 ? "true" : undefined}>
-            PLAY ▲{options.length === 0 && <Strike />}
-          </span>
+          {!stopsHim(d.zone) && (
+            <span className="enc-zone-label" data-no-play={options.length === 0 ? "true" : undefined}>
+              PLAY ▲{options.length === 0 && <Strike />}
+            </span>
+          )}
         </div>
       )}
       {stopsHim(d.zone) && !targeted && d.target !== null && <StopLabel m={m} uid={d.target} />}
