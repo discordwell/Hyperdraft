@@ -63,7 +63,7 @@ and one that has been had is dim.
   two lines, and hangs left of whoever's intent would be under them.
 - *Next in,* at the page's right edge, has who steps in once the room is cleared with what he does to her as he comes, his
   hit and the sign of anything else; under it, smaller, whoever comes after those, or how many lots where there are more.
-  On a phone it is how many, "4, then 2".
+  On a phone it is how many, "4+2".
 - *Phone, 844 by 390:* the middle of the top row, x 334 to 622, y 0 to 46: the sentence at 13 px on two lines, and the
   count and the pays' marks after its last word. The place's name is left out.
 - So **no sentence is longer than 75 characters**. Both were drawn over pictures of real fights, with the longest
