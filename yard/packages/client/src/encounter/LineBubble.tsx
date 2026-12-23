@@ -14,17 +14,19 @@
 // in among them (screen look 2, defect 2). The case band is a wall: rather than
 // lie over what the case asks, the line slides down beside the one who says it.
 
-import type { StageView } from "@yard/core";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap } from "../shared/app/context.tsx";
+import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { bottom, triangleMeetsRect } from "../shared/layout/screens.ts";
 import type { EncounterModel } from "./model.ts";
-import { CAST } from "../assets/cast.ts";
+import type { Said } from "./said.ts";
+import { SILENCE, talk, turnsIn } from "./said.ts";
+import { CAST, ON_HIS_BACK_IN } from "../assets/cast.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 
-type Line = NonNullable<StageView["line"]>;
+type Line = Said;
 
 /** The widest a bubble is at u = 1, and the gap between it and what it stands over. */
 const MAX_W = 330;
@@ -38,18 +40,20 @@ const TAIL_W = 7;
  * Whether the enemy `uid` on the board says the line: its kind, and, for a speaker named by a fixed cast (rule 146),
  * that cast, so Fritz Haller's line goes over Haller and not over the first Goon (core2-client-asks, B2).
  */
-const saysIt = (m: EncounterModel, line: Line, uid: number): boolean => line.who.by === "enemy" && m.kindOf(uid) === line.who.enemy && (line.who.cast === undefined || m.castOf(uid) === line.who.cast);
+const saysIt = (m: EncounterModel, line: Pick<Line, "who">, uid: number): boolean => line.who.by === "enemy" && m.kindOf(uid) === line.who.enemy && (line.who.cast === undefined || m.castOf(uid) === line.who.cast);
 
 /** Whether figure `e`, a bystander or a waiting enemy, says the line. */
-const extraSays = (line: Line, e: EncounterModel["extras"][number]): boolean =>
+const extraSays = (line: Pick<Line, "who">, e: EncounterModel["extras"][number]): boolean =>
   line.who.by === "person" ? e.kind === "person" && e.id === line.who.person : line.who.by === "enemy" && e.kind === "waiting" && e.id === line.who.enemy && (line.who.cast === undefined || e.cast === line.who.cast);
 
 /** How tall each of Augie's poses stands against his idle (style B's finals, alpha box on the shared canvas). */
 const POSE_TOP: Readonly<Record<string, number>> = { lens: 0.6, force: 0.82, hurt: 0.93 };
 
-export function speakerHead(m: EncounterModel, line: Line): { readonly x: number; readonly top: number; readonly h: number } | null {
+export function speakerHead(m: EncounterModel, line: Pick<Line, "who">): { readonly x: number; readonly top: number; readonly h: number } | null {
   const l = m.layout;
   if (line.who.by === "augie") {
+    // On his back his head is a little over half his height behind where he would stand, near the floor (stage/app.ts).
+    if (ON_HIS_BACK_IN.has(m.enc.case.id)) return { x: l.augie.feet.x - 0.53 * l.augie.height, top: l.augie.feet.y - 0.28 * l.augie.height, h: l.augie.height };
     // His head where his pose puts it: the crouch is lower than his idle (Act 2's The Hill Account, beat 3: the tail
     // stopped a head over his crouch, at his idle's face).
     const h = l.augie.height * (POSE_TOP[m.augie.pose] ?? 1);
@@ -65,6 +69,9 @@ const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a
 
 /** A face as the bubble keeps clear of it: the head's middle and the top fifth and more of the figure (cap to jaw). */
 export const faceBox = (x: number, top: number, h: number): Rect => ({ x: x - 0.17 * h, y: top, w: 0.34 * h, h: 0.24 * h });
+
+/** An enemy's intent as the layout stands it, over his head. */
+export const chipBox = (c: ChipSlot, u: number): Rect => ({ x: c.over - CHIP_HALF * u, y: c.foot - CHIP_H * u, w: 2 * CHIP_HALF * u, h: CHIP_H * u });
 
 /** Where a bubble `w` by `h` stands: its corner, and the point its tail ends at (the speaker's face), relative to the corner; no tail for a voice. */
 export type BubblePlace = { readonly x: number; readonly y: number; readonly tail: { readonly from: number; readonly side: "bottom" | "left" | "right"; readonly to: { readonly x: number; readonly y: number } } | null };
@@ -113,7 +120,6 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
     own,
   ];
   // A chip row as the layout stands it, before the page has measured it (`measured`).
-  const chip = (c: (typeof l.chips)[number]): Rect => ({ x: c.over - CHIP_HALF * u, y: c.foot - CHIP_H * u, w: 2 * CHIP_HALF * u, h: CHIP_H * u });
   // Everyone else's body, which a bubble covers only where nothing better is clear.
   const body = (x: number, top: number, bh: number): Rect => ({ x: x - 0.2 * bh, y: top, w: 0.4 * bh, h: bh });
   const bodies: Rect[] = [
@@ -122,12 +128,12 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
     ...m.extras.filter((e) => !extraSays(line, e)).map((e) => e.box),
   ];
   const mine = m.pv.enemies.findIndex((e) => saysIt(m, line, e.uid));
-  const things: Rect[] = [...l.chips.map(chip), ...(sceneChips ? [l.scene] : []), ...blocks, ...walls];
+  const things: Rect[] = [...l.chips.map((c) => chipBox(c, u)), ...(sceneChips ? [l.scene] : []), ...blocks, ...walls];
   // The chips over the speaker's head: an enemy's own row, else any row the page stands right over the head (a waiting
   // figure's tell: screen M3, the Peacoat's door chip), which a tail run straight down would cross.
   const myChips =
     mine >= 0 && l.chips[mine] !== undefined
-      ? chip(l.chips[mine]!)
+      ? chipBox(l.chips[mine]!, u)
       : (things.find((c) => c.x < head.x && c.x + c.w > head.x && c.y + c.h <= head.top + 0.1 * head.h && c.y + c.h > head.top - 2 * h) ?? null);
   const clampX = (x: number) => Math.max(8, Math.min(l.backdrop.w - 8 - w, x));
   const area = (r: Rect, of: readonly Rect[]) => of.reduce((a, c) => a + (overlaps(r, c) ? (Math.min(r.x + r.w, c.x + c.w) - Math.max(r.x, c.x)) * (Math.min(r.y + r.h, c.y + c.h) - Math.max(r.y, c.y)) : 0), 0);
@@ -247,10 +253,25 @@ export function profileLine(line: { readonly who: Line["who"]; readonly says: st
   return swap?.then ?? line.says;
 }
 
+/** The line whose turn it is, of those said since your last action. */
+function useTurns(said: readonly Said[]): Said | null {
+  const [now, setNow] = useState(() => performance.now());
+  const held = useRef(SILENCE);
+  // Read as it is drawn, not in an effect: a line that goes with an action is gone in the same frame as what it did shows.
+  const t = (held.current = talk(held.current, said, Math.max(now, performance.now())));
+  const left = turnsIn(t, performance.now());
+  useEffect(() => {
+    if (left === null) return undefined;
+    const timer = setTimeout(() => setNow(performance.now()), left + 1);
+    return () => clearTimeout(timer);
+  }, [t]);
+  return t.on;
+}
+
 export function LineBubble(props: { readonly m: EncounterModel }) {
   const snap = useSnap();
   const { m } = props;
-  const said = snap.stage !== null ? snap.stage.line : m.enc.stage.line;
+  const said = useTurns(snap.stage !== null ? snap.stage.said : m.enc.stage.line === null ? [] : [m.enc.stage.line]);
   const line = said === null ? null : { ...said, says: profileLine(said, snap.profile.deaths) };
   const el = useRef<HTMLDivElement>(null);
   const u = m.layout.u;
