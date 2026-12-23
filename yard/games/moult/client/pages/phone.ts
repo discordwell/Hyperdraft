@@ -48,11 +48,11 @@ ${P} .m-offer .m-foot .m-way { min-height: 44px; }
 ${P} .m-offer .m-deal { padding: 2px 6px 6px; }
 ${P} .m-offer .m-things { gap: 14px; }
 ${P} .m-offer .m-things .m-tile { width: 240px; min-height: 200px; }
-${P} .m-things[data-as="rows"] { gap: 8px; margin-top: 0; }
-${P} .m-offer [data-as="rows"] .m-tile { grid-template-columns: 58px 1fr; column-gap: 14px; row-gap: 2px; width: 440px; min-height: 0; flex: 1; padding: 6px 14px 8px 10px; }
+${P} .m-things[data-as="rows"] { gap: 6px; margin-top: 0; }
+${P} .m-offer [data-as="rows"] .m-tile { grid-template-columns: 58px 1fr; column-gap: 12px; row-gap: 1px; width: 440px; min-height: 0; flex: 1; padding: 3px 10px 5px 10px; }
 ${P} [data-as="rows"] .m-tile > :first-child { width: 58px !important; height: 58px !important; align-self: center; }
-${P} [data-as="rows"] .m-tile b { margin-top: 4px; font-size: 19px; }
-${P} [data-as="rows"] .m-tile [data-words] { font-size: 16px; }
+${P} [data-as="rows"] .m-tile b { margin-top: 2px; font-size: 18px; }
+${P} [data-as="rows"] .m-tile [data-words] { font-size: 15.5px; line-height: 1.16; }
 
 ${P} .m-event { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; justify-items: start; align-content: start; padding: 10px 16px 12px; gap: 10px 14px; }
 ${P} .m-event .m-head { grid-column: 1 / 3; width: 560px; padding: 2px 0 0; gap: 6px; }
