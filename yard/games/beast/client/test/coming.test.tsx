@@ -17,7 +17,7 @@ import { soundOf } from "../../audio/cues.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import client from "../index.tsx";
-import { DRESS } from "../dress.tsx";
+import { DRESS, IN_CELLS_FIELD } from "../dress.tsx";
 import { Fight, cageNow } from "../fight.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
@@ -43,6 +43,15 @@ function drawn(room: string, w: number, h: number, form?: "phone", difficulty?: 
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
 }
+
+// Regression (filmed, 2026-12-23): the counts waited on a desk and stood there all through a phone's fight.
+describe("the bar over a fight", () => {
+  it.each([["a desk", 1728, 934, undefined], ["a phone", 844, 390, "phone"], ["a small phone", 712, 300, "phone"]] as const)("draws none of the show's counts on %s", (_, w, h, form) => {
+    const page = drawn("laundry", w, h, form);
+    expect(page).not.toContain(`data-value-of="${IN_CELLS_FIELD}"`);
+    expect(page.split("data-dress-waits").length - 1).toBeGreaterThan(0);
+  });
+});
 
 // Regression (the first player, 2026-12-22): in the laundry two moths stood, the bar over the hand had two parts, and
 // with both shut in a third moth came: nothing had said the room was not over.

@@ -510,10 +510,10 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
 
 /** The fight's bar on a phone: the dress, prize money and trophies at its left; the piles, UNDO, the deck and the map at its right (phone/bar.tsx). */
 function FightBar(props: { readonly bits: PhoneFightBits }) {
-  const { o, l, dress, send, held, m, cage } = props.bits;
+  const { o, l, dress, barDress, send, held, m, cage } = props.bits;
   // The Route line under the bar is not drawn on a phone (its 22 px are the stage's): its word is the map's.
   const folds = phoneBar(l.size, { fight: true, trophies: o.run.relics.length, behind: behindCount(gameAt(o), o) !== null, owed: false, cells: false, map: o.run.map !== undefined, out: held.out.length > 0, used: (held.exhausted ?? 0) > 0, variant: (o.run.tuning?.name ?? null) !== null, chapter: dress?.middle !== undefined }).folds;
-  const dressed = dress === null ? {} : { dress: phoneDress(dress, props.bits.barObs, folds.includes("dress")) };
+  const dressed = barDress === null ? {} : { dress: phoneDress(barDress, props.bits.barObs, folds.includes("dress")) };
   const n = (x: number | null) => (x === null ? undefined : x);
   const toPlay = playsLeft(gameAt(o), encounterOf(o));
   return (
