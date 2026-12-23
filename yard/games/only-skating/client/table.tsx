@@ -86,8 +86,12 @@ const LINE_TO = 0.7;
 const EDGE = 16;
 const GAP = 12;
 const PLATE_W = 210;
-/** A foe's part of the stone in a crowd, while there is room for every one: three figures of health, and a bar as long as the next one's. */
-const PLATE_HOLDS = 158;
+/**
+ * The least a foe's part of the stone is wide where a crowd stands close: three figures of health and a landing's sign in
+ * three rows (line.tsx `LAND_SIGN`). At 158 the parts of three men before the Pay Wagon spread so far that the third man's
+ * sign stood under the Wagon and read as its own (2026-12-23).
+ */
+const PLATE_HOLDS = 118;
 /**
  * The stone is hers up to here and theirs from here on, as a share of the width: the same all through a fight, whoever
  * falls or comes in. On a page too narrow for both, five of them stand beside each other first; where a place stands one

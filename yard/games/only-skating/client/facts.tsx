@@ -37,7 +37,7 @@ import { INTRO } from "./intro.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, END, FIG, HUB, VALUE, ZONE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
 import { bibleScene, seamFromContent } from "./slice.tsx";
-import { bailiffGod, intentOf, managementChips } from "./table.tsx";
+import { bailiffGod, intentOf, markChips } from "./table.tsx";
 
 /** `rest:<n>`: the rest page a rest of n health opens (views.tsx's own page, which the step to it opens). */
 export const RESTED_TAG = "rest";
@@ -139,17 +139,7 @@ export const facts: FactsTable<Shape> = {
     if (o.screen.view !== "encounter") return [];
     const e = o.screen;
     const mech = mechOf(o);
-    const marks: Record<string, number> = {};
-    if (mech !== null) {
-      const m = mech.line.marks;
-      if (m.grabbedBy !== null) marks["grabbed"] = 1;
-      if (m.roped) marks["roped"] = 1;
-      if (m.whistled) marks["whistled"] = 1;
-      if (m.marked) marks["marked"] = 1;
-      if (m.heckled) marks["heckled"] = 1;
-      if (m.lifted.length > 0) marks["shorthanded"] = m.lifted.length;
-      for (const c of managementChips(mech.line.management)) marks[c.glyph] = c.n;
-    }
+    const marks: Record<string, number> = Object.fromEntries(markChips(mech, e).map((c) => [c.glyph, c.n]));
     if (o.gods.owed.length > 0) marks["debt"] = o.gods.owed.length;
     const holds = (uid: number, enemy: string): Record<string, number> => {
       const out: Record<string, number> = {};
@@ -283,9 +273,18 @@ function endOf(s: S): string {
   return best?.key ?? must(s, (k) => k === END.ride, "end of the turn");
 }
 
-/** One turn as a plain player takes it: every card that needs no foe, then the landing. */
+/**
+ * The fight as it goes on once she has answered what it asks: until then neither end of a turn is offered. The crowd at
+ * the Last Park asks which kind of trick she came to do; a plain player says the first.
+ */
+function answered(s: S): S {
+  while (inFight(s) && keyOf(s, (k) => k === END.ride || readEnd(k) !== null) === null) s = press(s, must(s, (k) => k.startsWith("mech:"), "answer to what the fight asks"));
+  return s;
+}
+
+/** One turn as a plain player takes it: what the fight asks answered, every card that needs no foe, then the landing. */
 const turn = (s: S): S => {
-  const b = build(s);
+  const b = build(answered(s));
   return inFight(b) ? press(b, endOf(b)) : b;
 };
 
