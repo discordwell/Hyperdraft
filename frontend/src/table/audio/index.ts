@@ -14,7 +14,8 @@ const own = import.meta.glob<{ default: unknown }>('../games/*/sound.ts');
 const KEPT = 'hyperdraft:table:sound';
 const KEPT_PLACE = 'hyperdraft:table:place';
 export type PlaceLoud = 'off' | 'quiet' | 'made';
-export const PLACE_LOUD: Record<PlaceLoud, number> = { off: 0, quiet: 0.4, made: 1 };
+/** As made it stands 3 dB over what the rooms' levels say: about 15 dB under a plain blow, where one hears where one is. */
+export const PLACE_LOUD: Record<PlaceLoud, number> = { off: 0, quiet: 0.5, made: 1.4 };
 
 let context: AudioContext | null = null;
 let player: Player | null = null;

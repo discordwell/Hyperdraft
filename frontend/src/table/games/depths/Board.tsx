@@ -257,6 +257,15 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     };
   }, []);
 
+  const { notes } = play;
+  const lately = useRef<string | null>(null); // last in the hand
+  if (hold?.source) lately.current = hold.source;
+  useEffect(() => { // what a boat may not do shakes it
+    if (!notes?.at || /^(sonar|torpedoes)$/.test(notes.at)) return;
+    const id = /^thing:(.+)/.exec(notes.at)?.[1] ?? lately.current;
+    if (id !== null) stage.current?.no(id);
+  }, [notes]);
+
   const last = table.steps[table.steps.length - 1]?.board; // the other side's cards are known here before they are shown
   useEffect(() => fetchPaintings(last?.cards ?? {}), [last]);
 
@@ -580,6 +589,13 @@ function useLens(root: React.RefObject<HTMLDivElement>) {
   useLayoutEffect(() => {
     if (lies && (!looks.length || (lies.over && !looks.includes(lies.over)))) back(); // the match has moved on
   });
+  const lain = useRef(lies);
+  useEffect(() => { // it leaves its socket, comes over a shape, and goes home; the look itself is heard as it goes out
+    const was = lain.current;
+    lain.current = lies;
+    if (!lies !== !was) say(lies ? 'lift' : sent ? 'drop' : 'back');
+    else if (lies?.over && lies.over !== was?.over) say('aim');
+  }, [lies, sent]);
   const { look, looking } = play;
   useLayoutEffect(() => {
     if (lies?.armed && looking && !looking.pinned) look(null); // the glass lies there: nothing over it

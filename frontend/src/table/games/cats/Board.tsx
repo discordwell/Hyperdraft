@@ -77,8 +77,15 @@ export function Board({ board, table }: BoardProps<CatsBoard>) {
 }
 
 function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
-  const fx = useRef<HTMLDivElement>(null);
+  const fx = useRef<HTMLDivElement>(null), stands = useRef(false);
+  useEffect(() => {
+    stands.current = true;
+  }, []);
   const play = usePlay<CatsBoard>(), { hold, aim } = play, over = overOf(aim, hold);
+  const nobody = !!board.trick?.covered && !board.trick.lead, veiled = useRef(nobody); // somebody lies under the blanket, and only they know who
+  useEffect(() => {
+    veiled.current = nobody;
+  }, [nobody]);
   const beat = table.beat as CatBeat | null, { fight, struck } = useFight(at, board, beat?.kind === 'bout' ? beat : null, table.beatMs);
   const dealt = useDeal(table);
   useTurns(table, board, fx);
@@ -99,7 +106,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <Sill at={at} board={board} over={over} fight={fight} struck={struck} stands={new Set(spots.flatMap((s) => (s.where === 'sill' ? [s.id] : [])))} />
       <Painted rank={FIRST} job={{ what: 'lap', at, px }} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: Z.lap }} />
       <div className="cats-blanket" data-hand="" style={{ left: 0, top: at.lap.y, width: at.W, height: at.H - at.lap.y, zIndex: Z.lap }} />
-      {spots.map((s, i) => <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} struck={struck} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} />)}
+      {spots.map((s, i) => <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} struck={struck} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} />)}
       <div className="cats-fx" data-behind="" style={{ zIndex: Z.sill + 1 }} aria-hidden />
       <div ref={fx} className="cats-fx" style={{ zIndex: Z.fx }} aria-hidden />
       <Tools at={at} board={board} />
@@ -303,8 +310,8 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
         {line && <span>{low && <Patch of="scrappy" size={size * 0.34} />}{line}{tie && <small>a tie goes to the lead</small>}{walks && <small>{walks.breed === 'fluffy' && <Patch of="fluffy" size={size * 0.24} />}{walks.name} goes home</small>}</span>}
       </span>
       {rivals && !trick?.answer && <Rivals rivals={rivals} box={at.rivals[trick?.covered ? 'covered' : 'open']} blanket={!!trick?.covered} held={hold !== null} />}
-      {fight?.bout && fight.best.breed === 'scrappy' && <Cloud bout={fight.bout} u={at.standU * at.s * 0.86} style={{ left: (at.stand.you.x + at.stand.foe.x) / 2, top: at.stand.you.y - 60 * at.standU * at.s, zIndex: Z.stand + 4 }} />}
-      {fight?.bout && trick?.winner && (
+      {fight?.bout && fight.best.breed === 'scrappy' && !still() && <Cloud bout={fight.bout} u={at.standU * at.s * 0.86} style={{ left: (at.stand.you.x + at.stand.foe.x) / 2, top: at.stand.you.y - 60 * at.standU * at.s, zIndex: Z.stand + 4 }} />}
+      {fight?.bout && trick?.winner && (struck || !still()) && (
         <Blow of={fight.best.key} bout={fight.bout} hard={hardOf(trick, board)} u={at.standU * at.s * 0.78} over={fight.best.breed === 'scrappy' ? Z.stand + 5 : Z.curtain} style={{ left: fight.best.breed === 'scrappy' ? (at.stand.you.x + at.stand.foe.x) / 2 : at.stand[trick.winner === 'you' ? 'foe' : 'you'].x, top: at.stand.you.y - 66 * at.standU * at.s }} />
       )}
       {trick?.covered && !trick.lead && <span className="cats-under"><Drawing name="blanket" u={at.standU * at.s} style={{ left: at.stand[trick.by].x, top: at.stand[trick.by].y, zIndex: Z.stand }} /></span>}

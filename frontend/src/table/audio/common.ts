@@ -22,7 +22,7 @@ const voices: Record<FrameVoice, Voice> = {
     knock(s, 0, 2100, 0.5, 0.008);
   }),
   aim: v(80, -18, (s) => mallet(s, 0, s.vary(note('D5'), 0.01), 0.07, 0.7)),
-  drop: v(130, -13, (s) => { // it leaves the hand; `play` is where it lands
+  drop: v(130, -13, (s) => { // it leaves the hand; `down` is where it lands
     paper(s, 0, 0.06, 3000, 1300, 0.6);
     slap(s, 0, 210, 0.6);
   }),
@@ -33,10 +33,15 @@ const voices: Record<FrameVoice, Voice> = {
   refuse: v(230, -10, (s) => {
     for (const [at, f] of [[0, 210], [0.09, 178]] as const) wood(s, at, f, at ? 0.8 : 1, 0.08);
   }, 2),
-  play: v(230, -6, (s) => {
-    paper(s, 0, 0.05, 1700, 2800, 0.5);
-    slap(s, 0.028, 135);
-    wood(s, 0.03, 205, 0.6, 0.11);
+  play: v(170, -10, (s) => {
+    paper(s, 0, 0.1, 1500, 3000);
+    knock(s, 0.004, 1900, 0.6, 0.01);
+    wood(s, 0.006, 410, 0.35, 0.06);
+  }),
+  down: v(240, -7, (s) => {
+    slap(s, 0, 135);
+    wood(s, 0.002, 205, 0.7, 0.12);
+    thud(s, 0, 150, 0.1, 0.35);
   }),
   draw: v(150, -11, (s) => {
     paper(s, 0, 0.1, 2700, 900);

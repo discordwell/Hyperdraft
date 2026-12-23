@@ -10,7 +10,6 @@
 .cats-whole:not([data-ready]) { visibility: hidden; }
 .cats-plain { position: absolute; overflow: visible; animation: cats-came .15s .25s both; } /* only where the painter is slow */
 .cats-deck .cats-plain { animation-delay: 1s; }
-.cats-dangle .cats-plain { animation: none; } /* what is in the hand is seen at once */
 /* What was not painted yet comes in: a picture out of nothing, a cat up from below. */
 .cats-came { animation: cats-came .28s ease-out; }
 .cats-whole[data-came] { animation: cats-comes .4s cubic-bezier(.2, .8, .3, 1); }
@@ -55,9 +54,12 @@
 
 /* taken by the scruff */
 .cats-dangle { display: none; position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-.t-held-card.cats-thing[data-where=hand] > :is(.cats-act, .cats-label, .cats-by) { display: none; }
-.t-held-card.cats-thing > .cats-dangle { display: block; }
+.t-held-card.cats-thing[data-where=hand] > :is(.cats-label, .cats-by) { display: none; }
+.t-held-card.cats-thing[data-where=hand] > .cats-act { opacity: 1; } /* until it is painted hanging, it comes as it sat */
+.t-held-card.cats-thing[data-where=hand]:has(> .cats-dangle .cats-whole[data-ready]) > .cats-act { display: none; }
+.t-held-card.cats-thing:has(> .cats-dangle .cats-whole[data-ready]) > .cats-dangle { display: block; }
 .t-held-card.cats-thing { scale: 1; background: none; }
+.t-held-card.cats-thing > .t-held-shadow { inset: auto; left: 50%; top: calc(50% + 118px * var(--k, 1)); width: calc(104px * var(--k, 1)); height: calc(30px * var(--k, 1)); margin-left: calc(-52px * var(--k, 1)); border-radius: 50%; background: radial-gradient(closest-side, rgb(35 15 60 / .5) 30%, transparent); box-shadow: none; } /* a cat's, on the floor under it */
 
 /* ---- numbers */
 .cats-tag { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); display: grid; place-items: center; color: #2a2236; }
@@ -159,6 +161,8 @@
 
 /* ---- behind the hedge */
 .cats-ears { position: absolute; fill: #3a3350; }
+.cats-whisk { position: absolute; left: 0; top: 0; --way: 1; animation: cats-whisk .42s cubic-bezier(.4, 0, .5, 1) forwards; }
+.cats-whisk[data-who=foe] { --way: -1; }
 .cats-curtain[data-stirs] { animation: cats-draught 2.4s ease-in-out; }
 .cats-butterfly { position: absolute; pointer-events: none; }
 .cats-butterfly[data-stirs] { animation: cats-flutters 2.4s ease-in-out; }
@@ -298,6 +302,7 @@
 @keyframes cats-nod { 28%, 62% { transform: rotate(4deg) translateY(-1px); } }
 @keyframes cats-tail { 22% { transform: rotate(9deg); } 46% { transform: rotate(-6deg); } 70% { transform: rotate(7deg); } }
 @keyframes cats-blink { 0%, 38%, 50%, 100% { opacity: 0; } 41%, 47% { opacity: 1; } }
+@keyframes cats-whisk { 22% { transform: translate(calc(var(--way) * -6px), 4px) scale(1.07, .9); opacity: 1; } 100% { transform: translate(calc(var(--way) * 130px * var(--k)), calc(-190px * var(--k))) rotate(calc(var(--way) * 38deg)) scale(.72, 1.1); opacity: 0; } }
 @keyframes cats-draught { 30% { transform: rotate(.7deg); } 58% { transform: rotate(-.35deg); } 80% { transform: rotate(.15deg); } }
 @keyframes cats-flutters { 14% { transform: translate(calc(var(--far) * .18), calc(var(--high) * -.7)) rotate(12deg); } 30% { transform: translate(calc(var(--far) * .5), calc(var(--high) * -.2)) rotate(-8deg); } 46% { transform: translate(var(--far), calc(var(--high) * -.9)) rotate(10deg); } 60% { transform: translate(calc(var(--far) * .9), calc(var(--high) * .3)) rotate(-6deg); } 78% { transform: translate(calc(var(--far) * .4), calc(var(--high) * -.8)) rotate(-14deg); } }
 @keyframes cats-wing { to { transform: scaleX(1); } }
