@@ -1,100 +1,22 @@
 import * as THREE from "three";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
-import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
-import type { Act } from "../../../../packages/shell/src/stage/director.ts";
-import { actNamed } from "./acts.ts";
-import { makeCast } from "./cast.ts";
-import { ROOM, type Room } from "./places.ts";
-import { Piece, gloss, ink, navy, steel, white } from "./kit.ts";
 import { callHelper, composed } from "./compose-away.ts";
-import { MOTIONS } from "./motions.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { pictureQueue, type Pictures } from "./queue.ts";
-import { shotOf, type Put, type Shot } from "./shots.ts";
+import { castHim, castThing, makeSet, pose, type Set as OfPicture } from "./set.ts";
+import { shotOf, type Shot } from "./shots.ts";
 
-// Each card's picture: a still of his act for it (shots.ts), drawn by the game itself, before the card is shown where it can be (cards-next.ts).
+// Each card's picture: a still of what he does for it (shots.ts, set.ts), drawn by the game itself, before the card is shown where it can be (cards-next.ts).
 // They are drawn a piece of the work in each moment the queue gives (queue.ts), on a canvas of its own, and kept for the page's life.
 // The canvas is kept too: a browser makes one only once the graphics card is done with all it was given, so each new one
 // is a wait in the middle of a fight. Where the page draws no 3D nothing is drawn and the card keeps its sign.
 
-// ---- what is in it ---------------------------------------------------------------------------------------------------------
-
-/** The cage as a figure one unit tall: its front bars apart from its back ones, so that what is in it stands between. */
-function makeCage(material: THREE.Material): THREE.Group {
-  const cage = new Piece();
-  const wide = 92, high = 100, deep = 26;
-  for (const z of [-deep, deep]) {
-    for (let k = 0; k < 5; k++) cage.shape(steel, new THREE.CylinderGeometry(3.4, 3.4, high, 14), (k / 4 - .5) * (wide - 6), 0, z);
-    for (const side of [-1, 1]) cage.box(navy, 0, side * (high / 2 - 4), z, wide + 6, 9, 9);
-  }
-  for (const side of [-1, 1]) for (const up of [-1, 1]) cage.box(navy, side * (wide / 2), up * (high / 2 - 4), 0, 9, 9, deep * 2);
-  cage.finish(material);
-  cage.scale.setScalar(.01);
-  const root = new THREE.Group();
-  root.add(cage);
-  return root;
-}
-
 type Studio = {
   readonly renderer: THREE.WebGLRenderer;
-  /** Where he is drawn, read back without a wait (`draw`). */
+  /** Where it is drawn, read back without a wait (`draw`). */
   readonly plate: THREE.WebGLRenderTarget;
-  readonly scene: THREE.Scene;
-  readonly camera: THREE.OrthographicCamera;
-  readonly him: ReturnType<typeof makeCast>;
-  /** The thing he does it to, stood once in `crowd` for each that is in the picture; its eyelids, and its mouth as it cries out. */
-  readonly thing: ReturnType<typeof makeCast>;
-  readonly lids: THREE.Object3D;
-  readonly gasp: THREE.Object3D;
-  readonly crowd: THREE.Group;
-  readonly cage: THREE.Group;
+  readonly set: OfPicture;
 };
-
-/** Where the thing stands for his act, in his heights from his place, and a room with nothing else in his way. */
-const AIM = { across: .8, up: 0, tall: .6 };
-const CLEAR: Room = { ...ROOM, cage: [-3, -2] };
-
-/** Stands him and what is with him as the picture wants them; which way he faces in it. */
-function pose(set: Studio, card: string, shot: Shot): 1 | -1 {
-  const { him, thing, cage, camera, crowd } = set;
-  const name = `beast_${card}`, row = actNamed(name)!, stand = row.stand ?? MOTIONS[row.motion].stand;
-  const face = stand === "behind" || stand === "end" || stand === "door" || (row.motion === "selfie" && stand !== "cage") ? -1 : 1;
-  const room = stand === "cage" || stand === "door" ? ROOM : CLEAR;
-  // From the start in small steps: what he throws leaves his hand on its way.
-  const act = (at: number): Act => ({ name, began: 0, at, to: AIM, blows: { landed: 0, of: 0, next: 0 } });
-  him.root.rotation.y = 0;
-  him.animate(0, 0, 0, null, null, room);
-  for (let at = 0; at < shot.at; at += .02) him.animate(at, 0, 0, act(at), null, room);
-  him.animate(1, 0, 0, act(shot.at), null, room);
-  // What flies is drawn on the picture by hand (paint.ts), where it hides nobody's face.
-  for (const one of him.root.children) if (one instanceof THREE.Mesh) one.visible = false;
-  him.root.rotation.y = -face * shot.turn;
-  him.root.updateMatrixWorld(true);
-  const head = him.root.getObjectByName("head")!.getWorldPosition(new THREE.Vector3());
-  const high = shot.view, wide = (high * WIDE) / HIGH, side = (across: number): number => (face > 0 ? across : 1 - across);
-  const left = head.x - side(shot.face[0]) * wide, top = head.y + shot.face[1] * high;
-  Object.assign(camera, { left: 0, right: wide, top: 0, bottom: -high });
-  camera.position.set(left, top, 12);
-  camera.updateProjectionMatrix();
-  const put = (it: THREE.Object3D, [across, down, tall]: Put, z: number): void => {
-    it.position.set(left + side(across) * wide, top - down * high, z);
-    it.scale.setScalar(tall * high);
-  };
-  cage.visible = shot.cage !== null;
-  if (shot.cage !== null) put(cage, shot.cage, head.z - .1);
-  const scared = shot.kind === "scare", asleep = shot.kind === "calm";
-  thing.animate(scared ? .12 : 1.2, scared ? 1 : 0, 0);
-  set.lids.visible = asleep;
-  set.gasp.visible = !asleep && shot.kind !== "block";
-  crowd.clear();
-  shot.things.forEach((at, k) => {
-    const one = thing.root.clone();
-    put(one, at, shot.cage !== null ? head.z - .1 - .02 * k : head.z + (shot.before ? .9 : -.9 - .1 * k));
-    one.rotation.z = face * (scared ? .3 - .22 * k : asleep ? -.35 : k * .1);
-    crowd.add(one);
-  });
-  return face;
-}
 
 /** Does a piece of the work and marks on the page's timeline what it took (`still:canvas`, `still:pose`). */
 function timed<T>(what: string, work: () => T): T {
@@ -115,27 +37,18 @@ async function open(idle: () => Promise<void>): Promise<Studio> {
     return made;
   });
   await idle();
-  const him = timed("him", () => makeCast("hero", true));
+  const him = timed("him", castHim);
   await idle();
-  const thing = timed("thing", () => makeCast("enemy/hall_moth"));
+  const thing = timed("thing", castThing);
   await idle();
-  const set = timed("set", () => {
-    const scene = new THREE.Scene(), crowd = new THREE.Group(), { material } = gloss(), cage = makeCage(material);
-    light(scene, { rim: 0xbdfff6, key: 0xfff0e4 });
-    // On the moth's own face (cast.ts `hall_moth`): its eyes stand at 10, 13, 19, and its own lids are for a sleeper.
-    const body = thing.root.children[0]!.children[0]!, lids = new Piece(), gasp = new Piece();
-    for (const side of [-1, 1]) { lids.ball(white, side * 10, 13, 20, 9.4, 10.4, 10.5); lids.cord(ink, 1.5, [side * 10 - 7, 12, 27], [side * 10, 7.5, 30], [side * 10 + 7, 12, 27]); }
-    gasp.ball(ink, 0, -1.5, 21, 6.4, 8, 3.4);
-    gasp.ball(0xb64c80, 0, -5, 23.4, 3.8, 3, 1.4);
-    for (const one of [lids, gasp]) { one.finish(material); body.add(one); }
-    scene.add(him.root, crowd, cage);
-    const plate = new THREE.WebGLRenderTarget(WIDE, HIGH, { samples: 4, colorSpace: THREE.SRGBColorSpace });
+  const studio = timed("set", () => {
+    const set = makeSet(him, thing), plate = new THREE.WebGLRenderTarget(WIDE, HIGH, { samples: 4, colorSpace: THREE.SRGBColorSpace });
     // Set before the shaders are made: they are made for where they draw.
     renderer.setRenderTarget(plate);
-    return { renderer, plate, scene, him, thing, lids, gasp, crowd, cage, camera: new THREE.OrthographicCamera(0, 1, 0, -1, .01, 60) };
+    return { renderer, plate, set };
   });
-  await renderer.compileAsync(set.scene, set.camera);
-  return set;
+  await renderer.compileAsync(studio.set.scene, studio.set.flat);
+  return studio;
 }
 
 /**
@@ -143,18 +56,18 @@ async function open(idle: () => Promise<void>): Promise<Studio> {
  * page (compose-away.ts). It is asked for and comes back some frames later, others being drawn meanwhile: a canvas copied at
  * once waits for all the card has to do, the fight's own frames too (seconds, where the card is a program).
  */
-async function draw(set: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<{ readonly url: string; readonly face: number }> {
+async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<{ readonly url: string; readonly face: number }> {
   await idle();
-  const face = timed("pose", () => pose(set, card, shot));
+  const { face, eye } = timed("pose", () => pose(set, card, shot));
   const coming = timed("render", () => {
     // Set again for each: reading it back leaves the renderer on the plate's finished side, where nothing drawn is kept.
-    set.renderer.setRenderTarget(set.plate);
-    set.renderer.render(set.scene, set.camera);
+    renderer.setRenderTarget(plate);
+    renderer.render(set.scene, eye);
     // Asked for in the same piece: what is drawn on the plate next comes after it in the graphics card's own queue.
-    return set.renderer.readRenderTargetPixelsAsync(set.plate, 0, 0, WIDE, HIGH, new Uint8Array(WIDE * HIGH * 4));
+    return renderer.readRenderTargetPixelsAsync(plate, 0, 0, WIDE, HIGH, new Uint8Array(WIDE * HIGH * 4));
   });
   const pixels = (await coming) as Uint8Array<ArrayBuffer>;
-  if (set.renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
+  if (renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
   // Decoded before a card has it, so its window is never empty for a frame.
   const url = URL.createObjectURL(await composed({ name: card, shot, face, pixels }, idle)), image = new Image();
   image.src = url;

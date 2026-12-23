@@ -34,8 +34,8 @@ const pick = <T>(from: readonly T[], tone: number): T => from[tone % from.length
 
 /** A scare's inks: its ground, its rays, and the burst the thing jumps from. */
 const HOT = [["#ff4d6d", "#ff7a5c", "#ffd84a"], ["#ff8a1f", "#ffa63f", "#fff1a8"], ["#ffc21f", "#ffd75a", "#ff5a6e"], ["#e8309a", "#f655b0", "#ffd84a"]] as const;
-/** The cage's: the wall and the floor. */
-const COOL = [["#8fd3dc", "#6fbfcb"], ["#bfe3f2", "#93c8df"], ["#7fb7e6", "#5f9bd0"]] as const;
+/** The cage's: the wall and the floor; the last with the lights down. */
+const COOL = [["#8fd3dc", "#6fbfcb"], ["#bfe3f2", "#93c8df"], ["#7fb7e6", "#5f9bd0"], ["#1c3f66", "#16324f"]] as const;
 
 export const GROUNDS: Readonly<Record<Kind, Ground>> = {
   scare: {
@@ -52,7 +52,7 @@ export const GROUNDS: Readonly<Record<Kind, Ground>> = {
   },
   bars: {
     edge: PALETTE.paper,
-    behind: (pen, s) => { const [wall, floor] = pick(COOL, s.tone); fill(pen, wall); pen.fillStyle = floor; pen.fillRect(0, HIGH * .76, WIDE, HIGH); },
+    behind: (pen, s) => { const [wall, floor] = pick(COOL, s.tone); fill(pen, wall); if (s.floor === null) return; pen.fillStyle = floor; pen.fillRect(0, HIGH * (s.floor ?? .76), WIDE, HIGH); },
   },
   calm: {
     edge: PALETTE.paper,

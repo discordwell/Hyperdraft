@@ -551,21 +551,26 @@ export function closeFight(es: EncSim, r: Json | null, litNow: number, theirs = 
 export const wayOf = (map: Pick<MapState, "stops" | "taken">): Passed[] =>
   map.taken.flatMap(id => { const s = map.stops.find(x => x.id === id); return s === undefined ? [] : [{ kind: s.kind, row: s.row, col: s.col }]; });
 
-/** What waits ahead, in a few words beside the lantern's. `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight. */
-export function carriedWords(r: Json | null, fight: "beacon" | "before" | null = null): string[] {
+/**
+ * What waits ahead, in a few words beside the lantern's. The Flame of the next fight is said whole, the lantern's with it: an answer promised
+ * "start your next fight with 3 Flame", and the chart then said "1 more Flame" (a stranger, 2026-12-23). `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight.
+ */
+export function carriedWords(r: Json | null, fight: "beacon" | "before" | null = null, game?: Game): string[] {
   const when = (omen: Waiting): string => {
     const { fights } = omen, aside = sparesBosses(omen) ? ", bosses aside" : "";
     if (fights === "beacon") return fight === "beacon" ? "this fight" : "at the beacon";
     if (fight === null || (fight === "beacon" && aside !== "")) return `${fights === 1 ? "next fight" : `next ${fights} fights`}${aside}`;
     return fights === 1 ? "this fight" : `this fight and the next${fights === 2 ? "" : ` ${fights - 1}`}`;
   };
-  return roadIn(r).omens.map((omen) => {
-    const { foes = {}, you = {} } = omen;
+  const starts = fight === null ? roadIn(r).omens.filter((omen) => omen.fights === 1 && omen.you?.flame !== undefined) : [];
+  const whole = flameOf(litIn(r), game) + starts.reduce((sum, omen) => sum + omen.you!.flame!, 0);
+  return roadIn(r).omens.flatMap((omen) => {
+    const { foes = {}, you = {} } = omen, start = starts.indexOf(omen);
     const parts = [
       foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
-      you.flame === undefined ? null : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
+      you.flame === undefined || start > 0 ? null : start === 0 ? `you start with ${whole} Flame` : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);
-    return `${when(omen)}: ${parts.join(", ")}`;
+    return parts.length === 0 ? [] : [`${when(omen)}: ${parts.join(", ")}`];
   });
 }
