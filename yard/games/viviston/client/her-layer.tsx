@@ -139,7 +139,7 @@ const look = (view: View): void => {
 export function standAt(box: DesignBox, stand: Stand): void { look({ is: "whole", at: inWindow(box, stand), long: stand.w * box.scale }); }
 const inWindow = (box: DesignBox, { x, y }: Stand): { x: number; y: number } => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y });
 /** A part's place in the window, on a page that she is on. */
-export const placeOf = (part: string): Mark | null => (ship === null || under().her.style.visibility === "hidden" ? null : ship.place(part));
+export const placeOf = (part: string): ReturnType<Living["place"]> => (ship === null || under().her.style.visibility === "hidden" ? null : ship.place(part));
 
 export type HerProps = Body & {
   /** The page she is on. */

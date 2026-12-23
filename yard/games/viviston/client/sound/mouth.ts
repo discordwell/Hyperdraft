@@ -240,7 +240,7 @@ export const sound = {
   doors: (shut: boolean, how?: How): void => say(shut ? "doors.shut" : "doors.open", how),
   /** A piece of what has joined her is set into her strip: said as its foot touches her; it is in 0.4 s later, and her hide has closed round it at 1. */
   sits: (how?: How): void => say("piece.sits", how),
-  /** The third piece is in: a machine comes into the bay beside it and begins to run. Said as it begins to come; it stands there at 0.42 s, and runs at 1.4 (asked for so, 2026-12-23). */
+  /** The third piece is in: a machine comes into the bay beside it and begins to run. Said as it begins to come; it has its place at 0.42 s, and runs at 1.4 (asked for so, 2026-12-23). */
   bay: (whose: Make, how: How = {}): void => say(bayOf(whose), { dip: 6, ...how }),
   /** A craft pushes off from the station, so many ms from now. */
   undocks: (after: number): void => say("undocks", { after: Math.max(0, after - PUSH * 1000) }),

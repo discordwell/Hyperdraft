@@ -1,6 +1,7 @@
 // What a part leaves of itself on her strip, its foot in her hide like a tooth in a gum, and what a bay becomes when three of them stand beside it (asked for so, 2026-12-23). In dots of her picture.
-import { hash } from './art.ts';
+import { has, hash, url } from './art.ts';
 import type { Bay, Room } from './bays.ts';
+import { looseOf } from './parts.ts';
 import type { Hide } from './stow.ts';
 
 /** Whose make a part is. Hers is all that is not named here. */
@@ -36,7 +37,7 @@ const LIES = [{ way: 1, turn: 0, size: 1 }, { way: -1, turn: 0, size: 1 }, { way
 /** What the years have done to it: soot, rust, or bleached by the sun. */
 const YEARS = ['rgba(18,8,22,.58)', 'rgba(150,62,30,.5)', 'rgba(236,222,206,.42)'] as const;
 const worn = new Map<string, HTMLCanvasElement>();
-function wornOf(im: HTMLImageElement, seat: number, nth: number): CanvasImageSource {
+function wornOf(im: HTMLImageElement, seat: number, nth: number): HTMLCanvasElement {
   const key = `${im.src} ${seat} ${nth}`, had = worn.get(key); if (had !== undefined) return had;
   const c = document.createElement('canvas'), w = (c.width = im.naturalWidth), h = (c.height = im.naturalHeight), g = c.getContext('2d')!, any = (n: number, a: number, b: number): number => a + (b - a) * hash(`worn ${seat} ${n}`);
   g.drawImage(im, 0, 0); const dots = g.getImageData(0, 0, w, h).data, there = (x: number, y: number): boolean => dots[(Math.round(y) * w + Math.round(x)) * 4 + 3]! > 128;
@@ -51,16 +52,21 @@ function wornOf(im: HTMLImageElement, seat: number, nth: number): CanvasImageSou
 
 /** A piece in its seat. `hide`: her strip there; `lit`: how brightly it is lit; `faint`: it is only thought of; `in`: how far it has come to its seat, and `shut`: how far its foot has sunk in and her hide has closed over it, 0 to 1 each. */
 export type Piece = { readonly at: Room; readonly picture: HTMLImageElement; readonly hide: Hide; readonly lit: number; readonly faint: boolean; readonly in: number; readonly shut: number; readonly twin: Twin };
+/** This one of its kind: its picture, and how it lies, turned about the middle of its foot. */
+export type Lying = { readonly picture: HTMLImageElement | HTMLCanvasElement; readonly lies: (typeof LIES)[number] };
+export const lying = (im: HTMLImageElement, { nth, seat }: Twin): Lying => ({ picture: nth > 0 ? wornOf(im, seat, nth) : im, lies: LIES[nth % LIES.length]! });
+/** The piece that a part leaves on her strip, as a picture. One that has none yet stands there as it lies without a hand, or is a knot. */
+export const pieceOf = (find: string): string => (has(`seat-${find}`) ? url(`seat-${find}`) : looseOf(find) ?? knot());
 /** The lowest part of a piece is its foot: it goes into her hide. */
-const FOOT = 0.2;
-export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, picture: im, hide, lit, faint, in: set, shut, twin: { nth, seat } }: Piece): void {
+export const FOOT = 0.2;
+export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, picture: im, hide, lit, faint, in: set, shut, twin }: Piece): void {
   const open = 1 - shut, foot = y + high / 2, gum = foot - FOOT * high, a = wide * (0.4 + 0.09 * open), b = high * (0.05 + 0.05 * open), s = high / im.naturalHeight, w = im.naturalWidth * s, near = 1 + 0.5 * (1 - set);
   g.save(); if (faint) g.globalAlpha = 0.5;
   // While it sinks in there is a hollow round it. What is under the line of her hide is not seen: no plate, no collar.
   if (open > 0.02) { g.fillStyle = `rgba(12,3,14,${0.75 * Math.min(1, 3 * open)})`; g.beginPath(); g.ellipse(x, gum, a, b, 0, 0, 7); g.fill(); }
   if (set > 0) {
     g.save(); g.globalAlpha *= Math.min(1, 3 * set); g.beginPath(); g.rect(x - 2 * high, y - 4 * high, 4 * high, gum - y + 4 * high); g.ellipse(x, gum, a, b, 0, 0, 7); g.clip();
-    g.translate(x, foot - (FOOT * high + 0.3 * high * (1 - set)) * open); const lies = LIES[nth % LIES.length]!; g.rotate(lies.turn); g.scale(lies.way * lies.size, lies.size); g.drawImage(nth > 0 ? wornOf(im, seat, nth) : im, -(w * near) / 2, -high * near, w * near, high * near); g.restore();
+    g.translate(x, foot - (FOOT * high + 0.3 * high * (1 - set)) * open); const { picture, lies } = lying(im, twin); g.rotate(lies.turn); g.scale(lies.way * lies.size, lies.size); g.drawImage(picture, -(w * near) / 2, -high * near, w * near, high * near); g.restore();
     // The hide is drawn up a little where it goes in, and takes the light.
     g.strokeStyle = hide[0]; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.ellipse(x, gum - 0.4, a, b, 0, 0.12, Math.PI - 0.12); g.stroke();
   }
@@ -74,7 +80,6 @@ export type Machine = { readonly above: string; readonly below: string; readonly
 export const machineIn = (whose: People, nth: number): Machine => { const name = `machine-${whose}-${(nth % 2) + 1}`; return { above: `${name}-above`, below: `${name}-below`, mirrored: nth % 4 > 1 }; };
 /** Each is the whole opening of its storey, from wall to wall and from floor to ceiling, and goes on so many dots behind her walls. */
 const ROUND = 3;
-export function painted(g: CanvasRenderingContext2D, { storeys: [low, high] }: Bay, [above, below]: readonly [HTMLImageElement, HTMLImageElement], { mirrored, far }: { readonly mirrored: boolean; readonly far: number }): void {
-  const s = 0.8 + 0.2 * (1 - (1 - far) ** 3);
-  for (const [{ x, y, wide, high: h }, im] of [[high, above], [low, below]] as const) { g.save(); g.translate(x, y); g.scale(mirrored ? -s : s, s); g.globalAlpha *= Math.min(1, 1.6 * far); g.drawImage(im, -wide / 2 - ROUND, -h / 2 - ROUND, wide + 2 * ROUND, h + 2 * ROUND); g.restore(); }
+export function painted(g: CanvasRenderingContext2D, { storeys: [low, high] }: Bay, [above, below]: readonly [HTMLImageElement, HTMLImageElement], mirrored: boolean): void {
+  for (const [{ x, y, wide, high: h }, im] of [[high, above], [low, below]] as const) { g.save(); g.translate(x, y); if (mirrored) g.scale(-1, 1); g.drawImage(im, -wide / 2 - ROUND, -h / 2 - ROUND, wide + 2 * ROUND, h + 2 * ROUND); g.restore(); }
 }
