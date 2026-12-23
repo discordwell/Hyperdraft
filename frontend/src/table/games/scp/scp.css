@@ -559,6 +559,11 @@
 .scp-spread[data-burning] .scp-card { animation: scp-ash calc(.66 * var(--long)) calc(.24 * var(--long) + var(--i) * .05s) ease-in both; }
 .scp-spread[data-burning] .scp-fire { animation-duration: calc(.66 * var(--long)); animation-delay: calc(.24 * var(--long) + var(--i) * .05s); }
 .t-table:has(.scp-reveal) :is(.t-announce-card, .t-line), .t-table:has(.scp-scene) .t-line { display: none; }
+/* your own card has no words beside it: you know it, and it stays behind as they go in */
+.t-table:has(.scp[data-inside]) .t-announce-card:not(:has(.t-announce-words)) { opacity: 0; transition: opacity .18s; }
+/* their card that broke in has been read; it does not hang over the curtain it opens */
+.t-table:has(.scp-reveal) .t-goes-on { animation: scp-was-read .14s forwards; }
+@keyframes scp-was-read { to { filter: opacity(0); } }
 /* A number that rose out of sight has risen: taken off the page and put back, it rose once more over nothing. */
 .t-table:has(.scp-reveal) :is(.t-float, .t-moving > [data-gone]), .t-table:has(.scp-scene:not([data-gone])) .t-moving, .t-table:has(.scp-scene) .t-float { visibility: hidden; } /* what changes its place in the house is not seen from the corridor */
 .scp-asks { position: absolute; z-index: 11; left: 50%; top: calc(12 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(14 * var(--u)); max-width: calc(560 * var(--u)); padding: calc(10 * var(--u)) calc(20 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u)); border-radius: 5px; background: #fbf8ec; color: #2b2a25; box-shadow: 0 8px 22px rgb(0 0 0 / .4); }
