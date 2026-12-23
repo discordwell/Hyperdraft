@@ -6,6 +6,8 @@
 // - `look`: the game's own colours and letters (./look.ts).
 // - `own.cardType`: what kind of card one is, as its face says it.
 // - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), in the words of the board over the stage.
+// - `differ`: the quick start (./start.ts). `own.runParts`: the page of debts, spots and boards (./run.ts).
+// - `own.held`: what gives the end of the game away.
 // - `own.strongDeck`: the deck every fourth fight of the wiki's check of the foes' pages is played with.
 
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
@@ -15,14 +17,17 @@ import { card } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
 import { spotSays } from "../mechanics/line/spots.ts";
+import { IDS } from "./terms.ts";
 import { LOOK } from "./look.ts";
+import { paysSaid, runParts } from "./run.ts";
+import { START } from "./start.ts";
 import { glyphs, hitGlyph, mechChips, partGlyphs } from "./signs.ts";
 
 export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const key = caseLineOf(game, caseId as CaseId)?.trick;
   const [plain, hard] = key === undefined ? [null, null] : [spotSays(key, false), spotSays(key, true)];
   if (plain === null || hard === null) return [];
-  return [{ title: "The spot", lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [`It pays ${plain.pays}.`]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`])] }];
+  return [{ title: "The spot", lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`])] }];
 }
 
 /** The two cards that bring down the first foes of a hard fight or a boss, so that the check meets whoever comes in after them. */
@@ -52,5 +57,14 @@ export const wikiData: PackWikiData = {
   mechChips,
   hitGlyph,
   sectionTitles: { line: "The line", debt: "Debts" },
-  own: { caseParts, strongDeck, cardType },
+  differ: START,
+  own: {
+    caseParts,
+    strongDeck,
+    cardType,
+    runParts,
+    lines: { run: { title: "Debts, spots and boards", lede: "What a debt costs and what pays it, the undercity, every spot's trick, and the boards you can ride once you have won on Hard." } },
+    // The last fight's own rules, and what the run has to have done for its other end.
+    held: { rules: { "line.crowd": true, "line.velvet": true, "line.receiver": true, "debt.feats": "At the Last Park" }, terms: ["skate-with-her", IDS.eightByFour] },
+  },
 };

@@ -19,7 +19,7 @@ import { familiarLine, slugOf, termAnchor, termPath } from "../glossary.ts";
 import type { CardFacts, EnemyFacts, IntentIcon, Model, PersonFacts, RelicFacts } from "../model.ts";
 import { RARITY_ORDER, relicRarity } from "../model.ts";
 import type { Cite, OwnPart, OwnStop } from "../own.ts";
-import { placed } from "../own.ts";
+import { heldApart, placed } from "../own.ts";
 import type { Question } from "../registry.ts";
 import { pageOf } from "../registry.ts";
 import type { Manual } from "../manual.ts";
@@ -31,7 +31,7 @@ import { endWord, planBody } from "../plan/page.ts";
 import type { RunPlan, Thing } from "../plan/plan.ts";
 import { PLAN_WORDS, actWord, foesSaid, percent } from "../plan/words.ts";
 import type { Rule } from "../rules.ts";
-import { rulesInForce } from "../manual.ts";
+import { rulesInForce, rulesTold } from "../manual.ts";
 import { flagParts } from "../flag-words.ts";
 import type { Credits } from "../../../protocol/src/credits.ts";
 import type { Entity, PageSpec, RichOpts, Site } from "./html.ts";
@@ -80,6 +80,7 @@ function askedOf(model: Model, from: string, page: string, self?: string, headin
 }
 
 function ruleBlock(model: Model, from: string, r: Rule, self?: string, idPrefix = ""): string {
+  const { open: told, held } = heldApart(model.own, r);
   const order = r.order ? '<span class="badge badge-order" title="It fixes what happens first">Timing</span>' : "";
   const all = (model.covers.get(r.n) ?? []).map((id) => model.examples.find((e) => e.example.id === id)).filter((v): v is ExampleView => v !== undefined);
   // A rule shown only in the fights of an act folded away links that example by the rule, its title folded on its page
@@ -89,7 +90,7 @@ function ruleBlock(model: Model, from: string, r: Rule, self?: string, idPrefix 
   // A rule's questions stand by it in its section, and not where the manual quotes it again.
   const asked = r.id === undefined || from !== sectionPath(model.book, r.section) ? "" : askedOf(model, from, `u:${r.id}`);
   const see = shown.length === 0 ? "" : `<span class="rule-see">See it played: ${shown.slice(0, 2).map((v) => a(from, examplePath(v), esc(folded(v.act) ? `an Act ${v.act} example` : v.example.title))).join("; ")}</span>`;
-  return `<li class="rule${r.order ? " rule-order" : ""}" id="${idPrefix}rule-${r.n}"><span class="rule-n">${r.n}</span><div class="rule-body"><p>${order} ${rich(r.text, ro(model, from, self))}</p>${see === "" ? "" : `<p class="rule-meta">${see}</p>`}${asked}</div></li>`;
+  return `<li class="rule${r.order ? " rule-order" : ""}" id="${idPrefix}rule-${r.n}"><span class="rule-n">${r.n}</span><div class="rule-body">${told === "" ? "" : `<p>${order} ${rich(told, ro(model, from, self))}</p>`}${held === "" || from === "manual.html" ? "" : spoiler("It tells of the game’s end.", `<p>${rich(held, ro(model, from, self))}</p>`)}${see === "" ? "" : `<p class="rule-meta">${see}</p>`}${asked}</div></li>`;
 }
 
 function inForce(model: Model, ns: readonly number[]): Rule[] {
@@ -152,7 +153,7 @@ const carriesSymbols = (model: Model): boolean => model.cards.some((c) => c.symb
 function rulesSectionPage(model: Model, sectionId: string): string {
   const s = model.book.sections.find((x) => x.id === sectionId)!;
   const from = sectionPath(model.book, s.id);
-  const defined = model.terms.filter((t) => t.rules.some((n) => s.rules.includes(n)) && s.rules.includes(t.rules[0]!));
+  const defined = model.terms.filter((t) => !heldTerm(model, t) && t.rules.some((n) => s.rules.includes(n)) && s.rules.includes(t.rules[0]!));
   const i = model.book.sections.indexOf(s);
   const prev = model.book.sections[i - 1];
   const next = model.book.sections[i + 1];
@@ -215,6 +216,9 @@ function rarityLegend(model: Model, from: string): string {
 </dl></section>`;
 }
 
+/** Whether a term gives the game's end away (own.ts `WikiOwn.held`). */
+const heldTerm = (model: Model, t: Term): boolean => model.own.held?.terms?.includes(t.id) === true;
+
 function glossaryPage(model: Model): string {
   const from = "glossary.html";
   const entry = (t: Term) => {
@@ -236,9 +240,10 @@ function glossaryPage(model: Model): string {
   const jump = [...kinds.map((k) => `<a href="#${k}">${KIND_TITLE[k]}</a>`), '<a href="#rarity">Rarity</a>', ...(model.own.foe !== undefined ? [] : ['<a href="#intents">Intent icons</a>']), ...(stops.length === 0 ? [] : ['<a href="#stops">Map stops</a>'])].join(" · ");
   const groups = kinds
     .map((k) => {
-      const list = model.terms.filter((t) => t.kind === k);
+      const list = model.terms.filter((t) => t.kind === k && !heldTerm(model, t));
+      const held = model.terms.filter((t) => t.kind === k && heldTerm(model, t));
       const sorted = k === "symbol" ? list : [...list].sort((x, y) => x.name.localeCompare(y.name));
-      return `<section class="gl-group" id="${k}"><h2>${KIND_TITLE[k]}</h2><dl class="glossary">${sorted.map(entry).join("\n")}</dl></section>`;
+      return `<section class="gl-group" id="${k}"><h2>${KIND_TITLE[k]}</h2><dl class="glossary">${sorted.map(entry).join("\n")}</dl>${held.map((t) => spoiler("It tells of the game’s end.", `<dl class="glossary">${entry(t)}</dl>`)).join("\n")}</section>`;
     })
     .join("\n");
   return page({
@@ -1111,7 +1116,7 @@ function home(model: Model, credited: boolean): string {
 const RUN_PATH = "run.html";
 
 /** The run page's title: what lies between the game's fights, by its word for one. */
-const runTitle = (model: Model): string => `Between ${Fights(model).toLowerCase()}`;
+const runTitle = (model: Model): string => model.own.lines.run?.title ?? `Between ${Fights(model).toLowerCase()}`;
 
 /**
  * The run between fights as its own page (own.ts `runParts`; W1 r1 p1, looker-rules F10): each part a section, the
@@ -1125,7 +1130,7 @@ function runPage(model: Model): string {
       return p.act !== undefined && folded(p.act) ? spoiler(`${p.title}.`, inner) : inner;
     })
     .join("\n");
-  return page({ path: from, title: runTitle(model), crumbs: [["index.html", "Wiki"]], lede: `What lies between the ${Fights(model).toLowerCase()}: the map, what each stop holds, and what a fight pays.`, body });
+  return page({ path: from, title: runTitle(model), crumbs: [["index.html", "Wiki"]], lede: esc(model.own.lines.run?.lede ?? `What lies between the ${Fights(model).toLowerCase()}: the map, what each stop holds, and what a fight pays.`), body });
 }
 
 /** The page of whatever a plan names, by its id there: a card, a relic, a foe, or the fight one stands for (core.ts `Who.page`). */
@@ -1243,13 +1248,13 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
     if (!e.spoiler) search.push({ t: e.def.name, k: `Enemy · Act ${e.def.acts.join(", ")}`, u: enemyPath(e), x: model.own.foe?.(e.def.id)?.line ?? e.behaviour.sentences.map(plainSentence).join(" "), m: `${e.def.role} ${e.intents.map((i) => i.text).join(" ")}${(e.def.traits ?? []).map((t) => ` ${t.name}: ${t.says}`).join("")}` });
   }
   add("glossary.html", glossaryPage(model));
-  for (const t of model.terms) search.push({ t: t.name, k: t.kind === "status" ? "Status" : t.kind === "symbol" ? "Symbol" : "Keyword", u: termPath(t), x: t.short });
+  for (const t of model.terms) if (!heldTerm(model, t)) search.push({ t: t.name, k: t.kind === "status" ? "Status" : t.kind === "symbol" ? "Symbol" : "Keyword", u: termPath(t), x: t.short });
   add("rules/index.html", rulesIndex(model));
   for (const s of model.book.sections) {
     add(sectionPath(model.book, s.id), rulesSectionPage(model, s.id));
     search.push({ t: s.title, k: "Rules", u: sectionPath(model.book, s.id), x: "" });
   }
-  for (const r of rulesInForce(model)) search.push({ t: `Rule ${r.n}`, k: r.order ? "Rule · timing" : "Rule", u: rulePath(model.book, r.n), x: plain(r.text) });
+  for (const r of rulesTold(model)) search.push({ t: `Rule ${r.n}`, k: r.order ? "Rule · timing" : "Rule", u: rulePath(model.book, r.n), x: plain(r.text) });
   if (hasOrder(model)) add("order.html", orderPage(model));
   if (model.examples.length > 0) add("examples/index.html", examplesIndex(model));
   for (const v of model.examples) {

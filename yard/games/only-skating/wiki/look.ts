@@ -42,6 +42,10 @@ svg.gl-g { width: 38px; height: 38px; padding: 5px; }
 .chip svg.g { width: 22px; height: 22px; }
 /* What a card costs, dark on its disc. */
 .cf-cost, .cf-up .cf-cost { background: ${p.verdigris}; color: ${p.night}; border-color: ${p.night}; }
+/* The quick start names each kind of trick beside its sign. */
+.diff a.kw.kw-symbol { display: inline; width: auto; vertical-align: baseline; white-space: nowrap; }
+.diff a.kw.kw-symbol svg.g { vertical-align: -0.35em; }
+.diff a.kw.kw-symbol .vh { position: static; width: auto; height: auto; clip: auto; margin-left: 0.2em; color: ${p.bone}; }
 /* A part's picture has a ground of its own. */
 .pic-relic { border-radius: 5px; background: none; }
 .pic-relic img { object-fit: cover; padding: 0; }
