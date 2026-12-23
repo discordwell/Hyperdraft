@@ -207,13 +207,17 @@ export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { ro
   // One that lies under a last one that stands narrower ends where the row does: of two drawn at once the first was seen past
   // its end, and so was the card pointed at, once the pointer had gone on to its neighbour (2026-12-23).
   const stop = Math.round(xs[last]!) + cards[last]!.spot.w;
-  // Cards that cannot be covered, and have no room as they were: each takes the place it has in the row laid anew (a film, 2026-12-23: three drawn covered the names of five).
-  const spots = gives >= 1 && (width > all || Math.min(left, right) < 1) ? now.spots : withSight(
-    cards.map(({ spot }, i) => {
-      const x = Math.round(xs[i]!);
-      return { ...(gives < 1 ? narrower(spot, stop - x) : spot), x };
-    }),
-  );
+  // Cards that cannot be covered, and have no room as they were, take the places they have in the row laid anew
+  // (a film, 2026-12-23: three drawn covered the names of five).
+  const laidAnew = gives >= 1 && (width > all || Math.min(left, right) < 1);
+  const spots = laidAnew
+    ? now.spots
+    : withSight(
+        cards.map(({ spot }, i) => {
+          const x = Math.round(xs[i]!);
+          return { ...(gives < 1 ? narrower(spot, stop - x) : spot), x };
+        }),
+      );
   if (next === undefined || placeAt(spots, at) === a) return { uids: now.uids, spots, off: was.off ?? 0 };
   const [start, over] = [spots[a]!.x, spots[a]!.x + inSight(spots, a)];
   return { uids: now.uids, spots, off: (at < start ? start + IN : over - IN) - x };

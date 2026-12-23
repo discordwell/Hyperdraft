@@ -64,6 +64,9 @@ const isShared = async (page: Page) => (await page.locator("[data-hand]").count(
 /** The picture of the card that is up: the large one, or in a hand a game draws itself the card where it lies. */
 const picture = async (page: Page) => (await page.locator((await isShared(page)) ? "[data-peek]" : `[data-zone="hand"] [data-card-uid="${await up(page)}"]`).first().boundingBox())!;
 
+/** Whether the card that is up is used by the next press on it, as it says (`HandCard.answer`): that press puts nothing back. */
+const isUsed = async (page: Page) => (await page.locator(`[data-hand-card="${await up(page)}"] [data-control="answer"]`).count()) > 0;
+
 const press = async (page: Page, at: At) => {
   await page.mouse.move(at.x, at.y, { steps: 3 });
   await page.mouse.click(at.x, at.y);
@@ -96,6 +99,10 @@ test("a press anywhere on the picture of the card that is up puts it back, and p
       const before = await uids(page);
       await press(page, await card(page, i));
       await expect.poll(() => up(page), `card ${i + 1}`).toBe(before[i]);
+      if (await isUsed(page)) {
+        await page.keyboard.press("Escape");
+        break;
+      }
       const b = await picture(page);
       await press(page, { x: b.x + b.width / 2, y: b.y + b.height * part });
       await expect.poll(() => up(page), `card ${i + 1}, pressed at ${part} of its picture`).toBeNull();
