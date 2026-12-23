@@ -1,0 +1,79 @@
+// The fights the game opens by themselves (content/starts.ts): the Slag Run, its state made with no client.
+
+import { describe, expect, it } from "vitest";
+import type { Difficulty, GameState } from "../../../packages/core/src/index.ts";
+import { caseDef, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { story } from "../bible/story.ts";
+import { game } from "../content/index.ts";
+import type { CardKey } from "../content/keys.ts";
+import { card, fight } from "../content/keys.ts";
+import { STARTS, startState } from "../content/starts.ts";
+import type { TrainRun } from "../mechanics/types.ts";
+import { TRAIN, at } from "../mechanics/types.ts";
+import { fightTrain, walkTo, winFight } from "./helpers/chart-walk.ts";
+
+const kindOf = (s: GameState, uid: number): string => s.run.deck[uid as never]!.card;
+const enc = (s: GameState) => {
+  if (s.screen.screen !== "encounter") throw new Error(`no fight on ${s.screen.screen}`);
+  return s.screen.enc;
+};
+const start = (difficulty: Difficulty = "regular", runSeed = 7): GameState => startState(game, "slag", runSeed, difficulty);
+
+describe("the Slag Run, opened by itself", () => {
+  it("opens on turn 1 against two Ladles, with four of the nine new cards coupled and the other five to draw", () => {
+    const s = start();
+    expect([s.run.act, enc(s).caseId, enc(s).turn, caseDef(game.content, enc(s).caseId).name]).toEqual([2, fight("a2_slag"), 1, "The Slag Run"]);
+    const train = fightTrain(s);
+    expect([1, 2, 3, 4].map((f) => kindOf(s, train.cars[at(f)]!))).toEqual(["cowhand", "buckshot", "powder_car", "kerosene"]);
+    expect([train.flatcars, Object.keys(train.cars).length]).toEqual([6, 4]);
+    expect(enc(s).piles.hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.slag.hand);
+    const held = new Set(Object.values(s.run.deck).map((c) => c.card));
+    const nine: readonly CardKey[] = ["well_done", "trip_hammer", "kitchen_car", "ash_blanket", "cow_tipping", "powder_car", "kerosene", "cowhand", "buckshot"];
+    expect(nine.filter((k) => !held.has(card(k)))).toEqual([]);
+  });
+
+  it("runs its first pass with the four: a cow aboard the Cowhand, the Powder Car alight, and the foes hit", () => {
+    const s = start();
+    const train = fightTrain(s);
+    const uid = (f: number): string => String(train.cars[at(f)]!);
+    expect([train.cows[uid(1)], train.alight[uid(3)], train.alight[uid(1)]]).toEqual([1, 2, undefined]);
+    // Cowhand's 2 and Buckshot's three 1s, all on the weakest foe.
+    expect(enc(s).enemies.map((e) => e.maxHp - e.hp)).toEqual([5, 0]);
+  });
+
+  it("shows two carriages aimed at, the one that hit hardest and the front one, and the foes set them alight for one more turn end", () => {
+    const s = start();
+    const train = fightTrain(s);
+    const front = train.cars[at(1)]!;
+    const best = train.cars[at(2)]!;
+    const r = step(game, s, { t: "endTurn", payload: "" }, { events: false });
+    if (!r.ok) throw new Error("the turn did not end");
+    const after = fightTrain(r.state);
+    expect([after.alight[String(front)], after.alight[String(best)]]).toEqual([1, 1]);
+  });
+
+  it("is the same on the same seed, draws on differently on another, and plays the same cards against harder foes on Hard", () => {
+    expect(start()).toEqual(start());
+    const next = (s: GameState): readonly number[] => enc(s).piles.unseen;
+    expect(next(start("regular", 7))).not.toEqual(next(start("regular", 8)));
+    for (const difficulty of ["regular", "hard"] as const) expect(observe(game, start(difficulty)).legal.length).toBeGreaterThan(1);
+    expect(enc(start("hard")).enemies.map((e) => e.maxHp)).toEqual([60, 60]);
+    expect(Object.values(start("hard").run.deck)).toEqual(Object.values(start("regular").run.deck));
+  });
+
+  // Regression: the page after it said a run starts with three bare carriages. Buck's Pick-up comes before the first
+  // fight, so a player's first train has four.
+  it("says after it how many carriages a new run has", () => {
+    const words = ["no", "one", "two", "three", "four", "five", "six"];
+    const said = (story.strings ?? []).find((t) => t.path === "start/slag/run")!.text;
+    expect(said).toContain(`A run starts with ${words[(newRun(game, { seed: seed(7), difficulty: "regular" }).run.mech![TRAIN] as unknown as TrainRun).flatcars]} bare carriages`);
+  });
+
+  it("goes on up Act 2's line once it is won", () => {
+    const won = winFight(start()).state;
+    expect(won.run.closed).toEqual([fight("a2_slag")]);
+    const second = won.run.map!.stops.find((x) => x.row === 1)!;
+    const on = walkTo(won, second.id).state;
+    expect([on.run.act, on.run.map!.taken.length]).toEqual([2, 2]);
+  });
+});

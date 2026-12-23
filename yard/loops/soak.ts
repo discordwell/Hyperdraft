@@ -8,11 +8,8 @@
 //     and T2 runs under Tier 0's deep checks; it fails on a crash, a broken invariant or a run that never ends; then, on
 //     its slot, the sweeps (`sweeps` with `--tags-filter sweep`): the tests over the whole content whose sample is
 //     `pnpm game`'s;
-//   - the harness runner's dry run (harness/test/dryrun): the stage graph walked on stubs through real lanes, every
-//     failure path;
-//   - the lanes and `stage end` (harness/test/stage) on scratch repositories;
-//   - `advance` running every stage in its lane (harness/test/lanes-run) on scratch repositories;
-//   - the reaper, the disk plan, jobs, the bench and the browser guard (harness/test/machine).
+//   - the harness's slower tests (harness/test/machine): the bench, the disk floor, `playable` on a stub game, and the
+//     touch walk's page code.
 // With --lab, also the strategy lab's acceptance (`lab-soak`: discover's `*.soak.test.ts`, lab passes on the planted
 // and probe games at 2 workers each, 20 to 40 minutes), after a change to the lab, the pilots or the sim's search, and
 // before a review stop. No 6-minute soak holds it (L1, 2026-12-07).
@@ -54,17 +51,7 @@ const steps: Step[] = [
   vitest("slow tests", "soak", tests, named),
   // One vitest worker, idle while its file's threads play: the step holds the threads' slots.
   withArgs(vitest("trace gate", "soak-trace", 1, { YARD_TRACE_WORKERS: String(trace), ...named }, trace - 1), "--passWithNoTests"),
-  // The runner's dry run (BUILD.md N1, N6): the whole stage graph with stub agents and a scripted registry, each lane
-  // stage through a real lane of a scratch repository with a bare remote. About 4 minutes, the loop's longest step.
-  { name: "harness dry run", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/dryrun/vitest.config.ts"] },
-  // Lanes and `stage end` (BUILD.md N2) on scratch repositories in the OS temp folder: refusals, processes, pushes,
-  // checkpoints. About 50 s, most of it git and the process scan.
-  { name: "stage tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/stage/vitest.config.ts"] },
-  // `advance` running each stage in its lane (BUILD.md N6), on scratch repositories with a bare remote: a check file
-  // refused at run.stage-end, a session killed mid-lane, a late row, park and resume. About 35 s.
-  { name: "lanes-run tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/lanes-run/vitest.config.ts"] },
-  // The reaper, the disk plan, jobs, the bench and the browser guard (BUILD.md N4a), on processes and scratch
-  // repositories in the OS temp folder, with a worker lock and a made-up volume of their own. About 35 s.
+  // On processes and scratch repositories in the OS temp folder, with a worker lock of their own.
   { name: "machine tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/machine/vitest.config.ts"] },
   // Each lab pass starts 2 workers under the step's lease.
   ...(lab ? [vitest("lab acceptance", "lab-soak", 1, {}, 2)] : []),

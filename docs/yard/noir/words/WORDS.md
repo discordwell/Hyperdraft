@@ -10,19 +10,19 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| story (narration and speech) | 186 | 186 | 558 | 558 | 1136 | 1136 |
-| the screen's own words (buttons, headings, labels, notices) | 59 | 47 | 97 | 57 | 177 | 73 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 347 | 343 | 866 | 859 |
-| card and relic text | 113 | 113 | 436 | 436 | 869 | 869 |
+| story (narration and speech) | 206 | 206 | 578 | 578 | 1156 | 1156 |
+| the screen's own words (buttons, headings, labels, notices) | 57 | 45 | 95 | 55 | 175 | 71 |
+| names (cases, leads, steps, enemies, cards, places) | 120 | 118 | 360 | 356 | 931 | 924 |
+| card and relic text | 129 | 129 | 518 | 518 | 1133 | 1133 |
 | pencil notes (once a profile) | 74 | 74 | 97 | 97 | 97 | 97 |
 | painted into a picture (a sign, a page, a ledger row) | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Words, each string once** | **549** | **535** | **1535** | **1491** | **3145** | **3034** |
-| Distinct strings | 107 | 103 | 261 | 249 | 538 | 509 |
-| Words as shown, repeats included | 648 | 634 | 1931 | 1887 | 4489 | 4366 |
+| **Words, each string once** | **586** | **572** | **1648** | **1604** | **3492** | **3381** |
+| Distinct strings | 107 | 103 | 269 | 257 | 579 | 550 |
+| Words as shown, repeats included | 685 | 671 | 2023 | 1979 | 4767 | 4644 |
 | Screens | 39 | 36 | 115 | 103 | 318 | 282 |
-| Screens with no words | 9 | 9 | 24 | 22 | 76 | 69 |
+| Screens with no words | 8 | 8 | 23 | 21 | 75 | 68 |
 
-The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,136, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
+The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,156, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
 
 ### Strings and words, by section
 
@@ -30,12 +30,12 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
-| seams | 13 | 25 | 10 | 2 | 322 | 226 |
+| seams | 13 | 25 | 10 | 2 | 340 | 244 |
 | act1 | 221 | 149 | 13 | 1 | 2464 | 2260 |
 | act2 | 160 | 145 | 20 | 3 | 1811 | 1486 |
 | act3 | 239 | 143 | 22 | 1 | 2165 | 1801 |
-| chrome | 877 | 281 | 0 | 0 | 5350 | 5351 |
-| **All** | **1510** | **743** | **65** | **7** | **12112** | **11124** |
+| chrome | 997 | 284 | 0 | 0 | 5622 | 5623 |
+| **All** | **1630** | **746** | **65** | **7** | **12402** | **11414** |
 
 ## The story, in play order
 
@@ -48,7 +48,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | title screen | HYPERDRAFT YARD | *kept* |
-| title screen | Her Mark | *kept* |
 | title screen | Harrow, 1931 | *kept* |
 
 ## The run's opening

@@ -4,13 +4,14 @@
 // the Pixi stage on it, so the stage can be driven and photographed with
 // `window.__yard` while the rest of the encounter screen is mid-change.
 
+import "../../shared/assets/drawings.ts";
 import { createRoot } from "react-dom/client";
 import { noir } from "@yard/content-noir";
 import { StoreContext, useSnap } from "../../shared/app/context.tsx";
 import { Store } from "../../shared/app/store.ts";
 import { initAssets } from "../../shared/assets/resolve.ts";
 import { installHooks } from "../../shared/hooks/test-hooks.ts";
-import { augieOf } from "../../encounter/model.ts";
+import { augieOf, rowOf, splitRow } from "../../encounter/model.ts";
 import { encounterLayout } from "../../shared/layout/encounter.ts";
 import { figureCounts } from "../../shared/layout/figures.ts";
 import { frameFor } from "../../shared/layout/screens.ts";
@@ -36,8 +37,9 @@ function Harness() {
   const encounter = snap.encounter;
   const kindOf = (uid: number): string | null => encounter.enemies.find((e) => e.uid === uid)?.enemy ?? snap.knownEnemies.get(uid)?.enemy ?? null;
   const augie = augieOf(encounter, presented);
-  const layout = encounterLayout(f, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => snap.knownEnemies.get(e.uid)?.figure ?? kindOf(e.uid))), hand: 5, spendSlots: 2, augie: augie.at, pose: augie.pose });
-  const scene = sceneOf({ layout, presented, enc: encounter, act: snap.obs.run.act, content: noir.content, reducedMotion: reduced, kindOf, drawnAs: (uid) => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid), pose: augie.pose, faces: augie.faces, stage: snap.stage, roomIntent: roomIntentOf(snap, encounter) });
+  const row = rowOf(presented);
+  const { layout, lying } = splitRow(encounterLayout(f, { ...figureCounts(noir.content, snap.encounter.case.id, row.map((e) => snap.knownEnemies.get(e.uid)?.figure ?? kindOf(e.uid))), hand: 5, spendSlots: 2, augie: augie.at, pose: augie.pose }), row);
+  const scene = sceneOf({ layout, presented, lying, enc: encounter, act: snap.obs.run.act, content: noir.content, reducedMotion: reduced, kindOf, drawnAs: (uid) => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid), pose: augie.pose, faces: augie.faces, stage: snap.stage, roomIntent: roomIntentOf(snap, encounter), intents: snap.intents });
   return (
     <div style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", background: "var(--ink)" }}>
       <StageCanvas rect={layout.backdrop} scale={f.scale} scene={scene} />

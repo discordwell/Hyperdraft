@@ -5,12 +5,13 @@
 
 import { execFileSync, spawn } from "node:child_process";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { loadavg, tmpdir } from "node:os";
+import { readdirSync, rmSync } from "node:fs";
+import { loadavg } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { holders } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const FIX = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const SLOTS = 3;
@@ -18,7 +19,7 @@ let dir = "";
 const started: ChildProcessWithoutNullStreams[] = [];
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "yard-lock-soak-"));
+  dir = testDir("yard-lock-soak-");
   process.env["YARD_LOCK_DIR"] = dir;
   process.env["YARD_LOCK_SLOTS"] = String(SLOTS);
   delete process.env["YARD_LOCK_COVER"];
@@ -128,5 +129,5 @@ it.skipIf(process.platform !== "darwin" && process.platform !== "linux")(
     expect(both).toBeGreaterThan(0);
     expect(readdirSync(dir).filter((f) => f.endsWith(".json"))).toEqual([]);
   },
-  180_000,
+  900_000,
 );

@@ -1,0 +1,19 @@
+html, body { margin: 0; height: 100%; background: #22408f; overflow: hidden; }
+#c { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; font-family: Didot, 'Bodoni 72', 'Bodoni MT', 'Playfair Display', 'Noto Serif Display', Georgia, serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+nav { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 22px; align-items: flex-end; }
+/* an organ's draw-stop: an ivory face in a gilt ring, on a gilt shank, in a collar of dark lacquer */
+button { --d: clamp(72px, 11.1vh, 104px); pointer-events: auto; position: relative; width: var(--d); height: var(--d); padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #2a0d18 60%, #12060c 66%, #12060c00 71%); color: #43131f; font: inherit; cursor: pointer; touch-action: none; }
+button span { position: absolute; inset: 9px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: radial-gradient(circle at 38% 28%, #fffaf0, #f1e4ca 52%, #cdb48a 100%); box-shadow: 0 0 0 2.5px #c99a4d, 0 0 0 3.5px #6d4718, inset 0 0 0 1.5px #b88f4c88, inset 0 -7px 12px #7a552a55, 0 5px 7px #0a0620aa; transition: transform .16s cubic-bezier(.2,1.5,.5,1), box-shadow .16s; }
+button:last-child { width: calc(var(--d) * 1.17); height: calc(var(--d) * 1.17); margin-left: 20px; }
+button b { font-weight: 500; font-size: calc(var(--d) * .13); line-height: 1.06; letter-spacing: .02em; text-align: center; }
+button:last-child b { font-size: calc(var(--d) * .158); }
+svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } button:last-child svg { width: 25px; height: 25px; stroke-width: 2.2; }
+button:hover span { transform: scale(1.035); }
+button.out span { transform: translateY(-9px) scale(1.11); box-shadow: 0 0 0 2.5px #f3c877, 0 0 0 3.5px #7c531f, inset 0 0 0 1.5px #b88f4c88, inset 0 -7px 12px #7a552a44, 0 9px 0 -7px #d5a454, 0 14px 0 -10px #8d6225, 0 26px 20px #06031899; }
+button:active span { transform: translateY(2px) scale(.97); } button:focus-visible { outline: 2px solid #ffe2a8; outline-offset: 4px; } button:focus { outline-color: #ffe2a8; }
+#say { position: absolute; left: 50%; bottom: calc(clamp(72px, 11.1vh, 104px) * 1.17 + 54px); width: min(720px, 92vw); margin: 0; transform: translate(-50%, 8px); text-align: center; color: #fff6e2; opacity: 0; transition: opacity .7s, transform .7s; text-shadow: 0 1px 2px #0a1440cc, 0 0 22px #0a1440dd; text-wrap: balance; }
+#say.on { opacity: 1; transform: translate(-50%, 0); transition: opacity .25s, transform .25s; }
+#say i { display: block; font-style: normal; font-size: 14px; letter-spacing: .06em; color: #ffd48c; margin-bottom: 5px; } #say em { font-size: 26px; line-height: 1.24; }
+@media (max-height: 520px) { nav { bottom: max(12px, env(safe-area-inset-bottom)); gap: 12px; } button { --d: 74px; } button span { inset: 6px; gap: 1px; } button:last-child { margin-left: 10px; } button b { font-size: 10.5px; } button:last-child b { font-size: 12.5px; } svg { width: 15px; height: 15px; } button:last-child svg { width: 18px; height: 18px; } #say { bottom: 108px; } #say i { font-size: 12px; margin-bottom: 2px; } #say em { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { button span, #say { transition: none; } }

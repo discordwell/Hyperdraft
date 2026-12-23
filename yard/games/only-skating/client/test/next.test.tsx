@@ -1,0 +1,48 @@
+// The order the game's pictures are fetched in behind the page (next.ts), on this tree's own finals: the introduction and
+// the starting cards before anything else, the act she skates before a later one, and every picture a page draws at last.
+
+import { describe, expect, it } from "vitest";
+import { game } from "../../content/index.ts";
+import { FINAL_NAMES, art } from "../art.tsx";
+import client from "../index.tsx";
+import { INTRO } from "../intro.ts";
+import { nextPictures } from "../next.ts";
+import type { SkateObs } from "../shape.tsx";
+import { ART } from "../shape.tsx";
+
+/** A run on an act with a deck, as the order reads one. */
+const runOn = (act: number, deck: readonly string[]) => ({ run: { act, deck: deck.map((card) => ({ card })) } }) as unknown as SkateObs;
+const at = (list: readonly (string | null)[], key: string): number => {
+  const url = art.picture(key);
+  expect(url, key).not.toBeNull();
+  const i = list.indexOf(url);
+  expect(i, key).toBeGreaterThanOrEqual(0);
+  return i;
+};
+
+describe("the pictures that come next", () => {
+  it("before a run: the introduction, the starting cards, then the first act's scenes in the order she comes to them", () => {
+    const list = nextPictures(null);
+    const intro = INTRO.screens!.map((s) => art.picture(s.picture)).filter((u) => u !== null);
+    expect(list.filter((u) => u !== null).slice(0, intro.length)).toEqual(intro);
+    const starter = game.content.starterDeck.map((c) => at(list, ART.card(String(c))));
+    const story = ["scene.a1-home", "scene.a1-mid", "scene.a1-late", "scene.a1-close", "scene.a2-open", "scene.a2-home", "scene.a3-open"].map((k) => at(list, k));
+    expect(Math.max(...starter)).toBeLessThan(story[0]!);
+    expect(story).toEqual([...story].sort((a, b) => a - b));
+  });
+
+  it("in a run: the deck she carries and her own act's scenes before any other act's, and no introduction first", () => {
+    const list = nextPictures(runOn(2, ["ollie"]));
+    expect(at(list, ART.card("ollie"))).toBe(0);
+    expect(at(list, "scene.a2-close")).toBeLessThan(at(list, "scene.a3-open"));
+    expect(at(list, "scene.a3-close")).toBeLessThan(at(list, "scene.a1-home"));
+  });
+
+  it("names every picture a page draws in the end, and no pose of the flat stage; the shell is given it", () => {
+    const all = new Set(nextPictures(null));
+    const pose = (n: string): boolean => n.startsWith("char.") && !n.endsWith(".idle");
+    expect(FINAL_NAMES.filter((n) => !pose(n) && !all.has(art.picture(n)))).toEqual([]);
+    expect(FINAL_NAMES.filter((n) => pose(n) && all.has(art.picture(n)))).toEqual([]);
+    expect(client.nextPictures).toBe(nextPictures);
+  });
+});

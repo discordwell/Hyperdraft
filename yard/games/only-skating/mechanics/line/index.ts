@@ -1,58 +1,105 @@
-// The line, the defining module (docs/yard/only-skating/mechanic/synthesis.md 11.1), as the engine reaches it: each
-// member at the place the order of play calls it (X4-contract "The order of play"). The T4 architect wrote this member
-// map; the line-turn unit owns it and fills nothing here but `rules`, `check` and `tuning` from their files. `check`
-// is the data's (data.ts) and the foes' (foes.ts `foesCheck`: what the foes' words need of the game). A member
-// the plan does not use is absent: no `forecast` and no `grow` (11.1), no `run` (the line keeps no run state), no
-// `secondWay` (a fight is won by clearing the room), no `cleared` (the line brings no one in), no `atZero`.
+// The line, the defining module (docs/yard/only-skating/mechanic/synthesis.md 9.1), as the engine reaches it: each
+// member at the place the order of play calls it (X4-contract "The order of play"), wired to the unit file that builds
+// it. The T4 architect wrote this member map (round 4, 2026-12-20); the integrator changes it. No `forecast` (the buttons
+// are priced by `observe` from `forecastTurn`) and no `grow` (a turn's cards are played before its end), `run` only for the bar Long Ride Home
+// keeps and the points the Notched Deck gives, no `secondWay` (a fight is won by clearing the room), no `cleared`, no `atZero` (Velvet's
+// floor is the landing's own rule).
 
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
-import type { LineState } from "../types.ts";
+import type { LineRun, LineState } from "../types.ts";
 import { LINE } from "../types.ts";
-import { lineAfterDraw, lineCanPlay, lineCardOp, lineDraw } from "./cardop.ts";
+import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo, linePlaying } from "./cardop.ts";
+import { lineActs } from "./acts.ts";
+import { lineDeckWorth } from "./deck.ts";
+import { lineSuits } from "./fit.ts";
+import { fire, lineHandChoice, lineShuffled } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
-import { lineCheck } from "./data.ts";
+import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
+import { getUp } from "./habits.ts";
+import { spotGone } from "./spots.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
-import { lineEndTurn, lineTurnEnd } from "./payload.ts";
-import { lineAfterHit, lineBeforeBlock, lineTurnStart } from "./ride.ts";
+import { weigh } from "./park.ts";
+import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
+import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
-import { initLine } from "./state.ts";
+import { doubledLine, initLine, keepLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
-import { lineCardWorth, lineProgress, lineRelicWorth, lineValue } from "./value.ts";
-import { lineCardText, lineRules, rulesAt } from "./words.ts";
+import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
+import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
 
-export const line: Mechanic<LineState> = {
+export const line: Mechanic<LineState, LineRun | null> = {
   id: LINE,
   role: "defining",
   secondWay: false,
-  // Its own state; foes' health through `dealHit`; the closing-in, Rattled and Slowed statuses; Block (a grind's part,
-  // Bail Out, Brass Kicktail); the hand and the piles (Scout, a draw, a seized trick); coin (a fee, the strongbox,
-  // loot); energy (fork ride-pays' other arm).
-  writes: [LINE, "enemies", "statuses", "block", "hand", "piles", "gold", "energy"],
+  // Its own state; foes' health (a landing, through `dealHit`), arrivals (the Receiver), statuses (a foe's hit sized by
+  // the line's rules), Block (grinds, parts), the hand and piles (a seized trick), coin (a fee, the
+  // strongbox, loot), energy (a wipe-out), her health (Blood In, what Dead Hang held).
+  writes: [LINE, "enemies", "arrivals", "statuses", "block", "hand", "piles", "gold", "energy", "hp"],
   tuning: LINE_TUNING,
-  rules: lineRules(),
-  // The rules as the game's tuning plays them: a fork's arm says its own (the T4 verifier's finding 20).
+  get rules() {
+    return lineRules();
+  },
   rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
-  init: (es) => initLine(es),
-  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, turnEnd: lineTurnEnd },
+  init: (es, run) => initLine(es, run),
+  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept), doubled: doubledLine },
+  hooks: {
+    turnStart: lineTurnStart,
+    afterDraw: lineAfterDraw,
+    blockComing: lineBlockComing,
+    blockGained: (es, s, n) => {
+      fire(es, s, "blockGained", { gained: n });
+      weigh(es, s);
+    },
+    shuffled: lineShuffled,
+    turnEnd: lineTurnEnd,
+  },
   canPlay: lineCanPlay,
+  costs: lineCosts,
+  costLess: lineCostLess,
+  playedTo: linePlayedTo,
+  keepsUp: lineKeepsUp,
+  shortOf: lineShortOf,
+  keepsHand: lineKeepsHand,
+  handChoice: lineHandChoice,
   amountNow: lineAmountNow,
+  offersCard: lineOffersCard,
+  offersRelic: lineOffersRelic,
+  relicSuits: lineSuits,
   relicWorth: lineRelicWorth,
-  cardWorth: lineCardWorth,
+  deckWorth: lineDeckWorth,
+  habitWorth: lineHabitWorth,
   enemyOp: lineEnemyOp,
   cardOp: lineCardOp,
+  playing: linePlaying,
   hitWords: lineHitWords,
+  foes: {
+    gone: (es, s, uid, fallen) => {
+      getUp(es, s, uid, fallen);
+      spotGone(es, s, uid, fallen);
+    },
+  },
   endTurn: lineEndTurn,
+  acts: lineActs,
+  // A card is aimed only to land the line, so at a foe she may land on.
+  aimable: (es, s, enemy) => landable(es, s).includes(enemy),
   beforeBlock: lineBeforeBlock,
   afterHit: lineAfterHit,
   draw: lineDraw,
+  keepsBlock: lineKeepsBlock,
   intentHidden: lineIntentHidden,
   progress: lineProgress,
   value: lineValue,
+  // The line ends with the fight and carries nothing out of it, so a won leaf holds none of an open line's worth
+  // (T4 r4 integrator, from unit line-view; core `mechWonValue`).
+  wonValue: lineWonValue,
   cardText: lineCardText,
+  relicText: lineRelicText,
   scales: lineScales,
-  counts: lineCounts(),
+  get counts() {
+    return lineCounts();
+  },
   cause: "the line",
   observe: lineObserve,
   narrate: lineNarrate,

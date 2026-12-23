@@ -9,6 +9,7 @@ import { noirCity } from "@yard/content-noir";
 import { useStore } from "../../shared/app/context.tsx";
 import { catalogRow, isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { Portrait } from "../../shared/ui/Face.tsx";
 import { boxOf, officeNow } from "./city.ts";
 import { italicRuns } from "./places.ts";
 
@@ -111,7 +112,7 @@ export function useEscape(active: boolean, close: () => void): void {
 export function Face(props: { readonly art: string; readonly act: number; readonly className?: string }) {
   return (
     <span className={props.className ?? "face"} aria-hidden="true">
-      <Art assetKey={props.art} act={props.act} fit="cover" />
+      <Portrait art={props.art} act={props.act} />
     </span>
   );
 }
@@ -120,11 +121,12 @@ export function Face(props: { readonly art: string; readonly act: number; readon
  * Calls `done` once `ms` have passed on the client's clock (§1.4's holds). A held clock (a test's `freeze`, the
  * graphics loop's frozen page) holds the beat until it moves.
  */
-export function useHold(ms: number, done: () => void, key: unknown = null): void {
+export function useHold(ms: number | null, done: () => void, key: unknown = null): void {
   const store = useStore();
   const fn = useRef(done);
   fn.current = done;
   useEffect(() => {
+    if (ms === null) return;
     const clock = store.clock;
     const until = clock.now() + ms;
     let live = true;
@@ -139,6 +141,15 @@ export function useHold(ms: number, done: () => void, key: unknown = null): void
       live = false;
     };
   }, [store, ms, key]);
+}
+
+/** The mark in a picture's corner: it waits for him, and a press goes on. */
+export function GoOn() {
+  return (
+    <svg className="go-on" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 4 L19 12 L7 20 Z" fill="currentColor" />
+    </svg>
+  );
 }
 
 /** A picture's own colours blurred and darkened across the whole screen, so the bands a fitted picture leaves are its own. */

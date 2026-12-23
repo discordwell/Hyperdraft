@@ -9,7 +9,7 @@ import { agreementOf, daysOffOf, deckAgainst } from "./runlog-compare.ts";
 import type { CardUse, DeckMove, DeckWork, DecisionKind, Reach, ReadRun, RunAccount, Shape } from "./runlog-read.ts";
 import { median, reachOf, runAccount, runBuildOf, tuningOfLog, whoName } from "./runlog-read.ts";
 
-const KINDS: readonly DecisionKind[] = ["play", "spend", "scry", "hand", "pick", "relic", "day", "fence", "study"];
+const KINDS: readonly DecisionKind[] = ["play", "act", "spend", "scry", "hand", "pick", "relic", "day", "fence", "study"];
 
 function cardName(game: Game, id: string): string {
   const up = id.endsWith("+");

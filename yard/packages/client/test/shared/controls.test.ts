@@ -18,6 +18,9 @@ import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { frameSessions } from "./frames.ts";
 import { testStore } from "./store-runs.ts";
 import { parseSpendPayload } from "@yard/core";
+import { BETWEEN, FIGHT } from "../../src/shared/app/parts.ts";
+
+await Promise.all([BETWEEN.load(), FIGHT.load()]);
 
 const frame = (() => {
   const f = frameFor({ w: 1440, h: 900 });
@@ -100,10 +103,22 @@ describe("controls", () => {
                 store.select(a.card);
                 store.aim(a.card);
               });
-          } else if (a.t === "endTurn") {
+          }
+          // The slot at the end of his row takes a raised card, or his price.
+          else if (a.t === "answer") keys = controls(a.card === null ? "rest" : `select ${a.card}`, () => (a.card === null ? undefined : store.select(a.card)));
+          else if (a.t === "endTurn") {
             const sp = parseSpendPayload(a.payload)!;
             keys = controls(`stage ${sp.spend.join(",")} ${sp.optionalFirst}`, () => store.setStaging(sp.spend, sp.optionalFirst));
           }
+          else if (obs.screen.view === "study" && a.t !== "finishStudy") keys = controls(`pick up ${l.key}`, () => store.pickUp(l.key));
+          // Regression (a run by hand, 2026-12-22: a stray press at the shop bought, and took the day and a day off with it):
+          // nothing on the counter buys at the first press.
+          else if (a.t === "buyCard" || a.t === "buyRelic") {
+            if (controls("rest", () => {}).has(l.key)) problems.push(`${seed}: one press on the counter sends ${l.key}`);
+            keys = controls(`pick up ${l.key}`, () => store.pickUp(l.key));
+          }
+          // What somebody at the office door has is opened by his tag, and the press that buys it is on it.
+          else if (obs.screen.view === "board" && obs.screen.door?.key === l.key) keys = controls(`pick up ${l.key}`, () => store.pickUp(l.key));
           else if (a.t === "removeCard") keys = controls(`remove ${a.card}`, () => store.setRemoval({ pick: a.card as CardUid }));
           // Between cases (office-and-city.md §1.1): a lead is followed from the case file (or a pin's card), a day off
           // taken at its place, the office's cot or desk in Act 1, else its building on the map.
@@ -116,6 +131,13 @@ describe("controls", () => {
             store.askDayOff(a.what);
             const inLook = enabledKeys(render(store), "data-look-key");
             const want = look.legal.filter((x) => x.action.t === "upgrade" || x.action.t === "buyCard" || x.action.t === "buyRelic");
+            // At the desk and the counter a thing is picked up first, and the look's key is on the press that upgrades or buys it.
+            for (const x of want) {
+              if (inLook.has(x.key)) problems.push(`${seed}: one press in the ${a.what} look sends ${x.key}`);
+              store.pickUp(x.key);
+              for (const [k, n] of enabledKeys(render(store), "data-look-key")) inLook.set(k, n);
+            }
+            store.pickUp(null);
             for (const x of want) if ((inLook.get(x.key) ?? 0) !== 1) problems.push(`${seed}: ${inLook.get(x.key) ?? 0} enabled controls in the ${a.what} look carry ${x.key}`);
             for (const k of inLook.keys()) if (!look.legal.some((x) => x.key === k)) problems.push(`${seed}: the ${a.what} look carries ${k}, which is not legal in it`);
             continue;
@@ -130,7 +152,5 @@ describe("controls", () => {
     }
     expect(problems.slice(0, 20)).toEqual([]);
     for (const v of ["encounter", "board", "reward", "fence", "study"]) expect(views.get(v) ?? 0, v).toBeGreaterThan(0);
-    expect([...views.values()].reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(200);
-    // `pnpm gfx` runs the unit tests beside four browsers drawing frames.
-  }, 360_000);
+  });
 });

@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { ArtTable, Beat, Cue, CueTable, FigureId, GameShape, Log, Size, StageApi, StageScene, StageTable, Weight } from "../../game.ts";
-import { svgUrl } from "../actors.ts";
+import { svgUrl } from "../drawing.ts";
 import { BrowserClock } from "../clock.ts";
 import { Stage } from "../Stage.tsx";
 import { createReplayer } from "../timeline.ts";

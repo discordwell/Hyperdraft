@@ -2,12 +2,16 @@
 // card only when a measured table says the card lifts the deck it has; the random drafter takes or skips at random.
 // With take-none and take-the-first-offer they answer "does taking cards pay".
 //
-// The table is written by the dud census (WHY.md ask 3) and read here. Its shape is below.
+// The per-card census that wrote such tables (WHY.md ask 3) went on 2026-12-22. A table on disk is read as before: its
+// shape is below.
 
 import { readFileSync } from "node:fs";
 import type { Action, ActionKey, Difficulty, Game, Observation } from "@yard/core";
-import { contentHash } from "@yard/core";
+import { contentHash, facesTaken } from "@yard/core";
 import { mix, unit } from "./model.ts";
+import { mostlyElsewhere } from "./own-table.ts";
+import type { RunWeights } from "./policy.ts";
+import { moneyInHealth } from "./policy.ts";
 
 /** What taking one card does to one deck, in the table's unit, paired by seed. */
 export type CardLift = {
@@ -28,14 +32,14 @@ export type LiftContext = {
   /** By card id: each card a reward can offer that was read. A card not here is not taken. */
   readonly cards: Readonly<Record<string, CardLift>>;
   /**
-   * A route's deck (the census's route contexts, harness unit HY-b): the starter and the route's cards, each card read
+   * A route's deck (harness unit HY-b): the starter and the route's cards, each card read
    * where it is meant to pay. Read beside the nearest plain context once the run holds one of the route's cards more
    * than the starter does, so a drafter that has started a route takes its partners.
    */
   readonly route?: string;
 };
 
-/** The census's table. A drafter reads the context whose deck is nearest its own (fewest copies apart). */
+/** A table of lifts. A drafter reads the context whose deck is nearest its own (fewest copies apart). */
 export type LiftTable = {
   /** The measure that wrote it. */
   readonly tool: string;
@@ -47,6 +51,11 @@ export type LiftTable = {
   readonly player: string;
   /** The lifts' unit: "points of runs won", "HP a fight". */
   readonly unit: string;
+  /**
+   * What one point of health kept is worth in that unit, so the drafter prices what passing a card pays (core `passPay`).
+   * Absent, in a table written before 2026-12-22: a pass is priced at nothing.
+   */
+  readonly health?: number;
   readonly contexts: readonly LiftContext[];
 };
 
@@ -56,8 +65,8 @@ export type LiftTable = {
 /**
  * Who takes a card at a reward, over any player's run policy: "none" skips every card; "first" takes the first offered
  * (the offer's order is the game's roll); "random" takes one card offered at random with chance `take`, else skips;
- * "lift" takes the offered card whose measured lift on the deck it has is highest, when its interval is above 0, else
- * skips. A module's acts between fights listed on the same screen come first, as the run policy takes them.
+ * "lift" takes the offered card whose measured lift on the deck it has is highest, when its interval is above what
+ * passing pays (0 where it pays nothing), else skips. A module's acts between fights listed on the same screen come first, as the run policy takes them.
  */
 export type DraftSpec =
   | { readonly kind: "none" }
@@ -87,7 +96,11 @@ export function makeDrafter(game: Game, spec: DraftSpec): Drafter {
   const table = loadLiftTable(spec.table);
   const hash = contentHash(game.content);
   if (spec.anyContent !== true && table.contentHash !== hash)
-    throw new Error(`the lift table ${spec.table} was read on content ${table.contentHash}, and this game's is ${hash}: read the census again, or draft with anyContent`);
+    throw new Error(`the lift table ${spec.table} was read on content ${table.contentHash}, and this game's is ${hash}: use one read on this content, or lift-any:PATH where only the numbers changed`);
+  const cards = [...new Set(table.contexts.flatMap((c) => Object.keys(c.cards)))];
+  const here = mostlyElsewhere(game, cards);
+  if (here !== null)
+    throw new Error(`the lift table ${spec.table} is not this game's (${game.content.name}): it was read on ${table.game}, and ${here} of the ${cards.length} cards it lifts are this game's. Leave --draft out to draft by the player's own table`);
   return { spec, table };
 }
 
@@ -118,11 +131,18 @@ export function startedRoutes(table: LiftTable, plain: LiftContext | null, deck:
   return table.contexts.filter((r) => r.route !== undefined && Object.keys(r.cards).some((c) => copies(deck, c) > copies(plain?.deck ?? [], c)));
 }
 
+/** What one take adds by a context's lifts: its cards' summed (a card with a partner brings two), a card not read adding nothing; undefined where none was read. */
+function liftOf(cards: LiftContext["cards"], taken: readonly string[]): Pick<CardLift, "lift" | "lo"> | undefined {
+  const read = taken.flatMap((c) => cards[c] ?? []);
+  return read.length === 0 ? undefined : { lift: read.reduce((n, l) => n + l.lift, 0), lo: read.reduce((n, l) => n + l.lo, 0) };
+}
+
 /**
  * The drafter's answer on a card reward: the key of the card it takes, or the skip. Null when the screen is no card
- * reward, or when the run policy's first choice there is not about the card (a module's act between fights).
+ * reward, or when the run policy's first choice there is not about the card (a module's act between fights). `w`: the run
+ * policy's weights, which price the money a pass pays in health.
  */
-export function draftKey(d: Drafter, obs: Observation, first: ActionKey, key: number): ActionKey | null {
+export function draftKey(d: Drafter, obs: Observation, first: ActionKey, key: number, w: RunWeights): ActionKey | null {
   if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "card") return null;
   if (!first.startsWith("takeCard:") && first !== "skipCard") return null;
   const offered = obs.legal.filter((l) => l.action.t === "takeCard");
@@ -143,11 +163,15 @@ export function draftKey(d: Drafter, obs: Observation, first: ActionKey, key: nu
       const deck = obs.run.deck.map((c) => c.card);
       const ctx = nearestContext(d.table!, deck);
       const started = startedRoutes(d.table!, ctx, deck);
+      const pay = obs.screen.choice.pass;
+      const passed = pay === undefined ? 0 : (d.table!.health ?? 0) * (pay.health + pay.gold * moneyInHealth(w, obs.run.maxHp));
       let best: { readonly key: ActionKey; readonly lift: number } | null = null;
       for (const o of offered) {
         const card = (o.action as Extract<Action, { t: "takeCard" }>).card;
-        for (const l of [ctx?.cards[card], ...started.map((r) => r.cards[card])]) {
-          if (l === undefined || !(l.lo > 0)) continue;
+        const got = facesTaken(obs, card).map((c) => c.card as string);
+        for (const read of [ctx, ...started]) {
+          const l = read === null ? undefined : liftOf(read.cards, got.length === 0 ? [card] : got);
+          if (l === undefined || !(l.lo > passed)) continue;
           if (best === null || l.lift > best.lift) best = { key: o.key, lift: l.lift };
         }
       }

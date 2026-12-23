@@ -1,24 +1,27 @@
-// The train's shapes, shared by the T4 units (the T4 architect, round 1, 2026-12-13). `train` is the defining module and
-// `ash` the risk module (docs/yard/last-train/mechanic/synthesis.md: sections 3 to 6, 8, 10 and 12; the contract is
-// docs/yard/harness/X4-contract.md, with core's `hooks.afterDraw`, which this stage added for ask T3-run-after-draw).
-// Section numbers below are the synthesis's.
+// The train's shapes: its ids, what a card, a foe, a fitting and a fight carry as data, the fight's and the run's state, the
+// tuning, and the port. The language a card is written in (its acts, counts, conditions, what it hears and what holds) is
+// language.ts, passed on here. `train` is the defining module and `ash` the risk module.
 //
 // Every state type here is plain JSON: it lives in the save as `enc.mech.train`, `enc.mech.ash` and `run.mech.train`.
 // Hooks mutate the state they are given, so a field is not readonly where a hook changes it. A card's or a foe's uid is
 // a number in the state (JSON has no brand); a record keyed by a flatcar is keyed by its number as text, from "1".
 //
 // Where a rule needs content data, the data is the train's `mech` entry on a content definition (core's MechData):
-// `mech.train` on a card, an enemy and a case. `train/data.ts` parses it at the boundary and the module's `check`
-// reports what does not parse. Every card of the game carries it, so the train words every card (`cardText`) and plays
-// every card: a card's chassis face is its cost, its keywords and one operation, `{ op: "mech", id: "train", ev: "play",
-// n: 0, target? }`, and what the card does is its Played acts (`CardData.played`), done by the train. Its Coupled acts
-// (`CardData.coupled`) are what its car does each time it fires. One interpreter does both (`train/acts.ts`).
+// `mech.train` on a card, an enemy and a case, and `mech` on a relic. `train/data.ts` parses it at the boundary and the
+// module's `check` reports what does not parse. Every card of the game carries it, so the train words every card
+// (`cardText`) and plays every card: a card's chassis face is its cost, its keywords and one operation, `{ op: "mech", id:
+// "train", ev: "play", n: 0, target? }`, and what the card does is its Play side's acts (`CardData.played`), done by the
+// train. Its Couple side's (`CardData.coupled`) are what its car does each time it fires. One interpreter does both
+// (`train/acts.ts`).
 //
 // The train reads and writes the fight only through `TrainPort` (`train/port.ts` gives the real one over core's verbs),
 // so the run, the whistle and the acts are pure functions of the state, the tuning and the port, and their tests give a
 // fake one (test/helpers/fake-port.ts).
 
 import type { Json, Tuning } from "../../../packages/core/src/index.ts";
+import type { Act, ByTier, CarName, Hears, Rule, StandingName, Till } from "./language.ts";
+
+export * from "./language.ts";
 
 /** The modules' ids, as the plan names them. */
 export const TRAIN = "train";
@@ -29,128 +32,85 @@ export const at = (flatcar: number): string => String(flatcar);
 
 // ---- a card: `mech.train` on its definition (section 4) ------------------------------------------------------------
 
-/** A car's paint says its job (3.1): lemon makes Heat, azure strikes, jade brings cards and energy, bone works the train or guards, ash reads Cinders. */
-export type Paint = "lemon" | "azure" | "jade" | "bone" | "ash";
-export const PAINTS: readonly Paint[] = ["lemon", "azure", "jade", "bone", "ash"];
+/** A car's paint says its job: lemon (yellow) makes Heat, azure (blue) strikes, jade (green) brings cards and energy, bone (white) works the train or guards, ash (black) reads Cinders, pink brings cows. */
+export type Paint = "lemon" | "azure" | "jade" | "bone" | "ash" | "pink";
+export const PAINTS: readonly Paint[] = ["lemon", "azure", "jade", "bone", "ash", "pink"];
 
 /** The plan's four routes (8.1); a route card's `mech.train.route`. */
 export type Route = "firebox" | "works" | "dining" | "ash";
 export const ROUTES: readonly Route[] = ["firebox", "works", "dining", "ash"];
 
 /**
- * The counts a card reads (section 4, rule 2: a partner count made this run or this turn, never the train's fullness,
- * the cars ahead of it, cards played, turns, or a stock that rises while the player waits):
- * - `repeatsRun`: repeat fires this run (a car fired again by an activation, in the run under way);
- * - `repeatsTurn`: repeat fires this turn (every run and fire of the turn so far);
- * - `drawnPast`: cards drawn this turn past the hand (every draw a train act made this turn: the opening draw is not
- *   one; every card of the game draws through the train, so the train counts them all);
- * - `named`: cars a foe's intent names this turn (an intent that names a car brackets it, 3.7);
- * - `cinders`: Cinders in the hand now.
+ * The flatcars the foes' shown intents name, each once, in train order: read whenever it is asked, on the train as it
+ * stands then. Regression (a player's run, 2026-12-22): it was kept from the turn's start, before a fight's Berths couple
+ * on, so on turn 1 a Berth's carriage wore no brackets while two foes aimed at it, and an Armour Plate counted none.
  */
-export type Tally = "repeatsRun" | "repeatsTurn" | "drawnPast" | "named" | "cinders";
-
-/** A car the train's own rules name (no card aims at a car, 14 decision 9): the one ahead of the firing car, behind it, the rearmost, the front. */
-export type CarName = "ahead" | "behind" | "rear" | "front";
+export const carsNamed = (port: Pick<TrainPort, "foes" | "names">): number[] => [...new Set(port.foes().flatMap((f) => port.names(f.uid)))].sort((a, b) => a - b);
 
 /**
- * When a listening car hears (coupled faces only; a car that sits out a run hears nothing in it):
- * - `carHit`: a car's fire dealt damage (Salvage Crew: "Whenever a carriage deals damage");
- * - `thirdDraw`: the third card drawn this turn, the opening draw's included (Dining Car, as worded: 4, reading 3);
- *   fork dining-car's other arm reads `thirdPast`, the third card drawn past the hand;
- * - `carHeat`: another car made Heat (Stoker's Pride);
- * - `lost`: this car left the train by being knocked loose, hooked or uncoupled (Dead Man's Switch: "destroyed", 4,
- *   reading 1). It hears that even on a run it sits out.
+ * The flatcar a car name means among the coupled flatcars, from a car (`ahead`, `behind`) or for the train (`rear`,
+ * `front`), or null when there is none: the next car, not the next flatcar. The one rule the train's acts (who.ts) and a
+ * car's words where it stands (words.ts `Place`) both read.
  */
-export type Hears = "carHit" | "thirdDraw" | "thirdPast" | "carHeat" | "lost";
+export function carNamed(coupled: readonly number[], name: CarName, from: number | null): number | null {
+  const fs = [...coupled].sort((a, b) => a - b);
+  switch (name) {
+    case "front":
+      return fs[0] ?? null;
+    case "rear":
+      return fs[fs.length - 1] ?? null;
+    case "ahead":
+      return from === null ? null : (fs.filter((f) => f < from).pop() ?? null);
+    case "behind":
+      return from === null ? null : (fs.find((f) => f > from) ?? null);
+  }
+}
 
 /**
- * One thing a card does: a step of its Played face (done as it is played, its hits on the card's target) or of its
- * Coupled face (done each time its car fires, its hits where the train aims). Every number is the card's at its tier.
- *
- * To foes:
- * - `hit`: deal n, `times` times (default once). `hitAll`: n to every foe.
- * - `hitPer`: n for each of a tally; `all` to every foe.
- * - `blast`: spend all or half of your Heat (rounded down), `per` damage for each Heat spent (Firebox Blast).
- * - `ram`: lose all your Block and deal it times `bps` / 10000; or lose `lose` Block, and only with that much, deal `hit`.
- * To Daisy:
- * - `block`: gain n Block. `blockPer`: n Block for each of a tally. `draw`: draw n (counted in `drawnPast`).
- *   `energy`: gain n energy.
- * The boiler:
- * - `heat`: gain n Heat; `ifAhead` more if the car ahead of this one made Heat this run (Bellows; coupled only).
- * - `doubleHeat`: double your Heat. `boiler`: Runaway Boiler's clause, this turn (counted at the whistle, 3.4).
- * - `spend`: spend `heat` Heat and do `then`; with too little, spend none and do `else` (none: nothing, 3.5).
- * The train:
- * - `fire`: the named car fires now, an activation (3.3). `fireAll`: every other car fires now, each an activation.
- * - `swap`: swap the train's front and rear cars (`ends`), or the cars either side of this one (`sides`); `fire`: each
- *   fires after, an activation.
- * - `loose`: knock the named car loose (its card to the discard pile). `uncouple`: take it off to the hand or the
- *   discard pile, and only then do `then` (Cut Loose's energy: none comes with no car to take off). Either sets off
- *   what hears `lost`.
- * - `highball`: the whole train runs now, as at the whistle (Open Her Up's Played face; its Cinders are billed as a
- *   whistle's).
- * - `aim`: the train's hits go to the card's target while it stands (`target`), or to the weakest foe (`weakest`).
- * The ash:
- * - `burn`: burn one Cinder in your hand, or every one (`all`): each is exhausted and does `each`; with none, `else`.
- * - `throw`: throw n Cinders, which the ash puts on top of the draw pile at the next turn's start.
- * Listening (coupled only):
- * - `on`: when the car hears `hears`, do `then` (3.3: a fire made by an activation activates nothing, so `then` holds
- *   no `fire`, `fireAll` or `swap` but under `lost`).
- */
-export type Act =
-  | { readonly do: "hit"; readonly n: number; readonly times?: number }
-  | { readonly do: "hitAll"; readonly n: number }
-  | { readonly do: "hitPer"; readonly n: number; readonly per: Tally; readonly all?: true }
-  | { readonly do: "blast"; readonly part: "all" | "half"; readonly per: number }
-  | { readonly do: "ram"; readonly lose: "all"; readonly bps: number }
-  | { readonly do: "ram"; readonly lose: number; readonly hit: number }
-  | { readonly do: "block"; readonly n: number }
-  | { readonly do: "blockPer"; readonly n: number; readonly per: Tally }
-  | { readonly do: "draw"; readonly n: number }
-  | { readonly do: "energy"; readonly n: number }
-  | { readonly do: "heat"; readonly n: number; readonly ifAhead?: number }
-  | { readonly do: "doubleHeat" }
-  | { readonly do: "boiler" }
-  | { readonly do: "spend"; readonly heat: number; readonly then: readonly Act[]; readonly else?: readonly Act[] }
-  | { readonly do: "fire"; readonly car: CarName }
-  | { readonly do: "fireAll" }
-  | { readonly do: "swap"; readonly which: "ends" | "sides"; readonly fire: boolean }
-  | { readonly do: "loose"; readonly car: CarName }
-  | { readonly do: "uncouple"; readonly car: CarName; readonly to: "hand" | "discard"; readonly then?: readonly Act[] }
-  | { readonly do: "highball" }
-  | { readonly do: "aim"; readonly at: "target" | "weakest" }
-  | { readonly do: "burn"; readonly n: 1 | "all"; readonly each: readonly Act[]; readonly else?: readonly Act[] }
-  | { readonly do: "throw"; readonly n: number }
-  | { readonly do: "on"; readonly hears: Hears; readonly then: readonly Act[] };
-
-export type ActKind = Act["do"];
-
-/**
- * The counts the train's `scales` names (12.6), in its words: the keys of the plan's `scalesSaid`. A card states the
- * count its effect grows with, at either face: `heat` for an act that spends a share of your Heat or doubles it
- * (`blast`, `doubleHeat`; a `spend` of a fixed number grows with nothing); `heatAhead` for `heat` with `ifAhead`;
- * `repeats` for a `repeatsRun` or `repeatsTurn` tally; `drawnPast`, `named` and `cinders` for theirs, and for a `burn`
- * of every Cinder; `block` for a `ram` that loses all your Block. Nothing states "turns": a car fires each turn by the
- * rule, not by its card (6.1, `scales`).
+ * The counts the train's `scales` names (12.6), in its words: the keys of the plan's `scalesSaid`. A card states each count
+ * its effect grows with, at either face: each word's row says which (rows.ts `grows`). A `spend` of a fixed number, a
+ * `burn` of one Cinder and an `if` grow with nothing. Nothing states "turns": a car fires each turn by the rule, not by
+ * its card (6.1, `scales`).
  */
 export const SCALE_COUNTS = {
   heat: "your Heat",
-  heatAhead: "Heat the car ahead made this pass",
-  repeats: "repeat fires",
+  heatAhead: "Heat the preceding carriage made this pass",
+  repeats: "repeats",
   drawnPast: "cards drawn this turn past your hand",
-  named: "cars a foe's intent names",
+  named: "carriages a foe is going for",
   cinders: "Cinders in your hand",
   block: "your Block",
+  cardsPlayed: "cards you've played this turn",
+  heatMade: "Heat your train made this pass",
+  hits: "carriages that dealt damage this pass",
+  walls: "carriages that gained Block this pass",
+  cows: "cows aboard",
+  lost: "carriages destroyed this fight",
+  cars: "loaded carriages",
+  laid: "cards laid this turn",
+  hand: "cards in your hand",
+  drawn: "cards drawn this turn",
+  energy: "your energy",
+  health: "your health",
+  money: "your money",
+  spent: "Heat spent this turn",
+  hurt: "times a foe has hit this fight",
 } as const;
 export type ScaleCount = (typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS];
 
-/** A face's acts at each tier the game has: index 0 is tier 0 (the chassis's `base`), index 1 every tier above it (`upgraded`). */
-export type ByTier<T> = readonly [T, T];
-
 /**
- * A card's train data on its definition (section 4). Every card of the game but the Cinder carries it. `key` is the
- * card's kind (content/keys.ts `CardKey`): the train reads a card by its kind, never by its name. `owner`: the row
- * whose words its Coupled face keeps (LN216, LN217; promise 14 holds them).
+ * A card's train data on its definition. Every card of the game but the Cinder carries it. `key` is the card's kind
+ * (content/keys.ts `CardKey`): the train reads a card by its kind, never by its name. `owner`: the row whose words its
+ * Couple side keeps (LN216, LN217; promise 14 holds them).
+ *
+ * `own`: a side's own sentence, where the acts' own words do not read well: one for both tiers, or one for each. Its
+ * numbers are the acts', named in braces, so the two never differ: `{hit}` is the `n` of the side's first `hit`,
+ * `{hit.plus}` its other fields, `{block#2}` the second `block`'s, a `while`'s by its name (`{keepBlock}`); `{hit|times}`
+ * says "twice", `{draw|cards}` "a card", `{cows|cows}` "2 cows"; `{ahead}`, `{behind}`, `{front}` and `{rear}` are the
+ * carriages, by number where it stands on the train. A bare digit, or an act's number the sentence leaves out, is a fault
+ * of the train's check (train/own.ts).
  */
+export type OwnWords = string | ByTier<string>;
 export type CardData = {
   readonly key: string;
   readonly paint: Paint;
@@ -158,7 +118,11 @@ export type CardData = {
   readonly owner?: "LN216" | "LN217";
   readonly played: ByTier<readonly Act[]>;
   readonly coupled: ByTier<readonly Act[]>;
+  readonly own?: { readonly played?: OwnWords; readonly coupled?: OwnWords };
 };
+
+/** What a fitting, a rider or a thing the run owes does: its rules, and its key. A relic carries the rules as `mech.rules`. */
+export type Bolted = { readonly key: string; readonly rules: readonly Rule[] };
 
 // ---- a foe: `mech.train` on an enemy definition (3.7, 10) ----------------------------------------------------------
 
@@ -167,40 +131,87 @@ export type Trouble = "ahead" | "alongside" | "aboard";
 export const TROUBLES: readonly Trouble[] = ["ahead", "alongside", "aboard"];
 
 /**
- * A foe's part in a boss fight (10): the Hangman Express's engine (`hangman`: hits harder for each card its hook car
- * holds) and its `hook` car; the Company Town (`town`) and the `model` it builds; the Devil (`devil`).
+ * A foe's part in a fight with a boss, or a part of its own: the Hangman Express's engine (`hangman`: hits harder for each
+ * card its hook car holds) and its `hook` car; the Company Town (`town`) and the `model` it builds; the Devil (`devil`);
+ * and `herd`, which no fight needs beaten: it ends without it, and what is spared is Daisy's.
  */
-export type FoeRole = "hangman" | "hook" | "town" | "model" | "devil";
+export type FoeRole = "hangman" | "hook" | "town" | "model" | "devil" | "herd";
 
 /**
  * A foe's train data. `at`: where it stands (a foe Ahead lays Drag; Alongside hits named cars; Aboard boards them).
- * `smoke`: its intent is hidden until something hits it this turn (3.9; the Drovers). `town`: the Town's model, the
- * model's health and how much bigger each model is than the last (10.2: by the number built, never by a turn).
+ * `town`: the Town's model, the model's health (what the Town pays for it out of its own, foe-words/first.ts
+ * `townBuilds`), how much more each has than the last (`step`) and how much harder it hits (`harder`, the Strength it comes with), by the
+ * number built, never by a turn (10.2), and what it shells for; `hard` is those numbers on Hard (`foeDataOf` gives a fight its difficulty's).
+ *
+ * What is a foe's own, each a badge with its rule on the foe:
+ * - `smoke`: its intent is hidden until something hits it this turn (3.9; the Drovers).
+ * - `inWay`: it stands in the train's way: while one does, a carriage's single hits land on one of them (the one in the
+ *   sight if it is one, else the weakest of them). A card from the hand, and a hit on every foe, reach past it.
+ * - `air`: a card from the hand deals it half, rounded down. `pricks`: each hit it takes costs Daisy n health, the one that
+ *   fells it too, her Block no help.
+ * - `mad`: it gains n Strength when another of its kind falls.
+ * - `herd`: felled, it stampedes and costs Daisy `stampede` health; still standing as the fight ends, `spared` cows ride
+ *   with her for the rest of the run.
+ * - `calls`: the foe its `call` brings, one at a time. `then`: the foe that comes in its place once it has fallen and no
+ *   foe stands (the Devil, aboard), with what that foe starts with. One a fight.
+ * - `keeps`: the foe its `hook` takes carriages for: it holds what it took until it falls, and that foe has Strength for
+ *   each held (`hangmanStep`). A foe with the part `hook` holds what it took for the `hangman`, and says no `keeps`.
+ * - `clings`: while it stands on a carriage, a card from the hand can't fell it, only leave it at 1 health.
  */
 export type FoeData = {
   readonly at: Trouble;
   readonly smoke?: true;
+  readonly inWay?: true;
   readonly role?: FoeRole;
-  readonly town?: { readonly model: string; readonly hp: number; readonly step: number; readonly shell: number };
+  readonly town?: { readonly model: string; readonly hp: number; readonly step: number; readonly shell: number; readonly harder?: number; readonly hard?: { readonly hp: number; readonly step: number; readonly shell: number } };
+  readonly air?: true;
+  readonly pricks?: number;
+  readonly mad?: number;
+  readonly herd?: { readonly stampede: number; readonly spared: number };
+  readonly calls?: { readonly foe: string; readonly hp: number; readonly hard?: number };
+  readonly then?: { readonly foe: string; readonly hp: number; readonly hard?: number; readonly strength?: number };
+  readonly keeps?: string;
+  readonly clings?: true;
 };
 
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
 export type CaseData = { readonly trouble: Trouble; readonly bringsBackCar?: true };
 
 /**
- * An enemy's word to the train: the `ev` of `{ op: "mech", id: "train", ev, n }` (3.7, 10), n a whole number.
- * - `drag`: lay n Drag. `board:<car>`: board the named car (a foe Aboard; n unused, 0).
- * - `hook`: the hook takes the rearmost car's card onto the hook (10.1; n unused). `pull`: the Devil pulls off the car
- *   that hurt him most last run, its card to the discard pile (10.3; n unused).
- * - `town`: the Company Town's move (10.2): fewer than `townModels` of its models standing, it builds the next, else it
- *   shells Daisy and the rearmost car for n each. Its words say both, so what is shown is what happens.
+ * A carriage as a foe's word names it, read on the train as its turn began (foes.ts `flatcarNamed`):
+ * - `rear`, `front`, `third` (the third loaded one from the front, or your last if there are fewer), `middle` (the middle
+ *   loaded one, the one nearer the front of two), `newest` (the one coupled last), `hardest` (the one that dealt the most
+ *   in the last pass, the front one if none did), `mine` (the one the foe stands on);
+ * - `blue`, `white`, `yellow`: the first of that paint, and nobody if there is none.
+ * A hit on a carriage nobody has lands on Daisy.
  */
-export type BoardCar = "rear" | "front" | "third";
-export type TrainEnemyEv = "drag" | `board:${BoardCar}` | "hook" | "pull" | "town";
+export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest" | "mine" | "blue" | "white" | "yellow";
 
-/** The words on a foe's attack that aim it at a car (`beforeBlock` reads them; `hitWords` words them). `car:mine` is the car the boarder stands on. */
-export type CarFlag = "car:rear" | "car:front" | "car:third" | "car:mine";
-export const CAR_FLAGS: readonly CarFlag[] = ["car:rear", "car:front", "car:third", "car:mine"];
+/**
+ * An enemy's word to the train: the `ev` of `{ op: "mech", id: "train", ev, n }`, n a whole number. Each has one row
+ * (train/foe-words/): what it does, its clause in the intent, the carriages it brackets, and what the forecast says of it.
+ * - `drag`: lay n Drag. `board:<car>`: board the named car, or the nearest without a boarder (n unused, 0).
+ * - `hook`: the foe's hook takes the rearmost car's card, and holds it until it falls (n unused). `pull`: the Devil pulls off the car that hurt
+ *   him most last run, its card to the discard pile (n unused).
+ * - `town`: the Company Town's move: fewer than `townModels` of its models standing, it builds the next out of its own
+ *   health, else (or with too little left for it) it shells Daisy and the rearmost car for n each. Its words say both, so
+ *   what is shown is what happens.
+ * - `light:<car>`: sets the named car alight, for one turn end (n unused).
+ * - `tip`: destroys the carriage it stands on. `cut`: your back carriage falls, unless you Highball this turn. `kick`: kicks
+ *   loose the carriage it stands on and steps to the next toward the front; from the front one it throws the brake for n, a
+ *   hit on Daisy, and so it does with no carriage left; standing on none, it climbs onto the back one.
+ * - `bill`: one hit of n for each loaded carriage. `pack`: one hit of n for each of its kind standing, itself among them.
+ *   Both show as hits in the intent, at what they come to now, so a move that says one says how it is done (`Move.how`).
+ *   `rob`: takes n of your money if any hit of its this turn has reached you.
+ * - `call`: brings the foe its data names, or with one there hits for n. `halve`: half your Heat goes, rounded down, and is
+ *   not spent. `freeze:<car>`: the named car sits out the next pass. `turn`: turns the train end for end, empty places and
+ *   the foes on it too.
+ */
+export type TrainEnemyEv = "drag" | "hook" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "rob" | "call" | "halve" | "turn" | `${"board" | "light" | "freeze"}:${FoeCar}`;
+
+/** The words on a foe's attack: the car it is aimed at (`beforeBlock` reads it; `hitWords` words it), and `through`, a hit whose rest goes on into the next car behind. */
+export type CarFlag = `car:${FoeCar}`;
+export const THROUGH = "through";
 
 // ---- the end of the turn: the payload (3.2, 3.4, 6.1) --------------------------------------------------------------
 
@@ -208,87 +219,221 @@ export const CAR_FLAGS: readonly CarFlag[] = ["car:rear", "car:front", "car:thir
 export type Lay = { readonly card: number; readonly flatcar: number };
 
 /**
- * The whistle the payload names: the cards laid, each on its flatcar, and whether the player highballs. Its text is
- * `train/payload.ts` `payloadOf`: "12@1,17@3", "12@1:hb", ":hb", "" (the plain end); lays in flatcar order.
+ * The lever's three notches: end the turn; `highball`, one more pass; `wide`, Wide open: the whole train is set alight
+ * and then makes that pass, for `wideOpen` energy more than a highball.
  */
-export type Whistle = { readonly lays: readonly Lay[]; readonly highball: boolean };
+export type Lever = "end" | "highball" | "wide";
+export const LEVERS: readonly Lever[] = ["end", "highball", "wide"];
+
+/**
+ * The whistle the payload names: the cards laid, each on its flatcar, and where the lever stands. Its text is
+ * `train/payload.ts` `payloadOf`: "12@1,17@3", "12@1:hb", ":hb", ":wo", "" (the plain end); lays in flatcar order.
+ */
+export type Whistle = { readonly lays: readonly Lay[]; readonly lever: Lever };
+
+/**
+ * A card laid in the turn and told to the fight at once (train/lays.ts, the act `lay:<card>@<flatcar>`): it has left the
+ * hand and is paid for, and couples as the turn ends. Taking it back (`lift:<card>`) gives back the energy it took
+ * (`paid`), or a use of each rule that made it free (`free`, by key), and puts it where it stood in the hand (`from`, from
+ * 0). `read`: a card played since has counted the cards laid, so it stays laid.
+ */
+export type Laid = { readonly card: number; readonly flatcar: number; readonly paid: number; readonly free: readonly string[]; readonly from: number; read?: true };
+
+/** A rule a card played (or an answer) has left, by the card that left it, 0 for a fitting: until when it lasts, and how often it still answers or counts. `key`: its own, for what it has been asked. */
+export type Lasting = { readonly key: string; readonly by: number; readonly rule: Rule; readonly till: Till; left?: number };
 
 // ---- the train in a fight: `enc.mech.train` (3) --------------------------------------------------------------------
 
 /**
  * What the run under way has done (3.3), from its first car: reset as each run starts (the turn's run, the whistle's
  * coupling fires, a highball, a hand's highball).
- * - `fired`: each flatcar's fires this run, by flatcar; a card sets a given car firing at most once a run.
- * - `repeats`: repeat fires this run (a car fired again by an activation).
- * - `heatBy`: the Heat each flatcar's car made this run (Bellows reads the car ahead's; Big Stack the first).
- * - `damage`: the damage each flatcar's car dealt this run.
+ * - `fired`: each car's fires this run. `heatBy`: the Heat each car made this run. `damage`: the damage each dealt.
+ *   `blockBy`: the Block each gained.
+ * Each record is keyed by the car's card (its uid as text), never by its flatcar: a Coupling Rod swaps cars inside a run,
+ * and read by flatcar Bellows took the wrong car's Heat and the Devil the wrong car.
  */
 export type RunTally = {
   fired: Record<string, number>;
-  repeats: number;
   heatBy: Record<string, number>;
   damage: Record<string, number>;
+  blockBy: Record<string, number>;
+};
+
+/** How often each thing the train hears has happened, by its name (`Hears`): none, where it has no key. `countOf` reads it. */
+export type Counted = Partial<Record<Hears, number>>;
+export const countOf = (of: { readonly count: Counted }, what: Hears): number => of.count[what] ?? 0;
+
+/** A step of the turn's end: the laid cards couple and activate; the lever makes its pass; what hears the turn's end, the boiler and the fires; and then the Cinders in the hand, and the foes. */
+export type EndStep = "laid" | "lever" | "end" | "hand";
+
+/**
+ * What this turn has done, reset as the turn starts:
+ * - `count`: how often each thing heard has happened: `repeat` the times a car has activated again, `drawn` the cards
+ *   drawn (the first hand's among them), `drawnPast` those past it, `played` the cards played (the one being played among
+ *   them), and so on.
+ * - `asked`: for a listener that answers only some of the times (`Which`), how many it could have answered so far. `used`:
+ *   how often a rule with a limit (`first`, `uses`) has been used. Both by the rule's own key (`holds.ts` `keyOf`).
+ * - `acted`: the times each card's carriage has activated: one that does again is a repeat, whatever set it off. `since`:
+ *   by the card, the repeats there were as its carriage last activated (`of`), and how many of them had come since the time before (`n`).
+ * - `cards`: the cards played, in order. `less`: how much less a card in the hand costs this turn, by card. `back`: the
+ *   card being played comes back to the hand once it is done. `kept`: the cards already in the hand as the turn started,
+ *   before its draw: they were not drawn.
+ * - `laid`: the cards laid this turn, each once, coupled by now or not.
+ * - `heat`: the Heat your train and your hand have made. `spent`: the Heat spent.
+ * - `swung`: the cards laid over a loaded carriage (Swing Coupling), coupled at once: each activates as the turn ends, as
+ *   any laid card does.
+ * - `boilers`: Runaway Boiler clauses to pay at the whistle. `highballs`: the cars that ran in each highball this turn (the
+ *   whistle's and a hand's), told to the ash at the whistle. `highballed`: how many there were, those that throw nothing
+ *   among them. `thrown`: Cinders thrown by acts and not billed yet, told to the ash there too: this turn's, and any a
+ *   carriage threw in the foes' turn before it.
+ * - `aimed`: the player has moved the sight this turn.
+ * - `ending`: the step the turn's end is in (`EndStep`), from the whistle's start through the foes' turn, or null before
+ *   it. While it is set, a card a train act draws and energy it gives go to `TrainState.next`, for they would go with the
+ *   hand. They are drawn cards all the same.
+ * - `counted`: this turn's end has counted the fires on the train down: a car lit from then on has the next turn's end
+ *   alone.
+ * - `stops`: Block stands to stop the whole of the hit now landing. Set before Block and read once the hit has landed, so
+ *   it is false whenever nothing is landing.
+ * - `landing`: what becomes of the foe's hit now landing (`Landing`), null whenever nothing is. The forecast reads it as core
+ *   tells the hit.
+ * - `hitFoes`: the foes something hit this turn (the smoke lifts, 3.9). `reached`: the health each foe's hits have taken
+ *   from Daisy since the turn began, by the foe (`rob` asks whether any of its hit got to her).
+ * - `lineup`: the coupled cards as the foes' turn began, front to back (set as the whistle ends), or null before it. A
+ *   foe's word that names a car by its place (a hit on the rear, front or third car, the hook, the Devil's reach, a
+ *   fire) reads the car so named here, so it lands on the car its intent named, wherever that car stands by then: a
+ *   second hit on "your rear car" after the first knocked it loose finds no car and lands on Daisy. `newest`: the one
+ *   coupled last, then.
+ */
+export type TurnTally = {
+  count: Counted;
+  asked: Record<string, number>;
+  used: Record<string, number>;
+  acted: Record<string, number>;
+  since: Record<string, { readonly n: number; readonly of: number }>;
+  cards: number[];
+  less: Record<string, number>;
+  back: number | null;
+  kept: number[];
+  laid: number[];
+  heat: number;
+  spent: number;
+  swung: number[];
+  boilers: number;
+  highballs: number[];
+  highballed: number;
+  thrown: number;
+  hitFoes: number[];
+  reached: Record<string, number>;
+  lineup: number[] | null;
+  newest: number | null;
+  aimed: boolean;
+  ending: EndStep | null;
+  counted: boolean;
+  stops: boolean;
+  landing: Landing | null;
 };
 
 /**
- * What this turn has done, reset as the turn starts (3.4, section 4):
- * - `drawn`: cards drawn this turn, the opening draw's included; `drawnPast`: those a train act drew.
- * - `repeats`: repeat fires this turn. `boilers`: Runaway Boiler clauses to pay at the whistle.
- * - `highballs`: the cars that ran in each highball this turn (the whistle's and a hand's), told to the ash at the whistle.
- * - `thrown`: Cinders thrown this turn by acts, told to the ash at the whistle.
- * - `third`: the Dining Car's third card has paid this turn, by flatcar.
- * - `played`: cards played this turn (Flying Switch's arm `idle` reads it).
- * - `named`: the cars a foe's intent names this turn, by flatcar (Armour Plate).
- * - `hitFoes`: the foes something hit this turn (the smoke lifts, 3.9).
- * - `lineup`: the coupled cars as the foes' turn began, by flatcar front to back (set as the whistle ends), or null
- *   before it. A foe's word that names a car by its place (a hit on the rear, front or third car, the hook, the
- *   Devil's reach) reads the car so named here, so it lands on the car its intent bracketed: a second hit on "your rear
- *   car" after the first knocked it loose finds no car and lands on Daisy (3.7; T4 r1 verifier, finding 7).
+ * What the train does with one hit of a foe's, from before Block until it has landed and been heard (train/hits.ts). What
+ * is in none of it, her Block and Daisy take.
+ * - `struck`: the carriage the hit is aimed at, where one is there.
+ * - `none`: how much of it came to nothing: what was softened, or all of it.
+ * - `took`: what each carriage took, in order.
+ * - `gone`: the carriages it destroyed that listen for something, each with the side it had: the hit is heard once it has
+ *   landed, and they were there as it did.
  */
-export type TurnTally = {
-  drawn: number;
-  drawnPast: number;
-  repeats: number;
-  boilers: number;
-  highballs: number[];
-  thrown: number;
-  third: string[];
-  played: number;
-  named: string[];
-  hitFoes: number[];
-  lineup: number[] | null;
+export type Landing = { readonly struck: Lay | null; none: number; readonly took: (Lay & { readonly n: number })[]; readonly gone: (Lay & { readonly side: readonly Act[] })[] };
+
+/**
+ * What this fight has done:
+ * - `count`, `asked` and `used` as the turn's (`lost` the carriages destroyed, `burned` the Cinders burned, `foeHits` the
+ *   times a foe has hit).
+ * - `lostBy`: how often each card's own carriage was destroyed. `gone`: the cards of carriages destroyed, in order, the
+ *   newest last. `lately`: how many went since your last turn began to end, `ended` since this turn did.
+ * - `tuned`: the cards that work as if upgraded for the rest of the fight. `worn`: what each carriage has taken of the hits
+ *   on it, for one that `holds` so much in all.
+ * - `notes`: a number a foe's own word keeps, by a name of its own. `worked`: how often each card's carriage has activated.
+ */
+export type FightTally = {
+  count: Counted;
+  asked: Record<string, number>;
+  used: Record<string, number>;
+  lostBy: Record<string, number>;
+  gone: number[];
+  lately: number;
+  ended: number;
+  tuned: number[];
+  worn: Record<string, number>;
+  notes: Record<string, number>;
+  worked: Record<string, number>;
 };
+
+/**
+ * What is there as the next turn starts: cards with its draw, the cards that come back to the hand (`hand`) and those that
+ * couple again (`back`, each on the carriage it stood on or the first empty one), energy and Block, and whether the train
+ * makes no pass. A card that comes back is off the piles before the draw, so the draw never takes it; one that finds no
+ * empty carriage goes back to the discard pile, and one the Hangman's hook holds stays there.
+ */
+export type Promised = { draw: number; energy: number; block: number; hand: number[]; back: Lay[]; noPass: boolean };
 
 /**
  * The train in a fight (3.1 to 3.5, 10).
- * - `flatcars`: how many this fight (the run's, less the back car while it is taken, plus Long Siding's).
+ * - `flatcars`: how many this fight (the run's, less the back car while it is taken, and what the fittings add).
  * - `cars`: the card uid coupled on each flatcar, by flatcar ("1" to the last); a free flatcar has none.
+ * - `order`: the coupled cards in the order they coupled, the newest last.
+ * - `laid`: the cards laid this turn and told to the fight, in the order laid. The page's other lays ride the payload.
  * - `heat`: the boiler's count; it stays between turns and is gone at the fight's end (3.5).
  * - `drag`: the rearmost coupled cars, as many as this, sit out each run; a highball clears it (3.7).
+ * - `resting`: the cards whose carriages miss their own turn in the next pass that comes to them, while they stay coupled.
  * - `boarders`: the foe standing on each boarded car, by flatcar.
  * - `hook`: the card uids the Hangman's hook holds, in the order taken (10.1).
- * - `aim`: the foe a played Semaphore set the train's hits on, while it stands; else the rule's order.
- * - `weakest`: a coupled Semaphore stands: the train's hits go to the weakest foe.
+ * - `aim`: the foe the player set the sight on (the act `aim:<foe uid>`, any time in the turn, free). It stays there until
+ *   the player moves it or the foe falls; with none, the train's hits go to the weakest foe they can reach (least
+ *   health, then board order). `aim.ts` `aimOf` is the one rule.
+ * - `alight`: the cars on fire, by card uid as text: the turn ends each has left. 2 when lit in the player's own turn or
+ *   by the lever, 1 when a foe lit it; a car already alight keeps its count. An alight car fires once more in its own
+ *   turn of a pass, a repeat, from a root of its own (`run.ts` `FIRE`), as Cowbell's does. As a turn ends each count
+ *   falls by 1; at 0 the car burns up: it is destroyed and every foe takes `burnUp` damage.
+ * - `cows`: the cows aboard each car, by card uid as text (none: no key). Each adds 1 to every damage and Block number the
+ *   car's Couple side prints, once for each time the number is dealt or gained. When a car leaves the train, whichever
+ *   way, its cows climb onto the next car behind it, or the next ahead, or into the `cab`; the next card coupled takes
+ *   the cab's.
+ * - `lasting`: the rules cards played have left, in the order played.
+ * - `next`: what waits for the next turn.
  * - `built`: the models the Company Town has built this fight (10.2).
- * - `lastRun`: the damage each flatcar's car dealt in the last whole run (the Devil's Reach reads the most).
+ * - `boss`: the Town or the Hangman's engine, noted while it stands, so the word that its helpers leave can name it (absent in a fight with neither).
+ * - `lastRun`: the damage each car dealt in the last whole run, by card uid as text (the Devil's Reach reads the most).
  * - `berthsDone`: the Berths' cards were coupled this fight (LN284: after the first draw).
  * - `holds`: under fork F4's arm `hold` only, the Hold each car has left, by flatcar (set to `hold` as it couples).
+ * - `blind`: on a reading of the turn ahead only (forecast.ts): the cards that came off the draw pile in it, into the hand or
+ *   onto the train. Nobody knows which they will be, so one that couples does nothing in the reading, and the page says "a
+ *   card from your pile".
  */
 export type TrainState = {
   flatcars: number;
   cars: Record<string, number>;
+  order: number[];
+  laid: Laid[];
   holds: Record<string, number>;
   heat: number;
   drag: number;
+  resting: number[];
   boarders: Record<string, number>;
   hook: number[];
   aim: number | null;
-  weakest: boolean;
+  alight: Record<string, number>;
+  cows: Record<string, number>;
+  cab: number;
+  lasting: Lasting[];
+  next: Promised;
   built: number;
+  boss?: number;
   run: RunTally;
   turn: TurnTally;
+  fight: FightTally;
   lastRun: Record<string, number>;
   berthsDone: boolean;
+  blind?: number[];
 };
 
 /**
@@ -296,28 +441,125 @@ export type TrainState = {
  * - `flatcars`: from three, one more for each Pick-up, to the cap (eight).
  * - `backCar`: "taken" from the story's scene The Back Car (Act 1, row 10) until the Hangman Express is beaten: the
  *   train is a flatcar short meanwhile (LN286; promise 23).
- * - `berths`: by the Berth fitting's key, the card chosen for it (null until chosen, between fights).
+ * - `berths`: the card the First-Class Berth holds, by its carriage: `berth_2`, the second. `berthing`: the card picked for it,
+ *   until its carriage is.
+ * - `gift`: the three card kinds Buck holds out at the first switch, by key, until one is taken or left; absent otherwise.
+ * - `brought`: the card of his that was taken, by uid, until the fight after it closes: that fight's first hand holds it.
+ * - `riders`: the riders aboard, by key, in the order picked up. `owed`: what the run owes or is owed, by key, and how long
+ *   each runs (`Term`). Their rules are the content's (content/riders.ts), read as a fitting's are.
+ * - `cows`: the cows that ride with her for good: in the cab as each fight starts.
+ * - `done`: what happens once a run and has happened, by the key of what did it (a `lastStand`).
+ * - `road`: what the stops between the fights keep of the run (`RoadRun`); absent until one does.
  */
 export type TrainRun = {
   readonly flatcars: number;
   readonly backCar: "home" | "taken";
-  readonly berths: Readonly<Record<string, number | null>>;
+  readonly berths: Readonly<Record<string, number>>;
+  readonly berthing?: number;
+  readonly gift?: readonly string[];
+  readonly brought?: number;
+  readonly riders?: readonly string[];
+  readonly owed?: Readonly<Record<string, Term>>;
+  readonly cows?: number;
+  readonly done?: readonly string[];
+  readonly road?: RoadRun;
 };
+
+/** How long what is owed runs: so many more fights, or what is left of an act, each of them its hard fights alone where it says so; or the whole run. */
+export type Term = { readonly left: number; readonly hard?: true } | { readonly act: number; readonly hard?: true } | { readonly run: true };
+
+/** What a stop is waiting to be told: which card or fitting it is to have. `left`: how many more it takes; absent, as many as you like. `told`: it has had one. */
+export type RoadAsk = { readonly of: "siding" | "repent" | "sell" | "favour"; readonly left?: number; readonly told?: true };
+
+/**
+ * What the stops between the fights keep of the run (mechanics/road/). Every field absent is nothing yet.
+ * - `act`, `stands`: what stands at each Unknown stop of this act's chart, by stop, dealt once as the act starts. `deals`: how
+ *   many times he has stood at one with an offer.
+ * - `met`: each stop answered and how, once a run: "a1-points/trust", "a1-points/on" for one left as it was.
+ * - `answered`: the stop last answered, "<act>:<stop>", which lists nothing more. `ask`: what it still waits to be told.
+ * - `left`: the riders who stood at a Pick-up and were not taken, by key.
+ * - `bills`: the cards his bills of sale are nailed to, by uid, in the order nailed. `worked`: how often each card's
+ *   carriage has activated this run, by uid, which is how he picks one. `stood`: how many fights each card was on the
+ *   train as it ended, and the sum of the carriages it was on, by uid: the train the pages draw between fights.
+ * - `tab`: what is still owed at the Company Store, in money.
+ * - `fight`: a fight a stop has started, by its key, and what winning it does: "a2-grill/kitchen".
+ * - `laid`: the stops of this act's chart the road has turned into another fight, by stop, each with what it was. `late`:
+ *   the next plain fight is to be a hard one.
+ * - `sold`: the shop, "<act>:<stop>", that has bought a card back.
+ */
+export type RoadRun = {
+  readonly act?: number;
+  readonly stands?: Readonly<Record<string, string>>;
+  readonly deals?: number;
+  readonly met?: readonly string[];
+  readonly answered?: string;
+  readonly ask?: RoadAsk;
+  readonly left?: readonly string[];
+  readonly bills?: readonly number[];
+  readonly worked?: Readonly<Record<string, number>>;
+  readonly stood?: Readonly<Record<string, readonly [fights: number, places: number]>>;
+  readonly tab?: number;
+  readonly fight?: { readonly key: string; readonly won: string };
+  readonly laid?: Readonly<Record<string, { readonly kind: string; readonly case: string | null; readonly why: "asked" | "late" | "tab" }>>;
+  readonly late?: true;
+  readonly sold?: string;
+};
+
+// ---- what the train tells ------------------------------------------------------------------------------------------
+
+/**
+ * The train's public events (port `emit`), each with n and what it is about; `words.ts` `TRAIN_TELLS` says each, and the
+ * page and the forecast read them. Those of `first`, beside the ones run.ts, whistle.ts and foes.ts list:
+ * - `firing` (card, flatcar; n 1 for an alight car's second fire, else 0): a car is about to fire. Quiet.
+ * - `light` (card, flatcar; n the turn ends it has): a car is set alight. `burnUp` (card, flatcar): an alight car's time is
+ *   up and it leaves the train, told in place of `loose`; its damage to each foe follows, credited to the card.
+ * - `cows` (card, flatcar; n the cows that climbed aboard). `cab` (n): cows went to the cab, no car standing.
+ * - `wide` (n the cars set alight): the lever is at Wide open, told before the fires and the pass.
+ * - `burned` (card; n 1): a Cinder burned, whatever burned it. `held` (n): the Cinders the turn's end burned in the hand,
+ *   after their `burned`s; the ash bills them.
+ * - `later` (n the cards) and `laterEnergy` (n the energy): what the train gave as the turn ended, there next turn; each
+ *   told once a turn's end, its whole. What a car gives in the foes' turn is told as it is given.
+ * - `aim` (foe): the sight moved. Quiet, as `firing` is.
+ * - `sendOff` (n the foes, foe the boss felled): the boss fell and what it brought leaves with it.
+ *
+ * Those of the grown pool, each told where its word is done:
+ * - `lay` and `lift` (card, flatcar; n the energy): a card is laid on a carriage in the turn, or taken back.
+ * - `out` (card, flatcar): the fire on a carriage goes out. `rest` (card, flatcar): a carriage misses its turn in the pass.
+ * - `returned` (card): a card of the train is back in the hand.
+ * - `laterBlock` (n): Block promised for the next turn, told once a turn's end, its whole, as `later` is. `eased` (n): so
+ *   much Drag is off the train, by a card of yours.
+ * - `tuned` (card, flatcar): a carriage works as if upgraded for the rest of the fight.
+ * - `still`: the train makes no pass as the turn starts, for that was promised away.
+ * - `tip`, `cut`, `kick` (card, flatcar): a foe tips a carriage off the rails, cuts the back one off, or kicks one loose: told
+ *   in place of `loose` (`leave`'s `told`). `saved` (card, flatcar): a carriage takes a whole hit and is destroyed by it.
+ *   `freeze` (card, flatcar): a foe stops one for the next pass.
+ * - `halve` (n the Heat lost): a foe lets half your boiler out. `turned` (n the carriages): the train is turned end for end.
+ * - `gather` (card, flatcar; none for the cab): every cow aboard another carriage or in the cab leaves its place for there; how
+ *   many climb aboard is told next, as `cows` or `cab`. Quiet, as `firing` is.
+ * - `off` (flatcar, foe): a foe is thrown off a carriage. `prick` (foe; n the health): hitting it costs Daisy, her loss told
+ *   next. `stampede` (foe; n the health): a beast felled runs her down, her loss told next. `spared` (n the cows): the fight
+ *   is over with cattle standing, and they ride with her.
+ * Money taken and a foe called are core's own events (`gold`, `arrived`).
+ */
+export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared"] as const;
+/** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
+export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
 // ---- the ash: `enc.mech.ash` (3.6, 5, 6.2) -------------------------------------------------------------------------
 
 /**
  * What the ash owes (3.6). It keeps nothing of the train's and is given only this (L62).
- * - `owed`: Cinders to put on top of the draw pile at the next turn's start (one for each car a highball ran, less the
- *   Spark Arrestor's, and each one an act threw).
- * - `burning`: the Cinders in the hand at the last whistle, by uid: exhausted at the next turn's start, each costing
- *   Daisy `burn` health (Asbestos Gloves: `gloves`).
+ * - `owed`: Cinders to put on top of the draw pile at the next turn's start (one for every `per` cars a highball ran,
+ *   rounded up, less any `fewerCinders`, and each one an act threw).
  * - `thrown`: every Cinder billed this fight (its count on the screen reads the Cinders in the draw pile and the hand).
+ * The Cinders in the hand burn as the turn ends, before the foes act: the train burns them (its carriages hear each) and
+ * says how many (`held`), and the ash takes `burn` health for each there and then (less where a `softCinders` holds).
  */
-export type AshState = { owed: number; burning: number[]; thrown: number };
+export type AshState = { owed: number; thrown: number };
 
-/** The ash's public events it hears from the train at the whistle (`TurnEnd.heard`): `highball` with the cars that ran in it, `throw` with Cinders thrown. */
-export type HeardEv = "highball" | "throw";
+/** The ash's public events it hears from the train at the whistle (`TurnEnd.heard`): `highball` with the cars that ran in it, `throw` with Cinders thrown, `held` with the Cinders that burned in the hand. */
+export type HeardEv = "highball" | "throw" | "held";
 
 // ---- numbers and switches (section 12.3's forks; train/tuning.ts and ash/tuning.ts hold the values) ----------------
 
@@ -326,53 +568,51 @@ export type HeardEv = "highball" | "throw";
  * `tuning.mech.train.<key>` (core variant.ts paths), so a fork kept open becomes a variant by copying its `sets`.
  */
 export type TrainTuning = {
-  /** 3.1: a run starts with three flatcars; the cap a Pick-up stops at; Long Siding's flatcars past it. */
+  /** 3.1: a run starts with three flatcars; the cap a Pick-up stops at. What a fitting adds is its row's (content/fittings.ts). */
   readonly startFlatcars: number;
   readonly cap: number;
-  readonly longSiding: number;
   /** 3.2, promise 1: a lay costs the card's cost and never less than this. */
   readonly layFloor: number;
   /** 3.4, fork F1: a laid card fires once as it couples (`true`), or only from the next run. */
   readonly firesAtCoupling: boolean;
-  /** 3.4, fork F2: the highball's energy; Bigger Whistle's. */
+  /** 3.4, fork F2: the highball's energy. */
   readonly highball: number;
-  readonly biggerWhistle: number;
+  /** What Wide open costs over a highball; the damage a car that burns up deals every foe. */
+  readonly wideOpen: number;
+  readonly burnUp: number;
   /** 3.3, LN285 fork chain: a fire made by an activation activates nothing (`none`), or a chain is capped only where it can loop (`loop`: a car a Coupling Rod fired fires no Coupling Rod). */
   readonly chain: "none" | "loop";
   /** 3.7, fork F4 and LN285: a hit car is knocked loose if any of the hit passes Block (`loose`), or holds `hold` before it is (`hold`). */
   readonly carHit: "loose" | "hold";
   readonly hold: number;
-  /** 8.3, LN285 fork flying-switch: Flying Switch frees the first lay of each turn (`free`), takes a flatcar of its own (`flatcar`), or frees a lay only on a turn nothing was played (`idle`). */
-  readonly flyingSwitch: "free" | "flatcar" | "idle";
   /** 10.1, fork F6: what the hook holds is back after the fight (`fight`), lost for the run (`run`: ask T3-lose-for-run), or lost with its flatcar (`flatcar`). The engine hits `hangmanStep` harder for each card held. */
   readonly hook: "fight" | "run" | "flatcar";
   readonly hangmanStep: number;
   /** 10.2: the Town builds while fewer than this many of its models stand. LN285 fork town: a car's hit past its foe's health stops there (`none`) or carries to the next foe in the aim (`overflow`). */
   readonly townModels: number;
   readonly overflow: "none" | "carry";
-  /** 3.4: Runaway Boiler's clause, 1 damage for every `boilerEvery` Heat left; Brass Boiler's. */
+  /** 3.4: Runaway Boiler's clause, 1 damage for every `boilerEvery` Heat left. */
   readonly boilerEvery: number;
-  readonly brassBoiler: number;
-  /** 8.3: Pressure Gauge's energy, Big Stack's Heat, Ash Pan's Heat a coupled Cinder makes. */
-  readonly gauge: number;
-  readonly bigStack: number;
-  readonly ashPan: number;
   /** LN286: what a Pick-up's riders pay in scrip when the train is at its cap; whether the back car is taken (promise 23). */
   readonly pickUpAtCap: number;
-  /**
-   * Promise 22's Pick-ups until the chart's stops give them (A1; asks T2-scene-stop, T2-herd-count): a Pick-up as the
-   * fight that is the `after`th won in act `act` closes (T5 r1 finding 2: no Pick-up was reachable in play, so every
-   * played train kept three flatcars). A1 empties it once a stop picks up.
-   */
-  readonly pickUps: readonly { readonly act: number; readonly after: number }[];
   readonly backCar: "short" | "none";
+  /**
+   * For measuring a kind of deck (variants/cores.ts; mechanics/road/handed.ts): the deck, the fittings and the carriages put
+   * in place of the run's own as Act 2 opens, and the cards added as Act 3 does, by key, "+" for an upgraded card. Empty: none.
+   */
+  readonly handedDeck: readonly string[];
+  readonly handedFittings: readonly string[];
+  readonly handedCars: number;
+  readonly handedMore: readonly string[];
+  /** Whether a stop, a rider and Buck give anything but carriages, money and health (variants/takes-nothing.ts). */
+  readonly gives: boolean;
 };
 
 /** The ash's numbers and switches. Fork F2's other arm `stay`: a Cinder in the hand at the whistle goes to the discard pile and stays for the fight, costing nothing. */
 export type AshTuning = {
   readonly burn: number;
-  readonly gloves: number;
-  readonly arrestor: number;
+  /** A highball throws one Cinder for every `per` cars that ran, rounded up. */
+  readonly per: number;
   readonly cinders: "burn" | "stay";
 };
 
@@ -389,46 +629,88 @@ export type FoeView = {
   readonly maxHp: number;
   readonly at: Trouble;
   readonly role: FoeRole | null;
-  /** The cars its shown intent names (a car hit, a boarding), as flatcars; empty when none or hidden. */
-  readonly names: readonly number[];
+  /** It stands in the train's way (`FoeData.inWay`). */
+  readonly inWay: boolean;
+  /** It takes half again as much now. */
+  readonly flagged: boolean;
 };
 
 /** A card in the hand as the train sees it. */
-export type HandCard = { readonly uid: number; readonly key: string; readonly cinder: boolean; readonly cost: number };
+export type HandCard = { readonly uid: number; readonly key: string; readonly cinder: boolean };
+
+/** Who did a thing: a card, by its uid, or a fitting, by its key. */
+export type By = number | string;
+
+/** What a draw took: how many cards, and how many of them Cinders. */
+export type Drew = { readonly n: number; readonly cinders: number };
 
 /**
  * The train's way into a fight. Every write goes through a core verb, so the log, Block, settle and the L62 guard see
- * it; `train/port.ts` gives the real one, tests a fake. A hit returns the health it took. `by` is the card whose act it
- * is (the log credits the card).
+ * it; `train/port.ts` gives the real one, tests a fake, and value.ts one that writes nothing.
  */
 export type TrainPort = {
   readonly foes: () => readonly FoeView[];
+  /** The flatcars a foe's shown intent names (a hit on a car, a boarding), in train order; none where it names none, or is hidden. */
+  readonly names: (foe: number) => readonly number[];
   readonly hand: () => readonly HandCard[];
+  /** How many more cards the hand can hold. */
+  readonly room: () => number;
   readonly energy: () => number;
   readonly block: () => number;
+  readonly health: () => number;
+  readonly maxHealth: () => number;
+  readonly money: () => number;
+  /** The turn under way, from 1. */
+  readonly turn: () => number;
   /** The card's kind and tier, for a card uid of the run. */
   readonly card: (uid: number) => { readonly key: string; readonly tier: number; readonly cinder: boolean };
-  /** The fittings bolted on (content/keys.ts `FittingKey`), from the run's relics. */
-  readonly fittings: () => ReadonlySet<string>;
+  /** What is printed on a card as its cost, at its tier; 0 on one with none (junk). */
+  readonly cost: (uid: number) => number;
+  /** The card on top of the draw pile, which nobody has seen, and the cards of the discard pile, the newest last. */
+  readonly topCard: () => number | null;
+  readonly discarded: () => readonly number[];
+  /** What is bolted on or rides along, in the order got: the fittings, then the riders, then what the run owes. */
+  readonly bolted: () => readonly Bolted[];
+  /**
+   * Whether any card of the run, on either side at either tier, or anything bolted on says this word. Most fights use a
+   * few of them, and the readers of what holds and what hears ask this first, so a word nobody has costs a look-up.
+   */
+  readonly uses: (word: Hears | StandingName) => boolean;
   /** Whether the fight is over (won or lost): every act stops. */
   readonly over: () => boolean;
-  readonly hit: (foe: number, n: number, by: number, attack: boolean) => number;
+  /** A hit on a foe, by a card or a fitting (the log credits it). `spares`: it can't fell it, only leave it at 1 health. Returns the health it took. */
+  readonly hit: (foe: number, n: number, by: By, attack: boolean, spares?: boolean) => number;
   readonly gainBlock: (n: number) => void;
   readonly loseBlock: (n: number) => void;
-  /** Draws up to n; returns how many were drawn. */
-  readonly draw: (n: number) => number;
+  /** Draws up to n cards. */
+  readonly draw: (n: number) => Drew;
+  /** Shuffles the discard pile into the draw pile now. `shuffles`: how often it has gone there this fight, whatever sent it. */
+  readonly shuffle: () => void;
+  readonly shuffles: () => number;
+  /** Puts n new Cinders, or n copies of a card, into the hand for this fight (what finds no place there goes to the discard pile). */
+  readonly cinders: (n: number) => void;
+  readonly copies: (uid: number, n: number) => void;
   readonly gainEnergy: (n: number) => void;
   readonly spendEnergy: (n: number) => void;
-  readonly loseHp: (n: number, by: number | null) => void;
-  /** Moves a card: from the hand onto a flatcar (it stands in the exhausted pile while coupled: `standing`), or back to the hand or the discard pile. */
+  readonly heal: (n: number) => void;
+  readonly loseHp: (n: number, by: By | null) => void;
+  /** Money gained, or lost (n below 0), never under none. */
+  readonly gainMoney: (n: number) => void;
+  /** Moves a card: onto a flatcar (it stands in the exhausted pile while coupled: `standing`), or back to the hand or the discard pile. */
   readonly couple: (uid: number) => void;
-  readonly toHand: (uid: number) => void;
+  /** `place`: where in the hand, from 0; its end without one. */
+  readonly toHand: (uid: number, place?: number) => void;
   readonly toDiscard: (uid: number) => void;
+  /** Flags a foe for n turns: the game's `takesMore` status. Rattles it: its `dealsLess`. */
+  readonly flag: (foe: number, n: number) => void;
+  readonly rattle: (foe: number, n: number) => void;
   /** Burns a Cinder in the hand: exhausted, gone for the fight. */
   readonly burn: (uid: number) => void;
-  /** The foe gains (or loses, n below 0) Strength: the Hangman's engine for each card held. */
+  /** The foe gains (or loses, n below 0) Strength. */
   readonly strength: (foe: number, n: number) => void;
-  /** Brings in the Company Town's next model at this health (core `addEnemy`). */
+  /** A foe pays health of its own: no hit, and Block meets none of it. What the Company Town's next model costs it. */
+  readonly pay: (foe: number, n: number) => void;
+  /** Brings in a foe at this health (core `addEnemy`): the Company Town's next model, a foe called. */
   readonly addFoe: (key: string, hp: number) => number;
   /** Sends foes off as fled (core `defeatEnemies`): the Town's models when it falls (LN284). */
   readonly sendOff: (foes: readonly number[]) => void;
@@ -443,6 +725,8 @@ export type TrainCtx = {
   readonly s: TrainState;
   readonly port: TrainPort;
   readonly t: TrainTuning;
+  /** The ash's numbers: what a highball will throw, and whether a held Cinder burns (fork F2). The train reads them and none of the ash's state. */
+  readonly ash: AshTuning;
   /** A card kind's train data, by its key. */
   readonly data: (key: string) => CardData | null;
   /** A foe kind's train data, by its key (the Drovers' smoke, the Town's model). */

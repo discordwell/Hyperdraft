@@ -53,8 +53,12 @@ describe("the plan against the pack", () => {
   // the plan and kept out of the pack; a stub of it would be words the engine does not do (L52).
   it("counts out what waits on an ask, and the pack holds none of it", () => {
     // A3 r2: Feedback Loop (judge-bold B19) is a trophy more, and Thumbnail Face reads a count, a scaler more; its
-    // referee's G2 adds Everything Must Go, a trophy more.
-    expect([plan.counts["cards"], plan.counts["relics"], plan.counts["scalers"]]).toEqual([125 - 3, 62 - 4, 57 - 1]);
+    // referee's G2 adds Everything Must Go, a trophy more. A5 (2026-12-19, LN538): Nan's own 4 cards.
+    // 2026-12-21 (LN743): the four found calms that paid nothing pay by the panic they take off, four scalers more.
+    // 2026-12-22: Selfie's better face reads Starstruck and Take Cover's his Block, a scaler more each; the cards round's parts 2a, 2c, 2d and 2e, four, five,
+    // five and four more, and its 2b three (Put Up Bars, Duck and Under the Bed) less Bump in the Night (bible/plan.ts `DECIDED`).
+    // 2026-12-23: Nightmare Fuel doubles Creeped Out, a scaler more.
+    expect([plan.counts["cards"], plan.counts["relics"], plan.counts["scalers"]]).toEqual([129 - 3, 62 - 4, 84 - 1]);
     expect(waitingIn(c)).toEqual([]);
   });
 

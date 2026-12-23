@@ -1,0 +1,60 @@
+// The handbook inside the game. `<Handbook />` stands once on every page: when anything opens the shell's Rules panel (the
+// "?" on the bar, a word, a card or a souvenir pointed at), the handbook opens in its place, at the same page. The run
+// under it does not move.
+
+import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
+import { Book } from "./book.tsx";
+import { BOOK_CSS } from "./css.ts";
+
+type Way = readonly (string | null)[];
+let way: Way = [];
+const hears = new Set<() => void>();
+function turn(to: Way): void {
+  way = to;
+  for (const h of [...hears]) h();
+}
+const hear = (h: () => void): (() => void) => (hears.add(h), () => void hears.delete(h));
+
+/** What opens the shell's panel opens the handbook, before the panel is drawn. */
+wiki.subscribe(() => {
+  const asked = wiki.get();
+  if (asked === null) return;
+  const page = asked.stack.at(-1) ?? null;
+  wiki.close();
+  turn([...way, page]);
+});
+
+function Open() {
+  const [at = null] = way.slice(-1);
+  const close = useCallback(() => turn([]), []);
+  useLayoutEffect(() => {
+    const root = document.getElementById("root");
+    if (root !== null) root.inert = true;
+    return () => {
+      if (root !== null) root.inert = false;
+      wiki.focusBack();
+    };
+  }, []);
+  // The keys are the handbook's while it is open: none of them reaches the run.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      e.stopPropagation();
+      if (e.key === "Escape" && e.type === "keydown") close();
+    };
+    for (const type of ["keydown", "keyup"] as const) document.body.addEventListener(type, onKey);
+    return () => { for (const type of ["keydown", "keyup"] as const) document.body.removeEventListener(type, onKey); };
+  }, [close]);
+  return createPortal(
+    <div data-region="handbook" role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 1000 }}>
+      <style>{BOOK_CSS}</style>
+      <Book at={at} go={(page) => turn([...way, page])} back={way.length > 1 ? () => turn(way.slice(0, -1)) : undefined} close={close} />
+    </div>,
+    document.body,
+  );
+}
+
+export function Handbook() {
+  return useSyncExternalStore(hear, () => way).length === 0 ? null : <Open />;
+}

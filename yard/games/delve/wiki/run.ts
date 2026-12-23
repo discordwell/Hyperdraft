@@ -1,0 +1,76 @@
+// The run between the fights, for a player who asks of it: the map's stops in the glossary (index.ts), and the pages the
+// Rules' ask box finds by the words a player brings (terms.ts `pages`), each number read from the economy.
+
+import type { OwnPage } from "../../../packages/wiki/src/registry.ts";
+import { game } from "../content/index.ts";
+
+const ECO = game.content.economy;
+
+/** A count as a person says it, up to twelve; a larger one in digits. */
+export const said = (n: number): string => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] ?? String(n);
+export const pct = (bps: number): string => `${Math.round(bps / 100)}%`;
+
+/**
+ * The map's stops in the glossary, each linked from the front page's basics (W1 r1 p1, looker-rules F10): what each holds,
+ * from the map's kinds and the economy.
+ */
+export const STOPS: readonly { readonly id: string; readonly name: string; readonly line: string; readonly said: readonly string[] }[] = [
+  { id: "fight", name: "Fight", line: "It holds a fight. Won, it pays ore beyond what you dig in it.", said: ["Fights"] },
+  {
+    id: "hard-fight",
+    name: "Hard fight",
+    line: `It holds a harder fight. Won, it pays more gold than a Fight, and offers ${said(ECO.eliteRelicOffer ?? 0)} keepsake beside its cards.`,
+    said: ["Hard fights"],
+  },
+  { id: "event", name: "Event", line: "Something you come across: each choice there costs you something, or is a gamble, and you may always walk on.", said: ["Events"] },
+  { id: "rest", name: "Rest", line: `One night at home, spent one way: sleep and heal ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing; or sit up with Keld, who raises any one card a tier for no ore, as high as her forge goes in that act; or burn a card, out of your deck for good.`, said: ["Rests"] },
+  { id: "trader", name: "Trader", line: "A card of yours pays for one of the Trader's of the same rarity. For gold the Trader sells keepsakes and cards no fight gives, and takes a card out of your deck.", said: ["the Trader"] },
+];
+
+/** What a stop holds, as the glossary says it. */
+const stop = (id: string): string => STOPS.find((x) => x.id === id)!.line;
+const missing = (bps: number): string => (bps === 10000 ? "all" : `${pct(bps)} of`);
+const SLEEP = Math.floor((ECO.maxHp * ECO.restHeal) / 10000);
+
+/**
+ * The run's pages in the Rules, each by the words a player types for it.
+ * Regression (a fresh player, 2026-12-22): "rest", typed in the Rules, was answered with what a tier is, and "boss",
+ * "map", "shop" and "elite" with nothing.
+ */
+export const RUN_PAGES: readonly OwnPage[] = [
+  { id: "run.rest", title: "Rest", text: stop("rest"), asks: ["rests", "resting", "sleep", "camp", "campfire", "bed", "burn"] },
+  {
+    id: "run.trader",
+    title: "Trader",
+    text: `${stop("trader")} The first card taken out costs ${ECO.removal.base} gold, and each one after it ${ECO.removal.step} more.`,
+    asks: ["shop", "shops", "store", "merchant", "vendor", "buy", "sell", "trade", "trading", "swap", "remove a card", "remove cards", "get rid of a card"],
+  },
+  { id: "run.hard-fight", title: "Hard fight", text: stop("hard-fight").replace("It holds a harder fight.", "A stop on the map with a harder fight."), asks: ["elite", "elites", "hard fights"] },
+  { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the course. Work fires them from left to right, then the foes act. You win when every foe has fallen.", asks: ["battle", "combat"] },
+  { id: "run.event", title: "Event", text: stop("event"), asks: ["events", "gamble"] },
+  {
+    id: "run.map",
+    title: "The map",
+    text: `Each act is a map of ${game.content.map?.rows ?? 0} rows of stops joined by paths, and you take one stop a row. A stop is a fight, a Hard fight, an Event, the Trader or a Rest. The act's boss waits at the end.`,
+    asks: ["map", "maps", "path", "paths", "route", "stop", "stops", "room", "rooms"],
+  },
+  {
+    id: "run.boss",
+    title: "Boss",
+    text: `The last fight of each act is with its boss. It pays more gold than any other fight, and offers rare cards only. Then you heal ${missing(ECO.bossHealMissing.regular)} the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard), and the next act starts. Beat the third boss and you win the run.`,
+    asks: ["bosses", "last fight", "final fight"],
+  },
+  {
+    id: "run.healing",
+    title: "Healing",
+    text: `After each fight won you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard). Sleep at a Rest to heal ${SLEEP}. A boss beaten heals ${missing(ECO.bossHealMissing.regular)} the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard).`,
+    asks: ["heal", "heals", "recover", "health back", "more health", "get health"],
+  },
+  {
+    id: "run.reward",
+    title: "After a fight",
+    text: `After a fight won you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and the forge spends the ore you dug. Then you take one of ${said(ECO.offerSize ?? 0)} cards, or skip them.`,
+    asks: ["reward", "rewards", "skip"],
+  },
+  { id: "run.ends", title: "How a run ends", text: "A run is three acts, each ending in a boss. Beat the third boss and you win. Lose all your health and the run is over.", asks: ["win", "lose", "die", "dead", "death", "game over", "act", "acts"] },
+];

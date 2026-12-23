@@ -6,7 +6,7 @@
 // the Ragpicker's whole shown hit past no Block.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid } from "@yard/core";
+import { actionKey, parseSpendPayload, spendAction } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { frameSessions } from "./frames.ts";
 import { Session } from "../../src/shared/session/session.ts";
@@ -26,19 +26,23 @@ describe("previews", () => {
       }
     }
     expect(plays).toBeGreaterThan(100);
-  });
+    // Every legal play of every recorded state: 1.8 s alone on the doubled pool's frames (2026-12-20); the default 5 s
+    // cut the test off beside the suite's other files on a loaded machine.
+  }, 30_000);
 
   it("read the coming enemy turn's damage past the next turn's new intents (S2)", () => {
     const s = Session.newRun(noir, { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" }, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+    // Nobody swings on turn 1, so on to the first turn the Ragpicker does.
+    if (!s.act(actionKey(spendAction([]))).ok) throw new Error("the first turn does not end");
     const obs = s.obs();
     if (obs.screen.view !== "encounter") throw new Error("not in the cold open");
-    const pick = (name: string): CardUid => obs.screen.view === "encounter" ? obs.screen.hand.find((h) => h.name === name)!.uid : (0 as CardUid);
-    const p = s.plan([pick("Shot of Rye"), pick("Case File")], false);
-    expect(p).not.toBeNull();
-    expect(p!.landing.filled.filter((f) => !f.optional)).toHaveLength(2);
-    // The Ragpicker's shown hit, as the game numbers it (his Hook), all of it past no Block.
+    // The spend that fills most of the case, short of closing it: what it brings in and shows for the turn after counts for nothing.
+    const plans = obs.legal.flatMap((l) => (l.action.t === "endTurn" ? [s.plan(parseSpendPayload(l.action.payload)!.spend, false)!] : [])).filter((x) => !x.closes);
+    const p = plans.reduce((a, b) => (b.landing.filled.length > a.landing.filled.length ? b : a));
+    expect(p.landing.filled.length).toBeGreaterThan(0);
+    // The shown hit, as the game numbers it, all of it past no Block.
     const shown = obs.screen.enemies.flatMap((e) => e.intent?.parts ?? []).reduce((n, part) => n + (part.part === "hit" ? part.hits * part.perHit : 0), 0);
     expect(shown).toBeGreaterThan(0);
-    expect([p!.afterBlock, p!.unknown, p!.closes]).toEqual([shown, [], false]);
+    expect([p.afterBlock, p.unknown, p.closes]).toEqual([shown, [], false]);
   });
 });

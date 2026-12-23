@@ -1,0 +1,240 @@
+// The fight's hand, piles and figures on a phone (the YARD kit, delve stage 2, 2026-12-19). A card in the hand is a
+// tab with its name, its width as pips and its tier as its frame's ink: a tap picks it up and opens its sheet (its face
+// and words, phone/sheet.tsx), a tap on a block then lays it; a drag from the tab lays it too, the stage in sight. The
+// three piles are one control whose tap lists them, the draw and discard piles each a way into its drawer. A tap on a
+// figure's column (its move, its figure, its plate) lists who it is and every chip on it, by name, with its words.
+
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
+import type { Says } from "../../../../packages/shell/src/page.ts";
+import { saysAttrs } from "../../../../packages/shell/src/page.ts";
+import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { CardOf } from "../../../../packages/shell/src/ui/card/page.tsx";
+import { arrivedStyle, useArrived } from "../../../../packages/shell/src/ui/presence.ts";
+import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
+import { glyphs as glyphTable } from "../glyphs.tsx";
+import { CONTROL, VALUE, ZONE } from "../shape.tsx";
+import { cardFrame } from "../skin.tsx";
+import type { LeftChip } from "../left.tsx";
+import { LeftChips, LitRing, litDelay } from "../left.tsx";
+import type { Faced } from "../table.tsx";
+import type { PhoneFightLayout } from "./fight.tsx";
+import { TAB_PAD, TAB_PIP, phoneHandSlots } from "./fight.tsx";
+import { TAP, lineH } from "./rect.tsx";
+import { HAND_SAYS, useSaid } from "./words.tsx";
+
+/** A hand card as the fight draws it. */
+export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced; readonly chips: readonly LeftChip[]; readonly order: number | null; readonly firing: boolean };
+
+/** The ghost a tab's drag carries: a small card, standing over the finger so the finger hides none of it. */
+export const TAB_GHOST = { w: 88, h: 123 } as const;
+
+/** A hand card's tab: a tap picks it up, a drag lays it; its ghost is a small card over the finger. */
+function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lines: number; readonly lh: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
+  const tip = useSaid(props.item.faced.said, { acts: true }, HAND_SAYS);
+  const { item, r } = props;
+  const pips = Array.from({ length: Math.max(1, item.width) }, (_, i) => i);
+  const style: CSSProperties = {
+    ...at(r),
+    boxSizing: "border-box",
+    padding: `${TAB_PAD}px ${TAB_PAD}px`,
+    borderRadius: 6,
+    border: "2px solid var(--card-frame)",
+    background: props.aimed ? "var(--focus)" : "var(--card)",
+    color: props.aimed ? "var(--on-focus, var(--on-card))" : "var(--on-card)",
+    opacity: props.can ? 1 : 0.62,
+    transform: props.aimed ? "translateY(-6px)" : item.order === null ? undefined : "translateY(-3px)",
+    transition: `transform var(--t-fast) ${litDelay(item.order ?? 0)}`,
+    // A card a finger can drag takes no pan of the browser's, in a row that scrolls too: its drag slides the row (the
+    // shell's ui/drag.ts `handRow`).
+    touchAction: props.pan && props.onDown === undefined ? "pan-x" : "none",
+    display: "flex",
+    alignItems: "center",
+    overflow: "hidden",
+    ...cardFrame(item.tier),
+  };
+  return (
+    <div
+      {...tip}
+      {...(props.says === null ? {} : saysAttrs(props.says))}
+      role="button"
+      aria-label={item.faced.face.title}
+      aria-pressed={props.aimed}
+      data-hand-card={item.uid}
+      data-card-uid={item.uid}
+      data-card-zone={ZONE.hand}
+      data-tab=""
+      onPointerDown={(e) => {
+        tip.onPointerDown?.(e);
+        if (props.onDown === undefined) return;
+        const t = designRect(e.currentTarget);
+        props.onDown(e, { x: t.x + t.w / 2 - TAB_GHOST.w / 2, y: t.y - TAB_GHOST.h - 8, w: TAB_GHOST.w, h: TAB_GHOST.h });
+      }}
+      onClick={props.onPick}
+      style={style}
+    >
+      <span aria-hidden="true" style={{ position: "absolute", left: TAB_PAD, top: 1, display: "flex", gap: TAB_PIP.gap }}>
+        {pips.map((i) => (
+          <span key={i} style={{ width: TAB_PIP.w, height: TAB_PIP.h, borderRadius: 1, background: "currentColor", opacity: 0.85 }} />
+        ))}
+      </span>
+      <span className="display" style={{ fontSize: props.px, lineHeight: `${props.lh}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none", width: "100%" }}>
+        {item.faced.face.title}
+      </span>
+      {item.chips.length > 0 && (
+        // At the foot, right: under a name of one line, beside the short second line of a name of two.
+        <span style={{ position: "absolute", right: 0, bottom: 0, display: "flex", gap: 2, pointerEvents: "none" }}>
+          <LeftChips chips={item.chips} u={0.6} />
+        </span>
+      )}
+      <CardOf face={item.faced.face} />
+      {item.order !== null && <LitRing order={item.order} radius={6} inside />}
+    </div>
+  );
+}
+
+/** The hand's row of tabs in `l.hand`; a row too long for its room scrolls along. */
+export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: readonly HandItem[]; readonly aim: number | null; readonly can: (uid: number) => boolean; readonly says: (uid: number) => Says | null; readonly onDown: ((uid: number) => (e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: (uid: number) => void }) {
+  const tabs = phoneHandSlots(props.l, props.hand.map((h) => h.faced.face.title));
+  return (
+    <div data-zone={ZONE.hand} style={{ ...at(props.l.hand), overflowX: tabs.scrolls ? "auto" : "visible", overflowY: "hidden", zIndex: "var(--z-live)" }}>
+      <div style={{ position: "relative", width: tabs.scrolls ? tabs.span : "100%", height: "100%" }}>
+        {props.hand.map((h, i) => (
+          <Tab key={h.uid} item={h} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} lh={tabs.lh} aimed={props.aim === h.uid || h.firing} can={props.can(h.uid)} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A row of a popout's list: a glyph (or `lead`, a mark drawn as words, as a forecast's arrow), a title and its words.
+ */
+export type Listed = { readonly glyph: string; readonly lead?: string; readonly title: string; readonly line: string; readonly n?: number | null; readonly go?: { readonly control: string; readonly label: string; readonly run: () => void } };
+
+/** What a list's rows say, as one key: an open popout redraws its list when it changes. */
+export const listedKey = (rows: readonly Listed[]): string => rows.map((x) => `${x.glyph}${x.lead ?? ""}:${x.title}:${x.n ?? ""}:${x.line}`).join("|");
+
+/**
+ * A tap target's words with its list under them (a figure's column, a block, the things beside the course, the rim):
+ * the words as they are where nothing is listed.
+ */
+export function listedWords(words: TipWords, rows: readonly Listed[]): TipWords {
+  return rows.length === 0 ? words : { ...words, extra: { key: listedKey(rows), node: <ListedRows rows={rows} /> } };
+}
+
+/** The titles a target lists, on the target, for the harness and the tests: what a tap there names. */
+export const listsAttrs = (rows: readonly Listed[]): Readonly<Record<string, string>> => (rows.length === 0 ? {} : { "data-lists": rows.map((x) => x.title).join(" | ") });
+
+/** A row's name with its number, said once: a mark's own title may end in it ("Snaps back 6"). */
+const rowName = (x: Listed): string => (x.n === undefined || x.n === null || x.title.endsWith(` ${x.n}`) ? x.title : `${x.title} ${x.n}`);
+
+/**
+ * The rows a popout lists, each a glyph, its name and its words with their terms marked; a row that opens something
+ * holds its button. Regression (2026-12-21): the words were plain text, so a held foe, block or pile named Guard, a
+ * cairn or the front foe with no way on to what they are (the owner's ask for keywords: every one opens its words).
+ */
+export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNode {
+  return (
+    <ul data-listed="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
+      {props.rows.map((x, i) => (
+        <li key={`${x.glyph}-${i}`} style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 6, alignItems: "start", fontSize: 13, lineHeight: 1.3 }}>
+          {x.lead === undefined ? (
+            <Glyph name={x.glyph} size={20} />
+          ) : (
+            <span aria-hidden="true" className="display" style={{ fontSize: 16, lineHeight: "20px", textAlign: "center" }}>
+              {x.lead}
+            </span>
+          )}
+          <span>
+            <b>{rowName(x)}</b>
+            {x.line === "" ? null : <> <Words text={x.line} /></>}
+            {x.go !== undefined && (
+              <button
+                type="button"
+                data-control={x.go.control}
+                onClick={() => {
+                  tips.clear();
+                  x.go!.run();
+                }}
+                style={{ display: "block", marginTop: 4, minHeight: TAP, minWidth: TAP * 2, fontSize: 14 }}
+              >
+                {x.go.label}
+              </button>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The three piles' one control: the draw pile's count and the discard pile's on it; a tap lists all three. */
+export function PhonePiles(props: { readonly r: Rect; readonly draw: number | null; readonly discard: number | null; readonly exhausted: number | null; readonly openDraw: () => void; readonly openDiscard: () => void }) {
+  const kind = useInputKind();
+  const rows: Listed[] = [
+    { glyph: "draw", title: "Draw pile", n: props.draw, line: "Cards still to draw. When it runs out, the discard pile is shuffled in.", ...(props.draw !== null && props.draw > 0 ? { go: { control: CONTROL.draw, label: "See them", run: props.openDraw } } : {}) },
+    { glyph: "discard", title: "Discard pile", n: props.discard, line: "Cards the Work fired, and the rest of the hand at the end of the turn.", ...(props.discard !== null && props.discard > 0 ? { go: { control: CONTROL.discard, label: "See them", run: props.openDiscard } } : {}) },
+    { glyph: "exhausted", title: "Out of the fight", n: props.exhausted, line: "Cards that stand on the course, and cards used up, until the fight ends." },
+  ];
+  const words: TipWords = { title: "Your piles", line: "", extra: { key: `piles-${props.draw}-${props.discard}-${props.exhausted}`, node: <ListedRows rows={rows} /> } };
+  const tip = useTip(words, { acts: false });
+  const n = (v: number | null) => (v === null ? "" : String(v));
+  return (
+    <div
+      {...tip}
+      data-piles=""
+      role="img"
+      aria-label={`Draw pile ${n(props.draw)}, discard pile ${n(props.discard)}, out of the fight ${n(props.exhausted)}`}
+      // A mouse on a phone's box opens the draw pile, as the desk's pile does; a finger's tap lists the three.
+      onClick={() => {
+        if (kind !== "touch" && props.draw !== null && props.draw > 0) props.openDraw();
+      }}
+      className="display"
+      style={{ ...at(props.r), display: "grid", gridTemplateRows: "1fr 1fr", alignItems: "center", justifyItems: "start", fontSize: 13, lineHeight: 1, borderRadius: 6, background: "color-mix(in srgb, var(--plate) 70%, transparent)", color: "var(--on-plate)", padding: "2px 4px", boxSizing: "border-box", zIndex: "var(--z-live)" }}
+    >
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+        <Glyph name="draw" size={16} />
+        <span data-value-of={VALUE.draw}>{n(props.draw)}</span>
+      </span>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+        <Glyph name="discard" size={16} />
+        <span data-value-of={VALUE.discard}>{n(props.discard)}</span>
+      </span>
+    </div>
+  );
+}
+
+/** A glyph's name as the game's glyph table names it. */
+export const glyphTitle = (g: string): string => (glyphTable as Readonly<Record<string, { readonly title: string }>>)[g]?.title ?? g;
+
+/**
+ * A figure's column: a tap opens its words and every chip's on it, its forecast too (rule 1: nothing only by hover).
+ * `rim`: the rim of the light's column, whose figures wait past it, has no figure of its own to arrive.
+ */
+export function PhoneColumn(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords; readonly rows: readonly Listed[]; readonly rim?: boolean; readonly page?: string | null }) {
+  // A foe's column opens its page in the wiki from its words (things.tsx `foePage`).
+  const tip = useTip(listedWords(props.words, props.rows), { acts: false, focusable: false, page: props.page ?? null });
+  const arrived = useArrived(props.figure) || props.rim === true;
+  if (!arrived) return null;
+  return <span {...tip} {...listsAttrs(props.rows)} data-figure-tip={props.figure} data-column-of={props.figure} role="img" aria-label={props.words.title} style={{ ...at(props.r), zIndex: 1, ...arrivedStyle(arrived) }} />;
+}
+
+/**
+ * Every chip on a figure as a column's list reads it: its move's chips, its statuses, the course's marks on it, and
+ * last what the course as laid leaves of it (its after tag, whose own chip takes no press on a phone: verify-r1, a
+ * foe's forecast was read by hover alone).
+ */
+export function chipsListed(intent: { readonly chips: readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly tip: string }[] } | null, statuses: readonly { readonly glyph: string; readonly n: number; readonly tip: string }[], marks: readonly { readonly glyph: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } }[] = [], after: Listed | null = null): Listed[] {
+  return [
+    ...(intent?.chips ?? []).map((c): Listed => ({ glyph: c.glyph, title: glyphTitle(c.glyph), n: c.n === null ? null : c.times > 1 ? null : c.n, line: c.tip })),
+    ...statuses.map((c): Listed => ({ glyph: c.glyph, title: glyphTitle(c.glyph), n: c.n, line: c.tip })),
+    ...marks.map((m): Listed => ({ glyph: m.glyph, title: m.tip.title, n: m.n, line: m.tip.line })),
+    ...(after === null ? [] : [after]),
+  ];
+}

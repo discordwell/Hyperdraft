@@ -104,8 +104,9 @@ SEGMENTS = (
 # game's RNG. tests/ai/mtg/test_port.py finds the set from behaviour (the chance census) and fails
 # when it differs. A trigger of another permanent (a landfall draw) is not counted.
 CHANCE_CARDS: frozenset[str] = frozenset({
-    "Aang's Iceberg", "Accumulate Wisdom", "Agna Qel'a", "Analyze the Pollen", "Boomerang Basics", "Consult the Star Charts",
-    "Deep-Cavern Bat", "Doomsday Excruciator", "Duress", "Earthbender Ascension", "Elegant Parlor",
+    "Aang's Iceberg", "Accumulate Wisdom", "Agna Qel'a", "Analyze the Pollen", "Beza, the Bounding Spring",
+    "Boomerang Basics", "Consult the Star Charts",
+    "Deep-Cavern Bat", "Doomsday Excruciator", "Duress", "Earthbender Ascension", "Elegant Parlor", "Elixir",
     "Escape Tunnel", "Fabled Passage", "Fecund Greenshell", "Insatiable Avarice", "Jeskai Revelation",
     "Meticulous Archive", "Nature's Rhythm", "Promising Vein", "Quantum Riddler", "Stock Up", "The End",
     "Thundering Falls", "Ugin, Eye of the Storms", "Undercity Sewers", "Vivien Reid", "Winternight Stories",
@@ -1018,7 +1019,7 @@ def _attack_actions(game: Any, d: Decision) -> list[Action]:
 def _block_actions(game: Any, d: Decision) -> list[Action]:
     """Every way to block, fewest blockers first, up to ``MAX_LISTED``. Only pairs that may meet are put together, and
     the ways the rules refuse as a whole (a lone blocker before menace) count too: four flyers and a creature on the
-    ground against ten blockers have 1,024 ways among ten million that try to block a flyer."""
+    ground against ten blockers have 1,024 ways among sixty million that try to block a flyer."""
     cm = game.combat_manager
     may_block: dict[str, list[str]] = {}
     for blocker, attacker in _block_pairs(game, d.seat):

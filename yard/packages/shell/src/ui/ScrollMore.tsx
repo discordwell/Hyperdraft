@@ -7,7 +7,7 @@
 // end lost 44 px of scroll as its strip went, and the Study after the first upgrade opened 44 px higher.
 
 import type { RefObject } from "react";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../app/box.ts";
 import { PHONE } from "../theme/css.ts";
 import { useTip } from "./Tip.tsx";
@@ -17,47 +17,105 @@ function moreBelow(el: HTMLElement): boolean {
   return el.scrollHeight - el.scrollTop - el.clientHeight > 4;
 }
 
-/** The strip's height. */
+/** The strip's height on the desk. */
 const STRIP = 44;
+/**
+ * The strip's height on a phone: its button's (a tap's) and its hairline, with room to spare, so the button stands
+ * whole inside the strip and the window. Regression (shell-mend, 2026-12-20; the phone verifiers): a 44 px button in a
+ * 44 px strip with a hairline on top reached a pixel below the window at every phone size (WebKit's settings and deck
+ * drawers, 603,387 64x44 at 932x430; 800x360 in Chromium).
+ */
+export const PHONE_STRIP = PHONE.tap + 4;
 
-/** Whether `el` overflows the room it has without the strip (`strip`: the strip is under it now). */
-function overflows(el: HTMLElement, strip: boolean): boolean {
-  return el.scrollHeight - el.clientHeight - (strip ? STRIP : 0) > 4;
+/** Whether `el` overflows the room it has without the strip (`strip`: the strip, `h` tall, is under it now). */
+function overflows(el: HTMLElement, strip: boolean, h: number): boolean {
+  return el.scrollHeight - el.clientHeight - (strip ? h : 0) > 4;
 }
 
-/** The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. */
-export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string }) {
+/** What a finger presses in a list. */
+const PRESSED = 'button, a[href], input, select, textarea, [role="button"], [data-control], [data-tip]';
+
+/**
+ * On a phone, the room the list `el` gives up at its foot, at rest (scrolled to its top), so that no control stands cut
+ * there with less than a tap of it in sight: from the foot it has with none given up (`given` now) to the top of the
+ * first control it would cut, which then stands wholly below the fold. Regression (shell-mend, 2026-12-20; the phone
+ * verifiers): the settings' Names buttons showed 33 to 37 px above the strip at 932x430, Motion's last 10 to 14 px at
+ * 750x340, each pressed there only on that part until the list was scrolled.
+ */
+function footRoom(el: HTMLElement, given: number): number {
+  const box = el.getBoundingClientRect();
+  const full = box.bottom + given;
+  let foot = full;
+  for (let pass = 0; pass < 4; pass++) {
+    let next = foot;
+    for (const c of el.querySelectorAll<HTMLElement>(PRESSED)) {
+      const r = c.getBoundingClientRect();
+      if (r.height < 1 || r.height > box.height) continue;
+      if (r.top < next && r.bottom > next && next - r.top < Math.min(PHONE.tap, r.height) - 0.5) next = r.top;
+    }
+    if (next === foot) break;
+    foot = next;
+  }
+  return Math.max(0, Math.ceil(full - foot));
+}
+
+/**
+ * The room a list gives up at its foot after a read, `given` the room it held before it: `footRoom`'s while the strip is
+ * drawn (`strip`), since the room is the strip's margin, and none while it is not. Regression (delve-wiki, 2026-12-21): a
+ * drawer whose cards scroll in a box of their own never overflows, so it draws no strip; a card crossing its foot gave it
+ * room no page drew, measured from there again on the next render, and the room went round 20, 40, 0 until React stopped
+ * the page (error 185, a blank page: the deck's drawer in a fight at 932x430 with Names on).
+ */
+export function footGiven(el: HTMLElement, given: number, strip: boolean): number {
+  return strip ? footRoom(el, given) : 0;
+}
+
+/**
+ * The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. `foot`: on a
+ * phone the list gives up its foot at rest so no control stands cut there (`footRoom`; a drawer's list asks it). Not
+ * every list asks it: a picture with words that it hides wholly below the fold is read as clipped by the desk's
+ * clipping verdict (gfx/facts.ts reads a picture before it reads a scroller), as the bench's
+ * fence price was at 750x340. `bare`: the strip has no ground of its own, for a list as narrow as what it holds, where it
+ * was a dark box round the button (the deck a card is taken out of, on a phone).
+ */
+export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string; readonly foot?: boolean; readonly bare?: boolean }) {
   const [more, setMore] = useState(false);
   const [strip, setStrip] = useState(false);
+  // The room given up at the list's foot on a phone (`footRoom`), held while the list is scrolled.
+  const [given, setGiven] = useState(0);
   const tip = useTip({ title: "More below", line: "Scroll, or press here." });
   // On a phone the press is a tap's size: the strip's whole height.
   const phone = useForm() === "phone";
+  const h = phone ? PHONE_STRIP : STRIP;
   // Read on every render (the list's content may have changed), and on each scroll and resize.
-  useLayoutEffect(() => {
-    const el = props.list.current;
-    if (el === null) return;
+  const read = (el: HTMLElement) => {
     setMore(moreBelow(el));
-    setStrip((s) => overflows(el, s));
+    setStrip((s) => overflows(el, s, h + (props.foot === true ? given : 0)));
+    if (phone && props.foot === true && el.scrollTop === 0) setGiven((g) => footGiven(el, g, strip));
+  };
+  const latest = useRef(read);
+  useLayoutEffect(() => {
+    latest.current = read;
+    const el = props.list.current;
+    if (el !== null) read(el);
   });
   useEffect(() => {
     const el = props.list.current;
     if (el === null) return;
-    const read = () => {
-      setMore(moreBelow(el));
-      setStrip((s) => overflows(el, s));
-    };
-    el.addEventListener("scroll", read, { passive: true });
-    const ro = new ResizeObserver(read);
+    const onRead = () => latest.current(el);
+    el.addEventListener("scroll", onRead, { passive: true });
+    const ro = new ResizeObserver(onRead);
     ro.observe(el);
     return () => {
-      el.removeEventListener("scroll", read);
+      el.removeEventListener("scroll", onRead);
       ro.disconnect();
     };
   }, [props.list]);
   if (!strip) return null;
-  if (!more) return <div data-scroll-end={props.name} aria-hidden="true" style={{ flex: "none", height: STRIP }} />;
+  const room = phone && props.foot === true && given > 0 ? { marginTop: given } : {};
+  if (!more) return <div data-scroll-end={props.name} aria-hidden="true" style={{ flex: "none", height: h, ...room }} />;
   return (
-    <div data-scroll-more={props.name} style={{ flex: "none", height: STRIP, display: "flex", alignItems: "center", justifyContent: "center", background: "color-mix(in srgb, var(--ink) 82%, transparent)", borderTop: "var(--stroke-hair) dashed var(--paper)" }}>
+    <div data-scroll-more={props.name} style={{ flex: "none", height: h, ...room, display: "flex", alignItems: "center", justifyContent: "center", ...(props.bare === true ? {} : { background: "color-mix(in srgb, var(--ink) 82%, transparent)", borderTop: "var(--stroke-hair) dashed var(--paper)" }) }}>
       <button
         type="button"
         {...tip}

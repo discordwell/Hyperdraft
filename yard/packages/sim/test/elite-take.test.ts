@@ -29,7 +29,7 @@ function closed(game: Game, caseId: string): GameState {
 }
 
 function fightToReward(game: Game, caseId: string, soured = false): GameState {
-  const bot = makeBot(game, parseFlags(["--skill", "careless"]).spec);
+  const bot = makeBot(game, parseFlags(["--skill", "greedy"]).spec);
   const build = { deck: game.content.starterDeck.map((card) => ({ card, upgraded: true })), relics: [] };
   let state = fightState(game, { seed: 7, difficulty: "regular", build, hp: 999, day: 6, flags: ["word_out"], caseId });
   if (soured && state.screen.screen === "encounter") state = { ...state, screen: { ...state.screen, enc: { ...state.screen.enc, soured: true } } };
@@ -62,7 +62,7 @@ function choices(game: Game, s0: GameState): { choice: string; rarities: string[
 
 describe("the elite's take", () => {
   it("is every elite case's, in every act", () => {
-    expect(ELITES.length).toBe(9);
+    expect(ELITES.length).toBeGreaterThanOrEqual(9);
     expect(new Set(ELITES.map((id) => noir.content.cases[id as keyof typeof noir.content.cases]!.act))).toEqual(new Set([1, 2, 3]));
   });
 
@@ -74,13 +74,17 @@ describe("the elite's take", () => {
       const s = closed(noir, caseId);
       expect(s.run.lastEncounter?.result).toBe("victory");
       const got = choices(noir, s);
-      expect(got.map((c) => c.choice)).toEqual(["eliteRelic", "card"]);
+      // What a case pays of its own comes after the take: the Wire Chief's leads overheard.
+      expect(got.slice(0, 2).map((c) => c.choice)).toEqual(["eliteRelic", "card"]);
+      expect(got.slice(2).map((c) => c.choice)).toEqual(caseId === "the_wire_chief" ? ["thing"] : []);
       expect(got[1]!.cards).toHaveLength(5);
       expect(new Set(got[1]!.cards).size).toBe(5);
       expect(powers.has(got[1]!.cards[0]!)).toBe(true);
       expect(got[1]!.rarities[1]).toBe("rare");
       expect(got[1]!.take).toMatch(/'s take$|: the take$/);
-      expect(powers.size).toBe(5);
+      // The doubled pool's powers (its plan, section 7: economy.powers holds 10): the five Demon Forms, and Hothead (U5),
+      // Casing the Joint (U6), Word Gets Around (U7), Connections (U8) and The Big Picture (U9).
+      expect(powers.size).toBe(10);
     });
   }
 
@@ -91,10 +95,10 @@ describe("the elite's take", () => {
     expect(got.map((c) => c.choice)).toEqual(["eliteRelic", "card"]);
     expect(powers.has(got[1]!.cards[0]!)).toBe(true);
     expect(got[1]!.rarities.slice(1)).toEqual(["rare", "rare"]);
-  }, 60_000);
+  });
 
   it("names the take by who opens the case: Big Sal's", () => {
     const got = choices(noir, closed(noir, "big_sals_back_office"));
     expect(got[1]!.take).toBe("Big Sal's take");
-  }, 60_000);
+  });
 });

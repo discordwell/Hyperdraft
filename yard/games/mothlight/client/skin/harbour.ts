@@ -1,4 +1,15 @@
-export const harbourStyle = `.harbour h1 {font: normal 78px Georgia,serif!important; letter-spacing:.045em; color:#fff3ce; text-shadow:0 2px 22px #ffb94f77}
-      .harbour [data-words=story]{max-width:380px!important;line-height:1.5;color:#e7e0cf}
-      .harbour button{border:1px solid #c39d62!important;border-radius:3px!important;letter-spacing:.14em;background:#091525ce!important;color:#ffe8b8!important}
-      .harbour button:hover,.harbour button:focus-visible{background:#503922!important}`;
+// The title over the harbour (pages/title.tsx): the moon's half of the picture is left alone; the name and its three ways
+// on stand in the dark half, the first of them lit. The words' case is set here as in skin/pages.ts, for the title stands
+// before the script that adds those rules has come (packages/shell/src/app/early.ts).
+export const harbourStyle = `
+.title-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
+.title-side { position: absolute; left: max(26px, calc(118 * var(--u))); top: 0; bottom: 0; width: max(240px, 36%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: max(12px, calc(44 * var(--u))); padding-bottom: calc(40 * var(--u)); }
+.harbour .name { text-transform: none; font-family: var(--font-display); font-size: max(46px, calc(122 * var(--u))); line-height: 1; letter-spacing: -0.01em; color: #eaf3f6; text-shadow: 0 0 calc(50 * var(--u)) #7fb6be55; }
+.harbour .name span { color: #ffd489; text-shadow: 0 0 calc(34 * var(--u)) #ffb94fb0, 0 0 calc(90 * var(--u)) #ff9c3a66; }
+.harbour nav { display: flex; flex-direction: column; align-items: flex-start; gap: max(2px, calc(8 * var(--u))); margin-left: calc(-22 * var(--u)); }
+.harbour nav button { text-transform: none; letter-spacing: 0.005em; min-height: max(44px, calc(56 * var(--u))); padding: 0 calc(24 * var(--u)); border: none; border-radius: 999px; background: none; color: #cfdee6; font-size: max(18px, calc(29 * var(--u))); transition: color 140ms, background 140ms; }
+.harbour nav button.first { background: #ffcf78; color: #1a1c33; margin: 0 0 calc(8 * var(--u)) calc(22 * var(--u)); padding: 0 max(20px, calc(38 * var(--u))); box-shadow: 0 0 calc(40 * var(--u)) #ffb94f4d; }
+.harbour nav button:not(.first):hover { color: #ffd489; }
+.harbour .before { display: grid; justify-items: start; gap: max(4px, calc(10 * var(--u))); min-height: calc(60 * var(--u)); color: #a9c3d0; font-size: max(14px, calc(20 * var(--u))); }
+.harbour nav button.first:hover { background: #ffe0a4; }
+`;

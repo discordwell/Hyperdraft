@@ -1,52 +1,43 @@
-// What a card the line fires grows with (unit line-words; HJ `scales`; 13.7): for a reader, its count in
-// `SCALE_COUNTS`'s words; for every other card, none. Owe It's "gifts you have" is the line's to state (11.2).
-//
-// A reader's count, its words and its step at a tier are read here once (`readerAt`), under the game's tuning, so the
-// statement (`lineScales`) and the card's words (`line/words.ts`) cannot say two things: fork quick-line's `seven` arm
-// makes Roll Away 1 more a flip. The words a
-// card says a count with are the plan's `scalesSaid` (bible/plan.ts), which test/scales.test.ts holds equal to `SAID`.
-//
-// Every other card states nothing. Bail Out ("half the line"), Wind Up (a half turn more) and Crooked Grind ("if the
-// line has ridden") read the line, and none is a count the plan names: the line is what every trick raises, so stating
-// it would make every trick a feeder and Bail Out the scaler of every deck (13.5 and 13.7 name seven scalers).
+// What a card grows with (core `scales`; `mechanic.scales`, `mechanic.scales-said`): its reader's count and its clauses',
+// by the names the registry gives them (`effects.ts` `COUNTS`), and nothing for a card that counts nothing. The words a
+// card says a count with are in the same row, so the statement and the card's words read one table; `SCALES_SAID` is that
+// table as the plan states it (bible/plan.ts `scalesSaid`).
 
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
-import type { CardLine, LineCount, LineTuning } from "../types.ts";
-import { READS_IF, SCALE_COUNTS } from "../types.ts";
-import { cardLineOf } from "./data.ts";
-import { lineTuning } from "./tuning.ts";
+import type { CardLine, CountKey } from "../types.ts";
+import { cardFxOf, cardLineOf } from "./data.ts";
+import { COUNTS, fxScales } from "./effects.ts";
 
-/** The words a reader's text says its count with (13.7, the plan's `scalesSaid`), after "and N more". */
-export const SAID: Readonly<Record<LineCount, string>> = {
-  grinds: "for each grind in the line",
-  flips: "for each flip in the line",
-  ridden: "for each turn the line has ridden",
-  spinning: "if the line is spinning",
-  kinds: "for each kind of trick in the line",
-  bails: "if your line has bailed this fight",
-  gifts: "for each gift of the gods you have",
-};
+/** Each count's name in `scales`. */
+export const scaleOf = (k: CountKey): string => COUNTS[k].scale;
 
-/** What a reader reads under the game's tuning: its count as `scales` states it, the words its text says it with, its step at the tier, and whether it pays once (`READS_IF`). */
-export type ReaderRead = { readonly scale: string; readonly said: string; readonly per: number; readonly once: boolean };
+/** Each count by its name in `scales`, with the words a card says it with: a phrase, or a pattern where a sentence may open on it. */
+export const SCALES_SAID: Readonly<Record<string, string | RegExp>> = Object.fromEntries(
+  (Object.keys(COUNTS) as CountKey[]).map((k) => {
+    if (k === "spent") return [COUNTS[k].scale, /\bfor (?:each(?=[.,]|$)|each card(?! left)|every \d+\b(?! (?:Block you hold|spins on the bar)))|\bthat (?:many|much)\b(?! coin)/i];
+    // Coin for a wound is said as one amount.
+    if (k === "lost") return [COUNTS[k].scale, /\bfor each health you lose\b|\bthat much coin\b/i];
+    if (k === "spins") return [COUNTS[k].scale, /\bfor each spin on (?:the bar|it)\b|\bfor every \d+ spins on the bar\b/i];
+    // What is put on the bar for each thing there names it once: "put a spin on the bar for each grind on it".
+    // And where the whole bar has just been made one kind: "turn the bar into grinds, each adding 1 to the multiplier".
+    if (k === "flips" || k === "grinds" || k === "hands") {
+      const one = COUNTS[k].said.replace(/^for each | on the bar$/g, "");
+      return [COUNTS[k].scale, new RegExp(`\\bfor each ${one} on (?:the bar|it)\\b|\\bthe bar into ${one}s, each\\b`, "i")];
+    }
+    if (k === "block") return [COUNTS[k].scale, /\b(?:the|\d+) Block you hold\b|\bdouble your Block\b/i];
+    return [COUNTS[k].scale, COUNTS[k].noun === true ? new RegExp(`\\b${COUNTS[k].said}\\b`, "i") : COUNTS[k].said];
+  }),
+);
 
-/** A reader's count, words and step at a tier, under the game's tuning; null for a card that reads nothing. */
-export function readerAt(t: LineTuning, d: CardLine, tier: number): ReaderRead | null {
-  const r = d.reader;
-  if (r === undefined) return null;
-  const at = tier > 0 ? 1 : 0;
-  // Fork quick-line: `seven` is Roll Away at one more a flip (13.3).
-  const per = r.per[at] + (r.count === "flips" && t.quickLine === "seven" ? 1 : 0);
-  return { scale: SCALE_COUNTS[r.count], said: SAID[r.count], per, once: READS_IF[r.count] };
+/** The counts a card's line data grows with, its reader's first; none for a card that counts nothing. */
+export function dataScales(d: CardLine | null): readonly string[] {
+  if (d === null) return [];
+  return [...new Set([...(d.reader === undefined ? [] : [COUNTS[d.reader.count].scale]), ...fxScales((d.fx ?? []).flat())])];
 }
 
-/** The counts a card's line data grows with: a reader's count, the same at every tier; none for any other card. */
-export function dataScales(t: LineTuning, d: CardLine): readonly string[] {
-  const r = readerAt(t, d, 0);
-  return r === null ? [] : [r.scale];
-}
-
+/** The counts a card grows with, by name, over both its tiers. */
 export function lineScales(game: Game, card: CardDef): readonly string[] {
-  const d = card.type === "junk" ? null : cardLineOf(game, card);
-  return d === null ? [] : dataScales(lineTuning(game), d);
+  if (card.type === "junk") return [];
+  const d = cardLineOf(game, card);
+  return d === null ? fxScales((cardFxOf(card)?.fx ?? []).flat()) : dataScales(d);
 }

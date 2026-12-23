@@ -1,5 +1,5 @@
 // The client's sound as the shell plays it (audio.ts; L47, LN202): a table the shell can play, every sound of the cue
-// table drawn, and the beds chosen where the run stands on the client's own frames, the fixture's later acts among them.
+// table drawn, and the beds chosen where the run stands on the client's own frames, the later acts among them.
 // The table's own rules are audio/audio.test.ts's; the page heard is the gate's `audio.heard`. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/audio.test.tsx
 
@@ -7,12 +7,17 @@ import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
 import { encounterTag } from "../../../../packages/shell/src/page.ts";
+import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { BEDS } from "../../audio/beds.ts";
 import { SOUNDS, bedFor } from "../../audio/cues.ts";
 import { game } from "../../content/index.ts";
-import { audio, bedAt } from "../audio.ts";
-import { FIXTURE } from "../fixtures.ts";
+import { audio, audioOf, bedAt, bedsOf } from "../audio.ts";
+import { BOSSES_LATER } from "../acts.ts";
 import client from "../index.tsx";
-import type { BeastObs } from "../shape.tsx";
+import type { BeastObs, Shape } from "../shape.tsx";
 
 const arrived = (def: string): GameEvent => ({ e: "arrived", enemy: 7, def, hp: 30, cast: null, from: null }) as unknown as GameEvent;
 
@@ -31,18 +36,76 @@ describe("the client's sound", () => {
     expect(Object.keys(audio.sounds).sort()).toEqual([...SOUNDS].sort());
   });
 
-  it("hears the fixture's later bosses come in as bosses", () => {
-    for (const def of [FIXTURE.enemies.director, FIXTURE.enemies.scp3125]) expect(audio.event!(arrived(def)), def).toBe("thing.arrive.boss");
+  it("hears the later acts' bosses come in as bosses", () => {
+    for (const def of [BOSSES_LATER.enemies.director, BOSSES_LATER.enemies.scp3125]) expect(audio.event!(arrived(def)), def).toBe("thing.arrive.boss");
   });
 
   it("lays the bosses' bed under Act 1's and Act 2's boss fights and the gate's under the last, read off the client's own frames", () => {
     const at = (caseId: string) => fightsOf(caseId).map((o) => ({ ...bedAt(o), bed: bedFor("fight", bedAt(o)) }));
     const counting = at(game.content.acts[0].boss.fallback);
-    const director = at(FIXTURE.cases.director);
-    const gate = at(FIXTURE.cases.gate);
+    const director = at(BOSSES_LATER.cases.director);
+    const gate = at(BOSSES_LATER.cases.gate);
     for (const [name, got] of [["the Counting Man", counting], ["the Director", director], ["the gate", gate]] as const) expect(got.length, name).toBeGreaterThan(0);
     expect(new Set(counting.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 1, boss: true, bed: "boss" })]));
     expect(new Set(director.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 2, boss: true, bed: "boss" })]));
     expect(new Set(gate.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 3, boss: true, bed: "gate" })]));
+  });
+});
+
+// LN673 (the Mac's browser check of the hosted build, 2026-12-20): the first press downloaded all seven beds, about
+// 15 MB. The shell makes every file bed's element on the press that unlocks sound unless the game's beds load as they
+// are wanted (`GameAudio.loads`, block world's since ADDENDUM-15 item 2), and a browser fetches a bed's file as its
+// element is made. Each bed's file is asked for here as the shell's recording world makes its element.
+describe("the beds the Beast asks the browser for", () => {
+  const BUILT = Object.fromEntries(BEDS.flatMap((b) => [`../audio/built/${b.file}.webm`, `../audio/built/${b.file}.m4a`].map((p) => [p, `/assets/${p.slice(p.lastIndexOf("/") + 1)}`])));
+  const heard = { ...client, audio: audioOf(bedsOf(BUILT)) };
+
+  const flush = async () => {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+  };
+
+  function title() {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: heard, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    const world = new RecordingWorld();
+    let press: (() => void) | null = null;
+    installAudio(store, world, (fn) => ((press = fn), () => undefined));
+    const asked = () => world.elements.map((e) => e.src.slice(e.src.lastIndexOf("/") + 1, e.src.lastIndexOf(".")));
+    return { store, world, press: () => press!(), asked };
+  }
+
+  /** A run started and gone on through its first pages until its act's bed is asked for. */
+  function intoRun(p: ReturnType<typeof title>) {
+    p.store.newRun("regular", { seed: 1 });
+    p.store.settleNow();
+    for (let i = 0; i < 12 && !p.asked().includes("deep-cells"); i++) {
+      p.store.send({ kind: "continue" });
+      p.store.settleNow();
+    }
+  }
+
+  it("asks for no bed before the first press, the title's alone on it, and the run's when a run starts", async () => {
+    const p = title();
+    expect(p.store.getSnapshot().shell.screen).toBe("title");
+    expect(p.asked()).toEqual([]);
+    p.press();
+    await flush();
+    expect(p.asked()).toEqual(["cell"]);
+    expect(p.world.bedsHeard()).toEqual(["/assets/cell.webm"]);
+    intoRun(p);
+    await flush();
+    expect(p.asked()).toEqual(["cell", "deep-cells"]);
+    expect(p.world.bedsHeard()).toEqual(["/assets/deep-cells.webm"]);
+  });
+
+  it("plays the same element again when a bed comes back, and asks for no file twice", async () => {
+    const p = title();
+    p.press();
+    intoRun(p);
+    p.store.toTitle();
+    p.store.settleNow();
+    await flush();
+    expect(p.asked()).toEqual(["cell", "deep-cells"]);
+    expect(p.world.bedsHeard()).toEqual(["/assets/cell.webm"]);
   });
 });

@@ -5,13 +5,13 @@
 // plants.
 
 import { describe, expect, it } from "vitest";
-import type { EncSim, EnemyUid, GameState, Mechanic } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, foldEvents, intentHidden, legalAction, legalActions, newRun, observe, projectView, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
+import type { Action, EncSim, EnemyUid, GameState, Mechanic } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, foldEvents, intentHidden, legalAction, legalActions, newRun, nextStops, observe, projectView, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, playEncounter, publicModel, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
-import check from "../../../harness/checks/mechanic/contract.check.ts";
-import riskWrites from "../../../harness/plants/mechanic/risk-writes-defining.plant.ts";
-import heldFalls from "../../../harness/plants/mechanic/held-falls.plant.ts";
-import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
+import check from "../../../packages/lint/src/mechanic/contract.ts";
+import riskWrites from "../../../packages/lint/src/mechanic/risk-writes-defining.ts";
+import heldFalls from "../../../packages/lint/src/mechanic/held-falls.ts";
+import type { Ctx, Verdict } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
@@ -64,6 +64,30 @@ describe("Tier 0's event fold as a fight starts on the Site's plan", () => {
       }
     }
     expect(fights).toBeGreaterThan(100);
+    expect(broken).toEqual([]);
+  });
+
+  // Regression (2026-12-22): Room for One More opens with three in the cage, their nerve gone, and no event said so. The page
+  // showed them with all of it until the first turn ended, and its check on the replay failed in both whole runs that met it.
+  it("every room of the three acts, on Hard, folds from its events to the state it starts in", () => {
+    const broken: string[] = [];
+    const rooms = Object.values(game.content.cases).filter((c) => c.enemies.length > 0);
+    for (const room of rooms) {
+      const board = cloneState(newRun(game, { seed: seed(DEV[0]!), difficulty: "hard" }));
+      const map = board.run.map!;
+      map.at = map.stops.find((s) => s.row === 0)!.id;
+      map.taken.push(map.at);
+      board.run.act = room.act;
+      board.run.day = 2;
+      board.screen = { screen: "board" };
+      const stop = nextStops(map)[0]! as { id: string; kind: string; case?: string };
+      stop.kind = "odd";
+      stop.case = room.id;
+      const r = step(game, board, { t: "travel", stop: stop.id } as Action, { events: true });
+      if (!r.ok || r.state.screen.screen !== "encounter" || r.state.screen.enc.caseId !== room.id) broken.push(`${room.id}: not entered`);
+      else if (JSON.stringify(foldEvents(projectView(board), r.events, statusTableOf(game))) !== JSON.stringify(projectView(r.state))) broken.push(room.id);
+    }
+    expect(rooms.length).toBeGreaterThan(60);
     expect(broken).toEqual([]);
   });
 });
@@ -129,27 +153,32 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
 
   /** A verdict's faults as code and row. */
   const faults = (v: Verdict) => (v.faults ?? []).map((f) => [f.code, f.row] as const);
+  /** The pack's own verdict, walked once for every test here: the probe's walks are most of this file's time. */
+  let own: Promise<Verdict> | undefined;
+  const ownVerdict = (): Promise<Verdict> => (own ??= Promise.resolve(check.run(game, ctx)));
   /** The faults a broken game adds to the pack's own, so each break below is read on its own whatever the pack's state. */
-  const added = async (broken: Verdict, from: typeof game) => {
-    const base = new Set(faults(await check.run(from, ctx)).map((f) => f.join(" ")));
+  const added = async (broken: Verdict) => {
+    const base = new Set(faults(await ownVerdict()).map((f) => f.join(" ")));
     return faults(broken).filter((f) => !base.has(f.join(" ")));
   };
+  /** The walks take a minute on a machine that does nothing else, and three or more on a full one. */
+  const WALKS = 300_000;
 
   // Regression (T4 r2 verifier, finding 1): the dare stated a `cleared` say that brought no one in, and the probe, which
   // fells a room by setting health to 0, never clears a room under `atZero: "stays"` (ask T4-cleared-stays), so the
   // gate failed on `mechanic.cleared` and none of the probe's walks ran. The dare judges a room cleared in the middle of
   // a turn in its `run.close` (dare.test.ts, promise 19's ninth fight), and states no say.
-  it("passes: the plan's two modules are the pack's, they fit the contract, and every walk of the probe runs clean", async () => {
-    const v = await check.run(game, ctx);
+  it("passes: the plan's two modules are the pack's, they fit the contract, and every walk of the probe runs clean", { timeout: WALKS }, async () => {
+    const v = await ownVerdict();
     expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
   });
 
-  it("break: the dare declares a write of the cage's state, caught by mechanic.contract (its plant, L62)", async () => {
+  it("break: the dare declares a write of the cage's state, caught by mechanic.contract (its plant, L62)", { timeout: WALKS }, async () => {
     const planted = await riskWrites.make(game, ctx);
-    expect(await added(await check.run(planted.game, planted.ctx), game)).toEqual([["mechanic.risk-writes", "L62"]]);
+    expect(await added(await check.run(planted.game, planted.ctx))).toEqual([["mechanic.risk-writes", "L62"]]);
   });
 
-  it("break: the dare puts a bar on the cage at run time though it declares no write, caught by the gate's probe (L62)", async () => {
+  it("break: the dare puts a bar on the cage at run time though it declares no write, caught by the gate's probe (L62)", { timeout: WALKS }, async () => {
     const d = game.rules.mechanics.risk!;
     const hear = d.hooks.turnEnd!;
     const sly: Mechanic = {
@@ -163,7 +192,7 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
       },
     };
     const v = await check.run({ ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, risk: sly } } }, ctx);
-    expect(await added(v, game)).toEqual([["mechanic.risk-wrote", "L62"]]);
+    expect(await added(v)).toEqual([["mechanic.risk-wrote", "L62"]]);
   });
 
   // Flips when ask T4-held-falls-masked is answered: then make it a plain `it`. The probe's walks end turns on a held
@@ -174,8 +203,10 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
   // standing in one run of three on A3 r1's pool, and in none on this round's (the opening draws its trophies, Slam the
   // Door frightens what is loose, Starstruck lightens the push): the probe's power rests on its seeds. Flips back to a
   // plain `it` when ask A3-held-falls-walks gives the probe a walk that seeks that state.
-  it.fails("break: a progress that counts what the dare holds and falls when a turn lets it go, caught by the gate's probe (its plant; fails on ask A3-held-falls-walks)", async () => {
+  // A4 r1 (the integrator, 2026-12-19): on the three acts' pack the probe's walks meet that state again (Act 1's rooms as
+  // the act writes them), so it is caught and the test is a plain `it`; its power still rests on its seeds until that ask.
+  it("break: a progress that counts what the dare holds and falls when a turn lets it go, caught by the gate's probe (its plant; its seeds, ask A3-held-falls-walks)", { timeout: WALKS }, async () => {
     const planted = await heldFalls.make(game, ctx);
-    expect((await added(await check.run(planted.game, planted.ctx), game)).map(([code]) => code)).toContain("mechanic.progress");
+    expect((await added(await check.run(planted.game, planted.ctx))).map(([code]) => code)).toContain("mechanic.progress");
   });
 });

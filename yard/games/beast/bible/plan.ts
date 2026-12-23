@@ -1,6 +1,6 @@
 // The cage's plan as data (DESIGN 6.1; T4's first step): what the mechanic stage decided, from section 21 of
 // `docs/yard/beast/mechanic/synthesis.md` (round 5) and its promises in 20.2. It is the one place the checks read the
-// game's plan (`harness/cmd/check.ts` `planPath`); `mechanic.contract` reads it beside the two modules,
+// game's plan; `mechanic.contract` reads it beside the two modules,
 // `mechanic.scales-said` reads `scalesSaid` against every card's words, and `engine.promise-examples` reads `promises`.
 //
 // No identifier here carries the title or the hook (LN12): the modules are `cage` and `dare`. Round 1's pen plan is
@@ -20,7 +20,7 @@
 //
 // Counts are what the plan itself promises. A3 r1's synthesis (2026-12-17; the run's results/A3/r1/p0/synthesis.md)
 // wrote the pool's: its cards, trophies, marks, routes, scalers and growth systems, every one a draft number, while
-// things and encounters stay the probe's (21, "What a check counts") until A4 writes them. test/plan.test.ts holds the
+// things and encounters are the acts' A4 wrote (21, "What a check counts"). test/plan.test.ts holds the
 // pack within the pool while A3's authors write it, and equal to it once the pool is in (LN246, LN247: the probe's 53
 // kinds and 15 trophies are the floor, not the game's pool). The harness's content plan is the target `content.counts`
 // in `yard/harness/targets.ts`, and no number of a target is copied here.
@@ -30,7 +30,7 @@
 // card's words promise what the engine does not do (L52) and the pack can equal the plan without them. When an ask
 // lands, its things leave `WAITING` and the counts take them back.
 
-import type { Plan } from "../../../harness/checks/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
 import { story } from "./story.ts";
 
 /**
@@ -49,15 +49,16 @@ export const PROMISES = [
   "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
   "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on everything not shut in, in the cage or out, its own target too.",
   "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage no card can aim at it.",
-  "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve.",
+  "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it from what it calms.",
   "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
   "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
-  "A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again.",
+  // A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): a burst no longer takes the bars; what gets out breaks them.
+  "A burst lets everything out at half its nerve with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
   "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
-  "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses.",
+  "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cut to Black takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
   "What the screen shows before the end of the turn is what the end of the turn does.",
   "The fight is won only when the last thing is shut in.",
-  "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
+  "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn, unless something gives it back to him.",
   "The first hand of a fight holds a quiet Block card when the deck has one.",
   "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why.",
   "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
@@ -86,37 +87,55 @@ const SCALES_SAID = {
   // A3 r1's integrator (2026-12-17; the parts' reports): Superfan's "for each Hype it gives" is the Hype a card gives,
   // not your Hype; Going Live and Ringing Ears read a share of the big noise.
   "your Hype": /\bfor each Hype\b(?! it gives)|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
-  "the big noise this turn": /\bfor each point of big noise\b|\b(?:half|twice|all|three quarters of|a third of|a quarter of) the big noise this turn\b/i,
-  "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
-  "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b/i,
-  "the push in the cage": "the push in the cage",
-  "things in the cage": "for each thing in the cage",
+  "the big noise this turn": /\bfor each point of big noise\b|\b(?:half|twice|one and a half times|all|three quarters of|a third of|a quarter of) the big noise\b/i,
+  "loud cards of 3 or more": /\beach Loud of 3 or more\b/i,
+  "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b(?! short)|\bfor each bar up\b/i,
+  // 2026-12-22: Double Dare counts by it, and Cage Match pays the weaker one's push.
+  "the push in the cage": /\bthe push in the cage\b|\bthe cage's push\b|\bfor every \d+ the cage pushes\b|\bthe weaker(?: one)?'s push\b/i,
+  "things in the cage": /\bfor each thing in the cage\b(?! with no panic)/i,
+  "things in the cage with no panic": "for each thing in the cage with no panic",
   "classes in the cage": "for each different class in the cage",
-  "panic in the cage": "the panic in the cage",
-  // T5 r8, looker-first-timer F8: the card names the four, for no screen calls them statuses.
-  // A3 r1's integrator (P-rules' report): the list after it grows as the families' marks join (TT-0.4).
-  "statuses on it": "for each of these on it",
+  // 2026-12-21 (LN743): what a found calm pays reads the panic it took off.
+  "panic in the cage": /\bthe panic in the cage\b|\bpanic calmed\b/i,
+  // 2026-12-22 (the cards round): "mark" is the game's word for all eight.
+  "kinds of mark on it": "for each kind of mark on it",
   // A3 r1's integrator (P-crowd's report): Domino Effect's Fright lands on the next loose thing too.
   "its Fright": /\bdouble its Fright\b|\bits Fright lands on\b/i,
-  "cards drawn this turn": /\bfor each card a card has drawn you this turn\b/i,
+  "cards drawn this turn": "for each card drawn after your five",
   // A3 r1's contract (2026-12-17; synthesis 12.2, "Reads"): the pool's new counts, in the words the synthesis gives each
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "three quarters of".
-  "its Creeped Out": /\b(?:double|twice|half|all|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
-  "Creeped Out on what is loose": "the Creeped Out on every loose thing",
+  "its Creeped Out": /\bfor each Creeped Out on it\b|\b(?:double|twice|half|all|one and a half times|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
+  "Creeped Out on what is loose": /\bthe Creeped Out on every loose thing\b|\bturn all Creeped Out into\b|\ball Creeped Out lands\b|\bCreeped Out doubles\b/i,
   "Fright on what is loose": /\b(?:half|three quarters(?: of)?|a third of|a quarter of) its Fright\b/i,
-  "heads in the cage": "for each head in the cage",
-  "the push of each runner": /\b(?:half|three quarters|a third of|a quarter of|all) its push\b/i,
+  // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
+  "heads in the cage": /\bfor each head (?:in the cage|shut in)\b/i,
+  "the push of each runner": /\b(?:half|three quarters of|a third of|a quarter of|puts up) its push\b|\bthe push it drives in\b/i,
   // A3 r1's integrator (P-show's report; the fixer's F1): Live Stream reads the stacks on loose things.
-  "On Camera things": /\bfor each thing On Camera\b|\bfor each On Camera on a loose thing\b/i,
+  "On Camera things": /\bfor each thing On Camera\b|\bfor each On Camera (?:on a loose thing|out there)\b/i,
   "Starstruck on it": "for each Starstruck on it",
-  "times it got out": "for each time it got out",
   "Hype a card gives": "for each Hype it gives",
   "your Block": /\b(?:half|three quarters|a third of|a quarter of|all) your Block\b/i,
   "cards that put up bars": /\bevery card that puts up bars\b/i,
   // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
   "cards used up this fight": /\bfor each card used up this fight\b|\beach time a card is used up\b/i,
-  "cells A Hundred Days shut": "for each cell A Hundred Days shut",
+  // 2026-12-22, the cards round's 2a (ops/turn.ts).
+  "turns before this one": "for each turn before this one",
+  "cards played this turn": "for each card played this turn",
+  "cards left in your hand": "for each card left in hand",
+  "quiet cards this turn": /\b(?:for each quiet card|for every \d+ quiet cards) played before it this turn\b/i,
+  // 2026-12-22, the cards round: Hype Man, Free Samples and Hello, Everybody!; The Front Row; Encore's better face; Part 2e's.
+  "loose things": "for each loose thing",
+  "Hype you gain": /\beach time you gain Hype\b/i,
+  "the loudest card this turn": "your loudest card this turn",
+  "Special Guests": "for each Special Guest",
+  "cells shut this fight": /\bfor each cell shut this fight\b|\bfor each card this draws\b/i,
+  "things shut in this run": "things shut in this run",
+  // 2026-12-22: the aims family's.
+  "aims at it this turn": "for each time you have already aimed a card at it this turn",
+  "points its hits lose": "for each point its hits lose",
+  "Starstruck on what is loose": "for each Starstruck on any loose thing",
+  "what its move would have hit for": "its lost move would have hit you for",
 } as const;
 
 /**
@@ -139,13 +158,24 @@ export const WAITING = {
 } as const;
 
 /**
- * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 121 reward kinds (35
- * common, 53 uncommon, 33 rare; the probe's 49 kept and 72 new); 62 trophies (17 common, 19 uncommon, 12 rare, 12 boss,
- * 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds Feedback Loop, judge-bold B19, and Everything Must Go, its
- * referee's G2); 57 scalers (A3 r2: Thumbnail Face reads Hype, as Block since the referee's G3; the probe's 22, Lean In Hard now reading heads, and 33
- * new cards; the probe's: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up, T5 r8, LN250).
+ * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 121 reward kinds (36
+ * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
+ * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
+ * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 84 scalers (2026-12-23: Nightmare Fuel doubles
+ * Creeped Out; 2026-12-22: Selfie's better face
+ * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
+ * hand; Put Up Bars' better face reads the things in the cage with no panic, Duck's the panic it calms and Under the Bed's
+ * the Creeped Out on its thing; Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and
+ * the two prizes the hit they take away; Hype Man, Like and Subscribe, Encore, Gift Card and Double Dare read a count;
+ * Hello, Everybody!'s, Plus One's, Knitted for You's and Slam the Door's better faces read the loose, the guests and the
+ * cell; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set! and Mic Drop pay by the panic they take off, as Mosh
+ * Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
+ * referee's G3; the probe's 22, Lean In Hard now reading heads, and 33 new cards; the probe's: 8.7's eighteen, Go Viral,
+ * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her
+ * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 125, relics: 62, scalers: 57 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 84 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {
@@ -167,14 +197,24 @@ export const plan: Plan = {
     forks: 7,
     // The decided pool less what waits on an ask (`DECIDED`, `WAITING`); core's three statuses (Cornered, Starstruck,
     // Counted) and the cage's seven marks (Spooked, a prize, Hiding, and the new Creeped Out, Special Guest, Jittery and
-    // On Camera). The simulation's eight kinds of thing and Act 1's pieces on the Site's plan (content/fights.ts) are the
-    // probe's until A4 writes the acts.
+    // On Camera). Things and encounters are A4's three acts (A4 r1, the integrator, 2026-12-19): the simulation's eight
+    // kinds of thing, Act 1's six, Act 2's fifteen and Act 3's thirteen; Act 1's 25 rooms, Act 2's 19 and Act 3's 17
+    // (content/act1, act2 and act3, joined in content/fights.ts). A4 r3, the act-one author: Act 1's ten kinds (the
+    // three SCPs of its Hard rooms and SCP-1048's bear beside its six) and 28 rooms (the three Hard rooms beside the 25;
+    // the probe's two Hard fights stay cases, never dealt). A4 r3, the act-three author: Act 3's nineteen kinds (the
+    // van, the tall thing and the fog gone; SCP-079, SCP-035 and SCP-682, the Doorman's two forms, SCP-3125's part, the
+    // spider entity, and the three figures that stand aside: the open door, the terminal and the portal) in its 17 rooms.
     cards: DECIDED.cards - waitingCards.length,
     relics: DECIDED.relics - Object.keys(WAITING.trophies).length,
     statuses: 3,
     marks: 7,
-    enemies: 8,
-    encounters: 25,
+    // A4 r3, the act-three author: Act 2's sixteen as the act-two author left its content (SCP-049's patient beside
+    // its fifteen), counted here so the plan and the pack agree.
+    enemies: 8 + 10 + 16 + 19,
+    // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
+    // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, Room for One More in two acts, the lift in two and the
+    // Copy Room in one.
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.
@@ -182,10 +222,10 @@ export const plan: Plan = {
     "the deck: a route's makers and readers, found and bought",
     "Ruth's pages: a card's better face",
     "trophies: what changes the best maker, lifts a limit of the cage, or leans into dares",
-    // A3 r1 fixer (F1): Special Guest and On Camera stack, a guest counting one more head for each.
-    "the block: cells that pay by the square of their heads, a Special Guest counting a head more for each, and the trophies that read the block",
-    "the marks that stack on a thing: Creeped Out landing again every turn, Spooked, Jittery, Starstruck, Special Guest and On Camera, each read by cards",
-    "the run-in chain: Everybody Back In, Contagious and Domino Effect turn one run-in into the next",
+    // A3 r1 fixer (F1): On Camera stacks. A Special Guest is one more head and never two (2026-12-22).
+    "the block: cells that pay by the square of their heads, a Special Guest counting one head more, and the trophies that read the block",
+    "the marks that stack on a thing: Creeped Out landing again every turn, Spooked, Jittery, Starstruck and On Camera, each read by cards",
+    "the run-in chain: Everybody Back In, Contagious and Domino Effect turn one run-in into the next, and Conga Line goes again on one",
   ],
   scalesSaid: SCALES_SAID,
   // Section 8 and the pool (A3 r1 synthesis): six routes. The probe's were the Show and the Volume; the pool gives the
@@ -195,12 +235,13 @@ export const plan: Plan = {
   hub: ["the bunk room", "the tray lift's hatch", "the block and Cell One"],
   promises: [...PROMISES],
   // A3 r1's integrator (2026-12-17; the fire census at run/lab/coverage.json): the boss trophies (nine, and A3 r2's
-  // Feedback Loop) never fire in a whole run, for the pack is one act and no boss's reward is offered until A4 writes the acts (G2-boss-trophies).
+  // Feedback Loop) never fired in a whole run of the one-act pack. A4 (2026-12-19, G2-boss-trophies): Act 1's and Act
+  // 2's bosses each offer three of the ten, so a census run meets one only past a boss, and three at a time.
   unfired: {
     ...Object.fromEntries(
       (["bullhorn", "second_camera", "seekers_lamp", "clown_car", "commentary", "late_checkout", "prize_budget", "found_footage", "clearance", "feedback_loop"] as const).map((k) => [
         `beast_${k}`,
-        "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+        "a boss trophy: offered three of the ten at a time after Act 1's and Act 2's bosses, so a census run meets it only past a boss",
       ]),
     ),
     // A3 r2 (the fire census on the game's drafter, run/lab/coverage.json): it fires in sampled encounters, and no whole

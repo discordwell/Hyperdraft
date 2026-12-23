@@ -10,10 +10,10 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { volume } from "../../mechanics/cage/ops/volume.ts";
-import { emptyCage, turnStartRules } from "../../mechanics/cage/rules.ts";
+import { applyCardEv, emptyCage, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
-import { cageCardText } from "../../mechanics/cage/words.ts";
-import { openingOf } from "../../../../harness/checks/page/look-alike.check.ts";
+import { cageCardText, cageLine } from "../../mechanics/cage/words.ts";
+import { openingOf } from "../../../../packages/lint/src/look-alike.ts";
 import { cageIn, edit, endTurn, fightOf, inHand, read } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import type { Room } from "../helpers/fake-room.ts";
@@ -56,7 +56,7 @@ describe("P-volume", () => {
   });
 });
 
-describe("Mosh Pit: the panic in the cage onto what is loose, then the cage calmed", () => {
+describe("Mosh Pit: the cage calmed, and its panic onto what is loose", () => {
   for (const tier of TIERS) {
     it(`every loose thing takes its share of the cage's panic as Fright, and the cage is calmed (${tier})`, () => {
       // Two things in the cage with 3 and 2 panic; two loose.
@@ -68,7 +68,7 @@ describe("Mosh Pit: the panic in the cage onto what is loose, then the cage calm
     });
   }
 
-  it("on an empty cage, or one with no panic, its floor lands and it says why the rest does nothing", () => {
+  it("on an empty cage, or one with no panic, its floor lands and the line says the rest did nothing", () => {
     const empty = fakeRoom([{ nerve: 40, push: 3 }]);
     playKind(empty, "mosh_pit");
     expect(empty.fright(1)).toBe(num("mosh_pit", "base", "scareLoose"));
@@ -76,7 +76,7 @@ describe("Mosh Pit: the panic in the cage onto what is loose, then the cage calm
     const calm = fakeRoom([{ nerve: 40, push: 3 }, { nerve: 8, push: 4, fright: 8 }], { inside: [2] });
     playKind(calm, "mosh_pit");
     expect(calm.fright(1)).toBe(num("mosh_pit", "base", "scareLoose"));
-    expect(calm.said("idle").map((e) => e.n)).toEqual([1]);
+    expect([calm.said("calmed").map((e) => e.n), cageLine("calmed", 0)]).toEqual([[0], "The cage calms, but nothing in it is past its nerve."]);
   });
 });
 
@@ -136,6 +136,90 @@ describe("Speaker Stack: every big card puts up bars of its Loud for the rest of
   });
 });
 
+// The cards round, 2026-12-22: copies of Louder! and Make Some Noise! add and never multiply. Its critic's numbers for two
+// better ones, multiplied: a Loud 3 landed 27, a Lights Out+ 63, an Air Horn+ after it 318.
+describe("Louder!: every Loud number counts once more, twice more on its better face, and copies add", () => {
+  const BIG = { nerve: 900, push: 3 };
+  /** What a card lands on the big thing under `n` Louder! at a tier. */
+  const under = (n: number, tier: "base" | "upgraded", k: KindKey, kTier: "base" | "upgraded" = "base"): { readonly r: Room; readonly fright: number } => {
+    const r = fakeRoom([BIG]);
+    for (let i = 0; i < n; i++) playKind(r, "louder", null, undefined, tier);
+    const before = r.fright(1);
+    playKind(r, k, null, undefined, kTier);
+    return { r, fright: r.fright(1) - before };
+  };
+
+  it("one makes a Loud 3 land 6 or 9, two make it 9 or 15", () => {
+    expect([under(1, "base", "encore").fright, under(1, "upgraded", "encore").fright, under(2, "base", "encore").fright, under(2, "upgraded", "encore").fright]).toEqual([6, 9, 9, 15]);
+  });
+
+  it("two better ones: Lights Out+ lands 35, Air Horn+ after it 178, Wall of Sound+ puts up 146, Speaker Stack+ its share of the noise", () => {
+    const { r, fright } = under(2, "upgraded", "lights_out", "upgraded");
+    expect([fright, r.s.noise]).toEqual([35, 35]);
+    const before = r.fright(1);
+    playKind(r, "air_horn", null, undefined, "upgraded");
+    playKind(r, "wall_of_sound", null, undefined, "upgraded");
+    expect([r.fright(1) - before, r.s.bars]).toEqual([3 + 5 * 35, 6 + 4 * 35]);
+    const stacked = fakeRoom([BIG]);
+    playKind(stacked, "speaker_stack", null, undefined, "upgraded");
+    for (let i = 0; i < 2; i++) playKind(stacked, "louder", null, undefined, "upgraded");
+    const bars = stacked.s.bars;
+    playKind(stacked, "lights_out", null, undefined, "upgraded");
+    expect(stacked.s.bars - bars).toBe(Math.floor(35 * 1.5));
+  });
+
+  it("adds to Make Some Noise!: a big card under one of each lands three times, a small one twice", () => {
+    const r = fakeRoom([BIG]);
+    r.s.powers.amp = 1;
+    playKind(r, "louder");
+    let f = r.fright(1);
+    playKind(r, "encore");
+    expect(r.fright(1) - f).toBe(9);
+    f = r.fright(1);
+    applyCardEv(r.s, r.port, "loud", 2, null, r.ctx);
+    expect(r.fright(1) - f).toBe(4);
+  });
+});
+
+describe("Encore's better face: as loud as the loudest card he has played this turn", () => {
+  const BIG = { nerve: 900, push: 3 };
+  const encore = (r: Room): number => {
+    const f = r.fright(1);
+    playKind(r, "encore", null, undefined, "upgraded");
+    return r.fright(1) - f;
+  };
+
+  it("is Loud 3 with nothing louder played, and as loud as the highest Loud number played this turn after it", () => {
+    const r = fakeRoom([BIG]);
+    expect(encore(r)).toBe(3);
+    playKind(r, "surprise", 1);
+    expect(encore(r)).toBe(3);
+    playKind(r, "mic_drop");
+    playKind(r, "lights_out");
+    expect(encore(r)).toBe(loudOf("mic_drop", "base"));
+    turnStartRules(r.s, r.port, r.ctx, 2);
+    expect(encore(r)).toBe(3);
+  });
+
+  it("reads the number as printed: under Up to Eleven it is lifted once, and one Encore never raises another", () => {
+    const r = fakeRoom([BIG]);
+    playKind(r, "eleven");
+    playKind(r, "lights_out");
+    expect(encore(r)).toBe(loudOf("lights_out", "base") + num("eleven", "base", "loudUp"));
+    expect(encore(r)).toBe(loudOf("lights_out", "base") + num("eleven", "base", "loudUp"));
+    expect(r.s.loudest).toBe(loudOf("lights_out", "base"));
+  });
+
+  it("goes with its card: the card after it is as loud as printed", () => {
+    const r = fakeRoom([BIG]);
+    playKind(r, "mic_drop");
+    encore(r);
+    const f = r.fright(1);
+    playKind(r, "encore");
+    expect(r.fright(1) - f).toBe(3);
+  });
+});
+
 describe("Up to Eleven: every card after it this turn is louder", () => {
   for (const tier of TIERS) {
     it(`its own Loud is as printed, and each card after it is Loud n more: a quiet card crosses the big line (${tier})`, () => {
@@ -185,21 +269,21 @@ describe("the Volume's words, as the cage renders them", () => {
   const text = (k: KindKey, tier: 0 | 1): string | null => cageCardText(game, game.content.cards[kindId(k)] as CardDef, tier);
   it("each new card says what it does at both faces", () => {
     expect([text("mosh_pit", 0), text("mosh_pit", 1)]).toEqual([
-      "Frighten every loose thing 2. Every loose thing takes the panic in the cage as Fright, then calm the cage. Quiet.",
-      "Frighten every loose thing 2. Every loose thing takes one and a half times the panic in the cage as Fright, then calm the cage. Quiet.",
+      "Frighten every loose thing 2, then calm the cage: each takes the panic calmed as Fright, and a third goes up as bars. Quiet.",
+      "Frighten every loose thing 2, then calm the cage: each takes one and a half times the panic calmed as Fright, and a third goes up as bars. Quiet.",
     ]);
     expect([text("stage_dive", 0), text("stage_dive", 1)]).toEqual([
-      "Frighten a thing 4. Frighten it 3 for each point of big noise this turn. Quiet.",
-      "Frighten a thing 6. Frighten it 4 for each point of big noise this turn. Quiet.",
+      "Frighten a thing 4, and 4 more for each point of big noise, but never past its nerve. Quiet.",
+      "Frighten a thing 4, and 6 more for each point of big noise, but never past its nerve. Quiet.",
     ]);
     expect([text("speaker_stack", 0), text("speaker_stack", 1)]).toEqual([
-      "For the rest of the fight, every Loud number of 3 or more also puts up that many bars as it lands. Put up 4 bars. Used up. Loud 2.",
-      "For the rest of the fight, every Loud number of 3 or more also puts up one and a half times that many bars as it lands. Put up 6 bars. Used up. Loud 1.",
+      "This fight, each Loud of 3 or more puts up as many bars. Put up 4 bars. Used up. Loud 2.",
+      "This fight, each Loud of 3 or more puts up half again as many bars. Put up 4 bars. Used up. Loud 2.",
     ]);
     expect([text("eleven", 0), text("eleven", 1)]).toEqual(["Every card you play after this one this turn is Loud 3 more. Loud 3.", "Every card you play after this one this turn is Loud 4 more. Loud 3."]);
     expect([text("mic_drop", 0), text("mic_drop", 1)]).toEqual([
-      "After its noise lands, calm the cage: everything in it falls back to its nerve. Loud 6.",
-      "After its noise lands, calm the cage: everything in it falls back to its nerve. Loud 8.",
+      "After what it frightens has run in, calm the cage. Draw a card for every 8 panic calmed. Loud 6.",
+      "After what it frightens has run in, calm the cage. Draw a card for every 6 panic calmed. Loud 8.",
     ]);
   });
 
@@ -208,7 +292,7 @@ describe("the Volume's words, as the cage renders them", () => {
   it("Speaker Stack opens with its rule, never as the bar cards that stay", () => {
     for (const t of [0, 1] as const) {
       const mine = openingOf(text("speaker_stack", t) ?? "");
-      expect(mine).toMatch(/^For the rest of the fight/);
+      expect(mine).toMatch(/^This fight/);
       for (const k of ["put_up_bars", "steel_bars"] as const) expect(openingOf(text(k, t) ?? "")).not.toBe(mine);
     }
   });
@@ -223,7 +307,7 @@ describe("the Volume's words, as the cage renders them", () => {
   // words are words.ts `cageCardText`'s, not this part's: this fails until the integrator says core's `pocket` there.
   it("Air Horn and Wall of Sound say they stay in hand, as they do", () => {
     // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played.
-    for (const k of ["air_horn", "wall_of_sound"] as const) for (const t of [0, 1] as const) expect(text(k, t)).toMatch(/Not played, it stays in your hand as your turn ends\./);
+    for (const k of ["air_horn", "wall_of_sound"] as const) for (const t of [0, 1] as const) expect(text(k, t)).toMatch(/Unplayed, it stays in your hand\./);
   });
 });
 

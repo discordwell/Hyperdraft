@@ -4,18 +4,22 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import type { CardSymbol, CardView } from "@yard/core";
+import type { CardSymbol, CardView, JobView, LeadPay } from "@yard/core";
+import { goldBounds, goldText } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
-import { hashId, pick } from "../shared/assets/draw/seed.ts";
 import { artManifest } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { motionLevel, systemReduced } from "../stage/level.ts";
+import { skin } from "../shared/theme/skin.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
+import { SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
 import "./style.ts";
 
 /**
@@ -33,14 +37,32 @@ export function Fact(props: {
   readonly data?: Record<string, string | number>;
   readonly children?: ReactNode;
 }) {
-  const tip = useTip(props.tip, { focusable: props.focusable ?? true });
+  const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip }, { focusable: props.focusable ?? true });
+  const pad = useTapPad(true);
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const size = props.size ?? 20;
   return (
-    <span {...tip} {...data} className="fact" data-fact={props.sym} data-tone={props.tone ?? "ink"} role="img" aria-label={props.tip.line === "" ? props.tip.title : `${props.tip.title}. ${props.tip.line}`}>
+    <span {...tip} {...data} className="fact" data-fact={props.sym} data-tone={props.tone ?? "ink"} role="img" aria-label={props.tip.line === "" ? props.tip.title : `${props.tip.title}. ${props.tip.line}`} style={pad.style}>
       <Sym name={props.sym} size={size} />
       {props.n !== undefined && props.n !== null && <span className="fact-n" style={{ fontSize: Math.round(size * 1.05) }}>{props.n}</span>}
       {props.children}
+      {pad.node}
+    </span>
+  );
+}
+
+/** The gold of a pay, as the range it is drawn from ("12-20"); nothing for a way of ending a case that pays none. */
+export function PayCoin(props: { readonly pay: LeadPay; readonly size?: number; readonly focusable?: boolean; readonly data?: Record<string, string | number> }) {
+  const { min, max } = goldBounds(props.pay.goldRange ?? props.pay.gold);
+  if (max === 0) return null;
+  return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: `${goldText({ min, max })} gold`, line: "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
+}
+
+/** The kind of lead, stamped on its picture, in its words' own ink. */
+export function JobStamp(props: { readonly job: JobView }) {
+  return (
+    <span className="job-stamp" data-job={props.job.id}>
+      {props.job.name}
     </span>
   );
 }
@@ -50,15 +72,17 @@ export function Fact(props: {
  * `on` of `of` as filled pips. `usable`: of those on, how many can still be used; the rest are drawn hollow and dashed
  * (the days off an act's days no longer leave room for, rule 109 and ruling 22).
  */
-export function CountPips(props: { readonly on: number; readonly of: number; readonly usable?: number; readonly tip: TipWords; readonly data?: Record<string, string | number> }) {
+export function CountPips(props: { readonly on: number; readonly of: number; readonly goes?: number; readonly tip: TipWords; readonly data?: Record<string, string | number> }) {
   const tip = useTip(props.tip);
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
-  const usable = Math.min(props.on, props.usable ?? props.on);
+  const stays = props.on - (props.goes ?? 0);
+  const pad = useTapPad(true);
   return (
-    <span {...tip} {...data} className="count-pips" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
+    <span {...tip} {...data} className="count-pips" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={pad.style}>
       {Array.from({ length: props.of }, (_, i) => (
-        <span key={i} className="count-pip" data-on={i < usable ? "true" : i < props.on ? "out" : "false"} />
+        <span key={i} className="count-pip" data-on={i < stays ? "true" : i < props.on ? "goes" : "false"} />
       ))}
+      {pad.node}
     </span>
   );
 }
@@ -76,16 +100,23 @@ export function symbolCounts(deck: readonly Pick<CardView, "symbols">[]): Readon
 /** Whether the run screens animate: off under reduced motion (the setting, or the system's when it says so) and at Instant. */
 export function useAnim(): boolean {
   const s = useSnap().settings;
-  const [systemReduced] = useState(() => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
-  const reduced = s.motion === "reduced" || (s.motion === "system" && systemReduced);
-  return !reduced && s.speed !== "instant";
+  const [reduced] = useState(systemReduced);
+  return motionLevel(s.motion, reduced) !== "off" && s.speed !== "instant";
 }
 
-/** A run screen: the run bar over a body that fills the rest (SPEC §7: every run screen keeps the run bar). */
-export function RunScreen(props: { readonly region: string; readonly barHeight?: number; readonly children: ReactNode; readonly style?: CSSProperties }) {
+/**
+ * A run screen: the run bar over a body that fills the rest (SPEC §7: every run screen keeps the run bar), on a flat
+ * sheet, or in the painted place `room`, its lights down.
+ */
+export function RunScreen(props: { readonly region: string; readonly barHeight?: number; readonly room?: { readonly art: string; readonly act: number } | undefined; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const anim = useAnim();
   return (
     <div data-region={props.region} data-anim={anim ? "on" : "off"} className="run-screen" style={props.style}>
+      {props.room !== undefined && (
+        <div className="run-room" data-room={props.room.art} aria-hidden="true">
+          <Art assetKey={props.room.art} act={props.room.act} fit="cover" />
+        </div>
+      )}
       <RunBar style={{ height: props.barHeight ?? 36 }} />
       <div className="run-body">{props.children}</div>
     </div>
@@ -98,18 +129,29 @@ export function DeckStrip(props: { readonly deck: readonly Pick<CardView, "symbo
   const extra = symbolCounts(props.ghost === undefined || props.ghost === null ? [] : [{ symbols: props.ghost }]);
   return (
     <div data-region="deck-strip" className="deck-strip" style={props.style}>
-      <Fact sym="deck" tone="paper" size={20} tip={{ title: "Your deck's symbols", line: "" }} />
+      <Fact sym="deck" tone="paper" size={20} tip={{ page: "t:deck", title: "Your deck's symbols", line: "" }} />
       {SYMBOL_ORDER.map((s) => {
         const n = counts.get(s) ?? 0;
         const plus = extra.get(s) ?? 0;
         return (
-          <span key={s} className={plus > 0 ? "sym ghost" : "sym"} data-count={s} aria-label={`${s} ${n + plus}`}>
-            <Glyph glyph={{ set: "symbol", name: s }} size={18} title={s} />
-            {n + plus}
-          </span>
+          <SymbolCount key={s} symbol={s} n={n} plus={plus} />
         );
       })}
     </div>
+  );
+}
+
+/** One symbol's count in the deck's strip; `plus`: the offer's beside it, in the count. */
+function SymbolCount(props: { readonly symbol: CardSymbol; readonly n: number; readonly plus: number }) {
+  const { symbol: s, n, plus } = props;
+  const tip = useTip({ ...words(s), math: `Your deck has ${n}${plus > 0 ? `, ${n + plus} with this card` : ""}.` });
+  const pad = useTapPad(true);
+  return (
+    <span {...tip} className={plus > 0 ? "sym ghost" : "sym"} data-count={s} aria-label={`${s} ${n + plus}`} style={pad.style}>
+      <Glyph glyph={{ set: "symbol", name: s }} size={18} title={s} />
+      {n + plus}
+      {pad.node}
+    </span>
   );
 }
 
@@ -165,24 +207,6 @@ export function WholePicture(props: { readonly bg: string; readonly act: number;
   );
 }
 
-/** Rain drawn in code over the title's plate (SPEC §7.9): seeded streaks, falling unless motion is off. */
-export function Rain(props: { readonly width: number; readonly height: number; readonly drops?: number }) {
-  const n = props.drops ?? 90;
-  const lines = Array.from({ length: n }, (_, i) => {
-    const h = hashId(`rain${i}`);
-    const x = pick(h, 1, 0, props.width + 120);
-    const y = pick(h, 2, -120, props.height);
-    const len = pick(h, 3, 14, 46);
-    return <line key={i} x1={x} y1={y} x2={x - len * 0.35} y2={y + len} />;
-  });
-  return (
-    <svg className="rain" width={props.width} height={props.height} viewBox={`0 0 ${props.width} ${props.height}`} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-      <g>{lines}</g>
-      <g style={{ animationDelay: "-450ms" }}>{lines}</g>
-    </svg>
-  );
-}
-
 /**
  * A card face's scale on a screen whose layout steps at 1280 wide (run/style.ts's 1279 px rules), ramped over the 100 px
  * below the step so the size never pops (the owner, 2026-12-06, BRIEF 5.13: resizing "just kind of awkwardly pops in";
@@ -201,3 +225,23 @@ export const FACE_RAMP_TO = 1280;
 /** The card reward's offers, and Study's cards: their scale below and above the ramp. */
 export const OFFER_K = { narrow: 1.3, wide: 1.6 } as const;
 export const STUDY_K = { narrow: 1.05, wide: 1.3 } as const;
+/** The smallest a face of the deck's grid is drawn to keep every card in sight; past it the grid scrolls. */
+export const STUDY_LEAST = 1;
+/** `.study-grid`'s gap and padding, and what a tile adds to its face (style.ts). */
+const STUDY_GRID = { gap: 14, pad: 16, tile: 12 } as const;
+
+/**
+ * The largest scale, from `most` down to `least`, at which `n` faces stand in a grid `room` big with none out of sight. A
+ * list that scrolled hid the card a player meant under the fold (the lead, 2026-12-22: "all the cards stand on the page
+ * without scrolling up to about 24 at 1728 by 934").
+ */
+export function fitFaces(n: number, room: { readonly w: number; readonly h: number }, most: number, least: number): number {
+  const { gap, pad, tile } = STUDY_GRID;
+  const { w, h } = skin.card.wide;
+  for (let k = most; k > least; k -= 0.01) {
+    const columns = Math.max(1, Math.floor((room.w - 2 * pad + gap) / (w * k + tile + gap)));
+    const rows = Math.ceil(n / columns);
+    if (rows * (h * k + tile) + (rows - 1) * gap + 2 * pad <= room.h) return Math.round(k * 100) / 100;
+  }
+  return least;
+}

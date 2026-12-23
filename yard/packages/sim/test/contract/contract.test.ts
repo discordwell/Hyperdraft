@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic, Words } from "@yard/core";
-import { MIDPOINT_DAY, SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, eliteDays, encSim, endTurnPlan, firstEliteBy, foundTier, hesitate, legalAction, legalActions, mechValue, migrateSave, mustFollow, newRun, observe, payloadForecast, rngKeys, rollCardOffer, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
+import { MIDPOINT_DAY, SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, eliteDays, encSim, endTurnPlan, firstEliteBy, foundTier, goldMid, hesitate, legalAction, legalActions, mechValue, migrateSave, mustFollow, newRun, observe, payloadForecast, rngKeys, rollCardOffer, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
@@ -196,7 +196,7 @@ describe("ask 4: a module's state in the run, and a reward as the fight closes",
     const { state } = act(s0, `endTurn:${strike}`);
     expect(state.run.lastEncounter?.result).toBe("victory");
     expect(runOf<CairnRun>(state.run, cairn).stones).toBe(4);
-    expect(state.run.gold - s0.run.gold).toBe(fixture.content.economy.gold.normal + 7);
+    expect(state.run.gold - s0.run.gold).toBe(goldMid(fixture.content.economy.gold.normal) + 7);
   });
 
   it("the next fight reads it: ten stones carried start the cairn 2 tall, none 0", () => {
@@ -1246,7 +1246,7 @@ describe("HG 4: the chassis's text on a game with its own words", () => {
     const told = screenOf(lastIn(1));
     expect(told.fightThrough).toEqual({ standing: told.enemies.length, coming: 1 });
     const text = renderObservation(observe(fixture, lastIn(1)));
-    expect(text).toContain(`Beat the ${told.enemies.length} standing to win the fight before the one told comes in.`);
+    expect(text).toContain(`Beat the ${told.enemies.length} standing to win the fight before one more comes in.`);
     expect(text).not.toContain("The last of them are in");
     // Nothing told: the line as it was, and the observation without the count.
     expect(screenOf(lastIn(0)).fightThrough).toEqual({ standing: told.enemies.length });

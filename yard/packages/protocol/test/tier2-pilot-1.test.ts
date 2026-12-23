@@ -49,6 +49,15 @@ describe("missing information 7 and wording 17: what moves a number", () => {
     const biter = screen(game, s).enemies[0]!;
     expect(biter.intent?.parts).toEqual([{ part: "hit", how: null, hits: 1, perHit: 3, byThen: [{ status: "exposed", on: "you", stacks: 0 }] }]);
     expect(lines(s, game).find((l) => l.startsWith("  Bite"))).toContain("intends Bite 3 (counts your Exposed 0 by then, rule 47)");
+    // Regression (Pelagic's lead, 2026-12-22): three strikes said "its Grown 7 and its Grown 7 and its Grown 7". Strikes that count alike say it once.
+    const obs = observe(game, s);
+    const strikes = (stacks: readonly number[]): string => {
+      const v = obs.screen as ReturnType<typeof screen>;
+      const enemies = v.enemies.map((e, i) => (i > 0 ? e : { ...e, intent: { ...e.intent!, parts: stacks.map((n) => ({ part: "hit" as const, how: null, hits: 1, perHit: 3, byThen: [{ status: "exposed" as const, on: "you" as const, stacks: n }] })) } }));
+      return renderObservation({ ...obs, screen: { ...v, enemies } } as typeof obs);
+    };
+    expect(strikes([0, 0, 0])).toContain("(counts your Exposed 0 by then, rule 47)");
+    expect(strikes([2, 1, 1])).toContain("(counts your Exposed 2 and your Exposed 1 by then, rule 47)");
     // The hit lands as shown: 3, and no Exposed after your turn ends.
     const hits = flat(act(game, s, spendAction([])).events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
     expect(hits).toEqual([3]);
@@ -136,7 +145,7 @@ describe("wording 14: a Junk card an enemy adds names the enemy and the pile", (
       enc(c).enemies[0]!.intent = { action: "rags" as never, hesitate: false };
     });
     const r = act(game, s, spendAction([]));
-    expect(narrate(r.events, observe(game, s), observe(game, r.state))).toContain("Ragpicker: Bruise goes into your discard pile (it leaves at the end of the encounter).");
+    expect(narrate(r.events, observe(game, s), observe(game, r.state))).toContain("Ragpicker: Bruise goes into your discard pile (it leaves at the end of the case).");
     // It went to the discard pile, as the intent said ("Rags: adds a Bruise to your discard pile").
     const moves = flat(r.events).filter((e) => e.e === "cardMoved" && e.from === "deck");
     expect(moves.map((e) => (e.e === "cardMoved" ? e.to : null))).toEqual(["discard"]);
@@ -205,8 +214,8 @@ describe("the lead board (rules 116, 120, 122)", () => {
 describe("missing information 10: Study says it ends after the last upgrade", () => {
   it("and it does", () => {
     let s = newRun(noir, { seed: seed(3), difficulty: "regular" });
-    // Day 3, after day 2's lead: a day off may be taken (rule 109, ruling 22).
-    s = { ...s, screen: { screen: "board" }, run: { ...s.run, day: 3, actLog: { followed: 1, lastOffDuty: 0 } } };
+    // Day 4, after a lead: a day off may be taken (rule 109, ruling 22).
+    s = { ...s, screen: { screen: "board" }, run: { ...s.run, day: 4, actLog: { followed: 1, lastOffDuty: 0 } } };
     const r = step(noir, s, { t: "offDuty", what: "study" });
     if (!r.ok) throw new Error("study refused");
     expect(lines(r.state)).toContain(`Study: 2 upgrades left. Study ends by itself after the last one, or now with "finish studying". Upgraded, they read:`);
@@ -274,22 +283,22 @@ describe("a target typed as its row shows it", () => {
 });
 
 // The look (2026-12-12): a spend that closes the case dropped the symbol only the optional step would take, with no line,
-// twice (the Ashworth Study's cufflink, the Brakeman's notebook): the player threw the optional pay away unwarned.
-describe("a closing spend says what the optional step would have taken, had it gone first (rule 42)", () => {
+// twice (the Ashworth Study's cufflink, the Brakeman's notebook). It goes to the optional step by itself since 2026-12-22.
+describe("a closing spend puts what the case has no use for on the optional step (rule 42)", () => {
   const game = gameWith({
     cases: [{ ...caseOf("t2_close", { enemies: [POST], steps: [{ key: "the_door", goals: [{ goal: "symbols", accepts: ["boot"], count: 1 }] as never }] }), optional: { key: "the_cufflink" as never, name: "the_cufflink", goal: { goal: "symbols", accepts: ["key"] as never, count: 1 }, reward: [] } }],
   });
   // Jab [boot] closes the door; Duck's key only the optional step takes.
   const s = start(game, { case: "t2_close", deck: ["jab", "duck", "snoop", "snoop", "snoop"] });
 
-  it("spent without the optional step first: the key is lost, and the line says the optional step takes it only first", () => {
+  it("spent without the optional step first: the key goes on it and nothing is lost", () => {
     const keyCard = screen(game, s).hand.find((h) => h.name === "Duck")!.uid;
     const bootCard = screen(game, s).hand.find((h) => h.name === "Jab")!.uid;
     const r = act(game, s, spendAction([cardUid(bootCard), cardUid(keyCard)]));
     expect(r.state.screen.screen).not.toBe("encounter");
     const said = narrate(r.events, observe(game, s), observe(game, r.state));
-    expect(said).toContain("1 spent symbol lost: no step could take it.");
-    expect(said).toContain("The_cufflink takes symbols only when it goes first (rule 42).");
+    expect(said.some((l) => l.includes("lost"))).toBe(false);
+    expect(said).toContain("The_cufflink is filled.");
   });
 
   it("with the optional step first nothing is lost and nothing is said of it", () => {

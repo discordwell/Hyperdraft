@@ -13,7 +13,7 @@ import { openingOnScreen } from "../shared/layout/stand.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { shadeAt, shadeStops } from "./shade.ts";
-import { RAIN_LAYERS, RAIN_SLANT, RAIN_TILE, rainTile } from "./rain.ts";
+import { RAIN_LAYERS, RAIN_SLANT, RAIN_TILE, rainTile } from "./rain-tile.ts";
 import type { StageScene } from "./scene.ts";
 
 type Look = { readonly pose?: string; readonly person?: boolean; readonly value?: number; readonly rim?: boolean };

@@ -1,42 +1,46 @@
 // The city map (office-and-city.md §3): Harrow painted from over the lake, its five districts (a click looks into
 // one), today's leads as pins at their cases' spots with the board's facts as symbols on a tag (a click turns up the
 // lead's card with FOLLOW), the act's day-off buildings as their signs, the office's boot sign that goes home, the day
-// strip and the day line. A district that holds a lead lights; a closed one is hazed, with no teaser.
+// strip and the day line. A district that holds a lead today, or is under the pointer, is lit; the rest of Harrow is dusk.
 //
 // The words build (BUILD-WORDS W8, 2026-12-09; first-run.new.md screen 19): the map draws its states. The first time a
 // profile opens it, each district's name shows on it and each pin lifts once while the day strip's square for today
 // glows; after that a name shows only under the pointer (or on focus). A pin ringed in red shows a relic among its pay; a
-// lead's last day is a red last dot and a curled corner on its tag; a red string joins two pins that lead to one case.
+// lead's last day is a red last dot and a curled corner on its tag; a red string joins two pins that lead to one case, or of which you can follow one.
 // The office is the shoe repair's iron boot sign, OFFICE under the pointer.
 
-import type { ActNo, BoardView, LeadView, Observation } from "@yard/core";
-import type { City, CityDistrict, Poly } from "@yard/content-noir";
+import type { ActNo, AheadPerson, AheadView, BoardView, LeadView, Observation } from "@yard/core";
+import type { City, CityDistrict } from "@yard/content-noir";
 import { DISTRICT_IDS, centroid, inside, noirCity } from "@yard/content-noir";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
-import { catalogRow } from "../../shared/assets/resolve.ts";
+import { isPhone } from "../../shared/layout/screens.ts";
+import { PHONE } from "../../shared/layout/phone.ts";
+import { useTapPad } from "../../shared/ui/TapPad.tsx";
+import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar, DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
+import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
-import { LeadCard, useCardWords } from "../LeadCard.tsx";
-import { dayWayOn } from "./way-on.ts";
-import { Fact } from "../parts.tsx";
+import { LeadCard, OpenDays, useCardWords } from "../LeadCard.tsx";
+import { mustToday } from "./way-on.ts";
+import { Fact, PayCoin } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
-import type { Pin } from "./places.ts";
+import type { Pin, Tag } from "./places.ts";
 import { harrow } from "./city.ts";
-import { busyDistricts, buildingsOf, containIn, onPicture, pinsOf, separate } from "./places.ts";
+import { busyDistricts, buildingsOf, onPicture, pinSpots, pinsOf, placeRect } from "./places.ts";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
 
 const MAP_W = 3200;
 const MAP_H = 2000;
 
 /** How far the map is darkened under each act's lights (the lights layer is what the night lit, laid over the dusk map). */
-const MAP_DARK: Readonly<Record<ActNo, number>> = { 1: 0.78, 2: 0.52, 3: 0.46 };
+const MAP_DARK: Readonly<Record<ActNo, number>> = { 1: 0.9, 2: 0.76, 3: 0.68, 4: 0.68 };
 
 /** The painted city darkened under the act's lights, as the map and the walk home both show it. */
 export function MapGround(props: { readonly act: ActNo }) {
@@ -53,10 +57,8 @@ export function MapGround(props: { readonly act: ActNo }) {
 /** The id the profile keeps (`ClientProfile.taught`) once it has opened the map: its first visit names the districts. */
 export const MAP_FIRST = "map-first";
 
-/** The map's picture in the design box: the whole painting, fitted, from the top. */
-export const mapRect = (frame: Frame): Rect => containIn(frame.size, MAP_W, MAP_H);
-
-const poly = (p: Poly) => p.map(([x, y]) => `${x},${y}`).join(" ");
+/** The map's picture in the design box: the whole painting, or on a wide window the painting from edge to edge (`placeRect`). */
+export const mapRect = (frame: Frame): Rect => placeRect(frame, MAP_W, MAP_H);
 
 /** The hot tip's elite beside its days (rule 187): open today only, the lead card's own words (LeadCard.tsx). */
 export function TipMark(props: { readonly size: number }) {
@@ -66,18 +68,14 @@ export function TipMark(props: { readonly size: number }) {
 /** The pin's small tag: the hint, the days left, the hot tip, the pay, what going cold does (§3.3), as symbols. */
 function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
   const l = props.lead;
-  const left = l.lastDay - props.day + 1;
   const pay = l.pays[0];
   return (
-    <span className="pin-tag" data-pin-tag={l.lead}>
+    <span className="pin-tag" data-pin-tag={l.lead} data-kind={l.job === undefined ? undefined : "true"}>
+      {l.job !== undefined && <span className="pin-job">{l.job.name}</span>}
       {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={14} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
-      <span className="day-pips" data-lead-days={left} data-last={left <= 1 ? "true" : undefined}>
-        {Array.from({ length: Math.max(1, Math.min(left, 6)) }, (_, i) => (
-          <span key={i} className="day-pip" />
-        ))}
-      </span>
+      <OpenDays lead={l} day={props.day} />
       {l.tip === true && <TipMark size={14} />}
-      {pay !== undefined && <Fact sym="coin" n={pay.gold} size={14} focusable={false} tip={{ title: `${pay.gold} gold`, line: "" }} />}
+      {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
       {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
       {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "" }} />}
       {/* The piece its case would give today (rule 190; Her Mark 4c, K4): gone the day the kit would not take it. */}
@@ -90,16 +88,16 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
 }
 
 /**
- * One pin: the face its card's corner shows (who brought the lead, or what did), else the case's place, in a brass ring;
+ * One pin: the face its card's corner shows (who brought the lead, or what did) where it is painted, else the case's place, in a brass ring;
  * its card's speech on hover; a click turns up its card. One lead has one face on the pin, the card and a close's pin
  * (the words build's lookers, 2026-12-09: the Fire Bell's pin was Lottie and its card the landlady).
  */
-function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; readonly dim: boolean; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
+function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; /** Why it cannot be followed today, or null. */ readonly shut: string | null; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
   const p = props.pin;
   const l = p.lead;
   const words = useCardWords(l.lead, props.act);
-  const tip = useTip({ title: l.title, line: words.says.join(" ") });
-  const face = words.corner !== null && catalogRow(words.corner) !== null ? words.corner : null;
+  const tip = useTip({ title: l.title, ...(props.shut === null ? { line: words.says.join(" "), story: true } : { line: props.shut }), page: l.redPencil ? "t:elite" : "t:lead" });
+  const face = words.corner !== null && isReal(words.corner) ? words.corner : null;
   return (
     <button
       type="button"
@@ -109,7 +107,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
       data-route={p.route ?? undefined}
       data-elite={l.redPencil ? "true" : undefined}
       data-soured={l.soured ? "true" : undefined}
-      data-dim={props.dim ? "true" : undefined}
+      data-dim={props.shut === null ? undefined : "true"}
       data-loose={l.pushedOutNext ? "true" : undefined}
       data-arrived={props.arrived ? "true" : undefined}
       data-last-day={l.lastDay <= props.day ? "true" : undefined}
@@ -146,7 +144,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
  */
 function News(props: { readonly news: DayNews }) {
   const n = props.news;
-  const tip = useTip({ title: n.title, line: `It ${n.line}` });
+  const tip = useTip({ title: n.title, line: `It ${n.line}`, page: n.why === "sour" ? "t:sours" : "t:goes-cold" });
   return (
     <span {...tip} data-news={n.why} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       {n.why === "sour" ? (
@@ -169,22 +167,102 @@ export function CaseCrop(props: { readonly caseId: string; readonly act: number 
 }
 
 /** The act's day strip at small size (§3.3): twelve cells, the days past struck, today lit, the boss's day marked. */
-export function DayStrip(props: { readonly day: number; readonly style: React.CSSProperties; readonly glow?: boolean }) {
-  const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: "One lead or one day off a day." });
+export function DayStrip(props: { readonly day: number; readonly style: React.CSSProperties; readonly glow?: boolean; readonly ahead?: AheadView }) {
+  // The days a fight the rules fix takes for itself, ringed as on a wall calendar; the boss's has its star.
+  const due = (props.ahead?.days ?? []).filter((d) => d.kind !== "boss");
+  const says = due.map((d) => d.kind === "late" ? ` Day ${d.day} is “${d.name}”.` : ` “${d.name}” ${d.day <= props.day ? "can't wait another day" : `can wait until day ${d.day}`}.`).join("");
+  const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `One lead or one day off a day.${says}` });
+  // On a phone the strip is pressed as a tap tall (verify r1); it is placed absolutely, so the pad needs no style.
+  const pad = useTapPad(true);
   return (
     <div {...tip} className="day-strip" data-region="day-strip" role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`} style={props.style}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
-        <span key={i} data-past={i + 1 < props.day ? "true" : undefined} data-today={i + 1 === props.day ? "true" : undefined} data-glow={props.glow === true && i + 1 === props.day ? "true" : undefined} data-boss={i + 1 === DAYS_PER_ACT ? "true" : undefined}>
+        <span key={i} data-past={i + 1 < props.day ? "true" : undefined} data-today={i + 1 === props.day ? "true" : undefined} data-glow={props.glow === true && i + 1 === props.day ? "true" : undefined} data-boss={i + 1 === DAYS_PER_ACT ? "true" : undefined} data-due={due.some((d) => d.day === i + 1) ? "true" : undefined}>
           {i + 1 === DAYS_PER_ACT ? "✶" : i + 1}
         </span>
       ))}
+      {pad.node}
     </div>
   );
 }
 
-/** The district's polygon on the map, in the picture's shares; Act 1's Hill gate is a partial opening. */
-function districtState(act: ActNo, d: CityDistrict): "open" | "hazed" {
-  return noirCity.acts[act].open.includes(d) ? "open" : "hazed";
+/**
+ * The two the act is about, over their days on the strip from its first morning: who comes on day 4 and who waits on day
+ * 12 (core observe.ts `AheadView.people`), a face and the case's name each. A run is dealt them, so two runs of an act differ here
+ * first. The midpoint's goes once its lead is on the map, where it has a pin of its own.
+ */
+function AheadFaces(props: { readonly ahead: AheadView | undefined; readonly act: number; readonly stripW: number; readonly phone: boolean }) {
+  if (props.ahead === undefined) return null;
+  const { boss, midpoint } = props.ahead.people;
+  const day = props.ahead.day;
+  return (
+    <>
+      {midpoint !== null && midpoint.day > day && <AheadFace p={midpoint} act={props.act} what="midpoint" stripW={props.stripW} phone={props.phone} />}
+      <AheadFace p={boss} beside={midpoint !== null && midpoint.day > day ? midpoint : undefined} act={props.act} what="boss" stripW={props.stripW} phone={props.phone} />
+    </>
+  );
+}
+
+function AheadFace(props: { readonly p: AheadPerson; /** Whose face stands at its left on the strip: its name keeps clear of it. */ readonly beside?: AheadPerson | undefined; readonly act: number; readonly what: "midpoint" | "boss"; readonly stripW: number; readonly phone: boolean }) {
+  const { p, phone } = props;
+  const boss = props.what === "boss";
+  const name = p.who?.name ?? p.title;
+  const tip = useTip({ title: p.title, line: boss ? `${name}, on day ${p.day}. The last case of the act.` : `${name}. The case comes on day ${p.day}.` });
+  const sizeOf = (b: boolean) => (phone ? 34 : b ? 62 : 48);
+  const size = sizeOf(boss);
+  // The strip's cells share its width; a face stands over the middle of its day's, the last one flush with the strip's end.
+  const cell = props.stripW / DAYS_PER_ACT;
+  const rightOf = (d: number, s: number) => props.stripW - cell * (d - 0.5) - s / 2;
+  const right = 16 + (boss ? 0 : rightOf(p.day, size));
+  const room = props.beside === undefined ? undefined : rightOf(props.beside.day, sizeOf(false)) - size - 16;
+  return (
+    <div {...tip} className="ahead-face" data-ahead={props.what} data-ahead-case={p.case} role="img" aria-label={`Day ${p.day}: ${p.title}, ${name}`} style={{ right, bottom: phone ? 56 : 60 }}>
+      <span className="ahead-name" style={{ maxWidth: room }}>{p.title}</span>
+      {p.who === null ? <Sym name="ko" size={size * 0.7} /> : <EnemyFace enemy={p.who.enemy} act={props.act} size={size} ring={boss ? "var(--mark)" : "var(--paper)"} />}
+    </div>
+  );
+}
+
+/**
+ * Harrow's light and weather over the painted map, all in the picture's own pixels: dusk everywhere but the lit
+ * districts, the act's rain and fog, and the districts' shapes the pointer finds. A district's outline is a few straight
+ * lines over a painted shore, so its edge fades: drawn hard, slivers of the next district showed along every border.
+ */
+function MapLight(props: { readonly pic: Rect; readonly town: City; readonly lit: ReadonlySet<CityDistrict>; readonly rain: ReadonlySet<CityDistrict>; readonly fog: readonly CityDistrict[]; readonly busy: ReadonlySet<CityDistrict>; readonly onPoint: (d: CityDistrict, on: boolean) => void; readonly onOpen: (d: CityDistrict) => void }) {
+  const { w, h } = props.pic;
+  const shape = (d: CityDistrict) => props.town.districts[d].poly.map(([x, y]) => `${x * w},${y * h}`).join(" ");
+  const whole = { x: 0, y: 0, width: w, height: h } as const;
+  const only = (id: string, of: Iterable<CityDistrict>, ground: string, fill: string) => (
+    <mask id={id} maskUnits="userSpaceOnUse" {...whole}>
+      <rect {...whole} fill={ground} />
+      <g filter="url(#map-fade)">
+        {[...of].map((d) => (
+          <polygon key={d} points={shape(d)} fill={fill} />
+        ))}
+      </g>
+    </mask>
+  );
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+      <defs>
+        <filter id="map-fade" filterUnits="userSpaceOnUse" x={-w * 0.1} y={-h * 0.1} width={w * 1.2} height={h * 1.2}>
+          <feGaussianBlur stdDeviation={w * 0.011} />
+        </filter>
+        {only("map-unlit", props.lit, "white", "black")}
+        {only("map-rain", props.rain, "black", "white")}
+        {only("map-fog", props.fog, "black", "white")}
+        <pattern id="rain-streaks" width={34} height={46} patternUnits="userSpaceOnUse" patternTransform="rotate(14)">
+          <path className="rain-streak" d="M4 2v15M15 24v13M26 8v11" />
+        </pattern>
+      </defs>
+      <rect className="map-dusk" {...whole} mask="url(#map-unlit)" />
+      {props.fog.length > 0 && <rect className="map-fog" {...whole} mask="url(#map-fog)" />}
+      {props.rain.size > 0 && <rect {...whole} fill="url(#rain-streaks)" mask="url(#map-rain)" />}
+      {DISTRICT_IDS.map((d) => (
+        <polygon key={d} className="map-district" points={shape(d)} data-district={d} data-busy={props.busy.has(d) ? "true" : undefined} data-rain={props.rain.has(d) ? "true" : undefined} onPointerEnter={() => props.onPoint(d, true)} onPointerLeave={() => props.onPoint(d, false)} onClick={() => props.onOpen(d)} />
+      ))}
+    </svg>
+  );
 }
 
 export function CityMap(props: { readonly frame: Frame }) {
@@ -197,6 +275,21 @@ export function CityMap(props: { readonly frame: Frame }) {
   useEffect(() => {
     if (first) store.markTaught(MAP_FIRST);
   }, [first, store]);
+  const reading = openLead?.lead ?? (snap.hub.at === "map" ? (snap.hub.lead ?? null) : null);
+  useEffect(() => {
+    store.readLead(reading);
+  }, [reading, store]);
+  // The pins' tags and the faces of the days ahead are as wide as their words: measured as they are drawn, before anybody
+  // sees them, and the pins part by that. Regression (a player's log, 2026-12-22): a face with its case's name lay on
+  // the pay of a pin at the map's foot.
+  const map = useRef<HTMLDivElement>(null);
+  const [drawn, setDrawn] = useState<{ readonly tags: readonly Tag[]; readonly faces: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] }>({ tags: [], faces: [] });
+  useLayoutEffect(() => {
+    if (map.current === null) return;
+    const all = (sel: string) => [...map.current!.querySelectorAll<HTMLElement>(sel)];
+    const now = { tags: all("[data-pin-tag]").map((e) => ({ w: e.offsetWidth, h: e.offsetHeight, loose: e.closest("[data-loose]") !== null })), faces: all("[data-ahead]").map((e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
+    if (JSON.stringify(now) !== JSON.stringify(drawn)) setDrawn(now);
+  });
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "board") return null;
   const board: BoardView = obs.screen;
@@ -208,35 +301,47 @@ export function CityMap(props: { readonly frame: Frame }) {
   const busy = busyDistricts(pins);
   const { arrived } = morning(snap.lastEvents);
   const must = board.mustFollow?.lead ?? null;
+  const shut = mustToday(board);
   // The buildings' signs and the districts' names stay put; the pins and their tags part round them (§3.3).
   const fixed = [
     ...buildingsOf(act).filter((b) => b.id !== "office").map((b) => onPicture(pic, centroid(town.buildings[b.id].poly))),
     onPicture(pic, centroid(town.buildings.office.poly)),
   ].map((m) => ({ x: m.x - 70, y: m.y - 18, w: 140, h: 36 }));
-  const names = DISTRICT_IDS.map((d) => onPicture(pic, labelSpot(town, d))).map((m) => ({ x: m.x - 60, y: m.y - 13, w: 120, h: 26 }));
+  // On a phone the bar stands over the picture's top: a district's name keeps under it (unit hermark-phone, mend r1:
+  // Crown Hill's name lay under the bar's Deck).
+  const phone = isPhone(props.frame);
+  const nameSpot = (d: CityDistrict) => {
+    const m = onPicture(pic, labelSpot(town, d));
+    return phone ? { x: m.x, y: Math.max(m.y, PHONE.tap * 1.5 + 4) } : m;
+  };
+  const names = DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 16, w: 120, h: 32 }));
   const news = dayLine(snap.lastEvents, content);
   // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
   const newsBox = news.length === 0 ? [] : [{ x: 16, y: 44, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
-  const at = separate(
+  // So does the day strip at the bottom right, with the days off at its left hand and the boss's face over its end: on a
+  // phone the picture runs under them.
+  const { w: screenW, h: screenH } = props.frame.size;
+  const stripW = Math.min(360, screenW * 0.3);
+  const daysW = 28 + stripW + (board.offDutyUsable > 0 ? 20 + 26 * board.offDutyUsable : 0);
+  const days = [{ x: screenW - daysW, y: screenH - 58, w: daysW, h: 58 }, { x: screenW - 150, y: screenH - 100, w: 150, h: 42 }];
+  const at = pinSpots(
     pins.map((p) => onPicture(pic, p.spot)),
-    [...fixed, ...names, ...newsBox],
-    136,
-    76,
-    26,
-    60,
-    // A tag runs a little wider than its box with a long row of days: kept 12 px in from the picture's sides.
-    { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: pic.h - Math.max(0, 40 - pic.y) - 4 },
+    [...fixed, ...newsBox, ...days, ...drawn.faces],
+    // Kept 12 px in from the picture's sides, and on the screen where the picture runs past its foot.
+    { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: Math.min(pic.y + pic.h, props.frame.size.h) - Math.max(pic.y, 40) - 4 },
+    drawn.tags,
+    names,
   );
   const city = noirCity.acts[act];
   const rainOn = new Set<CityDistrict>([...city.rain.districts, ...pins.filter((p) => city.rain.whileLead.includes(p.lead.lead)).map((p) => p.district)]);
   const office = town.buildings.office;
-  // A split lead's two routes, tied by a red string (§3.3); two leads to one case, too.
+  // A split lead's two routes, tied by a red string (§3.3); two leads to one case, too, and an act's two openings.
   const strings: { x1: number; y1: number; x2: number; y2: number }[] = [];
   pins.forEach((p, i) => {
     const j = pins.findIndex((q, k) => k > i && q.lead.lead === p.lead.lead);
     if (j > i) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[j]!.x, y2: at[j]!.y });
     pins.forEach((q, k) => {
-      if (k > i && q.lead.lead !== p.lead.lead && q.caseId === p.caseId) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[k]!.x, y2: at[k]!.y });
+      if (k > i && q.lead.lead !== p.lead.lead && (q.caseId === p.caseId || q.lead.joined === p.lead.title)) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[k]!.x, y2: at[k]!.y });
     });
   });
   // An arrival pressed in the office comes here with its lead: its card turns up at its pin.
@@ -249,44 +354,27 @@ export function CityMap(props: { readonly frame: Frame }) {
   const cardW = 264;
   const cardH = 456;
   return (
-    <div data-region="map" data-hub="map" data-act={act} className="hub">
+    <div ref={map} data-region="map" data-hub="map" data-act={act} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
       <div className="hub-pic" data-region="map-picture" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
         <MapGround act={act} />
-        <svg viewBox="0 0 1 1" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-          <defs>
-            <mask id="haze-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1" height="1">
-              <rect width="1" height="1" fill="white" />
-              {city.partial.map((p, i) => (
-                <polygon key={i} points={poly(p.poly)} fill="black" />
-              ))}
-            </mask>
-          </defs>
-          {DISTRICT_IDS.map((d) => {
-            const st = districtState(act, d);
-            return (
-              <g key={d} className="map-district" data-district={d} data-state={st} data-busy={busy.has(d) ? "true" : undefined} onPointerEnter={() => setPointed(d)} onPointerLeave={() => setPointed((was) => (was === d ? null : was))} onClick={() => store.goHub({ at: "district", district: d })}>
-                {st === "hazed" && <polygon className="d-haze" points={poly(town.districts[d].poly)} mask="url(#haze-mask)" />}
-                {busy.has(d) && <polygon className="d-busy" points={poly(town.districts[d].poly)} />}
-                <polygon className="d-edge" points={poly(town.districts[d].poly)} />
-              </g>
-            );
-          })}
-        </svg>
-        {[...rainOn].map((d) => (
-          <span key={d} className="rain-field" data-rain={d} style={{ clipPath: `polygon(${town.districts[d].poly.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(", ")})` }} />
-        ))}
-        {city.fog.map((d) => (
-          <span key={d} className="fog-field" data-fog={d} style={{ clipPath: `polygon(${town.districts[d].poly.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(", ")})` }} />
-        ))}
+        <MapLight
+          pic={pic}
+          town={town}
+          lit={pointed === null ? busy : new Set([...busy, pointed])}
+          rain={rainOn}
+          fog={city.fog}
+          busy={busy}
+          onPoint={(d, on) => setPointed((was) => (on ? d : was === d ? null : was))}
+          onOpen={(d) => store.goHub({ at: "district", district: d })}
+        />
       </div>
       {DISTRICT_IDS.map((d) => {
         const c = town.districts[d];
-        const st = districtState(act, d);
         // A name sits at its district's middle, nudged off a pin under it.
-        const mid = onPicture(pic, labelSpot(town, d));
+        const mid = nameSpot(d);
         return (
-          <button key={d} type="button" className="d-name" data-district-name={d} data-hazed={st === "hazed" ? "true" : undefined} data-quiet={first ? undefined : "true"} data-shown={first || pointed === d ? "true" : undefined} style={{ left: mid.x, top: mid.y }} onClick={() => store.goHub({ at: "district", district: d })}>
+          <button key={d} type="button" className="d-name" data-district-name={d} data-dusk={busy.has(d) ? undefined : "true"} data-quiet={first ? undefined : "true"} data-shown={first || pointed === d ? "true" : undefined} style={{ left: mid.x, top: mid.y }} onClick={() => store.goHub({ at: "district", district: d })}>
             {c.name}
           </button>
         );
@@ -307,13 +395,16 @@ export function CityMap(props: { readonly frame: Frame }) {
             </div>
           );
         })}
-      <div className="building" data-building="home" style={{ ...(() => { const m = onPicture(pic, centroid(office.poly)); return { left: m.x, top: m.y }; })() }}>
-        {/* The shoe repair's iron boot is the office; its word shows under the pointer (BUILD-WORDS W8). */}
-        <button type="button" className="sign boot-sign" data-control="home" data-move-on="home" aria-label="The office" onClick={() => store.goHub({ at: "office" })}>
-          <Sym name="boot" size={22} />
-          <span className="sign-word">OFFICE</span>
-        </button>
-      </div>
+      {/* A phone's map has no room for it beside the shop's sign, and its THE OFFICE button goes there. */}
+      {!phone && (
+        <div className="building" data-building="home" style={{ ...(() => { const m = onPicture(pic, centroid(office.poly)); return { left: m.x, top: m.y }; })() }}>
+          {/* The shoe repair's iron boot is the office; its word shows under the pointer (BUILD-WORDS W8). */}
+          <button type="button" className="sign boot-sign" data-control="home" data-move-on="home" aria-label="The office" onClick={() => store.goHub({ at: "office" })}>
+            <Sym name="boot" size={22} />
+            <span className="sign-word">OFFICE</span>
+          </button>
+        </div>
+      )}
       {pins.map((p, i) => (
         <PinButton
           key={`${p.lead.lead}:${p.route ?? 0}`}
@@ -321,7 +412,7 @@ export function CityMap(props: { readonly frame: Frame }) {
           at={at[i]!}
           day={obs.run.day}
           act={act}
-          dim={must !== null && must !== p.lead.lead}
+          shut={must === p.lead.lead ? null : shut}
           arrived={arrived.has(p.lead.lead)}
           lift={first ? i : null}
           onOpen={() => setOpenLead({ lead: p.lead.lead, x: at[i]!.x, y: at[i]!.y })}
@@ -351,10 +442,13 @@ export function CityMap(props: { readonly frame: Frame }) {
           ))}
         </div>
       )}
-      <DayStrip day={obs.run.day} glow={first} style={{ right: 16, bottom: 16, width: Math.min(360, props.frame.size.w * 0.3) }} />
-      <div data-region="off-duty" className="day-line-map" style={{ right: 16, bottom: 66 }}>
-        <DaysOffPips board={board} />
-      </div>
+      <DayStrip day={obs.run.day} glow={first} {...(board.ahead === undefined ? {} : { ahead: board.ahead })} style={{ right: 16, bottom: 16, width: stripW }} />
+      <AheadFaces ahead={board.ahead} act={act} stripW={stripW} phone={phone} />
+      {board.offDutyUsable > 0 && (
+        <div data-region="off-duty" className="day-line-map" style={{ right: 28 + stripW, bottom: 18 }}>
+          <DaysOffPips board={board} />
+        </div>
+      )}
       <button type="button" className="back" data-control="back-office" data-move-on="back" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "office" })}>
         THE OFFICE
       </button>
@@ -375,15 +469,16 @@ export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observat
   const W = props.frame.size.w;
   const H = props.frame.size.h;
   const left = props.x + 40 + props.w > W - 8 ? Math.max(8, props.x - 40 - props.w) : props.x + 40;
-  const top = Math.max(44, Math.min(H - props.h - 8, props.y - props.h / 2));
-  // On a day the office's door takes on (a forced day's lead), no card carries FOLLOW (Her Mark 4c, item 4).
-  const follow = dayWayOn(props.obs, store.game.content) === null;
+  // On a phone the card stands between the run bar and the foot, its words scrolling inside it (run/style.ts), so its
+  // FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its FOLLOW off the foot).
+  const h = isPhone(props.frame) ? Math.min(props.h, H - 52) : props.h;
+  const top = Math.max(44, Math.min(H - h - 8, props.y - h / 2));
   return (
     <>
       {/* A click anywhere off the card puts it back (§3.3). */}
       <button type="button" className="pop-shade" data-control="close-lead" aria-label="Put the lead back" onClick={props.onClose} />
-      <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: props.h }}>
-        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow={follow} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h }} />
+      <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: h }}>
+        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow shut={props.must || props.obs.screen.view !== "board" ? null : mustToday(props.obs.screen)} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h }} />
       </div>
     </>
   );

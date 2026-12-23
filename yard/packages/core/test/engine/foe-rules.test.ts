@@ -1,0 +1,223 @@
+// A module's rules for single foes (mechanic.ts `FoeRules`; delve, 2026-12-22): what one does before, in place of and
+// after its move, the move it shows, and the attack it sizes, the same in the turn and in what is shown of it.
+
+import { afterEach, describe, expect, it } from "vitest";
+import type { FallenFoe, FoeRules, Mechanic } from "../../src/mechanic.ts";
+import { runTurnStart } from "../../src/mechanic.ts";
+import { forecastTurn } from "../../src/engine/forecast.ts";
+import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
+import { addEnemy, arrivalOrigin, defeatEnemies, raiseFallen } from "../../src/engine/encounter.ts";
+import { hesitate, resume, showAgain, showMove } from "../../src/ops/changeIntent.ts";
+import { actionText } from "../../src/text/render.ts";
+import { coreOps } from "../../src/ops/index.ts";
+import { actionDef, showIntents } from "../../src/engine/intents.ts";
+import { enemyDef } from "../../src/engine/lookup.ts";
+import type { EnemyUid } from "../../src/ids.ts";
+import type { EncSim } from "../../src/rules.ts";
+import { foldEvents, projectView } from "../../src/view.ts";
+import { A, E, K, capture, caseModule, drinkModule, labels, sim } from "./harness.ts";
+
+const module = caseModule as { -readonly [k in keyof Mechanic]: Mechanic[k] };
+const drink = drinkModule as { -readonly [k in keyof Mechanic]: Mechanic[k] };
+const was = drinkModule.hooks;
+afterEach(() => {
+  drink.hooks = was;
+  delete module.foes;
+  delete module.intentHidden;
+  delete module.hitWords;
+  delete module.beforeBlock;
+});
+
+const fight = (foes: FoeRules, over: Parameters<typeof sim>[0] = {}): EncSim => {
+  module.foes = foes;
+  // The engine's own operations, since the harness's stand-in for an attack asks no module.
+  const s = sim({ caseId: K.fight, turn: 2, enemies: [{ enemy: E.dummy, intent: A.jab }], ...over });
+  const es: EncSim = { ...s, game: { ...s.game, rules: { ...s.game.rules, ops: { ...s.game.rules.ops, ...coreOps } } } };
+  es.enc.mech = { case: {}, drink: {} };
+  return es;
+};
+
+describe("a module's rules for its foes", () => {
+  it("sizes an attack once as it starts, and the move shown says the same number", () => {
+    let asked = 0;
+    const es = fight({ attack: (_es, _s, _foe, as) => (asked++, { amount: as.amount + 1, times: as.times + 1 }) });
+    const foe = es.enc.enemies[0]!;
+    const jab = actionDef(enemyDef(es.game.content, foe.enemy).pattern, A.jab);
+    const ctx = { source: { src: "enemy", enemy: foe.uid }, target: null, subject: null, paired: false } as const;
+    expect(actionText({ game: es.game, combat: { es, ctx } }, jab, "enemy")).toBe(`${jab.name} 4x2`);
+    expect(forecastTurn(es).hits).toBe(8);
+    asked = 0;
+    const hits = labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:"));
+    expect(hits).toEqual(["hit:player:4", "hit:player:4"]);
+    expect(asked).toBe(1);
+  });
+
+  it("puts words of its own on an attack, which the hit carries as the move shown does", () => {
+    const es = fight({ attack: (_es, _s, _foe, as) => ({ amount: as.amount, times: as.times, flags: [...as.flags, "low"] }) });
+    module.hitWords = (_game, flag) => (flag === "low" ? "comes in low" : null);
+    const heard: (readonly string[])[] = [];
+    module.beforeBlock = (_es, _s, hit) => (heard.push(hit.flags), { pass: hit.amount, block: true });
+    const foe = es.enc.enemies[0]!;
+    const ctx = { source: { src: "enemy", enemy: foe.uid }, target: null, subject: null, paired: false } as const;
+    expect(actionText({ game: es.game, combat: { es, ctx } }, actionDef(enemyDef(es.game.content, foe.enemy).pattern, A.jab), "enemy")).toContain("(comes in low)");
+    runEnemyTurn(es);
+    expect(heard).toEqual([["low"]]);
+  });
+
+  it("acts before its move, in its place, and after it; a foe that hesitates does none of it", () => {
+    const did: string[] = [];
+    const rules = (instead: boolean): FoeRules => ({ acts: () => (did.push("acts"), instead), acted: () => void did.push("acted") });
+    const hits = (es: EncSim) => labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player"));
+    expect(forecastTurn(fight({ acts: () => true })).enemies.values().next().value!.nothing, "its own rule stands in the move's place, so it does not do nothing").toBeNull();
+    expect([hits(fight(rules(false))).length, hits(fight(rules(true))).length, did]).toEqual([1, 0, ["acts", "acted", "acts", "acted"]]);
+    did.length = 0;
+    const still = fight(rules(false));
+    still.enc.enemies[0]!.intent = { action: A.jab, hesitate: true };
+    expect([hits(still).length, did]).toEqual([0, []]);
+  });
+
+  it("a module may have a foe show another of its moves, which it then makes, with its pattern where it was", () => {
+    const es = fight({});
+    const foe = es.enc.enemies[0]!;
+    const cursor = { ...foe.cursor };
+    const other = enemyDef(es.game.content, foe.enemy).pattern.actions.find((a) => a.id !== A.jab)!.id;
+    expect(labels(capture(es, () => showMove(es, foe.uid, other)))).toEqual(["[play]", `intent:${foe.uid}:${other}`]);
+    expect([foe.intent, foe.cursor]).toEqual([{ action: other, hesitate: false }, cursor]);
+    expect([showMove(es, foe.uid, other), labels(capture(es, () => runEnemyTurn(es))).some((l) => l.startsWith("hit:player:3"))]).toEqual([false, false]);
+  });
+
+  it("a hidden move does nothing in a forecast, and what the foe's own rule does is heard there", () => {
+    const es = fight({ acts: (sim) => (sim.log.emit({ e: "mech", by: "case", ev: "own", n: 1 }), false) });
+    module.intentHidden = () => true;
+    const heard: string[] = [];
+    const f = forecastTurn(es, { listen: (e, enemyTurn) => void (enemyTurn && heard.push(e.e)) });
+    expect([f.hits, f.enemies.get(es.enc.enemies[0]!.uid)!.shown]).toEqual([0, false]);
+    expect(heard).toContain("mech");
+    expect(heard).not.toContain("hit");
+  });
+
+  it("hears a foe come in before it shows a move, chooses the move it shows, and hears it go", () => {
+    const did: string[] = [];
+    const es = fight({ came: (sim, _s, foe) => void did.push(`came:${sim.enc.enemies.find((e) => e.uid === foe)!.intent === null}`), move: (_es, _s, _foe, picked) => (did.push(`move:${picked}`), A.guard), gone: (_es, _s, foe) => void did.push(`gone:${foe}`) });
+    const uid = addEnemy(es, E.dummy, { origin: arrivalOrigin(es, E.dummy), cast: null, ownStep: null, from: null });
+    expect(es.enc.enemies.find((e) => e.uid === uid)!.intent!.action).toBe(A.guard);
+    defeatEnemies(es, [uid], "killed");
+    expect(did).toEqual(["came:true", `move:${A.jab}`, `gone:${uid}`]);
+  });
+
+  it("gets a fallen foe up as the same one, in its place in the line, as good as new; it sits that turn out and its moves run on", () => {
+    const fell: FallenFoe[] = [];
+    const came: number[] = [];
+    let raise = false;
+    const es = fight(
+      {
+        gone: (_es, _s, _foe, was) => void fell.push(was),
+        came: (_es, _s, foe) => void came.push(foe),
+        acts: (sim, _s, foe) => {
+          if (!raise || foe !== sim.enc.enemies.at(-1)!.uid) return false;
+          raise = false;
+          raiseFallen(sim, fell[0]!);
+          return true;
+        },
+      },
+      { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }] },
+    );
+    const [first, second, third] = es.enc.enemies.map((e) => e.uid);
+    const middle = es.enc.enemies[1]!;
+    middle.block = 5;
+    middle.cursor.taken = 2;
+    defeatEnemies(es, [middle.uid], "killed");
+    raise = true;
+    const before = projectView(es.state);
+    const block = capture(es, () => runEnemyTurn(es));
+    expect(labels(block).filter((l) => l.startsWith("hit:player")).length).toBe(1);
+    expect(es.enc.enemies.map((e) => e.uid)).toEqual([first, second, third]);
+    const up = es.enc.enemies[1]!;
+    expect([up.hp, up.block, up.intent !== null, up.cursor.taken, up.justIn]).toEqual([up.maxHp, 0, true, 3, false]);
+    expect(came).toEqual([second]);
+    expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => e.uid)).toEqual([first, second, third]);
+  });
+
+  it("gets a fallen foe up with part of its health and the move it was about to make, which it makes that turn", () => {
+    const es = fight({ gone: (sim, _s, _foe, was) => raiseFallen(sim, was, { hp: 3, acts: true }) }, { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }] });
+    const uid = es.enc.enemies[0]!.uid;
+    const before = projectView(es.state);
+    const block = capture(es, () => defeatEnemies(es, [uid], "killed"));
+    expect(es.enc.enemies.map((e) => [e.uid, e.hp, e.intent?.action])).toEqual([[uid, 3, A.jab]]);
+    expect(es.enc.outcome).toBeNull();
+    expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => [e.uid, e.hp])).toEqual([[uid, 3]]);
+    expect(labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player")).length).toBe(1);
+  });
+
+  it("a foe called to stand before its caller comes in right in front of it, and the view has it there", () => {
+    const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.dummy }, { enemy: E.dummy }, { enemy: E.dummy }] });
+    const [first, second, third] = es.enc.enemies.map((e) => e.uid);
+    const before = projectView(es.state);
+    const by = { source: { src: "enemy" as const, enemy: es.enc.enemies[1]!.uid }, target: null, subject: null, paired: false };
+    const block = capture(es, () => coreOps.summon.execute({ op: "summon", enemy: E.dummy, count: 1, upTo: null, before: true }, by, es));
+    const line = es.enc.enemies.map((e) => e.uid);
+    expect([line.length, line[0], line[2], line[3]]).toEqual([4, first, second, third]);
+    expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => e.uid)).toEqual(line);
+  });
+
+  // Regression (2026-12-22): the Beast's Masked Man burned a cell open, and the page still held who had been in it among
+  // the caged, for the list was taken from with no event to say so.
+  it("one a module lets out of its cage comes in as new, and is among the caged no more, in the view too", () => {
+    const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.dummy }, { enemy: E.dummy }, { enemy: E.dummy }] });
+    const [first, second, third] = es.enc.enemies.map((e) => e.uid);
+    const start = projectView(es.state);
+    const folded = (blocks: ReturnType<typeof capture>) => foldEvents(start, [{ block: "play", label: "", children: blocks.filter((e) => "e" in e) }]).encounter!;
+    const out = (uid: EnemyUid) => addEnemy(es, E.dummy, { origin: arrivalOrigin(es, E.dummy), cast: null, ownStep: null, from: null, was: uid });
+    const one = capture(es, () => (defeatEnemies(es, [first!, second!], "caged"), out(second!)));
+    expect([folded(one).caged, projectView(es.state).encounter!.caged]).toEqual([[first], [first]]);
+    const both = [...one, ...capture(es, () => out(first!))];
+    expect([folded(both).caged, projectView(es.state).encounter!.caged]).toEqual([undefined, undefined]);
+    expect(folded(both).enemies.map((e) => e.uid)).toEqual([third, 4, 5]);
+  });
+
+  it("a module changes the move a foe shows, and a turn lost stays lost", () => {
+    const es = fight({});
+    const foe = es.enc.enemies[0]!;
+    foe.intent = { action: A.jab, hesitate: true };
+    showMove(es, foe.uid, A.guard);
+    expect(foe.intent).toEqual({ action: A.guard, hesitate: true });
+  });
+
+  it("a module gives a foe back the move it lost, the one it showed, and it makes it", () => {
+    const es = fight({});
+    const foe = es.enc.enemies[0]!;
+    const shown = { ...foe.intent! };
+    expect(resume(es, foe.uid)).toBe(false);
+    hesitate(es, foe.uid);
+    expect(labels(capture(es, () => resume(es, foe.uid)))).toEqual(["[play]", `intent:${foe.uid}:${shown.action}`]);
+    expect(foe.intent).toEqual(shown);
+    expect(labels(capture(es, () => runEnemyTurn(es))).some((l) => l.startsWith("hit:player:3"))).toBe(true);
+  });
+
+  it("a module has a foe show its lost move again next turn, and its order goes on after it", () => {
+    const es = fight({});
+    const foe = es.enc.enemies[0]!;
+    const shown = foe.intent!.action;
+    const other = fight({});
+    hesitate(es, foe.uid);
+    expect(showAgain(es, foe.uid)).toBe(true);
+    showIntents(es, 2);
+    expect(foe.intent).toEqual({ action: shown, hesitate: false });
+    showIntents(es, 3);
+    showIntents(other, 2);
+    expect(foe.intent).toEqual(other.enc.enemies[0]!.intent);
+  });
+
+  // Regression (2026-12-22): a foe the noise brought in as the turn started threw the L62 fault, since the course gave it
+  // its state inside the noise's hook.
+  it("the defining module may answer a foe a risk hook brings in with a write of its own; the risk hook still may not write", () => {
+    const enter = (es: EncSim) => void addEnemy(es, E.dummy, { origin: arrivalOrigin(es, E.dummy), cast: null, ownStep: null, from: null });
+    const met = { came: (_es, s, foe) => void ((s as { met?: number }).met = foe) } satisfies FoeRules;
+    const es = fight(met);
+    drink.hooks = { ...was, turnStart: enter };
+    runTurnStart(es);
+    expect(es.enc.mech!["case"]).toEqual({ met: es.enc.enemies.at(-1)!.uid });
+    drink.hooks = { ...was, turnStart: (sim) => (enter(sim), void ((sim.enc.mech!["case"] as { mine?: number }).mine = 1)) };
+    expect(() => runTurnStart(fight(met))).toThrow(/L62/);
+  });
+});

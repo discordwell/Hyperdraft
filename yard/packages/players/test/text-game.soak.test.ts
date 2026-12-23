@@ -13,7 +13,7 @@ import type { GameState, Observation } from "@yard/core";
 import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import { actionNames } from "@yard/protocol";
 import { SKILLS, gameFromEnv, tuningFlagsFromEnv, makeBot, parseFlags, publicModel, seedsOf, splitFlags } from "@yard/sim";
-import { freshDir } from "./helpers.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 /** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
 const noir = gameFromEnv(noirAsWritten);
@@ -66,7 +66,7 @@ describe("the text game plays a whole Act 1 run to its end", () => {
   }, 600_000);
 
   it("through pnpm play:session: names in batches, the log replaying to the run's end", () => {
-    const dir = join(freshDir("yard-text-game-"), "run");
+    const dir = join(testDir("yard-text-game-"), "run");
     const session = (...args: string[]) => execFileSync("node", [SESSION, ...args], { encoding: "utf8" });
     session("new", "--dir", dir, "--seed", String(SEED), ...tuningFlagsFromEnv(noirAsWritten));
     const names = run.states.map((s, i) => {

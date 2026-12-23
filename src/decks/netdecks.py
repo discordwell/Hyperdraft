@@ -482,20 +482,23 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
 # What the matches between the eight served decks asked for: copies in place of the tournament list's, 0 for a card that
 # leaves the deck (it stays in the code). Each keeps the deck at 60 cards and at its plan.
 _RECUT: dict[str, dict[str, int]] = {
-    # It held answers and drew nothing, and Seam Rip and Day of Judgment were dead against half the field.
+    # It answered one card with one card and fell behind on the board: the Starcage takes what is small all at once, and
+    # Beza stands behind it. Against Dimir it lost with an empty library, which Elixir fills again.
     "azorius_simulacrum_netdeck": {
-        "Soul-Guide Lantern": 0, "Seam Rip": 3, "Day of Judgment": 3, "Demolition Field": 3, "Stock Up": 4, "Quantum Riddler": 4},
-    # Nothing in it won the game but four Revelations.
+        "Soul-Guide Lantern": 0, "Aang's Iceberg": 0, "Seam Rip": 3, "Get Lost": 3, "Day of Judgment": 3, "Pinnacle Starcage": 3,
+        "Beza, the Bounding Spring": 2, "Elixir": 2, "Demolition Field": 3, "Stock Up": 1, "Quantum Riddler": 4, "Marang River Regent": 3},
+    # It died with four Revelations in hand and lands that came tapped or of the wrong colour.
     "jeskai_control_netdeck": {
-        "Rest in Peace": 0, "Ultima": 1, "Spell Snare": 1, "Consult the Star Charts": 3, "Quantum Riddler": 4,
-        "Marang River Regent": 1},
-    # Its fire stops at creatures, and what it built beside it (Talents, Monuments) blocked nobody: it died with them on
-    # the table. Now cheap bodies hold the first turns, half the fire also reaches the player, and a dragon ends it.
+        "Rest in Peace": 0, "Consult the Star Charts": 0, "Spell Snare": 0, "Get Lost": 2, "Seam Rip": 3, "Lightning Helix": 3,
+        "Day of Judgment": 4, "Ultima": 1, "Jeskai Revelation": 3, "Beza, the Bounding Spring": 2, "Elixir": 1, "Quantum Riddler": 3,
+        "Marang River Regent": 2, "Mistrise Village": 0, "Meticulous Archive": 1, "Riverpyre Verge": 4, "Sunbillow Verge": 4, "Island": 1},
+    # Its fire stops at creatures, and what it built beside it (Talents, Monuments) blocked nobody. Now it has fire for
+    # each of their first creatures, and a dragon ends it.
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": {
-        "Boomerang Basics": 0, "It'll Quench Ya!": 0, "Three Steps Ahead": 0, "Abandon Attachments": 0, "Sear": 0,
-        "Artist's Talent": 0, "Monument to Endurance": 0, "Accumulate Wisdom": 0, "Burnout Bashtronaut": 4, "Burst Lightning": 4,
-        "Iroh's Demonstration": 2, "Gran-Gran": 3, "Tersa Lightshatter": 3,
-        "Quantum Riddler": 4, "Nova Hellkite": 4, "Mountain": 5, "Island": 5},
+        "Boomerang Basics": 0, "It'll Quench Ya!": 0, "Three Steps Ahead": 0, "Abandon Attachments": 0,
+        "Artist's Talent": 0, "Monument to Endurance": 0, "Accumulate Wisdom": 0, "Burst Lightning": 4, "Sear": 3,
+        "Iroh's Demonstration": 4, "Gran-Gran": 3, "Tersa Lightshatter": 3,
+        "Quantum Riddler": 4, "Nova Hellkite": 3, "Mountain": 7, "Island": 3},
     # The demons lay in the hand while quick decks won; Duress took nothing from them.
     "sc64_2026_02_02_7th_ub_netdeck": {"Duress": 0, "Winternight Stories": 0, "Doomsday Excruciator": 3, "Qarsi Revenant": 4},
     # Ouroboroid is Simic's card. With three, this deck won 53 of 74 from the creature decks, without 18 of 35.

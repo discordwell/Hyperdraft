@@ -59,6 +59,26 @@ export type Difficulty = "regular" | "hard";
 /** A named tuning a run may play under (BRIEF 5.11). */
 export type Variant = { readonly name: string; readonly title: string; readonly isDefault: boolean };
 
+/**
+ * A deal (2026-12-22): a gift with a catch the player takes at a run's start, and both last the whole run. A run plays it
+ * as it plays a named tuning: `tuning` is the name its setup, its save and its log hold. `face` is all a page ever says of it.
+ */
+export type Deal = { readonly id: string; readonly tuning: string; readonly name: string; readonly face: string };
+
+/** A deal on the wall: won with (how many times), tried, or never yet laid out (`seen` false: its name stays hidden). */
+export type DealMark = { readonly deal: Deal; readonly won: number; readonly tried: boolean; readonly seen: boolean };
+
+/** The game's deals over a player's profile (core deals.ts `dealTable` is one). */
+export type DealTable<G extends GameShape> = {
+  readonly list: readonly Deal[];
+  /** The deals laid out for a run on Hard now; none before the player has won on Hard. */
+  offered(profile: ProfileOf<G>): readonly Deal[];
+  /** Every deal of the game, in its own order. */
+  wall(profile: ProfileOf<G>): readonly DealMark[];
+  /** The profile of a player the page knows to have won on Hard before profiles kept it: the offer stands at once. */
+  opened(profile: ProfileOf<G>): ProfileOf<G>;
+};
+
 export type RunSetup = { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null };
 
 export type Legal<G extends GameShape> = { readonly key: ActionKey; readonly action: ActionOf<G> };
@@ -69,12 +89,25 @@ export type Refused = { readonly ok: false; readonly reason: string };
 export type Engine<G extends GameShape> = {
   /** The state's schema: a save of another is refused. */
   readonly schema: number;
-  /** The content's hash under a variant (null: the default), or null when this build lacks the variant. */
+  /** The content's hash under a variant (null: the default) or a deal's tuning, or null when this build has neither by that name. */
   contentHash(variant: string | null): string | null;
+  /**
+   * A run an earlier build saved, as this build's state, or null where it cannot go on here: a game changes while people
+   * are in the middle of runs, and without this each change of its content refuses them. A game on core says `anyBuild` in
+   * its pack and hands the state to core's `continueRetired`. What `observe` or `legal` cannot read is refused by itself.
+   */
   migrateSave?(state: unknown, previousHash: string, currentHash: string): StateOf<G> | null;
   /** The named tunings; empty for a game with none. */
   readonly variants: readonly Variant[];
+  /** The game's deals; absent for a game with none, whose pages say nothing of them. */
+  readonly deals?: DealTable<G> | undefined;
   newRun(setup: RunSetup, profile: ProfileOf<G>): StateOf<G>;
+  /**
+   * What the game opens by itself, by name (the page's address, `?start=<name>`, or a control the game's title draws):
+   * each its whole state for a seed. It is no run of the player's: nothing of it is saved, counted or recorded, and the
+   * run in the slot waits as it was left.
+   */
+  readonly starts?: Readonly<Record<string, (seed: number) => StateOf<G>>>;
   /** The variant a state plays, or null for the default. */
   variantOf(state: StateOf<G>): string | null;
   observe(state: StateOf<G>): ObsOf<G>;
@@ -97,6 +130,12 @@ export type Engine<G extends GameShape> = {
   own(action: ActionOf<G>): boolean;
   /** Whether undo may take a step back: one that showed nothing hidden before it. */
   undoable(action: ActionOf<G>, log: Log<EventOf<G>>): boolean;
+  /**
+   * How many of the steps undo can take back one press takes, and which of them it is named by (an index of `keys`, the
+   * steps' keys from the oldest): for a game with a menu, whose opening and shutting are steps that plan nothing. Absent:
+   * the newest step alone.
+   */
+  undoSpan?(keys: readonly ActionKey[]): { readonly steps: number; readonly named: number };
   /** How a step ended the run, or null. */
   ended(log: Log<EventOf<G>>): "won" | "lost" | null;
   /** Whether a step closes a chunk of the run's record (a fight's end, a new day, the run's end). */
@@ -139,7 +178,7 @@ export type PackBridge<G extends GameShape> = {
   route(s: StateOf<G>, keys: readonly string[]): readonly ActionKey[];
   /**
    * A state of the pack's (core's GameState: a fight as the sim deals it, a reward offered) as this engine holds it: what
-   * the generated sweep (harness/checks/page/sweep.tsx) starts each page from, so every card kind is drawn in hand, laid and offered.
+   * the generated sweep (node/sweep.tsx) starts each page from, so every card kind is drawn in hand, laid and offered.
    * Absent: the sweep cannot reach this engine's pages from the pack, and says so.
    */
   enter?(pack: unknown): StateOf<G>;
@@ -152,6 +191,8 @@ export type Profiles<G extends GameShape> = {
   /** The profile once a run has started (what a new run counts as seen). */
   started(profile: ProfileOf<G>, state: StateOf<G>): ProfileOf<G>;
   afterRun(profile: ProfileOf<G>, state: StateOf<G>, result: "won" | "lost"): ProfileOf<G>;
+  /** The profile once the run saved with it was refused, a run of another build: the player did not give that run up. */
+  refused?(profile: ProfileOf<G>): ProfileOf<G>;
 };
 
 /**

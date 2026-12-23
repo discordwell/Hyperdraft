@@ -14,7 +14,7 @@ Base: mechanics draft B, chosen by all three judges. Section 11 lists every graf
 
 **Drink.** Drinks are cards stronger than others of their cost, most of them energy, and a drink does nothing to you on the turn you take it **[owner, 2026-12-04: "alcohol takes a turn to start affecting you"]**. As your next turn starts your Drunk, the drinks in you, is read before it drops by 1. Up to 2 nothing happens; from 3 each Attack card you draw may miss, and from 4 each card may have dead symbols, the two rising 20 points in turn to 80% and 80% at 10 **[owner, 2026-12-04: "At 3 drinks it's just a 20% chance to miss. At 4 drinks it's a 20% chance to miss and a 20% chance to miss a symbol. At 5 drinks it's a 40/20, etc."]**, and at 10 you refuse another **[owner, 2026-12-04: "You refuse to drink any more once you've hit ten."]**. Each card is marked as it is drawn, so you see what will miss before you act; an Attack that will miss can still be spent, and a card with dead symbols can still be played. A fight you end on the drinking turn is never read.
 
-**The day, the act, the run.** Each day you follow one lead or take one off-duty action (Rest, Study, the Fence). A lead shows a hint text, one hint symbol, its reward, its last open day, what going cold will do, and a red pencil if an elite waits inside. An act is 12 days: a fixed cold open, 10 free days (at most 4 off duty) and the boss, so 8 encounters with all actions taken. Three acts (the street, the mob, the cult) make a 24-encounter win of about 75 minutes. Health carries over, and death ends the run.
+**The day, the act, the run.** Each day you follow one lead or take one off-duty action (Rest, Study, the Fence). A lead shows a hint text, one hint symbol, its reward, its last open day, what going cold will do, and a red pencil if an elite waits inside. An act is 12 days: a fixed cold open (after Act 1, a free day), 10 free days (at most 4 off duty) and the boss, so 8 encounters with all actions taken. Three acts (the street, the mob, the cult) make a 24-encounter win of about 75 minutes. Health carries over, and death ends the run.
 
 **What the game counts.** The five symbols (boot, lens, lips, key, book) are the only categories any rule sorts cards by: case steps, hint symbols, Hunch, pairs and archetypes all read them. No card counts card types, names or archetypes.
 
@@ -25,10 +25,10 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.1 Symbols and cards
 
 1. There are five symbols: boot, lens, lips, key and book, always listed in that order.
-2. A wild symbol counts as any one of the five where a step or a pair reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.
+2. A wild symbol counts as any one of the five where a step, a pair or a text such as "a boot card" reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.
 3. Every card shows 0 to 3 symbols, and most show 1 or 2.
 4. Every card is an Attack, a Skill, a Habit or Junk.
-5. A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.
+5. A Habit is in play from the moment you play it until the encounter ends, and its text applies the whole time, so what it does as you play it can set off its own "Whenever".
 6. **Exhaust:** after you play this card, or after it is Exhausted from your hand by an effect, it leaves your deck until the encounter ends.
 7. **Both:** when you play this card, its symbols are also spent at the end of the turn, and it does not count toward your spend limit.
 8. **Pocket:** if this card is still in your hand at the end of your turn and you did not spend it, it stays in your hand, ahead of the cards you draw next, and stays Paired if it was.
@@ -53,7 +53,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 160. You can play at most 30 cards in one turn.
 162. Effects that happen next turn are shown until they happen.
 164. "Cards you played this turn" never counts the card that reads it.
-173. Effects that watch for a card you play, such as "Whenever you play a Drink card", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk.
+173. Effects that watch for a card you play, such as "Whenever you play a Drink card", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk, but a scry a relic gives for a card you play is the last step of that card's text, so it comes before them.
 
 ### 2.3 Spending
 
@@ -79,6 +79,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 37. A step with two ways, such as "Defeat the Ragpicker, or 3 of lips or book", fills when either is complete, and one way is always symbols.
 38. **Fill N** puts N wilds on the case at once, placed like spent symbols, except that a Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.
 39. **Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181), and nothing else happens after that, not even a "when any step fills" reaction or the rest of the effect that filled it.
+194. **A case ends with its man:** when the elite or boss that a step of the last beat asks you to beat is down for good, everybody else runs, what is left of the beat is over, and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so on its page.
 40. **(order)** The game checks for victory after every hit, every step that fills and every enemy that is defeated or flees, and then whether the room is cleared (rule 180).
 41. An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the encounter ends.
 42. The optional step gets symbols only if you choose to fill it first, and then it takes as many of this turn's symbols and wilds as it can, chosen to leave the case the most it can use, and the rest go to the case as usual.
@@ -98,7 +99,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 51. **(order)** The enemy turn goes in this order: each enemy acts, one at a time from left to right; the Scene acts; and then a wave due on the next turn comes in (rule 177).
 52. **(order)** Each enemy acts in this order: its Block is removed, it loses HP to Bleeding, and then it does its intent.
 53. **(order)** After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1 (rule 76), and then every enemy and the Scene show their next intents.
-54. Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** ("not this turn"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn.
+54. Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** ("not this turn"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn. The enemies a case opens with are just in too, so nobody swings on turn 1, and a Scene that hurts you starts on turn 2.
 55. An arrival that says "up to N" brings enemies only until N of that enemy are on the board.
 56. A card that changes an intent replaces only that one action, and the pattern then goes on as if the original action had happened.
 57. **Hesitate** is an intent that does nothing.
@@ -128,7 +129,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 67. Damage that hits several times works out each hit separately, and damage aimed at several enemies hits each of them, left to right, before its next hit.
 68. **(order)** An effect does its parts one at a time in the order written, and a part on several targets works on the targets on the board as that part starts, one at a time from left to right.
 69. **(order)** After each hit, the game first checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, then checks for victory, and then whether the room is cleared (rule 180).
-70. If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it.
+70. If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it, except that the rest of the damage of a card that targeted it hits the leftmost enemy instead, and "the target" still means the enemy that died.
 71. A card that targets an enemy can be played only while an enemy is on the board, and a card without a target can always be played.
 72. **Block** absorbs damage and is removed when its owner's turn starts (for an enemy, when it acts), except that yours lasts through turn 1 (rule 13).
 73. **Grit** adds 1 damage per stack to each hit of its owner's attacks and lasts until the encounter ends.
@@ -183,49 +184,50 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
 99. When your HP reaches 0 the run is lost, and the next run starts from the beginning.
-100. A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 100 gold.
+100. A case pays 12 to 20 gold, an elite case 28 to 40 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 90 to 110 gold. A few cases pay by how they end, and say so.
 101. After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics and choose your card from 3 rares, and then you heal between the acts (rule 186).
 102. Closing the last act's boss case wins the run, paying nothing; an earlier act's ends its act after its rewards.
-186. **(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then day 1's cold open. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.
+186. **(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then the board of its day 1. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.
 104. Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.
 105. A lead or case that reads a flag or the kit shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.
 189. **The kit:** in the last act you keep a kit of ritual pieces: the book, and at most three pieces of the other kinds (bell, candle, chant and chalk), each named for where it came from. A piece leaves the kit only as rule 191 replaces it.
-190. Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays 15 gold.
-191. An elite case's piece always goes in as it closes: it replaces the piece of its kind, or, if the kit holds three pieces besides the book, the oldest of them that did not come from an elite.
+190. Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind, and otherwise pays 15 gold. Where the kit holds three pieces besides the book, you choose which of the four stays behind.
+191. An elite case's piece replaces the piece of its kind.
 192. **(order)** As the last act's boss case starts, before its form is chosen (rule 107), a kit with fewer than two pieces besides the book gets as many as it lacks, each the missing kind whose symbol your deck holds most (ties in rule 1's order).
 193. The last boss's form is the one for the kit's kinds: each piece is one step of its first beat, and a piece can swap an action for the whole encounter, as a flag does (rule 139).
 
 ### 2.11 Days and leads
 
 106. An act has 12 days, and on each day you do exactly one thing.
-107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150); in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).
-108. On days 2 to 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).
+107. Act 1's day 1 is its cold open, a fixed case, one of three (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).
+108. On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).
 109. You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.
 110. The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.
 111. If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.
 112. Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil mark if its case holds an elite.
 113. A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.
-114. Three leads are on the board on day 2, and one new lead arrives on each of days 3 to 10.
-115. **(order)** Each day from day 3 starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.
+114. Three leads are on the board on the act's first board day (day 2 in Act 1, day 1 after it), and one new lead arrives on each day after that to day 10.
+115. **(order)** Each day after the first board day starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.
 185. Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.
 116. The board never holds more than 4 leads that are not follow-ups, so when another one arrives, the one of them with the earliest last day (the older on a tie, never the midpoint or Hard's first elite) is pushed out first, and a lead pushed out vanishes, never souring or setting a flag.
 117. Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan, their last day being the day they join plus their lifespan.
 118. A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case, after which the lead's own case can no longer be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows that it vanishes.
 119. Following a lead plays its case, and following one route of a split lead (rule 147) closes the other route.
 120. Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.
-121. Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads) and the second on a rolled day from 6 to 9.
+121. Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads) and the second on a rolled day from 6 to 9.
 122. Each case is played at most once in a run, except street cases. A street case that tells one event is not offered or walked again while a street case of its act that has not been played is left.
 158. A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.
 187. **A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.
 
-### 2.12 Rewards, the Fence and upgrades
+### 2.12 Rewards, the shop and upgrades
 
 123. A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.
 124. **Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered, and it is added to the rare chance and taken from the common chance, the rare chance never going below 0, so the three chances always add up to 100%.
 125. In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.
-126. The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, never of your last Attack card, with new stock on every visit.
-127. Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), and a removal 75 plus 25 for each removal already bought this run.
+126. The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, one boss relic you do not own from under the counter, and one card removal, never of your last Attack card, with new stock on every visit.
+127. Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), the boss relic 350, and a removal 75 plus 25 for each removal already bought this run.
+195. **Somebody at the office door:** On each board day from the act's second on which no caller comes, somebody stands at the office door with one thing to sell for gold: a card that suits your deck, upgraded; a relic; the pick of a few rare cards; an upgrade, a removal or a second copy of a card; every Jab and Duck upgraded; somebody who owes you one; max health; your health back; or a day more on your leads. What the Fence sells too costs half as much again. Buying takes no day, you need not answer, he is gone when the day is, and each comes once an act.
 128. You start each run with 99 gold.
 
 ### 2.13 Randomness
@@ -295,9 +297,9 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 | Item | Value | Source |
 |---|---|---|
-| Days per act | 12: cold open, 10 free days, boss | D: 8 cases per act with 4 actions |
+| Days per act | 12: cold open (after Act 1, a free day), 10 free days, boss | D: 8 cases per act with 4 actions |
 | Off-duty actions | at most 4 per act | owner |
-| Lead flow | 3 on day 2, 1 a day on days 3–10, cap 4, follow-ups exempt | R: leads-and-narrative R1, in days |
+| Lead flow | 3 on the first board day, 1 a day after it to day 10, cap 4, follow-ups exempt | R: leads-and-narrative R1, in days |
 | Lifespan | 2, 4 or 6 days (Hard −1) | R: leads-and-narrative R2 |
 | Offered / followed per act | about 12.5 / 6 at 4 actions | D |
 | Cold rate | about 50% at 4 actions, 44% at 3 | D, inside the 30–65% band |
@@ -399,7 +401,7 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 8. Over the first 3 turns, with no wave brought early, incoming never exceeds the top of its band and averages at least its bottom; each later wave on its own, and the room with every step filled at the earliest turn, stays at most half above the band's top. The owner's wine cellar is the one exception.
 9. Pocket appears on at most 4 cards.
 10. Every wiki rule has an executable example, and the build runs them all.
-11. Only a card's own text scries, so no trigger, intent or on-fill effect ever stops for a choice.
+11. A scry happens only inside your own play of a card: from the card's own text, or from a relic whose text says the cards it names scry as you play them. No trigger, Spent: text, intent, on-fill effect, reward or rival result ever stops for a choice.
 12. No set of 3 or fewer distinct cards and relics has plays that, repeated, give back more energy and more cards than they use; a loop that only breaks even is bounded by rule 160.
 13. Every card's upgraded face does something its base does not in some state a real case reaches.
 14. Every case with enemies has a last wave, no earlier than turn 4 or 5 in an ordinary case (due on turn N or N+1 with N at least 4, or on a set turn of 5 or later) and turn 5 or 6 in an elite's, and a boss's comes only when his room is cleared; a case with no enemies has no waves; no two waves are written for one turn (on Hard or soured the engine keeps one a turn, rule 177); and only a step's on-fill effect calls a wave (rule 176). A case whose own mechanism is its pressure may have no later wave if its one-turn closes stay under 5% **[owner, BRIEF 1.4: "Sometimes no new enemies arrive."]**; no Act 1 case uses that yet.
@@ -411,6 +413,12 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 20. Every person a step names is in the picture while its beat is open, and every person a picture or a line names is one the game knows; a line has at most 12 words, and a beat says at most one; every spot is on the picture, and Augie's spots lie left of the leftmost enemy of the case's largest row by at least his width. A step worked on a person of the picture, or with his shoulder to something (the force pose), names what it is worked on, and he faces it: toward the person or the thing, and right for a step worked with an enemy (screen M3, 2026-12-04: Calm her faces Bridget at his left; the screen turns him only where the art paints the pose facing left).
 21. A step that names an enemy of its case, by its name or a cast's, also fills when that enemy is defeated (rule 37), and that enemy is in the first wave or waiting in the picture, so a step that names a person fills only while that person is there **[maintainer, ruling 12, 2026-12-04: "Talk terms, or put Sal down. A step that names a person fills only while that person is there, or has a second way."]**.
 22. **Standing constraint:** no card or relic gives you anything that outlasts the encounter (healing, gold, cards, relics) without limit by the turn, the kill, a drink, a status or a spend, so lingering earns nothing that leaves the fight and no rule has to end a stall; growth that ends with the encounter (Grit, statuses, energy, the spend limit) has no limit, and lint 12 and rule 160 bound what one turn can do **[maintainer, ruling 13, 2026-12-04; narrowed 2026-12-06 by BRIEF 5.10, the owner: "Why not just let Mean Drunk scale indefinitely? ... games are meant to feel like you're breaking the game a little bit"]**.
+
+**The doubled pool's lints (2026-12-19).** The build also fails a pool that breaks these.
+- **T1.** No two or more relic or Habit triggers on statuses set each other off in a ring; one that sets off itself is V28's.
+- **T2.** Every card face that changes an intent to Hesitate has Exhaust, no Spent: text changes an intent, and a relic or Habit changes one only on turn 1, so no Hesitate comes twice in a fight.
+- **T3.** A spend that lasts past the turn (a spend limit raised for the encounter or always, or a raise or a Both every turn) comes only from the seven items `content-plan.test.ts` names, each rare or a boss relic but Index Box.
+- **T5.** Lint 12 counts each scry of a play, so a play that scries twice sets off "whenever you scry" twice.
 
 Lints 15 to 22 and lint 8's waves fail a case staged by hand under encounter v2; for a case still in the mechanical conversion they report what it still needs (`yard/packages/content-noir/test/lints.test.ts`). Where four to six enemies stand is the screen's to rule, so the wine cellar's door, painted at 0.53 a third of the way up the stairs, waits on it: today four rats stand from 0.48.
 
@@ -605,6 +613,14 @@ Every sample in section 6 is written with these, and its text is rendered from t
 - `restoreSymbols` (operation, part 4 V36): "the leftmost card in your hand with dead symbols gets them back", rule 168's effect that gives symbols back. Hair of the Dog.
 - `playedThisTurn` with `only: "drink"` (count, part 4 V2): "Drink card you played this turn", and as a condition "if you played no Drink card this turn". Breath Mints.
 - `addDrunk` with a negative n in a relic (operation, rule 143's, in a new slot): "your Drunk drops by 1", never below 0. Breath Mints.
+
+**The doubled pool's forms (2026-12-19).** Its plan's section 5, F1 to F6 (F0 is rule 70's re-aim); each prints:
+- `scryBonus` with `when` (static, F1): "If your Drunk is 2 or more, whenever you scry, scry 2 more.", the condition read as each scry begins. Shot Glass, Shiner.
+- `subjectHas` (condition, F2), a symbol or a Drink card: on a spent card it joins the lead, "Whenever you spend a boot card, ...", a wild counting (rule 2); on another hook with a card, "if it is a boot card". Working Stiff, Steel Toes, Monocle, Party Line, Corkscrew.
+- `block` (count, F3), your Block: "equal to your Block", "for each Block you have", "if you have 10 or more Block". Stiff-Arm, Dig In, Last Man Standing, Sap Gloves.
+- A `statusApplied` trigger on your Grit (F4): "Whenever you gain Grit, ...". Hothead, Mean Streak, Range Finder.
+- `habitInPlayFirst` (the game's tuning, F5; rule 5): a Habit is in play while its own text happens.
+- `drinkScries` (static, F6; rule 173, lint 11): "Whenever you play a Drink card, scry 2.", a scry as the last step of the Drink card's own play. Corner Booth.
 
 **Drinking's numbers** are the owner's (BRIEF 5.3) and live in core's `tuning`: `drunkCap` 10 (rules 81, 143), and `missByDrunk` and `deadByDrunk`, each turn's chances by the Drunk read (rule 165) in basis points, 0 to 10. Each roll is compared with its chance, so more Drunk only adds marks, and the free line (2) is the largest Drunk whose chances are both 0.
 
@@ -953,3 +969,18 @@ Measured on Hard against the reference as it now plays (the sim's expert, a boss
 - **A trigger that watches for a defeat says a flee counts:** "Whenever an enemy is defeated or flees on your turn" (Back Alley Rules, Lead Pipe, Prize Belt). Rule 58 already made a flee a defeat; the words now say it.
 - **A spend that closes the case says what the optional step would have taken:** the symbols lost, and that the optional step takes symbols only when it goes first (rule 42). The FIRST toggle is ringed while the staged spend holds a symbol the optional step takes.
 - **The reference plays a boss's fight by encounter search** (4 candidate plans, 6 rollouts each, 4 turns on), every other fight by the turn search. A one-turn search sees one enemy turn, and Mayor Hale's threat is his second: the expert spent its answer on turn 1. Hale's numbers stay; against the stronger line they still cost a deck 3.5 HP a fight more than his old ones.
+
+### 11.31 The doubled pool, form F0: a card's later hits (2026-12-19)
+
+- **Rule 70: the rest of a card's damage moves on.** Once the enemy a card targeted is down, its later hits, and a later damage part of the same card, hit the leftmost enemy instead (the owner, LN447: "Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well"). A status or an intent change aimed at the dead enemy still does nothing, and a count or condition on the target still reads it: "If this defeats the target" holds, and "if the target has Exposed" reads the enemy that died. Damage on all enemies, and a relic's or a Habit's at the enemy it names, still skips one that has died.
+
+### 11.32 The doubled pool, forms F1 to F6 (2026-12-19)
+
+The engine forms the doubled pool's cards and relics are built on, ahead of the cards.
+
+- **A scry bonus may hold only while a condition does** (F1): "If your Drunk is 2 or more, whenever you scry, scry 2 more." The condition is read as each scry begins.
+- **Rule 2: a wild counts where a text names a card by its symbol** (F2). "Whenever you spend a boot card" pays for a card that shows a boot or a wild, so a boot an effect made wild still pays it (rule 151), and a card spent with dead symbols under Open Tab shows 1 wild and pays it too. "Whenever you spend a Drink card" pays for a card with a Drink.
+- **Your Block is a count** (F3), the number on screen: "Deal damage equal to your Block.", "if you have 10 or more Block". Damage at the end of your turn that defeats an enemy settles as any other hit does (rule 69), and what watches for a defeat on your turn happens.
+- **"Whenever you gain Grit"** (F4): a trigger on Grit put on you says it as every card does, "gain". It fires however you gain it: a card, a Spent: text, a relic.
+- **Rule 5: a Habit is in play from the moment you play it** (F5). What it does as you play it can set off its own "Whenever": Hothead's own 2 Grit deals its 6 damage to all enemies, and a Habit that scries as you play it already listens for the scry. It counts after the Habits already in play (rule 13). Before, a Habit joined play only once its text had finished; no Habit had text of its own to play then.
+- **A relic may make a Drink card scry as you play it** (F6), the owner's own example of 2026-12-19, for the relic Corner Booth the pool adds: "Whenever you play a Drink card, scry 2." The scry is the last step of the card's own text (rule 173), after its Drunk is added, so a pause stays inside your own play of a card, where a card's own scry already stops (lint 11, reworded to say so); what watches for the Drink card, such as Bar Tab's draw, comes after your answer. A Drink card spent does not scry (rule 10). The card's own text does not change: the relic's says it.

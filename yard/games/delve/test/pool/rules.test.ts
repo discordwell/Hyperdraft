@@ -92,7 +92,7 @@ describe("P-rules: the course a fight opens on (cap 1)", () => {
     expect([courseIn(fightOf("tor", ["brace", "brace"], { game: g }), g).len, courseIn(fightOf("halltor", ["brace", "brace"], { game: g }), g).len]).toEqual([4, 6]);
   });
 
-  it("LN98 under B3: a spike that reads another count than the walls or the worked edges (Light the Room's lights) is dealt as any other card", () => {
+  it("LN98 under B3: a spike that reads another count than the walls or the edges (Light the Room's lights) is dealt as any other card", () => {
     const lights: CourseCardData = { kind: "spike", ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }], spike: { grows: 0, ring: "ring" } };
     const g = withCard("lightroom", lights as unknown as Json);
     const deck: readonly Entry[] = ["lightroom", "lamp", "lamp", "pick", "pick", "pick", "pick", "pick", "pick", "pick", "pick", "pick"];
@@ -109,18 +109,26 @@ describe("P-rules: the course's close and the forge (S45)", () => {
     const s = fightOf("tor", ["brace", "brace"]);
     const c = { ...courseIn(s), dug: 3, loose: 1, extra: 2 } as CourseState;
     expect(course.run!.close(read(s), c as never, { ore: { 2: 1 }, free: 1 } as never)).toEqual({ ore: { 2: 7 }, free: 1 });
+    // Keld's Commission fired in the fight: one raise more, once.
+    expect(course.run!.close(read(s), { ...c, freeRaise: true } as never, { ore: { 2: 1 } } as never)).toEqual({ ore: { 2: 7 }, free: 1 });
   });
 
-  it("forgeStep (Keld's Heirloom): a card that rises two tiers a raise rises both for one price, no higher than its ore's metal", () => {
-    const g = withCard("pick", { ...KINDS.pick.course, forgeStep: 2 } as unknown as Json);
-    const s = cloneState(fightOf("salttor", ["pick", "brace"], { game: g }));
-    const pick = deckOf(s, "pick")[0]!;
-    const offer = (ore: Record<string, number>) => forgeMenu(g, s.run, { ore }).find((o) => o.payload === `raise:${pick}`);
-    expect([offer({ 3: 4 })?.name.replace(/ #\d+/, ""), offer({ 3: 4 })?.price]).toEqual(["Forge Pick (stone) to lake-iron", "4 lake-iron ore"]);
-    expect(offer({ 2: 3 })?.name.replace(/ #\d+/, "")).toBe("Forge Pick (stone) to bluesilver");
-    // Of two metals the pack holds, the one that lets it rise its whole step.
-    expect(forgeApply({ game: g, state: s, log: createLog(false) }, { ore: { 2: 3, 3: 4 } }, `raise:${pick}`)).toEqual({ ore: { 2: 3, 3: 0 } });
-    expect(s.run.deck[pick]!.tier).toBe(3);
+  // Regression (2026-12-22, a fresh player on Hard): its raise stopped at its ore's metal, and each act's ore is one metal
+  // past the cards of the act before, so "The forge raises it two tiers a time" gave one tier for 3 ore, and one for 4.
+  it("forgeStep (Keld's Heirloom): the act's own ore raises it both tiers its words say, for one price, and so does a raise owed", () => {
+    const rise = (place: "tor" | "salttor", tier: number, ore: Record<string, number>, free = 0) => {
+      const s = cloneState(fightOf(place, [["heirloom", tier], "brace"]));
+      const uid = deckOf(s, "heirloom")[0]!;
+      const o = forgeMenu(fixture, s.run, { ore, free }).find((x) => x.payload === `raise:${uid}`);
+      if (o === undefined) return null;
+      const left = forgeApply({ game: fixture, state: s, log: createLog(false) }, { ore, free }, o.payload);
+      return [o.name.replace(/ #\d+/, ""), o.price, s.run.deck[uid]!.tier, left];
+    };
+    expect(rise("tor", 1, { 2: 3 })).toEqual(["Forge Keld's Heirloom (stone) to lake-iron", "3 bluesilver ore", 3, { ore: { 2: 0 }, free: 0 }]);
+    expect(rise("salttor", 2, { 3: 4 })).toEqual(["Forge Keld's Heirloom (bluesilver) to roots-metal", "4 lake-iron ore", 4, { ore: { 3: 0 }, free: 0 }]);
+    expect(rise("tor", 1, {}, 1)).toEqual(["Forge Keld's Heirloom (stone) to lake-iron", "no ore", 3, { ore: {}, free: 0 }]);
+    // The ore is still a harder metal than the card, and nothing rises past the last.
+    expect([rise("tor", 2, { 2: 9 }), rise("salttor", 3, { 4: 6 })?.[2]]).toEqual([null, 4]);
   });
 
   it("forgeFree (Keld's Commission): a raise owed costs no ore, reaches no higher than the act's own metal, and is spent once", () => {
@@ -147,10 +155,12 @@ describe("P-rules: a foe's hit on the walls (S16, S19)", () => {
     return edit(
       s,
       (es, c) => {
-        // The wall stands on block 2 with 5 health, and Wren has no Guard.
+        // The wall stands on block 2 with 5 health, and Wren has no Guard. What the hit did is told once it has landed.
         c.built.push({ uid: wall, card: es.run.deck[wall]!.card, tier: 1, at: 1, width: 1, health: 5, flat: false, n: 0 });
         es.enc.player.block = 0;
-        course.beforeBlock!(es, c as never, { amount, attack: true, flags, source: { src: "enemy", enemy: foeAt(s, 0, g) } });
+        const hit = { amount, attack: true, flags, source: { src: "enemy" as const, enemy: foeAt(s, 0, g) } };
+        course.beforeBlock!(es, c as never, hit);
+        course.afterHit!(es, c as never, hit);
       },
       g,
     );
@@ -198,7 +208,7 @@ describe("P-rules: the rules say what the Work does (L52)", () => {
   // the fight (LN167 R1, R2), so the page said a rule the Work does not play.
   it("course.stands names exactly the things that leave their block after their Work", () => {
     const [, leave = ""] = course.rules.find((r) => r.id === "course.stands")!.text.split("at every Work. ");
-    for (const k of Object.values(KINDS)) expect([k.name, new RegExp(`(^|, | and )(a )?${k.name}( keep|,| and)`, "i").test(leave)]).toEqual([k.name, goesBeside(k.course, COURSE_TUNING)]);
+    for (const k of Object.values(KINDS)) expect([k.name, new RegExp(`(^|, | and )(an? )?${k.name}( keep|,| and)`, "i").test(leave)]).toEqual([k.name, goesBeside(k.course, COURSE_TUNING)]);
   });
 
   it("course.temper-row and course.fold-strike say whether two copies add, as the tuning has it (caps 4 and 5)", () => {
@@ -258,7 +268,7 @@ describe("P-rules: the course reads the keepsakes and the row's marks where the 
     return courseIn(
       edit(s, (es, c) => {
         c.built.push({ uid: wall, card: es.run.deck[wall]!.card, tier: 1, at: 1, width: 1, health: 10, flat: false, n: 0 });
-        if (marked) (c as CourseState & { row?: object }).row = { reach: true };
+        if (marked) (c as CourseState & { row?: object }).row = { behind: [1] };
         es.enc.player.block = 0;
         course.beforeBlock!(es, c as never, { amount: 3, attack: true, flags: ["reach"], source: { src: "enemy", enemy: foeAt(s, 0) } });
       }),
@@ -269,15 +279,10 @@ describe("P-rules: the course reads the keepsakes and the row's marks where the 
     expect([reach(false), reach(true)]).toEqual([10, 7]);
   });
 
-  it("S40 (Sand the Blocks): while its mark holds, a foe's rime freezes nothing, and the mark is spent as Wren's turn starts", () => {
+  it("S40 (Sand the Blocks): its mark, under which no foe's frost freezes a block (foe-thaw.test.ts), is spent as Wren's turn starts", () => {
     const s = fightOf("thaw", ["brace", "brace"]);
-    const rimed = (marked: boolean) =>
-      edit(s, (es, c) => {
-        if (marked) (c as CourseState & { row?: object }).row = { salted: true };
-        course.beforeBlock!(es, c as never, { amount: 1, attack: true, flags: ["rime:2"], source: { src: "enemy", enemy: foeAt(s, 0) } });
-      });
-    expect([courseIn(rimed(false)).rime.n, courseIn(rimed(true)).rime.n]).toEqual([2, 0]);
-    const next = edit(rimed(true), (es, c) => {
+    const next = edit(s, (es, c) => {
+      (c as CourseState & { row?: object }).row = { salted: true };
       es.enc.turn = 2;
       course.hooks.turnStart!(es, c as never);
     });

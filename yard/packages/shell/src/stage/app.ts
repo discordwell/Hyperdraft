@@ -3,22 +3,25 @@
 // the stage's time and the director decides every move; this file draws the director's rigs.
 //
 // It renders only when the picture changes: on the page's clock while the director moves something or an idle (a
-// breath, a sway) has moved a quarter pixel; once when a scene, a cue, a size or an image lands; and never while the
-// clock is held. A frozen page holds every idle at rest.
+// breath, a sway) has moved a quarter pixel; once when a scene, a cue, a size or an image lands, or the browser gives
+// back the graphics it took; and never while the clock is held. A frozen page holds every idle at rest.
 
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import type { ArtTable, Clock, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
+import type { ArtTable, Clock, FallHow, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
 import { ActorView, depthOf } from "./actors.ts";
-import type { BackdropSource } from "./backdrop.ts";
-import { Backdrops, backdropSource, coverRect, shadeTexture } from "./backdrop.ts";
+import { Backdrops, coverRect, shadeTexture } from "./backdrop.ts";
 import { StageDriver } from "./driver.ts";
-import type { Fills, Spot, StageTokens } from "./effects.ts";
+import type { Fills, Spot } from "./effects.ts";
 import { FxLayer, makeFills, pixiColor } from "./effects.ts";
+import type { Graphics as CanvasGraphics } from "./graphics.ts";
+import { graphicsOf } from "./graphics.ts";
+import type { StageTokens } from "./light.ts";
+import type { BackdropSource } from "./place.ts";
+import { backdropSource } from "./place.ts";
 import { shadeStops } from "./shade.ts";
-import { ARRIVE_FADE_MS } from "../ui/presence.ts";
-
-/** A frame or two of the page's after the tell, for React to draw the parts it fades in. */
-const TELL_FRAMES_MS = 34;
+import type { Camera, Scenery } from "./scenery.ts";
+import { SCENERY_STEP_MS } from "./scenery.ts";
+import { Told } from "./told.ts";
 
 export type StageDeps = {
   readonly clock: Clock;
@@ -36,7 +39,13 @@ export type StageDeps = {
   readonly level: () => MotionLevel;
   /** Told who stands in their place whenever that changes (StageProps.onPresent). */
   readonly onPresent: (ids: readonly FigureId[]) => void;
+  /** Told once, when this stage can draw no more (its renderer threw, or the browser took the graphics and kept them): the page draws the scene without it. */
+  readonly onFail: () => void;
 };
+
+/** A stage drawn no further than its scene. */
+const NO_BLEED = { left: 0, right: 0 } as const;
+type Bleed = { readonly left: number; readonly right: number };
 
 /** An idle that moved less than this (in the canvas's pixels) since the last render waits for the next frame. */
 const IDLE_STEP = 0.25;
@@ -52,6 +61,8 @@ export class StageApp {
   private readonly app: Application;
   private readonly deps: StageDeps;
   readonly driver: StageDriver;
+  /** Everything drawn, moved over by what the stage bleeds past its scene's left side. */
+  private readonly root = new Container();
   /** The backdrop and everything standing on it, which a heavy blow's stage punch moves together. */
   private readonly world = new Container();
   private readonly backdrop = new Sprite();
@@ -90,16 +101,25 @@ export class StageApp {
   private redraw: ReturnType<typeof setTimeout> | null = null;
   private made: { readonly at: string; readonly src: BackdropSource } | null = null;
   private destroyed = false;
+  /** The page covers the stage (StageScene.hidden): nothing is laid out or drawn. */
+  private hidden = false;
+  /** The game's own drawing round the figures (stage/scenery.ts), once its module is in; whether it moved this frame. */
+  private scenery: Scenery | null = null;
+  private rolling = false;
+  private scenerySeen = Number.NaN;
+  private camera: Camera | null = null;
+  private bleed: Bleed = NO_BLEED;
   private size: { readonly width: number; readonly height: number; readonly resolution: number };
-  /** Who stood in their place as last told (`deps.onPresent`). */
-  private told = "";
-  /** When, on the page's clock, the page was last told a figure came to stand: its parts fade in from then. */
-  private toldAt = Number.NEGATIVE_INFINITY;
+  /** Who stands in their place, as the page was last told. */
+  private readonly told: Told;
+  private readonly graphics: CanvasGraphics;
+  private failed = false;
 
   private constructor(app: Application, deps: StageDeps, size: { readonly width: number; readonly height: number; readonly resolution: number }) {
     this.app = app;
     this.deps = deps;
     this.size = size;
+    this.told = new Told(deps.clock, deps.onPresent);
     this.fx = new FxLayer(deps.tokens);
     this.fills = makeFills(deps.tokens);
     const reads = <T>(fn: (v: ActorView, r: NonNullable<ReturnType<StageDriver["director"]["rigs"]["get"]>>) => T | null) => (who: FigureId) => {
@@ -115,6 +135,14 @@ export class StageApp {
       endUp: (who, pose) => reads((v, r) => v.endUp(r, pose))(who),
       back: (who, pose) => reads((v, r) => v.back(r, pose))(who),
       head: (who, pose) => reads((v, r) => v.headIn(r, pose))(who),
+      sway: (who) => (this.scenery !== null && this.rolling ? this.scenery.carry(who) : null),
+      seen: (who) => this.views.get(who)?.seen ?? false,
+      renamed: (was, who) => {
+        const v = this.views.get(was);
+        if (v === undefined || this.views.has(who)) return;
+        this.views.delete(was);
+        this.views.set(who, v);
+      },
     });
     // A fight's start on the page: its fighters walk in (director.ts `enters`).
     this.driver.director.enters = true;
@@ -123,22 +151,54 @@ export class StageApp {
     this.dip.rect(0, 0, 1, 1).fill({ color: pixiColor(deps.tokens.shade) });
     this.dip.visible = false;
     this.shade.visible = false;
+    // The canvas is blank when the browser gives back the graphics it took (Pixi has built its own on them again by
+    // then). Regression (the kit, 2026-12-22): a still stage, its motion off, stayed blank.
+    this.graphics = graphicsOf(app.canvas, deps.clock, () => this.invalidate());
     this.world.addChild(this.backdrop, this.floor, this.figures);
-    app.stage.addChild(this.world, this.shade, this.fx.root, this.dip);
+    this.root.addChild(this.world, this.shade, this.fx.root, this.dip);
+    app.stage.addChild(this.root);
+    // A stage that stands on more pages than the fight goes on from one to the next: no cut dips it.
+    this.driver.director.dips = (deps.table.pages ?? []).length === 0;
+    if (deps.table.scenery !== undefined) {
+      void this.track(
+        deps.table.scenery().then((make) => {
+          if (this.destroyed) return;
+          const y = make({ art: deps.art, tokens: deps.tokens });
+          this.scenery = y;
+          this.world.addChildAt(y.back, 1);
+          this.world.addChild(y.front);
+          this.placeScenery();
+        }),
+      ).catch((e: unknown) => console.warn("The game's scenery failed; the backdrop stands", e));
+    }
     // The page's clock runs the stage's ticks: every animation frame while time runs, and each step a test takes.
     deps.clock.loop(() => {
-      if (this.destroyed) return false;
+      if (this.destroyed || this.failed) return false;
+      if (this.graphics.gone()) {
+        this.fail("the browser took the graphics away and kept them");
+        return false;
+      }
       this.tickLate();
       return true;
     });
+  }
+
+  /** This stage draws no more, and the page is told, once. */
+  private fail(why: unknown): void {
+    if (this.failed || this.destroyed) return;
+    this.failed = true;
+    console.warn("The stage can draw no more; drawing its still pictures", why);
+    this.deps.onFail();
   }
 
   /** A stage on the canvas, or null when WebGL is missing or fails (the fallback draws). */
   static async create(canvas: HTMLCanvasElement, size: { readonly width: number; readonly height: number; readonly resolution: number }, deps: StageDeps): Promise<StageApp | null> {
     try {
       const app = new Application();
-      // No ticker: the stage renders itself when its picture changes.
-      await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: "webgl", autoStart: false });
+      // No ticker: the stage renders itself when its picture changes. Only a renderer that draws a figure's mesh: Pixi's
+      // canvas one has none and threw on every frame. Regression (2026-12-22): a browser with no WebGL was given that
+      // one, asked for by no name, so its fights showed plates over an empty floor.
+      await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: ["webgl", "webgpu"], autoStart: false });
       return new StageApp(app, deps, size);
     } catch {
       return null;
@@ -150,40 +210,65 @@ export class StageApp {
    * pop in). A new size is drawn now: resizing the canvas clears it. The director stands every figure at its new place
    * at once, and a drawn backdrop is stretched to the new size until it is drawn again for it.
    */
-  layout(width: number, height: number, resolution: number, scene: StageScene): void {
+  layout(width: number, height: number, resolution: number, scene: StageScene, bleed: Bleed = NO_BLEED): void {
+    const wasHidden = this.hidden;
+    this.hidden = scene.hidden === true;
+    if (this.hidden) return;
     const s = this.size;
-    const resized = s.width !== width || s.height !== height || s.resolution !== resolution;
+    const resized = s.width !== width || s.height !== height || s.resolution !== resolution || this.bleed.left !== bleed.left || this.bleed.right !== bleed.right;
     if (resized) {
       this.size = { width, height, resolution };
+      this.bleed = bleed;
+      this.driver.director.bleed = bleed;
+      this.root.position.x = bleed.left;
       this.app.renderer.resolution = resolution;
       this.app.renderer.resize(width, height);
     }
-    this.update(scene, resized);
-    if (resized) this.draw1();
+    this.update(scene, resized, wasHidden);
+    if (resized || wasHidden) this.draw1();
   }
 
-  private update(scene: StageScene, resized: boolean): void {
+  private update(scene: StageScene, resized: boolean, wasHidden: boolean): void {
+    const first = this.scene === null;
     this.scene = scene;
     const level = this.deps.level();
     this.driver.place(scene, level === "off", this.deps.replay.progress() !== null);
-    // A frozen page shows every placement at its end, unless a step is held at its moment of action.
-    if (this.deps.frozen && !(this.deps.holding?.() ?? false)) this.driver.director.snap();
+    // A frozen page shows every placement at its end, unless a step is held at its moment of action; so does a stage
+    // shown again, whose figures nobody saw move, and one that begins quiet behind a page.
+    if (wasHidden || (first && scene.quiet !== undefined) || (this.deps.frozen && !(this.deps.holding?.() ?? false))) {
+      this.driver.director.snap();
+      this.scenery?.snap();
+    }
     this.fitBackdrop();
     this.fitShade();
+    this.placeScenery();
     // A drawn backdrop is drawn again for a new size once the size holds; anything else is asked for now.
     if (resized && this.backdropDrawn && this.backdropShown !== "") this.later();
     else this.wantBackdrop(this.driver.time.now());
     this.invalidate();
     // Who stands in their place, told in the commit that laid the scene out: a figure sent to a new place has its parts
     // wait from the first frame, not one frame later at its new place (ask T7-presence-walk).
-    this.tell(this.driver.time.now());
+    this.told.tell(this.present(this.driver.time.now()));
+  }
+
+  /** The scene, handed to the game's own drawing. */
+  private placeScenery(): void {
+    const s = this.scene;
+    if (this.scenery === null || s === null) return;
+    for (const p of this.scenery.place(s, { left: -this.bleed.left, right: s.rect.w + this.bleed.right, height: s.rect.h })) void this.track(p).catch(() => {});
+    this.dirty = true;
+  }
+
+  /** The stage as drawn, past the scene's sides: from `x`, `w` wide. */
+  private span(s: StageScene): { readonly x: number; readonly w: number } {
+    return { x: -this.bleed.left, w: s.rect.w + this.bleed.left + this.bleed.right };
   }
 
   /** The source the scene's backdrop draws from at the stage's size now, made once a key and size. */
   private source(): BackdropSource | null {
     const s = this.scene;
     if (s === null) return null;
-    const size = { w: Math.round(s.rect.w), h: Math.round(s.rect.h) };
+    const size = { w: Math.round(this.span(s).w), h: Math.round(s.rect.h) };
     const at = `${s.backdrop}|${size.w}|${size.h}`;
     if (this.made?.at !== at) this.made = { at, src: backdropSource(this.deps.table, this.deps.art, s.backdrop, size) };
     return this.made.src;
@@ -222,8 +307,10 @@ export class StageApp {
     const s = this.scene;
     const t = this.backdrop.texture;
     if (s === null || t === Texture.EMPTY || t.width === 0) return;
-    const r = coverRect({ w: t.width, h: t.height }, { w: s.rect.w, h: s.rect.h }, this.backdropDrawn);
-    this.backdrop.position.set(r.x, r.y);
+    const b = this.deps.table.backdrop(s.backdrop);
+    const at = this.span(s);
+    const r = coverRect({ w: t.width, h: t.height }, { w: at.w, h: s.rect.h }, this.backdropDrawn, "holds" in b ? b.holds : undefined);
+    this.backdrop.position.set(at.x + r.x, r.y - (s.raised ?? 0));
     this.backdrop.setSize(r.w, r.h);
   }
 
@@ -235,8 +322,9 @@ export class StageApp {
     }
     const st = shadeStops({ bandTop: s.bandTop, unit: s.rect.h, edge: s.rect.h });
     this.shade.texture = shadeTexture(st, s.rect.h, this.deps.tokens.shade);
-    this.shade.position.set(0, st.top);
-    this.shade.setSize(s.rect.w, s.rect.h - st.top);
+    const at = this.span(s);
+    this.shade.position.set(at.x, st.top);
+    this.shade.setSize(at.w, s.rect.h - st.top);
     this.shade.visible = true;
   }
 
@@ -292,6 +380,13 @@ export class StageApp {
    */
   onCue(d: StageCue): void {
     this.driver.onCue(d);
+    if (this.scenery !== null) {
+      if (d.snap) this.scenery.snap();
+      else if (d.beats.length > 0) {
+        const { t, dur } = this.driver.time.of(d);
+        for (const b of d.beats) this.scenery.beat(b, t, dur);
+      }
+    }
     this.invalidate();
     this.tickLate();
   }
@@ -301,28 +396,19 @@ export class StageApp {
     return this.destroyed ? 0 : this.driver.director.reachMs(who, at);
   }
 
-  /** Whether every figure stands where the scene puts it now (director.ts `placed`); a stage taken down holds nothing. */
   /**
-   * And, where its parts fade in (any level but off), the page has been told that every figure standing stands, and the
-   * parts of the last one told have had their fade (`ARRIVE_FADE_MS` of the page's clock) since. Regression (ask
-   * T7-rest-bare, the second game's slice, 2026-12-11): in 2 of 14 Works on Hard at 1024 the page reported rest with the
-   * walked foes' plates, health and intents at opacity 0, and they came up 0.2 s later: the stage tells the page who
-   * stands only as it draws a frame, and the page's fade runs on the page's own clock from then.
+   * Whether every figure stands where the scene puts it now (director.ts `placed`), and, where its parts fade in (any
+   * level but off), they are up (told.ts `shown`); a stage taken down holds nothing.
    */
   placed(): boolean {
-    if (this.destroyed) return true;
+    if (this.destroyed || this.hidden) return true;
     const t = this.driver.time.now();
-    if (!this.driver.director.placed(t)) return false;
-    if (this.deps.level() === "off") return true;
-    if (this.driver.director.present(t).join("|") !== this.told) {
-      this.tell(t);
-      return false;
-    }
-    return this.deps.clock.now() - this.toldAt >= ARRIVE_FADE_MS + TELL_FRAMES_MS;
+    if (!this.driver.director.placed(t) || this.camera !== null) return false;
+    return this.deps.level() === "off" || this.told.shown(this.present(t));
   }
 
   /** How long `who`'s going runs from its defeat beat until it is gone (director.ts `goingMs`). */
-  goingMs(who: FigureId, how: "fall" | "flee", kill: number | null): number {
+  goingMs(who: FigureId, how: FallHow, kill: number | null): number {
     return this.destroyed ? 0 : this.driver.director.goingMs(who, how, kill);
   }
 
@@ -350,19 +436,25 @@ export class StageApp {
   /** One tick: lays the frame out and renders it when anything shown changed. */
   private tick(): void {
     const scene = this.scene;
-    if (scene === null || this.destroyed) return;
+    if (scene === null || this.hidden || this.destroyed || this.failed) return;
     const t = this.driver.time.now();
     const level = this.deps.level();
     const moving = this.driver.director.moving(t);
     const still = level === "off" || this.deps.frozen;
+    this.rolling = this.scenery !== null && !still;
     if (!this.dirty && !moving && still) return;
     const started = performance.now();
     // The 60-a-second cap is against wall time, so it holds only on a live clock: a held clock's every step is a
     // test's.
     if (!this.dirty && !moving && !this.deps.clock.frozen() && started - this.renderedAt < AMBIENT_MS) return;
     const idles = this.layoutFrame(t, level);
-    if (!this.dirty && !moving && idles === this.idleKey) return;
-    this.app.render();
+    if (!this.dirty && !moving && !this.rolling && idles === this.idleKey) return;
+    try {
+      this.app.render();
+    } catch (error) {
+      this.fail(error);
+      return;
+    }
     this.drawnAt = t;
     this.idleKey = idles;
     this.dirty = false;
@@ -379,6 +471,7 @@ export class StageApp {
     const idles = !this.deps.frozen;
     let idleKey = "";
     d.prune(t);
+    this.frameScenery(t, now, level);
     const lit = d.lit();
     const spots = new Map<FigureId, Spot>();
     for (const [who, v] of this.views) {
@@ -389,50 +482,69 @@ export class StageApp {
     this.wantBackdrop(t);
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
-      for (const p of v.load(this.deps.art, r.art, r.poses)) void this.track(p);
+      for (const p of v.load(this.deps.art, r.art, r.poses, r.side === 1 ? "right" : "left")) void this.track(p);
+      if (!v.seen) v.awaited = true;
+      else if (v.awaited) {
+        v.awaited = false;
+        if (idles) d.enter(r.who, t);
+      }
       // Its breath starts when it is first drawn, so a room starts out of step whatever the clock reads.
       if (Number.isNaN(r.born)) r.born = now;
       const s = d.sampleOf(r, t, { now, reduced: level === "off", scale: scene.rect.w / 1440, idles, level });
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, this.fills, this.deps.table.pool);
+      if (this.scenery !== null) {
+        const on = v.dress();
+        if (on !== null && this.scenery.dress(r.who, { art: r.art, pose: s.pose, w: on.pose.width, h: on.pose.height }, on.layer)) v.bare();
+      }
       v.root.zIndex = depthOf(s.ground, r.who === lit, t < r.homing);
       spots.set(r.who, v.spot(s, r));
     }
     // The stage punch: the picture and its figures together, never the page.
-    this.world.position.set(d.punchAt(t), d.punchDownAt(t));
+    const c = this.camera;
+    const z = c?.zoom ?? 1;
+    this.world.scale.set(z);
+    this.world.position.set(d.punchAt(t) + (c === null ? 0 : c.x * (1 - z)), d.punchDownAt(t) + (c === null ? 0 : c.y * (1 - z)));
+    this.fx.root.scale.set(z);
     this.fx.root.position.copyFrom(this.world.position);
     const dip = d.dipAt(t);
     this.dip.visible = dip > 0;
     if (this.dip.visible) {
       this.dip.alpha = dip;
-      this.dip.setSize(scene.rect.w, scene.rect.h);
+      const at = this.span(scene);
+      this.dip.position.x = at.x;
+      this.dip.setSize(at.w, scene.rect.h);
     }
     this.fx.draw(t, d.fx, spots, { width: scene.rect.w }, level === "off");
-    this.tell(t);
+    this.told.tell(this.present(t));
     return idleKey;
   }
 
-  /** Tells the page who stands in their place now, when that changed: their plates and intents wait for them. */
-  private tell(t: number): void {
-    const ids = this.driver.director.present(t);
-    const key = ids.join("|");
-    if (key === this.told) return;
-    const was = new Set(this.told === "" ? [] : this.told.split("|"));
-    if (ids.some((id) => !was.has(id))) this.toldAt = this.deps.clock.now();
-    this.told = key;
-    this.deps.onPresent(ids);
+  /** Moves the game's own drawing on to this frame, reads its camera, and lets the backdrop go once it draws the place. */
+  private frameScenery(t: number, now: number, level: MotionLevel): void {
+    if (this.scenery === null) return;
+    const step = Number.isNaN(this.scenerySeen) ? 0 : now - this.scenerySeen;
+    this.scenerySeen = now;
+    this.scenery.frame({ now, dt: this.rolling ? Math.max(0, Math.min(SCENERY_STEP_MS, step)) : 0, t, level, moving: this.rolling, where: (who) => this.driver.director.whereIs(who, t) });
+    this.camera = this.rolling ? this.scenery.camera() : null;
+    this.backdrop.visible = !this.scenery.covers();
+  }
+
+  /** Who stands in their place at `t`: nobody while the scenery's camera is away from rest, so no plate waits beside a figure drawn elsewhere. */
+  private present(t: number): readonly FigureId[] {
+    return this.camera === null ? this.driver.director.present(t) : [];
   }
 
   /**
-   * The idles' clock: the page's, except that at lively it holds through a hit pause, so the whole room freezes at
-   * contact.
+   * The idles' clock: the page's, except that it holds while the scene stands quiet, and at lively through a hit pause,
+   * so the whole room freezes at contact.
    */
   private idleClock(t: number, level: MotionLevel): number {
     const now = this.deps.clock.now();
     const step = Number.isNaN(this.idleSeen) ? 0 : Math.max(0, now - this.idleSeen);
     this.idleSeen = now;
-    if (level === "lively" && this.driver.director.pausedAt(t)) this.idleHeld += step;
+    if (this.scene?.quiet !== undefined || (level === "lively" && this.driver.director.pausedAt(t))) this.idleHeld += step;
     this.idleNow = now - this.idleHeld;
     return this.idleNow;
   }
@@ -467,6 +579,13 @@ export class StageApp {
     if (this.redraw !== null) clearTimeout(this.redraw);
     for (const v of this.views.values()) v.destroyed = true;
     this.backdrops.destroy();
-    this.app.destroy(false, { children: true });
+    this.scenery?.destroy();
+    this.graphics.stop();
+    try {
+      this.app.destroy(false, { children: true });
+    } catch (error) {
+      // A renderer that failed may fail again as it is taken down; the page has let it go already.
+      if (!this.failed) throw error;
+    }
   }
 }
