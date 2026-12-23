@@ -26,8 +26,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Grown, common.
   thickSkin: {
-    as: "A rib with a wound can be bare too. The plate stands at that rib, in this hand, and can be moved and thrown like a container. Let go of, it drifts.",
-    own: "As large as the wound was at its largest. The plate stays in this hand, and stands at that rib if the rib is bare.",
+    as: "A rib with a wound can be unguarded too. The plate stands at that rib, in this hand, and can be moved and thrown like a container. Let go of, it drifts.",
+    own: "As large as the wound was at its largest. The plate stays in this hand, and stands at that rib if the rib is unguarded.",
     metal: "All blows that are shown at that rib at that moment, added up. Never less than the plate it grows otherwise.",
   },
   everybodyPull: {
@@ -112,12 +112,12 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "As each turn ends, for the rest of the fight. It adds up.",
   },
   doorstop: {
-    as: "Put down or slipped, not thrown or passed. It takes blows there and does not drift. A hand can take it again. If it stood nowhere, it stands at the rib it is over, or at a bare one. It does not pay when the fight ends.",
+    as: "Put down or slipped, not thrown or passed. It takes blows there and does not drift. A hand can take it again. If it stood nowhere, it stands at the rib it is over, or at an unguarded one. It does not pay when the fight ends.",
     own: "As if a hand held it.",
     metal: "While it stands there with no hand on it.",
   },
   frontDoor: {
-    as: "Nothing goes through to her either. At 0 grip it slips at once, and the next blow finds the rib bare. A missile that lands is a blow too. It costs the grip also while another hand holds this one. A blow at a wound it holds goes in as always.",
+    as: "Nothing goes through to her either. At 0 grip it slips at once, and the next blow finds the rib unguarded. A missile that lands is a blow too. It costs the grip also while another hand holds this one. A blow at a wound it holds goes in as always.",
     own: "The grip it has at that moment, with all that is added to it.",
     metal: "The one with the most grip pays. If there is no other hand on it, this one does.",
   },
@@ -137,7 +137,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "From there it strikes for what is printed, and never more.",
   },
   looseOne: {
-    as: "After the other throw is done. It is not its act, but it has let go. If that ship is gone, it throws at the weakest. It only answers a throw you made, not one that a part made.",
+    as: "After the other throw is done. It is not its act, but it has let go. If that ship is gone, it throws at the one with the least hull. It only answers a throw you made, not one that a part made.",
     own: "Rounded down. What it holds gets that much smaller and stays in the hand. When it is nearly nothing, all of it goes.",
     metal: "The first ship that strikes each turn, before that blow lands. If the ship breaks by it, the blow does not come.",
   },
@@ -163,7 +163,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Taken, uncommon.
   bigLoudOne: {
-    as: "You name the ship when it throws. On its way no hand is on it. It doubles at the end of this turn and lands at the end of the next, before the ships act. If that ship is gone, it lands on the weakest. Until then any hand can take hold of it, at the number it has then. What is left of it drifts.",
+    as: "You name the ship when it throws. On its way no hand is on it. It doubles at the end of this turn and lands at the end of the next, before the ships act. If that ship is gone, it lands on the one with the least hull. Until then any hand can take hold of it, at the number it has then. What is left of it drifts.",
     own: "Its whole number on each of them. Nothing is left of it.",
     metal: "If it lives.",
   },
@@ -229,12 +229,12 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "The turns this hand has held this ship or this wound, this one too.",
   },
   captainsChair: {
-    as: "Caught by any hands, as long as this one is on it. What it showed for this turn, at whoever is weakest at that moment. That can be the ship itself: if it is alone, it strikes itself. It does nothing but strike.",
-    own: "One after another, each at whoever is weakest then.",
+    as: "Caught by any hands, as long as this one is on it. What it showed for this turn, at whoever has the least hull at that moment. That can be the ship itself: if it is alone, it strikes itself. It does nothing but strike.",
+    own: "One after another, each at whoever has the least hull then.",
     metal: "The blows it showed when it broke. If it showed none, one blow of the wreck's number.",
   },
   bilgePump: {
-    as: "She is left with 1 blood, and the top container of her highest stack is gone. If her back is bare, one in a hand goes. If there is none at all, she is lost. Each time her blood runs out it costs one.",
+    as: "She is left with 1 blood, and the top container of her highest stack is gone. If her back is empty, one in a hand goes. If there is none at all, she is lost. Each time her blood runs out it costs one.",
     own: "What is left of it, if it was in a hand and has been struck.",
     metal: "As a throw, with its number. If the last ship breaks by it, she has won.",
   },
@@ -274,7 +274,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "All she has in this fight, wherever they lie.",
   },
   churchOrgan: {
-    as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the weakest. All that fly are gone. When the last ship breaks, the rest stay on her back.",
+    as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the one with the least hull. All that fly are gone. When the last ship breaks, the rest stay on her back.",
     own: "Each with the number it had, also those that went on to another ship. What this hand itself threw does not come back.",
     metal: "Caught ships only if they can be thrown. Those hands let go.",
   },
@@ -365,7 +365,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   tantrum: {
     as: "At once, whatever the reason, except a throw or another hand taking over. Only if no other hand is on it, and a caught ship only if it can be thrown. What the other hand's own words do with it comes first. If there is no ship, it drifts.",
     own: "The ship loses twice its number.",
-    metal: "Each by itself, at whoever is weakest then.",
+    metal: "Each by itself, at whoever has the least hull then.",
   },
   ticklishBit: {
     as: "For any reason. As many come as have let go, this one too, and then one more. A hand that cannot let go does not. If it slips as the turn ends, they come before the next draw, and that only fills what is still free.",
