@@ -12,7 +12,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { DARK_WATER } from "./ends.ts";
 import { mapRows } from "./grid.tsx";
-import { type Beater, Fell, type Own } from "./hers.tsx";
+import { type Beater, Fell, type Own, lowEnough } from "./hers.tsx";
 import { DEEP } from "./later.tsx";
 import { SeaKey, SeaMap, thread } from "./map.tsx";
 import { type Point, along, bent, chartOf, highOf } from "./map-lie.ts";
@@ -174,7 +174,8 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const hers = scrolls ? HER_W.phone : HER_W.desk;
   // Before the act's first stop she hangs between the first two open to her, or beside the only one.
   const [a, b] = next.map(chart.at).sort((p, q) => p.x - q.x);
-  const her = map.at !== null ? chart.at(map.at) : a === undefined ? null : { x: b === undefined ? a.x - 1.4 * hers : (a.x + b.x) / 2, y: Math.max(hers * 0.45, a.y - 6) };
+  const stop = map.at === null ? null : chart.at(map.at);
+  const her = stop !== null ? (ended === undefined ? stop : { x: stop.x, y: Math.max(stop.y, lowEnough(scrolls ? "phone" : "desk")) }) : a === undefined ? null : { x: b === undefined ? a.x - 1.4 * hers : (a.x + b.x) / 2, y: Math.max(hers * 0.45, a.y - 6) };
   // Her health hangs under her, but over her where a stop open to her lies close beneath: it hid that one and its way.
   const closeUnder = her !== null && her.y > 90 && next.some((id) => { const p = chart.at(id); return Math.abs(p.x - her.x) < 95 && p.y > her.y && p.y - her.y < 96; });
   const to = pointed === null ? null : chart.at(pointed);
