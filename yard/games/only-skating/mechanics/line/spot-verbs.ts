@@ -79,7 +79,9 @@ export type SpotRow = {
   /** What it does, once the blow or the ride is over and before they act; what it pays follows. */
   readonly did?: (at: SpotAt, end: SpotEnd | SpotMoment, did: SpotDid) => void;
   /** What the foes' own moves on a ride bring on here, from what was heard on the copy that prices the ride: said on Ride on, and done by them; and what stands over each of them for it, in place of the hit he shows. */
-  readonly hears?: (at: SpotAt, heard: readonly SpotHeard[]) => SpotDid | null;
+  readonly hears?: (at: SpotAt, heard: readonly SpotHeard[], landing?: Landing) => SpotDid | null;
+  /** And on every LAND too, of whoever that landing leaves standing. */
+  readonly hearsLandings?: true;
   readonly signs?: (at: SpotAt, heard: readonly SpotHeard[]) => readonly SpotSign[];
   /** Whether her falling off does it, and what comes of it. Asked of a ride she would fall off as well: it changes nothing. */
   readonly falls?: (at: SpotAt) => SpotDid | null;
