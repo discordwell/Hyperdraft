@@ -56,6 +56,7 @@ import type { Figure } from "./quits.tsx";
 import { QuitsHead, Standing } from "./quits.tsx";
 import { RestPlace, restThings } from "./rest.tsx";
 import { HOME_PEOPLE, PERSON_CANVAS, PrizeTray, Sellers } from "./sellers.tsx";
+import { PAY_STAMP } from "./spot-board.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
@@ -359,7 +360,7 @@ function Reward(props: Props) {
       <Body region="reward" rect={body}>
         {/* The fight just won, and the coin it paid, on each reward page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 11,
             looker-screen 10: a hard fight's part page had no heading). */}
-        {m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} />}
+        {m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} later={m.later ?? null} />}
         {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} size={picked(choice.options.length, PICK_GAP)} gap={PICK_GAP} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.min(300, Math.round(body.h * 0.4))} />}
@@ -393,7 +394,7 @@ function Felled(props: { readonly enemy: string; readonly px: number }) {
 /**
  * "Fight won", or which boss is down with the boss lying beside it, and the coin it paid.
  */
-export function FightWon(props: { readonly coin: number; readonly boss?: Beaten | null; readonly phone?: boolean }) {
+export function FightWon(props: { readonly coin: number; readonly boss?: Beaten | null; /** What its trick pays at a later stop, in the stamp every pay of a trick wears. */ readonly later?: string | null; readonly phone?: boolean }) {
   const boss = props.boss ?? null;
   const glyph = props.phone === true ? 20 : 24;
   return (
@@ -403,6 +404,11 @@ export function FightWon(props: { readonly coin: number; readonly boss?: Beaten 
       {props.coin > 0 && (
         <span role="img" aria-label={`${props.coin} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           <Glyph name="gold" size={glyph} />+{props.coin}
+        </span>
+      )}
+      {props.later != null && (
+        <span data-pays-later="" style={{ ...PAY_STAMP, marginLeft: props.phone === true ? 4 : 12, fontSize: props.phone === true ? 13 : 20 }}>
+          {props.later}
         </span>
       )}
     </h2>

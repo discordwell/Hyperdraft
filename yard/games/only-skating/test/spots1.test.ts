@@ -8,6 +8,7 @@ import { game } from "../content/index.ts";
 import { STARTER, fight } from "../content/keys.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
+import { spotTraits } from "../mechanics/line/spots.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { act, edit, endTurn, flat, inHand, lineIn, mechEvents, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -105,12 +106,17 @@ describe("Pressed Men", () => {
   it("is over when the Sergeant falls with his men up, and as many of the Pay Wagon's go home", () => {
     const s = lineFor(S, hpOf(S, him));
     expect(landing(s, him).landing.trick?.says).toBe("His two men go home, and it's over.");
+    // Regression (2026-12-23, a fresh player): its tag said "They go home" and not how many, and what it pays was never seen.
+    expect(landing(s, him).landing.trick?.name).toBe("2 go home");
+    expect(landing(s, him).landing.trick?.pays).toEqual([{ pays: "here", says: "2 men fewer at the Pay Wagon", later: true }]);
     expect(landing(s, him).landing.endsFight).toBe(true);
     const out = endTurn(game, s, `land:${him}`);
     expect(over(out.state)).toBe(true);
     expect(out.state.run.hp, "nobody hits her after it").toBe(S.run.hp);
     const boss = unhurt(nextFight(game, out.state, fight("a1-boss")));
     expect(holdsMark(lineIn(game, boss), "home")).toBe(2);
+    const wagon = (at: typeof boss) => spotTraits(read(game, at), lineIn(game, at), standing(at).find((e) => e.enemy === "pay_wagon")!.uid as never).find((t) => t.id === "sent_home");
+    expect(wagon(boss)?.name).toBe("2 men fewer");
     // Its fourth move calls one, and he goes straight home; with one man owed, the next it calls stays.
     let s2 = lineFor(edit(game, boss, (es) => void (lineIn(game, es.state).marks = { ...lineIn(game, es.state).marks, of: { home: 1 } })), 0);
     const left: number[] = [];

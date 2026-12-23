@@ -12,7 +12,9 @@
 
 import type { ActionId, EncSim, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { caseDef, emitMech, enemyByUid, gainGold } from "../../../../packages/core/src/index.ts";
-import { debtOf } from "../state.ts";
+import { debtOf, featsInput } from "../state.ts";
+import { settle } from "../feats.ts";
+import { barLanded, withFirst } from "./bar.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import type { CaseLine, Kind, Landing, LineCard, LineState, SpotDid, SpotDone, SpotNow, SpotPay, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
@@ -21,7 +23,7 @@ import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
 import { SPOTS3 } from "./spots3.ts";
 import type { Says, SpotAt, SpotBlow, SpotEnd, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, isHard, kindOf, moved, payOf, placeCostsHer, stepped, theirs, useMark, waits } from "./spot-verbs.ts";
+import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, stepped, theirs, useMark, waits } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? null;
@@ -69,10 +71,19 @@ function here(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) | 
   return row === null ? null : { es, s, now: now!, row };
 }
 
+/** Whether a landing leaves nobody: each of them falls to it or is a Bailiff who goes with the debt it pays, and nobody is still to come. */
+function leavesNobody(es: EncSim, s: LineState, landing: Landing): boolean {
+  if (landing.endsFight) return true;
+  if (landing.up.length > 0 || es.enc.waves.some((w) => w.came === 0)) return false;
+  const paid = new Set(settle({ ...featsInput(es, barLanded(es, s.bar)), first: withFirst(es) }).letGo.map((x) => x.debt));
+  const go = new Set((debtOf(es)?.standing ?? []).filter((b) => paid.has(b.debt)).map((b) => b.uid));
+  return es.enc.enemies.every((e) => landing.fells.includes(e.uid as number) || go.has(e.uid as number));
+}
+
 /** The health a landing costs her at the place, or null: nothing where it wins the fight. */
 export function landCosts(es: EncSim, s: LineState, landing: Landing): SpotBlow | null {
   const at = here(es, s);
-  const blow = landing.endsFight ? null : (at?.row.landCosts?.(at, landing) ?? null);
+  const blow = leavesNobody(es, s, landing) ? null : (at?.row.landCosts?.(at, landing) ?? null);
   return blow === null || blow.n <= 0 ? null : blow;
 }
 /** The place takes it. */
@@ -284,6 +295,8 @@ export const spotAttack = (es: EncSim, s: LineState, uid: EnemyUid, as: FoeAttac
 export function spotTraits(es: EncSim, s: LineState, uid: EnemyUid): readonly FoeTrait[] {
   const at = openAt(es, s);
   const own = at?.row.stands?.(at, uid as number) ?? [];
+  const men = holdsMark(s, "home");
+  if (men > 0 && kindOf(es, "pay_wagon").includes(uid as number)) return [...own, homeTrait(men)];
   return holdsMark(s, "licence") > 0 && kindOf(es, "privateer").includes(uid as number) ? [...own, LICENCE_TRAIT] : own;
 }
 

@@ -17,12 +17,13 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
 import { payWords, rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
+import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { KINDS } from "../mechanics/types.ts";
-import { HOLD } from "./beats.tsx";
+import { GOES_WITH_IT, HOLD } from "./beats.tsx";
 import { Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
 import { Num, WOULD_GO, WOULD_ON_PAPER, wouldCome } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
-import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid, Share } from "./shape.tsx";
+import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, Share } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { asked, chalk, play, run, strike } from "./spot-play.ts";
@@ -79,6 +80,9 @@ function goesTo(p: SpotPay): string | null {
       return `[data-control="${CONTROL.deck}"]`;
   }
 }
+
+/** The stamp what a trick pays wears, wherever it is seen being paid. */
+export const PAY_STAMP: CSSProperties = { padding: "3px 9px", borderRadius: 999, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--hot)", lineHeight: 1 };
 
 /** One pay's mark, after the kind it is paid for where each kind has its own. `bare`: without the kind, on a stop of the map. */
 export function PayMark(props: { readonly pay: SpotPay; readonly size: number; readonly bare?: boolean }) {
@@ -234,7 +238,7 @@ export function thingAt(l: Pick<FightLayout, "stage" | "hero" | "foes">, key: st
  * done to. What came down on somebody stays on him; what comes again (the tram, the pram) is back in its place as her next
  * turn begins (`turn`). The chalk on the thing is awake while the line would do the trick (`lit`), and struck as it is done.
  */
-export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; readonly paid: Paid | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
+export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
   const { trick, turn, paid } = props;
   const { stage, foes } = props.l;
   const own = rowOf(trick.key)?.thing ?? null;
@@ -261,11 +265,34 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     if (paid !== null && paid.to === null) strike();
     const name = paid?.thing ?? own;
     if (name === null || paid === null) return;
-    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, HOLD.trick / 1000, where(paid.foe));
+    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (name === "bag" ? GOES_WITH_IT : HOLD.trick) / 1000, where(paid.foe));
     else play(name, paid.to, where(paid.foe));
     // Once a trick, by its moment.
   }, [when]);
-  return null;
+  const down = props.landed === null ? null : `${props.landed.replay}:${props.landed.at}`;
+  useEffect(() => {
+    if (down !== null && !asked.has(LOOSE)) run(LOOSE, 0.9);
+  }, [down]);
+  return paid !== null && paid.to === null && paid.thing === "wall" ? <NewNumber paid={paid} stage={stage} /> : null;
+}
+
+/** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
+const LOOSE = "pram";
+
+/** Where a new best is cut on the Stairs of Old: on the low wall, after her name (skin/spots/old-stairs.ts `hers`), as shares of the stage. */
+const BY_HER_NAME: Share = { x: 0.288, y: 0.676 };
+
+/** The number of a new best, cut into the stone beside her name as the chisel goes over it. */
+function NewNumber(props: { readonly paid: Paid; readonly stage: Rect }) {
+  const { paid, stage } = props;
+  const still = levelOf(useSnap().shell.settings.motion) === "off";
+  const ms = useSince(paid);
+  const cut = still ? 1 : clamp01((ms ?? 0) / (HOLD.trick * 0.8));
+  return (
+    <span aria-hidden="true" data-new-best={paid.n} className="display" style={{ position: "absolute", left: stage.x + BY_HER_NAME.x * stage.w, top: stage.y + BY_HER_NAME.y * stage.h, transform: "translateY(-50%)", clipPath: `inset(-10% ${Math.round((1 - cut) * 100)}% -10% -5%)`, fontSize: Math.round(stage.h * 0.055), lineHeight: 1, color: "var(--on-paper)", textShadow: "1px 2px 0 var(--paper)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+      {figure(paid.n)}
+    </span>
+  );
 }
 
 /** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, and at either lip of the Flyover's gap. */
@@ -364,6 +391,18 @@ function ThingMark(props: { readonly end: End; readonly name: string; readonly a
 const FLIES_MS = 560;
 const LEAVES_MS = 110;
 
+/** Over a foe's intent, what an earlier place's trick pays here (the Pay Wagon's men gone home), as it is still to come. */
+export function PaysHere(props: { readonly traits: readonly FoeTrait[] | undefined; readonly phone?: boolean }) {
+  const pays = (props.traits ?? []).find((t) => t.id === "sent_home");
+  const tip = useTip({ title: pays?.name ?? "", line: pays?.says ?? "" });
+  if (pays === undefined) return null;
+  return (
+    <span {...tip} data-pays-here={pays.n} className="display" style={{ ...PAY_STAMP, position: "absolute", left: "50%", bottom: "calc(100% + 6px)", transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: props.phone === true ? 12 : 18 }}>
+      {pays.name}
+    </span>
+  );
+}
+
 /** What the trick paid, on its way from the board to where it goes. */
 export function PayFlight(props: { readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly foes?: FightLayout["foes"]; readonly phone?: boolean }) {
   const { paid } = props;
@@ -398,7 +437,7 @@ export function PayFlight(props: { readonly paid: Paid | null; readonly wide: nu
         const y = (goal === null ? from.y : from.y + (goal.y - from.y) * eased) + Math.sin(far * Math.PI) * (phone ? 24 : 60) + (still ? i * 30 : 0);
         if (payMark(p).glyphs.length === 0 || far >= 1) return null;
         return (
-          <span key={i} className="display" style={{ position: "absolute", left: x, top: y, transform: `translate(-50%, -50%) scale(${1 + 0.35 * Math.sin(far * Math.PI)})`, padding: "3px 9px", borderRadius: 999, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--hot)", fontSize: phone ? 15 : 24, lineHeight: 1 }}>
+          <span key={i} className="display" style={{ position: "absolute", left: x, top: y, transform: `translate(-50%, -50%) scale(${1 + 0.35 * Math.sin(far * Math.PI)})`, ...PAY_STAMP, fontSize: phone ? 15 : 24 }}>
             <PayMark pay={p} size={phone ? 16 : 26} />
           </span>
         );
