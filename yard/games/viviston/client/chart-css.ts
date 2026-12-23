@@ -52,7 +52,8 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 
 /* Where little blood is left: a press of its own, over Undo. */
 .pl-feed { position: absolute; z-index: 3; left: 16px; bottom: 138px; } .hf .pl-feed .hf-plain { flex-direction: column; gap: 0; padding: 7px 14px 9px; width: 164px; font-size: 18px; line-height: 1.15; } .pl-feed small { font-family: var(--font-body); font-weight: 400; font-size: 14px; line-height: 1.2; }
-.hf[data-form="phone"] .pl-feed { left: 116px; bottom: 4px; } .hf[data-form="phone"] .pl-feed .hf-plain { width: auto; font-size: 14px; padding: 3px 14px 5px; } .hf[data-form="phone"] .pl-feed small { font-size: 12px; }
+/* On the phone it stands in the band under the bar, where no stop, no ship and no way comes: beside Undo it covered a ship on every third or fourth chart (2026-12-23). A stop's card lies over it. */
+.hf[data-form="phone"] .pl-feed { z-index: auto; left: 8px; top: 3px; bottom: auto; } .hf[data-form="phone"] .pl-feed .hf-plain { width: auto; font-size: 14px; padding: 3px 14px 5px; } .hf[data-form="phone"] .pl-feed small { font-size: 12px; }
 
 .pl-city { position: absolute; text-align: center; padding: 6px 6px 5px; background: #fff; box-shadow: 0 5px 14px rgb(20 33 31 / .42); transform: rotate(1.6deg); } .pl-city b { display: block; font-family: var(--font-display); font-size: 21px; line-height: 1; margin-top: 2px; white-space: nowrap; } .pl-city small { display: block; font-size: 14px; line-height: 1.15; margin-top: 3px; text-wrap: balance; }
 .pl-city > span { display: grid; overflow: hidden; background: #020203 46% 50% / cover; } .pl-city i { background: #020203; opacity: 0; filter: blur(3px); margin: -3px; transition: opacity 1s; } .pl-city i[data-lit="false"] { opacity: .84; }
