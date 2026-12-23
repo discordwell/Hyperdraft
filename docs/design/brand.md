@@ -57,8 +57,11 @@ is good engineering, not the headline pitch.
 
 `/` is one shelf: every game is a box with a picture of its own fight, one
 sentence, and Play. The roguelikes come first (the owner, 2026-12-19), then
-the card games; `/draft` is the card games alone. No codes, badges, scores or
-"new". A roguelike's sentence is the owner's and comes with its build
+the card games; `/draft` is the card games alone. The first game stands large
+with two beside it: somebody who comes for the first time sees at once what
+this is and which to press (the owner's Mac, 2026-12-23). No codes, badges or
+scores; one line of what is new stands under a picture until that game is
+opened, in a player's words, and never for somebody who has just come. A roguelike's sentence is the owner's and comes with its build
 (`games.json`); a card game's is in `frontend/src/shelf/cards.ts` and says one
 thing a person would say. The pictures are taken by `scripts/shelf/shoot.mjs`,
 which also lists the games that have none.
