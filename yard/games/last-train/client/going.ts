@@ -276,13 +276,13 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
   for (const f of gave.fittings) add(first(`[data-action-key$=":${f}"] [data-art="relic/${f}"]`), { fitting: f });
   // A card given up is the one picked, standing large beside the deck, where the page has it so.
   for (const u of gave.lost) add(first(`[data-take-out-large] [data-card-uid="${u}"]`, `[data-action-key] [data-card-uid="${u}"]`, `[data-card-uid="${u}"]`), "off");
-  // The copies of a card stand in one pile beside the one better card the work makes of any of them.
+  // The copies of a card stand in one pile, the last of them with its whole face, beside the one better card the work makes of any of them.
   for (const u of gave.better) {
-    const old = first(drawn(ZONE.shedNow, u));
-    const to = first(drawn(ZONE.shed, u)) ?? old?.closest("[data-shed-copies]")?.querySelector<HTMLElement>(`[data-card-zone="${ZONE.shed}"]`) ?? null;
+    const pair = first(drawn(ZONE.shedNow, u), drawn(ZONE.shed, u))?.closest("[data-shed-copies]");
+    const to = pair?.querySelector<HTMLElement>(`[data-card-zone="${ZONE.shed}"]`) ?? null;
     if (to === null) continue;
     add(to, "deck");
-    add(old, { onto: standsAt(to, app) });
+    add([...pair!.querySelectorAll<HTMLElement>(`[data-card-zone="${ZONE.shedNow}"]`)].at(-1) ?? null, { onto: standsAt(to, app) });
   }
   const p = lastPress();
   const at = app.getBoundingClientRect();
