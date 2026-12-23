@@ -8,6 +8,7 @@ import { storageKey } from "../../../../packages/shell/src/game.ts";
 import { NO_PAST } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { Tried } from "../engine.tsx";
 import { engine as plain } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Lesson } from "../lesson/engine.ts";
@@ -18,6 +19,8 @@ import type { Page } from "../lesson/way.ts";
 import { begin, comes, isDue, leave } from "../lesson/way.ts";
 
 const engine = withLesson(plain);
+/** All that is seen: what End turn costs her is counted when it is asked. */
+const told = (o: unknown) => ({ ...(o as Tried), ends: (o as Tried).ends?.(null) });
 type Seen = { readonly state: GameState; readonly o: Observation; readonly lesson: Lesson };
 type Way = { readonly keys: readonly string[]; readonly seen: readonly Seen[]; readonly end: Ends };
 
@@ -163,7 +166,7 @@ describe("the lesson", () => {
 
   it("changes nothing outside its own steps", () => {
     const state = plain.newRun({ seed: 9, difficulty: "regular", variant: null }, plain.profiles.fresh);
-    expect(engine.observe(state)).toEqual(plain.observe(state));
+    expect(told(engine.observe(state))).toEqual(told(plain.observe(state)));
     expect(engine.legal(engine.observe(state))).toEqual(plain.legal(plain.observe(state)));
   });
 });
@@ -195,7 +198,7 @@ describe("the way to the lesson and back", () => {
   });
 
   it.each([1, 2, 3, 4, 5, 6])("left at step %i, the run is the one it was", (n) => {
-    const store = begun(), before = saved(store), seen = store.obs();
+    const store = begun(), before = saved(store), seen = told(store.obs());
     comes(store);
     store.send({ kind: "start", name: startOf(n) });
     for (const key of right(n)[0]!.keys) {
@@ -208,7 +211,7 @@ describe("the way to the lesson and back", () => {
     expect(saved(store)).toEqual(before);
     leave(store);
     expect(saved(store)).toEqual(before);
-    expect(store.obs()).toEqual(seen);
+    expect(told(store.obs())).toEqual(seen);
     expect(store.past.last).toEqual([]);
   });
 

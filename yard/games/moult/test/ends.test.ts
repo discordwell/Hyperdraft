@@ -62,26 +62,30 @@ function room(id: string, n: number): GameState {
   return state;
 }
 
-// It lies on top of her cards, so she draws it for certain: End turn said 14 and she lost 19.
-it("the grub that is laid as the turn ends bites as she draws it, and is counted", () => {
-  const { said, lost, state } = ended(room("a2_drill", 1), 28);
-  expect(Object.values(state.run.deck).some((c) => (c.card as string) === "grub_in")).toBe(true);
-  expect([said!.least, said!.most]).toEqual([lost, lost]);
+/** The first turn's end of such a fight in which that is so before it, for each of eight seeds: a room opens in one of two ways. */
+const when = (id: string, shell: number, is: (state: GameState, after: GameState) => boolean) => [1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => {
+  for (let state = room(id, n), turn = 0; turn < 6; turn++) {
+    if (state.screen.screen !== "encounter") return [];
+    const went = ended(state, shell);
+    if (is(state, went.state)) return [{ ...went, was: state }];
+    state = went.state;
+  }
+  return [];
 });
 
-it("of two claws one is empty, whichever; and of one she is told both", () => {
-  const at = (id: string): readonly { readonly said: ReturnType<typeof endCost>; readonly lost: number }[] => [1, 2, 3, 4].flatMap((n) => {
-    for (let state = room(id, n), turn = 0; turn < 5; turn++) {
-      if (state.screen.screen !== "encounter") return [];
-      const claws = state.screen.enc.enemies.some((e) => e.intent?.action === "claw"), went = ended(state, 0);
-      if (claws) return [went];
-      state = went.state;
-    }
-    return [];
-  });
-  const door = at("a2_door"), locks = at("a2_locks");
-  expect(door).toHaveLength(4);
-  for (const { said, lost } of door) expect([said!.least, said!.most]).toEqual([lost, lost]);
-  expect(locks).toHaveLength(4);
-  for (const { said, lost } of locks) { expect(said!.least).toBeLessThan(said!.most); expect([said!.least, said!.most]).toContain(lost); }
+// It lies on top of her cards, so she draws it for certain: End turn said 14 and she lost 19.
+it("the grub that is laid as the turn ends bites as she draws it, and is counted", () => {
+  const laid = when("a2_drill", 28, (_, after) => Object.values(after.run.deck).some((c) => (c.card as string) === "grub_in"));
+  expect(laid).toHaveLength(8);
+  for (const { said, lost } of laid) expect([said!.least, said!.most]).toEqual([lost, lost]);
+});
+
+it("of two claws that come at once one is empty, whichever; of one alone she is told both", () => {
+  const claws = (state: GameState): number => (state.screen.screen === "encounter" ? state.screen.enc.enemies.filter((e) => e.intent?.action === "claw").length : 0);
+  const first = ["a2_door", "a2_locks"].flatMap((id) => when(id, 0, (state) => claws(state) > 0));
+  expect([...new Set(first.map((f) => claws(f.was)))].sort()).toEqual([1, 2]);
+  for (const { said, lost, was } of first) {
+    expect([said!.least, said!.most]).toContain(lost);
+    expect(said!.least === said!.most).toBe(claws(was) === 2);
+  }
 });
