@@ -6,7 +6,7 @@
   "turn": [
     "She goes two spaces ahead every turn. What cannot get out of her way is crushed, whatever its size.",
     "You hold five cards and give three orders. A card costs what stands on it. A swing costs one, and she swings a turn later. Fire costs one.",
-    "A ship is laid on an open bay and goes out when the turn ends. Fighters go at once. Five can be out.",
+    "A ship is laid on an open bay and goes out when the turn ends. Fighters go at once. Five can be out: one more waits in its bay until there is room.",
     "Every ship that is out can be sent once a turn, for nothing.",
     "Sent to a foe, it stays with that foe and works each turn. Sent to a place, it keeps that place beside her and stands in the way. When she swings it stays where it is and steps out of her way.",
     "Sent to an open bay, it comes aboard when the turn ends: whole, with full fuel, and in your hand next turn.",
@@ -27,7 +27,7 @@
     "When two great ships meet: whose bow meets the other's side or back rams it. That takes {ram} hull, past any armor, and costs {cost}. Bow to bow costs both {cost}. Whoever rammed lies still the next turn.",
     "A small ship that lies where the other great ship comes is crushed. Flights get out of the way.",
     "Your flights take out theirs, and torpedoes: send them there.",
-    "Everything happens to both at once. After turn twelve they break off. If half their hull is gone by then, you have won. If not, nobody has. The captain at the end of an act stays until one of you is beaten."
+    "Everything happens to both at once. If both fall in one turn, she holds together with 1 hull, and he is beaten. After turn twelve they break off. If half their hull is gone by then, you have won. If not, nobody has. The captain at the end of an act stays until one of you is beaten."
   ],
   "words": [
     {"name": "her way", "means": "Every space she will cover this turn. What is still there when she comes is crushed."},
