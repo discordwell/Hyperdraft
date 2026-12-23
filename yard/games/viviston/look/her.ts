@@ -192,10 +192,10 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** In an open hold the place of a rack that is empty is where a container would stand that came into it. */
   const rackOf = (id: string): Place => { const n = Math.max(0, Number(id.slice(5))); return F.bays !== undefined ? took(boxesIn(F.bays, [...new Set([...stowed(true), n])].sort((a, b) => a - b)).get(n)!) : ribRack(n); };
   const ribRack = (n: number): Place => berth(Math.floor((n * F.hold.up * F.hold.across) / Math.max(racks, F.hold.up * F.hold.across)));
-  /** The number of a wound stands on it. */
-  const bleeds = (rib: number): Place => { const { x, y } = F.wounds[rib]!; return { x, y: y + (F.bays === undefined ? 0 : BLEEDS), r: 30 }; };
-  /** What is held before this rib is there: between the two storeys. */
-  const front = (rib: number): Place | undefined => { if (F.bays === undefined) return undefined; const { storeys: [low, high] } = F.bays.at[rib]!; return { x: F.wounds[rib]!.x, y: (low.y - low.high / 2 + high.y + high.high / 2) / 2, r: 30 }; };
+  /** The number of a wound stands on it, and nothing of that is wider than the foot of the rib: beside it stand pieces (asked for so, 2026-12-23). */
+  const bleeds = (rib: number): Place => { const { x, y, wide, high } = F.wounds[rib]!; return F.bays === undefined ? { x, y, r: 30 } : { x, y: y + BLEEDS, r: 30, half: [wide / 2, high / 2] }; };
+  /** What is held before this rib stands on her strip, over the number of a wound there, which stays free (asked for so, 2026-12-23). */
+  const front = (rib: number): Place | undefined => { if (F.bays === undefined) return undefined; const { x, y, high } = F.wounds[rib]!; return { x, y: y - high / 2 - 0.68 * F.bays.box.high, r: 30 }; };
   /** Her belly under this rib. */
   const belly = (rib: number): Place | undefined => { const { x } = F.wounds[rib]!, y = F.bays?.at[rib]!.belly; return y === undefined ? undefined : { x, y, r: 6 }; };
   /** `arm:2/5`: the third of five, whoever they are. */

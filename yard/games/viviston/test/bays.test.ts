@@ -12,7 +12,7 @@ const RIBS = [1140, 910, 680, 450, 220];
 const made = (across: number, back: number): ReturnType<typeof baysOf> => baysOf({ across, back: [[0, back], [1700, back]], roots: { above: RIBS.toReversed().map((x) => ({ x, y: back, wide: 40 })), below: [] }, columns: RIBS.map((x) => ({ high: at(x + 115, 70, 170, 120), low: at(x + 115, 240, 170, 120), wound: at(x, 155, 60, 50), belly: 420 })) });
 /** One abreast and open at the top; two abreast under a closed back; and her as she is painted. */
 const bays = made(1, 10), wide = made(2, -20), her = FLANK.bays!, first = (n: number): readonly number[] => Array.from({ length: n }, (_, i) => i);
-const boxes = (n: number, on = bays, open = BAYS): readonly Place[] => [...standsIn(on, first(n), { open }).values()];
+const boxes = (n: number, on = bays, open = BAYS): readonly Place[] => { const all = standsIn(on, first(n), { open }); return first(n).map((r) => all.get(r)!); };
 const pieces = (parts: number, on = bays): readonly Room[] => first(parts).map((n) => seatAt(on, n));
 const inBay = <R extends Room>(all: readonly R[], on = bays): readonly (readonly R[])[] => on.at.map(({ storeys: [{ x, wide: w }] }) => all.filter((p) => Math.abs(p.x - x) < w / 2));
 /** How much of the way along her and down lies between two things. */
