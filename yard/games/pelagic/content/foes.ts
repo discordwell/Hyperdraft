@@ -335,7 +335,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(9), heavy(11), light(4)]], grows: 2 },
   // Two turns at a time: one to be rid of the sponge, whoever is sent at it, and the next for all she has.
   "a3-carrier": { name: "Carrier Crab", health: 95,
-    own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "Its Sponge blocks your biggest striker." },
+    own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "It holds its Sponge out before your biggest striker, whoever that is." },
     turns: [[grow(1)], [heavy(11), light(6)], [light(9), light(7), light(4)], [heavy(14), light(7), light(4)], [light(9), heavy(11), light(6)]],
     frenzy: [[light(9), heavy(12), light(6)]], grows: 2 },
   // Let nobody sink: guards thick enough to live, or none, where a thin one is what any other hunt wants there.

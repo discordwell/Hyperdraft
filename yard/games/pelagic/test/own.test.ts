@@ -388,6 +388,14 @@ describe("the Sponge", () => {
     expect([w.kin, w.dealt >= power, w.dealt < w.follower("sperm-whale").power + power]).toEqual([[], true, true]);
   });
 
+  it("is held before her biggest also where nothing can block her strikers", () => {
+    const w = new Water({ hunt: "a3-carrier", floor: ["sperm-whale", "wreckfish"], keepsakes: ["sea-glass"] });
+    const [whale, wreck] = w.s.followers.map((f) => f.id);
+    expect(kinBlocks(w.es, w.s, parsed(`${whale}:s,${wreck}:s`)).map((b) => b.striker)).toEqual([whale]);
+    const heard = saidAs(w, () => w.end([["sperm-whale", "s"], ["wreckfish", "s"]]));
+    expect(heard.filter((x) => /^The hunter holds Sponge \d+ out before Sperm Whale \d+\.$/.test(x))).toHaveLength(1);
+  });
+
   // It would else leave her biggest alone to stand before another, on the very turn she has counted out.
   it("steps before nobody else to save the hunter", () => {
     const w = new Water({ hunt: "a3-carrier", floor: ["sperm-whale", "wreckfish"], health: 4 });

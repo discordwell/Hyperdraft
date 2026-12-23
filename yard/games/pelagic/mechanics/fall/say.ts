@@ -396,7 +396,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.spend:
       return `${cardName(es, n)} is given up: your hand is over its limit`;
     case FALL_EV.block:
-      return `${t.foe === undefined ? who : foeFrom(es, t, t.foe)} blocks ${followerSaid(es, s, n)}`;
+      return t.foe !== undefined && t.cause.by === "rule" && t.cause.key === "own" ? `the hunter holds ${foeFrom(es, t, t.foe)} out before ${followerSaid(es, s, n)}` : `${t.foe === undefined ? who : foeFrom(es, t, t.foe)} blocks ${followerSaid(es, s, n)}`;
     case FALL_EV.strike:
       return `${who} strikes the hunter for ${n}`;
     case FALL_EV.blow:

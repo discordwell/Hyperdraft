@@ -113,21 +113,27 @@ const LOOKS: readonly { readonly why: BlockWhy; readonly at: (b: Bout) => boolea
 
 /**
  * The blocks for these strikers as they stand now. `together`: how many strike at once with them, where some have sunk
- * since. `times`: how often each strikes, where it is not by its own number (a strike made now is one).
+ * since. `times`: how often each strikes, where it is not by its own number (a strike made now is one). `clear`: no kin may
+ * step in front of any of them. One that the hunter holds out itself (own.ts `holdsOut`) steps nowhere: it is before her
+ * biggest whatever says that nothing blocks that one.
  */
-export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[], o: { readonly together?: number; readonly times?: number } = {}): readonly KinBlock[] {
+export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[], o: { readonly together?: number; readonly times?: number; readonly clear?: boolean } = {}): readonly KinBlock[] {
   const kin = kinBySize(es, s).filter((e) => canBlock(s, e));
   if (kin.length === 0) return [];
   const count = o.together ?? strikers.length;
   const all = strikers.map((f): Striker => ({ f, power: strikePower(es, s, f), times: o.times ?? strikesOf(es, s, f) }));
   // The biggest first; of two the same, the one that joined first.
-  const open = all.filter((x) => x.times > 0 && !isClear(es, s, x.f, count)).sort((a, b) => sizeOf(es, s, b.f) - sizeOf(es, s, a.f) || a.f.joined - b.f.joined);
+  const strike = all.filter((x) => x.times > 0).sort((a, b) => sizeOf(es, s, b.f) - sizeOf(es, s, a.f) || a.f.joined - b.f.joined);
+  const clear = strike.filter((x) => o.clear === true || isClear(es, s, x.f, count));
+  const open = strike.filter((x) => !clear.includes(x));
   const pairs: Pair[] = [];
   const held = kin.filter((k) => ownHoldsOut(es, s, k));
   for (const k of kin) {
     if (held.includes(k)) {
-      const [x] = open.splice(0, 1);
-      if (x !== undefined) pairs.push({ k, x, why: "held" });
+      const x = strike.find((y) => pairs.every((p) => p.x !== y));
+      if (x === undefined) continue;
+      pairs.push({ k, x, why: "held" });
+      if (open.includes(x)) open.splice(open.indexOf(x), 1);
       continue;
     }
     const bouts = open.map((x) => ({ x, b: bout(es, s, k, x) }));
@@ -139,7 +145,7 @@ export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[
       break;
     }
   }
-  return saving(es, s, all.filter((x) => isClear(es, s, x.f, count)), all, kin.filter((k) => !held.includes(k)), pairs).map(({ k, x, why }) => ({ kin: k.uid as number, striker: x.f.id, why }));
+  return saving(es, s, clear, all, kin.filter((k) => !held.includes(k)), pairs).map(({ k, x, why }) => ({ kin: k.uid as number, striker: x.f.id, why }));
 }
 
 /**

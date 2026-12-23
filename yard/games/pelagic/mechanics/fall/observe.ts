@@ -779,8 +779,10 @@ export const BLOCK_WHY: Readonly<Record<BlockWhy, string>> = {
   lives: "it lives through it",
   trades: "both die",
   saves: "to save the hunter",
-  held: "it is held out before your biggest",
+  held: "the hunter holds it out before your biggest",
 };
+/** What a kin does before a striker, with that one's name: "will block Krill 4: it lives through it". */
+export const blockSaid = (b: { readonly why: BlockWhy }, striker: string): string => (b.why === "held" ? `will be held out before ${striker}` : `will block ${striker}: ${BLOCK_WHY[b.why]}`);
 
 const FLAG_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "stings 2", sword: "his sword", squeeze: "no guard stops it" };
 
@@ -848,7 +850,7 @@ const goesSaid = (p: PackView, hunter: string): string => (p.him === null ? (p.h
 
 /** `striker`: whom it blocks, by name. `passes`: why it steps in front of nobody though it could, where some are told to strike. */
 function kinLine(k: KinView, striker: (id: number) => string, passes: string): string {
-  const can = k.dazzled ? "Dazzled, does nothing" : k.tapped ? "tapped, cannot block" : !k.canBlock ? "has blocked this turn" : k.blocks === null ? `can block${passes}` : `will block ${striker(k.blocks.striker)}: ${BLOCK_WHY[k.blocks.why]}`;
+  const can = k.dazzled ? "Dazzled, does nothing" : k.tapped ? "tapped, cannot block" : !k.canBlock ? "has blocked this turn" : k.blocks === null ? `can block${passes}` : blockSaid(k.blocks, striker(k.blocks.striker));
   const marks = [k.damage > 0 ? `${k.damage} damage` : "", k.growth > 0 ? `grown ${k.growth}` : "", k.stung > 0 ? `Stung ${k.stung}` : "", k.shell > 0 ? `each hit on it is ${k.shell} smaller` : "", k.threads > 0 ? `what it hits, or what hits it, is Stung ${k.threads}` : ""].filter((x) => x !== "");
   return `  ${k.name} ${k.uid}, ${bodyWord(k.plate)}: ${[can, ...marks].join("; ")}.`;
 }

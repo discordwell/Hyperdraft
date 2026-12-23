@@ -17,7 +17,7 @@ import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from 
 import { anyStatic, byId, foeMark, gulpOf, keepsakeOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
 import { loseMana } from "./mana.ts";
-import { ownHears, ownHides } from "./own.ts";
+import { ownHears, ownHides, ownHoldsOut } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
@@ -116,7 +116,8 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
 /** The kin blocks: it is told, and has blocked this turn. */
 function blocks(es: EncSim, s: FallState, kin: EnemyUid, f: Follower): void {
   foeMark(s, kin).blocked = true;
-  tell(es, s, FALL_EV.block, f.id, { who: { f: f.id }, foe: { e: kin }, cause: ruleCause("block") });
+  const e = enemyByUid(es, kin);
+  tell(es, s, FALL_EV.block, f.id, { who: { f: f.id }, foe: { e: kin }, cause: ruleCause(e !== null && ownHoldsOut(es, s, e) ? "own" : "block") });
 }
 
 /**
@@ -128,8 +129,8 @@ export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause,
   const f = topOf(s, who);
   if (!fit(es, s, f) || !setsOut(es, s, f, cause)) return 0;
   let kin: EnemyUid | null = o.at ?? null;
-  if (o.at === undefined && o.clear !== true) {
-    const block = blocksNow(es, s, [f], { together: o.together ?? 1, times: 1 })[0];
+  if (o.at === undefined) {
+    const block = blocksNow(es, s, [f], { together: o.together ?? 1, times: 1, ...(o.clear === undefined ? {} : { clear: o.clear }) })[0];
     if (block !== undefined) {
       kin = block.kin as EnemyUid;
       blocks(es, s, kin, f);

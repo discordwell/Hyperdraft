@@ -8,7 +8,7 @@
 
 import type { CSSProperties } from "react";
 import type { Against, PlateNumbers } from "../mechanics/fall/observe.ts";
-import { BLOCK_WHY, bodyWord } from "../mechanics/fall/observe.ts";
+import { blockSaid, bodyWord } from "../mechanics/fall/observe.ts";
 import type { KinView } from "./shape.tsx";
 
 const TONE: Readonly<Record<Against, CSSProperties>> = {
@@ -49,5 +49,5 @@ export function bodyLine(c: Pick<KinView, "plate" | "printed" | "damage">): stri
 export function kinLine(k: KinView, names: (id: number) => string): string {
   if (k.tapped) return "It is tapped, so it cannot block this turn.";
   if (!k.canBlock) return "It cannot block this turn.";
-  return k.blocks === null ? "It is untapped, so it can block." : `It will block ${names(k.blocks.striker)}: ${BLOCK_WHY[k.blocks.why]}.`;
+  return k.blocks === null ? "It is untapped, so it can block." : `It ${blockSaid(k.blocks, names(k.blocks.striker))}.`;
 }

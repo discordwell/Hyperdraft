@@ -740,7 +740,7 @@ function besides(tip: TipProps, more: Partial<Pick<TipProps, "onPointerEnter" | 
 /** Who meets a fish and why, in words: the kin that will hold it, by the block's own reason, or a Beckon that drags it. */
 function heldLine(b: Board, f: Fish): string | null {
   const by = b.kin.find((k) => k.holds?.fish === f.id);
-  if (by !== undefined) return `${by.name} blocks it: ${BLOCK_WHY[by.holds!.why]}.`;
+  if (by !== undefined) return by.holds!.why === "held" ? `The hunter holds its ${by.name} out before it.` : `${by.name} blocks it: ${BLOCK_WHY[by.holds!.why]}.`;
   return f.pulled === null ? null : "A Beckon strike pulls it in front of Maren.";
 }
 
