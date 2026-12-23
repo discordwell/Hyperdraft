@@ -170,8 +170,8 @@ export class Stage {
   private bodies = new Map<string, Body>();
   private torpedoes: Torpedo[] = [];
   private trails: Trail[] = [];
-  /** A card of theirs was held up here: if it is a boat, it goes in from there. */
-  private raised: { id: string; at: XY } | null = null;
+  /** Where the card is that a side plays: the boats it brings go in from there. */
+  private raised: { who: Who; at: XY } | null = null;
   private specks: Speck[] = [];
   private shoal = new Shoal();
   private afloat = false;
@@ -230,8 +230,9 @@ export class Stage {
     this.rests = false;
   }
 
-  raise(id: string, at: XY): void {
-    this.raised = { id, at };
+  /** A card is held up here, by whom; null: it is down. */
+  raise(card: { who: Who; at: XY } | null): void {
+    this.raised = card;
   }
 
   start(): void {
@@ -347,8 +348,8 @@ export class Stage {
         tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, near: 0, vents: 0, falls: false, goal: null,
         sinking: null, born: first ? 1 : 0, ghost: false, seed: [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 997,
       };
-      if (!first && !this.still && this.raised?.id === id) Object.assign(b, { ...this.raised.at, born: 0.5, falls: true });
-      this.raised = null;
+      const { raised } = this;
+      if (raised?.who === b.who && !first && !this.still) Object.assign(b, { ...raised.at, born: 0.5, falls: true });
       this.bodies.set(id, b);
     }
     if (b.ghost) this.launched(b, at.y);
@@ -649,7 +650,7 @@ export class Stage {
     this.blasts.clear();
     this.fresh.clear();
     this.held = this.jolt = this.parts = 0;
-    this.pulled = null;
+    this.pulled = this.raised = null;
     for (const [id, b] of this.bodies) if (b.sinking !== null) this.bodies.delete(id);
   }
 
