@@ -6,7 +6,7 @@ import type { Observation } from "../../rules/observe.ts";
 import type { Purse } from "../engine.ts";
 import { armPart, cardPart, personPart } from "../her.ts";
 import { placeOf } from "../her-layer.tsx";
-import { Box, Mark } from "../marks.tsx";
+import { Box, Figure, Mark } from "../marks.tsx";
 import { drawn, ease, land, middle, mixed, move, way } from "./flights.ts";
 import type { Counted, Steps } from "./numbers.ts";
 import { numbers } from "./numbers.ts";
@@ -58,6 +58,18 @@ function part(lay: Lay, id: string, wait: number, k: number): void {
     return p === null ? null : { ...p, scale: (Math.max(innerHeight * 0.06, p.r * 4.4) / 100) * (0.6 + 0.6 * Math.sqrt(t)), seen: Math.sin(Math.PI * Math.sqrt(t)) };
   });
 }
+/** Whoever was small on the page, or not on it at all, is seen whole and large for a moment before they go to their place in her (asked for so, 2026-12-23). */
+function aboard(id: string, at: DOMRect, k: number): void {
+  const high = innerHeight * 0.7, wide = Math.min(innerWidth * 0.42, high * 0.95), from = middle(at), here: Spot = { x: mixed(from.x, innerWidth / 2, 0.55), y: innerHeight * 0.53 };
+  const whole = drawn(<Figure id={id} w={wide} h={high} />), to = way(here, () => placeOf(personPart(id)), 0.1), small = Math.min(0.4, at.height / high);
+  whole.className = "hf-comer";
+  let seen: Spot = here;
+  move(whole, 0, FLIGHT.person.ms * k, (t) => {
+    const come = Math.min(1, t / 0.24), go = Math.max(0, (t - 0.62) / 0.38), out = 1 - (1 - come) ** 3;
+    seen = go > 0 ? (to(go) ?? seen) : { x: mixed(from.x, here.x, out), y: mixed(from.y, here.y, out) };
+    return { ...seen, scale: mixed(mixed(small, 1, out) + 0.025 * t, 0.07, ease(go)), seen: Math.min(1, come / 0.4, (1 - go) / 0.14) };
+  });
+}
 /** A part goes from her, or from its card where she is not on the page: `home`, away over her stern, or overboard, down. */
 function gone(lay: Lay, id: string, home: boolean, k: number): void {
   // She still has it: the page tells her of it after this.
@@ -95,9 +107,9 @@ function goes(before: Observation, obs: Observation, was: Purse, purse: Purse, p
   });
   // Somebody goes to their place in her, and has a face in the bar once they are there.
   obs.people.filter((p) => !before.people.some((b) => b.id === p.id)).forEach((p) => {
-    const lay = press.cards.get(`q${p.id}`) ?? press.thing;
-    if (lay !== null) part(lay, personPart(p.id), 0, k);
-    document.querySelector(`.hf-bar .hf-aboard:nth-child(${obs.people.indexOf(p) + 1})`)?.animate([{ opacity: 0, scale: 0.4 }, { opacity: 0, scale: 0.4, offset: 0.62 }, { opacity: 1, scale: 1.18, offset: 0.85 }, { opacity: 1, scale: 1 }], { duration: lands("part") * 1.6 });
+    const lay = press.cards.get(`q${p.id}`) ?? press.thing, large = lay !== null && lay.pic.height > innerHeight * 0.4;
+    if (large) part(lay, personPart(p.id), 0, k); else aboard(p.id, lay?.pic ?? press.source, k);
+    document.querySelector(`.hf-bar .hf-aboard:nth-child(${obs.people.indexOf(p) + 1})`)?.animate([{ opacity: 0, scale: 0.4 }, { opacity: 0, scale: 0.4, offset: 0.62 }, { opacity: 1, scale: 1.18, offset: 0.85 }, { opacity: 1, scale: 1 }], { duration: (large ? FLIGHT.part : FLIGHT.person).ms * k * 1.6 });
   });
   if (obs.arms.length > before.arms.length && press.thing !== null) part(press.thing, armPart(obs.arms.length - 1), 0, k);
   const room = "ask" in before.page && before.page.ask === "room";
