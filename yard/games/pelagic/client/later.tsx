@@ -21,7 +21,7 @@ export type Pages = typeof import("./pages.tsx");
 export const STORY = later(() => import("./story.ts"));
 export const DRAWINGS = later(() => import("./drawn.ts"));
 export type Drawings = typeof import("./drawn.ts");
-/** What the followers' cards are drawn with, but for the first deck's: about 95 KB packed once all are drawn, and a first hand has none of them (2026-12-23). */
+/** What the followers' cards are drawn with, but for the first deck's: some 50 KB packed, and a first hand has none of them (2026-12-23). */
 export const SHOTS = later(() => import("../skin/windows.ts"), [500, 2000, 8000, 30_000, 60_000]);
 export const DEEP = later(async () => {
   for (const first of [FIRST, PAGES, STORY, DRAWINGS]) await first.want();
