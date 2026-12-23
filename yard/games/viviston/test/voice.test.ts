@@ -58,6 +58,11 @@ test("whoever strikes first has the time to come in, at a hand too", () => {
   expect(first({ t: "hurt", id: "f1", n: 3 }, { t: "act", by: "f1", act: "snip" }, { t: "letgo", arm: "a1", from: "f1", why: "made" })).toBeGreaterThanOrEqual(500);
   expect(first({ t: "hurt", id: "f1", n: 3 }, { t: "act", by: "f1", act: "graze" }, { t: "bleed", rib: null, n: 1 })).toBeLessThan(500);
 });
+// It went off on her rib, stood whole in its old place for a third of a second more, and its wound came after that (2026-12-23).
+test("a ship that goes off is gone in that moment, and so is its wound there, though she was struck just before", () => {
+  const goes: readonly Ev[] = [{ t: "blast", id: "f2", rib: 2, n: 16 }, { t: "leave", id: "f2" }, { t: "wound", by: "f2", rib: 2, n: 16 }];
+  for (const events of [goes, [{ t: "wound", by: "f1", rib: 1, n: 20 } as Ev, ...goes]]) expect(new Set(events.slice(-3).map((e) => comes(events, events.indexOf(e)))).size).toBe(1);
+});
 // Ifeoma kept the ships quiet, the rules called that `still` as the board called the moment before the last ship breaks, and the music of the last fight was gone after its second turn (2026-12-23).
 test("ships that are kept quiet do not end the music, and a hand that is put to sleep does not come out of her", () => {
   const quiet = (events(board({ hand: ["palm", "palm"], foes: [{ acts: [] }], people: ["ifeoma"] }), "end") as unknown as readonly Ev[]).filter((e) => e.t === "still");
