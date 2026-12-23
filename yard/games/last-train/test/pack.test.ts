@@ -77,7 +77,7 @@ function playInText(runSeed: number, difficulty: Difficulty): TextRun {
 
 /**
  * The hard fights the sheets of the chart offer beside a plain way, read as `content.board-ways` reads a run on a map
- * (harness/checks/content/board-walk.ts `readMaps`): each act's sheet as a run of the seed makes it, each stop's ways on
+ * (packages/lint/src/board-walk.ts `readMaps`): each act's sheet as a run of the seed makes it, each stop's ways on
  * and the first row's, a choice with a Hard fight and a stop of another kind among them. Reads runs until it has met
  * `all`, and gives up after 60.
  */

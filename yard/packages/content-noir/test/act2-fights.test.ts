@@ -154,42 +154,59 @@ describe("The Women at the Gate", () => {
 
 describe("The Breakwater Light", () => {
   // Left to right: a Bootlegger, a Torpedo, Captain Nye, a Bootlegger, enemies 1 to 4.
-  const s = start(noir, { case: "the_breakwater_light", deck: Array<string>(14).fill("jab") });
+  const deck = (card: string, first: string[] = []) => start(noir, { case: "the_breakwater_light", deck: [...first, ...Array<string>(14).fill(card)] });
+  const s = deck("jab");
   const lit = (x: GameState): number[] => view(x).enemies.flatMap((e) => ((e.traits ?? []).some((t) => t.id === "in_the_light") ? [e.uid as number] : []));
   // What each man's swing comes to.
-  const [BOTTLE, HOOK] = [7, 7];
+  const [BOTTLE, GUN, HOOK] = [4, 6, 6];
   const can = (x: GameState, foe: number): boolean => accepted(noir, x, { t: "play", card: view(x).hand[0]!.uid, target: foe as never });
+  const hitOne = (x: GameState, foe: number): GameState => play(noir, x, view(x).hand[0]!.uid as number, foe);
+  // A quiet first turn, and the light is on the first of them.
+  const two = end(noir, s);
 
-  it("lets you hit only the man in the light, who does not swing, and moves on one a turn", () => {
-    expect([1, 2, 3, 4].map((foe) => can(s, foe))).toEqual([true, false, false, false]);
-    const two = end(noir, s);
-    expect(lit(two)).toEqual([2]);
-    expect(view(two).incoming.total).toBe(BOTTLE + HOOK + BOTTLE);
-    const three = end(noir, two);
-    expect(two.run.hp - three.run.hp).toBe(BOTTLE + HOOK + BOTTLE);
-    expect(lit(three)).toEqual([3]);
-    expect(lit(end(noir, end(noir, edit(three, (x) => void (x.run.hp = 70)))))).toEqual([1]);
+  it("is on you as you walk in: nobody to hit, and a card fewer to spend; then it goes down the row, one a turn", () => {
+    expect([1, 2, 3, 4].map((foe) => can(s, foe))).toEqual([false, false, false, false]);
+    expect([view(s).spendLimit, view(two).spendLimit]).toEqual([1, 2]);
+    expect([1, 2, 3, 4].map((foe) => can(two, foe))).toEqual([true, false, false, false]);
+    expect([lit(s), lit(two), lit(end(noir, two))]).toEqual([[], [1], [2]]);
+    // He can't see to swing, and the others can.
+    expect(view(two).incoming.total).toBe(GUN + HOOK + BOTTLE);
+    expect(two.run.hp - end(noir, two).run.hp).toBe(GUN + HOOK + BOTTLE);
+  });
+
+  it("comes back on you for a turn when you've hit one, everybody swings, and then it goes on to the next man", () => {
+    const hit = hitOne(two, 1);
+    expect([byEndTurn(two), byEndTurn(hit)]).toEqual(["The light moves right next", "The light turns on you next"]);
+    const three = end(noir, hit);
+    expect([lit(three), view(three).spendLimit, view(three).incoming.total]).toEqual([[], 1, BOTTLE + GUN + HOOK + BOTTLE]);
+    expect(can(three, 1)).toBe(false);
+    expect(lit(end(noir, three))).toEqual([2]);
   });
 
   it("hits the one in the light with a card that hits everybody", () => {
-    const t = start(noir, { case: "the_breakwater_light", deck: ["bar_brawl", ...Array<string>(12).fill("jab")] });
-    const u = play(noir, t, 1);
-    expect(view(u).enemies.map((e) => e.hp === e.maxHp)).toEqual([false, true, true, true]);
+    const t = end(noir, deck("bar_brawl"));
+    expect(view(play(noir, t, view(t).hand[0]!.uid as number)).enemies.map((e) => e.hp === e.maxHp)).toEqual([false, true, true, true]);
   });
 
-  it("stays where it is for a turn when a lens goes on the lamp, and can be held again", () => {
-    const t = start(noir, { case: "the_breakwater_light", deck: Array<string>(14).fill("snoop") });
-    const hold = (x: GameState): GameState => end(noir, x, [view(x).hand[0]!.uid as number], true);
-    expect(lit(hold(t))).toEqual([1]);
-    expect(lit(hold(hold(t)))).toEqual([1]);
-    expect(lit(end(noir, hold(t)))).toEqual([2]);
+  it("stays on him when a lens goes on the lamp, whatever you hit, and can be held again", () => {
+    const lens = end(noir, deck("gumshoe"));
+    const hold = (x: GameState): GameState => { const t = hitOne(x, lit(x)[0]!); return end(noir, t, [view(t).hand[0]!.uid as number], true); };
+    expect([lit(hold(lens)), lit(hold(hold(lens)))]).toEqual([[1], [1]]);
   });
 
   it("goes on to the next man when the one it was on goes down, and he loses his swing", () => {
-    const two = end(noir, s);
-    const t = play(noir, weak(two, "breakwater_torpedo"), view(two).hand[0]!.uid as number, 2);
+    const three = end(noir, two);
+    const t = hitOne(weak(three, "breakwater_torpedo"), 2);
     expect(lit(t)).toEqual([3]);
     expect(view(t).incoming.total).toBe(BOTTLE + BOTTLE);
+  });
+
+  it("is never on you again with Captain Nye down, and rests where it is", () => {
+    const nye = end(noir, end(noir, two));
+    const down = hitOne(weak(well(nye), "captain_nye"), 3);
+    expect(lit(down)).toEqual([4]);
+    expect(byEndTurn(down)).toBe("The light stays on Bootlegger");
+    expect(lit(end(noir, down))).toEqual([4]);
   });
 });
 

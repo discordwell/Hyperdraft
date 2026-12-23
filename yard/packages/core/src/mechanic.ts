@@ -594,6 +594,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * Defining then risk, the risk module's under the L62 comparison.
      */
     readonly cardPlayed?: (es: EncSim, s: S, card: CardUid, next: CardUid | null) => void;
+    /**
+     * As her turn ends. The relics' and Powers' "At the end of your turn" has been done, with her energy and her hand
+     * still there (engine/turn.ts `runTurnEnd`), but for a module that does them itself (`firesTurnEnd`).
+     */
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
     /**
      * After a card's operation of the defining module, or an end of its own that left the turn going on
@@ -604,6 +608,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      */
     readonly cardHeard?: (es: EncSim, s: S, heard: readonly MechEvent[]) => void;
   };
+  /**
+   * Its own `hooks.turnEnd` fires the relics' and Powers' `turnEnd` triggers, at a place of its own order that they must
+   * keep: core then leaves them to it, and it must fire them once, whatever the payload. The defining module's only.
+   */
+  readonly firesTurnEnd?: true;
   /**
    * On a copy the forecast reads, as the turn after the enemies' starts: what of the module's own moves with it, so that
    * the number over one just in is the one he will hit for (a pot that grows each turn). Absent: nothing of it does.
@@ -1200,6 +1209,17 @@ export function compareRiskWrites(on: boolean): void {
   comparing = on;
 }
 
+/** `body` without the L62 comparison, for a copy that is thrown away: what a hook wrote there it writes again in the fight itself, where it is compared. */
+export function uncompared<T>(body: () => T): T {
+  const was = comparing;
+  comparing = false;
+  try {
+    return body();
+  } finally {
+    comparing = was;
+  }
+}
+
 /** The risk hook running now, by the defining state it must leave (L62): what that state was, moved on by the defining module's own writes in it (`ownWrite`). */
 let held: { readonly enc: EncounterState | null; before: string } | null = null;
 
@@ -1486,14 +1506,19 @@ let hearing: { readonly by: MechanicId; readonly heard: MechEvent[] } | null = n
 /** Whether the defining module's turn end runs now: a wave that waits for it (content `WaveDef.afterTurnEnd`) holds back. */
 export const definingTurnEnds = (): boolean => hearing !== null;
 
-/** The defining module's half of the turn end (engine/turn.ts `runTurnEnd`); returns what it told, for the risk module. */
-export function runDefiningTurnEnd(es: EncSim, payload: string): readonly MechEvent[] {
+/**
+ * The defining module's half of the turn end (engine/turn.ts `runTurnEnd`); returns what it told, for the risk module.
+ * `triggers` fires the relics' and Powers' first, unless the module does (`firesTurnEnd`): a room they clear waits for
+ * the module's turn end as one it clears does, and a fight they end has none.
+ */
+export function runDefiningTurnEnd(es: EncSim, payload: string, triggers: () => void): readonly MechEvent[] {
   const { defining } = es.game.rules.mechanics;
   const heard: MechEvent[] = [];
   const outer = hearing;
   hearing = { by: defining.id, heard };
   try {
-    defining.hooks.turnEnd?.(es, mechState(es, defining), { payload, heard });
+    if (defining.firesTurnEnd !== true) triggers();
+    if (es.enc.outcome === null) defining.hooks.turnEnd?.(es, mechState(es, defining), { payload, heard });
   } finally {
     hearing = outer;
   }

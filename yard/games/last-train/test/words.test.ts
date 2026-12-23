@@ -6,11 +6,11 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, MechEvent, Mechanic, RelicDef } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, cardTextAt, observe, runExample, setPath, topTier } from "../../../packages/core/src/index.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
 import { TARGETS } from "../../../harness/targets.ts";
-import cardWordsCheck, { cardWords as gateCardWords } from "../../../harness/checks/content/card-words.check.ts";
-import type { WordsSeen } from "../../../harness/checks/page/look-alike.check.ts";
-import { wordsAlike } from "../../../harness/checks/page/look-alike.check.ts";
+import cardWordsCheck, { cardWords as gateCardWords } from "../../../packages/lint/src/card-words.ts";
+import type { WordsSeen } from "../../../packages/lint/src/look-alike.ts";
+import { wordsAlike } from "../../../packages/lint/src/look-alike.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { plan } from "../bible/plan.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";

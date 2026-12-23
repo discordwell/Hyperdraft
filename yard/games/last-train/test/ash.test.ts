@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameEvent, GameState, Json, Mechanic } from "../../../packages/core/src/index.ts";
 import { endTurnThroughEnemyTurn, mechValue, observe, riskWrote, toExhausted } from "../../../packages/core/src/index.ts";
 import { EVAL_WEIGHTS } from "../../../packages/sim/src/index.ts";
-import contractCheck, { contractFaults } from "../../../harness/checks/mechanic/contract.check.ts";
+import contractCheck, { contractFaults } from "../../../packages/lint/src/mechanic/contract.ts";
 import { plan } from "../bible/plan.ts";
 import { CINDER, STARTER } from "../content/keys.ts";
 import type { AshView } from "../mechanics/ash/index.ts";

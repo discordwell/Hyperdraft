@@ -4,6 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { dealsOf } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
+import type { SkateObs } from "../shape.tsx";
+import { droppedSound, offeredSound } from "../sounds.ts";
 import type { WonRun } from "../wheels.ts";
 import { keptRead, spelled, wheelsSays, wonWords } from "../wheels.ts";
 
@@ -44,5 +46,25 @@ describe("what she remembers of a board won on", () => {
   it("is read back part by part, whatever the browser holds", () => {
     expect(keptRead({ no: { deals: 5, on: "x", cards: 9, kind: "x" }, encore: 7, "hold-it": { deals: "5" } })).toEqual({ no: { deals: 5, on: "x", cards: 9, kind: null } });
     expect(keptRead(null)).toEqual({});
+  });
+});
+
+describe("her boards are heard", () => {
+  const seen = (x: object) => x as SkateObs;
+  const over = (difficulty: string, result = "won") => seen({ run: { difficulty }, screen: { view: "over", result } });
+  it("coming off the cart as a win on Hard has shown its last picture, and at no other end", () => {
+    expect(offeredSound("scene:4", null, over("hard"))).toEqual({ sound: "boards.off" });
+    expect(offeredSound("scene:3", "scene:4", over("hard"))).toBeNull();
+    expect(offeredSound("scene:4", null, over("regular"))).toBeNull();
+    expect(offeredSound("scene:1", null, over("hard", "lost"))).toBeNull();
+    expect(offeredSound("scene:1", null, seen({ run: { difficulty: "hard" }, screen: { view: "encounter" } }))).toBeNull();
+  });
+  it("hitting the ground as a run starts on one, and not as a saved one is taken up", () => {
+    const on = seen({ run: { tuning: { deal: "One rule." } } });
+    expect(droppedSound("ending", "fight", on)).toEqual({ sound: "boards.dropped" });
+    expect(droppedSound("newRun", "fight", on)).toEqual({ sound: "boards.dropped" });
+    expect(droppedSound("title", "fight", on)).toBeNull();
+    expect(droppedSound("run", "fight", on)).toBeNull();
+    expect(droppedSound("ending", "fight", seen({ run: { tuning: null } }))).toBeNull();
   });
 });

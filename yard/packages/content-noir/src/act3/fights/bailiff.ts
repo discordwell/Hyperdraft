@@ -12,16 +12,16 @@ const LOTT = enemyId("ezra_lott");
 const MOVER = enemyId("the_bailiffs_mover");
 const WRIT = stepKey("read_the_writ");
 
-/** How many tags he came with. */
-const TAGS = 5;
-/** What he hits for, and what each tag adds. */
+/** How many tags he came with, the first of them for your first turn. */
+const TAGS = 6;
+/** What he hits for with nothing in writing, and with tags: this, and so much more for each. */
 const HITS = 18;
-const A_TAG = 4;
-const ON_HARD = { base: 28, per: 8 };
+const WITH_TAGS = { base: 14, per: 4 };
+const ON_HARD = { base: 20, per: 8 };
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
-const tagsAndHits = (base: number, per: number) => [{ op: "tag" as const, of: TAGS }, attack({ base, per, of: { count: "tagged" } })];
-const tags = stoppedBy({ gold: 30, more: 15 }, onHard(tagsAndHits(ON_HARD.base, ON_HARD.per), action("ties_a_tag_on_it", "Ties a Tag on It", tagsAndHits(HITS, A_TAG), "club")));
+const tagsAndHits = ({ base, per }: { readonly base: number; readonly per: number }) => [{ op: "tag" as const, of: TAGS }, attack({ base, per, of: { count: "tagged" } })];
+const tags = stoppedBy({ gold: 30, more: 15 }, onHard(tagsAndHits(ON_HARD), action("ties_a_tag_on_it", "Ties a Tag on It", tagsAndHits(WITH_TAGS), "club")));
 const empty = action("nothing_to_tag", "Has Nothing in Writing", [attack(HITS)], "club");
 
 const people: readonly EnemyDef[] = [
@@ -35,7 +35,7 @@ const people: readonly EnemyDef[] = [
 export const bailiff: Fight = {
   kase: {
     id: CASE, name: "The Bailiff Calls", act: 3, tier: "elite", street: false,
-    mech: says(`Each turn he tags your newest relic, and it's off for this fight. ${TAGS === 5 ? "Five" : TAGS} tags, and he leaves with the last one.`, `${TAGS === 5 ? "Five" : TAGS} tags, and he's gone`),
+    mech: says("Each turn, the first one too, he tags your newest relic, and it's off for this fight. Six tags, and he leaves with the last one.", "Six tags, and he's gone", { rule: { id: "first_tag", who: LOTT, of: TAGS, writ: WRIT } }),
     place: { plate: "bg/case/the_bailiff_calls", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: LOTT }, says: "Nothing personal, Mr. Sloane. It's alphabetical." },
     people: [],
