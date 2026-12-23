@@ -91,12 +91,13 @@ function closesFor(es: EncSim, s: LineState): number {
 const ropeUp = (es: EncSim, s: LineState): boolean => (s.rides ?? 0) === 0 && holds(es, "velvet_rope");
 
 /**
- * Whether the Provost's Whistle is blown on the ride she is on, or with `ahead` 1 on the one she would set off on now: on
- * her first of a fight, and as a line rides on a second time. Whoever loses their turn by it doesn't close in either.
+ * Whether the Provost's Whistle is blown on the ride she is on, or with `ahead` 1 on the one she would set off on now: as a
+ * line rides on a second time. Whoever loses their turn by it doesn't close in either. A line's first ride is never free:
+ * blown on a fight's first ride too, two turns running cost her nothing (counted on 20 boards, 2026-12-23).
  */
 export function whistles(es: EncSim, s: LineState, ahead: 0 | 1 = 0): boolean {
   if (!holds(es, "provosts_whistle")) return false;
-  return (s.rides ?? 0) + ahead === 1 || (s.cards.length > 0 && (s.ridden ?? 0) + ahead === 2);
+  return s.cards.length > 0 && (s.ridden ?? 0) + ahead === 2;
 }
 
 /** It is blown: every foe loses its turn. One only just in has none to lose. */

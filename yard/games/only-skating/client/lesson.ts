@@ -31,9 +31,11 @@ type Position = {
   /** The fight whose place it is; its own foes where `foes` names none. */
   readonly at?: string;
   readonly foes?: readonly Stands[];
-  /** The cards on the line, played by the rules, and those in her hand. They are her whole deck. */
+  /** The cards on the line, played by the rules, and those in her hand. They are her whole deck, with `next`. */
   readonly line: readonly CardKey[];
   readonly hand?: readonly CardKey[];
+  /** What she draws next turn: these and no more, for a card that is on the line already counts for half when it comes round (mechanics/line/stale.ts). */
+  readonly next?: readonly CardKey[];
   readonly energy: number;
 };
 
@@ -72,7 +74,8 @@ const inHand = (uids: readonly number[]) => uids.map((uid) => ({ uid, paired: fa
 
 /** A position, made from a new run's first fight: a turn already under way, everybody up and about to do what he shows. */
 export function position(p: Position): GameState {
-  const deck = [...p.line, ...(p.hand ?? [])];
+  const held = [...p.line, ...(p.hand ?? [])];
+  const deck = [...held, ...(p.next ?? [])];
   let s = newRun(game, { seed: seed(SEED), difficulty: "regular", profile: NEW_PROFILE, deck: deck.map((k) => ({ card: cardId(k), upgraded: false, tier: 0 })) });
   s.screen = { screen: "encounter", enc: fightAt(s, p.at ?? NEWCOMER) };
   const foes = p.foes?.map((f) => ({ f, is: foeIn(s, f.foe) }));
@@ -89,7 +92,8 @@ export function position(p: Position): GameState {
   const now = fightIn(s);
   now.player.energy = p.energy;
   now.player.block = 0;
-  now.piles.hand = inHand(uids.slice(p.line.length));
+  now.piles.hand = inHand(uids.slice(p.line.length, held.length));
+  if (p.next !== undefined) Object.assign(now.piles, { discard: [], unseen: uids.slice(held.length) });
   return s;
 }
 
@@ -126,7 +130,7 @@ const by = game.words?.hero ?? "Scuff";
 /** Two attendants with their brooms up, a flip on the line, and one energy for another or a spin. */
 const TWO: Position = { foes: [{ foe: "attendant", shows: 2 }, { foe: "attendant", shows: 2 }], line: ["ollie_flip"], hand: ["ollie_flip", "ollie_180"], energy: 1 };
 /** A captain of the Unbending with his hammer up, and more health than one line of two takes. */
-const CAPTAIN: Position = { foes: [{ foe: "knight_captain", shows: 1, hp: 45 }, { foe: "sergeant", shows: 1 }], line: ["ollie_flip", "ollie_180"], energy: 0 };
+const CAPTAIN: Position = { foes: [{ foe: "knight_captain", shows: 1, hp: 45 }, { foe: "sergeant", shows: 1 }], line: ["ollie_flip", "ollie_180"], next: ["ollie_flip", "ollie_180"], energy: 0 };
 
 export function steps(): readonly Step<At>[] {
   const two = position(TWO);

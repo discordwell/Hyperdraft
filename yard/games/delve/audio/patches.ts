@@ -94,7 +94,8 @@ function swish(s: Synth, at: number, dur: number, from: number, to: number, peak
   s.burst({ at, dur, type: "bandpass", freq: s.vary(from, 0.06), to: s.vary(to, 0.06), q: 1.1, attack: dur * 0.22, peak });
 }
 
-export const PATCHES: { readonly [K in DelveSound]: Patch } = {
+/** Every sound as it is drawn. The page and the tools play `PATCHES`. */
+export const DRAWN: { readonly [K in DelveSound]: Patch } = {
   // ---- Cards: the shared library's, and the world's for what is gained and used up
   // A card offered, dealt on the stone before her: it slides, and its edge taps.
   "card.laid": fx(190, -9, (s) => {
@@ -102,9 +103,12 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.burst({ at: 0.075, dur: 0.012, type: "bandpass", freq: s.vary(1500, 0.06), q: 1, attack: 0.0006, peak: 0.8 });
     knock(s, 0.076, 300, 0.03, 0.35);
   }),
-  "card.draw": SHARED["card.draw"],
-  "card.discard": SHARED["card.discard"],
-  "card.shuffle": SHARED["card.shuffle"],
+  // The library's three, 5 dB under where it has them, among her own card sounds: a hand dealt was as loud
+  // as a heavy blow, and a hand put away louder than her pick on a wolf (2026-12-23, as asked: what
+  // stands out from its neighbours). The shuffle, the longest of them, is softer still.
+  "card.draw": { ...SHARED["card.draw"], level: -9 },
+  "card.discard": { ...SHARED["card.discard"], level: -11 },
+  "card.shuffle": { ...SHARED["card.shuffle"], level: -13 },
   "card.remove": SHARED["card.rip"],
   // Under the pointer: a thumb over the card's edge, barely there.
   "card.over": fx(60, -17, (s) => {
@@ -131,7 +135,7 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2400, 0.06), q: 1.2, attack: 0.0006, peak: 0.6 });
     swish(s, 0.005, 0.19, 900, 3400, 0.8);
   }),
-  "card.gain": fx(340, -4, (s) => {
+  "card.gain": fx(340, -8, (s) => {
     swish(s, 0, 0.1, 2600, 900);
     glow(s, 0.03, 1320, 0.26, 0.6);
   }),
@@ -166,9 +170,12 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     ]);
     s.burst({ at: 0, dur: 0.015, type: "bandpass", freq: 900, q: 1.2, attack: 0.0005, peak: 0.6 });
   }),
-  "fire.stone": fx(130, -5, (s) => {
-    knock(s, 0, 820, 0.04);
-    s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 3600, q: 1.2, attack: 0.0004, peak: 0.7 });
+  // Under the clack is the block's own weight (2026-12-23): the clack alone was a tick of 12 ms, softer than a card drawn,
+  // and it is the sound of the Work.
+  "fire.stone": fx(200, -5, (s) => {
+    knock(s, 0, 820, 0.05, 0.55);
+    knock(s, 0.002, 262, 0.13);
+    s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 3600, q: 1.2, attack: 0.0004, peak: 0.45 });
   }),
   "fire.metal": fx(420, -6, (s) => iron(s, 0, 820, 0.34)),
   // A thing stands on the course: set down, then settling, a few crumbs.
@@ -254,12 +261,12 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0.27, 220, 0.06, 0.6);
   }),
   // Blocks freeze: a crackle of rime and a cold glint.
-  "course.frost": fx(440, -5, (s) => {
+  "course.frost": fx(440, -8, (s) => {
     s.grains({ at: 0, span: 0.35, count: 45, dur: [0.002, 0.006], freq: [3500, 9000], q: 4, db: [-14, -2], accel: 0.8 });
     glow(s, 0, 2400, 0.3, 0.3);
   }),
   // A night thing shies from a light: the lamp's glassy shimmer.
-  "course.shied": fx(540, -5, (s) => {
+  "course.shied": fx(540, -9, (s) => {
     glow(s, 0, 880, 0.45);
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 5000, q: 3, attack: 0.01, peak: 0.15 });
   }),
@@ -428,21 +435,23 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
 
   // ---- A blow, blow by blow (2026-12-23, as asked: "A blow has a WIND-UP, a CONTACT and a CONSEQUENCE, in picture and in
   // sound"). A wind-up swells and is loudest at its end, where the blow lands (client/blow-sounds.ts sets it so).
+  // Each is softer than the plain blow it leads to, as the ear adds it up over an eighth of a second: a wolf's snarl was 3 dB
+  // over its bite, and a boss's over his blow (2026-12-23).
   // Wren's pick comes round: air, opening as it speeds up, and its iron singing a little.
-  "swing.pick": fx(190, -8, (s) => {
+  "swing.pick": fx(190, -10, (s) => {
     s.chain(s.noise(0, 0.19), s.filter("bandpass", s.vary(420, 0.08), 1.3, { to: 1900, at: 0, until: 0.165 }), s.swell(0, 0.155, 0.006, 0.024));
     s.chain(s.noise(0.06, 0.13), s.filter("bandpass", 3400, 5, { to: 5200, at: 0.06, until: 0.165 }), s.swell(0.06, 0.1, 0.004, 0.02, 0.22));
   }),
   // Let go of: something small goes by through the air.
-  "swing.throw": fx(130, -9, (s) => {
+  "swing.throw": fx(130, -11, (s) => {
     s.chain(s.noise(0, 0.13), s.filter("bandpass", s.vary(1700, 0.08), 1.6, { to: 800, at: 0, until: 0.12 }), s.swell(0, 0.03, 0.03, 0.06));
   }),
   // A lamp's light gathers before it is cast.
-  "swing.light": fx(210, -10, (s) => {
+  "swing.light": fx(210, -13, (s) => {
     for (const [f, a] of [[660, 0.5], [1326, 0.35], [1980, 0.2]] as const) s.chain(s.osc("sine", s.vary(f, 0.006), 0, 0.2, f * 1.12), s.swell(0, 0.17, 0.004, 0.026, a));
   }),
   // A beast before it bites: a short snarl, drawn in.
-  "wind.snarl": fx(260, -7, (s) => {
+  "wind.snarl": fx(260, -12, (s) => {
     const n = s.noise(0, 0.25), bp = s.filter("bandpass", s.vary(300, 0.08), 4, { to: 760, at: 0, until: 0.22 }), lfo = s.osc("sine", s.vary(31, 0.1), 0, 0.25), depth = s.ctx.createGain();
     depth.gain.value = 110;
     lfo.connect(depth).connect(bp.frequency);
@@ -450,12 +459,12 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.chain(s.osc("sawtooth", s.vary(118, 0.06), 0, 0.24, 176), s.filter("lowpass", 640, 1.4), s.swell(0, 0.16, 0.03, 0.05, 0.42));
   }),
   // A man draws his arm back and swings: cloth, then air.
-  "wind.arm": fx(230, -8, (s) => {
+  "wind.arm": fx(230, -10, (s) => {
     s.chain(s.noise(0, 0.08), s.filter("bandpass", s.vary(2100, 0.1), 0.9), s.swell(0, 0.03, 0.01, 0.04, 0.35));
     s.chain(s.noise(0.05, 0.18), s.filter("bandpass", s.vary(300, 0.08), 1.2, { to: 1150, at: 0.05, until: 0.2 }), s.swell(0.05, 0.145, 0.006, 0.029));
   }),
   // A stone leans into it: a grind that gathers.
-  "wind.stone": fx(260, -7, (s) => {
+  "wind.stone": fx(260, -10, (s) => {
     s.chain(s.noise(0, 0.25), s.filter("bandpass", s.vary(190, 0.08), 2.4, { to: 420, at: 0, until: 0.22 }), s.swell(0, 0.2, 0.01, 0.04));
     grit(s, 0.01, 0.21, 16, 350, 1500, [-20, -9], 0.6);
   }),
@@ -465,12 +474,12 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.chain(s.noise(0, 0.23), s.filter("bandpass", 900, 2, { to: 1700, at: 0, until: 0.21 }), s.swell(0, 0.19, 0.006, 0.03, 0.3));
   }),
   // A boss brings his whole weight up: the floor hums under it, and then the air goes.
-  "wind.boss": fx(440, -4, (s) => {
+  "wind.boss": fx(440, -7, (s) => {
     s.chain(s.osc("sawtooth", s.vary(70, 0.04), 0, 0.42, 112), s.filter("lowpass", 260, 1.3, { to: 720, at: 0, until: 0.38 }), s.swell(0, 0.36, 0.01, 0.05, 0.6));
     s.chain(s.noise(0.12, 0.31), s.filter("bandpass", 210, 1.1, { to: 900, at: 0.12, until: 0.39 }), s.swell(0.12, 0.265, 0.008, 0.04));
   }, 2),
   // Cold drawn in and blown out over the blocks.
-  "wind.breath": fx(620, -7, (s) => {
+  "wind.breath": fx(620, -10, (s) => {
     s.chain(s.noise(0, 0.24), s.filter("bandpass", 1500, 0.9, { to: 2600, at: 0, until: 0.22 }), s.swell(0, 0.2, 0.01, 0.03, 0.4));
     s.chain(s.noise(0.26, 0.36), s.filter("bandpass", 2400, 0.8, { to: 700, at: 0.26, until: 0.6 }), s.swell(0.26, 0.06, 0.08, 0.2));
   }, 1),
@@ -532,6 +541,16 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     }
     thump(s, 0.33, 95, 0.14, 0.6);
   }, 2),
+  // Before a boss: grit runs down and small stones with it, slower and slower.
+  "move.trickle": fx(520, -12, (s) => {
+    grit(s, 0, 0.42, 26, 1400, 5200, [-16, -6], 0.7);
+    [0, 0.09, 0.18, 0.32].forEach((at, i) => knock(s, at, s.vary(900, 0.08) * (1 - i * 0.06), 0.03, 0.8 - i * 0.12));
+  }),
+  // The last of them, alone: it strikes, and twice more, hardly heard.
+  "move.pebble": fx(420, -11, (s) => {
+    const f = s.vary(760, 0.08);
+    [[0, 0.9], [0.13, 0.34], [0.22, 0.12]].forEach(([at, peak], i) => knock(s, at!, f * (1 + i * 0.05), 0.04, peak!));
+  }),
   // The King's staff is set on a block: iron and oak on stone, and the crack that runs from it.
   "king.staff": fx(620, -2, (s) => {
     thump(s, 0, 78, 0.24);
@@ -540,7 +559,7 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.grains({ at: 0.03, span: 0.2, count: 22, dur: [0.002, 0.008], freq: [1200, 4200], q: 3, db: [-16, -5], accel: 0.8 });
   }, 1),
   // His blow under the floor: it runs, nearer and nearer, and breaks up through the block.
-  "king.under": fx(700, -2, (s) => {
+  "king.under": fx(700, -4, (s) => {
     s.chain(s.osc("sawtooth", 46, 0, 0.44, 92), s.filter("lowpass", 240, 1.4, { to: 620, at: 0, until: 0.4 }), s.swell(0, 0.38, 0.01, 0.05, 0.42));
     s.chain(s.noise(0, 0.44), s.filter("lowpass", 260, 1, { to: 900, at: 0, until: 0.4 }), s.swell(0, 0.38, 0.01, 0.05, 0.3));
     s.burst({ at: 0.4, dur: 0.2, type: "lowpass", freq: 1100, q: 0.8, attack: 0.001, peak: 0.9 });
@@ -548,33 +567,35 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
   }, 1),
 
   // ---- The run
+  // What is won and gained lies under a heavy blow and over the hand (2026-12-23): lampstone's high clear notes carry, and
+  // the chime of a fight won and a keepsake taken were louder than the heaviest blow of the fight.
   // A fight starts: a low horn over a drum.
-  "fight.start": fx(720, -1, (s) => {
+  "fight.start": fx(720, -3, (s) => {
     thump(s, 0, 58, 0.45);
     s.burst({ at: 0, dur: 0.5, type: "lowpass", freq: 200, q: 0.9, attack: 0.004, peak: 0.7 });
     s.brushed(146.8, 0, 0.55, 0.6);
     s.brushed(110, 0.02, 0.5, 0.4);
   }, 1),
   // A fight won: two lampstone chimes, rising.
-  "fight.won": fx(920, -2, (s) => {
+  "fight.won": fx(920, -8, (s) => {
     knock(s, 0, 200, 0.1, 0.5);
     glow(s, 0, 587.3, 0.6, 0.7);
     glow(s, 0.14, 880, 0.6, 0.7);
   }, 1),
   // The forge raises a card: two hammer blows on an anvil.
-  "forge.raise": fx(920, -1, (s) => {
+  "forge.raise": fx(920, -5, (s) => {
     iron(s, 0, 980, 0.7);
     thump(s, 0, 120, 0.08, 0.6);
     iron(s, 0.22, 990, 0.5, 0.6);
   }, 1),
-  "keepsake.take": fx(620, -4, (s) => {
+  "keepsake.take": fx(620, -10, (s) => {
     glow(s, 0, 740, 0.5);
     glow(s, 0.08, 1108.7, 0.45, 0.7);
   }, 1),
   // A keepsake wakes: one small glint.
-  "keepsake.wake": fx(280, -7, (s) => glow(s, 0, 1480, 0.22, 0.7)),
+  "keepsake.wake": fx(280, -9, (s) => glow(s, 0, 1480, 0.22, 0.7)),
   // A piece of the kit: set down solidly, and a two-note call.
-  "kit.take": fx(620, -2, (s) => {
+  "kit.take": fx(620, -5, (s) => {
     knock(s, 0, 160, 0.12);
     s.brushed(196, 0.04, 0.4, 0.5);
     s.brushed(293.7, 0.12, 0.4, 0.45);
@@ -716,9 +737,53 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
   }),
   // One of the King's miners strikes the rock below, as under a fight (miners.ts), and the galleries give it back.
   "far.knock": fx(1100, -14, (s) => strike(s, 0, { rock: s.vary(675, 0.1), side: 0, loud: 0.5, cut: 1700, echo: 0.5 })),
+  // Her No (client/no.ts): the pick on stone it does not go into, dull, and one chip that lands.
+  "ui.no": fx(200, -5, (s) => {
+    knock(s, 0.06, 300, 0.05, 1);
+    s.burst({ at: 0.06, dur: 0.008, type: "bandpass", freq: s.vary(2400, 0.06), q: 1.4, attack: 0.0006, peak: 0.35 });
+    knock(s, 0.17, 1500, 0.015, 0.22);
+  }),
+  // And her purse's: turned out, a flap of leather, and the one coin in it rolls.
+  "ui.purse": fx(340, -8, (s) => {
+    const f = s.vary(2350, 0.02);
+    s.burst({ at: 0.05, dur: 0.05, type: "lowpass", freq: 620, attack: 0.004, peak: 0.7 });
+    [[0.13, 1], [0.19, 0.3], [0.235, 0.24], [0.27, 0.18], [0.297, 0.12]].forEach(([at, amp]) => s.modal(at!, [{ f, decay: 0.05, amp: amp! * 0.6 }, { f: f * 1.51, decay: 0.035, amp: amp! * 0.4 }]));
+  }),
   // The hand is full: a dull refusal.
+  // Something knocks behind the title's shut gate: a fist on thick oak, its bars jumping in their holes, and the vault behind it
+  // giving the blow back.
+  "gate.knock": fx(560, 1, (s) => {
+    const f = s.vary(126, 0.03);
+    s.modal(0, [
+      { f, decay: 0.2, amp: 0.8 },
+      { f: f * 2.71, decay: 0.12, amp: 0.55 },
+      { f: f * 4.6, decay: 0.07, amp: 0.3 },
+      { f: f * 7.3, decay: 0.03, amp: 0.15 },
+    ]);
+    thump(s, 0.002, 96, 0.2, 0.7);
+    s.burst({ at: 0, dur: 0.035, type: "bandpass", freq: 880, q: 0.8, attack: 0.0008, peak: 0.6 });
+    s.grains({ at: 0.025, span: 0.15, count: 8, dur: [0.003, 0.008], freq: [1300, 3400], q: 5, db: [-24, -14] });
+    s.burst({ at: 0.03, dur: 0.48, type: "lowpass", freq: 460, q: 0.7, attack: 0.03, peak: 0.16 });
+  }),
   "ui.full": fx(120, -2, (s) => {
     s.tone({ type: "triangle", freq: 220, to: 180, at: 0, dur: 0.07, attack: 0.001 });
     s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 400, attack: 0.0008, peak: 0.5 });
   }),
 };
+
+/**
+ * How many throws of its dice a sound leaves out before it is drawn, so that its takes are as loud as each other within
+ * 1.5 dB (2026-12-23, as asked; audio.test.ts holds it). Written by `node tools/audio/takes.ts --game delve`: to be run
+ * again when a sound here is drawn anew.
+ */
+const THROWS: { readonly [K in DelveSound]?: number } = {
+  "card.shuffle": 1, "card.over": 2, "card.home": 1, "card.spent": 4, "course.quiet": 2, "course.frost": 2, "ore.lands": 1, "noise.stirs": 2, "fire.stone": 16, "noise.tell": 1, "hit.guarded": 5, "hero.lamp": 5, "foe.climbs": 1,
+  "foe.flee": 1, "swing.light": 2, "wind.arm": 2, "wind.shell": 10, "body.man": 6, "blow.deep": 1, "move.dig": 1, "night.lamp": 4, "night.burn": 2, "walk.step": 2, "ui.over": 2,
+};
+
+export const PATCHES = Object.fromEntries(
+  Object.entries<Patch>(DRAWN).map(([id, p]) => [id, { ...p, draw: (s: Synth) => {
+    for (let n = THROWS[id as DelveSound] ?? 0; n > 0; n--) s.rng();
+    p.draw(s);
+  } }]),
+) as { readonly [K in DelveSound]: Patch };

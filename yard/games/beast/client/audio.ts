@@ -68,7 +68,7 @@ export function bedAt(o: BeastObs): BedAt {
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", ...SCRIPT_SOUND };
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", ...SCRIPT_SOUND };
 
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
@@ -139,6 +139,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       ticked = now;
       return { sound, ...(on.kind === "card" ? POINTED : {}) };
     },
+    blow: { sound: "hit.beast" },
     at: bedAt,
     bed: (page, where) => {
       const id = bedFor(page, where);
@@ -148,8 +149,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     },
     // A fight's music plays on behind its door: outside it comes through the wall, and the door opens it (2026-12-23).
     muffled: (page, o) => page !== "fight" && o !== null && FLOORS.has(bedFor(page, bedAt(o))),
-    // A bed stands under his blows and theirs, evened (audio/beds.ts), no swell of it over -20, and goes 5 to 9 dB down under each.
-    mix: { gain: { music: -8 }, giveWay: 9 },
+    // A bed stands under his blows and theirs, evened (audio/beds.ts), and goes 5 to 9 dB down under each. The whole of a
+    // session is at -20 LUFS, as every game's (2026-12-23, as asked: "One loudness for all games: a whole session at -20
+    // LUFS, give or take 1.5, its peak under -1 dB"); the master gain sets it, and test/loudness.test.tsx holds it.
+    mix: { gain: { master: 6.2, music: -8 }, giveWay: 9 },
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
     // story laid over a page, and of a run's end.
     page: (from, to, o) => turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost"),

@@ -10,7 +10,10 @@ import { cageNow } from "../fight.tsx";
 import type { BeastEvent, BeastObs, BeastState, CageTold, Model } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
 
-const modelOf = (obs: BeastObs, shown: BeastObs, told: CageTold | null): Model => ({ obs, shown, view: { encounter: { enemies: obs.screen.view === "encounter" ? obs.screen.enemies : [], caged: obs.screen.view === "encounter" ? obs.screen.caged : [] } }, told }) as unknown as Model;
+const enemiesOf = (o: BeastObs) => (o.screen.view === "encounter" ? o.screen.enemies : []);
+const cagedIn = (o: BeastObs) => (o.screen.view === "encounter" ? (o.screen.caged ?? []).map((c) => c.uid) : []);
+/** The page over a replay: the view names who is `shut` in a cell by uid, and the cage's bars stand until one is (fight.tsx `atDoor`). */
+const modelOf = (obs: BeastObs, shown: BeastObs, told: CageTold | null, shut = cagedIn(obs)): Model => ({ obs, shown, view: { encounter: { enemies: enemiesOf(obs), caged: shut } }, told }) as unknown as Model;
 const toldOf = (events: readonly BeastEvent[]): CageTold | null => events.reduce<CageTold | null>((t, event) => toldAfter(t, { cue: { t: "event", event, within: [] } as never }), null);
 
 const flat = (xs: readonly (BeastEvent | EventBlock)[]): BeastEvent[] => xs.flatMap((x) => ("children" in x ? flat(x.children as never) : [x as BeastEvent]));
@@ -57,8 +60,10 @@ it("have every bar told by the time a step is told, over random turns", () => {
   expect(off).toEqual([]);
 });
 
-it("have the bars that went up before a door shut there for its cell to take", () => {
+it("have the bars that went up before a door shut there for its cell to take, and all of them stand until it has them", () => {
   const obs = seenOf(room(0).s), bars = obs.turn!.cage.bars;
   const by = (ev: string, n: number) => ({ e: "mech", by: "cage", ev, n }) as unknown as BeastEvent;
-  expect(cageNow(modelOf(obs, obs, toldOf([by("barsUp", 6), by("shut", 1), by("taken", bars + 6)])))!.bars).toBe(0);
+  const told = toldOf([by("barsUp", 6), by("shut", 1), by("taken", bars + 6)]);
+  expect(cageNow(modelOf(obs, obs, told, []))!.bars).toBe(bars + 6);
+  expect(cageNow(modelOf(obs, obs, told, [enemiesOf(obs)[0]!.uid]))!.bars).toBe(0);
 });

@@ -7,13 +7,13 @@
 //
 // It is drawn front on and by parts, as the last page is.
 
-import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
+import { GROUND, INK as I, tone } from "../skin.tsx";
 import { onGrid, tallOf } from "./cast.ts";
 import type { Seat, Stop } from "./cut.ts";
 import { B, DEEP, PLACE, bedsOf, cellsOf, darker, foes, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
 import { implement } from "./equipment.ts";
-import { fir, house, lampPost } from "./land.ts";
-import { Raster, noise } from "./voxels.ts";
+import { fir, house, lampPost, star } from "./land.ts";
+import { Raster, noise, type Lives } from "./voxels.ts";
 
 /** What a room is to Wren: dug by her, one her tunnel's end touches, one further on, or one she has gone past. */
 export type RoomState = "dug" | "next" | "ahead" | "passed";
@@ -43,6 +43,8 @@ export type Hill = {
   readonly ways: readonly Way[];
   /** The room Wren stands in; null before the act's first. */
   readonly at: number | null;
+  /** Rock at the sides that no room, way nor thing of the page is over: what lives in the hill is there. */
+  readonly bare: readonly About[];
   /** Where the sky is clear of the page's words, from the picture's left: her house stands there, where it has the height; null where it has no room. */
   readonly clear: number | null;
 };
@@ -105,6 +107,52 @@ function seam(r: Raster, l: Line, a: Seat, b: Seat, inks: (x: number, y: number)
   for (const { x, y, thick } of on) r.fill(x, y, thick, thick, inks(x, y)[0]);
 }
 
+/** The least of bare rock that a spring has room in, and that something goes through, in blocks. */
+const SPRING = { w: 8, h: 16 } as const, GOER = { w: 12, h: 3 } as const;
+/**
+ * What lives in rock that nothing stands before: water that comes out of a crack, runs down the face and drips into a pool of
+ * its own, and over it, or under it, the way of one who crosses once in a while, a mole in the meadow's soil and a beetle
+ * further down. It is blue and at the side, so that it is no way of hers.
+ */
+function spring(r: Raster, s: Seat, i: number, who: "mole" | "beetle") {
+  const x = grid(s.x + s.w * (i % 2 ? 0.62 : 0.4)), high = grid(s.y + s.h * (i % 2 ? 0.8 : 0.66)), low = high - grid(Math.min(s.h * 0.3, 18 * B)), wide = 6 * B, deep = 4 * B;
+  /** The rock as it is there, so many steps darker. */
+  const dim = (x: number, y: number, w: number, by: number) => {
+    for (let k = (r.h - 1 - y) * r.w + Math.max(0, x), to = (r.h - 1 - y) * r.w + Math.min(r.w, x + w); k < to; k++) r.pixels[k] = tone(r.pixels[k]!, by);
+  };
+  if (s.w >= GOER.w * B && s.h >= GOER.h * B) {
+    const foot = grid(s.y + s.h * (i % 2 ? 0.16 : 0.84));
+    r.living.push({ what: who, x: s.x, y: r.h - foot - 12, w: s.w, h: 12 });
+    // The ledge a beetle goes along.
+    if (who === "beetle") for (let a = s.x; a < s.x + s.w; a += 5) if (noise(a, foot) % 9) for (const [down, by] of [[0, 2], [1, -5], [2, -3]] as const) dim(a, foot + 1 - down, 5, by);
+  }
+  if (s.w < SPRING.w * B || s.h < SPRING.h * B) return;
+  // The crack it comes out of, and the wet of the rock round it: it runs from ledge to ledge.
+  for (let j = 0; j < 4; j++) dim(x - 6 + j, high + j, 12 - 2 * j, -5);
+  let at = x;
+  for (let y = high; y > low; y--) {
+    const ledge = noise(y / B, i, 3) % 7;
+    if (y % B === 0 && ledge < 4) {
+      const to = at + (ledge < 2 ? -1 : 1) * (2 + (ledge % 2) * 3);
+      r.fill(Math.min(at, to), y, Math.abs(to - at) + 1, 1, tone(I.water, -5));
+      at = to;
+    }
+    dim(at - 3 - (noise(y >> 2, i) % 3), y, 8 + (noise(y >> 2, i, 5) % 4), -3);
+    r.fill(at, y, 1 + (noise(y >> 2, i, 7) % 2), 1, tone(I.water, -5));
+  }
+  // The hollow under it, wider than high, and the pool on its floor.
+  for (let y = low - deep; y < low; y++) {
+    const up = Math.floor((y - low + deep) / (B / 2)), in_ = [2, 1, 0, 0, 0, 1, 2, 4][up]! * (B / 2) + (noise(up, i, 9) % 2) * (B / 2);
+    dim(at - wide + in_, y, 2 * (wide - in_), up < 7 ? -7 : -5);
+  }
+  for (let y = 0; y < 6; y++) r.fill(at - wide + B + (y < 2 ? 3 : 0), low - deep + 1 + y, 2 * (wide - B) - (y < 2 ? 6 : 0), 1, y === 5 ? tone(I.drip, -6) : tone(I.water, -7 + (y >> 1)));
+  r.living.push(
+    { what: "runs", x: x - 20, y: r.h - high - 1, w: 40, h: high - low },
+    { what: "pool", x: at - wide + B, y: r.h - low + deep - 7, w: 2 * (wide - B), h: 6 },
+    { what: "drip", x: at, y: r.h - low, w: 1, h: deep - 6 },
+  );
+}
+
 /** The picture, a part at each step. */
 export function* hillMap(hill: Hill): Generator<void, Raster> {
   const { w, h, act } = hill, top = grid(hill.top), r = new Raster(w, h), g = GROUND[PLACE[act]!];
@@ -119,8 +167,10 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
     seats.some((s, i) => dug(i) && hollowed(s, x, y)) || shafts.some((s) => within(s, x, y)) || hill.ways.some((o, i) => (o.state === "dug" || o.state === "next") && bored(lines[i]!, x, y) && (dug(o.to) || !broken(seats[o.to]!, x, y)));
   const closedAt = (x: number, y: number): number => seats.findIndex((s, i) => !dug(i) && hollowed(s, x, y));
   if (act === 0) {
-    r.fill(0, 0, w, h, RUN.sky);
-    for (let x = -12; x < w; x += 10) r.box(x, top - 20, 34, 11, 20 + Math.round((6 + (noise(x, 23) % 12)) * Math.min(1, (h - top) / 80)), 8, I.hill, "bed", -3, x);
+    // It is night over her house, as at every stop of this act (2026-12-23, as asked: "only the sky's light above the ground in Act 1").
+    r.fill(0, 0, w, h, GROUND.fell.sky);
+    for (let i = 0; i < w / 9; i++) star(r, noise(i, 5) % w, top + 14 + (noise(i) % Math.max(1, h - top - 14)), i % 5 ? I.mist : I.moon);
+    for (let x = -12; x < w; x += 10) r.box(x, top - 20, 34, 11, 20 + Math.round((6 + (noise(x, 23) % 12)) * Math.min(1, (h - top) / 80)), 8, GROUND.fell.far, "bed", -3, x);
   }
   yield;
   const rows = Math.ceil((act === 0 ? top : h) / B);
@@ -226,6 +276,23 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
     for (let x = from + 2; x < to - 6; x += 9) r.box(x, Math.round(l.y0 + ((l.y1 - l.y0) * (x + 3 - l.x0)) / (l.x1 - l.x0)) - B - 1, 1, 8, 2, DEEP - 2, I.oak, "grain", 0, x);
   });
   yield;
+  // What goes on in the open rock while she stands and looks: nothing of it in a room ahead, which stays still and clear.
+  const cols = Math.ceil(w / B), open = Array.from({ length: cols * Math.ceil(h / B) }, (_, i) => isOpen((i % cols) * B, Math.floor(i / cols) * B));
+  const openAt = (x: number, y: number): boolean => open[Math.floor((h - 1 - y) / B) * cols + Math.floor(x / B)] === true;
+  const lives = (what: Lives["what"], s: Seat, open = true) => void r.living.push({ what, x: s.x, y: h - s.y - s.h, w: s.w, h: s.h, ...(open ? { open: openAt } : {}) });
+  seats.forEach((s, i) => {
+    if (!dug(i)) return;
+    lives("breath", { x: s.x - 2 * B, y: s.y - 2 * B, w: s.w + 4 * B, h: s.h + 4 * B });
+    // Dust is in the air where she stands and where she came from; its pictures for a whole act's rooms would fill the memory.
+    if (i === hill.at || hill.ways.some((o) => o.from === i && o.to === hill.at && o.state === "dug")) lives("dust", s);
+    // It drips where the roof is lowest, at the side she did not stand on.
+    if (i !== hill.at) lives("drip", { x: s.x + Math.round(s.w * (0.72 + (noise(i, act) % 20) / 100)), y: s.y + 2, w: 1, h: s.h - 3 }, false);
+  });
+  for (const s of shafts) lives("dust", s);
+  for (const [i, o] of hill.bare.entries()) {
+    spring(r, roomSeat(o), i, act === 0 ? "mole" : "beetle");
+    yield;
+  }
   for (const [i, s] of seats.entries()) {
     const o = hill.rooms[i]!;
     if (o.state !== "dug") continue;
@@ -249,6 +316,7 @@ export function wrenIn(room: About): Spot & { readonly pic: Raster } {
   const s = roomSeat(room), she = onGrid("hero", "idle", cellsOf("hero", s, false)), lamp = implement("lamp"), aside = Math.round(lamp.w * 0.8);
   const pic = new Raster(aside + she.w, Math.max(lamp.h, she.h));
   stamp(pic, lamp, 0, 0);
+  pic.living.push({ what: "lamp", x: 0, y: pic.h - lamp.h, w: lamp.w, h: lamp.h });
   stamp(pic, she, aside, 0);
   return { pic, x: s.x + 7, y: s.y + 1 };
 }

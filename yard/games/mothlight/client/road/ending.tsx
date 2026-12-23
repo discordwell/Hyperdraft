@@ -2,7 +2,9 @@
 // press away. The cards are a press away too.
 
 import type { CSSProperties } from "react";
-import type { RunView } from "../../../../packages/core/src/index.ts";
+import { useEffect } from "react";
+import type { Observation, RunView } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Send } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
@@ -15,30 +17,30 @@ import { game } from "../../content/index.ts";
 import type { Shape } from "../engine.tsx";
 import { useArrival } from "./arrive.ts";
 import { standsOver } from "./figure.ts";
-import { FerryIn } from "./ferry.tsx";
+import { FerryIn, HER_LAYERS } from "./ferry.tsx";
 import { DealMarks } from "./offered.tsx";
-import { Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
+import type { Picture } from "./place.tsx";
+import { Place, Quiet, paint, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 import { wayStyle } from "./skin/way-line.ts";
 import type { RoadView } from "./view.ts";
 import { WayLine } from "./way-line.tsx";
 import { list } from "../../mechanics/road.ts";
 
-/** What the run came to, in a line, and what its lantern did. */
-export const endedWords = (won: boolean, run: RunView, road: RoadView): string => won ? "Three beacons are lit, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}, with ${["no beacon", "one beacon", "two beacons", "three beacons"][road.way.filter(w => w.lit).length]} burning.`;
-export const burnedWords = ({ best }: RoadView): string => best === 0 ? "Your lantern never stayed lit." : `At its brightest your lantern had ${best === 1 ? "one light" : `${best} lights`}.`;
+/** What the run came to, in one line: where it ended. */
+export const endedWords = (won: boolean, run: RunView): string => (won ? "Three beacons are lit, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}.`);
 
 export function LastPage(props: { readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
   const { won, run, road } = props;
   const beaten = useStore().ended()?.by?.foe ?? null, foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe);
   const over = stands ? { ...ABOVE, top: 76 } : ABOVE;
   const offer = useEndingOffer(won, run.difficulty);
-  const wide = wideOf(props.box, 0);
+  const wide = wideOf(props.box);
   const comes = useArrival();
   // What was carried stands left of the ways on, as large as leaves them their room.
   const relic = Math.min(54, (wide - 128 - (offer ? 1180 : run.tuning !== undefined ? 1170 : 830)) / Math.max(1, run.relics.length) - 14);
   return (
-    <Place box={props.box} bare region="ending" over={won && <FerryIn wide={props.box.size.w} high={props.box.size.h} />} picture={pictureOf(won ? "won" : lostTo(foe), run.act)} shade={`linear-gradient(180deg, transparent 48%, ${night(0.55)} 66%, ${night(0.9)} 88%)`}>
+    <Place box={props.box} region="ending" over={won && <FerryIn wide={props.box.size.w} high={props.box.size.h} />} picture={pictureOf(won ? "won" : lostTo(foe), run.act)} shade={`linear-gradient(180deg, transparent 48%, ${night(0.55)} 66%, ${night(0.9)} 88%)`}>
       <style>{roadStyle + wayStyle}</style>
       <div data-late="">
         {beaten !== null ? <BeatBy size={stands ? 0 : 190} style={over} /> : !won && road.lostTo !== null && (
@@ -55,7 +57,7 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
             <div style={{ flex: 1 }}>
               <h1 className="display" style={{ margin: 0, fontSize: 64, lineHeight: 1.04 }}>{won ? "She sees your light." : "Your light went out."}</h1>
               <p style={{ margin: "8px 0 0", fontSize: 22, color: "var(--pale)" }}>
-                {endedWords(won, run, road)} {burnedWords(road)}
+                {endedWords(won, run)}
               </p>
             </div>
             <div style={{ display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>
@@ -80,6 +82,22 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
 
 /** The last page's picture of a run that was lost: with the foe that ended it over Pip, where it is drawn. */
 export const lostTo = (foe: string | null): string => (standsOver(foe) ? `lost:${foe}` : "lost");
+
+/** Every picture the last page may stand on if the run ends in a fight with `foes`; `last`: it is the run's last fight. */
+export const endsOf = (foes: readonly string[], act: number, last: boolean): readonly Picture[] => [...new Set(foes)].map((foe) => pictureOf(lostTo(foe), act)).concat(last ? [pictureOf("won", act), ...HER_LAYERS] : []);
+
+/** Those, painted while the fight goes on (a film of a run's end, 2026-12-23: the page stood empty for four seconds). */
+export function EndAhead({ o }: { readonly o: Observation | null }) {
+  const at = o?.run.map?.stops.find((s) => s.id === o.run.map!.at)?.kind, act = o?.run.act ?? 1;
+  const foes = o?.screen.view === "encounter" ? o.screen.enemies.map((e) => e.enemy).join() : "", last = act === 3 && at === LAST_STOP;
+  useEffect(() => {
+    if (foes === "") return;
+    // The chart has painted what they stand in; the foes have come up out of the sea by then.
+    const t = setTimeout(() => endsOf(foes.split(","), act, last).forEach((of) => void paint(of).catch(() => {})), 1500);
+    return () => clearTimeout(t);
+  }, [foes, act, last]);
+  return null;
+}
 
 /** Where the line of lamps hangs: in front of the water, under the beacons, the ferry and whoever ended the run. */
 const LINE_TOP = 446;

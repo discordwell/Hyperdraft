@@ -250,7 +250,8 @@ function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) 
   const store = useStore();
   const snap = useSnap();
   const send = useMemo(() => sendOf(store), [store]);
-  if (props.name === SETTINGS_DRAWER) return <Settings />;
+  const Own = store.game.views.settings;
+  if (props.name === SETTINGS_DRAWER) return Own === undefined ? <Settings /> : <Own box={props.box} model={snap.model} send={send} />;
   if (props.name === CREDITS_DRAWER) return <Credits />;
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
@@ -452,7 +453,7 @@ export function App() {
   const kind = pageKindOf(s, route);
   const over = s.screen === "game" ? views.over(snap.model) : null;
   const Over = over?.view;
-  const intro = s.intro ? (store.game.words.intro ?? null) : null;
+  const intro = s.intro ? store.intro : null;
   const motionOn = s.settings.speed !== "instant" && s.settings.motion !== "reduced" && !(s.settings.motion === "system" && systemReduced());
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, motionOn);

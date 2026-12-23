@@ -3,7 +3,7 @@
 //
 // 2026-12-23, as asked: a handcart of wares under a cloth roof, a price tag on each thing, an honesty box with a slot for
 // the gold, and an old stone crusher that takes one card out of the deck for its price. Nobody stands there and nothing on
-// the page speaks: with the words covered it is plain what each thing does. skin/stall.ts paints the two, `stallLayout`
+// the page speaks: with the words covered it is plain what each thing does. A dog lies by the box (stall-life.tsx). skin/stall.ts paints the two, `stallLayout`
 // says where they stand, and the page's wares stand on the painted shelves.
 //
 // 2026-12-22 (BRIEF 5.103; own.md): cards are traded. A card of the pack, dragged onto a ware of the same rarity, pays for
@@ -46,18 +46,22 @@ import { LiftedFromHand } from "./fight.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { SHAKE_CSS, shake, useMoves } from "./refused.tsx";
+import { noOf, sayNo } from "./no.ts";
+import { useMoves } from "./refused.tsx";
 import { Crushing, HandedOver, Slot, WaresComeUp, comesUp } from "./stall-moves.tsx";
 import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
 import { CRUSHER_ART, CRUSHER_SPENT_ART, DROP, VALUE, ZONE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
 import { CRUSHER, IN_MOUTH, OVER_STONES, type CartAt } from "./skin/stall.ts";
 import { RoadsideStall } from "./skin/theatre.tsx";
+import { UnderCart } from "./stall-life.tsx";
 import { faceFor, faceOf, playedGame } from "./table.tsx";
 import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./takeout.tsx";
 import { whyMore } from "./things.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
+import { FRAMED, WALL } from "./frame/asked.ts";
+import { Herself, hersIn } from "./frame/herself.tsx";
 import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SMALL, SmallCard, EmptyPlace, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
@@ -176,8 +180,9 @@ function onceAcross(e: globalThis.PointerEvent, lift: () => void): void {
  * tab, whose list a finger scrolls up and down, and the box its ghost is drawn in; absent, the card's own.
  */
 export function useLift(props: Props, s: Stall, o: Observation): (uid: number, tab?: (card: Rect) => Rect) => (e: PointerEvent<HTMLElement>) => void {
-  const latest = useRef({ s, o, model: props.model });
-  latest.current = { s, o, model: props.model };
+  const moves = useMoves();
+  const latest = useRef({ s, o, model: props.model, moves });
+  latest.current = { s, o, model: props.model, moves };
   const { send } = props;
   return (uid, tab) => (e) => {
     const event = e.nativeEvent;
@@ -192,10 +197,12 @@ export function useLift(props: Props, s: Stall, o: Observation): (uid: number, t
         onDrop: (held, target) => {
           const sent = letGoAt(latest.current.s, held, target);
           if (sent === null) {
-            // It goes back and shakes (`refusedAt`). Refused by a ware it stays picked, so what it does pay for is lit, or the
+            // It goes back, and what refused it says No (no.ts). Refused by a ware it stays picked, so what it does pay for is lit, or the
             // page says why nothing is (`lineOf`); refused by the crusher, why no card, or not this one, comes out.
             const { s: now, o } = latest.current;
             const c = now.pack.find((x) => x.uid === held);
+            const at = target === null ? null : document.querySelector(`[data-drop="${target}"]`);
+            if (at !== null) sayNo(target === DROP.takeOut ? noOf(at) : "purse", at, latest.current.moves);
             if (c !== undefined && target !== null) send({ kind: "local", msg: { t: "refused", uid: held, why: target === DROP.takeOut ? staysIn(now, c, o) : null } });
             return "none";
           }
@@ -300,7 +307,6 @@ export function useTrading(props: Props, s: Stall, o: Observation, top: number) 
   const inHand = useHeld(s);
   const overOut = useOver() === DROP.takeOut;
   const refused = props.model.refused ?? null;
-  const moves = useMoves();
   const [asked, ask] = useState<string | null>(null);
   const pick = props.model.picked ?? null;
   const p = pickedOf(s, pick);
@@ -318,7 +324,7 @@ export function useTrading(props: Props, s: Stall, o: Observation, top: number) 
     line: inHand !== null && overOut && s.takeOut(inHand.uid) === null ? staysIn(s, inHand, o) : inHand === null && refused?.why != null ? refused.why : lineOf(s, inHand, p, o),
     open: p.key !== null,
     hers: (card: string) => ({ picked: inHand === null && p.hers?.slot.card.card === card, press: () => set(pressed(s, pick, { hers: card })) }),
-    mine: (uid: number) => ({ change: asking !== null && s.trade(uid, asking) !== null ? { adds: [asking], drops: [uid] } : undefined, shakes: moves && refused?.uid === uid ? refused.n : 0, picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
+    mine: (uid: number) => ({ change: asking !== null && s.trade(uid, asking) !== null ? { adds: [asking], drops: [uid] } : undefined, picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
     pair:
       p.key === null || p.mine === null || p.hers === null ? null : (
         <TradePair give={p.mine} get={{ card: inMetal(p.hers.slot.card, p.mine.card.tier, o), uid: WARE_UID + p.hers.index }} gold={p.mine.worth?.gold ?? 0} actionKey={p.key} o={o} top={top} onBack={() => set(null)} />
@@ -406,7 +412,7 @@ function CardForCard(props: { readonly sold: boolean; readonly ways: ReturnType<
   const { card, gold } = props.ways;
   const says = gold === 0 ? "A card for a card" : `${card ? "A common card, or a" : "A"} starting card and ${gold} gold`;
   return (
-    <span data-card-for-card={gold === 0 ? "card" : card ? "either" : "starter"} role="img" aria-label={says} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...PRICE_TAG, visibility: props.sold ? "hidden" : undefined }}>
+    <span data-price-tag="" data-card-for-card={gold === 0 ? "card" : card ? "either" : "starter"} role="img" aria-label={says} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...PRICE_TAG, visibility: props.sold ? "hidden" : undefined }}>
       <Glyph name="card" size={18} />
       {gold === 0 && (
         <>
@@ -569,14 +575,14 @@ export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; r
 }
 
 /** A card of the pack: dragged onto one of hers, or onto the take-out tile, or pressed to trade it. */
-function PackTile(props: { readonly change?: Change | undefined; readonly c: PackCard; readonly o: Observation; readonly size: Size; readonly lit: boolean; readonly picked: boolean; readonly shakes: number; readonly came: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
+function PackTile(props: { readonly change?: Change | undefined; readonly c: PackCard; readonly o: Observation; readonly size: Size; readonly lit: boolean; readonly picked: boolean; readonly came: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
   const { card, uid } = props.c;
   const f = faceOf(card, uid, props.o);
   const names = useSnap().shell.settings.labels;
   const tip = useSaid({ title: f.said.title, line: `${worthLine(props.c.worth)} ${f.said.line}` });
   const layout = SMALL_LAYOUT;
   return (
-    <span data-pack-card={uid} {...(props.lit ? { "data-lit": "lit" } : {})} {...(props.came ? { "data-came": "" } : {})} style={{ position: "relative", display: "block", ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), ...shake(props.shakes), ...(props.came ? { outline: "3px solid var(--game-lit)" } : {}) }}>
+    <span data-tip-through="" data-pack-card={uid} {...(props.lit ? { "data-lit": "lit" } : {})} {...(props.came ? { "data-came": "" } : {})} style={{ position: "relative", display: "block", ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), ...(props.came ? { outline: "3px solid var(--game-lit)" } : {}) }}>
       <Peekable change={props.change} card={card} uid={uid} o={props.o} w={props.size.w} h={props.size.h} face={CARD}>
         <UiButton control={TRADE.mine(uid)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} style={{ ...CARD_BUTTON, display: "block" }}>
           <SmallCard layout={layout} size={props.size}>
@@ -726,7 +732,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const lift = useLift(props, s, o);
   const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
-  const l = stallLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+  const l = stallLayout(FRAMED ? { ...props.box.size, w: props.box.size.w - WALL.desk + 8 } : props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
   const grid = packGrid(s.pack.length, l.pack, l.ware.w);
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
@@ -735,13 +741,13 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const unlit: CSSProperties = { transition: EASE, ...(held === null ? {} : DARK) };
   // A drag begun beside a card picks out no words of the page (seen 2026-12-22).
   return (
-    <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-end", isolation: "isolate", userSelect: "none" }}>
-      <style>{SHAKE_CSS}</style>
+    <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-end", isolation: "isolate", userSelect: "none", ...(FRAMED ? { paddingRight: PAD + WALL.desk - 8 } : {}) }}>
       <WaresComeUp />
       <RoadsideStall place={placeOfAct(o.run.act)} cart={l.cart} />
       <Slot cart={l.cart} h={props.box.size.h - BAR} />
       <HandedOver paid={props.model.paid ?? null} o={props.o} />
       <div {...shut} style={{ position: "absolute", inset: 0 }}>
+        <UnderCart cart={l.cart} h={props.box.size.h - BAR} />
         <div data-zone="shop" {...OFFERS}>
           {s.first.map((c, i) => (
             <div key={c.slot.card.card} style={placed(l.first[i]!)}>
@@ -775,7 +781,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           </div>
         )}
         <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o} r={l.crusher} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
-        <div className="row" style={{ position: "absolute", left: l.leave.x, top: l.leave.y, gap: 16 }}>
+        {FRAMED && <Herself model={props.model} feet={{ x: hersIn(props.box).feet.x - 14, y: 806 }} plate={{ ...hersIn(props.box).plate, y: 814 }} h={150} phone={false} />}
+        <div className="row" style={{ position: "absolute", left: FRAMED ? 330 : l.leave.x, top: FRAMED ? 810 : l.leave.y, gap: 16 }}>
           {s.leave !== null && (
             <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip}>
               Leave

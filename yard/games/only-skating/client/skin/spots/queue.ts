@@ -50,11 +50,14 @@ const set: SpotSet = {
     const m = k.pin(.402, floor-.01, 1.9), box1 = new T.Group(); m.add(box1); box1.rotation.y = -.2;
     box(box1, P.iron, 0, 8, 0, 190, 18, 120); rod(box1, P.iron, [0, 10, 0], [0, 190, 0], 26, 20); rod(box1, P.brass, [0, 176, 0], [0, 190, 0], 32, 32);
     const body: XY[] = [[-120, 186], [-136, 230], [-134, 330], [-104, 396], [-44, 424], [34, 420], [92, 384], [122, 322], [126, 262], [168, 244], [176, 214], [150, 190]];
-    plate(box1, ENAMEL, body, -58, 112, 8); plate(box1, P.brass, body.map(([a, b]): XY => [a*.9+4, (b-300)*.86+302]), 62, 3, 2); plate(box1, ENAMEL, body.map(([a, b]): XY => [a*.84+4, (b-300)*.78+302]), 66, 3, 1);
-    written(box1, 190, 150, [-12, 318, 76], (c) => { letters(c, 'TAKE', 95, 40, 62, 170, '#e2d3ae'); letters(c, 'A NUMBER', 95, 104, 62, 176, '#e2d3ae'); });
-    box(box1, P.deep, 128, 222, 62, 70, 15, 8);
+    const head = new T.Group(); head.position.y = 74; box1.add(head);
+    plate(head, ENAMEL, body, -58, 112, 8); plate(head, P.brass, body.map(([a, b]): XY => [a*.9+4, (b-300)*.86+302]), 62, 3, 2); plate(head, ENAMEL, body.map(([a, b]): XY => [a*.84+4, (b-300)*.78+302]), 66, 3, 1);
+    written(head, 190, 150, [-12, 318, 76], (c) => { letters(c, 'TAKE', 95, 40, 62, 170, '#e2d3ae'); letters(c, 'A NUMBER', 95, 104, 62, 176, '#e2d3ae'); });
+    // The box under it that holds the roll.
+    plate(box1, ENAMEL, [[-122, 24], [-122, 268], [100, 268], [100, 24]], -54, 108, 7); for (const [a, b, c, d] of [[-11, 36, 204, 4], [-11, 256, 204, 4], [-112, 146, 4, 224], [90, 146, 4, 224]] as const) box(box1, P.brass, a, b, 61, c, d, 2);
+    box(head, P.deep, 128, 222, 62, 70, 15, 8);
     // The paper out of it, all the way to the floor and over it.
-    const paper: Pt[] = [[130, 220, 74], [142, 190, 96], [136, 120, 104], [152, 50, 108], [130, 6, 116], [84, 0, 128], [60, 14, 130], [96, 22, 134], [180, 2, 132], [228, 6, 128]];
+    const paper: Pt[] = [[130, 294, 74], [142, 254, 96], [136, 150, 104], [152, 50, 108], [130, 6, 116], [84, 0, 128], [60, 14, 130], [96, 22, 134], [180, 2, 132], [228, 6, 128]];
     paper.slice(1).forEach((b, i) => { const a = paper[i]!, dx = b[0]-a[0], dy = b[1]-a[1]; const s = box(box1, i%2 ? P.vellum : P.linen, (a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2, i>3 ? Math.hypot(dx, dy)+4 : 42, i>3 ? 3 : Math.abs(dy)+3, i>3 ? 30 : 2, 0, i>3 ? Math.atan2(dy, dx) : -dx/Math.max(20, Math.abs(dy))*.6); s.name = ''; });
 
     // ---- the number they are at ----

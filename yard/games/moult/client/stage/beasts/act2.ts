@@ -173,7 +173,7 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   // Carves, never swings. Hit, he puts his hand on the lid before he looks; dead, he goes down behind his copper, the hand last.
   // Its parts: the man, on him the arm with the fork, the copper before him, the lid, his hand on it, the steam.
   victualler: {
-    ...PLAIN, breath: [5400, 0], heavy: 0.18, hurt: { shake: 0.006 }, falls: { ms: 2100, reels: { shake: 0.004 }, to: {}, meets: { rot: -0.4, sy: 0.92 }, pose: "dead", lands: 0.55, force: 0.9, how: "sits", stays: true },
+    ...PLAIN, breath: [5400, 0], heavy: 0.18, hurt: { shake: 0.006 }, falls: { ms: 2100, reels: { shake: 0.004 }, to: {}, meets: { rot: -0.4, sy: 0.92 }, pose: "dead", lands: 0.55, force: 0.9, how: "sits", stays: true, alive: [[0.472, 0], [0.507, 0.27], [0.522, 0.335], [0.541, 0.597], [0.556, 0.696], [0.502, 0.823], [0.389, 0.904], [0.378, 1]] },
     limbs: [
       { sways: [0.008, 0, 0.004], struck: [0.11, -0.02, 0], hangs: [-0.1, 0, -0.42] }, { sways: 0.025, struck: 0.3, hangs: -0.5 }, { sways: 0, struck: 0, hangs: 0 },
       { sways: 0.004, struck: 0.05, hangs: 0 }, { sways: 0, struck: -0.1, hangs: [0.1, 0.03, 0.4] }, { sways: [0.09, 0, 0, 0.06], struck: 0.3, hangs: [0, 0, 0, -0.9] },
