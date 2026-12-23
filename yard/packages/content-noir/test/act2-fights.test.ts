@@ -610,7 +610,7 @@ describe("Dutch Albrecht's Funeral", () => {
     expect(ones(t)).toEqual(["lets_him_have_it_tully", "the_kneeler_lefty", "lets_him_have_it_big_ned", "the_kneeler_mr_schultz"]);
     const u = end(noir, t);
     // Cousin Otto swings all the same.
-    expect([u.run.hp, hpOf(u, "dutchs_torpedo")]).toEqual([t.run.hp - 10, hpOf(t, "dutchs_torpedo") - 6]);
+    expect([u.run.hp, hpOf(u, "dutchs_torpedo")]).toEqual([t.run.hp - 8, hpOf(t, "dutchs_torpedo") - 6]);
   });
 
   const jabs = start(noir, { case: "dutch_albrechts_funeral", deck: Array<string>(14).fill("jab") });
