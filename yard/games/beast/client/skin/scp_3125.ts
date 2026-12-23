@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { paintedTexture } from '../../../../packages/shell/src/cinema/painted-texture.ts';
+import { keepPainted } from '../../../../packages/shell/src/stage/graphics.ts';
 import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
 import { enterKey } from './enter_key.ts';
@@ -357,16 +359,8 @@ const spider: Build = ({ body, joint, face, move, turn, wears, mood }) => {
 function lettering(p: Piece, w: number, h: number, z: number, paint: (c: CanvasRenderingContext2D) => void) {
   const screen = new THREE.MeshBasicMaterial({ color: white });
   if (typeof document !== 'undefined') {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 320;
-    const c = canvas.getContext('2d');
-    if (c) {
-      paint(c);
-      const map = new THREE.CanvasTexture(canvas);
-      map.colorSpace = THREE.SRGBColorSpace;
-      screen.map = map;
-    }
+    screen.map = paintedTexture(512, 320, paint);
+    screen.map.colorSpace = THREE.SRGBColorSpace;
   }
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), screen);
   panel.position.z = z;
@@ -389,6 +383,8 @@ function screenOf(p: Piece) {
   panel.position.z = 1.6;
   p.add(panel);
   let shown: Lid | null = null, was = 0, share = 0, since = 0;
+  // Painted as it changes, so an empty one is only marked for the next drawing.
+  if (canvas) keepPainted(canvas, () => { share = -1; });
   return (t: number) => {
     const c = canvas?.getContext('2d');
     if (!c) return;

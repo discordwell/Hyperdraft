@@ -95,7 +95,7 @@ export function phonePopout(anchor: Rect, size: Size, h: number): { readonly box
 // ---- the fight's page, whole -------------------------------------------------------------------------------------
 
 /** What the fight's page holds at the moment, besides its layout. */
-export type FightNeeds = { readonly bar: BarNeeds; readonly hand: readonly string[]; readonly raised: boolean };
+export type FightNeeds = { readonly bar: BarNeeds; /** Its cards' names, and how many blocks each takes. */ readonly hand: readonly string[]; readonly takes: readonly number[]; readonly raised: boolean };
 
 /** The fight's page as parts, from its phone layout: what the tests hold and the wireframes draw. */
 export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { readonly handScrolls: boolean } {
@@ -124,7 +124,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   parts.push(part("work", "control", l.work, { px: 16 }));
   parts.push(part("piles", "control", l.phone.piles, { px: 12 }));
   parts.push(part("hand", "area", l.hand));
-  const tabs = phoneHandSlots(l, need.hand);
+  const tabs = phoneHandSlots(l, need.hand, need.takes);
   tabs.slots.forEach((r, i) => {
     const at = { x: l.hand.x + r.x, y: l.hand.y + r.y, w: r.w, h: r.h };
     // A tab scrolled past the hand's window stands outside it: the wireframes draw it, the tests read the window.

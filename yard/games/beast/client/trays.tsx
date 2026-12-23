@@ -13,16 +13,15 @@ import { SOFT_HYPHEN } from "../../../packages/shell/src/ui/card/name.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { LoudOver } from "./fight.tsx";
 import { lineH, textW, wrap } from "./phone/rect.tsx";
 import type { Lamp } from "./machine.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
 import { RaisedFace } from "./raised.tsx";
 import type { Shape } from "./shape.tsx";
-import { PALETTE } from "./skin.tsx";
+import { PALETTE, useRead } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
-import { HalfMark, NotNow, OwnCaption, Price, UNSEEN, notNow, small } from "./views.tsx";
+import { HalfMark, NotNow, OwnCaption, Price, UNSEEN, notNow } from "./views.tsx";
 import { thingAttr, trophyPage } from "./wiki.tsx";
 
 /** What lies on a tray: a card (`own`: one no fight gives) or a trophy. */
@@ -154,32 +153,32 @@ function SoldTray(props: { readonly what: string; readonly size: { readonly widt
 function ThingOnTray(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number; readonly short: string | null }) {
   const { t, w, h } = props;
   if (t.on === "trophy") return <TrophyFace t={t} w={w} h={h} short={props.short} />;
-  const face = faceOf(t.card, t.uid, props.o);
   return (
     <RaisedFace card={t.card} uid={t.uid} o={props.o} w={w} h={h}>
-      <LoudOver face={small(face, w)} w={w} h={h}>
-        <Card face={small(face, w)} w={w} h={h} zone="shop" tips />
-      </LoudOver>
+      <Card face={faceOf(t.card, t.uid, props.o)} w={w} h={h} zone="shop" tips />
     </RaisedFace>
   );
 }
 
 const TROPHY_PX = [15, 14, 13, 12, 11] as const;
 
-/** How a trophy's face is laid at `w` by `h`: its name's size, its words' largest that leave its picture two fifths of the face, and the picture's height. */
-export function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number): { readonly name: number; readonly text: number; readonly pic: number } {
+/**
+ * How a trophy's face is laid at `w` by `h`: its name's size, its words' largest that leave its picture two fifths of the
+ * face, and the picture's height. Neither its name nor its words go under `least`: its picture gives them the room.
+ */
+export function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number, least = 0): { readonly name: number; readonly text: number; readonly pic: number } {
   const inner = w - 20;
-  const name = wrap(t.name, 17, inner, "display").lines === 1 ? 17 : 15;
+  const name = wrap(t.name, 17, inner, "display").lines === 1 ? 17 : Math.max(15, least);
   const room = h - 22 - wrap(t.name, name, inner, "display").lines * lineH(name);
   const tall = (px: number): number => wrap(t.text, px, inner).lines * lineH(px);
-  const text = TROPHY_PX.find((px) => tall(px) <= room * 0.6) ?? 11;
+  const text = Math.max(least, TROPHY_PX.find((px) => tall(px) <= room * 0.6) ?? 11);
   return { name, text, pic: Math.max(28, Math.min(Math.round(w * 0.62), Math.floor(room - tall(text)))) };
 }
 
 /** A trophy drawn as large as the card beside it: its name, its picture, what it does. `short`: why he cannot buy it now. */
 export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on: "trophy" }>; readonly w: number; readonly h: number; readonly short?: string | null }) {
   const { t, w, h } = props;
-  const s = trophyFace(t, w, h);
+  const s = trophyFace(t, w, h, useRead()(0));
   const tip = useTip({ title: t.name, line: `${props.short === undefined || props.short === null ? "" : `${props.short} `}${t.text}` }, { focusable: false });
   return (
     <span {...tip} {...thingAttr(trophyPage(t.relic))} data-trophy-of={t.relic} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", gap: 4, padding: "6px 8px", borderRadius: "var(--radius-card)", background: "var(--card)", color: "var(--on-card)", border: "var(--stroke) solid var(--card-frame)", overflow: "hidden" }}>

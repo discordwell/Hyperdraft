@@ -415,7 +415,7 @@ function SortSlot(props: {
   // The switch says the card's state once marked, lit, and a press keeps it again. Regression (the check of the look,
   // 2026-12-20): marked, it read KEEP, lit, which read as the card being kept.
   const label = out ? words.discarded : words.discard;
-  const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 36, padding: "4px 10px", width: Math.max(props.card.w, 96), ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
+  const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 44, padding: "4px 10px", width: Math.max(props.card.w, 96), ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
   return (
     <div className="col" style={{ gap: 8, alignItems: "center" }}>
       <button

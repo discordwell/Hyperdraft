@@ -502,6 +502,8 @@ export type Clock = {
   loop(frame: () => boolean): void;
   /** Whether time is held, so the loops run only when a test moves it. */
   frozen(): boolean;
+  /** Time stands until what this returns is called, and the loops go on (stage/clock.ts); a clock without it cannot. */
+  stand?(): () => void;
 };
 
 /** The browser's clock, which the test hooks freeze and step. */
@@ -943,6 +945,11 @@ export type StageScene = {
    * they were, but for those named, which go on slowly (breathing) on a stage of the game's own. Absent: it is played on.
    */
   readonly quiet?: { readonly alive: readonly FigureId[] };
+  /**
+   * How far the place goes on under the stage's foot, in stage px, on a stage drawn in 3D (cinema/): the same picture
+   * from the same place, with more of its ground, for a page that has room where the fight has its hand. Absent: 0.
+   */
+  readonly below?: number;
   /** A cut of the camera to a part of the stage, for a scene told in it, on a stage drawn in 3D (cinema/). Absent: all of it. */
   readonly shot?: Shot;
 };
@@ -1157,6 +1164,12 @@ export type SlotAt = { readonly form: Form; readonly w: number };
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
 export type CardSlots = {
   readonly cost?: (face: CardFace, at?: SlotAt) => ReactNode;
+  /**
+   * A mark over the picture's lower right corner, for a game whose cards take no cost: the same place on every face,
+   * whatever its title. `room`: how tall the picture stands inside its line, so a mark that would not stand whole in it
+   * is left out; null on a spine, where the mark stands in the cost's place, the strip a fan leaves in sight.
+   */
+  readonly over?: (face: CardFace, room: number | null, at?: SlotAt) => ReactNode;
   readonly rarity?: (face: CardFace, at?: SlotAt) => ReactNode;
   /**
    * How much of the title bar's right end the game's rarity mark takes, in design px, at a face `w` wide: the title
@@ -1167,18 +1180,22 @@ export type CardSlots = {
   /**
    * The least sizes, in design px, a desk's face `w` by `h` keeps its name and its words at, before its picture; null for a
    * face too small to be read there (2026-12-23, as asked for one game: "nothing one has to read stands under 16 px at 1728
-   * wide, in the hand too"). Absent: the shell's own steps. A phone keeps to its own sizes.
+   * wide, in the hand too"). Absent: the shell's own steps. A phone keeps to its own sizes. `text`: its words as they
+   * break there, where that is not as they are, or without what the mark over its picture says (`over`): a face whose
+   * picture has no room for the mark says all its words.
    */
-  readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; /** Its words as they break there, where that is not as they are. */ readonly text?: string } | null;
+  readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; readonly text?: string } | null;
+  /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
+  readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
   readonly pinned?: (what: string, h: number, at?: SlotAt) => ReactNode;
   /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
   readonly band?: (face: CardFace, small?: boolean, at?: SlotAt) => ReactNode;
   /**
-   * Where the kind's word stands at the foot of a card's picture: absent or "centre", its middle; "left", its left corner,
-   * for a game that draws a mark of its own in the right one (the Beast's loudness covered the end of "SCARE").
+   * The kind's word at the foot of a card's picture: absent, its middle; "none", for a game no rule of which reads a
+   * card's kind: it was 11 px of nothing to be read on every face (the Beast, 2026-12-23).
    */
-  readonly kind?: "centre" | "left";
+  readonly kind?: "none";
   /**
    * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
    * `--card-frame`; "game", always the game's (a card wrapper may set it, as the second game's metal frames do), the

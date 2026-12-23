@@ -140,6 +140,15 @@ it("he answers only once: six that differ in both, and the one he takes is the k
   expect(orders("four")).toHaveLength(4);
 });
 
+it("writes the orders alone where nobody paints, and goes on from the pictures once they are there", async () => {
+  const scene = ["--scene", file("scene.txt", SCENE, WHALE), "--message", file("his.txt", HIS)];
+  expect(await yardPicture(...scene, "--orders")).toBe(0);
+  expect(orders("six")).toHaveLength(6);
+  expect(existsSync(join(world, "six"))).toBe(false);
+  expect(await yardPicture(...scene)).toBe(0);
+  expect(readdirSync(join(world, "six")).filter((f) => f.endsWith(".png"))).toHaveLength(6);
+});
+
 it("writes no order without his message, nor for a thing that a painter has another picture of", async () => {
   const his = ["--message", file("his.txt", HIS)];
   await expect(yardPicture("--scene", file("scene.txt", SCENE, WHALE))).rejects.toThrow(/holds no message of his/);

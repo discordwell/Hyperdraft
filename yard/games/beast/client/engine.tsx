@@ -36,6 +36,16 @@ const runOf = (setup: { readonly seed: number; readonly difficulty: Difficulty; 
 
 const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventBlock[];
 
+/**
+ * Core's own choice of cards to use up, said as this game says it: "Use up Boo", "Use up no more". Regression
+ * (2026-12-23): a screen reader and DONE's tooltip said "Exhaust no more", a word no page of this game has.
+ */
+function choiceSaid(obs: Observation): Observation {
+  const { screen } = obs;
+  if (screen.view !== "encounter" || screen.pending?.choice !== "exhaustFromHand" || screen.pending.own !== undefined) return obs;
+  return { ...obs, screen: { ...screen, pending: { ...screen.pending, own: { ev: "useUp", pick: "use up", done: "use up no more" } } } };
+}
+
 function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): boolean {
   for (const x of entries) if ("block" in x ? walk(x.children, test) : test(x)) return true;
   return false;
@@ -286,7 +296,7 @@ export const engine: Engine<Shape> = {
   // A control's words are a player's, never the typed command's ids and arrows (protocol `spokenName`; WORDS.md rule 7).
   // Each end of the turn is named by the pack's own `endTurnNames` entry ("End turn: shut the door on two", "End turn:
   // hold the door (take 4)", "End turn: the cage bursts (2 get out)"), which `spokenName` reads.
-  name: (obs, key) => spokenName(obs, key as string, (uid) => calledIn([obs as BeastObs], uid)),
+  name: (obs, key) => spokenName(choiceSaid(obs), key as string, (uid) => calledIn([obs as BeastObs], uid)),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule", foeName: (uid) => calledIn([after, before], uid) }),
   own: (action) => OWN.has(action.t),

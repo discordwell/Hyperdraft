@@ -13,7 +13,7 @@ import { figureReach } from "../art.tsx";
 import { afraid } from "./fear.ts";
 import { unstanced } from "./foe-acts.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
-import { REARS, REARS_MS } from "./acts.ts";
+import { REARS, REARS_MS, type Won } from "./acts.ts";
 import { Field } from "./field.tsx";
 import { LastLights } from "./last-lights.tsx";
 import { makeWorld } from "./world.ts";
@@ -43,8 +43,11 @@ const PORTER_AHEAD = 1;
 /** Where he stands on the title, right of its middle, in heights of it: title-hall.jpg has him there too. */
 const TITLE_ACROSS = .389;
 
+/** The light he is seen in: cool from behind him, warm from the front. */
+export const LAMPS = { rim: 0x84ffff, key: 0xffdcc8 } as const;
+
 const show = {
-  makeWorld, makeCast: cast, rim: 0x84ffff, key: 0xffdcc8, accent: 0xff526c,
+  makeWorld, makeCast: cast, ...LAMPS, accent: 0xff526c,
   titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
   titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };
@@ -59,7 +62,7 @@ const IN_A_FIGHT = { size: 0.93, right: 0.125 };
  */
 export function inFight(key: string) {
   if (key !== "hero") return cast(key);
-  const { root: him, animate, plays, fears } = makeCast(key, true);
+  const { root: him, animate, plays, fears, wins } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
   const root = new Group();
@@ -74,6 +77,7 @@ export function inFight(key: string) {
       const to = act?.to ?? null;
       const his = act === null || to === null ? act : { ...act, to: { ...to, across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
       fears?.(afraid());
+      wins?.(won);
       const [across, up] = animate(time, attack, hit, his, told, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size, others: (stands.others ?? []).map((b) => ({ ...b, from: mine(b.from), to: mine(b.to), tall: b.tall / size })) }) ?? [0, 0];
       return [across * size, up * size];
     },
@@ -83,10 +87,13 @@ export function inFight(key: string) {
 export const Broadcast = makeTitle(show);
 const Stage = makeStage({ ...show, makeCast: inFight, front: { on: frontNow, not: "hero" } });
 
-/** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). */
-export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low" };
+/** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). `won`: what he does for having won, from when it is told on and behind the page of what it paid (../room-behind.tsx).
+ * Regression (2026-12-23): it was a stance in his key, so the page built another Beast, of another size and place than the fight's, who then stood in every fight after it. */
+export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won };
 /** Where the cage stands in the fight on the page, for the acts he plays at it (hero.ts): one stage is drawn at a time. */
 let room: Room = ROOM;
+/** What he does on it for having won (`CagedScene.won`). */
+let won: Won | null = null;
 /** The room round him in his heights, as the stage draws them (`rig.height * .92`, packages/shell/src/cinema/stage.tsx). */
 export function roomOf(scene: CagedScene): Room {
   const hero = scene.figures.find((f) => f.id === "hero");
@@ -102,6 +109,7 @@ export function roomOf(scene: CagedScene): Room {
 }
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
+  won = (props.scene as CagedScene).won ?? null;
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);

@@ -332,7 +332,7 @@ describe("the sign over a thing while a card is held", () => {
     const f = foeFight([{ key, fright: 3 }, "clerk", { key: "chair", in: true }], HAND, { bars: 60, pile: [...HAND, ...HAND] });
     expect(lies(f)).toEqual([]);
     expect(lies(press(f).after)).toEqual([]);
-  }, 60_000);
+  });
 });
 
 // Regression (the fresh player, 2026-12-22, on the build of 018a6b393): SCP-173, looked at, said "It holds a prize, so it
@@ -366,7 +366,7 @@ describe("the reason over a thing that loses its next move", () => {
       }
     }
     expect(seen).toBeGreaterThan(20);
-  }, 60_000);
+  });
 
   it("is the stop, where Cut to Black stopped it one short of its nerve", () => {
     const nerve = lineOf(foeFight(["kennel_dog"], ["duck"]), 0).nerve;
@@ -389,7 +389,7 @@ describe("the sign over a thing", () => {
       }),
     );
     expect(bare).toEqual([]);
-  }, 60_000);
+  });
 
   it("is the Fright that comes off SCP-682 where it grows back, in the move's own words", () => {
     const f = foeFight([{ key: "scp_682", fright: 40, move: "Grow It Back" }], []);

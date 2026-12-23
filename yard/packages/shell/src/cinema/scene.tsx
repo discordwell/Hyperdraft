@@ -1,13 +1,16 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
+import { lived } from "../app/held.ts";
 import type { Rect, StageScene } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
 import type { Act, Told } from "../stage/director.ts";
+import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
-import { type Sight, LENS, TAPS, atLens, intoLens, ownBusiness, watchSomebody } from "./sight.ts";
+import { paintedTexture } from "./painted-texture.ts";
+import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
  * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
@@ -120,17 +123,15 @@ export function release(group: THREE.Object3D) {
 }
 
 function glow() {
-  const image = document.createElement("canvas");
-  image.width = image.height = 128;
-  const ctx = image.getContext("2d")!;
-  const gradient = ctx.createRadialGradient(64,64,0,64,64,64);
-  gradient.addColorStop(0,"white");
-  gradient.addColorStop(.14,"#ffffff88");
-  gradient.addColorStop(.52,"#ffffff23");
-  gradient.addColorStop(1,"#ffffff00");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0,0,128,128);
-  return new THREE.CanvasTexture(image);
+  return paintedTexture(128,128,ctx => {
+    const gradient = ctx.createRadialGradient(64,64,0,64,64,64);
+    gradient.addColorStop(0,"white");
+    gradient.addColorStop(.14,"#ffffff88");
+    gradient.addColorStop(.52,"#ffffff23");
+    gradient.addColorStop(1,"#ffffff00");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,128,128);
+  });
 }
 
 /** Light added over a picture the canvas stands on: the alpha is left alone, so what is under it is lit, not covered. */
@@ -160,7 +161,8 @@ export function mover(model: Cast) {
     root.scale.copy(built.size);
     const [inAcross,inUp] = model.animate(time,attack,hit,act,told) ?? [0,0];
     const across = root.position.x - built.at.x + inAcross, up = root.position.y + inUp;
-    if ((act?.began ?? null) !== began) {
+    // More of a way home than it had is a move that began and ended between two frames: it was never seen anywhere else.
+    if ((act?.began ?? null) !== began || away > was) {
       began = act?.began ?? null;
       left.across = drawn.across - across;
       left.up = drawn.up - up;
@@ -342,28 +344,36 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
   // (gfx/input/resize.spec.ts "stretch" at 1920 by 1080).
   // The 3D caps are the function's (1.6 on desk, 1.5 on a phone, the buffer 2048 px across at most).
-  function size(scale = 1, form: Form = "desk") {
+  // `whole`: the stage's own share of the canvas from its top, where the place goes on under its foot (game.ts `below`).
+  let wholeNow = 1;
+  function size(scale = 1, form: Form = "desk", whole = 1) {
     const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth);
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
-    if (width === nextWidth && height === nextHeight) return;
+    if (width === nextWidth && height === nextHeight && wholeNow === whole) return;
+    wholeNow = whole;
     width = nextWidth;
     height = nextHeight;
     renderer.setSize(width,height,false);
-    seaCamera.aspect = width / height;
+    seaCamera.aspect = width / (height * wholeNow);
     seaCamera.updateProjectionMatrix();
     camera.top = 2.5;
     camera.bottom = -2.5;
     camera.right = 2.5 * seaCamera.aspect;
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
+    uncut();
+  }
+  /** All of the stage, and what is under its foot. */
+  function uncut() {
+    for (const eye of [camera,seaCamera]) if (wholeNow < 1) eye.setViewOffset(width,height*wholeNow,0,0,width,height); else if (eye.view?.enabled) eye.clearViewOffset();
   }
   // A camera that comes nearer draws who stands before it larger, and the place behind them less so.
   const BEHIND = .45;
   /** Cuts the picture to a part of one `w` by `h` (game.ts `Shot`), or back to all of it. */
   function look(part: Rect | null, w:number, h:number) {
     if (part === null) {
-      if (camera.view?.enabled) for (const eye of [camera,seaCamera]) eye.clearViewOffset();
+      if (camera.view?.enabled) uncut();
       return;
     }
     const wide = part.w + (w - part.w) * BEHIND, tall = part.h + (h - part.h) * BEHIND;
@@ -452,10 +462,10 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     if (shaken || quake[0] !== 0 || quake[1] !== 0) {
       shaken = quake[0] !== 0 || quake[1] !== 0;
       for (const eye of [seaCamera,camera]) {
-        if (shaken) eye.setViewOffset(width,height,-quake[0]*width,-quake[1]*height,width,height);
-        else eye.clearViewOffset();
+        if (shaken) eye.setViewOffset(width,height*wholeNow,-quake[0]*width,-quake[1]*height*wholeNow,width,height);
         eye.updateProjectionMatrix();
       }
+      if (!shaken) uncut();
     }
     const zoom = 1 + .045 * jolt;
     if (camera.zoom !== zoom) {
@@ -502,6 +512,15 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
 
 export { unavailable };
 
+/** How long he takes from the breath his picture stood at to his own, in seconds. */
+const SETTLES = 1.4;
+/** How much larger than itself `el` stands now, and from what height of `canvas` it grows, a share of it from its top. */
+function swollen(el:HTMLElement, canvas:HTMLElement): {by:number; from:number} {
+  const {transform,transformOrigin} = getComputedStyle(el), y = Number.parseFloat(transformOrigin.split(" ")[1] ?? "");
+  const by = transform === "none" ? 0 : new DOMMatrix(transform).a-1, tall = canvas.clientHeight;
+  return tall > 0 && Number.isFinite(y) ? {by,from:y/tall} : {by:0,from:0};
+}
+
 export function makeTitle(style:Cinema) {
   /** `onHeard`: the blow of its own move as it is pressed (`titleSees`), and each knock on the lens, as they land. */
   return function CinemaTitle({ still, onHeard }: {still:boolean; onHeard?:(what:"blow" | "knock") => void}) {
@@ -534,20 +553,26 @@ export function makeTitle(style:Cinema) {
         y:((1-(y-box.top)/Math.max(1,box.height)*2)*scene.camera.top-up)/tall,
       };
     };
-    let came:number | null = null, pressed:number | null = null;
+    let pressed:number | null = null;
+    const eye = lookout(lived(performance.now()));
     const leave = sees === undefined ? undefined : watchSomebody({
-      comes: () => { came = performance.now(); },
+      comes: () => eye.comes(lived(performance.now())),
+      stirs: () => eye.stirs(lived(performance.now())),
       press: (x,y,on) => {
         // Only where nothing of the page is under it: what the picture lies in, and no control, card or window over it.
         if (pressed !== null || !on.contains(canvas)) return;
         const at = fromHim(x,y);
-        if (Math.hypot(at.x/.5,at.y/.52) <= 1) pressed = performance.now();
+        if (Math.hypot(at.x/.5,at.y/.52) <= 1) pressed = lived(performance.now());
       },
     });
     let drawn = 0, points = 0, free = 1, blown = false, knock = 0, knocks = false, wheel = {x:0,y:0};
     // Its time begins with its first picture, which is the still one, so what lies under it (a game's picture of its title)
     // goes on in it and nothing jumps. The first picture takes long to draw, so the time runs from the frame after it.
     let opened:number | null = null;
+    // The picture under it may breathe (`data-breathes`): it stops as the first picture is drawn, which has him as large as he is there, and he goes on from that.
+    const under = still ? null : document.querySelector<HTMLElement>("[data-breathes]");
+    for (const a of under?.getAnimations() ?? []) a.pause();
+    const swells = under === null ? {by:0,from:0} : swollen(under,canvas);
     /** Draws it as it is at `ms`, on the page's clock. */
     const draw = (ms:number) => {
       scene.size(fit.current.scale, fit.current.form);
@@ -558,7 +583,7 @@ export function makeTitle(style:Cinema) {
         if (on !== undefined) wheel = fromHim(on.x+on.width/2,on.y+on.height/2);
         const by = Math.min(100,Math.max(0,ms-drawn))/LENS.hand;
         points = Math.min(1,Math.max(0,points+(on === undefined ? -by : by)));
-        const since = came === null ? null : ms-came, comes = atLens(since);
+        const since = eye.since(ms,free === 1 && pressed === null), comes = atLens(since);
         // While he shows the wheel or plays his own move he does not come up to the lens, and goes back if he was there.
         free = Math.min(1,Math.max(0,free+(on === undefined && pressed === null ? by : -by)));
         close = {near:comes.near*free,knock:comes.knock*free};
@@ -575,24 +600,29 @@ export function makeTitle(style:Cinema) {
         if (pressed !== null) act = {name:sees.press,began:pressed,at:Math.max(0,ms-pressed)/sees.ms,to:null,blows:{landed:0,of:0,next:0}};
       }
       drawn = ms;
-      const hero = scene.place("hero","hero",across(),up-.1*tall*close.near,tall*(1+TAPS.near*close.near),time,0,0,0,1,1,act);
+      const swell = swells.by*(1-Math.min(1,time/SETTLES))**2, foot = (1-2*swells.from)*scene.camera.top;
+      const hero = scene.place("hero","hero",across(),up+(up-foot)*swell-.1*tall*close.near,tall*(1+swell)*(1+TAPS.near*close.near),time,0,0,0,1,1,act);
       // The motes lie by the window's width, so a picture of the title has none, and they come out over it.
       if (style.titleAcross !== undefined) scene.dust(Math.min(1,time/1.5));
       hero.rotation.y = (style.turn ?? -.52) + Math.sin(time*.6)*.09;
       scene.draw(time,.35*close.knock);
     };
-    let previous = performance.now();
-    function tick(ms:number) {
-      opened ??= ms;
+    let previous = lived(performance.now());
+    function tick(at:number) {
+      const ms = lived(at);
+      // Nobody can have touched him before he stood there: a slow machine is seconds at its first picture.
+      if (opened === null) { opened = ms; eye.stirs(ms); }
       if (ms - previous >= 32) { draw(ms); previous = ms; }
       frame = requestAnimationFrame(tick);
     }
     draw(previous);
     if (!still) frame = requestAnimationFrame(tick);
     redraw.current = () => draw(previous);
+    // A still one is drawn once, so nothing else would draw it again.
+    const graphics = graphicsOf(canvas,{now:() => performance.now()},redraw.current);
     const resize = new ResizeObserver(() => draw(previous));
     resize.observe(canvas);
-    return () => { cancelAnimationFrame(frame); leave?.(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); };
+    return () => { cancelAnimationFrame(frame); leave?.(); graphics.stop(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); for (const a of under?.getAnimations() ?? []) a.play(); };
   },[still]);
   // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
   useLayoutEffect(() => { redraw.current(); },[fit.current.scale,fit.current.form]);

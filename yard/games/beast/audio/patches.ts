@@ -226,6 +226,20 @@ function flutter(s: Synth, at: number, span: number, count: number, peak = 1): v
   s.grains({ at, span, count, dur: [0.008, 0.025], freq: [1800, 5200], q: 1.2, db: [-20 + 20 * Math.log10(peak), -6 + 20 * Math.log10(peak)], accel: 0.8 });
 }
 
+/** Something thick and wet that gives way: low noise that wells up and thins out. */
+function ooze(s: Synth, at: number, dur: number, from: number, to: number, peak = 1): void {
+  const n = s.noise(at, dur + 0.02);
+  s.chain(n, s.filter("lowpass", s.vary(from, 0.06), 3.2, { to: s.vary(to, 0.06), at, until: at + dur }), s.swell(at, dur * 0.35, dur * 0.1, dur * 0.55, peak));
+}
+
+/** Bubbles that come up through it, each higher as it bursts, and smaller than the one before. */
+function bubbles(s: Synth, at: number, span: number, count: number, peak = 1): void {
+  for (let i = 0; i < count; i++) {
+    const f = s.vary(230 + 55 * i, 0.12);
+    s.tone({ type: "sine", freq: f, to: f * 1.9, at: at + (span * (i + s.rng() * 0.5)) / count, dur: 0.055, attack: 0.006, peak: peak * 0.86 ** i });
+  }
+}
+
 /** A camera's record beep: a short pure tone. */
 function beep(s: Synth, at: number, f: number, dur: number, peak = 1): void {
   s.tone({ type: "square", freq: f, at, dur, attack: 0.001, peak: peak * 0.35 });
@@ -292,6 +306,33 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.grains({ at: 0, span: 0.22, count: 40, dur: [0.004, 0.012], freq: [600, 3800], q: 1.4, db: [-14, -2], accel: 0.9 });
     swish(s, 0.24, 0.12, 1400, 3400, 0.5);
     s.burst({ at: 0.36, dur: 0.02, type: "bandpass", freq: 1300, q: 1, attack: 0.0006, peak: 0.4 });
+  }),
+
+  // ---- SCP-106 and the hand (client/behind.tsx): wet rot, and what it eats hissing in it
+  // He comes up behind a card: the rot seeps out round it, and four fingers come down over its edge.
+  "rot.comes": fx(420, -7.5, (s) => {
+    ooze(s, 0, 0.3, 240, 420, 0.7);
+    for (let i = 0; i < 4; i++) {
+      const at = 0.09 + i * 0.042;
+      s.burst({ at, dur: 0.02, type: "bandpass", freq: s.vary(1250 - 90 * i, 0.05), q: 1.6, attack: 0.0006, peak: 0.9 });
+      s.tone({ type: "sine", freq: s.vary(330 - 22 * i, 0.04), to: 210, at, dur: 0.045, attack: 0.001, peak: 0.6 });
+    }
+  }),
+  // The card goes down into the hole in his chest: drawn in, swallowed as it gets there, and the bubbles after it.
+  "rot.takes": fx(820, -7.5, (s) => {
+    s.burst({ at: 0, dur: 0.17, type: "bandpass", freq: 1500, to: 300, q: 2.2, attack: 0.11, peak: 0.7 });
+    s.tone({ type: "sine", freq: s.vary(290, 0.04), to: 92, at: 0.12, dur: 0.2, attack: 0.012, peak: 1 });
+    ooze(s, 0.12, 0.42, 420, 170, 0.8);
+    bubbles(s, 0.32, 0.36, 5, 0.6);
+    s.grains({ at: 0.26, span: 0.5, count: 30, dur: [0.004, 0.014], freq: [2600, 6200], q: 1, db: [-30, -18], accel: 0.8 });
+  }),
+  // He runs into the cage and it comes back out of him: bubbles up from below, and it is spat.
+  "rot.gives": fx(460, -5.5, (s) => {
+    bubbles(s, 0, 0.17, 4, 0.7);
+    ooze(s, 0, 0.2, 170, 520, 0.7);
+    s.tone({ type: "sine", freq: s.vary(120, 0.04), to: 380, at: 0.19, dur: 0.09, attack: 0.008, peak: 1 });
+    s.burst({ at: 0.26, dur: 0.1, type: "bandpass", freq: 700, to: 2200, q: 1.1, attack: 0.002, peak: 0.9 });
+    s.grains({ at: 0.28, span: 0.14, count: 9, dur: [0.008, 0.02], freq: [400, 1500], q: 2, db: [-16, -7], accel: 0.8 });
   }),
 
   // ---- His scare, and what it does to a thing
@@ -755,6 +796,20 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.tone({ type: "sine", freq: 520, to: 260, at: 0, dur: 0.25, attack: 0.001, peak: 0.6 });
     thump(s, 0, 120, 0.1, 0.5);
   }, 1),
+  // Before that the lost dare's sign snaps in two (client/cage.tsx `Breaks`): its board cracks through, the paper on it tears after, and both halves drop.
+  "dare.snaps": fx(460, -2, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "highpass", freq: 1300, q: 0.7, attack: 0.0004, peak: 0.5 });
+    s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: s.vary(1150, 0.05), to: 620, q: 0.9, attack: 0.0006 });
+    s.modal(0.001, [
+      { f: s.vary(560, 0.04), decay: 0.11, amp: 0.6 },
+      { f: s.vary(1370, 0.04), decay: 0.06, amp: 0.4 },
+    ]);
+    s.grains({ at: 0.03, span: 0.13, count: 30, dur: [0.005, 0.014], freq: [1100, 4200], q: 1.3, db: [-9, -1], accel: 1.2 });
+    for (const [at, f, peak] of [[0.24, 390, 0.4], [0.3, 310, 0.3]] as const) {
+      s.burst({ at, dur: 0.03, type: "bandpass", freq: s.vary(1300, 0.08), q: 0.9, attack: 0.0008, peak });
+      s.tone({ type: "triangle", freq: s.vary(f, 0.05), to: f * 0.8, at: at + 0.001, dur: 0.06, attack: 0.001, peak });
+    }
+  }),
   // The Stunt Mat takes it: a soft landing and a spring.
   "dare.mat": fx(600, -4, (s) => {
     s.burst({ at: 0, dur: 0.08, type: "lowpass", freq: 600, q: 0.8, attack: 0.002 });
@@ -877,7 +932,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   }),
   "card.remove": SHARED["card.rip"],
   // A card made better off Ruth's page: its black bar torn off, the snap of its end, and an "aha" on two mallet notes.
-  "card.better": fx(640, -6, (s) => {
+  "card.better": fx(640, -6.5, (s) => {
     tape(s, 0, 0.22);
     s.burst({ at: 0.27, dur: 0.005, type: "highpass", freq: 2600, attack: 0.0003, peak: 1 });
     s.modal(0.28, [{ f: 880, decay: 0.24, amp: 0.6 }, { f: 3458, decay: 0.08, amp: 0.12 }]);
@@ -903,6 +958,25 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     bell(s, 0.7, 1318.5, 0.7);
     bell(s, 0.95, 1046.5, 0.5);
   }, 1),
+  // What he does into the lens for having won, as it is seen (client/last-door.ts `WON_SOUND`): his arm comes down on the cage's top rail.
+  "won.rail": fx(420, -5, (s) => {
+    thump(s, 0, 120, 0.07, 0.7);
+    steel(s, 0.004, s.vary(392, 0.03), 0.3, 0.6);
+    steel(s, 0.05, s.vary(505, 0.03), 0.16, 0.25);
+  }),
+  // His finger, twice at who is in the cell.
+  "won.jabs": fx(330, -7, (s) => {
+    for (const at of [0, 0.22]) { swish(s, at, 0.06, 900, 2400, 0.8); s.burst({ at: at + 0.055, dur: 0.012, type: "bandpass", freq: s.vary(1300, 0.06), q: 1.4, attack: 0.0006, peak: 0.5 }); }
+  }),
+  // His cloth across his brow, once.
+  "won.wipes": fx(400, -11, (s) => {
+    s.burst({ at: 0, dur: 0.34, type: "bandpass", freq: s.vary(640, 0.08), to: 360, q: 0.9, attack: 0.09, peak: 0.8 });
+    s.grains({ at: 0.03, span: 0.27, count: 22, dur: [0.004, 0.012], freq: [280, 900], q: 1.6, db: [-16, -7] });
+  }),
+  // Down on his soles after his hop.
+  "won.lands": fx(170, -6, (s) => {
+    for (const [at, peak] of [[0, 1], [0.028, 0.6]] as const) { thump(s, at, 98, 0.07, 0.8 * peak); s.burst({ at, dur: 0.03, type: "lowpass", freq: s.vary(1100, 0.08), q: 0.8, attack: 0.001, peak: 0.45 * peak }); }
+  }),
   // The run won: the show's big finish, brass and a crowd.
   "run.won": fx(1800, 0, (s) => {
     for (const [i, f] of [392, 523.3, 659.3].entries()) brass(s, i * 0.12, f, 0.12, 0.8);
@@ -968,7 +1042,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     tape(s, 0.012, 0.225);
   }),
   // Its last end lets go: a snap, the strip whipping after it, twice shaken; and the "aha" of what stood under it.
-  "bar.snaps": fx(600, -3, (s) => {
+  "bar.snaps": fx(600, -4, (s) => {
     s.burst({ at: 0, dur: 0.005, type: "highpass", freq: 2600, attack: 0.0003, peak: 1 });
     s.tone({ type: "triangle", freq: 1250, to: 330, at: 0, dur: 0.05, attack: 0.0006, peak: 0.7 });
     s.modal(0.012, [{ f: 880, decay: 0.26, amp: 0.55 }, { f: 3458, decay: 0.08, amp: 0.12 }]);
@@ -997,13 +1071,27 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     latch(s, 0.092, 1);
     s.burst({ at: 0.1, dur: 0.045, type: "bandpass", freq: s.vary(1900, 0.05), q: 1.1, attack: 0.0006, peak: 0.7 });
   }, 2),
-  // The room's strip lights: the switch, a stutter, and the hum as they stay on.
+  // The room's strip lights: the switch as they go down, the next room's as they come up, and the hum as they stay on.
   "turn.lights": fx(420, -7, (s) => {
     latch(s, 0, 0.8);
-    buzz(s, 0.06, 0.05, 0.9);
-    buzz(s, 0.14, 0.22, 0.6);
-    bell(s, 0.14, s.vary(2960, 0.02), 0.16, 0.25);
+    latch(s, 0.104, 0.6);
+    buzz(s, 0.11, 0.25, 0.7);
+    bell(s, 0.11, s.vary(2960, 0.02), 0.16, 0.25);
   }, 2),
+  // His video is paused: the button goes down, and the hum runs down with the motor and is cut off.
+  "turn.stops": fx(230, -11, (s) => {
+    latch(s, 0, 1);
+    thump(s, 0.004, 150, 0.05, 0.6);
+    for (const [f, q, a] of [[240, 1, 0.9], [620, 1.4, 0.5]] as const) s.chain(s.osc("sawtooth", 120, 0, 0.17, 38), s.filter("bandpass", f, q, { to: f * 0.45, at: 0.02, until: 0.17 }), s.swell(0, 0.004, 0.155, 0.008, a));
+    s.burst({ at: 0.168, dur: 0.014, type: "bandpass", freq: s.vary(1500, 0.05), q: 1.8, attack: 0.0005, peak: 0.7 });
+  }, 1),
+  // The tape is wound on past what is not wanted: its squeal goes up, and the button lets go.
+  "tape.skips": fx(130, -17, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2100, 0.05), q: 2, attack: 0.0005, peak: 0.8 });
+    s.chain(s.osc("sawtooth", 760, 0.008, 0.095, 2300), s.filter("bandpass", 2400, 1.8, { to: 5200, at: 0.008, until: 0.095 }), s.swell(0.008, 0.012, 0.06, 0.022, 0.8));
+    for (let at = 0.014, k = 0; at < 0.09; at += 0.015 - 0.0008 * k, k++) s.burst({ at, dur: 0.006, type: "bandpass", freq: 2200 + 260 * k, q: 3, attack: 0.0005, peak: 0.25 });
+    s.burst({ at: 0.105, dur: 0.012, type: "bandpass", freq: s.vary(1700, 0.05), q: 2, attack: 0.0005, peak: 0.6 });
+  }),
   // The quiet before a boss (client/quiet.ts): the tape's hiss and the camera's little motor, till it is stopped dead.
   "tape.long": camTape(1.5),
   "tape.short": camTape(1),
@@ -1144,7 +1232,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
-  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "comes.arms": 17, "bars.shiver": 2, "hype.up": 17, "lands.rug": 1, "lands.person": 2,
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "comes.arms": 17, "bars.shiver": 2, "hype.up": 17, "lands.rug": 1, "lands.person": 2,
   "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1,
 };
 

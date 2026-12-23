@@ -70,9 +70,13 @@ export function cardOf(uid: number | undefined, at: At): string | null {
 function spotOf(fired: Mech, card: string): Spot {
   const block = fired.about?.block ?? -1;
   if (block < 0) return null;
+  return block + (Math.max(1, widthOf(card)) - 1) / 2;
+}
+
+/** How many blocks a card of the pack takes as it is printed. */
+export function widthOf(card: string): number {
   const def = game.content.cards[card as keyof typeof game.content.cards], data = cardData(game, card);
-  const width = def === undefined || data === null ? 1 : cardWidth(def, data, COURSE_TUNING);
-  return block + (Math.max(1, width) - 1) / 2;
+  return def === undefined || data === null ? 1 : cardWidth(def, data, COURSE_TUNING);
 }
 
 /**

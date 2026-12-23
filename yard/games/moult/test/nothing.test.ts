@@ -34,7 +34,7 @@ type Way = { readonly relics?: readonly string[]; readonly jars?: readonly strin
 /** Each way a card comes to cost nothing. `it` is the card. */
 const WAYS: Readonly<Record<string, (it: string) => Way>> = {
   "Tilting Oil": (it) => ({ relics: ["oil"], hand: it, does: ["moult"] }),
-  "Teneral+": (it) => ({ hand: `${it} teneral+`, does: ["play teneral", "moult"] }),
+  "Nothing in the Way+": (it) => ({ hand: `${it} teneral+`, does: ["play teneral", "moult"] }),
   "Ammonia Rag": (it) => ({ jars: ["ammonia"], hand: "plate", rest: `${it} ${it} ${it} ${it} ${it} ${it}`, does: ["play jar_ammonia"] }),
   "The Robber's Thumb": (it) => ({ relics: ["thumb"], hand: `${it} plate`, rest: "plate plate plate plate plate plate plate plate", does: [`play ${it}`, "end"] }),
 };
