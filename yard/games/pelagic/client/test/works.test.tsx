@@ -388,3 +388,28 @@ describe("the food her Kettle will burn", () => {
     expect(hot(tell(ends, 1)!.s)).toBe(0);
   });
 });
+
+describe("what a keepsake does", () => {
+  const laid = () => played({ hand: ["source-glow"], keepsakes: ["cracked-stone"] });
+
+  // Regression (the film of 2026-12-23): it threw at one foe after another, out of Maren, for a second in all.
+  it("to each foe is there on all of them at once, out of where it hangs, soon after what set it off", () => {
+    const t = laid();
+    const beats = laidOf(t).laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" ? [{ at: c.at, b }] : [])));
+    const lands = beats.filter((x) => x.b.move === "meets");
+    expect(lands.length).toBe(1 + mechOf(engine.observe(t.before))!.fall.kin.length);
+    expect(new Set(lands.map((x) => x.at)).size).toBe(1);
+    expect(lands[0]!.at - beats.find((x) => x.b.move === "laid")!.at).toBeLessThanOrEqual(COMES.sends);
+    expect(beats.filter((x) => x.b.move === "kept").map((x) => x.b.to)).toEqual(["cracked_stone"]);
+  });
+
+  it("leaves nothing in the water, at its own pace and hurried, whether the page shows it or not", () => {
+    for (const t of [laid(), played({ hand: ["numb"] }, 1, "hunter"), played({ hand: ["jelly-bloom"], floor: ["krill", "grouper"] })]) for (const speed of [1, 4]) {
+      let most = 0;
+      const { s } = tell(t, speed, (x) => (most = Math.max(most, x.works.all.length)))!;
+      expect(most, `${t.key} at ${speed}`).toBeGreaterThan(0);
+      for (let i = 0; i < 160; i++) s.step(0.016);
+      expect(s.works.all, `${t.key} at ${speed}`).toEqual([]);
+    }
+  });
+});

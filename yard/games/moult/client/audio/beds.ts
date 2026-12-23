@@ -80,9 +80,9 @@ function ahead(obs: ObsOf<Shape>): number {
   return fight === undefined ? 0 : figureOf(fight.enemies[0]?.enemy ?? "");
 }
 
-/** The pictures she has gone on from, by their act and names: a run keeps its scenes till its next step, and what lies there then is the act's map. */
+/** The pictures she has gone on from, by their act and names: a run keeps its scenes till its next step, and what lies there then is the act's map, or its last page. */
 let gone = "";
-const scenesOf = (obs: ObsOf<Shape> | null): string => (obs?.run.map?.scenes ?? []).map((s) => `${obs!.run.act} ${s.id}`).join();
+const scenesOf = (obs: ObsOf<Shape> | null): string => (obs?.screen.view === "over" ? obs.screen.ending.map((p) => `end ${p.panel}`) : (obs?.run.map?.scenes ?? []).map((s) => `${obs!.run.act} ${s.id}`)).join();
 export function toldOut(obs: ObsOf<Shape> | null): void { gone = scenesOf(obs); }
 
 export function at(obs: ObsOf<Shape>): BedAt {
@@ -108,7 +108,8 @@ export function bed(page: PageKind, { act, part = 0, boss }: BedAt): readonly Be
   const now = unpack(part);
   if (page === "title" || page === "newRun") return ["wood", "hers"];
   // A run won short of the King ends on the road to him, with Loy behind it. One that is lost ends where it was lost.
-  if (page === "ending" && now.won) return act === 3 ? ["wood", "home"] : ["king", "loy"];
+  // Its own music comes with the leaf of its last page: while the King climbs out, there is only his ground.
+  if (page === "ending" && now.won) return act !== 3 ? ["king", "loy"] : now.told ? ["king"] : ["wood", "home"];
   const p = partsOf(act);
   if (page === "ending") return [p.ground, "lost"];
   if (page === "rest") return [p.ground, "fire"];
@@ -132,6 +133,7 @@ export function bed(page: PageKind, { act, part = 0, boss }: BedAt): readonly Be
 export function soon(_: PageKind, { act, part = 0 }: BedAt): readonly BedName[] {
   if (act === null) return [];
   const p = partsOf(act), now = unpack(part), own = FIGURES[now.boss - 1]?.[1];
+  if (now.won) return act === 3 ? ["wood", "home"] : [];
   // Before him and with him: what he is in next is not known here, so what is his in any case.
   if (own === "loy") return ["hauled", "bolting", "lodged", "dressed", "sits", p.worn[0], p.soft, p.dying, "home"];
   return [p.ground, p.worn[0], p.worn[1], p.soft, p.far, p.worn[2], p.hurt, p.sparse, p.hard, p.dying, ...(own === undefined ? [] : [own]), p.late, ...(act === 3 ? [] : [partsOf(act + 1).ground])];

@@ -54,6 +54,8 @@ export type Cast = {
   spot(id: string, p: Pt & Pick<Step, "dx" | "dy">, r: number, taken: readonly Pt[]): Spot | null;
   /** The middle and the foot of what the water shows of an animal, as it was drawn last, a share `u` of that behind its front. Null where there is no body to find. */
   slice(id: string, u: number): Slice | null;
+  /** What of the water a body takes up as it is drawn now, however it lies. */
+  box(id: string): { readonly l: number; readonly t: number; readonly r: number; readonly b: number } | null;
   destroy(): void;
 };
 
@@ -246,6 +248,23 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
         const to = part.localToWorld(at.copy(ahead));
         return { x: x / unit + m.W / 2, y: m.H / 2 - y / unit, rot: Math.atan2(y - to.y, to.x - x) };
       };
+    },
+    box(id) {
+      const a = made.get(id);
+      const m = last;
+      if (a === undefined || m === null) return null;
+      a.group.updateMatrixWorld(true);
+      const unit = HIGH / m.H;
+      const q = { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity };
+      for (const node of a.skin) {
+        const from = node.geometry.getAttribute("position");
+        for (let i = 0; i < from.count; i += 3) {
+          at.fromBufferAttribute(from, i).applyMatrix4(node.matrixWorld);
+          const [x, y] = [at.x / unit + m.W / 2, m.H / 2 - at.y / unit];
+          Object.assign(q, { l: Math.min(q.l, x), r: Math.max(q.r, x), t: Math.min(q.t, y), b: Math.max(q.b, y) });
+        }
+      }
+      return q.r > q.l ? q : null;
     },
     slice(id, u) {
       const a = made.get(id);
@@ -458,6 +477,7 @@ export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
     fore: () => FORE,
     spot: () => null,
     slice: () => null,
+    box: () => null,
     size(w, h, ratio) {
       const W = Math.max(1, Math.round(w * ratio));
       const H = Math.max(1, Math.round(h * ratio));
