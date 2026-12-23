@@ -48,7 +48,7 @@ export function Reward(props: Props) {
     return (
       <Page {...props} region="reward" ground={ground} fell={fell}>
         <Takes
-          box={box} deck={o.run.deck as unknown as readonly Owned[]} took={took?.card ?? null} strip={ground !== undefined && !onPhone(box)} none={took === null && ways} paid={<PaidOut paid={moreOf(o).paid} brief={false} />}
+          box={box} deck={o.run.deck as unknown as readonly Owned[]} relics={o.run.relics.map((r) => r.relic)} took={took?.card ?? null} strip={ground !== undefined && !onPhone(box)} none={took === null && ways} paid={<PaidOut paid={moreOf(o).paid} brief={false} />}
           cards={cards.map((of) => ({ of, k: keyOf(legal, (a) => a.t === "takeCard" && a.card === of.card) }))}
         />
       </Page>
