@@ -6,7 +6,7 @@ import { Sounds } from './Sounds';
 import type { Board, Step } from './types';
 
 const said: string[] = [];
-const own: { hears?: (m: { usual: { voice: string }[] }) => unknown } = {};
+const own: { voices?: object; hears?: (m: { usual: { voice: string }[] }) => unknown } = {};
 vi.mock('./audio', () => ({ listen() {}, enter() {}, leave() {}, say: (voice: string) => void said.push(voice), soundsOf: () => own }));
 
 const board = (more: object = {}): Board => ({ turn: 1, active: 'you', you: { hand: ['a'], life: 20 }, foe: { life: 20 }, cards: { a: { name: 'A' } }, ...more });
@@ -29,6 +29,7 @@ function shown(first: Play, covered = false) {
 beforeEach(() => {
   said.length = 0;
   delete own.hears;
+  delete own.voices;
 });
 
 it('a card under the pointer, taken up, over a place, let go; and it does not come home once it is played', () => {
@@ -70,4 +71,17 @@ it('a game says what a move sounds like: something else, more, or nothing', () =
   expect(shown(page())(after)).toEqual([]);
   own.hears = () => { throw new Error('a board it did not expect'); };
   expect(shown(page())(after)).toEqual(['hit']);
+});
+
+it('what touches the table is heard, but not as paper on wood in a game that has a sound of its own for a card', () => {
+  shown(page());
+  const lands = () => document.body.dispatchEvent(new CustomEvent('t-lands', { detail: { id: 'a', heavy: 0.5, x: 10, y: 10 } }));
+  lands();
+  expect(said).toEqual(['down']);
+  own.voices = { play: {} };
+  lands();
+  expect(said).toEqual(['down']);
+  own.voices = { play: {}, down: {} };
+  lands();
+  expect(said).toEqual(['down', 'down']);
 });

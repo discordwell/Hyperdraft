@@ -22,7 +22,7 @@ export interface CardGame {
 const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'Polish: every blow winds up, lands and breaks glass', at: '2026-12-23T06:52:00Z' } },
+    news: { said: 'Polish: glass, stone and fire are heard', at: '2026-12-23T07:22:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Polish: blows land, and the dead come unravelled.', at: '2026-12-23T07:15:00Z' } },
@@ -37,7 +37,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Polish: big hits land hard, Knock Outs fall over', at: '2026-12-23T07:04:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
-    news: { said: 'Polish: the land is there when you arrive', at: '2026-12-23T06:51:00Z' } },
+    news: { said: 'Polish: light falls on whose turn it is', at: '2026-12-23T07:11:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
     news: { said: 'Polish: the house is heard, paws, purrs and all', at: '2026-12-23T07:10:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,

@@ -8,6 +8,7 @@
  */
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import type { Step } from '../../types';
 import { useBaked } from './bake';
@@ -351,7 +352,10 @@ export function Fall({ who, l, art, cracked, broken, stood, late }: FallProps) {
     if (!broken || !sheet || !room) return;
     const lights = (...on: (HTMLCanvasElement | null)[]) => on.forEach((c) => c && (c.dataset.on = ''));
     const rests = () => [dusk.current, beam.current].forEach((c) => c && (c.dataset.rests = ''));
-    if (still() || shown.current || !live.current) {
+    const pan = cool ? 0.45 : -0.45, falls = live.current && !shown.current;
+    if (falls) say('cracks', { after: late / 1000, pan });
+    if (falls) say('bursts', { after: still() ? 0 : (late + BREAKS) / 1000, pan });
+    if (still() || !falls) {
       shown.current = true;
       made.open(sheet);
       lights(dusk.current, beam.current);
