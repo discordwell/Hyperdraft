@@ -39,7 +39,7 @@ describe.each([["desk", 1366, 768], ["desk", 1440, 810], ["desk", 1728, 934], ["
       const foes = enc.enemies.map((e) => ({ e, f: l.figures.find((x) => x.id === enemyId(e.uid))! })).filter(({ f }) => f.face === undefined);
       const row = foes.flatMap(({ e, f }): Over[] => {
         const other = enc.enemies.length === 1 && o.otherwise?.foes.includes(e.uid) === true ? o.otherwise.enc.enemies.find((x) => x.uid === e.uid)! : null, intent = landing(intentOf(e.intent, false, e.traits), e, enc);
-        return intent === null || (e.enemy as string) === "king_at_nineteen" ? [] : [{ id: f.id, x: f.intent.x, foot: f.intent.y, intent, other: other === null ? null : landing(intentOf(other.intent, false), other, o.otherwise!.enc), bare: enc.block === 0 }];
+        return intent === null || (e.enemy as string) === "king_at_nineteen" ? [] : [{ id: f.id, x: f.intent.x, foot: f.intent.y, intent, other: other === null ? null : landing(intentOf(other.intent, false), other, o.otherwise!.enc) }];
       });
       const stand = overHeads(row, { from: hero.feet.x + hero.height * 0.16, to: pic.x + pic.w - rim, top: pic.y + rim }, phone), boxes = row.map((r) => ({ r, at: stand.get(r.id)!, box: boxOf(r, stand.get(r.id)!, phone) }));
       const says = (r: Over): string => `turn ${enc.turn}, ${r.id}: ${JSON.stringify(boxes.map((b) => [b.r.id, b.at, b.box]))}`;
