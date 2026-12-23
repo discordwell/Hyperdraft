@@ -130,7 +130,7 @@ Everything but the pages runs in node, so whole voyages can be counted: `sail`, 
 `ROAD`. The rules of it are `../../run/road.mjs`, what a toy brings is in `../../run/README.md`, the words of the stops in `../../run/words.mjs`. `table.js` plays the fights and knows nothing else of it. The chart is a guest on the board's stage (`scene.lend`): plain
 ice, the cracks she can go by and the lane behind her are one shader, and a new picture is drawn only while something moves. The road is saved in the browser at every step, under the toy's title. `table.road.state` is where she is, and can be set.
 
-`node grid/board/road.check.mjs [toy ...]` opens the built page and takes a road through every kind of stop to the open wall, with a mouse and with a finger; the fights are settled, not fought. Run it before a build goes to anybody: the tests in node open no page.
+`node grid/board/road.check.mjs [toy ...]` opens the built page and takes a road through every kind of stop to the open wall, with a mouse and with a finger; the fights are settled, not fought. It also fails when a choice of a stop does not stand whole on the page; only a list of the deck's cards may go on below the edge, and then the page says "More below". Styles of the road all begin with `.road` or `:where(.road)`, so that none reaches a fight (`run/road.test.mjs`). Who has spoken and which lines have been heard on this road: `voices.mjs`. Run it before a build goes to anybody: the tests in node open no page.
 
 ## What the address of a toy can open
 - `#wall` opens the wall at once (`../pieces/wall.js`): the end of a won voyage. `#look` opens the first look: her town at night, and the eye draws back until it is the board. `#fight` opens a fight without the refresher.

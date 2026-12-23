@@ -24,7 +24,7 @@ let all = new Set(); let light, sea, bits, plumes, space, size = 1, shine = 1, c
 /** On a phone a cell is less than half as wide, so there they are drawn larger than they are, and in more light */
 export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.4 : 1); shine = phone ? 1.6 : 1; light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); sea = ice(); bits = chips(400); plumes = new Plumes({ steps: phone ? 10 : 22 }); space.scene.add(sea, bits, light, plumes); blows.begin(space, { phone, calm }); boom.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }) }
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
-  const p = new T.Group(), it = BOATS[kind]; p.sway = new T.Group(); p.add(p.sway); p.hull = body(kind); p.sway.add(p.hull)
+  const p = new T.Group(), own = kind === 'mine' && side === 'you' ? 'mineOurs' : kind, it = BOATS[own]; p.sway = new T.Group(); p.add(p.sway); p.hull = body(own); p.sway.add(p.hull)
   if (kind === 'torpedoboat') { p.slug = body('slug'); p.slug.position.y = 0.7; p.sway.add(p.slug) }
   if (kind === 'powderboat') { p.slug = p.mortar = body('thrower'); p.slug.position.set(2.6, 1.6, 0); p.sway.add(p.slug) }
   Object.assign(p, { kind, it, side, boat: true, square, k: size * (square > S * 2 ? 1.2 : 1) /* what fills four cells is a little larger */, seed: rnd(seed + 1, kind.length) * 50, queue: Promise.resolve(), run: 0, going: 0, warm: 0, dark: it.dead ? 1 : 0, bare: true }); p.rotation.order = 'YXZ'; p.sway.rotation.order = 'YXZ'; p.scale.setScalar(p.k)

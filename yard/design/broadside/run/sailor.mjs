@@ -31,7 +31,7 @@ export function sailor(R, toy, plan) {
     let front = [s], best = null, high = -Infinity; const seen = new Set()
     for (let deep = 0; deep < 6 && front.length; deep++) {
       const ranked = front.map((q) => ({ q, v: worth(R.see(q).then), asks: R.see(q).asks })); for (const { q, v, asks } of ranked) if ((!asks || asks === 'course') && v > high) { high = v; best = q }
-      front = ranked.sort((a, b) => b.v - a.v).slice(0, 8).flatMap(({ q }) => R.legal(q).filter((k) => k.kind === 'want' && !/^(next|after|further)/.test(k.key)).map((k) => R.step(q, k.key).state)).filter((q) => { const k = JSON.stringify(q.want); return !seen.has(k) && seen.add(k) })
+      front = ranked.sort((a, b) => b.v - a.v).slice(0, 8).flatMap(({ q }) => R.legal(q).filter((k) => k.kind === 'want' && !/^(next|after|further|again)/.test(k.key)).map((k) => R.step(q, k.key).state)).filter((q) => { const k = JSON.stringify(q.want); return !seen.has(k) && seen.add(k) })
     }
     let q = best; const w = s.at < s.chart.rows.length ? way(s, R.see(q).then) : [] // at the chain only the wall is ahead
     for (const key of [s.ordered === null ? `next:${w[s.at]}` : null, `after:${w[s.at + 1]}`]) if (key && R.legal(q).some((k) => k.key === key)) q = R.step(q, key).state
