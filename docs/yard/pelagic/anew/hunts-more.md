@@ -293,16 +293,16 @@ A daggertooth is a thin, soft fish as long as your arm with teeth like slivers o
 
 - **Kin.** None.
 - **The rule.** Each that takes health off it, once its strikes of the turn are done, is hit for as many as struck this turn, itself too. All of them strike first with all they have. It is a hit and no strike: no guard stops it, Shell makes it smaller, and one that a kin blocks is counted and not cut.
-- **Turns.** grow(1) / light(6), light(5) / heavy(11, gape), light(6) / light(7), light(6), light(3) / heavy(12, gape), light(7)
-- **Frenzy.** From turn 6: light(7), light(4), heavy(11, gape); grows 1.
-- **What it asks.** How many to send. Turn 4, five of hers can strike, 4/6, 3/4, 3/4, 3/3 and 1/1: all five do 14 and four of them are gone; the three thickest do 10 and all live, and the others stand in front of the 8 and the 7. In an ordinary hunt one more striker is always more; here it is one more tooth in everybody.
+- **Turns.** grow(1) / light(7), light(5) / heavy(11, gape), light(5), light(4) / light(8), light(6), light(4) / heavy(12, gape), light(6), light(4)
+- **Frenzy.** From turn 6: light(8), light(5), heavy(11, gape); grows 1.
+- **What it asks.** How many to send. Turn 4, five of hers can strike, 4/6, 3/4, 3/4, 3/3 and 1/1: all five do 14 and four of them are gone; the three thickest do 10 and all live, and the others stand in front of the 9 and the 7. In an ordinary hunt one more striker is always more; here it is one more tooth in everybody.
 - **Who shines.** Lifts The Big One and thick bodies, who can go four together, tricks and Vent, which nothing cuts, and Rise. Shoal and fry think: many small ones may go together on the last turn, when it does not matter who lives.
 - **What is seen.** As many teeth stand out of its mouth as she has told to strike it, one more with each order; each of hers that is going wears the number it will take, and who will sink of it is marked before END TURN.
 - **Engine.** Word K, `cuts`: at the moment one of hers is done striking (round.ts `strikes`), a Rake on that one alone, for as many as have set out this turn. The orders that the game proposes never send one that it would sink.
 
 ### The Long Arms (`a2-giant`, hard)
 
-**The Long Arms**, health 84, family eye. **It takes 20 damage a turn at most, then jets away.**
+**The Long Arms**, health 80, family eye. **It takes 20 damage a turn at most, then jets away.**
 
 A giant squid that is touched does not stay to fight. It empties its whole mantle at once and is somewhere else, and its two long arms, which are longer than all the rest of it, come back for you out of the dark.
 
