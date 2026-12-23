@@ -85,7 +85,7 @@ export class NightScene {
     }
     const v: View = { stamp, w: this.w, h: this.h, unit: 1, k: 1, floor: this.floor, t };
     if (this.on === "sit") NIGHT.sit.blows.forEach((blow, i) => this.sparks(v, t-blow, i));
-    if (this.on === "burn") for (let k = 0; k < n; k++) this.flares(v, t-NIGHT.burn.catches-k*NIGHT.burn.next, k);
+    if (this.on === "burn") this.flares(v, Array.from({ length: n }, (_, k) => t-NIGHT.burn.catches-k*NIGHT.burn.next));
   }
 
   private sleeps(stamp: Stamp, t: number) {
@@ -118,16 +118,18 @@ export class NightScene {
     }
   }
 
-  /** The fire takes a card `s` ms ago: its flames leap, and what they carry up. */
-  private flares(v: View, s: number, seed: number) {
-    if (s < 0 || s >= 900) return;
-    const { x, y } = this.spots.fire, leap = s < 90 ? s/90 : Math.max(0, 1-(s-90)/420);
+  /** The fire takes a card each of `since` ms ago: its flames leap as high as the newest of them has them, and carry something up from each. */
+  private flares(v: View, since: readonly number[]) {
+    const { x, y } = this.spots.fire, { t } = v;
+    const leap = Math.max(0, ...since.map((s) => (s < 0 ? 0 : s < 90 ? s/90 : 1-(s-90)/420)));
     for (let i = 0; i < 7; i++) {
-      const tall = Math.round((8+22*chance(seed*13+Math.floor(s/60), i))*leap*(1-Math.abs(i-3)*.16));
+      const tall = Math.round((8+22*chance(Math.floor(t/60), i))*leap*(1-Math.abs(i-3)*.16));
       if (tall < 2) continue;
-      for (const [ink, wide, part] of [[I.amber, 4, 1], [I.flame, 2, .55]] as const) for (let b = 0; b < tall*part; b += 2) chip(v, ink, [x-14+i*4+(4-wide)/2+Math.round(Math.sin(s/70+b*.5+i)), y+2-b], 2, 1);
+      for (const [ink, wide, part] of [[I.amber, 4, 1], [I.flame, 2, .55]] as const) for (let b = 0; b < tall*part; b += 2) chip(v, ink, [x-14+i*4+(4-wide)/2+Math.round(Math.sin(t/70+b*.5+i)), y+2-b], 2, 1);
     }
-    const u = s/1000;
-    for (let i = 0; i < 12; i++) chip(v, i%3 ? I.amber : I.flame, [x+(chance(seed+20, i)-.5)*26+Math.sin(s/110+i)*3, y-6-(34+46*chance(seed+40, i))*u], i%4 === 0 ? 2 : 1, 1-(s/900)**2);
+    since.forEach((s, k) => {
+      if (s < 0 || s >= 900) return;
+      for (let i = 0; i < 12; i++) chip(v, i%3 ? I.amber : I.flame, [x+(chance(k+20, i)-.5)*26+Math.sin(s/110+i)*3, y-6-(34+46*chance(k+40, i))*s/1000], i%4 === 0 ? 2 : 1, 1-(s/900)**2);
+    });
   }
 }
