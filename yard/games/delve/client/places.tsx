@@ -1,5 +1,5 @@
-// An event as the place it is (2026-12-23, as asked: "Places, not boxes": the cottage, the bench and the tinker fill the
-// page as the bunk does, and one presses the thing itself). What can be had stands side by side with the road on at its
+// An event as the place it is (2026-12-23, as asked: "Places, not boxes": the place fills the page as the bunk
+// does, and one presses the thing itself). What can be had stands side by side with the road on at its
 // right (skin/wayside.ts), each with its words under it, the whole of it the button; one that can't be had now is dark and
 // says why. Once one is taken, what it gave stands where the thing stood, and Go on is the road. The desk's page and the
 // phone's both draw it; the other events keep the page of views.tsx `EventPage`.
@@ -76,7 +76,7 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
         {props.dug === "tin" && chosen !== null && <span data-tin="" style={{ position: "absolute", ...tinAt(page, rooms) }} />}
         {props.dug !== null && <Digging dug={props.dug} past={chosen !== null} place={place} page={page} rooms={rooms} />}
       </div>
-      {PAYS.has(stop) && <Slot stop={stop} page={page} rooms={rooms} />}
+      {PAYS.has(stop) && <Slot stop={stop} took={chosen} page={page} rooms={rooms} />}
       <HandedOver paid={props.paid} o={o} />
       <div className="col" style={{ ...ON_SLAB, position: "absolute", left: "50%", top: form === "desk" ? PAD : 6, transform: "translateX(-50%)", zIndex: 1, alignItems: "center", gap: 2, padding: form === "desk" ? "4px 16px" : "2px 10px", textAlign: "center", whiteSpace: "nowrap" }}>
         <h2 className="display" style={{ margin: 0, fontSize: f.name, lineHeight: 1.2 }}>
@@ -124,13 +124,13 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
 }
 
 /** How each place may stand once a choice there is taken, to be painted before it is. */
-const WAYS = { bench: [[0, "well"], [1, "well"]], tinker: [[0, "well"], [1, "well"]], cottage: [[0, "well"], [1, "gone"], [1, "well"], [1, "ill"]] } as const satisfies Readonly<Record<Stop, readonly (readonly [number, How])[]>>;
+const WAYS = { bench: [[0, "well"], [1, "well"]], tinker: [[0, "well"], [1, "well"]], cottage: [[0, "well"], [1, "gone"], [1, "well"], [1, "ill"]], melt: [[0, "well"], [1, "well"]] } as const satisfies Readonly<Record<Stop, readonly (readonly [number, How])[]>>;
 /** The places where one pays into something that stands there. */
-const PAYS: ReadonlySet<Stop> = new Set<Stop>(["bench", "tinker"]);
+const PAYS: ReadonlySet<Stop> = new Set<Stop>(["bench", "tinker", "melt"]);
 
 /** Where what is paid goes, over the painted one: it lights as each coin gets there (stall-moves.tsx). */
-function Slot(props: { readonly stop: Stop; readonly page: Size; readonly rooms: Rooms }) {
-  const { stop, page, rooms } = props, w = texelsAcross(page.w, page.h), cell = page.h / ROWS, at = paidAt(stop, w, ROWS, inTexels(rooms, w, ROWS));
+function Slot(props: { readonly stop: Stop; readonly took: number | null; readonly page: Size; readonly rooms: Rooms }) {
+  const { stop, took, page, rooms } = props, w = texelsAcross(page.w, page.h), cell = page.h / ROWS, at = paidAt(stop, took, w, ROWS, inTexels(rooms, w, ROWS));
   return <span aria-hidden="true" data-slot="" style={{ position: "absolute", left: (at.x - at.w / 2) * cell, top: at.y * cell - 3, width: at.w * cell, height: 6, background: "var(--game-lit)", opacity: 0, pointerEvents: "none" }} />;
 }
 

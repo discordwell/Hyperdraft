@@ -32,7 +32,7 @@ export function handedBeats(e: Handed, at: { readonly obs: DelveObs | null; read
   const heard = (sound: DelveSound, after: number): readonly Beat[] => [{ beat: "sound", sound, ...(after === 0 ? {} : { after }) }];
   const [was, is] = [at.before?.inner.screen, at.obs?.inner.screen];
   // At an event's place what is paid goes the same way (places.tsx).
-  const stall = was?.view === "fence" && is?.view === "fence" ? { crushed: is.removalUsed && !was.removalUsed } : paysAt(at.before?.event, at.obs?.event) ? { crushed: false } : null;
+  const stall = was?.view === "fence" && is?.view === "fence" ? { crushed: is.removalUsed && !was.removalUsed, burnt: false } : paysAt(at.before?.event, at.obs?.event) ? { crushed: false, burnt: at.before?.event?.id === "melt" } : null;
   const waits = (ms: number): number => (stall === null || at.level === "off" ? 0 : ms);
   switch (e.e) {
     case "cardGained":
@@ -46,6 +46,6 @@ export function handedBeats(e: Handed, at: { readonly obs: DelveObs | null; read
     }
     case "cardRemoved":
       if (stall === null) return heard("card.remove", 0);
-      return stall.crushed ? [...heard("stall.mill", waits(CRUSHED.goes)), ...heard("card.remove", waits(CRUSHED.goes + CRUSHED.turn / 2))] : heard("stall.slot", waits(GIVEN.goes));
+      return stall.crushed ? [...heard("stall.mill", waits(CRUSHED.goes)), ...heard("card.remove", waits(CRUSHED.goes + CRUSHED.turn / 2))] : heard(stall.burnt ? "night.burn" : "stall.slot", waits(GIVEN.goes));
   }
 }
