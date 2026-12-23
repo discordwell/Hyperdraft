@@ -163,7 +163,7 @@ const isSaid = (s: string, ends: string): string => s.replace(new RegExp(`${UNLI
 function unpictured(said: readonly string[], usual: readonly string[]): void {
   const fine = usual.flatMap((u) => [u.toLowerCase(), `${u.toLowerCase()}s`]);
   const words = [...new Set(said.flatMap((s) => s.match(PICTURED) ?? []).map((w) => w.toLowerCase()))].filter((w) => !fine.includes(w));
-  if (words.length > 0) refuse(`${words.map((w) => `"${w}"`).join(", ")}: a painter has a picture of ${words.length === 1 ? "that" : "each"} already, and paints that. Say the thing by its parts ("closed steel all round, engines at the back"). Where it is just what everybody pictures: --usual "<word>"`);
+  if (words.length > 0) refuse(`${words.map((w) => `"${w}"`).join(", ")}: a painter has a picture of ${words.length === 1 ? "that" : "each"} already, and paints that. Say the thing by its parts ("forty logs tied side by side with rope, a stove in the middle"). Where it is just what everybody pictures: --usual "<word>"`);
 }
 
 const LINE = '"- <its name>: <its parts>; no <what it must not be taken for>"';
@@ -174,7 +174,7 @@ function sceneOf(file: string, usual: readonly string[]): Pick<Order, "scene" | 
   const scene = first!;
   if (/^[-*]\s/.test(scene)) return refuse(`${file} begins with a thing's line: the paragraph comes first`);
   if (count(scene) > MOST.scene) return refuse(`the paragraph has ${count(scene)} words, and a painter keeps ${MOST.scene}: leave only what the picture cannot be without`);
-  if (under.length === 0) return refuse(`${file} says nothing of the things in the paragraph. Under it, a line for each: ${LINE}. First the thing the game is about, then every thing that somebody made. Such as "- the enemy's hulls: closed steel all round with no top and no bottom; no deck, no bridge, no mast; engines at the back"`);
+  if (under.length === 0) return refuse(`${file} says nothing of the things in the paragraph. Under it, a line for each: ${LINE}. First the thing the game is about, then every thing that somebody made. Such as "- the ferry: forty logs tied side by side with rope, a stove in the middle; no sail, no rail, no cabin"`);
   const things = under.map((line): Thing => {
     const [, name, says] = /^[-*]\s+([^:]{2,60}):\s*(.+)$/.exec(line) ?? refuse(`"${line}" is no thing's line: ${LINE}`);
     if (!UNLIKE.test(says!)) return refuse(`${name} is not said to be unlike anything. What must nobody take it for? ${LINE}`);
