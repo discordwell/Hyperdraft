@@ -10,13 +10,14 @@
 //   - S43 `hush` (Hush): the port's `hush`, which says the course's `hushed`; the noise hears it as its Work ends and
 //     lowers the fight's noise by `n` (noise/index.ts `workNoise`, rule noise.hush), so the course writes no noise;
 //   - `braceDoor` (Brace the Door, 2026-12-22): Guard for the foes standing, and who this Work wakes, or who waited here,
-//     comes in a turn later: the course says `barred`, and the noise holds him as the Work ends.
+//     comes in a turn later: the noise holds the one who waited at once (`holdsDoor`), and at the course's `barred` the
+//     other as the Work ends.
 
 import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../../packages/core/src/index.ts";
 import type { About } from "../../types.ts";
 import { COURSE } from "../../types.ts";
-import { marksOf } from "../../noise/index.ts";
+import { holdsDoor, marksOf } from "../../noise/index.ts";
 import { NOISE_TUNING, noiseNumber } from "../../noise/tuning.ts";
 import { countWords, rise } from "./counts.ts";
 import { SCALES } from "../scales.ts";
@@ -113,5 +114,8 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
 export const noisePort = (es: EncSim): PortSlice<"marks" | "hush" | "holdBack"> => ({
   marks: () => marksOf(es),
   hush: (n) => emitMech(es, COURSE, "hushed", n),
-  holdBack: () => emitMech(es, COURSE, "barred", 1),
+  holdBack: () => {
+    holdsDoor(es);
+    emitMech(es, COURSE, "barred", 1);
+  },
 });

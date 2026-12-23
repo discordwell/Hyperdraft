@@ -3,34 +3,22 @@
 // and on the page after a fight. His words are a tooltip.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
-import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
+import { game } from "../content/index.ts";
+import { noiseTuning } from "../mechanics/noise/tuning.ts";
+import { stepsInWords } from "../mechanics/noise/waits.ts";
 import { figureAspect, look } from "./art.tsx";
 import { useLively } from "./lively.ts";
+import { FoeHead } from "./heads.tsx";
 import type { AtBoss, AtNext } from "./shape.tsx";
 
 /** He who waits, in words: with whom, the turn he comes in, and how heavy. */
 export function waitWords({ boss, who }: AtBoss): { readonly title: string; readonly line: string } {
-  return { title: `${who.name} waits with ${boss}`, line: `It steps in front of him on turn ${NOISE_TUNING.waitTurn}, with ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
-}
-
-/** The boss's own head and shoulders, `h` square: the upper part of his figure. */
-export function BossHead(props: { readonly foe: string; readonly h: number }) {
-  const { h } = props;
-  const art = look.figureArt(props.foe);
-  const tall = Math.round(h * 1.6);
-  const w = Math.round(tall * figureAspect(art));
-  return (
-    <span aria-hidden="true" data-boss-head={props.foe} style={{ position: "relative", display: "inline-block", width: h, height: h, overflow: "hidden", flex: "none" }}>
-      <span style={{ position: "absolute", left: Math.round((h - w) / 2), top: 0 }}>
-        <Art artKey={art} w={w} h={tall} fit="contain" />
-      </span>
-    </span>
-  );
+  return { title: `${who.name} waits with ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game))}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
 }
 
 /** He who waits in the next fight, in words. */
@@ -63,6 +51,46 @@ export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: num
         {to === null ? who.hp : `${who.hp} → ${to}`}
         {to === null && who.rise > 0 && <Rise n={who.rise} size={11} />}
       </span>}
+    </span>
+  );
+}
+
+/**
+ * He who waits with the boss, at the notch of the boss's bar where he steps in (as asked, 2026-12-23: "the notch with his
+ * head stands on the boss's bar from the fight's first frame, so that whoever counts on ending the boss in one Work sees
+ * him there"). The bar is the shell's and its length goes with the health's digits, so its place is read off it: `share`
+ * of its length from its left end. It stands in the box that holds the plate, over the bar; on a phone (`under`) it hangs
+ * from it, as what the Work leaves of the boss stands over that plate's corner.
+ */
+export function AtNotch(props: { readonly kind: string; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly under?: boolean }) {
+  const { h, share } = props, under = props.under === true;
+  const me = useRef<HTMLSpanElement>(null);
+  const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
+  const tip = useTip(props.words, { focusable: false });
+  useLayoutEffect(() => {
+    const host = me.current?.parentElement ?? null, bar = host?.querySelector<HTMLElement>("[data-hp-bar]") ?? null;
+    if (host === null || bar === null) return;
+    const read = (): void => {
+      let x = bar.offsetWidth * share, y = 0;
+      for (let e: HTMLElement | null = bar; e !== null && e !== host; e = e.offsetParent as HTMLElement | null) [x, y] = [x + e.offsetLeft, y + e.offsetTop];
+      if (under) y += bar.offsetHeight;
+      setAt((was) => (was !== null && was.x === x && was.y === y ? was : { x, y }));
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const seen = new ResizeObserver(read);
+    seen.observe(bar);
+    return () => seen.disconnect();
+  }, [share, under]);
+  // On a light tab of his own, as a dark figure on the dark plate and the place's ground is not to be seen at this size.
+  const art = look.figureArt(props.kind), w = Math.round(Math.min(h * 1.5, h * figureAspect(art))), pad = under ? 2 : 3, stem = under ? 3 : 11;
+  const [wide, tall] = [w + 2 * pad, h + 2 * pad];
+  return (
+    <span ref={me} {...(under ? {} : tip)} data-at-notch={props.kind} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: (at?.x ?? 0) - wide / 2, top: (at?.y ?? 0) - (under ? 0 : tall + stem), width: wide, height: tall + stem, visibility: at === null ? "hidden" : "visible", zIndex: "var(--z-live)", ...(under ? { pointerEvents: "none" } : {}) } as CSSProperties}>
+      <span style={{ position: "absolute", left: wide / 2 - 1.5, top: under ? 0 : tall - 1, width: 3, height: stem + 1, background: "var(--paper)" }} />
+      <span style={{ position: "absolute", inset: under ? `${stem}px 0 0 0` : `0 0 ${stem}px 0`, padding: pad, boxSizing: "border-box", background: "var(--paper)", borderRadius: 4, boxShadow: "0 0 0 1px var(--ink)" }}>
+        <Art artKey={art} w={w} h={h} fit="contain" />
+      </span>
     </span>
   );
 }
@@ -166,7 +194,7 @@ export function WaitsAhead(props: { readonly at: AtBoss; readonly h: number }) {
   const g = useGrowing(at.grew, at.who);
   return (
     <span data-waits-ahead="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-      <BossHead foe={at.foe} h={h} />
+      <FoeHead foe={at.foe} h={h} />
       <GrowingFigure g={g} h={h}>
         <WaitMark at={{ ...at, who: g.who ?? at.who }} h={h} />
       </GrowingFigure>

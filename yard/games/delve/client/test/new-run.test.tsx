@@ -42,6 +42,8 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
     expect(said).toContain("Rubble");
     // Act one is on Hard as Regular has it (content/hard.ts), so the line may not say otherwise.
     expect(said).toContain("Foes hit harder from Act two on.");
+    // As asked, 2026-12-23, word for word (content/second.ts).
+    expect(said).toContain("In Acts 2 and 3 more come in on turn two, and the wall behind you opens.");
   });
 
   // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.

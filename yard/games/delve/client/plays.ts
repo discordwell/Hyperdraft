@@ -57,7 +57,7 @@ function firesOf(list: Log<DelveEvent>): { readonly fired: Mech; readonly does: 
 }
 
 /** The card of a uid, by its id, or null where no page knows it (a log made by hand). */
-function cardOf(uid: number | undefined, at: At): string | null {
+export function cardOf(uid: number | undefined, at: At): string | null {
   if (uid === undefined) return null;
   for (const o of [at.before, at.obs]) {
     const card = o?.inner.run.deck?.find((c) => (c.uid as unknown as number) === uid)?.card;
@@ -78,10 +78,11 @@ function spotOf(fired: Mech, card: string): Spot {
 /**
  * The foe whose own rule stopped a card's blow (a shell, a shield, a stone it sticks in), or null. The rules tell no hit
  * of such a blow. Regression (2026-12-22, seen at the Risen Stone): she never swung, and what came of it came at once.
+ * And again at a shell that had grown its rings (2026-12-23): the card that broke one was fired, and nobody struck.
  */
 export function stoppedBy(e: DelveEvent): number | null {
   const sign = e.e === "mech" ? signIn(e) : null;
-  return sign !== null && (sign.kind === "stops" || sign.kind === "sticks") ? sign.foe : null;
+  return sign !== null && (sign.kind === "stops" || sign.kind === "sticks" || sign.kind === "ring") ? sign.foe : null;
 }
 
 /** Whom a blow of hers lands on, one that is stopped too; null for any other event. */

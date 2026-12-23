@@ -8,9 +8,12 @@
 // `data-status`), its count its text.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useState } from "react";
 import type { FigureId, PlateModel, StatusChip as StatusChipModel } from "../../game.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap } from "../../app/context.tsx";
+import { levelOf } from "../../stage/level.ts";
+import { speedFactor } from "../../stage/timing.ts";
 import { PHONE, pressRoom } from "../../theme/css.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { TipWords } from "../Tip.tsx";
@@ -123,6 +126,32 @@ export function BlockShield(props: { readonly figure: FigureId; readonly n: numb
   return (
     <span {...tip} role="img" aria-label={props.tip.title} style={{ position: "relative", width: s, height: s * 1.07, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip)", ...(phone ? { ...pressRoom({ w: s, h: s * 1.07 }), boxSizing: "content-box" } : {}) }}>
       {shield}
+    </span>
+  );
+}
+
+/** How long the shield's room beside the health takes to open and to close, in ms at Normal. */
+const ROOM_MS = 140;
+
+/**
+ * Block's shield while there is some. Its room opens as it comes and closes as it goes: it pushed the health 30 px aside
+ * and the statuses down between two frames (filmed 2026-12-23). `gap`: the row's, which opens and closes with it.
+ */
+export function Shield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords; readonly gap: number }) {
+  const { motion, speed } = useSnap().shell.settings;
+  const phone = useForm() === "phone";
+  const there = props.n > 0;
+  const ms = levelOf(motion) === "off" ? 0 : ROOM_MS * speedFactor[speed];
+  const [at, set] = useState<{ readonly there: boolean; readonly how: "opens" | "shuts" | null }>({ there, how: null });
+  const now = at.there === there ? at : { there, how: ms === 0 ? null : there ? ("opens" as const) : ("shuts" as const) };
+  if (now !== at) set(now);
+  if (!there && now.how === null) return null;
+  return (
+    <span
+      onAnimationEnd={() => set({ there, how: null })}
+      style={{ flex: "none", width: 28 * props.u, transformOrigin: "0 50%", ...(phone ? {} : { marginBlock: -3 * props.u }), ...(now.how === null ? {} : { "--shut": `${-props.gap}px`, animation: `yard-${now.how} ${ms}ms ease-out forwards`, pointerEvents: "none" }) } as CSSProperties}
+    >
+      <BlockShield figure={props.figure} n={props.n} u={props.u} tip={props.tip} />
     </span>
   );
 }

@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
+import { enterKey } from './enter_key.ts';
 import { lidNow, type Lid } from './lid.ts';
 import { mouthOf } from './saying.ts';
+import { ROOM_OPENS } from '../room-door.ts';
 
 const { sin, cos, PI } = Math;
 const fifth = 2 * PI / 5;
@@ -656,11 +658,22 @@ const terminal: Build = ({ body, joint, move, turn }) => {
   });
 };
 
+const lit = new THREE.Color(0xe9ffff);
 // “The final boss is SCP 3125; he's optional (you can choose whether or not to enter the containment area).”
-// (2026-12-21). The door to the room swings loose, with a warning stuck to the steel.
-const door: Build = ({ body, joint, move, turn }) => {
+// (2026-12-21). The door to the room swings loose, with a warning stuck to the steel. It stands shut in the yard till then
+// (../room-door.ts), so it is a place there: a steel head and posts round it, and a lamp that comes on as it opens.
+const door: Build = ({ body, joint, move, turn, stands }) => {
   turn(.18);
   const frost = coat(0xb7f0ff, .12, .52);
+  for (const s of sides) body.box(slate, s*35, 1, -3, 12, 102, 15);
+  body.box(navy, 0, 56, -2, 88, 11, 22);
+  body.box(steel, 0, 50.4, 9.6, 84, 1.4, 1.4);
+  const lamp = joint(body, 0, 56.5, 10);
+  lamp.box(ink, 0, 0, 0, 20, 5.5, 3);
+  const bulb = new THREE.MeshBasicMaterial({ color: 0x32506b });
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(17, 3, 2), bulb);
+  glass.position.z = 1.4;
+  lamp.add(glass);
   body.box(navy, 0, 0, 0, 59, 100, 9);
   body.box(steel, 0, 0, 3.7, 55, 97, 3);
   body.box(0x8bd2f6, 0, -1, 5, 51, 95, 2);
@@ -688,6 +701,15 @@ const door: Build = ({ body, joint, move, turn }) => {
     beam.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     body.add(new THREE.Mesh(beam, radiance));
   }
+  /** How far open it is, 0 to 1: it opens over `ROOM_OPENS` from the moment it is no longer `closed`. */
+  let since: number | null = null, wasShut = false;
+  const openAt = (t: number): number => {
+    if (stands('closed', t) === 1) { wasShut = true; since = null; return 0; }
+    if (!wasShut || t === 0) return 1;
+    since ??= t;
+    const k = Math.min(1, (t - since) * 1000 / ROOM_OPENS);
+    return k * k * (3 - 2 * k);
+  };
   const leaf = joint(body, 25, -1.7, 8);
   for (let i = 0; i < 5; i++) {
     const mote = joint(body, 0, 0, 10);
@@ -695,7 +717,7 @@ const door: Build = ({ body, joint, move, turn }) => {
     move(t => {
       const progress = (i/5 + .19*t) % 1;
       mote.position.set(-23 - 7 * sin(PI * progress) - 4 * sin(i), -39 + 78 * progress, 10);
-      mote.scale.setScalar(1.8 * sin(PI * progress));
+      mote.scale.setScalar(1.8 * sin(PI * progress) * openAt(t));
     });
   }
   leaf.box(navy, -24, 0, 0, 48, 92, 6);
@@ -710,8 +732,10 @@ const door: Build = ({ body, joint, move, turn }) => {
   handle.ball(steel, 0, 0, -2, 3.2);
   handle.cord(steel, 1.5, [0,0,-2], [0,0,-6], [3,0,-7], [12,0,-7]);
   handle.ball(steel, 12, 0, -7, 1.5);
-  const sign = joint(leaf, -24, 16, -4.6);
-  sign.rotation.set(0, PI, -.12);
+  // The same warning on both its faces: on the one he sees while it is shut, and on the one it shows as it stands open.
+  for (const shows of [true, false]) {
+  const sign = joint(leaf, -24, 16, shows ? 4.2 : -4.6);
+  sign.rotation.set(0, shows ? 0 : PI, -.12);
   sign.box(cream, 0, 0, 0, 34, 22, .6);
   lettering(sign, 33, 21, .45, c => {
     c.fillStyle = '#fff1bd';
@@ -746,13 +770,20 @@ const door: Build = ({ body, joint, move, turn }) => {
     c.moveTo(112, 153); c.lineTo(469, 146); c.stroke();
   });
   sign.box(0xd89952, 0, 11, 1, 15, 4, .65, .14);
+  }
+  const front = joint(leaf, -41, -7, 3.6);
+  front.box(navy, 0, -3, 0, 7, 16, 2);
+  front.cord(steel, 1.5, [0,0,1], [0,0,5], [3,0,6], [12,0,6]);
   move(t => {
+    const open = openAt(t);
     body.rotation.x = .21;
-    radiance.opacity = .85 + .13 * cos(t*3);
-    leaf.rotation.y = 2.49 + .15*cos(t*1.34);
+    radiance.opacity = (.85 + .13 * cos(t*3)) * open;
+    leaf.rotation.y = (2.49 + .15*cos(t*1.34)) * open;
+    bulb.color.set(0x32506b).lerp(lit, open);
   });
 };
 
 export const SCP_3125_FIGURES: Readonly<Record<string, Build>> = {
   scp_3125: part, a3_portal: portal, a3_spider: spider, a3_terminal: terminal, a3_door: door,
+  a3_enter: enterKey,
 };

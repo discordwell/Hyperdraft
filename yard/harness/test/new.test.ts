@@ -10,7 +10,12 @@ import { walkRun } from "../../packages/sim/bin/walk-run.ts";
 import { checkFrames } from "../../packages/shell/gfx/frames.ts";
 import { typeErrors } from "../../packages/shell/node/type-errors.ts";
 import type { Engine, GameShape } from "../../packages/shell/src/engine.ts";
-import type { Gesture, Intent } from "../../packages/shell/src/game.ts";
+import type { GameClient, Gesture, Intent } from "../../packages/shell/src/game.ts";
+import { KEY, storageKey } from "../../packages/shell/src/game.ts";
+import { Store } from "../../packages/shell/src/app/store.ts";
+import { lessonKey, playLesson } from "../../packages/shell/src/lesson/play.ts";
+import { memoryStore } from "../../packages/shell/src/session/save.ts";
+import { ManualClock, fakeReplayer } from "../../packages/shell/test/fixture/replayer.ts";
 import type { RunState } from "../../packages/run/src/index.ts";
 import { packOf, pilotsOf } from "../../packages/run/src/index.ts";
 import { refusal, titleOf, writeGame } from "../cmd/new.ts";
@@ -147,5 +152,61 @@ describe("yard new --ground", () => {
     const file = join(yard, "games/relit-lamps/fight/board.tsx");
     writeFileSync(file, readFileSync(file, "utf8").replace("struck.has(s)", "struck.hass(s)"));
     expect(await typeErrors(yard, GROUND.id)).toMatch(/games\/relit-lamps\/fight\/board\.tsx\(\d+,\d+\): error TS\d+: .*'hass'/);
+  });
+});
+
+describe("the lesson of a game on the ground", () => {
+  async function begun() {
+    const yard = emptyYard();
+    writeGame(yard, GROUND);
+    const { default: game } = (await import(pathToFileURL(join(yard, "games/relit-lamps/client/index.tsx")).href)) as { readonly default: GameClient<GameShape> };
+    const storage = memoryStore();
+    const clock = new ManualClock();
+    const store = new Store<GameShape>({ game, clock, storage, strict: true, randomSeed: () => 7, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.newRun("regular");
+    store.closeIntro();
+    const act = (key: string): string | null => {
+      const no = store.send({ kind: "act", key: key as never });
+      clock.advance(1000);
+      return no;
+    };
+    const saved = (): string | null => storage.getItem(storageKey(game.ns, KEY.save));
+    return { store, left: () => storage.getItem(lessonKey(game.ns)), act, saved, go: (word: string) => store.lesson()!.buttons.find((b) => b.word === word)!.go() };
+  }
+
+  it("is played to its end by what each step asks for, and the run stands as it stood", async () => {
+    const { store, left, act, saved, go } = await begun();
+    const [before, run] = [saved(), store.obs()];
+    playLesson(store);
+    for (const [play, ...ends] of [["f:play:c1@19", "f:end"], ["f:play:c1@17", "f:end"], ["f:play:c1@20"]] as const) {
+      expect(store.lesson()).toMatchObject({ waits: "order", good: null });
+      expect(act("f:end")).not.toBeNull();
+      for (const key of [play, ...ends]) expect(act(key)).toBeNull();
+      await new Promise((done) => setTimeout(done));
+      expect(store.lesson()).toMatchObject({ waits: null, good: true });
+      expect(store.getSnapshot().legal).toEqual([]);
+      go(store.lesson()!.at === 2 ? "Done" : "Next");
+    }
+    expect([store.lesson(), store.sessionMode(), saved()]).toEqual([null, "run", before]);
+    expect(store.obs()).toBe(run);
+    expect(left()).toBe("done");
+  });
+
+  it("can be left at every moment: skipped, or for the title, where the run waits", async () => {
+    const { store, act, saved, go } = await begun();
+    const before = saved();
+    playLesson(store);
+    act("f:play:c1@19");
+    go("Skip");
+    expect([store.lesson(), store.sessionMode()]).toEqual([null, "run"]);
+    playLesson(store);
+    act("f:play:c1@19");
+    act("f:end");
+    store.toTitle();
+    await new Promise((done) => setTimeout(done));
+    expect(store.lesson()).toBeNull();
+    expect(store.continueRun()).toBe(true);
+    expect(saved()).toBe(before);
   });
 });
