@@ -170,7 +170,8 @@ vec4 made0(vec3 N0, vec3 V, float big, float mid, float fine, float ao){
   vec3 col = base*bright*(SUN*lit*.355 + amb(N)*ao) + spec(N,V,sunDir,rough,f0)*SUN*sh + sky(reflect(-V,N),rough)*fres(f0,nv,rough)*ao*1.6;
   col += sheen*pow(1.-nv,3.)*vec3(.10,.115,.14)*(lit*1.6+.12)*ao;
   col += ember*glow*glow*1.6 + brim(nv,lit)*.7;
-  col += vState.y*C(1.,.90,.78)*(.07+.55*pow(1.-nv,2.2)) + vState.w*C(1.,.93,.84)*(.18+.7*pow(1.-nv,2.));
+  // pointed at: more of the light that is on it, and an edge; never a paint over it
+  col = col*(1.+1.3*vState.y) + vState.y*C(.84,.90,1.)*(.006+.30*pow(1.-nv,3.)) + vState.w*C(1.,.93,.84)*(.18+.7*pow(1.-nv,2.));
   return last(col);
 }
 #endif
@@ -284,7 +285,7 @@ void main(){
   col += ember*vein*(.004+.10*work)*(.25+thin)*skin;
   col += vec3(1.,.20,.12)*(rim*rim*.030+gore*.07)*(.8+.2*sin(time*2.4+vPos.x*3.));
   col += vec3(1.,.22,.15)*young*(.010+.08*pow(1.-nv,2.5));
-  col += vState.y*(C(1.,.90,.78)*(.07+.55*pow(1.-nv,2.2)) + base*.35);
+  col = col*(1.+.30*vState.y) + vState.y*(C(1.,.80,.70)*.26*pow(1.-nv,3.) + base*.10);
   col += vState.w*C(1.,.93,.84)*(.25+.8*pow(1.-nv,2.));
   outColor = last(col); if (whole < 1.) outColor = vec4(mix(vec3(.60,.19,.18), outColor.rgb, smoothstep(.5,.82,whole)), 1.)*smoothstep(.46,.54,whole);
   #else
@@ -302,7 +303,7 @@ void main(){
   float ice = .55*smoothstep(.70,1.02, vQ.y + (mid-.5)*.18)*sail; col = mix(col, C(.74,.79,.86)*(SUN*(front*.24+behind*.10) + amb(N0)*1.6), ice*.7);
   col += brim(nv,front)*.8;
   float out0 = smoothstep(0.,1.,vBake.y); col = mix(vec3(dot(col,vec3(.3,.5,.2)))*C(.80,.40,.38), col, .35+.65*out0)*mix(.30,1.,out0);   // what hangs within her is dark and red
-  col += C(1.,.90,.78)*vState.y*.25 + vState.w*.3;
+  col = col*(1.+.5*vState.y) + vState.w*.3;
   float a = sat(mix(.78,.42,edge)*mix(1.,.74,sail) + vv*.34 + face*.30 + ice*.2) * smoothstep(.0,.30, vBake.x*1.2 - .5 + (fine-.5)*.25);
   outColor = vec4(film(col)*a, a);
   outColor.rgb *= alone.w > 0. ? 1. : mix(.35,1.,vMine); if (alone.w > 0.) outColor *= step(.5, vMine);

@@ -19,7 +19,7 @@ const smooth = (a: number, b: number, x: number): number => { const t = clamp((x
 /** Nobody holds a shield round these: a shutter stands in the shield of the long ship, and a line is no ship. */
 const BARE: ReadonlySet<string> = new Set(["station", "stationOpen", "cable"]);
 /** Its picture, or that of whoever stands for it; null for what is no ship and has none yet. */
-const pictureOf = (kind: string): string | null => (pictures.includes(`foe/${kind}`) ? `foe/${kind}` : BARE.has(kind) ? null : `foe/${standIn(kind)}`);
+const pictureOf = (kind: string, wreck = false): string | null => (kind === "cable" && !wreck ? null : pictures.includes(`foe/${kind}`) ? `foe/${kind}` : BARE.has(kind) ? null : `foe/${standIn(kind)}`);
 /** Whoever is nobody's rides with the Melk: they ride with anybody. */
 const peopleOf = (kind: string): People => knownOf(kind) ?? "melk";
 /** The long ship is too large to drift, and its shutters are part of it. */
@@ -60,7 +60,7 @@ class Yard {
     this.hull = this.fresh(HULL_V, HULL_F); this.dust = this.fresh(DUST_V, DUST_F); this.line = this.fresh(LINE_V, LINE_F);
   }
   private fresh(v: string, f: string): Program { const p = program(this.gl, v, f); this.cold.push(p); return p; }
-  async ready(kind: string): Promise<void> { await Promise.all([kind, ...(kind === "station" ? [OPEN_ONE] : [])].map(pictureOf).map((name) => (name === null ? null : this.pics.get(name)))); }
+  async ready(kind: string): Promise<void> { await Promise.all([kind, ...(kind === "station" ? [OPEN_ONE] : [])].map((k) => pictureOf(k, true)).map((name) => (name === null ? null : this.pics.get(name)))); }
   there(kind: string): boolean { const name = pictureOf(kind); return name !== null && this.pics.now(name) !== null; }
   /** The shields of the last frame, for the canvas that lies over her arms. */
   shields: readonly Shield[] = []; private gone: { readonly shield: Shield; readonly t: number }[] = [];
@@ -143,7 +143,7 @@ class Yard {
     gl.bindVertexArray(this.long.vao); gl.drawElements(gl.TRIANGLES, this.long.count, gl.UNSIGNED_INT, 0);
   }
   /** How it lies on the canvas now; null while its picture has not come. */
-  private stance(h: Hull, now: number, calm: boolean, { cut, side, m }: As, name = pictureOf(h.kind)) {
+  private stance(h: Hull, now: number, calm: boolean, { cut, side, m }: As, name = pictureOf(h.kind, h.wreck)) {
     const pic = name === null ? null : this.pics.now(name); if (name === null || pic === null || h.alpha < 0.004) return null; const facts = sizeOf(name), size = h.wreck ? 1 : facts?.size ?? 1, [ax, ay] = h.wreck ? MIDDLE : facts?.hold ?? MIDDLE;
     const people = peopleOf(h.kind), manner = MANNER[people], seed = hashed(h.kind + (side === 0 ? h.id : cut)), d = drift(hashed(h.id), now, calm || FAST.has(h.kind)), big = Math.max(pic.w, pic.h), k = (h.r * 2.85 * size) / big * (h.wreck ? Math.min(1.42, 0.86 / Math.max(pic.h / big, (0.62 * pic.w) / big)) : 1), hw = (pic.w * k) / 2, hh = (pic.h * k) / 2, R = Math.max(hw, hh), tear = tearOf(cut), still = calm ? 0 : 1;
     // Aiming, it turns its side to where it will fire; held, it strains against the hands, and once it is caught it lies over and only shivers.

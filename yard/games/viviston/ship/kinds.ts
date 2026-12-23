@@ -189,7 +189,7 @@ export const MODELS: Record<string, Kind> = {
 const like = (what: string, origin: Origin, about: string, where: Kind['where'], mass: number): Kind => ({ origin, about, where, mass, ...(THINGS[what]!.up ? { out: 'up' as const } : {}), grow: (g) => THINGS[what]!.draw?.(tools(g), g) });
 const SIDE = [0.9, -0.9, 0.5, -0.5, 1.4, -1.4], BACK = [0, 0.2, -0.2, 0.4, -0.4];
 Object.assign(MODELS, {
-  tongue: like('whip', 'grown', 'a long wet lash', [0.05, 0.8, SIDE], 0.2), fan: like('ticklishBit', 'grown', 'a tuft of feelers that flinch', [0.1, 0.85, SIDE], 0.2),
+  tongue: like('whip', 'grown', 'a long wet lash', [0.05, 0.8, SIDE], 0.2), fan: like('ticklishBit', 'grown', 'a nerve cell with its branches out', [0.1, 0.85, SIDE], 0.2),
   jaw: like('milkTeeth', 'grown', 'a gum with a row of teeth', [0.05, 0.7, SIDE], 0.3), heart: like('badBlood', 'grown', 'a dark heart with its veins on the outside', [0.25, 0.7, SIDE], 0.35),
   lamp: like('readingLamp', 'taken', 'a ring of theirs that pulls', [0.05, 0.8, BACK], 0.2), cable: like('dogLead', 'taken', 'a line wound on a spindle', [0.1, 0.8, [1.5, -1.5, 1.2, -1.2]], 0.15), hook: like('coatHooks', 'taken', 'one iron hook', [0.1, 0.85, SIDE], 0.2),
   horn: like('bootScraper', 'taken', 'the split head of a ram', [0.02, 0.4, SIDE], 0.35), furnace: like('teaUrn', 'taken', 'two rollers of ribbed glass', [0.3, 0.85, SIDE], 0.4), clamp: like('coldHands', 'taken', 'two iron jaws', [0.1, 0.8, [1.4, -1.4, 1.0, -1.0]], 0.3),
