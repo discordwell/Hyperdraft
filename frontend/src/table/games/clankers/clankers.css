@@ -213,6 +213,9 @@
 .clk-hook { width: 0; height: 0; z-index: 2111; }
 .clk-hook svg { position: absolute; width: 40em; height: 44em; left: -20em; top: -16em; }
 .clk-load { width: 0; height: 0; z-index: 2110; } /* before the bench too: it is lifted out of the hand and laid back in it */
+.clk-load[data-theirs] { z-index: 2107; } /* theirs behind their order, and an empty hook behind the sign's words */
+.clk-load[data-theirs] ~ .clk-hook { z-index: 2108; }
+.clk-crane:not(:has(> :is(.clk-load, .clk-taken))) > .clk-hook { z-index: 2049; }
 .clk-load > div { position: relative; transition: width .14s, height .14s, margin .14s; filter: drop-shadow(0 calc(var(--s) * 14px) calc(var(--s) * 9px) rgb(30 24 32 / .4)); }
 .clk-load[data-over] > div { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); }
 .clk-load .clk-photo { width: 100%; height: 100%; border: calc(var(--s) * 6px) solid #fbf4e0; }
@@ -392,6 +395,6 @@
   .clk-box-of-buttons .t-end { order: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path { animation: none !important; } }
-.clk-box-of-buttons .t-reminder { right: 0; top: calc(100% + 5px); bottom: auto; padding: 0; max-width: none; background: none; color: #2b2a22; font-size: 15px; white-space: nowrap; }
+.clk-box-of-buttons .t-reminder { right: 0; top: calc(100% + 9px); bottom: auto; padding: 0; max-width: none; background: none; color: #2b2a22; font-size: 15px; white-space: nowrap; }
 @media (min-width: 701px) { .clk-bench .clk-box-of-buttons:has(.t-reminder) { padding-bottom: calc(var(--s) * 26px); } }
-@media (max-width: 700px) { .clk-box-of-buttons .t-reminder { right: 0; top: auto; bottom: 100%; padding: 1px 7px; background: color-mix(in srgb, var(--t-panel) 88%, transparent); font-size: 13px; } }
+@media (max-width: 700px) { .clk-box-of-buttons .t-reminder { right: 0; top: auto; bottom: calc(100% + 3px); padding: 0 7px; background: var(--t-panel); font-size: 13px; line-height: 1.25; } /* a tab on the edge of the panel, clear of the button and of the numbers above */ }
