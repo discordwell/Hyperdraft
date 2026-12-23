@@ -345,7 +345,7 @@ test("a hand pulled off a ship that it has not caught comes alone, and it is the
 });
 
 test("a lesson stands by the thing it was said of, for its time, and no longer", () => {
-  const ours = { what: "wreck", at: "t1", text: "Held at the end, it's ours." }, ring = { what: "half", at: "f1", text: "Fill the ring to catch it." };
+  const ours = { what: "bleeds", at: "t1", text: "It bleeds until it is closed." }, ring = { what: "half", at: "f1", text: "Fill the ring to catch it." };
   expect(stays({ ...ours, turn: 3 }, ours, 3)).toBe(true);
   expect(stays({ ...ours, turn: 3 }, ours, 4)).toBe(false);
   expect(stays({ ...ours, turn: 3 }, { ...ours, at: "t2" }, 3)).toBe(false);

@@ -228,8 +228,8 @@ export const sound = {
   wound: (harm = 8, how: How = {}): void => say("wound", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 4 : 0, ...how }),
   /** A blow has driven all of her down: she rings with it for two seconds. */
   deep: (harm = 17, how: How = {}): void => say("deep", { gain: harm >= 24 ? 2 : 0, dip: 5, ...how }),
-  /** A blunt blow has got through, and cost her so much at once: louder and lower the more it is, from 3 to 30, and nothing of it goes on (asked for so, 2026-12-23). */
-  batter(harm = 8, { rate = 1, ...how }: How = {}): void { const k = Math.max(0, Math.min(1, (harm - 3) / 27)) ** 0.7; say("batter", { gain: mix(-7, 1.5, k), dip: mix(2, 8, k), ...how, rate: rate * mix(1.09, 0.9, k) }); },
+  /** A blunt blow has got through, and cost her so much at once: louder and lower the more it is, from 3 to 30, and nothing of it goes on. One that comes right after another (`less`) finds her breath gone already (asked for so, 2026-12-23). */
+  batter(harm = 8, { rate = 1, ...how }: How = {}): void { const k = Math.max(0, Math.min(1, (harm - 3) / 27)) ** 0.7; say(how.less === undefined ? "batter" : "pelts", { gain: mix(-7, 1.5, k), dip: mix(2, 8, k), ...how, rate: rate * mix(1.09, 0.9, k) }); },
   shut: (how?: How): void => say("shut", how),
   seal: (how?: How): void => say("seal", how),
   /** She holds her breath: somebody is about to strike. */
@@ -277,8 +277,8 @@ export const sound = {
   // Them. `harm`: what it does. `whose`: by ear one knows who it is.
   /** One of them comes alongside. */
   comes: (how: Whose = {}): void => theirs("comes", how),
-  /** One more comes in the middle of a fight: it has its place 0.6 s later (asked for so, 2026-12-23). */
-  arrives: (how: Whose = {}): void => { say("arrives", { dip: 6 }); theirs("comes", { gain: 4, after: 250, ...how }); },
+  /** One more comes in the middle of a fight: it has its place 0.5 s later (asked for so, 2026-12-23). */
+  arrives: (how: Whose = {}): void => { say("arrives", { dip: 6 }); theirs("comes", { gain: 1, after: 200, ...how }); },
   /** A weapon of theirs in one of her ribs. */
   blow: (weapon: Weapon, harm = 8, { whose = "melk", ...how }: Whose = {}): void => lands(blowOf(weapon, whose), harm, how),
   /** And in the new look what each of them has there: it strikes her with it, or takes something. */

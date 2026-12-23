@@ -5,7 +5,7 @@ export const BAYS = 5, SEATS = 3;
 /**
  * One rack is one cubicle, so what she can carry is seen by counting them: full, empty, or taken by what has grown in (asked for so, 2026-12-23).
  * Each bay has four, and a cubicle's number is its bay times four and its place there: 0 and 1 above the strip, 2 and 3 below it, each time the one nearer her tail first.
- * `hers`: a rack for a container. `part`: that part has grown in, counted as on her strip. `shut`: her hide has grown over it, until she has racks for it. `broken`: a rack she has lost.
+ * `hers`: a rack for a container. `part`: that part has grown in, counted as on her strip. `shut`: a plate of her armour stands in it, until she has racks for it. `broken`: a rack she has lost.
  */
 export type Cubicle = { readonly is: "hers" | "shut" | "broken" } | { readonly is: "part"; readonly part: number };
 /** How many cubicles a bay has. */

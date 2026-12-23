@@ -14,7 +14,7 @@ export type Flank = {
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
   /** her hide where an arm leaves her, and her skin from its elbow on: each arm goes from the one to the other (asked for so, 2026-12-23). Left out, an arm is as it is painted */ tones?: Tones; /** the strip along her middle, where the pieces of her parts stand */ strip?: Colour;
   /** her hold is open: five bays, one at each rib, and what stands in them. Left out, her containers lie behind her ribs as `hold` says */ bays?: Bays;
-  /** the line of her back with the doors of it shut, those doors, and her hide over the cubicles that are not open yet */ armour?: Painted['armour']; doors?: Painted['doors']; closed?: Painted['closed']; /** her body without the posts in the middle of her bays: a machine stands in one of those */ postless?: string;
+  /** the line of her back with the doors of it shut, those doors, and the plates in the cubicles that are not open yet */ armour?: Painted['armour']; doors?: Painted['doors']; closed?: Painted['closed']; /** her body without the posts in the middle of her bays: a machine stands in one of those */ postless?: string;
   /** what is taken in goes in here */ hatch?: Room; /** the panes she looks out of */ eyes?: Painted['eyes'];
 };
 /** Painted bare. Ten openings, and every other rib between them is a lane. */

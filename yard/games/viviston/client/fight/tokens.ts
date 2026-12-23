@@ -7,7 +7,7 @@ import type { Spot } from "./arms-types.ts";
 import { C, font, stood, write } from "./ink.ts";
 
 /** `icon`: none for a number that the ring it stands on explains. `n`: its number. `dots`: in so many turns; none: as this one ends. `of`: which kind of ship comes, for that is seen by its outline. */
-export type Token = { readonly icon?: Icon | undefined; readonly n?: string | number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined };
+export type Token = { readonly icon?: Icon | undefined; readonly n?: string | number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** How high it is, as a part of the others: what is to come is smaller. */ readonly size?: number | undefined };
 /** Where it stands: its corner and its size. */
 export type Stands = Spot & { readonly w: number; readonly h: number };
 
@@ -35,26 +35,35 @@ function outline(kind: string, wide: number, color: string): HTMLCanvasElement |
   return null;
 }
 
-const wide = (g: CanvasRenderingContext2D, { icon: which, n, dots = 0, of }: Token, px: number): { readonly icon: number; readonly n: number; readonly all: number } => {
-  g.font = font(px); const own = which === undefined ? 0 : which === "comes" && of !== undefined && shipOf(of, 0) !== null ? SHIP * HIGH * px : ((WIDE[which] ?? 24) / 24) * HIGH * px, text = n === undefined ? 0 : (which === undefined ? 0 : GAP * px) + g.measureText(String(n)).width;
+const wide = (g: CanvasRenderingContext2D, { icon: which, n, dots = 0, of, size = 1 }: Token, high: number): { readonly icon: number; readonly n: number; readonly all: number } => {
+  const px = high * size; g.font = font(px); const own = which === undefined ? 0 : which === "comes" && of !== undefined && shipOf(of, 0) !== null ? SHIP * HIGH * px : ((WIDE[which] ?? 24) / 24) * HIGH * px, text = n === undefined ? 0 : (which === undefined ? 0 : GAP * px) + g.measureText(String(n)).width;
   return { icon: own, n: text, all: own + text + (dots === 0 ? 0 : (DOT.first + DOT.next * (dots - 1) + DOT.r) * px) };
 };
 /** How wide so many of them are, side by side. */
 export const broad = (g: CanvasRenderingContext2D, all: readonly Token[], px: number, apart = APART): number => all.reduce((n, q) => n + wide(g, q, px).all, apart * px * Math.max(0, all.length - 1));
+/** After a number that comes on so many bays: a small mark for each, a stroke for a cut and a block for a blunt one. A turn is a round dot (asked for so, 2026-12-23). */
+export function each(g: CanvasRenderingContext2D, times: number, cuts: boolean, x: number, y: number, px: number, color: string): void {
+  const wide = 0.26 * px, step = 0.4 * px; g.save(); g.shadowBlur = 0; g.lineCap = "butt"; g.setLineDash([]);
+  for (const [more, tone] of [[0.11 * px, DARK], [0, color]] as const) for (let i = 0; i < times; i++) {
+    const at = x + 0.28 * px + step * i; if (!cuts) { g.fillStyle = tone; g.fillRect(at - more, y - 0.5 * wide - more, wide + 2 * more, wide + 2 * more); continue; }
+    g.strokeStyle = tone; g.lineWidth = 0.13 * px + 2 * more; g.beginPath(); g.moveTo(at + wide + 0.6 * more, y - 0.22 * px - more); g.lineTo(at - 0.6 * more, y + 0.22 * px + more); g.stroke();
+  }
+  g.restore();
+}
 /** The dots after a number that ends at `x`: one for each turn. */
 export function turns(g: CanvasRenderingContext2D, dots: number, x: number, y: number, px: number, color: string): void {
   for (let i = 0; i < dots; i++) { g.beginPath(); g.arc(x + (DOT.first + DOT.next * i) * px, y + 0.06 * px, DOT.r * px, 0, 7); g.lineWidth = 0.18 * px; g.strokeStyle = DARK; g.stroke(); g.fillStyle = color; g.fill(); }
 }
 /** Lays them side by side, their numbers `px` high, and says where each of them stands. */
 export function lay(g: CanvasRenderingContext2D, all: readonly Token[], at: Spot, px: number, align: "left" | "center" | "right" = "center", color: string = C.bone, /** The gap between two, in heights of the number. */ apart = APART): readonly Stands[] {
-  const whole = broad(g, all, px, apart), high = HIGH * px; let x = align === "left" ? at.x : align === "right" ? at.x - whole : at.x - whole / 2;
+  const whole = broad(g, all, px, apart); let x = align === "left" ? at.x : align === "right" ? at.x - whole : at.x - whole / 2;
   return all.map((q) => {
-    const w = wide(g, q, px), paint = q.color ?? color, from = x, ship = q.icon === "comes" && q.of !== undefined ? outline(q.of, w.icon, paint) : null;
+    const w = wide(g, q, px), own = px * (q.size ?? 1), high = HIGH * own, paint = q.color ?? color, from = x, ship = q.icon === "comes" && q.of !== undefined ? outline(q.of, w.icon, paint) : null;
     if (ship !== null) { const h = (w.icon * ship.height) / ship.width; g.drawImage(ship, from, at.y - h / 2, w.icon, h); const r = 0.27 * high, c = { x: from + w.icon - r - 1, y: at.y + 0.3 * high }; g.lineCap = "round"; for (const [line, tone] of [[0.24 * high, DARK], [0.13 * high, paint]] as const) { g.lineWidth = line; g.strokeStyle = tone; g.beginPath(); g.moveTo(c.x - r, c.y); g.lineTo(c.x + r, c.y); g.moveTo(c.x, c.y - r); g.lineTo(c.x, c.y + r); g.stroke(); } }
     else if (q.icon !== undefined) icon(g, q.icon, from + (w.icon - ((WIDE[q.icon] ?? 24) / 24) * high) / 2, at.y, high, paint);
     if (q.icon !== undefined) stood(g, { x: from + w.icon / 2, y: at.y, r: high / 2 });
-    if (q.n !== undefined) write(g, q.n, from + w.icon + (q.icon === undefined ? 0 : GAP * px), at.y, px, paint, "left");
-    turns(g, q.dots ?? 0, from + w.icon + w.n, at.y, px, paint);
+    if (q.n !== undefined) write(g, q.n, from + w.icon + (q.icon === undefined ? 0 : GAP * own), at.y, own, paint, "left");
+    turns(g, q.dots ?? 0, from + w.icon + w.n, at.y, own, paint);
     x += w.all + apart * px; return { x: from, y: at.y - high / 2, w: w.all, h: high };
   });
 }

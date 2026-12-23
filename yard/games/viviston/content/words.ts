@@ -71,7 +71,7 @@ export const RUN_WORDS: RunWords = {
   // "10 more blood at most" was read as "up to 10". The wording is the lead's, 2026-12-22.
   // What she can hold more comes full, and an offer says so.
   bloodMax: (n, came) => `She can hold ${Math.abs(n)} ${n > 0 ? "more" : "less"} blood${(now(came)?.blood ?? 0) > 0 ? `, and gets ${now(came)?.blood} now` : ""}`,
-  racks: (n, came) => `${many(Math.abs(n), "rack")} ${n > 0 ? "more" : "fewer"}${(now(came)?.over ?? 0) > 0 ? `: ${goes(now(came)?.over ?? 0)}` : ""}`,
+  racks: (n, came) => `${many(Math.abs(n), "cubicle")} ${n > 0 ? "more" : "fewer"}${(now(came)?.over ?? 0) > 0 ? `: ${goes(now(came)?.over ?? 0)}` : ""}`,
   days: (n, came) => `${many(n, "day")}${(now(came)?.blood ?? 0) < 0 ? `, and ${-(now(came)?.blood ?? 0)} blood, for no light is lit` : ""}`,
   lights: (n, came) => {
     const got = now(came)?.lights ?? n;

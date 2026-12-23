@@ -41,12 +41,18 @@ export const stillAt = (shuts: boolean, t: number, many: number): readonly numbe
 });
 /** How much light falls in under each leaf that has just risen: it is bright for a moment, and then as it always is. */
 export const lightAt = (shuts: boolean, t: number): readonly number[] => all(shuts, (i) => { if (shuts) return 0; const s = since(false, i, t); return s <= 0 ? 0 : smooth(s / 0.3) * (1 - smooth((s - 0.34) / 0.95)); });
+/** A blunt blow knocks the leaf in that it meets, and by less the one that lies against it: in at once, and both spring back past where they lay and settle, the slower the heavier it was (asked for so, 2026-12-23). `leaf`: from her tail on. `t`: seconds since. */
+export const knocksFor = (harm: number): number => 0.38 + 0.022 * Math.min(20, harm);
+export const knockedAt = (leaf: number, harm: number, t: number): readonly number[] => {
+  const u = t / knocksFor(harm), deep = 0.075 + 0.0085 * Math.min(20, harm), IN = 0.08, way = u <= 0 || u >= 1 ? 0 : u < IN ? Math.sin((Math.PI / 2) * (u / IN)) : Math.exp(-4.4 * (u - IN)) * Math.cos(8 * (u - IN)) * (1 - smooth((u - 0.8) / 0.2));
+  return all(true, (i) => (i === leaf ? deep * way : /* the other one over the same bay */ i === (leaf ^ 1) ? 0.4 * deep * way : 0));
+};
 /** So long after the leaves beside it stand an arm over her back comes up, and it takes so long. */
 const COMES = { after: 0.1, runs: 0.42 } as const;
 /** How far an arm that stands there has come up, `t` seconds after they began to rise: not at all as long as a leaf beside it is on its way. */
 export const grownAt = (t: number, x: number, { flat }: Pick<Doors, 'flat'>): number => { const off = flat.map(({ hinge }) => Math.abs(hinge[0] - x)), near = Math.min(...off) + 30, last = off.reduce((a, d, i) => (d <= near ? i : a), 0); return smooth((t - last * OPENS.each - OPENS.runs - COMES.after) / COMES.runs); };
-/** The doors at one moment, `t` seconds after they began. */
-export type Now = { readonly shut: readonly number[]; readonly tremble: readonly number[]; readonly still: readonly number[]; readonly light: readonly number[] };
+/** The doors at one moment, `t` seconds after they began. `knocked`: how much farther in than shut a leaf is. */
+export type Now = { readonly knocked?: readonly number[]; readonly shut: readonly number[]; readonly tremble: readonly number[]; readonly still: readonly number[]; readonly light: readonly number[] };
 export const nowAt = (shuts: boolean, t: number, { still }: Pick<Doors, 'still'>): Now => ({ shut: shutAt(shuts, t), tremble: trembleAt(shuts, t), still: stillAt(shuts, t, still.length), light: lightAt(shuts, t) });
 
 /** As thick as this a leaf is that is seen from its edge, for how broad it lies; and so far on its way it turns its face. */
@@ -66,7 +72,7 @@ export function doors(g: CanvasRenderingContext2D, sheet: CanvasImageSource, { f
   }
   /** One leaf: `edge`, as it is seen from its edge, else its face. Both turn on the same hinge and are as long and as thick as one another at each moment. The face is whole from the start, under the edge that goes, so nothing is ever seen through a leaf. */
   function leaf(i: number, edge: boolean): void {
-    const how = now.shut[i]!, gone = smooth((how - TURNS[0]) / (TURNS[1] - TURNS[0])); if (edge ? gone >= 1 : how <= TURNS[0]) return;
+    const how = now.shut[i]! + (now.knocked?.[i] ?? 0), gone = smooth((how - TURNS[0]) / (TURNS[1] - TURNS[0])); if (edge ? gone >= 1 : how <= TURNS[0]) return;
     const { cut: [x, y, w, h], at: [ax, ay], hinge: [hx, hy], way } = flat[i]!, end = [way > 0 ? ax + w : ax, ay + h * (way > 0 ? 0.42 : 0.58)] as const, down = Math.atan2(end[0] - hx, hy - end[1]), up = (way * lean * Math.PI) / 180, broad = Math.sin((Math.PI / 2) * clamp(how));
     const stands = upright[way > 0 ? 0 : 1]!, [ux, uy, uw, uh] = stands.cut, /* so long is what stands, for the length of what lies */ short = stands.hinge[1] / Math.hypot(end[0] - hx, end[1] - hy);
     // The middle of the plate as it lies, over the line from its hinge to its tip.

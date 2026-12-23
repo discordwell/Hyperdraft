@@ -80,8 +80,9 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
   const rams = (by: string | null | undefined): boolean => { if (waits === null || by !== waits) return false; waitsFor(null); rammed = performance.now(); return true; };
 
   /** Whose blow was the last, when, and which of its row it was. */
-  let row = { by: "", at: -ROW, nth: 0 };
-  /** One more blow that gets through to her: how it is heard, coming after others. */
+  const NONE = { by: "", at: -ROW, nth: 0 };
+  let row = NONE;
+  /** How softly one more blow is heard that comes after others of the same ship. */
   const inRow = (by: string | null | undefined): How => { const at = performance.now(), nth = by != null && by === row.by && at - row.at < ROW ? row.nth + 1 : 0; row = { by: by ?? "", at, nth }; return nth === 0 ? {} : { less: SOFTER[Math.min(nth, SOFTER.length) - 1]! }; };
 
   /** What somebody strikes her with is in the rib now; what has no weapon is heard by the wound alone. */
@@ -95,6 +96,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
     if (isOfNewLook(kind)) return kind === "fireship" ? undefined : sound.bite(biteOf(kind), n, heavy || isHarrow(by) ? { ...how, gain: 0, dip: 9 } : how);
     if (weapon !== null) sound.blow(weapon, n, { ...how, ...whose(by) });
   };
+  /** One more blow of theirs lands, and how what it does is heard. With what a ship strikes is heard with the first of its row alone: it is one gesture along her, however often it hits (asked for so, 2026-12-23). */
+  const hits = (by: string | null | undefined, n: number, blunt = false): How => { const how = inRow(by); if (how.less === undefined || waits === by) strikes(by, n, {}, blunt); return how; };
   const takes = (by: string | null | undefined): void => {
     const kind = kinds.get(by ?? "") ?? "", tool = takesOf(kind);
     if (isOfNewLook(kind)) return kind === "wrecker" ? sound.taking("magnet") : sound.bite(biteOf(kind));
@@ -140,8 +143,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "strains": return isHarrow(id) ? sound.strains(strained++) : undefined;
       case "tears": if (!isHarrow(id)) return; flung = 0; return sound.tears();
       case "put": return id[0] === "c" ? sound.rack() : sound.lay();
-      // Put away. As she takes home what is hers after a fight it is there at once. In the middle of one a hand carries it in, which is quiet: it is heard as it stands ("stowed"), and after it the hand, which is weaker now (asked for so, 2026-12-23).
-      case "stow": return e.arm === undefined ? sound.stows(away(id)) : undefined;
+      // Put away. A hand carries a thing in, which is quiet: it is heard as it stands ("stowed"), and after it the hand, which is weaker now. What the words put into her is there at once (asked for so, 2026-12-23). What her hands still hold as a fight is won has no cubicle (`rib`): it is only laid by.
+      case "stow": return e.arm !== undefined ? undefined : e.rib != null ? sound.stows(away(id)) : id[0] === "c" ? sound.rack() : sound.lay();
       case "stowed": sound.stows(away(id)); return sound.letGo({ after: TIRED, gain: -8, rate: 0.88 });
       case "sit": return sound.lay();
       // Taken up, and put back where it was.
@@ -164,7 +167,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
       // What holds is heard as a weight that she takes in the bone; what does not says so as it is gone (asked for so, 2026-12-23).
-      case "block": strikes(e.by, n); return id[0] !== "c" || e.left === 0 ? undefined : sound.rack({ gain: 4, rate: 0.88 });
+      case "block": { const how = hits(e.by, n); return id[0] !== "c" || e.left === 0 ? undefined : sound.rack({ ...how, gain: 4, rate: 0.88 }); }
       // What her hands do to a hull is heard as they press.
       case "hurt": {
         if (n <= 0 || e.by === "hands" || e.by === "bleeding") return;
@@ -187,12 +190,12 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       }
       case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
-      case "wound": { const was = rammed, how = inRow(e.by); strikes(e.by, n, how);
+      case "wound": { const was = rammed, how = hits(e.by, n);
         // All that a heavy blow does to her is in the ram already: with it both together were over the ceiling.
         if (rammed !== was) return sound.wound(n, { after: 80, gain: -5 });
         sound.wound(n, { ...how, after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { ...how, after: 1000 * weighs(n).stop }) : undefined; }
       // A blunt one opens nothing: what it is struck with leads, and all of her is pushed by it. Nothing of it rings on, however heavy it is (asked for so, 2026-12-23).
-      case "batter": { const was = rammed, how = inRow(e.by); strikes(e.by, n, how, true); return sound.batter(n, { ...how, after: BEHIND, ...(rammed !== was ? { gain: -5 } : {}) }); }
+      case "batter": { const was = rammed, how = hits(e.by, n, true); return sound.batter(n, { ...how, after: BEHIND, ...(rammed !== was ? { gain: -5 } : {}) }); }
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
@@ -240,6 +243,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
     },
     say: (e) => {
       if (e.t !== "strains" && e.t !== "over") strained = 0;
+      // Whoever sets out anew, and every new turn, begins a row of its own.
+      if (e.t === "looms" || e.t === "ends") row = NONE;
       if (e.t === "enter" && e.id !== undefined && e.kind !== undefined) kinds.set(e.id, e.kind);
       if (e.t === "break") alike(e.wreck, e.id);
       if (e.t === "snatch") alike(e.id, e.from);

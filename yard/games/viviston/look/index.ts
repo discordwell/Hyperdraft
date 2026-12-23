@@ -26,7 +26,7 @@ export const whale: HerBody = {
     // Her arms are wanted as soon as she is there: they are sent for with her.
     void drawn().then((m) => m.brings()).catch(() => undefined); const made = import('./her.ts').then(async (m) => (it = await m.makeHer(host, how)));
     return {
-      coming: () => it === null || it.coming(), place: (id, level) => it?.place(id, level) ?? null, under: (x) => it?.under(x) ?? null, pick: (x, y) => it?.pick(x, y) ?? null, paint: (box) => it?.paint(box) ?? null, canvas: () => it?.canvas() ?? null, haul: async (what) => (await (await made).haul?.(what)) ?? null,
+      coming: () => it === null || it.coming(), place: (id, level) => it?.place(id, level) ?? null, under: (x) => it?.under(x) ?? null, pick: (x, y) => it?.pick(x, y) ?? null, paint: (box) => it?.paint(box) ?? null, canvas: () => it?.canvas() ?? null, /* before she is there no door of hers has fallen */ falls: () => it?.falls() ?? 0, grown: (x) => it?.grown(x) ?? 1, haul: async (what) => (await (await made).haul?.(what)) ?? null,
       tell: async (what: Told) => { await (await made).tell(what); },
     };
   },

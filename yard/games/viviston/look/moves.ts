@@ -60,12 +60,22 @@ export const RAKES = way(0.3, rakes(1), { slant: 2.6, again: way(0.3, rakes(0.35
 /** A Bitaxi hangs high and still, turns its bow to where it goes, is there in one line, and is gone again before one has looked (asked for so, 2026-12-23). `deep`: how far beyond the touch it goes. */
 const stoops = (t: number, deep: number): Pick<Pose, 'near' | 'leans'> => ({ near: t < 0 ? -0.04 * up(-0.7, -0.35, t) + 1.04 * fall(-0.26, 0, t, 1.7) : 1 + deep * up(0, 0.05, t) - (1 + deep) * up(QUICK, QUICK + AWAY, t), leans: t < 0 ? up(-0.7, -0.3, t) : 1 - up(QUICK + 0.2, QUICK + 0.6, t) });
 const QUICK = 0.12, AWAY = 0.34, SWIFT = { sets: SETS, stays: QUICK, home: 0.62, still: true } as const;
-/** The Peregrine is one lance: it goes into her as deep as its steel is long. */
-export const STOOPS = way(1.5, (t) => ({ ...stoops(t, 0.09), open: up(-0.01, 0.05, t) * (1 - up(QUICK, QUICK + 0.08, t)), bite: up(-0.02, 0.02, t) * (1 - up(0.1, 0.2, t)) }), SWIFT);
+/** The Peregrine is one lance, and as long as all the rest of it: it rises until there is room under it to turn its point down, comes straight down out of there as deep into her as its steel is long, and is drawn straight out again. `late`: how far its ribs are laid on. */
+export const STOOPS = way(1.5, (t) => ({
+  near: t < 0 ? 0.8 * up(-0.7, -0.3, t) + 0.2 * fall(-0.26, 0, t, 1.7) : 1 - up(0.4, 0.74, t), up: t < 0 ? 190 * up(-0.75, -0.42, t) * (1 - fall(-0.26, 0, t, 1.9)) : -10 * up(0, 0.05, t) * (1 - up(QUICK, 0.2, t)) + 190 * up(QUICK, 0.38, t) * (1 - up(0.46, 0.74, t)), leans: t < 0 ? up(-0.7, -0.34, t) : 1 - up(0.36, 0.74, t),
+  late: t < 0 ? up(-0.42, -0.2, t) : 1 - up(QUICK + 0.2, QUICK + 0.5, t), bite: up(-0.02, 0.02, t) * (1 - up(0.1, 0.2, t)),
+}), SWIFT);
 /** The Shrike opens its two blades a little wider on the way, has the wrist between them, and shuts. */
-export const SNIPS = way(1.5, (t) => ({ ...stoops(t, 0), open: t < 0 ? -0.4 * up(-0.5, -0.2, t) * (1 - fall(-0.06, 0, t, 1)) + fall(-0.06, 0, t, 1) : 1 - up(0.3, 0.6, t), bite: up(-0.02, 0.02, t) * (1 - up(0.1, 0.2, t)) }), SWIFT);
-/** The Lyrebird stays far: it folds its fan up over itself, and beats once with all of it, flat on (asked for so, 2026-12-23). `open`: 0 as it hangs there, down to -1 folded, 1 spread and through. */
-export const BEATS = way(0, (t) => ({ near: t < 0 ? -0.05 * up(-0.7, -0.2, t) * (1 - fall(-0.16, 0, t, 1)) : 0.035 * up(0, 0.06, t) * (1 - up(0.2, 0.7, t)), open: t < 0 ? -up(-0.7, -0.24, t) * (1 - fall(-0.17, 0, t, 1.6)) + fall(-0.17, 0, t, 1.6) : 1.12 - 0.12 * up(0, 0.08, t) - up(0.18, 0.62, t) }), { stays: 0.2, home: 0.5, still: true });
+const SNIPS = way(1.5, (t) => ({ ...stoops(t, 0), open: t < 0 ? -0.4 * up(-0.5, -0.2, t) * (1 - fall(-0.06, 0, t, 1)) + fall(-0.06, 0, t, 1) : 1 - up(0.3, 0.6, t), bite: up(-0.02, 0.02, t) * (1 - up(0.1, 0.2, t)) }), SWIFT);
+/** Where it goes for no hand it shuts them first, and goes in with both as one point (`late`). That is so far before the place where they cut, in points. */
+export const STABS = way(1.5, (t) => ({ ...stoops(t, 0.05), open: t < 0 ? up(-0.52, -0.3, t) : 1 - up(0.36, 0.7, t), late: 1, bite: up(-0.02, 0.02, t) * (1 - up(0.1, 0.2, t)) }), { ...SWIFT, along: 138, cuts: SNIPS });
+/** The Lyrebird lays its blades side by side to one comb, falls straight down on her, and on the way they stand apart until their points are a line over two bays. The left half of them goes in, then the right half while the first is still there, and it tears all of them out at once (asked for so, 2026-12-23).
+ * `open`: how far they are laid together, `late`: how far they stand apart, `out`: how far the right half has come after the left. */
+const BAY = 54, IN = 0.26, forks = (side: -1 | 1) => (t: number): Pose => ({
+  near: t >= 0 ? 1 + 0.03 * up(0, 0.05, t) - 1.03 * up(IN, IN + AWAY, t) : side < 0 ? stoops(t, 0).near : 1, aside: -side * BAY, leans: t < 0 ? (side < 0 ? up(-0.7, -0.3, t) : 1) : 1 - up(IN + 0.2, IN + 0.6, t), side,
+  open: t < 0 ? (side < 0 ? up(-0.68, -0.3, t) : 1) : 1 - up(IN + 0.2, IN + 0.62, t), late: t < 0 ? (side < 0 ? up(-0.3, -0.03, t) : 1) : 1 - up(IN + 0.04, IN + 0.26, t), out: side < 0 ? 0 : fall(-0.13, 0, t, 1.7), bite: up(-0.02, 0.02, t) * (1 - up(0.12, 0.22, t)),
+});
+export const FORKS = way(0, forks(-1), { ...SWIFT, stays: IN, home: 0.66, lies: -1.42, again: way(0, forks(1), { ...SWIFT, stays: IN, home: 0.66, lies: -1.42 }) });
 /** The two Albatrosses stay up where they are: the line between them is drawn down over a rib, tight, and saws there (asked for so, 2026-12-23). `out`: how far down it is. */
 export const SAWS = way(0, (t) => ({ near: 0, out: t < 0 ? fall(-0.34, 0, t, 1.7) : 1 - up(0.5, 0.85, t), bite: up(-0.02, 0.03, t) * (1 - up(0.42, 0.52, t)) }), { stays: 0.5, home: 0.45, still: true });
 /** The Rook flies a loop: down along her in a bend, point first into the rib, and out of it on the other side before a hand could shut. */
@@ -74,8 +84,8 @@ export const DARTS = way(1.5, (t) => ({ ...stoops(t, 0), near: t < 0 ? 1.02 * fa
 export const CHOPS = way(0, (t) => ({ ...stoops(t, 0.03), near: t < 0 ? stoops(t, 0.03).near : 1 + 0.03 * up(0, 0.05, t) - 1.03 * up(0.3, 0.3 + AWAY, t), aside: 46 * up(0.03, 0.3, t), leans: t < 0 ? up(-0.7, -0.3, t) : 1 - up(0.45, 0.9, t), bite: up(-0.02, 0.02, t) * (1 - up(0.24, 0.34, t)) }), { ...SWIFT, stays: 0.3, lies: -1.42 });
 /** The Oxpecker is there as quickly as the others, but stays: it leans on its drill and drinks. */
 export const DRILLS = way(1.5, (t) => ({ ...stoops(t, 0.05), near: t < 0 ? stoops(t, 0.05).near : (1 + 0.05 * up(0, 0.3, t) + 0.006 * Math.sin(t * 70) * (1 - up(0.45, 0.5, t))) * (1 - up(0.5, 0.5 + AWAY, t)), leans: t < 0 ? up(-0.7, -0.3, t) : 1 - up(0.7, 1.1, t), bite: up(-0.02, 0.03, t) * (1 - up(0.4, 0.5, t)) }), { ...SWIFT, stays: 0.5 });
-/** The Magpie lays its loop round what it takes, and is gone. */
-export const NOOSES = way(1.5, (t) => stoops(t, 0), SWIFT);
+/** The Magpie lays its loop round what it strikes, draws it shut there with a jerk, and is gone with it. `open`: how far that is shut. */
+export const NOOSES = way(1.5, (t) => ({ ...stoops(t, 0), near: t < 0 ? stoops(t, 0).near : 1 - 0.05 * up(0.07, 0.13, t) + 0.012 * Math.sin(t * 80) * up(0.1, 0.14, t) * (1 - up(0.22, 0.3, t)) - 0.95 * up(0.3, 0.3 + AWAY, t), leans: t < 0 ? up(-0.7, -0.3, t) : 1 - up(0.5, 0.9, t), open: up(0, 0.1, t) * (1 - up(0.55, 0.9, t)), bite: up(0.05, 0.1, t) * (1 - up(0.2, 0.3, t)) }), { ...SWIFT, stays: 0.3 });
 /** The Eider goes along her side, softly, with all its edges. */
 export const RUBS: Way = { ...SLIDES, still: true, pose: (t) => ({ ...SLIDES.pose(t), bite: 0.4 * (SLIDES.pose(t).bite ?? 0) }) };
 /** It stays where it is: what it does is done by others, or at its own place. */

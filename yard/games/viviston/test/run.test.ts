@@ -210,7 +210,7 @@ describe("what a fight pays", () => {
   test("of several parts at once each asks for its own place, before the page that waits", () => {
     const s = find(isAt("graveyard"), 3);
     const parts = at(s, "graveyard").things.map((t, i) => ({ ...t, hands: 0, i })).filter((t) => t.card !== null).slice(0, 2);
-    const lifted = press({ ...s, containers: s.racks - grafted(s) - 1, place: { at: "graveyard", things: parts } }, "lift:0", "lift:1", "done");
+    const lifted = press({ ...s, racks: grafted(s) + 4, containers: 3, place: { at: "graveyard", things: parts } }, "lift:0", "lift:1", "done");
     expect(lifted.asks).toMatchObject([{ ask: "room", card: { id: parts[1]?.card?.id } }]);
     expect(press(lifted, "over:container").asks).toHaveLength(0);
   });

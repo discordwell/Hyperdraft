@@ -1,5 +1,5 @@
 // The page after a fight in the new look is the fight gone quiet (asked for so, 2026-12-23). She stands where she stood, and what she caught is in her
-// hands: each part that can be had of one wreck, and the wreck itself; the other wrecks wait in hands along her back. A part is pulled to her ribs and is built in, anything of a wreck to
+// hands: each part that can be had of one wreck, and the wreck itself; the other wrecks wait in hands along her back, or in the cubicle where she stowed them. A part is pulled to her ribs and is built in, anything of a wreck to
 // her mouth is eaten, to her racks is stripped; or a press lifts it, and a press on the place puts it there (`carry.tsx`).
 
 import type { CSSProperties, FocusEvent, PointerEvent as Pointed, ReactNode } from "react";
@@ -36,6 +36,9 @@ import { WIDE } from "./row.ts";
 import { partIn } from "./parts.ts";
 import { pictureOf } from "./station.tsx";
 import { standsOf } from "./stand.ts";
+import { Stowed, inCubicle, useStands } from "./stowed.tsx";
+import type { Berths } from "./stows.ts";
+import { berthsBy, cubicleOf } from "./stows.ts";
 import { brings, picturesOf, useTogether } from "./there.ts";
 
 /** Where a thing can be pulled to, and what comes of it there. */
@@ -52,8 +55,15 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   // The one the player has brought up; else the first that is still to be dealt with.
   const [chosen, choose] = useState<number | null>(null), says = useFirst(), [near, nears] = useState<string | null>(null), took = useRef<Took | null>(null);
   const open = page.wrecks.flatMap((w, i) => (w.fate === null ? [i] : [])), shown = chosen !== null && open.includes(chosen) ? chosen : (open[0] ?? -1);
-  const { up, waiting } = useMemo(() => roomFor((more) => layOf(box, page.wrecks, shown, open.filter((i) => i !== shown), arms, more), phone), [box, page.wrecks, shown, open.join(), arms]);
-  const hands = [...up, ...waiting].map(inHand), come = useTogether(hands.flatMap(picturesOf));
+  const hold = { all: obs.racks.all, parts: obs.racks.parts, containers: obs.containers }, was = useRef<Berths | null>(null), berths = berthsBy(hold, page.wrecks, was.current), some = page.wrecks.some((w) => w.at !== undefined);
+  useEffect(() => { was.current = berths; }); useStands(some ? berths : null);
+  /** The cubicle a wreck stands in as long as it is not its turn, and the one that was up before this one. */
+  const inHer = page.wrecks.map((w) => cubicleOf(hold, w, berths)), last = useRef({ now: shown, before: -1 }); if (last.current.now !== shown) last.current = { now: shown, before: last.current.now };
+  const stowed = open.filter((i) => i !== shown && inHer[i] !== null), waits = open.filter((i) => i !== shown && inHer[i] === null);
+  const { up, waiting } = useMemo(() => roomFor((more) => layOf(box, page.wrecks, shown, waits, arms, more), phone), [box, page.wrecks, shown, waits.join(), arms]);
+  /** It comes out of its cubicle, and goes back into it, as large as it stands there. */
+  const outOf = (t: HandSpot): NonNullable<InHand["from"]> => () => { const at = inHer[t.wreck], p = at == null ? null : inCubicle(at); return p === null ? null : { x: p.x, y: p.y, s: p.w / (t.thing.w * k * WRECK) }; };
+  const hands = [...up, ...waiting].map((t) => (t.card === null && inHer[t.wreck] != null ? { ...inHand(t), from: outOf(t) } : inHand(t))), come = useTogether(hands.flatMap(picturesOf));
   const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : /* a part joins her, and only the wreck itself goes in by the hatch or to her racks (asked for so, 2026-12-23) */ t.card !== null ? false : goal === "racks" ? page.strip.open && !page.feasts : true);
   const buttonOf = (t: HandSpot, goal: Goal): HTMLButtonElement | null => root.current?.querySelector<HTMLButtonElement>(`.hf-put[data-action-key="${keyOf(t, goal)}"]`) ?? null;
   const { carried, at, root, thing, place, page: pressed, back } = useCarry<Goal>({
@@ -85,10 +95,12 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   // What the next wrecks have is in her hands at once when it is their turn.
   useEffect(() => { for (const c of page.wrecks.flatMap((w) => w.parts)) { const own = partIn(c.id); if (own !== null) void brings(own); } }, [page.wrecks]);
   /** What she eats goes to her mouth, what is left of a wreck away; a part that she builds in has a way of its own (`move/arrive.tsx`). */
-  const leaves = (id: string): { readonly to: Spot | null } | null => {
-    const [verb, wreck, card] = took.current?.key.split(":") ?? [], [mine, find] = id.split(":");
+  const leaves = (id: string): { readonly to: (Spot & { readonly s?: number }) | null } | null => {
+    const [verb, wreck, card] = took.current?.key.split(":") ?? [], [mine, find] = id.split(":"), i = Number(mine), at = page.wrecks[i]?.at;
+    // The turn of another has come, and it is put back.
+    if (find === "wreck" && stowed.includes(i)) { const p = inCubicle(at!); return p === null ? null : { to: { x: p.x, y: p.y, s: 0.8 } }; }
     if (mine !== wreck || (verb === "graft" && find === card)) return null;
-    return { to: verb === "eat" ? (onHer()?.mouth ?? null) : null };
+    return { to: verb === "eat" ? (onHer()?.mouth ?? null) : /* what is left of it is a container where it stood */ verb === "strip" && at !== undefined ? inCubicle(at) : null };
   };
   // Under the name of every wreck, with the signs of the drops at her mouth and her racks (asked for so, 2026-12-23).
   const worth = (foe: string, named = false): ReactNode => <Worth foe={foe} named={named} blood={page.eat} containers={page.strip.n} both={page.feasts} open={page.feasts || page.strip.open} small={phone} />;
@@ -114,7 +126,8 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
           ))}
         </section>
         {waiting.map((t) => <button key={t.id} type="button" className="hf-waits" data-end={t.end} data-control={`wreck-${t.wreck}`} {...(now === null ? {} : { "data-off": "" })} style={{ ...placed(t.all), "--wide": `${t.thing.w}px` } as CSSProperties} onClick={(e) => { e.stopPropagation(); if (now !== null) back(); choose(t.wreck); }}><Find t={t} held={false} />{worth(t.foe, true)}</button>)}
-        <Goals looked={looked} lifted={now !== null} goal={goal} can={can} box={box} obs={obs} says={{
+        {stowed.map((i) => <Stowed key={`in${i}`} at={inHer[i]!} foe={page.wrecks[i]!.foe} n={i} says={{ title: nameOf(page.wrecks[i]!.foe), line: WRECKS.worth(page.eat, page.feasts || page.strip.open ? page.strip.n : null, page.feasts) }} box={box} off={now !== null} back={last.current.before === i} onPress={() => { if (now !== null) back(); choose(i); }} />)}
+        <Goals looked={looked} lifted={now !== null} goal={goal} can={can} box={box} obs={obs} into={page.wrecks[shown]?.at ?? null} says={{
           ribs: <>{looked?.card != null && faceOf(looked.card).name}{page.graft.overboard && <small><Exchange obs={obs} room={page.graft} /></small>}</>,
           mouth: <><Mark name="blood" size={phone ? 13 : 19} />{obs.blood} → <u>{obs.blood + page.eat}</u>{page.feasts && page.strip.n > 0 && <><Icon id="box" size={phone ? 14 : 21} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></>}</>,
           racks: page.strip.open ? <><Icon id="box" size={phone ? 14 : 21} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></> : <>No free cubicle</>,
@@ -122,7 +135,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
           {(g) => <span {...place(g)}>{(g === "ribs" ? up.filter((t) => t.card !== null) : up.slice(0, 1)).map((t) => <ActionButton key={t.id} actionKey={keyOf(t, g)} className="hf-put" control={`${DOES[g]}-${t.wreck}`} tip={null} attrs={now !== null && can(g, now) && (g !== "ribs" || t.id === now.id) ? { "data-on": "" } : {}}>{null}</ActionButton>)}</span>}
         </Goals>
         {/* These words, only the first two times, and there until something is taken (asked for so, 2026-12-23). */}
-        {says && page.strip.open && !page.feasts && page.wrecks.every((w) => w.fate === null) && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one.</p>}
+        {says && page.strip.open && !page.feasts && page.wrecks.every((w) => w.fate === null) && <p className="hf-pull" {...(phone || waiting.length > 0 ? { "data-aside": "" } : {})}>Take one.</p>}
       </div>
     </Page>
   );
@@ -176,7 +189,7 @@ function Picture({ t }: { readonly t: HandSpot }): ReactNode {
  * She says herself where a thing can go: a rib is lit, a rack opens, her mouth opens, and what it comes to stands there: no button does (asked for so, 2026-12-23).
  * They do while something is pointed at, and while it is up they are what is pressed for it.
  */
-function Goals({ looked, lifted, goal, can, box, obs, says, full, eats, children }: { /** What was put last went to her mouth, just now. */ readonly eats: () => boolean; readonly looked: HandSpot | null; readonly lifted: boolean; readonly goal: Goal | null; readonly can: (g: Goal, t: HandSpot) => boolean; readonly box: Props["box"]; readonly obs: { readonly containers: number; readonly racks: { readonly all: number } }; readonly says: Readonly<Record<Goal, ReactNode>>; /** Her racks take nothing: they say so, and are not lit. */ readonly full: boolean; readonly children: (g: Goal) => ReactNode }) {
+function Goals({ looked, lifted, goal, can, box, obs, into, says, full, eats, children }: { /** The cubicle that its container will stand in, if it was stowed. */ readonly into: number | null; /** What was put last went to her mouth, just now. */ readonly eats: () => boolean; readonly looked: HandSpot | null; readonly lifted: boolean; readonly goal: Goal | null; readonly can: (g: Goal, t: HandSpot) => boolean; readonly box: Props["box"]; readonly obs: { readonly containers: number; readonly racks: { readonly all: number } }; readonly says: Readonly<Record<Goal, ReactNode>>; /** Her racks take nothing: they say so, and are not lit. */ readonly full: boolean; readonly children: (g: Goal) => ReactNode }) {
   // Her jaws are shut when what she eats is inside, and not before (asked for so, 2026-12-23).
   const shuts = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // All of them alike, and the one that it is over more than the others.
@@ -184,12 +197,12 @@ function Goals({ looked, lifted, goal, can, box, obs, says, full, eats, children
   useEffect(() => {
     const ship = her(), goals = onHer();
     if (ship === null || goals === null) return;
-    const next = ship.place(`rack:${Math.min(obs.containers, obs.racks.all - 1)}`)?.x ?? goals.racks.x;
+    const next = (into === null ? null : ship.place(`cubicle:${into}`))?.x ?? ship.place(`rack:${Math.min(obs.containers, obs.racks.all - 1)}`)?.x ?? goals.racks.x;
     // Each lamp is in the bay where what it is for is let go.
     clearTimeout(shuts.current);
     if (mouth === 0 && eats()) shuts.current = setTimeout(() => { void her()?.tell({ gapes: 0 }); }, SHUTS * pace());
     void ship.tell({ ...(mouth === 0 && eats() ? {} : { gapes: mouth }), lamps: [{ x: goals.ribs.x, on: ribs }, { x: next, on: racks }] });
-  }, [ribs, mouth, racks]);
+  }, [ribs, mouth, racks, into]);
   useEffect(() => () => { clearTimeout(shuts.current); void her()?.tell({ lamps: [] }); setTimeout(() => { void her()?.tell({ gapes: 0 }); }, eats() ? SHUTS * pace() : 0); }, []);
   return <Places all={GOALS} where={onHer} box={box} lifted={lifted} goal={goal} shows={(g) => on(g) > 0} none={(g) => g === "racks" && full && looked !== null && looked.card === null} says={says}>{children}</Places>;
 }
