@@ -25,7 +25,7 @@ it.each(FIGHTS)("%s: what is told comes", (id) => {
     if (!went.ok) throw new Error(`refused: ${JSON.stringify(action)}`);
     if (action.t === "endTurn" && went.state.screen.screen === "encounter" && o.screen.view === "encounter" && o.screen.incoming !== null) {
       const came = flat(went.events).reduce((sum, e) => (e.e === "hit" && e.target.unit === "player" && e.attack ? sum + e.amount : sum), 0);
-      expect(came, o.screen.enemies.map((e) => e.intent?.text).join(" / ")).toBe(o.screen.incoming.total);
+      expect(came, o.screen.enemies.map((e) => e.intent?.text).join(" / ")).toBe(o.screen.incoming.total + (o.screen.incoming.early?.total ?? 0));
     }
     state = went.state;
   }
