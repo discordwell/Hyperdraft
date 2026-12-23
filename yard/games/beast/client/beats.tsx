@@ -55,6 +55,8 @@ import { LAST_DOOR, THUMB_AT, THUMB_MS, lastDoor, slamFor } from "./last-door.ts
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { ALL_ALONG, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { quietOf } from "./quiet.ts";
+import type { Quiet } from "./quiet.ts";
 import { GREY_MAN } from "./all-along.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
@@ -106,6 +108,15 @@ const HOLD = {
 function hold(ms: number, at: At, n: number | null = null): Beat {
   return { beat: "hold", ms: at.level === "off" ? (n === null ? 0 : readMs(n)) : ms };
 }
+
+/**
+ * The quiet before a boss (quiet.ts). The tape is laid from its end, so where the replay plays faster it begins part way
+ * in and never runs on over his name. A press is over the quiet at once, and he comes in as ever.
+ */
+const quietBeats = (q: Quiet): readonly Beat[] => [
+  { beat: "sound", sound: q.sound, lands: q.tape + q.still },
+  { beat: "hold", ms: q.tape + q.still, press: "over" },
+];
 
 /**
  * A stamp of the cage's own on a thing (it ran in, it panics, it holds a prize, it was calmed): no count of its own, so
@@ -1200,7 +1211,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "encounterEnded":
       // The win is heard as he puts his thumb up (`wonBeats`), or with the page where the fight ends without that.
       return [{ beat: "cut" }, ...(e.result === "victory" && lastFor(at) === null ? [{ beat: "sound", sound: "fight.won" } as const] : [])];
-    case "encounterStarted":
+    case "encounterStarted": {
+      const quiet = at.level === "off" ? null : quietOf(e.case as string);
+      return [{ beat: "cut" }, ...(quiet === null ? [] : quietBeats(quiet))];
+    }
     case "day":
     case "runEnded":
       return [{ beat: "cut" }];
