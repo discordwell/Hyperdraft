@@ -45,6 +45,9 @@ export type Slice = Pt & { readonly foot: number };
 /** Where the part of an animal its drawing names `tip` is, and how big, where that is a round thing (`userData.r`). */
 export type Tip = Pt & { readonly r: number };
 
+/** What one's eye is called among the marks of a cast. */
+export const eyeMark = (who: string): string => `eye:${who}`;
+
 export type Cast = {
   size(w: number, h: number, ratio: number): void;
   draw(list: readonly Figure[], m: Measure): void;
@@ -378,7 +381,7 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
         }
         if (x.eye === true && a.eye !== null) {
           a.group.updateMatrixWorld(true);
-          marks.set(`eye:${x.id}`, onStage(a.eye.getWorldPosition(at)));
+          marks.set(eyeMark(x.id), onStage(a.eye.getWorldPosition(at)));
         }
         if (a.maw !== null) {
           a.group.updateMatrixWorld(true);

@@ -1,6 +1,6 @@
 // What is bought, taken and practised goes home over the page (../homing.tsx), and the page never waits for it, in a real
 // browser by a real mouse at 1728 by 934: a card bought and the shop left at once; two things bought one after the other;
-// a card practised with the next stop pressed over it; a night slept, a keepsake taken, a card pressed on its way out of the one that was beaten, and a way of an Unknown; and with motion off
+// a card practised with the next stop pressed over it; a night slept, a keepsake taken, one pressed on its way out of the one that was beaten, and a way of an Unknown; and with motion off
 // nothing in the air; and on a phone LEAVE stays free under the word of who stays home. After each the page has nothing left of it: no layer, nothing hidden, the bar's numbers its own.
 // On a page served by packages/shell/bin/live.ts, from yard/:
 //   node games/pelagic/client/test/homing.browser.ts [--url http://127.0.0.1:5301/]

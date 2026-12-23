@@ -16,7 +16,7 @@ import { coast, svg } from "../skin/sea.ts";
 import { makesWebgl2 } from "../skin/theatre.ts";
 import { lostNow } from "./bar.tsx";
 import type { Cast, Figure } from "./board/cast.ts";
-import { castFlat, onSheet } from "./board/cast.ts";
+import { castFlat, eyeMark, onSheet } from "./board/cast.ts";
 import type { Beaten, Solid } from "./board/left.ts";
 import { lainIn, lying, takes } from "./board/left.ts";
 import type { Measure, Pt } from "./board/measure.ts";
@@ -164,7 +164,7 @@ export function Stilled(props: StilledProps) {
       // Her plate goes with her.
       const plate = document.querySelector<HTMLElement>("[data-her-plate]"), off = (her.x - p.her.x) * p.u.k;
       if (plate !== null) plate.style.translate = Math.abs(off) < 0.3 ? "" : `${off.toFixed(1)}px`;
-      const paints = arm.out > 0.01, eye = lain === null ? undefined : animals.marks().get("eye"), lid = beaten === null ? null : eyeAt(beaten.art);
+      const paints = arm.out > 0.01, eye = lain === null ? undefined : animals.marks().get(eyeMark(lain.figure.id)), lid = beaten === null ? null : eyeAt(beaten.art);
       if (!paints && painted && (had === null || t > 3)) return;
       painted = !paints;
       const k = (c2.height / h) * p.u.k;
