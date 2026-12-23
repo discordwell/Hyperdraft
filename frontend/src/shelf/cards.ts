@@ -47,9 +47,9 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'See which lies it could be', at: '2026-12-23T03:20:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'Twelve cards have a new trick.', at: '2026-12-22T15:05:00Z' } },
+    news: { said: 'Two cards cost less than before', at: '2026-12-23T05:03:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'A lock marks Debt taken today', at: '2026-12-23T03:55:00Z' } },
+    news: { said: 'Two Cash on your first day', at: '2026-12-23T05:45:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box

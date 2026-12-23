@@ -118,7 +118,7 @@
 /* what it can do, where its card has it printed, with the numbers as they are now */
 .pk-strikes { position: absolute; left: 3.4%; right: 3.4%; bottom: 2.6%; display: grid; grid-auto-rows: minmax(min-content, calc(104 * var(--u))); align-content: center; gap: calc(6 * var(--u)); min-height: 43%; padding: calc(8 * var(--u)) calc(7 * var(--u)) calc(16 * var(--u)); border-radius: calc(9 * var(--u)); background: rgb(247 250 251 / .84); backdrop-filter: blur(calc(9 * var(--u))) saturate(1.3); z-index: 1; }
 [data-holding] .pk-strikes { pointer-events: none; }
-.pk-struck { position: absolute; inset: 0; z-index: 5; cursor: pointer; }
+.pk-whom { position: absolute; inset: 0; z-index: 5; cursor: pointer; }
 .pk-strikes p { grid-column: 1 / -1; margin: 0; font-size: calc(14 * var(--u)); line-height: 1.18; font-weight: 500; }
 .pk-power { padding: calc(3 * var(--u)) calc(6 * var(--u)) calc(4 * var(--u)); border-radius: calc(10 * var(--u)); }
 .pk-power::after { display: none; }

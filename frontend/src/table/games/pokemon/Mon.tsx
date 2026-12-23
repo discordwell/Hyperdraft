@@ -406,7 +406,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
   const then = !ghost && preview && hold ? (preview.board as PokemonBoard).cards[id] : undefined;
   const becomes = then && typeof then.name === 'string' && then.name !== card.name && then.art ? then : null;
   const instead = becomes ?? (comes ? find(comes) : undefined);
-  // A finger that has touched an attack touches whom it is to hit.
+  // Who has pressed an attack presses whom it is to hit.
   const struck = !hold && whose === 'foe' && aimed?.kind === 'attack' && aimed.targets.includes(id) ? aimed : null;
   const tool = card.tool ?? (then && typeof then.tool?.name === 'string' ? then.tool : null);
   const notes = card.notes ?? [];
@@ -425,7 +425,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
         <i className="pk-white" aria-hidden />
         {falls && !card.fallen && <span className="t-fate" data-kind="dies" />}
         {!ghost && <LaidOn id={id} name={card.name} />}
-        {struck && <span className="pk-struck" data-own-touch="" onPointerDown={(e) => { e.stopPropagation(); make(struck); }} />}
+        {struck && <span className="pk-whom" data-own-touch="" onPointerDown={(e) => { e.stopPropagation(); make(struck); }} />}
       </div>
       <Hp id={id} card={becomes ? { ...card, hp: becomes.hp } : card} left={card.hp_left ?? 0} />
       {(card.conditions?.length || notes.length) ? (
