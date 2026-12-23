@@ -55,13 +55,14 @@ describe("Loy in the open", () => {
     }
   });
 
-  it("smells a moult: his sign says what he comes with, and so does the page while the moult is pointed at", () => {
+  it.each([[], ["horn"]])("comes for the cast a moult leaves, whatever keeps foes from smelling it: his sign says with what, and so does the page while the moult is pointed at", (...relics) => {
     const state = running();
+    state.run.relics.push(...(relics as unknown as typeof state.run.relics));
     enc(state).player.block = 25;
     const { o, now, loy } = page(state), shell = now.mech!["moult"] as unknown as MoultView, then = o.climb!;
-    expect(sign(state, "Smells a moult")!.tip).toBe("Moult while Loy is not attacking, and Loy comes for the cast you leave: Boathook, 30.");
+    expect(sign(state, "Wants a shell")!.tip).toBe("Leave a cast while Loy is not attacking, and Loy comes for it: Boathook, 30.");
     expect(shell.moult.smells).toEqual([loy.uid]);
-    expect(climbWords(shell, { then, hit: undefined, ends: null })).toContain("Perkin Loy smells it.");
+    expect(climbWords(shell, { then, hit: undefined, ends: null })).toContain("Perkin Loy comes for your cast.");
     // Over his head stands then what comes: the hurdle halves it, for she is Soft.
     const over = enemyPlate(foeShown(loy, then), null, false, [], then).intent!.chips.find((c) => c.glyph === "hit")!;
     expect(over.tip).toMatch(/^Boathook: 15 damage\. It would be 30: the Wattle Hurdle halves it/);

@@ -183,14 +183,15 @@ export const LOY: Table<LoyRule> = {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];
       if (next === undefined) return [];
       // Four of five who played him by hand ran into the quarter, and nothing on him said so (2026-12-23).
+      // He does not smell her: he sees a shell lying there, and comes past the Horn of the Stag and Squid Guts, which say that nobody smells it.
       const always = [
         notBelow(a, `No hit takes it below ${quarterOf(a.e)}: no shell begins with less than a quarter of its health.`),
-        { id: "smells_moult", name: "Smells a moult", says: `Moult while Loy is not attacking, and Loy comes for the cast you leave: Boathook, ${a.hits("takes_cast").n}.` },
       ];
+      const wants = { id: "wantsCast", name: "Wants a shell", says: `Leave a cast while Loy is not attacking, and Loy comes for it: Boathook, ${a.hits("takes_cast").n}.` };
       const when = `Loy gets into it as ${["this turn", "your next turn", "the turn after your next"][Number(waits(a)) + Number(comesDown(loy) === "tumbles_king")]!} ends`;
       // A sign and the Shell he will have, the same as over his head; the sentence is its note (the lead, 2026-12-23).
       const cast = goesFor(a), now = a.s.stand?.hp ?? 0;
-      if (cast === null) return [...always, ...nextTurn(a), { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: `${when}.` }];
+      if (cast === null) return [...always, wants, ...nextTurn(a), { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: `${when}.` }];
       const less = cast.stands && cast.n !== now ? ` Of the ${now} in it now, Loy's own blow takes ${now - cast.n} first.` : "";
       return [...always, ...nextTurn(a), { id: "toCast", name: `Runs for ${cast.stands ? "the cast in front of you" : cast.n > a.s.cast ? "the biggest cast you left" : "your cast"}`, n: cast.n, says: `${when}, with ${cast.n} Shell in it.${less}` }];
     },
