@@ -40,7 +40,7 @@ const STAND = (COMES.from + COMES.ms) / 1000;
 
 export const THINGS = {
   // The three things done most in a fight, and so hardly there (2026-12-23, the lead): a card under the pointer, taken up, put back.
-  "card.under": fx(60, -21, 3, (t) => t.band(0, 0.045, { f: [t.vary(1500, 0.1), 2300], q: 1, peak: 1, rough: 0.6, shape: (u) => swell(u, 0.4, 0.4) }), "ui"),
+  "card.under": fx(60, -18, 3, (t) => t.band(0, 0.045, { f: [t.vary(1500, 0.1), 2300], q: 1, peak: 1, rough: 0.6, shape: (u) => swell(u, 0.4, 0.4) }), "ui"),
   "card.up": fx(90, -13, 3, (t) => {
     t.band(0, 0.05, { f: [t.vary(1100, 0.08), 2500], q: 0.9, peak: 0.6, rough: 0.7, shape: (u) => swell(u, 0.5, 0.3) });
     t.strike(0.044, skin(t.vary(690, 0.06), 0.016), 0.7, 0.0008, 0.5);
@@ -50,7 +50,7 @@ export const THINGS = {
     t.strike(0.042, skin(t.vary(330, 0.06), 0.03), 0.9, 0.002, 0.5);
   }, "ui"),
   /** A stop of the map under the pointer: a fingertip set down on the leaf. */
-  "place.under": fx(80, -17, 3, (t) => {
+  "place.under": fx(80, -13, 3, (t) => {
     t.strike(0, skin(t.vary(410, 0.08), 0.024), 0.9, 0.004, 0.6);
     t.band(0, 0.03, { f: [1700, 900], q: 0.8, peak: 0.3, shape: (u) => (1 - u) ** 2 });
   }, "ui"),

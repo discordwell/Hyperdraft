@@ -412,7 +412,7 @@ export const LODGERS = {
     for (let i = 0; i < 13; i++) { t.strike(at, [{ f: 330 + 38 * i, t: 0.03, a: 1 }, { f: 1200 + 60 * i, t: 0.013, a: 0.7 }], 0.95 - 0.045 * i, 0.0006); at += 0.13 - 0.004 * i; }
     t.grains(0.1, 1.2, { rate: 380, f: [900, 2400], peak: 0.4, shape: (u) => 1 - 0.7 * u });
   }),
-  "robber.pinches": fx(460, 0, 2, (t) => {
+  "robber.pinches": fx(460, -2, 2, (t) => {
     t.crack(0, { f: 460, bits: 9, spread: 0.12, peak: 1, give: 1 });
     t.strike(0, horn(168, 0.08), 0.9, 0.0008);
     t.thump(0, 62, 0.28, 1);
