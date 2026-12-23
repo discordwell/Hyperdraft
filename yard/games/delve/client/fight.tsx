@@ -1269,7 +1269,7 @@ export function Fight(props: Props) {
     const uid = h.uid as unknown as number;
     const c = deck.get(uid);
     if (onCourse.has(uid) || c === undefined) return [];
-    const f = faceOf(c, uid, o.inner, widths[uid]);
+    const f = faceOf(c, uid, o.inner, widths[uid], undefined, (turn ?? o.turn)?.counted[uid]);
     const chips = [...(left === null ? [] : handChips(left, uid)), ...signChips(signs.card.get(uid), signNames)];
     return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line: saidLeft(f.said.line, chips) }, face: faceFor(f.face, names) } }];
   });

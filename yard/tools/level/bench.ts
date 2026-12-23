@@ -3,7 +3,7 @@
 // (the strongest, the build's own reference).
 //
 //   node tools/level/bench.ts take ROW FROM N BOARDS   plays N whole runs from seed FROM; prints a line a fight and one a
-//                                                      run, and keeps in BOARDS the run as each fight of Acts 2 and 3 starts
+//                                                      run, and keeps in BOARDS the run as each fight starts
 //   node tools/level/bench.ts play ROW BOARDS CASES N [K/OF]   plays each case on N boards of its own kind of fight and
 //                                                      act (all: every case of Acts 2 and 3; act2, act3), part K of OF
 //   node tools/level/bench.ts state BOARDS CASE K      the case as it begins on its K-th board, for the page to open
@@ -11,7 +11,7 @@
 //   node tools/level/bench.ts sum FILE...              one line a case, softest first; --kinds: one a kind of fight
 //   node tools/level/bench.ts page BEFORE,... AFTER,...   the table of docs/yard/four-dollars/level.md
 //
-// Lines are JSON. REGULAR=1 plays on Regular. TRACE=1 prints every act of a fight played.
+// Lines are JSON. REGULAR=1 plays on Regular. ACTS=1 takes a run no further than Act 1. TRACE=1 prints every act of a fight played.
 
 import { appendFileSync, readFileSync } from "node:fs";
 import type { CaseId, GameEvent, GameState, RunState } from "../../packages/core/src/index.ts";
@@ -29,6 +29,8 @@ const STRONGEST = "--bot p4 --la-kinds hub --la-beam 4 --la-samples 2 --la-horiz
 const ROWS = { blind: ["--skill", "greedy"], habits: [...STRONGEST, "--habits", "full"], careful: STRONGEST } as const;
 type Row = keyof typeof ROWS;
 const difficulty = process.env["REGULAR"] === "1" ? "regular" : "hard";
+/** The last act a run of `take` plays. */
+const ACTS = Number(process.env["ACTS"] ?? 3);
 const player = (row: string): Bot => {
   if (!(row in ROWS)) throw new Error(`no player ${row}: ${Object.keys(ROWS).join(", ")}`);
   return makeBot(noir, parseFlags(ROWS[row as Row] as unknown as string[]).spec);
@@ -144,10 +146,10 @@ if (mode === "take") {
     let state = newRun(noir, { seed: seed(s), difficulty });
     bot.reset();
     const t0 = Date.now();
-    for (let i = 0; i < 20000 && state.screen.screen !== "over"; i++) {
+    for (let i = 0; i < 20000 && state.screen.screen !== "over" && state.run.act <= ACTS; i++) {
       if (state.screen.screen === "encounter") {
         const { act, day } = state.run; const c = state.screen.enc.caseId;
-        if (act >= 2) appendFileSync(file, JSON.stringify({ s, row, act, day, c, kind: kindOf(c), run: state.run } satisfies Board) + "\n");
+        appendFileSync(file, JSON.stringify({ s, row, act, day, c, kind: kindOf(c), run: state.run } satisfies Board) + "\n");
         const [after, line] = fight(state, bot, s);
         print({ row, ...line }); state = after; continue;
       }
@@ -155,7 +157,7 @@ if (mode === "take") {
       if (!r.ok) throw new Error("rejected");
       state = r.state;
     }
-    print({ row, s, end: state.run.hp > 0 && state.screen.screen === "over" ? "won" : "lost", act: state.run.act, day: state.run.day, hp: state.run.hp, seconds: Math.round((Date.now() - t0) / 1000) });
+    print({ row, s, end: state.run.act > ACTS ? "past" : state.run.hp > 0 && state.screen.screen === "over" ? "won" : "lost", act: state.run.act, day: state.run.day, hp: state.run.hp, seconds: Math.round((Date.now() - t0) / 1000) });
   }
 } else if (mode === "play") {
   const [row, file, what, n, part = "0/1"] = rest as [string, string, string, string, string?];

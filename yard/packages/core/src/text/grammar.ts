@@ -104,7 +104,7 @@ export function enemyName(tc: TextCtx, id: EnemyId): string {
   return name.startsWith("The ") ? name.slice("The ".length) : name;
 }
 
-/** "Goon" -> "Goons", "Dead Man" -> "Dead Men", "Window Dummy" -> "Window Dummies". */
+/** "Goon" -> "Goons", "Dead Man" -> "Dead Men", "Committee Lady" -> "Committee Ladies". */
 export function enemyNames(tc: TextCtx, id: EnemyId): string {
   const name = enemyName(tc, id);
   return name.endsWith("Man") || name.endsWith("man") ? `${name.slice(0, -2)}en` : pluralOf(name);

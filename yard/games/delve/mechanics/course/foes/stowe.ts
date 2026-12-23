@@ -83,6 +83,9 @@ function passOn(x: FoeCtx): void {
   Object.assign(me, { holds: [], n: 0 });
 }
 
+/** What each of his moves mends, said once for all of them: his page has it above his turns (wiki/king.ts). */
+export const MENDS_SAID = `At each of his moves he mends ${KING.mends} of the health he has lost, unless you have the bucket the King's menders patch him with.`;
+
 export const stowe: Foe = {
   says: () => "Each turn he takes the card that hurt most, and its block. A Hall Miner carries them off.",
   more: [
@@ -91,6 +94,7 @@ export const stowe: Foe = {
     "If nothing did harm he takes the standing thing furthest right. With nothing standing he takes nothing. What lies beside the course and what fires from your hand he passes over.",
     "A card that was used up has left the fight, so he takes its block alone. A wide card loses one block. The course never goes below three blocks: at three he takes the card and leaves the block.",
     `His health bar has ${KING.parts - 1} notches. Each time he comes down past one, a Hall Miner steps in front of him at once, in the middle of your Work too, and what fires after that meets the Miner. His men close ranks as he does: ${KING.closes[0]} Guard for the King on Regular and ${KING.closes[1]} on Hard, until his turn. One hit past two notches brings two, and twice the Guard. No more than ${KING.rankCap} stand at a time.`,
+    MENDS_SAID,
     `One more Hall Miner comes in after his blow when none has empty arms, while fewer than ${KING.rankCap} stand, unless you have the King's horn.`,
   ],
   has: (me, thing) => heldSaid(me, thing, "holds"),

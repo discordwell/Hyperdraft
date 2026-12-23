@@ -189,7 +189,7 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
     const loud = cloneState(s);
     const es = encSim({ game, state: loud, log: createLog(false) });
     (es.enc.mech!["noise"] as unknown as { level0: number }).level0 = 1;
-    expect(screen(loud)).toMatch(/The noise of your earlier fights in this act makes it heavier\./);
+    expect(screen(loud)).toMatch(/The noise of your earlier fights in this act gives it \d+ more health and 2 more on each hit\./);
     expect(screen(s)).not.toMatch(/earlier fights/);
   });
 

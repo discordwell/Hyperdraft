@@ -101,10 +101,10 @@ const DOES: Readonly<Partial<Record<Does, readonly RoleOf[]>>> = {
   twice: makes(T.twice), spring: reads(T.later),
 };
 const COUNTS: Readonly<Partial<Record<CountOf, readonly RoleOf[]>>> = {
-  spark: reads(T.energy), near: reads(T.energy), caught: reads(T.catches),
-  burnt: reads(T.burn), burntCost: reads(T.burn), burnedBy3: reads(T.burn),
+  spark: reads(T.energy), near: reads(T.energy), caught: reads(T.catches), nth: reads(T.catches),
+  burnt: reads(T.burn), burntCards: reads(T.burn), burnedBy3: reads(T.burn), firefly: reads(T.firefly),
   lights: reads(T.light), keeper: reads(T.light, T.flame), out: reads(T.light),
-  dropped: reads(T.block), twelves: reads(T.block), stayed: reads(T.stays), doubled: reads(T.stays), lines: reads(T.later),
+  dropped: reads(T.block), stayed: reads(T.stays), doubled: reads(T.stays), lines: reads(T.later),
   hand: reads(T.hand), lacks: reads(T.hand), pile: reads(T.drawPile), pileEmpty: reads(T.drawPile), deck: reads(T.deck),
   allBleeding: reads(T.bleeding), came: reads(T.flame), brighter: reads(T.firefly), free: reads(T.free), lastPlays: reads(T.played),
 };
@@ -349,7 +349,7 @@ export const terms: GameTerms = {
         `Win at a beacon with exactly 1 energy left and gain ${WICK_TUNING.beacon} max health for each light, the new one too. Then all but one go out.`,
         `${card("cover")} keeps it lit after any win.`,
         ...each(RELICS.fee, (it, n) => `${it} keeps it lit too, for ${n} gold.`),
-        ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit.`),
+        ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit, and the dark costs you nothing.`),
         `The ${word(lanterns.length)} relics you choose from as you set out are called lanterns too: ${and(lanterns.map((l) => l.name))}. They are other things, and work whether your own lantern is lit or dark.`,
       ],
       rules: ["wick.carry", "wick.dark"],
@@ -390,7 +390,8 @@ export const terms: GameTerms = {
         "“With 1 energy left” means what is left once you have paid for the card. So does “for each energy left”.",
         "End your turn with exactly 1 and the wick lights. Win the fight with exactly 1 and your lantern stays lit.",
         ...each(RELICS.asOne, (it, n) => `With the ${it}, ${n} counts as 1.`),
-        `With ${card("smoulder")}, 0 counts as 1. That holds for the wick, for your lantern and for every card that says “with 1 energy left”.`,
+        `With ${card("smoulder")}, 0 counts as 1. That holds for the wick and for every card that says “with 1 energy left”.`,
+        "For your lantern only 1 is 1: it reads the energy you have as you win, whatever you hold.",
       ],
       rules: ["wick.spark", "wick.carry"],
       glyph: "energy",
