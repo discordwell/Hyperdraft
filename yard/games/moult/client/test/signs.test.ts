@@ -31,6 +31,15 @@ describe("a sign", () => {
     expect(new Set(["winds", "steps", "coming", "out", "looks", "behind", "ropes", "feelers"].map((ev) => deedGlyph(ev, "")))).toEqual(new Set(["winds"]));
     expect(SIGNS["winds"]).not.toBe(SIGNS["hit"]);
   });
+  // Over two Coursers: 27, the bite, and 27 again for the same run (2026-12-23).
+  it("of a blow drawn back stands once over a foe, and says the number its rule does", () => {
+    const foes = fights(1).flatMap((f) => f.seen.flatMap((o) => encounterOf(o)!.enemies)).flatMap((e) => {
+      const drawn = (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c) => c.glyph === "winds" && c.n !== null), next = e.traits?.find((t) => t.id === "next")?.n;
+      return drawn.length === 0 || next === undefined ? [] : [{ who: e.name, turn: e.intent!.name, drawn: drawn.map((c) => c.n), next }];
+    });
+    expect(foes.length).toBeGreaterThan(20);
+    expect(foes.filter((f) => f.drawn.length !== 1 || f.drawn[0] !== f.next)).toEqual([]);
+  });
   it("has a number only for what happens", () => {
     const seen = fights(1).flatMap((f) => f.seen.flatMap((o) => { const enc = encounterOf(o)!; return enc.enemies.flatMap((e) => (landing(intentOf(e.intent, false, e.traits), e, enc)?.chips ?? []).map((c) => ({ ...c, who: e.name }))); }));
     // One limb is taken, and three health healed: the shears had a 3 beside them.
