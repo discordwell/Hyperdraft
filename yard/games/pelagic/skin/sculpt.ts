@@ -295,7 +295,7 @@ export class Joint extends T.Group {
 }
 
 /** What is left of the colour of an arm of Maren's without strength, and how far it has gone there. */
-export const WAN = { color: '#f4e8e6', ink: new T.Color('#f4e8e6').convertLinearToSRGB().toArray(), most: .86 } as const
+export const WAN = { color: '#edf3f2', ink: new T.Color('#edf3f2').convertLinearToSRGB().toArray(), most: .95 } as const
 /** Whether what lies `along` of the way from an arm's root to its end is pale, where `tip` of it is, from its end inward. */
 const paleAt = (along: number, tip: number) => T.MathUtils.smoothstep(along, 1 - 1.14 * tip, 1.14 - 1.14 * tip)
 

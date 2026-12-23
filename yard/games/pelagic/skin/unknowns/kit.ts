@@ -99,7 +99,7 @@ const root: readonly Knot[] = [[-8,0,-5,6],[-6,-5,1,8],[-3,-4,-8,6],[10,-3,-7,7]
 /** An arm laid by hand: the points of the picture it goes through, each with its half width there, and whether it lies before her body. */
 export type Laid = { readonly to: readonly (readonly [x: number, y: number, r?: number])[], readonly front?: boolean }
 type Hers = { arms?: Readonly<Record<number,Laid>>, stump?: boolean } & Stand & Partial<Motion>
-/** How much of her eight arms is without strength on the page that is being drawn (cephalopods.ts `lostOf`). */
+/** How much of her eight arms is without strength on the page that is being drawn (skin/arms.ts `lostOf`). */
 let lost = 0
 /** What `draw` draws of her is drawn as she is with so much of her arms gone: every page of a run. The title's, the story's and the cards' Maren is whole. */
 export function asSheIs<T>(n: number, draw: () => T): T {

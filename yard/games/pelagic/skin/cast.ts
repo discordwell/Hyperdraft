@@ -173,7 +173,8 @@ const wetFragment = `
     if (dye.a>2.5 && dye.a<3.5) {
       vec3 n = normalize(N);
       vec3 q = mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*pos*.145+.4*sin(pos.yzx*.27);
-      c = mix(c, c*vec3(.42,.3,.44), max(.62*freckles(q,.42), .42*freckles(q*2.2+7.,.38)));
+      // An arm without strength has none (cephalopods.ts, spent).
+      c = mix(c, c*vec3(.42,.3,.44), smoothstep(.03,.15,c.r-c.g)*max(.62*freckles(q,.42), .42*freckles(q*2.2+7.,.38)));
       float shine = max(0.,dot(n,vec3(-.22,.53,.82))), edge = 1.-clamp(n.z,0.,1.), wide = shine*shine;
       edge *= edge*edge;
       wide *= wide; wide *= wide;

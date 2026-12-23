@@ -20,6 +20,7 @@ import { WentNote } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { useHoming } from "./homing.tsx";
+import { lostOf } from "../skin/arms.ts";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, mechOf, pageObs } from "./shape.tsx";
 
@@ -165,6 +166,11 @@ export function Kit(props: { readonly line: string }) {
 
 /** Maren's health as the page presents it: the folded view's while a step plays, else the observation's. */
 export const healthOf = (m: Pick<Model, "view">, o: Observation): number => m.view?.hp ?? o.run.hp;
+/** How much of her eight arms that leaves without strength, in tenths of one: she is drawn so on every page of a run. */
+export function lostNow(m: Model): number {
+  const o = pageObs(m);
+  return o === null ? 0 : Math.round(10 * lostOf(healthOf(m, o), o.run.maxHp)) / 10;
+}
 
 export function Health(props: { readonly hp: number; readonly max: number }) {
   const say = SAY.health(props.hp, props.max);

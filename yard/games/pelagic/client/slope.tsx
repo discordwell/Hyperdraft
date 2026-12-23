@@ -103,11 +103,11 @@ const Water = memo(function Water(props: { readonly act: number; readonly foot: 
 });
 
 /** Maren, `w` across, as she hangs in the water. */
-const Maren = memo(function Maren(props: { readonly act: number; readonly w: number }) {
+const Maren = memo(function Maren(props: { readonly act: number; readonly w: number; readonly lost: number }) {
   const { it } = useLater(DEEP);
   if (it === null) return null;
   const k = props.w / it.HER.w;
-  return <div style={{ position: "absolute", left: 0, top: 0, width: it.HER.w, height: it.HER.h, transformOrigin: "0 0", transform: `scale(${k})` }} dangerouslySetInnerHTML={{ __html: it.herAlive(DEPTH_OF_ACT[props.act]!) }} />;
+  return <div style={{ position: "absolute", left: 0, top: 0, width: it.HER.w, height: it.HER.h, transformOrigin: "0 0", transform: `scale(${k})` }} dangerouslySetInnerHTML={{ __html: it.herAlive(DEPTH_OF_ACT[props.act]!, props.lost) }} />;
 });
 
 /** Who a run was lost to (`PgObs.beatBy`), and its name. */
@@ -140,7 +140,7 @@ export function waysTo(map: MapFacts, from: readonly string[], to: string): read
  * choice is the first thing seen. `ended`: she was beaten where she stands, by that one: all is dark but the way
  * she took and who waits at the end of it, and nothing on it is open.
  */
-export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect; readonly inside: Rect; readonly level: MotionLevel; readonly ended?: { readonly by: Beater | null } }) {
+export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect; readonly inside: Rect; readonly level: MotionLevel; /** How much of her arms is without strength (bar.tsx `lostNow`). */ readonly lost?: number; readonly ended?: { readonly by: Beater | null } }) {
   const { map, open, act, rect, inside, ended } = props;
   const box = useRef<HTMLDivElement>(null);
   const { it } = useLater(DEEP);
@@ -165,7 +165,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   // What is open is shut again as soon as one is pressed, while this page is still seen; where she may go from is the map's to say.
   const next = map.at === null ? map.stops.filter((s) => (s.row ?? 0) === 0).map((s) => s.id) : Object.keys(open);
   const [pressed, setPressed] = useState<string | null>(null);
-  usePlacesReady(map.stops.filter((s) => next.includes(s.id) && PLACES.includes(s.kind)).map((s) => ART.stop(`${s.kind}-${act}`)), rect.w, rect.h, props.level);
+  usePlacesReady(map.stops.filter((s) => next.includes(s.id) && PLACES.includes(s.kind)).map((s) => ART.stop(`${s.kind}-${act}`)), rect.w, rect.h, props.level, props.lost ?? 0);
   const focus = next.join(" ") || (map.at ?? "");
   useLayoutEffect(() => {
     const el = box.current;
@@ -245,7 +245,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
             {alive && to !== null && open[pointed!] !== undefined && <div data-mote="" key={pointed} aria-hidden="true" style={{ position: "absolute", left: her.x - 7, top: her.y - 7, width: 14, height: 14, borderRadius: "50%", background: "radial-gradient(var(--paper), var(--hot) 60%, transparent)", pointerEvents: "none", ["--dx" as string]: `${to.x - her.x}px`, ["--dy" as string]: `${to.y - her.y}px` }} />}
             <div data-her="" aria-hidden="true" style={{ position: "absolute", left: her.x - hers / 2, top: her.y - (hers * it.HER.h) / it.HER.w / 2, width: hers, height: (hers * it.HER.h) / it.HER.w, pointerEvents: "none", zIndex: 3 }}>
               <div data-her-turns="" style={{ position: "absolute", inset: 0, transform: `rotate(${lean}deg) scaleX(${face})` }}>
-                <Maren act={act} w={hers} />
+                <Maren act={act} w={hers} lost={props.lost ?? 0} />
               </div>
             </div>
           </>

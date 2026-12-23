@@ -63,28 +63,26 @@ function ranks(stump: boolean, busy: readonly number[]): readonly number[] {
   const order: number[] = [...ORDER].sort((a, b) => late(a)-late(b))
   return ORDER.map((_, i) => order.indexOf(i))
 }
-/** How many of her eight arms are without strength: whole ones, and the part of the next that is gone. */
-export const lostOf = (hp: number, most: number): number => 8*(1-Math.max(0, Math.min(1, hp/Math.max(1, most))))
 /**
  * How she looks with so much of them `lost`, and by END TURN `then` of them: each arm, the first to go first, pale from its
  * end inward by what is gone of it, and curled up once all of it is; and after them her body. With two left she is white, and
  * what colour she has is in the two she holds on by.
  */
 export function spent(lost: number, then = lost): Spent {
-  const share = (all: number, n: number) => Math.max(0, Math.min(1, all-n)), white = lost >= 6-1e-6 ? 1 : then >= 6-1e-6 ? .75 : 0
+  const share = (all: number, n: number) => Math.max(0, Math.min(1, all-n)), white = lost >= 6-1e-6 ? 1 : then >= 8-1e-6 ? .75 : 0
   return [...Array.from({ length: 8 }, (_, n) => [share(lost,n) > 1-1e-6 ? 1 : 0, Math.max(share(lost,n), share(then,n)), .3*white] as const), [0, 0, WHITE*white]]
 }
 const WHITE = .74
 /** The line of one curled up small under her, with as many knots as it has at rest: `x` where under her, from her middle. */
 function curled(path: readonly Knot[], root: Knot, x: number, way: 1 | -1): Knot[] {
-  const [cx, cy, cz] = [x-root[0], -17.5-root[1], 9-root[2]], n = path.length-2
+  const [cx, cy, cz] = [x-root[0], -18.5-root[1]+.012*x*x, 9-root[2]], n = path.length-2
   return path.map(([, , , r], i) => {
     if (!i) return [0, 0, 0, .7*r]
-    const v = (i-1)/n, angle = Math.PI/2-way*2*Math.PI*1.3*v, R = 5*(1-.74*v)
-    return [cx+R*Math.cos(angle), cy+R*Math.sin(angle), cz+1.5*v, 3.1*(1-.78*v)]
+    const v = (i-1)/n, angle = Math.PI/2-way*2*Math.PI*1.3*v, R = 4.5*(1-.72*v)
+    return [cx+R*Math.cos(angle), cy+R*Math.sin(angle), cz+1.5*v, 2.7*(1-.76*v)]
   })
 }
-const UNDER = [-17, -10, -4, 7, 21, 15, 11, 1] as const
+const UNDER = [-21, -12.5, -4, 27, 22, 20.5, 12.5, 4.5] as const
 
 export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean | Arms) {
   j.smooth = true

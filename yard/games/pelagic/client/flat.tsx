@@ -11,6 +11,7 @@ import { stopArt } from "../skin/stops/index.ts";
 import { storyArt } from "../skin/story/index.ts";
 import { treasure } from "../skin/treasures.ts";
 import { frame } from "../skin/unknowns/frame.ts";
+import { asSheIs } from "../skin/unknowns/kit.ts";
 import { unknownArt } from "../skin/unknowns/index.ts";
 import { windowArt } from "../skin/windows.ts";
 import { coloursOf } from "./cards.tsx";
@@ -24,7 +25,13 @@ export function cardWindow(id: string): string {
   return made;
 }
 
-export function drawing(key: string): Drawn {
+/** `~` and a number after a place's key: how much of her arms is without strength there (skin/arms.ts `lostOf`). */
+export function drawing(whole: string): Drawn {
+  const [key = whole, lost] = whole.split("~");
+  if (lost !== undefined) {
+    const of = asSheIs(Number(lost), () => drawing(key));
+    return size => asSheIs(Number(lost), () => of(size));
+  }
   if (/^bg[./]/.test(key)) return size => svg(size, 1600, 800, coast(key));
   const id = key.slice(key.indexOf("/") + 1);
   if (key.startsWith("card/") && Object.hasOwn(game.content.cards, id)) {

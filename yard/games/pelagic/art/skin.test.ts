@@ -69,6 +69,25 @@ describe("Maren", () => {
     expect(eyeOf("maren")).not.toBeNull();
     expect(profile("maren", "blue", false, { shut: 1 }).eyes()).toEqual([]);
   });
+
+  it("has her health in her arms: an eighth of it is one, pale from its end inward by what is gone of it, and curled up once all of it is", async () => {
+    const [{ lostOf }, { spent }, { profile }] = await Promise.all([import("../skin/arms.ts"), import("../skin/cephalopods.ts"), import("../skin/profile.ts")]);
+    /** How many are curled up, and how many tenths of the next are pale. */
+    const at = (hp: number, most = 80): readonly [number, number] => {
+      const eight = spent(lostOf(hp, most)).slice(0, 8);
+      return [eight.filter(([over]) => over === 1).length, Math.round(10 * (eight.find(([over, tip]) => over === 0 && tip > 0)?.[1] ?? 0))];
+    };
+    expect([80, 72, 70, 57, 34, 12, 1, 0].map((hp) => at(hp))).toEqual([[0, 0], [0, 8], [1, 0], [2, 3], [4, 6], [6, 8], [7, 9], [8, 0]]);
+    // A greatest health that a keepsake raises is still eight eighths.
+    expect([100, 50, 25].map((hp) => at(hp, 100))).toEqual([[0, 0], [4, 0], [6, 0]]);
+    // What END TURN would take is pale and not curled up; with two left her body is white.
+    expect(spent(lostOf(34, 80), lostOf(18, 80)).slice(0, 8).map(([over, tip]) => [over, Math.round(10 * tip)])).toEqual([[1, 10], [1, 10], [1, 10], [1, 10], [0, 10], [0, 10], [0, 2], [0, 0]]);
+    expect([5.9, 6].map((n) => spent(n)[8]![2] > 0)).toEqual([false, true]);
+    // Whole she is drawn as ever; each part of an arm that goes is another picture.
+    const bare = (held: object): string => profile("maren", "blue", false, held).body.replace(/maren-[a-z0-9]+-?/g, "maren");
+    expect(bare({ eight: spent(0) })).toBe(bare({ shut: 0 }));
+    expect(new Set([0, 0.8, 1, 4, 7].map((n) => bare({ eight: spent(n) }))).size).toBe(5);
+  });
 });
 
 describe("the Bottom's plates", () => {

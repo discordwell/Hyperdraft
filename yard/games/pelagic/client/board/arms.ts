@@ -4,7 +4,8 @@
 // or inks. An arm draws in at the blow that takes the last of it, and uncurls as she is healed. Which is the first to go and
 // which the last: skin/cephalopods.ts `spent`.
 
-import { lostOf, spent } from "../../skin/cephalopods.ts";
+import { lostOf } from "../../skin/arms.ts";
+import { spent } from "../../skin/cephalopods.ts";
 import type { Spent } from "../../skin/poses.ts";
 import type { Board } from "./board.ts";
 import type { Moving } from "./scene.ts";

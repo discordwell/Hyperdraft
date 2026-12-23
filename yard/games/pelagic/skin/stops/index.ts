@@ -1,6 +1,7 @@
 import { calmer, living } from '../alive.ts'
 import type { Act } from '../palette.ts'
 import { inked } from '../scenes/kit.ts'
+import { asSheIs } from '../unknowns/kit.ts'
 import { fallenArt } from './fallen.ts'
 import { frame } from './frame.ts'
 import { restArt, restPieces, type Part } from './rest.ts'
@@ -40,14 +41,14 @@ export function stopArt(name: string): ((size: Size) => Drawing) | undefined {
 const made = new Map<string, string>(), KEPT = 4
 /**
  * The same picture alive, for a page (alive.ts `living`), `w` by `h` in its own px; null for one that is a still drawing.
- * Lively, it goes as it is drawn; else slower and less far.
+ * Lively, it goes as it is drawn; else slower and less far. `lost`: how much of her arms is without strength (skin/arms.ts `lostOf`).
  */
-export function stopAlive(name: string, size: Size, level: 'light' | 'lively' = 'lively'): (Size & { readonly html: string }) | null {
+export function stopAlive(name: string, size: Size, level: 'light' | 'lively' = 'lively', lost = 0): (Size & { readonly html: string }) | null {
   const [, kind, act, full] = /^(shop|rest|treasure)-([123])(-full)?$/.exec(name) ?? []
   if (!kind) return null
-  const f = kind === 'rest' ? frame : filled(size), of = `${name} ${f.w} ${f.h} ${level}`, depth = acts[Number(act)-1]!
+  const f = kind === 'rest' ? frame : filled(size), of = `${name} ${f.w} ${f.h} ${level} ${lost}`, depth = acts[Number(act)-1]!
   if (!made.has(of)) {
-    const all = kind === 'rest' ? restPieces(depth,full !== undefined) : (kind === 'shop' ? shopPieces : treasurePieces)(depth,f.w,f.h)
+    const all = asSheIs(lost,() => kind === 'rest' ? restPieces(depth,full !== undefined) : (kind === 'shop' ? shopPieces : treasurePieces)(depth,f.w,f.h))
     for (const old of [...made.keys()].slice(0,1-KEPT)) made.delete(old)
     made.set(of,living(name,level === 'light' ? calmer(all) : all,f.w,f.h))
   }
