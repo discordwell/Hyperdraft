@@ -14,6 +14,10 @@ import { ACTING, placeTip } from "../ui/Tip.tsx";
 import type { GuideFlag } from "./taught.ts";
 import { guideAsked, readGuide, readTaught, writeGuide } from "./taught.ts";
 
+// The guide's flag is kept in taught.ts, beside the lesson's list; games read it from here, where it was first.
+export type { GuideFlag } from "./taught.ts";
+export { guideAgain, guideAsked, guideKey, readGuide, writeGuide } from "./taught.ts";
+
 /** Where the page is, for the guide's flag (`guideFlagAt`). */
 export type GuideWhere = {
   /** A fight of a run is drawn. */
