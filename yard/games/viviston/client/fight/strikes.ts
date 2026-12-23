@@ -12,11 +12,12 @@ export type Aim = {
   /** How large its weapon is, 1 an ordinary one's. */ readonly size: number;
   /** It stays where it is, and only the weapon goes: a shutter, the great ones. */ readonly fixed: boolean;
   /** It is the missile itself. */ readonly self?: boolean;
+  /** The hand of hers it means, which may move before it is there. */ readonly hand?: string;
   /** It is painted striking, and moves so: no weapon is drawn for it here. */ readonly way?: Way | undefined;
 };
 /** A blow of one just now: seconds since it touched, less than 0 before that, how things stand with it, and where it strikes. */
 export type Doing = { readonly t: number; readonly p: Pose; readonly to: Spot };
-type Strike = Aim & { /** When it falls, and how long before that it was known. */ readonly at: number; readonly lead: number; /** What it struck first has given way, and it goes on to here. */ on: { readonly to: Spot; readonly at: number } | null; /** When the same ship strikes again. */ next: number; /** For whoever is spared the movement: it is there, stands in her as it does at the end of the blow, and is home again. */ readonly still: boolean; /** So many seconds it stays where it fell, where another one waits for its turn. */ rests: number };
+type Strike = Omit<Aim, "to"> & { to: Spot; /** When it falls, and how long before that it was known. */ readonly at: number; readonly lead: number; /** What it struck first has given way, and it goes on to here. */ on: { readonly to: Spot; readonly at: number } | null; /** When the same ship strikes again. */ next: number; /** For whoever is spared the movement: it is there, stands in her as it does at the end of the blow, and is home again. */ readonly still: boolean; /** So many seconds it stays where it fell, where another one waits for its turn. */ rests: number };
 /** A weapon that is held ready: how far it is seen, and how far its ship hangs back with it. */
 type Held = { aim: Aim; how: number; back: number };
 /** How far a ship is out of its place, how it leans there, and how far on it is with that, 0 to 1. */
@@ -25,7 +26,7 @@ type Home = (id: string) => Spot;
 
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 const up = (a: number, b: number, t: number): number => { const k = clamp((t - a) / Math.max(1e-6, b - a)); return k * k * (3 - 2 * k); };
-const turn = (p: Spot, a: number): Spot => { const c = Math.cos(a), s = Math.sin(a); return { x: c * p.x - s * p.y, y: s * p.x + c * p.y }; };
+export const turn = (p: Spot, a: number): Spot => { const c = Math.cos(a), s = Math.sin(a); return { x: c * p.x - s * p.y, y: s * p.x + c * p.y }; };
 const blowOf = (a: Aim): Way => a.way ?? (a.self === true ? GOES : BLOWS[a.weapon]);
 /** How far a ship at `home` goes to strike there, and how it leans then. `side`, `down`: which way round its weapon is held: -1 for a bow that points right, and for a ship that is below. */
 export function stand(aim: Omit<Aim, "id">, home: Spot, z: number): Spot & { readonly lean: number; readonly side: 1 | -1; readonly down: 1 | -1 } {
@@ -49,6 +50,8 @@ export class Strikes {
     if (!this.held.has(aim.id)) this.held.set(aim.id, { aim, how: 0, back: 0 });
     this.all.push({ ...aim, ...(last === undefined || aim.way?.again === undefined ? {} : { way: aim.way.again }), bow: last?.bow ?? aim.bow, at: now + lead, lead: Math.max(0.05, lead), on: null, next: Infinity, still, rests });
   }
+  /** A hand that is meant is struck where it is then: what it holds may strike before that, and takes it along. */
+  follows(wrist: (hand: string) => Spot | null, now: number): void { for (const s of this.all) if (s.hand !== undefined && now <= s.at) s.to = wrist(s.hand) ?? s.to; }
   /** What stood in its way was not enough: the same blow goes on, to there in `lead` seconds. */
   goesOn(id: string, to: Spot, now: number, lead: number, rests = Infinity): void { const s = this.all.findLast((q) => q.id === id); if (s !== undefined) { s.rests = Math.min(s.rests, rests); } if (s !== undefined) s.on = { to, at: Math.max(s.at + 0.05, now + lead) }; }
   /** Who will strike this turn or the next holds the weapon drawn back, and turns to where it means to strike. The others put theirs away. */
@@ -71,10 +74,10 @@ export class Strikes {
   away(now: number, home: Home, z: number): ReadonlyMap<string, Away> {
     this.all = this.all.filter((s) => { const b = blowOf(s), on = now < Math.min((s.on?.at ?? s.at) + (s.still ? Math.max(b.stays, SEEN) : b.stays + b.home), s.next + (s.still ? 0 : 0.1)); if (!on && b.by === "flies") { const h = this.held.get(s.id); if (h !== undefined) h.how = 0; } return on; });
     const out = new Map<string, Away>(), add = (id: string, a: Away): void => { const had = out.get(id); out.set(id, had === undefined ? a : { x: had.x + a.x, y: had.y + a.y, lean: had.lean + a.lean, how: Math.min(1, had.how + a.how) }); };
-    for (const { aim, back } of this.held.values()) if (blowOf(aim).by === "ship" && !aim.fixed && back > 0.01) { const d = stand(aim, home(aim.id), z); add(aim.id, { x: -d.x * BACK * back, y: -d.y * BACK * back, lean: blowOf(aim).lies === undefined ? d.lean * 0.7 * back : 0, how: 0 }); }
+    for (const { aim, back } of this.held.values()) if (blowOf(aim).by === "ship" && !aim.fixed && back > 0.01) { const d = stand(aim, home(aim.id), z); add(aim.id, { x: -d.x * BACK * back, y: -d.y * BACK * back, lean: blowOf(aim).lies === undefined ? d.lean * (blowOf(aim).still === true ? 0.1 : 0.7) * back : 0, how: 0 }); }
     for (const s of this.all) {
       const { p, to, has } = this.state(s, now), d = stand({ ...s, to }, home(s.id), z), near = p.near * has, aside = s.fixed ? 0 : (p.aside ?? 0) * d.side * z * s.size * clamp(near);
-      add(s.id, { x: d.x * near + aside, y: d.y * near, lean: d.lean * Math.max(0, near), how: clamp(Math.max(near, p.dark ?? 0)) });
+      add(s.id, { x: d.x * near + aside, y: d.y * near, lean: d.lean * (p.leans === undefined ? Math.max(0, near) : p.leans * has), how: clamp(Math.max(near, p.dark ?? 0)) });
     }
     return out;
   }

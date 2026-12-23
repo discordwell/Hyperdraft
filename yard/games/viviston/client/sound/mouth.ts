@@ -37,7 +37,8 @@ if (typeof window !== "undefined") {
   // Asked before the page answers it: the page it was pressed on may be gone afterwards.
   window.addEventListener("click", (e) => {
     const on = e.target instanceof Element ? e.target.closest('[data-control="undo"], [data-action-key]') : null;
-    if (on === null) return;
+    // An answer her hand has carried out is pressed by the page itself then: she has been heard to do it.
+    if (on === null || (!e.isTrusted && document.documentElement.dataset["pulls"] !== undefined)) return;
     if (on.matches('[data-control="undo"]')) return say("undo");
     say(CHOICES.has(on.closest<HTMLElement>(".hf")?.dataset["page"] ?? "") ? "choice" : "lay", { gain: 3 });
   }, true);

@@ -10,6 +10,7 @@ import { lettersIn } from '../client/fit.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { racksOf } from '../client/her.ts';
 import { her } from '../client/her-layer.tsx';
+import { highOf } from '../client/hold-hand.ts';
 import type { AskOf, Props } from '../client/parts.tsx';
 import { Choice, Page, bodyOf, isPhone } from '../client/parts.tsx';
 import { boxPaint, paintNumber } from '../client/racks.ts';
@@ -27,6 +28,7 @@ import type { InRow } from './row.ts';
 import { rowOf } from './row.ts';
 import { pictureOf } from './station.tsx';
 import { standsOf } from './stand.ts';
+import { picturesOf, useThere } from './there.ts';
 
 const askOf = <K extends AskOf<'further' | 'home' | 'room'>['ask']>({ model: { obs } }: Props, k: K): AskOf<K> | null => (obs !== null && 'ask' in obs.page && obs.page.ask === k ? (obs.page as AskOf<K>) : null);
 
@@ -41,18 +43,19 @@ const PULLS = { desk: 210, phone: 90 } as const;
 function goalOf(goal: Goal, box: Props['box']): Spot { const heart = goal === 'heart' ? her()?.place('rib:1') : null; return heart != null ? { x: heart.x, y: heart.y } : { x: box.offset.x + 0.085 * box.size.w * box.scale, y: box.offset.y + 0.74 * box.size.h * box.scale }; }
 
 /** A part of hers as her hand has it, and where it has none of its own its picture between the fingers of one; a container likewise. */
-function inHand({ id, card, box }: Pick<Asked, 'id' | 'card' | 'box'>): Pick<InHand, 'id' | 'whole' | 'looks' | 'find'> {
+export function inHand({ id, card, box }: Pick<Asked, 'id' | 'card'> & Pick<Partial<Asked>, 'box'>): Pick<InHand, 'id' | 'whole' | 'looks' | 'find'> & { readonly pictures: readonly string[] } {
   const whole = card === null ? null : handOf(card), by = card === null || whole !== null ? null : pictureOf(card), src = by?.src ?? (box === undefined ? null : url(`box-${paintNumber(boxPaint(...box))}`));
-  return { id, whole, looks: src === null ? null : <img src={src} alt="" draggable={false} data-round={by?.round === true} />, find: card?.id ?? null };
+  return { id, whole, looks: src === null ? null : <img src={src} alt="" draggable={false} data-round={by?.round === true} />, find: card?.id ?? null, pictures: picturesOf({ whole, src }) };
 }
 
 /** All of them in her hands. Pulled to her heart it is only chosen, and nothing is paid by that. */
 function Asks({ props, at, all, goal, title, under, back }: { readonly props: Props; readonly at: string; readonly all: readonly Asked[]; readonly goal: Goal; readonly title: string; readonly under: ReactNode; readonly back: boolean }) {
-  const { box, send } = props, root = useRef<HTMLDivElement>(null), phone = isPhone(box), few = !phone && all.length <= FEW, n = all.length, many = few ? null : manyOf(box, n, all[0]?.waits === true), row = few ? rowOf(box, n, n) : null, stand = many?.stand ?? standsOf(box);
+  const { box, send } = props, root = useRef<HTMLDivElement>(null), phone = isPhone(box), few = !phone && all.length <= FEW, n = all.length, many = few ? null : manyOf(box, n, { waits: all[0]?.waits === true, ways: all.some((a) => wayOf(a.card) !== null) }), row = few ? rowOf(box, n, n) : null, stand = many?.stand ?? standsOf(box);
   const seats = (many?.at ?? row) as readonly (InMany | InRow)[], onScreen = ({ thing }: InMany | InRow): Spot => ({ x: box.offset.x + thing.x * box.scale, y: box.offset.y + thing.y * box.scale });
   /** So far on the way to where it goes, or all of it. */
   const way = (i: number, all = false) => (): Spot => { const from = onScreen(seats[i]!), to = goalOf(goal, box), x = to.x - from.x, y = to.y - from.y, long = Math.max(1, Math.hypot(x, y)), k = all ? 1 : Math.min(1, (PULLS[phone ? 'phone' : 'desk'] * box.scale) / long); return { x: x * k, y: y * k }; };
   const pulled = usePull(props, root, Object.fromEntries(all.map((a, i) => [a.id, { open: a.waits !== true, free: goal === 'heart' && !phone, way: way(i), tells: a.tells }])), { takes: () => (goal === 'heart' ? 480 : 620) }), { near, held } = pulled, [seen, sees] = useState(false);
+  const pictures = all.map((a) => inHand(a).pictures), there = useThere(pictures.flat());
   const things = all.map((a, i): InHand => { const { thing, arm } = seats[i]!; return { ...inHand(a), thing, arm, grows: REST * (held?.id === a.id && held.is === 'done' ? 0.8 : 1), ...(many?.at[i]?.far === true ? { far: true } : {}), ...(a.waits === true ? { bright: true } : {}) }; });
   // Where the one is that is pulled: under the pointer, a little on its way, or there.
   const spot = useRef<Spot>({ x: 0, y: 0 }), which = held === null ? -1 : all.findIndex((a) => a.id === held.id);
@@ -61,17 +64,18 @@ function Asks({ props, at, all, goal, title, under, back }: { readonly props: Pr
   const letters = Math.max(phone ? 9 : 13, Math.min(phone ? 11 : 17, ...seats.map((q, i) => (q.all.w - 3) / ((all[i]!.name.length + (all[i]!.n > 1 ? 2 : 0)) * 0.62))));
   const back0 = stand.y - 0.026 * stand.w, one = all.find((a) => a.id === near) ?? (seen ? (all.find((a) => a.waits === true) ?? null) : null);
   return (
-    <Page {...props} at={at} bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={back ? <Choice k="back" className="hf-plain" control="back">Back</Choice> : undefined}>
+    <Page {...props} at={at} made="rise" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={back ? <Choice k="back" className="hf-plain" control="back">Back</Choice> : undefined}>
       <Dust obs={props.model.obs!} />
-      <Hands things={things} arms={n} box={box} root={root} near={near} dims={0.5} lifted={which < 0 ? null : held!.id} at={spot} />
+      <Hands things={things.filter((_, i) => there(pictures[i]!))} arms={n} box={box} root={root} near={near} dims={0.5} lifted={which < 0 ? null : held!.id} at={spot} />
       {goal === 'heart' ? <Heart on={near !== null} box={box} /> : <Away one={held?.is === 'done' ? null : one} box={box} high={(seats[0]?.thing.h ?? 0) * REST} />}
       <Asking title={title} under={under} />
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
         {many !== null && <Told at={many.told} phone={phone} one={one} />}
         {all.map((a, i) => {
+          if (!there(pictures[i]!)) return null;
           const seat = seats[i]!, tip = many?.at[i]?.name ?? tipOf(seat as InRow, inHand(a).whole, REST), down = many === null ? back0 : seat.all.y + seat.all.h / 2, face = a.card === null ? null : faceOf(a.card), top = seat.all.y - seat.all.h / 2;
           const words = few && face !== null ? <Words face={face} name={named(a)} w={seat.all.w} high={tip - top - BESIDE} phone={false} over={tip} down={down}>{a.note !== undefined && <small className={a.good === true ? 'lk-good' : undefined}>{a.note}</small>}</Words>
-            : <span className="hf-hold-told lk-named" style={{ fontSize: letters, bottom: down - tip }}><b>{named(a)}</b>{(few || a.waits === true) && a.note !== undefined && <small>{a.note}</small>}</span>;
+            : <span className="hf-hold-told lk-named" style={{ fontSize: letters, bottom: down - tip }}><b>{named(a)}</b>{wayOf(a.card) !== null && <i>{wayOf(a.card)}</i>}{(few || a.waits === true) && a.note !== undefined && <small>{a.note}</small>}</span>;
           return (
             <Over key={a.id} id={a.id} at={seat as InRow} over={tip} down={down} open is={held?.id === a.id ? held.is : null} grips={pulled.grips(a.id)}>
               {few && face !== null && <GripAt face={face} at={seat as InRow} grows={REST} phone={false} />}
@@ -83,6 +87,8 @@ function Asks({ props, at, all, goal, title, under, back }: { readonly props: Pr
     </Page>
   );
 }
+/** Which way it has grown, by name: hands that look alike are told apart by it without being pointed at (asked for so, 2026-12-23). */
+export const wayOf = (card: CardOffer | null): string | null => (card === null ? null : faceOf(card).way);
 const named = ({ name, n }: Asked): ReactNode => <>{name}{n > 1 && <small> ×{n}</small>}</>;
 
 /** One place over all of them, in the middle: what the one that is pointed at does. What it can become stands at the foot (`client/point.ts`). */
@@ -140,31 +146,31 @@ const NEEDS = 'waiting';
 function Fork({ props, page, card, pays }: { readonly props: Props; readonly page: AskOf<'further'>; readonly card: CardInDeck; readonly pays: string }) {
   const { box, model, send } = props, obs = model.obs!, root = useRef<HTMLDivElement>(null), phone = isPhone(box), stand = standsOf(box), row = rowOf(box, 3, 3), [left, mid, right] = row as readonly [InRow, InRow, InRow];
   const will: Will = { ...(page.days > 0 ? { day: obs.day + page.days, lights: Math.max(0, obs.lights - page.days) } : {}), ...(page.price > 0 ? { containers: obs.containers - page.price } : {}) };
-  const sides = [{ way: 'own', at: left, tag: FURTHER.own }, { way: 'metal', at: right, tag: FURTHER.metal }] as const, whole = handOf(card), now = { id: card.uid, card } as const, has = inHand(now);
+  const sides = [{ way: 'own', at: left, tag: FURTHER.own }, { way: 'metal', at: right, tag: FURTHER.metal }] as const, whole = handOf(card), now = { id: card.uid, card } as const, has = inHand(now), there = useThere(has.pictures)(has.pictures);
   const pulled = usePull(props, root, Object.fromEntries(sides.map(({ way, at }) => [way, { open: true, skin: true, way: () => ({ x: (at.thing.x - mid.thing.x) * box.scale, y: 0 }), tells: { will } }])), { takes: () => 700 }), { held, near, far } = pulled;
-  const to = held === null ? null : (sides.find((s) => s.way === held.id) ?? null), share = to === null ? 0 : far(to.way), size = phone ? 0.84 : 0.92, back = stand.y - 0.026 * stand.w, tip = tipOf(mid, whole, size), grown = LARGER * size;
+  const to = held === null ? null : (sides.find((s) => s.way === held.id) ?? null), share = to === null ? 0 : far(to.way), size = phone ? 0.84 : 0.88, back = stand.y - 0.026 * stand.w, tip = tipOf(mid, whole, size), grown = LARGER * size;
   const thing = { ...mid.thing, x: mid.thing.x + (to === null ? 0 : (to.at.thing.x - mid.thing.x) * share) };
   const faces = [faceOf(card), ...sides.map(({ way }) => faceOf({ id: card.id, way }))], tops = tipOf(mid, whole, grown), letters = Math.min(...faces.map((f) => lettersIn(f, mid.all.w - 6, tops - (mid.all.y - mid.all.h / 2) - (phone ? 13 : 22), ...LETTERS[phone ? 'phone' : 'desk'], true, 1.4) || LETTERS[phone ? 'phone' : 'desk'][0]));
   return (
-    <Page {...props} at="further" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={page.back ? <Choice k="back" className="hf-plain" control="back">Back</Choice> : undefined}>
+    <Page {...props} at="further" made="rise" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={page.back ? <Choice k="back" className="hf-plain" control="back">Back</Choice> : undefined}>
       <Dust obs={obs} />
-      <Hands things={[{ ...has, id: 'it', thing, arm: 0, grows: size + (grown - size) * share }]} arms={1} box={box} root={root} />
+      <Hands things={!there ? [] : [{ ...has, id: 'it', thing, arm: 0, grows: size + (grown - size) * share }]} arms={1} box={box} root={root} />
       <Asking title={ASKS.further} under={`${FURTHER.ways} ${pays}`} />
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
-        {sides.map(({ way, at, tag }, i) => { const face = faces[i + 1]!; return (
+        {there && sides.map(({ way, at, tag }, i) => { const face = faces[i + 1]!; return (
           <Over key={way} id={way} at={at} over={tops} down={back} open is={held?.id === way ? held.is : null} grips={pulled.grips(way)}>
             <Choice k={`way:${way}`} className="hf-part" control={`way-${way}`} will={will} send={send} style={{ height: '100%' }}>
               <Ghost at={at} card={card} way={way} grows={grown} top={at.all.y - at.all.h / 2} shown={(held?.id === way ? 1 - far(way) : 1) * (near === way ? 1 : 0.8)} />
-              <GripAt face={face} at={at} grows={grown} phone={phone} />
+              <GripAt face={face} at={at} grows={grown} phone={phone} right={way === 'metal'} />
               <span className="hf-hold-told" style={{ fontSize: letters, bottom: back - tops }}><i className="lk-way" data-way={way}>{tag}</i><b>{face.name}</b><span><Does face={face} /></span></span>
             </Choice>
           </Over>
         ); })}
         {/* What it is now goes both ways from here. */}
-        <span className="hf-thing-at lk-mid" data-solid="" style={{ left: mid.all.x - mid.all.w / 2, top: mid.all.y - mid.all.h / 2, width: mid.all.w, height: back - (mid.all.y - mid.all.h / 2) }} onPointerDown={pulled.grips('own', 'metal')} onDragStart={(e) => e.preventDefault()}>
+        {there && <span className="hf-thing-at lk-mid" data-solid="" style={{ left: mid.all.x - mid.all.w / 2, top: mid.all.y - mid.all.h / 2, width: mid.all.w, height: back - (mid.all.y - mid.all.h / 2) }} onPointerDown={pulled.grips('own', 'metal')} onDragStart={(e) => e.preventDefault()}>
           {held === null && <GripAt face={faces[0]!} at={mid} grows={size} phone={phone} />}
           <span className="hf-hold-told" style={{ fontSize: letters, bottom: back - tip, opacity: 1 - 0.75 * share }}><b>{faces[0]!.name}</b><span><Does face={faces[0]!} /></span></span>
-        </span>
+        </span>}
       </div>
     </Page>
   );
@@ -175,6 +181,6 @@ const LARGER = 1.12;
 function Ghost({ at, card, way, grows, top, shown }: { readonly at: InRow; readonly card: CardInDeck; readonly way: 'own' | 'metal'; readonly grows: number; readonly top: number; readonly shown: number }) {
   const whole = handOf(card), { thing, all } = at, el = useRef<HTMLImageElement>(null); useEffect(() => { void el.current?.decode?.().catch(() => undefined); }, []);
   if (whole === null) { const by = pictureOf({ id: card.id, way }), h = thing.h * grows; return by === null ? null : <img ref={el} className="lk-becomes" data-way={way} src={by.src} alt="" draggable={false} style={{ left: all.w / 2 - thing.w * grows / 2, top: thing.y - top - h / 2, width: thing.w * grows, height: h, objectFit: 'contain', opacity: 0.42 * shown }} />; }
-  const { hand, src } = whole, s = ((thing.h * 1.5) / hand.h) * grows, tip = tipOf(at, whole, grows);
+  const { hand, src } = whole, s = ((thing.h * 1.5) / highOf(hand)) * grows, tip = tipOf(at, whole, grows);
   return <img ref={el} className="lk-becomes" data-way={way} src={src} alt="" draggable={false} style={{ left: all.w / 2 - hand.pinch.x * s, top: tip - top, width: hand.w * s, height: hand.h * s, opacity: 0.42 * shown }} />;
 }

@@ -20,6 +20,8 @@ export type View =
   | { readonly is: "close"; readonly part: string; readonly at: Spot; /** 1 is ordinary. */ readonly near: number; /** One length of hers takes this many pixels at the most. */ readonly most: number };
 
 /** What she is told, in the game's own words. Only what has changed is named: all else stays as it was told last. */
+/** Somebody who looks out between two of her ribs. `head`: the middle of the face from the left and from the top of the picture, and how wide a round window over the head is, all in widths of it; `lit`: they are pointed at. */
+export type Aboard = { readonly id: string; readonly picture: HTMLImageElement; readonly head: readonly [x: number, y: number, wide: number]; readonly lit: boolean };
 export type Told = {
   /** All that is on her, by id: `box:3` a container in the third rack, `card:s4`, `person:pim`, `arm:0`, `maybe` what is only thought of, `way` how far she has come. Each says itself where it sits, how far it has grown, and whether it is lit or out of sight. */
   readonly parts?: readonly Part[];
@@ -42,6 +44,8 @@ export type Told = {
   readonly handled?: { readonly box: string; readonly out: number; readonly roll: number };
   /** These of her containers turn gold where they lie: 1 when the light has gone all over it, and it settles until 4. All that are not named are as they are painted. It stays as it was told last. */
   readonly golden?: Readonly<Record<string, number>>;
+  /** Who looks out between her ribs, from her bow on. It stays as it was told last. */
+  readonly aboard?: readonly Aboard[];
   /** How far she opens her mouth, 0 shut to 1. It stays as it was told last. */
   readonly gapes?: number;
 };
@@ -80,8 +84,10 @@ export type HerBody = {
   readonly grasps?: boolean;
   /** Her free hands lie folded on her back, each over its own place, and do not hang under her (asked for so, 2026-12-23). */
   readonly rests?: boolean;
-  /** A piece of a hull that broke, the `n`th of them, so long, about where the canvas stands now; false while its picture is not here. */
-  readonly shard?: (g: CanvasRenderingContext2D, n: number, long: number) => boolean;
+  /** A hand keeps this part in its fist and works with it: how far from the heel of the hand its working end is then, in halves of a palm, and whether it goes round a hull or over it and ends beyond; null: with this one a hand is bare. */
+  readonly tool?: (part: string) => { readonly long: number; readonly past: boolean } | null;
+  /** A piece of a hull that broke, the `n`th of them, so long, about where the canvas stands now, `of` a ship of that kind; false while its picture is not here. */
+  readonly shard?: (g: CanvasRenderingContext2D, n: number, long: number, of?: string) => boolean;
   /** Where the middle of her body stands from the middle of the room a page gives her, for her length. */
   readonly sits?: { readonly x: number; readonly y: number };
   /** How high she is for her length, arms and all; and how much higher she stands when she has come so far, 0 to 1. */
