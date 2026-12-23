@@ -126,8 +126,9 @@ describe("Ruth, held", () => {
   // (client/fixtures.ts `RUTH_HELD`), which the pack's middle room must set.
   it("is set as the middle room closes, under the id the client reads, and no picture shows her after it", () => {
     expect(RUTH_HELD as string).toBe("beast_ruth_held");
+    // One of three rooms stands on that row (2026-12-23), so each of them has her behind him, and sets it.
     const middle = ACT_TWO.cases.filter((c) => ACT_TWO.kinds.middle.includes(c.id));
-    expect(middle.map((c) => c.onClose.some((o) => o.op === "setFlag" && o.flag === RUTH_HELD))).toEqual([true]);
+    expect(middle.map((c) => [c.people.some((p) => p.who === "beast_keeper"), c.onClose.some((o) => o.op === "setFlag" && o.flag === RUTH_HELD)])).toEqual([[true, true], [true, true], [true, true]]);
     expect(ACT_TWO.flags.some((f) => f.id === RUTH_HELD)).toBe(true);
     // A pool room can stand past the middle row, so none shows her; nor do the last guard post and the boss.
     const after = ACT_TWO_PIECES.filter((p) => !["open", "middle"].includes(p.kind));

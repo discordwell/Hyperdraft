@@ -294,9 +294,11 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
   });
 
   // 2026-12-23: every way runs through these two rows, and each was one fight in every run.
-  it("stands one of three rooms on the middle row and on the last guard post's, each met by about a third of the runs, and none of them anywhere else", () => {
-    const maps = MAPS.filter(([, , act]) => act === 1).map(([, m]) => m);
+  it.each([1, 2] as const)("stands one of three rooms on the middle row and on the last guard post's of Act %i, each met by about a third of the runs, and none of them anywhere else", (at) => {
+    const maps = MAPS.filter(([, , act]) => act === at).map(([, m]) => m);
+    const pools = kindPools(game, at, PLAN);
     for (const [row, kind] of [[5, "middle"], [9, "post"]] as const) {
+      expect(pools.get(kind)!).toHaveLength(3);
       const met = maps.map((m) => rowOf(m, row)[0]!.case!);
       for (const c of pools.get(kind)!) expect(met.filter((x) => x === c).length / maps.length, c).toBeGreaterThan(0.2);
       const elsewhere = new Set(maps.flatMap((m) => m.stops.filter((s) => s.row !== row).map((s) => s.case)));

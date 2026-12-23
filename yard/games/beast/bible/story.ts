@@ -68,10 +68,10 @@ const post = (key: string, act: number, title: string, opening: Line, close: Lin
   ...fight(key, act, 10, title, opening, close, more), slot: "late", group: `a${act}-post`,
 });
 /**
- * A row's rooms, one a run, each with what happens on that row whichever of them stands there: every run sees one of them,
- * so every run sees that.
+ * A row's rooms, one a run, each with what happens on that row whichever of them stands there, on the way in (`lines`) and
+ * once the fight is over (`after`): every run sees one of them, so every run sees that.
  */
-const onRow = (row: Pick<Scene, "meets" | "names" | "states" | "lines">, rooms: readonly Scene[]): Scene[] =>
+const onRow = (row: Pick<Scene, "meets" | "names" | "states" | "lines"> & { readonly after?: readonly Line[] }, rooms: readonly Scene[]): Scene[] =>
   rooms.map((s) => ({
     ...s,
     meets: [...(row.meets ?? []), ...(s.meets ?? [])],
@@ -81,7 +81,7 @@ const onRow = (row: Pick<Scene, "meets" | "names" | "states" | "lines">, rooms: 
       facts: [...new Set([...(row.names?.facts ?? []), ...(s.names?.facts ?? [])])],
     },
     states: [...(row.states ?? []), ...(s.states ?? [])],
-    lines: [...(row.lines ?? []), ...(s.lines ?? [])],
+    lines: [...(row.lines ?? []), ...(s.lines ?? []), ...(row.after ?? [])],
   }));
 /** A pool piece with nobody to fight. On the plan it is Unknown. */
 const find = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
@@ -331,37 +331,49 @@ const act2: Scene[] = [
   { key: "a2-first-rats", act: 2, day: 1, slot: "cold-open", group: "a2-first", title: "Lab Rats", fight: true,
     opening: host("The rats from Lab Two are out, and they're the size of cats."),
     close: host("Every rat in this corridor is in a cage, and not one of them looks sorry.") },
-  {
-    // Row 6, the hall outside the shelters. The Site's rule takes Ruth, because O-5 has watched her on his camera, and the
-    // cell is the Beast's own. She is held from here to the act's close, which shows: her place behind him is empty, the
-    // Rest room's page has her in her cell, and `a2-close` opens it.
-    key: "a2-mid", act: 2, day: 6, slot: "midpoint", title: "Held", fight: true,
+  // Row 6, the hall outside the shelters, one of three rooms a run (2026-12-23). The Site's rule takes Ruth, because O-5
+  // has watched her on his camera, and the cell is the Beast's own. She is held from here to the act's close, which shows:
+  // her place behind him is empty, the Rest room's page has her in her cell, and `a2-close` opens it.
+  ...onRow({
     meets: meet(["boss-2", "boss-2"]), names: { objects: ["obj.book", "obj.camera"] }, states: ["boss-2.shut", "boss-2.orders", "boss-2.holds", "frame.watched"],
-    opening: say("boss-2", "The junior with the binder has been on the Beast's camera all night. She is off my staff. Hold her.", { when: "on the speakers" }),
     lines: [
+      say("boss-2", "The junior with the binder has been on the Beast's camera all night. She is off my staff. Hold her.", { when: "on the speakers" }),
       say("keeper", "Six years, and she doesn't know my name.", { dates: [{ since: "keeper.came", years: 6 }] }),
       host("Nobody puts Ruth in a cell but me."),
+    ],
+    after: [
       say("keeper", "You didn't mean that.", { when: "after the fight" }),
       host("It's a very nice cell."),
+      host("It's next to mine. She's pushed the book out through the bars to me."),
     ],
-    close: host("Ruth's in the cell next to mine. She's pushed the book out through the bars to me."),
-  },
-  {
-    // Row 10, the last guard post: the control room's door. Through the glass every monitor shows him. The guards put the
-    // biggest thing in the Site behind them, to keep it from him.
-    key: "a2-late", act: 2, day: 10, slot: "late", title: "The Control Room", fight: true,
-    meets: meet(["sentry", "player"]), names: { people: ["boss-2", "runner", "villain"] }, states: ["boss-2.tie", "boss-2.key", "fear.runs"],
-    // 2026-12-19, A4 r1 (act two): "Her guards" (was "The last guards"): O-5 has one more at her lift. 2026-12-22: two of
-    // them stand there, so "three deep" went.
-    opening: host("Two of her guards are outside the control room, and the big one from the bottom is hiding behind them."),
-    lines: [
-      say("runner", "Don't let him near me."),
-      say("sentry", "Get behind us!"),
-    ],
-    // LN198, the lead-up, drawn and never spoken of: in Act 2 it sits in one corner of his picture, larger each day.
-    drawn: [{ what: "a smudge in one corner of his picture", hint: { cover: "a dirty lens" } }],
-    close: host("She's turned her key, and the front gate's light just went green. The big one's already gone up the lift shaft.", { when: "after the fight, at the glass" }),
-  },
+  }, [
+  middle("a2-mid", 2, "Held", host("A guard with a net and a clerk with a form have come to take Ruth away."), host("They came to put somebody in a cell, and now they're both in one.")),
+  // The close holds whether or not the step gave the thing its hundredth day.
+  middle("a2-white-room", 2, "The White Room", host("The sign on this door says the White Room. Something in here has counted ninety-nine days, and it's waiting for one more. A clerk's come to ask how long it's going to be."), host("I've shut the door for both of them."),
+    { lines: [host("One more day. I can do one more day.")], optional: { name: "Give it its hundredth day", pays: [{ kind: "gold" }] } }),
+  middle("a2-quiet", 2, "The Quiet Room", host("The sign on this lab door asks for silence. Whatever's in there eats every sound it hears, and nothing on this corridor has made one in years. Two of Lab Four's small things are hiding behind it."), host("It's at the back of its cell with every hand it's got over its ears."),
+    { lines: [host("Hello, everybody!", { when: "as loud as he can" })], optional: { name: "Sit in the quiet for a minute", pays: [{ kind: "heal" }] } }),
+  ]),
+  // Row 10, the last guard post, by the control room's door, one of three rooms a run (2026-12-23).
+  ...onRow({
+    names: { people: ["boss-2", "runner", "villain"] }, states: ["boss-2.tie", "boss-2.key", "fear.runs"],
+    lines: [say("runner", "Don't let him near me.", { when: "from behind the control room's glass" })],
+    after: [host("She's turned her key, and the front gate's light just went green. The big one's already gone up the lift shaft.", { when: "after the fight, at the control room's glass" })],
+  }, [
+  // Through the glass every monitor shows him. The guards put the biggest thing in the Site behind them, to keep it from him.
+  // 2026-12-19, A4 r1 (act two): "Her guards" (was "The last guards"): O-5 has one more at her lift. 2026-12-22: two of
+  // them stand there, so "three deep" went.
+  post("a2-late", 2, "The Control Room", host("Two of her guards are outside the control room, and the big one from the bottom is hiding behind them."), host("Both guards are shut in, and there's nobody left on the door."),
+    { meets: meet(["sentry", "player"]),
+      lines: [say("sentry", "Get behind us!")],
+      // LN198, the lead-up, drawn and never spoken of: in Act 2 it sits in one corner of his picture, larger each day.
+      drawn: [{ what: "a smudge in one corner of his picture", hint: { cover: "a dirty lens" } }] }),
+  post("a2-desk", 2, "Her Desk", host("There's a desk in the corner of the typing pool with six years of notes about me pinned over it, all in Ruth's writing. I'm on its monitor right now, the typewriters on her row are typing by themselves, and a clerk's filing every page.", { dates: [{ since: "keeper.came", years: 6 }] }), host("I've put everything back where it was."),
+    { names: { people: ["keeper"], objects: ["obj.camera"] }, optional: { name: "Read what she wrote about you", pays: [{ kind: "card" }] } }),
+  // 5.3: the one thing in this act his cheer does not undo. Nothing is left in the cage.
+  post("a2-burned", 2, "Burned Open", host("A cage I filled an hour ago has been burned open, and there's nothing left in it. There's a man in a mask about, and two of Lab Four's small things are running from him."), host("They're in the cage next to it."),
+    { lines: [host("That one was mine.")] }),
+  ]),
   {
     // 2026-12-21, LN702: the site director's name is O-5, the room's title and every line here.
     key: "a2-boss", act: 2, day: 12, slot: "boss", title: "O-5", fight: true,
@@ -384,7 +396,7 @@ const act2: Scene[] = [
     ],
   },
 
-  // Act 2's pool (14). No piece gives Ruth a line: she is held from the midpoint on, and a pool piece can stand on
+  // Act 2's pool. No piece gives Ruth a line: she is held from the midpoint on, and a pool piece can stand on
   // any row past its own.
   fight("a2-typing", 2, 2, "The Typing Pool", host("Every typewriter in here is typing the same page, all by itself."), host("They've all stopped on the same letter."),
     { optional: { name: "Read the page", pays: [{ kind: "tip" }] } }),
@@ -401,17 +413,8 @@ const act2: Scene[] = [
   fight("a2-lab", 2, 3, "Lab Four", host("Lab Four's small things are out, and every one of them is terrified of me."), host("Every one I found has a cell of its own, and is hiding at the back of it."),
     { optional: { name: "Give each of them a nicer cell than the lab did", pays: [{ kind: "card" }] } }),
   { ...fight("a2-lab-last", 2, 5, "The Last One from Lab Four", host("There was one more from Lab Four up in the vents, and it isn't small any more."), host("It's in a cell, and it's still growing.")), slot: "follow-up", follows: "a2-lab" },
-  // The close holds whether or not the step gave the thing its hundredth day.
-  // 2026-12-19, A4 r1 (act two): from row 3 (was 4), so the plan's Unknown rooms on rows 2 and 3 have two pieces to deal
-  // and no road meets The Filing Room twice.
-  find("a2-white-room", 2, 3, "The White Room", host("The sign on this door says the White Room. Something in here has counted ninety-nine days, and it's waiting for one more. One of Lab Four's small things has come to wait with it."), host("I've shut the door for both of them."),
-    { lines: [host("One more day. I can do one more day.")], optional: { name: "Give it its hundredth day", pays: [{ kind: "gold" }] } }),
   // 2026-12-19, A4 r1 (act two): the way in names the typewriters its fight deals (an Unknown room deals a fight).
   find("a2-post", 2, 3, "The Post Room", host("A clerk's gone to sleep on the parcels, and so have two things that came to collect theirs. I get one hand, and then the door shuts."), host("Everything else can go back to whoever sent it.")),
-  find("a2-desk", 2, 4, "Her Desk", host("There's a desk in the corner of the typing pool with six years of notes about me pinned over it, all in Ruth's writing. I'm on its monitor right now, the typewriters on her row are typing by themselves, and a clerk's filing every page.", { dates: [{ since: "keeper.came", years: 6 }] }), host("I've put everything back where it was."),
-    { names: { people: ["keeper"], objects: ["obj.camera"] }, optional: { name: "Read what she wrote about you", pays: [{ kind: "card" }] } }),
-  find("a2-quiet", 2, 4, "The Quiet Room", host("The sign on this lab door asks for silence. Whatever's in there eats every sound it hears, and nothing on this corridor has made one in years. Two of Lab Four's small things are hiding behind it."), host("It's at the back of its cell with every hand it's got over its ears."),
-    { lines: [host("Hello, everybody!", { when: "as loud as he can" })], optional: { name: "Sit in the quiet for a minute", pays: [{ kind: "heal" }] } }),
   // LN198, the lead-up, for the runs that pass its door: the division that visits the room by the gatehouse every
   // six weeks (the wiki's entry). One desk is left. The cover is an out-of-the-way office on a floor of them.
   // 2026-12-19, A4 r1 (act two): the way in names the clerk its fight deals.
@@ -419,9 +422,6 @@ const act2: Scene[] = [
     host("The sign on this door says Antimemetics Division. There's one clerk in here, and like everyone else on this floor, he's never heard of it. The rats have.", { hint: { cover: "an out-of-the-way office on a floor of them" } }),
     host("There's one desk, one coat on the hook, and a calendar with every sixth week ringed. I've shut the door."),
     { optional: { name: "See what's ringed for tonight", pays: [{ kind: "tip" }] } }),
-  // 5.3: the one thing in this act his cheer does not undo. Nothing is left in the cage.
-  fight("a2-burned", 2, 5, "Burned Open", host("A cage I filled an hour ago has been burned open, and there's nothing left in it. There's a man in a mask about, and two of Lab Four's small things are running from him."), host("They're in the cage next to it."),
-    { lines: [host("That one was mine.")] }),
   // 2026-12-21, LN703 and LN729, the owner: "The elites really should be famous/popular SCPs! Why am I fighting some
   // rando when I could be fighting SCP-173 or 682! Obviously these should scale in power"; "one elite before the midpoint
   // choke / then 2 after". Act 2's three Hard rooms are three well-known entries of the SCP Wiki, each credited in

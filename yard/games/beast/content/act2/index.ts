@@ -99,8 +99,8 @@ export type Piece = {
   readonly says?: string;
   /** How many turns each of them waits out before its own order, front first, its next hit over its head (`ThingTwo.waits`). */
   readonly waits?: readonly (0 | 1)[];
-  /** On Hard one more stands at its door from turn one, and comes in on turn two (content/hard.ts). */
-  readonly hardDoor?: true;
+  /** On Hard one more stands at its door from turn one, and comes in on turn two: this one, or whom content/hard.ts says. */
+  readonly hardDoor?: true | Foe;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -116,8 +116,8 @@ const BACK_OFFICE: Way = { id: wayId("back_office"), at: { x: 0.95, lift: 0.06 }
 
 /**
  * Act 2's pieces, in the bible's order. 2026-12-22, with a question on every common thing (mechanics/cage/foes): the
- * White Room, Her Desk, the Quiet Room, Burned Open, the middle room and the last guard post have company chosen for what
- * the things ask together. A piece's own row is the bible's day less one (`ACT_TWO.caseRows`).
+ * rooms of the middle row and of the last guard post have company chosen for what the things ask together. A piece's own
+ * row is the bible's day less one (`ACT_TWO.caseRows`).
  */
 export const ACT_TWO_PIECES: readonly Piece[] = [
   // The cold opens, one a run: the top of the stairs, Ruth behind him. Together.
@@ -148,25 +148,14 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "lab_rat"], then: { things: ["clerk"], via: BACK_OFFICE } },
   // Four of Lab Four's small things, which go in by twos (mechanics/cage/foes/specimen.ts).
   { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
-  // The thing in the white room with its tally, and one of Lab Four's small things come to wait with it.
-  { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white", "specimen"] },
   // One hand long: three asleep on the post.
   { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "lab_rat", "head"] },
-  // Row 4. The typewriters on her row, and a clerk filing what they type.
-  { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"], hardDoor: true },
-  // What eats every sound, and two of Lab Four's small things hiding behind it.
-  { key: "a2_quiet_room", scene: "a2-quiet", kind: "odd", things: ["quiet", "specimen", "specimen"], hardDoor: true, hides: ["specimen"] },
   // The one clerk who works there, and the rats nobody else knows of. 2026-12-22: he was alone, under the desk, and on 70
   // drafted boards on Hard he cost 1 health and lost all 210 fights. He cuts for each card kept back, and each card played
   // is 2 more push for every swarm till the next turn, so what is enough today is the question from the first card.
   { key: "a2_department", scene: "a2-department", kind: "odd", things: ["rats", "clerk", "rats"], waits: [1, 0, 1] },
   // Row 5. The last one from Lab Four, alone, after Lab Four.
   { key: "a2_lab_last", scene: "a2-lab-last", kind: "fight", things: ["vents"] },
-  // A man in a mask between two of Lab Four's small things, which are running from him. 2026-12-22: another came after
-  // him, and for an hour he came in alone once the two were shut in, which asked nothing: with him there from the start,
-  // who goes in first is the question in one turn of three. On the same decks the room costs 10 health on Hard where it
-  // cost 26.
-  { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["specimen", "masked", "specimen"] },
   // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
   // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
   // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it. 2026-12-22: on 1:1 it puts out
@@ -176,15 +165,33 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_surgery", scene: "a2-surgery", kind: "hard", things: ["scp_049", "patient"], calls: ["patient"] },
   // SCP-106, alone, rotting the bars off the cage.
   { key: "a2_rot", scene: "a2-rot", kind: "hard", things: ["scp_106"] },
-  // The middle room, the hall outside the shelters: a guard and a clerk come to hold Ruth, who stands behind him.
-  // 2026-12-22: no second guard after them. Every run meets this room, and on Hard it ended 11 of the 64 that did; on the
-  // same decks it costs 7 health where it cost 11.
+  // The middle room, one of three a run (2026-12-23): it was Held in every run. From the same starts, on Hard, each costs
+  // what Held does, within 3 health. What each asks:
+  // Held, four cards at once and none kept: his net holds the rest of the hand, and the clerk cuts for what is left of the
+  // four. A guard and a clerk come to hold Ruth, who stands behind him. 2026-12-22: no second guard after them. On Hard it
+  // ended 11 of the 64 runs that met it; on the same decks it costs 7 health where it cost 11.
   { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "clerk"], hardDoor: true, people: [RUTH_BEHIND] },
-  // The last guard post: two of her guards side by side, the Thing from the Bottom hiding behind them. 2026-12-22: no
-  // third guard after them. On Hard the room ended 10 of the 53 runs that met it; on the same decks it costs 8 health
-  // where it cost 15. And only the front one shoots on turn one: with both, no play of a third of the real decks lost
-  // less than 7 there, and seven runs that came in with 15 health or less ended in it.
+  // The White Room, now or tomorrow: it runs in with tomorrow's first card and wants all the bars then, and the clerk cuts
+  // for each card kept back for it. He stands where one of Lab Four's small things did until 2026-12-23, which asked nothing.
+  { key: "a2_white_room", scene: "a2-white-room", kind: "middle", things: ["clerk", "white"], hardDoor: "specimen", people: [RUTH_BEHIND] },
+  // The Quiet Room, who can hear him: what eats every sound eats it on its own side of the bars, and two of Lab Four's small
+  // things hide behind it, to be aimed at one by one while it is loose. Nobody stands at its door on Hard: with a third small thing
+  // there it cost 7 health more than Held.
+  { key: "a2_quiet_room", scene: "a2-quiet", kind: "middle", things: ["quiet", "specimen", "specimen"], hides: ["specimen"], people: [RUTH_BEHIND] },
+  // The last guard post, one of three a run (2026-12-23): it was the control room's door in every run. What each asks:
+  // The Control Room, four cards a turn: two of her guards side by side, each with his net, the Thing from the Bottom hiding
+  // behind them. 2026-12-22: no third guard after them. On Hard the room ended 10 of the 53 runs that met it; on the same
+  // decks it costs 8 health where it cost 15. And only the front one shoots on turn one: with both, no play of a third of
+  // the real decks lost less than 7 there, and seven runs that came in with 15 health or less ended in it.
   { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], hardDoor: true, waits: [0, 1], people: [RUNNER_HIDING] },
+  // Her Desk, how loud to be: each typewriter types his loudest card once more as his turn ends, and it can bring them all in on
+  // too few bars. A clerk files what they type.
+  { key: "a2_desk", scene: "a2-desk", kind: "post", things: ["typewriter", "clerk", "typewriter"], hardDoor: true },
+  // Burned Open, which door to give away: a man in a mask burns open the last cell shut, once, so who goes in it is the
+  // question, between two of Lab Four's small things, which are running from him. 2026-12-22: another came after
+  // him, and for an hour he came in alone once the two were shut in, which asked nothing. On the same decks the room costs
+  // 10 health on Hard where it cost 26.
+  { key: "a2_burned", scene: "a2-burned", kind: "post", things: ["specimen", "masked", "specimen"], hardDoor: true },
   // The lift to the yard: O-5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
   // stood beside her from the start as well, and she ended 42 of the 161 whole Hard runs that met her. On 24 of
   // those boards, two shuffles each, the search player beat her 67% with him there and 81% without (15 points more, 4 to

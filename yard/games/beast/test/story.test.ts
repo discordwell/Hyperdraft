@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { HERO, type IntroLine } from "../../../packages/core/src/index.ts";
+import { everyRun } from "../../../packages/lint/src/story/runs.ts";
 import { story } from "../bible/story.ts";
 import { UNLOCKED_SAYS } from "../content/act3/script.ts";
 import type { Foe, Piece } from "../content/act1/index.ts";
@@ -259,13 +260,13 @@ describe("the host", () => {
 });
 
 describe("the fear", () => {
-  const spine = story.scenes.filter((s) => s.group === undefined && ["intro", "call", "office", "midpoint", "late", "boss", "cutscene", "ending"].includes(s.slot));
   const runner = story.cast.find((p) => p.role === "recurring" && p.fear !== undefined && /\bBeast\b/.test(p.fear));
 
   it("has one thing that runs from him in every act, on scenes every run sees", () => {
     expect(runner).toBeDefined();
-    const acts = new Set(spine.filter((s) => linesOf(s).some((l) => l.by === runner!.id)).map((s) => s.act));
-    expect([...acts].sort()).toEqual([1, 2, 3]);
+    // Of a row's three rooms a run sees one, so all three have to have it.
+    const speaks = (s: (typeof story.scenes)[number]): boolean => linesOf(s).some((l) => l.by === runner!.id);
+    expect([1, 2, 3].filter((act) => everyRun(story, speaks, (s) => s.act === act))).toEqual([1, 2, 3]);
   });
 
   // The Counting Man is caged at Act 1's end, not gone: it speaks again, so the cast must not mark it gone.
