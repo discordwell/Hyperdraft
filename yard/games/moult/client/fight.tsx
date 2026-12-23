@@ -643,8 +643,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* A tooltip stands off her and off the hand wherever it can: a foe's lay over all of her (a stranger, 2026-12-23). */}
       <span data-tip-spare="her" aria-hidden="true" style={{ ...at(bodyRect(hero)), pointerEvents: "none" }} />
       <span data-tip-spare="" aria-hidden="true" style={{ ...at({ ...l.hand, h: l.hand.h }), pointerEvents: "none" }} />
+      {/* While cards are asked for, the question stands where the jars do, and none of them can be used (player 10, 2026-12-23). */}
+      {choice === null && <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />}
       {/* Every card is told to the hand as a narrow one, so that pointing at it brings it up whole and large (`look`). */}
-      <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />
       <Hand
         cards={inReach}
         ring={painted || heldWays.some((w) => w.at === TABLE) ? noRing : FOE_RING}
@@ -655,7 +656,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         tight={written.tight}
         until={l.hand.w}
         spots={[...spots, ...filled.map((place) => spotIn(place, l.hand))]}
-        draw={(card, spot, state) => jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot as EntrySpot} state={state} glued={isGlued(card.uid)} peek={grown.get(card.uid)?.is ?? null} measure={letters} bare={card.uid === dragged} goes={choice !== null && marked.includes(card.uid) ? goes(choice) : null} />}
+        draw={(card, spot, state) => jarred.has(card.uid) ? choice === null && <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot as EntrySpot} state={state} glued={isGlued(card.uid)} peek={grown.get(card.uid)?.is ?? null} measure={letters} bare={card.uid === dragged} goes={choice !== null && marked.includes(card.uid) ? goes(choice) : null} />}
         look={large}
         // The page is a book: it has no table for a slip to name (a stranger, 2026-12-23).
         table={{ rect: l.ground, says: "the field", ...(picked === undefined ? {} : { line: `Press to play ${picked.face.title}.` }) }}
