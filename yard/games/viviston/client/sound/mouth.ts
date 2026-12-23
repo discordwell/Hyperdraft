@@ -87,7 +87,7 @@ function creep(): void {
 /** Never twice the same; but the same within one moment, for the shell makes one sound of two that are alike. */
 const varied = (): number => 0.96 + 0.08 * ((Math.floor(performance.now() / 150) * 0.618) % 1);
 /** The Melk and the Bitaxi are varied; the Court is always the same. */
-function theirs(what: "comes" | "grip" | "squeeze" | "caught" | "hull", { whose = "melk", rate = 1, ...how }: Whose): void {
+function theirs(what: "comes" | "grip" | "squeeze" | "dent" | "caught" | "hull", { whose = "melk", rate = 1, ...how }: Whose): void {
   say(`${what}.${whose}`, { ...how, rate: whose === "court" ? rate : rate * varied() });
 }
 const size = (n: number, some: number, much: number): 1 | 2 | 3 => (n >= much ? 3 : n >= some ? 2 : 1);
@@ -170,7 +170,7 @@ export const sound = {
   /** They do something to her that is no blow. */
   holds: (how: Whose = {}): void => theirs("grip", { gain: -5, ...how, rate: (how.rate ?? 1) * 1.22 }),
   /** Something lands on one of them, and it holds: what it took off the hull. */
-  dent: (harm = 8, how: Whose = {}): void => theirs("squeeze", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 3 : 0, ...how, rate: (how.rate ?? 1) * 0.84 }),
+  dent: (harm = 8, how: Whose = {}): void => theirs("dent", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 3 : 0, ...how, rate: (how.rate ?? 1) * [1.14, 1, 0.9][size(harm, 6, 14) - 1]! }),
   /** A ship is held fast, and does nothing now. */
   caught: (how: Whose = {}): void => theirs("caught", { dip: 4, ...how }),
   hull: (how: Whose = {}): void => theirs("hull", { dip: 6, ...how }),

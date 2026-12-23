@@ -43,7 +43,7 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.blow(weapon, harm, { whose })` | A weapon of theirs is in one of her ribs, now. `weaponOf(kind)` knows which |
 | `sound.taking(tool)` | They take something of ours, or keep it off: hook, magnet, scoop, net, noose. `takesOf(kind)` |
 | `sound.creeps(near)` | A missile creeps nearer, 0 to 1: a low pulse, until it is told `null` |
-| `sound.dent(harm, { whose })`, `sound.caught({ whose })`, `sound.hull({ whose })` | Something lands on one and it holds; it is held fast; it breaks |
+| `sound.dent(harm, { whose })`, `sound.caught({ whose })`, `sound.hull({ whose })` | Something hits one, now, and it holds; it is held fast; it breaks |
 | `sound.absolute()` | The last of them is met |
 | `sound.radio()`, `sound.word()` | Somebody is on the radio; one word of theirs, as a quarter of the city burns a ship |
 | `sound.take()`, `sound.lay()`, `sound.choice()`, `sound.no()` | Something taken up; put down; a choice made; it cannot be done |
