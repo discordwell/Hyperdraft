@@ -134,7 +134,7 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2400, 0.06), q: 1.2, attack: 0.0006, peak: 0.6 });
     swish(s, 0.005, 0.19, 900, 3400, 0.8);
   }),
-  "card.gain": fx(340, -4, (s) => {
+  "card.gain": fx(340, -8, (s) => {
     swish(s, 0, 0.1, 2600, 900);
     glow(s, 0.03, 1320, 0.26, 0.6);
   }),
@@ -260,12 +260,12 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0.27, 220, 0.06, 0.6);
   }),
   // Blocks freeze: a crackle of rime and a cold glint.
-  "course.frost": fx(440, -5, (s) => {
+  "course.frost": fx(440, -8, (s) => {
     s.grains({ at: 0, span: 0.35, count: 45, dur: [0.002, 0.006], freq: [3500, 9000], q: 4, db: [-14, -2], accel: 0.8 });
     glow(s, 0, 2400, 0.3, 0.3);
   }),
   // A night thing shies from a light: the lamp's glassy shimmer.
-  "course.shied": fx(540, -5, (s) => {
+  "course.shied": fx(540, -9, (s) => {
     glow(s, 0, 880, 0.45);
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 5000, q: 3, attack: 0.01, peak: 0.15 });
   }),
@@ -478,7 +478,7 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.chain(s.noise(0.12, 0.31), s.filter("bandpass", 210, 1.1, { to: 900, at: 0.12, until: 0.39 }), s.swell(0.12, 0.265, 0.008, 0.04));
   }, 2),
   // Cold drawn in and blown out over the blocks.
-  "wind.breath": fx(620, -7, (s) => {
+  "wind.breath": fx(620, -10, (s) => {
     s.chain(s.noise(0, 0.24), s.filter("bandpass", 1500, 0.9, { to: 2600, at: 0, until: 0.22 }), s.swell(0, 0.2, 0.01, 0.03, 0.4));
     s.chain(s.noise(0.26, 0.36), s.filter("bandpass", 2400, 0.8, { to: 700, at: 0.26, until: 0.6 }), s.swell(0.26, 0.06, 0.08, 0.2));
   }, 1),
@@ -548,7 +548,7 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.grains({ at: 0.03, span: 0.2, count: 22, dur: [0.002, 0.008], freq: [1200, 4200], q: 3, db: [-16, -5], accel: 0.8 });
   }, 1),
   // His blow under the floor: it runs, nearer and nearer, and breaks up through the block.
-  "king.under": fx(700, -2, (s) => {
+  "king.under": fx(700, -4, (s) => {
     s.chain(s.osc("sawtooth", 46, 0, 0.44, 92), s.filter("lowpass", 240, 1.4, { to: 620, at: 0, until: 0.4 }), s.swell(0, 0.38, 0.01, 0.05, 0.42));
     s.chain(s.noise(0, 0.44), s.filter("lowpass", 260, 1, { to: 900, at: 0, until: 0.4 }), s.swell(0, 0.38, 0.01, 0.05, 0.3));
     s.burst({ at: 0.4, dur: 0.2, type: "lowpass", freq: 1100, q: 0.8, attack: 0.001, peak: 0.9 });
@@ -556,33 +556,35 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
   }, 1),
 
   // ---- The run
+  // What is won and gained lies under a heavy blow and over the hand (2026-12-23): lampstone's high clear notes carry, and
+  // the chime of a fight won and a keepsake taken were louder than the heaviest blow of the fight.
   // A fight starts: a low horn over a drum.
-  "fight.start": fx(720, -1, (s) => {
+  "fight.start": fx(720, -3, (s) => {
     thump(s, 0, 58, 0.45);
     s.burst({ at: 0, dur: 0.5, type: "lowpass", freq: 200, q: 0.9, attack: 0.004, peak: 0.7 });
     s.brushed(146.8, 0, 0.55, 0.6);
     s.brushed(110, 0.02, 0.5, 0.4);
   }, 1),
   // A fight won: two lampstone chimes, rising.
-  "fight.won": fx(920, -2, (s) => {
+  "fight.won": fx(920, -8, (s) => {
     knock(s, 0, 200, 0.1, 0.5);
     glow(s, 0, 587.3, 0.6, 0.7);
     glow(s, 0.14, 880, 0.6, 0.7);
   }, 1),
   // The forge raises a card: two hammer blows on an anvil.
-  "forge.raise": fx(920, -1, (s) => {
+  "forge.raise": fx(920, -5, (s) => {
     iron(s, 0, 980, 0.7);
     thump(s, 0, 120, 0.08, 0.6);
     iron(s, 0.22, 990, 0.5, 0.6);
   }, 1),
-  "keepsake.take": fx(620, -4, (s) => {
+  "keepsake.take": fx(620, -10, (s) => {
     glow(s, 0, 740, 0.5);
     glow(s, 0.08, 1108.7, 0.45, 0.7);
   }, 1),
   // A keepsake wakes: one small glint.
-  "keepsake.wake": fx(280, -7, (s) => glow(s, 0, 1480, 0.22, 0.7)),
+  "keepsake.wake": fx(280, -9, (s) => glow(s, 0, 1480, 0.22, 0.7)),
   // A piece of the kit: set down solidly, and a two-note call.
-  "kit.take": fx(620, -2, (s) => {
+  "kit.take": fx(620, -5, (s) => {
     knock(s, 0, 160, 0.12);
     s.brushed(196, 0.04, 0.4, 0.5);
     s.brushed(293.7, 0.12, 0.4, 0.45);
