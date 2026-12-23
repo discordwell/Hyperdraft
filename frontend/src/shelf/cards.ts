@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Polish: guess right, and you see what it was', at: '2026-12-23T10:12:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Polish: every hurt flies from whoever deals it', at: '2026-12-23T10:44:00Z' } },
+    news: { said: 'Polish: every hurt flies from whoever deals it', at: '2026-12-23T10:56:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Polish: their cards come from somewhere and go somewhere', at: '2026-12-23T10:41:00Z' } },
