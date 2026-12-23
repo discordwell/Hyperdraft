@@ -2,7 +2,7 @@
 
 import { L, at, both, dot, fold, k, l, m, o, sign, w, z } from "./brush.ts";
 import type { Paint } from "./brush.ts";
-import { CLAW, candle, claw, drop, hand, husk, nudge } from "./own.ts";
+import { CLAW, claw, drop, hand, husk, nudge } from "./own.ts";
 
 /** A small beetle on its back, or on its feet, from the side. */
 const legs = (...p: readonly (readonly number[])[]): string => p.map((x) => L(8, ...x)).join("");
@@ -18,6 +18,8 @@ const face = (x: number, y: number, r: number): string => at(x, y, r / 24, 0, m(
 const star = (paint: Paint, x: number, y: number, r: number): string => k(paint, ...Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * 2 * Math.PI, d = i % 2 === 0 ? r : r * 0.52; return [x + Math.cos(a) * d, y + Math.sin(a) * d]; }).flat());
 /** A speech scroll, the end of it curled. */
 const scroll = (paint: Paint): string => m("umber", 78, 12, 78, 12, 92, 16, 90, 34, 78, 34, 78, 34) + m(paint, 16, 24, 40, 28, 62, 16, 80, 10, 86, 16, 80, 26, 80, 26, 82, 56, 82, 56, 62, 62, 40, 74, 12, 70, 12, 70) + m("umber", 12, 70, 12, 70, 4, 74, 6, 88, 18, 84, 22, 71, 22, 71);
+/** A bell that hangs from its beam. */
+const bell = (paint: Paint): string => k("umber", 20, 5, 76, 5, 76, 18, 20, 18) + L(8, 50, 74, 54, 90) + dot("ink", 55, 87, 8) + at(48, 18, 1, 9, m(paint, -9, 0, -9, 0, 9, 0, 9, 0, 18, 16, 21, 40, 36, 58, 36, 58, -36, 58, -36, 58, -21, 40, -18, 16) + l(-26, 45, 0, 48, 26, 45));
 /** One round of the knot, lying across; and the other over and under it. */
 const round = (deg: number, ...p: number[]): string => at(48, 48, 1, deg, L(23, ...p) + z("blue", 10, ...p));
 const LOOP = [-40, 0, -36, -13, 0, -15, 36, -13, 40, 0, 36, 13, 0, 15, -36, 13, -40, 0, -36, -13];
@@ -65,8 +67,10 @@ function BEETLE_DOWN(): string {
 }
 
 const RULES: Readonly<Record<string, string>> = {
-  // A beetle on its back.
-  topples: sign(BEETLE_DOWN()),
+  // The sand has run down: a long fight.
+  drags: sign(m("bone", 24, 16, 24, 16, 72, 16, 72, 16, 68, 34, 53, 48, 68, 62, 72, 80, 72, 80, 24, 80, 24, 80, 28, 62, 43, 48, 28, 34), fold("ochre", 32, 78, 32, 78, 36, 68, 48, 58, 60, 68, 64, 78, 64, 78), z("ochre", 4, 48, 46, 48, 62), k("umber", 14, 5, 82, 5, 82, 18, 14, 18), k("umber", 14, 78, 82, 78, 82, 91, 14, 91)),
+  // A beetle that runs head first against a wall of Shell. On its back it is `lies`: one sign stood for both, and said of one that charged that it lay there.
+  topples: sign(k("blue", 72, 5, 90, 5, 90, 91, 72, 91), l(74, 34, 88, 34), l(74, 62, 88, 62), at(38, 54, 1, -24, L(8, -14, 12, -22, 34) + L(8, 2, 14, 2, 38) + L(8, 16, 10, 26, 32) + m("umber", -32, 8, -26, -14, -4, -24, 18, -18, 30, -2, 28, 12, 0, 18) + l(-8, -22, -12, 16) + o("ochre", 27, 3, 9))),
   // Jaws set wide, a hair between them.
   springs: sign(L(5, 48, 4, 48, 66), both(m("slate", 44, 91, 44, 91, 14, 66, 5, 40, 14, 12, 14, 12, 24, 40, 44, 62, 44, 62)), dot("red", 48, 8, 6)),
   // Husks in a heap.
@@ -78,7 +82,7 @@ const RULES: Readonly<Record<string, string>> = {
   // Six legs and a hold.
   stays: sign(legs([34, 34, 16, 26, 10, 8], [32, 54, 6, 54], [34, 72, 16, 80, 12, 92], [62, 34, 80, 26, 86, 8], [64, 54, 90, 54], [62, 72, 80, 80, 84, 92]), m("umber", 48, 16, 66, 28, 70, 54, 62, 78, 48, 88, 34, 78, 26, 54, 30, 28), l(48, 36, 48, 86), l(30, 34, 66, 34)),
   // One down, two up.
-  smells: sign(...[26, 70].map((x) => L(8, x, 62, x, 38, x - 14, 10) + L(8, x, 38, x + 14, 10) + dot("ink", x - 14, 11, 7) + dot("ink", x + 14, 11, 7)), m("umber", 5, 90, 5, 90, 12, 68, 28, 60, 48, 70, 68, 60, 84, 68, 91, 90, 91, 90)),
+  smells: sign(m("ochre", 4, 91, 4, 91, 18, 62, 34, 30, 46, 18, 58, 28, 76, 60, 92, 91, 92, 91), m("ink", 34, 91, 34, 91, 36, 72, 48, 62, 60, 72, 62, 91, 62, 91), ...[[24, 74], [37, 44], [70, 66]].map(([x, y]) => dot("ink", x!, y!, 5, 6) + dot("ink", x! + 5, y! - 9, 3.6) + l(x! - 9, y! - 4, x! + 9, y! + 4) + l(x! - 8, y! + 5, x! + 9, y! - 6))),
   // A long snout through a slit.
   reaches: sign(L(8, 30, 28, 40, 12, 26, 5), L(10, 32, 42, 58, 44, 78, 54, 90, 72), m("umber", 4, 50, 8, 30, 24, 24, 38, 36, 36, 52, 24, 64, 10, 64), dot("bone", 27, 40, 6), dot("ink", 28, 40, 3), k("blue", 46, 5, 62, 5, 62, 32, 46, 32), k("blue", 46, 62, 62, 62, 62, 91, 46, 91)),
   // Somebody small in a big shell.
@@ -97,7 +101,8 @@ const RULES: Readonly<Record<string, string>> = {
   // A limb, and where it came off.
   limbs: sign(at(-4, 2, 0.86, 0, CLAW), L(8, 76, 72, 91, 88), L(8, 91, 72, 76, 88)),
   // Jaws to on a limb's end.
-  nips: sign(w("blue", 24, 90, 48, 60, 48), m("red", 5, 10, 5, 10, 36, 8, 62, 24, 68, 44, 68, 44, 48, 44, 48, 44, 40, 32, 5, 30, 5, 30), m("red", 5, 86, 5, 86, 36, 88, 62, 72, 68, 52, 68, 52, 48, 52, 48, 52, 40, 64, 5, 66, 5, 66)),
+  // The same as `limbs`, for it is the same: it had pincers of its own.
+  nips: sign(at(-4, 2, 0.86, 0, CLAW), L(8, 76, 72, 91, 88), L(8, 91, 72, 76, 88)),
   // The end of a wasp, and its drill through a plate.
   lays: sign(k("blue", 4, 62, 92, 62, 92, 80, 4, 80), L(9, 58, 36, 60, 60, 54, 93), m("ochre", 6, 22, 14, 8, 34, 4, 54, 12, 64, 28, 60, 46, 60, 46, 40, 42, 16, 38), l(28, 5, 22, 20, 26, 39), l(46, 8, 40, 24, 43, 42)),
   // A flat thing, and a drop over it.
@@ -245,8 +250,9 @@ const WAITS: Readonly<Record<string, string>> = {
   wBoundless: sign(knot),
   wNext: sign(at(50, 50, 0.92, 0, hand("blue"))),
   // The bell goes for it.
-  wDue: sign(k("umber", 20, 5, 76, 5, 76, 18, 20, 18), L(8, 50, 74, 54, 90), dot("ink", 55, 87, 8), at(48, 18, 1, 9, m("red", -9, 0, -9, 0, 9, 0, 9, 0, 18, 16, 21, 40, 36, 58, 36, 58, -36, 58, -36, 58, -21, 40, -18, 16) + l(-26, 45, 0, 48, 26, 45))),
-  wOwed: sign(candle(46)),
+  wDue: sign(bell("red")),
+  // The same, a turn before it goes: a candle stood here, which is a foe's that waits for her.
+  wOwed: sign(bell("slate")),
   // A shield put by.
   wChin: sign(m("blue", 14, 18, 14, 18, 48, 6, 48, 6, 82, 18, 82, 18, 82, 48, 70, 74, 48, 91, 26, 74, 14, 48), z("red", 11, 8, 88, 88, 8)),
   // A cord drawn in about it.

@@ -20,8 +20,10 @@ const BUBBLE = "M1.8 3H22.2V16H12.6L7 22V16H1.8Z", SHOUT = "M10.8 5H13.2V10.4H10
 const EGG = "M18 3.6C21 4.8 22.4 8 22.4 12S21 19.2 18 20.4C15 19.2 13.6 16 13.6 12S15 4.8 18 3.6Z", TO = "M1.4 10.2H6.4V6.8L11.8 12L6.4 17.2V13.8H1.4Z";
 
 const RULES: GlyphSet = {
-  // A beetle on its back, legs up.
-  topples: { svg: cut(`M13.4 10.4C18.6 10.4 22.2 12.4 22.2 15.2S18.6 20 13.4 20S4.8 18 4.8 15.2S8.2 10.4 13.4 10.4Z${round(2.8, 16.4, 2.2)}M1 21.4H23V23.2H1Z`) + line("M9.2 11.4L8.6 6.4L3.4 4.2M13.6 11V5.8L10.6 1.4M18 11.4L18.8 6.4L23 3.4", 2), title: "Comes in hard" },
+  // Sand that has run down: what comes to every foe as a fight goes on.
+  drags: { svg: cut("M3.4 1.4H20.6V4.4H3.4ZM3.4 19.6H20.6V22.6H3.4ZM5.6 5.6H18.4L13.4 12L18.4 18.4H5.6L10.6 12Z"), title: "A long fight" },
+  // A beetle that runs against a wall.
+  topples: { svg: cut("M18.4 1.4H22.6V22.6H18.4Z", "M2 15.4C1.4 11.8 5 8.2 9.4 7.2C13.4 6.4 16.4 7.8 16.8 10.4C17.2 13.4 13.6 16.4 9 17.4C5.2 18.2 2.4 17.6 2 15.4Z") + line("M5.8 16.6L4.4 21.6M9.8 16.4L10.4 21.6M13.6 14.6L16 19.4"), title: "Comes in hard" },
   // Jaws set wide, a hair between them.
   springs: { svg: cut("M10.6 21.6L1.6 12.4L3.4 4.4L6.4 11.4L10.6 15.8ZM13.4 21.6L22.4 12.4L20.6 4.4L17.6 11.4L13.4 15.8Z") + line("M12 14V2", 1.6), title: "Trigger hairs" },
   // Three husks in a heap.

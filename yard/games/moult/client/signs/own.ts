@@ -72,7 +72,8 @@ export const OWN: Readonly<Record<string, string>> = {
   // Shut round a post.
   grip: sign(k("ochre", 32, 4, 54, 4, 54, 92, 32, 92), m("umber", 91, 32, 91, 64, 74, 78, 44, 82, 10, 70, 10, 70, 40, 65, 62, 58, 65, 48, 62, 38, 40, 30, 10, 26, 10, 26, 44, 13, 74, 18)),
   arrive: sign(arch(52), at(32, 52, 0.64, 0, nudge("umber"))),
-  flee: sign(arch(2), at(64, 52, 0.64, 0, nudge("umber"))),
+  // Its soles, on the way out: with the hand of the one that comes in the two were told apart by which side it stood on.
+  flee: sign(arch(2), ...[[62, 70], [84, 30]].map(([x, y]) => at(x!, y!, 1, 16, m("umber", -7, 18, -9, 4, -6, -4, -9, -14, -3, -24, 6, -22, 9, -12, 6, -2, 7, 8, 5, 19)))),
   upgrade: sign(both(w("ochre", 17, 22, 92, 30, 4)), w("ochre", 14, 14, 76, 82, 76), w("ochre", 14, 20, 49, 76, 49), w("ochre", 14, 24, 23, 72, 23)),
   deck: sign(k("bone", 20, 18, 90, 14, 90, 86, 24, 91), k("umber", 8, 8, 78, 5, 80, 79, 10, 84), l(20, 8, 22, 82), k("ochre", 50, 30, 64, 43, 51, 58, 37, 45), k("ochre", 72, 20, 92, 19, 92, 30, 72, 31), k("ochre", 72, 58, 92, 57, 92, 68, 72, 69)),
   // The top one taken; one put down.

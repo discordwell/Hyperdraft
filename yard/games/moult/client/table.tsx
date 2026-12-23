@@ -26,8 +26,8 @@ import type { Hers } from "./stage/reach.ts";
 import { backBy, castsAt, fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
 import { sidesOf } from "./book/on.ts";
 import { frameOf } from "./pages/frame.ts";
-import type { Word } from "./plates.ts";
-import { DESK, GAP, PHONE, PLATE_LEAST, linesAt, wordsIn } from "./plates.ts";
+import type { Sign } from "./plates.ts";
+import { DESK, GAP, PHONE, PLATE_LEAST, linesAt, signsIn } from "./plates.ts";
 import { phoneLayout, rowOf } from "./stage/phone.tsx";
 import { SUIT, inSuit, lordAt, lordOf, onKnees } from "./stage/suit.ts";
 import { sewnShut, underLeg, waitingOn, waitingOnFoe } from "./stage/waits.ts";
@@ -63,12 +63,12 @@ export type Layout = {
   readonly cast: { readonly lies: Rect; readonly stands: Rect };
   /** The plain ground of the picture under the figures, where what is on each is written: from and to, and from how far down. */
   readonly feet: { readonly from: number; readonly to: number; readonly y: number };
-  /** What is written there of each, once it is known (`withWords`). */
+  /** How what is on each stands there, once it is known (`withSigns`). */
   readonly written?: ReadonlyMap<FigureId, Written>;
 };
 
-/** What stands of one at its feet: of what is on it whatever has room, by its sign's name; and whether its name does. `rows`: on a place of its own, how many rows the words take there. */
-export type Written = { readonly words: readonly string[]; readonly named: boolean; readonly more?: boolean; readonly rows?: number };
+/** How what is on one stands at its feet: how large its signs are and how far apart, and whether its name is there. `rows`: on a place of its own, how many rows they take there. */
+export type Written = { readonly sign: number; readonly apart: number; readonly named: boolean; readonly rows?: number };
 
 /** Where the band's piles end and the jars begin, how wide a jar is, and where the hand begins after them. */
 const RACK_X = 110;
@@ -102,7 +102,7 @@ const HERO_TALL = 0.455;
  * How the leaf under the figures is shared out: what is on each stands at its feet, on the plain ground at the miniature's foot
  * (book/on.ts `LEAF.under`), and under the frame lie her Shell, the hand and the jars.
  */
-const UNDER = { ground: 76, plate: 3, page: 80, top: 80, intent: 74 };
+const UNDER = { ground: 86, plate: 3, page: 90, top: 80, intent: 74 };
 
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
@@ -136,7 +136,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     feet: { x: Math.round(x), y: ground + deep },
     height: Math.round(height),
     // Under the feet, and never out of its own slot: one that reaches far to the front has its feet at the slot's far end.
-    plate: { x: Math.round(Math.max(slot[0], Math.min(slot[1] - plateW, x - plateW / 2))), y: ground + UNDER.plate, w: Math.round(plateW), h: 46 },
+    plate: { x: Math.round(Math.max(slot[0], Math.min(slot[1] - plateW, x - plateW / 2))), y: ground + UNDER.plate, w: Math.round(plateW), h: 55 },
     intent: { x: Math.round(x - sign * height), y: Math.max(win.y + UNDER.intent, ground + deep - height * rises - 12) },
   });
   const steps = pitOf(foes), slope = steps === null ? null : inPit(steps, false);
@@ -229,30 +229,33 @@ export function meansAt(l: Layout, mid: number, signs: readonly Rect[]): { reado
 /** What is on somebody by its name, and with its number. The rule of a shell of Loy's has his name, and its number is what comes down on her as it breaks. */
 export const titleOf = (c: StatusChip): string => (c.glyph === "wears" ? "Comes down on you" : (c.title ?? statusName(c.glyph)));
 export const wordOf = (c: StatusChip): string => `${titleOf(c)}${c.shown === "none" ? "" : ` ${c.shown === "adds" ? "+" : ""}${c.n}`}`;
-/** Under what name a foe's own Shell stands among what is on it. */
-export const SHELL = "its-shell";
+/** The sign of Shell, hers and a foe's. */
+export const SHELL = "guard";
 
-/** The rules a foe came with: they hold as long as it lives. */
-const rulesFrom = (foe: string): ReadonlySet<string> => new Set((game.content.enemies as Readonly<Record<string, { readonly traits?: readonly { readonly id: string }[] } | undefined>>)[foe]?.traits?.map((t) => t.id));
+/** Who it is, and what is on it: what is to be told at its feet. `foe`: it is one, and its name may stand there. */
+export type Told = { readonly plate: PlateModel; readonly name: string; readonly foe?: boolean };
 
-/** Who it is, and what is on it: what is to be written at its feet. */
-export type Told = { readonly plate: PlateModel; readonly name: string; /** What it is a foe of, for its own rules; none of her. */ readonly foe?: string };
+/** What Shell is, in one sentence: hers and a foe's. */
+export const SHELL_SAYS = "Stops damage. What is left stays on from turn to turn.";
+/** What is on somebody, in the order it stands there: its Shell, what has a number and so runs out or grows, and then what holds as it is. */
+export const signsOn = (p: PlateModel): readonly StatusChip[] => [
+  ...(p.block > 0 ? [{ glyph: SHELL, n: p.block, title: game.words?.block ?? "Shell", tip: SHELL_SAYS }] : []),
+  ...p.statuses.filter((c) => c.shown !== "none"), ...p.statuses.filter((c) => c.shown === "none"),
+];
+/** A number beside its sign, as it is written. */
+export const numberOf = (c: StatusChip): string => (c.shown === "none" ? "" : `${c.shown === "adds" ? "+" : ""}${c.n}`);
 
-/** The layout with what is written at everybody's feet, whatever of it there is room for. */
-export function withWords(l: Layout, told: ReadonlyMap<FigureId, Told>, measure: Measure, phone: boolean): Layout {
-  const by = phone ? PHONE : DESK;
-  const wordsOf = ({ plate: p, foe }: Told): (Word & { readonly wide: number })[] => ((own) => [
-    ...(p.block > 0 ? [{ key: SHELL, text: `${game.words?.block ?? "Shell"} ${p.block}`, rank: 0 as const }] : []),
-    ...p.statuses.filter((c) => c.glyph !== "wears" || c.shown !== "none").map((c) => ({ key: c.glyph, text: wordOf(c), rank: c.shown !== "none" ? (0 as const) : own.has(c.glyph) ? (2 as const) : (1 as const) })),
-  ].sort((a, b) => a.rank - b.rank).map((w) => ({ ...w, wide: measure(w.text, by.words, "book") + 2 })))(foe === undefined ? new Set<string>() : rulesFrom(foe));
+/** The layout with what stands at everybody's feet. */
+export function withSigns(l: Layout, told: ReadonlyMap<FigureId, Told>, measure: Measure, phone: boolean): Layout {
+  const by = phone ? PHONE : DESK, signsOf = ({ plate }: Told): readonly Sign[] => signsOn(plate).map((c) => ((n) => ({ key: c.glyph, number: n === "" ? 0 : measure(n, by.number, "pen") }))(numberOf(c)));
   const row = l.figures.filter((f) => told.has(f.id) && f.face === undefined && f.plate.y === l.feet.y).sort((a, b) => a.plate.x - b.plate.x);
-  const owners = row.map((f) => ((t) => ({ mid: f.feet.x + (f.behind - f.before) / 2, long: f.plate.w, words: wordsOf(t), name: t.foe === undefined ? 0 : measure(t.name, by.name, "pen"), health: measure(`${t.plate.hp}`, by.health, "pen") + measure(`/${t.plate.maxHp}`, by.most, "pen") }))(told.get(f.id)!));
+  const owners = row.map((f) => ((t) => ({ mid: f.feet.x + (f.behind - f.before) / 2, long: f.plate.w, signs: signsOf(t), name: t.foe === true ? measure(t.name, by.name, "pen") : 0, health: measure(`${t.plate.hp}`, by.health, "pen") + measure(`/${t.plate.maxHp}`, by.most, "pen") }))(told.get(f.id)!));
   const lines = new Map(linesAt(owners, l.feet.from, l.feet.to, by).map((line, i) => [row[i]!.id, line]));
   const written = new Map<FigureId, Written>();
   const figures = l.figures.map((f) => {
     const t = told.get(f.id), line = lines.get(f.id);
     if (t === undefined) return f;
-    written.set(f.id, line ?? { ...wordsIn(wordsOf(t), f.plate.w, 2, by), named: false });
+    written.set(f.id, line ?? { ...signsIn(signsOf(t), f.plate.w, by), named: false });
     return line === undefined ? f : { ...f, plate: { ...f.plate, x: line.x, w: line.w } };
   });
   return { ...l, figures, written };
@@ -332,28 +335,35 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
   });
 
 /** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
-const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", line: "heads", sewn: "sews" };
+const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", line: "heads", sewn: "sews", next: "courses" };
 
-/** When a blow comes that does not wait for the turn's end: said in words in the sign over its head (overhead.ts `SAYS`). */
+/** The sign a beast's rule has at its feet, by the rule's name or by its count's: over what rises or falls by it stands the same one (beats.tsx `titled`, stage/deeds.ts). */
+export const signOfRule = (id: string): string => ((of) => (of in glyphs ? of : "act"))(COUNTS_OF[id] ?? id);
+
+/** When a blow comes that does not wait for the turn's end: its sign stands over its head beside the blow's. */
 const COMES: ReadonlySet<string> = new Set(["atFirst", "primed"]);
 
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
 export function traitChips(e: EnemyView): StatusChip[] {
   const all = e.traits ?? [];
-  // Its orders stand on the page in words, and the blow of next turn over its head (`laterOf`).
-  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderNext" && !(t.id === "next" && t.n !== undefined));
+  // Its orders hang between it and her, and what comes next turn stands over its head (`laterOf`), unless a rule of its own says it.
+  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderNext" && t.id !== "next");
   return own.map((t) => {
     const live = all.find((x) => COUNTS_OF[x.id] === t.id);
     const n = live?.n ?? t.n;
-    return { glyph: t.id in glyphs ? t.id : "act", n: n ?? 1, title: t.name, tip: live === undefined ? t.says : `${t.says} ${live.says}`, ...(n === undefined ? { shown: "none" as const } : {}) };
+    return { glyph: t.id in glyphs ? t.id : "act", n: n ?? 1, title: t.name, tip: live === undefined || t.says.includes(live.says) ? t.says : `${t.says} ${live.says}`, ...(n === undefined ? { shown: "none" as const } : {}) };
   });
 }
 
 /** A status's name for a tooltip. */
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
-/** What only says what will come a turn later: its chip says so in words (fight.tsx `NEXT_CSS`). */
-const LATER: ReadonlySet<string> = new Set(["winds", "steps", "coming", "out"]);
+/** What only says how hard the blow of the next turn is, however the beast makes ready for it: one sign, jaws wide open and without their colour. Each had a picture of its own, and some of them the one of a blow that comes now. */
+const LATER: ReadonlySet<string> = new Set(["winds", "steps", "coming", "out", "looks", "behind", "ropes", "feelers"]);
+/** What still happens where its number is 0 ("your shell holds 0"); and what then does not happen at all, and has no sign. */
+const AT_NONE: ReadonlySet<string> = new Set(["undoes", "pours"]), IDLE: ReadonlySet<string> = new Set(["lays"]);
+/** What takes a limb and heals by its number: beside the sign it would be read as so many limbs. */
+const NUMBERLESS: ReadonlySet<string> = new Set(["trims"]);
 export const deedGlyph = (ev: string, by: string): string => (LATER.has(ev) ? "winds" : wordGlyph(ev, by));
 /** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'. */
 function chipOf(p: PartView, i: IntentView): IntentChip {
@@ -371,7 +381,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
     case "flees":
       return { glyph: "flee", n: null, times: 1, tip: said("walks out") };
     case "heal":
-      return { glyph: "act", n: p.amount, times: 1, tip: said(`heals ${p.amount}`) };
+      return { glyph: "health", n: p.amount, times: 1, tip: said(`heals ${p.amount}`) };
     case "mend":
       return { glyph: "health", n: p.amount, times: 1, tip: said(p.who === "self" ? `mends ${p.amount}` : `mends ${p.name} ${p.amount}`) };
     case "junk":
@@ -380,15 +390,18 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
       // A word of the game's own rule: its number stands on the chip, since a player weighs it as they weigh a hit.
-      return { glyph: deedGlyph(p.ev, p.by), n: p.n === 0 ? null : p.n, times: 1, tip: said(p.text) };
+      return { glyph: deedGlyph(p.ev, p.by), n: (p.n === 0 && !AT_NONE.has(p.ev)) || NUMBERLESS.has(p.ev) ? null : p.n, times: 1, tip: said(p.text) };
     default:
       // A part of the chassis's first game (a rival's meter, a story flag): the engine's sentence for the whole intent.
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
 }
 
-/** The blow that comes a turn later, where a rule of its own tells it and its move does not: one it only puts off, the door's behind which it stands. */
-export const laterOf = (traits: EnemyView["traits"]): Intent["chips"] => (traits ?? []).flatMap((t): IntentChip[] => (t.id === "next" && t.n !== undefined ? [{ glyph: "winds", n: t.n, times: 1, tip: `${t.name}: ${t.says}` }] : COMES.has(t.id) ? [{ glyph: t.id, n: null, times: 1, tip: `${t.name}: ${t.says}` }] : []));
+/** What comes a turn later, where a rule of its own tells it and its move does not: the blow it only puts off, the door's behind which it stands; or that none comes, for he runs. One that has to stop to see says it at its feet (`COUNTS_OF`). */
+export const laterOf = (traits: EnemyView["traits"]): Intent["chips"] => (traits ?? []).flatMap((t, _i, all): IntentChip[] => {
+  const glyph = COMES.has(t.id) ? t.id : t.id !== "next" || all.some((r) => r.id === COUNTS_OF["next"]) ? null : t.n === undefined ? "runs" : "winds";
+  return glyph === null ? [] : [{ glyph, n: glyph === "winds" ? t.n! : null, times: 1, tip: `${t.name}: ${t.says}` }];
+});
 /** A blow that her Shell does not stop, or that no cast standing before her takes, says so beside its number. */
 export function passing(parts: readonly PartView[], stands: boolean): Intent["chips"] {
   const has = (...flags: readonly string[]): boolean => parts.some((p) => p.part === "hit" && p.flags?.some((f) => flags.includes(f)) === true);
@@ -396,6 +409,11 @@ export function passing(parts: readonly PartView[], stands: boolean): Intent["ch
     ...(has(PAST, FALL) ? [{ glyph: "past", n: null, times: 1, tip: "Your Shell stops nothing of this blow." }] : []),
     ...(stands && has(OVER) ? [{ glyph: "over", n: null, times: 1, tip: "The cast in front of you takes nothing of this blow." }] : []),
   ];
+}
+/** A part's sign beside those before it; one of which nothing will come is said with them. */
+function withPart(all: readonly IntentChip[], p: PartView, i: IntentView): readonly IntentChip[] {
+  const chip = chipOf(p, i), last = all.at(-1), says = chip.tip.slice(i.name.length + 2);
+  return p.part === "mech" && p.n === 0 && IDLE.has(p.ev) && last !== undefined ? [...all.slice(0, -1), { ...last, tip: `${last.tip} ${says.charAt(0).toUpperCase()}${says.slice(1)}` }] : [...all, chip];
 }
 const eats = (traits: EnemyView["traits"]): boolean => (traits ?? []).some((t) => t.id === "busy");
 /**
@@ -409,7 +427,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyVie
   // One that was made to stop makes no move, and that too stands over it.
   const later = laterOf(traits);
   if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }, ...later], unread: false };
-  return { chips: [...i.parts.map((p) => chipOf(p, i)), ...passing(i.parts, stands), ...later], unread: false };
+  return { chips: [...i.parts.reduce<readonly IntentChip[]>((all, p) => withPart(all, p, i), []), ...passing(i.parts, stands), ...later], unread: false };
 }
 
 /**
@@ -429,7 +447,8 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
   for (let m = 1; m <= away; m++) {
     const lands = hit.times - m, per = each.find((n) => n * lands === total);
     if (per === undefined) continue;
-    const now = { ...hit, n: lands === 0 ? null : per, times: Math.max(1, lands), tip: `${hit.tip} ${lands === 0 ? "It will miss." : `${m} of them will miss.`}` };
+    // One that finds nobody has the sign of a miss, as she has it for the hits that will.
+    const now = { ...hit, ...(lands === 0 ? { glyph: "slip" } : {}), n: lands === 0 ? null : per, times: Math.max(1, lands), tip: `${hit.tip} ${lands === 0 ? "It will miss." : `${m} of them will miss.`}` };
     return { ...i, chips: i.chips.map((c) => (c === hit ? now : c)) };
   }
   // What her Might stops goes hit by hit, until it is gone: no two of them need be alike.

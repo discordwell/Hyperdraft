@@ -72,27 +72,23 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
   const why = v.moult.why ?? undefined, counts = useCounted(props.pays, props.pays, 0, props.hardened ? PARTS.waits : 0, props.hardened ? PARTS.ms : 1), pays = props.hardened ? counts : props.pays, cord = v.moult.cord ?? 0;
   const tip = useTip({ title: "Moult", line: climbWords(v, props.climb), key: "M" });
   const off = () => onPeek(false);
-  // As high as its longest reason needs from the start, so nothing over it moves when there is one.
+  // Where it cannot be pressed it is grey, and its note says why.
   return (
     <span ref={host} onPointerEnter={() => onPeek(can)} onPointerDown={() => onPeek(can)} onPointerLeave={off} onPointerCancel={off} onFocus={(e) => onPeek(can && e.target.matches(":focus-visible"))} onBlur={off} style={{ display: "block" }}>
       {/* A tap on it while its own words are open is a press on it (Tip.tsx), and not only the end of them. */}
       <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" attrs={{ ...(tip["aria-describedby"] === undefined ? {} : { "data-tip-through": "" }), ...(why === undefined ? {} : { "data-why": "" }) }} onPressed={off} style={{ width: "100%", height: phone ? 58 : 62, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, textAlign: "left" }}>
           <span className="display" style={{ fontSize: "var(--fs-xl)" }}>Moult</span>
-          {why !== undefined ? <span style={{ fontSize: phone ? 14 : "var(--fs-sm)" }}>{why}</span> : (
-            <span aria-label={`${pays + cord} Might`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
-              <Glyph name="grit" size={26} />
-              <span className={["display", ...(props.hardened ? ["m-pays"] : [])].join(" ")} style={{ display: "inline-block" }}>{pays}{cord > 0 && `+${cord}`}</span>
-            </span>
-          )}
-        </span>
-        {why === undefined && (
-          <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-xl)" }}>
-            {/* What costs health and no energy says the health alone: a phone has no room for a 0 beside it. */}
-            {(v.moult.cost > 0 || v.moult.health === 0) && <>{v.moult.cost}<Glyph name="energy" size={20} /></>}
-            {v.moult.health > 0 && <><span style={{ marginLeft: v.moult.cost > 0 ? 5 : 0 }}>{v.moult.health}</span><Glyph name="health" size={18} /></>}
+          <span aria-label={`${pays + cord} Might`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
+            <Glyph name="grit" size={26} />
+            <span className={["display", ...(props.hardened ? ["m-pays"] : [])].join(" ")} style={{ display: "inline-block" }}>{pays}{cord > 0 && `+${cord}`}</span>
           </span>
-        )}
+        </span>
+        <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-xl)" }}>
+          {/* What costs health and no energy says the health alone: a phone has no room for a 0 beside it. */}
+          {(v.moult.cost > 0 || v.moult.health === 0) && <>{v.moult.cost}<Glyph name="energy" size={20} /></>}
+          {v.moult.health > 0 && <><span style={{ marginLeft: v.moult.cost > 0 ? 5 : 0 }}>{v.moult.health}</span><Glyph name="health" size={18} /></>}
+        </span>
       </ActionButton>
     </span>
   );
@@ -136,15 +132,15 @@ function OneCast(props: { readonly n: number; readonly glyph: string; readonly s
     <>
       <span {...tip} aria-hidden="true" data-region="cast-body" style={at({ x: r.x + r.w / 2 - 0.3 * height, y: r.y + r.h, w: height * 0.6, h: Math.max(0, feet.y - r.y - r.h) })} />
       <span {...tip} data-region="cast" data-tip-clear="" className="display" role="img" aria-label={says.title} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
-        <Glyph name={glyph} size={small ? 15 : 20} />
-        <span style={{ fontSize: small ? 15 : "var(--fs-lg)", lineHeight: 1 }}>Cast</span>
-        <span style={{ fontSize: small ? 17 : "var(--fs-xl)", lineHeight: 1 }}>{n}</span>
+        <Glyph name={glyph} size={small ? 19 : 26} />
+        <span style={{ fontSize: small ? 18 : 24, lineHeight: 1 }}>{n}</span>
       </span>
     </>
   );
 }
 
-const PAYS_CSS = `@keyframes m-pays { 30% { transform: scale(1.7); } } .m-pays { transform-origin: 0 80%; animation: m-pays calc(${PARTS.ms}ms * var(--pace, 1)) calc(${PARTS.waits + 120}ms * var(--pace, 1)) ease-out; }`;
+const PAYS_CSS = `@keyframes m-pays { 30% { transform: scale(1.7); } } .m-pays { transform-origin: 0 80%; animation: m-pays calc(${PARTS.ms}ms * var(--pace, 1)) calc(${PARTS.waits + 120}ms * var(--pace, 1)) ease-out; }
+[data-control="moult"][data-why] svg { filter: grayscale(1); opacity: .6; }`;
 /** Her Shell against what it holds: the number, and the bar as long as the shell is large, cut into what a moult makes of it. */
 export function ShellGauge(props: { readonly view: MoultView; readonly shell: number; readonly shown: number; readonly cut: Cut; readonly then: Cut | null; readonly was: Cut | null; readonly field: string; readonly peek: MoultView | null; readonly phone: boolean; readonly wide: number }) {
   const { view: v, shell, shown } = props, { holds, boundless } = props.peek ?? v, after = props.peek === null ? null : cutOf(props.peek), high = props.phone ? 34 : 42;
