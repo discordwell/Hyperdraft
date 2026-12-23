@@ -19,10 +19,11 @@ import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { paceOf } from "../pace.ts";
 import type { Dealt, PageProps } from "../pages/offers.tsx";
-import { Deal, DealCard, FACE, OnButton, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
+import { Deal, DealCard, OnButton, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
+import { FACE } from "../pages/face.ts";
 import { pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
-import { bedShown, restSaid } from "../road/cove.tsx";
+import { bedShown, coveShade, restSaid } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
@@ -197,7 +198,7 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
     </div>
   );
   return (
-    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`} />}
+    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={coveShade(props.act)} />}
       foot={
         <div className="ph-three">
           {stay("bed", props.bed.key, "A warm bed", props.bed.does, "Sleep here")}

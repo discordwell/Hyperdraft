@@ -37,7 +37,7 @@ export const BLANK = 'jammed'
 
 /** Lays a commit's build (its rules and its own players, which need no package) in a folder and gives that folder. repo: a clone that has the commit or can fetch it. */
 export function laid(commit, into, repo = fileURLToPath(new URL('.', import.meta.url))) {
-  const git = (...of) => execFileSync('git', ['-c', 'gc.auto=0', '-C', repo, ...of], { maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'] }); let sha
+  const git = (...of) => execFileSync('git', ['-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-C', repo, ...of], { maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'] }); let sha
   try { sha = String(git('rev-parse', '--verify', `${commit}^{commit}`)).trim() } catch { git('fetch', '-q', 'origin'); sha = String(git('rev-parse', '--verify', `${commit}^{commit}`)).trim() }
   const to = join(resolve(into), sha.slice(0, 9)); if (existsSync(join(to, 'yard/games/broadside/play'))) return to
   const top = String(git('rev-parse', '--show-toplevel')).trim(), tar = git('-C', top, 'archive', sha, 'yard/package.json', 'yard/games/broadside'); mkdirSync(to, { recursive: true }); execFileSync('tar', ['-x', '-C', to], { input: tar }); return to

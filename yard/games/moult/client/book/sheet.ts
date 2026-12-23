@@ -94,10 +94,11 @@ ${MAIN.split(", ").map((s) => `${s}:hover:not(:disabled)`).join(", ")} { backgro
 button[data-control="end-turn"]:hover:not(:disabled), button[data-control="moult"]:hover:not(:disabled), button[data-control="undo"]:hover:not(:disabled) { border-image: ${panelOver}; }
 button[data-control="end-turn"]::first-letter, button[data-control="undo"] > span::first-letter { text-transform: uppercase; }
 button[data-control="undo"] > span { display: block; }
-button[data-control="moult"]:disabled { background: none; color: ${ink}; border-image: ${line}; opacity: 1; }
+/* Where it says why not it is plain, also while their turn is told and hers is there to be played already. */
+button[data-control="moult"]:is(:disabled, [data-why]) { background: none; color: ${ink}; border-image: ${line}; opacity: 1; }
 button[data-control="moult"] { text-transform: none; }
 /* Her own control has the outline of a plate with two corners struck off, and End turn, when nothing is left to play, a gold edge: neither is taken for the other in passing. */
-button[data-control="moult"]:not(:disabled) { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: linear-gradient(135deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, linear-gradient(315deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, ${b.initial.skill}; }
+button[data-control="moult"]:not(:disabled, [data-why]) { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: linear-gradient(135deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, linear-gradient(315deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, ${b.initial.skill}; }
 button[data-control="moult"]:focus-visible { outline-offset: -6px; }
 button[data-control="end-turn"][data-dies]:not(.m-corner) { background: ${b.initial.attack}; }
 button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${frame([[ink, 1.8], [lit, 5], [ink, 1.4]])}; }

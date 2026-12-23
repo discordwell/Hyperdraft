@@ -1,4 +1,4 @@
-// crowd.js: people who are seen one by one, in the first lamp (dawn.js). They stand where the eye is near, at the edge of something high, and are what everything else is measured by.
+// crowd.js: people who are seen one by one, in the first look (firstlook.js). They stand where the eye is near, at the edge of something high, and are what everything else is measured by.
 import * as T from 'three'
 import { GLSL, lerp, rng, smooth, U, weld } from '../organ/look.js'
 

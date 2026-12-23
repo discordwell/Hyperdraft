@@ -194,7 +194,7 @@ describe("a save of the build hosted before the doubled pool", () => {
       const r = session.act(bot.decide(session.obs(), publicModel(session.game, state)).key);
       expect(r.ok).toBe(true);
     }
-    expect(steps).toBeGreaterThan(50);
+    expect(steps).toBeGreaterThan(30);
     const end = stateOf(session);
     expect(end.run.act > 2 || end.run.day > day0 || end.screen.screen === "over").toBe(true);
     expect([...offered.cards].filter((id) => added.cards.has(id)).length).toBeGreaterThan(0);

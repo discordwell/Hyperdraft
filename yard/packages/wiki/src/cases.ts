@@ -250,7 +250,10 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
-    return `${hard ? `On Hard, ${when[0]!.toLowerCase()}${when.slice(1)}` : when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${onIn}${last}`;
+    // What one of them does as he comes, on Hard (core `EnemySlot.hardOnIn`): the first who is there to do it.
+    const each = [...new Map(w.enemies.flatMap((s) => (s.hardOnIn === undefined ? [] : [[s.enemy, s.hardOnIn] as const])))];
+    const does = each.length === 0 ? "" : ` On Hard, as it first comes in${each.length > 1 ? ", the first of these who is there does this" : ""}: ${each.map(([enemy, x]) => `${enemyName(game, enemy)}, ${clauses(withVoice(tc, "it"), x)}`).join("; ")}.`;
+    return `${hard ? `On Hard, ${when[0]!.toLowerCase()}${when.slice(1)}` : when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${onIn}${does}${last}`;
   });
 }
 
