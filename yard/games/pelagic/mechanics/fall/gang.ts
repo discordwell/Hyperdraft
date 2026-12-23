@@ -336,10 +336,12 @@ const wayPayload = (piece: string, i: number): string => `way:${piece}:${i}`;
 
 /** A card she owns, as the screens name it. */
 const nameOf = (game: Game, c: CardInstance): string => `${cardDef(game.content, c.card).name}${c.tier > 0 ? "+" : ""}`;
+/** A card one of its like is chosen of, as an offer names it: "one Rockfish" where she has more than one. */
+const oneOf = (game: Game, run: RunState, c: CardInstance): string => `${owned(run).some((x) => x.uid !== c.uid && x.card === c.card && x.tier === c.tier) ? "one " : ""}${nameOf(game, c)}`;
 /** A card to practise: its name, and what it becomes. */
 const practiceOf = (game: Game, run: RunState, uid: CardUid): Pick<HubOffer, "name" | "gives"> => {
   const c = run.deck[uid]!;
-  return { name: `Practise ${nameOf(game, c)}`, gives: faceWords(game, c.card, c.tier + 1) };
+  return { name: `Practise ${oneOf(game, run, c)}`, gives: faceWords(game, c.card, c.tier + 1) };
 };
 
 // ---- the hub -------------------------------------------------------------------------------------------------------------------
@@ -347,7 +349,7 @@ const practiceOf = (game: Game, run: RunState, uid: CardUid): Pick<HubOffer, "na
 /** The offers an Unknown's choice lists, each forced. */
 function pendingOffers(game: Game, run: RunState, p: Pending): HubOffer[] {
   const by = (uids: readonly CardUid[], verb: string, payload: string): HubOffer[] =>
-    uids.map((u) => ({ payload: `${payload}:${u}`, name: `${verb} ${nameOf(game, run.deck[u]!)}`, price: "free", forced: true }));
+    uids.map((u) => ({ payload: `${payload}:${u}`, name: `${verb} ${oneOf(game, run, run.deck[u]!)}`, price: "free", forced: true }));
   switch (p.step) {
     case "give": {
       const w = UNKNOWN_WAYS[p.piece]?.[p.way];

@@ -79,6 +79,7 @@ export const STOP_WORDS = {
   // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
   // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
   // to the whale.").
+  like: (n: number) => `1 of ${n}`,
   oneOf: (names: readonly string[]) => `one of ${names.slice(0, -1).join(", ")}${names.length > 1 ? " or " : ""}${names.at(-1) ?? ""}`,
   wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: `${price === "free" ? "Free" : `Costs ${price}`}.${gives === undefined || gives === "" ? "" : ` ${gives[0]!.toUpperCase()}${gives.slice(1)}${/[.!?]$/.test(gives) ? "" : "."}`}` }),
 } as const;
@@ -543,7 +544,7 @@ export function Unknown(props: Props) {
   return (
     <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title}>
       {now !== null && now.step !== null && <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>{STOP_WORDS.step[now.step] ?? ""}</p>}
-      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} size={faces} gap={l.gap} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
+      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} deck={o.run.deck} size={faces} gap={l.gap} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
     </StopPage>
   );
 }
@@ -585,7 +586,8 @@ function WayFaces(props: { readonly cards: readonly CardFaceView[] }) {
 const SMALL_TIP: Size = sized(196);
 
 /** An Unknown's practice: each card beside what it becomes, as the Rest's practice shows it. */
-export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly size: Size; readonly gap: number }) {
+export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly deck: readonly CardView[]; readonly size: Size; readonly gap: number }) {
+  const like = (c: CardView): number => props.deck.filter((x) => x.card === c.card && x.tier === c.tier).length;
   return (
     <div className="row" data-zone="unknown" style={{ gap: props.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
       {props.cards.map((c) => {
@@ -594,22 +596,26 @@ export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly
         return up === undefined ? (
           <Offered key={c.key} zone="unknown" size={props.size} gap={props.gap} cards={[{ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }]} />
         ) : (
-          <PracticePair key={c.key} was={was} up={up} k={c.key} name={c.name} size={props.size} />
+          <PracticePair key={c.key} was={was} up={up} k={c.key} name={c.name} size={props.size} like={like(was)} />
         );
       })}
     </div>
   );
 }
 
-function PracticePair(props: { readonly was: CardView; readonly up: PgFace; readonly k: ActionKey; readonly name: string; readonly size: Size }) {
+/** `like`: how many of this card she owns at this tier: a practice is of one. */
+function PracticePair(props: { readonly was: CardView; readonly up: PgFace; readonly k: ActionKey; readonly name: string; readonly size: Size; readonly like: number }) {
   const tip = useTip({ title: props.name, line: props.up.text }, { page: THING.card(props.was.card) });
   const tips = useForm() !== "phone";
   return (
     <span style={{ display: "inline-flex" }}>
       <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
         <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} />
-        <span aria-hidden="true" className="display">
-          →
+        <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
+          <span aria-hidden="true" className="display">
+            →
+          </span>
+          {props.like > 1 && <span style={{ fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>{STOP_WORDS.like(props.like)}</span>}
         </span>
         <StaysHome uid={props.was.uid} />
         <Card face={props.up} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
