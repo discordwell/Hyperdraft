@@ -69,6 +69,7 @@ function Bench({ who, side }: { who: Who; side: Side }) {
     const m = on[i];
     return (
       <span key={m?.id ?? `gap${i}`} className="pk-spot" data-n={i}>
+        {m && board.ask?.where === 'play' && <i className="pk-hp-place" data-asks="" aria-hidden />}{/* its Hit Points stand over its card, and what is read of it keeps off them */}
         {m ? <Mon id={m.id} ghost={m.ghost} /> : i < down ? <span className="pk-down"><Back /></span> : <i className="pk-chalk" />}
       </span>
     );

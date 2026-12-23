@@ -95,6 +95,7 @@
 
 /* Hit Points */
 .pk-hp { position: absolute; left: 0; right: 0; bottom: calc(100% + 3 * var(--u)); display: flex; align-items: center; gap: calc(6 * var(--u)); height: calc(24 * var(--u)); padding: 0 calc(6 * var(--u)) 0 calc(8 * var(--u)); border-radius: calc(12 * var(--u)); background: #fff; box-shadow: 0 2px 6px rgb(20 35 60 / .3); --hp: #28a35a; }
+.pk-hp-place { position: absolute; left: 0; right: 0; bottom: 100%; height: calc(32 * var(--u)); pointer-events: none; }
 .pk-hp[data-health=worn] { --hp: #e6a700; }
 .pk-hp[data-health=low] { --hp: #dc3a34; }
 .pk-hp b { min-width: 1.6em; font-size: calc(20 * var(--u)); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -186,7 +187,7 @@
 .pk-strike-name[data-long] { font-size: calc(19 * var(--u)); }
 .pk-force { display: flex; align-items: baseline; gap: calc(4 * var(--u)); font-weight: 900; font-size: calc(49 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .pk-force[data-twice] { font-size: calc(35 * var(--u)); }
-.pk-force small { font-size: calc(13 * var(--u)); font-weight: 600; letter-spacing: 0; }
+.pk-force small { position: absolute; left: 0; bottom: 88%; font-size: calc(14 * var(--u)); font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 .pk-force { position: relative; }
 .pk-weak { flex: none; align-self: start; width: .46em; height: .46em; margin: 0 -.12em 0 -.02em; fill: var(--type); stroke: #fff; stroke-width: 1.8; paint-order: stroke fill; overflow: visible; }
 .pk-force .pk-counter { --size: calc(62 * var(--u)); }
@@ -514,7 +515,7 @@
   .pk-strike { min-height: calc(42 * var(--p)); padding: calc(3 * var(--p)) calc(6 * var(--p)); column-gap: calc(5 * var(--p)); }
   .pk-strike-name { font-size: calc(12 * var(--p)); letter-spacing: -.01em; }
   .pk-strike-name[data-long] { font-size: calc(9.6 * var(--p)); }
-  .pk-force small { position: absolute; right: 0; bottom: 92%; font-size: calc(9.5 * var(--p)); white-space: nowrap; }
+  .pk-force small { bottom: 92%; font-size: calc(9.5 * var(--p)); }
   .pk-force { font-size: calc(24 * var(--p)); }
   .pk-force .pk-counter { --size: calc(33 * var(--p)); }
   .pk-weak { width: .56em; height: .56em; }
