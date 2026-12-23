@@ -45,6 +45,7 @@ export const BOOK = {
   close: "Close",
   shelves: { how: "How it works", parts: "Parts", people: "People", ships: "Ships", stops: "Stops", odds: "Odds" } satisfies Record<Shelf, string>,
   page: "Open its page",
+  lesson: "Learn to fight in six short steps",
 } as const;
 
 export const PARTS_SAY = {
