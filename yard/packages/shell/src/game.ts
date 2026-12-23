@@ -1605,6 +1605,8 @@ export type BedHand = {
   end(over: number): void;
   /** They are not over after all, for what ended them was taken back: they begin again. */
   again(): void;
+  /** A sound of the page's own, at no step and no press: what is heard from behind a door on a page left standing. */
+  play(a: SoundAsk): void;
 };
 
 /**
@@ -1759,6 +1761,8 @@ export type GameClient<G extends GameShape> = {
    * the run, on its last. Absent: a run is remembered by its result alone.
    */
   readonly runSaid?: (obs: ObsOf<G>, end: Committed<G> | null) => RunSaid;
+  /** Where a run stands, in a few words ("Act 1, stop 3"), for the shell's title to say under CONTINUE. Absent: CONTINUE says nothing more. */
+  readonly goesOn?: (obs: ObsOf<G>) => string;
   /**
    * The game's own picture for the page of a phone held upright (app/Upright.tsx): by its art keys, `ground` filling the
    * page and `figure` on it, its feet on the ground picture's row `stands` (a share of its height; absent, over the
