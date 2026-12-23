@@ -166,7 +166,8 @@ export function Quarters({ s, shown = 1, far, of, quarter, style, runs }: { read
     const ground = on(base!, sheets[0]!);
     // Where a light has gone out it can still be seen that there was one.
     return inTurn([() => { dark(ground, lights(), s, near); if (!near) for (const at of lamps(of)) { disc(ground, at, 9, "#0b1216"); disc(ground, at, 6, "#53656c"); } },
-      ...quarters.map((el, q) => () => { const at = sheets[q + 1]!, c = on(el, at); if (near) lit(c, quarterOf(q), s); else lamp(c, quarterOf(q), lamps(of)[q]!); }), ...(last === undefined || edge === null ? [] : [() => lit(on(last, edge), [...out!.keys()], s, (one) => out!.get(one)!)])], near ? 3 : 8);
+      /* where the light runs out comes before the quarters it runs out of: on a slow machine they ended in a straight line for seconds */ ...(last === undefined || edge === null ? [] : [() => lit(on(last, edge), [...out!.keys()], s, (one) => out!.get(one)!)]),
+      ...quarters.map((el, q) => () => { const at = sheets[q + 1]!, c = on(el, at); if (near) lit(c, quarterOf(q), s); else lamp(c, quarterOf(q), lamps(of)[q]!); })], near ? 3 : 8);
   }, [s, shown, sheets, near, of, out]);
   return (
     <div ref={host} className="hf-city" aria-hidden="true" style={style}>
