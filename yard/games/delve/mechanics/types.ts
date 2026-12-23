@@ -794,9 +794,9 @@ export type Drew = { readonly is: "true" | "den"; readonly at: number };
 /**
  * `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2); `met`, the events the
  * run has come to, in order (absent: none); `on`, how many times she dug on (course/digon.ts) at the last fight's stop
- * she did (absent: never).
+ * she did (absent: never; a run saved before 2026-12-23 may hold the act's count beside it, which nothing reads).
  */
-export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number; readonly all?: number } };
+export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number } };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 
@@ -1118,9 +1118,10 @@ export type NoiseState = {
  * `run.mech.noise`: the act's count (2.10), in units, the act it counts, and who waits with that act's boss (`waits`) and
  * in the next fight's room (`next`; 2026-12-22, noise/waits.ts). All start again at each seam between acts. Absent: nobody.
  * `grew`, until the next fight is won: whom the last one's winning Work sent to the boss, by kind, and who waited there
- * before (null: nobody), so the page after it shows what became of him.
+ * before (null: nobody), so the page after it shows what became of him. `fight`: how loud the last fight won was, in
+ * units, as it went on to the count, which dig on is priced by (2026-12-23; absent in a run saved before).
  */
-export type NoiseRun = { act: number; count: number; waits?: Wait; next?: Wait; grew?: { readonly by: string; readonly was: Wait | null } };
+export type NoiseRun = { act: number; count: number; fight?: number; waits?: Wait; next?: Wait; grew?: { readonly by: string; readonly was: Wait | null } };
 
 // ---- tuning: each module's numbers and switches, under `content.tuning.mech.<id>` ---------------------------------
 //
@@ -1191,7 +1192,7 @@ export type CourseTuning = {
   /** Dig on (2026-12-22; course/digon.ts): the ore each one gives, by place, and the most at one fight. */
   readonly digOnOre: readonly number[];
   readonly digOnMost: number;
-  /** The health a dig on gives him who waits with the boss, by place, times how many digs the act has then seen. The one that wakes him gives none. */
+  /** The health a dig on gives him who waits with the boss, by place, for each noise of that fight, the ore of her digs there counted. */
   readonly digOnHealth: readonly number[];
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];

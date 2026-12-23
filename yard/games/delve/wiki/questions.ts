@@ -459,7 +459,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "dig-on-pays",
       q: "What does digging on after a fight do?",
-      a: "It gives you ore, and gives health to whoever waits with the act's boss. The button shows both before you press: the ore, and who will wait there, with the health it comes with. Each dig of an act gives that one more health than the dig before. It steps in front of the boss on turn 2.",
+      a: "It gives you ore, and gives health to whoever waits with the act's boss. The button shows both before you press: the ore, and who will wait there, with the health it comes with. The louder the fight was, the more health a dig gives, and each dig there is louder than the one before. It steps in front of the boss on turn 2.",
       also: [
         "Should I dig on after a fight?",
         "What does Dig on do?",

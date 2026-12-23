@@ -54,15 +54,14 @@ export const COURSE_TUNING: CourseTuning = {
   // about the whole seam again.
   digOnOre: [1, 2, 3],
   digOnMost: 3,
-  // 2026-12-22: a dig while one waits adds this times the act's digs so far, itself counted, at whichever fight: 16 (he wakes), 20,
-  // 30, 40 in Act 1, so three digs make him 66 and six 216. The price stood at each fight on its own before (20, 40, 90 in Act 1), and a test player who
-  // read it dug twice after every fight, six times before the Great Tor: he then took 15 health more from decks of every
-  // kind and ended 95 of 283 runs, and 35 of 277 of the same with nobody digging. At his door on Hard, eleven decks lost 9 more
-  // to one with 100 health more, 19 with 240, and half their runs with 600. In Act 2 half the decks fell the Mason before he
-  // who waits strikes, whatever he has, and the others lose far more; in Act 3 nothing under about 300 was felt. Health alone, and
-  // no harder hits: those grew unseen, and cost next to nothing until they cost the run. The foe itself has
-  // 16 health in Act 1, at most 57 in Act 2 and 54 in Act 3, so the dig that wakes it is still the cheapest.
-  digOnHealth: [10, 35, 50],
+  // 2026-12-23: for each noise of the fight, her digs there counted (digon.ts). The fights of the strongest players on Hard make 4 to
+  // 11 noise, most of them 9 in Act 1, and a dig's ore is worth about 20 of his health to their decks in Act 1, 45 in Act 2 and 100 in
+  // Act 3: so it is taken after a quiet fight, once or not at all after a common one, and left after a loud one.
+  // What his health costs (2026-12-22): at the Great Tor's door on Hard, eleven decks lost 9 more to one with 100 health more, 19 with
+  // 240, and half their runs with 600. In Act 2 half the decks fell the Mason before he who waits strikes, whatever he has, and the
+  // others lose far more; in Act 3 nothing under about 300 was felt. Health alone, and no harder hits: those grew unseen, and cost
+  // next to nothing until they cost the run.
+  digOnHealth: [2, 5, 8],
   dead: [],
   wallOffers: 2,
   // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
