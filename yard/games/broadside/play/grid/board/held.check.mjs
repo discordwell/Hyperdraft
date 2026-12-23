@@ -30,6 +30,14 @@ const full = [['road.vanguard', 2, 5], ['road.launchers', 2, 5], ['match.boarder
 
 const CASES = {
   // (The sound hand, 23 December: he answers while the turn still plays, and his answer was thrown away before the picture asked for it. All day his orders were given and never seen: his ships stood where they had not been, his claw hung on her.)
+  // (A film of 23 December: with the left button down the page gets no mousedown of the right one.)
+  'the right button puts down a card that is carried, and nothing is laid when the left one is let go': async (page) => {
+    await page.evaluate((s) => window.table.begin(s), duel.start(3, 'match.boarder', 'hard')); await page.waitForFunction(() => window.table.scene.still && document.querySelector('.tb-hand .card') && !document.querySelector('.tb.enters, .tb.playing')); await page.waitForTimeout(1200)
+    const n = () => page.evaluate(() => window.table.seen.hand.length), had = await n(), at = await page.evaluate(() => { const r = document.querySelector('.tb-hand .card:not(.fixed):not(.off)').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })
+    await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(at[0] + 40, at[1] - 120, { steps: 4 }); await page.mouse.move(500, 220, { steps: 4 }); const carried = await page.evaluate(() => window.table.carries ?? !!document.querySelector('.card.away'))
+    await page.mouse.down({ button: 'right' }); await page.waitForTimeout(60); const still = await page.evaluate(() => window.table.carries ?? !!document.querySelector('.card.away')); await page.mouse.up({ button: 'right' }); await page.mouse.up(); await page.waitForTimeout(400)
+    return !carried ? 'no card was carried' : still ? 'it is still carried' : (await n()) === had || 'a card was laid'
+  },
   'what he orders is played after the turn, also when he has answered before it is over': async (page) => {
     const s = duel.start(3, 'match.boarder', 'hard'), all = await page.evaluate(async (s) => {
       const t = window.table, sc = t.scene, w = (ms) => new Promise((go) => setTimeout(go, ms)), run = sc.run, root = document.querySelector('.tb'), all = []; t.begin(s); let plays = []; const free = async () => { for (let k = 0; k < 250 && (root.classList.contains('playing') || root.classList.contains('enters')); k++) await w(100); await w(400) }; await w(1200); await free()

@@ -702,7 +702,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const d = drag; if (!d && !lifted) return false; if (d) { if (root.hasPointerCapture(d.id)) root.releasePointerCapture(d.id); const hung = (ghost.querySelector('.thing') ?? ghost).getBoundingClientRect(); ghost.dataset.to = ghost.dataset.why = ''; ghost.classList.remove('on', 'over'); d.el?.classList.remove('away'); if (d.moved && d.el) { over = null; home = d.uid; hit.back(d.el, hung) } }
     drag = no = null; puts(); sc.sound('pressed'); return true
   }
-  root.addEventListener('mousedown', (e) => { if (e.button === 2) lets() }); root.addEventListener('contextmenu', (e) => e.preventDefault())
+  // While the left button carries a card the page gets no mousedown of the other one: the press shows in a pointermove that has it down, and in the contextmenu, which a finger that rests on a card gives as well. (A film of 2026-12-23: "Right click while a card is carried does nothing.")
+  let finger = false; addEventListener('pointerdown', (e) => { finger = e.pointerType === 'touch' }, true); addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && e.buttons & 2) lets() }, true)
+  root.addEventListener('mousedown', (e) => { if (e.button === 2) lets() }); root.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!finger) lets() })
   canvas.addEventListener('pointerdown', (e) => {
     if (skip()) return
     if (!lifted) hurry()
