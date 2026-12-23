@@ -1,0 +1,43 @@
+# SLOW AHEAD: what the game is
+
+The owner, 23 December 2026: "This one is going to be the Ponderous Battleship where positioning matters, and you deploy fighters and smaller vessels and torpedos." And before: "in command of something that's almost unimaginably huge, powerful, ponderous."
+
+**The one tension.** She is too heavy to turn in time and too heavy to be stopped. Whatever lies where she will be in two turns is crushed, so nobody stays there of their own will. What she is too slow for, her small ships do: they stand in the way, they hold, they shove, they arrive. A won fight is a manoeuvre one can tell.
+
+## A turn
+
+1. You hold five cards and have three orders. A card costs what stands on it. The wheel costs one, and answers one turn later.
+2. **Every ship of yours that is out can be sent once a turn, for nothing.** It goes at once, and Undo takes it back. What it does there, it does when the turn ends.
+3. **End turn, always in this order:** your ships work; torpedoes run, yours and theirs; they fire where they have aimed; they move; she goes two ahead or swings, and if told to, her loaded guns fire at what comes past. Then they aim for the next turn, and you see it.
+4. **What reaches one foe in one turn is added up. If it comes to its size, it breaks; if not, nothing has happened.** Ships, torpedoes and guns count together. So the skill is that things arrive in the same turn.
+5. **Her black** is where she will lie after this turn, outlined where she will lie after the next. What cannot leave the black is crushed, whatever its size, unless it says so.
+
+## The deck is her hangar
+
+At least half of all cards are things that go out and stay.
+
+- **A ship is laid on one of her six bays and leaves when the turn ends.** From the next turn on it can be sent. Fighters leave at once.
+- A bay holds one thing: a ship on its way out, a ship coming in, a torpedo or a loaded gun. **A shot at a bay hits what is in it and not her**; an empty bay costs hull. So one launches on the side nobody is aiming at.
+- **Sent to a place, a ship keeps it beside her:** it goes along when she goes ahead. When she swings it stays where it is on the ice, and steps clear of her black. **Sent to a foe, it stays with that foe** and goes where the foe goes. It works every turn until it is sent somewhere else.
+- **Sent to a free bay, it comes aboard** when the turn ends: whole again, fuel full, and in your hand next turn. The bay is taken for that turn.
+- A ship that is out is not in the deck. **A ship that is lost is out of the deck for the rest of the fight.** The great ones say on their card that they are lost for good, until a yard builds them again.
+- Fighters and Bombers have fuel for so many turns. Not aboard when it is gone, they are lost.
+- **Five ships out at most.** Parts change that.
+- **Torpedoes** leave straight out from their bay when the turn ends, run so many spaces a turn, and hit the first thing in their way, yours too. Where and when each arrives stands on the board.
+- **Guns** are few and heavy. One lies loaded in its bay until she fires. Fire costs an order and sets off every loaded gun, each at the first foe that comes past its bay within four spaces. A side with three loaded guns counts double. After it no bay opens for a turn: nothing goes out, nothing comes in.
+
+Several ways to win come out of this, and no card names one: the swarm, a few great escorts, torpedoes that all arrive in one turn, the ram, the full side.
+
+## What a run is
+
+Three acts, each a chart of nine stops and an end. On the chart too the wheel answers late: one orders two stops ahead. All choices of an offer lie there at once. Passing a card pays nothing. Whatever has a drawback can be refused. How each kind of stop gives (one chooses, is given, finds) follows from what it is: `play/run/README.md`.
+Hard is set against the player who knows: a first run played blind is lost, whoever knows cards well gets through the first act, and the strongest test player wins a third to a half of all Hard runs.
+
+## What stays from before, and stands above taste
+
+- What the page says will happen is what happens. Undo is always there and says what it takes back. The game never chooses for the player. No damage in the first turn that cannot be avoided.
+- A press never spends a card. The odd rule is said at the start. Each blow is seen.
+- She starts ponderous. Every other way to move is earned in the run, costs something of another kind, and is never needed to win.
+- Every card has a job no other has. An upgrade does something new and not only more.
+- **No line whose only work is to sound.** Names, rules, costs, choices, and the few words that say something true which cannot be seen. Silence is the default. Everything has a reason (`reasons.md`) and nobody says it.
+- One picture of a whole fight is painted first. When it is chosen, she, the ships, the ice and the page are made after it, by one hand.
