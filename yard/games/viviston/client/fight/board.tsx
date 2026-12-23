@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Fought } from "../engine.ts";
 import type { BoardProps } from "../fight.tsx";
 import { boxPart } from "../her.ts";
+import { SLOTS } from "../racks.ts";
 import { her, placeOf } from "../her-layer.tsx";
 import { painted } from "../art.ts";
 import { body } from "../ship.ts";
@@ -38,7 +39,7 @@ export function Board(p: BoardProps & Rest) {
       rules, calm: calm(), say: heard.say, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
         place: placeOf, coming: () => her()?.coming() ?? false, under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, arms: body.arms, tell: (what) => void her()?.tell(what),
-        boxes: () => Array.from({ length: now.current.containers }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
+        boxes: () => Array.from({ length: Math.min(SLOTS, now.current.containers) }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
       },
     });
     up.current = laid = it;

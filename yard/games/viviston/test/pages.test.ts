@@ -9,7 +9,8 @@ import { HEADS } from "../client/heads.ts";
 import { fresh, letGo, update } from "../client/local.ts";
 import { behindOf, bledOf, meetsLast } from "../client/say.ts";
 import { startBody } from "../client/start.ts";
-import { nearOf } from "../client/engine.ts";
+import { deedLetters, slipsOf } from "../client/dock.ts";
+import { nameOf, nearOf } from "../client/engine.ts";
 import { madeBy } from "../client/whose.ts";
 import { END } from "../client/words.ts";
 import { SIGNALS } from "../content/signals.ts";
@@ -33,6 +34,17 @@ const start = run.observe(run.newRun({ seed: 3, difficulty: "hard" }));
 // 2026-12-22: "Nor does the thrown one." of Little Norm stood in red, the colour of a price, and is a gift.
 test("in red stands what somebody asks for, and nothing else", () => {
   for (const [id, p] of Object.entries(PEOPLE as unknown as Record<string, { fight?: { asks?: unknown }; run?: { asks?: unknown } }>)) expect(linesOf(id).asks !== null, id).toBe(p.fight?.asks !== undefined || p.run?.asks !== undefined);
+});
+
+// 2026-12-23: on the phone a dock said what somebody does and left out what they ask for, where both did not fit.
+test("at a dock both what somebody does and what they ask for are written, at every size", () => {
+  for (const [w, h, phone, least] of [[1728, 934, false, 12], [1440, 810, false, 9.5], [844, 390, true, 8.5]] as const) {
+    const { cardW, cardH } = slipsOf(w, h, phone);
+    for (const id of Object.keys(PEOPLE)) {
+      const { gives, asks } = linesOf(id);
+      expect(deedLetters({ name: nameOf(id), way: null, text: gives, ...(asks === null ? {} : { foot: asks }) }, cardW, cardH, phone), `${id} at ${w} by ${h}`).toBeGreaterThanOrEqual(least);
+    }
+  }
 });
 
 // 2026-12-22: "Still Ticking joins us", and nothing said what that was.
