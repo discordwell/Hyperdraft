@@ -12,7 +12,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 KEYS = {
     "heave": ("heave", (-250, 0, 1560)), "brace": "brace", "new-grip": "grip", "shove": ("shove", (540, 240, 780)), "hoist": ("hoist", (370, 130, 1180)), "boo": "startle", "foot-against-it": "foot", "and-up": ("andup", (60, 0, 1612)),
-    "over-to-you": ("overto", (400, 90, 960)), "shoulder-in": "shoulder", "get-on-then": "geton", "toolbox": "toolbox", "that-goes-up-too": "upstairs", "stand-back": "aside", "in-the-middle": ("middle", (500, 290, 700)),
+    "over-to-you": ("overto", (400, 90, 960)), "shoulder-in": "shoulder", "get-on-then": ("geton", (380, 0, 1200)), "toolbox": "toolbox", "that-goes-up-too": ("upstairs", (230, 0, 1442)), "stand-back": "aside", "in-the-middle": ("middle", (500, 290, 700)),
     "play-something": "play", "quiet-now": "quiet", "on-three": ("three", (380, 0, 900)), "let-it-drop": "drop", "ease-it-down": "ease", "give-me-a-hand": "lend",
 }
 RARER = {
