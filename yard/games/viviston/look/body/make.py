@@ -1,6 +1,7 @@
 # Another body for her, in one go: python look/body/make.py <name> <frame.png> [<what lies over it.png> ...]
 # Out of her painted frame and the numbers that came with it, `look/body/<name>.json`: `look/art/bays-<name>.webp` and `look/body/<name>.ts`. Nothing else in the game knows a number of her.
 # The frame has clear holes, or is painted on pure green. The numbers are in points of the frame, a rectangle by its left, top, right and bottom, in any order:
+#   size    may be left out: how large the frame was when the numbers were taken. Then a larger painting of the same frame does as well
 #   places  ten rectangles, two to a column: what stands in her. Open at the top or closed, that is read from the frame
 #   across  how many containers stand beside one another in a place, two high
 #   roots   above and below: [x, y, how broad she is there], where an arm leaves her
@@ -58,9 +59,18 @@ def simple(points, off):
     (ax, ay), (bx, by) = points[0], points[-1]; far = [abs(y - ay - (by - ay) * (x - ax) / (bx - ax)) for x, y in points]; i = int(np.argmax(far))
     return [points[0], points[-1]] if far[i] <= off else simple(points[:i + 1], off)[:-1] + simple(points[i:], off)
 
+def scaled(given, n):
+    """The numbers in the dots of a frame that is so many times as large."""
+    grow = lambda v: [grow(q) for q in v] if isinstance(v, list) else v * n
+    return {**given, **{k: grow(given[k]) for k in ('places', 'wounds', 'hatch')}, **{k: {q: grow(v) for q, v in given.get(k, {}).items()} for k in ('roots', 'eyes')}}
+
 def main():
     body = sys.argv[1]; given = json.loads((LOOK / 'body' / f'{body}.json').read_text()); frame = keyed(sys.argv[2])
     for path in sys.argv[3:]: frame = laid(frame, Image.open(path))
+    if 'size' in given:
+        n = frame.width / given['size'][0]
+        if abs(frame.height / given['size'][1] - n) > 0.01: sys.exit(f"the numbers are for a frame of {given['size']}, here is one of {frame.size}")
+        given = scaled(given, n)
     l, t, r, b = frame.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox(); s = WIDE / (r - l); high = round((b - t) * s)
     picture = frame.crop((l, t, r, b)).convert('RGBa').resize((WIDE, high), Image.LANCZOS).convert('RGBA'); solid = np.asarray(picture)[..., 3] > 127
     X, Y = lambda x: round((x - l) * s), lambda y: round((y - t) * s)
