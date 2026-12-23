@@ -233,7 +233,7 @@ About a third of the relics give something in every fight and ask for nothing. T
 | **Whalebone** `whale` | uncommon | When your Block stops a whole attack, gain 2 Flame. | Block to the last point | the Wall, the Wick | 9 |
 | **Warm Nest** `warmnest` | uncommon | Whenever you play a Cocoon, put a Firefly in your hand. | Keep the Cocoons | the Wings, the Wall | 4 |
 | **Glass Float** `float` | uncommon | After a turn of 3 cards or fewer, gain 1 more energy. | Dear cards, or a turn let go | the Tide, the Wall | small |
-| **Tide Table** `table` | uncommon | When your turn ends, gain 2 Block, and 5 more for each thing set for next turn. | Safe while you wait | the Tide | 8 |
+| **Tide Table** `table` | uncommon | When your turn ends, gain 4 Block, and 4 more for each thing set for next turn. | Safe while you wait | the Tide | 8 |
 | **Wind Chime** `chime` | uncommon | When your turn ends, deal 2 damage to every foe for each card you played. | Every play counts, Block too | the Wings |  |
 | **Salt Lamp** `lamp` | uncommon | Whenever you gain Flame, every foe gets 3 Bleeding. | Flame cards mark as well | the Brine, the Wick |  |
 | **Double Wick** `doublewick` | rare | 2 energy counts as 1, but not as you win. Whenever the wick catches, gain 3 Block. | Two chances to land | the Wick | 2 |

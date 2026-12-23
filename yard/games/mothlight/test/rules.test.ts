@@ -153,7 +153,7 @@ describe("1. Lights", () => {
     expect([marks(with_("gaff"), 0), marks(with_("gaff"), 1)]).toEqual([{ bleeding: 2 }, { bleeding: 2 }]);
     expect(marks(with_("line"))).toEqual({ shaken: 1 });
     expect([page(with_("dial")).energy, page(play(quiet(with_("dial")), "endTurn:")).energy]).toEqual([4, 4]);
-    expect(with_("table", "endTurn:").run.hp).toBe(with_("hook", "endTurn:").run.hp + 2);
+    expect(with_("table", "endTurn:").run.hp).toBe(with_("hook", "endTurn:").run.hp + 4);
     expect(page(with_("doublewick", "play:1")).block).toBe(cocoon() + 3);
   });
 
