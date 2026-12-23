@@ -469,6 +469,8 @@ const ONE: { readonly [K in One]: Patch } = {
   "blow.heavy": fx(640, -0.5, (s) => { s.press(0.01, 0.42, 0.55); s.boom(0, 84, 0.34, 1); s.shell(0, 290, 0.1, 0.6); s.grains({ at: 0, span: 0.2, count: 34, dur: [0.004, 0.016], freq: [500, 2300], q: 1.8, db: [-9, 0], accel: 1.3 }); }),
   // It holds: one hard, whole note that rings.
   "guard.holds": fx(620, -5, (s) => { s.shell(0, D4, 0.42, 1); s.shell(0, up(D4, 7), 0.3, 0.5); s.boom(0, 112, 0.13, 0.6); }),
+  // A heavy one: the same note an octave down, and the weight of it goes into her and through.
+  "guard.heavy": fx(1000, 0, (s) => { s.press(0.01, 0.5, 0.6); s.boom(0, 74, 0.42, 1); s.shell(0, D4 / 2, 0.5, 1); s.shell(0, D4, 0.3, 0.8); s.grains({ at: 0, span: 0.16, count: 22, dur: [0.004, 0.014], freq: [500, 1900], q: 1.8, db: [-12, -2], accel: 1.3 }); }, 3, 0.55, 0.7),
   // It does not: the same shell breaks, and its note goes down with it.
   "guard.dies": fx(1000, -7, (s) => { s.shell(0, D4 * 0.94, 0.09, 0.9); s.boom(0, 80, 0.3, 0.8); s.grains({ at: 0.01, span: 0.26, count: 48, dur: [0.004, 0.02], freq: [600, 3400], q: 2.2, db: [-10, 0], accel: 1.4 }); s.tone({ type: "triangle", freq: D4 * 0.94, to: D2, at: 0.06, dur: 0.62, peak: 0.7, attack: 0.01 }); s.bubbles(0.3, 0.45, 8, 480, 1400, 0.35); }),
   // Maren herself: soft, close, and wrong in the ear after.

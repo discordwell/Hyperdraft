@@ -18,11 +18,14 @@ import { DEPTH_OF_ACT } from "./shape.tsx";
 
 const cardWindows = new Map<string, string>();
 /** A card's picture, made once: it is asked for at each size a page shows it in, and is the same in all of them. */
-export function cardWindow(id: string): string {
+function cardWindow(id: string): string {
   let made = cardWindows.get(id);
   if (made === undefined) cardWindows.set(id, (made = windowArt(id, coloursOf(id))));
   return made;
 }
+
+/** The pictures of these cards that are not made yet, each to be made. */
+export const cardWindowsLeft = (ids: readonly string[] = Object.keys(game.content.cards)): readonly (() => void)[] => ids.filter((id) => !cardWindows.has(id)).map((id) => () => void cardWindow(id));
 
 export function drawing(key: string): Drawn {
   if (/^bg[./]/.test(key)) return size => svg(size, 1600, 800, coast(key));

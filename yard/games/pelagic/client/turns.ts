@@ -56,7 +56,16 @@ const OLD = "::view-transition-old(root)";
 const HER = "pelagic-her";
 /** What of the page that comes moves in: a picture of the story, the slope under its bar, or her water on the title. */
 const WATER = ' :is([data-scene],[data-region="run"],[data-maren])';
+/** What stands round every page of a run, the line on a desk and the bar on a phone. */
+const ROUND = "pelagic-round";
 const SHEET = [
+  // The line stands while the water behind it moves: as it was until the page that goes has gone, and the next page's hangs
+  // as it did (line.tsx). A page of no run has none, and it goes with the one it hung on.
+  `html[data-goes-from][data-goes-to] [data-line]{view-transition-name:${ROUND}}`,
+  each("won", ' [data-region="run-bar"]', `view-transition-name:${ROUND}`),
+  `::view-transition-group(${ROUND}){z-index:1;animation:none}`,
+  `::view-transition-old(${ROUND}){animation:none}`,
+  `html:not(:has([data-region="run-bar"]))::view-transition-old(${ROUND}){animation:pelagic-goes var(--turn-ms) linear both}`,
   "@keyframes pelagic-goes{to{opacity:0}}",
   "@keyframes pelagic-words{from{opacity:0;translate:0 14px}}",
   "@keyframes pelagic-up-past{to{opacity:0;transform:translateY(-9%) scale(1.2)}}",

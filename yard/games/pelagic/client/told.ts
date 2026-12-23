@@ -26,10 +26,16 @@ const steps = new WeakMap<object, Step>();
 /** Plays a step looking on, and gives what came of it with the step (`cameBy`). */
 export function lookedOn<T>(play: () => T): { readonly r: T; readonly step: Step } {
   const step: Step = { opens: null };
+  let last: Stand | null = null;
   const r = watched((es, s, about) => {
     if (!es.log.enabled) return;
-    if (about !== null) left.set(about, { step, stand: standOf(es, s) });
-    else step.opens ??= standOf(es, s);
+    const now = standOf(es, s);
+    // Whoever is gone keeps the numbers it went with, for as long as it is still seen to go. Regression (the film of
+    // 2026-12-23): a guard that a strike of 8 sank stood at its full 2/2 again while it sank.
+    const stand: Stand = last === null ? now : { ...now, followers: { ...last.followers, ...now.followers }, kin: { ...last.kin, ...now.kin } };
+    last = stand;
+    if (about !== null) left.set(about, { step, stand });
+    else step.opens ??= stand;
   }, play);
   return { r, step };
 }

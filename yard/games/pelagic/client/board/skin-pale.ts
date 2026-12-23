@@ -200,7 +200,7 @@ function paintOne(g: G, s: Scene, act: Act, w: Pale, k: number): void {
   pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: size.h * 0.92, f: from !== undefined && t < 0.9 && from.x > w.p.x + 40 ? -1 : 1, rot: x.goes ? 0.3 : 0 }, act, x.goes ? 0.42 : x.late ? 0.5 : from !== undefined ? 0.8 : 0.66);
   if (sleeps) {
     // Regression (the lead, 2026-12-22): it hung there with an open eye, was let go in front of a strike, slept, and the strike came through.
-    bubble(g, p.x, p.y + bob, Math.min(Math.max(size.w, size.h) * 0.52, Math.max(m.col * 0.5, p.x - m.col)), clock, 1);
+    bubble(g, p.x, p.y + bob, Math.min(Math.max(size.w, size.h) * 0.52, Math.max(m.col * 0.5, p.x - m.left - m.col)), clock, 1);
     const e = eyeAt(x.art);
     if (e !== null) shut(g, p.x + e.x * size.w * 0.92, p.y + bob + e.y * size.h * 0.92, Math.max(e.r * size.h * 0.92, 4), 0, 1);
   }
