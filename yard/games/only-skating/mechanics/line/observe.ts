@@ -192,7 +192,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
 export function thingPrice(es: EncSim, s: LineState): ThingPrice | null {
   const on = landsOnThing(es, s);
   if (on === null) return null;
-  const landing = landingOf(es, s, null, on.share);
+  const landing = landingOf(es, s, null, on);
   const { settled } = settlementNow(es, s);
   const owed = new Map(featsInput(es, s.bar).debts.map((d) => [d.id, d.god] as const));
   const words: string[] = [`${sumWords(landing)}.`];
