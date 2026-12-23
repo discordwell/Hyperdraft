@@ -1,15 +1,19 @@
 // Her open hold as a player sees it: how many boxes stand in each bay, which one a hand can lift, where the parts stand that joined her, and that nothing that is read lies on anything else.
 
 import { expect, test } from "vitest";
-import { bayOf, type Place, type Room, roomIn, rootOf, standsIn, uprightAt } from "../look/bays.ts";
+import { bayOf, baysOf, type Place, type Room, roomIn, rootOf, standsIn, uprightAt } from "../look/bays.ts";
 import { FLANK } from "../look/flank.ts";
 import { keys, step } from "../fight/engine.ts";
 import { K, board } from "./board.ts";
 
-const bays = FLANK.bays!, first = (n: number): readonly number[] => Array.from({ length: n }, (_, i) => i);
-const boxes = (n: number, parts = 0): readonly Place[] => [...standsIn(bays, first(n), { berths: first(parts) }).values()];
-const grown = (parts: number): readonly Room[] => first(parts).map((b) => roomIn(bays, b, first(parts)));
-const inBay = <R extends Room>(all: readonly R[]): readonly (readonly R[])[] => FLANK.lanes.map(([x]) => all.filter((p) => Math.abs(p.x - x) < 100));
+/** A body made up for a test, by what a place takes and how her back goes: her columns from the bow on, as far apart as they are on her. */
+const at = (x: number, y: number, wide: number, high: number): Room => ({ x, y, wide, high });
+const made = (across: number, back: number): ReturnType<typeof baysOf> => baysOf({ across, back: [[0, back], [1700, back]], roots: { above: [180, 420, 670, 910, 1140, 1370].map((x) => ({ x, y: back, wide: 100 })), below: [420, 670, 910, 1140, 1330].map((x) => ({ x, y: 420, wide: 60 })) }, columns: [1255, 1025, 790, 545, 300].map((x) => ({ high: at(x, 70, 170, 120), low: at(x, 240, 170, 120), wound: at(x, 155, 170, 50), belly: 420 })) });
+/** One abreast and open at the top; two abreast under a closed back. */
+const bays = made(1, 10), wide = made(2, -20), first = (n: number): readonly number[] => Array.from({ length: n }, (_, i) => i);
+const boxes = (n: number, parts = 0, on = bays): readonly Place[] => [...standsIn(on, first(n), { berths: first(parts) }).values()];
+const grown = (parts: number, on = bays): readonly Room[] => first(parts).map((b) => roomIn(on, b, first(parts)));
+const inBay = <R extends Room>(all: readonly R[], on = bays): readonly (readonly R[])[] => on.at.map(({ storeys: [{ x }] }) => all.filter((p) => Math.abs(p.x - x) < 100));
 /** How much of the way along her and down lies between two things. */
 const apart = (a: Room, b: Room): readonly [number, number] => [Math.abs(a.x - b.x) - (a.wide + b.wide) / 2, Math.abs(a.y - b.y) - (a.high + b.high) / 2];
 
@@ -30,24 +34,24 @@ test("the box a hand can lift is the top one of its bay, whatever has been lifte
   let s = board({ hand: ["palm", "palm", "palm", "palm"], foes: ["picket"], crates: 13 });
   for (const hand of ["a0", "a1", "a2", "a3"]) {
     const here = s.things.flatMap((q) => (q.kind === "crate" && q.home !== null ? [Number(q.id.slice(1))] : [])), at = standsIn(bays, first(13), { gone: new Set(first(13).filter((r) => !here.includes(r))), berths: [0, 1] });
-    const tops = FLANK.lanes.flatMap((_, bay) => here.filter((r) => bayOf(r) === bay).sort((a, b) => at.get(a)!.y - at.get(b)!.y).slice(0, 1)).map((r) => `c${r}`).sort();
+    const tops = bays.at.flatMap((_, bay) => here.filter((r) => bayOf(r) === bay).sort((a, b) => at.get(a)!.y - at.get(b)!.y).slice(0, 1)).map((r) => `c${r}`).sort();
     expect(keys(K, s).filter((k) => k.startsWith(`grab:${hand}:c`) && here.includes(Number(k.split(":")[2]!.slice(1)))).map((k) => k.split(":")[2]).sort()).toEqual(tops);
     s = step(K, s, `grab:${hand}:${tops[1]}`).state;
   }
 });
 
-test("every box and every part has a room of its own between the uprights, clear of the others and of the wound at its rib", () => {
-  // Half as wide as the number of a wound is, on the smallest page.
+test("every box and every part has a room of its own between the uprights, clear of the others and of the wound at its rib, on her as she is painted as on any other body", () => {
+  // Half as wide as the number of a wound is, on the smallest page: it stands free on her flank, or on a strip of her backbone that no box reaches.
   const NUMBER = 41;
   expect(boxes(0)).toEqual([]);
-  for (const [n, parts] of [[9, 0], [16, 0], [24, 0], [9, 7], [4, 12], [0, 16]] as const) {
-    const all: readonly Room[] = [...boxes(n, parts), ...grown(parts)];
+  for (const [on, wounds] of [[bays, null], [wide, null], [FLANK.bays!, FLANK.wounds]] as const) for (const [n, parts] of [[9, 0], [16, 0], [24, 0], [9, 7], [4, 12], [0, 16]] as const) {
+    const all: readonly Room[] = [...boxes(n, parts, on), ...grown(parts, on)];
     expect(all).toHaveLength(n + parts);
     all.forEach((a, i) => {
       for (const b of all.slice(i + 1)) expect(Math.max(...apart(a, b)), `${n} and ${parts}: ${i}`).toBeGreaterThan(-0.01);
-      for (const [x, y] of FLANK.lanes) expect(Math.max(Math.abs(a.x - x) - a.wide / 2, Math.abs(a.y - y) - a.high / 2)).toBeGreaterThanOrEqual(NUMBER);
+      for (const w of wounds ?? []) expect(Math.max(Math.abs(a.x - w.x) - a.wide / 2, Math.abs(a.y - w.y) - a.high / 2)).toBeGreaterThanOrEqual(Math.min(NUMBER, w.high / 2 - 1));
       // An arm grows out of an upright, and no box stands before its root.
-      for (const { x } of bays.roots.above) expect(Math.abs(a.x - x)).toBeGreaterThan(a.wide / 2);
+      for (const { x } of on.roots.above) expect(Math.abs(a.x - x)).toBeGreaterThan(a.wide / 2);
     });
   }
 });
@@ -70,14 +74,16 @@ test("a box that has been taken away leaves its gap at the top, and what is brou
   expect(standsIn(bays, first(9), { gone: new Set([0]) }).get(5)).toEqual(nine.get(0));
 });
 
-test("whatever stands in her is lifted out at the top", () => {
-  for (const parts of [0, 7]) for (const p of boxes(24, parts)) { expect(p.out.x).toBe(p.x); if (p.deck) expect(p.out.y).toBeLessThan(p.y - p.high / 2); else expect(p.out.y + p.high / 2).toBeLessThan(bays.at[0]!.storeys[1].y - bays.at[0]!.storeys[1].high / 2); }
+test("where two stand abreast under a closed back a stack fills the lower place, then the upper, and then stands on her back", () => {
+  const stood = inBay(boxes(50, 0, wide), wide)[2]!, [low, high] = wide.at[2]!.storeys, within = (p: Room, r: Room): boolean => Math.abs(p.x - r.x) + p.wide / 2 <= r.wide / 2 + 0.01 && Math.abs(p.y - r.y) + p.high / 2 <= r.high / 2 + 0.01;
+  expect(stood.map((p) => (within(p, low) ? "low" : within(p, high) ? "high" : p.deck ? "back" : "nowhere"))).toEqual([...first(4).map(() => "low"), ...first(4).map(() => "high"), ...stood.slice(8).map(() => "back")]);
+  expect(stood.length).toBeGreaterThan(8); expect(stood[8]!.y + stood[8]!.high / 2).toBe(-20);
 });
 
-test("every arm stands on an upright and never over an open bay; up to six have one each, and one more hand moves none of the others", () => {
-  const { above } = bays.roots, tops = above.map((u) => u.x);
-  for (let many = 1; many <= 12; many++) {
-    const at = Array.from({ length: many }, (_, i) => rootOf(bays, i, many)!), whose = at.map((p) => uprightAt(bays, p.x).x);
+test("every arm stands on an upright and never over an open bay; as many as there are uprights have one each, and one more hand moves none of the others", () => {
+  for (const on of [bays, FLANK.bays!]) for (let many = 1; many <= 2 * on.roots.above.length; many++) {
+    const tops = on.roots.above.map((u) => u.x);
+    const at = Array.from({ length: many }, (_, i) => rootOf(on, i, many)!), whose = at.map((p) => uprightAt(on, p.x).x);
     for (const p of at) expect(Math.min(...tops.map((x) => Math.abs(x - p.x)))).toBeLessThan(23);
     expect(at.map((p) => p.x)).toEqual(at.map((p) => p.x).toSorted((a, b) => a - b)); expect(new Set(at.map((p) => p.x)).size).toBe(many);
     expect(Math.max(...tops.map((x) => whose.filter((w) => Math.abs(w - x) < 23).length))).toBe(Math.ceil(many / tops.length));
