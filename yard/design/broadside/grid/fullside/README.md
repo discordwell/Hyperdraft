@@ -37,7 +37,7 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - The last foe alone turns away and the fight is won. It stays while it is astern of her, and while it could sink her within two turns (`last` and `won` in `core.mjs`).
 - A hit on Held Breath costs lights too. Held Breath grows by 2 at the end of a turn if a Hard Over lies on its side or Fighters were out in that turn, else not at all, and ends at 7. Grit counts the cards knocked out this fight, up to 5, and 2 more for each Trapdoor that went off. Trapdoor counts nothing.
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
-- With an Anchor the wheel costs no order and answers this turn, every time. The Second Engine draws her ahead at once: all beside her fall back two guns, once a turn. The Flight Deck sends out Fighters of its own every fifth turn, and closes no guns. The End Guns fire ahead when nobody is beside them, and sideways otherwise. The design's versions did little or nothing (see below).
+- With an Anchor the wheel costs no order and answers this turn; then it is hauled in, and the wheel does not answer for two turns (23 December). The Second Engine draws her ahead at once: all beside her fall back two guns, once a turn. The Flight Deck sends out Fighters of its own every fifth turn, and closes no guns. The End Guns fire ahead when nobody is beside them, and sideways otherwise. The design's versions did little or nothing (see below).
 - Her own shots pass over her own Torpedo. A side that fired after one had gone out past it wrecked it.
 - A Freighter astern hits both guns 5 and the stern between them, 2 lights that no gun can stop.
 - Fighters cannot be sent at a Freighter. It does not shoot, so they would be lost for nothing.
@@ -225,32 +225,45 @@ Somebody waited two turns for one Freighter that could do nothing. Counted on Ha
 
 Three for each trade and three for the first stop, in `road.mjs`. The trade is the people in it: whoever meets One Great Side fights large ones and what hides behind them; The Boats, those no gun faces; Give It Back, those who shoot often. Each asks one thing and says it in one line.
 
-Lights of 12 that each costs on Hard, with the first deck and two cards of one plan (`count/road.mjs`, THREE, 24 to 48 fights each, about 0.5 off either way):
+Districts of 12 that each costs on Hard, with the first deck and one of each of two cards of one plan (`node fullside/count/road.mjs 8`, THREE, 24 fights each, about 0.5 off either way; in brackets how many of 100 cost nothing; the first stop is as it was and was counted before):
 
 | First stop | | One Great Side | | The Boats | | Give It Back | |
 |---|---|---|---|---|---|---|---|
-| A Freighter | 0.8 | Two Freighters | 2.3 | Two Torpedo Boats | 1.7 | Three Fire Boats | 1.7 |
-| Three Line Boats and a Chaser | 1.4 | One ahead, one astern | 1.9 | Two Chasers | 2.3 | Eight Line Boats | 2.1 |
-| A Fire Boat on each side | 1.4 | A Laden Freighter | 1.6 | All round you | 2.3 | Two Chasers and a Freighter | 2.0 |
+| A Freighter | 0.8 | Two Freighters | 2.2 (17) | Two Torpedo Boats | 2.6 (13) | Two Fire Boats and a Powder Boat | 3.5 (0) |
+| Three Line Boats and a Chaser | 1.4 | One ahead, one astern | 2.3 (8) | Two Chasers | 1.6 (25) | Eight Line Boats | 2.0 (0) |
+| A Fire Boat on each side | 1.4 | A Laden Freighter | 2.9 (8) | All round you | 2.8 (8) | Two Chasers and a Freighter | 2.5 (13) |
 
-- They take 3.5 to 5 turns. A quarter to a third of them cost nothing, one in twelve costs 5 or more. None was lost by THREE.
-- PLAIN, who sees only this turn, pays 2 to 9 lights for the same fights and loses a third of them; CARELESS loses most. So each asks something.
-- What makes a fight cost lights is two of them who shoot at both sides in the same turn. One more foe that comes later changes little.
+- They take 3.5 to 5 turns, and none was lost.
+- PLAIN, who sees only this turn, paid 2 to 9 for the fights as they were before the Powder Boat and lost a third of them; CARELESS lost most. So each asks something.
+- What makes a fight dear is two of them who shoot at the same END. A Powder Boat and a Chaser that both fired at the second one cost 4.8; with the Chaser one turn later 1.6.
+
+### The first blow
+
+A person came through the whole Harbor on Hard with 12 of 12 districts after every fight, and missed being afraid. With their deck (three Hard Over, three Held Breath of which two drilled, Bombers) and their parts (Anchor, Cross Passage, Bellows, End Guns) the strong player lost next to nothing either, and no more when it searched four times as wide. So it was not that THREE is too narrow. The foes were wrecked before they fired (`count/person.mjs`; districts a fight costs, 24 fights for THREE and 16 for the wide one):
+
+| Fight | Anchor as it was | hauled in for two turns | no Anchor | the wide one, the same three | foes that ever fired |
+|---|---|---|---|---|---|
+| a plain one of One Great Side | 1.1 | 0.8 | 2.1 | 1.1, 0.7, 2.3 | 0.8 to 1.2 |
+| The Relief Shift | 1.8 | 2.2 | 3.3 | 2.4, 2.8, 2.8 | 2 |
+| the one that stood at the wall then (Two Torpedo Boats) | 0.5 | 0.8 | 0.5 | 0.7, 0.4, 0.5 | 0.1 to 0.3 |
+| The Harbormaster | 0.7 | 1.0 | 1.2 | 0.6, 0.9, 2.1 | 0.5 to 1.1 |
+
+So there is a **Powder Boat** (4) in eleven of the fourteen fights after the first stop. It lies off her bow or her quarter, where no gun reaches it, and fires at the end of the second turn at the two guns nearest to it; the first line of the fight says when and at which. Then it comes beside her and can be wrecked. On Hard two loaded guns let 2 through and two open ones 4, Fighters take the shot whole. So nobody loses anything on turn one, and on turn two the question is which blow to take. Of the fights that carry it, 10 of 100 cost nothing, before 25 to 33; to make room each lost one or two of those who came later. With the strong deck a plain fight costs 1.1 now, the Relief Shift 4.2 and the Harbormaster 2.1.
 
 ### The hard ones
 
-Four, seen on the chart from the first stop, each with the part that stands on its largest ship's deck. Each is the kind of fight that part is for, so whoever has read it can plan a way there. Districts of 12 it costs on Hard, with the first deck and two of each of two cards of one plan (`MORE=2 node fullside/count/road.mjs 16 road.hard.both`, THREE, 48 fights each, about 0.5 off):
+Four, seen on the chart from the first stop, each with the part that stands on its largest ship's deck. Each is the kind of fight that part is for, so whoever has read it can plan a way there. Districts of 12 it costs on Hard, with the first deck and one of each of two cards of one plan (`node fullside/count/road.mjs 8 road.hard.both`, THREE, 24 fights each, about 0.7 off):
 
 | Fight | What it asks | On its deck | Costs | Great Side, Boats, Give It Back |
 |---|---|---|---|---|
-| The Salvage Company | a Freighter from each side, one of them held off by a Fire Boat, and a laden one after them | Long Gallery | 4.2 | 3.7, 2.3, 6.6 |
-| The Gate Crew | an 8 ahead and an 8 astern: one swing brings both beside her for a turn | Bellows | 2.9 | 0.7, 2.1, 6.0 |
-| The Pilot Service | two Chasers astern, two Torpedo Boats far out: none comes before a gun by itself | Boat Yard | 4.2 | 3.4, 2.9, 6.2 |
-| The Relief Shift | somebody new at the end of every turn, and ready to fire | Blast Doors | 3.4 | 4.4, 2.1, 3.6 |
+| The Salvage Company | a Freighter from each side, one of them held off by a Fire Boat, and a laden one after them | Long Gallery | 4.6 | 5.6, 2.8, 5.4 |
+| The Gate Crew | an 8 ahead and an 8 astern: one swing brings both beside her for a turn; a Powder Boat off her bow | Bellows | 5.6 | 5.3, 5.0, 6.6 |
+| The Pilot Service | two Chasers astern, two Torpedo Boats far out: none comes before a gun by itself | Boat Yard | 3.7 | 3.0, 3.6, 4.4 |
+| The Relief Shift | somebody new at the end of every turn, and ready to fire | Blast Doors | 3.7 | 4.9, 3.6, 2.5 |
 
-- One in sixteen to one in two costs nothing. THREE loses one of 48 against the Salvage Company, one of 48 against the Gate Crew, and none of the others.
-- The deck of the Boats pays least in three of the four: the Boom Barge takes two hits for no order. Give It Back pays most in three of the four; its cards had no drilled form in this count.
-- What makes one of them harder is who comes in the first two turns. Six foes that came one a turn, a Gun Barge among them, cost 6.4; with a Line Boat in the place of one Fire Boat and without the Gun Barge, 3.4. The Gate Crew had a Line Boat in the first turn as well. With one of each card of a plan and not two, as most roads bring it, that cost 6.0 and ended 17 of 100; without it 4.6 and 6. Both of them a turn later: 5.6. A plain Freighter astern in the place of the laden one: 2.3, and nobody has to choose any more.
+- THREE loses 4 to 8 of 100 of them with a deck like that, and none of the Pilot Service. The Gate Crew's Gun Barge fires one turn later since this count.
+- What makes one of them harder is who comes in the first two turns. The Relief Shift with a second Powder Boat, ready to fire when it came, cost 6.2, and 7.3 with the strong deck above; with a Line Boat in its place 3.7.
+- A plain Freighter astern in the place of the Gate Crew's laden one made it 2.3, and nobody had to choose any more.
 
 ## The drilled cards
 
@@ -293,7 +306,7 @@ At the mouth of the Harbor, in `road.mjs` (`last`). Nobody in it is wicked: the 
 | chain 12, tug 3, two Fire Boats early | 5.7 | 3 of 100 |
 | chain 14, tug 3 | 5.5 | 8 of 100 |
 
-Whole roads bring a weaker deck and a hurt ship to it, so it was settled there ("A whole road"): with twelve foes it cost 6.2 and ended 14 of 35 roads, with nine it costs 4.6 and ends 8 of 35.
+Whole roads bring a weaker deck and a hurt ship to it, so it was settled there ("A whole road"): with twelve foes it cost 6.2 and ended 14 of 35 roads, with nine 4.6 and 8 of 35. One of its Fire Boats is a Powder Boat now: 4.7, and 7 of 33.
 
 ## The road's cards
 
@@ -336,19 +349,31 @@ Twelve with the two ways to move of the Works (Anchor, Second Engine). A small o
 | Part | | Row | What it gives and takes |
 |---|---|---|---|
 | End Guns | small | 1 | At the bow. Port gun 1 and starboard gun 1 fire out ahead of her when nobody is beside them. A hit on one of them costs 1 district more. |
-| Iron Bow | small | 1 | A Freighter that meets her bow is wrecked. A shot from ahead costs 1 district more. |
-| Signal Mast | small | 2 | Each side counts 1 more while a small ship is out. A hit on port gun 2 and starboard gun 2 costs 1 district more. |
+| Iron Bow | small | 1 | At the end of a turn it wrecks the nearest foe ahead of her, up to size 3, and any Freighter that meets it. A shot from ahead costs 1 district more. |
+| Signal Mast | small | 2 | Each side counts 2 more while a small ship is out. A hit on port gun 2 and starboard gun 2 costs 1 district more. |
 | Cross Passage | small | 3 | Joins port gun 3 and starboard gun 3. When one side fires, the gun across fires with it, if it is ready, and stands open too. |
-| Workshop | small | 3 | The first card knocked out in a fight is back in your hand next turn. Every fight begins with two orders. |
+| Workshop | small | 3 | The first card knocked out each turn is back in your hand next turn. Every fight begins with two orders. |
 | Flight Deck | small | 5 | Every fifth turn from the first, Fighters stand on it in the place of a card, and cost no order. Small ships come home to your hand. |
-| Blast Doors | great | 1 | Whoever knocks out a card is hit for 3. Loaded guns stop nothing of a hit. |
+| Blast Doors | great | 1 | Whoever knocks out a card is hit for 5. Loaded guns stop nothing of a hit. |
 | Bellows | great | 2 | Between port gun 2 and starboard gun 2. Cards there are ready at once, and stop nothing of a hit. |
-| Long Gallery | great | 3 | Five guns that fire together count 4 more. A side with fewer than three ready guns does not fire. |
-| Boat Yard | great | 5 | Small ships cost no order. You draw four cards, not five. |
+| Long Gallery | great | 3 | Four guns or more that fire together count 4 more. A side with fewer than three ready guns does not fire. |
+| Boat Yard | great | 5 | Small ships cost no order, and the first one each turn draws a card. You draw four cards, not five. |
+| Anchor | a way to move | 4 | The wheel costs no order, and she swings at the end of this turn, not of the next. Then the anchor is hauled in: the wheel does not answer for two turns. |
+| Second Engine | a way to move | 4 | Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot. |
 
-Not counted one by one; the whole roads below have them on her deck.
+### The Anchor: a great deed, not a habit
+
+When it cost nothing it brought 96 of 100 roads through the Harbor on Hard; with no part at all 73 came through, with a Second Engine 77 (48 roads each, one part from the quay on and no other, `ONLY=anchor node fullside/count/whole.mjs 48 THREE`). And whoever had it said: "she turns every turn, free. Strong and fun, but it takes away the weight." So now it is hauled in after the swing, and for two turns the wheel does not answer; the wheel says so. With the Powder Boats in the fights 83 of 100 come through with it and 69 with none. It is still the best there is, and it changes the very next fight.
+
+Tried and left: the side on the outside of the swing cannot fire for a turn. It was built and never counted, because she could still turn every turn.
+
+### The others do not pay yet
+
+One part on her deck in the four hard fights, districts left of 30 against none (`ADD=1 LIGHTS=30`, 36 fights, 0.5 off): Flight Deck +1.3, Cross Passage +1.2, End Guns +0.6, Bellows +0.1, Iron Bow 0.0, Signal Mast −0.5, Long Gallery −0.8, Workshop −0.9, Boat Yard −1.2, Blast Doors −3.3. After that count the last five and the Iron Bow were changed to what the table above says, and they are not counted again singly. In whole roads parts taken as they come bring 54 of 100 through, and none 69.
 
 ## A whole road
+
+This section was counted before the Powder Boats and before the Anchor was hauled in; what came after it stands above, at the Anchor.
 
 The Harbor on Hard, from the desk to the open wall, 96 roads for each player (`count/whole.mjs`, about 5 of 100 off either way). The fights are played by the players of `count/minds.mjs`; the stops by one plan for all three: cards and parts of the trade picked at the desk, mend when she is hurt, drill when she is not, a hard fight only with two thirds of her districts.
 
