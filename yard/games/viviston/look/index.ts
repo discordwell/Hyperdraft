@@ -53,8 +53,10 @@ export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
   };
 }
 
-/** What is left of a corvette, as a picture of this size. */
-export async function broken(w: number, h: number): Promise<string> {
-  const im = await (await import('./art.ts')).picture('corvette-broken'), c = Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) }), g = c.getContext('2d')!, k = Math.min(w / im.width, h / im.height) * 1.02;
-  g.imageSmoothingQuality = 'high'; g.translate(w / 2, h / 2); g.rotate(-0.22); g.drawImage(im, (-im.width * k) / 2, (-im.height * k) / 2, im.width * k, im.height * k); return c.toDataURL();
+/** What is left of a ship of this kind, as a picture of this size; null: it is not painted in this look. */
+export async function broken(kind: string, w: number, h: number): Promise<string | null> {
+  const { isPainted, shipOf, WRECKAGE } = await import('./ships.ts'); if (!isPainted(kind)) return null;
+  const s = shipOf(kind, 0)!, { picture } = await import('./art.ts'), names = WRECKAGE(s), got = new Map(await Promise.all(names.map(async (n) => [n, await picture(n)] as const))), { paintWreck } = await import('./hull.ts');
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) }), g = c.getContext('2d')!;
+  g.imageSmoothingQuality = 'high'; g.translate(w / 2, h / 2); g.rotate(-0.22); paintWreck(g, (name) => got.get(name)!, s, Math.min(w, h / 0.35) * 1.02); return c.toDataURL();
 }
