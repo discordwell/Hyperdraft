@@ -18,6 +18,7 @@ export function worst(all, kinds, lights) {
   const a = named(kinds[w.kind]?.name)
   return `The worst was in turn ${w.turn}: ${w.over ? `she ran over ${a}` : `${a} hit her${w.side ? ` ${w.side}` : ''}`}${w.over ? ',' : ''} for ${w.dmg}${w.had ? `, and she had ${lights(w.had)} left` : ''}.`
 }
+const named = (name) => (/[^s]s$/.test(name ?? '') ? name /* Fighters hit her */ : name ? `${/^[AEIOU]/i.test(name) ? 'an' : 'a'} ${name}` : 'a shot')
 /** What killed her, in one line for the last page, from the END that did it: who, at which side, and how much of what she had left. sides: as rules.losses has them; those that were enough are named, the hardest first.
  *  The words are the lead's (2026-12-23): "Lead Flight and two Corvettes at her bow, 8 of 8". */
 export function felled(sides, had, kinds) {
@@ -28,7 +29,6 @@ export function felled(sides, had, kinds) {
   return `${line[0].toUpperCase()}${line.slice(1)}, ${n > had ? `${n}, and she had ${had}` : `${n} of ${had}`}.`
 }
 const MANY = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
-const named = (name) => (name ? `${/^[AEIOU]/i.test(name) ? 'an' : 'a'} ${name}` : 'a shot')
 /** Half a line: what ends the fight in that END. (A fresh player, 2026-12-22: "She is lost by then" gave no reason.) */
 export function ending(events, before, won, kinds) {
   if (!won) { const w = taken(events, before, 0).reduce((a, b) => (a && a.dmg > b.dmg ? a : b), null); return w ? `${w.over ? 'she runs over ' : ''}${named(kinds[w.kind]?.name)}, −${w.dmg}` : '' }

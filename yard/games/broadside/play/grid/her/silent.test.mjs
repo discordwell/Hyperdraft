@@ -1,0 +1,11 @@
+// With the sound off, or before the first press, there is nothing to play anything with. The page asks all the same, and nothing it asks may throw: a count of blows that did stopped the turn it belonged to (2026-12-23).
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { voice, hear, loud } from './voice.js'
+
+const SAID = { plays: ['captain', 0.5, 'Full Side'], refit: ['cut', 0.2], welds: [{ cut: 0, falls: 0.25, arc: 0.43, done: 0.69 }], enters: ['Full Side', 1.5], comes: ['Full Side', 0.2], lands: ['yard'], sails: [1.7, 'first'], leaves: ['torpedo', 0], lies: ['gun'], world: [1], loads: [1], aims: [[0, 0.4], 0.5], knock: [0, 'gun'], held: [0, 'gun', true] }
+test('whatever the page asks for without sound, nothing throws', () => {
+  hear(false); loud(1, 1)
+  const threw = Object.keys(voice).filter((name) => { try { voice[name](...(SAID[name] ?? [1, 1, 1])); return false } catch (e) { console.error(name, e.message); return true } })
+  assert.deepEqual(threw, [])
+})

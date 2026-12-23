@@ -9,7 +9,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Card | Costs | Kind, how rare | Goes | Hull | What it does, each turn it is out |
 |---|---|---|---|---|---|
 | Fighters | 1 | 0 plain | 6 | 1 | Leave at once. 1 to the foe they are with. They also take out one torpedo or one flight they are sent to. Fuel 3. (+) Fuel 5 |
-| Bombers | 1 | 0 plain | 4 | 1 | 4 to the foe they are with, once. Then they are empty until they have been aboard. Fuel 4. (+) Two loads |
+| Bombers | 1 | 0 plain | 4 | 1 | 4 to the foe they are with, once. Then they are empty until they have been aboard. Fuel 4. (+) One space beside her they are loaded and fueled again when the turn ends: no bay, no order |
 | Drones | 1 | 0 plain | 5 | 1 | Two flights of 1. No fuel to watch, and no way back aboard. (+) A lost one takes the shot meant for the next ship |
 | Lead Flight | 1 | 0 seldom | 6 | 1 | 1, and every other ship with the same foe brings 1 more. Fuel 3. (+) Also torpedoes that hit it this turn |
 | Guard Flight | 1 | 0 seldom | 4 | 1 | Takes out the first torpedo or flight that comes within three of it, every turn, by itself. Fuel 4. (+) Two |
@@ -59,10 +59,10 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Launch Rail | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
 | Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing | Her bow begins a match with 2 armor, not 4 | 1 |
 | Magazine | A Torpedo lies ready in both bow bays when a fight begins, torpedoes bring 2 more | Nothing | 1 |
-| Bow Thrusters | Once a fight she swings this turn | All three orders | 1 |
+| Bow Thrusters | Once a fight she swings this turn | Two orders | 1 |
 | Throttle | She goes one more or one less, 1 to 4 | An order | 1 |
 | Repair Crew | A bay that was hit can be used the same turn | A foundry costs more | 1 |
-| Gun Deck | Every turn a gun lies loaded in both middle bays, for no order; no steam there | Nothing else goes into those two bays. One that was hit is empty for a turn | 1 |
+| Gun Deck | Every loaded gun of hers goes off by itself, every turn, at the first foe within three spaces, and stays loaded. Fire is for whoever is further off, and empties a gun as always | Nothing | 1 |
 | Side Plates | Both her sides have 1 more armor, in short fights as well | Nothing | 1 |
 | Mine Rack | At the end of every third turn a mine is left right behind her | Nothing | 1 |
 | Standing Patrol | Fighters are out when a fight begins, every flight has 1 more fuel | Nothing | 1 |
