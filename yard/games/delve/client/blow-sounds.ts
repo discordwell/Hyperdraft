@@ -82,6 +82,8 @@ export type Heard = {
   readonly cracks?: boolean;
   /** How long the work of the cue before runs, for an event that takes no time of its own. */
   readonly after: number;
+  /** Where its event is a block that fires: how many other blocks fired before it in this Work, and whether it is the last fire of two blocks or more. */
+  readonly run: { readonly step: number; readonly last: boolean } | null;
   /** The wall's part of a blow was heard as the blow landed. */
   readonly walled: boolean;
   /** With motion off nobody winds up. */
@@ -208,6 +210,18 @@ function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard
   return [ask("foe.fall", { after }), ...(madeOf(h.foe(b.who)) === "stone" ? [ask("course.broke", { after, gain: -4 })] : []), ask("blow.deep", { after, gain: -8 })];
 }
 
+/**
+ * The blocks of a row, one after another, in half tones over the first (2026-12-23, as asked: "Each a step higher and 1 dB
+ * louder; the last deep"): five notes to the octave, so that any two agree. Past the eighth they climb no more.
+ */
+const STEPS = [0, 2, 4, 7, 9, 12, 14, 16] as const;
+/** A block fires. The last of a row is struck an octave under the first, with the floor under it; a row of one is struck as ever. */
+function fires(sound: DelveSound, { step, last }: NonNullable<Heard["run"]>): readonly Ask[] {
+  const n = Math.min(step, STEPS.length - 1);
+  if (last) return [ask(sound, { rate: 0.5, gain: n }), ask("blow.deep", { gain: Math.min(0, n - 5) })];
+  return [ask(sound, n === 0 ? {} : { rate: Math.round(2 ** (STEPS[n]! / 12) * 1000) / 1000, gain: n })];
+}
+
 /** The sounds of a cue's beats and of its event, beside the ones the beats ask for themselves. */
 export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const out: Ask[] = [];
@@ -234,6 +248,6 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   // A blow whose way was all there is to see of it (up through the block, on to the wall that holds it) lands as that way ends.
   if (e?.e === "hit" && e.amount > 0 && !beats.some((b) => b.beat === "hit")) out.push(ask((e.taken ?? 0) > 0 ? "course.walled" : "hit.guarded", { after: h.after }));
   const said = e === null || e.e === "hit" || e.e === "row" || (e.e === "defeated" && beats.some((b) => b.beat === "defeat")) || (h.walled && e.e === "mech" && e.ev === "walled") ? null : soundOf(e as Parameters<typeof soundOf>[0]);
-  if (said !== null && !out.some((a) => a.sound === said)) out.push(ask(said, h.after + stamped > 0 ? { after: h.after + stamped } : {}));
+  if (said !== null && !out.some((a) => a.sound === said)) out.push(...(h.run === null ? [ask(said)] : fires(said, h.run)).map((a) => (h.after + stamped > 0 ? { ...a, after: h.after + stamped } : a)));
   return out;
 }
