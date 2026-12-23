@@ -5,7 +5,7 @@
 import type { EncSim, GameState } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
-import type { LineView, SpotNow } from "../../mechanics/types.ts";
+import type { Kind, LineView, SpotNow } from "../../mechanics/types.ts";
 import { lineObserve } from "../../mechanics/line/observe.ts";
 import type { FightOpts } from "./fight.ts";
 import { edit, fightOf, lineIn, read } from "./fight.ts";
@@ -23,6 +23,19 @@ export const lineFor = (s: GameState, points: number): GameState =>
     line.trickPoints = 0;
     line.bar = { spin: 0, grind: 0, hands: 0, flip: 0 };
   });
+
+/** The fight with a line of these tricks up, each of its kind and worth so many points. */
+export const tricksFor = (s: GameState, tricks: readonly (readonly [points: number, kind: Kind])[]): GameState =>
+  edit(game, s, (es) => {
+    const line = lineIn(game, es.state);
+    const uids = Object.keys(es.run.deck).map(Number);
+    line.cards = tricks.map(([points, kind], i) => ({ uid: uids[i]!, key: "ollie", tier: 0, points, plain: false, put: { ...NONE, [kind]: 1 } }));
+    line.plainPoints = 0;
+    line.trickPoints = tricks.reduce((n, [points]) => n + points, 0);
+    line.bar = { ...NONE };
+    for (const [, kind] of tricks) line.bar[kind] += 1;
+  });
+const NONE = { spin: 0, grind: 0, hands: 0, flip: 0 } as const;
 
 /** More health than any turn takes, so that a turn in the open ends no fight. */
 export const unhurt = (s: GameState): GameState => edit(game, s, (es) => void (es.run.hp = es.run.maxHp = 999));

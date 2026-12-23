@@ -238,10 +238,10 @@ describe("a laid face shows every strike a fire makes on one foe (ADDENDUM 10 it
 });
 
 // The owner's fresh player, 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5, and its words
-// never said it hits. Held for every wall the pool lays beside a Fold, with a card laid at its other side: a wall hits for
-// the health a card beside it gives (the Fold's rule since 2026-12-22).
+// never said it hits. Held for every wall the pool lays beside a Fold, with a card laid just right of it, which has it hit
+// (the Fold's rule since 2026-12-23).
 describe("a wall that hits under a Fold", () => {
-  // The Brace laid beside each gives it the health it hits for.
+  // The Brace laid just right of each has it hit.
   it("says so in its words, by the hit its face shows", () => {
     const first = Object.values(game.content.cases).find((c) => c.act === 1)!;
     const walls = (Object.keys(KINDS) as KindKey[]).filter((k) => k !== "fold" && game.content.cards[kindId(k)] !== undefined && cardData(game, kindId(k))?.wall !== undefined);

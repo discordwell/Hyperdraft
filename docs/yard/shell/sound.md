@@ -45,3 +45,25 @@ Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --g
   `real: true` beside the sound's `after`, and it goes by that clock too; so does one laid behind another sound, which
   plays no quicker at Fast. Wait for it with a `hold` that is `real`, and start a drawing with it by the `after` of its
   `scenery` beat. A control that moves once no cue is left to tell it (a lever falling home) is heard through `model`.
+
+## The mix, for every game
+
+Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
+
+- **The beds give way to a blow:** up to 6 dB for a heavy one, 3 for a light one, back within a second (`giveWay`, dB; 0:
+  never). A sound that says its own `dip` is left to say it, and `dip: 0` asks for none.
+- **A sound does not pile up on itself.** Asked for again within 120 ms at the same pitch, it is 3 dB softer each time, to
+  9 dB; no more than six of one sound play over each other (`voices`), and the oldest dies away for the next.
+- **Nothing clips.** All that sounds together stays under `truePeak`, and a sound cut short fades in 50 ms.
+
+## The player's own hand
+
+`GameAudio.touch(what, on)` gives a sound for what the pointer, a finger or a key does on the page: `over` (the mouse comes
+to a thing that can be pressed), `press` (a control), `lift` (a card of the hand picked up), `back` (put back, or let go over
+nothing), `refused` (pressed and cannot be, or let go where it cannot go). `on` is a control by its action's key or its
+`data-control` name, or a card by its uid and `zone`. It is read off the page's own marks, so a hand of the game's own is
+heard as the shared one is. A page with the shared sounds hears a card lifted and put back.
+
+A `press` is asked for before the page draws what it does, so a heavy page never holds its sound back. A drag of the game's
+own, of a thing that is no card, says what it does itself: `sayTouch("lift", { kind: "control", id: "fish:3" })` from
+`audio/touch.ts` as it leaves its place, then `"back"` or `"refused"` where nothing took it.

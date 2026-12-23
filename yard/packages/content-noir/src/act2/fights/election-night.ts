@@ -56,7 +56,7 @@ export const electionNight: Fight = {
       { rule: { id: "learns", men: [{ enemy: HALE_1889, step: FIRST_WARD }, { enemy: HALE_1909, step: THE_THIRD }, { enemy: HALE_1929, step: THE_CUT }], takesBps: 5000, more: MORE } },
     ),
     place: { plate: "bg/case/election_night", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: HALE_1889 }, says: "The count is wrong, sir. It has always been wrong in my favor." },
+    opening: null,
     people: [],
     enemies: [slot(HALE_1889), later(RANG_BOSS, TORPEDO)],
     waves: [wave([slot(HALE_1909)], null), wave([slot(HALE_1929)], null)],
@@ -73,5 +73,5 @@ export const electionNight: Fight = {
   enemies: people,
   leads: [],
   spot: { district: "crown_hill", spot: [0.86, 0.17] },
-  story: { speaker: "bust/ninth_ward_voters", knows: [], cracked: ["I voted for him four times, and he still lost."], hands: {} },
+  story: { speaker: "bust/ninth_ward_voters", knows: [], cracked: [], hands: {} },
 };

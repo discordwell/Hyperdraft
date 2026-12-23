@@ -1,6 +1,6 @@
 // How they go who are no living men. None of them breathes, shifts his weight, bobs in his walk or leans into a blow
 // (rig.ts `sample`): each has one idea of his own and nothing else. What moves on him at rest is in his cast file (`rest`,
-// `stirs`, `runs`; cast/README.md), and here is how he gets about and how he takes a blow, by the id content gives him.
+// `stirs`, `runs`; cast/README.md), and here is how he gets about and how he takes a blow, by the id he is drawn as.
 
 export type Manner = {
   /**
@@ -20,6 +20,7 @@ export type Manner = {
 
 const CRAWLER: Manner = { goes: "hauls", gives: 0.4, listens: true };
 const HANGING: Manner = { goes: "glides", gives: 0.35, sinks: 0.84 };
+const DUMMY: Manner = { goes: "cuts", gives: 0.25 };
 
 const MANNERS: Readonly<Record<string, Manner>> = {
   pale_crawler: CRAWLER,
@@ -28,7 +29,9 @@ const MANNERS: Readonly<Record<string, Manner>> = {
   cart_passenger: HANGING,
   hale_1909: { goes: "glides", gives: 0.35 },
   drowned_miner: { goes: "glides", gives: 0, sinks: 0.84 },
-  window_dummy: { goes: "cuts", gives: 0.25 },
+  window_dummy: DUMMY,
+  window_dummy_1: DUMMY,
+  window_dummy_2: DUMMY,
 };
 
 export const mannerOf = (id: string): Manner | null => MANNERS[id] ?? null;

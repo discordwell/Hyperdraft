@@ -28,7 +28,7 @@ export const funhouse: Fight = {
     id: CASE, name: "The Funhouse", act: 3, tier: "normal", street: false,
     mech: says("As every third turn ends, you change places with him: his health is yours, and yours is his.", "Every third turn, health swaps", { rule: { id: "trade", who: GLASS, every: EVERY } }),
     place: { plate: "bg/case/the_funhouse", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: GLASS }, says: "You look terrible, Mr. Sloane. I feel fine." },
+    opening: null,
     people: [],
     enemies: [slot(GLASS)],
     waves: [wave([slot(GUEST_FROM_BELOW)], 4)],
@@ -45,7 +45,7 @@ export const funhouse: Fight = {
   leads: [
     {
       def: { id: leadId("a3_74_the_funhouse"), act: 3, kind: "pool", title: "The Funhouse", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "Lakeside Park's shut for the winter. My brother went in the mirror house on Sunday. Somebody came out.",
+      says: "My brother went in the mirror house on Sunday. Somebody came out.",
       by: "bust/fulton_kid",
       story: { channel: "door", circles: ["flats"] },
     },
@@ -53,8 +53,7 @@ export const funhouse: Fight = {
   spot: { district: "crown_hill", spot: [0.76, 0.7] },
   story: {
     speaker: "bust/fulton_kid", knows: ["flats"],
-    cracked: ["The one that came out parts his hair on the other side. Ma says leave it."],
-    passed: ["All the glass is broke. My brother's fine. He keeps asking which one he is."],
+    cracked: [],
     hands: {},
   },
 };

@@ -14,6 +14,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { swallowAgain, useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { Card } from "./card.tsx";
+import { changes } from "./found.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { VALUE } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
@@ -55,7 +56,7 @@ export function TradePair(props: { readonly give: PairCard; readonly get: PairCa
   const costs = props.gold === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.gold, on: [props.actionKey] });
   const tall: CSSProperties = phone ? { minHeight: PHONE.tap } : {};
   return (
-    <div data-region="trade-pair" role="dialog" aria-label="Trade" className="col" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: props.top, zIndex: 3, alignItems: "center", justifyContent: "center", gap: at.gap, padding: at.edge, boxSizing: "border-box", background: `color-mix(in srgb, var(--back) ${phone ? 96 : 84}%, transparent)`, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", color: "var(--paper)" }}>
+    <div data-region="trade-pair" {...changes({ adds: [props.get.card.card], drops: [props.give.uid] }, true)} role="dialog" aria-label="Trade" className="col" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: props.top, zIndex: 3, alignItems: "center", justifyContent: "center", gap: at.gap, padding: at.edge, boxSizing: "border-box", background: `color-mix(in srgb, var(--back) ${phone ? 96 : 84}%, transparent)`, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", color: "var(--paper)" }}>
       <div className="row" style={{ alignItems: "flex-end", flexWrap: "nowrap", gap: phone ? 20 : 36 }}>
         <Captioned text="You give" h={at.caption} side="give">
           <Large of={props.give} o={props.o} size={size} />

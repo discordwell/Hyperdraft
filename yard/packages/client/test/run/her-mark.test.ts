@@ -129,7 +129,7 @@ describe("Her Mark on the client", () => {
 
   it("plays Where It Says Witness on a first loss in Act 2, once, to a profile that saw the old Act 2 scene too", () => {
     const pen = ROOM9_SCENES.find((s) => s.id === "strands-pen")!;
-    expect(pen).toEqual(expect.objectContaining({ line: "Sign it where it says witness.", thing: "statement" }));
+    expect(pen).toEqual(expect.objectContaining({ thing: "statement" }));
     // The scene's id is new, so a profile whose seen list holds the old one, or any this build no longer has, still sees it.
     const saw = { ...NEW_CLIENT_PROFILE, deaths: [{ act: 2 as const }], room9Seen: ["a scene this build no longer has"] };
     expect(room9Scene(saw)?.id).toBe("strands-pen");

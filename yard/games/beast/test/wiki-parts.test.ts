@@ -5,6 +5,8 @@
 // what waits behind the last boss, and three lines told him how to play.
 
 import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { fenceActions, newRun, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
 import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
@@ -15,6 +17,7 @@ import { CREDITS } from "../client/credits.ts";
 import { creditLines } from "../../../packages/protocol/src/credits.ts";
 import { caseParts, oneHandPays, runParts } from "../wiki/parts.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
+import { CARD_WORDS, T, terms } from "../wiki/terms.ts";
 
 const cases = Object.values(game.content.cases);
 const words: Readonly<Record<RungPay["pays"], RegExp>> = { money: /prize money/, page: /made better/, off: /out of your deck/, trophy: /troph(?:y|ies)/, copy: /second/ };
@@ -29,9 +32,23 @@ describe("a room one hand long, on its page", () => {
       expect(says === null, c.name).toBe(oneHand === undefined);
       if (oneHand === undefined || says === null) continue;
       for (const r of oneHand.rungs) expect(says, c.name).toMatch(words[r.pays.pays]);
-      expect(says, c.name).toMatch(/no other prize money or cards\.$/);
+      expect(says, c.name).toMatch(/no other prize money or cards but what a dare wins\.$/);
     }
     expect(cageOffer.now({} as never, { oneHand: {} } as never)).toBe(0);
+  });
+});
+
+// Regression (a fresh player on Hard, 2026-12-22, shot 0042): Hype's words said that some cards use it, and never for what.
+describe("Hype's words", () => {
+  it("name every kind of thing the pack's cards get more of for the Hype he has", () => {
+    const said: Readonly<Record<string, RegExp>> = { [T.fright]: /frighten a thing/, [T.bars]: /put up bars/, [T.block]: /Block/, draw: /draw cards/ };
+    const words = Object.values(CARD_WORDS).filter((w) => w.reads?.includes(T.hype) === true);
+    // Fright past a nerve is panic: the card frightens. One that makes Hype of Hype gives more of the count itself.
+    const kinds = new Set(words.flatMap((w) => [...(w.makes ?? []), ...(w.later ?? [])].filter((t) => t !== T.panic && t !== T.hype)));
+    expect([...kinds].sort()).toEqual([T.block, T.bars, T.fright].sort());
+    expect(words.some((w) => w.makes === undefined && w.later === undefined)).toBe(true);
+    const row = terms.terms.find((t) => t.id === T.hype)!;
+    for (const text of [row.short, row.page.join(" ")]) for (const k of [...kinds, "draw"]) expect(text, k).toMatch(said[k]!);
   });
 });
 
@@ -46,6 +63,19 @@ it("says of each room one hand long whose own question is not asked in it, and o
     said += names.length;
   }
   expect(said).toBeGreaterThan(0);
+});
+
+// Regressions (2026-12-23), from two Hard runs planned from the wiki alone: he had put money by for four cards to be taken out at one Shop.
+it("says that the Shop takes one card a visit, as it does", () => {
+  const { run } = newRun(game, { seed: seed(1), difficulty: "hard" });
+  const stock = { ...rollFenceStock(game, run), removalPrice: 0 };
+  const at = { ...newRun(game, { seed: seed(1), difficulty: "hard" }), screen: { screen: "fence" as const, stock } };
+  const outs = (s: GameState) => fenceActions(game, s).filter((a) => a.t === "removeCard");
+  expect(outs(at).length).toBeGreaterThan(1);
+  const after = step(game, at, outs(at)[0]!);
+  expect(after.ok && outs(after.state)).toEqual([]);
+  const said = "takes one card a visit out of your deck";
+  expect(runParts(game).flatMap((p) => p.lines).filter((l) => l.includes(said))).toHaveLength(1);
 });
 
 describe("the run's page on Hard", () => {

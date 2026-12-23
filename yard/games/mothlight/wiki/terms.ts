@@ -749,7 +749,7 @@ export const terms: GameTerms = {
       name: "next turn",
       kind: "term",
       forms: ["[Nn]ext turn(?=,)", "set for next turn", "[Ee]ach of your next \\d+ turns"],
-      short: "It happens as your next turn starts, after you have drawn.",
+      short: "It happens as your next turn starts, after you have drawn. Its damage takes the Flame you have then.",
       page: [
         "Until then it is a line in the Next turn list. A card adds one line, even if the line does two things, and each line is one thing set for next turn.",
         "The lines happen in the order you set them.",
