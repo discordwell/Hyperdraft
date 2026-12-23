@@ -82,3 +82,4 @@
 /* While a card or a ship is taken up no label takes a press from what is lit under it, and "×2" is away until the reach is. (A fresh player, 2026-12-23: a press meant for a lit square hit it, and an order was spent.) */
 .carrying .tag button{pointer-events:none}.carrying .tag.work button{display:none}.carrying :is(.tb-left,.tb-right){pointer-events:none}.carrying :is(.tb-left,.tb-right) button{pointer-events:auto}
 .tag.own em.rests{padding:3px 7px;border-radius:5px;background:#33435f;color:#fff;font:700 16px/1.1 "Barlow Condensed";text-shadow:none}.phone .tag.own em.rests{font-size:12px;padding:2px 5px}
+/* what strikes a small one adds up at it (climbs, page.js) */.tag.fly.sum{margin-top:-48px;z-index:5}.tag.fly.sum span{animation:none;font-size:26px;white-space:nowrap}.phone .tag.fly.sum{margin-top:-26px}.phone .tag.fly.sum span{font-size:17px}
