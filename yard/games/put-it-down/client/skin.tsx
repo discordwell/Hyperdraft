@@ -1,8 +1,14 @@
+/// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
 // The one skin (packages/shell/src/game.ts `Skin`): every colour of the game is here, and the flat stand-in shapes take
 // theirs from it too (art.tsx).
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
+import fraunces from "./fonts/fraunces-400.woff2";
+import frauncesBold from "./fonts/fraunces-600.woff2";
+import frauncesBlack from "./fonts/fraunces-900.woff2";
+import jost from "./fonts/jost-500.woff2";
+import jostBold from "./fonts/jost-700.woff2";
 
 export const INK = {
   dark: "#1d1a17", earth: "#2e2822", stone: "#4a4138", seam: "#3a332b", dust: "#b3a58f", linen: "#f0e6d2",
@@ -15,7 +21,15 @@ export const INK = {
 /** His colour and hers, wherever something is one's: the overalls, the strength, the black keys. */
 export const HUE: readonly [string, string] = [INK.rust, INK.tile];
 
-const BODY = 'Georgia, "Times New Roman", serif';
+/** The house's letters, as they were painted on doors and lifts in those years; and what is told and read, in the round old face of a record's sleeve. */
+const DISPLAY = '"Jost", "Futura", "Avenir Next", Arial, sans-serif';
+const BODY = '"Fraunces", Georgia, "Times New Roman", serif';
+/** The maker's name on the board, in gold. */
+export const MAKER = BODY;
+const FACES = [
+  { family: "Fraunces", weight: "400", url: fraunces }, { family: "Fraunces", weight: "600", url: frauncesBold }, { family: "Fraunces", weight: "900", url: frauncesBlack },
+  { family: "Jost", weight: "500", url: jost }, { family: "Jost", weight: "700", url: jostBold },
+] as const;
 
 const morning: Skin = {
   id: "morning",
@@ -31,10 +45,13 @@ const morning: Skin = {
     stage: { keyline: INK.dark, flash: INK.linen, pool: INK.lamp, dark: INK.dark, rim: INK.dust, shade: INK.dark },
   },
   // The lesson says the one thing there is to read on its page: it is as large as that, and stands clear of the edge.
-  sheet: '[data-region="lesson"]:not([data-form="phone"]) { top: 16px; padding: 12px 14px 12px 24px; border-radius: 12px; font-size: 24px; line-height: 1.3; max-width: 1240px; } [data-region="lesson"]:not([data-form="phone"]) p { max-width: 54ch; min-width: 24ch; } [data-region="lesson"]:not([data-form="phone"]) > span:first-child { flex-direction: column; gap: 0; } [data-region="lesson"][data-good="false"] { border-color: var(--hot); }',
+  sheet: '.display, button { font-weight: 500; } [data-region="lesson"]:not([data-form="phone"]) { top: 16px; padding: 12px 14px 12px 24px; border-radius: 12px; font-size: 24px; line-height: 1.3; max-width: 1240px; } [data-region="lesson"]:not([data-form="phone"]) p { max-width: 54ch; min-width: 24ch; } [data-region="lesson"]:not([data-form="phone"]) > span:first-child { flex-direction: column; gap: 0; } [data-region="lesson"][data-good="false"] { border-color: var(--hot); }',
   fonts: {
-    faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: BODY, card: BODY, mono: "Menlo, Consolas, monospace" },
-    load: (fonts) => loadFaces(fonts, []),
+    faces: { display: DISPLAY, body: BODY, card: BODY, mono: "Menlo, Consolas, monospace" },
+    load(fonts) {
+      if (typeof FontFace !== "undefined") for (const f of FACES) fonts.add(new FontFace(f.family, `url("${f.url}") format("woff2")`, { weight: f.weight }));
+      return loadFaces(fonts, FACES.map((f) => `${f.weight} 20px "${f.family}"`));
+    },
   },
   // The board's own (fight/board.tsx), each read as `--game-<name>`.
   game: { floor: INK.stone, floor2: "#52483e", seam: INK.seam, hole: INK.hole },

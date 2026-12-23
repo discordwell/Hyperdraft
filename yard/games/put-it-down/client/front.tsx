@@ -6,7 +6,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { INK } from "./skin.tsx";
+import { INK, MAKER } from "./skin.tsx";
 
 /** Which white keys have a black one at their right, from C on. */
 const SHARP = [true, true, false, true, true, true, false] as const;
@@ -48,7 +48,7 @@ export function Front(props: {
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0 }}><Art artKey={props.picture} w={w} h={h - deep - board + 8} /></div>
       {props.children !== undefined && <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: deep + board, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>{props.children}</div>}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 10, textAlign: "center" }}>
-        <h1 className="display" style={{ margin: 0, fontSize: phone ? 34 : 74, lineHeight: 1, letterSpacing: "0.14em", color: INK.lamp }}>{props.title}</h1>
+        <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: phone ? 34 : 78, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
         {props.says !== undefined && props.says !== null && <p data-words="story" style={{ margin: 0, maxWidth: phone ? 560 : 900, fontSize: phone ? 14 : 20, lineHeight: 1.25, color: INK.bone, textWrap: "balance" }}>{props.says}</p>}
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, overflow: "hidden", borderTop: `5px solid ${INK.rust}`, background: INK.lacquer }}>
