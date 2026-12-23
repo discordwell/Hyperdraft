@@ -7,12 +7,14 @@
 // that it is a cut, and the game's own sheet draws it, by the names both ends have on the page's root meanwhile:
 //
 //   html[data-turn-from="run"][data-turn-to="fight"]::view-transition-old(root) { animation: my-leaf var(--turn-ms) both }
-//   html[data-turn-from="run"][data-turn-to="fight"] [data-region="app"] { animation: my-rise var(--turn-ms) both }
+//   html[data-turn-from="run"][data-turn-to="fight"][data-turn-comes] [data-region="app"] { animation: my-rise var(--turn-ms) both }
 //
 // the first the picture of the page that goes, the second the live page that comes (which has a transform of its own: move
 // it by `translate`, `scale`, `rotate`, `opacity` or `clip-path`), with `--turn-x` and `--turn-y`, where in the window the
 // last press was made. A piece that stands on both pages moves from one place to the other instead, given a
-// `view-transition-name` of its own on both; it takes no press on its way.
+// `view-transition-name` of its own on both; it takes no press on its way. Both ends stand on the root while the page that
+// goes has yet to be kept, so that a sheet can name its pieces by them: `data-turn-comes` is there from the change on, and a
+// rule for the page that comes without it bends the one that goes, in its picture, wherever both have the thing.
 //
 // Until the browser has its picture the page that goes is the one on the glass, so React goes on reading the store as that
 // page had it (`Store.page`), whatever comes meanwhile; presses and keys go nowhere (`Store.turning` "goes"), and the page's
@@ -79,7 +81,8 @@ async function onTheGlass(ready: Promise<unknown>): Promise<void> {
   for (const a of moves) a.pause();
   // It is drawn in the first frame, and seen as the second begins.
   await new Promise((seen) => requestAnimationFrame(() => requestAnimationFrame(seen)));
-  for (const a of moves) a.play();
+  // One whose rule has gone meanwhile, as where the next turn has begun, is cancelled: playing that would start it anew.
+  for (const a of moves) if (a.playState !== "idle") a.play();
 }
 
 /** The browser's own, or null where it has no such thing. */
@@ -89,9 +92,11 @@ export function browserTurns(): TurnWorld | null {
   return {
     begin: (change) => {
       root.style.removeProperty("view-transition-name");
+      delete root.dataset["turnComes"];
       const t = document.startViewTransition(() => {
         // Only the page that goes is a picture: an element that is one takes no press, and the page that comes would have been too.
         root.style.setProperty("view-transition-name", "none");
+        root.dataset["turnComes"] = "";
         change();
       });
       // One given up for the next, or for a page that is hidden, has still changed the page.
@@ -109,6 +114,7 @@ export function browserTurns(): TurnWorld | null {
         root.style.removeProperty("view-transition-name");
         delete root.dataset["turnFrom"];
         delete root.dataset["turnTo"];
+        delete root.dataset["turnComes"];
         return;
       }
       root.dataset["turnFrom"] = turn.from;

@@ -33,12 +33,15 @@ html[data-turn-from="run"][data-turn-to="fight"]::view-transition-old(root) { an
 @keyframes my-fold { to { clip-path: inset(0 0 100% 0); } }
 
 /* The page that comes, live under it. */
-html[data-turn-from="run"][data-turn-to="fight"] [data-region="app"] { animation: my-rise var(--turn-ms) ease-out both; }
+html[data-turn-from="run"][data-turn-to="fight"][data-turn-comes] [data-region="app"] { animation: my-rise var(--turn-ms) ease-out both; }
 @keyframes my-rise { from { translate: 0 24px; } }
 ```
 
 - `--turn-ms` is the turn's time at the player's speed. `--turn-x` and `--turn-y` are where in the window the last press was
   made, for a page that opens out of the place he pressed.
+- Ask for `data-turn-comes` wherever a rule is for the page that comes. Both names stand on `<html>` before the browser has
+  its picture of the page that goes, so that a sheet can name that page's pieces by the turn. A rule without `data-turn-comes`
+  bends that page too, in its picture, if it has the same thing.
 - `[data-region="app"]` has a `transform` of its own. Move it with `translate`, `scale`, `rotate`, `opacity` or `clip-path`.
 - There is no `::view-transition-new(root)`: a page drawn as a picture takes no press, so only the page that goes is one.
 - A piece that stands on both pages moves from one place to the other when it has the same `view-transition-name` on both.
