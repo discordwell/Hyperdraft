@@ -137,7 +137,7 @@ describe("Abe Sorkin", () => {
     const pays = (game: Game, kase: CaseDef) => rewardsOf(game, start(game, { case: "verify_quiet", deck: HITS }).run, kase, false).map((p) => [p.card, p.relic, p.takes.length, p.gives ?? []]);
     expect([pays(pack, QUIET), pays(under("sorkin"), QUIET)]).toEqual([[[true, false, 0, []]], [[false, true, 0, []]]]);
     const promised: CaseDef = { ...HARD, onClose: [{ op: "reward", grant: { grant: "card", tier: "rare" } }] };
-    expect(pays(under("sorkin"), promised)).toEqual([[false, true, 0, ["40 gold more"]]]);
+    expect(pays(under("sorkin"), promised)).toEqual([[false, true, 0, ["$40 more"]]]);
   });
 });
 

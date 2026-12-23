@@ -147,6 +147,21 @@ const brother = (cloth: string, fold: string, metal: string, patch: string, sign
 const ebb = brother("#3b66c8", "#16255e", "#cfdcf4", "#e4f2ff", path("M126 122A13 13 0 1 0 128 146A10 10 0 1 1 126 122Z", "#eef6ff", 2));
 const flow = brother("#a8324a", "#4a1236", "#ffbd60", "#ffe2a0", path("M108 142A13 13 0 0 1 134 142Z", gold, 2) + line("M102 146Q112 142 121 146T140 146M121 124V116M108 129L102 122M134 129L140 122", gold, 4));
 
+/** Upright on the air, its wings straight out, singing with its head thrown back; it dives with them shut, beak first. */
+const choirGull: Drawing = (strike, hurt) => {
+  const down = "#fff4e2", shade = "#c4d2f4", high = "#9bbdff";
+  const wing = path("M112 104Q70 88 10 92L22 104L12 112L30 120L24 134L44 134L42 150L60 144L62 162L76 150L82 168L92 152L100 166L116 146Z", blue, 4) + repeat(6, i => line(`M${30 + i * 13} ${102 + i}L${22 + i * 14} ${114 + i * 8}`, "#141d55", 2))
+    + path("M112 106Q76 94 34 98L40 112L52 110L56 124L68 116L74 130L84 120L92 132L100 122L112 130Z", high, 3) + path("M114 108Q76 90 30 94Q44 106 58 104Q66 112 76 108Q84 116 94 110Q102 118 114 116Z", down, 3);
+  const spread = strike ? turned(-64, 108, 110, wing) + group("translate(256 0) scale(-1 1)", turned(-64, 108, 110, wing)) : pair(hurt ? turned(-24, 108, 110, wing) : wing);
+  const glory = repeat(12, i => turned(i * 30, 134, 56, path("M130 20L134 6L138 20Z", i % 2 ? gold : ivory, 1.5))) + `<circle cx="134" cy="56" r="34" fill="none" stroke="${ink}" stroke-width="8"/><circle cx="134" cy="56" r="34" fill="none" stroke="${gold}" stroke-width="4.5"/>`;
+  const head = path("M4 -10L-60 -8Q-74 -4 -80 6Q-52 2 -8 6Z", brass, 3.4) + turned(strike ? -8 : hurt ? -26 : -22, -6, 6, path("M0 4L-56 8Q-30 18 0 16Z", "#a15133", 3) + path("M-4 6L-38 9Q-20 13 -4 12Z", pink, 0)) + oval(10, 0, 25, down, 22, 4) + path("M28 -10Q52 -10 62 4Q46 2 34 4Q50 10 54 24Q36 16 26 12Z", blue, 3) + eye(0, -3, 9, light, hurt, -38) + line("M-14 -14Q2 -18 22 -14", gold, 5);
+  const figure = (strike ? "" : glory) + path("M106 164L98 208L112 202L116 226L128 214L140 226L144 202L158 208L150 164Z", blue, 4) + line("M116 176L114 200M128 176V212M140 176L142 200", "#141d55", 2.4) + spread
+    + path("M128 84Q154 90 154 124Q154 158 140 186L128 192L116 186Q102 158 102 124Q102 90 128 84Z", down, 4) + repeat(3, i => line(`M${116 - (i === 1 ? 2 : 0)} ${118 + i * 18}q6 9 12 0q6 9 12 0`, shade, 3))
+    + pair(path("M104 92L114 90Q116 128 118 172L104 172Q100 128 104 92Z", "#2a56b4", 3) + line("M105 178L107 172M111 178V172M117 178L116 172", gold, 3) + star(111, 158, 5)) + path("M106 92Q128 106 150 92L148 80H108Z", "#2a56b4", 3) + path("M121 118Q121 104 128 104Q135 104 135 118L138 122H118Z", brass, 2.6) + line("M122 190L134 206M134 190L122 206M122 206L118 212M122 206L125 213M134 206L131 213M134 206L138 212", gold, 4)
+    + group(strike ? "translate(128 64) rotate(48)" : hurt ? "translate(132 62) rotate(18)" : "translate(130 62) rotate(46)", head);
+  return strike ? group("translate(14 0)", turned(-72, 128, 128, figure)) : hurt ? group("translate(6 6)", figure) : figure;
+};
+
 const ABBOT = [[98, 40, 34], [128, 26, 46], [156, 14, 58], [186, 30, 44], [212, 50, 28]] as const;
 const abbot: Drawing = (strike, hurt) => {
   const skin = "#7fb3a4", dark = "#2f6a68", seam = "#ffe0a0";
@@ -163,5 +178,5 @@ const abbot: Drawing = (strike, hurt) => {
 };
 
 export const choir: Readonly<Record<string, Drawing>> = {
-  wax: acolyte, leech, beadle, stone: gargoyle, effigy, chorister, window, pane, cantor: precentor, bell: greatBell, organ, pipe: pipeEel, organist, verger, ebb, flow, abbot,
+  "2_gull": choirGull, wax: acolyte, leech, beadle, stone: gargoyle, effigy, chorister, window, pane, cantor: precentor, bell: greatBell, organ, pipe: pipeEel, organist, verger, ebb, flow, abbot,
 };

@@ -118,6 +118,17 @@ describe("the phone's encounter", () => {
     for (const r of more) expect(overlap(r, l.endTurn)).toBe(false);
   });
 
+  // Regression (2026-12-23): Dot, out of the Ragman's cage, stood behind a card in play.
+  it("counts the cards in play where naming them would hide whoever stands by", () => {
+    const f = phone(844, 390);
+    const counts = { heights: [1], tallest: 1, hand: 5, spendSlots: 2, augie: 0.3, inPlay: 1 };
+    const named = encounterLayout(f, counts).inPlay;
+    const dot = encounterLayout(f, { ...counts, by: [0.17] });
+    expect(dot.inPlay.w).toBeLessThan(named.w);
+    expect(dot.inPlay.x + dot.inPlay.w).toBeLessThan(0.17 * 844 - 20);
+    expect(encounterLayout(f, { ...counts, by: [0.5] }).inPlay).toEqual(named);
+  });
+
   // Regression (LN503; unit hermark-phone, verify r2): with one foe, a card raised from the third tab or later stood its
   // controls column beside its face over the foe's plate, SPEND on the plate's middle, so the tap on the plate that
   // should have played the card spent it (the guided cellar's beat 6, "Play Jab on Sewer Rat 3", the same with three).

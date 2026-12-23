@@ -4,12 +4,19 @@
 // in combat, no optional step to fill when none is open
 
 import type { OpModule } from "@yard/core";
-import { eachPhrase, evalAmount, shownAmount } from "@yard/core";
+import { eachPhrase, evalAmount, progressSteps, shownAmount } from "@yard/core";
 import { fillWilds, optionalRoom } from "../spend.ts";
 
 export const fill: OpModule<"fill"> = {
   execute(op, ctx, es) {
-    fillWilds(es, evalAmount(es, op.n, ctx), op.on ?? "case");
+    const n = evalAmount(es, op.n, ctx);
+    const { source } = ctx;
+    if (es.enc.turn > 0 || source.src !== "relic") return fillWilds(es, n, op.on ?? "case");
+    // A step that a relic of yours begins before the first turn says so, as one that a flag or a piece began does
+    // (a player, 2026-12-23: "began at 4 of 5, and nobody says why").
+    const before = new Map(progressSteps(es.enc.progress).map((s) => [s.key, s.placed]));
+    fillWilds(es, n, op.on ?? "case");
+    for (const s of progressSteps(es.enc.progress)) if (s.placed > before.get(s.key)! && s.startedBy?.some((x) => "relic" in x && x.relic === source.relic) !== true) s.startedBy = [...(s.startedBy ?? []), { relic: source.relic }];
   },
   text(op, tc) {
     const where = op.on === "optional" ? " on the optional step" : "";

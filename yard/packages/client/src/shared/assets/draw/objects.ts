@@ -192,12 +192,12 @@ const LEXICON: readonly (readonly [RegExp, ObjectName])[] = [
   [/glasses|spectacle/, "spectacles"],
   [/flashlight|torch/, "flashlight"],
   [/lamp/, "lamp"],
+  [/match/, "matchbook"],
   [/ledger|novel|book/, "book"],
   [/retainer|\btip\b|dime\b|coin|penny|nickel/, "coin"],
   // The Float (story v3 5): a roll of bills to carry a case on; Head Start since the words table (2026-12-09).
   [/dollar|cash|\bfloat\b|head start/, "bills"],
   [/switchblade|knife|razor|blade/, "blade"],
-  [/match/, "matchbook"],
   [/\bkey\b|skeleton/, "key"],
   [/deck|holdout|sleeve/, "cards"],
   [/poster|wanted/, "poster"],

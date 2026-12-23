@@ -2,9 +2,10 @@
 // HP cut a play would make on each target, and the energy, Drunk and spend
 // limit a play would leave, all read from a sampled step of the core.
 
-import type { DrinkingView, IfClearedView, Statuses } from "@yard/core";
+import type { CardUid, DrinkingView, IfClearedView, Statuses } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
+import { answerKey, answersHim } from "./answer.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 
 export type PlayControl =
@@ -125,12 +126,14 @@ export function aimOf(aiming: number | null, aimAt: number | null, options: read
 
 /**
  * The play of the raised card on the enemy `uid`, where it has one: a press on the enemy's plate, figure or chips plays it,
- * so a card plays by a press on the card, then one on the enemy (LN503, for the phone; the owner, 2026-12-12, BRIEF 5.99,
+ * so a card plays, or answers him (`answersHim`), by a press on the card, then one on the enemy (LN503, for the phone; the owner, 2026-12-12, BRIEF 5.99,
  * for every game: a second act on the target plays it). Regression (2026-12-22): on the desk the arrow ran from the raised
  * card to the enemy, and a click on that enemy opened its panel. While aimed, the plates carry their own keys (`aimOf`).
  */
 export function raisedPlayOn(m: EncounterModel, snap: { readonly selected: number | null; readonly aiming: number | null }, uid: number): string | null {
-  return raisedPlay(m, snap)?.find((o) => o.target === uid)?.key ?? null;
+  const plays = raisedPlay(m, snap);
+  if (plays === null) return null;
+  return plays.find((o) => o.target === uid)?.key ?? (answersHim(m, uid, snap.selected as CardUid) ? answerKey(uid, snap.selected as CardUid) : null);
 }
 
 /** The raised card's plays, while it waits for its second press; null with none raised, or one spent or being aimed. */
