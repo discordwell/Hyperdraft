@@ -1,0 +1,19 @@
+== yugioh: 84543 moves, 39869 could be taken back, 495 showed a new name
+   152 ('play', 'Play Reinforcement of the Army', 'Warrior Lady of the Wasteland') (1078, ('warrior', 'goat'), ['Set Call of the Haunted face-down', 'Set Bottomless Trap Hole face-down', 'Play Reinforcement of the Army'])
+   51 ('play', 'Play Reinforcement of the Army', 'Elemental HERO Wildheart') (1124, ('warrior', 'monarch'), ['Treeborn Frog to attack', 'End turn', 'Play Reinforcement of the Army'])
+   49 ('play', 'Play Scapegoat', 'Sheep Token') (1022, ('goat', 'burn'), ['The cards are dealt', 'Set Mystical Space Typhoon face-down', 'Play Scapegoat'])
+   43 ('play', 'Play Reinforcement of the Army', 'Amazoness Swords Woman') (1025, ('goat', 'warrior'), ['Answer with Solemn Judgment', 'Set Reinforcement of the Army face-down', 'Play Reinforcement of the Army'])
+   26 ('summon', 'Summon Elemental HERO Stratos', 'Elemental HERO Wildheart') (1030, ('warrior', 'burn'), ['End turn', 'End turn', 'Summon Elemental HERO Stratos'])
+   14 ('play', 'Play Ojama Trio', 'Ojama Token') (1148, ('burn', 'monarch'), ['Let it happen', 'Use Stealth Bird', 'Play Ojama Trio'])
+   11 ('flip', "Flip Gravekeeper's Spy", "Gravekeeper's Guard") (1016, ('monarch', 'burn'), ['Set Ring of Destruction face-down', 'Set Sangan face-down', "Flip Gravekeeper's Spy"])
+   10 ('play', 'Play Reinforcement of the Army', 'Elemental HERO Stratos') (1091, ('monarch', 'warrior'), ['Answer with Enemy Controller: give up the face-down monster, take Elemental HERO Wildheart', 'Guess the face-down card: it answers a summon', 'Play Reinforcement of the Army'])
+   6 ('pass', 'Let it happen', "Gravekeeper's Guard") (1500, ('monarch', 'warrior'), ['Take Elemental HERO Wildheart', 'Elemental HERO Stratos 2000 attacks Sangan 1000', 'Let it happen'])
+   6 ('pass', 'Let it happen', 'Dekoichi the Battlechanted Locomotive') (1503, ('burn', 'goat'), ['Guess the 4th face-down card: it answers a summon', 'the 2nd Stealth Bird 700 attacks Sangan 600', 'Let it happen'])
+   4 ('pass', 'Let it happen', 'Elemental HERO Wildheart') (1134, ('warrior', 'dragon'), ['Summon The White Stone of Legend', 'Blue-Eyes White Dragon 3000 attacks Warrior Lady of the Wasteland 1100', 'Let it happen'])
+   4 ('pick', 'Summon Elemental HERO Stratos', 'Elemental HERO Wildheart') (1264, ('warrior', 'burn'), ['The cards are dealt', 'Summon Marauding Captain', 'Summon Elemental HERO Stratos'])
+== draft: 58443 moves, 43762 could be taken back, 3 showed a new name
+   1 ('pass', 'On to the damage', 'Ram Through') (1058, ('UB', 'RG'), ['Combat damage: they take 2', "Hypnotic Specter's ability goes off", "Hypnotic Specter's ability happens: they discard Ram Through"])
+   1 ('pass', 'On to the damage', 'Verdurous Gearhulk') (1191, ('UG', 'UB'), ['Combat damage: they take 3', "Hypnotic Specter's ability goes off", "Hypnotic Specter's ability happens: they discard Verdurous Gearhulk"])
+   1 ('attack', 'Attack: Hypnotic Specter', 'Goblin Bombardment') (1318, ('UB', 'BR'), ['Combat damage: they take 2', "Hypnotic Specter's ability goes off", "Hypnotic Specter's ability happens: they discard Goblin Bombardment"])
+== clankers: 81318 moves, 60341 could be taken back, 0 showed a new name
+== finance: 77369 moves, 55152 could be taken back, 0 showed a new name

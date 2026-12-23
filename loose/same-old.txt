@@ -1,0 +1,10 @@
+0 forge forge 12 1 5e6a39799372
+1 forge ethos 12 1 815bf3334fe9
+2 forge mirth 9 0 a3c7d8398e21
+3 forge bulwark 10 1 2af029c59627
+4 ethos forge 9 0 c0e753892758
+5 ethos ethos 14 1 263dc13ed798
+6 ethos mirth 9 0 e141241fd736
+7 ethos bulwark 13 0 1b24d622ec9a
+8 mirth forge 9 0 080683de693b
+9 mirth ethos 12 1 94ef1bf800d3

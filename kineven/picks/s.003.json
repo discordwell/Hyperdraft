@@ -1,0 +1,28 @@
+{
+ "decks": {
+  "orchard": {
+   "lure": 1,
+   "spring": -3,
+   "holdfast": 1,
+   "halberds": 1
+  },
+  "thieves": {
+   "firecracker": 3,
+   "homesick": -1,
+   "lullaby": -2,
+   "bargain": 2,
+   "slipaway": -1,
+   "fingers": -1
+  },
+  "dawn": {
+   "lamplighter": 1,
+   "firecracker": -1
+  }
+ },
+ "numbers": {
+  "Coinfang's Health": 11,
+  "Capelet's Health": 6,
+  "Count Hush's Health": 15,
+  "Grand Finale's blow": 10
+ }
+}

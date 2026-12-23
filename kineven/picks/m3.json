@@ -1,0 +1,33 @@
+{
+ "decks": {
+  "storm": {
+   "lullaby": 2,
+   "sparkwright": -2
+  },
+  "orchard": {
+   "spring": -2,
+   "lure": 1,
+   "relight": -1,
+   "holdfast": 2
+  },
+  "thieves": {
+   "firecracker": 3,
+   "lullaby": -2,
+   "fingers": -1
+  },
+  "tent": {
+   "spring": 1,
+   "redtent": -1,
+   "callback": -1,
+   "eightlet": 1
+  },
+  "dawn": {
+   "lamplighter": 1,
+   "firecracker": -1
+  }
+ },
+ "numbers": {
+  "Moonwing's Health": 10,
+  "Capelet's Health": 6
+ }
+}

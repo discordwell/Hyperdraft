@@ -1,4 +1,33 @@
-66400 to learn from, 10701 held back
-now 0.6460, knowing nothing 0.6951
-0.6058 0.6086 0.5987 0.6051 0.5970 0.5941 0.5939 0.5927 0.5920 0.5937 0.5930 0.5919 0.5921 0.5928 
-best 0.5919
+13484 matches; 3780 of hard (main), 7919 of hard:tries=60, 1785 of hard:tries=30,sees=300
+a change is worth +-1.2 points against all, +-0.9 more against one deck (what the rows say of changes as a whole)
+of what a change is worth at regular, 0.61 +-0.36 holds here (against all; against one deck 1.58 +-1.28); evidence -9063.9
+who begins: -4.3 +-0.9
+
+One change more (the first number: points nearer to even as a whole; then the first deck's share in each pairing)
+                                                          Wgc Wm Wb Wd GCm GCb GCd Mb Md Bd
+the pick                                                    48   52   58   44   51   49   57   52   56   49
++0.70  Burn: 1 Dimension Wall for Compulsory Evacuation Device   48   52   55   44   51   46   57   50   56   52
++0.63  Burn: 1 Just Desserts for Compulsory Evacuation Device   48   52   55   44   51   46   57   50   56   52
++0.55  Burn: 1 Dimension Wall for Cannon Soldier            48   52   55   44   51   46   57   50   56   52
++0.51  Burn: 1 Just Desserts for Cannon Soldier             48   52   55   44   51   46   57   50   56   52
++0.43  Burn: 1 Book of Moon for Compulsory Evacuation Device   48   52   57   44   51   48   57   52   56   51
++0.30  Burn: 1 Book of Moon for Cannon Soldier              48   52   57   44   51   48   57   51   56   52
++0.21  Burn: 1 Dimension Wall for Stealth Bird              48   52   57   44   51   48   57   52   56   50
++0.19  Goat Control: 1 Spirit Reaper for Blade Knight       49   52   58   44   53   48   56   52   56   49
++0.17  Burn: 1 Sakuretsu Armor for Compulsory Evacuation Device   48   52   57   44   51   50   57   54   56   50
++0.14  Burn: 1 Dimension Wall for Chain Strike              48   52   57   44   51   48   57   52   56   50
++0.12  Goat Control: 1 Spirit Reaper for Cannon Soldier     49   52   58   44   53   48   56   52   56   49
++0.12  Goat Control: 1 Solemn Judgment for Blade Knight     49   52   58   44   51   48   56   52   56   49
++0.09  Burn: 1 Just Desserts for Stealth Bird               48   52   57   44   51   48   57   52   56   50
++0.09  Burn: 1 Sakuretsu Armor for Cannon Soldier           48   52   57   44   51   50   57   53   56   50
++0.06  Dragons: 1 Nobleman of Crossout for Ancient Rules    48   52   58   45   51   49   56   52   56   48
++0.05  Dragons: 1 Spear Dragon for Ancient Rules            48   52   58   44   51   49   55   52   56   48
++0.04  Dragons: 1 Exploder Dragon for Stamping Destruction   48   52   58   44   51   49   55   52   55   50
++0.03  Goat Control: 1 Solemn Judgment for Cannon Soldier   48   52   58   44   51   48   56   52   56   49
++0.03  Monarchs: 1 Smashing Ground for Mystic Tomato        48   54   58   44   53   49   57   51   54   49
++0.01  Burn: 1 Just Desserts for Chain Strike               48   52   58   44   51   48   57   52   56   50
++0.00  Monarchs: 1 Smashing Ground for Cyber Dragon         48   55   58   44   53   49   57   50   54   49
+-0.00  Monarchs: 1 Magician of Faith for Mystic Tomato      48   54   58   44   54   49   57   50   54   49
+-0.00  Dragons: 1 Spear Dragon for Luster Dragon            48   52   58   44   51   49   56   52   55   48
+-0.01  Dragons: 1 Decoy Dragon for Stamping Destruction     48   52   58   44   51   49   56   52   55   51
+-0.02  Monarchs: 1 Smashing Ground for Brain Control        48   54   58   44   53   49   57   52   54   49

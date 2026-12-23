@@ -33,12 +33,12 @@ def maker(spec):
         else: kw[k]=tuple(v) if isinstance(v,list) else v
     name=spec if kw or slow!=1 else level
     if name!=level: mod.TIERS[name]=replace(mod.TIERS[level],**kw,seconds=mod.TIERS[level].seconds*slow)
-    def make(seat,seed,deck):
+    def make(seat,seed,deck,deal=0,which=0):
         bot=mod.Bot(seat,name,bot_rng(seed),deck=deck)
         for k,v in glob.items(): setattr(bot,k,v)
         bot.clock=Clock(SECONDS[level]*slow); bot.wm=wm; bot.knobs=dict(knobs)
         if FACTORS:
-            r=random.Random(f"{seed}{seat}{deck}"); bot.knobs.update({k:v for k,v in FACTORS.items() if r.random()<.5})
+            r=random.Random(f"deal{deal}"); bot.knobs.update({k:v for k,v in FACTORS.items() if (r.random()<.5)==(which==0)})      # the other bot has the switches this one has not
         return bot
     return make
 FACTORS=json.loads(os.environ.get("FACTORS") or "{}")
@@ -72,7 +72,7 @@ def one(job):
     off=uncollected(); off.__enter__(); lines=[]
     try:
         dummy=R.BOTS["hard"]; m=R.build_match(seed,order[0][0],order[1][0],dummy(seed,order[0][0]),dummy(seed+7,order[1][0])); g=m.game; seats=list(m.bots); bots={}
-        for i,s in enumerate(seats): bots[s]=order[i][1](s,seed+7*i,order[i][0])
+        for i,s in enumerate(seats): bots[s]=order[i][1](s,seed+7*i,order[i][0],seed,order[i][3]^flip)
         st=g.state; nm={seats[0]:"A",seats[1]:"B"}
         gc.collect(); gc.freeze(); PORT.start(g); n=0; t0=time.process_time(); slow=0; last=None; bad=None; turn=None; used=[0.,0.]; seen=None; pos=[]
         while (d:=PORT.decision(g)) is not None and n<4000 and st.turn_number<80:

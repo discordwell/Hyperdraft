@@ -1,4 +1,89 @@
-153606 to learn from, 24822 held back
-now 0.6092, knowing nothing 0.6477
-0.5386 0.5342 0.5292 0.5263 0.5270 0.5253 0.5252 0.5256 0.5242 0.5249 0.5260 0.5248 0.5246 0.5245 
-best 0.5242
+13484 matches; 3780 of hard (main), 7919 of hard:tries=60, 1785 of hard:tries=30,sees=300
+a change is worth +-1.2 points against all, +-0.9 more against one deck (what the rows say of changes as a whole)
+of what a change is worth at regular, 0.61 +-0.36 holds here (against all; against one deck 1.58 +-1.28); evidence -9063.9
+who begins: -4.3 +-0.9
+
+#### price 0.001: 13 changes: Warriors: +1 Bottomless Trap Hole, -1 Don Zaloog; Goat Control: +2 Blade Knight, +2 Cannon Soldier, -1 Dust Tornado, -1 Solemn Judgment, -1 Spirit Reaper, -1 Man-Eater Bug; Monarchs: +1 Enemy Controller, -1 Raiza the Storm Monarch; Burn: +1 Poison of the Old Man, +1 Compulsory Evacuation Device, +1 Sakuretsu Armor, -1 Giant Germ, -2 Des Koala; Dragons: +2 Nobleman of Crossout, +1 Trade-In, +1 Spear Dragon, -1 Bottomless Trap Hole, -1 Decoy Dragon, -2 Stamping Destruction
+                  Warriors Goat Contr   Monarchs       Burn    Dragons    all
+Warriors                 -   50 +-7     54 +-5     56 +-7     46 +-7     51.4
+Goat Control      50 +-7            -   51 +-6     48 +-8     54 +-8     50.9
+Monarchs          46 +-5     49 +-6            -   52 +-7     54 +-7     50.1
+Burn              44 +-7     52 +-8     48 +-7            -   50 +-9     48.6
+Dragons           54 +-7     46 +-8     46 +-7     50 +-9            -   49.0
+worst pairing: 56 to 44 if the fit is right; 59 expected; all within 60 to 40: 67 in 100; pairings beyond it: 0.4
+   and at regular
+                  Warriors Goat Contr   Monarchs       Burn    Dragons    all
+Warriors                 -   55 +-4     56 +-2     50 +-4     54 +-4     53.7
+Goat Control      45 +-4            -   56 +-3     36 +-4     57 +-4     48.5
+Monarchs          44 +-2     44 +-3            -   46 +-3     51 +-4     46.3
+Burn              50 +-4     64 +-4     54 +-3            -   58 +-4     56.4
+Dragons           46 +-4     43 +-4     49 +-4     42 +-4            -   45.1
+worst pairing: 64 to 36 if the fit is right; 64 expected; all within 60 to 40: 2 in 100; pairings beyond it: 1.2
+
+#### price 0.002: 11 changes: Goat Control: +2 Blade Knight, +1 Cannon Soldier, -1 Dust Tornado, -1 Solemn Judgment, -1 Spirit Reaper; Monarchs: +1 Enemy Controller, -1 Raiza the Storm Monarch; Burn: +1 Poison of the Old Man, +1 Compulsory Evacuation Device, +1 Sakuretsu Armor, -1 Giant Germ, -2 Des Koala; Dragons: +2 Nobleman of Crossout, +1 Trade-In, +1 Spear Dragon, -1 Bottomless Trap Hole, -1 Decoy Dragon, -2 Stamping Destruction
+                  Warriors Goat Contr   Monarchs       Burn    Dragons    all
+Warriors                 -   48 +-5     52 +-5     55 +-6     44 +-7     49.5
+Goat Control      52 +-5            -   51 +-6     47 +-7     54 +-7     51.0
+Monarchs          48 +-5     49 +-6            -   52 +-7     54 +-7     50.7
+Burn              45 +-6     53 +-7     48 +-7            -   50 +-9     49.1
+Dragons           56 +-7     46 +-7     46 +-7     50 +-9            -   49.7
+worst pairing: 56 to 44 if the fit is right; 59 expected; all within 60 to 40: 67 in 100; pairings beyond it: 0.4
+   and at regular
+                  Warriors Goat Contr   Monarchs       Burn    Dragons    all
+Warriors                 -   54 +-2     53 +-2     49 +-3     52 +-4     52.2
+Goat Control      46 +-2            -   55 +-2     35 +-3     56 +-3     47.8
+Monarchs          47 +-2     45 +-2            -   46 +-3     51 +-4     47.1
+Burn              51 +-3     65 +-3     54 +-3            -   58 +-4     57.0
+Dragons           48 +-4     44 +-3     49 +-4     42 +-4            -   45.9
+worst pairing: 65 to 35 if the fit is right; 65 expected; all within 60 to 40: 0 in 100; pairings beyond it: 1.2
+
+#### price 0.004: 10 changes: Goat Control: +2 Blade Knight, +1 Cannon Soldier, -1 Dust Tornado, -1 Solemn Judgment, -1 Spirit Reaper; Monarchs: +1 Enemy Controller, -1 Raiza the Storm Monarch; Burn: +1 Poison of the Old Man, +1 Compulsory Evacuation Device, +1 Cannon Soldier, -1 Giant Germ, -2 Des Koala; Dragons: +1 Nobleman of Crossout, +1 Trade-In, +1 Spear Dragon, -1 Bottomless Trap Hole, -2 Stamping Destruction
+                  Warriors Goat Contr   Monarchs       Burn    Dragons    all
+Warriors                 -   48 +-5     52 +-5     55 +-6     45 +-7     50.1
+Goat Control      52 +-5            -   51 +-6     46 +-7     55 +-7     51.2
+Monarchs          48 +-5     49 +-6            -   51 +-6     56 +-7     51.1
+Burn              45 +-6     54 +-7     49 +-6            -   52 +-8     50.0
+Dragons           55 +-7     45 +-7     44 +-7     48 +-8            -   47.7
+worst pairing: 56 to 44 if the fit is right; 59 expected; all within 60 to 40: 64 in 100; pairings beyond it: 0.4
+   and at regular
+                  Warriors Goat Contr   Monarchs       Burn    Dragons    all
+Warriors                 -   54 +-2     53 +-2     50 +-3     52 +-3     52.5
+Goat Control      46 +-2            -   55 +-2     35 +-3     56 +-3     48.0
+Monarchs          47 +-2     45 +-2            -   46 +-3     52 +-3     47.4
+Burn              50 +-3     65 +-3     54 +-3            -   58 +-4     56.7
+Dragons           48 +-3     44 +-3     48 +-3     42 +-4            -   45.3
+worst pairing: 65 to 35 if the fit is right; 65 expected; all within 60 to 40: 0 in 100; pairings beyond it: 1.2
+
+#### price 0.008: 8 changes: Goat Control: +1 Blade Knight, -1 Dust Tornado; Monarchs: +1 Enemy Controller, -1 Raiza the Storm Monarch; Burn: +1 Poison of the Old Man, +1 Sakuretsu Armor, +1 Compulsory Evacuation Device, -1 Giant Germ, -2 Des Koala; Dragons: +2 Nobleman of Crossout, +1 Trade-In, -1 Bottomless Trap Hole, -2 Stamping Destruction
+                  Warriors Goat Contr   Monarchs       Burn    Dragons    all
+Warriors                 -   50 +-5     52 +-5     55 +-6     46 +-7     50.4
+Goat Control      50 +-5            -   52 +-5     45 +-7     54 +-7     50.5
+Monarchs          48 +-5     48 +-5            -   52 +-7     56 +-7     50.9
+Burn              45 +-6     55 +-7     48 +-7            -   53 +-9     50.4
+Dragons           54 +-7     46 +-7     44 +-7     47 +-9            -   47.8
+worst pairing: 56 to 44 if the fit is right; 59 expected; all within 60 to 40: 62 in 100; pairings beyond it: 0.5
+   and at regular
+                  Warriors Goat Contr   Monarchs       Burn    Dragons    all
+Warriors                 -   58 +-2     53 +-2     49 +-3     53 +-4     53.5
+Goat Control      42 +-2            -   51 +-3     31 +-3     53 +-4     44.4
+Monarchs          47 +-2     49 +-3            -   46 +-3     53 +-4     48.4
+Burn              51 +-3     69 +-3     54 +-3            -   60 +-4     58.3
+Dragons           47 +-4     47 +-4     47 +-4     40 +-4            -   45.4
+worst pairing: 69 to 31 if the fit is right; 69 expected; all within 60 to 40: 0 in 100; pairings beyond it: 1.5
+
+#### price 0.015: 7 changes: Goat Control: +1 Blade Knight, -1 Dust Tornado; Monarchs: +1 Enemy Controller, -1 Raiza the Storm Monarch; Burn: +1 Poison of the Old Man, +1 Sakuretsu Armor, +1 Cannon Soldier, -1 Giant Germ, -2 Des Koala; Dragons: +1 Trade-In, +1 Nobleman of Crossout, -1 Bottomless Trap Hole, -1 Stamping Destruction
+                  Warriors Goat Contr   Monarchs       Burn    Dragons    all
+Warriors                 -   50 +-5     52 +-5     55 +-7     48 +-6     50.9
+Goat Control      50 +-5            -   52 +-5     44 +-7     57 +-6     51.1
+Monarchs          48 +-5     48 +-5            -   53 +-7     59 +-5     51.9
+Burn              45 +-7     56 +-7     47 +-7            -   54 +-8     50.5
+Dragons           52 +-6     43 +-6     41 +-5     46 +-8            -   45.5
+worst pairing: 59 to 41 if the fit is right; 61 expected; all within 60 to 40: 42 in 100; pairings beyond it: 0.8
+   and at regular
+                  Warriors Goat Contr   Monarchs       Burn    Dragons    all
+Warriors                 -   58 +-2     53 +-2     50 +-3     54 +-3     53.8
+Goat Control      42 +-2            -   51 +-3     32 +-3     54 +-3     44.7
+Monarchs          47 +-2     49 +-3            -   46 +-3     54 +-3     48.8
+Burn              50 +-3     68 +-3     54 +-3            -   60 +-4     58.0
+Dragons           46 +-3     46 +-3     46 +-3     40 +-4            -   44.7
+worst pairing: 68 to 32 if the fit is right; 68 expected; all within 60 to 40: 0 in 100; pairings beyond it: 1.4

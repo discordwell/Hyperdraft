@@ -1,0 +1,22 @@
+{
+ "decks": {
+  "orchard": {
+   "spring": -1,
+   "holdfast": 1,
+   "relight": -1,
+   "lure": 1
+  },
+  "thieves": {
+   "firecracker": 3,
+   "lullaby": -2,
+   "slipaway": -1
+  },
+  "dawn": {
+   "lamplighter": 1,
+   "firecracker": -1
+  }
+ },
+ "numbers": {
+  "Capelet's Health": 6
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "decks": {
+  "storm": {
+   "lullaby": 2,
+   "slipaway": -1,
+   "sparkwright": -1
+  },
+  "orchard": {
+   "relight": -2,
+   "holdfast": 2,
+   "spring": -2,
+   "lure": 2
+  },
+  "thieves": {
+   "firecracker": 3,
+   "bargain": 1,
+   "fingers": -1,
+   "slipaway": -1,
+   "lullaby": -2
+  },
+  "tent": {
+   "callback": -1,
+   "spring": 1
+  },
+  "dawn": {
+   "lamplighter": 1,
+   "firecracker": -1
+  }
+ },
+ "numbers": {
+  "Count Hush's Health": 15,
+  "Capelet's Health": 6,
+  "Moonwing's Health": 10,
+  "Grand Finale's blow": 10
+ }
+}

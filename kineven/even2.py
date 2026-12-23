@@ -77,7 +77,7 @@ if __name__=='__main__':
         def score(parts,ch): off=abs(1/(1+np.exp(-(base+sum(parts.values()))))-.5); return off.max(1).mean()+.5*off.mean()+o.price*sum((sum(v for c,v in x.items() if isinstance(c,str) and v>0)+sum(1 for c in x if not isinstance(c,str))) for x in ch.values())
         low=9
         for seed in range(o.search):
-            rng=random.Random(seed); ch={d:{} for d in D}; parts={d:part(d,{}) for d in D}; now=score(parts,ch); top=(now,ch); S=6000
+            rng=random.Random(seed); ch={d:{} for d in D}; parts={d:part(d,{}) for d in D}; now=score(parts,ch); top=(now,ch); S=int(os.environ.get("STEPS","6000"))
             for st in range(S):
                 heat=.012*(1-st/S)**2+1e-5; d=rng.choice(D); x=dict(ch[d])
                 if nums and rng.random()<.25:

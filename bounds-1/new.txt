@@ -1,0 +1,16 @@
+{"k": 0, "decks": ["wolfpack", "wolfpack"], "moves": 128, "all": "28f1d4148456", "copies": 1539441, "s": 8.1}
+{"k": 1, "decks": ["wolfpack", "silent"], "moves": 110, "all": "12ff4ac2e431", "copies": 2998874, "s": 20.1}
+{"k": 2, "decks": ["wolfpack", "carrier"], "moves": 42, "all": "ee31310ef598", "copies": 516683, "s": 1.9}
+{"k": 3, "decks": ["wolfpack", "deep"], "moves": 48, "all": "0409a7570e42", "copies": 568821, "s": 2.7}
+{"k": 4, "decks": ["silent", "wolfpack"], "moves": 89, "all": "1ead897bbbcb", "copies": 1470381, "s": 6.9}
+{"k": 5, "decks": ["silent", "silent"], "moves": 56, "all": "66af811a0d45", "copies": 1710073, "s": 10.0}
+{"k": 6, "decks": ["silent", "carrier"], "moves": 71, "all": "1a359cdf896d", "copies": 1116356, "s": 5.1}
+{"k": 7, "decks": ["silent", "deep"], "moves": 86, "all": "22daf53ff3e0", "copies": 954703, "s": 4.7}
+{"k": 8, "decks": ["carrier", "wolfpack"], "moves": 38, "all": "b45d69b4bb47", "copies": 598833, "s": 2.8}
+{"k": 9, "decks": ["carrier", "silent"], "moves": 69, "all": "77ea996955d5", "copies": 731664, "s": 5.8}
+{"k": 10, "decks": ["carrier", "carrier"], "moves": 102, "all": "a170bd9765f1", "copies": 2725310, "s": 19.0}
+{"k": 11, "decks": ["carrier", "deep"], "moves": 60, "all": "417859851f9f", "copies": 1462247, "s": 7.9}
+{"k": 12, "decks": ["deep", "wolfpack"], "moves": 85, "all": "482da1aaa351", "copies": 3475121, "s": 21.2}
+{"k": 13, "decks": ["deep", "silent"], "moves": 73, "all": "9411b3d834d0", "copies": 636713, "s": 4.2}
+{"k": 14, "decks": ["deep", "carrier"], "moves": 87, "all": "0184ac773f80", "copies": 2165006, "s": 13.8}
+{"k": 15, "decks": ["deep", "deep"], "moves": 128, "all": "b8373f196c6d", "copies": 2397497, "s": 14.5}

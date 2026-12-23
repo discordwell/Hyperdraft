@@ -40,3 +40,4 @@ tent dawn {'firecracker': -2, 'callback': -2, 'eightlet': 2, 'spring': 2} {'arch
   File "src/ai/kindling/win.py", line 132, in _guesses
 IndexError: tuple index out of range
 
+3326 matches in 1323 s, 7 broke

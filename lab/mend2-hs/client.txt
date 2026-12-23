@@ -1,8 +1,0 @@
-type check: exit 0
- Test Files  46 passed (46)
-      Tests  420 passed | 1 skipped (421)
-   Duration  60.93s (transform 33.77s, setup 41.01s, collect 68.66s, tests 125.21s, environment 99.35s, prepare 24.67s)
- Test Files  46 passed (46)
-      Tests  517 passed (517)
-   Duration  31.83s (transform 15.62s, setup 16.48s, collect 30.92s, tests 63.67s, environment 33.03s, prepare 10.35s)
-whole output: /tmp/client-tests-JyJXXJ

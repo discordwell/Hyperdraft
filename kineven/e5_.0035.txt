@@ -1,0 +1,42 @@
+83818 of Regular, 19698 of Hard
+against all 1.0 of Regular holds at Hard; of the evening: 0.0: 0.00, 0.25: 0.04, 0.5: 0.84, 0.75: 0.11, 1.0: 0.00, 1.25: 0.00, 1.5: 0.00 -> 0.52; own part 0.03 0.03
+
+## search 0, 0.2369 storm: -1 sparkwright, +1 lullaby; orchard: +1 lure, -2 spring, +2 holdfast, -1 relight; thieves: +3 firecracker, -2 slipaway, -2 lullaby, +1 bargain; tent: -1 callback, +1 spring; dawn: +1 lamplighter, -1 temper; Capelet's Health 6
+           storm orchard     fen thieves    tent    dawn    all
+storm          -      43      42      60      49      47   48.1
+orchard       57       -      44      42      62      44   49.8
+fen           58      56       -      41      56      55   53.1
+thieves       40      58      59       -      40      44   48.2
+tent          51      38      44      60       -      51   49.0
+dawn          53      56      45      56      49       -   51.8
+margin of a pairing +-9; worst 62, expected worst 66; mean distance 6.5; all within 60 to 40: 1 in 100
+
+## search 1, 0.2379 storm: -1 sparkwright, +1 lullaby; orchard: -2 spring, +2 holdfast, +2 lure, -2 relight; thieves: +3 firecracker, -2 lullaby, -2 slipaway, +1 bargain; dawn: +1 lamplighter, -1 firecracker; Capelet's Health 6; Moonwing's Health 10; Grand Finale's blow 10
+           storm orchard     fen thieves    tent    dawn    all
+storm          -      42      42      58      48      47   47.3
+orchard       58       -      45      43      61      45   50.2
+fen           58      55       -      39      55      55   52.5
+thieves       42      57      61       -      41      46   49.5
+tent          52      39      45      59       -      52   49.3
+dawn          53      55      45      54      48       -   51.1
+margin of a pairing +-10; worst 61, expected worst 66; mean distance 6.0; all within 60 to 40: 1 in 100
+
+## search 2, 0.2384 storm: -1 sparkwright, +1 lullaby; orchard: -2 spring, +2 holdfast, -1 relight, +1 lure; thieves: +3 firecracker, -1 fingers, -2 lullaby; tent: -1 callback, +1 spring; dawn: +1 lamplighter, -1 firecracker; Moonwing's Health 10; Capelet's Health 6
+           storm orchard     fen thieves    tent    dawn    all
+storm          -      43      42      60      49      47   48.0
+orchard       57       -      44      41      62      44   49.6
+fen           58      56       -      40      56      55   52.9
+thieves       40      59      60       -      40      45   48.8
+tent          51      38      44      60       -      51   48.9
+dawn          53      56      45      55      49       -   51.8
+margin of a pairing +-9; worst 62, expected worst 66; mean distance 6.5; all within 60 to 40: 1 in 100
+
+## search 3, 0.2373 storm: -1 sparkwright, +1 lullaby; orchard: -2 spring, +2 holdfast, -1 relight, +1 lure; thieves: +3 firecracker, -2 slipaway, -1 lullaby, +1 bargain, -1 fingers; tent: -1 callback, +1 spring; dawn: +1 lamplighter, -1 firecracker; Capelet's Health 6; Count Hush's Health 15
+           storm orchard     fen thieves    tent    dawn    all
+storm          -      43      42      59      49      47   47.9
+orchard       57       -      44      42      62      44   49.7
+fen           58      56       -      41      56      55   53.1
+thieves       41      58      59       -      41      45   48.7
+tent          51      38      44      59       -      51   48.8
+dawn          53      56      45      55      49       -   51.8
+margin of a pairing +-9; worst 62, expected worst 66; mean distance 6.3; all within 60 to 40: 1 in 100

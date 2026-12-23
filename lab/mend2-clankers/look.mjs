@@ -19,7 +19,7 @@ for (const key of names.split(',')) {
     await go((m) => /Big Swing.*Smelter/.test(m.label)); await show(1)
     const m = p.moves.find((x) => /Loop Engine/.test(x.label)); await point(m.targets[0]); await again(2)
     if (!touch) { const c = p.moves.find((x) => /workshop/.test(x.label)); await point(c.targets[0]); await again(3) }
-    const had = b.foe.workshop; await api(`/api/table/${id}/move`, { move: m.id, at: p.last }); await wait(4500); await again(4); console.log('  workshop', had, '->', (await api(`/api/table/${id}?since=0`)).steps.at(-1).board.foe.workshop); console.log('   ', await log()); await shot(`${tag}-${key}-${size}-5`)
+    const had = b.foe.workshop; await api(`/api/table/${id}/move`, { move: m.id, at: p.last }); await wait(500); await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play'); await wait(2500); await again(4); console.log('  workshop', had, '->', (await api(`/api/table/${id}?since=0`)).steps.at(-1).board.foe.workshop); console.log('   ', await log()); await shot(`${tag}-${key}-${size}-5`)
   }
   if (key === 'block') {
     await show(1); await go((m) => m.kind === 'block' && /Counterweight.*Tinkerling/.test(m.label)); await show(2); await page.locator('.t-end').first().click(); await wait(9000); await again(3)

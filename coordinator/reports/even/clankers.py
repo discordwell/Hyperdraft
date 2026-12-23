@@ -21,8 +21,10 @@ IN = {
     "ethos": {"Soft-Cycle Ridge": 1, "Logic Buffer": 1, "Heuristic Sentry": 1},
 }
 NUMBERS = {   # "Card's cost": ("Card", served, other, ..): the last word is a field of the card
-    "Foundryman's cost": ("Foundryman", 4, 3), "Apex Hulk's cost": ("Apex Hulk", 6, 5), "Tungsten Carapace's cost": ("Tungsten Carapace", 3, 2),
-    "Heavy Assembly's cost": ("Heavy Assembly", 5, 4), "Vault Chassis's power": ("Vault Chassis", 1, 2),
+    "Foundryman's cost": ("Foundryman", 4, 3), "Tungsten Carapace's cost": ("Tungsten Carapace", 3, 2), "Heavy Assembly's cost": ("Heavy Assembly", 5, 4),
+    "Apex Hulk's cost": ("Apex Hulk", 6, 5), "Carbon-Steel Drudge's power": ("Carbon-Steel Drudge", 1, 2), "Salvager-7's body": ("Salvager-7", 4, 5),
+    "Smelter Frame's body": ("Smelter Frame", 6, 7), "Modular Railgun's body": ("Modular Railgun", 2, 3), "Anvil Drone's body": ("Anvil Drone", 2, 3),
+    "Sacrificial Plating's body": ("Sacrificial Plating", 3, 4), "BUZZSAW MK-III's body": ("BUZZSAW MK-III", 2, 3),
 }
 PLAIN = {c: C.card(c) for c in list(C.catalog())}
 

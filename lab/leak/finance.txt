@@ -1,0 +1,1 @@
+== finance: 356 moves, 273 could be taken back, 0 showed a new name

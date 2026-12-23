@@ -1,0 +1,1 @@
+== pokemon: 288 moves, 155 could be taken back, 0 showed a new name
