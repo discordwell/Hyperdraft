@@ -125,6 +125,8 @@ function strikeNext(at: At<OwnRule>, word: (flag: string) => boolean): number {
   return n === 0 ? 0 : n + foeRead(s, e.uid).growth + growsNow(s, foeOf(es.game, e.enemy)!, es.enc.turn + 1);
 }
 const strikesIn = (a: ActionDef): boolean => a.effect.some((op) => op.op === "attack");
+/** The form of a turn in which her light goes out. */
+export const IN_DARK = "dark";
 /** What each strike of the hunter's has grown by since the fight began, on top of what is written. */
 const grownBy = ({ s, e }: At<OwnRule>): number => foeRead(s, e.uid).growth;
 const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W }>> } = {
@@ -417,6 +419,12 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     // How much of her light is left, of 5.
     figure: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? Math.ceil((5 * Math.max(0, e.hp - onHealth(es, e, own.at))) / (e.maxHp - onHealth(es, e, own.at))) : 0),
     opens: ({ es, s, e, own }) => heldAtFirst(es, s, own.holds, { e: e.uid }),
+    // The turn her light goes out in: what she does in the dark comes on top of it. On turn 1 she strikes nothing, light or no light.
+    form: ({ es, s }) => (s.flags[TURNED] === es.enc.turn + 1 ? IN_DARK : null),
+    forms: (_, own, turn) => (strikesIn(turn) && !turn.id.startsWith("turned_") ? [IN_DARK] : []),
+    heeds: ({ es, s }) => es.enc.turn > 1 && s.flags[TURNED] === undefined,
+    // As many as put it out, and the others stand before what comes of that.
+    sends: ({ es, s, e, own }, all) => (s.flags[TURNED] !== undefined ? all : enoughFor(es, s, all, e.hp - onHealth(es, e, own.at))),
     struck: ({ es, s, e }, f, lost) => {
       if (lost > 0 && s.flags[TURNED] === undefined) goesIn(es, s, f, { e: e.uid });
     },

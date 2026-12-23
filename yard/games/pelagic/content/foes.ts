@@ -22,7 +22,7 @@ import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/i
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
-import { strikesLeft } from "../mechanics/fall/own.ts";
+import { IN_DARK, strikesLeft } from "../mechanics/fall/own.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
 import type { Family, FallFoe, HitFlag, OwnRule } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
@@ -137,9 +137,10 @@ type HunterSpec = {
   readonly second?: { readonly health: number; readonly each: number };
   /**
    * Of a boss: its turns once its own rule has turned the hunt, from the turn after on, round and round, each stronger than
-   * the one before. `frenzy`: it frenzies in them, whatever turn it is.
+   * the one before. `frenzy`: it frenzies in them, whatever turn it is. `answers`: of one whose light goes out, what it does
+   * beside the turn that happens in, every strike of it Through.
    */
-  readonly turned?: { readonly turns: readonly [Turn, ...Turn[]]; readonly frenzy: boolean };
+  readonly turned?: { readonly turns: readonly [Turn, ...Turn[]]; readonly frenzy: boolean; readonly answers?: Turn };
   readonly how?: ActionDef["how"];
 };
 
@@ -293,7 +294,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "mouth", at: 104, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
     turns: [[grow(1)], [light(6), light(3)], [heavy(12, "gape"), light(3)], [light(7), heavy(9, "beckon")], [heavy(13, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(14, "gape"), light(4)]],
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
-    turned: { turns: [[light(8), heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(12), light(5)]], frenzy: true } },
+    turned: { turns: [[light(8), heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(12), light(5)]], frenzy: true, answers: [light(8), heavy(10), light(4)] } },
   // What she lets in, and what she keeps out: an arm round Maren is +1 for everybody. Many small bodies, and a time for the fifth arm.
   // From then on she squeezes, and an arm that is still free comes too: a sixth, a seventh and an eighth are there to be had.
   "boss-2b": { name: "Mother Holdfast", health: 160, how: "reach",
@@ -432,7 +433,9 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const armed = more === null ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: more.most }, (_, i) => actionOf(`${id}_x${i + 1}`, [...t, ...made([light(more.each)], i + 1)] as unknown as Turn, h.how)) : []));
   // One that sleeps: whichever turn it wakes on, the turns it has awake.
   const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
-  const forms = most === 1 ? [...armed, ...woken] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
+  const { answers } = h.turned ?? {};
+  const answered = answers === undefined ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? [actionOf(`${id}_${IN_DARK}`, [...t, ...frenzied(answers)] as unknown as Turn, h.how)] : []));
+  const forms = most === 1 ? [...armed, ...woken, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
   // A turn that eats and strikes, over an empty fall: the strike alone.
   const dry = written.flatMap(([id, t]) => {
     const left = t.filter((m) => m.does !== "eat");
