@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { DRAFT, doorOf } from '../routes';
-import { useTurning } from '../turning';
+import { useCovered, useTurning } from '../turning';
 import { table as server, type TableError } from './api';
 import { End } from './End';
 import { backWords, CallBack, Connect, drafterWords, guestWords, quietWords, Said } from './Guest';
@@ -12,7 +12,7 @@ import { dealLesson } from './lesson';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, codeOf, endLesson, forget, introSeen, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
-import type { GameModule } from './module';
+import { endsIn, type GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
 import { usePlay } from './here';
@@ -31,7 +31,6 @@ import { Sounds } from './Sounds';
 
 const SHORT = 12; // letters that stand beside the game's name and the turn on a phone; more take their room
 const STRIP = 100; // letters the strip has room for on a phone
-const END_AFTER_MS = 1300; // the last blow is seen before the end is told
 
 export default function MatchPage() {
   const { matchId = '' } = useParams();
@@ -107,11 +106,11 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const over = !!table.over;
   const empty = !!page.guest && page.guest.name === null && !over; // the other seat waits for an AI
   const { wait } = table;
-  const covered = empty || panel === 'intro';
+  const turned = !useCovered(), covered = empty || panel === 'intro' || !turned; // nothing is told, dealt or heard behind the page before; a game that deals by itself looks for `.t-covered`
   useLayoutEffect(() => wait(covered), [wait, covered]);
   useEffect(() => {
     if (!over) return;
-    const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), game.ends?.(table.steps) ?? END_AFTER_MS);
+    const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), endsIn(game, table.steps));
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over, game]);
@@ -137,11 +136,12 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
       game={game} table={table}
       over={(
         <>
+          {covered && <i className="t-covered" hidden />}
           <Turns />
           <Motion />
           <Sounds covered={covered} opens={opens} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
-          {panel !== 'intro' && !empty && <YourTurn table={table} game={game} opens={opens} />}
+          {!covered && <YourTurn table={table} game={game} opens={opens} />}
           <Announce />
           <Held />
           <AskedChoice />

@@ -1,17 +1,17 @@
 /** Lets the match be heard: it watches what is shown and what the hand does, and draws nothing. */
 import { useEffect, useRef } from 'react';
-import { isTurning } from '../turning';
 import { enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
 import type { Lands } from './kit/motion';
 import { landsAt } from './kit/strike';
+import { endsIn } from './module';
 import type { Beat, Board } from './types';
 
 /** What a move does is heard this long after the move, where both are shown at once. */
 const THEN = 0.18;
-/** The hand is dealt this long after the match begins, and the end told this long after the last blow. */
-const DEALT = 0.45, TOLD = 0.6;
+/** The hand is dealt this long after the match begins. */
+const DEALT = 0.45;
 
 const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { ...cue, theirs });
 
@@ -31,15 +31,9 @@ export function Sounds({ covered = false, opens = false }: { covered?: boolean; 
 
   useEffect(() => {
     if (covered || begun.current) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const begins = () => { // not under the page that is still there
-      if (isTurning()) return void (timer = setTimeout(begins, 30));
-      begun.current = true;
-      say('begin');
-      say('deal', { after: DEALT });
-    };
-    begins();
-    return () => clearTimeout(timer);
+    begun.current = true;
+    say('begin');
+    say('deal', { after: DEALT });
   }, [covered]);
 
   useEffect(() => {
@@ -69,7 +63,8 @@ export function Sounds({ covered = false, opens = false }: { covered?: boolean; 
   useEffect(() => {
     if (!over || ended.current) return;
     ended.current = true;
-    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: TOLD });
+    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: endsIn(game, steps) / 1000 }); // what falls with the last blow is heard first
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);
 
   useHandHeard();

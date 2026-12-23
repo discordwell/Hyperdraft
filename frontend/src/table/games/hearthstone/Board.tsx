@@ -132,7 +132,7 @@ function Motes() {
 /** Your hand. In a match that begins with its first turn (a lesson, whose hand was kept already) it is let down first. */
 function InHand({ board, table, phone, chosen }: BoardProps<Hearthstone> & { phone: boolean; chosen: boolean }) {
   const [first, setFirst] = useState(() => (chosen || table.steps.some((s) => s.by === 'you' && s.kind !== 'done') ? [] : board.you.hand)), down = useLetDown();
-  useEffect(() => { const timer = setTimeout(setFirst, 3500, []); return () => clearTimeout(timer); }, []);
+  useEffect(() => { const timer = setTimeout(setFirst, 6000, []); return () => clearTimeout(timer); }, []);
   const nth = (id: string) => (first.includes(id) ? first.indexOf(id) : undefined);
   return <div style={{ display: 'contents' }} {...down}><Hand fan={phone ? 10 : 5}>{(c) => <HandCard id={c.id} nth={nth(c.id)} />}</Hand></div>;
 }
