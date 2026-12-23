@@ -938,7 +938,7 @@ describe("the end of the turn, by Act 1's own rules", () => {
     // Both of them in: nobody steps out.
     expect(at(foeFight([{ key: "twin", in: true }, { key: "twin", in: true }], ["duck"], { bars: 2 }))).toEqual([]);
     const shut = foeFight([{ key: "twin", in: true }, "twin"], ["duck"], { bars: 40 });
-    expect([at(shut), page(shut, null, wide, high).includes("steps back out of the other doorway")]).toEqual([[{ v: name, then: false }], false]);
+    expect([at(shut), page(shut, null, wide, high).includes("other doorway as the door shuts")]).toEqual([[{ v: name, then: false }], false]);
   });
 
   // 2026-12-23: only a small mark on the line of the one in the cage had said it.

@@ -819,7 +819,7 @@ export const IN_THE_ROOM: readonly FoeSign["kind"][] = ["pulled", "stepsOut"];
 export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder", "overflows", "caught", ...IN_THE_ROOM];
 
 /** The signs of a kind as the turn ends, `faint` where only the card held would bring them. */
-export const endingOf = (kind: FoeSign["kind"], ends: readonly FoeSign[], now: readonly FoeSign[]): readonly { readonly s: FoeSign; readonly faint: boolean }[] => ends.filter((s) => s.kind === kind).map((s) => ({ s, faint: !now.some((x) => x.kind === kind && x.foe === s.foe && x.n === s.n) }));
+export const endingOf = (kind: FoeSign["kind"], ends: readonly FoeSign[], now: readonly FoeSign[]): readonly { readonly s: FoeSign; readonly faint: boolean }[] => ends.filter((s) => s.kind === kind).map((s) => ({ s, faint: !now.some((x) => x.kind === kind && x.foe === s.foe && x.n === s.n && JSON.stringify(x.on) === JSON.stringify(s.on)) }));
 /** Who steps out of the other doorway, for `OtherDoorway`, of the signs that say so. */
 export const doorwayOf = (out: ReturnType<typeof endingOf>): { readonly foe: number; readonly faint: boolean } | null => (out[0] === undefined ? null : { foe: out[0].s.foe, faint: out[0].faint });
 
