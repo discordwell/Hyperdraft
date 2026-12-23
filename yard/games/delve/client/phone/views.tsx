@@ -43,6 +43,7 @@ import { TRADE } from "../trade.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { WaitsAhead } from "../waits.tsx";
+import { dugOre } from "../won.tsx";
 import { choiceLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
@@ -341,10 +342,7 @@ export function PhoneReward(props: Props) {
   const healed = kind === "fight" ? (m.healed ?? 0) : 0;
   const paid = kind === "fight" ? (o.paid ?? null) : null;
   const gained = kind === "fight" ? (m.gained ?? null) : null;
-  const dug = (gained?.ore ?? []).flatMap((x) => {
-    const n = x.n - (paid !== null && paid.metal === x.metal ? paid.n : 0);
-    return n > 0 ? [{ metal: x.metal, n }] : [];
-  });
+  const dug = dugOre(gained, paid);
   const gains: ReactNode[] = [
     ...(healed > 0 ? [<Gain key="healed" glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />] : []),
     ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),

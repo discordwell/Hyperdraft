@@ -169,6 +169,8 @@ describe("the cue table", () => {
       const s = beatSound(b);
       if (s !== null) played.add(s);
     }
+    // What comes in on the page after a fight won (client/won.tsx).
+    for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
 
@@ -202,6 +204,7 @@ describe("the mechanic's own sounds", () => {
     "the hand": ["row.lay", "row.lift", "card.draw"],
     "a Work": ["fire.wood", "fire.stone", "fire.metal", "course.dug", "course.quiet", "course.rang", "course.loosed", "course.walled", "course.built", "course.nothing", "course.beside", "course.shied", "course.stoned", "course.flat", "course.broke", "hit.foe", "hit.guarded"],
     "between fights": ["forge.raise", "card.gain", "keepsake.take", "kit.take", "ore.pay"],
+    "a fight won": ["gold.lands", "ore.lands", "card.laid"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
     test(`each sound of ${group} differs from its neighbours by ear`, async () => {

@@ -21,6 +21,7 @@ import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { metalInk } from "./bar.tsx";
 import { figureAspect, look } from "./art.tsx";
 import { useLively } from "./lively.ts";
+import { useComes } from "./won.tsx";
 import type { OpenFace } from "./shape.tsx";
 import { INK, METAL } from "./skin.tsx";
 import { DIG, digRoom } from "./skin/digs.ts";
@@ -32,17 +33,13 @@ import { GrowingFigure, Rise, WaitFigure, grewWords, useGrowing } from "./waits.
 export const DIG_ON_KEY = `mech:${COURSE}:${DIG_ON}`;
 
 /**
- * The page after a fight opens out of the dark, and its things come up one after another (2026-12-22): it cut from the
- * last foe's fall to a page that was all there.
+ * The page after a fight opens out of the dark, and its things come up one after another (2026-12-22; won.tsx): it cut from
+ * the last foe's fall to a page that was all there.
  */
-const OPENS_CSS = `
-@keyframes delve-room-comes{from{opacity:0;translate:0 16px}}
-[data-region="reward"]>:not([data-behind],[data-opens]),[data-region="reward"] [data-zone="reward"]>*{animation:delve-room-comes var(--t-slow) calc(var(--t-slow)*.4) ease-out backwards}
-[data-region="reward"] [data-zone="reward"]>:nth-child(1){animation-delay:calc(var(--t-slow)*.7)}
-[data-region="reward"] [data-zone="reward"]>:nth-child(2){animation-delay:calc(var(--t-slow)*.95)}
-[data-region="reward"] [data-zone="reward"]>:nth-child(n+3){animation-delay:calc(var(--t-slow)*1.2)}
-[data-region="reward"]>[data-region="forge"]{animation-delay:calc(var(--t-slow)*1.4)}`;
-export const RoomOpens = () => (useLively() ? <OutOfDark long={1.6} z={-1} css={OPENS_CSS} /> : null);
+export function RoomOpens() {
+  const lively = useLively(), css = useComes();
+  return lively ? <OutOfDark long={1.6} z={-1} css={css} /> : null;
+}
 /** The act's map after it, out of the same dark. */
 export const MapOpens = () => (useLively() ? <OutOfDark long={1.2} z={2} css="" /> : null);
 
@@ -73,6 +70,17 @@ export const leavesFace = (f: OpenFace | undefined): string => (f !== undefined 
 const over = (from: number, long: number): string => `calc(var(--t-slow) * ${long}) calc(var(--t-slow) * ${from})`;
 /** When the blow lands and when what it woke has heard it, in the same: in the room, and on the control alone. */
 const BEATS = { room: { blow: DIG.blow, heard: DIG.out }, control: { blow: 0.75, heard: 2.4 } } as const;
+/** How long its ore flies to the bar, and when what it woke runs off over the control alone, in the same. */
+const ORE_FLIES = 2.4, GOES = 1.1;
+const slowMs = (): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-slow")) || 320;
+/**
+ * When, in ms from its press, a dig on's blow lands, what it wakes opens its eyes and comes out of its hole (null where the
+ * page has no room behind it to show that), it goes on ahead, and the ore is on the bar.
+ */
+export function digBeats(): { readonly blow: number; readonly eyes: number | null; readonly out: number | null; readonly goes: number; readonly lands: number } {
+  const slow = slowMs(), room = document.querySelector("[data-dig-face]") !== null, { blow } = room ? BEATS.room : BEATS.control;
+  return { blow: blow * slow, eyes: room ? DIG.heard * slow : null, out: room ? DIG.comes * slow : null, goes: (room ? DIG.turns : GOES) * slow, lands: (blow + ORE_FLIES) * slow };
+}
 const SWING_CSS = `
 @keyframes delve-dig-pick{0%{opacity:0;transform:rotate(-75deg)}18%{opacity:1;transform:rotate(-95deg)}50%{opacity:1;transform:rotate(8deg)}66%{opacity:1;transform:rotate(-10deg)}80%{opacity:1;transform:rotate(-6deg)}100%{opacity:0;transform:rotate(-6deg)}}
 @keyframes delve-dig-block{0%,99%{opacity:1}100%{opacity:0}}
@@ -116,7 +124,7 @@ function Swing(props: { readonly n: number; readonly h: number; readonly metal: 
       {at !== null && (
         <>
           {!room && (
-            <span style={{ position: "absolute", left: at.fx, top: 0, opacity: 0, "--gx": `${at.gx}px`, animation: `delve-dig-goes ${over(1.1, 2.2)} linear` } as CSSProperties}>
+            <span style={{ position: "absolute", left: at.fx, top: 0, opacity: 0, "--gx": `${at.gx}px`, animation: `delve-dig-goes ${over(GOES, 2.2)} linear` } as CSSProperties}>
               <span style={{ display: "block", transform: "scaleX(-1)" }}>
                 <Art artKey={art} w={w} h={h} fit="contain" />
               </span>
@@ -127,7 +135,7 @@ function Swing(props: { readonly n: number; readonly h: number; readonly metal: 
             CHIPS.map(([cx, cy], i) => (
               <span key={i} style={{ position: "absolute", left: at.x + at.b * 0.3, top: at.y + at.b * 0.3, width: at.b * 0.42, height: at.b * 0.42, background: props.ink, border: "1px solid var(--ink)", opacity: 0, "--cx": `${cx * at.b}px`, "--cy": `${cy * at.b}px`, animation: `delve-dig-chip ${over(blow, 1.1)} ease-out` } as CSSProperties} />
             ))}
-          <span style={{ position: "absolute", left: at.from[0] - h * 0.25, top: at.from[1] - h * 0.25, opacity: 0, "--ox": `${at.ox}px`, "--oy": `${at.oy}px`, animation: `delve-dig-ore ${over(blow, 2.4)} ease-in` } as CSSProperties}>
+          <span style={{ position: "absolute", left: at.from[0] - h * 0.25, top: at.from[1] - h * 0.25, opacity: 0, "--ox": `${at.ox}px`, "--oy": `${at.oy}px`, animation: `delve-dig-ore ${over(blow, ORE_FLIES)} ease-in` } as CSSProperties}>
             <Glyph name="ore" size={Math.round(h * 0.5)} />
           </span>
           {/* Its head's point on the block, turning about the hand that holds it, down and to the left. */}
@@ -160,8 +168,7 @@ function useDug(face: OpenFace, heard: number): { readonly n: number | null; rea
   const { before } = seen;
   useEffect(() => {
     if (before === null) return;
-    const slow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-slow")) || 320;
-    const id = setTimeout(() => setSeen((s) => ({ ...s, before: null })), slow * heard);
+    const id = setTimeout(() => setSeen((s) => ({ ...s, before: null })), slowMs() * heard);
     return () => clearTimeout(id);
   }, [before, heard]);
   return seen;

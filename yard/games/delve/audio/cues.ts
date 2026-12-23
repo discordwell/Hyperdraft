@@ -18,12 +18,14 @@ import type { BedId } from "./beds.ts";
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
   // Cards
-  "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
+  "card.laid", "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
   // The course: what the player lays and lifts, and what a Work does block by block
   "row.lay", "row.lift", "fire.wood", "fire.stone", "fire.metal",
   "course.built", "course.dug", "course.quiet", "course.loosed", "course.rang", "course.walled", "course.flat", "course.broke", "course.stood",
   "course.mended", "course.toppled", "course.cleared", "course.widened", "course.frost", "course.shied", "course.beside", "course.stoned", "course.nothing",
   "ore.pay",
+  // What a fight won gives, as it lands on the run bar
+  "gold.lands", "ore.lands",
   // The noise
   "noise.mark", "noise.tell",
   // Bodies
@@ -146,7 +148,8 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   unfired: null,
   snapped: null,
   paid: "ore.pay",
-  dugOn: "course.dug",
+  // Heard as the pick comes down and as its ore lands, which its page knows (client/won.tsx `dugOnSounds`).
+  dugOn: null,
   // A3 r1's pool's events (mechanics/types.ts COURSE_EVENTS), met at the merge of the trunk into A3's lane (2026-12-14):
   // the pool was written with no sound table to fill, and the table with no pool. Each is silent until a sound is
   // chosen for it; the card that causes it is still heard as it fires (`fireSound`).
