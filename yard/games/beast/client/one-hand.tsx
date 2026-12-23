@@ -295,8 +295,9 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
         {rungs.map((r, i) => (r.pays === "copy" ? <CopySign key={i} r={r} size={size} drawn={props.drawn} /> : <Pays key={i} r={r} size={size} />))}
         {now !== "lit" && costs !== 0 && (
           <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: whole ? 0 : phone ? 1 : 4, padding: phone ? "0 1px" : "1px 4px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)" }}>
-            <Glyph name={costs === null ? "burst" : phone ? "health" : "hold"} size={phone ? 11 : 20} />
-            {costs !== null && <>−{costs}{!phone && <Glyph name="health" size={16} />}</>}
+            {/* No cross by the minus, as under END TURN (as asked, 2026-12-23: it read as a plus): the held door says whose price it is. */}
+            <Glyph name={costs === null ? "burst" : "hold"} size={phone ? 11 : 20} />
+            {costs !== null && `−${costs}`}
           </span>
         )}
       </span>
