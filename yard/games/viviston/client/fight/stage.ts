@@ -220,7 +220,7 @@ export class Stage {
   private outlook: { readonly see: Fight; readonly key: string | null; readonly then: Fight; readonly tried: readonly Ev[]; readonly end: { readonly state: Fight; readonly events: readonly Ev[] } | null } | null = null;
   private gone = false;
   /** When somebody last did anything, and the movement being shown to one who has not. */
-  private fast = new Set<string>(); /** Seconds nobody has moved, by the real clock. */ private sat = 0; private lesson: { readonly move: Move; readonly from: number } | null = null; private said: (Line & { readonly turn: number | null }) | null = null;
+  private fast = new Set<string>(); /** Seconds nobody has moved, by the real clock. Nobody sits while a turn plays: what is shown to one who does began at a hand that had no place yet (2026-12-23). */ private sat = 0; private lesson: { readonly move: Move; readonly from: number } | null = null; private said: (Line & { readonly turn: number | null }) | null = null;
   /** Why something did not go where it was put, until the next press; and where the pointer was left after a drop: until it moves it points at nothing. */
   private refusal: (Line & Refusal & { readonly spot?: Spot }) | null = null; /** Since when it stands there. */ private refusedAt = 0; private rested: Spot | null = null;
   private readonly vista: HTMLImageElement | null;
@@ -945,7 +945,7 @@ export class Stage {
     if (this.gone) return;
     this.frame = requestAnimationFrame(this.loop);
     // The clock is the real one, so that a slow window shows fewer pictures and not a slower fight.
-    const past = Math.max(0.001, t / 1000 - this.last), dt = this.halts(Math.min(0.5, this.turns(past))); this.sat += Math.min(3, past); this.last = t / 1000; this.now += dt;
+    const past = Math.max(0.001, t / 1000 - this.last), dt = this.halts(Math.min(0.5, this.turns(past))); this.sat = this.playing === null ? this.sat + Math.min(3, past) : 0; this.last = t / 1000; this.now += dt;
     if (!this.open || this.shown === null || this.view === null || document.hidden) return;
     // She is there first; where she cannot be drawn at all, the fight begins without her.
     const coming = this.o.her.coming();
