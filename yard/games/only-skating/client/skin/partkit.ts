@@ -1,21 +1,28 @@
 import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { finish, paint, rgb, soot, weather } from './materials.ts';
+import { P } from './palette.ts';
+
+export type At = readonly [number, number, number];
 
 /**
- * A board part's picture: the thing itself as a die-cut sticker, a cream edge round it, on one plain colour. It is drawn
- * a hand's width across where a part is offered and the size of a fingernail in the run bar, so each has its own colour
- * and its own outline, and nothing small matters. What each is made of is a row of partshots.ts.
+ * A board part's picture: the thing itself, used and mended, in the paint of the stage's figures and props
+ * (materials.ts `paint`): cold light on its front, the war's rose along its back edge, the smoke lit blue behind it as it
+ * is behind her in a fight. It is drawn a hand's width across where a part is offered and the size of a fingernail in the
+ * run bar, so each has an outline of its own and one colour of its own on it, and nothing small matters. What each is
+ * made of is a row of partshots.ts.
  */
 export type PartShot = {
-  readonly ground: number;
   /** Where the lens stands: degrees round, degrees up; and the picture's tilt. */
   readonly from?: readonly [number, number];
   readonly lean?: number;
   /** How much of the round it fills. */
   readonly fill?: number;
+  /** The light that edges it from behind, where it is not the war's rose: a thing that stands by a lamp has the lamp's. */
+  readonly edge?: At;
   readonly build: (k: Kit) => void;
 };
 
-export type At = readonly [number, number, number];
 export type Paint = number | T.Material;
 type Look = { readonly at?: At; readonly turn?: At; readonly size?: number | At };
 const deg = Math.PI/180;
@@ -25,11 +32,23 @@ export const C = {
   steel: 0xb9c7d6, dark: 0x3a4250, black: 0x16181f, brass: 0xf0b93a, gold: 0xffcf3d, wood: 0xd9a25f, ply: 0xf1d6a0, grip: 0x2b2e38,
   red: 0xe2392f, orange: 0xf57c1f, yellow: 0xffd23c, green: 0x3fae5a, mint: 0x8fe0b5, blue: 0x2f7fe0, sky: 0x86cdf5, violet: 0x8a4fe0, pink: 0xff6fa8,
   cream: 0xfff4dc, white: 0xffffff, stone: 0xb6b2a6, slate: 0x5b6679, mud: 0x7a5b3c, skin: 0xe6a585, cloth: 0x5a6fb0,
+  /** Steel ground bright, and the edge it is ground to. */
+  bright: 0xe3ecf5, honed: 0xf6fbff,
 } as const;
 
-/** Metal shines, the rest is matt. */
-const SHINY = new Set<number>([C.steel, C.brass, C.gold, C.dark]);
-const paintOf = (c: Paint): T.Material => (typeof c === 'number' ? new T.MeshPhongMaterial({ color: c, shininess: SHINY.has(c) ? 90 : 14, specular: SHINY.has(c) ? 0x99a0a8 : 0x15151a, side: T.DoubleSide }) : c);
+/** The same colours as the war left them: what a part is painted with on the stage. Metals are the stage's own, which take its light. */
+const WORN = new Map<number, number>([
+  [C.steel, P.steel], [C.dark, P.iron], [C.black, P.deep], [C.brass, P.brass], [C.gold, P.brass], [C.wood, P.wood], [C.ply, P.maple], [C.grip, P.tyre],
+  [C.red, 0xb03a2c], [C.orange, 0xc06a26], [C.yellow, 0xd0a638], [C.green, 0x4c7a4a], [C.mint, 0x86b096], [C.blue, 0x3a62a0], [C.sky, 0x6f9fbc], [C.violet, 0x7d55c4], [C.pink, 0xb95f80],
+  [C.cream, P.wax], [C.white, P.alabaster], [C.stone, 0x8c8a86], [C.slate, P.slate], [C.mud, P.hide], [C.skin, P.skin], [C.cloth, P.blue], [C.bright, P.silver], [C.honed, P.edge],
+]);
+/** The stage's paint. What gives its own light is taken over in the stage's own numbers, which the film shows as they are. */
+const worn = (c: Paint): T.Material => {
+  if (typeof c === 'number') return paint(WORN.get(c) ?? c);
+  if (c instanceof T.MeshBasicMaterial && c.map === null) { const m = c.clone(); m.color = rgb(c.color.getHex()); return m; }
+  return c;
+};
+
 /** A paint that gives its own light. */
 export const glow = (c: number): T.Material => new T.MeshBasicMaterial({ color: c, side: T.DoubleSide });
 
@@ -38,7 +57,7 @@ export class Kit {
   readonly root: T.Object3D;
   constructor(root: T.Object3D = new T.Group()) { this.root = root; }
   put(geo: T.BufferGeometry, c: Paint, o: Look = {}): T.Mesh {
-    const m = new T.Mesh(geo, paintOf(c)); this.place(m, o); this.root.add(m); return m;
+    const m = new T.Mesh(geo, worn(c)); this.place(m, o); this.root.add(m); return m;
   }
   private place(m: T.Object3D, o: Look): void {
     if (o.at) m.position.set(...(o.at as [number, number, number]));
@@ -47,7 +66,8 @@ export class Kit {
   }
   /** A place of its own to build at. */
   sub(o: Look = {}): Kit { const g = new T.Group(); this.place(g, o); this.root.add(g); return new Kit(g); }
-  box(c: Paint, w: number, h: number, d: number, o: Look = {}): T.Mesh { return this.put(new T.BoxGeometry(w, h, d), c, o); }
+  /** A block, its edges a little broken so that they take the light. */
+  box(c: Paint, w: number, h: number, d: number, o: Look = {}): T.Mesh { return this.put(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d)*.12), c, o); }
   /** A round bar from a to b. */
   rod(c: Paint, a: At, b: At, r: number, r2 = r, sides = 28): T.Mesh {
     const p = new T.Vector3(...a), q = new T.Vector3(...b), m = this.put(new T.CylinderGeometry(r2, r, p.distanceTo(q), sides), c);
@@ -99,6 +119,15 @@ export class Kit {
     };
     sheet(.09, -.05, back); sheet(.03, .02, c, -.012); return k;
   }
+  /** A whole board from underneath, lying `long` along x: its paint, its two trucks and four wheels. */
+  under(c: Paint, o: Look = {}, long = 3, wide = .92, wheels: Paint = C.cream, back: Paint = C.wood): Kit {
+    const k = this.sub(o), far = long*.293, out = wide*.54, s = wide/.92; k.deck(c, long, wide, {}, back);
+    for (const u of [-far, far]) {
+      k.box(C.dark, .4*s, .46*s, .14, { at: [u, 0, .14] }); k.rod(C.steel, [u, -out-.12, .38], [u, out+.12, .38], .06*s); k.box(C.steel, .2*s, .5*s, .2, { at: [u, 0, .32] });
+      for (const y of [-out, out]) { k.rod(wheels, [u, y-.13*s, .38], [u, y+.13*s, .38], .24*s); k.rod(C.dark, [u, y-.15*s, .38], [u, y+.15*s, .38], .09*s); }
+    }
+    return k;
+  }
   /** A pair of trucks' axle with its hanger, wheels where asked, across the picture. */
   truck(c: Paint = C.steel, o: Look = {}, wheels: Paint | null = C.cream): Kit {
     const k = this.sub(o); k.box(c, .62, .12, .5, { at: [0, .42, 0] });
@@ -114,31 +143,53 @@ export class Kit {
 const hex = (n: number): string => '#'+n.toString(16).padStart(6, '0');
 
 const flat = 'varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}';
-/** The sticker: its ground, the shadow it lifts off it, the cream edge it was cut with, a dark line, and the thing. */
-const STICKER = `
-  varying vec2 p; uniform sampler2D front; uniform vec3 ground;
-  float near(vec2 at,float r){ float a=texture2D(front,at).a; for(int i=0;i<40;i++){ float t=float(i)*.15708; a=max(a,max(texture2D(front,at+vec2(cos(t),sin(t))*r).a,texture2D(front,at+vec2(cos(t),sin(t))*r*.55).a)); } return a; }
+/** The dark a thing is shown in: smoke lit from behind it, brightest where the thing stands before it, a second light low at the far side. */
+const SMOKE = `
+  varying vec2 p; uniform sampler2D front; uniform sampler2D grit; uniform vec3 haze; uniform vec3 far;
   void main(){
-    float d=length(p-vec2(.5,.62));
-    vec3 c=mix(ground*1.16+.03,ground*.74,smoothstep(.05,.75,d));
-    c=mix(c,c*.42,.8*near(p+vec2(-.012,.022),.03));
-    c=mix(c,vec3(1.,.965,.88),smoothstep(.3,.7,near(p,.032)));
-    c=mix(c,vec3(.07,.06,.1),smoothstep(.3,.7,near(p,.0105)));
-    vec4 f=texture2D(front,p); c=c*(1.-f.a)+pow(max(f.rgb,0.)/max(f.a,.001),vec3(.4545))*f.a;
+    vec2 q=p-vec2(.5,.53);
+    vec3 g=texture2D(grit,p*vec2(.31,.43)).rgb-.5;
+    // How much of the thing stands round this point: the smoke behind it glows along its outline, and the picture's corners stay dark.
+    float round=0.; vec3 glow=vec3(0.); vec2 w=vec2(.61,.79);
+    for(int i=0;i<48;i++){ float t=(float(i)+.5)/48.; w=mat2(-.737,-.676,.676,-.737)*w; vec4 f=texture2D(front,p+.15*sqrt(t)*w); round+=f.a*(1.-.6*t); glow+=max(texture2D(front,p+(.002+.05*t*t)*w).rgb-.66,0.)*(1.-.64*t); }
+    round/=33.6;
+    float smoke=1.-smoothstep(.02,.56,length(q*vec2(1.,1.08))+g.r*.16);
+    vec3 c=mix(vec3(.05,.06,.088),haze,min(1.,smoke*.72+round*.62*(1.+g.g*.8)));
+    float side=1.-smoothstep(.0,.52,length((p-vec2(.93,.2))*vec2(1.,1.35))+g.b*.14);
+    c+=far*side*.62;
+    float line=texture2D(front,p).a; for(int i=0;i<12;i++){ float t=float(i)*.5236; line=max(line,texture2D(front,p+vec2(cos(t),sin(t))*.0036).a); }
+    c*=1.-.6*line;
+    vec4 f=texture2D(front,p); vec3 thing=f.rgb/max(f.a,.001); thing=pow(max(thing,0.),vec3(.84))*1.12; c=c*(1.-f.a)+thing*f.a+glow*.023;
+    float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+    c=c*(1.-.5*dot(p-.5,p-.5))+.02*(noise-.5);
     gl_FragColor=vec4(c,1.);
   }`;
+/** The light behind a thing, and the one low at the far side. */
+export type Lights = { readonly haze: At; readonly far: At };
+/** The war's: cold behind, its rose at the side. */
+const WAR: Lights = { haze: [.27, .46, .70], far: [.42, .08, .27] };
+
+/** Prints what the lens sees over the whole of the renderer's canvas, `size` across, on the smoke. */
+export function print(renderer: T.WebGLRenderer, scene: T.Scene, lens: T.Camera, size: number, lights: Lights = WAR): void {
+  renderer.setSize(size, size, false); renderer.setClearColor(0, 0);
+  const front = new T.WebGLRenderTarget(size, size, { samples: 4 }); renderer.setRenderTarget(front); renderer.clear(); renderer.render(scene, lens);
+  const film = new T.ShaderMaterial({ vertexShader: flat, fragmentShader: SMOKE, uniforms: { front: { value: front.texture }, grit: { value: soot() }, haze: { value: new T.Vector3(...lights.haze) }, far: { value: new T.Vector3(...lights.far) } } });
+  const plane = new T.Mesh(new T.PlaneGeometry(2, 2), film); renderer.setRenderTarget(null); renderer.clear(); renderer.render(plane, lens);
+  for (const o of [plane.geometry, film, front]) o.dispose();
+  scene.traverse(o => { if (o instanceof T.Mesh) o.geometry.dispose(); });
+}
+/** Lays the war's dirt on a thing as on a figure of the stage, a hundred high; its mud stops short of the foot. */
+export function dirty(root: T.Object3D, edge?: At): void { weather(root, new T.Box3().setFromObject(root).getSize(new T.Vector3()).length()*.72, -84); finish(root, 0, 'asked', false, { light: 1.14, ...(edge === undefined ? {} : { rim: edge }) }); }
 
 /** A thing built, lit and looked at, and every point of it as the lens sees it. */
-function stand(shot: Omit<PartShot, 'ground'>): { readonly scene: T.Scene; readonly lens: T.PerspectiveCamera; readonly pts: readonly T.Vector2[] } {
+function stand(shot: PartShot): { readonly scene: T.Scene; readonly lens: T.PerspectiveCamera; readonly pts: readonly T.Vector2[] } {
   const scene = new T.Scene(), k = new Kit(); scene.add(k.root);
   shot.build(k);
-  scene.add(new T.HemisphereLight(0xffffff, 0x565a78, 1.75));
-  const key = new T.DirectionalLight(0xfff3dd, 2.1); key.position.set(-2.2, 3.4, 4.2);
-  const rim = new T.DirectionalLight(0x9fc4ff, .9); rim.position.set(3, -1, -2.5); scene.add(key, rim);
+  dirty(k.root, shot.edge);
   const [round, up] = shot.from ?? [0, 0], a = round*deg, b = up*deg, lens = new T.PerspectiveCamera(24, 1, .1, 60);
   k.root.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(k.root), mid = box.getCenter(new T.Vector3());
-  key.position.applyAxisAngle(new T.Vector3(0, 1, 0), a); lens.position.set(mid.x+9*Math.sin(a)*Math.cos(b), mid.y+9*Math.sin(b), mid.z+9*Math.cos(a)*Math.cos(b));
+  lens.position.set(mid.x+9*Math.sin(a)*Math.cos(b), mid.y+9*Math.sin(b), mid.z+9*Math.cos(a)*Math.cos(b));
   lens.lookAt(mid); lens.rotateZ((shot.lean ?? 0)*deg); lens.updateMatrixWorld(true); lens.updateProjectionMatrix();
   const pts: T.Vector2[] = [];
   k.root.traverse(o => { if (o instanceof T.Mesh) { const at = o.geometry.getAttribute('position'), v = new T.Vector3(); for (let i = 0; i < at.count; i++) { v.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).project(lens); pts.push(new T.Vector2(v.x, v.y)); } } });
@@ -152,15 +203,10 @@ export function drawPart(renderer: T.WebGLRenderer, shot: PartShot, size: number
   // The smallest round that holds all of it, set in the middle of the picture: the run bar cuts it out as a round.
   const c = new T.Vector2(); let r = 0;
   for (let i = 0, step = .5; i < 400; i++, step *= .985) { let far = pts[0]!, d = -1; for (const p of pts) { const q = p.distanceTo(c); if (q > d) { d = q; far = p; } } r = d; c.lerp(far, step*.2); }
-  const s = (shot.fill ?? .8)/r, e = lens.projectionMatrix;
+  const s = (shot.fill ?? .9)/r, e = lens.projectionMatrix;
   e.premultiply(new T.Matrix4().makeScale(s, s, 1)); e.elements[8] = e.elements[8]!+s*c.x; e.elements[9] = e.elements[9]!+s*c.y; lens.projectionMatrixInverse.copy(e).invert();
 
-  renderer.setSize(size, size, false); renderer.setClearColor(0, 0);
-  const front = new T.WebGLRenderTarget(size, size, { samples: 4 }); renderer.setRenderTarget(front); renderer.clear(); renderer.render(scene, lens);
-  const print = new T.ShaderMaterial({ vertexShader: flat, fragmentShader: STICKER, uniforms: { front: { value: front.texture }, ground: { value: new T.Color(shot.ground).convertLinearToSRGB() } } });
-  const plane = new T.Mesh(new T.PlaneGeometry(2, 2), print); renderer.setRenderTarget(null); renderer.clear(); renderer.render(plane, lens);
-  for (const o of [plane.geometry, print, front]) o.dispose();
-  drop(scene);
+  print(renderer, scene, lens, size);
 }
 
 /**
@@ -168,10 +214,12 @@ export function drawPart(renderer: T.WebGLRenderer, shot: PartShot, size: number
  * thing's own edges on the canvas's. What stands in more ways than one is framed by the first (`by`) each time, so that
  * its pictures lie over each other.
  */
-export function drawCutout(renderer: T.WebGLRenderer, shot: Omit<PartShot, 'ground'>, wide: number, by: Omit<PartShot, 'ground'> = shot): void {
+export function drawCutout(renderer: T.WebGLRenderer, shot: PartShot, wide: number, by: PartShot = shot): void {
   const frame = stand(by), box = new T.Box2().setFromPoints([...frame.pts]), size = box.getSize(new T.Vector2()), mid = box.getCenter(new T.Vector2());
   const { scene } = shot === by ? frame : stand(shot), { lens } = frame, e = lens.projectionMatrix;
   e.premultiply(new T.Matrix4().makeScale(1.96/size.x, 1.96/size.y, 1)); e.elements[8] = e.elements[8]!+1.96/size.x*mid.x; e.elements[9] = e.elements[9]!+1.96/size.y*mid.y; lens.projectionMatrixInverse.copy(e).invert();
+  // What gives its own light is painted in the film's own numbers (`glow`), so nothing is to turn them over again on the way out.
+  renderer.outputColorSpace = T.LinearSRGBColorSpace;
   renderer.setSize(wide, Math.round(wide*size.y/size.x), false); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, lens);
   drop(scene);
 }

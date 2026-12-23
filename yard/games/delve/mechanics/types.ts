@@ -390,7 +390,7 @@ export type OpOf<K extends OpName> = Extract<CourseOp, { readonly op: K }>;
  * A wall's numbers (2.5): it stands with `health` when it first fires and mends `mend` at each later fire. A3 r1 S16:
  * `fall` what it does at no health ("flat": lies flat, keeps its block, stands again at its next fire, Turf Wall;
  * absent: the tuning's `wallFlat`); `bites` the status a foe whose hit it takes gains (Gate Hurdle); `guards` Wren gains
- * Guard equal to each of its mends (Rampart); `byWall` it mends at its fire only with another wall next to it (Rampart,
+ * Guard equal to each of its mends (Rampart); `byWall` they give it only with another wall next to it (Rampart,
  * 2026-12-23); `healthPer`: after the Work it is built in, its health is `per` more for each
  * of `count` (Tailings Heap: M an ore dug), and at none it leaves the course as a wall at no health does.
  */

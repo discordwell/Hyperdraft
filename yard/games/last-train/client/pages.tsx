@@ -23,6 +23,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
+import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -45,7 +46,6 @@ import { AGAIN } from "./ran.ts";
 import { castName, closingOf } from "./said.ts";
 import { trainNow } from "./road.tsx";
 import { startPage } from "./start.tsx";
-import { refuses } from "./touch.ts";
 import type { Found } from "./find.tsx";
 import { offerOf, useComes } from "./going.ts";
 import { FindPlace, findLayout, findUnder } from "./find.tsx";
@@ -130,7 +130,7 @@ export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: 
     );
   if (props.actionKey === null)
     return (
-      <span {...why} onClick={refuses} role="img" aria-label={props.why?.title ?? props.face.name} style={{ display: "block", ...NOT_YET }}>
+      <span {...why} role="img" aria-label={props.why?.title ?? props.face.name} style={{ display: "block", ...NOT_YET }}>
         {card}
       </span>
     );
@@ -585,7 +585,7 @@ export function Shop(props: Props) {
         {s.cards.map((c, i) => {
           const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
           return (
-            <div key={`${c.card.card}-${i}`} className="col" data-zone={ZONE.shop} style={{ alignItems: "center", gap: 4 }}>
+            <div key={`${c.card.card}-${i}`} className="col" data-zone={ZONE.shop} {...whyNot(c.sold ? null : shortOf(c.price, o.run.gold))} style={{ alignItems: "center", gap: 4 }}>
               {c.sold ? (
                 <SoldSlot w={card.w} h={card.h} />
               ) : (
@@ -598,7 +598,7 @@ export function Shop(props: Props) {
         {s.relics.map((r) => {
           const k = r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic);
           return (
-            <div key={r.relic} className="col" style={{ alignItems: "center", gap: 4, width: relicW }}>
+            <div key={r.relic} className="col" {...whyNot(r.sold ? null : shortOf(r.price, o.run.gold))} style={{ alignItems: "center", gap: 4, width: relicW }}>
               {r.sold ? (
                 <SoldSlot w={relicW} h={card.h} />
               ) : k === null ? (
@@ -824,7 +824,7 @@ export function RemovalDim(props: { readonly price: number; readonly gold: numbe
   const short = props.gold < props.price;
   const tip = useTip({ title: `Removing a card costs ${props.price}`, line: short ? `You have ${props.gold}.` : "Nothing in your deck can go." });
   return (
-    <span {...tip} onClick={refuses} role="img" aria-label={`Removing a card costs ${props.price}`} className="display" style={{ ...REMOVAL_SHAPE, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", ...props.style }}>
+    <span {...tip} {...whyNot(shortOf(props.price, props.gold))} role="img" aria-label={`Removing a card costs ${props.price}`} className="display" style={{ ...REMOVAL_SHAPE, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", ...props.style }}>
       <Glyph name="junk" size={20} />
       <span>REMOVE A CARD</span>
       <Scrip n={props.price} />
@@ -856,7 +856,7 @@ export function SoldSlot(props: { readonly w: number; readonly h: number }) {
 export function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number; /** The least it stands tall: the cards beside it, on a phone. */ readonly least?: number }) {
   const tip = useTip({ title: props.why.title, line: `${props.text} ${props.why.line}` });
   return (
-    <span {...tip} onClick={refuses} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, minHeight: props.least, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
+    <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, minHeight: props.least, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
       <span style={{ width: 80, height: 80 }}>
         <Art artKey={`relic/${props.relic}`} w={80} h={80} fit="contain" />
       </span>

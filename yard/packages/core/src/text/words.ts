@@ -256,6 +256,11 @@ export type Words = {
    */
   readonly hardJunk?: string;
   /**
+   * What takes a card thrown away as a turn ends out of the deck, where a deal has that (content `DealRules`
+   * thrownIsGone): "the hatchet". A junk card only that can remove says so.
+   */
+  readonly thrownTakenBy?: string;
+  /**
    * What a junk card says before how long it lasts, a sentence: "Can't be played." Absent: how long it lasts alone, the
    * first game's, whose players know the word Junk.
    */
