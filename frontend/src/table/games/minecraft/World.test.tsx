@@ -113,4 +113,9 @@ it('all who stand in the light when the day comes burn at once', () => {
   expect(burn.beat).toMatchObject({ kind: 'burn', targets: ['a', 'b', 'c'] });
   expect((fall.board as McBoard).lanes[1].foe.mobs).toEqual([]);
   expect(more).toEqual([]);
+  const hail = [{ is: 'hurt', id: 'a', n: 3, left: 0 }, { is: 'die', id: 'a' }, { is: 'hurt', id: 'b', n: 1, left: 2 }, { is: 'hurt', id: 'c', n: 3, left: 0 }, { is: 'die', id: 'c' }];
+  const [hurt, falls, ...rest] = played({ ...page.steps[0], n: 1, by: 'you', kind: 'mine', board: before, beats: hail } as unknown as Step<McBoard>, before, minecraft.beat as never);
+  expect(['a', 'b', 'c'].map((id) => hurt.board.cards[id].health)).toEqual([0, 2, 0]); // and so it is with all that falls on a whole lane
+  expect((falls.board as McBoard).lanes[1].foe.mobs).toEqual(['b']);
+  expect(rest).toEqual([]);
 });

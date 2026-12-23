@@ -67,23 +67,31 @@ function partsOf(step: Step<McBoard>, board: McBoard): Map<Raw, Part> {
   const put = (raw: Raw, part: Part) => all.set(raw, { ...all.get(raw), ...part });
   let blow: { raw: Raw; by?: string; at?: string; blasts?: boolean; first?: Raw; met?: Raw; fell?: Raw; last?: Raw; beside: Log[]; fall: string[] } | null = null;
   const lanes = board.lanes.flatMap((l) => [...l.you.mobs, ...l.foe.mobs]);
-  const burn: string[] = [], ashes: string[] = [];
-  let lit: Raw | undefined, fell: Raw | undefined;
+  /** Who falls after the first of them falls with it. */
+  const fallsWith = (first: { fell?: Raw; fall: string[] }, raw: Raw): boolean => {
+    if (!first.fell) { first.fell = raw; put(raw, { fall: first.fall }); return false; }
+    first.fall.push(raw.id as string);
+    put(raw, { told: true });
+    return true;
+  };
+  const day = { burn: [] as string[], fall: [] as string[] };
+  let round: { first: Raw; ids: string[]; beside: Log[]; fall: string[] } | null = null; // hurt by one thing that was no blow
   for (const raw of step.beats as Raw[]) {
-    const { is, id, side, target, left } = raw as unknown as Log;
+    const { is, id = '', side, target, left } = raw as unknown as Log;
     if (is === 'burn') {
-      lit ??= raw;
-      burn.push(id!);
-      put(raw, raw === lit ? { burn } : { told: true });
+      day.burn.push(id);
+      put(raw, day.burn[0] === id ? { burn: day.burn } : { told: true });
       continue;
     }
-    if (is === 'die' && burn.includes(id!)) {
-      fell ??= raw;
-      if (raw !== fell) ashes.push(id!);
-      put(raw, raw === fell ? { fall: ashes } : { told: true });
+    if (is === 'die' && day.burn.includes(id)) { fallsWith(day, raw); continue; }
+    if (!blow && is === 'hurt') {
+      if (!round || round.ids.includes(id) || !(id in board.cards)) round = { first: raw, ids: [], beside: [], fall: [] };
+      else { round.beside.push(raw as unknown as Log); put(round.first, { beside: round.beside }); put(raw, { told: true }); }
+      round.ids.push(id);
       continue;
     }
-    if (is === 'strike' || is === 'hit') blow = { raw, by: id ?? side, at: target, blasts: is === 'strike' && blasts(board.cards[id ?? '']), beside: [], fall: [] };
+    if (!blow && is === 'die' && round?.ids.includes(id)) { fallsWith(round, raw); continue; }
+    if (is === 'strike' || is === 'hit') blow = { raw, by: id || side, at: target, blasts: is === 'strike' && blasts(board.cards[id]), beside: [], fall: [] };
     if (!blow || !/^(hurt|die|player|torch_out)$/.test(is)) continue;
     const back = (is === 'player' ? side : id) === blow.by;
     if (blow.blasts && back && blow.first) {
@@ -98,22 +106,15 @@ function partsOf(step: Step<McBoard>, board: McBoard): Map<Raw, Part> {
       put(raw, { told: true });
       continue;
     }
-    if (is === 'hurt' && id !== blow.at && blow.first !== raw && lanes.includes(id!)) {
+    if (is === 'hurt' && id !== blow.at && blow.first !== raw && lanes.includes(id)) {
       blow.beside.push(raw as unknown as Log);
       put(blow.first, { beside: blow.beside });
       put(raw, { told: true });
       continue;
     }
-    const falls = is === 'die' && (back || blow.beside.some((l) => l.id === id));
-    if (falls && blow.fell) {
-      blow.fall.push(id!);
-      put(blow.fell, { fall: blow.fall });
-      put(raw, { told: true });
-      continue;
-    }
+    if (is === 'die' && (back || id === blow.at || blow.beside.some((l) => l.id === id)) && fallsWith(blow, raw)) continue;
     if (is === 'player' && !back && blow.at !== 'you') put(raw, { from: blow.raw as unknown as Log });
     if (is === 'hurt' && id === blow.at) blow.met = raw;
-    if (falls || (is === 'die' && id === blow.at)) blow.fell = raw;
     if (blow.last) put(blow.last, { goesOn: true });
     blow.last = raw;
   }
