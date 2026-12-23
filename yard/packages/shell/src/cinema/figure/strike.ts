@@ -16,6 +16,9 @@ import { cornerOf, holderOf, isWeapon, meshesOf, settle } from "./read.ts";
 import type { Stride } from "./steps.ts";
 
 type Swing = NonNullable<Told["swing"]>;
+/** How far one stands ready for a blow (blows.ts `waits`), 0 to 1, and how much further open his breath has what is on a hinge, degrees. */
+export type Ready = { readonly far: number; readonly breath: number };
+const UNREADY: Ready = { far: 0, breath: 0 };
 type Part = keyof Pose;
 const PARTS = ["hips", "trunk", "head", "front", "back", "hand", "holds", "other"] as const satisfies readonly Part[];
 
@@ -88,8 +91,11 @@ export type Struck = {
   takes(far: number): void;
   /** Has him going down into how he sits as he lies (falls.ts `Fall.ends`), each part of him so far, out of a blow that has him `far`. */
   sinks(ends: Pose, by: NonNullable<Fallen["sinks"]>, far: number): void;
-  /** Has him in a blow, by what the stage says of it; `legs`: how much of his legs is the blow's, 0 to 1 (the rest is his walk's). */
-  strikes(blow: Blow, swing: Swing, legs: number): void;
+  /**
+   * Has him in a blow, by what the stage says of it; `legs`: how much of his legs is the blow's, 0 to 1 (the rest is his
+   * walk's); `ready`: how he stood ready for it.
+   */
+  strikes(blow: Blow, swing: Swing, legs: number, ready?: Ready): void;
   /** Has the hand that holds what is on a hinge go with it as he only stands. */
   holdsOn(): void;
   /** His feet as a stride has them, where he has knees. */
@@ -411,11 +417,11 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   }
 
   /** His pose at a moment of a blow, and how much of it is not how he stands. */
-  function poseAt(blow: Blow, { at, left, held = 0, went = 0, gone = 0, off = 0, rises = 0 }: Swing): { readonly pose: Pose; readonly on: number; readonly slid?: number } {
+  function poseAt(blow: Blow, { at, left, held = 0, went = 0, gone = 0, off = 0, rises = 0 }: Swing, { far }: Ready): { readonly pose: Pose; readonly on: number; readonly slid?: number } {
     const rest = restsBy(blow.drawn);
     if (at <= 0.5) {
       const k = 1 - (1 - at * 2) ** 2;
-      return { pose: between(rest, blow.drawn, () => k), on: k };
+      return blow.waits === undefined ? { pose: between(rest, blow.drawn, () => k), on: k } : { pose: between(between(rest, blow.waits.pose, () => far), blow.drawn, () => k), on: lerp(far, 1, k) };
     }
     // The foot he pushed off with stays where it stood as he set out, and both where they stand from the blow on, however the stage carries him.
     const behind = blow.drawn.back.ahead - went * (1 - (blow.drags ?? 0)), stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
@@ -429,19 +435,19 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   }
 
   /** How far what he has on a hinge stands open at a moment of a blow. */
-  function openAt({ jaws: opens }: Blow, { at, left }: Swing): number {
-    if (opens === undefined) return 0;
-    if (at <= 0.5) return opens.drawn * (1 - (1 - at * 2) ** 2);
-    return left >= 1 ? lerp(opens.drawn, opens.lands, (at * 2 - 1) ** SHUTS) : opens.lands * soft(left);
+  function openAt({ jaws: opens, waits }: Blow, { at, left }: Swing, { far, breath }: Ready): number {
+    const { drawn, lands } = opens ?? { drawn: 0, lands: 0 };
+    if (at <= 0.5) return lerp(far * (waits?.open ?? 0) + breath, drawn, 1 - (1 - at * 2) ** 2);
+    return left >= 1 ? lerp(drawn, lands, (at * 2 - 1) ** SHUTS) : lands * soft(left);
   }
 
   const ENDS = { weapon: /^$/, head: /^crown/, hands: /^(fist|weapon-hold|weapon-arm)/, foot: /^(shoe|leg|shin)/ } as const;
   return {
-    strikes(blow, swing, legs) {
-      const { pose: p, on, slid } = poseAt(blow, swing);
+    strikes(blow, swing, legs, ready = UNREADY) {
+      const { pose: p, on, slid } = poseAt(blow, swing, ready);
       settle(root);
       const { held = 0, left } = swing;
-      jaws?.opens(openAt(blow, swing));
+      jaws?.opens(openAt(blow, swing, ready));
       // One pull, up at once and let go by the time he is let go.
       pose(p, blow.frees === true, on, 1 - legs, slid, false, blow.takes === undefined ? null : { thing: blow.takes, pulls: Math.sin(Math.PI * Math.sqrt(held)) * left });
     },

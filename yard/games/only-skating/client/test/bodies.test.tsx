@@ -19,6 +19,11 @@ import { game } from "../../content/index.ts";
 import type { Body, BodyId } from "../bodies.ts";
 import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, hasLegs, standsIn, whoseBody } from "../bodies.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
+import type { DesignBox } from "../../../../packages/shell/src/game.ts";
+import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
+import type { LayoutOf } from "../shape.tsx";
+import { phoneLayoutOf } from "../phone/table.ts";
+import { layoutOf, placeIn } from "../table.tsx";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
 const IDS = Object.keys(BODIES) as BodyId[];
@@ -95,6 +100,43 @@ describe("the bodies out of files", () => {
     }
   });
 
+  // Regression (2026-12-23): the badge stood where the figure drawn in code ended, and lay across the head of every body out of a file, the tip of the Mummer's tuft and half of the troopers' helmets.
+  it("stands what hangs over a foe's head over all of his body, on a desk and on a phone, as he stands, breathes and guards himself", async () => {
+    const figures = new Map<BodyId, Figure>(), cases = game.content.cases as unknown as Readonly<Record<string, { readonly act: number; readonly enemies: readonly { readonly enemy: string }[] }>>;
+    const boxes = [["desk", { size: { w: 1728, h: 934 }, form: "desk" }, layoutOf], ["phone", { size: { w: 844, h: 390 }, form: "phone" }, phoneLayoutOf]] as unknown as readonly (readonly [string, DesignBox, LayoutOf])[];
+    /** How wide the badge is to either side of him, and how much one of a kind may stand under it by, in his heights. */
+    const BADGE = 0.2;
+    for (const [foe, as] of Object.entries(WHOSE) as [string, NonNullable<(typeof WHOSE)[string]>][]) {
+      const body: Body = BODIES[as.body];
+      if (body.posed) continue;
+      const figure = figures.get(as.body) ?? (await read(as.body)), ground = FEET_DROP - 0.53 / DRAWN_SHARE, strikes: Strikes = { ...STRIKES, ...body.strikes, ...as.strikes };
+      figures.set(as.body, figure);
+      // The top of him near the middle, over his soles, as a share of the height he is drawn at: three of a kind, each through his breath and his guard.
+      const tops = [0, 1, 2].map(() => {
+        const cast = stand(figure, { height: as.tall / DRAWN_SHARE, ground, turn: -33, falls: body.falls, goes: body.goes, looks: body.looks, without: as.without, strikes });
+        const near = meshesOf(cast.root).map((m) => [m, Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / 5) }, (_, i) => i * 5)] as const), at = new Vector3();
+        let top = 0;
+        const look = (): void => {
+          settle(cast.root);
+          for (const [mesh, corners] of near) for (const i of corners) if (Math.abs(cornerOf(mesh, i, at).x) < BADGE) top = Math.max(top, at.y - ground);
+        };
+        for (let t = 0; t < 4; t += 0.8) (cast.animate(1 + t, 0, 0, null, { struck: null, walked: null }), look());
+        const stood = top;
+        (cast.animate(6, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", with: "guard", held: 1 } }), look());
+        if (strikes["guard"] === "bow") expect(top, `${foe} bows`).toBe(stood);
+        return stood;
+      });
+      const fight = Object.entries(cases).find(([, c]) => c.enemies.some((e) => e.enemy === foe)), foes = fight === undefined ? [{ enemy: foe }] : fight[1].enemies;
+      for (const [name, box, of] of boxes) {
+        const laid = of(box, foes.map((e, uid) => ({ uid, enemy: e.enemy })), fight === undefined ? undefined : placeIn({ case: { id: fight[0] } } as unknown as Parameters<typeof placeIn>[0]));
+        for (const [i, f] of laid.foes.entries()) if (foes[i]!.enemy === foe) {
+          const drawn = f.height * DRAWN_SHARE, soles = f.feet.y - FEET_DROP * drawn;
+          expect(f.intent.y, `${foe} on a ${name}`).toBeLessThanOrEqual(soles - Math.max(...tops) * drawn + 2);
+        }
+      }
+    }
+  });
+
   it("has the Attendant's scraper over the floor and his coat down to his feet in all he does, with motion and without", async () => {
     const { falls, goes, strikes } = BODIES.attendant, figure = await read("attendant"), told = { struck: null, walked: null }, by = (["club", "polish", "rope"] as const);
     // Where the ends of what he carries and of his coat are: the lowest, and how far the hem is from his nearer foot.
@@ -133,6 +175,33 @@ describe("the bodies out of files", () => {
         expect(seen(cast).hem, `falls ${ms} ${runs}`).toBeLessThan(0.17);
       }
     }
+  });
+
+  it("has the Mummer's boards wide open before his cue and shut on her as it lands, wider where her line rides, his tuft on the floor in his bow, and all of him in a heap as he falls", async () => {
+    const { falls, goes, strikes } = BODIES.mummer, figure = await read("mummer"), told = { struck: null, walked: null };
+    const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } }), tipOf = (name: string): Vector3 => {
+      const bone = cast.root.getObjectByName(name)!, held = meshesOf(cast.root).find((m) => m.name === `${name}-held`)!, from = bone.getWorldPosition(new Vector3());
+      return Array.from({ length: held.geometry.getAttribute("position").count }, (_, i) => cornerOf(held, i, new Vector3())).reduce((far, p) => (p.distanceTo(from) > far.distanceTo(from) ? p : far), from);
+    };
+    /** How far the ends of the two are apart as he is so far into a blow. */
+    const gap = (using: string, at: number): number => {
+      cast.animate(1, 0, 0, null, { ...told, swing: { at, left: 1, by: "blow", with: using, held: 0, went: 0, gone: 0 } });
+      settle(cast.root);
+      return tipOf("weapon").distanceTo(tipOf("second"));
+    };
+    expect(gap("cue", 0.5)).toBeGreaterThan(0.45);
+    expect(gap("cueRiding", 0.5)).toBeGreaterThan(gap("cue", 0.5) + 0.05);
+    expect(gap("club", 0.5)).toBeLessThan(0.3);
+    for (const using of ["cue", "cueRiding", "club"]) expect(gap(using, 1), using).toBeLessThan(0.12);
+    const topOfHim = (): number => {
+      settle(cast.root);
+      return Math.max(...meshesOf(cast.root).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, new Vector3()).y)));
+    };
+    const tuft = (): number => (settle(cast.root), cast.root.getObjectByName("hang-tuft")!.getWorldPosition(new Vector3()).y);
+    cast.animate(1, 0, 0, null, { ...told, swing: { at: 1, left: 1, by: "blow", with: "guard", held: 1 } });
+    expect(tuft()).toBeLessThan(0.25);
+    for (const ms of [0, 100, 200, 300, 480, 2000]) cast.animate(2 + ms / 1000, 0, 0, null, { ...told, felled: { ms, left: 1 } });
+    expect(topOfHim()).toBeLessThan(0.6);
   });
 
   it("knows who steps in later in a fight, and has the next fight's bodies fetched before the rest of the act's", () => {
