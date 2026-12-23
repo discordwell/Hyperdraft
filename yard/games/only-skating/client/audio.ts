@@ -13,7 +13,7 @@ import type { SkateSound } from "../audio/patches.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { goesAt, rodeThere } from "./heard.ts";
-import { onSmall, thingAt } from "./life.ts";
+import { mapSeen, onSmall, thingAt } from "./life.ts";
 import type { Seen, SmallThing } from "./life.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder, mechOf } from "./shape.tsx";
@@ -22,12 +22,16 @@ import { askedOf, pressAnswered } from "./touches.ts";
 
 const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
+/** Over the page of a run lost her board rolls in alone, goes over and lies (skin/board-lies.tsx). */
+const HERS_COMES: readonly SoundAsk[] = [{ sound: "board.roll", rate: 0.86, gain: 4 }, { sound: "board.down", rate: 0.82, gain: -5, after: 840 }];
+
 /**
  * Off to the next stop, and into a fight a run is dropped into, her wheels take her there; any other page is one of the
  * zine's, turned. A fight reached by the map has its own roll in and a fight won its own end (heard.ts), and START opens the
  * introduction (`over`).
  */
-function turned(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | null {
+function turned(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | readonly SoundAsk[] | null {
+  if (to === "ending" && o?.screen.view === "over" && o.screen.result === "lost") return HERS_COMES;
   if (rodeThere()) return null;
   const dropped = droppedSound(from, to, o);
   if (dropped !== null) return dropped;
@@ -89,8 +93,8 @@ const sounds = { ...drawn, ...Object.fromEntries(HAND.map((id): [string, AudioSo
 
 /** Each small thing of the city as it is heard (life.ts). */
 const SMALL: Readonly<Record<SmallThing, SoundAsk>> = { light: { sound: "city.light" }, window: { sound: "city.shutter" }, tail: { sound: "board.down", gain: -13, rate: 1.12 }, lamp: { sound: "city.lamp" } };
-/** The pages it goes on over. */
-const SEEN: Readonly<Partial<Record<PageKind, Seen>>> = { fight: "fight", run: "map", rest: "rest", reward: "reward" };
+/** What of it goes on over a page; undefined for none. */
+const seenOn = (page: PageKind, act: number | null): Seen | undefined => (page === "run" ? mapSeen(act) : page === "fight" || page === "rest" || page === "reward" ? page : undefined);
 
 /** Out on the road, at a Shop, a Stash or a Rest the song comes out of a small radio somebody has standing there. */
 const RADIO: HeardAs = { from: 300, to: 2500, gain: -6 };
@@ -116,7 +120,7 @@ export const audio: GameAudio<Shape> = {
   heard: (page, at) => (at.boss || OPEN.includes(page) ? null : RADIO),
   mix: MIX,
   byItself: (play, now) => void onSmall((n) => {
-    const { page, busy } = now(), seen = SEEN[page];
+    const { page, at, busy } = now(), seen = seenOn(page, at.act);
     if (!busy && seen !== undefined) play(SMALL[thingAt(n, seen)]);
   }),
   page: turned,

@@ -3,13 +3,15 @@
 
 /** A searchlight goes across; a tower's windows go dark; she taps her tail down; the lamp is knocked from the road above. */
 export type SmallThing = "light" | "window" | "tail" | "lamp";
-/** Where it can be seen: the stage of a fight, the map, a Rest, the page of what a fight pays. */
-export type Seen = "fight" | "map" | "rest" | "reward";
+/** Where it can be seen: the stage of a fight, the map over the first act's lit streets or a later act's country, a Rest, the page of what a fight pays. */
+export type Seen = "fight" | "streets" | "map" | "rest" | "reward";
+/** The map of an act: only the first has windows with somebody behind them. */
+export const mapSeen = (act: number | null): "streets" | "map" => ((act ?? 1) <= 1 ? "streets" : "map");
 
 /** How long each lasts, ms. */
 const LASTS: Readonly<Record<SmallThing, number>> = { light: 2600, window: 3400, tail: 620, lamp: 3000 };
 /** What comes after what there, round and round. */
-const ROUND: Readonly<Record<Seen, readonly SmallThing[]>> = { fight: ["light", "tail"], map: ["light", "window"], rest: ["lamp", "light"], reward: ["light"] };
+const ROUND: Readonly<Record<Seen, readonly SmallThing[]>> = { fight: ["light", "tail"], streets: ["light", "window"], map: ["light"], rest: ["lamp", "light"], reward: ["light"] };
 /** One in each stretch of this long, begun within the first `WITHIN` of it, ms. */
 const EVERY = 9500, WITHIN = 2500;
 

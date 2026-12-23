@@ -610,8 +610,8 @@ describe("a tune heard from where she is", () => {
 });
 
 describe("something of the place heard by itself (GameAudio.byItself)", () => {
-  it("plays what the game asks when it asks, and knows the page that is up; nothing before the first press nor while hidden", async () => {
-    let play: ((a: { readonly sound: string }) => void) | null = null, now: (() => { readonly page: string; readonly busy: boolean }) | null = null;
+  it("plays what the game asks when it asks, and knows the page that is up and the place it is in; nothing before the first press nor while hidden", async () => {
+    let play: ((a: { readonly sound: string }) => void) | null = null, now: (() => { readonly page: string; readonly at: object; readonly busy: boolean }) | null = null;
     const p = page(table({ byItself: (does, is) => void ([play, now] = [does, is]) }));
     play!({ sound: "page" });
     expect(takes(p.world, SOUNDS.page)).toHaveLength(0);
@@ -620,7 +620,7 @@ describe("something of the place heard by itself (GameAudio.byItself)", () => {
     play!({ sound: "page" });
     await flush();
     expect(takes(p.world, SOUNDS.page)).toHaveLength(1);
-    expect(now!()).toEqual({ page: "title", busy: false });
+    expect(now!()).toEqual({ page: "title", at: { act: null, boss: false }, busy: false });
     p.world.now = 5;
     p.player.shown(false);
     play!({ sound: "page" });
