@@ -7,10 +7,11 @@ import { CallBack, Connect, drafterWords, quietWords, Said } from '../../../Gues
 import { codeOf } from '../../../memory';
 import { BookSign } from '../../../kit/icons';
 import { TableError } from '../../../api';
-import { draft, handed, keep, unkeep, whereOf, type Run } from './api';
+import { draft, handed, keep, unkeep, type Run } from './api';
 import { Build } from './Build';
 import { Over } from './Over';
 import { Pick } from './Pick';
+import { Where } from './signs';
 import { Spoils } from './Spoils';
 import './run.css';
 
@@ -96,7 +97,7 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
     <>
       <header className="t-strip" data-said={wrong || quiet ? '' : undefined}>
         <Link className="t-strip-name" to={doorOf('draft')}>Draft</Link>
-        <span className="t-strip-turn">{guest?.name && `${guest.name}: `}{run && whereOf(run)}</span>
+        <span className="t-strip-turn">{guest?.name && `${guest.name} `}{run && <Where run={run} />}</span>
         <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong ?? (quiet ? quietWords(guest!.name!, !!code) : null)}</span>
         {code && <button type="button" className="t-button t-main" onClick={() => setCalling(true)}>Call it back</button>}
         {wrong && !run && <button type="button" className="t-button" onClick={look}>Try again</button>}

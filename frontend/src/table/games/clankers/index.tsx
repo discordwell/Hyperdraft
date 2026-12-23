@@ -1,10 +1,12 @@
-import type { Step } from '../../types';
+import type { Step, Who } from '../../types';
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
+import { aheadOf, drawn, signed } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
+import { foresee } from './foresee';
 import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
 import { allDown } from './Smash';
 import lesson from './lesson.json';
@@ -45,11 +47,11 @@ function tell(step: Step<Clankers>, before: Clankers) {
   }
 }
 
-/** What all drones do is known after the first: of one that comes the sentence is told that only it has. */
-const ofItsOwn = (text: string): string => {
-  const said = text.match(/[^.]+\.?/g)?.map((x) => x.trim()) ?? [];
-  return said.length > 2 ? said.slice(2).join(' ') : said[0] ?? text;
-};
+/** What the fight as it stands, or their answer to it, would leave of a workshop: the number in the ring beside it, and on what it hangs. */
+function ahead(board: Clankers, who: Who): string | undefined {
+  const seen = foresee(board, null), on = seen.if[who];
+  return on && aheadOf(on, seen.shop[who]);
+}
 
 export default defineGame<Clankers>({
   id: 'clankers',
@@ -69,9 +71,10 @@ export default defineGame<Clankers>({
   DeckFace,
   Ending,
   terms: SAID.terms,
-  about: (card) => ({
-    text: card.text,
-    announced: card.drone ? ofItsOwn(card.text) : undefined,
+  signs: drawn,
+  about: (card, id, board) => ({
+    ...signed(card),
+    now: card.kind === 'core' ? ahead(board, id === board.you.core ? 'you' : 'foe') : undefined,
     made: card.parts?.length ? <Rows robot={card as Robot} /> : undefined,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { played } from '../../beats';
-import type { Beat, Step } from '../../types';
-import { beat, isThrough, span, spanOf, type Shown } from './words';
+import type { Beat, Move, Step } from '../../types';
+import { beat, isThrough, sayWay, span, spanOf, type Shown } from './words';
 import { breaksIn, type Lie, type Scp } from './types';
 
 const side = (side: string, hand: string[]) => ({ side, hand, hand_size: hand.length, library: 20, money: 5 });
@@ -52,4 +52,15 @@ it('is over with a break-in of theirs once the curtain is open, though its step 
   expect(breaksIn({ coming, beats: [{ kind: 'run' }, { kind: 'heat' }, { kind: 'reveal' }], board: out })).toBeNull();
   expect(breaksIn({ coming, beats: [{ kind: 'run' }, { kind: 'reveal' }, { kind: 'burn' }], board: inside })).toBeNull(); // The Concrete Saint burns two more cards after it
   expect(breaksIn({ coming: { kind: 'gain', placement: null }, beats: [], board: out })).toBeNull();
+});
+
+// A button at a door has two words and a price since 2026-12-23: what it means is told of it.
+it.each([
+  ['break', 'Chief Sato breaks it: 2', null, 'Chief Sato breaks the door for 2 money, and you walk on.'],
+  ['break', 'Break it', 'Nobody in your crew breaks a wall', 'Nobody in your crew breaks a wall.'],
+  ['way', 'The Borrowed Lock: walk past it, and it is used up', null, 'The Borrowed Lock: walk past it, and it is used up.'],
+  ['take', 'Walk on: 2 heat', null, 'Walk on: 2 heat. The door stays closed behind you.'],
+  ['close', 'Close The Night Desk: 0', null, 'It stays closed from now on. You pay nothing.'],
+])('says what %s means: %s', (kind, label, why_not, said) => {
+  expect(sayWay({ kind, label, why_not } as Move, false)).toBe(said);
 });

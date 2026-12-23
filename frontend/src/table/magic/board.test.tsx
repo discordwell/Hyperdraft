@@ -53,6 +53,14 @@ describe.each(['draft', 'mtg'])('%s, while it waits for your answer', (game) => 
   });
 });
 
+describe.each(['draft', 'mtg'])('%s, a hand on a phone', (game) => {
+  it('a creature carries its strength and toughness beside its picture, where the next card does not lie over them', async () => {
+    await sit(game, board({ you: side('p1', { creatures: ['seer'], hand: ['titan', 'blade'], hand_size: 2 }), cards: { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }), blade: card('Doom Blade', { types: ['Instant'], line: 'Instant', power: undefined, toughness: undefined, base: undefined }) } }));
+    const told = () => [...document.querySelectorAll('.t-hand-card')].map((c) => c.querySelector(game === 'mtg' ? '.ty-pt' : '.mx-face-pt')?.textContent);
+    await waitFor(() => expect(told()).toEqual(['6/6', undefined]), { timeout: 8000 });
+  });
+});
+
 describe.each(['draft', 'mtg'])('%s, when you are struck', (game) => {
   it('your life stands where it was until the blow is felt, and then goes down', async () => {
     const before = board({ stack: [], ask: null, foe: side('p2', { creatures: ['titan'] }), cards: { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) } });
@@ -119,6 +127,20 @@ describe('the draft', () => {
     await waitFor(() => expect(seen).toContain('gone'), { timeout: 6000 });
     clearInterval(look);
     expect(seen).toEqual(['whole in its lane', 'down in its lane', 'gone']);
+  });
+
+  // The critic, 2026-12-23: with Ephemerate the creature only slid to the end of its row.
+  it('who leaves and comes back at once comes down on the table again, once', async () => {
+    const down: string[] = [], lands = (e: HTMLElementEventMap['t-lands']) => void down.push(e.detail.id);
+    document.body.addEventListener('t-lands', lands);
+    const flash: Item = { id: 'eph', card: 'eph', name: 'Ephemerate', by: 'you', kind: 'spell', text: '', targets: ['seer'], x: null };
+    const cards = { ...board().cards, eph: card('Ephemerate', { types: ['Instant'], line: 'Instant', text: 'Exile target creature you control, then return it to the battlefield under its owner\'s control.', power: undefined, toughness: undefined, base: undefined }) };
+    await sit('draft', board({ active: 'you', ask: null, stack: [flash], cards }), [], 'foe');
+    now = { ...now, last: 1, steps: [{ n: 1, by: 'you', kind: 'resolve', label: 'Ephemerate happens', source: 'eph', targets: [], placement: null, undoes: null, beats: [{ kind: 'falls', source: 'eph', targets: ['seer'] }], board: board({ active: 'you', ask: null, stack: [], cards }) }] };
+    await waitFor(() => expect(down).toEqual(['seer']), { timeout: 6000 });
+    await new Promise((done) => { setTimeout(done, 500); });
+    expect(down).toEqual(['seer']);
+    document.body.removeEventListener('t-lands', lands);
   });
 
   it('shows at your creature what their ability will do to it, for as long as you are asked', async () => {

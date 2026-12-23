@@ -10,12 +10,14 @@ import { spray } from './bits';
 import { comesMs, fillsMs } from './blow';
 import { cheer, outOfCard, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
-import { slipWidth } from './layout';
+import { plate } from './layout';
 import { Drawn, Fitted, Sign, Slip, Star } from './signs';
 import type { Stood } from './Sky';
 import { drawn, list, num, type Card, type FinanceBoard } from './types';
 
 const mine = (moves: Move[], id: string, kind: string) => moves.filter((m) => m.kind === kind && m.source === id);
+
+const placesOf = (card: Card, debt: number): number => Math.max(card.credit ?? 0, card.debt ?? 0, debt);
 
 /** Its places for Debt. A red slip pays back one; one with a lock on it was taken this turn and says why it stays. An open
  *  place takes as much as fills it. But where a slip has been paid back this turn no touch borrows again: the next touch on
@@ -27,10 +29,10 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
   const moves = table.yours ? table.moves : [];
   const borrow = paid ? [] : mine(moves, id, 'borrow').filter((m) => m.why_not === null), repay = mine(moves, id, 'repay');
   const has = card.debt ?? 0, locked = card.debt_taken_this_turn ?? 0, old = has - locked;
-  const places = Math.max(card.credit ?? 0, debt, has);
+  const places = placesOf(card, debt);
   if (!places) return null;
   const back = old ? repay.find((m) => m.x === 1) : undefined, not = locked ? repay.find((m) => m.x === old + 1) : undefined;
-  const width = slipWidth(lay, room, places);
+  const { slip: width, more } = plate(lay, room, places, debt);
   const box = { '--slip': `${width || (lay.phone ? 17 : 27) * lay.u}px` } as CSSProperties;
   const put = (move: Move | undefined, key: string | number, slip: JSX.Element) =>
     move ? <MoveButton key={key} move={move} className="fi-slip-button">{slip}</MoveButton> : <span key={key}>{slip}</span>;
@@ -39,7 +41,7 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
     return (
       <span className="fi-credit" style={box}>
         {debt > 0 && put(back ?? not, 'debt', <Slip locked={will > 0 && will === debt}>{debt}</Slip>)}
-        {put(borrow[0], 'more', <Slip open className={borrow.length ? 'fi-now' : debt ? 'fi-full' : ''} />)}
+        {more && put(borrow[0], 'more', <Slip open className={borrow.length ? 'fi-now' : debt ? 'fi-full' : ''} />)}
       </span>
     );
   }
@@ -169,6 +171,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const step = (spot.fights ?? (!lined ? 0 : who === 'you' ? -1 : 1)) * (phone ? 16 : 24) * u;
   const go = table.yours ? table.moves.find((m) => (m.kind === 'send' || m.kind === 'back') && m.source === id && m.why_not === null) : undefined;
   const wide = Math.max(w * 0.86, Math.min(spot.room * 0.92, (phone ? 70 : 150) * u));
+  const { scale: fits } = plate(lay, spot.room, placesOf(card, debt), debt);
   const pin = <><Fitted name="pin" /><Stat of={`${id}.attack`} label="Attack" /></>;
   const signs = [...(card.keywords ?? []), ...(card.cannot_block_this_turn ? ['no_block'] : []), ...(card.dies_at_end_of_turn ? ['one_day'] : [])];
   return (
@@ -189,7 +192,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
         ))}
       </span>
       {signs.length > 0 && <span className="fi-signs">{signs.map((k) => <Sign key={k} of={k} />)}</span>}
-      <span className="fi-row">
+      <span className="fi-row" style={{ scale: fits < 1 ? String(fits) : undefined }}>
         {go ? <MoveButton move={go} className="fi-pin">{pin}</MoveButton> : <span className="fi-pin">{pin}</span>}
         <Credit id={id} card={card} debt={debt} lay={lay} room={spot.room} />
         <span className="fi-patch"><Stat of={`${id}.health`} label="Health" /></span>

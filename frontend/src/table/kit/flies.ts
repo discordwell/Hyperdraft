@@ -62,7 +62,17 @@ export function flies(over: HTMLElement, { of, by, good = 'up', much, late = 0, 
   }
   float.style.left = `${x(float.offsetWidth)}px`;
   within(float);
+  underStrip(float);
   return float;
+}
+
+const RISES = 54, EDGE = 6; // px `t-float` in kit.css goes up, and what its outline and its swelling need
+/** Off a number that stands high up it rises only as far as there is room: what is written at the top stays free. */
+function underStrip(float: HTMLElement): void {
+  const strip = document.querySelector('.t-strip')?.getBoundingClientRect().bottom;
+  if (!strip) return;
+  const room = (float.offsetTop - strip - EDGE) / (Number(getComputedStyle(float).scale) || 1) - float.offsetHeight / 2;
+  if (room < RISES) float.style.setProperty('--rises', `${Math.max(0, Math.round(room))}px`);
 }
 
 /** The next one lands: it makes room for it, upwards, and is gone. */

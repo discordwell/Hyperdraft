@@ -6,9 +6,7 @@ import { Life, Sign } from './marks';
 import { SAYS, span, spanOf } from './words';
 import { known, placesOf, type Card, type Lie, type Scp, type Unseen } from './types';
 
-export function Share({ unseen: { cards, monsters } }: { unseen: Unseen }) {
-  return Array.isArray(monsters) ? <>{monsters.reduce((n, m) => n + m.left, 0)} of {cards} unseen cards are monsters</> : null;
-}
+const monstersIn = ({ monsters }: Unseen): number => (Array.isArray(monsters) ? monsters.reduce((n, m) => n + m.left, 0) : 0);
 
 /** What a lie would take now, over the cards it would take it from: a range where the lies it could be are not alike. */
 export function Takes({ lies, most, hand, mine }: { lies: Lie[] | undefined; most: number; hand: number; mine: boolean }) {
@@ -50,9 +48,14 @@ export function Suspects({ unseen, lies = [], heat, mine, whole }: { unseen: Uns
   );
   return (
     <div className="scp-suspects" tabIndex={whole ? undefined : -1}>
-      <small>{mine ? 'To them it could be' : 'It could be'}</small>
+      {whole && <small>It could be</small>}
       {!whole && <span className="scp-first">{all.slice(0, first).map(one)}</span>}
-      <small><Share unseen={unseen} /></small>
+      {whole ? <small>{monstersIn(unseen)} of {unseen.cards} unseen cards are monsters</small> : (
+        <span className="scp-share">
+          {mine && <span data-say={SAYS.theirs}><Sign is="crew" />?</span>}
+          <span data-say={SAYS.unseen(monstersIn(unseen), unseen.cards, mine)}><Sign is="monster" />{monstersIn(unseen)}<i>/{unseen.cards}</i></span>
+        </span>
+      )}
       {all.length > first && <span className="scp-rest">{all.slice(first).map(one)}</span>}
     </div>
   );

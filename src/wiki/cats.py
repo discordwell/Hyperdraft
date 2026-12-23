@@ -21,7 +21,7 @@ def constants() -> dict[str, object]:
     return {
         "ROUNDS": _WORDS[E.ROUNDS], "HAND": _WORDS[E.HAND], "HALF": _WORDS[E.HALF], "MORE": _WORDS[E.MORE], "DECK": _WORDS[size],
         "LEFT": _WORDS[size - E.HAND - E.MORE],
-        "COUCH": E.Head.couch_gives, "SUN": E.SUN_POINTS, "BOWL": E.BOWL_POINTS, "HOLDS": _WORDS[E.BOWL_HOLDS],
+        "COUCH": E.Head.couch_gives, "SUN": E.SUN_POINTS, "BOWL": E.BOWL_POINTS, "HOLDS": _WORDS[E.BOWL_HOLDS], "ROOM": E.BOWL_HOLDS,
         "MANY": _WORDS[E.BOWL_HOLDS + 1], "SICK": -E.SICK_POINTS, "FULL": E.BOWL_POINTS * E.BOWL_HOLDS,
         "ILL": E.SICK_POINTS * (E.BOWL_HOLDS + 1), "SLEEK": E.SLEEK_LEADS, "KAREN": HEADS["karen"].couch_gives,
     }
@@ -91,9 +91,23 @@ MANUAL = (
         ("With Sir Reginald Loafington, where does my cat lie when it loses?", "In your sunbeam, when that is what you fought for. The winner's cat lies in theirs."),
         ("The Prima Donna wins against Greg. Who leads?", "She does."),
     ), "test_heads_as_the_wiki_tells_it"),
+    ("signs", "The signs", (
+        "A row of signs under a cat says what it does, from left to right: first when or where, then what. Point at them, or rest a finger on them, to read it in words.",
+        "When: {{rosette}}it wins, {{torn}}it loses, {{arrow}}it leads, {{nap}}it lies down, {{behind}}your house has fewer points than theirs.",
+        "Where: {{sofa}}the couch, {{sun}}the sunbeam, {{dish}}the bowl, {{quilt}}the hand. Behind a hedge it is their house: {{sofa:theirs}}their couch. "
+        "With an arrow somebody goes there: {{quilt:to}}back to the hand.",
+        "How much: {{plate:+{SUN}}}on blue it is points, {{brass:+{SLEEK}}}on brass it is how much better in a trick, {{gift:+{SLEEK}}}with a bow it is for the next cat, "
+        "{{room:{ROOM}}}on the bowl it is how many can eat there. {{plate:{SUN} each}}A small cat at the number means for each cat.",
+        "Who: {{head}}one of your cats, {{friend}}one out of the basket, {{steal}}one of theirs comes over, {{off}}one runs off, {{on}}they run on to the next place, "
+        "{{swap}}all at that place change houses, {{both}}it eats in both houses, {{home}}it stays with its owner.",
+        "And: {{signpost}}you say where, {{peek}}you see their hand, {{secret}}nobody is told the place, {{hushed}}the other cat's power does nothing.",
+    ), (
+        ("Why do the signs beside a fight go pale?", "This time they do not come true: a cat that wants to win has lost, or lies at another place."),
+        ("What does the rosette with two numbers say?", "Which number wins this trick: the one in the rosette. It is the smaller one when a Scrappy cat leads."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
-_ROUND, _PLACES, _BOWL, _BREEDS, _POWERS, _HAND, _HEADS = (_RULES + section[4] for section in MANUAL)
+_ROUND, _PLACES, _BOWL, _BREEDS, _POWERS, _HAND, _HEADS, _SIGNS = (_RULES + section[4] for section in MANUAL)
 # term, sentence, the test that plays it
 GLOSSARY = (
     ("Lead", "Play the first cat of a round, and say for which place.", _ROUND),
@@ -116,9 +130,9 @@ def _key(name: str) -> schema.CardKey:
 def build() -> schema.WikiPayload:
     numbers = constants()
     cats = sorted(CATS.values(), key=lambda c: (E.BREEDS.index(c.breed), -c.number, c.name))
-    cards = [render.card(_key(c.name).module, c.name, rules_text=c.power.text, cost=None, type_line="Cat", face_stats={"Number": c.number},
+    cards = [render.card(_key(c.name).module, c.name, rules_text=c.power.says, cost=None, type_line="Cat", face_stats={"Number": c.number},
                          icons=[c.breed.capitalize()], flavor=c.flavor, art=f"cat:{c.key}", group=c.breed.capitalize()) for c in cats]
-    cards += [render.card(_key(h.name).module, h.name, apart=True, rules_text=h.text, cost=None, type_line="Head of the house", flavor=h.flavor,
+    cards += [render.card(_key(h.name).module, h.name, apart=True, rules_text=h.says, cost=None, type_line="Head of the house", flavor=h.flavor,
                           art=f"cat:{h.key}", group=HEADS_GROUP) for h in HEADS.values()]
     return schema.WikiPayload(
         game="cats", title="Cats", rules_version=render.rules_version(numbers, cards),

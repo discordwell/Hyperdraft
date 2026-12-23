@@ -114,7 +114,9 @@ class Hearthstone(TableGame):
             if s.weapon is not None:
                 weapon = card(s.weapon)
                 cards[weapon].update(attack=s.blade[0], health=s.blade[1])
-            fire, by = _fire(g, i) if own else (0, None)
+            strikers = _strikers(g, i, me)
+            threat = _most(strikers, i) if strikers else 0
+            fire, by = _fire(strikers, i, threat) if own and strikers else (0, None)
             short = max(0, DRAWS - len(s.deck))  # cards its next turn draws that the deck has not: its oldest stones, then blood
             return {
                 "seat": SEATS[i], "class": s.cls,
@@ -123,7 +125,8 @@ class Hearthstone(TableGame):
                              can_attack=i == g.active and g.hero_ready(i) is None),
                 "power": show(s.power_id, power, bonus=0, power_cost=g.power_cost(i),
                               options=[o.text for o in power.options]),
-                "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": _threat(g, i),
+                "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": threat,
+                "threat_by_power": threat - _blows(strikers, i) if strikers else 0,
                 **({"threat_from_their_hearth": fire, "threat_from_their_hearth_by": by} if own else {}),
                 "damage_this_turn": s.hurt,
                 "mana": s.mana, "mana_next_turn": g.mana_next(i),
@@ -330,7 +333,7 @@ class Hearthstone(TableGame):
 
     def at_risk(self, game: Hearth, seat: str) -> bool:
         g, me = game.core, SEATS.index(seat)
-        return g.phase == "main" and g.sides[me].life + g.sides[me].armor <= _threat(g, me) + BLOW
+        return (strikers := _strikers(g, me, me)) is not None and g.sides[me].life + g.sides[me].armor <= _most(strikers, me) + BLOW
 
     def refuted(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
         """Whether the other side kills right after ``line``, in a deal where playing on did not see it."""
@@ -421,7 +424,7 @@ class Hearthstone(TableGame):
         for who, s, by in (("you", you, "They"), ("their hero", foe, "You")):
             if isinstance(s.get("threat"), int) and s["threat"] > 0:
                 when = "still this turn" if (board.get("active") == "you") == (s is foe) else "next turn"
-                out.append(f"  {by} can deal {s['threat']} to {who} {when} with what is in play.")
+                out.append(f"  {by} can deal {s['threat']} to {who} {when} with what is in play{' and the hero power' if s.get('threat_by_power') else ''}.")
         if isinstance(fire := you.get("threat_from_their_hearth"), int) and fire > 0:
             out.append(f"  They can deal {fire}{' more' if you.get('threat') else ''} to you with {name(you['threat_from_their_hearth_by'])}, taken back from their hearth.")
         if board.get("answers"):
@@ -444,21 +447,54 @@ def _traps(s: Side) -> dict[str, int]:
     return dict(sorted(Counter(c.key for c in unseen if c.d.is_trap).items(), key=lambda kn: CARDS[kn[0]].name))
 
 
-def _threat(g: Game, seat: int) -> int:
-    """The most that what stands on the other side can deal to this hero, in that side's turn if it is on, else in its next
-    one: the Taunts before the hero have to be killed first."""
-    foe, now = 1 - seat, g.active != seat
-    s, blows = g.sides[foe], []  # one entry a blow: to the hero, to a minion
-    for m in s.board:
-        n = g.attack_of(foe, m) - (0 if now else m.temp)
-        if now and (g.ready(foe, m) is not None or m.sick and not m.kw & CHARGE) or m.frozen or n <= 0 or g.still(m):
-            continue
-        blows += [(n, LIFE if m.kw & POISON else n)] * ((2 if m.kw & WINDFURY else 1) - (m.swings if now else 0))
-    swing = (s.blade[0] if s.weapon is not None else 0) + (s.hero_atk if now else 0)
-    if swing > 0 and not s.hero_frozen and not (now and s.swings):
-        blows.append((swing, swing))
-    walls = [(m.hp, bool(m.kw & SHIELD)) for m in g.sides[seat].board if m.kw & TAUNT and not m.kw & STEALTH and m.hp > 0]
+def _strikers(g: Game, seat: int, eyes: int) -> Optional[Game]:
+    """The turn in which the other side can next strike at this hero, the one that is on or its next one, as ``eyes`` see it; None
+    if there is none. Only what is sure counts: no card nobody has seen, and no trap on this side to save the hero."""
+    if g.phase != "main":
+        return None
+    w, _ = veiled(g, eyes)
+    w.ask, w.later = None, ()
+    own = w.sides[seat]
+    own.hearth = [x._replace(down=False) for x in own.hearth]
+    if w.active == seat:
+        w.do(END)
+    return None if w.over else w
 
+
+def _most(w: Game, seat: int) -> int:
+    """The most the side whose turn it is can deal to this hero with what stands there, its weapon and its power, on top of what it
+    has dealt by now."""
+    return max(n.sides[seat].hurt - w.sides[seat].hurt + _blows(n, seat) for n in _powered(w, seat))
+
+
+def _powered(w: Game, seat: int) -> list[Game]:
+    """``w`` as it is, and after each use of the hero power that could bring this hero down sooner, as far as its mana pays for it."""
+    foe, out = 1 - seat, [w]
+    if w.over or w.ask is not None or w.power_refusal(foe) is not None:
+        return out
+    if CARDS[w.sides[foe].cls].aim == "own":  # healing: whoever is hurt
+        s = w.sides[foe]
+        at = {m.id for m in s.board if m.hp < m.top} | ({s.hero_id} if s.life < LIFE else set())
+    else:  # the hero, or who stands before him
+        at = {w.sides[seat].hero_id, *(m.id for m in w.sides[seat].board if m.kw & TAUNT)}
+    for move in w.powers(foe):
+        if (not move.target or move.target in at) and (n := _surely(w, move)) is not None:
+            out.append(n)
+    return out
+
+
+def _blows(w: Game, seat: int) -> int:
+    """The most that is left for this hero of what can strike at him now: the Taunts before him have to be killed first."""
+    foe = 1 - seat
+    s, blows = w.sides[foe], []  # one entry a blow: to the hero, to a minion
+    for m in s.board:
+        if w.ready(foe, m) is None:
+            n = w.attack_of(foe, m)
+            hero = 0 if m.sick and not m.kw & CHARGE else n
+            blows += [(hero, LIFE if m.kw & POISON else n)] * ((2 if m.kw & WINDFURY else 1) - m.swings)
+    if w.hero_ready(foe) is None:
+        blows.append((w.hero_attack(foe),) * 2)
+    walls = [(m.hp, bool(m.kw & SHIELD)) for m in w.sides[seat].board if m.kw & TAUNT and not m.kw & STEALTH and m.hp > 0]
     return _through(tuple(sorted(blows)), tuple(walls))
 
 
@@ -478,46 +514,39 @@ def _through(left: tuple[tuple[int, int], ...], walls: tuple[tuple[int, bool], .
     return best
 
 
-def _fire(g: Game, seat: int) -> tuple[int, Optional[str]]:
-    """What the other side can deal to this hero on top of ``_threat``, in the same turn, with the one card it may take back out
-    of its hearth and play; and that card. Only what lies open counts, and only what is sure: a stone face up, the mana
-    that turn begins with, and no card that throws a die."""
-    foe = 1 - seat
-    if g.phase != "main":
+def _fire(w: Game, seat: int, threat: int) -> tuple[int, Optional[str]]:
+    """What the side whose turn it is can deal to this hero beyond ``threat`` with the one card it may take back out of its hearth
+    and play; and that card. Only what lies open counts, and only what is sure: a stone face up, the mana that turn begins
+    with, and no card that throws a die."""
+    foe, hurt = 1 - seat, w.sides[seat].hurt
+    best: tuple[int, Optional[str]] = (threat, None)
+    if not w.may_take(foe) or w.sides[seat].life <= 0:
         return 0, None
-    w, _ = veiled(g, seat)
-    w.ask, w.later = None, ()
-    s, own = w.sides[foe], w.sides[seat]
-    own.hearth = [x._replace(down=False) for x in own.hearth]  # like the sword, it does not count on a trap
-    if w.active == seat:
-        w.do(END)
-    s.hand = s.hand[:HAND_MAX - 1]  # a full hand makes room by playing one
-    if w.over or not w.may_take(foe):
-        return 0, None
-    before, hurt = _threat(w, seat), own.hurt
-
-    def dealt(n: Game) -> int:
-        return n.sides[seat].hurt - hurt + max(0, _threat(n, seat) - before)
-
-    best: tuple[int, Optional[str]] = (0, None)
-    for stone in s.hearth:
+    starts = [n for n in _powered(w, seat) if not n.over and n.ask is None]  # mana that the power has used is not lost with the stone
+    for stone in w.sides[foe].hearth:
         if stone.down:
             continue
-        taken = w.clone()
-        taken.do(Move("take", stone.card.id))
-        card = next(c for c in taken.sides[foe].hand if c.id == stone.card.id)
-        if taken.play_refusal(foe, card) is not None:
-            continue
-        for move in taken.plays(foe, card):
-            n = _surely(taken, move)
-            while n is not None:
-                best = max(best, (dealt(n), str(card.id)), key=lambda b: b[0])
-                # What it asks then is answered the worst way for the hero, but not with a card nobody has seen.
-                ask = n.ask if n.ask is not None and n.ask.seat == foe else None
-                picks = () if ask is None else ask.at or [c.id for c in ask.cards if not _unknown(c)]
-                after = [x for i in picks if (x := _surely(n, Move("pick", i))) is not None]
-                n = max(after, key=dealt, default=None)
-    return best
+        for start in starts:
+            taken = start.clone()
+            s = taken.sides[foe]
+            s.hand = s.hand[:HAND_MAX - 1]  # a full hand makes room by playing one
+            if all(x.card.id != stone.card.id for x in s.hearth):
+                continue
+            taken.do(Move("take", stone.card.id))
+            card = next(c for c in taken.sides[foe].hand if c.id == stone.card.id)
+            if taken.play_refusal(foe, card) is not None:
+                continue
+            dealt = lambda n: n.sides[seat].hurt - hurt + _most(n, seat)
+            for move in taken.plays(foe, card):
+                n = _surely(taken, move)
+                while n is not None:
+                    best = max(best, (dealt(n), str(card.id)), key=lambda b: b[0])
+                    # What it asks then is answered the worst way for the hero, but not with a card nobody has seen.
+                    ask = n.ask if n.ask is not None and n.ask.seat == foe else None
+                    picks = () if ask is None else ask.at or [c.id for c in ask.cards if not _unknown(c)]
+                    after = [x for i in picks if (x := _surely(n, Move("pick", i))) is not None]
+                    n = max(after, key=dealt, default=None)
+    return best[0] - threat, best[1]
 
 
 def _surely(g: Game, move: Move) -> Optional[Game]:

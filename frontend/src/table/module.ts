@@ -149,6 +149,8 @@ export interface GameModule<B extends Board = Board> {
   about?: (card: CardOf<B>, id: string, board: B) => About;
   /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
   signs?: (text: string) => ReactNode;
+  /** What a card does, in the signs that stand on it in place of its text: the wiki shows them over the sentence. */
+  uses?: (card: { name: string; text: string }) => ReactNode;
   /** What it means to draw from an empty deck: said to who points at a deck. */
   emptyDeck?: string;
   /** Running out of cards costs nothing here: a deck that runs low says so without alarm. */
@@ -230,6 +232,9 @@ export interface GameModule<B extends Board = Board> {
   /** The only thing that what is held can do: what the menu says of it, with its words. It was touched and is read there, so one
    * press more does it, on a phone too. Default: as every way, which a finger points out first. */
   lone?: (move: Move, board: B) => ReactNode | undefined;
+  /** A thing on the board whose one use is drawn on it, as a hero's power is: touched, it shows what it does, and touched again it does it.
+   * No menu with one line comes up; touched anywhere else, it is put back. */
+  again?: (id: string, board: B) => boolean;
   /** Of a thing that can do nothing now, and for another reason in each of its ways: the one that is said when it is touched, short, for it
    * stands there alone. Held, it is read with all of them. Default: each way with its reason, a line each. */
   refusal?: (own: readonly Move[]) => string;
