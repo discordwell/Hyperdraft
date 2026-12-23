@@ -39,7 +39,7 @@ import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
 import { miniatureOn } from "./book/Leaf.tsx";
 import { useMeanings } from "./pages/meaning.tsx";
-import { aimed as aimedAt, alone, did, dry, laid, spoken, would } from "./stage/castnow.ts";
+import { aimed as aimedAt, alone, did, dry, laid, meant, spoken, would } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
 import { useStanding } from "./stand.ts";
 import { Slip } from "./stage/Slip.tsx";
@@ -216,6 +216,14 @@ const FOE_RING: CSSProperties = { borderWidth: 4, borderColor: "var(--focus)", o
 const ASIDE = 300;
 /** From the page's top to the foot of two rows of signs, one over the other, under the painted border. */
 const TWO_ROWS = 112;
+/** A sign over a foe: it swells as what it says begins, and is gone at the contact. */
+const SIGN = {
+  stands: { scale: "1", opacity: 1, transition: "opacity 160ms ease-out, scale 160ms ease-out" },
+  lit: { scale: "1.3", opacity: 1, transition: "scale 110ms ease-out" },
+  gone: { scale: "0.9", opacity: 0, visibility: "hidden", transition: "opacity 70ms linear, scale 70ms linear, visibility 0s 70ms" },
+} as const satisfies Readonly<Record<string, CSSProperties>>;
+/** Of several blows as many as are still to land. */
+const fewer = (i: Intent | null, left: number): Intent | null => (i === null || left < 1 ? i : { ...i, chips: i.chips.map((c) => (c.glyph === "hit" && c.times > left ? { ...c, times: left } : c)) });
 /** The signs of a blow that does not come as things stand. */
 const PALE: CSSProperties = { filter: "saturate(.25)", opacity: 0.8 };
 
@@ -326,6 +334,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const painted = useSyncExternalStore(laid.subscribe, laid.get, laid.get);
   useLayoutEffect(() => quiet.falls(true), []);
   const hardens = useSyncExternalStore(dry.subscribe, dry.get, dry.get);
+  const signed = useSyncExternalStore(meant.subscribe, meant.get, meant.get);
   // The Shell the card pointed at would leave her in: her body and the bar show it.
   const pointed = heldUid ?? read, plays = pointed === null || m.shown !== null ? undefined : m.legal.find((x) => x.action.t === "play" && (x.action.card as unknown as number) === pointed), worn = encounterOf(m.obs)?.block ?? 0;
   const wears = plays === undefined ? undefined : (m.obs as Tried | null)?.wears?.[plays.key as string], adds = wears === undefined || wears <= worn ? null : wears, most = viewOf(encounterOf(m.obs) ?? {})?.holds ?? 30;
@@ -461,20 +470,24 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const next = then?.enemies.find((x) => x.uid === e.uid) ?? e;
         const turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
         // A foe with two blows shows both: the one that comes as things stand, and small beside it the other. They change places as she does.
-        const either = (o as Tried).otherwise ?? null, two = either !== null && either.foes.includes(e.uid) && !enc.intentsHidden;
+        // Its sign as the turn is told: the one it comes with goes as it is done, and her turn begins with the next.
+        const told = o !== m.obs, comes = told && signed.next, page = comes ? m.obs! : o, on = comes ? encounterOf(m.obs) : enc, does = !comes ? e : on?.enemies.find((x) => x.uid === e.uid);
+        const goes = !told ? null : does === undefined || signed.over || signed.done.includes(enemyId(e.uid)) ? "gone" : signed.at === enemyId(e.uid) ? "lit" : null;
+        const either = (page as Tried).otherwise ?? null, two = either !== null && either.foes.includes(e.uid) && on?.intentsHidden !== true;
         const flips = two && then !== null && next !== e && next.intent?.name !== e.intent?.name;
-        const across = !two ? null : flips ? landing(intentOf(e.intent, false), e, enc) : ((x) => (x === undefined ? null : landing(intentOf(x.intent, false), x, either.enc)))(either.enc.enemies.find((x) => x.uid === e.uid));
+        const across = !two || goes !== null ? null : flips ? landing(intentOf(e.intent, false), e, enc) : ((x) => (x === undefined ? null : landing(intentOf(x.intent, false), x, either.enc)))(either.enc.enemies.find((x) => x.uid === e.uid));
         const bare = flips || (then !== null && two) ? true : (v?.block ?? enc.block) === 0;
         const left = (e.traits ?? []).find((t) => t.id === "bodiesLeft")?.n;
         const plate = enemyPlate(turned || flips ? next : e, v, enc.intentsHidden, (o as Tried).counts, then ?? enc, phone);
+        const sign = comes && does !== undefined && on !== null ? enemyPlate(does, null, on.intentsHidden, [], on, phone).intent : goes === "lit" ? fewer(plate.intent, signed.left) : plate.intent;
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={[...traitChips(e).map((t) => `${t.title}: ${t.tip}`), plate.tip ?? ""].join(" ")} rect={bodyRect(f)} />
             <Slip f={f} statuses={plate.statuses} still={o === m.obs} />
-            <div data-tip-clear="" style={{ position: "absolute", left: f.intent.x, top: across === null || aside || phone ? f.intent.y : Math.max(f.intent.y, l.window.y + TWO_ROWS), transform: `translate(-50%, -100%)${phone && two && enemies.length > 2 ? " scale(.82)" : ""}`, transformOrigin: "50% 100%", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", alignItems: "center", gap: 4 }}>
+            <div data-tip-clear="" style={{ position: "absolute", left: f.intent.x, top: across === null || aside || phone ? f.intent.y : Math.max(f.intent.y, l.window.y + TWO_ROWS), transform: `translate(-50%, -100%)${phone && two && enemies.length > 2 ? " scale(.82)" : ""}`, transformOrigin: "50% 100%", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", alignItems: "center", gap: 4, ...(goes === null ? SIGN.stands : SIGN[goes]) }}>
               {two && <span role="img" aria-label={bare ? "Soft" : "In Shell"} style={{ display: "inline-grid", placeItems: "center", width: 26 * signs, height: 26 * signs, borderRadius: 6, background: "var(--chip)", color: "var(--on-chip)" }}><Glyph name={bare ? "soft" : "guard"} size={22 * signs} /></span>}
-              <IntentRow figure={plate.figure} intent={plate.intent} u={two ? signs : 1} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: enemies.length > 1 ? "1.2" : two ? "1.45" : "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)", ...(two ? { marginLeft: 22 } : {}) } : {}) }} />
-              {missing(plate.intent) && <Misses />}
+              <IntentRow figure={plate.figure} intent={sign} u={two ? signs : 1} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: enemies.length > 1 ? "1.2" : two ? "1.45" : "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)", ...(two ? { marginLeft: 22 } : {}) } : {}) }} />
+              {missing(sign) && <Misses />}
               {/* Beside it, or over it from the same edge, and out of the row, so that the blow that comes stands over its beast. While the moult is pointed at, what comes after it is all there is to see. */}
               {across !== null && then === null && <span style={{ position: "absolute", ...(aside ? { left: "calc(100% + 10px)", bottom: 0 } : { left: 0, bottom: "calc(100% + 5px)" }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} phone={phone} /></span>}
             </div>

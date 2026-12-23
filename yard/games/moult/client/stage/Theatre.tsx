@@ -15,7 +15,8 @@ import { GROUNDS } from "../book/pictures.ts";
 import { ahead, stays } from "./ahead.ts";
 import { imageOf } from "./fetched.ts";
 import { BOOK } from "./bestiary.ts";
-import { aimed, alone, castNow, did, dry, laid, spoken, would } from "./castnow.ts";
+import { aimed, alone, castNow, did, dry, laid, meant, spoken, would } from "./castnow.ts";
+import { STAND, meantAfter } from "./meant.ts";
 import { CAST, Company } from "./company.ts";
 import { flatPainter } from "./flat.ts";
 import { numbersIn } from "./numbers.ts";
@@ -129,6 +130,7 @@ function Stage(props: StageProps) {
       tell(now);
       return company.placed(now) && (levelOf(latest.current.motion()) === "off" || clock.now() - told >= 260);
     });
+    let landed = Number.NEGATIVE_INFINITY;
     const unsubscribe = replay.subscribe((d) => {
       // Said too where the player has gone on before it played: it holds nothing up.
       if (d.beats.some((b) => b.beat === "card" && b.to === "hand")) quiet.falls(false);
@@ -140,6 +142,8 @@ function Stage(props: StageProps) {
           company.beat(b, t, dur);
           if (b.beat === "own" && b.move.startsWith("says:")) spoken.say({ who: b.who, words: b.move.slice(5) }, clock.now());
           if (b.beat === "own" && b.move === "hardens") dry.set(true);
+          meant.set(meantAfter(meant.get(), b, t - landed < 24));
+          if (b.beat === "hit") landed = t;
           if (b.beat === "hit" && b.who === CAST) castNow.loses(b.amount);
         }
         alone.set(company.won);
@@ -155,7 +159,7 @@ function Stage(props: StageProps) {
       const playing = replay.progress() !== null;
       company.place(p.scene, time.now(), playing);
       if (!company.won) alone.set(false);
-      if (!playing) { castNow.loses(null); castNow.is(undefined); dry.set(false); }
+      if (!playing) { castNow.loses(null); castNow.is(undefined); dry.set(false); meant.set(STAND); }
       if (p.frozen && !playing && p.holding?.() !== true) company.snap();
       // Whoever the fight begins with is fetched before the step has brought them on, how they wait before how they strike.
       const arts = [...new Set([...p.scene.figures.map((f) => f.art), ...began(wordAt(p.scene.figures.find((f) => f.id === "player")?.mood?.["fight"]).split(":")[2] ?? "").map((e) => `enemy/${e.enemy}`)])];
@@ -193,6 +197,7 @@ function Stage(props: StageProps) {
       unaimed();
       unshown();
       dry.set(false);
+      meant.set(STAND);
       replay.setReach(null);
       replay.setGoing(null);
       replay.setPlaced(null);

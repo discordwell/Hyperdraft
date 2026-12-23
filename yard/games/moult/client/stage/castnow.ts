@@ -3,6 +3,8 @@
 // `castNow`: what the cast before her has lost in the step that plays: the page's own number of it is the step's first until the step
 // is over, and the plate under it counts down as each blow lands.
 
+import { STAND, type Meant } from "./meant.ts";
+
 let lost = 0, place: "lies" | "stands" | null | undefined;
 const heard = new Set<() => void>();
 
@@ -97,6 +99,8 @@ function shared<T>(first: T): { readonly get: () => T; readonly subscribe: (f: (
 export const dry = shared(false);
 /** The Shell the card pointed at would leave her in; null for none. */
 export const would = shared<number | null>(null);
+/** What stands over each foe of what it means to do, in the step that plays. */
+export const meant = shared<Meant>(STAND);
 
 let gone = false;
 const told = new Set<() => void>();
