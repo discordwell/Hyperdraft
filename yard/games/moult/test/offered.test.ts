@@ -29,12 +29,6 @@ describe("a relic that what she owns makes empty", () => {
       });
     }
   }
-
-  it("a relic for hits that miss waits until something of hers makes one miss", () => {
-    const without = begun(1), silk = begun(1, ["silk"]);
-    expect(relicPool(game, without.run, EVERY)).not.toContain("blanket");
-    expect(relicPool(game, silk.run, EVERY)).toContain("blanket");
-  });
 });
 
 /** Runs that stand at a stop of this kind with relics in sight, each come to from the first morning. */

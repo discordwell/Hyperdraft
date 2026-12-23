@@ -6,7 +6,8 @@
 import type { CaseId, Condition, Op, RelicDef, RelicId, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
 import { TUNING } from "../mechanics/moult.ts";
-import type { Asks } from "../mechanics/things.ts";
+import { MOULT } from "../mechanics/kinds.ts";
+import type { Asks, ThingCount } from "../mechanics/things.ts";
 import { HEAVY, thing, thingDoes } from "../mechanics/things.ts";
 import { atLeast, cracked, does, energy, heal, isSoft, just, left, might, next, on, own, rule, shell, strike, turnEnd, when, worn } from "./cards/kit.ts";
 
@@ -35,7 +36,7 @@ export const relics: readonly RelicDef[] = [
   relic("stone", "Stomach Stone", "common", "When you shed 15 Shell or more, gain 8 straight after.", [on("moulted", [shell(8)], atLeast(own("shedLast"), 15))], { emptiedBy: ["grease"] }),
   relic("token", "Rag-and-Shell Token", "common", "When you win a fight, gain gold equal to the biggest shell you shed in it.", [thing("token")], { emptiedBy: ["grease"] }),
   relic("bud", "Spare Bud", "common", "You have a fifth limb, and draw a card more each turn for it.", [thing("bud")]),
-  relic("peg", "Claw Peg", "common", "When you lose a limb, gain 6 Shell.", [on("limb", [shell(6)])]),
+  relic("peg", "Claw Peg", "common", "The first hit each fight that would take health takes a limb instead. When you lose a limb, gain 6 Shell.", [thing("peg"), on("limb", [shell(6)])]),
   relic("jack", "Boot-jack", "common", "Moulting costs no energy while you wear 10 Shell or less.", [thing("jack", 10)], { emptiedBy: ["horn", "key", "grease"] }),
   relic("gauge", "Brass Gauge", "common", `End your turn in ${HEAVY} Shell or more and gain 1 energy next turn.`, [turnEnd([next(energy(1))], atLeast(worn, HEAVY))], { emptiedBy: ["grease"] }),
   relic("steel", "Butcher's Steel", "common", "Might counts twice in the first attack you play each turn.", [thing("steel", 1)], { emptiedBy: ["lodger"] }),
@@ -45,17 +46,17 @@ export const relics: readonly RelicDef[] = [
   relic("aniseed", "Aniseed Bag", "common", "When you moult, every foe is Cracked 1.", [on("moulted", [cracked(1, "allEnemies")])], { emptiedBy: ["grease"] }),
 
   // ---- uncommon --------------------------------------------------------------------------------------------------------
-  relic("splint", "Withy Splint", "uncommon", "When a limb grows back, gain 1 energy.", [on("regrown", [energy(1)])], { emptiedBy: ["grease"] }),
-  relic("moss", "Moss Bandage", "uncommon", "A limb you have lost grows back at the start of each turn.", [thing("moss", 1)]),
-  relic("couple", "Two Collars", "uncommon", "Damage left over from a kill goes on to another foe.", [thing("couple")]),
-  relic("blanket", "Drover's Blanket", "uncommon", "A hit that misses you lands on the foe that threw it.", [on("missed", [strike(came)])], { misses: true }),
-  relic("shoehorn", "Shoehorn", "uncommon", "You can moult while you are Soft.", [thing("shoehorn")]),
+  relic("splint", "Withy Splint", "uncommon", "When a limb grows back, gain 1 energy. Your first moult in a fight grows one more.", [on("regrown", [energy(1)]), on("moulted", [thingDoes("splint")])], { emptiedBy: ["grease"] }),
+  relic("moss", "Moss Bandage", "uncommon", "A limb you have lost grows back at the start of each turn. When you win a fight, heal what the first hit to hurt you took.", [thing("moss", 1), on("hurt", [thingDoes("dress", came)]), won([heal(just({ count: "mech", id: MOULT, of: "wound" satisfies ThingCount }))])]),
+  relic("couple", "Two Collars", "uncommon", "Damage left over from a kill goes on to another foe. A foe left alone, or met alone, is Cracked 2.", [thing("couple", 2)]),
+  relic("blanket", "Drover's Blanket", "uncommon", "The first hit of each fight misses you. A hit that misses you lands on the foe that threw it.", [thing("lure"), on("missed", [strike(came)])]),
+  relic("shoehorn", "Shoehorn", "uncommon", "You can moult while you are Soft, as if you wore 10 Shell.", [thing("shoehorn", 10)]),
   relic("apron", "Butcher's Apron", "uncommon", "Health a hit takes from you counts as Shell shed in your next moult.", [on("hurt", [thingDoes("apron", came)]), on("moulted", [thingDoes("apronPays")])], { emptiedBy: ["grease", "lodger"] }),
   relic("cover", "Oilcloth Cover", "uncommon", `You walk into each fight with the Shell you had left from the last, on top of the usual ${TUNING.wears}.`, [thing("cover")], { emptiedBy: ["grease", "cuirass"] }),
   relic("sinkers", "Lead Sinkers", "uncommon", `While you wear ${HEAVY} Shell or more, your hits deal 4 more damage.`, [thing("sinkers", 4)], { emptiedBy: ["grease"] }),
   relic("grindstone", "Knife-grinder's Wheel", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })], { emptiedBy: ["bolt"] }),
   relic("cord", "Trophy Cord", "uncommon", "For each hard fight you win from now on, your first moult in a fight gives 2 more Might.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease", "lodger"] }),
-  relic("gaff", "Gaff", "uncommon", "Attacks that cost nothing deal 4 more damage.", [thing("gaff", 4)]),
+  relic("gaff", "Gaff", "uncommon", "The first attack you play each fight costs nothing. Attacks that cost nothing deal 4 more damage.", [thing("gaff", 4)]),
   relic("irons", "Climbing Irons", "uncommon", "On the road you can go to any stop in the next row.", [change("anyStop", { set: 1 })]),
 
   // ---- the shop's own --------------------------------------------------------------------------------------------------
