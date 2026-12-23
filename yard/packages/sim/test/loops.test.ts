@@ -1,15 +1,14 @@
-// The loop finder (src/loops.ts): with rule 160 lifted it sees a loop as a
-// turn above 30 plays, shrinks it to the cards that make it, and agrees with
-// part 1 lint 12 (core loops.ts) on the loops that paid before Black Coffee
-// and Under the Table took Exhaust.
+// The search for turns without end (src/loops.ts), with the limit on cards a turn lifted: a turn counts if it goes on at
+// no cost and adds something each time round, and it is shrunk to the pieces that make it.
 
 import { describe, expect, it } from "vitest";
-import { caseId, loopOf } from "@yard/core";
-import { LOOP_PLAYS, applyOverrides, longestTurn, loopKey, loops, energyGained, minimize, parseEntry, probeDefaults } from "../src/index.ts";
+import { loopOf } from "@yard/core";
+import type { Game } from "@yard/core";
+import { probe1 } from "../../content-probe/src/index.ts";
+import { LoopFinder, applyOverrides, manifestOf } from "../src/index.ts";
+import { endlessLines } from "../src/loops-run.ts";
 import { noir } from "./fixtures/first-game.ts";
 
-const base = probeDefaults(noir);
-const deck = (...cards: string[]) => ({ cards: cards.map(parseEntry), relics: [] });
 /**
  * The game as it was before the loop ruling: neither card Exhausts, and Black
  * Coffee draws 2 (3 upgraded), as it did until the bill cut it to 1 (2026-12-03).
@@ -21,37 +20,56 @@ const before = applyOverrides(noir, {
     ...([["base", 2], ["upgraded", 3]] as const).map(([f, n]) => ({ path: ["cards", "black_coffee", f, "effect"], value: [{ op: "setDrunk", n: 0 }, { op: "draw", n }] })),
   ],
 });
+const endless = (game: Game, ...pieces: string[]): readonly string[] | null => {
+  const finder = new LoopFinder(game);
+  const got = finder.endless(pieces);
+  return got === null ? null : [...finder.shrink(got)!.pieces].sort();
+};
 
-describe("the loop finder", () => {
-  it("sees Pick the Lock and Night Owl play past 30 with rule 160 lifted, and nothing pays for it", () => {
-    const p = longestTurn(noir, deck("pick_the_lock", "night_owl"), base);
-    expect(p.plays).toBeGreaterThan(LOOP_PLAYS);
-    expect(energyGained(p)).toBe(0);
+describe("a turn without end", () => {
+  it("is none where the cards go round and add nothing, and is one beside a card that adds, without the cards it can do without", () => {
+    expect(endless(noir, "pick_the_lock", "night_owl")).toBeNull();
     expect(loopOf(noir.content, ["pick_the_lock", "night_owl"])).toBeNull();
+    expect(endless(noir, "pick_the_lock", "pick_the_lock", "night_owl", "connections", "duck", "jab")).toEqual(["connections", "jab", "night_owl", "pick_the_lock"]);
   });
 
-  it("shrinks a deck that loops to the cards that make the loop", () => {
-    // In a case where all five loop too; the probe's own case, the one with the most health in it, moves with the content.
-    const there = { ...base, caseId: caseId("ninth_street_shakedown") };
-    const five = deck("jab", "pick_the_lock", "duck", "night_owl", "haymaker");
-    expect(loops(noir, five, there)).toBe(true);
-    const small = minimize(noir, five, there);
-    expect(loopKey(small)).toBe("night_owl + pick_the_lock");
+  it("was one with two copies of Under the Table, and with Black Coffee and Bourbon, before they took Exhaust, and is none now", () => {
+    for (const cards of [["under_the_table", "under_the_table"], ["black_coffee", "bourbon+"]]) {
+      expect(loopOf(before.content, cards.map((c) => c.replace("+", "")))).not.toBeNull();
+      expect(endless(before, ...cards, "jab")).toEqual(expect.arrayContaining(cards));
+      expect(endless(noir, ...cards, "jab")).toBeNull();
+    }
+  });
+});
+
+describe("the search", () => {
+  // The starting card that draws keeps its price when upgraded, or it goes on for ever beside any free blow.
+  const pack = applyOverrides(probe1, { tuning: [], content: [{ path: ["cards", "b_look", "upgraded", "cost"], value: 1 }] });
+  const { cards } = pack.content;
+  const giver = Object.values(cards).find((c) => c.type === "skill" && c.base.cost === 0 && c.base.effect.some((o) => o.op === "gainEnergy"))!;
+  const drawer = Object.values(cards).find((c) => c.rarity !== "starter" && c.type === "skill" && c.base.effect.every((o) => o.op === "draw" && o.n === 2))!;
+  const found = (game: Game): readonly (readonly string[])[] => {
+    const finder = new LoopFinder(game);
+    finder.measure(1);
+    expect([giver, drawer].map((c) => finder.feeds.has(`${c.id}+`))).toEqual([true, true]);
+    const { all, decks } = finder.search(1, 0, 1);
+    // Every feeder alone and beside every other piece, and the first decks of several.
+    let n = all - 7_500;
+    const out: (readonly string[])[] = [];
+    for (const f of decks) {
+      if (f !== null) out.push([...new Set(finder.tell(f)!.pieces.map((p) => p.replace("+", "")))].sort());
+      if (--n === 0) break;
+    }
+    return out;
+  };
+
+  it("finds a card that gives energy beside one that draws, by playing them, and nothing once the first is played once a fight", { timeout: 120_000 }, () => {
+    expect(found(pack)).toContainEqual([giver.id, drawer.id].sort());
+    const mended = applyOverrides(pack, { tuning: [], content: ["base", "upgraded"].map((f) => ({ path: ["cards", giver.id, f, "keywords"], value: ["exhaust"] })) });
+    expect(found(mended)).toEqual([]);
   });
 
-  it("found two copies of Under the Table gaining energy every play before it took Exhaust, and finds no loop now", () => {
-    const old = longestTurn(before, deck("under_the_table", "under_the_table"), base);
-    expect(old.plays).toBeGreaterThan(LOOP_PLAYS);
-    expect(energyGained(old)).toBeGreaterThan(0);
-    expect(loopOf(before.content, ["under_the_table"])).not.toBeNull();
-    expect(longestTurn(noir, deck("under_the_table", "under_the_table"), base).plays).toBeLessThanOrEqual(LOOP_PLAYS);
-  });
-
-  it("found Black Coffee and an upgraded Bourbon gaining energy every cycle before Black Coffee took Exhaust, and finds no loop now", () => {
-    const old = longestTurn(before, deck("black_coffee", "bourbon+"), base);
-    expect(old.plays).toBeGreaterThan(LOOP_PLAYS);
-    expect(energyGained(old)).toBeGreaterThan(0);
-    expect(loopOf(before.content, ["black_coffee", "bourbon"])).not.toBeNull();
-    expect(longestTurn(noir, deck("black_coffee", "bourbon+"), base).plays).toBeLessThanOrEqual(LOOP_PLAYS);
+  it("says of a game with rules of its own that it is not looked at", async () => {
+    expect(await endlessLines(manifestOf("broadside"), { seconds: 1, workers: 1, seed: 1 })).toEqual([expect.stringContaining("not looked for")]);
   });
 });
