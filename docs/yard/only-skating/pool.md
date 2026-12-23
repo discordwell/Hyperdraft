@@ -116,7 +116,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
-| **Primo** | flip | rare | 0, a flip, +2 | Lose 1 health for each other flip on the bar. This is back in your hand. | two flips | One more? |  |
+| **Primo** | flip | rare | 0, a flip, +2 | Lose 1 health for each other flip on the bar. This is back in your hand. Never stale. | two flips | One more? |  |
 | **Getting Warmer** | none | common | Style, 1 | When you land, your next line starts with 3 points for each landing this fight. | 5 points | Each landing makes the next one bigger. |  |
 | **Barricade** | grind | common | 1, a grind, +3 | Gain 6 Block for each foe standing. | Ride: gain it again. | A wall as wide as the room. | `foes` |
 | **Call It a Night** | none | common | 0, joins no line | Discard your hand to draw that many more cards and gain 1 more energy next turn. | 1 more card and 1 more energy for each card | Gives up this turn for the next. | the price in hand |
@@ -436,6 +436,15 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - Cannonball gives each foe the whole landing, against that foe's own Block. Nothing carries on. It is one landing, and each foe it fells counts.
 - Hair Trigger lands once the third trick has done all it says. `third` fires before a card's own words today, so the landing has to wait for them.
 - Kick Out lands in the foes' turn. The line is gone, so the rest of that turn takes no Grip and causes no fall.
+
+**Done again** (`line/stale.ts`)
+
+- The very same card again in one line counts half, then a quarter, then for nothing: its points, its symbols, its Block and what its words give. Halves round up, so one symbol is laid twice. The cards it draws, the energy it gives and what it only moves about stay whole.
+- A card that happens again (Twin Tail, Déjà Vu, Encore) counts as its play did and uses nothing up.
+- Everything is fresh with the next line. A line ridden on is the same line, and a landing in the middle of a turn freshens nothing until the turn is over.
+- A trick past its last step is no trick: it counts for no golden hand, no third trick and nothing that counts tricks.
+- Only Primo is never stale. Its price grows by a health each time, so it ends by itself. A card like it needs a price no loop gives back; energy and cards are none, and neither is what Bail Money forgives, so she pays what her own cards ask with it too.
+- `players/loops.ts` looks for a line that still adds past its fourth lap, with every card, Style and part.
 
 **What stays**
 

@@ -9,6 +9,8 @@ import { game as pack } from "../content/index.ts";
 import { lineObserve } from "../mechanics/line/observe.ts";
 import { edit, endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
 import type { LineView } from "../mechanics/types.ts";
+import type { Asked } from "../players/loops.ts";
+import { askAll, everyLoop, goOn, loopFight } from "../players/loops.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
 const game = withTestFoes(pack);
@@ -103,5 +105,27 @@ describe("Bail Money", () => {
   it("does not pay the health a card asks", () => {
     const s = edit(game, times(at(["primo"], [], ["bail_money"]), "primo", 3).at(-1)!, (es) => void (lineIn(game, es.state).bailed = true));
     expect(s.run.hp - again(s, "primo").run.hp).toBe(3);
+  });
+});
+
+describe("a line that goes on for ever", () => {
+  // Primo is never stale: each play costs a health more than the one before, so it is her health that ends it.
+  const adding = (asked: readonly Asked[]): readonly string[] =>
+    asked.flatMap((a) => {
+      const r = askAll({ ...a, cards: a.cards.filter((c) => !c.startsWith("primo")) });
+      return Object.keys(r.adds).length === 0 ? [] : [`${r.asked.cards.join(" ")} ${r.asked.parts.join(" ")}: ${JSON.stringify(r.adds)}`];
+    });
+  it("adds nothing after its fourth lap, whatever cards come round in it", { timeout: 240_000 }, () => {
+    expect(adding(everyLoop(false).filter((a) => a.cards[0]!.endsWith("+")))).toEqual([]);
+  });
+  it("nor with any Style, nor with any part", { tags: ["sweep"], timeout: 3_600_000 }, () => {
+    expect(adding(everyLoop(true))).toEqual([]);
+  });
+  it("Primo's costs a health more each time round, with Bail Money behind it too", () => {
+    for (const parts of [[], ["bail_money"]]) {
+      // Twelve of them cost 66 of her 70 health; the next is paid with all her coin, and four more with the 66 health it buys.
+      const primos = goOn(loopFight(["scout", "scout", "primo"], parts), 150).played.filter((k) => k === "primo").length;
+      expect(primos).toBe(parts.length === 0 ? 12 : 17);
+    }
   });
 });
