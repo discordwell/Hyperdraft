@@ -61,18 +61,16 @@ describe("the stage", () => {
   });
 
   // Regression (2026-12-03): the `arrived` cue runs before React places the new enemy, so the skeleton's arrive() found no figure and arrivals never moved.
-  it("walks an arriving enemy in from the right edge, out of the dark", () => {
+  it("brings an arriving enemy in from where he comes, in his own colours", () => {
     const m = firstEncounter();
     endTurnEmpty(m);
     m.settle();
     const arrival = m.cues.find((c) => isArrival(c.d));
     expect(arrival, "the Scene's second Ragpicker").toBeDefined();
     const uid = (arrival!.d.cue as { event: { enemy: number } }).event.enemy;
-    const landed = m.look(uid, arrival!.t + beat.walk + 50)!;
+    const landed = m.look(uid, m.driver()!.director.rigs.get(uid)!.standsAt + 1)!;
     const walking = m.look(uid, arrival!.t + 60)!;
     expect(walking.x).toBeGreaterThan(landed.x + 100);
-    // ui-v2 section 9: it brightens to full colour as it walks in.
-    expect(walking.value).toBeLessThan(0.5);
     expect(landed.value).toBe(1);
     expect(landed.ink).toBe(false);
     expect(m.driver()!.director.rigs.get(uid)!.id).toBe("ragpicker");

@@ -37,7 +37,7 @@ import { bandOf } from "./band.ts";
 import { signed } from "./chips.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
-import { PaysList } from "./Says.tsx";
+import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
 import { CoinSlot } from "./CoinSlot.tsx";
 import { FoundSlip, foundSoFar, strip } from "./Found.tsx";
@@ -82,7 +82,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
     const el = ref.current;
     if (el === null) return;
     const k = Math.min(1, box.w / Math.max(1, el.offsetWidth));
-    if (named && phone && el.querySelector(".enc-tile-name") !== null && 15 * u * k < PHONE.text - 0.01) {
+    if (named && phone && el.querySelector(".enc-tile-name") !== null && 15.5 * u * k < PHONE.text - 0.01) {
       setNameless(shape);
       return;
     }
@@ -101,7 +101,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   return (
     <>
     {/* It hangs under the band in its corner, and is gone with it. */}
-    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} fit={fit} u={u} phone={phone} />}
+    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} fit={fit} u={u} phone={phone} reduced={reduced} />}
     <div
       ref={ref}
       data-band="true"
@@ -150,7 +150,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           )}
         </>
       )}
-      <PaysList m={m} under={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} />
+      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} />
       {band.meter !== null && (
         <>
           <span className="enc-or" aria-hidden="true" />

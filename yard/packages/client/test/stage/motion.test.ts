@@ -10,7 +10,7 @@ import { Texture } from "pixi.js";
 import type { HowDone } from "@yard/core";
 import { rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Weight } from "../../src/shared/theme/weight.ts";
-import { ACT_LEAD, stopOf, weightOf } from "../../src/shared/theme/weight.ts";
+import { ACT_LEAD, stopOf, weightOf, joltOf, lossSize } from "../../src/shared/theme/weight.ts";
 import type { Blow } from "../../src/shared/timeline/blows.ts";
 import { blockTiming, eventTiming } from "../../src/shared/timeline/durations.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
@@ -811,24 +811,42 @@ describe("a hit taken", () => {
     expect(s4.amp).toBeCloseTo(2, 5);
   });
 
-  // The join's look (a trunk fault): off the Jungle's viaduct a Yard Bull dropped into the row in under 200 ms, growing
-  // from about 100 to 340 px through the air, its walk timed by the sideways way alone. It walks the whole way down.
-  it("walks a wave in from a raised spot for as long as its way is, down it in strides", () => {
+  // Regressions: off the Jungle's viaduct a Yard Bull walked down through the air into the row; and before that he was there
+  // in under 200 ms, his way timed by its sideways part alone.
+  it("drops one who comes in from up high to the floor, and walks him in from there", () => {
     const d = new Director(env());
-    const high = { key: "w:0:0", wave: 0, id: "yard_bull", role: "minion", name: "Yard Bull", cast: null, feet: { x: 1050, y: 250 }, height: 110, due: true, clip: null, face: null };
+    const high = { key: "w:0:0", wave: 0, id: "yard_bull", role: "minion", name: "Yard Bull", cast: null, feet: { x: 1250, y: 250 }, height: 110, due: true, clip: null, face: null };
     d.place({ ...scene([]), waiting: [high] }, 0);
     d.waveIn(0, 100);
     d.arrive(1, null, 100);
     d.place(scene([{ uid: 1, id: "yard_bull", x: 1000 }]), 100);
     const r = rig(d, 1);
-    const ms = walkMs(Math.hypot(1000 - 1050, 590 - 250), 1440);
-    expect(r.walk!.t1 - r.walk!.t0).toBeCloseTo(ms, 3);
-    expect(ms).toBeGreaterThan(400);
-    // No frame drops it more than 40 px (at 60 a second).
-    let most = 0;
-    for (let t = 100; t < 100 + ms; t += 1000 / 60) most = Math.max(most, Math.abs(look(d, 1, t + 1000 / 60).y - look(d, 1, t).y));
-    expect(most).toBeLessThan(40);
     expect(look(d, 1, 100).y).toBeCloseTo(250, 0);
+    const lands = 100 + 220;
+    const floor = r.feetY + r.dy.at(lands);
+    expect(floor).toBeGreaterThan(500);
+    // He sets off when he has landed, not before: nobody walks on air.
+    expect(r.slot.at(lands)).toBe(1250);
+    expect(r.walk!.t0).toBeGreaterThanOrEqual(lands);
+    expect(r.walk!.t1 - r.walk!.t0).toBeCloseTo(walkMs(Math.hypot(250, r.feetY - floor), 1440), 3);
+    expect(d.foot(1, r.walk!.t1 - 1)).toMatchObject({ comes: true });
+    expect(d.foot(1, r.walk!.t1)).toEqual({ off: 0, comes: false, light: 1 });
+    // The dark he waited in goes off him as he drops.
+    expect(look(d, 1, lands).value).toBe(1);
+  });
+
+  it("closes the row on foot when the light has gone off the one who fell, and says how far each still has to go", () => {
+    const d = new Director(env());
+    const [a, b] = [{ uid: 1, id: "ragpicker", x: 900 }, { uid: 2, id: "yard_bull", x: 1100 }];
+    d.place(scene([a, b]), 0);
+    d.defeat(1, "killed", 1000);
+    d.place(scene([{ ...b, x: 950 }]), 1000);
+    const gone = rig(d, 1).leaveAt!;
+    expect(d.foot(1, 1000)!.light).toBe(1);
+    expect(d.foot(1, gone)!.light).toBeCloseTo(0, 3);
+    expect(d.foot(2, 1000)!.off).toBe(150);
+    expect(d.foot(2, gone)!.off).toBe(150);
+    expect(d.foot(2, rig(d, 2).walk!.t1)!.off).toBe(0);
   });
 
   it("walks each class in with its own stride and lands it with a settle", () => {
@@ -1110,7 +1128,7 @@ describe("the beats", () => {
   it("stop longer the harder the blow, longest for the one that ends the fight or fells Augie", () => {
     const hit = (amount: number, w: Weight | null, blow?: Blow, absorbed = 0) => eventTiming({ e: "hit", target: { unit: "player" }, amount, absorbed } as never, { ...inAct(w), blow });
     expect([1, 6, 9, 14].map((n) => hit(n, "medium").gap - 220)).toEqual([80, 80, 94, 100]);
-    expect([15, 40].map((n) => hit(n, "medium").gap - 220)).toEqual([130, 140]);
+    expect([15, 39, 40].map((n) => hit(n, "medium").gap - 220)).toEqual([130, 140, 200]);
     expect([3, 30].map((n) => hit(n, "heavy").gap - 220)).toEqual([120, 140]);
     expect(hit(3, "boss").gap - 220).toBe(140);
     // One Block takes whole is shorter, and never no stop at all.
@@ -1118,6 +1136,12 @@ describe("the beats", () => {
     // A blow that fells holds for its stop alone: the fall runs on under the next deed.
     const fells = (f: "foe" | "last" | "augie") => hit(6, "medium", { fells: f, nth: 0, of: 1 }).gap;
     expect([fells("foe"), fells("last"), fells("augie")]).toEqual([120, 200, 220]);
+  });
+
+  it("jolts the picture more the harder the blow, and says what it took as large as it was", () => {
+    expect([6, 12, 15, 40, 70].map((n) => joltOf(n, "medium"))).toEqual([0, 4, 8, 16, 16]);
+    expect(joltOf(6, "boss")).toBe(10);
+    expect([6, 70].map(lossSize)).toEqual([43, 110]);
   });
 
   it("close up a row of blows, each sooner than the one before, down to half, and leave the last its whole window", () => {

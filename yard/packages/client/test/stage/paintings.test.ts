@@ -376,10 +376,10 @@ describe("the heavies' falls (Big Sal's and the Peacoat's, and art top-up 5's)",
       expect(rig(d, 1).squash.at(land), id).toBeCloseTo(0.07, 3);
       expect(d.fx.some((f) => f.kind === "dust" && f.who === 1 && f.t0 === land), id).toBe(true);
       expect(d.punchDownAt(land), id).toBeCloseTo(CLASS.heavy.punch, 3);
-      // Held in colour on the floor, then ink and the drain.
-      expect(look(d, 1, land + 150), id).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
-      expect(look(d, 1, land + 300).ink, id).toBe(true);
-      expect(rig(d, 1).leaveAt, id).toBeGreaterThan(land + 300);
+      // He lies there in his colours for half a second, then ink and the drain.
+      expect(look(d, 1, land + 460), id).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
+      expect(look(d, 1, land + 500).ink, id).toBe(true);
+      expect(rig(d, 1).leaveAt, id).toBeGreaterThan(land + 700);
     }
   });
 
@@ -419,15 +419,14 @@ describe("the heavies' falls (Big Sal's and the Peacoat's, and art top-up 5's)",
     }
   });
 
-  it("falls a boss into its defeat painting the same way and keeps its longer hold", async () => {
+  it("falls a boss into its defeat painting the same way, and he stays lying there as the light goes off him", async () => {
     // A boss's defeat painting was there before art top-up 4; the fall into it from the hit painting is new.
     await art();
     const d = stage([{ uid: 1, id: "hale", role: "boss" }], { painted: true });
     const t = kill(d, 1);
     expect(look(d, 1, t)).toMatchObject({ pose: "defeat", from: { fall: true } });
-    expect(look(d, 1, t + 499).ink).toBe(false);
-    expect(look(d, 1, t + 500).ink).toBe(true);
-    expect(rig(d, 1).leaveAt).toBe(t + 800);
+    expect(look(d, 1, t + 3000)).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
+    expect(rig(d, 1).value.at(t + 3000)).toBeLessThan(0.5);
   });
 });
 
