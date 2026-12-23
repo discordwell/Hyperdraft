@@ -15,6 +15,12 @@ import { useStore } from "../../shared/app/context.tsx";
 import { OfficeStill } from "./Office.tsx";
 import { Face } from "./parts.tsx";
 
+/** Whether a heading says who it is already: "Dot in the Doorway" does for Dot Pruitt, and "The Company Doctor's Tonic" for him. */
+const holdsName = (heading: string, who: string): boolean => {
+  const words: readonly string[] = heading.toLowerCase().match(/[a-z]+/g) ?? [];
+  return who.toLowerCase().split(" ").some((w) => w !== "the" && words.includes(w));
+};
+
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The paintings that have him in his place already: no portrait of him stands before one, and the answers lie below him. */
@@ -41,7 +47,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         <div className="caller-who">
           {there === undefined && <Face art={by} act={act} className="caller-face" />}
           <h1>{name}</h1>
-          {who !== null && !name.toLowerCase().includes(who.split(" ").at(-1)!.toLowerCase()) && <NameLabel who={by} name={who} />}
+          {who !== null && !holdsName(name, who) && <NameLabel who={by} name={who} />}
           {says !== undefined && <p data-words="story">{says}</p>}
         </div>
         <div className="caller-ways">
