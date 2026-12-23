@@ -106,16 +106,43 @@ test("in the new look each ship of the first act strikes or takes with a sound o
   expect(new Set(anew.flatMap((x) => x as unknown[])).size).toBe(all.length);
   expect((await heardIn()).slice(0, 4)).toEqual([["ram"], ["saw"], ["weight"], ["weight"]]);
 });
-test("in the new look the last ship of the act is only felt as its shadow falls on her, once, and then its music begins; and its jaw is as loud whatever it costs", async () => {
+test("in the new look the last ship of the act is not heard before it shuts its jaw over her, and with that the music begins; and its jaw is as loud whatever it costs", async () => {
   vi.resetModules(); vi.stubGlobal("document", {});
   const v = (await import("../client/fight/voice.ts")).voice(); vi.unstubAllGlobals();
   v.knows(fight([foe("f1", "usualChannels")]));
   const names = (...all: readonly Ev[]): unknown[] => { heard.length = 0; all.forEach(v.say); return heard.map(([name]) => name); };
-  expect(names({ t: "hushed" }, { t: "shadows", id: "f1", n: 1200 }, { t: "beats", id: "f1" }, { t: "pushes", id: "f1" })).toEqual(["hold", "still", "shadow", "hold", "again"]);
-  // Where nobody says when the shadow begins it is felt all the same.
-  expect(names({ t: "hushed" }, { t: "beats", id: "f1" }, { t: "pushes", id: "f1" })).toEqual(["hold", "still", "shadow", "hold", "again"]);
+  expect(names({ t: "hushed" }, { t: "shadows", id: "f1", n: 1200 }, { t: "beats", id: "f1" })).toEqual(["hold", "still"]);
+  expect(names({ t: "snaps", id: "f1" }, { t: "pushes", id: "f1" })).toEqual(["snaps", "hold", "again"]);
   const jaw = (n: number): unknown => { heard.length = 0; v.say({ t: "wound", by: "f1", rib: 1, n }); return (heard.find(([name]) => name === "bite")?.[3] as { gain?: number }).gain; };
   expect([jaw(3), jaw(30)]).toEqual([0, 0]);
+});
+test("while the last ship of the act stands open and waits the music stands back: from when it tears itself loose until its ram has touched her, is held again, is undone, or is broken; and what follows its ram is a bite again", async () => {
+  vi.resetModules(); vi.stubGlobal("document", {});
+  let held = false;
+  const v = (await import("../client/fight/voice.ts")).voice({ brief: () => false, caught: () => held }); vi.unstubAllGlobals();
+  const at = (turn: number, torn?: number): Fight => ({ ...fight([{ ...foe("f1", "usualChannels"), memo: torn === undefined ? {} : { torn } } as never, foe("f2", "picket")]), turn } as Fight);
+  const names = (does: () => void): unknown[] => { heard.length = 0; does(); return heard.filter(([name]) => ["waits", "rams", "bite", "sinks", "tears", "thrown"].includes(name as string)).map(([name, what]) => (name === "bite" ? what : name === "waits" || name === "thrown" ? `${String(name)} ${String(what)}` : name)); };
+  const hit = (by: string): Ev => ({ t: "wound", by, rib: 1, n: 11 }), flies = (arm: string): Ev => ({ t: "letgo", arm, why: "made", from: "f1" });
+  expect(names(() => v.knows(at(3)))).toEqual([]);
+  expect(names(() => { v.knows(at(3, 3)); v.say({ t: "tears", id: "f1", n: 1350 }); v.say(flies("a1")); v.say(flies("a2")); })).toEqual(["waits true", "tears", "thrown 0", "thrown 1"]);
+  expect(names(() => v.knows(at(4, 3)))).toEqual([]);
+  // The board after that turn is said before the turn is played.
+  expect(names(() => { v.knows(at(5, 3)); v.say(hit("f2")); })).toEqual(["raider.look"]);
+  expect(names(() => v.say(hit("f1")))).toEqual(["waits false", "rams"]);
+  expect(names(() => v.knows(at(5, 3)))).toEqual([]);
+  v.knows(at(4, 3)); held = true;
+  expect(names(() => v.knows(at(4, 3)))).toEqual(["waits false"]);
+  held = false; v.knows(at(4, 3));
+  expect(names(() => v.knows(at(3)))).toEqual(["waits false"]);
+  v.knows(at(4, 3));
+  expect(names(() => v.say({ t: "break", id: "f1" } as Ev))).toEqual(["waits false", "sinks"]);
+});
+test("what the last ship of the act does at the hands that hold it is further away each time nothing else has happened, and near again after that", async () => {
+  vi.resetModules(); vi.stubGlobal("document", {});
+  const v = (await import("../client/fight/voice.ts")).voice(); vi.unstubAllGlobals();
+  v.knows(fight([foe("f1", "usualChannels")]));
+  const often = (...all: readonly Ev[]): unknown[] => { heard.length = 0; all.forEach(v.say); return heard.filter(([name]) => name === "strains").map(([, n]) => n); }, hauls: Ev = { t: "strains", id: "f1" };
+  expect(often(hauls, hauls, { t: "over", id: "a1" }, hauls, { t: "touch", arm: "a1" }, hauls)).toEqual([0, 1, 2, 0]);
 });
 test("what comes in silence thins the music until its own touch, whoever else strikes and whatever the board says of the ships meanwhile, and that touch is the heaviest", async () => {
   vi.resetModules(); vi.stubGlobal("document", {});
