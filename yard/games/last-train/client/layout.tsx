@@ -17,7 +17,7 @@ import type { FoeData } from "../mechanics/types.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Reach } from "./reach.ts";
-import { reachOf } from "./reach.ts";
+import { loadUnder, reachOf } from "./reach.ts";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout, TrainLayoutFn } from "./shape.tsx";
 import { ART, FIG } from "./shape.tsx";
 
@@ -247,6 +247,27 @@ function vehicleAt(id: string, art: string, x: number, len: number, rail: number
   const a = aspect(art);
   const h = len / (Number.isFinite(a) && a > 0 ? a : 1);
   return { id, art, feet: { x: x + len / 2, y: rail }, height: h, box: { x, y: rail - h, w: len, h } };
+}
+
+/**
+ * Where the feet of one `h` tall are who stands on a carriage: on the middle of its load; where that is too high for his
+ * head to clear the run bar, down in the car as far as that takes. Regression (a player's look, 2026-12-23): he stood on
+ * its highest point, with sky under his boots where that was a lever or a horn.
+ */
+export const standsOn = (car: Pick<Spot, "art" | "box">, h: number, bar: number, rail: number): number => Math.min(rail, Math.max(car.box.y + loadUnder(car.art) * car.box.h, bar + 4 + h));
+
+/** The coal in the tender, in shares of the engine's box: where a man's two steps on it are, and its top. */
+const TENDER = { steps: [0.86, 0.95], top: 0.42 } as const;
+
+/**
+ * Where a man `h` tall who has struck Daisy sets his feet on his way back along the train to carriage `n`: twice on the
+ * tender, or once there and once on a load half way.
+ */
+export function stepsTo(l: Pick<TrainLayout, "engine" | "cars" | "bar" | "rail">, n: number, h: number): readonly Point[] {
+  const { box } = l.engine;
+  const coal = TENDER.steps.map((x) => ({ x: box.x + x * box.w, y: Math.min(l.rail, Math.max(box.y + TENDER.top * box.h, l.bar.h + 4 + h)) }));
+  const between = l.cars[Math.round(n / 2) - 1];
+  return n === 1 || between === undefined ? coal : [coal[0]!, { x: between.feet.x, y: standsOn(between, h, l.bar.h, l.rail) }];
 }
 
 /**
@@ -499,11 +520,10 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const foeSpots: FoeSpot[] = foes.map((f) => {
     const p = f.place;
     if (p.at === "aboard") {
-      // On its car's roof, over the car's middle, held whole inside the box; where the roof stands too high for its head
-      // to clear the run bar, down in the car as far as that takes.
+      // On its car's load, over the car's middle, held whole inside the box.
       const car = carSpots[p.flatcar - 1]!.spot;
       const w = f.h * wide(f.art);
-      const feet = { x: inside(car.feet.x, w), y: Math.min(rail, Math.max(car.box.y, bar.h + 4 + f.h)) };
+      const feet = { x: inside(car.feet.x, w), y: standsOn(car, f.h, bar.h, rail) };
       // Its intent over its head; where the bar leaves no room there, beside it in the open sky, behind him, or before him
       // at the box's end. Regression (a player's run, 2026-12-22): it was held under the bar, over his hat and face.
       const over = feet.y - f.h - INTENT.gap;

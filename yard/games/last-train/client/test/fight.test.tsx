@@ -801,7 +801,7 @@ describe("HARD's words (T7 r1 p1, looker-rules 7)", () => {
   it("say the card Hard puts in the deck, by the pack's own hardJunk, as the deck's count shows it", () => {
     const junk = game.content.cards[game.content.hardJunk]!.name;
     const line = hardLine(game.content.economy, junk);
-    expect(line).toContain(`${junk} in your deck`);
+    expect(line).toBe(`Harder fights, less healing, an ${junk} card.`);
     const deckOf = (d: "regular" | "hard") => observe(game, newRun(game, { seed: seed(7), difficulty: d })).run.deck;
     expect(deckOf("hard").length - deckOf("regular").length).toBe(1);
     expect(deckOf("hard").some((c) => (c.card as string) === game.content.hardJunk)).toBe(true);

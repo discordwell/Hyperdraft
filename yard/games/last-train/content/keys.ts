@@ -2,7 +2,7 @@
 // in: the cards (cards/, one file for each build), the fittings (fittings.ts), the foes (foes/) and the fights (fights/),
 // one file for each act. A new one is a row in its file and nothing here.
 //
-// Keys keep no word of the title (the story's rule, test/story.test.ts): no key says "train", "last", "out" or "hell".
+// Keys keep no word of the title (the story's rule, test/story.test.ts): no key says "train" or "last".
 
 import type { CardId, CaseId, EnemyId, RelicId } from "../../../packages/core/src/index.ts";
 import { cardId, caseId, enemyId, relicId } from "../../../packages/core/src/index.ts";

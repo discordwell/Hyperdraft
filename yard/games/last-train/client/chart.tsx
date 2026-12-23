@@ -60,7 +60,6 @@ import { TrainPiece } from "./sheet/pictures.tsx";
 import type { StopState } from "./sheet/layout.ts";
 import { stripFor } from "./strip.tsx";
 import { PhoneRunBody } from "./phone/chart.tsx";
-import { PhoneIntroRoom } from "./phone/intro.tsx";
 import { TAP } from "./phone/rect.tsx";
 
 type Props = ViewProps<Shape>;
@@ -209,10 +208,10 @@ export function troubleOfMark(mark: string): Trouble | null {
 }
 
 /** The marks of a stop (core `MapStopView.marks`). */
-const marksOf = (s: MapFacts["stops"][number]): readonly string[] => (s as { readonly marks?: readonly string[] }).marks ?? [];
+const marksOf = (s: object): readonly string[] => (s as { readonly marks?: readonly string[] }).marks ?? [];
 
 /** Where a fight's foes stand, by its marks (content/fights.ts): what its stop's picture shows; null for a stop with none. */
-export const foesOf = (s: MapFacts["stops"][number]): Trouble | null => marksOf(s).map(troubleOfMark).find((t) => t !== null) ?? null;
+export const foesOf = (s: object): Trouble | null => marksOf(s).map(troubleOfMark).find((t) => t !== null) ?? null;
 
 /** Who waits at the end of an act's line: his picture's key, his name and his page (null for a foe the wiki keeps to itself). */
 export function waitingAt(act: number): { readonly foe: string; readonly art: string; readonly name: string; readonly page: string | null } {
@@ -295,11 +294,11 @@ const KNOWN = (s: MapFacts["stops"][number]): boolean => s.kind === UNKNOWN_STOP
 export const BAR_H = 36;
 
 /**
- * The run bar's layer: over the shell's flight layer, where the run's introduction and a page's panels stand, and under
- * its drawers and tooltips (theme/css.ts `layer`). With the scrip first at the bar's left, clear of a drawer that opens
- * from the right, the run's money stays on screen at every point of a run (LN294). Regressions (early slice, verifier r2
- * findings 1 and 6): the introduction covered the whole page, the bar and its scrip with it, after the run had started;
- * and the deck's and the settings' drawers covered the scrip at the bar's right on the chart.
+ * The run bar's layer: over the shell's flight layer, where a page's panels stand, and under its drawers and tooltips
+ * (theme/css.ts `layer`). With the scrip first at the bar's left, clear of a drawer that opens from the right, the run's
+ * money stays on screen at every point of a run (LN294), from Buck's scene on: the opening before it is a story and has
+ * the whole page (opening.tsx). Regression (early slice, verifier r2 finding 6): the deck's and the settings' drawers
+ * covered the scrip at the bar's right on the chart.
  */
 export const BAR_LAYER = "calc(var(--z-flight) + 1)";
 
@@ -353,7 +352,6 @@ function BarOf(props: Parameters<typeof TrainBar>[0] & { readonly o: Observation
   const room = day ? all - DAY_W : all;
   return (
     <div ref={bar} style={{ display: "contents" }}>
-      <PhoneIntroRoom />
       <RunBar
         {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} w={Math.min(room, 460)} h={TAP} /> } : {})}
         style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}

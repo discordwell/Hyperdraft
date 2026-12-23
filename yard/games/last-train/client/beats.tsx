@@ -40,7 +40,7 @@ import type { Sound } from "./audio.ts";
 import { GOES, gaveBy, liesFor } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
-import { DRIVES_MS, DROPS_MS, HOOKED_MS, SHOT_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
+import { BOARDS, DRIVES_MS, DROPS_MS, HOOKED_MS, SHOT_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
 import { gaitOf } from "./rail/ride.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
 
@@ -300,7 +300,7 @@ const instep = (sound: Sound, after: number, how: Omit<SoundAsk, "sound" | "afte
 /** When the arm passes a notch on its way, and when it lands, ms from the pull (lever.tsx `PULL`). */
 const NOTCH_MS = { highball: [90], wide: [230, 420] } as const;
 const LANDS_MS = { end: 130, highball: 185 } as const;
-/** How long after the first of its two knocks the arm's landing is over: a whistle waits for it. */
+/** How long after the first of its two knocks the arm's landing is over: a whistle waits for it, and a train that bursts. */
 const KNOCKS_MS = 70;
 /**
  * With nothing on the train the empty carriages knock hollow, front to back, under the arm's last knock and the first
@@ -351,7 +351,7 @@ function endBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   if (told.some((e) => e.ev === "wide")) return [light, waits(WIDE_STOP_MS), ...NOTCH_MS.wide.map((after, i) => instep("lever.notch", after, { rate: 1 - 0.08 * i, gain: 2 * i })), instep("lever.stop", WIDE_STOP_MS, { gain: 2, dip: 9 })];
   const lands = LANDS_MS.highball;
   if (pulledHighball(b, told)) return [light, waits(lands + KNOCKS_MS), { beat: "scenery", cue: "highball", ms: WHISTLE_MS, after: lands }, instep("lever.notch", NOTCH_MS.highball[0]), instep("lever.drop", lands), instep("whistle.short", lands)];
-  return [light, waits(LANDS_MS.end), instep("lever.drop", LANDS_MS.end), ...hollow(told, at)];
+  return [light, waits(LANDS_MS.end + (told.some(isBurnUp) ? KNOCKS_MS : 0)), instep("lever.drop", LANDS_MS.end), ...hollow(told, at)];
 }
 
 /** A fight that pays nothing, a start's, won with fire on the train: it burns on, whatever burned up in the winning. In a run she runs free from the fall itself (`paidBeats`). */
@@ -422,6 +422,18 @@ function beside(e: LtEvent, parent: Block<LtEvent> | undefined): { readonly befo
   const i = told.indexOf(e);
   return i < 0 ? { before: [], after: [] } : { before: told.slice(0, i).reverse(), after: told.slice(i + 1) };
 }
+
+/** A foe's blow, or what of it a carriage and she take, each told by itself. */
+const ofBlow = (e: LtEvent): boolean => e.e === "hit" || e.e === "soak" || e.e === "through";
+/** What is told next waits `ms` for one who comes aboard to be there; with the motion off he is, and is only looked at. */
+const boarding = (ms: number, at: At): Beat => ({ beat: "hold", ms: at.level === "off" ? 150 : ms });
+/** A foe's boots come down on his carriage, `after` his blow lands or he leaps; at once with the motion off, which has him there as the blow lands. */
+const BOOTS = (after: number, at: At): Beat => there("wood.0", after, at, { rate: 0.8, gain: -3 });
+/** After the last blow of one who comes aboard with it: he is there before anything else is told of him. */
+const comesAboard = (e: LtEvent, parent: Block<LtEvent> | undefined, at: At): readonly Beat[] => {
+  const { before, after } = beside(e, parent);
+  return before.some((x) => isTrain(x) && x.ev === "board") && !after.some(ofBlow) ? [boarding(BOARDS.waits, at), BOOTS(BOARDS.after, at)] : [];
+};
 
 /** What comes with a carriage's burning up: its cows gone on, its damage to each foe, and what that does to them. */
 const ofBurnUp = (e: LtEvent): boolean => (isTrain(e) ? e.ev === "cows" || e.ev === "cab" : ["hit", "block", "hp", "status", "defeated"].includes(e.e));
@@ -519,7 +531,7 @@ const torn = (flatcar: number): Beat => ({ beat: "scenery", cue: "torn", who: FI
 const SOAK_MS = 260;
 
 /** A train event's own beats (contract.md section 5). `hook`: the foe whose act it is told in, or null. `soaked`: the blow that knocks it loose has just landed on it, and has told its leaving. `inTurn`: told inside the player's turn, where a card laid over a loaded carriage couples from the hand. */
-function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean, soaked: boolean, hook: number | null): readonly Beat[] {
+function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean, soaked: boolean, hook: number | null, at: At): readonly Beat[] {
   const n = flatcarOf(e);
   const card = e.about?.card as number | undefined;
   switch (e.ev) {
@@ -544,6 +556,9 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       const struck: Beat = { beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null };
       return card === undefined ? [struck] : [struck, ...(e.ev === "uncouple" ? [] : [torn(n)]), { beat: "card", uid: card, from: ZONE.car(n), to: e.ev === "uncouple" ? ZONE.hand : ZONE.discard }, heard("card.slide")];
     }
+    // It takes the blow and stands: struck as one that goes, with what it took over it.
+    case "worn":
+      return n === null || e.n === 0 ? [] : [{ beat: "hit", who: FIG.car(n), amount: e.n, blocked: false, by: null }];
     case "hook":
       return n === null ? [] : [{ beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null }, { beat: "scenery", cue: "hooked", who: FIG.car(n), ...(hook === null ? {} : { n: hook }), ms: HOOKED_MS }];
     case "drag":
@@ -554,6 +569,8 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     case "burned":
       return [heard("fire.catch", { rate: 1.45, gain: -5 }), { beat: "hold", ms: 150 }];
     case "board":
+      // His blow lands as he goes; with none, his boots do.
+      return beside(e, parent).after.some(ofBlow) ? [{ beat: "hold", ms: 0 }] : [boarding(BOARDS.leaps, at), BOOTS(BOARDS.leaps, at)];
     case "swap":
     case "build":
     case "boiler":
@@ -672,7 +689,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...(taken ? [torn(e.flatcar), { beat: "card", uid: card, from: ZONE.car(e.flatcar), to: ZONE.discard } as Beat, heard("card.slide")] : []), { beat: "hold", ms: SOAK_MS }];
     }
     case "through":
-      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n) }];
+      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...comesAboard(e, within.at(-1), at)];
     case "leaves":
       return leavesBeats(at);
     // They have stood there since the fight began.
@@ -683,14 +700,14 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
   switch (g.e) {
     case "mech":
       if (setsOff(g, within.at(-1)) && at.level !== "off") return [{ beat: "hold", ms: LIGHT_LEADS_MS }];
-      return g.by === TRAIN ? ridingBeats(g, within.at(-1)) ?? trainBeats(g, within.at(-1), within.some((b) => b.block === "play"), afterSoak(e, within.at(-1)), actingIn(within, at)) : g.by === ASH && g.ev === "burned" ? [{ beat: "hold", ms: 150 }] : [];
+      return g.by === TRAIN ? ridingBeats(g, within.at(-1)) ?? trainBeats(g, within.at(-1), within.some((b) => b.block === "play"), afterSoak(e, within.at(-1)), actingIn(within, at), at) : g.by === ASH && g.ev === "burned" ? [{ beat: "hold", ms: 150 }] : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a car's share is a blocked hit (the template's).
       // Where a carriage takes a share, this is Block's part alone, spent first; the rest is told after it (`soak`, `through`).
       // A carriage's burning up shows its hits itself, on every foe at once.
       if (inBurnUp(e, within.at(-1))) return [];
       if ((g.taken ?? 0) > 0) return g.absorbed > 0 ? [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null }, { beat: "hold", ms: 200 }] : [];
-      return g.target.unit === "enemy" ? strikes(g, within, at) : [landed(g)];
+      return g.target.unit === "enemy" ? strikes(g, within, at) : [landed(g), ...comesAboard(e, within.at(-1), at)];
     }
     case "block":
       return g.delta > 0 ? [{ beat: "guard", who: whoOf(g.unit), amount: g.delta }] : [];

@@ -527,7 +527,8 @@ export class StageApp {
       }
       // Its breath starts when it is first drawn, so a room starts out of step whatever the clock reads.
       if (Number.isNaN(r.born)) r.born = now;
-      const s = d.sampleOf(r, t, { now, reduced: level === "off", scale: scene.rect.w / 1440, idles, level });
+      const at = d.sampleOf(r, t, { now, reduced: level === "off", scale: scene.rect.w / 1440, idles, level });
+      const s = v.inside(r, at, d.edgeBehind(r, t, at.pose));
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, this.fills, this.deps.table.pool);
@@ -596,8 +597,9 @@ export class StageApp {
       t,
       acting: d.lit(),
       figures: [...d.rigs.values()].map((r) => {
-        const s = d.sampleOf(r, t, { now: this.idleNow, reduced: level === "off", idles: !this.deps.frozen, level, scale });
         const view = this.views.get(r.who);
+        const at = d.sampleOf(r, t, { now: this.idleNow, reduced: level === "off", idles: !this.deps.frozen, level, scale });
+        const s = view?.inside(r, at, d.edgeBehind(r, t, at.pose)) ?? at;
         const height = view?.spot(s, r).height ?? r.height;
         return { id: r.who, pose: s.pose, x: Math.round(s.x * 10) / 10, y: Math.round(s.y * 10) / 10, skew: s.skew, rotation: s.rotation, rise: s.body === null ? 0 : s.body.rise * height, flash: s.flash, alpha: s.alpha, box: view?.box(s, r) ?? null };
       }),
