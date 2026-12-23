@@ -4,7 +4,7 @@ import { type Art, paintHalf, paintPlate, QUIET } from './hull.ts';
 import { isBeaten, type Ship } from './ships.ts';
 
 /** `at`, `turn`, `k`: where its middle was, how it lay and how large it was; `t`: when; `hot`: it went off. */
-export type Parting = { readonly s: Ship; readonly hot: boolean; readonly at: { readonly x: number; readonly y: number }; readonly turn: number; readonly k: number; readonly t: number; readonly lasts: number; readonly seed: number };
+export type Parting = { readonly s: Ship; readonly hot: boolean; readonly at: { readonly x: number; readonly y: number }; readonly turn: number; readonly k: number; readonly t: number; readonly lasts: number; readonly seed: number; /** Those that have flown from its perches, by now. */ readonly flown?: readonly string[] };
 type G = CanvasRenderingContext2D;
 const chance = (seed: number, i: number): number => { const v = Math.sin(seed * 913.7 + i * 12.9898) * 43758.5453; return v - Math.floor(v); };
 /** How far something is that was struck off: quick at first, and then on and on. */
@@ -19,7 +19,7 @@ export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
   /** A piece of the hull about its own middle, off along the hull and across it, turning. */
   const piece = (x: number, along: number, across: number, spin: number, draw: () => void): void => { base(); g.rotate(p.turn); g.translate(goes(t, along) * z, goes(t, across) * z); g.scale(k, k); g.translate(x - s.mid[0], 0); g.rotate(spin * t); g.translate(-x, -s.mid[1]); draw(); };
   if (torn !== null) {
-    piece((torn.x + s.w) / 2, hot ? 330 : 150, hot ? -150 : -46, hot ? 1.5 : 0.42, () => paintHalf(g, art, s, torn, 'stern', { ...QUIET, open: hot ? 1 : 0, white: hot ? clamp(1 - t * 3) : 0 }));
+    piece((torn.x + s.w) / 2, hot ? 330 : 150, hot ? -150 : -46, hot ? 1.5 : 0.42, () => paintHalf(g, art, s, torn, 'stern', { ...QUIET, open: hot ? 1 : 0, white: hot ? clamp(1 - t * 3) : 0, gone: p.flown?.length ?? 0 }));
     if (hot) piece(torn.x / 2, -300, 120, -1.2, () => paintHalf(g, art, s, torn, 'bow', { ...QUIET, open: 1, white: clamp(1 - t * 3) }));
   }
   // The tanks, one after another out of their frames, still glowing where they burst.
@@ -27,9 +27,10 @@ export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
     const im = art(s.made.strikes), a = -2.6 + i * 0.95 + chance(seed, i) * 0.5, fast = 150 + 170 * chance(seed, i + 9); base(); g.rotate(p.turn); g.translate((x - s.mid[0]) * k + Math.cos(a) * goes(t, fast) * z, (y - s.mid[1]) * k + Math.sin(a) * goes(t, fast) * z); g.rotate((chance(seed, i + 20) - 0.5) * 7 * t); g.scale(k * 1.05, k * 1.05);
     g.beginPath(); g.ellipse(0, 0, 57, 50, 0, 0, 7); g.save(); g.clip(); g.drawImage(im, -x, -y); const white = clamp(1 - t * 4); if (white > 0) { g.fillStyle = `rgba(255,250,238,${white})`; g.fillRect(-60, -60, 120, 120); } g.restore();
   }
-  // What was a spar flies off along its length, from all along it.
-  if (s.glass !== undefined) for (let i = 0; i < 8; i++) {
-    const way = i % 2 === 0 ? -1 : 1, from = ((i + chance(seed, i + 30)) / 8 - 0.5) * 0.62 * s.w * k, fast = 90 + 190 * chance(seed, i + 40), aside = (chance(seed, i + 50) - 0.5) * 95; base(); g.rotate(p.turn); g.translate(from + way * goes(t, fast) * z, goes(t, aside) * z); g.rotate((chance(seed, i + 60) - 0.5) * (0.4 + 3 * t)); paintPlate(g, art, s, i, (i < 3 ? 150 : 52) * z * (0.75 + 0.5 * chance(seed, i + 90)));
+  // What was a spar flies off along its length, point first like a dart, from all along it; the panes turn over between them, each as thin as an edge now and then.
+  if (s.glass !== undefined) for (let i = 0; i < 12; i++) {
+    const pane = i % 3 === 2, way = i % 2 === 0 ? -1 : 1, from = ((((i * 5) % 12) + chance(seed, i + 30)) / 12 - 0.5) * 0.7 * s.w * k, fast = (pane ? 60 : 130) + 190 * chance(seed, i + 40), aside = (chance(seed, i + 50) - 0.5) * (pane ? 210 : 190); base(); g.rotate(p.turn); g.translate(from + way * goes(t, fast) * z, goes(t, aside) * z);
+    if (pane) { g.rotate(chance(seed, i + 60) * 6.3 + (chance(seed, i + 70) - 0.5) * 3 * t); g.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(chance(seed, i + 80) * 6 + t * (1.5 + 2 * chance(seed, i + 65))))); } else g.rotate((way < 0 ? 0 : Math.PI) + Math.atan2(aside, fast) * way + (chance(seed, i + 60) - 0.5) * 0.35 * (1 + t)); paintPlate(g, art, s, i, (pane ? 74 : i < 5 ? 124 : 58) * z * (0.75 + 0.5 * chance(seed, i + 90)));
   }
   const n = s.glass !== undefined ? 0 : hot ? 9 : 4; for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + chance(seed, i + 30) * 0.9, fast = (hot ? 190 : 95) + (hot ? 260 : 120) * chance(seed, i + 40), from = ((torn?.x ?? s.mid[0]) - s.mid[0]) * k; base(); g.rotate(p.turn); g.translate(from + Math.cos(a) * goes(t, fast) * z, Math.sin(a) * goes(t, fast) * z);

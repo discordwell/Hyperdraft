@@ -27,7 +27,7 @@ export function restsAt(i: number, { many, mid, long, high = 1, cranes }: Row): 
   if (ROOTED) {
     const over = her()?.place(`arm:${i}/${many}`) ?? null; if (over === null) return null;
     // All of them hang, or none: under her tail there is room on every page, and one hung there alone.
-    const below = cranes !== true ? Array.from({ length: many }, (_, n) => her()?.place(`under:${n}/${many}`) ?? null) : [], low = below.length > 0 && below.every((at) => at !== null && innerHeight - at.y > ROOM * long), root = low ? below[i]! : over, at = cranes === true ? craneAt(i, many) : restOf(low ? 'under' : 'back', many); return { palm: { x: root.x + at.x * long, y: root.y + at.y * long }, root: { x: root.x, y: root.y }, out: { x: 0, y: low ? 1 : -1 }, slack: GIVES[i % GIVES.length]! };
+    const below = cranes !== true ? Array.from({ length: many }, (_, n) => her()?.place(`under:${n}/${many}`) ?? null) : [], low = below.length > 0 && below.every((at) => at !== null && innerHeight - at.y > ROOM * long), root = low ? below[i]! : over, at = cranes === true ? craneAt(i, many) : restOf(low ? 'under' : 'back', many, innerHeight < 500); return { palm: { x: root.x + at.x * long, y: root.y + at.y * long }, root: { x: root.x, y: root.y }, out: { x: 0, y: low ? 1 : -1 }, slack: GIVES[i % GIVES.length]! };
   }
   const step = Math.min(APART, (LAST - FIRST) / Math.max(1, many - 1)), first = Math.max(FIRST, ASIDE - ((many - 1) / 2) * step), x = mid + (first + i * step) * long;
   const on = her()?.under(x), root = her()?.under(x - BACK * long); if (on == null || root == null) return null;
@@ -36,5 +36,7 @@ export function restsAt(i: number, { many, mid, long, high = 1, cranes }: Row): 
 /** The same as it is drawn, breathing; `t`: ms, null where nothing is to move. What it does goes over from this. */
 export function atRest(id: string, i: number, row: Row, t: number | null): { readonly rest: Rest; readonly lies: Reach } | null {
   const rest = restsAt(i, row); if (rest === null) return null;
-  return { rest, lies: { id, looks: 'palm', metal: false, root: rest.root, out: rest.out, tone: 0, palm: { x: rest.palm.x, y: rest.palm.y + (t === null ? 0 : 0.0011 * row.long * Math.sin(t / 900 + i * 1.7)) }, on: null, size: PALM * row.long, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, close: rest.slack } };
+  // One over her back comes up out of its post as the doors beside it stand.
+  const up = t === null || rest.out.y > 0 ? 1 : (her()?.grown?.(rest.root.x) ?? 1), deep = rest.root.y + PALM * row.long; if (up <= 0) return null;
+  return { rest, lies: { id, looks: 'palm', metal: false, root: rest.root, out: rest.out, tone: 0, palm: { x: rest.root.x + (rest.palm.x - rest.root.x) * up, y: deep + (rest.palm.y - deep) * up + (t === null ? 0 : 0.0011 * row.long * Math.sin(t / 900 + i * 1.7)) }, on: null, size: PALM * row.long, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, close: rest.slack } };
 }

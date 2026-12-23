@@ -73,6 +73,7 @@ export function actText(k: Known, s: State, key: string): string {
     case "use": return `${it(who)}: ${it(to)}`;
     case "drop": return `${it(who)}: let go`;
     case "put": return `${it(who)}: in front of ${RIB[Number(to)]}`;
+    case "stow": return `${it(who)}: into her`;
     case "sit": return `${it(who)}: to place ${Number(to) + 1}`;
     default: return "End the turn";
   }
@@ -93,10 +94,12 @@ function full(k: Known, s: State, x: Act): boolean {
 function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
   const at = x.rib === null || x.rib === undefined ? "nobody knows where" : `at ${RIB[x.rib]}`;
   const later = x.t !== "load" && (x.in ?? 0) > 0 ? ` in ${x.in} ${x.in === 1 ? "turn" : "turns"}` : "";
+  // Which of the two kinds it is decides whether a hand is needed there next turn (asked for so, 2026-12-23).
+  const gets = `What gets through ${new Fight(k, s).blunt(f as Foe, x) ? "takes the blood at once and leaves no wound" : "opens a wound"}.`;
   switch (x.t) {
-    case "shot": return `Strikes for ${x.n}, ${at}${later}.`;
-    case "lob": return `Lets a missile of ${x.n} go, ${at}${later}.`;
-    case "blast": return `Goes off for ${x.n}, ${at}${later}.`;
+    case "shot": return `Strikes for ${x.n}, ${at}${later}. ${gets}`;
+    case "lob": return `Lets a missile of ${x.n} go, ${at}${later}. ${gets}`;
+    case "blast": return `Goes off for ${x.n}, ${at}${later}. ${gets}`;
     case "load": return x.n === undefined ? "Gets ready." : `Gets ready. ${x.in === undefined ? "Soon" : x.in <= 1 ? "Next turn" : `In ${x.in} turns`} it strikes for ${x.n}.`;
     case "call": {
       const own = k.foes.get(f.kind);

@@ -12,7 +12,7 @@ import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
 import { type Bays, cradleAt, frontOf, type Place as Stands, postOf, type Room, seatAt, standsAt } from './bays.ts';
 import { hideOver, PARTS } from './closed.ts';
 import { broken, cradle, frame, grown, type Make } from './cubicle.ts';
-import { AFTER, doors, lasts, type Now, nowAt, settles, shades } from './doors.ts';
+import { AFTER, doors, grownAt, lasts, type Now, nowAt, settles, shades } from './doors.ts';
 import { craneAt, footAt, palmOf, restOf } from './stand.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
@@ -62,7 +62,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const leaves = await over[1]!, sheet = await over[2]!;
   /** Her hide over each cubicle that is not open yet, lit like the rest; and those that a find has just opened, and since when they part. */
   const hides = new Map((F.closed?.all ?? []).map((q) => { const c = document.createElement('canvas'), [, , W, H] = q.cut, [x, y, wide, high] = q.at, on = c.getContext('2d')!; c.width = W; c.height = H; on.setTransform(W / wide, 0, 0, H / high, (-x * W) / wide, (-y * H) / high); light(on, sheet!, [...q.cut, ...q.at]); return [q.n, { ...q, picture: c }] as const; })), parting = new Map<number, number>();
-  /** Her doors stand open: in a fight they are shut, and open everywhere else (asked for so, 2026-12-23). Since when they move; and how many racks she has, where she was told. */ let open = true, wants = true, /* it is won, and the page of the fight still stands */ early = false, moves: number | null = null, hold: number | null = null; /** Which of her containers stand in another cubicle than their own. */ let elsewhere: Readonly<Record<string, number>> = {};
+  /** Her doors stand open: in a fight they are shut, and open everywhere else (asked for so, 2026-12-23). Since when they move; and how many racks she has, where she was told. */ let open = true, wants = true, moves: number | null = null, hold: number | null = null; /** Which of her containers stand in another cubicle than their own, or in a hand. */ let elsewhere: Readonly<Record<string, number | null>> = {};
   const doorsNow = (): Now => nowAt(!open, moves === null ? 99 : performance.now() / 1000 - moves, F.doors ?? { still: [] });
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
   let empties = true, view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
@@ -114,7 +114,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** The parts that have a seat on her strip, from her tail on, without what is only thought of; and what her cubicles are with them (`rules/cubicles.ts`). */
   const seated = (): readonly Part[] => parts.filter((q) => q.seat !== undefined && q.id !== MAYBE).sort((a, b) => a.seat! - b.seat!), cells = (): ReturnType<typeof cubiclesOf> => cubiclesOf(racks, seated().length);
   /** Her containers, by their racks: all of them, or only those that are in their places now. */
-  const stowed = (all = false): readonly number[] => parts.flatMap((q) => (q.kind === 'container' && q.id.startsWith('box:') && (all || !away(q)) ? [Number(q.id.slice(4))] : []));
+  const stowed = (all = false): readonly number[] => parts.flatMap((q) => (q.kind === 'container' && q.id.startsWith('box:') && (all || (!away(q) && elsewhere[q.id] !== null)) ? [Number(q.id.slice(4))] : []));
   /** Her containers as they stand now, each in the cubicle that is its own by its number, also those that are away. */
   const standing = (bays: Bays, all = stowed(true)): ReadonlyMap<number, Stands> => { const own = cargoIn(racks, seated().length, Math.max(0, ...all.map((n) => n + 1))), out = BAYS * IN_BAY + cradlesOf(racks); return new Map(all.map((n) => [n, standsAt(bays, elsewhere[`box:${n}`] ?? own[n] ?? /* more than she has racks for */ out + Math.max(0, n - own.length))])); };
   /** The halves of her bays that have become machines, from her tail on: the parts in each, and whose make it is. */
@@ -208,7 +208,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   }
   /** Somebody who sees her sees them move, and hears it; nothing waits for them, and a page that shows no movement has them at once and hears the lock alone. Else they are as they should be. */
   function goes(to: boolean, swings: Told['swings'] = true): void {
-    wants = to; early = swings === 'early'; if (to === open || /* dead she has nobody who opens them */ (to && dead != null)) return; open = to; moves = null; if (swings === false || lids === null || !seen() || document.hidden || host.style.visibility === 'hidden') return;
+    wants = to; if (to === open || /* dead she has nobody who opens them */ (to && dead != null)) return; open = to; moves = null; if (swings === false || lids === null || !seen() || document.hidden || host.style.visibility === 'hidden') return;
     if (still) return void (swings === true && sound.doors(!open, { all: true }));
     // Nothing of hers is carried through a door that falls.
     if (!open) void cargo?.then((it) => it.ends());
@@ -292,9 +292,14 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Her belly under this rib. */
   const belly = (rib: number): Place | undefined => { const { x } = F.wounds[rib]!, y = F.bays?.at[rib]!.belly; return y === undefined ? undefined : { x, y, r: 6 }; };
   /** `arm:2/5`: where the third of five arms leaves her over her back, and `under:2/5` where it does so under her. */
-  /** Where she is open her arms stand on the posts between her bays, as cranes do; else they are spread evenly (asked for so, 2026-12-23). */
+  /** Where she is open her arms stand on the posts between her bays, as cranes do, two side by side on one where there are more of them; else they are spread evenly. As her doors rise or fall each goes from the one place to the other (asked for so, 2026-12-23). */
   const posts = F.bays?.roots.above ?? [];
-  const footOf = (i: number, many: number, low_ = false): Place => { if (!low_ && open && !early && posts.length > 0) { const on = (n: number): number => Math.min(posts.length - 1, Math.floor(((n + 0.5) * posts.length) / many)), with_ = Array.from({ length: many }, (_, n) => n).filter((n) => on(n) === on(i)), { x, y } = posts[on(i)]!; /* more of them than posts: two stand on one, side by side */ return { x: x + (Math.max(0, with_.indexOf(Math.floor(i))) - (with_.length - 1) / 2) * SHARE, y, r: 26 }; } const x = footAt(i, many, low_ ? 'under' : 'back') * F.w; return { x, y: low_ ? (low[Math.round(x)] ?? F.h) : line(Math.round(x)) ?? back(x / F.w)[1], r: 26 }; };
+  const onPost = (i: number, many: number): Spot => { const on = (n: number): number => Math.min(posts.length - 1, Math.floor(((n + 0.5) * posts.length) / many)), with_ = Array.from({ length: many }, (_, n) => n).filter((n) => on(n) === on(i)), { x, y } = posts[on(i)]!; return { x: x + (Math.max(0, with_.indexOf(Math.floor(i))) - (with_.length - 1) / 2) * SHARE, y }; };
+  const footOf = (i: number, many: number, low_ = false): Place => {
+    const x = footAt(i, many, low_ ? 'under' : 'back') * F.w; if (low_) return { x, y: low[Math.round(x)] ?? F.h, r: 26 };
+    const y = line(Math.round(x)) ?? back(x / F.w)[1], stands = posts.length === 0 ? 0 : moves === null ? Number(open) : 1 - lidAt(x); if (stands === 0) return { x, y, r: 26 };
+    const on = onPost(i, many); return { x: x + (on.x - x) * stands, y: y + (on.y - y) * stands, r: 26 };
+  };
   const stem = (id: string): Place => { const [what, at] = id.split(':') as [string, string], [i, many] = at.split('/').map(Number) as [number, number]; return footOf(i, many, what === 'under'); };
   /** Her great eye, where she has panes. */
   const pane = (): Place | undefined => { const all = F.eyes?.side[0]; if (all === undefined) return undefined; const xs = all.map(([x]) => x), ys = all.map(([, y]) => y), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; return { x: (l + r) / 2, y: (t + b) / 2, r: Math.max(r - l, b - t) / 2 }; };
@@ -310,12 +315,14 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = open ? craneAt(i, among) : restOf('back', among); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
     look: (id) => { if (!id.startsWith('box:')) { const q = parts.find((o) => o.id === id); return q?.what === undefined ? null : { piece: pieceOf(q.what), twin: twinOf(q) }; } const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
     back: (x) => oy + back((x - ox) / k / F.w)[1] * k,
-    sinks: (id, how) => { const { [id]: was, ...others } = sinks; if (how === null && was === undefined) return; if (how !== null) fresh.add(id); if (how === 0) unheard.add(id); sinks = how === null ? others : { ...others, [id]: how }; void anew(); },
+    sinks: (id, how) => { const { [id]: was, ...others } = sinks; if (how === null && was === undefined) return; /* once, as it is on its way: told again with each step it woke its machine again */ if (how === 0) { fresh.add(id); unheard.add(id); } sinks = how === null ? others : { ...others, [id]: how }; void anew(); },
   }).then((it) => { sheets.push(...it.sheets); return it; }));
   return {
     haul: async (what) => (F.bays === undefined || still ? null : (await hauls(F.bays)).haul(what)),
     place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
     under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), [X, over] = back(t), Y = line(Math.round(X)) ?? over; return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },
+    falls: () => (open ? 0 : moves === null ? Infinity : performance.now() / 1000 - moves),
+    grown: (x) => (!open || moves === null || F.doors === undefined ? 1 : grownAt(performance.now() / 1000 - moves, (x - ox) / k, F.doors)),
     pick(x, y) { if (!seen()) return null; let best: string | null = null, near = 1; for (const id of places.keys()) { if (id.startsWith('rib:')) continue; const c = place(id)!, half = places.get(id)!.half, far = half !== undefined ? Math.max(Math.abs(c.x - x) / k / half[0], Math.abs(c.y - y) / k / half[1]) : Math.hypot(c.x - x, c.y - y) / Math.max(12, c.r * 1.1); if (far < near) { near = far; best = id; } } return best; },
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
     async tell(what: Told) {

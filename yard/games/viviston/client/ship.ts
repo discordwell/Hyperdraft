@@ -54,10 +54,10 @@ export type Told = {
   readonly sinks?: Readonly<Record<string, number>>;
   /** The doors of her back stand open, as everywhere but in a fight; false: they are shut, and she is armoured from her tail to her brow. It stays as it was told last (asked for so, 2026-12-23). */
   readonly open?: boolean;
-  /** These containers stand in another cubicle than their own just now, by its number: where an arm at a dock has put them. It stays as it was told last, and in a fight none does (asked for so, 2026-12-23). */
-  readonly stands?: Readonly<Record<string, number>>;
-  /** They are seen to move there, and heard, or not heard; else they are at once as they should be. "early": the fight is won, and its page still stands. */
-  readonly swings?: boolean | "unheard" | "early";
+  /** These containers stand in another cubicle than their own just now, by its number: where an arm at a dock or a crane on the title has put them; null: a hand has it, and she does not draw it. It stays as it was told last, and in a fight none does (asked for so, 2026-12-23). */
+  readonly stands?: Readonly<Record<string, number | null>>;
+  /** They are seen to move there, and heard, or not heard; else they are at once as they should be. */
+  readonly swings?: boolean | "unheard";
   /** So many racks she has: each is one of her cubicles, and what she has more of hangs under her stem. It stays as it was told last. */
   readonly hold?: number;
   /** What her eyes have to look at beside the pointer; null: nothing. It stays as it was told last. */
@@ -77,6 +77,10 @@ export type Answers = {
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */
   under(x: number): (Spot & { readonly nx: number; readonly ny: number; readonly tone: number }) | null;
+  /** So many seconds ago the doors over her back began to fall: 0 while they stand open, and no end where they are shut without having moved. */
+  falls?(): number;
+  /** How far an arm that stands on her back there may have come up, 0 to 1: none does before the doors beside it stand. */
+  grown?(x: number): number;
   /** The part of her at this place in the window. */
   pick(x: number, y: number): string | null;
   /** The colour a container on her is painted. */

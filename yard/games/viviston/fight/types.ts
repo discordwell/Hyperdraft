@@ -53,7 +53,7 @@ export type Arm = { -readonly [K in keyof Card]: Card[K] } & {
   waits: string | null;
   /** It came while a turn was ending: it is there for the next one, empty or not. */
   fresh: boolean;
-  /** What it remembers until it is spent. `free` 1: it takes no place while it holds. */
+  /** What it remembers until it is spent. `free` 1: it takes no place while it holds. `stowed`: the cubicle it put something in, until it takes hold of something else; `stays` 1: it has done so this turn, and is not spent for being empty. */
   memo: Memo;
 };
 
@@ -100,8 +100,9 @@ export type Thing = {
  * What a foe will do, as the page draws it. `t`: shot, lob, blast, call, seize, stick, cut, lift, mend, load, light, leave, none, or a
  * name from the foe's own `does`. `rib` null: nobody knows yet. `id`: what it is aimed at. `of`: the kind of foe it calls.
  * `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught.
+ * `blunt`: the blow is of the other kind than its ship's are, for one that strikes with the weapon of another.
  */
-export type Act = { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean };
+export type Act = { readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean };
 
 export type Foe = {
   readonly id: string;
@@ -149,7 +150,7 @@ export const NEVER = 90;
 export type Wound = { n: number; was: number; by: string | null };
 
 /** An act of hers. `on`: what it was done to. */
-export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop" | "use"; readonly hand: string; readonly on: string; readonly at: string | null };
+export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop" | "use" | "stow"; readonly hand: string; readonly on: string; readonly at: string | null };
 
 /** What has happened this turn, for parts that count. `let`: hands that have let go, each once. */
 export type Now = { let: number; threw: number; slip: number; broke: number; closed: number; wounded: number; bled: number };
@@ -543,6 +544,8 @@ export type FoeOf<N> = {
   readonly meek?: boolean;
   /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
   readonly bars?: number;
+  /** It strikes with a hammer, a ram, a weight or a press: what gets through takes the blood at once and leaves no wound. Left out, its weapon has an edge, and opens one. A missile and what goes off are always blunt (asked for so, 2026-12-23). */
+  readonly blunt?: boolean;
   /** Caught, it can be thrown the same turn. */
   readonly light?: boolean;
   /** What it will do this turn. `roll(k)`: 0 to k-1. */
