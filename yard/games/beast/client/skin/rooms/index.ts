@@ -43,6 +43,7 @@ import { mirror } from "./mirror.ts";
 import { next_door } from "./next_door.ts";
 import { night_shift } from "./night_shift.ts";
 import { nine } from "./nine.ts";
+import { no_department } from "./no_department.ts";
 import { old_wing } from "./old_wing.ts";
 import { own_cell } from "./own_cell.ts";
 import { padded } from "./padded.ts";
@@ -53,6 +54,7 @@ import { radio_room } from "./radio.ts";
 import { ramp } from "./ramp.ts";
 import { rat_hole } from "./rat_hole.ts";
 import { rot } from "./rot.ts";
+import { scanner } from "./scanner.ts";
 import { service_lift } from "./service_lift.ts";
 import { shadow_board } from "./shadow_board.ts";
 import { showers } from "./showers.ts";
@@ -77,6 +79,7 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   lamp_post, long_legs, last_van, flagpole, watchtower, gatehouse,
   brass_lift, curtain, shadow_board, rat_hole,
   copier, night_shift, spare_room,
+  no_department, scanner,
   old_wing,
   meeting, lab, lab_last, typing, burned,
   floodlights, kennels, storm_drains, dock,
