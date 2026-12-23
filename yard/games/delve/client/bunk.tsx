@@ -295,7 +295,7 @@ export function NightPick(props: AsListed & { readonly pick: RaisedCard; readonl
           {strip === undefined ? <Card face={faceOf(c, uid, props.o.inner).face} {...LISTED} zone="sit" tips kindWord={false} /> : <Strip card={c} o={props.o.inner} alike={pick.alike} />}
         </UiButton>
       </Peekable>
-      {strip === undefined && <Alike n={pick.alike} hangs />}
+      {strip === undefined && <Alike n={pick.alike} hangs="under" />}
     </span>
   );
 }
@@ -329,7 +329,7 @@ export function NightKept(props: AsListed & { readonly kept: KeptCard; readonly 
           )}
         </span>
       </Peekable>
-      {strip === undefined && <Alike n={alike} hangs />}
+      {strip === undefined && <Alike n={alike} hangs="under" />}
     </span>
   );
 }

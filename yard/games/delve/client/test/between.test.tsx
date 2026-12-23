@@ -675,17 +675,17 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   });
 
   // Regression (the page looked at by hand at 1728 by 934, 2026-12-22): the count sat on the card's lower corner, over the last number on Brace.
-  it("hangs a listed card's count under its frame, over nothing the card says", () => {
+  it("hangs a listed card's count from its frame, over nothing the card says", () => {
     const store = bunk();
     store.send({ kind: "local", msg: { t: "night", open: "sit" } });
     const counts = tagsWithAttr(pageOf(store), "data-alike");
     expect(counts.length).toBeGreaterThan(0);
     for (const t of counts) expect(t).toMatch(/[";]top:calc\(100% - 1px\)/);
-    // At the fire (2026-12-23, seen on a phone) it is how many burn, and stands over the picture's lower edge.
+    // At the fire it is how many burn, and hangs over the card's top.
     store.send({ kind: "local", msg: openNight("burn") });
     const burns = tagsWithAttr(pageOf(store), "data-alike");
     expect(burns.length).toBeGreaterThan(0);
-    for (const t of burns) expect(t).toMatch(/[";]bottom:44%/);
+    for (const t of burns) expect(t).toMatch(/[";]bottom:calc\(100% - 1px\)/);
   });
 
   // 2026-12-23, the coordinator: the page is the place itself, "clear with the words covered", and "the roofs whole on the phone".

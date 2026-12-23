@@ -57,7 +57,7 @@ export const gestures: Gestures<Shape> = (l, o) => {
       // A card the trader takes out, one that burns, or one Keld raises in a night at the bunk is picked in what a press
       // opens (takeout.tsx, bunk.tsx `NightList`), and the button beside it takes it.
       const out = (open: string, uid: number) => ({ kind: "click", at: sel.action(l.key), via: [sel.control(open), sel.control(TAKE_OUT.pick(uid))] }) as const;
-      if (a.action.t === "removeCard") return out(TAKE_OUT.open, a.action.card as unknown as number);
+      if (a.action.t === "removeCard") return out(TAKE_OUT.open, firstAlike(a.action.card as unknown as number, o));
       const [, night, uid] = (a.action.t === "mech" ? NIGHT_ACT.exec(a.action.payload) : null) ?? [];
       if (night === "burn" || night === "sit") return out(CONTROL[night], Number(uid));
       return { kind: "click", at: sel.action(l.key) };

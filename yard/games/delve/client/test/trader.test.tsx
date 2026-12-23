@@ -636,7 +636,8 @@ describe("taking a card out for gold (LN539)", () => {
   it("a card let go on the crusher stands picked in the opened deck, nothing gone or paid until the button is pressed", () => {
     const store = storeOf(base);
     const was = store.obs()!.inner.run;
-    const [one, other] = removeKeys(base) as [ReturnType<typeof removeKeys>[number], ReturnType<typeof removeKeys>[number]];
+    // Two of the kinds the opened deck lists, each by the card that stands for it.
+    const [one, other] = packKinds(stall(base), engine.observe(base).inner).flatMap(({ c }) => removeKeys(base).filter((l) => uidIn(l) === c.uid)) as [ReturnType<typeof removeKeys>[number], ReturnType<typeof removeKeys>[number]];
     const large = (page: string): string => zone(page, 'data-take-out-large=""');
     for (const draw of [pageOf, onPhone]) {
       store.send(letGoAt(stall(base), uidIn(one), DROP.takeOut)!);
@@ -668,7 +669,7 @@ describe("taking a card out for gold (LN539)", () => {
         expect(open).toContain('data-region="take-out"');
         expect(open).toContain(`>${TAKE_OUT_WORDS.trader.ask}<`);
         expect(open).toContain(`data-control="${WAY_BACK}"`);
-        for (const c of stall(base).pack) expect(open.includes(`data-control="${TAKE_OUT.pick(c.uid)}"`), c.card.name).toBe(stall(base).takeOut(c.uid) !== null);
+        for (const { c } of packKinds(stall(base), engine.observe(base).inner)) expect(open.includes(`data-control="${TAKE_OUT.pick(c.uid)}"`), c.card.name).toBe(stall(base).takeOut(c.uid) !== null);
         // Regression (his phone, 2026-12-22): a second quick tap where the offer had been took a card out. No card's removal
         // is on the page before the card is picked.
         for (const l of removeKeys(base)) expect(open, l.key).not.toContain(`data-action-key="${html(l.key)}"`);

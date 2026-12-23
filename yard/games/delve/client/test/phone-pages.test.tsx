@@ -865,7 +865,9 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       const back = tagsWith(open, { "data-control": WAY_BACK });
       expect(back.length, at(s)).toBe(1);
       expect(back[0], at(s)).toContain(`min-height:${TAP}px`);
-      expect(open.split('data-control="pick-out:').length - 1, at(s)).toBe(removeKeys(st).length);
+      // Cards just alike stand once.
+      const kinds = new Set(removeKeys(st).map((l) => { const g = client.gestures(l, engine.observe(st)); return g.kind === "click" ? g.via?.at(-1) : undefined; }));
+      expect(open.split('data-control="pick-out:').length - 1, at(s)).toBe(kinds.size);
       // Regression (his phone, 2026-12-22; gfx/input/phone-play.touch.spec.ts): a second quick tap where the tile had been
       // landed on a card of the deck it opened, and took it out. No removal is on the page before a card is picked.
       expect(open, at(s)).not.toContain('data-action-key="inner:removeCard');

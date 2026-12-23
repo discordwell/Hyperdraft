@@ -568,10 +568,10 @@ export const SHUT_REMOVAL: Msg = { t: "removing", open: false };
 /** What the price on the tile claims: each card that may leave costs that much gold. */
 export const takeOutCosts = (s: Stall): Readonly<Record<string, string>> => removalCosts(s.pack.flatMap((c) => s.takeOut(c.uid) ?? []), s.fence.removalPrice);
 
-/** The deck opened over her stall, on the desk and on a phone (LN539; takeout.tsx), its cards in the order the pack stands in beside her wares. */
+/** The deck opened over her stall, on the desk and on a phone (LN539; takeout.tsx), its kinds of card in the order the pack stands in beside her wares. */
 export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; readonly top: number; readonly first: number | null; readonly send: Props["send"] }) {
-  const { s } = props;
-  return <DeckOut o={props.o} cards={s.pack.map(({ card, uid }) => ({ card, key: s.takeOut(uid) }))} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" top={props.top} first={props.first} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
+  const { s } = props, kinds = packKinds(s, props.o.inner), first = kinds.find(({ uids }) => uids.includes(props.first ?? -1));
+  return <DeckOut o={props.o} cards={kinds.map(({ c: { card, uid }, uids }) => ({ card, key: s.takeOut(uid), alike: uids.length }))} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" top={props.top} first={first?.c.uid ?? null} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
 }
 
 /** The cards of the pack that are just alike, as one of its list: the first of them is the one a drag or a press gives. */
