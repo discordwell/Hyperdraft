@@ -64,7 +64,7 @@ export type Reach = {
   readonly loose?: boolean;
   /** One of many on the same ship: it may leave her close under it. */
   readonly crowd?: boolean;
-  /** How close those that rest stand beside one another, 0 with room to 1: the closer, the steeper their hands hang. */
+  /** How much a hand at rest leans on from straight down, 0 to 1. One with a part hangs the steeper, the closer they stand beside one another. */
   readonly close?: number;
   /** It lies flat on something that is over her, and pushes. */
   readonly pushes?: boolean;

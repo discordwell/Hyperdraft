@@ -4,6 +4,7 @@ import type { Arms } from '../client/fight/arms-types.ts';
 import type { Way } from '../client/fight/blows.ts';
 import type { Hulls } from '../client/fight/hulls-types.ts';
 import { makeArms } from '../client/fight/arms.ts';
+import { lowerOf } from './bays.ts';
 import { FLANK, SITS } from './flank.ts';
 import { toolOf } from './grips.ts';
 import { isGreat, isPainted, shipOf, wreckage } from './ships.ts';
@@ -15,7 +16,7 @@ export const whale: HerBody = {
   grasps: true,
   rests: true,
   stacks: FLANK.bays !== undefined,
-  roots: { above: FLANK.bays?.roots.above.length ?? 0, below: FLANK.bays?.roots.below.length ?? 0 },
+  ...(FLANK.bays === undefined ? {} : { roots: { above: FLANK.bays.roots.above.length, below: lowerOf(FLANK.bays.roots).length } }),
   tool: toolOf,
   sits: SITS,
   rise: () => 0,
@@ -45,12 +46,12 @@ function armsIn(host: HTMLElement, drawn: () => Promise<{ armsOn(behind: HTMLCan
   const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
   // The shields are nobody's body: they are drawn as before, over the arms.
   const shields = makeArms(host, () => null); let it: Arms | null = null, size: Parameters<Arms['size']> | null = null, last: Parameters<Arms['draw']> | null = null, gone = false;
-  void drawn().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return; if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('her arms did not come', e));
+  void drawn().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('her arms did not come', e));
   return {
     draw(arms, now, calm, over) { last = [arms, now, calm, over]; it?.draw(arms, now, calm); shields.draw([], now, calm, over); },
     there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null, ends: (id) => it?.ends?.(id) ?? null,
     size(...all) { size = all; it?.size(...all); shields.size(...all); },
-    dispose() { gone = true; behind.remove(); front.remove(); shields.dispose(); },
+    dispose() { gone = true; behind.remove(); front.remove(); it?.dispose(); shields.dispose(); },
   };
 }
 /** Where each piece lies in the sheet of them: four torn plates, the two halves of a bow, an engine, a strip. */

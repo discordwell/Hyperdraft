@@ -7,7 +7,7 @@ import { MAYBE } from '../client/her.ts';
 import { skin } from '../painted/page.ts';
 import { dims, drifts } from '../ship/dead.ts';
 import { clamp, hash, herBack, layer, picture, url } from './art.ts';
-import { type Bays, type Room, roomIn, standOf, standsIn, uprightAt } from './bays.ts';
+import { type Bays, frontOf, type Room, roomIn, standOf, standsIn, uprightAt } from './bays.ts';
 import { eyeOn } from './eye.ts';
 import { looseOf } from './parts.ts';
 import { type Grown, hideOf, stow, type Stowed } from './stow.ts';
@@ -190,8 +190,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const ribRack = (n: number): Place => berth(Math.floor((n * F.hold.up * F.hold.across) / Math.max(racks, F.hold.up * F.hold.across)));
   /** The number of a wound stands on it; on her backbone the end of a blow has its room beside it, and both are read (asked for so, 2026-12-23). */
   const bleeds = (rib: number): Place => { const { x, y, wide } = F.wounds[rib]!; return { x: x - (spine ? ASIDE * wide : 0), y, r: 30 }; };
-  /** What is held before this rib hangs before the open bay beside it, and her wound at its foot stays free (asked for so, 2026-12-23). */
-  const front = (rib: number): Place | undefined => { if (F.bays === undefined) return undefined; const { storeys: [, high] } = F.bays.at[rib]!; return { x: high.x, y: high.y + 0.14 * high.high, r: 30 }; };
+  const front = (rib: number): Place | undefined => (F.bays === undefined ? undefined : { ...frontOf(F.bays, rib), r: 30 });
   /** Her belly under this rib. */
   const belly = (rib: number): Place | undefined => { const { x } = F.wounds[rib]!, y = F.bays?.at[rib]!.belly; return y === undefined ? undefined : { x, y, r: 6 }; };
   /** `arm:2/5`: the third of five, whoever they are, and `hand:2/5` the place on the line of her back, or under her, that its hand hangs over. */

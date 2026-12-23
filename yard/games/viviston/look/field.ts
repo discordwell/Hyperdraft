@@ -6,7 +6,7 @@ import { her, under } from '../client/her-layer.tsx';
 import { clamp, hash, herBack, picture } from './art.ts';
 import { bowed } from './calls/call.ts';
 import { onPage, type Pose } from '../client/hold-hand.ts';
-import { elbowOf, growsAt, sideOf } from './crane.ts';
+import { elbowOf, growsAt, risen, sideOf } from './crane.ts';
 import { STRIP, wristIn } from './cuff.ts';
 import { HOLD } from './holds.ts';
 import { atRest, PALM, restsAt, ROOTED, type Row } from './rests.ts';
@@ -170,7 +170,7 @@ export class Field {
   /** The arm that goes over into the painted wrist of such a hand. */
   private arm(i: number, pose: Pose, root: Spot): Reach | null {
     const cuff = wristIn(this.hand![0], pose.hand); if (cuff === null) return null; const k = this.told!.box.scale, begins = onPage(pose, cuff.begins), whole = onPage(pose, cuff.whole), half = [cuff.begins.half * pose.size, cuff.whole.half * pose.size] as const, far = Math.max(1, Math.hypot(whole.x - begins.x, whole.y - begins.y)), [x, y] = [(whole.x - begins.x) / far, (whole.y - begins.y) / far];
-    const base = ROOTED ? root : { x: root.x, y: root.y + 60 * k }, wrist = { x: begins.x - x * 1.8 * half[0], y: begins.y - y * 1.8 * half[0] }, elbow = elbowOf({ root: base, wrist, x, y, back: her()?.under(wrist.x)?.y ?? root.y, over: 0, k });
+    const base = ROOTED ? root : { x: root.x, y: root.y + 60 * k }, wrist = { x: begins.x - x * 1.8 * half[0], y: begins.y - y * 1.8 * half[0] }, elbow = ROOTED ? risen({ root, wrist, size: half[0] * 1.7 }) : elbowOf({ root: base, wrist, x, y, back: her()?.under(wrist.x)?.y ?? root.y, over: 0, k });
     return { id: `held${i}`, looks: 'plain', metal: false, root: base, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, cuff: { begins, whole, half, elbow, shade: { of: cuff.strip, x: STRIP / 2, mid: cuff.whole.x, half: cuff.whole.half * (pose.other ? -1 : 1) }, past: false, dim: 0 } };
   }
   /** Plates and pieces of whoever fought here, far behind and dim. */

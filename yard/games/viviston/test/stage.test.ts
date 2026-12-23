@@ -18,6 +18,8 @@ import { door as makeDoor } from "../fight/door.ts";
 import { keys, RULES, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
 import { FLANK, SITS } from "../look/flank.ts";
+import { frontOf, standOf } from "../look/bays.ts";
+import type { Mark } from "../client/ship.ts";
 import { fights } from "../look/stand.ts";
 import { BOOK, K, ask, board, end } from "./board.ts";
 
@@ -92,7 +94,10 @@ let astray = 0;
 let backed = false;
 /** Whether she lies where the new look paints her: her ribs, and the line of her back. */
 let painted = false;
-const lying = (w: number, h: number): { readonly rib: (i: number) => Spot; readonly under: (x: number) => Spot } => { const at = fights({ form: "desk", size: { w, h } } as Parameters<typeof fights>[0]), long = at.w, k = long / FLANK.w, ox = at.x - long / 2 + SITS.x * long, oy = at.y - (FLANK.h * k) / 2 + SITS.y * long, { back } = FLANK; return { rib: (i) => ({ x: ox + FLANK.wounds[i]!.x * k, y: oy + FLANK.wounds[i]!.y * k }), under: (x) => ({ x, y: oy + (back.reduce((a, b) => (Math.abs(b[0] - (x - ox) / k) < Math.abs(a[0] - (x - ox) / k) ? b : a))[1] + 6) * k }) }; };
+const lying = (w: number, h: number): { readonly place: (id: string) => Mark | null; readonly under: (x: number) => Spot } => {
+  const at = fights({ form: "desk", size: { w, h } } as Parameters<typeof fights>[0]), long = at.w, k = long / FLANK.w, ox = at.x - long / 2 + SITS.x * long, oy = at.y - (FLANK.h * k) / 2 + SITS.y * long, { back, wounds, bays } = FLANK, seen = (p: Spot, r = 30): Mark => ({ x: ox + p.x * k, y: oy + p.y * k, r: r * k });
+  return { place: (id) => { const [what, which = ""] = id.split(":"), [i, many] = which.split("/").map(Number) as [number, number]; if (what === "rib" || what === "bleeds") return seen(wounds[i]!); if (what === "front") return seen(frontOf(bays!, i)); if (what !== "arm" && what !== "hand") return null; const stand = standOf(bays!, i, many); return stand === null ? null : seen(what === "hand" ? { x: stand.hangs, y: stand.y } : stand, 26); }, under: (x) => ({ x, y: oy + (back.reduce((a, b) => (Math.abs(b[0] - (x - ox) / k) < Math.abs(a[0] - (x - ox) / k) ? b : a))[1] + 6) * k }) };
+};
 /** Where the wrist of a hand on a ship is drawn, if that is not where the hand is. */
 let heel: ((id: string) => Spot | null) | null = null;
 let rests = false, glows: Readonly<Record<string, number>> = {};
@@ -100,7 +105,7 @@ function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728, lay = lying(w, h);
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? painted ? { ...lay.rib(+id.slice(4)), r: 30 * k } : { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), ...(heel === null ? {} : { heel, along: (id: string, far: number) => { const q = heel?.(id); return q == null ? null : { x: q.x - 0.4 * far, y: q.y + 0.9 * far }; } }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (painted ? lay.place(id) : id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, stacks: painted, ...(painted ? { roots: { above: FLANK.bays!.roots.above.length, below: FLANK.bays!.roots.below.length } } : {}), arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), ...(heel === null ? {} : { heel, along: (id: string, far: number) => { const q = heel?.(id); return q == null ? null : { x: q.x - 0.4 * far, y: q.y + 0.9 * far }; } }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : painted ? 54 * k : 54, phone);
   return stage;
@@ -2142,7 +2147,7 @@ test("a painted ship is told what it has of ours, and what it catches in its net
 test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in a window 934 high; none lies on another, and no note on any", async () => {
   const kinds = Object.keys(KINDS).filter((k) => !["everythingInItsPlace", "station", "cable"].includes(k) && !k.startsWith("turret")), some = ["palm", "greatArm", "sling", "seam", "palm+own", "greatArm+metal", "sling"], note = [330, 80] as const;
   const rows = kinds.flatMap((_, i) => (i % 3 === 0 ? [{ foes: kinds.slice(i, i + (i % 2 === 0 ? 3 : 4)), hands: 5 + ((i / 3) % 3), stuck: null as number | null, on: {} as Readonly<Record<string, string>> }] : []));
-  const wrong = new Set<string>(); let clock = 1000, notes = 0;
+  const wrong = new Set<string>(); let clock = 1000, notes = 0, called = 0;
   let seen!: { p(id: string): Spot; radius(id: string): number; z: number; hulls: unknown };
   // A hand on a ship has its number on its wrist, as the arm is drawn: below its palm, on the side of her body.
   heel = (id) => { const q = seen.p(id); return { x: q.x - 24 * seen.z, y: q.y + 62 * seen.z }; };
@@ -2165,11 +2170,14 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
         const n = stage.beside({ ...seen.p(f.id), r: seen.radius(f.id) + 20 * seen.z }, ...note, stage.readable); if (n.clear) notes++;
         for (const q of written) if (n.clear && Math.min(n.x + note[0], q.x + q.w) - Math.max(n.x, q.x) > 1 && Math.min(n.y + note[1], q.y + q.h) - Math.max(n.y, q.y) > 1) wrong.add(`${w}, ${foes.join()}: a note at ${f.kind} lies on "${q.s}"`);
       }
+      // One hand after another is pointed at, and says its name.
+      if (w === 1280 || w === 1728) { for (const a of s.arms) if (a.on === null && a.stuck === null) { stage.move({ ...seen.p(a.id) }); for (let t = 0; t < 4; t++) frame?.((clock += 200)); looks(`${a.id} pointed at`); if (written.some((q) => q.s === rules.name(a as never).split(" ")[0] || q.s === rules.name(a as never))) called++; } stage.move({ x: 4, y: h - 4 }); for (let t = 0; t < 3; t++) frame?.((clock += 200)); }
       const from = { ...seen.p("a0") }; if (w !== 1366 && w !== 1920) { stage.down(from); for (const to of ["f1", "f2", "w2"]) if (stage.busy === false && s.arms[0]!.on === null) { const at = { ...seen.p(to) }; stage.move({ x: (from.x + at.x) / 2, y: (from.y + at.y) / 2 }); stage.move(at); for (let t = 0; t < 3; t++) frame?.((clock += 200)); looks(`a hand over ${to}`); } stage.cancel(); }
       stage.dispose();
     }
   } finally { rests = painted = whole = false; heel = null; }
   expect([...wrong]).toEqual([]);
+  expect(called).toBeGreaterThan(100);
   expect(notes).toBeGreaterThan(200);
 });
 
