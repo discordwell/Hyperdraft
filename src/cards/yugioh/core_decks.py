@@ -161,7 +161,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         3 Masked Dragon
         1 Decoy Dragon
         1 Dragon's Mirror
-        2 Ancient Rules
+        3 Ancient Rules
         3 Trade-In
         2 Cards of Consonance
         2 Stamping Destruction
@@ -176,6 +176,5 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Ring of Destruction
         1 Call of the Haunted
         1 Torrential Tribute
-        1 Bottomless Trap Hole
     """), ("Five-Headed Dragon",)),
 )}
