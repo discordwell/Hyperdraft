@@ -9,7 +9,7 @@ import { STATUS } from "./keys.ts";
 /** What each mark does, said in one place: a foe's hover, the text game and the word's page (content/terms.ts) all read it here. */
 export const MARK_SAID = {
   grown: "It is this much bigger than it was, a kin in its body and the hunter in each of its strikes, until the fight ends.",
-  stung: "It takes N as its own side's turn starts, and then N falls by 1.",
+  stung: "It takes N as its side's turn starts, then 1 less each turn.",
   dazzled: "This round a kin does nothing and blocks nothing. Each time the hunter is Dazzled, one more of its strikes this round is halved.",
 } as const;
 

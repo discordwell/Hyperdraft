@@ -8,7 +8,7 @@ import { fight as room, play, withEnergy } from "../../test/table.ts";
 import { lanternOf, wickOf } from "../../mechanics/wick.ts";
 import { cues } from "../beats.tsx";
 import client from "../index.tsx";
-import { stakeOf } from "../lantern.tsx";
+import { onOne, signOf } from "../lantern.tsx";
 import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
 import { endingOf, laysBack, roomFor } from "../fight.tsx";
 import { encounterOf, marksOf } from "../table.tsx";
@@ -368,15 +368,27 @@ it("says what the lantern is left with by the card that would win the fight", ()
     const over = play(state, key).run;
     expect(outcomeOf(obs, key)?.won).toMatchObject({ lit: lanternOf(over).lit, last: lanternOf(over).last });
     expect(outcomeOf(obs, "play:2")?.won ?? null).toBeNull();
-    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), obs.lantern);
+    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), obs.lantern, energy);
     expect([said?.kept, said?.turns, said?.lines[0]?.says]).toEqual(energy === 1 ? [true, false, "Light stays"] : [false, false, "Light goes out"]);
   }
   // First Light gives nothing back: on 2 it keeps the light a win now would lose, and the other way round on 1.
   for (const [energy, kept] of [[2, true], [1, false]] as const) {
     const obs = client.engine.observe(withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy));
-    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), obs.lantern);
+    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), obs.lantern, energy);
     expect([said?.kept, said?.turns]).toEqual([kept, true]);
   }
+});
+
+// A stranger, 2026-12-23: the two small lines about 1 energy, one for the turn and one for the win, were understood from their boxes only.
+it("says in one place what 1 energy is worth, on every energy, and lights what it would do now", () => {
+  const said = (energy: number, lit: number) => {
+    const state = withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit }), energy);
+    state.run.hp -= 20;
+    const obs = client.engine.observe(state);
+    return onOne(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), obs.lantern, energy).map((l) => [l.says, l.now]);
+  };
+  expect([3, 1, 0].map((energy) => said(energy, 0))).toEqual([false, true, false].map((now) => [["End turn: +2", now], ["Win: +2", now]]));
+  expect(said(1, 2)).toEqual([["End turn: +2", true], ["Win: +4", true], ["Other wins: heal 6", false]]);
 });
 
 it("replaces the cancelled attack with a pause above its foe", () => {

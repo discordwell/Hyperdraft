@@ -2,7 +2,9 @@
 // every frame) or at rest (the page's first frame, and a page with no stage). All in the stage's units.
 
 import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
+import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import type { GlyphName } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, clamp, lerp, letter, lifeBox, smooth } from "./measure.ts";
@@ -14,7 +16,7 @@ import type { RingAt } from "./holdfast.ts";
 import { MIDDLE, ringAt } from "./holdfast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
 import type { LaneWay } from "./stand.ts";
-import { atItsSide, byHunter, crowded, fishSize, hunterSize, hunterTag, kinSize, lies, roomy, struckAt } from "./stand.ts";
+import { atItsSide, byHunter, crowded, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, lies, roomy, seenOf, struckAt } from "./stand.ts";
 import type { LaneNow, Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
@@ -28,6 +30,23 @@ const lampAt = (h: Body): Pt => ({ x: h.x - h.w * 0.36, y: h.y - h.h * 0.36 });
 
 /** The height of a creature's numbers, in the stage's units. */
 export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
+
+/** How wide a creature's numbers are, "2/3" or "2/3 → 4/5", in letters of `px`. */
+export const plateWide = (px: number, p: PlateNumbers, then: PlateNumbers | null): number => px * (`${p.power}/${p.toughness}`.length * 0.56 + 0.9) + (then === null ? 0 : 4 + px * (`${then.power}/${then.toughness}`.length * 0.56 + 1.2));
+
+/**
+ * Whether the numbers of one of hers that guards at `at` would lie over Maren's face, beside it: they stand under it then. So
+ * wide as they are with what this turn makes of them, or they would change places as the turn is played (a stranger's play,
+ * 2026-12-23: "2/5 → 14/6" and the sword lay over her eyes).
+ */
+export function overHer(b: Pick<Board, "hunter">, m: Measure, f: Fish, at: Pt): boolean {
+  const px = letter(m, 20, 13);
+  const gets = b.hunter?.fate?.word === "sword" && b.hunter.fate.gives?.who === f.fig ? 7 + px * 2.6 : 0;
+  const half = (plateWide(px, f.plate, f.then ?? f.plate) + gets) / 2 / m.k;
+  const size = fishSize(f);
+  const p = plateOf({ ...at, w: size.w * fishScale(f), h: size.h * fishScale(f), beside: 1, lie: 0, fade: 1, up: 0 }, true, m);
+  return p.x - half < m.maren.x + 84 && p.x + half > m.maren.x - 20 && Math.abs(p.y - (m.maren.y - 55)) < 34 + plateH(m) / 2;
+}
 
 /** The numbers under a creature, lying or not; beside it where bodies stand close; never out of the water. */
 function plateOf(c: Body, hers: boolean, m: Measure): Pin {
@@ -112,6 +131,15 @@ export function tagOf(b: Pick<Board, "hunter" | "lanes">, m: Measure, w: LaneWay
   return { x: at.x, y: at.y, fade: now !== null && (now.done || now.came >= now.stop) ? 0 : 1 };
 }
 
+/** What the marks beside a strike's number are. */
+const FLAG: Readonly<Record<string, GlyphName>> = { through: "through", beckon: "beckon", gape: "gape", sword: "sword" };
+export const marksOf = (lane: LaneWay["lane"]): readonly GlyphName[] => lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? []);
+/** Whether a strike says its number on its way: the hunter's own, and what its kin's numbers do not say. */
+export const tagged = (b: Pick<Board, "kin">, lane: LaneWay["lane"]): boolean => {
+  const kin = b.kin.find((x) => x.uid === lane.foe);
+  return byHunter(lane.ref) || lane.hidden || marksOf(lane).length > 0 || (kin !== undefined && kin.view.now.power !== lane.amount);
+};
+
 export function livePins(s: Scene): ReadonlyMap<string, Pin> {
   const lanes = [...s.lanes].map(([ref, l]) => [`lane:${ref}`, tagOf(s.board, s.m, l.way, l)] as const);
   return new Map([...lanes, ...figurePins(s)]);
@@ -125,7 +153,8 @@ function figurePins(s: Scene): ReadonlyMap<string, Pin> {
       const a = s.actor(id);
       // Its numbers stand under it as big as it is drawn: on a phone one that waits is drawn bigger (stand.ts `roomy`).
       const wide = a !== undefined && s.m.phone && id.startsWith("f") ? Math.max(1, a.s) : 1;
-      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, lie: a.lie, fade: a.gone || s.boss.pack.fed.has(a.id) ? 0 : clamp(a.fade), up: a.up, rides: a.on !== null || a.hangs !== null };
+      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, lie: a.lie, // What is written by a hunter's body goes out as it falls.
+        fade: a.gone || s.boss.pack.fed.has(a.id) || (a.end !== null && a.end.hers !== true) ? 0 : clamp(a.fade) * (1 - s.behind(a)), up: a.up, rides: a.on !== null || a.hangs !== null };
     },
     (f, i) => {
       const g = f.riders[i]!;
@@ -161,7 +190,7 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
   const strikers = b.fish.filter((f) => f.order.kind === "s").length;
   const beside = (id: FigureId): number => {
     const f = b.fish.find((x) => x.fig === id);
-    if (f !== undefined) return (f.order.kind === "s" && crowded(strikers)) || ((f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1) ? 1 : 0;
+    if (f !== undefined) return (f.order.kind === "s" && crowded(strikers)) || ((f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1 && !overHer(b, m, f, rest.figures.get(id) ?? m.maren)) ? 1 : 0;
     const k = b.kin.find((x) => x.fig === id);
     return k !== undefined && (k.holds !== null ? crowded(strikers) : atItsSide(b, k)) ? 1 : 0;
   };
@@ -204,6 +233,12 @@ export function boxesOf(b: Board, m: Measure, rest: Rest): ReadonlyMap<FigureId,
   };
   const tap = (px: number) => ({ w: px, h: px });
   if (b.hunter !== null) put(b.hunter.fig, { w: hunterSize(b).w * 0.9, h: hunterSize(b).h * 0.9 }, tap(0));
+  // Of one that has dived what is still seen. Regression (the lead's film, 2026-12-23): a card held over the water lit the empty place 110 px over its back.
+  if (b.hunter !== null && isUnder(b.hunter)) {
+    const { x, y, w, h } = seenOf(b, m);
+    const high = Math.max(h * m.k, m.phone ? PHONE.tap : 0);
+    out.set(b.hunter.fig, { x: (x - w / 2) * m.k, y: (y + h / 2) * m.k - high, w: w * m.k, h: high });
+  }
   // One that lies turned is as wide as it was high: what lights it round a held card, and takes the press, stands as it
   // does (Pelagic's screen, 2026-12-22: the rings lay flat across upright squid, over one another).
   for (const x of b.kin) put(x.fig, lies(x) ? { w: kinSize(x).h, h: kinSize(x).w } : kinSize(x), tap(m.phone ? PHONE.tap : 34));

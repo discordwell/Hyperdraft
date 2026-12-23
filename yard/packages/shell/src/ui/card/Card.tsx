@@ -51,6 +51,8 @@ export type CardProps = {
   readonly playable?: boolean | undefined;
   /** Keyword tooltips on pointing; off where the card is too small to point at words. "learned": of the words a worded face sets bold alone (card/style.ts). */
   readonly tips?: Tipped | undefined;
+  /** Drawn to be read, its words whole on it (the card pointed at beside a list; a card of a hand that comes up whole under the pointer), and marked `data-read`: resting the mouse on it opens nothing that says them again. Its words' own explanations open, and a right click holds it. */
+  readonly read?: boolean | undefined;
   /** The kind's word on the face (default on); a hand may leave it to the tooltip to keep the words at rest few. */
   readonly kindWord?: boolean | undefined;
   readonly faceDown?: boolean | undefined;
@@ -893,7 +895,7 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
     ref,
     on: {
       onPointerEnter: (e: PointerEvent<HTMLDivElement>) => {
-        if (e.pointerType === "mouse" && !outer(e.currentTarget)) tipStore.hover(hover(e.currentTarget));
+        if (e.pointerType === "mouse" && props.read !== true && !outer(e.currentTarget)) tipStore.hover(hover(e.currentTarget));
       },
       onPointerLeave: (e: PointerEvent<HTMLDivElement>) => {
         if (e.pointerType === "mouse") tipStore.unhover(id.current);
@@ -902,7 +904,7 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
         if (e.pointerType !== "mouse") return tipStore.touchMove(at(e));
         // The innermost thing under the mouse only: a word or a corner inside the card hears the move first.
         const el = e.currentTarget;
-        if (!outer(el) && (e.target as Element).closest("[data-tip], [data-card]") === el) tipStore.movedOn(hover(el));
+        if (props.read !== true && !outer(el) && (e.target as Element).closest("[data-tip], [data-card]") === el) tipStore.movedOn(hover(el));
       },
       onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
         const el = e.currentTarget;
@@ -973,8 +975,10 @@ export function Card(props: CardProps) {
   const sizeAt = (step: number): number => sizes[step] ?? under[step - sizes.length] ?? sizes[sizes.length - 1]!;
   const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
   const labels = useSnap().shell.settings.labels;
-  // With Names on a face of signs writes their names too, and keeps the shell's sizes.
-  const kept = phone || (labels && f.first === undefined) ? null : (slots?.reads?.(f, w, h) ?? null);
+  // With Names on a face of signs writes their names too, and keeps the shell's sizes. On a phone it keeps those too, but
+  // what the game's words leave to the mark over its picture they leave to it there as well.
+  const read = (labels && f.first === undefined) || (phone && slots?.over === undefined) ? null : (slots?.reads?.(f, w, h) ?? null);
+  const kept = phone ? null : read;
   // The size its words are kept at is one of them, whatever it is.
   const sizes: readonly number[] = phone ? PHONE_TEXT_SIZES : kept === null ? TEXT_SIZES : [...TEXT_SIZES.filter((n) => n > kept.words), kept.words, ...TEXT_SIZES.filter((n) => n < kept.words)];
   const title = kept?.title ?? f.title;
@@ -995,9 +999,9 @@ export function Card(props: CardProps) {
   const fonts = useFontsIn();
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.first ?? ""}|${props.short ?? ""}|${worded ? rowsLevel : 0}|${title}|${f.upgraded}|${f.text}|${kept?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
+  const fitKey = `${f.first ?? ""}|${props.short ?? ""}|${worded ? rowsLevel : 0}|${title}|${f.upgraded}|${f.text}|${read?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
   const now = fit.key === fitKey ? fit.fit : start;
-  const rules = now.whole === true ? f.text : (kept?.text ?? f.text);
+  const rules = now.whole === true ? f.text : (read?.text ?? f.text);
   const artW = w - 2 * pad;
   const fitted = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art, windowLeast);
   const most = props.windowMost ?? fitted;
@@ -1110,6 +1114,7 @@ export function Card(props: CardProps) {
       data-card={f.title}
       data-card-uid={f.uid}
       data-card-zone={props.zone}
+      data-read={props.read === true ? "" : undefined}
       data-card-kind={f.kind}
       data-names={labels && now.names === "after" ? "after" : undefined}
       data-rarity={f.rarity}

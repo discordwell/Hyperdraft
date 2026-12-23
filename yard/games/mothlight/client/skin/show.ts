@@ -475,7 +475,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     moon.position.set((inside ? above.at[0] : night.moonAt()) * 3, 5, -5);
     moon.intensity = 1.9 * above.shine * seen;
     edge.value = 0.14 + 0.4 * seen;
-    heavens.intensity = 0.2 + 0.22 * seen + (inside ? 0 : 0.6 * l.beacon.beam) + 0.7 * sky.dawn;
+    heavens.intensity = 0.22 + 0.5 * seen + (inside ? 0 : 0.6 * l.beacon.beam) + 0.7 * sky.dawn;
     lantern.position.set(lamp?.x ?? 0, (lamp?.y ?? 0) + 0.1, 1.5);
     lantern.distance = Math.max(0.1, 1.2 + reach * 1.55);
     lantern.intensity = 7.5 * burn;
