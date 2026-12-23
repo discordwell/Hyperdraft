@@ -149,26 +149,24 @@ export const first = (kind: Body): Build => (kit) => {
     const jaw = joint(head, -19, 6, 4);
     jaw.plume(bronze, 1, [0, 0, 0, 3], [-22, -2, 2, 0]);
     head.oval(shell, 0, 0, 0, 14, 4, 13, .36);
-    if (act === 1) {
-      const loaf = joint(head, -34, -2, 6);
-      loaf.rotation.z = .43;
-      loaf.oval(bronze, 0, 0, 0, 14, 8, 7);
-      loaf.oval(gold, 0, 1, 1, 13, 7, 7);
-      for (const offset of [-6, 0, 6]) loaf.oval(ivory, offset, 3, 7, 1, 4, 1, -.42);
-      // It drops the loaf for your card, and flies about with that.
-      const card = joint(head, -35, 6, 9);
-      card.block(ink, 0, -9, 0, 19, 26, 2, .6);
-      card.block(ivory, 0, -9, .8, 17, 24, 2, .6);
-      card.block(shell, 0, -4, 1.6, 13.4, 10, 1.6, .4);
-      card.star(0, -4, 2.6, 4.4);
-      for (const line of [-13, -16, -19]) card.block(dark, 0, line, 1.6, 11, 1.1, 1, .2);
-      kit.moves(({ time, strike, tell }) => {
-        const has = Math.min(1, tell("thief"));
-        loaf.visible = has < .5;
-        card.scale.setScalar(.001 + has);
-        card.rotation.z = -.2 + .13 * sin(time * 3.3 - 1) - .4 * strike;
-      });
-    } else chime(head, -5, -7, 13, 7);
+    const loaf = joint(head, -34, -2, 6);
+    loaf.rotation.z = .43;
+    loaf.oval(bronze, 0, 0, 0, 14, 8, 7);
+    loaf.oval(gold, 0, 1, 1, 13, 7, 7);
+    for (const offset of [-6, 0, 6]) loaf.oval(ivory, offset, 3, 7, 1, 4, 1, -.42);
+    // It drops the loaf for your card, and flies about with that.
+    const card = joint(head, -35, 6, 9);
+    card.block(ink, 0, -9, 0, 19, 26, 2, .6);
+    card.block(ivory, 0, -9, .8, 17, 24, 2, .6);
+    card.block(shell, 0, -4, 1.6, 13.4, 10, 1.6, .4);
+    card.star(0, -4, 2.6, 4.4);
+    for (const line of [-13, -16, -19]) card.block(dark, 0, line, 1.6, 11, 1.1, 1, .2);
+    kit.moves(({ time, strike, tell }) => {
+      const has = Math.min(1, tell("thief"));
+      loaf.visible = has < .5;
+      card.scale.setScalar(.001 + has);
+      card.rotation.z = -.2 + .13 * sin(time * 3.3 - 1) - .4 * strike;
+    });
     moves((time, attack, hit) => {
       head.rotation.z = .06 * sin(time * 2) + .43 * attack - .38 * hit;
       jaw.rotation.z = .56 * attack;
