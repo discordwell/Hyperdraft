@@ -432,8 +432,8 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }, 2),
   // The cell takes the bars: carried off as a bundle, rattling.
   "bars.taken": fx(560, -5, (s) => {
-    for (let i = 0; i < 6; i++) steel(s, i * s.vary(0.07, 0.2), s.between(450, 900), 0.1, 0.5);
-    scrape(s, 0, 0.45, 600, 900, 0.3);
+    for (let i = 0; i < 6; i++) steel(s, i * s.vary(0.058, 0.2), s.between(450, 900), 0.1, 0.5);
+    scrape(s, 0, 0.37, 600, 900, 0.3);
   }, 2),
   // A burst takes every bar: they go down on the floor, one after another.
   "bars.broken": fx(820, -1, (s) => {
@@ -879,7 +879,7 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   // Its coils turn: a small motor pulls, the wire rubs, and stops.
   "vend.coil": fx(300, -8, (s) => {
     const o = s.osc("sawtooth", s.vary(86, 0.04), 0, 0.25, 104);
-    s.chain(o, s.filter("bandpass", 520, 1.3), s.swell(0, 0.03, 0.17, 0.05, 0.9));
+    s.chain(o, s.filter("bandpass", 980, 1.6), s.swell(0, 0.03, 0.17, 0.05, 0.9));
     s.grains({ at: 0.02, span: 0.2, count: 22, dur: [0.004, 0.009], freq: [1500, 3300], q: 6, db: [-16, -5] });
     s.burst({ at: 0.24, dur: 0.014, type: "bandpass", freq: 1500, q: 2, attack: 0.0005, peak: 0.5 });
   }, 2),
