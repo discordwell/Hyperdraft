@@ -11,7 +11,8 @@ export const HELD_CSS = `
 .hf-hold .hf-thing-at { position: absolute; touch-action: none; }
 .hf-hold .hf-choice { display: block; }
 .hf .hf-hold .hf-part { display: block; position: relative; width: 100%; height: 100%; padding: 0; text-align: center; color: var(--on); background: none; box-shadow: none; cursor: grab; }
-.hf-hold[data-lifted] * { cursor: grabbing !important; }
+.hf .hf-hold .hf-part:focus-visible { outline: none; } .hf-part:focus-visible .hf-hold-told > b { text-decoration: underline; text-underline-offset: 4px; }
+.hf-hold[data-lifted], .hf-hold[data-lifted] * { cursor: grabbing !important; } /* It goes along under the pointer, which is for the place then. */ .hf-hold[data-lifted]:not([data-pulled]) .hf-thing-at[data-up] { pointer-events: none; }
 .hf-hold-find { position: absolute; display: block; opacity: 0; } /* On a phone the page of cards shows no wreck (css.ts); here it is one of the things to take. */ .hf[data-form="phone"] .hf-hold .hf-held { display: block; } .hf-hold-find > img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .hf-hold-told { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; line-height: 1.26; text-align: center; text-shadow: 0 0 3px ${T("abyss", 95)}, 0 1px 7px ${T("abyss", 95)}, 0 0 18px ${T("abyss", 80)}; transition: opacity .2s; }
 .hf-hold-told::before { content: ""; position: absolute; z-index: -1; inset: -26px -34px -30px; border-radius: 50%; background: radial-gradient(closest-side, ${T("abyss", 58)}, ${T("abyss", 40)} 55%, transparent); }
@@ -24,15 +25,17 @@ export const HELD_CSS = `
 .hf-part:hover .hf-hold-told, .hf-part:focus-visible .hf-hold-told { color: var(--game-white); }
 /* What is not pulled can still be read (asked for so, 2026-12-23). */
 .hf-thing-at[data-off] .hf-hold-told { opacity: .6; }
-.hf-goes { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .18s; font: 700 21px/1.15 var(--font-display); text-shadow: 0 1px 6px ${T("abyss", 95)}; white-space: nowrap; }
+/* The three places on her (asked for so, 2026-12-23): what is pressed is the place itself, and nothing is drawn round it. */
+.hf-goes { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .18s; }
 .hf-goes[data-shows] { opacity: 1; }
-.hf-goes > b { position: absolute; left: 0; top: 0; translate: -50% 0; display: grid; justify-items: center; gap: 1px; padding: 3px 14px 5px; border-radius: 12px; background: ${T("abyss", 66)}; transition: background .14s, color .14s; } .hf-goes[data-hot] > b { background: ${T("abyss", 90)}; color: var(--game-white); }
-.hf-goes > b > span { display: flex; align-items: center; gap: 7px; font: 700 18px/1.15 var(--font-body); } .hf-goes u { text-decoration: none; color: #a9e3d3; }
-.hf-ends { display: flex; justify-content: center; gap: 10px; margin-top: 7px; } .hf .hf-ends .hf-plain { display: grid; gap: 0; justify-items: center; min-height: 58px; min-width: 104px; padding: 5px 15px 7px; font-size: 1.14em; line-height: 1.12; border-radius: 16px 13px 17px 12px / 15px 17px 12px 16px; white-space: nowrap; text-shadow: none; cursor: pointer; } .hf-ends .hf-good { font: 700 .86em/1.15 var(--font-body); color: var(--game-teal); }
+.hf-goes > b { position: absolute; left: 0; top: calc(var(--h) * .13); translate: -50% 0; display: flex; align-items: center; gap: 7px; padding: 4px 14px 6px; border-radius: 12px; background: ${T("abyss", 66)}; font: 700 21px/1.15 var(--font-body); text-shadow: 0 1px 6px ${T("abyss", 95)}; white-space: nowrap; transition: background .14s, color .14s, top .18s; }
+/* What is up hangs before the place, and the words stand under it. */
+.hf-goes[data-lifted] > b { top: calc(var(--h) * .43); } .hf-goes[data-of="ribs"] > b { flex-direction: column; gap: 1px; font-family: var(--font-display); } .hf-goes > b > small { font: 700 17px/1.15 var(--font-body); }
+.hf-goes[data-hot] > b { background: ${T("abyss", 90)}; color: var(--game-white); } .hf-goes[data-none] > b { font-size: 17px; opacity: .8; } .hf-goes u { text-decoration: none; color: #a9e3d3; }
+.hf .hf-goes .hf-put { position: absolute; left: calc(var(--w) / -2); top: calc(var(--h) / -2); width: var(--w); height: var(--h); min-width: 0; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; outline: none; visibility: hidden; cursor: pointer; } .hf .hf-goes .hf-put[data-on] { visibility: visible; pointer-events: auto; } .hf-hold[data-pulled] .hf-put { pointer-events: none !important; }
 .hf .hf-waits { position: absolute; padding: 0; min-height: 44px; min-width: 44px; background: none; box-shadow: none; color: var(--on); display: flex; align-items: flex-start; justify-content: flex-start; font: 700 17px/1.1 var(--font-display); text-shadow: 0 0 3px ${T("abyss", 95)}, 0 1px 7px ${T("abyss", 95)}; white-space: nowrap; cursor: pointer; transition: opacity .2s; } .hf-waits:hover b { color: var(--game-white); text-decoration: underline; } .hf-waits[data-off] { opacity: .6; } .hf .hf-waits[data-end="bow"] { justify-content: flex-end; }
 .hf-pull { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; pointer-events: none; font-size: 18px; text-shadow: 0 1px 8px ${T("abyss", 95)}; } .hf:has(.hf-further) .hf-pull { visibility: hidden; } .hf-pull { transition: opacity .16s; } .hf-hold[data-lifted] .hf-pull { opacity: 0; }
-.hf[data-form="phone"] .hf-ends { gap: 7px; margin-top: 2px; } .hf[data-form="phone"] .hf-ends .hf-plain { min-height: 44px; min-width: 74px; padding: 2px 9px 4px; font-size: 13px; }
 .hf[data-form="phone"] .hf-waits { font-size: 12px; } .hf[data-form="phone"] .hf-pull { font-size: 12.5px; line-height: 1.2; bottom: 5px; left: 50%; right: auto; width: 350px; translate: -50% 0; } .hf[data-form="phone"] .hf-pull[data-aside] { left: auto; right: 8px; width: 216px; translate: none; text-align: right; }
-.hf[data-form="phone"] .hf-goes { font-size: 13px; } .hf[data-form="phone"] .hf-goes > b { padding: 1px 8px 2px; } .hf[data-form="phone"] .hf-goes > b > span { font-size: 12px; }
+.hf[data-form="phone"] .hf-goes > b { padding: 1px 8px 2px; font-size: 13px; gap: 4px; } .hf[data-form="phone"] .hf-goes > b > small { font-size: 12px; }
 .hf[data-form="phone"] .hf-hold-told { gap: 1px; line-height: 1.16; } .hf[data-form="phone"] .hf-hold-told > b { gap: 4px; }
 `;

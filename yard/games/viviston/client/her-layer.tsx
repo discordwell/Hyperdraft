@@ -11,7 +11,7 @@ import { Bears } from "./bears.ts";
 import { pictureGoes, takeOver } from "./first/first.tsx";
 import type { Body } from "./her.ts";
 import { boxPart, partsOf, withMaybe } from "./her.ts";
-import { wanted } from "../look/index.ts";
+import { wanted } from "../look/wanted.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
 import { armsOpen } from "../ship-painted/ahead.ts";

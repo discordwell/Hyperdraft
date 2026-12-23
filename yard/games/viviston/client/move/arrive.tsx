@@ -7,7 +7,7 @@ import type { Purse } from "../engine.ts";
 import { armPart, cardPart, personPart } from "../her.ts";
 import { placeOf } from "../her-layer.tsx";
 import { WHEN } from "../../look/errands.ts";
-import { wanted } from "../../look/index.ts";
+import { wanted } from "../../look/wanted.ts";
 import { Box, Figure, Mark } from "../marks.tsx";
 import { drawn, ease, land, middle, mixed, move, way } from "./flights.ts";
 import type { Counted, Steps } from "./numbers.ts";

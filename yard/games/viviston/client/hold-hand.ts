@@ -1,7 +1,7 @@
 // The painted hands that hold what a fight brought (asked for so, 2026-12-23): a hand of a person, seen from its back, that shows a thing between thumb and
 // fingers. Each is two pictures, all of it and all but its thumb: what it holds is drawn between them.
 
-import { wanted } from "../look/index.ts";
+import { wanted } from "../look/wanted.ts";
 import { HOLD, holds } from "../look/holds.ts";
 import { painted } from "./art.ts";
 import type { Spot } from "./fight/arms-types.ts";

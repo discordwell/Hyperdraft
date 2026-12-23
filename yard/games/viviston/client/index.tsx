@@ -27,7 +27,7 @@ import { DOCK_CSS } from "./dock-css.ts";
 import { SHORT_CSS } from "./short.tsx";
 import { ENDING_CSS } from "./ending-css.ts";
 import { PortPage } from "./dock-page.tsx";
-import { wanted } from "../look/index.ts";
+import { wanted } from "../look/wanted.ts";
 import { DockPage } from "../look/dock.tsx";
 import { LOOK_DOCK_CSS } from "../look/dock-css.ts";
 import { FOUND_CSS } from "./found-css.ts";
