@@ -6,7 +6,7 @@
 function caption(table, cls) {
   table.root.querySelector('.tb-guide')?.remove()
   const e = document.createElement('div'); e.className = `tb-guide ${cls}`; table.root.append(e)
-  return { gone: () => e.remove(), say(where, title, text, buttons, tone = '') {
+  return { gone: () => e.remove(), comes: () => { for (const q of e.children) if (!q.querySelector('button')) q.animate([{ opacity: 0 }, {}], 300) }, say(where, title, text, buttons, tone = '') {
     e.dataset.tone = tone; e.replaceChildren()
     const add = (tag, t, to = e) => { const q = document.createElement(tag); q.textContent = t; to.append(q); return q }
     add('small', where); add('h2', title); add('p', text); const row = add('div', '')
@@ -31,7 +31,7 @@ export function refresher(table, lessons, leave) {
       await shown; if (mine !== run) return
       if (l.good(s, l.state)) say(l.answer, [next], 'good'); else say(l.wrong, [['Again', () => ask(i), 'on'], [next[0], next[1]]], 'bad')
     }
-    table.begin(l.state, undefined, { only: (k) => opens(l, table.state, k), changed, his: () => 'his:' }); changed()
+    const by = { only: (k) => opens(l, table.state, k), changed, his: () => 'his:' }; if (mine > 1) table.follows(l.state, by); else table.begin(l.state, undefined, by); changed(); if (mine > 1) box.comes()
   }
   ask(0)
 }

@@ -7,8 +7,8 @@ be written for it, and `GameClient.turn: false` puts the cut back.
 - From one page to another: 220 ms. Where only a drawer or a panel over the page comes or goes: 140 ms. Half of it at Fast,
   a cut at Instant and with motion off, and in a browser without the View Transitions API (before Chrome 111, Safari 18 and
   Firefox 144).
-- The page's clock stands until the page that comes is drawn, so its replay and its stage begin at their beginning, however
-  long a slow phone took.
+- The picture goes only once the page that comes is on the glass, however long its first frame took, and so does whatever else
+  the turn moves. The page's clock stands until then, so its replay and its stage begin at their beginning too.
 - `__yard.idle()` is false until the turn is over.
 
 ## A turn in the game's own manner
@@ -43,5 +43,7 @@ html[data-turn-from="run"][data-turn-to="fight"] [data-region="app"] { animation
 - There is no `::view-transition-new(root)`: a page drawn as a picture takes no press, so only the page that goes is one.
 - A piece that stands on both pages moves from one place to the other when it has the same `view-transition-name` on both.
   One name stands on one element at a time, or the browser drops the whole turn. The piece takes no press on its way.
-- A page's sound (`GameAudio.page`, `over`) is asked for as the page that comes is drawn, so it falls with the first frame
-  of the turn.
+- A page's sound (`GameAudio.page`, `over`) is asked for as the page that comes is on the glass, so it falls with the first
+  frame of the turn.
+- A test that stands in for the store and answers `getSnapshot` itself also answers `undefined` for `page`. The page is
+  drawn from `store.page`, which holds still while a turn runs, so it would draw the real store's page.

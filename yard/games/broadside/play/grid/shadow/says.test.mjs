@@ -11,6 +11,9 @@ test('too far', () => { assert.equal(says(board([['chaser', 13, 1, 2]], { ships:
 test('no room beside it', () => { const at = [9, 9], round = [[8, 9], [10, 9], [9, 8], [9, 10]]; assert.equal(says(board([['chaser', ...at, 0], ...round.map(([x, y]) => ['chaser', x, y, 0])], { ships: [['corvette', 7, 9]] })), 'no room') })
 test('one that can go there is refused nowhere near it', () => { assert.equal(says(board([['chaser', 9, 9, 0]], { ships: [['corvette', 7, 9]] })), undefined) })
 
+// "too far" was said where a ship of hers lay on the one space from which it could be done. (A player who won five stops, 2026-12-23.)
+test('the one space beside it is taken by a ship of hers: whose place it is, and not that it is far', () => { for (const [there, why] of [['corvette', 'A Corvette lies there'], ['fighters', 'Fighters lie there']]) assert.equal(says(board([['chaser', 9, 9, 0]], { ships: [['corvette', 5, 9], [there, 8, 9]] })), why) })
+
 // How a match ends was told nowhere on the page. (A player on the phone, 2026-12-23: one captain gave up at 3 of 6, the next fought on at 2 of 6, "so I do not know the giving-up rule at all".)
 const match = (turn, left) => { const s = start(5, 'match.headlong', 'hard'), h = s.him; Object.assign(s, { turn, waits: 0, helm: null, rubble: [], ships: [], hand: [], bays: Array(6).fill(null) }); Object.assign(h, { helm: null, ships: [], hand: [], bays: Array(6).fill(null), lights: left(h.lightsMax) }); return s }
 test('the notch in his bar is the rule: with that much left when he breaks off he is beaten, with one more he gets away', () => {

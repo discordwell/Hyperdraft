@@ -56,6 +56,22 @@ export function body(name, it, through = false) {
   const g = new T.Group(), a = new T.Mesh(geo(name, false, it.his), skin(false)), b = new T.Mesh(geo(name, true, it.his), skin(true, edgeOf(it))); a.renderOrder = 1; g.add(b, a); if (through) { g.through = new T.Mesh(a.geometry, seen(it.light.drive)); g.through.renderOrder = 2.5; g.through.visible = false; g.add(g.through) } g.skins = [a.material, b.material]
   g.dress = dressed(g); return g
 }
+/** The same shape come apart along its own seams: the parts it was built of, gathered round the largest of them into five or six that one still knows, the hull itself in two. Each stands round its own middle: [{ g, at }], at: where that middle was. */
+const seams = {}, apart = (name, his) => (seams[`${name}${his}`] ??= (() => {
+  const built = [false, true].map((thin) => { // a part is all that hangs together
+    const q = geo(name, thin, his), a = q.index ? q.toNonIndexed() : q, at = a.attributes.position, up = [], root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, known = new Map(), of = []
+    for (let i = 0; i < at.count; i++) { const k = [at.getX(i), at.getY(i), at.getZ(i)].map((v) => Math.round(v * 20)).join(); if (!known.has(k)) { known.set(k, up.length); up.push(up.length) } of.push(known.get(k)); if (i % 3 === 2) { up[root(of[i])] = root(of[i - 2]); up[root(of[i - 1])] = root(of[i - 2]) } }
+    const all = new Map(), A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(); for (let i = 0; i < at.count; i += 3) { const k = root(of[i]), c = all.get(k) ?? all.set(k, { tris: [], big: 0, mid: new T.Vector3() }).get(k); A.fromBufferAttribute(at, i); B.fromBufferAttribute(at, i + 1); C.fromBufferAttribute(at, i + 2); const m = A.clone().add(B).add(C).divideScalar(3), s = B.sub(A).cross(C.sub(A)).length() / 2; c.tris.push(i); c.big += s; c.mid.addScaledVector(m, s) }
+    for (const c of all.values()) c.mid.divideScalar(c.big || 1); return { a, all: [...all.values()].sort((p, q) => q.big - p.big) }
+  }), [{ all }] = built, seeds = [all[0].mid]
+  while (seeds.length < 5) { const far = (c) => Math.min(...seeds.map((s) => s.distanceTo(c.mid))) * Math.sqrt(c.big), c = all.reduce((p, q) => (far(q) > far(p) ? q : p)); if (far(c) < 1) break; seeds.push(c.mid) }
+  const near = (m) => seeds.reduce((b, s, i) => (s.distanceTo(m) < seeds[b].distanceTo(m) ? i : b), 0)
+  return seeds.map((mid, k) => ({ mid, geo: built.map(({ a, all }) => { const tris = all.filter((c) => near(c.mid) === k).flatMap((c) => c.tris), g = new T.BufferGeometry(); for (const [n, q] of Object.entries(a.attributes)) { const out = new q.array.constructor(tris.length * 3 * q.itemSize); tris.forEach((i, j) => out.set(q.array.subarray(i * q.itemSize, (i + 3) * q.itemSize), j * 3 * q.itemSize)); g.setAttribute(n, new T.BufferAttribute(out, q.itemSize, q.normalized)) } return g }) }))
+})())
+export function parted(name, it) {
+  const one = ([hull, rim], mid, cut) => { const g = new T.Group(), a = new T.Mesh(hull, skin(false)), b = new T.Mesh(rim, skin(true, edgeOf(it))), at = cut ? new T.Vector3(cut * it.long * 0.2, mid.y, 0) : mid; a.renderOrder = 1; for (const m of [b, a]) { m.position.copy(at).negate(); g.add(m) } g.skins = [a.material, b.material]; g.dress = dressed(g); if (cut) g.dress({ uCut: cut }); return { g, at } }
+  return apart(name, !!it.his).flatMap(({ geo, mid }, k) => (k ? [one(geo, mid)] : [one(geo, mid, 1), one(geo, mid, -1)]))
+}
 const dressed = (g) => (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.setRGB(...o[k]); else if (u.value.isVector2 || u.value.isVector3) u.value.set(...o[k]); else u.value = o[k] } }
 /** Several of one shape that go together, each with a place and a mind of its own. fly(t, run, load): where each is now; where: their places then, [x, y, z, heading]; lost: so many of them are gone */
 function flock(name, it) {

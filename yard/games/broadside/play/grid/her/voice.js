@@ -12,14 +12,14 @@ const gain = (k, to) => { const g = A.createGain(); g.gain.value = k; if (to) g.
 const LOUD = 0.9 // the master level
 /** How loud each thing is as a whole, in dB: the one place to make one of them louder or softer. In this order: bed < page < launch < gun < full side < torpedo in the hull < ram < the end; play/_bench/sound.mjs measures it */
 const LEVEL = {
-  bed: -0.5, loads: -0.4, groan: -9.5,
-  'sails on': -0.5, 'sails into': -8, 'sails first': -9.9, 'lands yard': -11.3, 'lands wreck': -10.1, 'lands quiet': -15, 'lands signal': -3, steel: -6.2,
-  laid: 1.2, taken: 4.3, dead: 1.4, turn: -6.7, pressed: 4.1, lifted: 2.8, drawn: 0.4, spent: -3.2,
-  'far goes': -2.8, 'far turns': 2.8, 'far shot': -0.5, 'far gun': -2.8, 'far hit': 3.5, 'far stopped': 4.7, 'far held': 5.3, 'far in': 1.5, 'far lost': 2.5, 'far breaks': 4.1, 'far sweeps': -0.1, 'far blunt': 3.1, 'far blown': -2.2, runs: -5, 'stops his': 2.2, 'stops hers': 3.6,
-  'lies gun': -2.6, 'lies again': -3, 'lies torpedo': 1.5, 'lies ship': 3.7, lid: -4.4, 'leaves flight': -0.2, 'leaves ship': -2.8, 'leaves torpedo': -5.1, home: -0.4, mends: -7.3,
-  aims: -4.1, 'gun 1': -2.1, 'gun 2': -4.7, 'gun 3': -8.9,
-  'knock shots': 1.1, 'knock gun': 3.4, 'knock torpedo': -1.5, 'knock torpedo into': -11.5, 'knock ice': -12.3, held: -3.8, 'out shots': -7.2, 'out gun': -6.2, 'out torpedo': -6.2, 'out torpedo into': -8.8, 'out ice': -12.3, 'out ram': -7.6,
-  'strip hers': -2.5, 'strip his': 0.4, ice: -5.3, crush: -3.7, comes: -8.1, board: 0.7, holds: -7.2, ram: -7.6, won: 0.3, lost: -0.9,
+  bed: 11.7, loads: 11.1, groan: 1.1,
+  'sails on': 12.8, 'sails into': 2.8, 'sails first': -1.5, 'lands yard': -0.1, 'lands wreck': 4.1, 'lands quiet': -2.2, 'lands signal': 14.6, steel: 14.6,
+  laid: 14.6, taken: 16.2, dead: 14.5, turn: 2.5, pressed: 17, lifted: 17.6, drawn: 13.1, spent: 8.6,
+  'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 21.6, 'far dries': 11.5, 'far sweeps': 16.3, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 18.1, 'stops hers': 14.6,
+  'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 7.6, 'leaves ship': 7, 'leaves torpedo': 3.2, home: 9.5, mends: 5.3,
+  aims: 8.7, 'gun 1': 4.3, 'gun 2': 1, 'gun 3': -3.4,
+  'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, held: 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -2.8, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.8,
+  'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -1, board: 6.1, holds: -2.1, ram: -5, won: -2.9, lost: -6.5,
 }
 /** what else decides which row it is */
 const ROW = { lies: (what) => (/^(gun|again)$/.test(what) ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, sails: (sec, how = 'on') => how, lands: (kind) => kind, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), knock: (p, by = 'gun') => by.replace(/ (slow|small)$/, ''), out: (p, n, first, step, by = 'gun') => by.replace(/ (slow|small)$/, ''), stops: (p, his = true) => (his ? 'his' : 'hers') }
@@ -28,9 +28,9 @@ let level = 1, lies = false // of what is being said; lies: it goes on under eve
 /** on: a context, one without a loudspeaker too. at: then the second it is. work: how its pieces of work are done */
 export function build(ctx, { at = null, work = slowly } = {}) {
   A = ctx; told = at; made = {}; last = {}; act = 0; far = {}; tore = {}; broke = hush = -9; rows = {}; quiet = -99; stood = false
-  // One limiter for everything, and behind it a wall: whatever still comes over 0.8 is bent, and nothing leaves above 0.95
+  // One limiter for everything, and behind it a wall: whatever still comes over 0.7 is bent, and nothing leaves above 0.84, which leaves room for what lies between two samples
   const press = A.createDynamicsCompressor(), wall = A.createWaveShaper(), N = 2049; press.threshold.value = -5; press.knee.value = 3; press.ratio.value = 20; press.attack.value = 0.002; press.release.value = 0.16
-  wall.curve = Float32Array.from({ length: N }, (_, i) => { const v = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(v); return Math.sign(v) * (a < 0.8 ? a : 0.8 + 0.15 * Math.tanh((a - 0.8) / 0.15)) }); const deep = A.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 36; deep.Q.value = 0.7; deep.connect(press); master = gain(0, deep); press.connect(gain(0.5 * UNDO, wall)); wall.connect(A.destination)
+  wall.curve = Float32Array.from({ length: N }, (_, i) => { const v = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(v); return Math.sign(v) * (a < 0.7 ? a : 0.7 + 0.14 * Math.tanh((a - 0.7) / 0.14)) }); const deep = A.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 36; deep.Q.value = 0.7; deep.connect(press); master = gain(0, deep); press.connect(gain(0.5 * UNDO, wall)); wall.connect(A.destination)
   sets = set.map((v) => gain(v, master)); acts = [0, 1].map(() => { const out = gain(1, sets[0]), room = A.createConvolver(), steel = A.createBiquadFilter(); steel.type = 'highpass'; steel.frequency.value = 95; steel.Q.value = 0.5; steel.connect(room); room.normalize = false; room.connect(gain(0.42, out)); const act = { out, into: gain(1, out), steel, room, live: new Set() }, both = [gain(1, act.into), gain(1, steel)]; act.low = { into: both[0], steel: both[1], both, live: act.live }; return act })
   bed = gain(1, sets[1]); page = { into: gain(1, sets[0]), live: new Set(), get steel() { return acts[act].steel } }; if (told !== null) { on = true; master.gain.value = LOUD }
   const t = tail(), jobs = BANK.map(({ name, make }) => { const all = make(), step = () => { const { done, value: x } = all.next(); if (!done) return void jobs.unshift(step); const b = A.createBuffer(1, x.length, RATE); b.copyToChannel(x, 0); (made[name] ??= []).push(b); if (LAYERS[name]) begins(name, b) }; return step })
@@ -81,9 +81,9 @@ const later = (n, f) => { for (let i = 0; i < n; i++) f(i) }
 
 // ---------------------------------------------------------------- the bed: her engines, always
 /** rounds that never stop, each with a level of its own and a ceiling over it */
-const LAYERS = { low: 900, hum: 900, limp: 1400, strains: 2200, loads: 240, dust: 5200, sand: 5200, pull: 900 }, layers = {}
+const LAYERS = { low: 900, hum: 900, limp: 1400, strains: 2200, loads: 240, dust: 5200, sand: 5200, pull: 1500 }, layers = {}
 /** Where she is, by acts, and only the bed says it: how much of her low and of her hum is left there, how fast she runs, and what there is besides. In the Outer Ring there is nothing but her; in the Dense Ring small things run along her skin; at the Inner Edge she works against what pulls at her */
-const PLACES = [{ low: 1, hum: 1, rate: 1, dust: 0, pull: 0 }, { low: 0.9, hum: 0.9, rate: 1.04, dust: 0.12, pull: 0 }, { low: 1.1, hum: 0.7, rate: 0.86, dust: 0, pull: 0.2 }]
+const PLACES = [{ low: 1, hum: 1, rate: 1, dust: 0, pull: 0 }, { low: 0.9, hum: 0.9, rate: 1.04, dust: 0.12, pull: 0 }, { low: 0.75, hum: 0.45, rate: 0.84, dust: 0, pull: 0.34 }]
 const STRAINS = 0.3 // how loud the high of a waiting swing is beside the low of it
 let she = { run: 0, swing: 0, q: 0, dead: false }, place = 0, loads = 0, creaks = null
 function begins(name, b) { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0, bed); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = LAYERS[name]; f.Q.value = 0.4; s.connect(f); f.connect(g); s.start(now(), r() * b.duration); layers[name] = { s, f, g }; stands(1.2); if (name === 'loads') { const turns = loads; loads = 0; voice.loads(turns) } }
@@ -211,7 +211,7 @@ export const voice = {
   /** The page, of the same steel. laid: an order or a card; taken: it is taken back; turn: the turn ends; dead: it does not go */
   laid() { said = performance.now(); if (A) play('laid', { k: 0.17 * again('laid', 8, 0.88, 0.6), wet: 0.16, onto: page }) },
   taken() { said = performance.now(); voice.cut(); play('taken', { k: 0.13, wet: 0.12, onto: page }) },
-  turn() { said = performance.now(); play('thrown', { k: 0.30, wet: 0.5, onto: page }) },
+  turn() { said = performance.now(); play('thrown', { k: 0.30, wet: 0.5, onto: page }); play('bolt', { at: 0.12, k: 0.16, rate: 0.85, wet: 0.4, onto: page }) },
   dead() { said = performance.now(); play('dead', { k: 0.15, wet: 0, onto: page }) },
   /** Any other press. since: when it was made; whoever has answered it already has answered it */
   pressed(since = Infinity) { if (said < since) play('pressed', { k: 0.12, wet: 0.08, onto: page }) },
@@ -229,6 +229,8 @@ let far = {}, tore = {}, broke = -9, said = 0 // when the last of these was hear
 const FAR = {
   goes: [['pushed', { k: 0.05, rate: 1.7, low: 900, high: 220 }]], turns: [['bolt', { k: 0.03, rate: 1.3, high: 400 }]], shot: [['grain', { k: 0.08 }]], gun: [['rap', { k: 0.10, rate: 0.55, low: 1200, high: 160 }]], hit: [['rap', { k: 0.08, rate: 1.35, high: 400 }]],
   stopped: [['stopped', { k: 0.08, rate: 1.2, high: 500 }]], held: [['stopped', { k: 0.05, rate: 0.9, high: 300 }], ['inside', { at: 0.05, k: 0.06, rate: 1.2, low: 1200, high: 150 }]], in: [['inside', { k: 0.12, rate: 1.1, low: 1400, high: 110 }], ['loose', { at: 0.12, k: 0.03, high: 500 }]],
+  // a flight runs dry, in the seconds of the picture (../pieces/ridges.js, OUT and TOGETHER): its engines cough and are out, one after another, each lower, and then its craft drift together and touch
+  dries: [...[0, 1, 2, 3, 4].map((i) => ['rap', { at: 0.18 + 0.24 * i, k: 0.075 - 0.008 * i, rate: 0.72 - 0.07 * i, high: 180 }]), ['laid', { at: 1.75, k: 0.05, rate: 0.7, high: 200 }], ['laid', { at: 2.2, k: 0.06, rate: 0.6, high: 160 }]],
   // four quick shots of a flight that goes through where a torpedo was, in the seconds of the picture (../pieces/boats.js, pass)
   sweeps: [0, 1, 2, 3].map((i) => ['rap', { at: 0.12 + 0.07 * i, k: 0.035 + 0.012 * i, rate: 1.45 + 0.08 * i, high: 500 }]),
   // a torpedo of hers: armor throws it off, or it is in him. His strikes her as hard

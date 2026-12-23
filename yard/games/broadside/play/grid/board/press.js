@@ -18,7 +18,7 @@ export function presses(root, sc) {
   }); root.addEventListener('pointerleave', () => { lit?.a?.cancel(); lit = null })
   // A button that is written anew between the press and the letting go gets no click from the browser: whatever stands in its place then has it. (23 December: Menu, while she broke up.) A press that only showed the end of a turn (table.js, skip) gives nothing
   let down = null, given = null; root.addEventListener('pointerdown', (e) => { down = e; given = null }, true)
-  root.addEventListener('pointerup', (e) => { const was = down && !down.defaultPrevented && down.target.closest('button:enabled'); down = null; if (!was || was.isConnected) return; const now = same(was); if (now?.contains(document.elementFromPoint(e.clientX, e.clientY))) { now.click(); given = now } }, true)
+  root.addEventListener('pointerup', (e) => { const was = down && !down.defaultPrevented && down.target.closest('button:enabled'), whole = down?.isTrusted /* else a card lay over it, and table.js has handed the press on */; down = null; if (!was || (was.isConnected && whole)) return; const now = same(was); if (now?.contains(document.elementFromPoint(e.clientX, e.clientY))) { now.click(); given = now } }, true)
   root.addEventListener('click', (e) => { if (e.isTrusted && given?.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault() } }, true) // a finger's click is looked for again when it is let go, and finds the new one by itself
   let had = null
   return { gives, balks,

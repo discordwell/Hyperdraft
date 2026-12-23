@@ -155,7 +155,7 @@ function sculpt(parent: THREE.Group, material: THREE.Material, draw: (tools: {
 }
 
 /** `lamp`: where the lantern's flame burns. `light`: how bright it is, and how much of it falls on Pip; 0 is out. */
-export type Pip = { root: THREE.Group; lamp: THREE.Object3D; light(burn: number): void; animate(time: number, attack: number, hit: number): void };
+export type Pip = { root: THREE.Group; lamp: THREE.Object3D; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; animate(time: number, attack: number, hit: number): void };
 
 export function makePip(): Pip {
   const root = new THREE.Group();
@@ -269,6 +269,8 @@ export function makePip(): Pip {
     burning = burn;
     for (const wing of wings) (wing.children[0] as ReturnType<typeof wingSilk>).material.emissiveIntensity = .1 + .3 * Math.min(1.4, burn);
   }
+  let swung = 0;
+  const swing = (by: number) => { swung = by; };
   function animate(time: number, attack: number, hit: number) {
     const breath = Math.sin(time*3.6), beat = Math.sin(time*24);
     const recoil = hit*Math.sin(time*63);
@@ -284,11 +286,11 @@ export function makePip(): Pip {
       feet[index]!.rotation.set(.32+side*.24*breath+.51*attack,0,side*.17-.15*breath-.39*attack);
     });
     arm.rotation.z = -.14+.055*breath+.92*attack-.165*hit;
-    lamp.rotation.z = -arm.rotation.z + .13*Math.sin(time*4.1) + .96*attack - .29*hit;
+    lamp.rotation.z = -arm.rotation.z + .13*Math.sin(time*4.1) + .96*attack - .29*hit + swung;
     lamp.rotation.y = -body.rotation.y;
     glass.color.setScalar((.012 + Math.min(1.25, .35 + .75*burning)*Math.min(1, burning*6))*(1+.04*beat) + 1.2*attack*Math.min(1, burning));
     cloth.emissive.setRGB(.024+.32*hit,.013+.043*hit,.023+.021*hit);
   }
   animate(0,0,0);
-  return {root, lamp: wick, light, animate};
+  return {root, lamp: wick, light, swing, animate};
 }

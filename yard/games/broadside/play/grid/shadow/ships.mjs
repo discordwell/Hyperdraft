@@ -148,7 +148,7 @@ function chase(s, q, x0, y0) {
     const at = CARDS[p.card].fly && near(grid(s), q.x, q.y, (x, y) => next1(q, x, y)); if (at && Math.abs(at[0] - p.x) + Math.abs(at[1] - p.y) <= p.go) { [p.x, p.y] = at; say({ t: 'go', id: sid(p), at: [...at] }) } else stands(s, p, null)
   }
 }
-const facing = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 2 : 0) : dy < 0 ? 3 : 1)
+export const facing = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 2 : 0) : dy < 0 ? 3 : 1)
 /** In its bay it lies on her deck and goes where she goes. */
 
 // ---------------------------------------------------------------- what it does when the turn ends

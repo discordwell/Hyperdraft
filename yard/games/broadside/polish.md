@@ -29,14 +29,27 @@ Done since, 08:45: what will cost her hull burns, and whoever points sees what c
 
 Done since, 09:35: a ship that is out and has nothing to do is seen, with what it lets through (a player who forgets them passes act 1 in 1 of 24, the same one who sends them on in 19); the end of a run answers at any moment; a torpedo that is stopped is heard; what must be read stands on quiet ground; acts 2 and 3 are fought beside her too; Hold Fire and coming home are worth an order; fuel, rubble, a held bay and a ship that works twice are seen.
 
-In hand, in this order (23 December, 09:35):
+In hand since 23 December, 09:55: seventeen moments, taken from film of the hosted build and marked against what professional games do. The order is what a player gains. What is seen is built twice, by two models, and the better one stays. A point is struck out here when it is up.
 
-1. **Bow to bow** (rules, then look and page): from turn five on most matches end up there, and then guns see nobody and every Torpedo in the hand is dead. A tube in the bow of both great ships: a Torpedo leaves straight ahead, one a turn.
-2. **A press is never caught by a label, and a number stands at the ship it belongs to** (page): four presses in an hour went to a word that lay over the thing, one of them spent an order; the sum for her bow lay over his.
-3. **She holds him** (rules): the ram fails at getting there; a Grapple on a great ship keeps him from swinging away.
-4. **Her fourteen parts are seen on her** (look), at the height one plays at.
-5. **The run is heard whole** (sound): map, offers, foundry, Cover, and a bed of its own for each act.
-6. **What is taken matters** (run, players): a plan comes together by the end of act 1; every one of the five ways wins some Hard runs.
+1. **The last small foe breaks** (look): it bursts, splinters rap on her plates until 1500 ms and drift to the steel, which counts up; only then does the page rise.
+2. (up, 10:15) What is drawn answers, what is lit takes.
+3. **She sings** (sound): music of her own steel, another one for the map, a fight, a captain, The Carrier, the Foundry; fades of 1500 ms.
+4. **Loud enough** (sound): a session at -22 to -18 LUFS, peak under -1.
+5. **The Carrier comes, and every captain** (run): he crosses before her, engines burning, and fills the picture; his name; then board and hand.
+6. **A kill is felt** (look): one number that climbs at the ship, what is promised is what strikes, shells end on it and shove it.
+7. **One card goes home** (page): after a miss the card is home in 230 ms; Escape and right click too.
+8. **Pointing is answered** (page, folder): within 80 ms the edge catches light, with a soft tick; a stop's words stand beside it.
+9. (up, 10:05) The lesson's seams.
+10. **Your ship on the title** (folder): with an open run she lies there with her holes and parts, and Continue says act, stop and hull.
+11. **The map lives** (run): rocks turn, engines breathe, signals pulse; her engines swell on the way and she arrives with a low knock.
+12. **The first hand is dealt** (page): board, names, then the cards, as in every later turn.
+13. **She is hit, she dies** (look): the number stands at the hole, she rolls two degrees and back; with the last mark her engines go out and she drifts.
+14. **Places one sees** (run): what an event tells of is drawn there; the Foundry's parts hang in a frame.
+15. **Refit is done to the card** (run): the old words above the new; the old are struck out, the new stamped in.
+16. **Words and rubble** (page, rules): no word under 16 px at 1728 wide; rubble two steps darker than foes, its sentence once a run.
+17. **Boxes of her plate** (folder): corners cut like her bow, a lit upper edge, one seam.
+
+And in the match itself: **bow to bow** (done: a tube in both bows, a Torpedo leaves straight ahead); **she holds him** (rules: a Grapple on a great ship keeps him from swinging away); **every one of the five ways wins some Hard runs** (rules, players: small ships and flights do, torpedoes, guns and the ram do not yet).
 
 Seen on the way, small, each with the hand that has the moment:
 

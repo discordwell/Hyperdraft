@@ -33,8 +33,8 @@ const must = (r: Ran, what: string): string => {
 
 /**
  * The tree a commit made now would have, by an index of its own, so nobody's staged work is touched: each of `paths` whole
- * as it stands on disk, but for what git ignores and what is in `hold`. The rest is as `on`, a commit, has it; with none
- * named, what git tracks of the yard as it stands.
+ * as it stands on disk, but for what git ignores and what is in `hold`; one that git ignores itself was named on purpose,
+ * and goes too. The rest is as `on`, a commit, has it; with none named, what git tracks of the yard as it stands.
  */
 export function snapshot(root: string, paths: readonly string[], o: { readonly on?: string; readonly hold?: readonly string[] } = {}): string {
   const dir = tempDir("yard-snapshot-");
@@ -45,7 +45,18 @@ export function snapshot(root: string, paths: readonly string[], o: { readonly o
     const env = { ...process.env, GIT_INDEX_FILE: index };
     if (o.on === undefined) must(run("git", ["add", "-u", "--", "yard", "docs/yard"], root, env), "git add");
     else must(run("git", ["read-tree", "--reset", o.on], root, env), "git read-tree");
-    must(run("git", ["add", "--", ...paths, ...(o.hold ?? []).map((h) => `:(exclude)${h}`)], root, env), "git add");
+    // Each with what is held of it alone: git add refuses an ignored path even where it is one to leave out.
+    const but = (of: readonly string[]) => [...of, ...(o.hold ?? []).filter((h) => of.some((p) => h === p || h.startsWith(`${p}/`))).map((h) => `:(exclude)${h}`)];
+    const ignored = paths.filter((p) => run("git", ["check-ignore", "-q", "--no-index", "--", p], root, env).ok);
+    const open = paths.filter((p) => !ignored.includes(p));
+    if (open.length > 0) must(run("git", ["add", "--", ...but(open)], root, env), "git add");
+    for (const p of ignored) {
+      if (run("git", ["ls-files", "--", p], root, env).out !== "") must(run("git", ["add", "-u", "--", ...but([p])], root, env), "git add");
+      // Not `add -f` on the folder: that would take what git's other rules keep out of it as well, a key or a copy of a build.
+      const rules = p.split("/").map((_, i, all) => `--exclude=!/${all.slice(0, i + 1).join("/")}`);
+      const files = must(run("git", ["ls-files", "-z", "--others", "--exclude-standard", ...rules, "--", ...but([p])], root, env), "git ls-files").split("\0").filter(Boolean);
+      for (let i = 0; i < files.length; i += 500) must(run("git", ["--literal-pathspecs", "add", "-f", "--", ...files.slice(i, i + 500)], root, env), "git add");
+    }
     return must(run("git", ["write-tree"], root, env), "git write-tree");
   } finally {
     removeDir(dir);

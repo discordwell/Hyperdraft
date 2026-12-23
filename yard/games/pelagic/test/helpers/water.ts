@@ -32,6 +32,8 @@ const HUNTS = {
   twice: { turns: [[grow(1)], [light(3)], [light(3), light(3)], [heavy(10)]], frenzy: [[light(4), light(4)], [last(13)]] },
   /** On turn 4 it eats up to 3 and strikes. */
   eater: { turns: [[grow(1)], [light(4)], [heavy(9)], [eat(3), light(2)], [last(10)], [light(5)]], frenzy: [[light(5), last(11)]] },
+  /** Its numbers show only while the floor glows. No hunter of the game is so since 2026-12-23. */
+  dark: { dark: true, turns: [[grow(1)], [heavy(8)], [heavy(8)]] },
 } as const satisfies Readonly<Record<string, TestHunt>>;
 const isOwn = (key: string): key is keyof typeof HUNTS => Object.hasOwn(HUNTS, key);
 
