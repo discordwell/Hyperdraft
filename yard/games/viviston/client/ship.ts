@@ -55,11 +55,11 @@ export type Told = {
 export type Answers = {
   /** She is still being made, and is not seen. */
   coming(): boolean;
-  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` what stands in her open bay there and is met first, and the edge of her flank under it where nothing does; `arm:2/5` where the third of five arms grows out of her when she has uprights for them. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. */
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `front:0` where that stands which is held before it; `belly:0` her belly under it; `arm:2/5` where the third of five arms grows out of her when she has uprights for them. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. */
   place(id: string, level?: boolean): Mark | null;
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */
-  under(x: number): (Spot & { readonly nx: number; readonly ny: number; readonly tone: number }) | null;
+  under(x: number, /** Out of her belly, and not out of her back; null where no arm can. */ below?: boolean): (Spot & { readonly nx: number; readonly ny: number; readonly tone: number }) | null;
   /** The part of her at this place in the window. */
   pick(x: number, y: number): string | null;
   /** The colour a container on her is painted. */
@@ -92,6 +92,8 @@ export type HerBody = {
   readonly rests?: boolean;
   /** Her containers stand in open bays, one at each rib: only the top one of a bay can be lifted, and that is the one that is taken, whichever of them is pointed at. All of them are on her, however many she has. */
   readonly stacks?: boolean;
+  /** So many arms have a place of their own on her back, each its own. */
+  readonly roots?: number;
   /** This run ends: her hands will leave her back, and float, or where it is won be held up (asked for so, 2026-12-23). */
   readonly loosens?: (of: Observation, phone: boolean, won: boolean) => Loosens;
   /** A hand keeps this part in its fist and works with it: how far from the heel of the hand its working end is then, in halves of a palm, and whether it goes round a hull or over it and ends beyond; null: with this one a hand is bare. */

@@ -1,34 +1,59 @@
-// Her open hold: a bay at each of her five ribs, each of two storeys with a level rib between them, open to us, to the sky behind her and at the top. This is where everything in it stands: containers two to a storey and then over her back, and every part that joined her in a storey of its own, from wall to wall.
-// A blow hits one bay, and a hand takes the top box of one. Another design of her gets its own numbers here, and nothing that draws or moves a thing in her asks for more than this. All in dots of her picture.
+// Her open hold: a bay at each of her five ribs, each of two storeys, open to us and to the sky behind her. This is where everything in it stands: containers two high in a storey, one or two beside one another, the lower storey first and then over her back, and every part that joined her in a storey of its own, from wall to wall.
+// A blow hits one bay, and a hand takes the top box of one. Another body of her brings its own numbers (`body/make.py`), and nothing that draws or moves a thing in her asks for more than this. All in dots of her picture.
 import type { Spot } from "../client/fight/arms-types.ts";
 import { STACKING } from "../fight/engine.ts";
 
 /** What a thing takes up: its middle, how wide and how high. */
 export type Room = Spot & { readonly wide: number; readonly high: number };
-/** Where a container stands. `deck`: over her back. `out`: where it is free of her once it has been lifted out. */
-export type Place = Room & { readonly deck: boolean; readonly out: Spot };
-/** The rooms of its two storeys, the lower one first, and the places for containers in each and over her back, from the lowest up. */
-export type Bay = { readonly storeys: readonly [Room, Room]; readonly places: readonly [readonly Place[], readonly Place[], readonly Place[]] };
-/** `at`: by rib, 0 at her bow. `uprights`: the tops of the ribs that stand between the bays and at both ends, from the stern on: arms grow out of them, so that no box ever stands before a root. */
-export type Bays = { readonly at: readonly Bay[]; readonly uprights: readonly Spot[] };
+/** Where a container stands. `deck`: over her back. From any of them it comes out towards us, over her rim, and then goes on its way (asked for so, 2026-12-23). */
+export type Place = Room & { readonly deck: boolean };
+/** Where an arm leaves her: the middle of the top of a saddle, or of her underside, and how broad she is there. */
+export type Root = Spot & { readonly wide: number };
+/** The roots over her back and under her belly, each from her stern on. */
+export type Roots = { readonly above: readonly Root[]; readonly below: readonly Root[] };
+/** A pane she looks out of, by its outline, and what she watches there: whatever goes on, or one place of hers. */
+export type Pane = { readonly outline: readonly (readonly [number, number])[]; readonly sees: 'all' | `rib:${number}` | `arm:${number}` };
+/** A painted body in numbers, as `body/make.py` writes them. `across`: how many containers stand beside one another in a storey. `back`: the line of her back, over a bay that is open there from wall to wall. `columns`: by rib, 0 at her bow: its two storeys, the strip where a blow opens her, and how far down her belly is. */
+export type Painted = {
+  readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
+  readonly columns: readonly { readonly high: Room; readonly low: Room; readonly wound: Room; readonly belly: number }[]; readonly roots: Roots;
+  readonly hatch: Room; readonly eyes: readonly Pane[];
+};
+/** The rooms of its two storeys, the lower one first, and the places for containers in each and over her back, in the order they are filled. `closed`: her back goes on over it, and bears what stands there. */
+export type Bay = { readonly closed: boolean; readonly belly: number; readonly storeys: readonly [Room, Room]; readonly places: readonly [readonly Place[], readonly Place[], readonly Place[]] };
+/** `at`: by rib, 0 at her bow. `box`: how large a container is in all of them. */
+export type Bays = { readonly at: readonly Bay[]; readonly box: { readonly wide: number; readonly high: number }; readonly roots: Roots };
 
-/** A bay between two uprights. `floors`: how far down the floors of its storeys are, the lower one first, and `tops` how far up each goes: the lower one to the level rib, the upper one to her back. Whatever is in it comes out at the top. */
-export function bay({ x, wide, floors, tops, box }: { readonly x: number; readonly wide: number; readonly floors: readonly [number, number]; readonly tops: readonly [number, number]; readonly box: { readonly wide: number; readonly high: number } }): Bay {
-  const room = (i: 0 | 1): Room => ({ x, y: (floors[i] + tops[i]) / 2, wide, high: floors[i] - tops[i] });
-  const stack = (from: number, many: number, deck: boolean): readonly Place[] => Array.from({ length: many }, (_, i) => { const y = from - (i + 0.5) * box.high; return { x, y, ...box, deck, out: { x, y: Math.min(tops[1], y) - box.high * 0.7 } }; });
-  return { storeys: [room(0), room(1)], places: [stack(floors[0], 2, false), stack(floors[1], 2, false), stack(tops[1], 6, true)] };
+/** How much wider a container is than it is high: as it is painted, or, where two stand beside one another, a short one. */
+const LONG = 2.43, SHORT = 1.9;
+/** So many places over her back above each bay. */
+const DECK = 6;
+/** The line of her back at this place along her. */
+const lineAt = (back: Painted["back"], x: number): number => { const i = Math.max(1, back.findIndex(([at]) => at >= x)), [ax, ay] = back[i - 1]!, [bx, by] = back[i]!; return ay + (by - ay) * Math.max(0, Math.min(1, (x - ax) / (bx - ax))); };
+/** The bays of a body. A container is as large as the smallest place lets so many stand in it. */
+export function baysOf({ columns, roots, across, back }: Pick<Painted, "columns" | "roots" | "across" | "back">): Bays {
+  const all = columns.flatMap(({ low, high }) => [low, high]), room = Math.floor(Math.min(...all.map((r) => r.wide)) / across), high = Math.floor(Math.min(...all.map((r) => r.high)) / 2), tall = Math.min(high, Math.floor(room / SHORT)), box = { wide: Math.min(room, Math.round(tall * LONG)), high: tall };
+  const at = columns.map(({ low, high, belly }): Bay => {
+    const top = high.y - high.high / 2, over = lineAt(back, high.x), closed = over < top - 4;
+    const stack = (x: number, from: number, many: number, deck: boolean): readonly Place[] => Array.from({ length: many }, (_, i) => ({ x: x + ((i % across) - (across - 1) / 2) * box.wide, y: from - (Math.floor(i / across) + 0.5) * box.high, ...box, deck }));
+    return { closed, belly, storeys: [low, high], places: [stack(low.x, low.y + low.high / 2, 2 * across, false), stack(high.x, high.y + high.high / 2, 2 * across, false), stack(high.x, closed ? over : top, DECK, true)] };
+  });
+  return { at, box, roots };
 }
 
 /** How far beside the first a second arm on the same upright grows. */
 const BESIDE = 13;
-/** THE TABLE OF HER ARMS: on which upright the `i`-th of so many stands, from her stern on, whatever it reaches for. Up to as many as there are uprights each has its own, side by side in her middle, so that one more moves none of the others; with more they are spread evenly, and two share one. Null: no upright is left for it (asked for so, 2026-12-23). */
-export function rootOf({ uprights: all }: Bays, i: number, many: number): Spot | null {
+/** THE TABLE OF HER ARMS: on which root over her back the `i`-th of so many stands, from her stern on, whatever it reaches for. Up to as many as there are roots each has its own, side by side in her middle, so that one more moves none of the others; with more they are spread evenly, and two share one. Null: none is left for it (asked for so, 2026-12-23). */
+export function rootOf({ roots: { above: all } }: Bays, i: number, many: number): Spot | null {
   if (many <= all.length) return all[Math.floor((all.length - many) / 2) + i] ?? null;
-  const nearest = (n: number): number => { const x = all[0]!.x + (n * (all.at(-1)!.x - all[0]!.x)) / (many - 1); return all.reduce((best, u, j) => (Math.abs(u.x - x) < Math.abs(all[best]!.x - x) ? j : best), 0); };
-  if (i < 0 || i >= many) return null; const at = nearest(i), before = Array.from({ length: i }, (_, n) => n).filter((n) => nearest(n) === at).length; return { x: all[at]!.x + before * BESIDE, y: all[at]!.y };
+  const whose = (n: number): number => { const x = all[0]!.x + (n * (all.at(-1)!.x - all[0]!.x)) / (many - 1); return all.reduce((best, u, j) => (Math.abs(u.x - x) < Math.abs(all[best]!.x - x) ? j : best), 0); };
+  if (i < 0 || i >= many) return null; const at = whose(i), before = Array.from({ length: i }, (_, n) => n).filter((n) => whose(n) === at).length; return { x: all[at]!.x + before * BESIDE, y: all[at]!.y };
 }
+const nearest = (all: readonly Root[], x: number): Root => all.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+/** The root under her belly that is nearest to this place. */
+export const under = ({ roots }: Bays, x: number): Root => nearest(roots.below, x);
 /** The upright an arm at this place grows out of. */
-export const uprightAt = ({ uprights }: Bays, x: number): Spot => { const u = uprights.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); return { x: u.x + Math.max(-BESIDE, Math.min(BESIDE, 0.2 * (x - u.x))) / 2, y: u.y }; };
+export const uprightAt = ({ roots }: Bays, x: number): Spot => { const u = nearest(roots.above, x); return { x: u.x + Math.max(-BESIDE, Math.min(BESIDE, 0.2 * (x - u.x))) / 2, y: u.y }; };
 
 /** In which bay the container of this rack stands: as they are stacked for a fight. */
 export const bayOf = (rack: number): number => STACKING[rack % STACKING.length]!;
@@ -47,6 +72,6 @@ export function standsIn(bays: Bays, racks: readonly number[], { gone = new Set(
   const left = bays.at.map(({ places: [low, high, deck] }, i) => [...(full.has(`${i} 0`) ? [] : low), ...(full.has(`${i} 1`) ? [] : high), ...deck]);
   return new Map(racks.map((rack) => {
     const i = bayOf(rack), all = left[i]!, up = here.filter((r) => r < rack && bayOf(r) === i).length, last = all.at(-1)!, more = up - all.length + 1;
-    return [rack, all[up] ?? { ...last, y: last.y - more * last.high, out: { x: last.out.x, y: last.out.y - more * last.high } }] as const;
+    return [rack, all[up] ?? { ...last, y: last.y - more * last.high }] as const;
   }));
 }

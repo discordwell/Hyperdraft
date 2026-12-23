@@ -23,7 +23,7 @@ export const inTurn = (many: number): readonly number[] => Array.from({ length: 
 
 
 /** The openings between her ribs, by their middles, from the stern. */
-const OPEN = (() => { const xs = F.lanes.map(([x]) => x).sort((a, b) => a - b), step = (xs.at(-1)! - xs[0]!) / (xs.length - 1); return Array.from({ length: 2 * xs.length }, (_, i) => xs[0]! - step / 4 + (i * step) / 2); })();
+const OPEN = (() => { const xs = F.wounds.map(({ x }) => x).sort((a, b) => a - b), step = (xs.at(-1)! - xs[0]!) / (xs.length - 1); return Array.from({ length: 2 * xs.length }, (_, i) => xs[0]! - step / 4 + (i * step) / 2); })();
 
 export type Told = { readonly boxes: number; readonly racks: number; readonly ends: readonly Berth[]; /** She has arrived: they are set down. */ readonly lands: boolean };
 /** `out`: so many of them have left her. */

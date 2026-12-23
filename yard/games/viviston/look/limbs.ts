@@ -23,7 +23,7 @@ const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 /** Her picture on the window now, however she lies: from a dot of it to there, and from there to a place on her in her lengths from her middle. */
 export type Laid = { readonly k: number; readonly turn: number; at(x: number, y: number): Spot; on(p: Spot): Spot };
 export function laid(): Laid | null {
-  const bow = her()?.place('rib:0') ?? null, stern = her()?.place('rib:4') ?? null, [[ax, ay], , , , [bx, by]] = F.lanes as readonly (readonly [number, number])[] as readonly [readonly [number, number], unknown, unknown, unknown, readonly [number, number]];
+  const bow = her()?.place('rib:0') ?? null, stern = her()?.place('rib:4') ?? null, { x: ax, y: ay } = F.wounds[0]!, { x: bx, y: by } = F.wounds[4]!;
   if (bow === null || stern === null) return null; const dx = bow.x - stern.x, dy = bow.y - stern.y, k = Math.hypot(dx, dy) / Math.hypot(ax - bx, ay - by), turn = Math.atan2(dy, dx) - Math.atan2(ay - by, ax - bx), c = k * Math.cos(turn), z = k * Math.sin(turn);
   return {
     k, turn, at: (x, y) => ({ x: bow.x + (x - ax) * c - (y - ay) * z, y: bow.y + (x - ax) * z + (y - ay) * c }),
