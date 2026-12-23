@@ -50,7 +50,6 @@ export default defineGame<Scp>({
   says: (card, where) => (where === 'hand' ? ['name'] : where === 'table' && card.hidden && card.laid ? ['line', 'text'] : []), // at a desk the curtain itself says what it could be
   plain: ['heat', 'lie', 'burn', 'burns', 'laid', 'locked up', 'lock it up', 'closed', 'wrecked', 'office'], // what the two pages are about, and what the house shows
   about: aboutCard,
-  reminder: 'Heat makes a lie burn more',
   calmDeck: true,
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards lay monsters in the cells, and lies. A monster that is hot enough and has stayed a night is locked up. The thieves break in to steal it first. A lie burns one card of their hand, and one more for each heat on it.', picture: <HouseScreen /> },

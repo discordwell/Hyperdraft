@@ -901,7 +901,6 @@
 .scp-money .t-stat { font-variant-numeric: proportional-nums; }
 .scp-price em { font-size: .62em; }
 
-@media (max-width: 700px) { .scp .t-reminder { display: none; } } /* what has been stolen stands there */
 
 /* what leaves a cell or a corridor is shown by the curtain that tears, not once more by a copy that fades behind it */
 .scp-laid[data-gone], .scp-door[data-gone] { display: none; }
