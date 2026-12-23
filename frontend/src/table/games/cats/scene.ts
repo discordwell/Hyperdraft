@@ -99,15 +99,19 @@ export function downScene(thing: HTMLElement, { x, y, who, where, place, card }:
   }
 }
 
-/** Out of the basket, in a bow, onto the blanket. */
+const APART = 95; // ms from one cat out of the basket to the next
+let free = 0; // when the next may come
+/** Out of the basket, in a bow, onto the blanket; one after another. */
 export function outOfBasket(thing: HTMLElement, at: Layout): Animation | null {
   const x = at.basket.x - (thing.offsetLeft + thing.offsetWidth / 2), y = at.basket.y - at.basket.w * 0.4 - (thing.offsetTop + thing.offsetHeight * 0.7), high = 90 * at.k * at.s, steps = 8;
   const basket = thing.closest('.cats')?.querySelector('.cats-basket');
-  moves(basket, [0, -5, 4, -2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 240);
+  const now = performance.now(), delay = Math.max(0, free - now);
+  free = now + delay + APART;
+  moves(basket, [0, -5, 4, -2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 240, { delay });
   return moves(thing, Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps, left = 1 - t;
-    return { translate: `${(x * left).toFixed(1)}px ${(y * left - high * 4 * t * left).toFixed(1)}px`, scale: String(0.55 + 0.45 * Math.min(1, t * 1.8)), zIndex: 36 };
-  }), 330 + Math.abs(x) * 0.12, { easing: 'cubic-bezier(.35,.1,.6,1)' });
+    return { translate: `${(x * left).toFixed(1)}px ${(y * left - high * 4 * t * left).toFixed(1)}px`, scale: String(0.55 + 0.45 * Math.min(1, t * 1.8)), opacity: i ? 1 : 0, zIndex: 36 };
+  }), 330 + Math.abs(x) * 0.12, { delay, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.6,1)' });
 }
 
 /** Whose turn it is stirs: your cats bob up one after another, or the ears behind the hedge do. */

@@ -144,12 +144,14 @@ const homeOf = (spot: Spot) => `${spot.who}.${spot.place ?? spot.where}`;
 
 /**
  * In the air from one place to another: which way, or null. The frame sets a cat flying that stands somewhere else now; it
- * is in the air for as long as that takes, and then it comes down. `waits`: still in the basket, at the deal.
+ * is in the air for as long as that takes, and then it comes down. `waits`: still in the basket, at the deal; `stands`: the
+ * room stood before it came, so it comes out of the basket too, and not by the frame (`ownWay`).
  */
-function useLeap(spot: Spot, at: Layout, waits: boolean): { air: Way | null; leaps: boolean } {
+function useLeap(spot: Spot, at: Layout, waits: boolean, stands: boolean): { air: Way | null; leaps: boolean; ownWay: boolean } {
   const { el, table } = usePlay<CatsBoard>(), home = waits ? 'basket' : homeOf(spot), was = useRef<{ home: string; x: number } | null>(null), [air, fly] = useState<Way | null>(null);
   const now = useRef({ spot, at });
   now.current = { spot, at };
+  const ownWay = !was.current && !waits && stands && spot.where === 'hand' && !spot.ghost && !table.lookingBack;
   useLayoutEffect(() => {
     const from = was.current;
     was.current = { home, x: spot.x };
@@ -162,7 +164,7 @@ function useLeap(spot: Spot, at: Layout, waits: boolean): { air: Way | null; lea
     queueMicrotask(() => { // by then the frame has seen where it stood
       const thing = live ? el(`thing:${spot.id}`) : null;
       if (!thing) return;
-      const flight = from?.home === 'basket' ? outOfBasket(thing, at) : (thing.getAnimations?.() ?? []).find((a) => ((a.effect as KeyframeEffect | null)?.getKeyframes().length ?? 0) > 2);
+      const flight = ownWay || from?.home === 'basket' ? outOfBasket(thing, at) : (thing.getAnimations?.() ?? []).find((a) => ((a.effect as KeyframeEffect | null)?.getKeyframes().length ?? 0) > 2);
       if (!flight) {
         fly(null);
         if (from && still() && !table.lookingBack) down();
@@ -181,12 +183,12 @@ function useLeap(spot: Spot, at: Layout, waits: boolean): { air: Way | null; lea
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [home]);
-  return { air, leaps: !waits && was.current?.home !== home };
+  return { air, leaps: !waits && was.current?.home !== home, ownWay };
 }
 
-/** `waits`: at the deal it is still in the basket. `struck`: the fight is decided. */
-export function Stander({ spot, at, bout, struck, order, waits }: { spot: Spot; at: Layout; bout: Bout | null; struck: boolean; order: number; waits: boolean }) {
-  const { card, box, where, id, ghost } = spot, { air, leaps } = useLeap(spot, at, waits), s = at.s, key = card?.key;
+/** `waits`: at the deal it is still in the basket. `stands`: the room stood before this cat came. `struck`: the fight is decided. */
+export function Stander({ spot, at, bout, struck, order, waits, stands }: { spot: Spot; at: Layout; bout: Bout | null; struck: boolean; order: number; waits: boolean; stands: boolean }) {
+  const { card, box, where, id, ghost } = spot, { air, leaps, ownWay } = useLeap(spot, at, waits, stands), s = at.s, key = card?.key;
   const play = usePlay<CatsBoard>(), held = play.hold?.source === id && !ghost, up = where === 'hand' && !ghost && (held || (play.raised === id && !play.hold));
   const [px, py] = [spot.x - box.x, spot.y - box.y], u = spot.u * s;
   const first = where === 'hand' || where === 'sill';
@@ -201,7 +203,7 @@ export function Stander({ spot, at, bout, struck, order, waits }: { spot: Spot; 
   return (
     <Thing
       id={id} ghost={ghost} className="cats-thing" data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined}
-      data-home={homeOf(spot)} data-waits={waits ? '' : undefined} data-air={air ? '' : undefined}
+      data-home={homeOf(spot)} data-waits={waits ? '' : undefined} data-air={air ? '' : undefined} data-own-way={ownWay ? '' : undefined}
       data-leap={where === 'ears' || !leaps ? undefined : Math.round(70 * at.k * s)} data-mood={spot.mood} data-bout={fights}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: spot.z, '--nth': order, ...(spot.aside ? { '--aside': spot.aside.toFixed(2) } : {}) } as CSSProperties}
     >

@@ -58,6 +58,7 @@
 .t-held-card.cats-thing[data-where=hand] > :is(.cats-act, .cats-label, .cats-by) { display: none; }
 .t-held-card.cats-thing > .cats-dangle { display: block; }
 .t-held-card.cats-thing { scale: 1; background: none; }
+.t-held-card.cats-thing > .t-held-shadow { inset: auto; left: 50%; top: calc(50% + 118px * var(--k, 1)); width: calc(104px * var(--k, 1)); height: calc(30px * var(--k, 1)); margin-left: calc(-52px * var(--k, 1)); border-radius: 50%; background: radial-gradient(closest-side, rgb(35 15 60 / .5) 30%, transparent); box-shadow: none; } /* a cat's, on the floor under it */
 
 /* ---- numbers */
 .cats-tag { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); display: grid; place-items: center; color: #2a2236; }

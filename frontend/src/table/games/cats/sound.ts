@@ -7,7 +7,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { creak, knock, note, splash, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import type { CatBeat } from './beats';
+import { LANDS_MS, goes, type CatBeat } from './beats';
 import type { CatsBoard, Who } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -101,10 +101,10 @@ const notes = (s: Synth, list: readonly (readonly [name: string, at: number])[],
 const PAN: Record<Who, number> = { you: 0.12, foe: -0.12 };
 
 /** The points a beat brings a house are heard as they are seen, small ones softly. */
-function points(before: CatsBoard, after: CatsBoard): Cue[] {
+function points(before: CatsBoard, after: CatsBoard, at: number): Cue[] {
   return (['you', 'foe'] as const).flatMap((who) => {
     const more = after[who].score - before[who].score;
-    return more > 0 ? [{ voice: who === 'you' ? 'points' : 'theirpoints', after: 0.12, gain: Math.min(4, more - 3), pan: PAN[who] }] : more < 0 ? [{ voice: 'lost', after: 0.12, pan: PAN[who] }] : [];
+    return more > 0 ? [{ voice: who === 'you' ? 'points' : 'theirpoints', after: at, gain: Math.min(4, more - 3), pan: PAN[who] }] : more < 0 ? [{ voice: 'lost', after: at, pan: PAN[who] }] : [];
   });
 }
 
@@ -114,7 +114,7 @@ function ofBeat({ beat, before, after, usual }: Moment<CatsBoard>): Cue[] {
   else if (kind === 'well') cues.push({ voice: 'well', pan });
   else if (kind === 'leaves') cues.push({ voice: 'scurry', pan });
   else if (usual.some((c) => c.voice === 'draw')) cues.push({ voice: 'draw' });
-  if (kind !== 'sick') cues.push(...points(before, after));
+  if (kind !== 'sick') cues.push(...points(before, after, goes(beat) ? LANDS_MS / 1000 + 0.04 : 0.12));
   if (after.turn > before.turn && after.phase !== 'over') cues.push({ voice: 'round', after: 0.1 });
   return cues; // a fight, and a cat that comes down, are said by the scene that shows them (scene.ts)
 }

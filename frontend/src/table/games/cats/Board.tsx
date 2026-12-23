@@ -77,7 +77,10 @@ export function Board({ board, table }: BoardProps<CatsBoard>) {
 }
 
 function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
-  const fx = useRef<HTMLDivElement>(null);
+  const fx = useRef<HTMLDivElement>(null), stands = useRef(false);
+  useEffect(() => {
+    stands.current = true;
+  }, []);
   const play = usePlay<CatsBoard>(), { hold, aim } = play, over = overOf(aim, hold);
   const beat = table.beat as CatBeat | null, { fight, struck } = useFight(at, board, beat?.kind === 'bout' ? beat : null, table.beatMs);
   const dealt = useDeal(table);
@@ -99,7 +102,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <Sill at={at} board={board} over={over} fight={fight} struck={struck} stands={new Set(spots.flatMap((s) => (s.where === 'sill' ? [s.id] : [])))} />
       <Painted rank={FIRST} job={{ what: 'lap', at, px }} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: Z.lap }} />
       <div className="cats-blanket" data-hand="" style={{ left: 0, top: at.lap.y, width: at.W, height: at.H - at.lap.y, zIndex: Z.lap }} />
-      {spots.map((s, i) => <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} struck={struck} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} />)}
+      {spots.map((s, i) => <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} struck={struck} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} />)}
       <div className="cats-fx" data-behind="" style={{ zIndex: Z.sill + 1 }} aria-hidden />
       <div ref={fx} className="cats-fx" style={{ zIndex: Z.fx }} aria-hidden />
       <Tools at={at} board={board} />
