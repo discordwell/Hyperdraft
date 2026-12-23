@@ -276,7 +276,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
 
 /** A step from its verb on, as the log and the strip say it; a mob's own blow begins with the mob, for a phone has room for few words. */
 export function tell(step: Step<McBoard>, before: McBoard): string {
-  const said = step.label;
+  const said = step.beats.length ? step.label.replace(/ \([^()]*\)$/, '') : step.label; // what it came to is told by what happens inside it
   if (step.kind === 'end_turn') return 'ends the turn';
   const mob = /^(.+?) (strikes|mines|steps) (.*)$/.exec(said);
   const who = mob && step.source ? before.cards[step.source] : undefined;
