@@ -144,8 +144,8 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
       )}
       {r.grudges !== undefined && (
         <div className="receipt-find-row">
-          <Fact sym="fist" tip={{ title: "He'll remember you", line: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed by beating everybody. Somebody's brother keeps count.` }} data={{ grudges: r.grudges }}>
-            <span className="receipt-exhibit-name">He'll remember you ({r.grudges})</span>
+          <Fact sym="fist" tip={{ title: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed with your fists`, line: "Somebody's brother keeps count." }} data={{ grudges: r.grudges }}>
+            <span className="receipt-exhibit-name">Closed with your fists: {r.grudges}</span>
           </Fact>
         </div>
       )}

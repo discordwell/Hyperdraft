@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, Symbols, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepRef, StepGoals, Sym, Symbols, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { SYMBOLS, THROUGH_BLOCK, actionId, stepKey } from "@yard/core";
 import type { CaseRoom, CaseRules } from "@yard/mechanics";
 
@@ -66,6 +66,11 @@ export const call: Op = { op: "call" };
 export function rewrite(key: string, to: StepDef): Op {
   return { op: "rewriteStep", step: { step: "key", key: stepKey(key) }, to };
 }
+
+/** What somebody does to the case and not to you: the step that is being worked, or the one named, asks `n` more; or `n` of what stands on it come off. */
+const on = (key?: string): StepRef => (key === undefined ? { step: "open" } : { step: "key", key: stepKey(key) });
+export const asksMore = (n: number, key?: string): Op => ({ op: "rewriteStep", step: on(key), to: { grow: n } });
+export const takesOff = (n: number, key?: string): Op => ({ op: "rewriteStep", step: on(key), to: { grow: 0, back: n } });
 
 /** The symbols a step takes, in rule 1's order however they are given. */
 export function symbols(count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal {
@@ -179,6 +184,9 @@ export const untilRuled = (first: ActionDef, ...others: readonly ActionDef[]): P
 
 /** A pattern with actions beside its own: the second moves of those it has. */
 export const also = (p: PatternDef, ...more: readonly ActionDef[]): PatternDef => ({ ...p, actions: [...p.actions, ...more] });
+
+/** He is at his first move as you walk in, though nobody swings on turn 1 (PatternDef.atIt). */
+export const atIt = (p: PatternDef): PatternDef => ({ ...p, atIt: true });
 
 /** Every action a pattern names, each once, in first-use order. */
 function actionsOf(used: readonly ActionDef[]): NonEmpty<ActionDef> {

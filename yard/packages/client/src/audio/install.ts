@@ -59,7 +59,7 @@ export function whereOf(s: Snapshot, content: Content): Where {
 const STONE: ReadonlySet<string> = new Set(["air.street", "air.dock", "air.cellar", "air.fire", "air.works", "air.hall"]);
 
 /** What a cue's sound may read of the page: who strikes with what, what is being played, who still stands. */
-function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" | "actor"> {
+function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" | "actor" | "blow"> {
   const { content } = store.game;
   let playing: CardId | null = null;
   const kind = (uid: number): string | null => store.getSnapshot().knownEnemies.get(uid)?.enemy ?? null;
