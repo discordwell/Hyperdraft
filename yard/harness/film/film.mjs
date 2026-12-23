@@ -52,7 +52,7 @@ async function takePlace(name, waitMs) {
 }
 
 // ---- the command line
-const VALUE = new Set(['size', 'scale', 'for', 'before', 'wait', 'from', 'to', 'every', 'crop', 'as', 'across', 'folder', 'mbit', 'seed'])
+const VALUE = new Set(['size', 'scale', 'for', 'before', 'wait', 'from', 'to', 'every', 'crop', 'as', 'across', 'folder', 'mbit', 'seed', 'slow'])
 function parse(argv) { const pos = [], opt = {}; for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a.startsWith('--') && /^--[a-z-]+(=.*)?$/.test(a)) { const [k, v] = a.slice(2).split(/=(.*)/s); opt[k] = v !== undefined ? v : VALUE.has(k) ? argv[++i] : true } else pos.push(a) } return { pos, opt } }
 const say = (name, body) => new Promise((ok, no) => { const r = json(join(RUN, name + '.json')); if (!r || !alive(r.pid)) return no(new Error(`No browser is open under the name ${name}. Open one: pnpm yard film start ${name}`)); const q = request({ host: '127.0.0.1', port: r.port, method: 'POST', headers: { 'x-film': r.key } }, (res) => { let s = ''; res.setEncoding('utf8'); res.on('data', (d) => (s += d)); res.on('end', () => { try { ok(JSON.parse(s)) } catch { no(new Error('the browser gave no answer')) } }) }); q.on('error', (e) => no(new Error('the browser went away while it was asked: ' + e.message))); q.end(JSON.stringify(body)) })
 const folderSize = (d) => { let n = 0; try { for (const e of readdirSync(d, { withFileTypes: true })) n += e.isDirectory() ? folderSize(join(d, e.name)) : statSync(join(d, e.name)).size } catch {} return n }
@@ -97,11 +97,21 @@ async function browser({ name, url, opt }) {
   let size = { width, height }
   const statePath = join(RUN, name + '.state.json'), goOn = !opt.fresh && existsSync(statePath)
   const b = await chromium.launch({ headless: true, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false, args: [...(MAC ? ['--use-gl=angle', '--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--force-color-profile=srgb'] })
+  const card = await (await b.newBrowserCDPSession()).send('SystemInfo.getInfo').then((i) => String(i.gpu.auxAttributes?.glRenderer ?? '')).catch(() => ''), noCard = /swiftshader|llvmpipe/i.test(card)
   const ctx = await b.newContext({ viewport: size, deviceScaleFactor: scale, serviceWorkers: 'block', hasTouch: !!opt.touch, isMobile: !!opt.touch, ...(goOn ? { storageState: statePath } : {}) })
   let closing = null
   const log = { inputs: [], sounds: [], longs: [], paints: [], pressable: null, contexts: [], unheard: [], refused: [], errors: [], moments: [] }
   let fresh = [], pointer = [size.width / 2, size.height / 2]
-  const fault = (text) => { log.errors.push({ t: Date.now(), text }); fresh.push(text) }
+  // -- the page's own clock. It is the real one, but on a machine without a card, where it goes slower while a moment is filmed (slow.js).
+  let clock = { from: 0, at: 0, slow: 1, was: null }
+  const pageTime = (t, k = clock) => (k.was && t < k.from ? pageTime(t, k.was) : k.at + (t - k.from) / k.slow), now = () => pageTime(Date.now()), realTime = (t) => clock.from + (t - clock.at) * clock.slow
+  const rest = (ms) => sleep(ms * clock.slow)
+  async function goSlower(slow) { // from a moment that is still to come, so that no part of the page sees its time go back
+    if (slow === clock.slow) return
+    const from = Date.now() + 200; clock = { from, at: pageTime(from), slow, was: { ...clock, was: null } }
+    await Promise.all([cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / slow }), ...page.frames().map((f) => f.evaluate((k) => window.__filmClock?.set(k), clock).catch(() => {}))]); await sleep(Math.max(0, from - Date.now()))
+  }
+  const fault = (text) => { log.errors.push({ t: now(), text }); fresh.push(text) }
 
   // -- the recording: everything is laid on one line of time, 48000 samples a second, two channels
   const T0 = Date.now(), RATE = 48000, KEEP = 100 * RATE, ring = new Float32Array(KEEP * 2); let hi = 0, written = 0, overs = 0
@@ -138,6 +148,7 @@ async function browser({ name, url, opt }) {
       else if (m.k === 'fault') fault(m.text)
     }
   })
+  if (noCard) await ctx.addInitScript({ path: join(HERE, 'slow.js') })
   await ctx.addInitScript({ path: join(HERE, 'inpage.js') })
 
   // -- nothing but GET leaves this browser; and what is loaded is counted
@@ -156,21 +167,27 @@ async function browser({ name, url, opt }) {
   }
   const page = await ctx.newPage(), cdp = await guard(page, true)
   page.on('frameattached', (f) => void guard(f)); ctx.on('page', (p) => { if (p !== page) { fault(`the page opened another window: ${p.url()}`); void guard(p) } })
+  page.on('framenavigated', (f) => { if (f === page.mainFrame() && clock.was) { clock = { from: 0, at: 0, slow: 1, was: null }; void cdp.send('Animation.setPlaybackRate', { playbackRate: 1 }).catch(() => {}) } }) // a new document begins with the real clock
+  await cdp.send('Animation.enable').catch(() => {})
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_BLOCKED_BY_CLIENT/.test(m.text())) fault('console: ' + m.text().slice(0, 400)) })
   page.on('pageerror', (e) => fault('error in the page: ' + String(e.stack || e).slice(0, 500)))
   page.on('response', (r) => { if (r.status() >= 400) fault(`${r.status()} for ${r.url()}`) })
   page.on('dialog', (d) => { fault(`the page asked "${d.message()}" in a box of the browser; it was closed`); d.dismiss().catch(() => {}) })
 
   // -- the film
-  let cast = null, castNo = 0, noCard = false
+  let cast = null, castNo = 0
   cdp.on('Page.screencastFrame', (e) => {
     cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch(() => {})
     if (!cast) return
-    const f = join(cast.dir, `${String(cast.frames.length).padStart(5, '0')}.jpg`), t = e.metadata.timestamp ? e.metadata.timestamp * 1000 : Date.now()
+    const f = join(cast.dir, `${String(cast.frames.length).padStart(5, '0')}.jpg`), t = pageTime(e.metadata.timestamp ? e.metadata.timestamp * 1000 : Date.now())
     cast.frames.push({ f, t }); cast.jobs.push(writeFile(f, Buffer.from(e.data, 'base64')).catch(() => {}))
   })
-  const roll = async () => { rmSync(raw, { recursive: true, force: true }); const dir = join(raw, String(++castNo)); mkdirSync(dir, { recursive: true }); cast = { dir, frames: [], jobs: [] }; await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: Math.round(size.width * scale), maxHeight: Math.round(size.height * scale), everyNthFrame: 1 }) }
-  const halt = async () => { await cdp.send('Page.stopScreencast').catch(() => {}); const c = cast; cast = null; await Promise.all(c.jobs); c.frames.sort((a, b) => a.t - b.t); return c } // they do not always arrive in the order they were taken
+  // The page draws one frame, and a picture of it is taken. The time is the one the page drew it for.
+  const inAll = (f, a) => Promise.all(page.frames().map((x) => x.evaluate(f, a).catch(() => null)))
+  const still = async () => { const [t] = await inAll(() => window.__filmClock?.step()); const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, optimizeForSpeed: true }); return { t: t ?? now(), data: r.data } }
+  const oneByOne = async () => { const c = cast; while (cast === c && !c.over) { const { t, data } = await still(), f = join(c.dir, `${String(c.frames.length).padStart(5, '0')}.jpg`); c.frames.push({ f, t }); c.jobs.push(writeFile(f, Buffer.from(data, 'base64')).catch(() => {})) } }
+  const roll = async (slower = 1) => { rmSync(raw, { recursive: true, force: true }); const dir = join(raw, String(++castNo)); mkdirSync(dir, { recursive: true }); cast = { dir, frames: [], jobs: [] }; if (slower > 1) { cast.shots = oneByOne().catch((e) => fault('the film broke off: ' + e.message)); return } await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: Math.round(size.width * scale), maxHeight: Math.round(size.height * scale), everyNthFrame: 1 }) }
+  const halt = async () => { const c = cast; if (c.shots) { c.over = true; await c.shots } else await cdp.send('Page.stopScreencast').catch(() => {}); cast = null; await Promise.all(c.jobs); c.frames.sort((a, b) => a.t - b.t); return c } // they do not always arrive in the order they were taken
   const flush = () => Promise.all(page.frames().map((f) => f.evaluate(() => window.__film?.flush()).catch(() => {})))
   const look = (args) => new Promise((ok, no) => execFile('nice', ['-n', '5', PYTHON, '-I', join(HERE, 'look.py'), ...args], { maxBuffer: 1 << 26 }, (e, out, err) => (e ? no(new Error('look.py: ' + (err || e.message).slice(-1500))) : ok(JSON.parse(out)))))
 
@@ -186,16 +203,16 @@ async function browser({ name, url, opt }) {
     return out
   }
 
-  async function finish(label, { begin, t0, end, how, noted, result, first, intervals }) {
-    const c = await halt()
+  async function finish(label, { begin, t0, end, how, noted, first, intervals, c, slowed = null, realT0 = realTime(t0) }) {
+    c ??= await halt()
     await sleep(500); await flush(); await sleep(60)
-    const A = Math.floor((t0 - Math.max(300, +(moreOpt.before ?? 0)) - T0) * RATE / 1000), Z = Math.floor((end - T0) * RATE / 1000)
-    const a = cut(A, Z), wav = join(OUT, label + '.wav'), d = s16(a), h = Buffer.alloc(44); let peak = 0; for (const v of a) if (Math.abs(v) > peak) peak = Math.abs(v)
+    const lead = Math.max(300, +(moreOpt.before ?? 0)), A = Math.floor((realT0 - lead - T0) * RATE / 1000), Z = A + Math.floor((end - t0 + lead) * RATE / 1000)
+    const a = slowed ? new Float32Array((Z - A) * 2) : cut(A, Z), wav = join(OUT, label + '.wav'), d = s16(a), h = Buffer.alloc(44); let peak = 0; for (const v of a) if (Math.abs(v) > peak) peak = Math.abs(v)
     h.write('RIFF', 0); h.writeUInt32LE(36 + d.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(RATE, 24); h.writeUInt32LE(RATE * 4, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(d.length, 40); writeFileSync(wav, Buffer.concat([h, d]))
     const inside = (x) => x.t >= Math.min(begin, t0 - 150) && x.t <= end
-    const meta = { label, out: join(OUT, label), wav, wavFrom: T0 + A * 1000 / RATE, floatPeak: peak, begin, t0, end, jsAt: noted ?? begin, how, before: +(opt2(label).before ?? 150), size, scale, frames: c.frames, noCard, inputs: log.inputs.filter(inside), longs: log.longs.filter((l) => l.t + l.ms >= t0 - 150 && l.t <= end), intervals: intervals || [], load: loadavg()[0], slow, first: first || null, unheard: log.unheard.filter(inside).map((u) => ({ ms: Math.round(u.t - t0), sound: u.sound, why: u.why })), sounds: await Promise.all(log.sounds.filter(inside).sort((p, q) => p.t - q.t).map(named)), playing: log.sounds.filter((s) => s.t < Math.min(begin, t0 - 150) && (s.loop || s.kind === 'media' || (s.ms && s.t + s.ms > t0))).filter((s) => s.loop && s.ms == null || s.kind !== 'buffer' || s.t + (s.ms || 0) > t0).slice(-6).map((s) => s.name || s.kind), errors: log.errors.filter(inside).map((e) => ({ ms: Math.round(e.t - t0), text: e.text })) }
+    const meta = { label, out: join(OUT, label), wav, wavFrom: t0 - lead, slowed, floatPeak: peak, begin, t0, end, jsAt: noted ?? begin, how, before: +(opt2(label).before ?? 150), size, scale, frames: c.frames, noCard, inputs: log.inputs.filter(inside), longs: slowed ? [] : log.longs.filter((l) => l.t + l.ms >= t0 - 150 && l.t <= end), intervals: slowed ? [] : intervals || [], load: loadavg()[0], slow, first: first || null, unheard: log.unheard.filter(inside).map((u) => ({ ms: Math.round(u.t - t0), sound: u.sound, why: u.why })), sounds: await Promise.all(log.sounds.filter(inside).sort((p, q) => p.t - q.t).map(named)), playing: log.sounds.filter((s) => s.t < Math.min(begin, t0 - 150) && (s.loop || s.kind === 'media' || (s.ms && s.t + s.ms > t0))).filter((s) => s.loop && s.ms == null || s.kind !== 'buffer' || s.t + (s.ms || 0) > t0).slice(-6).map((s) => s.name || s.kind), errors: log.errors.filter(inside).map((e) => ({ ms: Math.round(e.t - t0), text: e.text })) }
     last = { label, meta: join(raw, 'last.json') }; writeFileSync(last.meta, JSON.stringify(meta))
-    const r = await look(['moment', last.meta]); log.moments.push({ label, t: t0, end }); return r
+    const r = await look(['moment', last.meta]); log.moments.push({ label, t: realT0, end: realT0 + end - t0 }); return r
   }
   let last = null, moreOpt = {}; const opt2 = () => moreOpt
 
@@ -213,17 +230,27 @@ async function browser({ name, url, opt }) {
   // the same small sum, timed: how fast is the machine at this moment, against the fastest it was ever seen
   const pace = async () => { const f = join(RUN, 'speed.json'), t = await page.evaluate(() => { let best = 1e9; for (let k = 0; k < 3; k++) { const a = performance.now(); let x = 1; for (let i = 0; i < 4e6; i++) x = (x * 1103515245 + 12345) % 2147483648; best = Math.min(best, performance.now() - a + (x < 0 ? 1 : 0)) } return best }).catch(() => 0), was = json(f)?.ms ?? 1e9; if (t > 0 && t < was) save(f, { ms: t }); return t > 0 ? Math.round(10 * t / Math.min(t, was)) / 10 : null }
   let slow = null
+  // How much slower than life a moment is filmed, so that there are 25 pictures in a second of the page's time, also in a blow, whose pictures take longer than those before it. 1 where the page keeps up.
+  const slowness = async (o) => {
+    if (!noCard) { if (o.slow) throw new Error('--slow is for a machine without a graphics card; this one draws in time'); return 1 }
+    if (o.live) return 1
+    const ms = o.slow ? 0 : await page.evaluate(() => new Promise((done) => { const t = []; const go = (n) => { t.push(n); if (t.length < 14 && n - t[0] < 1500) requestAnimationFrame(go); else done((n - t[0]) / Math.max(1, t.length - 1)) }; requestAnimationFrame(go) })).catch(() => 0)
+    if (!o.slow && ms <= 34) return 1
+    await inAll(() => window.__filmClock?.hold(true)); if (o.slow) return Math.max(2, +o.slow)
+    await goSlower(20); await still(); const t = Date.now(); for (let k = 0; k < 4; k++) await still() // the first waits for all the page has asked for already
+    return Math.max(2, Math.min(40, Math.ceil((Date.now() - t) / 4 / 27)))
+  }
 
   // -- hands
   const spots = async (text, nth = 0) => { const all = []; for (const f of page.frames()) { const r = await f.evaluate(FIND, String(text)).catch(() => []); all.push(...r) } all.sort((p, q) => p.rank - q.rank); if (!all[nth]) throw new Error(`Nothing to be seen says "${text}"`); return all[nth] }
   const point = async (p, y) => { if (typeof p === 'number') return [p, y]; if (Array.isArray(p)) return p; if (typeof p === 'string') p = await spots(p); if (p && typeof p.x === 'number') return [p.x, p.y]; throw new Error('a place is x,y or [x,y] or a text that can be seen') }
-  const move = async (x, y, ms = 90) => { const [a, c] = pointer, t = Date.now(); if (Math.hypot(x - a, y - c) > 1) for (let u = 0; u < 1; ) { u = Math.min(1, (Date.now() - t + 12) / ms); const e = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2; await page.mouse.move(a + (x - a) * e, c + (y - c) * e); if (u < 1) await sleep(6) } pointer = [x, y] }
+  const move = async (x, y, ms = 90) => { const [a, c] = pointer, t = now(); if (Math.hypot(x - a, y - c) > 1) for (let u = 0; u < 1; ) { u = Math.min(1, (now() - t + 12) / ms); const e = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2; await page.mouse.move(a + (x - a) * e, c + (y - c) * e); if (u < 1) await rest(6) } pointer = [x, y] }
   const hands = {
-    page, wait: sleep, move, down: () => page.mouse.down(), up: () => page.mouse.up(),
-    click: async (p, y, o) => { if (typeof p !== 'number') o = y; const [x, z] = await point(p, y); await move(x, z); await sleep(o?.rest ?? 260); await page.mouse.down({ button: o?.button || 'left' }); await sleep(o?.hold ?? 50); await page.mouse.up({ button: o?.button || 'left' }) },
-    drag: async (from, to, o = {}) => { const [x, z] = await point(from), [u, v] = await point(to); await move(x, z); await sleep(o.rest ?? 260); await page.mouse.down(); await sleep(60); await move(u, v, o.ms ?? 350); await sleep(o.hold ?? 90); if (!o.keep) await page.mouse.up() },
-    hover: async (p, y, ms) => { if (typeof p !== 'number') ms = y; const [x, z] = await point(p, y); await move(x, z); await sleep(ms ?? 700) },
-    key: async (k) => page.keyboard.press(k, { delay: 40 }), type: (t) => page.keyboard.type(t, { delay: 60 }), find: spots,
+    page, wait: rest, move, down: () => page.mouse.down(), up: () => page.mouse.up(),
+    click: async (p, y, o) => { if (typeof p !== 'number') o = y; const [x, z] = await point(p, y); await move(x, z); await rest(o?.rest ?? 260); await page.mouse.down({ button: o?.button || 'left' }); await rest(o?.hold ?? 50); await page.mouse.up({ button: o?.button || 'left' }) },
+    drag: async (from, to, o = {}) => { const [x, z] = await point(from), [u, v] = await point(to); await move(x, z); await rest(o.rest ?? 260); await page.mouse.down(); await rest(60); await move(u, v, o.ms ?? 350); await rest(o.hold ?? 90); if (!o.keep) await page.mouse.up() },
+    hover: async (p, y, ms) => { if (typeof p !== 'number') ms = y; const [x, z] = await point(p, y); await move(x, z); await rest(ms ?? 700) },
+    key: async (k) => page.keyboard.press(k, { delay: 40 * clock.slow }), type: (t) => page.keyboard.type(t, { delay: 60 * clock.slow }), find: spots,
   }
   const innermost = () => { let f = page.mainFrame(); for (;;) { const kids = f.childFrames().filter((k) => !k.isDetached()); if (!kids.length) return f; f = kids[kids.length - 1] } }
   const AF = Object.getPrototypeOf(async () => {}).constructor
@@ -247,19 +274,21 @@ async function browser({ name, url, opt }) {
       for (const fr of page.frames()) { const r = await fr.evaluate(COLLECT, pointer).catch(() => null); if (!r || !r.items.length) continue; if (page.frames().length > 1) L.push(`-- ${fr === page.mainFrame() ? 'the page itself' : 'a page inside it' + (fr === innermost() ? ' (this is `frame`)' : '')}`); const lie = r.items.filter((i) => i.covered); r.items = r.items.filter((i) => !i.covered); for (const i of r.items.slice(0, 140)) L.push(`${i.press ? 'PRESS' : 'text '} (${i.x},${i.y}) ${i.w}x${i.h}${i.px ? ` ${i.px}px` : ''}${i.off ? ' OFF' : ''} ${i.text ? '"' + i.text + '"' : `<${i.tag}>`}`); if (r.items.length > 140) L.push(`… ${r.items.length - 140} more`); if (lie.length) L.push(`under something else, so not to be pressed: ${lie.length}: ${lie.slice(0, 12).map((i) => `"${i.text.slice(0, 24) || i.tag}" (${i.x},${i.y})`).join(', ')}${lie.length > 12 ? ' …' : ''}`); if (r.cursor) L.push(`pointer at ${pointer.map(Math.round)}: shape "${r.cursor}"`) }
       return L.join('\n')
     },
-    async do([js]) { if (!js) throw new Error("do NAME 'JS'"); const t = Date.now(), v = await act(js); await sleep(150); await flush(); return (shown(v) || 'done') + heardSince(t) },
+    async do([js]) { if (!js) throw new Error("do NAME 'JS'"); const t = now(), v = await act(js); await sleep(150); await flush(); return (shown(v) || 'done') + heardSince(t) },
     async moment([label, js], o) {
       labelOf(label); if (!js) throw new Error("moment NAME LABEL 'JS'")
       if (folderSize(OUT) > FOLDER_MAX * 0.95) throw new Error(`${OUT} is nearly 400 MB. Delete what you do not need (the .wav files are the largest).`)
       slow = await pace(); moreOpt = o; const span = +(o.for || 2500), MOST = 32000
-      await page.evaluate(() => window.__film.frames(true)); await roll(); const begin = Date.now(); await sleep(750)
-      const noted = Date.now(); let done = false, bad = null, result
-      const job = act(js).then((v) => { result = v }, (e) => { bad = e }).finally(() => { done = Date.now() })
+      const slower = await slowness(o); await goSlower(slower)
+      await page.evaluate(() => window.__film.frames(true)); await roll(slower); const begin = now(); await rest(slower > 1 ? 400 : 750)
+      const noted = now(); let done = false, bad = null, result
+      const job = act(js).then((v) => { result = v }, (e) => { bad = e }).finally(() => { done = now() })
       const zero = () => { const now = log.inputs.filter((i) => i.t >= noted - 5); const p = now.find((i) => ['pointerdown', 'keydown', 'wheel'].includes(i.type)); if (p) return [p.t, p.type === 'keydown' ? `the key ${p.key}` : p.type === 'wheel' ? 'the first turn of the wheel' : `the first press, at ${p.x},${p.y}`]; const m = now.find((i) => i.type === 'pointermove'); return m ? [m.t, 'the moment the pointer began to move (nothing was pressed)'] : [noted, 'the start of your JS (no press, no pointer)'] }
-      for (;;) { await sleep(60); const n = Date.now(), t = zero()[0]; if (n - begin > MOST) break; if (done && n >= Math.max(t + span, done + 350)) break }
-      const end = Date.now(), [t0, how] = zero()
+      for (;;) { await sleep(60); const n = now(), t = zero()[0]; if (n - begin > MOST) break; if (done && n >= Math.max(t + span, done + 350)) break }
+      const end = now(), [t0, how] = zero(), realT0 = realTime(t0)
       const intervals = await page.evaluate(() => window.__film.frames(false)).catch(() => [])
-      const r = await finish(label, { begin, t0, end, how, noted, intervals })
+      const taken = await halt(); if (slower > 1) { await inAll(() => window.__filmClock?.hold(false)); await goSlower(1) }
+      const r = await finish(label, { begin, t0, end, how, noted, intervals, realT0, slowed: slower > 1 ? slower : null, c: taken })
       if (!done) await Promise.race([job, sleep(60_000)])
       return words(r) + (bad ? `\nYour JS failed: ${bad.message}` : '') + (shown(result) ? `\nresult: ${shown(result)}` : '') + (end - begin > MOST ? '\nThe film was cut at 32 seconds.' : '')
     },
@@ -300,7 +329,6 @@ async function browser({ name, url, opt }) {
   for (const x of list) { const k = (kinds[x.type || 'Other'] ??= { files: 0, kB: 0 }); k.files++; k.kB += x.bytes / 1000 } for (const k of Object.values(kinds)) k.kB = Math.round(k.kB)
   const paint = (n) => { const p = log.paints.filter((x) => x.name === n); return p.length ? Math.round(p[p.length - 1].t - origin) : null }
   const lateNet = Math.max(origin, ...list.map((x) => x.to || 0)), gpu = await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'), e = g?.getExtension('WEBGL_debug_renderer_info'); const r = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : null; g?.getExtension('WEBGL_lose_context')?.loseContext(); return r }).catch(() => null)
-  noCard = /swiftshader|llvmpipe/i.test(gpu ?? '')
   const load = { url, size, scale, from: goOn ? 'a saved run' : 'nothing saved', firstPictureMs: paint('first-contentful-paint'), largestPictureMs: paint('largest'), canPressMs: log.pressable ? Math.max(Math.round(log.pressable.t - origin), paint('first-contentful-paint') ?? 0) : null, canPress: log.pressable?.text.replace(/\s+/g, ' ') ?? null, allLoadedMs: Math.round(lateNet - origin), files: list.length, kB: Math.round(bytes / 1000), kinds, largest: list.sort((x, y) => y.bytes - x.bytes).slice(0, 8).map((x) => ({ file: x.url.split('/').slice(-2).join('/').slice(0, 90), kB: Math.round(x.bytes / 1000) })), secondsAt20Mbit: Math.round(bytes / 250_000) / 10, throttledMbit: opt.mbit ? +opt.mbit : null, longFrames: log.longs.map((l) => ({ ms: Math.round(l.t - origin), long: l.ms, by: l.scripts[0]?.at })), gpu, sound: 'see load-film.json', loadOfTheMachine: loadavg()[0] }
   let filmText = ''
   if (!existsSync(loadPath) || opt.fresh) { try { moreOpt = { before: 0 }; const r = await finish('load-film', { begin: origin, t0: origin, end: Date.now(), how: 'the moment the browser asked for the page', noted: origin }); load.sheet = r.sheet; filmText = `\n  film of the loading: ${r.sheet}` } catch (e) { filmText = '\n  no film of the loading: ' + e.message } save(loadPath, load) } else await halt()

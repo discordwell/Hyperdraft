@@ -32,7 +32,8 @@ beforeAll(async () => {
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
 });
-afterAll(() => {
+afterAll(async () => {
+  await film("stop", NAME).catch(() => {}); // open still where the test broke off
   server.close();
   rmSync(OUT, { recursive: true, force: true });
 });
@@ -41,16 +42,23 @@ afterAll(() => {
 const film = (...args: readonly string[]): Promise<string> =>
   new Promise((ok, no) => execFile(process.execPath, [join(YARD, "harness/bin/yard.ts"), "film", ...args], { encoding: "utf8" }, (e, out, err) => (e === null ? ok(out) : no(new Error(`${out}${err}`)))));
 
-it("says when a page moved and sounded after a press, and lets nothing out", { timeout: 170_000 }, async () => {
-  await film("start", NAME, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`, "--plain", "--fresh");
-  await film("moment", NAME, "press", 'click("Press me")', "--for", "1800");
-  await film("stop", NAME);
-  const m = JSON.parse(readFileSync(join(OUT, "film/press.json"), "utf8")) as Moment;
-  const near = (ms: number, more: number) => expect.toSatisfy((x: number) => Math.abs(x - ms) <= more, `within ${more} ms of ${ms}`) as number;
+const near = (ms: number, more: number) => expect.toSatisfy((x: number) => Math.abs(x - ms) <= more, `within ${more} ms of ${ms}`) as number;
+const pressed = async (label: string, ...how: readonly string[]): Promise<Moment> => {
+  await film("moment", NAME, label, 'click("Press me")', "--for", "1800", ...how);
+  return JSON.parse(readFileSync(join(OUT, `film/${label}.json`), "utf8")) as Moment;
+};
 
-  expect(m.jumps.map((j) => j.ms)).toEqual([near(120, 50)]);
-  expect(m.movements.at(-1)).toMatchObject({ from: near(430, 60), to: near(920, 60) });
-  expect(m.sounds).toEqual([expect.objectContaining({ ms: near(505, 40), hz: 440, length: 200 })]);
-  expect(m.frames.longOnes[0]).toMatchObject({ ms: near(1315, 60) });
+it("says when a page moved and sounded after a press, in life's time and slower, and lets nothing out", { timeout: 170_000 }, async () => {
+  await film("start", NAME, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`, "--plain", "--fresh");
+  const live = await pressed("live", "--live");
+  // Only a machine without a graphics card films slower than life.
+  const slow = process.platform === "darwin" ? null : (await film("do", NAME, "await page.reload(); await wait(500)"), await pressed("slow", "--slow", "5"));
+
+  expect(live.frames.longOnes[0]).toMatchObject({ ms: near(1315, 60) });
+  for (const m of slow === null ? [live] : [live, slow]) {
+    expect(m.jumps.map((j) => j.ms)).toEqual([near(120, 50)]);
+    expect(m.movements.at(-1)).toMatchObject({ from: near(430, 60), to: near(920, 60) });
+    expect(m.sounds).toEqual([expect.objectContaining({ ms: near(505, 40), hz: 440, length: 200 })]);
+  }
   expect(new Set(asked)).toEqual(new Set(["GET"]));
 });

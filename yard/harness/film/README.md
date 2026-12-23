@@ -4,10 +4,10 @@ All commands: `pnpm yard film COMMAND NAME ...`, from `yard/`. NAME is the game;
 
 | Command | What it does |
 |---|---|
-| `start NAME [URL]` | Without a URL it builds this checkout's game of that name and serves it, as `yard play` does; give the hosted copy's URL to film what a player gets. Waits for a free place, opens the page, measures and films the loading (`load.json`, `load-film.jpg`). Goes on from the save this name left; `--fresh` begins anew. `--size 844x390`, `--scale 2`, `--touch`, `--mbit 20` (a slow line), `--seed 7` (the same run each time), `--plain` (see Names). It waits 80 s at most, so that the call ends within two minutes; if it says "No place yet", run it again at once, your turn is kept for a minute and a half (or give your Bash call ten minutes and say `--wait 540`). |
+| `start NAME [URL]` | Without a URL it builds this checkout's game of that name and serves it, as `yard play` does, which can take two minutes: give the call ten; give the hosted copy's URL to film what a player gets. Waits for a free place, opens the page, measures and films the loading (`load.json`, `load-film.jpg`). Goes on from the save this name left; `--fresh` begins anew. `--size 844x390`, `--scale 2`, `--touch`, `--mbit 20` (a slow line), `--seed 7` (the same run each time), `--plain` (see Names). It waits 80 s at most, so that the call ends within two minutes; if it says "No place yet", run it again at once, your turn is kept for a minute and a half (or give your Bash call ten minutes and say `--wait 540`). |
 | `see NAME [FILE]` | A still (`see.jpg`, or FILE.jpg) and a list: what can be pressed, with its middle (x,y) and size, then the other text with its size in px. `--grid` draws lines every 100 px with numbers: use it for 3D scenes, whose things are not in the list. |
 | `do NAME 'JS'` | Runs JS. Says which sounds began and which errors came. |
-| `moment NAME LABEL 'JS'` | The same, filmed. `--for 2500` is ms from the first press to the end (at most about 30 s in all), `--before 600` shows more of what came before the press. |
+| `moment NAME LABEL 'JS'` | The same, filmed. `--for 2500` is ms from the first press to the end (at most about 30 s in all), `--before 600` shows more of what came before the press. Where the page is too slow for this machine the film is taken slower than life (see below): `--live` leaves that out, `--slow 30` sets it. |
 | `again NAME NEWLABEL` | Another sheet of the LAST moment: `--from 1000 --to 1600 --every 33`, `--crop x,y,w,h`, `--across 4`. For small or quick things. Works until the next moment or `stop`. |
 | `size NAME 844x390` | Another size of the page, without a new start. |
 | `sounds NAME [40]` | The last sounds that were started. |
@@ -30,11 +30,21 @@ Time 0 is the first press. Without one it is the first key, then the first movem
 
 The page is measured as a player gets it, then opened once more with `?hooks=1`. Then the games' own machinery says what each sound is called (`card.draw`, `bed wood`), and which it was asked for and did not play. That run counts nowhere. `--plain` leaves this out. A game that makes its sounds itself, in a frame of its own, gives the names of its functions (`dart in launch`).
 
+## A scene in 3D on a machine without a graphics card
+
+Such a machine draws it three times a second. So a moment is filmed slower than life there, on a clock of the page's own that everything in it goes by, and one frame is drawn for each picture. The text says how many times slower. Pictures and starts of sounds then stand at the times a player gets, but:
+
+- One second of film takes 15 seconds or so, and the first picture up to ten: a moment of `--for 2500` a minute, `--for 5000` two.
+- How smoothly it runs is not to be seen; only a machine with a card can tell.
+- How loud it is, is not said. Film the like once more with `--live` for that: its pictures are few, its sound is right.
+- Pictures lie 40 ms apart, so a quick movement may be called a JUMP. `--slow 30` tells the two apart.
+- Between moments the game runs at the machine's own pace: wait longer than you think, and `see` before you press.
+
 ## What it cannot do
 
 - Times are those of a picture handed to the screen: a real screen and loudspeaker add 10 to 40 ms. It shows 60 pictures a second; many screens show 120.
 - A press waits 260 ms on the thing first, as a hand does, so that what a hover does is over (`click(x,y,{rest:0})` for none).
-- Other jobs on the machine make frames long. The text says OTHERS KEPT THE MACHINE BUSY then: film it again before you call it the game's. A machine without a graphics card draws a scene in 3D slowly, and the text says so: how smooth such a scene is, only a machine with a card can tell. The very first sound of a page costs about 30 ms more here than for a player.
+- Other jobs on the machine make frames long. The text says OTHERS KEPT THE MACHINE BUSY then: film it again before you call it the game's. The very first sound of a page costs about 30 ms more here than for a player.
 - What moves by itself (leaves, stars) is learnt in the 700 ms before the JS and left out of `firstChangeMs`, `movements` and `jumps`. Something that moves by itself only now and then is counted as an answer: check it on the sheet. A blow of light over a scene that moves all the time may be missed.
 - `jumps` also lists things that are quick on purpose (a flash, a highlight, a tooltip). Whether it is a fault, the sheet says.
 - The mouse pointer itself is not in the picture; `see` says its shape.

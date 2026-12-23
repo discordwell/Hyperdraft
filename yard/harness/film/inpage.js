@@ -4,9 +4,10 @@
   if (window.__film) return
   const top0 = (() => { try { return window.top === window } catch { return false } })()
   const tellTo = () => { for (let w = window; ; w = w.parent) { try { if (typeof w.__filmTell === 'function') return w.__filmTell } catch { return null } if (w === w.parent) return null } }
+  const later = window.__filmClock?.later ?? setTimeout.bind(window) // what is told goes out at once, however slow the page's own clock (slow.js)
   let queue = [], due = 0
   const film$flush = () => { due = 0; if (!queue.length) return; const t = tellTo(); if (!t) return; const q = queue; queue = []; try { Promise.resolve(t(JSON.stringify(q))).catch(() => {}) } catch {} }
-  const film$tell = (o) => { queue.push(o); if (!due) due = setTimeout(film$flush, 120) }
+  const film$tell = (o) => { queue.push(o); if (!due) due = later(film$flush, 120) }
   const film$wall = () => performance.timeOrigin + performance.now()
   // ---- where a point of this document lies on the whole page (iframes may be moved and scaled)
   const film$toTop = (x, y) => { try { for (let w = window; w !== w.parent; w = w.parent) { const f = w.frameElement; if (!f) break; const r = f.getBoundingClientRect(), s = f.offsetWidth ? r.width / f.offsetWidth : 1; x = r.left + (x + f.clientLeft) * s; y = r.top + (y + f.clientTop) * s } } catch {} return [Math.round(x), Math.round(y)] }
@@ -87,8 +88,8 @@
     const o = { k: 'sound', id: `${soundNo++}@${Math.round(asked)}`, kind, t: asked + (from - ctx.currentTime) * 1000, asked, state: ctx.state, ...more, stack: film$stack() }
     const b = { o, from, told: false }; begun.set(node, b)
     waiting.push(o)
-    setTimeout(() => { try { o.wayDb = film$way(node) } catch {} try { if (waiting.length) film$named() } catch {}
-      const f = node.buffer; if (f) { const l = levels.get(f); if (l) Object.assign(o, l); else if (f.duration < 6) Object.assign(o, film$level(f)); else setTimeout(() => { film$tell({ k: 'level', id: o.id, ...(levels.get(f) || film$level(f, 60)) }) }, 1500) }
+    later(() => { try { o.wayDb = film$way(node) } catch {} try { if (waiting.length) film$named() } catch {}
+      const f = node.buffer; if (f) { const l = levels.get(f); if (l) Object.assign(o, l); else if (f.duration < 6) Object.assign(o, film$level(f)); else later(() => { film$tell({ k: 'level', id: o.id, ...(levels.get(f) || film$level(f, 60)) }) }, 1500) }
       b.told = true; film$tell(o) }, 0)
   }
   const film$end = (node, when) => { const b = begun.get(node); if (!b) return; const ms = Math.max(0, Math.round((Math.max(when || 0, node.context.currentTime) - b.from) * 1000)); if (b.told) film$tell({ k: 'stopped', id: b.o.id, ms }); else b.o.ms = b.o.loop || b.o.ms == null ? ms : Math.min(b.o.ms, ms) }
