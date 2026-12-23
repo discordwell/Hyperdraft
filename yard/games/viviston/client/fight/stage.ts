@@ -433,7 +433,7 @@ export class Stage {
   /** How large the number of a hand on a ship is. */
   private figure(size: number): number { return Math.max(1.12 * size, 24 * this.z, this.phone ? 15 : 0); }
   /** How this hand holds the ship it is on. */
-  private grip(v: Fight, a: Hand, i = handsOn(v, a.on as string).indexOf(a)): Grasp | null { const f = this.grasped(a.on); if (f === undefined) return null; const size = this.palm(a.id); return grasp(this.o.her.rests === true && (i === 1 || i === 2) ? /* the second at the stern, and the bow is seen */ 3 - i : i, this.keel(f), size, this.figure(size)); }
+  private grip(v: Fight, a: Hand, i = handsOn(v, a.on as string).indexOf(a)): Grasp | null { const f = this.grasped(a.on); if (f === undefined) return null; const size = this.palm(a.id); if (this.o.her.rests !== true) return grasp(i, this.keel(f), size, this.figure(size)); /* on trial the second takes the stern, so that the bow is seen, and each reaches straight up over the hull */ const g = grasp(i === 1 || i === 2 ? 3 - i : i, this.keel(f), size, this.figure(size)); const from = Math.PI / 2 + (g.turn - Math.PI / 2) * 0.25; return { ...g, turn: moved(f) && !this.drags(f.id) ? /* before a rib it lies on her flank, and her arms come down on it */ -from : from }; }
   private frontOf(rib: number, level = false): Spot { const r = this.rib(rib, level); return { x: r.x, y: r.y - 196 * this.k - (this.phone ? 6 : 0) }; }
   private layout(v: Fight): Map<string, Spot> {
     const at = new Map<string, Spot>(), { rules } = this.o, has = (f: Foe): Hand | undefined => (f.rib !== null ? undefined : v.arms.find((a) => a.stuck === f.id)), off = v.foes.filter((f) => has(f) === undefined).sort((a, b) => a.slot - b.slot);

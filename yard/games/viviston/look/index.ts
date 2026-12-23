@@ -5,7 +5,7 @@ import type { Hulls } from '../client/fight/hulls-types.ts';
 import { makeArms } from '../client/fight/arms.ts';
 
 export const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('her') !== 'old';
-if (wanted && typeof document !== 'undefined') { document.documentElement.dataset['look'] = 'new'; const s = document.createElement('style'); s.textContent = '[data-look="new"] #hf-under{background:#0d0310}[data-look="new"] .hf-water:not([data-place="chart"]){background:#0d0310!important}[data-look="new"] .hf-water:not([data-place="chart"])>*{display:none!important}'; document.head.append(s); }
+if (wanted && typeof document !== 'undefined') { document.documentElement.dataset['look'] = 'new'; const s = document.createElement('style'); s.textContent = '[data-look="new"] #hf-under{background:#0d0310}[data-look="new"] .hf-water:not([data-place="chart"]){background:#0d0310!important}[data-look="new"] .hf-water:not([data-place="chart"])>*{display:none!important}[data-look="new"] .hf-bar{background:linear-gradient(180deg,rgba(38,14,36,.96),rgba(28,9,28,.80) 74%,transparent)}'; document.head.append(s); }
 
 export const whale: HerBody = {
   high: 0.40,
@@ -45,4 +45,10 @@ export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
     draw: (...a) => { last = a; now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true,
     size(...a) { size = a; now().size(...a); }, dispose() { over.remove(); hulls.dispose(); },
   };
+}
+
+/** What is left of a corvette, as a picture of this size. */
+export async function broken(w: number, h: number): Promise<string> {
+  const im = await (await import('./art.ts')).picture('corvette-broken'), c = Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) }), g = c.getContext('2d')!, k = Math.min(w / im.width, h / im.height) * 1.02;
+  g.imageSmoothingQuality = 'high'; g.translate(w / 2, h / 2); g.rotate(-0.22); g.drawImage(im, (-im.width * k) / 2, (-im.height * k) / 2, im.width * k, im.height * k); return c.toDataURL();
 }

@@ -8,7 +8,7 @@ const ARM = { w: 780, h: 280, mid: 152, elbow: 492, wrist: 82 };
 const HANDS = { 'hand-grip': { wrist: [140, 350], half: 86, palm: [262, 318], wide: 118, far: 330 }, 'hand-flat': { wrist: [132, 172], half: 62, palm: [236, 180], wide: 88, far: 330 } } as const;
 type Hand = keyof typeof HANDS;
 type Pose = { readonly hand: Hand; readonly flip: number; readonly root: Spot; readonly elbow: Spot; readonly wrist: Spot; readonly aim: number; readonly s: number; readonly arm: number; readonly long: number; readonly side: number; readonly palm: Spot; readonly lit: number; readonly pale: number };
-const N = 64, away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
+const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> {
   const arm = await picture('arm'), hands: Readonly<Record<Hand, HTMLImageElement>> = { 'hand-grip': await picture('hand-grip'), 'hand-flat': await picture('hand-flat') };
@@ -32,7 +32,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   function line(p: Pose): { x: number; y: number; u: number }[] {
     const { root: a, elbow: e, wrist: b } = p, r = p.arm * ARM.wrist * 1.05, l1 = Math.max(1, away(a, e)), l2 = Math.max(1, away(e, b)), c1 = Math.min(r, l1 * 0.8), c2 = Math.min(r, l2 * 0.8), from = { x: e.x + ((a.x - e.x) * c1) / l1, y: e.y + ((a.y - e.y) * c1) / l1 }, to = { x: e.x + ((b.x - e.x) * c2) / l2, y: e.y + ((b.y - e.y) * c2) / l2 }, all: { x: number; y: number; u: number }[] = [];
     const u1 = ARM.elbow - 70, u2 = ARM.elbow + 70, straight = (p1: Spot, p2: Spot, ua: number, ub: number, n: number, last: boolean): void => { for (let i = 0; i < n + (last ? 1 : 0); i++) { const t = i / n; all.push({ x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t, u: ua + (ub - ua) * t }); } };
-    straight(a, from, 0, u1, 20, false); const m = N - 40; for (let i = 0; i < m; i++) { const t = i / m, q = 1 - t; all.push({ x: q * q * from.x + 2 * q * t * e.x + t * t * to.x, y: q * q * from.y + 2 * q * t * e.y + t * t * to.y, u: u1 + (u2 - u1) * t }); } straight(to, b, u2, ARM.w, 20, true);
+    /* close together where it grows out of her: there it goes over into her skin */ for (let i = 0; i < 40; i++) { const t = (i / 40) ** 1.8; all.push({ x: a.x + (from.x - a.x) * t, y: a.y + (from.y - a.y) * t, u: u1 * t }); } const m = 24; for (let i = 0; i < m; i++) { const t = i / m, q = 1 - t; all.push({ x: q * q * from.x + 2 * q * t * e.x + t * t * to.x, y: q * q * from.y + 2 * q * t * e.y + t * t * to.y, u: u1 + (u2 - u1) * t }); } straight(to, b, u2, ARM.w, 20, true);
     return all;
   }
   function limb(g: CanvasRenderingContext2D, p: Pose): void {
