@@ -452,9 +452,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     rule: "Bedtime's hits are 3 more for each turn you ride on, until you land on it. A landing under 12 does nothing to the Inspector.",
     name: "Lights out",
     thing: "rules",
-    sign: (_, at) => {
-      return figure(at === null || kindOf(at.es, "inspector").length > 0 ? "12+" : null, [{ does: "harder", n: `+${3 * (at === null ? 1 : at.now.n)}` }]);
-    },
+    sign: (_, at) => figure(at === null || kindOf(at.es, "inspector").length > 0 ? "12+" : null, [{ does: "harder", n: "+3" }]),
     pays: [],
     place: true,
     foes: true,

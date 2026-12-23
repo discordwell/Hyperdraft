@@ -141,7 +141,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Statue | `statue` | 0–12: the most a landing on the knight may be | a landing on him that small | **out** 1 |  |
 | The Closed Bridge | `parapet` | none | he shows his Hammer | **does not hit** | any stop you like next |
 | Brother Many | `bones` | 2: what he is once felled | never | **not here** (a spin) 0 |  |
-| Health and Safety | `rules` | 12+: what a landing must be for the Inspector | a landing that big | **harder** +3, she has ridden: three for each turn of it |  |
+| Health and Safety | `rules` | 12+: what a landing must be for the Inspector | a landing that big | **harder** +3, for each turn she rides |  |
 | The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | **not here** 0 |  |
 | Old No | `signs` | 3: signs that stand | a landing that takes one down | **gets up** |  |
 | The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40 |  |
