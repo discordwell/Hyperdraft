@@ -11,7 +11,7 @@ export const EVERYDAY: ReadonlySet<string> = new Set([
   TERM.creature, TERM.follower, TERM.kin, TERM.hunter, TERM.foe, TERM.body, TERM.size, TERM.floor, TERM.copy,
   TERM.source, TERM.mana, TERM.stones, TERM.glow, TERM.drift, TERM.heat, TERM.trick, TERM.held, TERM.spent,
   // what it does
-  TERM.join, TERM.sink, TERM.leave, TERM.grows, TERM.fall, TERM.drop, TERM.eat, TERM.strike, TERM.guard, TERM.wait, TERM.block, TERM.tapped, TERM.ink, TERM.draw, TERM.look,
+  TERM.join, TERM.sink, TERM.leave, TERM.grows, TERM.fall, TERM.eat, TERM.strike, TERM.guard, TERM.wait, TERM.block, TERM.tapped, TERM.ink, TERM.draw, TERM.look,
   // when
   TERM.round,
 ]);
