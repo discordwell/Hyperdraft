@@ -272,3 +272,8 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - Lead, 02:07: the Rod is to be within about 4 health of the Scrap over Act 3 and not above. Two trials in slot.ts KEEP["glims-rod"]: two, hit. Running rod2-mid1/2 (w1, seeds 24000, 24020), rod2-boss1/2 (w3, 25000, 25098) on 9cce3388f with scrap, rod, two, hit; /tmp/a1/rod2m.sh, rod2b.sh. Decks act3-mid, act3-boss.
 - The Chip again: chipold-boss (fd66a6655) 23.2 at Glim; chipnew-boss, chipnew-mid (9cce3388f, Chip and Sail) on w2, /tmp/a1/chip2.sh.
 - A queue made of `while pgrep -f "bash x.sh"` finds itself and waits for ever: use a file's being there, not pgrep.
+
+## 02:22 The bot's blind spots for keepsakes that act every turn
+- The fight played out in value.ts knew none of them. The Chip: `leads` (landed). Against Glim it was worth 4.8 (+-1.5) health a fight: Chip 18.4, Sail 20.4 (104 pairs, 9cce3388f); four hunts of Act 2 Chip 5.7, Sail 3.5 (80 pairs; Blackfish and Oarfish are its two worst).
+- On pelagic/value, not landed: `dazzles` (Rod: a Dazzled kin does nothing and blocks nothing) and `sails`/`back` (Sail). Both read statics no rule reads (dazzles_kin, dazzles_fill, dazzles_hit, sails), so nothing changes till the keepsake's rule in content/keepsakes.ts has them; slot.ts KEEP has the ways glims-rod=asis|two|hit, torn-sail=seen.
+- Running: rod2-boss1 (w3, blind Rod in all three ways and the Scrap, 25000), then rod3-boss1 and rod3-boss2; rod3-mid1 (w1, 24000); sailseen-boss, sailseen-mid, then rod3-mid2 (w2, 24020). Scripts /tmp/a1/rod3.sh, rod3m.sh, sail3.sh.

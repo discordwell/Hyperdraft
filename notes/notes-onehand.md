@@ -7,6 +7,8 @@
 - Built and pushed (pelagic/onehand). How each line came out: SAME where it says SAME. 9 to 12, 33, 45, 46 and 47 do as before through a round-about of ours (named under `harness:`). 5, 26 and 54 to 56 as written there; 47 the fish keep the number keys. 51: since the hand of 10fa68d9c a card dragged onto the water answers too. 24: not slower (see the report).
 - Merged pelagic/screen four more times, last at b5f3ea8ec; a fish that may rise has its room at the row's end as there. Desk cards are drawn without the 14 px least, so each keeps its picture as before.
 
+- Round 2 (2026-12-23): merged pelagic/screen 55c9bdaca, then 2783747e1; the ways round of :210 and of the two :552 are out; `askAt` puts the question beside the food; asks still open are in client/HAND-ASKS.md (new line numbers, and one new BUG at :576: a `shut` place's refusal lies under the open table's control). cards.browser.ts has --phone and the new plays: 436 plays at each size, no fault (desk before the second merge, phone after it). Whole fights by mouse and touch: no fault. At aaf912b66 the rest of the checkers and the suites run (/tmp/ck/q/all, /tmp/ck/suite3.log).
+
 ## What our hand does today, line by line
 SAME = the shared hand does it the same. OTHER = it does it otherwise (which is better, and why). CANNOT = see the `harness:` lines.
 

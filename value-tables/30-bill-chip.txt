@@ -55,3 +55,8 @@ a2-first-cold+a2-first-teeth+a2-first-lamp+a2-seal+a2-cookies+a2-oarfish+a2-blac
    keep:torn-sail             costs   4.4, lost   0, turns 6.7, cast in 0%, on the floor 0.0 times
    keep:bill-chip=pair        costs   5.7, lost   0, turns 5.9, cast in 0%, on the floor 0.0 times; against keep:torn-sail  +1.3 +-0.6, lost there and won here 0, the other way 0
    keep:bill-chip=two         costs   6.0, lost   0, turns 5.9, cast in 0%, on the floor 0.0 times; against keep:torn-sail  +1.6 +-0.5, lost there and won here 0, the other way 0
+
+THE SAME AGAIN, WITH A BOT THAT SEES BOTH COMING. 9cce3388f (the Chip at +2; Glim and the hunts as they are now); the Sail once more on d27b24cda, where the bot also foresees the follower the Sail brings back. Same decks and seeds; a lost fight counted as all 80.
+   Auntie Glim, 104 pairs      Chip, bot blind to it 23.2 (lost 0)   Chip, seen 18.4 (lost 2)   Sail, blind 20.4 (lost 4)   Sail, seen 15.5 (lost 8)
+      Chip beside Sail, both seen: 2.9 (+-2.3) behind. What seeing is worth: Chip 4.8 (+-1.5), Sail 4.9 (+-2.3).
+   Four hunts of Act 2, 20 pairs each (Chip seen / Sail seen): Blackfish 9.7 / 2.7, the Dragonfish 3.0 / 2.9, Oarfish 8.6 / 1.0, the Seal 1.7 / 4.9; together 5.7 / 2.9, the Chip 2.9 (+-1.0) behind.
