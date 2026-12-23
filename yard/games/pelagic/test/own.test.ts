@@ -1,8 +1,9 @@
 // The hunters' own rules (mechanics/fall/own.ts), each in its own hunt: what it does, and that the turn says it before it is ended.
 
 import { describe, expect, it } from "vitest";
-import { observe } from "../../../packages/core/src/index.ts";
+import { enemyId, observe } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
+import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { foeMark } from "../mechanics/fall/floor.ts";
 import { strikesOn } from "../mechanics/fall/block.ts";
@@ -409,6 +410,17 @@ describe("Broadbill", () => {
     w.end();
     expect(comes(w)).toEqual(slashes.map((x) => x + 2));
     expect(own(w).now).toBe(`His sword is broken. Next turn he rams for ${ram + 2}.`);
+  });
+
+  // Regression (the players' lead, 2026-12-23): a bot that has not met him yet reads his turns without the sword, and the
+  // search for the turn it comes on never ended.
+  it("says nothing of his sword where none of his turns is known to hold it", () => {
+    const { enemies } = game.content;
+    const him = enemies[enemyId("hunter_boss_1")]!;
+    const hidden = JSON.parse(JSON.stringify(him).replaceAll('"sword"', '"heavy"')) as typeof him;
+    const own = { ...hidden, mech: him.mech } as typeof him;
+    const w = new Water({ hunt: "boss-1" }, { ...game, content: { ...game.content, enemies: { ...enemies, [him.id]: own } } });
+    expect(fallView(w.es, w.s).hunter!.own!.now).toBeNull();
   });
 
   // Regression (who played him by hand, 2026-12-22): nobody could tell on turn 3 that the sword comes again, and how hard, so waiting was no choice.

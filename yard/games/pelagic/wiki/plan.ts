@@ -82,7 +82,7 @@ const fightName = (key: string): string => game.content.cases[fightId(key)]!.nam
 /** What brings each piece that comes to the whale: a fight won, an Unknown's way, or the third act itself. */
 function kitFrom(): Record<string, string | { readonly hidden: string }> {
   const out: Record<string, string | { readonly hidden: string }> = { [idOf(KIT_FIXED)]: { hidden: "They come to the last fight by themselves." } };
-  for (const [fight, { piece, always }] of Object.entries(KIT_FINDS)) out[idOf(piece)] = { hidden: `Comes to the last fight once you have beaten ${fightName(fight)}${always ? "" : ", unless you have met him before"}.` };
+  for (const [fight, piece] of Object.entries(KIT_FINDS)) out[idOf(piece)] = { hidden: `Comes to the last fight once you have beaten ${fightName(fight)}.` };
   for (const [piece, ways] of Object.entries(UNKNOWN_WAYS))
     for (const w of ways) if (w.gain.get === "kit") out[idOf(w.gain.piece)] = { hidden: `An Unknown brings it to the last fight: ${titleOf(piece)}.` };
   for (const [piece, kit] of Object.entries(UNKNOWN_BRINGS)) out[idOf(kit)] = { hidden: `An Unknown brings them to the last fight: ${titleOf(piece)}.` };
