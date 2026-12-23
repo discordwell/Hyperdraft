@@ -1076,7 +1076,8 @@ export class Director {
   private ridden(r: Rig, t: number, o: SampleOpts, depth: number): Sample {
     const c = r.rides === null || depth > 3 ? undefined : this.rigs.get(r.rides);
     const sway = o.reduced || o.idles === false ? null : (this.env.sway?.(r.who) ?? null);
-    const opts: SampleOpts = sway === null || sway.breathes ? o : { ...o, idles: false };
+    const move = this.actAt(r, t), own = move !== null && (this.env.plays?.(r.who, move.name) ?? false) !== false;
+    const opts: SampleOpts = { ...o, own, ...(sway === null || sway.breathes ? {} : { idles: false }) };
     let s: Sample;
     if (c === undefined) s = sample(r, t, opts);
     else {

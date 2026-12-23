@@ -37,7 +37,6 @@ function her() {
   const onBoard = (of: Map<string, T.Object3D>, name: string): T.Vector3 => at(of, name).sub(at(of, "board")).applyQuaternion(of.get("board")!.getWorldQuaternion(new T.Quaternion()).invert());
   return { root: rig.root, theirs, bones, draw, at, onBoard };
 }
-/** Upside down on the one hand that stands on the ground, she is no nearer to her board than her arm is long. */
 const ON_ONE_HAND = ["handplant", "inverted_540", "say_your_prayers"];
 /** On the board's own edge or its belly, whose sides her file has at places of their own. */
 const ON_ITS_SIDE = ["primo", "casper"];
@@ -58,10 +57,25 @@ describe("Scuff in the body out of her file", () => {
       if (!ON_ITS_SIDE.includes(slug)) for (const [shoe, was] of Object.entries(stood)) if (onBoard(theirs, shoe).distanceTo(was.theirs) < 0.02 && onBoard(bones, shoe).distanceTo(was.hers) > 0.02) off.push(`${slug} ${i}/8 ${shoe}`);
       for (const [hand, hold] of [["fist-1", stance.left], ["fist1", stance.right]] as const) {
         const apart = at(theirs, hand).sub(at(theirs, "board")).distanceTo(at(bones, hand).sub(at(bones, "board")));
-        if (hold && hold.w > 0.98 && apart > (ON_ONE_HAND.includes(slug) ? 0.18 : 0.02)) off.push(`${slug} ${i}/8 ${hand} by ${apart.toFixed(3)}`);
+        if (hold && hold.w > 0.98 && apart > 0.02) off.push(`${slug} ${i}/8 ${hand} by ${apart.toFixed(3)}`);
       }
     }
     expect(off).toEqual([]);
+  });
+
+  // Seen 2026-12-23: her fingers were a hand's length deep in the ledge, and her other hand as far short of the board over her.
+  it("stands on her hand in a handplant, with her fingers on the ground and not in it", () => {
+    const { root, draw } = her(), p = new T.Vector3(), low: number[] = [];
+    for (const slug of ON_ONE_HAND) for (const u of [0.3, 0.38, 0.44]) {
+      draw(stanceOf(trickFor(slug), u));
+      root.traverse((node) => {
+        if (!(node instanceof T.SkinnedMesh)) return;
+        let y = Number.POSITIVE_INFINITY;
+        for (let i = 0; i < node.geometry.getAttribute("position").count; i += 3) y = Math.min(y, cornerOf(node, i, p).y);
+        low.push(y);
+      });
+    }
+    for (const y of low) expect(Math.abs(y + 0.5)).toBeLessThan(0.02);
   });
 
   it("lands a board that came half round under her with each foot on its own side and her toes the way they were", () => {

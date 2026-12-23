@@ -253,14 +253,16 @@ function inTheAir(t: Trick, u: number): Stance {
   // A board that both flips and is held flips first, and is caught by the hand.
   const f = past(w, .1, t.grab ? .5 : .84);
   const hold = t.grab ? GRABS[t.grab] : null, on = held(u, flipped ? .46 : .27, flipped ? .53 : .38, .64, .74);
-  // Where the board has come half round under her, her hand is where it was, on the other end of it.
-  const about = Math.round(2*t.shove) % 2 === 0 ? 1 : -1, near = ([x, y, z]: Pt): Pt => [about*x, y, about*z];
+  // Where the board has come half round under her, or half over, her hand is where it was: on the other end of it, or its other edge.
+  const about = Math.round(2*t.shove) % 2 === 0 ? 1 : -1, over = Math.round(2*t.flips) % 2 === 0 ? 1 : -1, near = ([x, y, z]: Pt): Pt => [about*x, over*y, about*over*z];
   if (hold) { ride[4] = mix(ride[4], hold.pitch, on); ride[5] = mix(ride[5], about*hold.roll, on); }
   if (hold?.over) { const [hips, bank, free] = hold.over, its = hold.hand === 'left' ? 7 : 6; ride[0] = blend(ride[0], hips, on); ride[1] = mix(ride[1], bank, on); ride[its] = blend(ride[its], free, on); }
-  if (flipped) { ride[5] += full*t.flips*f; ride[3][1] -= 5*held(w, .1, .3, .6, .84); }
-  const loose = flipped ? held(w, .08, .24, t.grab ? .42 : .7, t.grab ? .56 : .9) : 0;
+  // One that comes down on its back is kicked over in a short hop, and she rolls out on its wheels.
+  const upset = over < 0, kicked = upset ? (round(t.flips)-t.flips)*past(u, .86, .98) : 0, hops = upset ? hang((u-.84)/.16) : 0;
+  if (flipped) { ride[5] += full*(t.flips*f+kicked); ride[3][1] -= 5*held(w, .1, .3, .6, .84); }
+  const loose = flipped ? held(w, .08, .24, t.grab ? .42 : .7, t.grab ? .56 : .9)+(upset ? held(u, .85, .89, .95, .99) : 0) : 0;
   return { ...REST, ride,
-    at: [drift(u, .5), y], turn: -full*turned, shove: Math.PI*2*t.shove*f, loose, feet: ride[3][1]+27,
+    at: [drift(u, .5), y+15*hops], turn: -full*turned, shove: Math.PI*2*t.shove*f, loose, feet: ride[3][1]+27,
     left: hold && hold.hand !== 'right' ? { on: near(hold.hand === 'both' ? [-13, 1, 8] : hold.on), w: on } : null,
     right: hold && hold.hand !== 'left' ? { on: near(hold.hand === 'both' ? [15, 1, 8] : hold.on), w: on } : null,
     swoosh: spun ? held(u, .16, .3, .7, .86) : 0, flick: flipped ? held(w, .06, .2, t.grab ? .4 : .7, t.grab ? .55 : .9) : 0,
