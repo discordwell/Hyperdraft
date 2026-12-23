@@ -166,7 +166,9 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       return;
     }
     default:
-      // What somebody at the office door has: his tag opens it, and the press that buys it is on it.
+      // What somebody at the office door has: he is seen once the case file is shut, his tag opens it, and the press that
+      // buys it is on it.
+      if (key.startsWith("mech:case:door:") && !(await visible(page, pickSel(key)))) await page.keyboard.press("Escape");
       if (await visible(page, pickSel(key))) await page.locator(pickSel(key)).click();
       await pressKey(page, key);
   }

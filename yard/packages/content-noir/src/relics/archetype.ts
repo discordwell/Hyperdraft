@@ -116,7 +116,9 @@ export const DOSSIER = relic("dossier", "Dossier", "uncommon", [
 
 // Fixer (key)
 
-export const MATCHBOOK = relic("matchbook", "Matchbook", "common", [
+// A find, not a thing every shop has (2026-12-23): it saves 8.3 ±5.3 health of a hard fight that costs 17.5, more than any
+// other of the ten asked, and its 2 Block are what a player notices.
+export const MATCHBOOK = relic("matchbook", "Matchbook", "uncommon", [
   { on: "cardDrawnPaired", when: null, effect: [block(2)] },
 ]);
 

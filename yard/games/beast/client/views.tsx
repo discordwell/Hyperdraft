@@ -568,13 +568,6 @@ const pageIn = (o: BeastObs | null): string => (o === null ? "" : o.screen.view 
 /** Whether the page drawn is one the run has gone on from: it stands until what was done on it is over, and what may be done now is the next page's. */
 export const leaving = (m: Pick<Model, "obs" | "shown">): boolean => m.shown !== null && m.shown !== m.obs && pageIn(m.shown) !== pageIn(m.obs);
 /**
- * The model every page but the fight is drawn from (`viewsOf`): a page that leaves has nothing to do on it. Regression
- * (2026-12-23, filmed): the next page's actions stood on the old one as plain buttons, eleven PLAY and an ENDTURN over the
- * plan as he went into a fight, the lockers' trophies as TAKERELIC under the cards, the rooms as TRAVEL under the lockers.
- */
-const itsOwn = (m: Model): Model => (leaving(m) ? { ...m, legal: [] } : m);
-
-/**
  * What the board offers beside the plan's rooms: while he stands in a Rest room and has not chosen (LN125, LN126, core
  * `choosingAt`: no way on until he does), each thing it offers, on the room's own page; and any other action, on the run page as a plain button.
  */
@@ -2035,7 +2028,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // Every page has the pictures of the cards that may come next drawn (cards-next.ts).
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => {
     useCardsNext(p.model);
-    return <V {...p} model={itsOwn(p.model)} dress={dress} />;
+    return <V {...p} dress={dress} />;
   };
   // A page drawn by the form of the box: the phone's own on a phone (phone/views.tsx, the YARD kit's stage 2), the desk's elsewhere.
   const byForm = (Desk: (p: Dressed) => ReactNode, Phone: (p: Dressed) => ReactNode) => at((p) => (p.box.form === "phone" ? <Phone {...p} /> : <Desk {...p} />));
@@ -2057,7 +2050,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     title: cover,
     newRun: cover,
     run: byForm(Run, PhoneRun),
-    layer: (m) => layerOf(itsOwn(m)),
+    layer: layerOf,
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
     fight: (p) => {
       useCardsNext(p.model);

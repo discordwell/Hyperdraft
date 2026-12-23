@@ -17,7 +17,7 @@ import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { BAR_H } from "./bar.tsx";
+import { Tail, useKerbH } from "./kerb.tsx";
 import { PAGE_CARD } from "./page-card.ts";
 import { PACE, paceOf, usePaceVars } from "./pace.ts";
 import { PageCard } from "./pick.tsx";
@@ -77,7 +77,7 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
   const goes = PACE.letGo * paceOf(useSnap().shell.settings);
   const [now, setNow] = useState<"up" | "taken" | "leaving">("up");
   const taken = now === "taken", hammock = up.rest !== undefined;
-  const top = phone ? PHONE.bar : BAR_H;
+  const foot = useKerbH();
   const pad = phone ? PHONE.edge : 32;
   const box = useRef<HTMLDivElement>(null);
   // The hammock goes back to where it hangs first; what is taken stays up until the page turns.
@@ -102,15 +102,24 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
   }, []);
   const take = useCallback(() => (up.stays === undefined && !hammock ? onBack() : setNow("taken")), [hammock, onBack, up.stays]);
   const tip = useTip({ title: "Back", line: "Nothing is spent." });
-  const h = props.room.h - top - 2 * pad, room = { w: props.room.w - 2 * pad - at.side - at.gap, h: Math.min(at.card, h) };
-  const over: CSSProperties = { position: "absolute", left: 0, right: 0, bottom: 0, top, zIndex: 3, color: "var(--on-back)", ...LETTER };
+  const h = props.room.h - foot - 2 * pad, room = { w: props.room.w - 2 * pad - at.side - at.gap, h: Math.min(at.card, h) };
+  const over: CSSProperties = { position: "absolute", left: 0, right: 0, top: 0, bottom: foot, zIndex: 3, color: "var(--on-back)", ...LETTER };
   const beside = (e: { readonly target: EventTarget; readonly currentTarget: EventTarget }): void => {
     if (e.target === e.currentTarget) back();
   };
+  // The way back lies over the page's own way on, where every way is (kerb.tsx).
+  const wayBack = (
+    <Tail at={{ bottom: (phone ? 2 : 6) - foot }}>
+      <UiButton control={WAY_BACK} tip={tip} onClick={back}>
+        Back
+      </UiButton>
+    </Tail>
+  );
   if (up.rest !== undefined)
     return (
       <div ref={box} data-region="closer" role="dialog" aria-label="A closer look" onClick={beside} style={over}>
-        <RestCloser up={up} rest={up.rest} room={{ w: props.room.w, h: props.room.h - top }} phone={phone} taken={taken} leaving={now === "leaving"} onTake={take} onBack={back} />
+        <RestCloser up={up} rest={up.rest} room={{ w: props.room.w, h: props.room.h - foot }} phone={phone} taken={taken} leaving={now === "leaving"} onTake={take} />
+        {!taken && wayBack}
       </div>
     );
   return (
@@ -126,10 +135,8 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
         <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={take} style={{ minHeight: phone ? 52 : 64, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(up.key === null ? {} : { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" }) }}>
           {up.take}
         </ActionButton>
-        <UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ textTransform: "none", minHeight: PHONE.tap }}>
-          Back
-        </UiButton>
       </div>
+      {!taken && wayBack}
     </div>
   );
 }
@@ -217,10 +224,9 @@ const REST_MOTION = `
 }`;
 
 /** The hammock itself, brought forward along its pipe with the lamp behind it, and beside it what it gives. Taken, it sinks under her, the light goes down and her health fills where the number stood. */
-function RestCloser(props: { readonly up: CloseUp; readonly rest: RestUp; readonly room: { readonly w: number; readonly h: number }; readonly phone: boolean; readonly taken: boolean; readonly leaving: boolean; readonly onTake: () => void; readonly onBack: () => void }) {
+function RestCloser(props: { readonly up: CloseUp; readonly rest: RestUp; readonly room: { readonly w: number; readonly h: number }; readonly phone: boolean; readonly taken: boolean; readonly leaving: boolean; readonly onTake: () => void }) {
   const { rest, phone, taken, leaving, room } = props;
   const pace = paceOf(useSnap().shell.settings), hp = useFills(rest.hp, rest.to, taken, FILLS * pace);
-  const tip = useTip({ title: "Back", line: "Nothing is spent." });
   const side = phone ? 190 : 280, gap = phone ? 18 : 56;
   const big = Math.min(760, room.h / 0.78, room.w / 2), middle = room.w * (phone ? 0.33 : 0.39);
   const { hang } = rest, line = hang.top + hang.px * RINGS, grow = big / hang.px;
@@ -247,9 +253,6 @@ function RestCloser(props: { readonly up: CloseUp; readonly rest: RestUp; readon
               <ActionButton actionKey={props.up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={props.onTake} {...(rest.attrs === undefined ? {} : { attrs: rest.attrs })} style={{ ...beside, height: phone ? 52 : 72, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" }}>
                 {props.up.take}
               </ActionButton>
-              <UiButton control={WAY_BACK} tip={tip} onClick={props.onBack} style={{ ...beside, ...BARE, color: "var(--on-back)" }}>
-                Back
-              </UiButton>
             </div>
             <div data-region="rest-fills" role="img" aria-label={`Health ${hp} of ${rest.max}`} aria-hidden={!taken} style={{ position: "absolute", left: 0, right: 0, top: phone ? 4 : 8, height: phone ? 14 : 18, borderRadius: 9, overflow: "hidden", background: "var(--hp-trough)", border: "var(--stroke-hair) solid var(--game-bone)", opacity: taken ? 1 : 0, transition: "opacity var(--grab) linear" }}>
               <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * hp) / Math.max(1, rest.max)}%`, background: "var(--hot)" }} />

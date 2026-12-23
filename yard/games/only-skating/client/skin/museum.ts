@@ -2,6 +2,7 @@
 // their light, whoever is sat watching, and what is written up where somebody of the place would write it.
 
 import * as T from 'three';
+import { lettered } from './lettering.ts';
 import { box, canvas, cord, egg, loft, mesh, paint, plate, rgb, rod, soot, type Paint, type Pt, type XY } from './materials.ts';
 import { P } from './palette.ts';
 import type { XYZ } from './spot.ts';
@@ -27,13 +28,16 @@ export function shine(p: T.Object3D, w: number, h: number, at: Pt, dye: XYZ, sha
 export const CONE = (mouth: number, foot: number, strength = .4): string =>
   `float w=mix(${foot.toFixed(3)},${mouth.toFixed(3)},st.y); s=${strength.toFixed(3)}*(1.-smoothstep(w*.55,w,abs(q.x)))*(.3+.7*st.y)*smoothstep(0.,.12,st.y)*(.85+.5*(texture2D(smog,st*vec2(.4,.7)+vec2(time*.004,0.)).g-.5));`;
 
+/** What `letters` has put on the card being written, in the card's own measure. */
+const said: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] = [];
 /** Something written up: a flat card of that size with what `draw` puts on it, its corner at 0, 0. */
 export function written(p: T.Object3D, w: number, h: number, at: Pt, draw: (c: CanvasRenderingContext2D) => void, sharp = 2): T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial> {
   const c = canvas(Math.round(w*sharp), Math.round(h*sharp));
-  c.scale(sharp, sharp); c.textAlign = 'center'; c.textBaseline = 'middle'; draw(c);
+  c.scale(sharp, sharp); c.textAlign = 'center'; c.textBaseline = 'middle'; said.length = 0; draw(c);
   const map = new T.CanvasTexture(c.canvas); map.anisotropy = 4; map.colorSpace = T.SRGBColorSpace;
   const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
   m.position.set(...at); m.renderOrder = 3; p.add(m);
+  for (const s of said) lettered(m, s.x-w/2, h/2-s.y, 0, s.w, s.h);
   return m;
 }
 
@@ -102,6 +106,7 @@ export function hanger(p: T.Object3D, x: number, y: number, z: number, w: number
 /** Letters as the dome's own signwriter does them, never wider than `w`. */
 export function letters(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, w: number, ink: string): void {
   c.font = `${size}px "League Gothic", "Arial Narrow", Impact, sans-serif`; c.fillStyle = ink; c.fillText(text, x, y, w);
+  said.push({ x, y, w: Math.min(w, text.length*size*.4), h: size*.76 });
 }
 /** A card with a line round it and a word on it: what hangs by a thing in a collection. */
 export const card = (w: number, h: number, text: string, paper = '#b9b198', ink = '#23262c') => (c: CanvasRenderingContext2D): void => {

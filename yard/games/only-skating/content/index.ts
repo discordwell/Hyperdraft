@@ -40,7 +40,7 @@ export const PEBBLE: JunkCardDef = {
   name: "Pebble",
   rarity: "special",
   leaves: "never",
-  says: "A stone under your wheels. It does nothing. It takes a place in your hand.",
+  says: "It only takes a place in your hand.",
 };
 
 /**

@@ -24,7 +24,7 @@ import { lastOpenDay } from "./leads.ts";
 import { dropFavor, favorsOf } from "../engine/favors.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { relicText } from "../text/render.ts";
-import { encounterWord, wordsOf } from "../text/words.ts";
+import { encounterWord, sumSaid, wordsOf } from "../text/words.ts";
 import type { CardId, CaseId, RelicId } from "../ids.ts";
 
 // ---- who is in the chair --------------------------------------------------------------------------------------------
@@ -194,11 +194,11 @@ export function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[]
 
 /** Told one after another; one that is a whole clause with a comma of its own stands apart from the last. */
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")}${xs.length === 2 && xs.every((x) => x.length < 40) ? "" : ","} and ${xs.at(-1)}`);
-const a = (name: string): string => `${"AEIOU".includes(name.charAt(0)) ? "an" : "a"} ${name}`;
+const a = (name: string): string => (/^(the|a|an)\s/i.test(name) ? name : `${"AEIOU".includes(name.charAt(0)) ? "an" : "a"} ${name}`);
 const WORK = { upgrade: "upgrade a card", remove: "remove a card", copy: "a second copy of a card" } as const;
 
 function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
-  if ("gold" in p) return `${p.gold} gold`;
+  if ("gold" in p) return sumSaid(wordsOf(game), p.gold);
   if ("maxHp" in p) return `${p.maxHp} of your max health`;
   if ("hp" in p) return `${p.hp} health`;
   if ("days" in p) return p.days === 1 ? "a day" : `${p.days} days`;
@@ -227,14 +227,14 @@ function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
 export function giftWords(game: Game, run: RunState | null, g: CallerGift): string {
   if (owedInstead(game, g)) return "somebody owes you one";
   if ("cuts" in g) return `remove ${run === null ? "the oldest card in your deck and the newest" : and(oldAndNew(game, run).map((c) => a(cardDef(game.content, c.card).name)))}`;
-  if ("gold" in g) return `${g.gold} gold`;
+  if ("gold" in g) return sumSaid(wordsOf(game), g.gold);
   if ("heal" in g) return g.heal === "all" ? "all your health back" : `heal ${g.heal}`;
   if ("maxHp" in g) return `${g.maxHp} more max health`;
   if ("exhibit" in g) return `an exhibit, ${game.content.flags[g.exhibit]?.name ?? g.exhibit}`;
   if ("sends" in g) return `${a(game.content.enemies[g.sends]?.name ?? g.sends)} in this act's boss fight`;
   if ("relic" in g) return inside(relicText({ game, combat: null }, relicDef(game.content, g.relic)));
   // Said before he pays for it: with a full kit he gets gold and not the piece.
-  if ("piece" in g && noRoom(run, g.piece) !== null) return `${noRoom(run, g.piece)} gold, for you have one in your kit`;
+  if ("piece" in g && noRoom(run, g.piece) !== null) return `${sumSaid(wordsOf(game), noRoom(run, g.piece) ?? 0)}, for you have one in your kit`;
   if ("piece" in g) return `${inside(pieceFor(run, g.piece).name)}, ${pieceDoes(game, run, pieceFor(run, g.piece).kind)}`;
   if ("leftBehind" in g) return g.leftBehind === "cards" ? "1 of the best cards you ever left behind, upgraded" : "1 of the relics you left behind";
   if ("tonight" in g) return `${game.content.cases[g.tonight]?.name ?? g.tonight}, now, and the day is still yours`;
