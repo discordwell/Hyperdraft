@@ -13,6 +13,10 @@ import { CRANES, UNDER_HER, clear, needOf, shapeOf, standing } from "../look/doc
 import { FLANK, SITS, onBox } from "../look/flank.ts";
 import { NAMED, listed } from "../look/list-lay.ts";
 import { partIn, partOf } from "../look/parts.ts";
+import { SHOTS } from "../look/shots.ts";
+import { PEOPLE } from "../content/people.ts";
+import { berthed, berthsOf, idles } from "../look/stows.ts";
+import { cargoIn } from "../rules/cubicles.ts";
 import type { Observation } from "../rules/observe.ts";
 import { begin, quick, wander } from "./quick.ts";
 
@@ -100,10 +104,23 @@ function met(wants: (obs: Observation) => boolean): Observation {
   for (let seed = 1; seed < 60 && obs === null; seed++) wander(seed, (s) => { const o = quick.observe(s); if (!wants(o)) return undefined; obs = o; return "stop"; }, begin(seed));
   if (obs === null) throw new Error("no such page"); return obs;
 }
+let look: typeof import("./drawn.tsx");
+beforeAll(async () => { readsStores(); ({ other: look } = await loadClientWith<typeof look>(readManifest("viviston"), join(import.meta.dirname, "drawn.tsx"), undefined, [portals()])); }, 120_000);
+it.each([["1280x692", 1440, 779], ["1440x800", 1440, 800], ["1440x900", 1440, 900], ["1728x934", 1665, 900]] as const)("in a window of %s everything that a dock can offer is on the page, whoever stands there beside the broadest parts", (_, w, h) => {
+  const { BARE, desk } = look, part = (id: string) => { const { name, text, way } = faceOf({ id, way: "own" }); return { name, way, says: [text], price: 3, shape: shapeOf(id) ?? BARE.plain }; }, broad = [...held].sort((a, b) => { const [p, q] = [a, b].map((x) => { const r = x.shape.reach(200); return r.left + r.right; }); return q! - p!; }).slice(0, 4).map((x) => part(x.id));
+  const others = [{ name: "One part grows further", says: ["You choose which, and which of its two ways."], price: 2, shape: BARE.surgery }, { name: "+18 blood", says: ["That makes 58 of 70."], price: 2, shape: BARE.blood }, { name: "Leave a part here", says: ["It stays for good. If it had a rack, that is free again."], price: 2, shape: BARE.home }];
+  const wiebke = [part("greenThumb"), part("bigLoudOne"), part("mother")]; let seen = 0;
+  for (const person of Object.keys(PEOPLE)) for (const parts of [wiebke, broad.slice(0, 3), broad.slice(1, 4)]) {
+    const who = { name: "Wiebke Harms", says: ["A ship that breaks while two hands hold it leaves two wrecks, each with full pay.", "Each has half the number."], price: 3, person }, row = [...parts, who, ...others]; seen += person in SHOTS ? 1 : 0;
+    for (const order of [row, [who, ...parts, ...others], [...parts, ...others, who]]) {
+      const { places, high } = desk(order, { form: "desk", size: { w, h } } as never), ends = [places[0]!, places.at(-1)!].map((q) => q.own?.stands.end ?? null);
+      expect(places[0]!.left, `${person} at the left`).toBeGreaterThanOrEqual(ends[0] === "first" ? 0 : 39.5); expect(places.at(-1)!.left + places.at(-1)!.wide, `${person} at the right`).toBeLessThanOrEqual(ends[1] === "last" ? w + 0.5 : w - 39.5); expect(high).toBeGreaterThanOrEqual(150);
+      places.forEach((q, i) => { const next = places[i + 1]; if (next !== undefined) expect(next.left - q.left - q.wide, person).toBeGreaterThanOrEqual(13.5); });
+    }
+  }
+  expect(seen).toBeGreaterThan(30);
+});
 describe("a hand and what is said of it come together", () => {
-  let look: typeof import("./drawn.tsx");
-  beforeAll(async () => { readsStores(); ({ other: look } = await loadClientWith<typeof look>(readManifest("viviston"), join(import.meta.dirname, "drawn.tsx"), undefined, [portals()])); }, 120_000);
-
   /** A page wants a window while it is drawn, and nothing of it is looked at here. */
   const paper = (): object => new Proxy({ style: {}, dataset: {}, children: [], isConnected: true }, { get: (own, k) => (k in own ? own[k as keyof typeof own] : () => null) });
   beforeEach(() => { vi.stubGlobal("innerWidth", 1728); vi.stubGlobal("innerHeight", 934); vi.stubGlobal("location", { search: "" }); vi.stubGlobal("matchMedia", () => ({ matches: false })); vi.stubGlobal("document", { createElement: paper, getElementById: () => null, body: paper(), head: paper(), documentElement: paper() }); });
@@ -121,5 +138,23 @@ describe("a hand and what is said of it come together", () => {
     expect([count(look.grow(obs), "hf-grip-of"), count(look.grow(obs), "hf-hold-told")]).toEqual([0, 0]);
     const all = look.sent(cards); await vi.advanceTimersByTimeAsync(20_000); await all;
     expect([count(look.grow(obs), "class=\"hf-grip-of"), count(look.grow(obs), "hf-hold-told")]).toEqual([cards.length, cards.length + 1]);
+  });
+});
+
+describe("where her containers stand at a dock", () => {
+  const holds = [[16, 0, 8], [16, 5, 9], [16, 11, 5], [19, 12, 7], [24, 3, 21]] as const;
+  it.each(holds)("of %i racks, %i of them a part's, %i containers: when a part joins, the only one that is moved is the one whose cubicle it takes", (all, parts, containers) => {
+    let berths = berthsOf({ all, parts, containers }); const hold = { all, parts, containers };
+    // Her arms have put some of them elsewhere before.
+    for (let i = 0; i < 9; i++) { const it = idles(hold, berths, i); if (it === null) continue; expect(berths).not.toContain(it.to); expect(berths[it.box]).toBe(it.from); berths = berths.map((n, box) => (box === it.box ? it.to : n)); }
+    const now = { all, parts: parts + 1, containers: containers - 2 }, after = berthed(now, berths), hers = cargoIn(now.all, now.parts, now.containers);
+    expect(after).toHaveLength(now.containers); expect(new Set(after).size).toBe(now.containers); for (const n of after) expect(hers).toContain(n);
+    after.forEach((n, i) => { if (hers.includes(berths[i]!)) expect(n).toBe(berths[i]); });
+    // It is taken back: nobody who stayed is moved, and who comes back has a place of its own.
+    const back = berthed(hold, after); expect(back.slice(0, after.length)).toEqual(after); expect(new Set(back).size).toBe(containers);
+  });
+  it("two arms that have nothing to do never work across one another", () => {
+    const hold = { all: 16, parts: 0, containers: 7 }, berths = berthsOf(hold), bay = (n: number): number => Math.floor(n / 4);
+    for (let i = 0; i < 40; i++) { const a = idles(hold, berths, i)!, b = idles(hold, berths.map((n, box) => (box === a.box ? a.to : n)), i + 1, [a]); if (b !== null) expect([a.from, a.to].map(bay)).not.toEqual(expect.arrayContaining([bay(b.from)])); }
   });
 });

@@ -21,3 +21,4 @@ export const dock = (obs: Observation): string => drawn(DockPage, obs);
 export const grow = (obs: Observation): string => drawn(GrowPage, obs);
 /** Sends for what a page of these parts shows, and is done when none of it is waited for any more. */
 export const sent = async (cards: readonly CardOffer[]): Promise<void> => void (await Promise.all([EMPTY.src, ...cards.flatMap((c) => { const whole = handOf(c); return picturesOf({ whole, src: whole === null ? (pictureOf(c)?.src ?? null) : null }); })].map((src) => sentFor(src))));
+export { BARE, desk } from "../look/dock-row.ts";

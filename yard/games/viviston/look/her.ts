@@ -53,7 +53,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const rims = edges(whale), eye = await eyeOn(host, still);
   /** What lies over her back: armour, shut in a fight and open everywhere else (asked for so, 2026-12-23). */
   const lids = F.doors === undefined ? null : { shut: (await over[1])!, open: (await over[2])! }, plate = await over[3]!;
-  /** Her doors stand open; and how many racks she has, where she was told. */ let open = true, hold: number | null = null;
+  /** Her doors stand open; and how many racks she has, where she was told. */ let open = true, hold: number | null = null; /** Which of her containers stand in another cubicle than their own. */ let elsewhere: Readonly<Record<string, number>> = {};
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
   let empties = true, view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
   /** The racks whose containers are in the picture of her. */ let shows: ReadonlySet<number> = new Set();
@@ -103,7 +103,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Her containers, by their racks: all of them, or only those that are in their places now. */
   const stowed = (all = false): readonly number[] => parts.flatMap((q) => (q.kind === 'container' && q.id.startsWith('box:') && (all || !away(q)) ? [Number(q.id.slice(4))] : []));
   /** Her containers as they stand now, each in the cubicle that is its own by its number, also those that are away. */
-  const standing = (bays: Bays, all = stowed(true)): ReadonlyMap<number, Stands> => { const own = cargoIn(racks, seated().length, Math.max(0, ...all.map((n) => n + 1))), out = BAYS * IN_BAY + cradlesOf(racks); return new Map(all.map((n) => [n, standsAt(bays, own[n] ?? /* more than she has racks for */ out + Math.max(0, n - own.length))])); };
+  const standing = (bays: Bays, all = stowed(true)): ReadonlyMap<number, Stands> => { const own = cargoIn(racks, seated().length, Math.max(0, ...all.map((n) => n + 1))), out = BAYS * IN_BAY + cradlesOf(racks); return new Map(all.map((n) => [n, standsAt(bays, elsewhere[`box:${n}`] ?? own[n] ?? /* more than she has racks for */ out + Math.max(0, n - own.length))])); };
   /** The halves of her bays that have become machines, from her tail on: the parts in each, and whose make it is. */
   type Half = { readonly bay: number; readonly low: boolean; readonly parts: readonly Part[]; readonly whose: ReturnType<typeof machineOf> };
   const halves = (): readonly Half[] => { const all = cells(), those = seated(); return Array.from({ length: BAYS }, (_, i) => BAYS - 1 - i).flatMap((bay) => [false, true].flatMap((low) => { if (!isMachine(all, bay, low)) return []; const its = [0, 1].flatMap((i) => { const c = all[bay * IN_BAY + (low ? 2 : 0) + i]!; return c.is === 'part' ? (those[c.part] ?? []) : []; }); return [{ bay, low, parts: its, whose: machineOf(its.map((q) => q.what ?? '')) }]; })); };
@@ -277,10 +277,10 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Her cargo on its way, on sheets of its own before her: they go with her as she heaves. */
   let cargo: Promise<Cargo> | null = null;
   const hauls = (bays: Bays): Promise<Cargo> => (cargo ??= cargoOn(host, glow, {
-    has: (id) => (id.startsWith('box:') ? shows.has(Number(id.slice(4))) : stands.has(id)),
+    has: (id) => (id.startsWith('box:') ? shows.has(Number(id.slice(4))) : id.startsWith('cubicle:') ? [...shows].some((n) => elsewhere[`box:${n}`] === Number(id.slice(8))) : stands.has(id)),
     place: (id) => {
-      const q = parts.find((o) => o.id === id), p = !seen() ? undefined : id.startsWith('box:') ? standing(bays).get(Number(id.slice(4))) : q?.seat === undefined ? undefined : { ...seatAt(bays, q.seat), deck: true }; if (p === undefined) return null;
-      return { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck, deep: id.startsWith('box:') ? 0 : FOOT * p.high * k };
+      const q = parts.find((o) => o.id === id), p = !seen() ? undefined : id.startsWith('box:') ? standing(bays).get(Number(id.slice(4))) : id.startsWith('cubicle:') ? standsAt(bays, Number(id.slice(8))) : q?.seat === undefined ? undefined : { ...seatAt(bays, q.seat), deck: true }; if (p === undefined) return null;
+      return { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck, deep: q?.seat === undefined ? 0 : FOOT * p.high * k };
     },
     arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = open ? craneAt(i, among) : restOf('back', i, among, false); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
     look: (id) => { if (!id.startsWith('box:')) { const q = parts.find((o) => o.id === id); return q?.what === undefined ? null : { piece: pieceOf(q.what), twin: twinOf(q) }; } const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
@@ -295,7 +295,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
     async tell(what: Told) {
       if (what.lights !== undefined) { want = what.lights; if (still) kindle(1); if (Object.keys(what).length === 1) return; }
-      if (what.open !== undefined) open = what.open; if (what.hold !== undefined) hold = what.hold;
+      if (what.stands !== undefined) elsewhere = what.stands; if (what.open !== undefined) { open = what.open; if (!open) elsewhere = {}; } if (what.hold !== undefined) hold = what.hold;
       if (what.pulled !== undefined) { pulled = what.pulled; if (Object.keys(what).length === 1) return; }
       if (what.sees !== undefined) { eye?.sees(what.sees?.all ?? what.sees?.near ?? what.sees?.ships?.[0]?.at ?? null); eyes?.sees(what.sees); if (still) eye?.step(performance.now() / 1000); if (Object.keys(what).length === 1) return; }
       if (what.view !== undefined) { if (dead === 'goes' && view !== null) { const o = shift(), [mx, my] = middle(); left = { x: mx + o.x, y: my + o.y, long: F.w * k * o.s, t: performance.now() / 1000 }; } view = what.view; }
