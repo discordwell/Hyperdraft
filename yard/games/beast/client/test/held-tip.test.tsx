@@ -91,5 +91,6 @@ describe("the words of what a held card is over", () => {
 it.each(WINDOWS)("a card of the hand takes the press that closes open words at %i by %i", (w, h, form) => {
   const { before } = pickedUp(ROOMS[0]!, w, h, form);
   // The bar's buttons that only open something take it too (the shell's `OPENS_ONLY`).
-  expect(tags(before, 'data-card-zone="hand"').map((t) => t.includes("data-tip-through"))).toEqual([true]);
+  expect(tags(before, 'data-card-zone="hand"').length).toBe(1);
+  expect(tags(before, "data-tip-through").filter((t) => !t.includes("data-control=")).length).toBe(1);
 });
