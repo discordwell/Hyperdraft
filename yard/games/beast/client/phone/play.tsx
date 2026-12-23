@@ -465,6 +465,7 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
         live
         channel={dress === null ? null : (phoneDress(dress, props.bits.barObs, true).items[0] ?? null)}
         plate={atFeet ? null : { ...heroModel, statuses: [] }}
+        variant={o.run.tuning?.name ?? null}
         money={{ gold: o.run.gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
         deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
         held={

@@ -5,13 +5,14 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { DressItem, PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
-import { DressMark, RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { DressMark, RulesButton, SettingsButton, VariantMark } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -159,6 +160,7 @@ export function Finder(props: {
 }) {
   const { o, size } = props;
   const act = props.act ?? o.run.act;
+  const unsaved = useSnap().shell.saveError !== null;
   const place = corners(size);
   const bar = props.dress?.bar(o);
   const right = props.plate === null ? size.w - 20 : place.battery.x - 10;
@@ -172,11 +174,15 @@ export function Finder(props: {
         <span>
           Act {act}: {placeOf(act, gameAt(o))}
         </span>
+        <span style={{ display: "contents", pointerEvents: "auto" }}>
+          <VariantMark name={o.run.tuning?.name ?? null} named />
+        </span>
       </div>
       <div className="display" style={{ position: "absolute", left: 24, top: 56, display: "flex", alignItems: "center", gap: 16, height: 24, fontSize: "var(--fs-md)", pointerEvents: "auto", zIndex: "var(--z-live)", ...ON_PICTURE }}>
         {(bar?.items ?? []).map((it, i) => (
           <DressMark key={i} item={it} />
         ))}
+        {unsaved && <span className="small">Not saving: this browser blocked storage.</span>}
       </div>
       <div style={{ position: "absolute", right: size.w - right, top: place.battery.y, height: place.battery.h, display: "flex", alignItems: "center", gap: 8, pointerEvents: "auto", zIndex: "var(--z-live)" }}>
         {props.map !== null && <MapKey {...props.map} />}
@@ -228,6 +234,8 @@ export function PhoneFinder(props: {
   readonly money: { readonly gold: number; readonly tip: TipWords };
   readonly deck: { readonly count: string; readonly label: string; readonly tip: TipWords; readonly open: () => void };
   readonly held: ReactNode;
+  /** The run's deal or tuning by name, or null for a plain run. */
+  readonly variant: string | null;
   readonly more: ReactNode;
   readonly map: { readonly tip: TipWords; readonly here: boolean; readonly open: () => void } | null;
 }) {
@@ -249,6 +257,7 @@ export function PhoneFinder(props: {
       <div style={{ position: "absolute", left: place.deck.x + place.deck.w + 8, top: 0, height: PHONE.bar, display: "flex", alignItems: "center", gap: 6, pointerEvents: "auto", ...ON_PICTURE }}>
         {props.held}
         {props.channel !== null && <DressMark item={props.channel} />}
+        <VariantMark name={props.variant} named={false} />
       </div>
       <div style={{ position: "absolute", right: props.plate === null ? 12 : size.w - place.battery.x + 6, top: 0, height: PHONE.bar, display: "flex", alignItems: "center", gap: 5, pointerEvents: "auto", color: PALETTE.paper }}>
         {props.more}

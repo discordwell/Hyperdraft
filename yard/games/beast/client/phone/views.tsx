@@ -108,6 +108,7 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
           size={props.box.size}
           live={false}
           channel={props.dress === null ? null : (phoneDress(props.dress, o, true).items[0] ?? null)}
+          variant={o.run.tuning?.name ?? null}
           plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null, tip: "At 0 the run is over." }}
           money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
           deck={{ ...deckSays(mine), open: () => props.send({ kind: "drawer", open: "deck" }) }}
