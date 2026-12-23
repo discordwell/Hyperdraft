@@ -22,7 +22,7 @@ import { pictureNow, usePicturesOf } from "./back_in.tsx";
 import { run } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { engine } from "./engine.tsx";
-import { DrawnBox } from "./fight.tsx";
+import { DrawnBox, cageNow } from "./fight.tsx";
 import { GATE_STARTS, gateStartOf } from "./gate.ts";
 import { mapGlyphs } from "./grid.tsx";
 import { keepPlan } from "./history.tsx";
@@ -36,7 +36,7 @@ import { HERO } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { TapeGround, trophies } from "./skin/site.tsx";
-import { cageOf, fightLayout, pageObs, sceneOf } from "./table.tsx";
+import { fightLayout, pageObs, sceneOf } from "./table.tsx";
 
 // ---- what the stage shows ------------------------------------------------------------------------------------------------
 
@@ -391,7 +391,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
 
 /** What the open cage of a room stands at, on its tag as in the fight. */
 function Pays(props: { readonly room: Model; readonly dress: Dress | null; readonly box: DesignBox }) {
-  const l = fightLayout(props.dress, props.room, props.box), cage = cageOf(pageObs(props.room));
+  const l = fightLayout(props.dress, props.room, props.box), cage = cageNow(props.room);
   return l === null || cage === null ? null : <div style={{ pointerEvents: "none" }}><CagePay pays={cage.pays} preview={null} rect={l.cage} /></div>;
 }
 

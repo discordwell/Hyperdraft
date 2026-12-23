@@ -366,6 +366,8 @@ export type Local = {
   readonly won?: WonRoom;
   /** The room the run was lost in, on its ending (rewind.tsx); absent: none, or a reload. */
   readonly lost?: LostRoom;
+  /** The turn of the last room's script a step brought up on this page; absent on one loaded in it, where nothing is told a second time (2026-12-23). */
+  readonly script?: number;
 };
 
 /**
@@ -439,8 +441,8 @@ export type CageTold = {
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
-  /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, is `there` as it falls on the empty room and SCP-3125 unfolds in it, and then that `stands`. */
-  readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there" | "stands";
+  /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, is `there` as it falls on the empty room and SCP-3125 unfolds in it, and then that `stands`; or he `leaves` that door open and walks away. */
+  readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there" | "stands" | "leaves";
   readonly gateAt?: number;
   /** The Grey Man's coming in (lamps.tsx): the lamps are `out`, stuttering, or `lit` on him; `lampsAt`: when that was told. */
   readonly lamps?: "out" | "lit";
@@ -524,6 +526,8 @@ export type Model = {
   readonly lost?: LostRoom | null;
   /** The plans of the acts the run has left (`Local.plans`). */
   readonly plans?: readonly KeptPlan[];
+  /** The script's turn that came up on this page (`Local.script`), or null. */
+  readonly script?: number | null;
 };
 
 /** A place of the run layer: a stop of the Site's plan, as the page's facts carry it. */

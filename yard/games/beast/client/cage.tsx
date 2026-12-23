@@ -796,6 +796,11 @@ export function MoreSigns(props: { readonly figure: string; readonly name: strin
   );
 }
 
+/** How tall the mark is that a stamp comes down on, which the shell sizes it by. */
+export const STAMPS = 32;
+/** Where the stamp of one in the cage comes down: over the number that stands on its plate's edge. Inside the plate, whose top moves with its rows. */
+export const StampsOver = (props: { readonly figure: string }) => <span data-numbers-of={props.figure} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: -40, height: STAMPS, pointerEvents: "none" }} />;
+
 /**
  * Whether a thing's line is drawn: once the thing has come in, and from then on while the line keeps its place. It went out
  * as the thing ran into the cage and came in again half a second later where it had stood (2026-12-23).
@@ -886,6 +891,7 @@ export function ThingLine(props: ThingLineProps) {
         {props.pick !== null && <Count glyph="pick" tone="his" size={chipSize} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={tipOf(x.name, pickWords(props.pick))} />}
       </span>
       {props.play}
+      {x.inCage && <StampsOver figure={fig} />}
     </div>
   );
 }
