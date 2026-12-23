@@ -21,8 +21,8 @@ export const MIDDLES: Readonly<Record<string, readonly [across: number, down: nu
   "card/snoop": [62, 50],
   // The big man's hat touches the upper edge.
   "card/stiff_arm": [44, 4],
-  // Him between the bottle and the open hand.
-  "card/talk_him_down": [46, 50],
+  // Him between the bottle and the open hand, his hat near the upper edge.
+  "card/talk_him_down": [46, 22],
   // The fingers on the chain and the flame.
   "card/the_long_con": [45, 50],
 };
