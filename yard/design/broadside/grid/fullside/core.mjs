@@ -162,9 +162,9 @@ export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.
   plans(s); draw(s, draws(s)); fly(s)
   return s
 }
-/** Flight Deck: every fifth turn, from the first, Fighters stand on it that cost no order. They are the deck's own, and go to no pile.
+/** Flight Deck: every fifth turn, from the first, Fighters stand on it. They cost an order like others (2026-12-23: for nothing they took the first blow of every fight, and The Boats came through 91 of 100 roads, 78 without). They are the deck's own, and go to no pile.
  *  (Counted 2026-12-22 on Hard, the last fight won of 100: every turn 89 against 32 without a part, every second turn 80 against 51, every third 80 against 20, every fourth 67 against 18, every fifth 46. When the deck only brought ships home, it did nothing in 100 of 100 fights with the first deck. That the two guns beside it held no cards changed little, 80 and 84, and is gone.) */
-const fly = (s) => { if (s.parts.includes('deck') && s.turn % 5 === 1) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', free: 1, own: 1 }) }
+const fly = (s) => { if (s.parts.includes('deck') && s.turn % 5 === 1) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', own: 1 }) }
 function come(s, kind, f, l, wait, quiet) {
   const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs, wait, home: l < 0 ? -1 : 1, to: null, ...(quiet ? { quiet } : {}) };
   [p.f, p.l] = room(s, p, f, l); if (kind === 'fireboat') p.row = Math.max(-1, Math.min(2, p.f))
@@ -198,7 +198,7 @@ export const size = (s, p) => (p.spotter ? Math.max(1, p.needs - ships(s)) : p.n
 const watched = (s, p) => ['L', 'R'].some((S) => GUNS.some((g) => inLane(s, S, g)[0] === p))
 
 // ---------------------------------------------------------------- hits
-const home = (s, card, shot) => (shot ? s.out : s.parts.includes('deck') ? s.back : s.pile).push(card) // what is shot down is out for this fight
+const home = (s, card, shot) => (shot && !has(s, 'boatyard') ? s.out : s.parts.includes('deck') ? s.back : s.pile).push(card) // what is shot down is out for this fight
 function gone(s, p, why = 'destroyed') {
   s.pieces = s.pieces.filter((q) => q !== p); say({ t: 'gone', id: name(p), at: at(s, p), why }); if (p.kind === 'chain') s.through = 1
   if (p.fighters === 1) home(s, p.flies); if (p.bombers) home(s, p.bombs); if (p.spotter) spotOn(s, p); if (p.kind === 'barge') home(s, p.card, why === 'destroyed')
