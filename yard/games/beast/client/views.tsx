@@ -557,6 +557,17 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
 /** One thing a stop offers, by the legal action that takes it. */
 export type Offer = { readonly what: "rest" | "study" | "fence"; readonly k: ActionKey };
 
+/** Which page an observation is on: its view, and what a reward offers. */
+const pageIn = (o: BeastObs | null): string => (o === null ? "" : o.screen.view === "reward" ? `reward ${o.screen.choice?.choice ?? ""}` : o.screen.view);
+/** Whether the page drawn is one the run has gone on from: it stands until what was done on it is over, and what may be done now is the next page's. */
+export const leaving = (m: Pick<Model, "obs" | "shown">): boolean => m.shown !== null && m.shown !== m.obs && pageIn(m.shown) !== pageIn(m.obs);
+/**
+ * The model every page but the fight is drawn from (`viewsOf`): a page that leaves has nothing to do on it. Regression
+ * (2026-12-23, filmed): the next page's actions stood on the old one as plain buttons, eleven PLAY and an ENDTURN over the
+ * plan as he went into a fight, the lockers' trophies as TAKERELIC under the cards, the rooms as TRAVEL under the lockers.
+ */
+const itsOwn = (m: Model): Model => (leaving(m) ? { ...m, legal: [] } : m);
+
 /**
  * What the board offers beside the plan's rooms: while he stands in a Rest room and has not chosen (LN125, LN126, core
  * `choosingAt`: no way on until he does), each thing it offers, on the room's own page; and any other action, on the run page as a plain button.
@@ -691,12 +702,7 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
   const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
   const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
   const plain = leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]);
-  // While what he took goes to him, the page is still the one he took it from and what may be done is the next one's.
-  // Regression (2026-12-23, filmed): the lockers' trophies stood under the cards then, as buttons reading TAKERELIC, and
-  // the route's rooms under the lockers, as TRAVEL three times.
-  const next = m.obs?.screen;
-  const behind = m.shown !== null && m.shown !== m.obs && choice !== null && (next?.view === "reward" ? next.choice?.choice : null) !== choice.choice;
-  return { cards, trophies, bonus, plain: behind ? [] : plain, behind };
+  return { cards, trophies, bonus, plain, behind: leaving(m) };
 }
 
 /** A bonus's tooltip: its name, and what it costs and pays. */
@@ -1671,7 +1677,8 @@ function Ending(props: Dressed) {
   const caught = won && o !== null && <GateCaught o={o} style={under ? { flex: "none", padding: "0 8px", borderRadius: 8, background: "var(--ground)", color: "var(--paper)" } : undefined} />;
   const quiet = under ? { ...ends, background: "var(--ground)" } : ends;
   const ways = (
-    <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !under ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
+    // Other controls than a page before the last has, never one of those with another name on it.
+    <span key="ways" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !under ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
       <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...quiet }} onClick={() => props.send({ kind: "title" })}>
         {from !== null && gateAsked() ? "OTHER DECKS" : "TITLE SCREEN"}
       </TipButton>
@@ -1710,7 +1717,7 @@ function Ending(props: Dressed) {
                   <span key={i} style={{ width: phone ? 8 : 10, height: phone ? 8 : 10, borderRadius: 5, background: i === n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
                 ))}
               </span>
-              <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone && !won ? { flex: 1 } : {}) }}>
+              <span key="on" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone && !won ? { flex: 1 } : {}) }}>
                 <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none", ...(won ? {} : { ...QUIET, ...ends }) }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
                   CONTINUE
                 </TipButton>
@@ -2005,7 +2012,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // Every page has the pictures of the cards that may come next drawn (cards-next.ts).
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => {
     useCardsNext(p.model);
-    return <V {...p} dress={dress} />;
+    return <V {...p} model={itsOwn(p.model)} dress={dress} />;
   };
   // A page drawn by the form of the box: the phone's own on a phone (phone/views.tsx, the YARD kit's stage 2), the desk's elsewhere.
   const byForm = (Desk: (p: Dressed) => ReactNode, Phone: (p: Dressed) => ReactNode) => at((p) => (p.box.form === "phone" ? <Phone {...p} /> : <Desk {...p} />));
@@ -2027,8 +2034,12 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     title: cover,
     newRun: cover,
     run: byForm(Run, PhoneRun),
-    layer: layerOf,
-    fight: at(Fight),
+    layer: (m) => layerOf(itsOwn(m)),
+    // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
+    fight: (p) => {
+      useCardsNext(p.model);
+      return <Fight {...p} dress={dress} />;
+    },
     reward: inPlace(Reward, PhoneReward),
     rest: inPlace(RestPage, PhoneRest),
     services: { fence: inPlace(Shop, PhoneShop), study: inPlace(Study, PhoneStudy) },

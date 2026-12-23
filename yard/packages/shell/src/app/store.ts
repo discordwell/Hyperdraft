@@ -101,6 +101,8 @@ export type StoreDeps<G extends GameShape> = {
   readonly uncounted?: boolean;
   /** Where the pointer let a card go (ui/drag.ts `DragStore.letGo`); a store with no page has none. */
   readonly letGo?: EffectsOptions["letGo"];
+  /** Draws the page an undo leaves by `draw`, with what a card it gives back does (ui/hand/undone.ts). None: it is drawn, and no more. */
+  readonly undone?: (draw: () => void) => void;
   /** Begins a new run on the newest build (app/newest.ts `Newest.begin`): by `here`, or on the page that comes. None, and a run begins at once. */
   readonly newest?: (run: NextRun, here: () => void) => () => void;
 };
@@ -263,12 +265,13 @@ export class Store<G extends GameShape> {
     this.replayer.subscribe((d) => this.onCue(d));
     this.replayer.onSettle((s) => this.onSettle(s));
     // After the store's own cue handler, so a card's flight is laid before the page draws the step's fold.
-    const { handMoves } = this.game;
+    const { handMoves, numbers } = this.game;
     this.fx = new Effects(this.replayer, deps.clock, {
       level: () => levelOf(this.settings.motion),
       ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }),
       stands: (who) => figureAt(this.scene, who),
       ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays }),
+      ...(numbers === undefined ? {} : { numbers, page: () => this.pageNow() }),
     });
     this.deps.runlog?.setEnabled(this.settings.record);
     onLook((what) => this.look(what));
@@ -830,7 +833,9 @@ export class Store<G extends GameShape> {
     this.announce = [`Taken back: ${name}.`];
     this.local = this.game.slice.onSettle?.(s.obs(), this.local) ?? this.local;
     this.saveKept();
-    this.emit();
+    const draw = () => this.emit();
+    if (this.deps.undone === undefined) draw();
+    else this.deps.undone(draw);
     return true;
   }
 

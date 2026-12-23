@@ -1,6 +1,6 @@
 // The light of SCP-3125's room as he goes in (2026-12-23, asked for so): it grows out of the open door over the whole
-// picture while he goes into it (table.tsx `sceneWith`), is full while the yard behind it becomes the room, and falls as what
-// is in there unfolds (skin/scp_3125.ts). Drawn over the stage and every sign on it.
+// picture while he goes into it (table.tsx `sceneWith`), is full while the yard behind it becomes the room, and falls on it
+// empty (skin/scp_3125.ts unfolds there after). Drawn over the stage and every sign on it.
 
 import { useLayoutEffect, useRef } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -47,7 +47,7 @@ export function RoomLight(props: { readonly m: Pick<Model, "obs" | "shown" | "vi
     return run(store.clock, (now) => {
       const ms = now / pace;
       if (part === "grows") show(1.3 * ease(ms, FROM, INTO_THE_LIGHT - 40) ** 2, 1);
-      else show(1, 1 - ease(ms, 0, 0.8 * LIGHT_FALLS));
+      else show(1, 1 - ease(ms, 0, LIGHT_FALLS));
       return ms < (part === "grows" ? INTO_THE_LIGHT : LIGHT_FALLS);
     });
   }, [store, moves, part]);

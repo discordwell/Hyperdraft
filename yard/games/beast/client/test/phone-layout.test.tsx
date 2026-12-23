@@ -212,8 +212,8 @@ function shareCells(l: PhoneFightLayout, where: string): ReadonlySet<string> {
   expect(cells.length, `${where}: every cell alike`).toBe(shut.size);
   const wide = cells.map((c) => c.r.w);
   expect(Math.max(...wide) - Math.min(...wide), `${where}: even shares`).toBeLessThanOrEqual(1);
-  // The Doorman's second form and the three he lets in at the most, with three cells: a whole finger each at every size.
-  expect(l.phone.columns.length - cells.length > 4 || cells.length > 3, `${where}: narrower only in a greater crowd than his fight has`).toBe(true);
+  // With up to four not shut in and three cells, every cell has a whole finger at every size.
+  expect(l.phone.columns.length - cells.length > 4 || cells.length > 3, `${where}: narrower only with more than four beside them, or more than three cells`).toBe(true);
   const across = cells.map((c) => c.r).sort((a, b) => a.x - b.x);
   for (let k = 1; k < across.length; k++) expect(across[k]!.x, `${where}: cells touch`).toBe(across[k - 1]!.x + across[k - 1]!.w);
   const lines = l.phone.columns.filter((c) => !shut.has(c.id)).map((c) => c.r.w);
