@@ -18,8 +18,8 @@ export const burns = (turn) => { const out = new Map(); for (const e of turn?.ev
 const blaze = (low, [a, b]) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]); low.line([a, b], 22, HARM, 0.22, { y: 1.2 }); low.line([a, b], 9, HARM, 1, { y: 1.3 }); low.tip(b, d, 30, HARM, 1, 1.4) }
 /** Three or more of one side that lie beside each other are a heap, and it says one number; whoever of it is pointed at says its own. (The phone player, 2026-12-23: at her bow the numbers lay over one another, and nobody could say which ship was whose.) */
 function heaps(ships, focus) {
-  const all = ships.filter((q) => q.cell), of = new Map(), beside = (a, b) => (a.mine === false) === (b.mine === false) && Math.max(...[0, 1].map((i) => Math.abs(a.cell[i] - b.cell[i]))) === 1
-  for (const q of all) if (!of.has(q.id)) { const heap = { ids: [], sums: new Map(), crushed: [], lost: [], asked: false }, on = [q]; of.set(q.id, heap); while (on.length) { const p = on.pop(); heap.ids.push(p.id); for (const o of all) if (!of.has(o.id) && beside(p, o)) { of.set(o.id, heap); on.push(o) } } heap.asked = heap.ids.includes(focus) }
+  const all = ships.filter((q) => q.cell && q.bay == null), of = new Map(), beside = (a, b) => (a.mine === false) === (b.mine === false) && Math.max(...[0, 1].map((i) => Math.abs(a.cell[i] - b.cell[i]))) === 1
+  for (const q of all) if (!of.has(q.id)) { const heap = { ids: [], sums: new Map(), crushed: [], lost: [], idle: [], asked: false }, on = [q]; of.set(q.id, heap); while (on.length) { const p = on.pop(); heap.ids.push(p.id); for (const o of all) if (!of.has(o.id) && beside(p, o)) { of.set(o.id, heap); on.push(o) } } heap.asked = heap.ids.includes(focus) }
   return (q) => { const h = of.get(q.id); return h?.ids.length > 2 && q.id !== focus ? h : null }
 }
 /** A flight without fuel lies there as a block of rubble from the end of this turn on: its outline is there before it. (The lead, 2026-12-23: "one must see beforehand that it will".) */
@@ -27,7 +27,10 @@ const STONES = [[[-0.36, -0.06], [-0.2, -0.3], [0.04, -0.26], [0.1, -0.02], [-0.
 const stones = (sc, c) => { const [x, z] = sc.flat(c); for (const p of STONES) { const q = p.map(([u, w]) => [x + u * sc.S, z + w * sc.S]); sc.low.poly(q, '#8fa6bd', 0.34, 1); sc.low.line([...q, q[0]], 2, '#cfdeee', 0.9, { y: 1.1, dash: 6 }) } }
 /** The hull it takes; and what is left of it with what is held or pointed at (left: a map by its id). */
 const toll = (n, left) => `−${n}${left === undefined ? '' : `<i>${left ? `−${left}` : '0'}</i>`}`
-export function plan(t, f, left = new Map()) {
+/** Hers that are out and do nothing this turn, though there is somebody they could get to: said at the ship, or once for all of a heap, with the hull that comes through meanwhile. The number is the one that burns at the bay. (The lead's words, 2026-12-23: "idle", "idle, lets 2 through", "2 idle".) */
+const lie = (all) => { const from = new Map(all.filter((q) => q.n).map((q) => [q.by, q.n])), n = [...from.values()].reduce((a, b) => a + b, 0); return `<strong>${all.length > 1 ? `${all.length} idle` : 'idle'}${n ? `, <i>${all.length > 1 ? 'let' : 'lets'} ${n} through</i>` : ''}</strong>` }
+/** idle: hers that lie idle, by their ids: { n, by }, what comes through and whose blow it is. */
+export function plan(t, f, left = new Map(), idle = new Map()) {
   const sc = t.scene, { low, high } = sc, v = f.seen, turn = f.turns[0]; if (!turn) return
   const at = (c) => sc.flat(c), ships = v.ships ?? [], hurts = burns(turn), heap = heaps(ships, t.focus), body = new Map(bodies(v).map((q) => [q.id, q])), after = new Map(bodies(turn.after).map((q) => [q.id, q]))
   const ghost = (kind, c, face, color, k, big) => { const [x, z] = at(c), a = sc.face(face), [n, m] = [Math.cos(a) * sc.S, Math.sin(a) * sc.S]; for (const p of mark(kind, big)) low.poly(p.map(([u, w]) => [x + u * n - w * m, z + u * m + w * n]), color, k, 0.95) }
@@ -80,11 +83,12 @@ export function plan(t, f, left = new Map()) {
     const pips = q.fuel != null ? `<u class="${q.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, q.fuel))}</u>` : '', hurt = q.hull < q.of ? `<b>${q.hull} of ${q.of}</b>` : '', gone = q.ends === 'lost' || q.ends === 'fuel'
     if (q.ends === 'crushed') { const his = q.mine === false; low.poly(sc.poly(q.cell), his ? HERPANE : HISPANE, 0.6, 0.7); t.outline(low, [q.cell], his ? EDGE : HARM, 1, { w: 4.5, y: 1.2 }) } // it lies in the way of a great ship, hers or his
     const end = q.ends === 'fuel' && turn.gone.find((e) => e.id === q.id)?.at, wreck = end && turn.after.rubble?.some((c) => same(c, end)); if (wreck) { stones(sc, end); if (!same(end, q.cell)) low.line([at(q.cell), at(end)], 2, '#cfdeee', 0.7, { y: 1, dash: 6 }) }
-    const h = !/^decoy/.test(q.card) && heap(q) /* a hollow ship keeps its name in a heap */; if (h) { if (q.ends === 'crushed') h.crushed.push(at(q.cell)); else if (gone) h.lost.push(at(q.cell)); told.add(h); continue }
-    const html = `${/^decoy/.test(q.card) ? `<b>${q.name}</b>` : '' /* a hollow ship was taken for a real one (a player, 2026-12-23) */}${q.hit ? `<em>−${q.hit}</em>` : ''}${q.ends === 'fuel' ? `<em>no fuel${wreck ? ': rubble' : ''}</em>` : ''}${q.ends === 'crushed' ? '<em class="crush">crushed</em>' : ''}${gone ? '<em class="x">✕</em>' : ''}${hurt}${gone && q.ends === 'fuel' ? '' : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${gone ? ' gone' : ''}${q.mine === false ? ' his' : ''}`)
+    const lies = idle.get(q.id); if (lies) t.tag(at(q.cell), 0, '<s></s>', 'idling').dataset.at = q.cell
+    const h = !/^decoy/.test(q.card) && heap(q) /* a hollow ship keeps its name in a heap */; if (h) { if (lies) h.idle.push({ ...lies, at: at(q.cell) }); if (q.ends === 'crushed') h.crushed.push(at(q.cell)); else if (gone) h.lost.push(at(q.cell)); told.add(h); continue }
+    const html = `${/^decoy/.test(q.card) ? `<b>${q.name}</b>` : '' /* a hollow ship was taken for a real one (a player, 2026-12-23) */}${q.hit ? `<em>−${q.hit}</em>` : ''}${q.ends === 'fuel' ? `<em>no fuel${wreck ? ': rubble' : ''}</em>` : ''}${q.ends === 'crushed' ? '<em class="crush">crushed</em>' : ''}${gone ? '<em class="x">✕</em>' : ''}${hurt}${lies ? lie([lies]) : ''}${gone ? '' /* whoever is lost needs no fuel */ : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${lies ? ' idles' : ''}${gone ? ' gone' : ''}${q.mine === false ? ' his' : ''}`)
   }
 
-  for (const h of told) if (!h.asked) { for (const [cls, { n, at }] of h.sums) t.tag(among(at), cls === 'burns' ? sc.UP : 4, cls === 'burns' ? `−${n}` : n, cls); if (h.crushed.length) t.tag(among(h.crushed), 0, `<em class="crush">crushed${h.crushed.length > 1 ? ` ×${h.crushed.length}` : ''}</em>`, 'own'); if (h.lost.length) t.tag(among(h.lost), 0, `<em class="x">✕${h.lost.length > 1 ? ` ${h.lost.length}` : ''}</em>`, 'own gone') }
+  for (const h of told) if (!h.asked) { for (const [cls, { n, at }] of h.sums) t.tag(among(at), cls === 'burns' ? sc.UP : 4, cls === 'burns' ? `−${n}` : n, cls); if (h.crushed.length) t.tag(among(h.crushed), 0, `<em class="crush">crushed${h.crushed.length > 1 ? ` ×${h.crushed.length}` : ''}</em>`, 'own'); if (h.idle.length) t.tag(among(h.idle.map((q) => q.at)), 0, lie(h.idle), 'own idles'); if (h.lost.length) t.tag(among(h.lost), 0, `<em class="x">✕${h.lost.length > 1 ? ` ${h.lost.length}` : ''}</em>`, 'own gone') }
 
   // where each torpedo runs, and where it arrives
   for (const q of v.small ?? []) if (q.run?.length) track(t, q, hurts.get(q.id), left.get(q.id))
