@@ -7,6 +7,7 @@ import type { Moment } from "../steps/explain.ts";
 import { lastBy } from "../steps/by.ts";
 import { during, means, wordsOn } from "../steps/open.ts";
 import { Shelf } from "../steps/put.ts";
+import type { Spot } from "./arms-types.ts";
 import type { Told } from "./seam.ts";
 import type { Options, Shown } from "./stage.ts";
 import { Stage } from "./stage.ts";
@@ -39,10 +40,15 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     left = over() ? null : (left ?? performance.now());
     return left === null || performance.now() - left < CROSSING;
   };
+  /** What stands by a thing and is read stays where it is while the thing is about there, however it sways. */
+  type Lay = Spot & { readonly by: Spot };
+  const still = (it: Lay | null, at: Spot): Lay | null => (it !== null && Math.hypot(it.by.x - at.x, it.by.y - at.y) < 60 ? it : null);
+  let lay: Lay | null = null;
   const tell: Options["tell"] = (what) => {
     if (what === null) { if (said !== null && !reached()) { card.style.visibility = "hidden"; said = null; } return; }
     left = null;
     const { told, at, art, now, steps } = what;
+    if (said?.title !== told.title) lay = null;
     if (said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now || moment !== now || by !== lastBy()) {
       by = lastBy(); moment = now;
       const face = art === null ? [] : [Object.assign(document.createElement("img"), { src: art, alt: "" })];
@@ -52,22 +58,29 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
       if (by !== "mouse") card.append(...wordsOn(card).flatMap((w) => means(w, now) ?? []));
     }
     said = told;
-    const p = stage.beside(at, card.offsetWidth, card.offsetHeight);
+    const p = stage.beside(at, card.offsetWidth, card.offsetHeight, [], still(lay, at));
+    lay = { x: p.x, y: p.y, by: { x: at.x, y: at.y } };
     card.style.left = `${p.x}px`; card.style.top = `${p.y}px`;
     card.style.visibility = "visible";
   };
   let read = false;
+  /** Where the line stands. There it stays while it says the same in the same turn, whatever moves a little beside it (asked for so by the lead, 2026-12-23). Only another act may bring something under it. */
+  let stood: (Lay & { readonly says: string; readonly acts: number }) | null = null;
   const stage = new Stage(host, { ...o, tell, note(what) {
     note.style.visibility = what === null ? "hidden" : "visible";
     if (what === null) return false;
     if (note.textContent !== what.text) note.textContent = what.text;
-    const p = stage.beside(what.at, note.offsetWidth, note.offsetHeight);
-    note.style.left = `${p.x}px`; note.style.top = `${p.y}px`;
-    // A lesson never lies on a number: it waits until there is room.
-    if (what.shy && !p.clear) note.style.visibility = "hidden";
+    const says = `${what.turn} ${innerWidth} ${innerHeight} ${what.text}`, had = stood?.says === says ? still(stood, what.at) : null;
+    if (had === null || (!what.moving && stood?.acts !== what.acts)) {
+      const p = what.shy && what.moving ? null : stage.beside(what.at, note.offsetWidth, note.offsetHeight, [], had);
+      // A lesson never lies on a number: it waits until there is room.
+      if (p === null || (what.shy && !p.clear)) { stood = null; note.style.visibility = "hidden"; return false; }
+      stood = { x: p.x, y: p.y, by: { x: what.at.x, y: what.at.y }, says, acts: what.moving ? NaN : what.acts };
+      note.style.left = `${p.x}px`; note.style.top = `${p.y}px`;
+    }
     // The first line of a fight comes with what is written on the ships, and as softly.
-    else if (!read) { read = true; if (!o.calm) note.animate([{ opacity: 0 }, { opacity: 1 }], 220); }
-    return p.clear || !what.shy;
+    if (!read) { read = true; if (!o.calm) note.animate([{ opacity: 0 }, { opacity: 1 }], 220); }
+    return true;
   } });
   note.addEventListener("click", () => stage.heard());
   const spot = (e: PointerEvent | MouseEvent) => ({ x: e.clientX, y: e.clientY });

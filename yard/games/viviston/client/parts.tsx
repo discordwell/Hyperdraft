@@ -352,8 +352,7 @@ function Crew({ people, phone, spare, steady }: { readonly people: readonly Held
     eye.observe(el);
     return () => eye.disconnect();
   }, [phone, spare, people.length]);
-  const size = phone ? 26 : 36;
-  const { shown, step, more } = crewRow(people.length, room, size);
+  const { shown, size, step, more } = crewRow(people.length, room, phone ? 26 : 36);
   const rest = people.slice(shown);
   const tip = useTip({ title: BAR.more(more), line: `${rest.map((p) => nameOf(p.id)).join(", ")}.` });
   return (
