@@ -25,7 +25,7 @@ export function dealer(hand, { sound, her }) {
       const key = (e) => e.dataset.uid ?? (e.classList.contains('piles') ? 'piles' : null), old = new Map([...hand.children].filter((e) => key(e) && !e.classList.contains('goes')).map((e) => [key(e), e.getBoundingClientRect().x])), was = shown, first = fresh
       this.rest(); write(); sunk = fresh = false; shown = piles ? { draw: piles.draw, spent: piles.spent } : null
       const all = [...hand.querySelectorAll('.card[data-uid]:not(.boat)')], come = first ? [] : all.filter((e) => !old.has(e.dataset.uid)), end = shown, sum = (q) => q.draw + q.spent
-      // by its number: h came aboard at the end of a turn, s was called within one, out of a pile or in from the ice; one that was here before was taken back
+      // by its number: h came aboard, s was called out of a pile; one that was here before was taken back
       const hers = (uid) => known.has(uid) || /\.h/.test(uid) || (/\.s/.test(uid) && !!was && !!end && sum(end) >= sum(was)), n = come.filter((e) => !hers(e.dataset.uid)).length, home = come.map((e) => hers(e.dataset.uid)); for (const e of all) known.add(e.dataset.uid)
       if (first) return; let left = null
       for (const e of hand.children) { const x = old.get(key(e)); if (x === undefined) continue; const d = x - e.getBoundingClientRect().x; if (Math.abs(d) > 1.5) go(e, [{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: 220, easing: EASE.slide }) }

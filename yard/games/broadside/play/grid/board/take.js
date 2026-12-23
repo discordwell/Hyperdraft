@@ -4,7 +4,7 @@ const FALL = 0.34, LIFT = 0.12, FLY = 0.40, REST = 0.22, MARK = 0.08, EACH = 0.1
 const clamp = (q) => Math.max(0, Math.min(1, q)), smooth = (q) => { q = clamp(q); return q * q * (3 - 2 * q) }, bump = (q) => (q <= 0 || q >= 1 ? 0 : Math.sin(q * Math.PI)), lerp = (a, b, q) => a + (b - a) * q
 const box = (e) => { const { left, top, width: w, height: h } = e.getBoundingClientRect(); return { x: left + w / 2, y: top + h / 2, w, h } }
 
-/** goes: [{ from: the element of the page that flies, or a new one with `at`, where it comes out of; to: where it lands, how: 'deck' | 'bay' | 'hull', lands }]. falls: what is left. marks: those of her hull that change, in order: { e, is: its class then, n: told }. counts: [{ e, from, to }]. heard: (name) => a sound.
+/** goes: [{ from: the element of the page that flies, or a new one with `at`, where it comes out of; to: where it lands, how: 'deck' | 'bay' | 'hull', lands }]. falls: what is left. marks: those of her hull that change, in order: { e, is: its class then, n: told }. counts: [{ e, from, to }]. heard: (name, whose, later, how much) => a sound (../pieces/sound.js).
  *  Gives { len, at(seconds), end() }. */
 export function take(sheet, { goes = [], falls = [], marks = [], counts = [], heard = () => {} }) {
   sheet.classList.add('taking') // what flies is measured as it will lie then
@@ -15,6 +15,7 @@ export function take(sheet, { goes = [], falls = [], marks = [], counts = [], he
   })
   const lands = (f) => f.t0 + LIFT + FLY, first = flights.filter((f) => f.how === 'hull').map(lands)[0] ?? 0.1, last = Math.max(FALL, ...flights.map(lands), marks.length ? first + marks.length * MARK : 0), len = last + REST
   function at(t) {
+    if (falls.length) once(falls, () => heard('sink')); if (counts.length && t > 0.08) once(counts, () => heard('steel', null, 0, Math.max(0.3, last)))
     falls.forEach((e, i) => { const q = clamp((t - i * 0.03) / FALL); e.style.filter = `brightness(${1 - 0.75 * smooth(q * 2)})`; e.style.transform = `translateY(${90 * q * q}px)`; e.style.opacity = String(1 - q * q) })
     for (const f of flights) {
       const s = t - f.t0, up = smooth(s / LIFT), q = clamp((s - LIFT) / FLY), k = q * q * (1.6 - 0.6 * q), x = lerp(0, f.b.x - f.a.x, k), y = lerp(0, f.b.y - f.a.y, k) - 10 * up * (1 - k) - 46 * bump(q), size = lerp(1 + 0.05 * up, f.small, smooth(q))

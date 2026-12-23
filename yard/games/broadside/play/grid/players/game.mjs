@@ -41,5 +41,5 @@ const helms = (s) => ['', ...(C.canWheel(s) ? ['wheel:-1', 'wheel:1'] : []), ...
 /** The empty guns that can be loaded now, each a list of keys like lays(). */
 const loads = (s) => [0, 1, 2, 3, 4, 5].filter((b) => C.canLoad(s, b)).map((b) => [`load:${b}`])
 /** The ships that can be told to work twice now, those that hit hardest first, each a list of keys. */
-const twices = (s) => (s.orders < C.RULES.twice || s.again ? [] : s.ships.filter((p) => p.bay === null && C.canTwice(s, p)).sort((a, b) => force(b) - force(a)).slice(0, 3).map((p) => [`twice:${sid(p)}`])), force = (p) => { const K = shipOf(p.card); return K.takes ? 2.5 : K.works || K.once || K.shoves * 0.5 }
+const twices = (s) => (s.orders < C.RULES.twice || s.again ? [] : s.ships.filter((p) => C.canTwice(s, p)).sort((a, b) => force(b) - force(a)).slice(0, 3).map((p) => [`twice:${sid(p)}`])), force = (p) => { const K = shipOf(p.card); return K.takes ? 2.5 : K.works || K.once || K.shoves * 0.5 }
 export const G = { ...C, loads, twices, WHERE: [], /* nobody lies on the other side: chairs.mjs says where, for a match */ act, real, lays, helms, shipOf, ways, gunOf: (id) => CARDS[id]?.brings ?? 0, isShip: (id) => !!CARDS[id]?.ship, isOrder: (id) => !!CARDS[id]?.order, shows: (id) => C.plain(id) === 'scramble', plain: C.plain, CARDS, FOES }

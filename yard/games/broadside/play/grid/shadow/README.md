@@ -20,7 +20,7 @@
 | `send:<ship id>:<foe id>` | the nearest free place beside that foe, and **from now on it stays with that foe** and goes where it goes | |
 | `send:<ship id>:s<id>` | a flight goes for one torpedo of theirs and takes it out when the turn ends | |
 | `send:<ship id>:<foe id>:pull` | an upgraded Pusher: it pulls that foe along instead of shoving it | |
-| `send:<ship id>:b<bay>` | it goes into that bay now, takes what is shot at the bay, and is aboard when the turn ends: whole, fuel full, in the hand next turn | the bay is open and empty |
+| `send:<ship id>:b<bay>` | it is aboard at once: whole, fuel full, a card in the hand. The bay stays free, and the card can be laid in the same turn. Not laid, it lies in the next hand as well | the bay is open and empty |
 | `wheel:-1`, `wheel:1`, `fire`, `end`, `tugs:-1`, `tugs:1`, `ring:1`, `ring:-1` | as before | |
 
 `legal(state)` gives `{ key, kind, text, to, undo }`. `kind`: `end`, `helm`, `fire`, `card` (with `card: <uid>`), `send` (with `ship: <id>`). `to` says where the finger presses: `{ own: [cells of her deck], beside: [cells] }` for a bay, `{ id }` for a foe or a torpedo, `{ cell }` for a place, `{ wheel }`. A place that lies beside a foe has `with: <foe id>` as well: a ship there works on that foe.
@@ -33,12 +33,13 @@
 - `ships`: `[{ id, kind, card, name, cell, face, hull, of, fuel, move, sent, on, bay, next, does, work, hit, ends, cells, foes, bays }]`
   - `card` the id of its card, `kind` the same without the upgrade; `hull` of `of`; `fuel` the turns it has left (`null`: it needs none; at 1 it must come aboard this turn).
   - `canTwice`: one order, `twice:<id>`, and it works twice this turn, and that does something as things stand. `twice`: it has that order; `work` then holds both blows, `does` their sum. `rests`: it worked twice the turn before and does nothing now.
-  - `sent`: it has been sent this turn and cannot be sent again. `on`: the foe it stays with, or null. `bay`: the bay it lies in, coming aboard, or null.
+  - `sent`: it has been sent this turn and cannot be sent again. `on`: the foe it stays with, or null.
+  - `idle`: it is out, does nothing this turn as things stand, and could get to somebody it can work on; to send it costs no order. What it could stop of his is in `stops(s)`, by its id.
   - `next`: where it lies after End turn. `does`: what it will do, in a few words with its number, or `''`. `work`: the same as `{ to, n }`.
   - `hit`: what will be shot at it this turn. `ends`: how it is gone after End turn, or null: `lost`, `fuel`, `home`, `spent`.
   - `cells`, `foes`, `bays`: where it can be sent now: `[[x, y]]`, `[foe or torpedo id]`, `[bay]`.
 - `out`: `[ships out or on their way out, how many may be]`.
-- `me.bays[b]`: `{ bay, side, cells, at, holds, id, card, n, hull, of, shut }`. `holds`: `null`, `'gun'`, `'torpedo'`, `'mine'`, `'out'` (a ship on its way out), `'home'` (a ship coming in: `ship` is its id). `id` the card in it, `n` what a gun brings now. `next`: where what lies in it will be after End turn, `run`: of a torpedo in it, as below. `windows` (her own torpedoes, against a captain): `[{ by, in, n }]`, one for each way of `him.cone`: in which turn it meets him if that is what he has sealed, and with what; `in: null` where it passes him by. `reach` (her own guns): `[{ in: 1, cells }, { in: 2, cells }]`: every space it comes to this turn, from each place she passes, and next turn if it has not gone off; small ships that may stand in its way are not reckoned with. For a card in hand over a bay, ask `see(step(state, key).state)`: that is how the page draws it before it is laid. `shut`: why no bay card goes there this turn: `null`, `'steam'` (it has fired), `'hit'`, `'boarded'`.
+- `me.bays[b]`: `{ bay, side, cells, at, holds, id, card, n, hull, of, shut }`. `holds`: `null`, `'gun'`, `'torpedo'`, `'mine'`, `'out'` (a ship on its way out). `id` the card in it, `n` what a gun brings now. `next`: where what lies in it will be after End turn, `run`: of a torpedo in it, as below. `windows` (her own torpedoes, against a captain): `[{ by, in, n }]`, one for each way of `him.cone`: in which turn it meets him if that is what he has sealed, and with what; `in: null` where it passes him by. `reach` (her own guns): `[{ in: 1, cells }, { in: 2, cells }]`: every space it comes to this turn, from each place she passes, and next turn if it has not gone off; small ships that may stand in its way are not reckoned with. For a card in hand over a bay, ask `see(step(state, key).state)`: that is how the page draws it before it is laid. `shut`: why no bay card goes there this turn: `null`, `'steam'` (it has fired), `'hit'`, `'boarded'`.
 - `me.full`: `{ port, starboard }`: three loaded guns on that side, each counts double.
 - `foes[i]`: as before, and `size`, `reached` (what will reach it this turn as things stand), `by` (`[{ id: ship id, 'torpedo' or 'gun', n }]`), `ends` (`null`, `'destroyed'`, `'crushed'`, `'taken'`, `'left'`), `held` (turns it cannot move), `next` (where it lies after End turn).
 - `small`: every small piece for the picture: her ships (`ship: true`), torpedoes, mines. `mine: true` for hers. A torpedo has `run: [{ in, cells, meets, n }]`: turn by turn where it goes, and whom it meets.
@@ -53,7 +54,7 @@
 | `new { piece, bay }` | a ship, a torpedo or a mine has left its bay |
 | `work { id, to, n, how }` | a ship of hers does its work; the `hit` it makes follows. `how`: `hit`, `clear`, `guard`, `shove`, `pull`, `board`, `send` |
 | `gone { id, why }` | for a ship: `destroyed`, `fuel`, `home`. For a foe also `taken` (boarded), `crushed`, `left` |
-| `home { id, bay, card }` | a ship is aboard |
+| `home { id, bay, card }` | a ship is aboard, at the moment it is sent. `bay: null`: called back from anywhere |
 | `shut { bay, why }` | a bay was hit and is shut next turn. One that has fired is too: its `gun` says it |
 
 ### End turn, in this order
@@ -63,7 +64,7 @@
 3. They fire where they have aimed. The first thing in the line takes it.
 4. They move. Ships that stay with a foe go with it.
 5. She goes ahead or swings, and her guns fire if told to. Ships that keep a place beside her go with her; when she swings they stay on the ice and step clear.
-6. The bays open: what lies in them goes out, what has come in is aboard. Fuel is counted.
+6. The bays open: what lies in them goes out. Fuel is counted.
 7. Who is still to come comes. They aim for the next turn.
 
 ### For the foes' hand
