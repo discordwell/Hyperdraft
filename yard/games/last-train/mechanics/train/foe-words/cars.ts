@@ -27,6 +27,7 @@ export const FOE_CAR: Readonly<Record<FoeCar, string>> = {
   middle: "your middle carriage",
   newest: "the carriage you coupled last",
   hardest: "the carriage that hit hardest in your last pass",
+  blocker: "the carriage that gained the most Block in your last pass",
   mine: "the carriage it stands on",
   blue: "your first blue carriage",
   white: "your first white carriage",
@@ -89,6 +90,11 @@ function cardNamed(ctx: TrainCtx, car: Exclude<FoeCar, "mine">, cards: readonly 
       // The front one of those tied, so the front car when none dealt any.
       const dealt = (card: number): number => ctx.s.lastRun[String(card)] ?? 0;
       return cards.reduce<number | undefined>((best, card) => (best === undefined || dealt(card) > dealt(best) ? card : best), undefined);
+    }
+    case "blocker": {
+      // The back one of those tied, so the back car when none gained any, or when nobody kept what they did.
+      const gained = (card: number): number => ctx.s.lastBlock?.[String(card)] ?? 0;
+      return cards.reduce<number | undefined>((best, card) => (best === undefined || gained(card) >= gained(best) ? card : best), undefined);
     }
     case "blue":
     case "white":
