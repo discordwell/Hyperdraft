@@ -250,7 +250,7 @@ export async function factsOf(yard: string, text: string, { id, title, pack }: P
   const cards = game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>;
   const relics = game.content.relics as Readonly<Record<string, { readonly name: string } | undefined>>;
   const { row, relics: found } = read.facts;
-  const ids = [...row.cards.flatMap((c) => c.offered), ...row.deck.map((c) => c.replace(/\+$/, "")), ...row.relics, ...found.flatMap((r) => r.offered)];
+  const ids = [...row.cards.flatMap((c) => c.offered), ...row.deck.map((c) => c.replace(/\++$/, "")), ...row.relics, ...found.flatMap((r) => r.offered)];
   return {
     ok: true,
     facts: {
