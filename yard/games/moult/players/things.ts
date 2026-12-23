@@ -50,7 +50,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   cord: { at: "t_hard", hand: "cut", does: ["kill", "next", "moult"] },
   cuirass: { hand: "crusher cut", does: ["end", "end", "end", "end"] },
   kettle: { hand: "cut plate", does: ["moult", "end"] },
-  broom: { hand: "plate plate cut", does: ["play plate", "play plate", "end", "play plate", "play plate", "moult", "end"] },
+  broom: { hand: "plate plate cut", does: ["play plate", "play plate", "end", "play plate", "play plate", "moult", "play cut", "end", "play cut"] },
   sledge: { hand: "crusher cut", does: ["play crusher", "end", "play cut"] },
   blanket: { at: "t_two", hand: "slip cut", does: ["moult", "play slip", "end"] },
   moss: { hand: "arm arm cut", does: ["play arm", "play arm", "end", "end", "end"] },

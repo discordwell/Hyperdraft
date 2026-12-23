@@ -71,7 +71,7 @@ export type ThingDoes =
   | "apron" | "apronPays"
   /** The Might her trophies are worth, in the first moult of a fight. */
   | "trophies"
-  /** The cast stands up, where a moult shed n or more. */
+  /** The cast stands up, where a moult shed n or more, and she cannot attack past it this turn. */
   | "broom"
   /** A cast left lying is 1 energy and 1 card next turn for every n Shell in it. */
   | "kettle"
@@ -108,6 +108,8 @@ type Kept = {
   free: readonly CardUid[];
   /** The turn the chalk was put on, in which she cannot moult; the Might that goes as her turn ends (Blister Powder). */
   wet: number; lent: number;
+  /** The turn in which a cast stood up that she cannot attack past (Broom Handle). */
+  behind: number;
 };
 type Fought = Fight & { things: Kept };
 /** What is kept through a run: the shell she walked out in, hard fights won with the cord on, jars sold at the shop she stands in. */
@@ -221,7 +223,9 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...ctx, source: SMELLED });
     },
     broom(es, s, n, ctx) {
-      if (s.shedLast >= n && s.cast > 0) does(es, s, "stand", 1, ctx);
+      if (s.shedLast < n || s.cast <= 0) return;
+      does(es, s, "stand", 1, ctx);
+      s.things.behind = es.enc.turn;
     },
     kettle(es, s, n) {
       const pots = Math.floor(s.cast / n);
@@ -264,6 +268,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
 
   /** Why no moult can be made now, while the chalk is wet. */
   const dries = (es: EncSim, s: Json): string | null => (of(s).things.wet === es.enc.turn ? "The chalk is still wet." : null);
+  /** Why an attack cannot be played now, with a cast standing in its way. */
+  const barred = (es: EncSim, s: Json, card: CardUid): string | null => (of(s).things.behind === es.enc.turn && of(s).stand !== null && defOf(es.game, es.run, card).type === "attack" ? "Your cast stands in the way." : null);
   /** Whether a card or a jar is a moult too. */
   function climbs(es: EncSim, card: CardUid): boolean {
     const def = defOf(es.game, es.run, card);
@@ -350,7 +356,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     ...inner,
     init: (es, run) => {
       const s = of(inner.init!(es, run));
-      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, free: [], wet: 0, lent: 0 };
+      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, free: [], wet: 0, lent: 0, behind: 0 };
       s.lost = Math.min(TUNING.limbs - 1, sum(es, "trap") + sum(es, "jaws"));
       s.grown += sum(es, "bud");
       return s as unknown as Json;
@@ -426,7 +432,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     },
     costs: (es, s, card, face) => inner.costs!(es, s, card, dearer(es, card, face)),
     costLess: (es, s, card, face) => (byLimb(es, s, card, face) ? inner.costs!(es, s, card, dearer(es, card, face)) : inner.costLess!(es, s, card, dearer(es, card, face))),
-    canPlay: (es, s, card, face) => (climbs(es, card) ? dries(es, s) : null) ?? inner.canPlay?.(es, s, card, face) ?? null,
+    canPlay: (es, s, card, face) => (climbs(es, card) ? dries(es, s) : null) ?? barred(es, s, card) ?? inner.canPlay?.(es, s, card, face) ?? null,
     draw: (es, s, chassis) => (es.enc.turn === 1 && has(es, "bed") ? 0 : inner.draw!(es, s, chassis)),
     cardText: (game, card, tier, relics, now) => {
       const said = inner.cardText!(game, card, tier, relics, now);
