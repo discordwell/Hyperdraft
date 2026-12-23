@@ -53,6 +53,8 @@
 .tag.runs s{text-decoration:none;font-size:.8em;min-width:16px;line-height:18px;padding-bottom:3px;text-align:center;color:#0b1424;background:#e8f0fb;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}.tag.armor em.plate{display:flex;align-items:baseline;gap:5px;margin-left:5px}.tag.armor em.plate small{font:600 14px/1 Barlow}.tag.armor u.none{color:#cfe0ff;font:600 15px/1 Barlow}.tag.armor.hers u.none{color:#cfe0ff}.phone .tag.armor em.plate small,.phone .tag.armor u.none{font-size:11px}
 .tag.fly.shed{margin-top:0}.tag.fly.shed i{font:600 20px/1 Barlow}.phone .tag.fly.shed i{font-size:14px}
 .tag.work.none{background:#33435f;color:#fff}
+/* What takes hull of hers when the turn ends. */
+.tag.burns{padding:1px 9px 2px;border-radius:6px;background:var(--harm);color:#fff;font:700 32px/1.05 "Barlow Condensed";border:2px solid #fff;z-index:3}.phone .tag.burns{font-size:21px;padding:0 6px 1px;border-width:1px}
 /* A side of his hull is pointed at: what each of hers could bring there, and the one sum. */
 .tag.work.adds{min-width:34px;height:32px;border-radius:16px;font-size:26px;line-height:32px;border:2px solid #fff;z-index:3}.phone .tag.work.adds{min-width:24px;height:22px;border-radius:11px;font-size:17px;line-height:21px;border-width:1px}
 .tag.armor.asked{gap:6px;font-size:28px;padding:5px 11px;z-index:4;border:1px solid var(--his)}.tag.armor.asked em{font-size:34px;margin-left:3px}.phone .tag.armor.asked{font-size:18px;padding:3px 7px}.phone .tag.armor.asked em{font-size:22px}
