@@ -5,11 +5,12 @@
 
 import type { CSSProperties } from "react";
 import type { EnemyId } from "../../../packages/core/src/index.ts";
+import type { Drawn } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import type { Place } from "../mechanics/types.ts";
-import type { BlockLook, DenLook, Drawn } from "./shape.tsx";
+import type { BlockLook } from "./shape.tsx";
 import { LIGHT } from "./skin.tsx";
-import { denDepth } from "./skin/den.ts";
+import { type DenLook, denDepth } from "./skin/den.ts";
 import { rimOf } from "./skin/paint.ts";
 import { courseStone } from "./skin/rooms.ts";
 

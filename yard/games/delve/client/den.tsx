@@ -18,7 +18,7 @@ import { isPhone } from "./phone/fight.tsx";
 import type { DelveObs, Model, NoiseView, Place } from "./shape.tsx";
 import { sleeps } from "./skin/alive.ts";
 import { unitOf } from "./skin/rooms.ts";
-import { headEdge, foeTouched } from "./answers.ts";
+import { foeTouched, headEdge } from "./answers.ts";
 import { DEN, type DenLook, boxOf, heardMark, marksOf, whole } from "./skin/den.ts";
 import { type FightLayout, type Wakes, blockAt, encounterOf, noiseOf, pageObs, wakeWords, wakesOf } from "./table.tsx";
 
@@ -174,7 +174,7 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
         {leaves && <span aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>{depth("head", { ["--knock" as never]: px(u), animation: `delve-leaves ${played(LEAVES)} linear forwards` }, awake)}</span>}
         {leaves && depth("marks", { animation: `delve-shuts ${played(3 * LEAVES)} linear forwards` }, awake)}
         {who !== null && depth("marks")}
-        {answers && <span data-catches="" aria-hidden="true"><Drawing drawn={headEdge(asleep)} r={box} /></span>}
+        {answers && <span data-catches="" aria-hidden="true" style={{ lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: headEdge(asleep)(box) }} />}
         {heard !== null && <Lit den={r} look={asleep} from={Math.floor(from)} heard={heard} played={played} />}
         {who !== null && (
           <span aria-hidden="true" style={{ position: "absolute", right: 2, top: phone ? -l.course.marks : -30, pointerEvents: "none" }}>
