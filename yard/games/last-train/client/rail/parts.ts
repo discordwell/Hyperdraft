@@ -95,6 +95,9 @@ export type Going = {
   readonly speed: number;
   /** `speed` over the cruising speed: 1 while the player thinks, up to `HARD` at a highball's height. */
   readonly pace: number;
+  /** How much smoke the stack gives, 1 to 0 as the fire goes out; and whether she is near her end, and it comes thin, with gaps. */
+  readonly breath: number;
+  readonly low: boolean;
   /** 0 cruising to 1 at a highball's height: what blurs, streaks and throws sparks. */
   readonly rush: number;
   /** How large the train is drawn against its largest (1): the land on the rail is drawn to the same scale. */
@@ -153,7 +156,7 @@ export type Smoke = {
   readonly back: Container;
   readonly front: Container;
   draw(g: Going): void;
-  /** The whistle blown, a car fired: a burst where it happened, now. */
-  burst(kind: "whistle" | "fire" | "knock", at: Standing): void;
+  /** The whistle blown, a car fired, the last steam gone out of her: a burst where it happened, now. */
+  burst(kind: "whistle" | "fire" | "knock" | "sigh", at: Standing): void;
   destroy(): void;
 };

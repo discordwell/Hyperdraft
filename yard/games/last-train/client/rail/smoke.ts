@@ -6,6 +6,8 @@ import { FULL_ENGINE, type Going, type Smoke, type Standing } from "./parts.ts";
 import type { SmokeAtlas } from "./smoke-atlas.ts";
 
 const BEAT = DRIVER * Math.PI / 2;
+/** Of so many beats of her steam one shows at the stack while she is near her end. */
+const GAPS = 3;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 /** A number from 0 to 1 by a whole one, the same each time. */
 export function seed(n: number) {
@@ -48,7 +50,10 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
 
   function plume(g: Going, x: number, y: number, k: number) {
     const rolls = t.smoke[g.act];
-    const { rush, fire, way } = g;
+    const { rush, fire, way, breath, low } = g;
+    // Near her end the puffs come thin, two beats missed after each; the last of all rise and are gone where she stands.
+    const thin = low ? 0.62 : 1;
+    const lifts = 46 * (1 - breath);
     const beat = Math.floor(way / BEAT);
     const length = 432 + 150 * fire + 315 * rush;
     const wind = 1 + 0.35 * rush;
@@ -58,17 +63,17 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
       const id = beat - i;
       const d = way - id * BEAT;
       const u = d / length;
-      if (u >= 1) continue;
+      if (u >= 1 || (low && id % GAPS !== 0)) continue;
       const rise = 1 - Math.exp(-d / 58);
       const v = seed(id + 521);
       const dx = (d - rise * 36) * wind;
       const dy = (rise * (41 + 12 * fire) + 0.145 * d) * (1 - 0.62 * rush);
       const bend = (v - 0.5) * (12 + 26 * u) + 11 * Math.sin(id * 1.08 + u * 2.5);
       const px = x + k * dx;
-      const py = y - k * (dy + bend * rise);
-      const w = k * (45 + 49 * rise + u * 72) * wind;
-      const h = k * (29 + (15 + 22 * heat) * rise + u * 64) * (0.76 + 0.45 * v);
-      const opacity = (0.78 + heat * 0.22) * (1 - u) ** 1.33 * clamp(d / 22);
+      const py = y - k * (dy + bend * rise + lifts);
+      const w = thin * k * (45 + 49 * rise + u * 72) * wind;
+      const h = thin * k * (29 + (15 + 22 * heat) * rise + u * 64) * (0.76 + 0.45 * v);
+      const opacity = breath * (0.78 + heat * 0.22) * (1 - u) ** 1.33 * clamp(d / 22);
       const rake = (0.52 - rise * 0.32) * (1 - 0.72 * rush);
       const roll = rolls[Math.floor(seed(id + 427) * 3)]!;
       back.put(roll, px + 0.3 * w, py - 0.16 * h, w, h * 0.78, opacity * 0.56, -rake);
@@ -78,7 +83,7 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
       back.put(t.soot, px, py + 0.03 * h, w * 0.85, h * 0.96, heat * opacity * (1 - u));
     }
     const pulse = Math.sin(way / BEAT * Math.PI * 2);
-    back.put(rolls[2]!, x + 4*k, y - 5*k, (44 + 4*pulse)*k, 34*k, 0.79, -0.7);
+    if (!low) back.put(rolls[2]!, x + 4*k, y - 5*k, (44 + 4*pulse)*k, 34*k, 0.79 * breath, -0.7);
     back.put(t.soot, x + 6*k, y - 6*k, 51*k, 38*k, heat, -0.7);
     if (!heat) return;
     back.put(t.glow, x, y - 3*k, 102*k, 88*k, heat * 0.91);
@@ -166,6 +171,20 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
         }
         continue;
       }
+      if (cue.kind === "sigh") {
+        // What is left in the cylinders comes out at the rail, and lies down there.
+        const unit = g.engine.w / ENGINE_WIDTH;
+        for (let j = 0; j < 9; ++j) {
+          const age = (cue.age - j * 38) / 620;
+          if (age < 0 || age >= 1) continue;
+          const go = 1 - Math.exp(-age * 2.6);
+          const x = g.engine.x + (-600 + 46 * (j % 3)) * unit - (30 + 60 * seed(j + 41)) * go * k;
+          const y = g.engine.y - 34 * unit + (20 - 34 * seed(j + 59) * age) * go * k;
+          const w = (20 + 66 * go) * k;
+          front.put(t.steam[j % 3]!, x, y, w, w * 0.62, (1 - age) ** 1.2 * (1 - j / 14), -0.2 - 0.3 * age);
+        }
+        continue;
+      }
       const fired = cue.kind === "fire";
       const age = cue.age / (fired ? 450 : 190);
       if (age >= 1) continue;
@@ -190,7 +209,7 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
         front.put(t.spark, x + dx, y + dy, 17 * size, 5 * size, 1 - age ** 1.5, Math.atan2(vy + 108 * age, vx));
       }
     }
-    jets(g, Math.max(pressure, g.rush * 0.83, g.moving ? 0.6 : 0), k);
+    jets(g, Math.max(pressure, g.rush * 0.83, g.moving ? 0.6 * g.breath : 0), k);
   }
 
   function strike(g: Going, k: number) {

@@ -420,18 +420,19 @@ export const TRAIN = {
     s.chain(s.osc("sawtooth", s.vary(132, 0.04), 0.2, 0.6, 180), s.filter("bandpass", 1050, 9, { to: 1600, at: 0.2, until: 0.8 }), s.swell(0.2, 0.15, 0.15, 0.3, 0.7));
   }, 2),
   // The run lost: she stops. The last beats of her steam, each later than it should be, the rods, and what is left goes out of her.
-  "train.dies": fx(5200, 0, (s) => {
+  "train.dies": fx(3300, 0, (s) => {
     const p = pressed(s, 1.5);
     push(p, 0, 160, 38, 0.6, 1.1);
     struck(p, { at: 0, f: 214, peak: 0.7, ring: 0.6, dull: 0.75 });
     crunch(p, 0, 0.35, 1300, 260, 0.6);
-    for (const [at, k] of [[0.55, 0.8], [1, 0.66], [1.6, 0.5], [2.45, 0.34]] as const) {
+    // The last falls as the rods come to their stand (client/rail/travel.ts).
+    for (const [at, k] of [[0.2, 0.8], [0.44, 0.68], [0.76, 0.54], [1.18, 0.38]] as const) {
       chuff(s, at, 0.3, k, 0.8);
       joint(s, at + 0.16, 0.5 * k, 1);
     }
-    for (const f of [820, 1240]) s.chain(s.osc("sawtooth", f, 0.7, 2.1, f * 0.55), s.filter("bandpass", f, 14, { to: f * 0.55, at: 0.7, until: 2.8 }), s.swell(0.7, 0.7, 0.5, 0.9, 0.12));
-    s.chain(s.noise(2.5, 2.6), s.filter("bandpass", 2400, 0.6, { to: 700, at: 2.5, until: 5 }), s.swell(2.5, 0.25, 0.3, 2, 0.42));
-    knock(s, 2.9, 900, 0.35, 0.03);
+    for (const f of [820, 1240]) s.chain(s.osc("sawtooth", f, 0.25, 1, f * 0.55), s.filter("bandpass", f, 14, { to: f * 0.55, at: 0.25, until: 1.25 }), s.swell(0.25, 0.4, 0.2, 0.4, 0.12));
+    s.chain(s.noise(1.24, 1.9), s.filter("bandpass", 2400, 0.6, { to: 700, at: 1.24, until: 3 }), s.swell(1.24, 0.12, 0.2, 1.4, 0.42));
+    knock(s, 1.3, 900, 0.35, 0.03);
   }, 1),
 } as const satisfies Readonly<Record<string, Patch>>;
 export type TrainRuns = keyof typeof TRAIN;

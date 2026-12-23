@@ -165,7 +165,7 @@ export class Ride {
     for (const [who, f] of this.falling) if (now - f.at > DROPS_MS + 2 * FALLS.bounce) this.falling.delete(who);
     for (const [who, d] of this.dips) if (now - d.at > 700) this.dips.delete(who);
     const t = this.travel.clock;
-    if (t >= this.nextJolt) {
+    if (t >= this.nextJolt && !this.travel.stands) {
       // Now and then the couplings knock on their own, front to back.
       this.jolt(2.6);
       this.nextJolt = t + 4200 + 2600 * frac(Math.sin(t) * 43758.5453);
@@ -177,21 +177,23 @@ export class Ride {
   /** A vehicle `index` places down the line (the engine 0), its middle at `x` and `len` long, on a train drawn at `scale`. */
   vehicle(who: FigureId, index: number, x: number, len: number, scale: number): Carry {
     const { way, clock, pace, rush } = this.travel;
+    // What stands does not sway.
+    const goes = Math.min(1, Math.abs(pace));
     const joint = JOINT;
     // The joint comes from the left with the land, so the front wheels cross it first and each car after the last.
     const front = dip(frac((way - (x - 0.36 * len) / scale) / joint));
     const back = dip(frac((way - (x + 0.36 * len) / scale) / joint));
     const hard = 0.8 + 0.5 * Math.min(1.6, pace - 1);
     const heavy = index === 0 ? 0.75 : 1;
-    const heave = Math.sin(clock / 610 + index * 1.7) * 0.7 + rush * Math.sin(clock / 47 + index * 2.1) * 0.7;
-    let dx = -9 * this.travel.rushAt(index * 62) + 2.2 * Math.sin(clock / 1730) * (1 - rush);
+    const heave = Math.sin(clock / 610 + index * 1.7) * 0.7 * goes + rush * Math.sin(clock / 47 + index * 2.1) * 0.7;
+    let dx = -9 * this.travel.rushAt(index * 62) + 2.2 * Math.sin(clock / 1730) * (1 - rush) * goes;
     for (const j of this.jolts) {
       const n = Math.abs(index - j.from);
       if (index < j.from) dx -= j.size * 0.5 * shove((clock - j.at) / 1000 - n * 0.055) * 0.8 ** n;
       else dx += j.size * shove((clock - j.at) / 1000 - n * 0.055);
     }
-    let dy = (front + back) * 0.85 * hard * heavy + heave * 0.6 * heavy;
-    let turn = ((back - front) * 1.5 * hard * heavy) / Math.max(60, 0.72 * (len / scale)) + 0.14 * DEG * Math.sin(clock / 890 + index * 2.4);
+    let dy = (front + back) * 0.85 * hard * heavy * goes + heave * 0.6 * heavy;
+    let turn = goes * (((back - front) * 1.5 * hard * heavy) / Math.max(60, 0.72 * (len / scale)) + 0.14 * DEG * Math.sin(clock / 890 + index * 2.4));
     const k = this.kicks.get(who);
     if (k !== undefined) {
       const u = (clock - k.at) / 1000;

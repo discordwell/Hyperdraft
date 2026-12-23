@@ -15,7 +15,9 @@ export const PART = { fire: 1, late: 2, bossNext: 4, lost: 8, low: 16, comes: 32
 const LATE = 1 / 3;
 
 /** Whether she is near her end: her bell is heard under the wheels, and her whistle has no breath left. */
-export const nearEnd = (o: LtObs): boolean => o.inner.run.hp > 0 && o.inner.run.hp * 4 < o.inner.run.maxHp;
+export const nearEnd = (o: LtObs): boolean => isLow(o.inner.run.hp, o.inner.run.maxHp);
+/** The same of her health as a turn plays out. */
+export const isLow = (hp: number, maxHp: number): boolean => hp > 0 && hp * 4 < maxHp;
 
 const roleOf = (kind: string): string | undefined => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[kind]?.role;
 

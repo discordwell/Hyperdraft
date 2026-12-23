@@ -34,8 +34,8 @@ function eventSound(e: LtEvent): Sound | null {
   if (landed(e)) return "ash.cinder";
   // A fight won is heard as its last foe falls (beats.tsx).
   if (e.e === "encounterEnded") return null;
-  // A run lost is a train that stops; one won has the Devil's fall, and then its music (beds.ts).
-  if (e.e === "runEnded") return (e as { readonly result?: string }).result === "won" ? null : "train.dies";
+  // A run lost is a train that stops (beats.tsx); one won has the Devil's fall, and then its music (beds.ts).
+  if (e.e === "runEnded") return null;
   return sharedEvent(e);
 }
 

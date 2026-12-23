@@ -818,6 +818,8 @@ export function Fight(props: Props) {
   const caseId = enc.case.id as string;
   // The foe the sight stands on: where the player set it, else the weakest the train can reach (mechanics/train/aim.ts).
   const sighted = fight?.aim ?? null;
+  /** She is lost: whoever beat her goes on without her, and his plates with him. */
+  const beaten = m.land !== undefined && m.land.fell === null;
   const stands = (uid: number): boolean => present === null || present.has(FIG.foe(uid));
   const openingOver = useOpeningOver(caseId, run.day, v, (uid) => foes.get(uid)?.name ?? "");
   const opening = m.saying !== undefined ? [m.saying] : v === null || openingOver || sceneOver(m) !== null || v.turn > 1 || (BOSSES.has(caseId) && named !== run.day && levelOf(m.shell.settings.motion) === "off") || !v.enemies.some((e) => stands(e.uid as number)) ? [] : openingOf(caseId);
@@ -925,7 +927,7 @@ export function Fight(props: Props) {
         const hooked = fight === null || holdsFor(String(e.enemy)) === null ? [] : hookedBy(fight.train, f.uid, String(e.enemy));
         const plateAt = rowOf(f.plate);
         return (
-          <div key={f.uid} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
+          <div key={f.uid} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} {...(beaten ? { style: { opacity: 0, transition: "opacity 160ms ease-in" } } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
             {/* What it takes and gains is shown on its body, where the blow lands: over its plate it hid the health it is about. */}
             <span {...{ [NUMBERS_OF]: plate.figure }} aria-hidden="true" style={{ ...at(numbersOn(f.box)), pointerEvents: "none" }} />
             {falls && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}

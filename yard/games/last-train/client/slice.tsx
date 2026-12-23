@@ -187,8 +187,10 @@ function endsOn(local: Local, e: LtEvent, view: LtView | undefined): Local {
   const { before, falls, fallen } = local;
   if (falls === undefined || before === undefined || view === undefined) return local;
   const boss = before.inner.screen.view === "encounter" && BOSSES.has(before.inner.screen.case.id as string);
-  const ends = falls === "she" || boss ? e.e === "encounterEnded" : e.e === "defeated" && ((e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number) === falls;
-  return ends ? { ...local, land: { obs: before, view, fallen: fallen ?? [], fell: falls === "she" ? null : falls } } : local;
+  const over = falls === "she" || boss;
+  const ends = over ? e.e === "encounterEnded" : e.e === "defeated" && ((e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number) === falls;
+  if (ends) return { ...local, land: { obs: before, view: (over ? local.stood : undefined) ?? view, fallen: fallen ?? [], fell: falls === "she" ? null : falls } };
+  return over && (e.e === "defeated" || e.e === "hp") ? { ...local, stood: view } : local;
 }
 
 /** Whether a step loses a run's fight. */

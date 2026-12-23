@@ -23,6 +23,7 @@ import { encounterOf, holdsFor, hookedBy, layoutInputOf, weightOf } from "./tabl
 import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
+import { isLow, nearEnd } from "./beds.ts";
 import { aboardOf } from "./rail/parts.ts";
 import { startPage, startRail, startTrain } from "./start.tsx";
 import { titleLayout } from "./title.tsx";
@@ -95,12 +96,16 @@ export type Running = {
   readonly hooked?: string;
   /** How the boss comes who is on his way (arrival.ts `Coming.how`); absent for none. */
   readonly comes?: string;
+  /** The run is lost here: the fire is out, and she comes to a stand. */
+  readonly over?: 1;
+  /** She is near her end (beds.ts `nearEnd`): the smoke comes thin. */
+  readonly low?: 1;
   /** The kinds of the cards laid, whose carriages come as the turn ends: their pictures are fetched before; absent for none. */
   readonly laid?: string;
 };
 
 /** The scene for a model at a box with the given pictures' aspects: null off a fight, and until the replay has folded the fight in. */
-export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen" | "brief" | "shell">>, box: DesignBox, aspect: Aspect): StageScene | null {
+export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen" | "brief" | "shell" | "land">>, box: DesignBox, aspect: Aspect): StageScene | null {
   const input = layoutInputOf(m);
   const o = pageObs(m);
   if (input === null || o === null || o.fight === null || m.view?.inner.encounter == null) return null;
@@ -110,7 +115,9 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const enc = encounterOf(o);
   const coming = enc === null || m.shell === undefined || m.view.inner.encounter.turn > 0 || m.shell.hurried === true ? null : comingIn({ shell: m.shell }, enc, o.inner.run.day);
   const brought = coming === null || coming.beside === 0 ? {} : { comes: coming.beside };
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }) };
+  const lost = m.land !== undefined && m.land.fell === null;
+  const hers: Pick<Running, "heat" | "over" | "low"> = lost ? { heat: 0, over: 1 } : { heat: o.fight.train.heat, ...(isLow(m.view.inner.hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
@@ -198,7 +205,7 @@ export function stripScene(o: LtObs, box: DesignBox, high: number): StageScene {
   const scene = runningScene(box, "run", actOf(o), at);
   const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
   // The riders stand behind the edge of what they stand on, his bills are nailed over it.
-  const whole = { ...scene, figures: [...aboard, ...scene.figures, ...bills] };
+  const whole = { ...scene, figures: [...aboard, ...scene.figures, ...bills], ...(nearEnd(o) ? { scenery: { ...scene.scenery!, low: 1 } } : {}) };
   return high === 0 ? { ...whole, hidden: true } : whole;
 }
 
@@ -211,7 +218,7 @@ export function landScene(m: Model, box: DesignBox, under: number): StageScene |
   if (o === null) return null;
   const { l, input, up, rail } = landLay(m, box, under);
   const fought = landModel(m);
-  const stood = fought === null ? null : sceneOf(fought, box, aspectOf);
+  const stood = fought === null ? null : sceneOf({ ...fought, ...(m.land === undefined ? {} : { land: m.land }) }, box, aspectOf);
   const { aboard, bills } = onBoard(trainWon(o, m.won), l);
   const running: Running = { page: "run", act: actOf(o), rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: 0, fight: 0 };
   const { marked: _aimed, ...land }: StageScene = stood ?? { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: [...aboard, ...figuresOf(l, []), ...bills], acting: null, bandTop: null, scenery: running };
@@ -239,7 +246,8 @@ function startScene(o: LtObs, m: Model, box: DesignBox): StageScene {
 /** What the stage stands on each page (StageTable.pages): one stage across the title, the run and its fights. */
 export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): StageScene | null {
   if (page === "title" || page === "newRun") return titleScene(box);
-  if (page === "fight") return sceneOf(m, box, aspectOf);
+  // A run lost stands on the fight's page until the last one opens, the fight itself over.
+  if (page === "fight") return sceneOf(m.land !== undefined && m.land.fell === null ? { ...m, ...landModel(m) } : m, box, aspectOf);
   const o = pageObs(m);
   if (o !== null && startPage(m) !== null) return startScene(o, m, box);
   if (page === "reward") return landScene(m, box, offerUnder(m, box));

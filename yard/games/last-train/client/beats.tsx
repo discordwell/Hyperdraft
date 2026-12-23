@@ -529,6 +529,8 @@ function goesBy(e: Extract<GameEvent, { e: "defeated" }>, parent: Block<LtEvent>
   const ms = GOES_BY[kind ?? ""];
   return ms === undefined ? null : { pose: "hit", ms: kind === "hangman" && after.some(flees) ? RUN_INTO_MS : ms };
 }
+/** How long she is watched when she is lost, 1200 ms of it her coming to a stand (rail/travel.ts); and with the motion off, where she stands at once. */
+const DIES_MS = { seen: 2000, still: 700 } as const;
 /** What is heard then: the fight won, and its money and the health it healed as each gets to the bar (going.ts). The page has turned long before the events that say so. */
 const paidBeats = (at: At): readonly Beat[] => [
   heard("case.closed", { after: 60 }),
@@ -607,6 +609,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "turn", who: FIG.hero }];
     // A fight a reward follows has turned to it as its last foe fell (slice.tsx `endsOn`), and he goes on falling behind it.
     case "encounterEnded":
+      // She is lost: the fire goes out, the rods come to a stand, her steam sighs, and nothing more happens for a while.
+      if (g.result === "loss" && at.obs?.start === undefined) return [heard("train.dies", { dip: 18, alone: DIES_MS[at.level === "off" ? "still" : "seen"] }), { beat: "hold", ms: DIES_MS[at.level === "off" ? "still" : "seen"], press: "over" }];
       return paysHere(at) ? (ofBoss(at) ? paidBeats(at) : []) : [...(g.result === "victory" ? [heard("case.closed")] : []), { beat: "cut" }];
     // What is won, paid or given up between fights is heard as it is seen to get there (going.ts).
     case "gold":
@@ -624,8 +628,11 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "day":
       return [...(at.before?.inner.screen.view === "reward" && at.obs?.inner.screen.view === "board" ? [heard("chart.open")] : []), { beat: "cut" }];
     case "encounterStarted":
-    case "runEnded":
       return [{ beat: "cut" }];
+    case "runEnded":
+      // Lost in a fight, she has stood since it ended, and the last page opens over her where she stands.
+      if (g.result !== "won" && at.before?.inner.screen.view === "encounter" && at.obs?.start === undefined) return [];
+      return [...(g.result === "won" ? [] : [heard("train.dies")]), { beat: "cut" }];
     default:
       return [];
   }

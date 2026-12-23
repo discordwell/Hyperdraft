@@ -237,6 +237,8 @@ export type Local = {
   readonly won?: Won;
   /** What ends a run's fight in the step playing out: the fall of the foe of this uid, or hers (absent for any other step). */
   readonly falls?: number | "she";
+  /** The fight as its last blow left it, kept until it is said to be over: from then on the replay shows none (slice.tsx `endsOn`). */
+  readonly stood?: LtView;
   /** The land the last fight was fought on (`Land`): from its last foe's fall until her pay is taken, and on the last page of a run lost. */
   readonly land?: Land;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */

@@ -77,6 +77,8 @@ type Way = {
   readonly hiss?: Burst;
   /** When her own train feels it. */
   readonly jolts?: readonly number[];
+  /** What it runs into, coming on behind: the left end of its own part comes to that place in the other's fall by then. */
+  readonly into?: { readonly art: string; readonly on: string; readonly at: Place; readonly by: number };
   /** When it is over and he stands there again. */
   readonly stands?: number;
 };
@@ -93,7 +95,7 @@ const HANGMAN: Way = {
       name: "engine",
       about: [0.65, 0.94],
       turn: [[0, 0], [60, 0.5], [130, -0.5], [200, 0.8], [290, 3.4, "out"], [467, -9.5, "in"], [560, -7], [680, -9], [890, -8.4], [960, -6.6, "out"], [1200, -8.6, "in"]],
-      y: [[200, 0], [330, -0.035, "out"], [467, -0.012, "in"], [890, -0.004], [1200, 0.012]],
+      y: [[200, 0], [330, -0.03, "out"], [467, 0, "in"], [890, 0.014], [960, 0.006, "out"], [1200, 0.036, "in"]],
       tall: [[890, 1], [960, 1.03, "out"], [1200, 0.93, "in"]],
       left: [200, 1100],
     },
@@ -102,11 +104,11 @@ const HANGMAN: Way = {
     { name: "hat", on: "engine", cut: px(1000, 461, 458, 12, 572, 12, 606, 119, 582, 122, 536, 108, 500, 98, 462, 95), about: [0.53, 0.15], x: [[467, 0], [1080, 0.17]], y: [[467, 0], [700, -0.15, "out"], [1080, 0.2, "in"]], turn: [[467, 0], [1080, 200]] },
     {
       name: "tender",
-      cut: [0.752, 0.6, 0.772, 0.54, 1.02, 0.54, 1.02, 1.02, 0.752, 1.02],
+      cut: [0.758, 0.575, 0.79, 0.54, 1.02, 0.54, 1.02, 1.02, 0.7505, 1.02, 0.7505, 0.765, 0.758, 0.765],
       about: [0.94, 0.97],
       turn: [[0, 0], [100, -0.6], [200, 0], [540, 1], [720, 19, "out"], [890, 26, "out"], [1090, 14, "in"], [1140, 17, "out"], [1200, 15, "in"]],
       x: [[467, 0], [890, -0.135, "in"], [1200, -0.12]],
-      y: [[540, 0], [890, -0.05, "out"], [1090, -0.012, "in"]],
+      y: [[540, 0], [890, -0.045, "out"], [1090, 0.012, "in"]],
       left: [200, 1100],
     },
   ],
@@ -120,13 +122,17 @@ const HANGMAN: Way = {
 const CRANE: Way = {
   art: "enemy/hook_car",
   pose: "hit",
-  lies: 640,
+  lies: 820,
+  into: { art: HANGMAN.art, on: "tender", at: [0.97, 0.8], by: 180 },
   parts: [
-    { name: "flat", about: [0.8, 0.98], turn: [[0, 0], [170, 10, "out"], [420, 3, "in"], [480, 5, "out"], [560, 3.5, "in"]], x: [[0, -0.03], [90, 0.02, "out"], [420, 0.03]], left: [0, 500] },
-    { name: "crane", cut: [-0.01, -0.01, 1.01, -0.01, 1.01, 0.7, 0.945, 0.735, 0.945, 0.822, 0.563, 0.822, 0.563, 0.7, -0.01, 0.7], about: [0.93, 0.82], turn: [[0, 0], [110, -5, "out"], [470, 74, "in"], [540, 66, "out"], [640, 76, "in"]], x: [[0, -0.03], [90, 0.02, "out"], [470, 0.07]], y: [[110, 0], [470, 0.12, "in"]], left: [0, 500] },
+    { name: "flat", about: [0.8, 0.98], turn: [[180, 0], [340, 11, "out"], [600, 3, "in"], [660, 5, "out"], [740, 3.5, "in"]], x: [[180, 0], [270, 0.035, "out"], [600, 0.045]], left: [180, 460] },
+    { name: "crane", cut: [-0.01, -0.01, 1.01, -0.01, 1.01, 0.7, 0.945, 0.735, 0.945, 0.822, 0.563, 0.822, 0.563, 0.7, -0.01, 0.7], about: [0.93, 0.82], turn: [[0, 0], [180, 3], [280, -7, "out"], [650, 74, "in"], [720, 66, "out"], [820, 76, "in"]], x: [[180, 0], [270, 0.035, "out"], [650, 0.08]], y: [[290, 0], [650, 0.12, "in"]], left: [180, 460] },
   ],
-  bursts: [{ on: "crane", at: [0.86, 0.5], t: 470, ms: 260, r: 0.07 }],
-  jolts: [470],
+  bursts: [
+    { on: "flat", at: [0, 0.8], t: 180, ms: 200, r: 0.06 },
+    { on: "crane", at: [0.86, 0.5], t: 650, ms: 260, r: 0.07 },
+  ],
+  jolts: [180, 650],
 };
 
 /** The Company Town: the row of its houses stands on a frame of iron. */
@@ -220,7 +226,7 @@ const HISS_EVERY = 90;
 /** A part cut out: its picture, and where the picture's painted part lies in it. */
 type Cut = { readonly texture: Texture; readonly art: PoseArt };
 type Base = { readonly x: number; readonly y: number; readonly turn: number; readonly k: number };
-type Under = { readonly way: Way; readonly who: FigureId; readonly base: Base; from: number; readonly sprites: ReadonlyMap<string, Container>; readonly far: Map<string, number>; readonly clods: Point[]; readonly lead: Point; readonly rail: number; shook: number };
+type Under = { readonly way: Way; readonly who: FigureId; readonly base: Base; from: number; readonly sprites: ReadonlyMap<string, Container>; readonly far: Map<string, number>; readonly clods: Point[]; readonly lead: Point; readonly rail: number; shook: number; ran: number };
 
 const long = (art: PoseArt): number => Math.max(art.right - art.left, art.bottom - art.top);
 
@@ -326,7 +332,7 @@ export class Falls {
     const { art: a } = this.cuts.get(Falls.key(way, way.parts[0]!))!;
     const high = at.k * (1 - way.parts[0]!.about[1]) * (a.bottom - a.top);
     const lead = way === THROWN && this.saddle !== null ? { x: this.saddle.x - at.x, y: this.saddle.y - at.y + high } : { x: 0, y: 0 };
-    this.under.push({ way, who, base: at, from: t, sprites, far: new Map(), clods: [], lead, rail, shook: 0 });
+    this.under.push({ way, who, base: at, from: t, sprites, far: new Map(), clods: [], lead, rail, shook: 0, ran: 0 });
     return true;
   }
 
@@ -406,6 +412,12 @@ export class Falls {
       root.y = u.base.y + g.rail - u.rail;
       const row = Math.max(0, (u.base.y - g.rail) / Math.max(1, g.view.height - g.rail));
       const land = g.speed * g.scale * (1 + row * DEPTH);
+      const { into } = u.way;
+      const met = into === undefined || now >= into.by + 40 ? undefined : this.under.find((o) => o.way.art === into.art);
+      if (met !== undefined && into !== undefined) {
+        const { art: a } = this.cuts.get(Falls.key(u.way, u.way.parts[0]!))!;
+        u.ran = (this.at(met, into.on, into.at).x - (u.base.x + u.base.k * (a.left - a.feetX))) * EASE.in(over(now, 0, into.by));
+      }
       for (const p of u.way.parts) {
         const c = u.sprites.get(p.name)!;
         const far = (u.far.get(p.name) ?? 0) + (p.left === undefined ? 0 : land * step * over(now, p.left[0], p.left[1] - p.left[0]));
@@ -417,7 +429,7 @@ export class Falls {
         // Thrown, he comes down out of the saddle as he turns over.
         const lead = 1 - over(now, 0, 230);
         c.position.set(
-          ox + p.about[0] * (a.right - a.left) + valueAt(p.x, now) * l + (far + u.lead.x * lead) / u.base.k,
+          ox + p.about[0] * (a.right - a.left) + valueAt(p.x, now) * l + (far + u.ran + u.lead.x * lead) / u.base.k,
           oy + p.about[1] * (a.bottom - a.top) + valueAt(p.y, now) * l + (u.lead.y * lead) / u.base.k,
         );
         c.rotation = (valueAt(p.turn, now) * Math.PI) / 180;
@@ -469,11 +481,11 @@ export class Falls {
     const grown = out(Math.min(1, v / 0.3));
     const rounds = Array.from({ length: 9 }, (_, i): readonly [number, number, number] => {
       const a = (i / 8) * Math.PI * 2 + 0.7 * seed(i + 5);
-      const d = i === 8 ? 0 : (0.62 + 0.5 * seed(i + 31)) * r * (0.35 + 0.65 * grown + 0.5 * v);
-      const thin = Math.max(0, 1 - Math.max(0, v - 0.24 - 0.2 * seed(i + 77)) / 0.5);
+      const thin = Math.max(0, 1 - Math.max(0, v - 0.24 - 0.14 * seed(i + 77)) / 0.56);
+      const d = i === 8 ? 0 : (0.62 + 0.5 * seed(i + 31)) * r * (0.35 + 0.65 * grown) * (0.55 + 0.45 * thin);
       return [Math.cos(a) * d, Math.sin(a) * d * 0.8 - 0.55 * r * v, (i === 8 ? 0.95 : 0.5 + 0.22 * seed(i + 63)) * r * grown * thin];
     });
-    this.pen.at(at.x, at.y).puff(rounds.filter(([, , size]) => size > 1), DRAW.white, 0.006 * unit);
+    this.pen.at(at.x, at.y).puff(rounds.filter(([, , size]) => size > 0.13 * r), DRAW.white, 0.006 * unit);
   }
 
   /** Small puffs out of what burst, one after another, each left where it came out. */

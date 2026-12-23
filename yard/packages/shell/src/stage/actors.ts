@@ -557,9 +557,10 @@ export class ActorView {
 
   /**
    * The scenery's layer has the whole figure in it this frame (`Scenery.dress`): its own drawing is left out, however it
-   * was drawn, and the line round it with it.
+   * was drawn, and the line round it with it; `away`: its shadow too.
    */
-  bare(): void {
+  bare(away = false): void {
+    if (away) this.floor.visible = false;
     this.body.renderable = false;
     for (const c of [this.mesh, this.keyline, this.rim]) if (c !== null) c.visible = false;
   }

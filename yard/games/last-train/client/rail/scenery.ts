@@ -163,7 +163,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (f.id === FIG.hero || f.rides !== undefined) return null;
     const own = ride.foe(f.id, f.art, f.height, saltOf(f.id));
     if (own !== null && arrival.comes(f.id)) return arrival.carry(own, travel.clock);
-    return own === null ? null : bearing.carry(f, own, stage, foes());
+    if (own === null) return null;
+    const c = bearing.carry(f, own, stage, foes());
+    return travel.dying ? { ...c, dx: c.dx - travel.ahead * scaleNow() } : c;
   };
   const foes = (): readonly StageFigure[] => scene?.figures.filter((f) => f.id !== FIG.hero && f.rides === undefined && place(f.id) === null) ?? [];
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
@@ -287,6 +289,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       view = v;
       running = s.scenery as unknown as Running;
       travel.load(running.flatcars + 1);
+      if (running.over !== undefined) travel.dies(now);
+      else if (was.page !== running.page || was.fight !== running.fight) travel.lives();
       const ms = Math.abs(was.rail - running.rail) > 1 ? MOVE_MS : SHUNT_MS;
       rail.aim(running.rail, travel.clock, now, ms);
       scale.aim(running.engine / FULL_ENGINE, travel.clock, now, ms);
@@ -397,11 +401,18 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     frame(f: SceneryFrame) {
       if (scene === null) return;
       moving = f.moving;
+      const staged = f.t - stage;
       stage = f.t;
       where = f.where;
       if (moving) {
-        const hard = travel.hard;
-        travel.step(f.dt);
+        const { hard, stands } = travel;
+        travel.step(f.dt, Math.max(f.dt, Math.min(200, staged)));
+        // The cars run up on each other as she stands, and what steam she had goes out of her.
+        if (!stands && travel.stands) {
+          ride.jolt(6);
+          const e = figure(FIG.engine);
+          if (e !== null) smoke.burst("sigh", e);
+        }
         const due = late.filter((x) => x.at <= travel.clock);
         late = late.filter((x) => x.at > travel.clock);
         for (const x of due) this.beat(x.b, stage, 0);
@@ -430,6 +441,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         speed: moving ? travel.quick * CRUISE : 0,
         pace: moving ? travel.quick : 0,
         rush: moving ? travel.rush : 0,
+        breath: running.over === undefined ? 1 : moving ? travel.breath : 0,
+        low: running.low !== undefined,
         scale: moving ? scale.value(travel.clock) : running.engine / FULL_ENGINE,
         rail: moving ? rail.value(travel.clock) : running.rail,
         view,
@@ -478,7 +491,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (since !== undefined && moving) falls.start(who, at.art, true, since, rail.value(travel.clock));
         thrown.delete(who);
       }
-      const goes = falls.has(who);
+      // Whoever beat her has gone on by the time the page leaves him out.
+      const goes = falls.has(who) || (travel.dying && figure === undefined && place(who) === null);
       if (goes || bared.has(layer)) {
         for (const c of Object.values(on)) c.visible = !goes;
         if (goes) bared.add(layer);
@@ -486,9 +500,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       if (goes) {
         // The car he stands on goes with him, and comes after him where he was thrown.
-        if (man !== undefined) gear.dress(who, { ...at, pose: "hit" }, on.gear, going, false, { ...man, x: man.x + falls.rolls(who, stage) });
+        if (man !== undefined && falls.has(who)) gear.dress(who, { ...at, pose: "hit" }, on.gear, going, false, { ...man, x: man.x + falls.rolls(who, stage) });
         on.gear.visible = false;
-        return true;
+        return "away";
       }
       if (figure !== undefined && man !== undefined) ride.aboard(figure, man);
       const whole = !aboard && gear.dress(who, at, on.gear, going, turnsAbout(art, at.art, at.pose, figure?.faces), man);
