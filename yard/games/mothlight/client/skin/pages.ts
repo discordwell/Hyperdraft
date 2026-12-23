@@ -301,6 +301,7 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 .shore-head { animation: page-line calc(300ms * var(--pace, 1)) ease-out both; }
 /* The line of the page before it goes first: two of them over each other are neither. */
 .shore[data-follows] .shore-head { animation-delay: calc(130ms * var(--pace, 1)); }
+.shore-new-run[data-follows] .shore-head { animation-delay: calc(160ms * var(--pace, 1)); }
 .deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both, page-dark calc(340ms * var(--pace, 1)) linear calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
 /* The dark it lies on comes as well, but where the last page lay on the same. */
 .shore[data-sea]:not([data-shaded])::before, .shore[data-sea]:not([data-veiled]) > .shore-quiet { animation: page-dark calc(300ms * var(--pace, 1)) ease-in-out both; }
@@ -310,10 +311,16 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 /* The page is left at the press that sets a run out, whatever has still to be asked for. */
 .shore[data-going] > .shore-page, [data-region="ending"][data-going] > .road-page { opacity: 0; pointer-events: none; transition: opacity 260ms ease-out; }
 .shore[data-going][data-sea]::before { opacity: 0; transition: opacity 260ms ease-out; }
-.shore-foot, .setting-how, .shore-side { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(220ms * var(--pace, 1)) both; }
+.shore-foot, .shore-side { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(220ms * var(--pace, 1)) both; }
+/* The boards a run is set out from come up out of the water, one after another. */
+.setting-how .ways > *, .shore-new-run .shore-foot > * { animation: page-rises calc(380ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) calc(200ms * var(--pace, 1)) both; }
+.setting-how .ways > * + * { animation-delay: calc(250ms * var(--pace, 1)); }
+.shore-new-run .shore-foot { animation: none; }
+.shore-new-run .shore-foot > * { animation-delay: calc(300ms * var(--pace, 1)); }
 .paid-row { animation: page-paid calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((160ms + 120ms * var(--n, 0)) * var(--pace, 1)) both; }
 @keyframes page-line { from { opacity: 0; translate: 0 ${u(-12)}; } }
 @keyframes page-dark { from { opacity: 0; } }
+@keyframes page-rises { from { opacity: 0; translate: 0 ${u(64)}; } }
 @keyframes page-dealt { from { translate: 0 ${u(120)}; } }
 @keyframes page-paid { from { opacity: 0; translate: ${u(60)} 0; } }
 
@@ -332,6 +339,7 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 @starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
 [data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 340px; opacity: 0; }
 [data-region="fight"][data-won] > .glade { opacity: 0; }
+[data-region="fight"][data-won] :is([data-plate-of="hero"], .lights) { opacity: 0; transition: opacity 300ms ease-in 160ms; }
 /* A keeper comes over dark water: the hand, the plates and all that is not the sea wait until it stands there. */
 [data-region="fight"][data-comes] > :not([data-region="run-bar"]) { opacity: 0 !important; }
 [data-region="fight"][data-comes] > :not([data-region="run-bar"]), [data-region="fight"][data-comes] > :not([data-region="run-bar"]) * { visibility: hidden !important; }

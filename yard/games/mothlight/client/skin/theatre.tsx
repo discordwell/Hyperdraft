@@ -8,6 +8,7 @@ import type { EnemyId } from "../../../../packages/core/src/index.ts";
 import { stageGaveUp, unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import type { StageCue, StageFigure, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
 import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
+import type { DirectorEnv } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
@@ -21,6 +22,8 @@ import { comingAfter } from "./heirs.ts";
 import { drewSea } from "../drawn.ts";
 import { FELT_MS } from "../fell.ts";
 import { TAKEN_MS } from "../pace.ts";
+import type { Stands } from "../passages.ts";
+import { fliesTo, givenOver, opens, seaSays } from "../passages.ts";
 import type { Mood } from "./light.ts";
 import { AHEAD, CATCHES, PAGE, beaconAt, eclipseOf, say, struckOf } from "./light.ts";
 import type { Kind } from "./numbers.ts";
@@ -34,9 +37,9 @@ import { makeShow } from "./show.ts";
 import { frays, makeSilk } from "./silk.ts";
 
 /** How long the last picture of an open page takes to go once a fight stands in its place, in ms. */
-const GONE_MS = 420;
-/** Lays what `of` shows now over it, under `under`, and lets it go. In the task it was drawn in, or there is nothing to copy. */
-function goesOver(of: HTMLCanvasElement, under: HTMLElement) {
+const GONE_MS = 520;
+/** Lays what `of` shows now over it, under `under`, and lets it go: opened by Pip's light where he `flies`. In the task it was drawn in, or there is nothing to copy. */
+function goesOver(of: HTMLCanvasElement, under: HTMLElement, flies: boolean) {
   const copy = document.createElement("canvas"), pen = copy.getContext("2d");
   [copy.width, copy.height] = [of.width, of.height];
   if (pen === null || typeof copy.animate !== "function") return;
@@ -44,7 +47,8 @@ function goesOver(of: HTMLCanvasElement, under: HTMLElement) {
   Object.assign(copy.style, { position: "absolute", inset: "0", width: "100%", height: "100%" });
   under.before(copy);
   const gone = () => copy.remove();
-  copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GONE_MS, easing: "ease-in-out", fill: "forwards" }).finished.then(gone, gone);
+  if (flies) void Promise.allSettled(opens(copy, 1).map((a) => a.finished)).then(gone);
+  else copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GONE_MS, easing: "ease-in-out", fill: "forwards" }).finished.then(gone, gone);
 }
 
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
@@ -220,13 +224,18 @@ const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, act: 1, tier: 0, fl
 /** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
 const GOES_MS = 760, TURNS_MS = 260;
 
-/** Where Pip stands on the page. From one open page to the next it goes there; anywhere else it is simply there. */
+/** Where Pip stands on the page. From another page it goes there; anywhere else it is simply there. */
 function makeHome() {
   const x = new Drift(0), feet = new Drift(0), height = new Drift(1), face = new Drift(1);
   let stood = false;
   return {
-    set(t: number, f: StageFigure, goes: boolean) {
-      const ms = goes && stood ? GOES_MS : 0, to = f.faces === "right" ? 1 : -1;
+    /** He comes from there: off the page before. */
+    from(t: number, { x: at, y, height: high, faces }: { readonly x: number; readonly y: number; readonly height: number; readonly faces: 1 | -1 }) {
+      for (const [d, to] of [[x, at], [feet, y], [height, high], [face, faces]] as const) d.send(t, to, 0);
+      stood = true;
+    },
+    set(t: number, f: StageFigure, goes: number) {
+      const ms = stood ? goes : 0, to = f.faces === "right" ? 1 : -1;
       x.send(t, f.feet.x, ms);
       feet.send(t, f.feet.y, ms);
       height.send(t, f.height, ms);
@@ -255,6 +264,20 @@ export function makePassage() {
   };
 }
 
+type Casting = Pick<StageProps, "clock" | "table"> & { readonly replay: ConstructorParameters<typeof StageDriver>[1] } & Required<Pick<DirectorEnv, "plays" | "drawn">>;
+/**
+ * Those who stand on the stage: as a fight begins they come in from their own sides, and in one gone on with they are there.
+ * On an open page Pip is there from its first frame, and so he is where he `flies` to a fight from the page before.
+ */
+export function makeCast({ clock, replay, table, plays, drawn }: Casting, page: number, flies: boolean): StageDriver {
+  const made = new StageDriver(clock, replay, {
+    // A keeper walks in from nowhere: it comes up where it stands.
+    poses: table.poses, looks: (art) => (fromTheSea(art) || (flies && art === HERO) ? { ...table.looks(art), enters: "stands" } : table.looks(art)), pictured: () => true, plays, drawn,
+  });
+  made.director.enters = page === PAGE.fight && replay.progress() !== null;
+  return made;
+}
+
 export function Crossing(props: StageProps) {
   const latest = useRef(props);
   latest.current = props;
@@ -267,18 +290,11 @@ export function Crossing(props: StageProps) {
     if (failed || surface === null || host === null) return;
     const { clock, replay, table } = latest.current;
     const moodNow = (): Mood => ({ ...PLAIN, ...latest.current.scene.mood });
-    /** Those who stand on the stage: a fight's come in from their own sides, and on an open page Pip is there from its first frame. */
-    const castOff = () => {
-      const made = new StageDriver(clock, replay, {
-        // A keeper walks in from nowhere: it comes up where it stands.
-        poses: table.poses, looks: (art) => (fromTheSea(art) ? { ...table.looks(art), enters: "stands" } : table.looks(art)), pictured: () => true,
-        plays: (who, name) => show.plays(who, name),
-        drawn: (who) => { const { low, high } = show.body(who); return { unit: UNIT, foot: MIDDLE + low * UNIT, tall: (high - low) * UNIT }; },
-      });
-      made.director.enters = moodNow().page === PAGE.fight;
-      return made;
-    };
-    let driver = castOff(), director = driver.director;
+    const castOff = (flies: boolean) => makeCast({
+      clock, replay, table, plays: (who, name) => show.plays(who, name),
+      drawn: (who) => { const { low, high } = show.body(who); return { unit: UNIT, foot: MIDDLE + low * UNIT, tall: (high - low) * UNIT }; },
+    }, moodNow().page, flies);
+    let driver = castOff(false), director = driver.director;
     let weather = makeWeather(moodNow()), home = makeHome(), passage = makePassage();
     const fray = makeFray(), told = makeTold(), quake = makeQuake(), silk = makeSilk(), rises = makeRises(), numbers = makeNumbers(host, () => clock.now());
     let shaken = false;
@@ -315,6 +331,11 @@ export function Crossing(props: StageProps) {
     /** Under a page that covers it, once that page is all there. */
     const rests = () => page === PAGE.covered && clock.now() - coveredAt > COVERS_MS;
 
+    /** What the stage says in its own px, in the window's; and back (passages.ts). */
+    const inWindow = (feet: { readonly x: number; readonly y: number }, height: number): Stands => { const r = surface!.getBoundingClientRect(), k = r.width / latest.current.scene.rect.w; return { x: r.left + feet.x * k, y: r.top + feet.y * k, high: height * k }; };
+    const inScene = ({ x, y, high }: Stands) => { const r = surface!.getBoundingClientRect(), k = r.width / latest.current.scene.rect.w; return { x: (x - r.left) / k, y: (y - r.top) / k, height: high / k }; };
+    seaSays(() => { const { x, feet, height } = home.at(driver.time.now()); return { ...inWindow({ x, y: feet }, height) }; });
+
     function draw() {
       end.drew();
       const now = latest.current, level = levelOf(now.motion()), reduced = level === "off", idle = !now.frozen && !reduced;
@@ -331,7 +352,7 @@ export function Crossing(props: StageProps) {
         feet = own ? at.feet : rig.feetY;
         const said = director.sampleOf(rig, stamp, { now: sea, reduced, idles: idle, level, scale: w / 1440 });
         // What Pip does in its place it does on the way to another.
-        const pose = own && page !== PAGE.fight ? { ...said, x: at.x, y: at.feet } : said;
+        const pose = own && (page !== PAGE.fight || home.moving(stamp)) ? { ...said, x: at.x, y: at.feet, ...(page === PAGE.covered && givenOver() ? { alpha: 0 } : {}) } : said;
         const rise = (pose.body?.rise ?? 0) * tall;
         // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
         const move = director.actAt(rig, stamp), act = move && show.plays(rig.who, move.name) ? move : null;
@@ -385,19 +406,16 @@ export function Crossing(props: StageProps) {
       const playing = replay.progress() !== null;
       const mood = moodNow(), before = page, held = now.frozen === true && now.holding?.() !== true;
       // Gone on with from the title, a fight has another water, and the title's was gone in one frame (filmed 2026-12-23).
-      if (before === PAGE.open && mood.page === PAGE.fight && !still && !held && !slept) { draw(); goesOver(surface!, host!); }
+      const hero = now.scene.figures.find((f) => f.id === HERO), flies = hero === undefined || mood.page === PAGE.covered || mood.page === before || still || held ? null : fliesTo(inWindow(hero.feet, hero.height));
+      if (before === PAGE.open && mood.page === PAGE.fight && !still && !held && !slept) { draw(); goesOver(surface!, host!, flies !== null); }
       page = mood.page;
       if (page === PAGE.fight && (before !== PAGE.fight || fought !== now.scene.backdrop)) {
         const was = driver.time.now();
-        driver = castOff();
+        driver = castOff(flies !== null);
         director = driver.director;
         // The new one's clock begins again, so nothing runs on from the old one's, but the dark a keeper comes out of.
         rises.moved(driver.time.now() - was);
-        if (!playing) {
-          rises.done();
-          // Met again as a run is taken up, a keeper comes as the others walk in.
-          if (!still && !held) for (const f of now.scene.figures) if (fromTheSea(f.art)) rises.rises(f.id, driver.time.now());
-        }
+        if (!playing) rises.done();
         weather = makeWeather(mood);
         home = makeHome();
         passage = makePassage();
@@ -414,10 +432,12 @@ export function Crossing(props: StageProps) {
       driver.place(now.scene, still, playing);
       // With nothing under way the fight stands as its numbers say, whatever end was told before it (a play undone).
       if (!playing) { weather.stand(driver.time.now(), mood); felled.clear(); rises.settle(); }
-      const hero = now.scene.figures.find((f) => f.id === HERO);
       silk.set(driver.time.now(), page === PAGE.fight ? hero?.mood?.["block"] ?? 0 : 0, still || held || !opened);
       // Under a page that comes over it Pip stays where it was: gone on with, it left the title in one frame (filmed 2026-12-23).
-      if (hero !== undefined && page !== PAGE.covered) home.set(driver.time.now(), hero, page === PAGE.open && before !== PAGE.covered && !still && !held);
+      if (hero !== undefined && page !== PAGE.covered) {
+        if (flies !== null) home.from(driver.time.now(), { ...inScene(flies.from), faces: before === PAGE.open ? -1 : 1 });
+        home.set(driver.time.now(), hero, flies !== null ? flies.ms : page === PAGE.open && before !== PAGE.covered && !still && !held ? GOES_MS : 0);
+      }
       weather.set(driver.time.now(), mood, still || held);
       for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
       if (!playing || !opened) {
@@ -525,6 +545,7 @@ export function Crossing(props: StageProps) {
     });
     return () => {
       active = false;
+      seaSays(null);
       graphics.stop();
       numbers.clear();
       unsubscribe();

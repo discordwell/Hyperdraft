@@ -10,6 +10,7 @@ import { later } from "../../../../packages/shell/src/app/later.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { paceOf } from "../pace.ts";
+import { carries } from "../passages.ts";
 import { useTurning } from "../turning.ts";
 import type { Standing } from "./figure.ts";
 import { castOver, standingIn } from "./figure.ts";
@@ -123,6 +124,7 @@ export function Painted({ of }: { readonly of: Picture }) {
       if (gone) return;
       const place = ref.current, lights = livesIn(of.key), moves = still || lights === null || place === null ? null : livingOver(canvas, lights, place.offsetWidth < 1000);
       place?.replaceChildren(canvas, ...(moves === null ? [] : [moves]), ...(cast === null ? [] : [cast]));
+      if (cast !== null && !still) carries(cast);
       // One that had to be painted first comes up out of the dark.
       if (performance.now() - asked > 60) for (const x of [canvas, moves, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
     }, () => {});
