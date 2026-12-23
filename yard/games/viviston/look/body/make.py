@@ -1,14 +1,17 @@
-# Another body for her, in one go: python look/body/make.py <name> <frame.png> [--shut <the same without openings.png>] [<what lies over it.png> ...]
-# Where her back is not whole yet, or there is no picture of her shut, `shut.py` makes both out of the painting.
-# `--shut` is where the leaves of her hatches are cut from (`look/hatch.ts`): `look/art/bays-<name>-shut.webp`. Without it the one that is there stays.
+# Another body for her, in one go: python look/body/make.py <name> <frame.png> [<what lies over it.png> ...]
+# What lies over her back stands beside the frame, on the same field: her armour as `doors` names it, and the plate of a cubicle, `plate-rose`; the larger ones (`-x2`) where they are there. They become `look/art/bays-<name>-shut.webp`, `-open.webp` and `-plate.webp`, and her body without posts `-bare.webp`.
 # Out of her painted frame and the numbers that came with it, `look/body/<name>.json`: `look/art/bays-<name>.webp` and `look/body/<name>.ts`. Nothing else in the game knows a number of her.
 # The frame has clear holes, or is painted on pure green. The numbers are in points of the frame, a rectangle by its left, top, right and bottom, in any order:
 #   size    may be left out: how large the frame was when the numbers were taken. Then a larger painting of the same frame does as well
 #   places  ten rectangles, two to a column: what stands in her. Open at the top or closed, that is read from the frame
-#   across  how many containers stand beside one another in a place, two high
+#   cubicles for each column, from her tail on, the four in it: two above, then two below, each time the one nearer her tail first
+#   crate   how wide and high a container is
+#   back    the line of her back, from her stern on, and `armour` the same with her doors shut
+#   doors   { shut, open }: the two pictures of what lies over her back
+#   bare    the same body without the posts in the middle of her bays, a picture beside the frame: a half that has become a machine is taken from it
+#   plate   how far the plate of a cubicle lies from the corner of that, and how large it is
 #   roots   above and below: [x, y, how broad she is there], where an arm leaves her
 #   wounds  five rectangles, one to a column: what is free at the foot of its rib, on her strip, where a blow opens her. Between two of them stand three pieces, side by side
-#   crate   may be left out: how wide and high a container is. Then so many stand side by side in each place, evenly, and none on another; else they are as large as two rows of them can be
 #   neck    may be left out: how far to the right the three pieces at the last post go. Without it there are four, as wide as those at the first
 #   stem    may be left out: rectangles on her tail, from her strip outwards, for more pieces than those
 #   hatch   a rectangle
@@ -67,39 +70,37 @@ def simple(points, off):
 def scaled(given, n):
     """The numbers in the dots of a frame that is so many times as large."""
     grow = lambda v: [grow(q) for q in v] if isinstance(v, list) else v * n
-    return {**given, **{k: grow(given[k]) for k in ('places', 'wounds', 'hatch', 'neck', 'stem', 'crate') if k in given}, **{k: {q: grow(v) for q, v in given.get(k, {}).items()} for k in ('roots', 'eyes')}}
+    return {**given, **{k: grow(given[k]) for k in ('places', 'cubicles', 'wounds', 'hatch', 'neck', 'stem', 'crate', 'back', 'armour', 'plate') if k in given}, **{k: {q: grow(v) for q, v in given.get(k, {}).items()} for k in ('roots', 'eyes')}}
 
 def main():
     body = sys.argv[1]; given = json.loads((LOOK / 'body' / f'{body}.json').read_text()); frame = keyed(sys.argv[2])
-    rest = sys.argv[3:]; closed = keyed(rest.pop(rest.index('--shut') + 1)).resize(frame.size, Image.LANCZOS) if '--shut' in rest else None
-    for path in rest:
-        if path != '--shut': frame = laid(frame, Image.open(path))
+    for path in sys.argv[3:]: frame = laid(frame, Image.open(path))
+    def beside(name): folder = Path(sys.argv[2]).parent; large = folder / f'{name}-x2.png'; return Image.open(large if large.exists() else folder / f'{name}.png').convert('RGBA')
     if 'size' in given:
         n = frame.width / given['size'][0]
         if abs(frame.height / given['size'][1] - n) > 0.01: sys.exit(f"the numbers are for a frame of {given['size']}, here is one of {frame.size}")
         given = scaled(given, n)
+    bare = keyed(Path(sys.argv[2]).with_name(given['bare'] + ('-x2' if sys.argv[2].endswith('-x2.png') else '') + '.png'))
     l, t, r, b = frame.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox(); s = WIDE / (r - l); high = round((b - t) * s)
-    picture = frame.crop((l, t, r, b)).convert('RGBa').resize((WIDE, high), Image.LANCZOS).convert('RGBA'); solid = np.asarray(picture)[..., 3] > 127
+    cut = lambda im: im.crop((l, t, r, b)).convert('RGBa').resize((WIDE, high), Image.LANCZOS).convert('RGBA'); picture = cut(frame); solid = np.asarray(picture)[..., 3] > 127
     X, Y = lambda x: round((x - l) * s), lambda y: round((y - t) * s)
     def room(q): x0, y0, x1, y1 = X(q[0]), Y(q[1]), X(q[2]), Y(q[3]); return {'x': (x0 + x1) / 2, 'y': (y0 + y1) / 2, 'wide': x1 - x0, 'high': y1 - y0}
     root = lambda q: {'x': X(q[0]), 'y': Y(q[1]), 'wide': round(q[2] * s)}
     panes = {k: [[(round((x - l) * s, 1), round((y - t) * s, 1)) for x, y in q] for q in given.get('eyes', {}).get(k, [])] for k in ('side', 'watch', 'arm')}
-    picture = glazed(picture, [q for k in panes for q in panes[k]])
+    picture, bare = (glazed(im, [q for k in panes for q in panes[k]]) for im in (picture, cut(bare)))
     places, wounds = sorted(map(room, given['places']), key=lambda p: -p['x']), sorted(map(room, given['wounds']), key=lambda p: -p['x'])
     if len(places) != 10 or len(wounds) != 5: sys.exit(f'ten places and five wounds are needed, here are {len(places)} and {len(wounds)}')
     columns = [dict(zip(('high', 'low'), sorted(places[2 * i:2 * i + 2], key=lambda p: p['y'])), wound=wounds[i]) for i in range(5)]
     above, below = (sorted(map(root, given['roots'][k]), key=lambda p: p['x']) for k in ('above', 'below'))
-    # Her back; over a place that is open at the top it goes on from wall to wall.
-    top = lambda x: int(np.argmax(solid[:, x])); first, last = max(0, int(min(above[0]['x'] - 40, columns[4]['high']['x'] - columns[4]['high']['wide'] / 2))), int(np.where(solid.any(0))[0][-1]) - 40
-    free = [x for x in range(first, last, 4) if solid[:, x].any() and not any(abs(x - c['high']['x']) < c['high']['wide'] / 2 and top(x) > c['high']['y'] - c['high']['high'] / 2 + 4 for c in columns)]
-    back = simple([(x, top(x)) for x in free], 3)
+    line = lambda k: simple([(X(x), Y(y)) for x, y in given[k]], 1.5); back, armour = line('back'), line('armour')
+    cubicles = [[room(q) for q in four] for four in given['cubicles']]
     # Her belly under each column, whatever hangs lower: a fin is not her belly.
     def ends(x, y):
         while y < high - 1 and solid[y, x]: y += 1
         return y
     for c in columns: c['belly'] = ends(int(c['low']['x']), int(c['low']['y'] + c['low']['high'] / 2) + 4)
     colour = np.asarray(picture)[..., :3] / 255; mean = lambda spots: [round(float(v), 2) for v in np.median([colour[y, x] for x, y in spots], axis=0)]
-    tones = given.get('tones') or {'dark': mean([(q['x'] - 10, q['y'] + 52) for q in above]), 'pale': mean([(q['x'], q['y'] - 40) for q in below[1:]] or [(int(c['wound']['x']), int(c['low']['y'])) for c in columns]), 'strip': mean([(int(c['low']['x']), int(c['wound']['y'])) for c in columns])}
+    tones = given.get('tones') or {'dark': mean([(q['x'], q['y'] + 40) for q in above]), 'pale': mean([(q['x'], q['y'] - 40) for q in below[1:]] or [(int(c['wound']['x']), int(c['low']['y'])) for c in columns]), 'strip': mean([(int(c['low']['x']), int(c['wound']['y'])) for c in columns])}
     # What does not agree with the picture is said, and written all the same.
     def part(q): x0, y0 = int(q['x'] - q['wide'] / 2), int(q['y'] - q['high'] / 2); return float(solid[max(0, y0):y0 + q['high'], max(0, x0):x0 + q['wide']].mean())
     for i, c in enumerate(columns):
@@ -109,14 +110,19 @@ def main():
     for name, all_, inward in (('above', above, 7), ('below', below, -7)):
         for q in all_:
             if not solid[min(high - 1, q['y'] + inward), q['x']]: print(f"root {name} at {q['x']}, {q['y']}: she is not there")
-    picture.save(LOOK / 'art' / f'bays-{body}.webp', quality=88, method=6, alpha_quality=95)
-    shut = LOOK / 'art' / f'bays-{body}-shut.webp'
-    if closed is not None: closed.crop((l, t, r, b)).convert('RGB').resize((WIDE, high), Image.LANCZOS).save(shut, quality=88, method=6)
+    for im, to in ((picture, ''), (bare, '-bare')): im.save(LOOK / 'art' / f'bays-{body}{to}.webp', quality=88, method=6, alpha_quality=95)
+    # What lies over her is cut out where it is, and may be higher than she is.
+    def over(name, to):
+        im = beside(name).resize(frame.size, Image.LANCZOS) if name != 'plate-rose' else beside(name); x0, y0, x1, y1 = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+        wide, tall = round((x1 - x0) * s), round((y1 - y0) * s); im.crop((x0, y0, x1, y1)).convert('RGBa').resize((wide, tall), Image.LANCZOS).convert('RGBA').save(LOOK / 'art' / f'bays-{body}-{to}.webp', quality=88, method=6, alpha_quality=95)
+        return {'picture': f'bays-{body}-{to}', 'x': X(x0) + wide / 2, 'y': Y(y0) + tall / 2, 'wide': wide, 'high': tall}
+    doors = {k: over(name, k) for k, name in given['doors'].items()}; over('plate-rose', 'plate')
+    (px, py), (pw, ph) = given['plate']; plate = {'x': round(px * s, 1), 'y': round(py * s, 1), 'wide': round(pw * s, 1), 'high': round(ph * s, 1)}
     say = lambda v: '[' + ', '.join(map(say, v)) + ']' if isinstance(v, (list, tuple)) else '{ ' + ', '.join(f'{k}: {say(q)}' for k, q in v.items()) + ' }' if isinstance(v, dict) else f"'{v}'" if isinstance(v, str) else f'{v:g}'
     row = lambda name, all_: f'  {name}: [],\n' if not all_ else f'  {name}: [\n' + ''.join(f'    {say(q)},\n' for q in all_) + '  ],\n'
     (LOOK / 'body' / f'{body}.ts').write_text("// Written by make.py out of her painted frame and its numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Painted = {\n"
-        + f"  picture: 'bays-{body}',{f' shut: {chr(39)}bays-{body}-shut{chr(39)},' if shut.exists() else ''} w: {WIDE}, h: {high}, across: {given['across']},\n  back: {say(back)},\n" + row('columns', columns) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
-        + (f"  crate: {{ wide: {round(given['crate'][0] * s)}, high: {round(given['crate'][1] * s)} }},\n" if 'crate' in given else '') + (f"  neck: {X(given['neck'])},\n" if 'neck' in given else '') + (row('stem', [room(q) for q in given['stem']]) if 'stem' in given else '')
+        + f"  picture: 'bays-{body}', bare: 'bays-{body}-bare', w: {WIDE}, h: {high},\n  back: {say(back)},\n  armour: {say(armour)},\n  doors: {say(doors)},\n  plate: {{ picture: 'bays-{body}-plate', {say(plate)[2:]},\n" + row('columns', columns) + row('cubicles', cubicles) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
+        + f"  crate: {{ wide: {round(given['crate'][0] * s)}, high: {round(given['crate'][1] * s)} }},\n" + (f"  neck: {X(given['neck'])},\n" if 'neck' in given else '') + (row('stem', [room(q) for q in given['stem']]) if 'stem' in given else '')
         + f"  hatch: {say(room(given['hatch']))},\n" + '  eyes: {\n  ' + ''.join(row(k, panes[k]).replace('\n  ', '\n    ') for k in panes).rstrip(' ') + '  },\n' + f"  tones: {say(tones)},\n}};\n")
     print(f'{WIDE} by {high} dots, {len(above)} roots above and {len(below)} below')
 

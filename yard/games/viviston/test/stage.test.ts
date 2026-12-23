@@ -15,9 +15,10 @@ import { does } from "../client/fight/foretell.ts";
 import { Givers } from "../client/fight/given.ts";
 import { lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
-import { keys, RULES, stacking, step } from "../fight/engine.ts";
+import { keys, RULES, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
-import { bayOf, frontOf, postOf, standsIn } from "../look/bays.ts";
+import { frontOf, postOf, standsAt } from "../look/bays.ts";
+import { bayAt, cargoIn } from "../rules/cubicles.ts";
 import { FLANK, SITS } from "../look/flank.ts";
 import type { Mark } from "../client/ship.ts";
 import { fights, footAt } from "../look/stand.ts";
@@ -818,22 +819,16 @@ test("a container is gripped itself, wherever it stands: its place is empty whil
   cargo = new Map();
 });
 
-test("in her open bays the box that can be taken is the highest of its bay, and what stands under her strip goes last, however many bays have become machines", async () => {
-  stacks = true;
-  for (const [bays, crates] of [[5, 16], [3, 9], [2, 9], [1, 4]] as const) {
-    cargo = new Map([...standsIn(FLANK.bays!, Array.from({ length: crates }, (_, i) => i), { open: bays })].map(([rack, { x, y }]) => [`box:${rack}`, { x, y }]));
-    const open = stacking(bays), s = { ...board({ hand: ["palm"], foes: ["picket"], crates, turn: 2 }), bays }; s.things.forEach((q, i) => { q.home = open[i % open.length]!; });
-    const stage = up(), seen = stage as unknown as { berths: ReadonlyMap<string, string> }; await lies(stage, s);
-    for (const bay of open) {
-      const boxes = s.things.filter((q) => q.home === bay).map((q) => seen.berths.get(q.id)!), highs = boxes.map((b) => (cargo.get(b) as Spot).y);
-      expect(boxes.map((b) => bayOf(Number(b.slice(4)), bays)), `${bays} bays, ${bay}`).toEqual(boxes.map(() => bay));
-      expect(highs, `${bays} bays, ${bay}, from the first that was stacked to the one that can be taken`).toEqual(highs.toSorted((a, b) => b - a));
-      const taken = s.things.filter((q) => q.home === bay && keys(K, s).includes(`grab:a0:${q.id}`)).map((q) => (cargo.get(seen.berths.get(q.id)!) as Spot).y);
-      expect(taken, `${bays} bays, ${bay}: a hand takes one, the highest`).toEqual([Math.min(...highs)]);
-    }
-    stage.dispose();
-  }
-  stacks = false; cargo = new Map();
+test("in her open bays a hand takes any container out of its own cubicle, and one that the fight stowed stands in the cubicle it got there", async () => {
+  stacks = true; const { bays } = FLANK, all = cargoIn(16, 0, 9), stood = (n: number): Spot => { const { x, y } = standsAt(bays!, n); return { x, y }; };
+  cargo = new Map([...all.slice(0, 9).map((n, i) => [`box:${i}`, stood(n)] as const), ...all.map((n) => [`cubicle:${n}`, stood(n)] as const)]);
+  const s: State = { ...board({ hand: ["palm", "palm"], foes: ["picket"], crates: 9, turn: 2 }), cubicles: all }; s.things.forEach((q, i) => { q.rack = all[i]!; q.home = bayAt(all[i]!); });
+  // The third stands in an empty cubicle now, and a wreck is stowed in the one that was its own.
+  const empty = all[9]!, third = s.things[2]!; third.rack = empty; third.home = bayAt(empty); s.things.push({ ...third, id: "w1", kind: "wreck", of: "picket", rack: all[2]!, home: bayAt(all[2]!) });
+  const stage = up(), seen = stage as unknown as { p(id: string): Spot; o: { her: { lifted: (gone: readonly string[]) => void } } }; let lifted: readonly string[] = []; seen.o.her.lifted = (gone) => { lifted = gone; }; await lies(stage, s);
+  for (const q of s.things) { expect(seen.p(q.id), q.id).toMatchObject(stood(q.rack!)); expect(keys(K, s), q.id).toContain(`grab:a0:${q.id}`); }
+  expect(lifted, "her own picture of the third is not drawn").toEqual(["box:2"]);
+  stage.dispose(); stacks = false; cargo = new Map();
 });
 
 test("a gun that loads says what it will fire and when, caught or not, and one that breaks this turn neither that nor what it scrapes", async () => {
