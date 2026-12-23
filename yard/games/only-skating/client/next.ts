@@ -1,8 +1,9 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page, one
 // at a time, so a story picture is there as its scene opens on a line of 60 to 90 KB a second; 2026-12-22): before a run
-// the introduction's; the cards of the deck; who stands on the act's map; the act's scenes in the order the map plays them, with the plate its pages
-// stand on; the cards a win or the shop may offer; each later act's scenes; and at the end every other picture a page
-// draws. A figure's poses beside its idle are the flat stage's alone (`?nowebgl`), so they are never fetched ahead.
+// the introduction's; the cards of the deck; who stands on the act's map; the act's scenes in the order the map plays
+// them, with the plate its pages stand on; the cards a win or the shop may offer; each later act's scenes; and at the end
+// every other picture a page draws. A figure's poses beside its idle are the flat stage's alone (`?nowebgl`), so they are
+// never fetched ahead.
 
 import type { ShellState } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";

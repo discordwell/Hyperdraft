@@ -6,8 +6,9 @@
 //   node games/only-skating/client/skin/render/wiki.ts <all | places | foes | people | front | new | key,key,...> [--draft]      from yard/
 //
 // It writes art-runs/yard-only-skating/final/vigil/wiki/place.<fight>.webp, and place.<fight>.small.webp for a list, and
-// foe.<foe>.webp, person.<who>.webp; and a sheet of each to look at in /tmp/wiki-pictures/. A set that is changed is drawn again by its fight's
-// key (`a1-bells`), a foe by his (`critic`). `new` is every one with no picture yet; --draft writes the sheets alone.
+// foe.<foe>.webp, person.<who>.webp; and a sheet of each to look at in /tmp/wiki-pictures/. A set that is changed is
+// drawn again by its fight's key (`a1-bells`), a foe by his (`critic`). `new` is every one with no picture yet; --draft
+// writes the sheets alone.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

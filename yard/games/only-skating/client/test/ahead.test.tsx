@@ -19,7 +19,7 @@ import { bossFoe, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, zineGeome
 import { spotsAhead } from "../sets-ahead.ts";
 import { spotOfFight } from "../spots.ts";
 import type { Model } from "../shape.tsx";
-import { caseAt, standsAt } from "../stop-figure.tsx";
+import { HER, caseAt, standsAt } from "../stop-figure.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
@@ -181,6 +181,11 @@ describe("the run page's view of the act ahead", () => {
     expect(known).toBeGreaterThan(3);
     expect(dark).toBeGreaterThan(0);
     expect(people.size).toBeGreaterThan(2);
+  });
+
+  it("has a picture of whoever may stand at a stop: one with none is drawn by skin/render/wiki.ts", () => {
+    const who = [{ art: HER }, { art: cutOut("many") }, ...["shop", "rest", "stash", "fight"].map((kind) => standsAt({}, kind)!), ...Object.values(game.content.cases).map((c) => standsAt(c, "fight")!)];
+    for (const { art } of who) expect(client.art.picture(art), art).not.toBeNull();
   });
 
   // The coins of one stop lay over the ring of the stop above them (2026-12-23): a ring is what is pressed.
