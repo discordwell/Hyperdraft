@@ -82,7 +82,7 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
 }
 
 /** The least an open part needs, and what it can have. */
-export const OPEN = { w: 230, h: 290 } as const;
+export const OPEN = { w: 250, h: 290 } as const;
 /**
  * A part among a few, with the room of a whole page: its picture stands on the sky itself, as large as the words leave it,
  * and only a thin frame says that it can be taken. Asked for by the lead, 2026-12-22: without a box behind the picture.

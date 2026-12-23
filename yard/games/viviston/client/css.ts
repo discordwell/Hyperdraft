@@ -20,9 +20,11 @@ export const CSS = `
 .hf-shade { background: linear-gradient(180deg, transparent 27%, ${T("night", 80)} 46%, ${T("night", 88)}); }
 [data-place="port"] .hf-shade { background: linear-gradient(180deg, transparent 12%, ${T("night", 76)} 34%, ${T("night", 86)}); }
 [data-place="title"] .hf-shade { background: linear-gradient(180deg, transparent 66%, ${T("night", 70)}); }
-:is([data-place="signal"], [data-place="seam"], [data-place="end"], [data-place="arrived"], [data-place="dark"]) .hf-shade { background: linear-gradient(180deg, transparent 12%, ${T("night", 78)} 44%, ${T("night", 86)}); }
+[data-place="signal"] .hf-shade, [data-place="seam"] .hf-shade { background: linear-gradient(180deg, transparent 12%, ${T("night", 78)} 44%, ${T("night", 86)}); }
 :is([data-place="quiet"], [data-place="graveyard"], [data-place="her"]) .hf-sky { opacity: .55; }
 [data-place="dark"] .hf-sky { filter: brightness(.7); }
+/* The two of her stand on clear night at the end, whatever lies behind them. */
+:is([data-place="end"], [data-place="arrived"], [data-place="dark"]) .hf-shade { background: radial-gradient(38% 52% at 74% 38%, ${T("night", 88)} 45%, transparent), linear-gradient(180deg, transparent 12%, ${T("night", 78)} 44%, ${T("night", 86)}); }
 .hf-place .star { fill: #dfe6ea; } .hf-place .hulk { filter: brightness(.62); } .hf-place .call { fill: var(--game-chalk); animation: hf-call 4s steps(1) infinite; } .hf-place .call.halo { fill: url(#hf-halo); } @keyframes hf-call { 0%, 12%, 24%, 60% { opacity: .2; } 6%, 18%, 30% { opacity: 1; } }
 
 .hf { position: absolute; inset: 0 auto auto 0; font-family: var(--font-body); font-size: 15px; line-height: 1.34; color: var(--game-bone); user-select: none; -webkit-user-select: none; }
@@ -149,7 +151,9 @@ export const CSS = `
 .hf-lines { display: flex; flex-direction: column; gap: .3em; } .hf-lines > [data-asks] { color: var(--game-cost); }
 /* Somebody's face, small. */
 .hf-photo { position: relative; display: block; flex: none; overflow: hidden; border-radius: 50%; background-color: #161c24; box-shadow: inset 0 0 0 1px ${T("bone", 30)}; } .hf-photo-back { display: grid; place-items: center; text-align: center; } .hf-photo-back b { max-width: 80%; font: 600 1em/1.15 var(--font-display); color: var(--game-ash); }
-.hf-foe-shape { display: block; background: currentColor; mask: no-repeat center / contain; }
+/* Two halves of one ship, out of line with each other. */
+.hf-wreck-of { position: relative; display: block; } .hf-wreck-of > * { position: absolute; inset: 0; } .hf-wreck-of > :first-child { clip-path: polygon(0 0, 47% 0, 41% 38%, 52% 61%, 44% 100%, 0 100%); transform: translate(-3%, 5%) rotate(var(--turn)); } .hf-wreck-of > :last-child { clip-path: polygon(47% 0, 100% 0, 100% 100%, 44% 100%, 52% 61%, 41% 38%); transform: translate(5%, -4%) rotate(calc(var(--turn) * -.7)); }
+.hf-organ > .hf-piece { width: 100%; height: 100%; padding: 9%; box-sizing: border-box; }
 .hf-hands { display: inline-flex; align-items: center; gap: 1px; } .hf-hands b { line-height: 1; }
 .hf-way { position: absolute; right: 6%; top: 5%; color: var(--game-rose); } .hf-way[data-way="metal"] { color: var(--game-cold); }
 .hf-words { position: absolute; left: 6.5%; right: 5%; bottom: 5%; display: flex; flex-direction: column; gap: .28em; overflow: hidden; }
@@ -198,7 +202,7 @@ export const CSS = `
  */
 .hf[data-page="aboard"] .hf-main { --bone: #ece5d8; --dim: #a3abb1; --does: #a9d3c6; --costs: #f0917f; color: var(--bone); font-family: Barlow, var(--font-body); }
 .hf-asked { position: absolute; left: 42px; right: 42px; top: 16px; display: flex; align-items: baseline; gap: 22px; } .hf .hf-asked h1 { font: 600 38px/1.1 Spectral, var(--font-display); } .hf-asked p { margin: 0; font-size: 18px; color: var(--dim); }
-.hf-askers { position: absolute; inset: 62px 34px 74px; display: grid; grid-template-columns: repeat(calc(var(--n) - 1), minmax(0, 620px)) minmax(0, 290px); grid-template-rows: minmax(0, 1fr) repeat(5, auto); justify-content: center; column-gap: 22px; }
+.hf-askers { position: absolute; inset: 82px 34px 100px; display: grid; grid-template-columns: repeat(calc(var(--n) - 1), minmax(0, 620px)) minmax(0, 290px); grid-template-rows: minmax(0, 1fr) repeat(5, auto); justify-content: center; column-gap: 22px; }
 .hf-askers > .hf-choice, .hf .hf-asker { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; min-width: 0; } .hf .hf-asker { width: 100%; padding: 0 8px; text-align: left; font: 400 18px/1.28 Barlow, var(--font-body); transition: opacity .2s; }
 /* They hang in the open: nothing under them, nothing round them but a little light. */
 .hf-lit { position: relative; min-height: 0; } .hf-lit::before { content: ""; position: absolute; inset: 6% -4% 2%; pointer-events: none; opacity: .55; background: radial-gradient(closest-side, rgb(169 201 214 / .17), rgb(169 201 214 / .06) 58%, transparent); transition: opacity .2s; }
@@ -239,7 +243,7 @@ export const CSS = `
 /* The end. */
 .hf-end { position: absolute; inset: 0 0 84px; } .hf-end > * { position: absolute; }
 .hf-told { left: 5%; top: 5%; bottom: 128px; width: 38%; display: flex; flex-direction: column; justify-content: center; } .hf-told h1 { font-size: 64px; line-height: 1; margin-bottom: 14px; } .hf-told h1 small { display: block; font-family: var(--font-body); font-size: 20px; line-height: 1.3; font-weight: 400; margin-top: 10px; color: var(--game-ash); } .hf-told p { font-size: 19px; line-height: 1.48; margin-top: 10px; } .hf-told .hf-scene { flex-shrink: 1; min-height: 110px; height: auto; width: 88%; max-width: none; margin: 4px 0 8px; }
-.hf-before { margin: 0; right: 7%; top: 4px; width: 35%; height: 29%; } .hf-before > span { display: block; width: 100%; height: 100%; background: no-repeat center / contain; filter: saturate(.6) brightness(.85); } .hf-before figcaption, .hf-after { font-size: 17px; color: var(--game-ash); } .hf-before figcaption { position: absolute; left: 0; top: 80%; } .hf-after { left: 53%; bottom: 128px; }
+.hf-before { margin: 0; right: 7%; top: 4px; width: 35%; height: 29%; } .hf-before > span { display: block; width: 100%; height: 100%; background: no-repeat center / contain; } .hf-before figcaption, .hf-after { font-size: 17px; color: var(--game-ash); } .hf-before figcaption { position: absolute; z-index: 1; left: 0; top: 84%; } .hf-after { left: 53%; bottom: 128px; }
 .hf-end > .hf-sums { left: 4%; right: 4%; bottom: 14px; }
 .hf-sums { list-style: none; margin: 0; padding: 18px 0 0; border-top: 1px solid ${T("bone", 16)}; display: flex; justify-content: center; align-items: center; gap: 40px; } .hf-sums li { display: flex; align-items: center; gap: 9px; } .hf-sums li > b { font-size: 38px; line-height: 1; } .hf-sums li > span { max-width: 110px; line-height: 1.15; } .hf-went em { max-width: 260px; }
 
