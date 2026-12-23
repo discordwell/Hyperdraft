@@ -21,7 +21,6 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { bagWords } from "../bag.tsx";
-import { script } from "../facts.tsx";
 import { PILE_OPENS } from "../fight.tsx";
 import { layerOf } from "../grid.tsx";
 import { Book, bookPageWords } from "../history.tsx";
@@ -41,6 +40,7 @@ import { AIM_WHY } from "../phone/play.tsx";
 import { BAR_H, FOOT, PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
 import { RAISE_LINE_TOUCH, TOUCH_SAYS, sayFor } from "../phone/words.tsx";
+import { script } from "./scripted.ts";
 
 /** The kit's four phones and the shell's shortest phone box. */
 const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];
