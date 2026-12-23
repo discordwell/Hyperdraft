@@ -41,7 +41,7 @@
     {
       "id": "course.stands",
       "by": "course",
-      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, Light the Room, a Glowworm Jar, an Ore Cart, a Fault Line and a Prospector's Lamp keep their block only for the Work they are laid. Then they stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights.",
+      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, Light the Room, Keld's Mark, a Glowworm Jar, an Ore Cart, a Fault Line and a Prospector's Lamp keep their block only for the Work they are laid. Then they stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights.",
       "kind": "behaviour",
       "examples": [
         "stands",
@@ -71,7 +71,7 @@
     {
       "id": "course.spike",
       "by": "course",
-      "text": "A spike stands and fires at every Work with no further act. It adds to its own number each time it fires, as Struck Lode does, or reads a count, as Light the Room, Raise the Fold and Temper do; never both, and neither has a top. It rings, and its noise goes on to the act's count.",
+      "text": "A spike stands and fires at every Work with no further act. It adds to its own number each time it fires, as Struck Lode does, or reads a count, as Light the Room, Raise the Fold and Temper do; neither has a top. It rings, and its noise goes on to the act's count.",
       "kind": "stacks",
       "examples": [
         "spike-grows",
@@ -105,7 +105,7 @@
     {
       "id": "course.temper-row",
       "by": "course",
-      "text": "Temper stands on its block for the fight. At every Work, every edge to its right fires 2 tiers higher for each edge there: 2 tiers with one edge, 4 with two, 6 with three. One laid on the seam's face to dig counts. Every Temper standing lifts, and their lifts add up. It rings as it is laid and in each Work it lifts an edge.",
+      "text": "Temper stands on its block for the fight. In the Work it is laid it lifts every edge to its right a tier. Each Work it has stood adds 6 tiers for each edge there: in its second Work 7 tiers with one edge, 13 with two, 19 with three; in its third 13, 25 and 37. One laid on the seam's face to dig counts. Every Temper standing lifts, and their lifts add up. It rings as it is laid and in each Work it lifts an edge.",
       "kind": "exact",
       "examples": [
         "temper-row",
@@ -125,7 +125,7 @@
     {
       "id": "course.behind",
       "by": "course",
-      "text": "On Hard, in the fights of Acts 2 and 3 where there is a hole behind Wren, from turn 3 on half of each blow a foe strikes comes from behind Wren, rounded down. That part meets her Guard first and no wall. The rest meets the Guard that is left, then her walls. Get Behind the Wall has her walls meet the whole blow. A hit that reaches past walls, a snap, a foe's bite at its block and what a foe does as it falls come from the front, whole.",
+      "text": "On Hard, in the fights of Acts 2 and 3 where there is a hole behind Wren, from turn 2 on half of each blow a foe strikes comes from behind Wren, rounded down. That part meets her Guard first and no wall. The rest meets the Guard that is left, then her walls. Get Behind the Wall has her walls meet the whole blow. A hit that reaches past walls, a snap, a foe's bite at its block and what a foe does as it falls come from the front, whole.",
       "kind": "exact",
       "examples": [
         "behind"
@@ -370,7 +370,7 @@
     {
       "id": "noise.held-back",
       "by": "noise",
-      "text": "Brace the Door holds what its own Work wakes until the next turn starts, and what waits with the boss for one turn. Nothing is held back twice.",
+      "text": "Brace the Door holds what its own Work wakes until the next turn starts, and what waits with the boss for one turn, if it fires before he has stepped in. Nothing is held back twice.",
       "kind": "exact",
       "examples": [
         "noise-held-back"
@@ -389,10 +389,11 @@
     {
       "id": "noise.waits",
       "by": "noise",
-      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise woke makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn 2. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes heavier by all of his levels, or he waits there himself. He does not wait past his act.",
+      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise woke makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss on turn 2, or as soon as he has lost half his health. What is left of that Work then lands on him, and he first acts in the next turn's foes' turn. If one hit takes all the health the boss has left, the fight is won and he never comes. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes heavier by all of his levels, or he waits there himself. He does not wait past his act.",
       "kind": "exact",
       "examples": [
-        "noise-waits"
+        "noise-waits",
+        "noise-waits-half"
       ]
     },
     {
@@ -417,7 +418,7 @@
     {
       "id": "course.forge-more",
       "by": "course",
-      "text": "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise Keld owes for nothing costs no ore, and is for a card below the metal of the act's own seams.",
+      "text": "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise the forge owes costs no ore, and is for a card below the metal of the act's own seams.",
       "kind": "exact",
       "examples": [
         "forge-step",
@@ -570,7 +571,7 @@
     },
     {
       "n": 12,
-      "text": "A spike stands or is set beside the course, rings, and has no top. Struck Lode fires at every Work with no further act and adds one to its number. Raise the Fold, Temper and Light the Room read a count and never grow with the Works that pass.",
+      "text": "A spike stands or is set beside the course, rings, and has no top. Struck Lode fires at every Work with no further act and adds one to its number. Raise the Fold and Light the Room read a count and never grow with the Works that pass; Temper reads one, and lifts more by it each Work it has stood.",
       "rules": [
         "course.spike",
         "course.fold-strike",
@@ -761,7 +762,7 @@
     },
     {
       "n": 29,
-      "text": "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires 2k tiers higher, k the edges to its right, whatever their metal; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
+      "text": "Temper stands on its block for the fight; at every Work every edge to its right fires 1 + 6kw tiers higher, k the edges to its right, whatever their metal, and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
       "rules": [
         "course.temper-row"
       ],

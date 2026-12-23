@@ -29,15 +29,14 @@
 // back on (story 7.1: "Ruth walks with him from here on, and she is in the shot"), the tenant at the back of his cell.
 // Each picture is the case's own plate (`bg/case/<id>`), a room of the Deep Cells.
 //
-// Words. Each piece's way in is its scene's opening, his own line, and its way out its close (L111), read here from the
-// bible, their one home. The middle room and the last guard post are come to by a row's scene, which says their way in.
+// Words. A fight says nothing (content/said.ts), and no scene stands between rooms (content/fights.ts `SCENES`).
 // A Hard room's stop on the plan names what is in it (`marks`), so the flag set when it is walked past names a thing the
 // player saw (ask T5-walked-hard).
 //
 // Numbers. The eight are the simulation's (synthesis 16.1); Act 1's own kinds are drafts in their band (act1/things.ts).
 // Every number here is a draft's; A6 tunes it.
 
-import type { ActDef, CaseDef, CaseId, CaseTier, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
+import type { ActDef, CaseDef, CaseId, CaseTier, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, Speaker, Way } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
@@ -51,6 +50,7 @@ import { ACT_ONE_ENEMIES, ACT_ONE_THINGS, actOneThingId } from "./things.ts";
 import { ACT_ONE_STEPS, cageStep } from "./steps.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
+import { saidIn } from "../said.ts";
 
 // ---- the things ----------------------------------------------------------------------------------------------------
 
@@ -106,10 +106,14 @@ export type Piece = {
   readonly hides?: readonly Foe[];
   /** What winds up in it after the first strikes a turn after it, so that no two blows land at once (`slotsOf`). */
   readonly inTurn?: true;
+  /** What winds up first takes two turns over it, not one. */
+  readonly slow?: true;
   /** The things its things call in, in order (`mech.cage.calls`: a move says the nth, and each comes once). */
   readonly calls?: readonly Foe[];
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
+  /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
+  readonly says?: string;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -130,7 +134,11 @@ const DRAINS_FLOOR: Way = { id: wayId("drains_floor"), at: 0.8 };
 const BLOCK_END: Way = { id: wayId("block_end"), at: 0.95 };
 /** The way the swarm comes in by: a hole in the back wall of Cell Nine. */
 const CELL_WALL: Way = { id: wayId("cell_wall"), at: 0.9 };
-/** The way the last guard and his moth come in by: the door at the back of the boiler room. */
+/** The way the second night guard comes in by: the door of the guard post. */
+const POST_DOOR: Way = { id: wayId("post_door"), at: 0.95 };
+/** The way the grey hands and the night guard come in by: the far end of the old wing. */
+const OLD_WING_END: Way = { id: wayId("old_wing_end"), at: 0.95 };
+/** The way the guards' moth comes in by: the door at the back of the boiler room. */
 const BOILER_DOOR: Way = { id: wayId("boiler_door"), at: 0.95 };
 
 /** Act 1's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_ONE.caseRows`). */
@@ -165,10 +173,6 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // Row 3 on: Ruth is back, behind him.
   // The guard riding the front chair, the second chair beside it.
   { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["chair", "chair", "guard"], people: [RUTH_BEHIND] },
-  // In order: two guards, then the third out of the back of the boiler room with the moth from their lamp.
-  // 2026-12-22: both wound up on turn one and hit for 15 on turn two, 30 together. The second hits on turn three now: on the
-  // same boards the room costs 7 health on Hard where it cost 10.
-  { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard"], inTurn: true, then: { things: ["guard", "moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
   // Two heaps of left shoes hopping out of the cupboard.
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what other people lost.
@@ -181,16 +185,22 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "padded", scene: "a1-padded", kind: "odd", things: ["tapper"], people: [RUTH_BEHIND] },
   // One hand long (content/one-more.ts): three in the open cage already, two asleep beside it.
   { key: "more", scene: "a1-more", kind: "odd", oneHand: "more", things: ["guard", "hands", "moth", "chair", "shoes"], people: [RUTH_BEHIND] },
-  // A thousand crates: the moths in front, the shoes hiding in a crate behind them.
-  { key: "crates", scene: "a1-crates", kind: "fight", things: ["moth", "moth", "shoes"], hides: ["shoes"], people: [RUTH_BEHIND] },
   // The hands on the mirror's frame, the moth on its glass.
   { key: "mirror", scene: "a1-mirror", kind: "odd", things: ["hands", "moth"], people: [RUTH_BEHIND] },
   // The grey hands out of the drain, the thing in gold behind them.
   { key: "wish", scene: "a1-wish", kind: "odd", things: ["hands", "gold"], people: [RUTH_BEHIND] },
-  // The middle room: things crowding round the last shut locker, where Gus is (he is met after the fight, a1-locker).
+  // The middle room, one of three a run (2026-12-23): it was The Night Shift's Lockers in every run. From the same starts,
+  // on Hard, each costs a careful player what the Lockers do, within 3 health. What each asks:
+  // The Night Shift's Lockers, who goes in first: the hands hold the moth, the moth follows whoever goes, the chair rolls on.
   { key: "lockers", scene: "a1-mid", kind: "middle", things: ["chair", "hands", "moth"], people: [RUTH_BEHIND] },
-  // The Third Chair, the guard riding it.
-  { key: "third_chair", scene: "a1-third-chair", kind: "fight", things: ["third_chair", "guard"], people: [RUTH_BEHIND] },
+  // The Barricade, the bars before the scare: each guard shuts the door as soon as anybody runs in. In order: two guards,
+  // then the moth off their lamp. 2026-12-22: both wound up on turn one and hit for 15 on turn two, 30 together. The
+  // second hits on turn three now. 2026-12-23: a third guard came with the moth, and from the Lockers' own starts (60 Hard
+  // fights) that cost a player with habits 8 health more than the Lockers do. Without him it costs 1 more.
+  { key: "barricade", scene: "a1-barricade", kind: "middle", things: ["guard", "guard"], inTurn: true, then: { things: ["moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
+  // A Thousand Crates, which card at what: every second one misses the shoes, and nobody can see them. The moths are in
+  // front, the shoes hiding in a crate behind them.
+  { key: "crates", scene: "a1-crates", kind: "middle", things: ["moth", "moth", "shoes"], hides: ["shoes"], people: [RUTH_BEHIND] },
   // The probe's two Hard fights (content/keys.ts `FIGHT_KEYS`): cases of the pack, never dealt (A4 r3; LN703).
   { key: "eyes", scene: "a1-isolation", kind: "probe", things: ["eyes", "moth"], people: [RUTH_BEHIND] },
   { key: "monitor", scene: "a1-monitor", kind: "probe", things: ["monitor", "guard"], people: [RUTH_BEHIND] },
@@ -205,21 +215,27 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The same thing in both doorways: two of it, side by side. A plain fight since A4 r3.
   { key: "pair", scene: "a1-pair", kind: "fight", things: ["twin", "twin"], people: [RUTH_BEHIND] },
   { key: "gym", scene: "a1-gym", kind: "fight", things: ["guard", "shoes", "shoes"], people: [RUTH_BEHIND] },
-  // The thing in the old wing, alone at its bars.
-  { key: "years", scene: "a1-years", kind: "odd", things: ["old_wing"], people: [RUTH_BEHIND] },
-  // The last guard post, by Cell Nine: what moved into the Grey Man's empty cell. In order: the hands, then the swarm out
-  // of the wall behind them (2026-12-22: the three at once hit for 21 on the first turn, whatever he did; and the two
-  // hands' wound-up blows landed together on the second, 26 to 38, so each strikes on a turn of its own).
+  // The last guard post, one of three a run (2026-12-23): it was Cell Nine in every run. What each asks:
+  // Cell Nine, few cards: every card he plays feeds the swarm. What moved into the Grey Man's empty cell, in order: the
+  // hands, then the swarm out of the wall behind them (2026-12-22: the three at once hit for 21 on the first turn,
+  // whatever he did; and the two hands' wound-up blows landed together on the second, 26 to 38, so each strikes on a turn
+  // of its own).
   { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands"], inTurn: true, then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
+  // The Third Chair, who goes in last: every door that shuts without it, it rams him, and the guards shut one as soon as
+  // anybody runs in. In order: it, a chair and a night guard, then the next guard. It was the chair and the guard alone,
+  // after Two Chairs, and one run in a hundred and seventy met it.
+  { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["third_chair", "chair", "guard"], inTurn: true, then: { things: ["guard"], via: POST_DOOR }, people: [RUTH_BEHIND] },
+  // Ten Thousand Years, a wall a day ahead: only bars that stood before this turn hold the thing in the old wing. It takes
+  // two turns to uncurl, so the wall he puts up on the first can stand before it hits him. In order: the thing, then
+  // grey hands and a night guard. Alone it cost a careful player 9 health less than Cell Nine does, and with a guard and a
+  // moth after it 8 less.
+  { key: "years", scene: "a1-years", kind: "post", things: ["old_wing"], slow: true, then: { things: ["hands", "guard"], via: OLD_WING_END }, people: [RUTH_BEHIND] },
   // The stair: the Grey Man at the end of the block, alone; Ruth behind him. 2026-12-22: two hall moths stood with him, so
   // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
   // health. His field is the room's question now.
-  { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey"], people: [RUTH_BEHIND] },
+  { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey"], says: "Don't mind me.", people: [RUTH_BEHIND] },
 ];
-
-/** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
-export const SAID_BY_ROW: readonly PieceKind[] = ["middle", "post"];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss", probe: "elite" };
 
@@ -276,16 +292,13 @@ function slotsOf(p: Piece): EnemySlot[] {
     }
     if (!windsUp(k)) throw new Error(`content/act1: ${p.key} has ${k} hit on turn one past what a room may, and it has no way to wind up`);
     now.wound += 1;
-    return { ...slot, opensWith: hides ? waitIds(k) : windUpIds(k, p.inTurn === true && now.wound > 1) };
+    return { ...slot, opensWith: hides ? waitIds(k) : windUpIds(k, now.wound > 1 ? p.inTurn === true : p.slow === true) };
   });
 }
 
 function caseOf(p: Piece): CaseDef {
   const s = sceneOf(p.scene);
   const id = pieceCaseId(p);
-  const his = (line: Scene["opening"]): string | null => (line?.by === "player" ? line.text : null);
-  const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
-  const told = his(s.close);
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_ONE_STEPS.find((x) => x.piece === p.key);
@@ -305,7 +318,7 @@ function caseOf(p: Piece): CaseDef {
     tier: TIER[p.kind],
     street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: p.then === undefined ? [] : [p.then.via] },
-    opening: opening === null ? null : { who: HERO, says: opening },
+    opening: saidIn(p, foeId(p.things[0])),
     people: p.people ?? [],
     enemies: slotsOf(p),
     waves: p.then === undefined ? [] : [{ enemies: [slot(p.then.things[0]), ...p.then.things.slice(1).map(slot)], turn: null, via: p.then.via.id }],
@@ -315,7 +328,6 @@ function caseOf(p: Piece): CaseDef {
     rival: null,
     onClose: [],
     followUps: [],
-    ...(told === null ? {} : { told }),
     ...(marks === null ? {} : { marks }),
   };
 }
@@ -368,44 +380,6 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
   }),
 );
 
-// ---- the scenes by row ----------------------------------------------------------------------------------------------
-
-/** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). */
-function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
-  const out: EndingSlot[] = [];
-  for (let i = 0; i < lines.length; i += 2) {
-    const two = lines.slice(i, i + 2).map(lineOf);
-    const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    out.push([{ when: [], panel: `scene/${key}`, says }]);
-  }
-  return out;
-}
-
-/** The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. */
-const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
-
-/** The lines a room's scene says before its fight: its way in, then its lines up to the first after the fight. */
-function beforeTheFight(s: Scene): StoryLine[] {
-  const lines = s.lines ?? [];
-  const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-  return [...(s.opening === undefined ? [] : [s.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
-}
-
-/**
- * The scenes played as he comes to a row, whatever room he takes there: the bible's Act 1 scenes between rooms (Cell
- * One, which plays with Nan's three trophies after the first fight, `firstChoice` in content/index.ts; Shut Out at row 2, the End Locker at row 6, right after the middle room every path runs through, and
- * Ninety at the Rest row under the stair), and the middle room's and the last guard post's ways in. The call is not
- * among them: the bible tells it once, as the intro's third picture.
- * 2026-12-11, beast LN119, the maintainer: "The call is told once, as the intro's third picture, where the bible puts it;
- * the first row's scene does not say it again."
- */
-const SCENE_SOURCES: readonly (readonly [Scene, readonly StoryLine[]])[] = [
-  ...story.scenes.filter((s) => s.act === 1 && s.slot === "office").map((s) => [s, s.lines ?? []] as const),
-  ...ACT_ONE_PIECES.filter((p) => SAID_BY_ROW.includes(p.kind)).map((p) => sceneOf(p.scene)).map((s) => [s, beforeTheFight(s)] as const),
-];
-
-const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([s, lines]): RowScene => ({ id: s.key, act: 1, row: rowOf(s), panels: panelsOf(s.key, lines) })).sort((a, b) => a.row - b.row);
-
 // ---- the act's closing ------------------------------------------------------------------------------------------------
 
 /**
@@ -415,19 +389,27 @@ const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([s, lines]): RowScene => 
  * own scene (`a2-open`, act two's), so the seam closes one act and sets up the next (B5.14-seams).
  */
 const CLOSING_LINES: readonly StoryLine[] = sceneOf("a1-close").lines ?? [];
-/** Its pictures as the client's fixture tells them (client/fixtures.ts `cutscene`): `scene/a1-close`, the style's act-one close. */
-const CLOSING: readonly EndingSlot[] = panelsOf("a1-close", CLOSING_LINES);
+/** Its lines two to a picture (`EndingSays` holds at most two). Its pictures as the client's fixture tells them (client/fixtures.ts `cutscene`): `scene/a1-close`, the style's act-one close. */
+const CLOSING: readonly EndingSlot[] = (() => {
+  const out: EndingSlot[] = [];
+  for (let i = 0; i < CLOSING_LINES.length; i += 2) {
+    const two = CLOSING_LINES.slice(i, i + 2).map(lineOf);
+    const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
+    out.push([{ when: [], panel: "scene/a1-close", says }]);
+  }
+  return out;
+})();
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------
 
 /**
  * The people the act's rooms and scenes show or give a line, by the bible's role, named as the cast names them (as
- * content/map.ts named them): Nan, the Director, Ruth, Gus and the Thing from the Bottom, and the tenant, who stands in
+ * content/map.ts named them): the Director, Ruth, Gus and the Thing from the Bottom, and the tenant, who stands in
  * his cell and says nothing.
  */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper"]);
-  for (const l of [...SCENE_SOURCES.flatMap(([, lines]) => lines), ...CLOSING_LINES]) roles.add(l.by);
+  for (const l of CLOSING_LINES) roles.add(l.by);
   const cast = [...roles]
     .filter((r) => r !== "player" && r !== "narrator" && SPEAKING_THINGS[r] === undefined)
     .map((role) => {
@@ -490,7 +472,6 @@ export const ACT_ONE: {
   readonly people: readonly PersonDef[];
   readonly flags: readonly FlagDef[];
   readonly passed: Readonly<Record<CaseId, FlagId>>;
-  readonly scenes: readonly RowScene[];
   readonly caseRows: Readonly<Record<CaseId, number>>;
   readonly follows: Readonly<Record<CaseId, CaseId>>;
   readonly kinds: typeof KINDS;
@@ -503,7 +484,6 @@ export const ACT_ONE: {
   people: PEOPLE,
   flags: FLAGS,
   passed: LOOSE,
-  scenes: SCENES,
   caseRows: CASE_ROWS,
   follows: FOLLOWS,
   kinds: KINDS,
