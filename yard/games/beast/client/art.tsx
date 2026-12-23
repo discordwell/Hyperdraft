@@ -54,6 +54,7 @@ import { unstanced } from "./skin/foe-acts.ts";
 import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen } from "./skin/leaving.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
+import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
 import { BOSSES_LATER } from "./acts.ts";
 import { actOneThingId } from "../content/act1/things.ts";
@@ -800,14 +801,11 @@ function plan(act: number): Drawn {
 
 // ---- the host's face, the story's pictures, a card's and a trophy's ----------------------------------------------------
 
-/** The host's face for the bar's ring and his pin on the plan: his mop, two small eyes, the grin of square teeth. */
-const face: Drawn = (size) => {
-  const mop = inked("M50 8C72 6 92 22 92 46C98 56 94 70 88 76C90 88 80 94 70 92C62 98 38 98 30 92C20 94 10 88 12 76C6 70 2 56 8 46C8 22 28 8 50 8Z", PALETTE.plum, 2.4);
-  const tips = stroke("M26 26C34 20 42 18 50 18M56 17C66 19 74 23 80 30", PALETTE.plumLight, 2.6);
-  const grin = inked("M26 64C36 76 64 76 74 64C72 80 62 86 50 86C38 86 28 80 26 64Z", PALETTE.paper, 2) + stroke("M37 68v12M46 70v14M55 70v14M64 68v12", PALETTE.ink, 1.4);
-  const stick = inked("M80 20L92 14L95 20L83 26Z", PALETTE.pink, 1.6);
-  return svg(size, flat(box(0, 0, 100, 100), PALETTE.tileLight) + mop + tips + grin + eye(38, 46, 5, PALETTE.hedge, 0) + eye(62, 46, 5, PALETTE.hedge, 0) + stick, "0 0 100 100", "xMidYMid slice");
-};
+/**
+ * The host's face for the bar's ring, his pin on the plan and his channel's mark: a photograph of the figure his fights
+ * show (art/face.ts). Regression (2026-12-23): it was a round mop drawn by hand, another Beast than the one below it.
+ */
+const face: Drawn = (size) => svg(size, `<image href="${hisFace}" width="100" height="100"/>`, "0 0 100 100", "xMidYMid slice");
 
 /**
  * A person of the cast in a scene's stand-in where the style painted none: a coat, a head, the hair, in their own colours
