@@ -61,7 +61,7 @@ import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
-import { HIM, landsAt, roomOf, thingAt } from "./aim.ts";
+import { HIM, landsAt, plateUnder, roomOf, thingAt } from "./aim.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
 import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, NextUp, ThingLine, STAMPS, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
@@ -2485,6 +2485,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // Over what it can't go to it is grey (asked 2026-12-23).
         draw={(f, w, h) => <span style={{ display: "block", ...(astray && carries !== null ? { filter: "grayscale(1) brightness(0.72)" } : {}) }}><Card face={f} w={w} h={h} /></span>}
         clear={(over) => (over !== null && over !== DROP.stage ? 0.72 : false)}
+        foot={(held) => (pressed === null ? null : plateUnder(l, pressed, held, typeof playsOn === "number" ? playsOn : null, on))}
         faceOf={(uid) => {
           const h = held.hand.find((x) => x.uid === uid);
           return h === undefined ? null : faceOf(h, h.uid, o);
