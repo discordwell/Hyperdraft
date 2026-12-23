@@ -1,6 +1,6 @@
 // The rules on the shared table: core.mjs, ships.mjs and foes.mjs in the words of the door (README.md).
 import { DRILLED, NOTES, WORDS } from './words.mjs'
-import { ACTS, BY_ACT, FIGHTS, MATCHES } from './road.mjs'
+import { ACTS, BY_ACT, FIGHTS, MATCHES, TRADES } from './road.mjs'
 import { B, CARDS, FOES, PARTS, ROWS, RULES, W, armorAt, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, inRubble, inWake, lay, lineOf, listen, marksOf, newFight, plain, pull, ring, shuffle, smallOf, wheel } from './core.mjs'
 import { fallsOf } from './foes.mjs'
 import { PARTS_OF, besideFoe, fits, homes, hullOf, mark, mayOut, nearest, out, partOf, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
@@ -33,7 +33,7 @@ export { MATCHES }
 export const CAPTAIN_OF = {}; for (const f of MATCHES) { FOES_OF[f.id] = f.foes ?? []; PLACE_OF[f.id] = f.rubble; CAPTAIN_OF[f.id] = f.captain }
 /** What the run takes from here: ../../run/README.md. */
 export const ROAD = {
-  trades: ['Small Craft', 'Escorts', 'Ordnance'],
+  trades: TRADES,
   cards: {
     fighters: [0, 'plain'], bombers: [0, 'plain'], drones: [0, 'plain'], scramble: [0, 'plain'], lead: [0, 'seldom'], guard: [0, 'seldom'], aboard: [0, 'seldom'], again: [0, 'old'],
     corvette: [1, 'plain'], tug: [1, 'plain'], boat: [1, 'plain'], grapple: [1, 'plain'], frigate: [1, 'seldom'], tender: [1, 'seldom'], decoy: [1, 'seldom'], ahead: [1, 'seldom'], seal: [1, 'plain'], destroyer: [1, 'old'], over: [1, 'old'],
@@ -67,7 +67,7 @@ export const guess = (from, seed) => { const s = clone(from); s.seed = Math.imul
 
 // ---------------------------------------------------------------- places
 /** Every place told out of the window (core.mjs) as a place on the board, wherever it stands in v. */
-const PLACES = new Set(['cell', 'cells', 'from', 'line', 'shadow', 'wake', 'rubble', 'own', 'beside', 'next'])
+const PLACES = new Set(['cell', 'cells', 'from', 'line', 'shadow', 'sweeps', 'wake', 'rubble', 'own', 'beside', 'next'])
 const told = (s, v, place = false) => (Array.isArray(v) ? (place && typeof v[0] === 'number' ? [v[0] + s.ox, v[1] + s.oy] : v.map((q) => told(s, q, place))) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, told(s, q, PLACES.has(k) || (k === 'at' && Array.isArray(q)))])) : v)
 const outer = (s, b) => ROWS[b % 3].map((t) => cell(s, t, b < 3 ? -1 : 1))
 const beside = (s, b) => [1, 2].flatMap((n) => ROWS[b % 3].map((t) => cell(s, t, (b < 3 ? -1 : 1) * (1 + n)))) // a ship goes out beside a bay: the ice there takes the press as well
@@ -231,7 +231,7 @@ function greatOf(s, a, his) {
   return {
     id: his ? 'him' : 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 }, armor: armorOf(s, a, his ? 'him' : 'me'), then: { at: then.at, face: then.face, cells: B.cells(then).map((c) => [...c]) },
     parts: s.parts.map((id) => ({ id, on: STANDS[id].slice(0, 2), piece: STANDS[id][2] })), speed: s.speed,
-    ready: { port: ready(0), starboard: ready(3) }, orders, fires: !!s.fire, full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] : cellsIn(go.swept), wake: his ? [] : s.wake.map((i) => [i % W, Math.floor(i / W)]),
+    ready: { port: ready(0), starboard: ready(3) }, orders, ...(his || over(s) ? {} : { cone: cone(s, { x: then.at[0], y: then.at[1], face: then.face }, true) }), fires: !!s.fire, full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] : cellsIn(go.swept), wake: his ? [] : s.wake.map((i) => [i % W, Math.floor(i / W)]),
     bays: s.bays.map((c, b) => ({ bay: b, side: b < 3 ? 'port' : 'starboard', cells: outer(s, b), at: cell(s, ROWS[b % 3].reduce((x, y) => x + y) / ROWS[b % 3].length, b < 3 ? -1 : 1), ...holds(s, a, c, b, his) })),
     guns: { port: [0, 1, 2].map((b) => look(s, b)), starboard: [3, 4, 5].map((b) => look(s, b)) },
   }

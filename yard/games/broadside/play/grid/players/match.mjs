@@ -129,7 +129,9 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   // 3. deeper
   if (how.far > 2 && how.last) { const few = list.slice(0, how.last); for (const p of few) yield* judge(p, how.far); list.splice(0, few.length, ...few.sort((a, b) => b.v - a.v)) }
   // 4. one way
-  const p = list[0], w = p.mine[drawn(M.mixed(s), p.odds.rows)]; return { keys: M.real(s, [...p.keys, ...(w ? [`wheel:${w}`] : [])]), v: p.v, plan: p, steps }
+  const p = list[0], shown = p.keys.findIndex((k) => k.startsWith('card:') && M.shows(s.hand.find((c) => c.uid === k.split(':')[1])?.id))
+  if (shown >= 0) { const c = M.clone(s), keys = M.real(s, p.keys.slice(0, shown + 1)); for (const k of keys) M.act(c, k); const then = yield* thinking(M, c, T, how, first); return { ...then, keys: [...keys, ...then.keys], steps: steps + then.steps } } // a card that shows others brings what nobody could know: he sees them and thinks again
+  const w = p.mine[drawn(M.mixed(s), p.odds.rows)]; return { keys: M.real(s, [...p.keys, ...(w ? [`wheel:${w}`] : [])]), v: p.v, plan: p, steps }
 }
 thinking.stats = { ends: 0 }
 /** One of the rows, by a number out of what only this chair knows. A row with less than one in six is not taken: it was only tried on the way to the odds. */

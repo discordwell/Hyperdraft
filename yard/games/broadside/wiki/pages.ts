@@ -1,5 +1,6 @@
 // What the game says of itself, a page for each thing: the turn, its words, every card, part, foe, stop and signal. All of
-// it is read from the tables the rules read, so a new card has its page the day it is written, and no strategy goes in.
+// it is read from the tables the rules read, so a new card has its page the day it is written. No strategy goes in, but for
+// the one sentence of what a captain asks (the lead, 2026-12-23).
 // The shell's Rules draw these (content/index.ts `ask`), and wiki/build.ts draws them as one page beside the game.
 
 import type { AskPage } from "../../../packages/wiki/src/registry.ts";
@@ -8,10 +9,10 @@ import { fight, run } from "../content/run.ts";
 import { FOES } from "../play/grid/shadow/core.mjs";
 import { WORDS } from "../play/grid/shadow/words.mjs";
 import { ACTS, RARE, SIGNALS, YARD } from "../play/run/table.mjs";
-import { cardId, partId, plan, signalLines } from "./plan.ts";
+import { captainId, cardId, partId, plan, shipOf, signalLines } from "./plan.ts";
 import { terms } from "./terms.ts";
 
-export type Shelf = "turn" | "words" | "cards" | "parts" | "foes" | "stops" | "signals";
+export type Shelf = "turn" | "words" | "cards" | "parts" | "captains" | "foes" | "stops" | "signals";
 export type Page = AskPage & { readonly shelf: Shelf; /** The heading it stands under on its shelf. */ readonly under?: string; readonly lines: readonly string[] };
 
 const { ROAD } = fight;
@@ -34,13 +35,19 @@ const cardPage = (id: string): Page => {
 };
 const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, `${YARD.price[size]} steel in a Foundry.`] });
 const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [`Size ${f.size}. Hits for ${f.hits}. ${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text] });
+const captainPage = (id: string, act: number): Page => {
+  const c = run.captain(id);
+  return page({ id: captainId(id), kind: "foe", title: c.name, shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...(c.stays ? ["He holds the end of the act and does not get away."] : [])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
+};
 
 /** Every page, in the order it stands on its shelf. */
 export const PAGES: readonly Page[] = [
   page({ id: "u:turn", kind: "rule", title: "How a turn goes", shelf: "turn", lines: WORDS.turn }),
+  page({ id: "u:match", kind: "rule", title: "Against a captain", shelf: "turn", lines: WORDS.match }),
   ...terms.terms.map((t) => page({ id: `t:${t.id}`, kind: "term", title: t.name, shelf: "words", short: t.short, lines: t.page })),
   ...[...Object.keys(ROAD.cards), "jammed"].map(cardPage),
   ...Object.entries(run.PARTS).map(partPage),
+  ...ACTS.flatMap((_, act) => [...run.act(act).captains, ...run.act(act).end].map((id) => captainPage(id, act))),
   ...Object.entries(FOES).map(foePage),
   ...plan.stops.map((s) => page({ id: `u:stop-${s.id}`, kind: "rule", title: s.name, shelf: "stops", lines: [...(s.gives ?? []), ...(s.id === "yard" ? [`Sells up to ${YARD.parts} parts: ${YARD.price.small} steel for a small one, ${YARD.price.great} for a great one.`] : [])] })),
   ...Object.entries(SIGNALS).map(([id, s]) => page({ id: `u:signal-${id}`, kind: "rule", title: s.name, shelf: "signals", lines: [...signalLines(s), actsOf((a) => s.acts.includes(a))] }, ["u:stop-signal"])),
