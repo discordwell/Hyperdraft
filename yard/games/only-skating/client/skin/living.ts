@@ -115,11 +115,14 @@ export function cityLives(where: Where): { readonly root: T.Group; draw(light: {
   const beam = new T.Mesh(beamGeometry(), beamMat), patch = new T.Mesh(new T.PlaneGeometry(2, 2), patchMat);
   beam.frustumCulled = patch.frustumCulled = false;
   root.add(beam, patch);
-  root.visible = false;
+  beamMat.uniforms['uOpacity']!.value = patchMat.uniforms['uOpacity']!.value = 0;
+  // In the stage's first picture it is drawn with no light in it: what draws it is made ready there, not as it first goes by.
+  let ready = false;
   return {
     root,
     draw(light, time) {
-      root.visible = light !== null;
+      root.visible = light !== null || !ready;
+      ready = true;
       if (light === null) return;
       const { at, n } = light, fade = eventEnvelope(at), side = n % 2 === 0 ? -1 : 1, place = (n * .618) % 1;
       const lit = (bright: number, patchy: number) => { beamMat.uniforms['uOpacity']!.value = bright*fade; patchMat.uniforms['uOpacity']!.value = patchy*fade; };

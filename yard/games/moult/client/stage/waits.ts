@@ -5,6 +5,7 @@
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import type { StatusChip } from "../../../../packages/shell/src/game.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
+import { ANY } from "../../mechanics/moult.ts";
 import type { ThingView } from "../../mechanics/things.ts";
 
 const chip = (glyph: string, n: number, title: string, tip: string, state = false): StatusChip => ({ glyph, n, title, tip, ...(state ? { shown: "none" as const } : {}) });
@@ -17,6 +18,12 @@ const HINGE: Readonly<Record<NonNullable<ThingView["door"]>, string>> = {
   used: "It has held once. It will not hold again in this fight.",
 };
 
+/** On whom the King's Leg comes down as the fight stands: each blow of the turn may move it, so its sign lies with whoever that is. */
+export function underLeg(under: number | string | null | undefined, who: "her" | number): StatusChip[] {
+  const on = who === "her" ? (under === "her" ? "you" : under === "cast" ? "your cast" : null) : under === who ? "it" : null;
+  return on === null ? [] : [chip("scratches", 1, "Under the leg", `As it stands, the King's leg comes down on ${on}.`, true)];
+}
+
 export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<EncounterView, "nextTurn">): StatusChip[] {
   const out: StatusChip[] = [];
   if (v.due > 0) out.push(chip("wDue", v.due, "Waited long enough", `${v.due} damage lands as this turn ends, unless you moult.`));
@@ -28,7 +35,8 @@ export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<Encounter
   if (v.next.hits > 1) out.push(chip("wTwice", v.next.hits, "More hits", `Your next attack hits ${v.next.hits} times.`));
   if (v.slip > 0) out.push(chip("slip", v.slip, "Misses", more(v.slip, "The next hit on you misses.", "The next % hits on you miss.")));
   if (v.decoys > 0) out.push(chip("decoy", v.decoys, "An empty shell", more(v.decoys, "The next hit that would reach you finds an empty shell.", "The next % hits that would reach you find an empty shell.")));
-  if (v.better > 0) out.push(chip("wBetter", v.better, "A limb instead", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.")));
+  if (v.better >= ANY) out.push(chip("wBetter", 1, "A limb instead", "Every hit that would get past your Shell this turn takes a limb and no health, while you have one to spare.", true));
+  else if (v.better > 0) out.push(chip("wBetter", v.better, "A limb instead", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.")));
   if (v.halved) out.push(chip("wHalf", 1, "Behind the hurdle", "Foes do half damage this turn, as long as you stay Soft.", true));
   if (v.roped) out.push(chip("wRope", 1, "Tied to the cast", "Your attacks hit twice while the cast stands.", true));
   if (v.boundless) out.push(chip("wBoundless", 1, "No end to it", "Your shell holds any amount.", true));

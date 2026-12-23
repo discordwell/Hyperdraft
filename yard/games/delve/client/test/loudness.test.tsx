@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { LOUD, integrated, mix, moments, truePeak, type Session } from "../../../../tools/audio/session.ts";
+import { LOUD, integrated, loudest, mix, moments, truePeak, type Call, type Session } from "../../../../tools/audio/session.ts";
 import type { Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { BEDS } from "../../audio/beds.ts";
 import { SOUNDS, type DelveSound } from "../../audio/cues.ts";
@@ -13,6 +13,8 @@ import { COURSE } from "../../mechanics/types.ts";
 import { audioOf } from "../audio.ts";
 import { heard, type Heard } from "../blow-sounds.ts";
 import type { DelveEvent } from "../shape.tsx";
+import { knocks, takeBeds } from "../skin/quiet.ts";
+import { KNOCK } from "../skin/title.ts";
 
 const PLAYED = JSON.parse(readFileSync(join(import.meta.dirname, "../../audio/session.json"), "utf8")) as Session & { readonly settings: Settings };
 
@@ -58,4 +60,27 @@ it("keeps its ladder: the heaviest blow, a heavy one, what is won, a plain blow,
   over("block 2", "block 1", 0);
   for (const [a, b] of [["block 4", "block 2"], ["block 7", "block 4"], ["last of 3", "block 2"], ["last of 8", "block 7"], ["last of 8", "last of 3"], ["block 1", "card.draw"]] as const) over(a, b, 0.5);
   expect(wrong).toEqual([]);
+});
+
+// 2026-12-23, as asked of the knock on the title, which was hardly heard: "at least 6 dB over the title's bed in the eighth of a
+// second it falls in, the first knock and the ones after it, and if that needs the bed to step back for a moment, let it".
+it("lets the knock on the title be heard: 6 dB over the music it falls on, which steps back under it and comes again", async () => {
+  // The harp's loudest strokes stand so far over the level its bed is built at: one eighth of a second in thirty is louder (its
+  // built file, measured; the bed here is a stand-in that never swells).
+  const STROKES = 6;
+  const AT = 4000, cue = { snap: false, replay: -1, seq: -1 }, blows: SoundAsk[] = [], bed: Call[] = [[0, "setBeds", ["home"]]];
+  takeBeds({ end: () => {}, again: () => {}, sink: (dB, after = 0) => void bed.push([AT, "giveWay", dB, after]), play: (a) => {
+    blows.push(a);
+    bed.push([AT, "giveWay", a.dip ?? 0, a.after ?? 0]);
+  } });
+  knocks(KNOCK.blows.map((ms) => ms + KNOCK.ahead));
+  const ms = AT + 4000;
+  const [alone, under] = [await mix(AUDIO, { ms, calls: blows.map((a): Call => [AT, "ask", a, cue, 0, 1, 0]) }, PLAYED.settings), await mix(AUDIO, { ms, calls: bed }, PLAYED.settings)];
+  const at = (x: typeof alone, from: number, long = 125) => loudest(x.map((c) => c.slice(Math.round(from * 48), Math.round((from + long) * 48))));
+  expect(blows).toHaveLength(KNOCK.blows.length);
+  for (const { after } of blows) expect(at(alone, AT + after!) - at(under, AT + after!) - STROKES).toBeGreaterThan(6);
+  // The music is back within a second and a half of the last, and was never gone.
+  const before = at(under, AT - 500), last = AT + blows.at(-1)!.after!;
+  expect(before - at(under, last + 1500)).toBeLessThan(1);
+  expect(before - at(under, last)).toBeLessThan(13);
 });

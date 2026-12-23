@@ -1,0 +1,132 @@
+// A card is a sticker, wherever it stands (docs/yard/only-skating/frame.md 3): cut out round its picture, a bone edge
+// round it in its rarity's ink, the picture first, then its cost and name on black, then its rule on cream. The cut says
+// the kind: a dome is a spin, a slanted rail a grind, knuckles a hand trick, a halfpipe a flip; a card of two kinds is cut
+// by both, half and half, and a card of none is square.
+//
+// The face is the shell's (ui/card/Card.tsx), which fits its words and its picture to its size; the page's sheet only
+// lays its parts in this order and cuts it out, so every card is a sticker at once: in the hand, on a shelf, in the deck,
+// in an explanation. When the shell takes a card's outline from the game (`CardSlots.cut`), this sheet goes there.
+//
+// The outline is measured in shares of the card's width (`cqw`, the card being the container), so one rule cuts every size.
+
+import type { Kind } from "../mechanics/types.ts";
+import { KINDS } from "../mechanics/types.ts";
+import { STICKER } from "./skin/inks.ts";
+
+/** A point of an outline's top: `x` along it from 0 to 1, `y` down from it in shares of the sticker's width. */
+type Point = readonly [x: number, y: number];
+
+const steps = (n: number, of: (t: number) => Point): readonly Point[] => Array.from({ length: n + 1 }, (_, i) => of(i / n));
+/** A point of a cubic curve through four. */
+const curve = (a: Point, b: Point, c: Point, d: Point) => (t: number): Point => {
+  const u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t] as const;
+  return [k[0] * a[0] + k[1] * b[0] + k[2] * c[0] + k[3] * d[0], k[0] * a[1] + k[1] * b[1] + k[2] * c[1] + k[3] * d[1]];
+};
+
+/** The top of each kind's sticker, left to right, over a width of `w` shares of the card's (a card of two kinds has each over half of it). */
+const TOP: Readonly<Record<Kind, (w: number) => readonly Point[]>> = {
+  spin: () => [...steps(9, curve([0, 0.206], [0.08, 0.069], [0.247, 0], [0.5, 0])), ...steps(9, curve([0.5, 0], [0.753, 0], [0.92, 0.069], [1, 0.206])).slice(1)],
+  grind: () => [[0, 0], [0.16, 0], [1, 0.182]],
+  flip: () => [[0, 0], ...steps(12, curve([0.2, 0], [0.24, 0.242], [0.76, 0.242], [0.8, 0])), [1, 0]],
+  hands: (w) => {
+    const n = w === 1 ? 4 : 2, deep = 0.103;
+    return Array.from({ length: n }, (_, i) => steps(7, curve([i / n, deep], [i / n, -0.35 * deep], [(i + 1) / n, -0.35 * deep], [(i + 1) / n, deep])).slice(i === 0 ? 0 : 1)).flat();
+  },
+};
+const ROUND = 0.06;
+const corner = (turn: (t: number) => Point): readonly Point[] => steps(4, turn);
+const PLAIN: readonly Point[] = [...corner((t) => [ROUND * (1 - Math.cos((t * Math.PI) / 2)), ROUND * (1 - Math.sin((t * Math.PI) / 2))]), ...corner((t) => [1 - ROUND * (1 - Math.sin((t * Math.PI) / 2)), ROUND * (1 - Math.cos((t * Math.PI) / 2))])];
+
+/** The kinds a sticker is cut by, each once, in the page's one order; at most the first two, so each half can be read. */
+export const cutKinds = (symbols: readonly Kind[]): readonly Kind[] => KINDS.filter((k) => symbols.includes(k)).slice(0, 2);
+/** A cut's name on the page (`data-cut`): its kinds, "plain" for none. */
+export const cutName = (symbols: readonly Kind[]): string => cutKinds(symbols).join("-") || "plain";
+
+const topOf = (kinds: readonly Kind[]): readonly Point[] =>
+  kinds.length === 0 ? PLAIN : kinds.flatMap((k, i) => TOP[k](1 / kinds.length).map(([x, y]): Point => [(i + x) / kinds.length, y]));
+
+const num = (n: number): string => String(Math.round(n * 100) / 100);
+/** The outline as a `clip-path`; `unit` is what a hundredth of the sticker's width is written in. */
+export function cutPath(kinds: readonly Kind[], unit = "cqw"): string {
+  const r = ROUND * 100;
+  const top = topOf(kinds).map(([x, y]) => `${num(x * 100)}% ${num(Math.max(0, y) * 100)}${unit}`);
+  const foot = [...steps(4, (t) => [Math.cos((t * Math.PI) / 2), Math.sin((t * Math.PI) / 2)]).map(([c, s]) => `calc(100% - ${num(r * (1 - c))}${unit}) calc(100% - ${num(r * (1 - s))}${unit})`), ...steps(4, (t) => [Math.sin((t * Math.PI) / 2), Math.cos((t * Math.PI) / 2)]).map(([s, c]) => `${num(r * (1 - s))}${unit} calc(100% - ${num(r * (1 - c))}${unit})`)];
+  return `polygon(${[...top, ...foot].join(", ")})`;
+}
+
+/** The outline of a sticker `w` by `h` px as a line to draw. */
+export function cutLine(kinds: readonly Kind[], w: number, h: number): string {
+  const r = ROUND * w, top = topOf(kinds).map(([x, y]) => `${num(x * w)} ${num(Math.max(0, y) * w)}`);
+  return `M${top.join(" L")} L${num(w)} ${num(h - r)} Q${num(w)} ${num(h)} ${num(w - r)} ${num(h)} L${num(r)} ${num(h)} Q0 ${num(h)} 0 ${num(h - r)} Z`;
+}
+
+/** The cut's top alone, for the picture inside a fixed card's second edge. */
+const topPath = (kinds: readonly Kind[]): string => `polygon(${[...topOf(kinds).map(([x, y]) => `${num(x * 100)}% ${num(Math.max(0, y) * 100)}cqw`), "100% 100%", "0 100%"].join(", ")})`;
+
+/** Every cut there is: none, one kind, two. */
+const CUTS: readonly (readonly Kind[])[] = [[], ...KINDS.map((k) => [k]), ...KINDS.flatMap((a, i) => KINDS.slice(i + 1).map((b) => [a, b]))];
+
+/** How tall a sticker is by its cost, as a share of a trick's that costs 1: the dearer, the taller. */
+const TALL: readonly number[] = [0.945, 1, 1.083, 1.167];
+export const tallBy = (cost: number | null): number => TALL[Math.max(0, Math.min(TALL.length - 1, cost ?? 1))]!;
+/** The same in a row that holds `h`, on a page: the dearest fills it, and the others are a little less short of it, for their words. */
+export const tallIn = (h: number, cost: number | null): number => Math.round((h * (1 + tallBy(cost))) / (1 + TALL.at(-1)!));
+
+/** How far askew a card lies, in degrees: up to 1.2 either way, always the same for the same card. */
+export const askew = (uid: number): number => ((((uid * 2654435761) >>> 0) % 25) - 12) / 10;
+
+const CARD = ".card:has(> div > .card-bar)";
+const FACE = `${CARD} > div:has(> .card-bar)`;
+/** One drawn by its spine: what it gives stands on it as signs. */
+const SPINE = `${CARD}:has(> [data-card-marks])`;
+
+export const STICKERS = `
+.card { --cut: ${cutPath([])}; --cut-top: ${topPath([])}; }
+${CUTS.slice(1).map((k) => `.card:has([data-cut="${k.join("-")}"]) { --cut: ${cutPath(k)}; --cut-top: ${topPath(k)}; }`).join("\n")}
+${CARD} { --card: var(--game-tape); --on-card: var(--game-tape-ink); --card-frame: var(--game-tape-line); --edge: var(--game-bone); container-type: inline-size; isolation: isolate; rotate: var(--askew, 0deg); }
+${CARD}[data-rarity="uncommon"] { --edge: var(--rarity-uncommon); }
+${CARD}[data-rarity="rare"] { --edge: var(--rarity-rare); }
+${CARD}[data-selected="true"] { outline: none; --edge: var(--focus); }
+${CARD}[data-selected="true"]:not([data-upgraded]) > div:has(> .card-bar) { inset: 3.4cqw !important; }
+/* The edge is the cut in its ink, and the face the same cut a little smaller on it. A shadow lies under its square part. */
+${CARD}::before { content: ""; position: absolute; inset: 0; background: var(--edge); clip-path: var(--cut); }
+${CARD} > svg:first-child { inset: 24cqw auto auto 1cqw !important; width: 98cqw !important; height: calc(100% - 24cqw) !important; border-radius: 6cqw; box-shadow: 0 2cqw 4cqw var(--shadow); z-index: -1; }
+${CARD} > svg:first-child > path, ${CARD} > [data-rarity-mark] { display: none; }
+${FACE} { inset: 2cqw !important; gap: 0 !important; background: var(--card); clip-path: var(--cut); }
+/* One that is fixed has a second edge inside the first. */
+${CARD}[data-upgraded]::after { content: ""; position: absolute; inset: 1.7cqw; background: var(--game-ink); clip-path: var(--cut); }
+${CARD}[data-upgraded] > div:has(> .card-bar) { inset: 2.7cqw !important; background: var(--edge); padding: 1.7cqw; z-index: 1; }
+${CARD}[data-upgraded] :is(.card-window, [data-spine-picture]) { clip-path: var(--cut-top); }
+${CARD}[data-upgraded] .card-text { background: var(--card); border-radius: 0 0 4cqw 4cqw; }
+/* The picture, then the cost and the name, then the rule. */
+${CARD} .card-window { order: 0; border: none; border-radius: 0 !important; margin-bottom: 0 !important; background: var(--game-ink); }
+${CARD} .card-window img { width: 100% !important; height: 100% !important; object-fit: cover; object-position: 50% 40%; }
+${CARD} .card-bar { order: 1; position: relative; padding: 0.8cqw 3cqw !important; gap: 3.4cqw !important; border-radius: 0 !important; background: var(--game-ink); color: var(--game-bone); }
+${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
+${CARD} .card-text > div { text-wrap: balance; font-size: calc(1em * var(--words-grow, 1)); }
+/* A term is as large as the words round it, on a card and on a strip of tape. */
+[data-words="rules"] .kw { font-variant-caps: normal; letter-spacing: normal; }
+${CARD} .card-text .kw { border-bottom: 1.5px dotted var(--card-frame); }
+/* The cost is a wheel. */
+${CARD} .card-cost { border: none; color: var(--game-ink); background: ${STICKER.wheel}; }
+${CARD} .card-cost[data-playable="false"] { filter: none; color: var(--game-ink); background: ${STICKER.wheelOff}; }
+${CARD} .card-also { z-index: 2; background: var(--game-ink); color: var(--game-bone); }
+${CARD} .card-bar::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 100cqw; background: inherit; }
+/* One with no room for its rule, in a fan or on a phone, has its picture all the same, and on the cream what it gives, as signs. */
+${SPINE} .card-window { visibility: visible !important; height: 46% !important; }
+${SPINE} > :is([data-spine-picture], [data-card-signs]) { display: none; }
+${SPINE} > [data-card-marks] { left: 3cqw !important; top: calc(46% + 28px) !important; bottom: 2cqw !important; z-index: 2; flex-flow: row wrap !important; place-content: center !important; gap: 1px 7px !important; color: var(--on-card); }
+/* One whose name is in sight is seen whole, and what it gives stands across it. A phone's is lower, and so is its picture. */
+[data-named] > ${SPINE} > [data-card-marks] { width: auto !important; right: 3cqw !important; }
+[data-form="phone"] ${SPINE} .card-window { height: 34% !important; }
+[data-form="phone"] ${SPINE} > [data-card-marks] { top: calc(34% + 26px) !important; bottom: 1cqw !important; gap: 0 8px !important; }
+/* A kind's sign on cream is its ink, darker. */
+${KINDS.map((k) => `${CARD} [data-card-marks] [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
+/* No card is read at under 16 px (lead, 2026-12-23): one whose words had to go lower grows under the pointer. */
+@media (hover: hover) {
+  [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover { z-index: 4; }
+  [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover > button { scale: 1.2; transform-origin: 50% 100%; transition: scale var(--grab) ease-out, translate var(--grab) ease-out; }
+}
+/* Held, or looked at in a fan, it straightens. */
+[data-fan]:is(:hover, :focus-visible) .card, .card[data-selected="true"], [data-peek] .card { rotate: 0deg; }
+`;
