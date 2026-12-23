@@ -11,7 +11,7 @@ export const inTheGap = (s: Pick<CageState, "inCage" | "foes">): number | undefi
 
 export const moth: Foe = {
   // Why it flies in, in one sentence (as asked, 2026-12-23: one with 3 of 8 Fright ran in too, and a player had no idea why).
-  says: () => "It flies into the cage right behind anything that runs in, however little Fright it has, so have the bars up first.",
+  says: () => "It flies into the cage right behind anything that runs in, however little Fright it has.",
   slipsSays: "It flies in behind anything that runs in. The last moth in slips out of a door you hold.",
   more: [
     "It brings no extra push.",
