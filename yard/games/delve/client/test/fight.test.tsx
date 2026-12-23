@@ -1105,10 +1105,11 @@ describe("a fight's opening", () => {
                 expect(b.x + b.w, at).toBeLessThanOrEqual(l.rim.x);
                 expect(b.px, at).toBeGreaterThanOrEqual(18);
                 // In the sky it is over every foe's marks, a row of them 40 px tall with their names on.
-                const sky = openingSky(l, o);
+                const bodies = l.figures.map((f) => figureBox(f, 1)), sky = openingSky(l, o, bodies);
                 if (sky !== null) {
                   expect(sky.y, at).toBeGreaterThanOrEqual(l.stage.y);
-                  for (const f of l.figures.slice(1)) expect(sky.y + sky.h, `${at}: ${f.id}'s marks`).toBeLessThanOrEqual(f.intent.y - 40);
+                  // Over his marks, or beside him and them.
+                  for (const [i, f] of l.figures.entries()) if (i > 0) expect(sky.y + sky.h <= f.intent.y - 40 || sky.x + sky.w <= Math.min(bodies[i]!.x, f.intent.x - 60) || sky.x >= Math.max(bodies[i]!.x + bodies[i]!.w, f.intent.x + 60), `${at}: ${f.id} and his marks`).toBe(true);
                 }
                 // With a line at the room's foot it stands at the top, clear of it, or the line waits for it to go
                 // (2026-12-22, 1728 by 934: the first fight's line lay over "Wolves at the Door").
