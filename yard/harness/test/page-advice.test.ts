@@ -30,7 +30,7 @@ describe("what a game's words, sound and scenes lack", () => {
   it("names two acts with nothing shown between them, and none that a closing, an opening or a scene on the map joins", () => {
     const act = stub.content.acts[0]!;
     const acts = (over: readonly object[]) => over.map((o, i) => ({ ...act, act: i + 1, ...o }));
-    expect(scenesAdvice(withContent({ acts: acts([{}, {}, { opening: [[{}]] }]) })).map((f) => f.message)).toEqual(["no scene between acts 1 and 2"]);
+    expect(scenesAdvice(withContent({ acts: acts([{}, {}, { opening: [[{}]] }]) })).map((f) => f.message)).toEqual([expect.stringMatching(/^its content shows no scene between acts 1 and 2 \(/)]);
     expect(scenesAdvice(withContent({ acts: acts([{ closing: [[{}]] }, {}]) }))).toEqual([]);
     expect(scenesAdvice(withContent({ acts: acts([{}, {}]), map: { scenes: [{ act: 2, row: 0 }] } }))).toEqual([]);
   });

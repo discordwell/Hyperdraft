@@ -5,7 +5,7 @@
 //   credits   something the game takes from elsewhere and does not credit on its page or in its wiki, or credits that no
 //             button reaches. The licences ask for it
 //   sound     a game that has a table of its sounds and gives its page none of them
-//   scenes    two acts with no scene between them
+//   scenes    two acts between which the content shows no scene
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -68,7 +68,7 @@ export function wordsAdvice(game: Game): readonly Fault[] {
   return workshopFaults(playerStrings(game)).map((f) => ({ code: "words", path: f.path, message: `${f.message}, and a player reads it` }));
 }
 
-/** Two acts between which nothing is shown: no closing of the one, no opening of the other, no scene on its map's first row. */
+/** Two acts between which the content shows nothing: no closing of the one, no opening of the other, no scene on its map's first row. */
 export function scenesAdvice(game: Game): readonly Fault[] {
   const acts = game.content.acts ?? [];
   const bare = acts.slice(1).flatMap((next, i) => {
@@ -76,7 +76,7 @@ export function scenesAdvice(game: Game): readonly Fault[] {
     const shown = (from.closing ?? []).length > 0 || (next.opening ?? []).length > 0 || (game.content.map?.scenes ?? []).some((x) => x.act === next.act && x.row === 0);
     return shown ? [] : [`${from.act} and ${next.act}`];
   });
-  return bare.length === 0 ? [] : [{ code: "scenes", path: "the story", message: `no scene between acts ${bare.join(", nor between ")}` }];
+  return bare.length === 0 ? [] : [{ code: "scenes", path: "the story", message: `its content shows no scene between acts ${bare.join(", nor between ")} (one the client draws by itself is not read here)` }];
 }
 
 export function soundAdvice(m: Manifest, audio: unknown): readonly Fault[] {
