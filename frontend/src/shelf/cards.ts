@@ -35,7 +35,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Polish: what has grown stands in the light first', at: '2026-12-23T09:05:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Polish: a blocked attack glances off a pane of light', at: '2026-12-23T08:52:00Z' } },
+    news: { said: 'Polish: their cards show their pictures at once', at: '2026-12-23T09:45:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'New: a first lesson, up to the first night', at: '2026-12-23T09:02:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
