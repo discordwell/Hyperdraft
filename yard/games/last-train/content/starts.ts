@@ -76,10 +76,7 @@ function standing(game: Game, start: Start): Game {
     stood = true;
     train.hooks.turnStart?.(es, s);
   };
-  // It is named for its fight and opens on it, whatever act that stands in: no chart waits before it (content/map.ts `waits`).
-  const map = game.content.map;
-  const content = map === undefined ? game.content : { ...game.content, map: { ...map, waits: map.waits?.filter((w) => w !== "acts") ?? [] } };
-  return { ...game, content, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: { ...train, hooks: { ...train.hooks, turnStart } } } } };
+  return { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: { ...train, hooks: { ...train.hooks, turnStart } } } } };
 }
 
 /** Each start as the text game opens it (`--start <id>`): its state on a seed and a difficulty. */
