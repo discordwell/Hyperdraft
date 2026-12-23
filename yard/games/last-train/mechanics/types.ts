@@ -153,7 +153,7 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "devil" | "herd";
  * - `herd`: felled, it stampedes and costs Daisy `stampede` health; still standing as the fight ends, `spared` cows ride
  *   with her for the rest of the run.
  * - `calls`: the foe its `call` brings, one at a time. `then`: the foe that comes in its place once it has fallen and no
- *   foe stands (the Devil, aboard), with what that foe starts with. One a fight.
+ *   foe stands (the Devil, aboard), on her back carriage, with what that foe starts with. One a fight.
  * - `keeps`: the foe its `hook` takes carriages for: it holds what it took until it falls, and that foe has Strength for
  *   each held (`hangmanStep`). A foe with the part `hook` holds what it took for the `hangman`, and says no `keeps`.
  * - `mends`: as it moves, each `model` still standing is back at full health, for as much of its own (the Company Town).
@@ -534,7 +534,8 @@ export type RoadRun = {
  * - `still`: the train makes no pass as the turn starts, for that was promised away.
  * - `tip`, `cut`, `kick` (card, flatcar): a foe tips a carriage off the rails, cuts the back one off, or kicks one loose: told
  *   in place of `loose` (`leave`'s `told`). `saved` (card, flatcar): a carriage takes a whole hit and is destroyed by it.
- *   `freeze` (card, flatcar): a foe stops one for the next pass.
+ *   `worn` (card, flatcar; n the damage it took, 0 where it can't be destroyed now): it stands where a foe's word would have
+ *   destroyed it. `freeze` (card, flatcar): a foe stops one for the next pass.
  * - `halve` (n the Heat lost): a foe lets half your boiler out. `turned` (n the carriages): the train is turned end for end.
  * - `gather` (card, flatcar; none for the cab): every cow aboard another carriage or in the cab leaves its place for there; how
  *   many climb aboard is told next, as `cows` or `cab`. Quiet, as `firing` is.
@@ -544,7 +545,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
@@ -587,6 +588,8 @@ export type TrainTuning = {
   /** 3.7, fork F4 and LN285: a hit car is knocked loose if any of the hit passes Block (`loose`), or holds `hold` before it is (`hold`). */
   readonly carHit: "loose" | "hold";
   readonly hold: number;
+  /** What a foe's word that destroys a carriage deals one that `holds` in its place (run.ts `wreck`). */
+  readonly wreck: number;
   /** 10.1, fork F6: what the hook holds is back after the fight (`fight`), lost for the run (`run`: ask T3-lose-for-run), or lost with its flatcar (`flatcar`). The engine hits `hangmanStep` harder for each card held. */
   readonly hook: "fight" | "run" | "flatcar";
   readonly hangmanStep: number;
