@@ -272,7 +272,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   let cold = 3;
   { const all = new THREE.Scene(); all.add(sore, discs); renderer.compile(all, cam); all.clear(); }
 
-  let hot = 0;
+  /** how hot she is in a fight before anything has happened in it */
+  const REST = 0.4; let hot = 0;
   function frame(t: number, dt: number): void {
     let moving = false;
     for (const l of lives.values()) {
@@ -296,8 +297,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     }
     if (moving) shadowAge = 99;
     // what she does and what is done to her makes her hot, at once; her leaves carry it off slowly
-    let hard = Math.max(0.35 * holds.length, 0.9 * (1 - (now - blowAt) / 0.6)); for (const l of lives.values()) hard = Math.max(hard, 1.4 * l.flash);
-    hot += (clamp(hard) - hot) * (1 - Math.exp(-dt * (hard > hot ? 7 : 0.5))); common['work']!.value = opts.still ? 0 : hot;
+    let hard = Math.max(foldTo * REST, 0.35 * holds.length, 0.9 * (1 - (now - blowAt) / 0.6)); for (const l of lives.values()) hard = Math.max(hard, 1.4 * l.flash);
+    hot += (clamp(hard) - hot) * (1 - Math.exp(-dt * (hard > hot ? 7 : 0.5))); common['work']!.value = opts.still ? foldTo * REST : hot;
   }
   /** metal has struck home: she feels it */
   function seats(l: Life): void {
