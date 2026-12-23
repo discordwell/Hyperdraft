@@ -15,7 +15,6 @@ import type { Spot } from "../client/fight/arms-types.ts";
 import { known, learnt } from "../client/fight/teach.ts";
 import { Wreck } from "../client/fight/wreck.tsx";
 import { lettersIn } from "../client/fit.ts";
-import type { Stand } from "../client/her-layer.tsx";
 import { her, placeOf } from "../client/her-layer.tsx";
 import { Box, Mark } from "../client/marks.tsx";
 import type { AskOf, Props } from "../client/parts.tsx";
@@ -31,7 +30,7 @@ import type { HandSpot } from "./hold-lay.ts";
 import { layOf } from "./hold-lay.ts";
 import type { Sized } from "./row.ts";
 import { partIn } from "./parts.ts";
-import { lies } from "./stand.ts";
+import { standsOf } from "./stand.ts";
 
 /** Where a thing can be pulled to, and what comes of it there. */
 type Goal = "ribs" | "mouth" | "racks";
@@ -154,11 +153,6 @@ export function HeldPage(props: Props) {
       </div>
     </Page>
   );
-}
-/** Where she fought, a little lower: there her hands have room over her. */
-function standsOf(box: Props["box"]): Stand {
-  const at = lies(box), { w, h } = box.size;
-  return { ...at, y: h * 0.605, w: w * (isPhone(box) ? 0.7 : 0.74) };
 }
 /** Whether this is one of the first two times that the page is there. */
 function useFirst(there: boolean): boolean {

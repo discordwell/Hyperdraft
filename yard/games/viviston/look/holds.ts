@@ -4,3 +4,5 @@ import { url } from './art.ts';
 /** From below, its fingers up: it has a thing by its left edge, or turned over by its right one. */
 export const HOLD = { w: 416, h: 558, wrist: { x: 141, y: 496 }, half: 70, pinch: { x: 313, y: 236 } };
 export const holds = (front: boolean): string => url(front ? 'hold-up-front' : 'hold-up');
+/** Open and empty, upright: a hand that has nothing yet, or that wants nothing (asked for so, 2026-12-23). */
+export const EMPTY = { hand: { w: 360, h: 641, wrist: { x: 225, y: 595 }, half: 56, pinch: { x: 180, y: 250 } }, src: url('hand-empty') };
