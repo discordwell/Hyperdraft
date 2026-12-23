@@ -8,6 +8,7 @@
 
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import { figureOf } from "../../skin/roster.ts";
+import { bedIn } from "../../skin/shore.ts";
 import { OUT_OF, readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
@@ -278,6 +279,8 @@ export class Scene {
   /** What of a body the water shows (cast.ts `slice`). */
   slice: Cast["slice"] = () => null;
   box: Cast["box"] = () => null;
+  /** The bed under this hunt's water, as that colours it. */
+  bed = bedIn("blue", null);
   /** What moves of the rules of the Bottom's hunts (bottom.ts). */
   readonly bottom: BottomNow = newBottom();
   /** What the replay has told so far of what the hunter's rule counts and of her places; between replays the board's own. */
