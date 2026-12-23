@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { tongue } from "../content/index.ts";
+import { bestFurther, HABITS } from "../players/captain.ts";
 import { loose } from "../rules/dice.ts";
 import type { RunState } from "../rules/types.ts";
 import { ARMS } from "../content/arms.ts";
@@ -566,13 +567,22 @@ describe("ifeoma", () => {
   it("calls letting go no act", () => {
     expect(wounds(night(press(board({ ...o, foes: [shoots(shot(2, 5))] }), "drop:a0")))[2]).toBe(0);
   });
-  it("asks that it is never two turns running, but not On the Knee; on a Lap it may be two", () => {
-    const quiet = (s: State): boolean[] => { const out: boolean[] = []; for (let i = 0; i < 4; i++) { const t = end(s); out.push((t.wounds[2]?.n ?? 0) === (s.wounds[2]?.n ?? 0)); s = t; } return out; };
+  it("has no wound bleed on such a turn, and all of them on the next", () => {
+    const bled = (s: State): number => s.blood - end(s).blood;
+    const s = board({ hand: ["palm", "palm"], foes: [POST], wounds: { 2: 9 }, people: ["ifeoma"] }), whole = board({ hand: ["palm", "palm"], foes: [POST], people: ["ifeoma"] });
+    expect(bled(s)).toBe(bled(whole));
+    expect(bled(press(s, "grab:a0:f1"))).toBe(bled(whole) + 9);
+    expect(bled(end(s, 2))).toBe(bled(end(whole, 2)) + 9);
+  });
+  // Asked for so by the lead, 2026-12-23: every other turn was a rest while it could be had every other turn.
+  it("does it on the first two such turns of a fight, whenever they come, and on a Lap on one more", () => {
+    const quiet = (s: State, acts: readonly string[] = []): boolean[] => { const out: boolean[] = []; for (let i = 0; i < 5; i++) { const t = end(acts[i] ? press(s, acts[i] as string) : s); out.push((t.wounds[2]?.n ?? 0) === (s.wounds[2]?.n ?? 0)); s = t; } return out; };
     const alone: Board = { hand: ["coldHands"], foes: [shoots(shot(2, 5))], on: { a0: "f1" }, blood: 9999, people: ["ifeoma"] };
-    expect(quiet(board(alone))).toEqual([true, false, true, false]);
+    expect(quiet(board(alone))).toEqual([true, true, false, false, false]);
+    // A turn with an act is not one of the two.
+    expect(quiet(board({ ...alone, hand: ["coldHands", "coldHands"] }), ["grab:a1:f1"])).toEqual([false, true, true, false, false]);
     const on = (way: string): State => board({ ...alone, hand: ["coldHands", `lap${way}`, "coldHands"], on: { a0: "f1", a1: "qifeoma", a2: "a1" } });
-    expect(quiet(on(""))).toEqual([true, true, false, true]);
-    expect(quiet(on("+metal"))).toEqual([true, true, true, true]);
+    expect(quiet(on(""))).toEqual([true, true, true, false, false]);
   });
 });
 
@@ -631,6 +641,12 @@ describe("esperanza", () => {
     expect(full.asks.map((a) => a.ask)).toEqual(["room", ...before.asks.slice(1).map((a) => a.ask)]);
     const born = run.press(full, "over:container");
     expect([born.containers, born.deck.length, born.asks]).toEqual([2, before.deck.length + 1, before.asks.slice(1)]);
+  });
+
+  // 2026-12-23: the second one made it worth the while to grow a hand the way it had grown already, and the bench stopped on a key that is not allowed.
+  it("has the test player grow a grown hand the other way", () => {
+    const s = inRun("quiet", "esperanza"), both = { ...s, racks: 30, people: [{ id: "obuya", counts: {} }, ...s.people], deck: grown(s) };
+    expect(bestFurther(both, HABITS)?.way).toBe("metal");
   });
 
   it("with Doctor Weight aboard asks for no grown hand as she comes, and in quiet water gives a second one that is grown the first way", () => {

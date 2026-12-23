@@ -66,7 +66,7 @@ const poise = (s: State, ids: Readonly<Ids>, blow: Blow | null): State => {
   for (const x of f.s.foes) {
     if (blow?.by !== x.id) { Object.assign(x, { acts: [], next: null, still: 99, has: [] }); continue; }
     // At what it is meant for, or where nothing is.
-    const at = blow.at === null ? undefined : ids[blow.at], there = [...f.s.things, ...f.s.foes].find((y) => y.id === at)?.rib, rib = there ?? [3, 2, 1, 0].find((q) => f.front(q) === undefined && f.s.wounds[q]?.n === 0) ?? 0;
+    const at = blow.at === null ? undefined : ids[blow.at], there = blow.at === "w" ? Number(at?.slice(1)) : [...f.s.things, ...f.s.foes].find((y) => y.id === at)?.rib, rib = there ?? [3, 2, 1, 0].find((q) => f.front(q) === undefined && f.s.wounds[q]?.n === 0) ?? 0;
     Object.assign(x, { acts: blow.ns.map((n): Act => ({ t: "shot", rib, n })), next: null, has: [] });
   }
   f.look();
@@ -195,6 +195,8 @@ function plays({ cast, steps }: Scene, { s, ids: first, blow }: Board): readonly
       at = poise(it.state, ids, blow);
       if (from !== undefined && to !== undefined) last = [from, to];
     }
+    // What is made on the way, and nobody plays yet, takes the part that the step says is here.
+    for (const e of events) if (e.t === "make" && typeof e.id === "string") { const r = ROLES.find((q) => isBox(q) && now[q] === "here" && ids[q] === undefined); if (r !== undefined) ids[r] = e.id; }
     for (const [r, it] of Object.entries(now) as [Role, "gone" | "wreck" | "here"][]) if (it === "here") become.delete(r); else become.set(r, it);
     const is = look(at, ids);
     // A hand or a ship that is lost on the way shows something else than the card, unless the card is about that.
