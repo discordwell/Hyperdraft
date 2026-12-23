@@ -108,6 +108,7 @@
 .t-menu-facts dd { font-weight: 600; }
 .t-menu-pace { display: flex; align-items: center; gap: 6px; }
 .t-menu-pace span { margin-right: auto; }
+.t-menu-place { display: none; } /* it stands in the strip, beside the switch */
 .t-menu .t-button { background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; }
 .t-menu .t-button[aria-pressed=true] { background: var(--t-accent); color: var(--t-accent-ink); }
 .t-menu .t-danger { background: var(--t-bad); color: #fff; }
@@ -196,6 +197,8 @@
   .t-strip:has(.t-strip-call) .t-icon:not([aria-label='Menu'], [aria-label='What happened']) { display: none; }
   .t-strip .t-icon { width: 40px; height: 40px; }
   .t-strip .t-icon + .t-icon { margin-left: -6px; }
+  .t-strip .t-place { display: none; }
+  .t-menu-place { display: flex; }
   .t-shade { place-items: end stretch; padding: 0; }
   .t-shade[data-side] { background: color-mix(in srgb, #0b1110 52%, transparent); pointer-events: auto; place-items: end stretch; padding: 0; }
   .t-sheet, .t-shade[data-side] .t-sheet { width: 100%; max-height: 88dvh; border-radius: 18px 18px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
