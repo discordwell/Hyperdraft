@@ -206,7 +206,7 @@ export function thingPrice(es: EncSim, s: LineState): ThingPrice | null {
   const owed = new Map(featsInput(es, s.bar).debts.map((d) => [d.id, d.god] as const));
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
-  words.push(...fallenWords(es, s, landing));
+  words.push(...fallenWords(es, s, landing, on.all !== undefined));
   if (landing.trick !== undefined) words.push(landing.trick.says);
   const costs = landCosts(es, s, landing);
   if (costs !== null) words.push(costs.says);
@@ -220,13 +220,14 @@ export function thingPrice(es: EncSim, s: LineState): ThingPrice | null {
 }
 
 /** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. */
-function fallenWords(es: EncSim, s: LineState, landing: Landing): string[] {
+function fallenWords(es: EncSim, s: LineState, landing: Landing, tipped = false): string[] {
   return es.enc.enemies.flatMap((e) => {
     const back = getsUpWith(es, s, e);
     if (back === 0 || !landing.fells.includes(e.uid)) return [];
     const name = capitalize(foeName(es, e));
     if (!landing.up.includes(e.uid)) return [`${name} stays down.`];
-    const spits = spitsBack(es, e.uid, e.hp);
+    // What tips over them is none of her landing: no fat spits back at it (landing.ts `dealThing`).
+    const spits = tipped ? 0 : spitsBack(es, e.uid, e.hp);
     return [`${name} gets back up with ${back}.`, ...(spits > 0 ? [`Hot fat hits you for ${spits}.`] : [])];
   });
 }

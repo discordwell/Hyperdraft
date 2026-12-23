@@ -1249,6 +1249,16 @@ describe("the look in the played game (T7 r5)", () => {
     expect(wrong, "marks that cannot be seen whole").toEqual([]);
   }, 240_000);
 
+  // Regression (2026-12-23): the foot of the ring ran over on to the plates under the pot it is chalked on, and a yellow
+  // scrap of it stood on them once the pot had come down.
+  it("chalks the pots' mark on the one pot alone, which takes it along as it falls", async () => {
+    for (const [w, h] of PAGES) {
+      const on: string[] = [];
+      (await stageOf("a2-pots", w, h)).set.traverse((o) => void (o.name === "chalk" && on.push(o.parent!.uuid)));
+      expect(on.length, `at ${w} by ${h}`).toBe(1);
+    }
+  });
+
   // Regression: `player~spin` was no key the cast knew, so a blessed Scuff drew as the plain stand-in, and a Bailiff's
   // god never reached his blade.
   it("draws Scuff's gods on her from her key, and a Bailiff's god in his blade from his id", () => {

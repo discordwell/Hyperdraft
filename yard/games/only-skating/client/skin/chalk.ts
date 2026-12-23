@@ -146,8 +146,10 @@ export function chalkOn(root: T.Group, sign: (wide: number) => Sign | null) {
       const tone = hit.object.geometry.getAttribute('pigment') as T.BufferAttribute | undefined, a = hit.face!.a;
       const pale = on.pen === true || tone !== undefined && .3*tone.getX(a)+.59*tone.getY(a)+.11*tone.getZ(a) > .55;
       dye.value.set(...(pale ? INK : WHITE) as [number, number, number]); dirt.value.set(...(pale ? WHITE : INK) as [number, number, number]);
+      // Where the ring lies whole on one thing it goes with that alone: what is under a pot keeps none of it as the pot falls.
+      const way = new T.Vector3(), whole = Array.from({ length: 24 }, (_, i) => { const a = Math.PI*i/12; return seen(all, way.copy(middle).addScaledVector(right, .94*R*Math.cos(a)).addScaledVector(up, .94*R*Math.sin(a)).sub(EYE).normalize())?.object; }).filter((o) => o === hit.object).length >= 22;
       const p = [new T.Vector3(), new T.Vector3(), new T.Vector3()], q = [new T.Vector3(), new T.Vector3(), new T.Vector3()], flat = new T.Vector3(), edge = new T.Vector3(), ball = new T.Sphere();
-      for (const thing of all) {
+      for (const thing of whole ? [hit.object] : all) {
         const { geometry: g } = thing; if (g.boundingSphere === null) g.computeBoundingSphere();
         ball.copy(g.boundingSphere!).applyMatrix4(thing.matrixWorld); if (ball.center.distanceTo(middle) > ball.radius+R*3) continue;
         const pos = g.getAttribute('position') as T.BufferAttribute, idx = g.getIndex(), count = idx?.count ?? pos.count, at3: number[] = [], st: number[] = [], lamp: number[] = [];
