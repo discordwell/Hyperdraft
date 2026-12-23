@@ -876,6 +876,12 @@ describe("15. What a card says", () => {
     expect(at(s)).toEqual([`Deal ${flat + 2 * left} damage, ${left} less for each energy you spend first.`, `Deal ${first} damage, ${more} more for each card you play first.`]);
     expect(at(play(s, "play:3"))).toEqual([`Deal ${flat + left} damage, ${left} less for each energy you spend first.`, `Deal ${first + more} damage, ${more} more for each card you play first.`]);
   });
+  // Regression (a stranger, 2026-12-23): "The card face never says that the number is already halved."
+  it("says that a shut clam halves it, and no longer once the clam has opened", () => {
+    const s = fight(["beam", "fold", "fold", "wake", "fold", ...FILL], { room: "1_slip", foes: [400] }), [flat, left] = nums("beam") as [number, number];
+    expect(says(s, "First Light")).toMatch(new RegExp(`^Deal ${Math.ceil((flat + 2 * left) / 2)} damage \\(halved\\), `));
+    expect(says(play(s, "play:2", "play:3"), "First Light")).toMatch(new RegExp(`^Deal ${flat} damage, `));
+  });
   it("says what it counts while that comes to nothing", () => {
     const s = fight(["echo", "fold", "kiln", "fold", "fold", ...FILL]);
     expect(says(s, "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage, once for each card you play first.`);
