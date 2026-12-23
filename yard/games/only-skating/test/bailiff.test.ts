@@ -105,7 +105,7 @@ describe("a debt's Bailiff in her fights (promise 44)", () => {
     expect(bailiffsOn(fixture, next).map((e) => e.enemy)).toEqual([FOE.bailiff.grind]);
   });
 
-  it("promise 44: owing four, one Bailiff stands as the fight opens and one more walks in at the end of each of her turns, the oldest debt's first", () => {
+  it("promise 44: owing four in Act 1, one Bailiff stands as the fight opens and one more walks in at the end of each of her turns, the oldest debt's first", () => {
     const s0 = fightOf(quiet, FX.carry, ["ollie", "ollie", "ollie", "ollie", "ollie"], { debt: owing("hands", "spin", "flip", "grind") });
     const here = (s: GameState) => debtIn(quiet, s).standing.map((b) => b.god);
     expect(here(s0)).toEqual(["hands"]);
@@ -118,6 +118,14 @@ describe("a debt's Bailiff in her fights (promise 44)", () => {
       met.push(here(s));
     }
     expect(met.slice(1)).toEqual([["hands", "spin"], ["hands", "spin", "flip"], ["hands", "spin", "flip", "grind"], ["hands", "spin", "flip", "grind"]]);
+  });
+
+  it("promise 44: as many of those she owes for stand there as a fight opens as the act's number, the oldest debts' first, and every one of them waits turn 1 out", () => {
+    for (const act of [1, 2, 3, 4] as const) {
+      const s = fightOf(quiet, FX.carry, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act, debt: owing("hands", "spin", "flip", "grind", "hands") });
+      expect(debtIn(quiet, s).standing.map((b) => b.god)).toEqual((["hands", "spin", "flip", "grind"] as const).slice(0, act));
+      expect(bailiffsOn(quiet, s).every((e) => e.justIn)).toBe(true);
+    }
   });
 
   // Regression (2026-12-22): at Lord Alabaster he hit for 54 to 72 on turn 1, before a card was played.
@@ -323,8 +331,8 @@ describe("no debt outlives the run (promise 28)", () => {
   it("promise 28: what she owes at the last fight comes in there, at an act's boss and at the Last Park", () => {
     for (const key of [FX.boss, FX.park]) {
       const s = fightOf(fixture, key, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 3, debt: owing("spin", "grind", "hands", "flip") });
-      expect(debtIn(fixture, s).standing.map((b) => b.god)).toEqual(["spin"]);
-      expect(debtComing(read(fixture, s), debtIn(fixture, s))).toBe(3);
+      expect(debtIn(fixture, s).standing.map((b) => b.god)).toEqual(["spin", "grind", "hands"]);
+      expect(debtComing(read(fixture, s), debtIn(fixture, s))).toBe(1);
     }
   });
 
