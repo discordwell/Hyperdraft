@@ -34,7 +34,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   took: () => "",
   refuses: () => null,
   stands: () => [],
-  dark: 99,
+  crates: { n: 7, stacks: [0, 1, 3, 4, 2] }, dark: 99,
   dims: () => false,
   over: () => null,
   next: () => null,
