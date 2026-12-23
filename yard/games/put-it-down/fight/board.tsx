@@ -198,7 +198,7 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: S
             <span className="display" data-number={w.uid} style={{ ...CHIP, position: "relative" }}>
               {props.left < w.want ? <>{w.want}<span style={{ color: "var(--hot)" }}> {"→"} {props.left === 0 ? "home" : props.left}</span></> : w.want}
               {w.plays > 0 && <span data-plays={w.uid} role="img" aria-label="plays, if the turn ends level" style={{ marginLeft: 6, color: INK.leaf }}><Glyph name="note" size={22} /></span>}
-              {props.slid > 0 && <span data-slid={props.slid} role="img" aria-label={`has slid ${props.slid} times this turn`} style={{ position: "absolute", left: 0, right: 0, bottom: -5, display: "flex", justifyContent: "center", gap: 4 }}>{Array.from({ length: props.slid }, (_, i) => <span key={i} style={{ width: 9, height: 9, borderRadius: "50%", background: INK.ochre, border: `1px solid ${INK.lacquer}` }} />)}</span>}
+              {props.slid > 0 && <span data-slid={props.slid} role="img" aria-label={`has slid ${props.slid} times this turn`} style={{ position: "absolute", left: 0, right: 0, top: -6, display: "flex", justifyContent: "center", gap: 4 }}>{Array.from({ length: props.slid }, (_, i) => <span key={i} style={{ width: 9, height: 9, borderRadius: "50%", background: INK.ochre, border: `1px solid ${INK.lacquer}` }} />)}</span>}
               <span aria-hidden="true" data-was={w.uid} style={{ ...CHIP, position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", opacity: 0 }} />
             </span>
             <span aria-hidden="true" style={TAIL} />

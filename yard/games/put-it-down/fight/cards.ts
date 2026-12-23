@@ -131,7 +131,7 @@ export const CARDS: Readonly<Record<string, Key>> = {
   andup: key("common", "rock", "his", 1, [{ v: "up", e: 0, n: 2 }, { v: "draw", n: 1 }], { does: [{ v: "up", e: 0, n: 2, back: 1 }, { v: "draw", n: 1 }] }),
   overto: key("common", "rock", "his", 0, [{ v: "trade", e: 0, n: 2 }], { does: [{ v: "choose" }, { v: "trade", e: "chosen", n: 2 }] }),
   shoulder: key("common", "rock", "his", 1, [{ v: "shut", e: 0 }], { cost: 0 }),
-  geton: key("common", "rock", "hers", 1, [{ v: "mount" }], { does: [{ v: "mount", draw: 1 }] }),
+  geton: key("common", "rock", "hers", 2, [{ v: "mount" }], { does: [{ v: "mount", draw: 1 }] }),
   toolbox: key("common", "crates", "his", 1, [{ v: "crate", e: 0, n: 1 }], { cost: 0 }),
   upstairs: key("common", "crates", "hers", 2, [{ v: "crate", e: 1, n: 2 }], { does: [{ v: "choose" }, { v: "crate", e: "chosen", n: 2 }] }),
   aside: key("common", "crates", "his", 1, [{ v: "still" }], { does: [{ v: "still", walk: true }] }),
