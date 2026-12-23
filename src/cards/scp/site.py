@@ -42,7 +42,7 @@ SITES = [
           intake=2, curfew=1, broadcast=2, directive=2, drill=1, coverstory=2),
     _deck("secondchance", "The Second Chance", G.SALT, "What you steal from it, it takes back.",
           patient=3, heaven=2, clockwork=2, rain=1, vending=1, mold=2,
-          labyrinth=2, hallway=2, team=2, guillotine=1, zero=1,
+          labyrinth=2, hallway=2, team=1, choir=1, guillotine=1, zero=1,
           janitor=1, auditor=1, ward=1, rewrite=3, coverstory=2, deepwell=1, drill=2),
 ]
 CREWS = [
@@ -56,7 +56,7 @@ CREWS = [
           helix=3, cross=2, sato=3, defector=1, motorcade=2, van=1, briefcase=1, safehouse=2, redstring=1, benefactor=1,
           fire=3, sprint=2, embassy=1, press=1, photograph=1, oracle=2, bell=3),
     _deck("serpent", "The Serpent's Hand", T.ILYA, "They know what is in the cell before they open it.",
-          lucid=1, defector=2, sato=3, cross=1, noname=1, helix=1, motorcade=1, briefcase=1, borrowedlock=1, redstring=1, benefactor=1, van=1,
-          photograph=1, oracle=2, sideways=3, coldtrail=1, sprint=3, press=2, embassy=2, fire=1),
+          lucid=1, defector=1, sato=3, cross=1, noname=1, helix=1, motorcade=1, briefcase=1, borrowedlock=1, redstring=1, benefactor=1, van=1,
+          photograph=2, oracle=2, sideways=3, coldtrail=1, sprint=3, press=2, embassy=2, fire=1),
 ]
 DECKS = {d.key: d for d in SITES + CREWS}
