@@ -66,19 +66,22 @@ const FORMS: readonly (readonly [Form, Size])[] = [
   ["phone", { w: 844, h: 390 }],
 ];
 type Control = { readonly frame: string; readonly key: string; readonly on: Touched };
-/** Every control that makes a move, one of each sort, as the pages of the game draw them: by its key, or as the card it holds. */
+let every: readonly Control[] | null = null;
+/** Every control that makes a move, one of each sort, as the pages of the game draw them: by its key, or as each card it holds. */
 function controls(): readonly Control[] {
+  if (every !== null) return every;
   const found = new Map<string, Control>();
   for (const { id, save } of scripted)
     for (const [form, size] of save === null ? [] : FORMS)
       for (const [, attrs, inside] of drawnAt(id, size, form).markup.matchAll(/<button([^>]* data-action-key="[^>]*)>(.*?)<\/button>/gs)) {
         const key = / data-action-key="([^"]*)"/.exec(attrs!)![1]!.replaceAll("&amp;", "&");
-        const card = / data-card-uid="([^"]*)" data-card-zone="([^"]*)"/.exec(inside!);
-        const on: Touched = card === null ? control(key) : { kind: "card", id: card[1]!, zone: card[2]! };
-        const sort = `${key.replace(/\d+/g, "#").replace(/^(\w+:(?:train:\w+)?).*$/, "$1")} ${on.kind} ${on.zone ?? ""}`;
-        if (!found.has(sort)) found.set(sort, { frame: id, key, on });
+        const cards = [...inside!.matchAll(/ data-card-uid="([^"]*)" data-card-zone="([^"]*)"/g)].map(([, uid, zone]): Touched => ({ kind: "card", id: uid!, zone: zone! }));
+        for (const on of cards.length === 0 ? [control(key)] : cards) {
+          const sort = `${key.replace(/\d+/g, "#").replace(/^(\w+:(?:train:\w+)?).*$/, "$1")} ${on.kind} ${on.zone ?? ""}`;
+          if (!found.has(sort)) found.set(sort, { frame: id, key, on });
+        }
       }
-  return [...found.values()];
+  return (every = [...found.values()]);
 }
 
 describe("the player's hand", () => {
@@ -94,6 +97,18 @@ describe("the player's hand", () => {
         page.store.press(c.key as ActionKey);
       });
       if (heard.length !== 1) wrong.push(`${c.frame} ${c.key} (${c.on.kind} ${c.on.zone ?? ""}): ${heard.join(", ") || "nothing"}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("hears what is done for good as itself: a card taken, paid for, given up, made better, a fitting put on, a drink", async () => {
+    const [found, wrong] = [controls(), [] as string[]];
+    for (const [does, sound] of [["takeCard:", "hand.card"], ["buyCard:", "hand.pay"], ["buyRelic:", "hand.pay"], ["removeCard:", "hand.gone"], ["upgrade:", "hand.better"], ["takeRelic:", "hand.fitting"], ["offDuty:rest", "hand.water"]] as const) {
+      // A card of the shop's opened deck goes by the button that takes it, which a page drawn with none picked has not.
+      const its = does === "removeCard:" ? [{ on: control("removeCard:1") }] : found.filter((c) => c.key.startsWith(does));
+      if (its.length === 0) wrong.push(`no control of any page does ${does}`);
+      const h = hand(() => 0, () => "mouse");
+      for (const c of its) if (h.touch("press", c.on)?.sound !== sound) wrong.push(`${does} (${c.on.kind} ${c.on.zone ?? ""})`);
     }
     expect(wrong).toEqual([]);
   });
