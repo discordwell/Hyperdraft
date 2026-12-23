@@ -312,7 +312,7 @@ export const rules: Rules = {
     const s = state(f), says: { says: string; lost: boolean }[] = [];
     if (s.people.some((p) => p.id === "ifeoma")) {
       const left = PEOPLE.ifeoma.fight.n.quiet + new Engine(door.known, s).holders("qifeoma").length - Number(s.notes["ifeoma.had"] ?? 0);
-      says.push(left > 0 ? { says: `Ifeoma keeps ${left} more ${left === 1 ? "turn" : "turns"} quiet`, lost: false } : { says: "Ifeoma keeps no more turns quiet", lost: true });
+      says.push(left > 0 ? { says: `Ifeoma: ${left} quiet ${left === 1 ? "turn" : "turns"} left`, lost: false } : { says: "Ifeoma: no quiet turns left", lost: true });
     }
     if (s.people.some((p) => p.id === "sunny")) {
       const { by, late } = PEOPLE.sunny.fight.n;
