@@ -49,6 +49,8 @@ function storeFor(m: Model): Store<GameShape> {
   return new Proxy(real as unknown as Store<GameShape>, {
     get(t, p) {
       if (p === "game") return client;
+      // It is of one page, with none that gives way to the next (packages/shell/src/app/context.tsx).
+      if (p === "page") return undefined;
       if (p === "getSnapshot") return () => snap;
       // The engine's own name for each action, as the client's engine gives it (protocol spokenName).
       if (p === "nameOf") return (k: string) => (m.obs === null ? k : spokenName(m.obs.inner, k));

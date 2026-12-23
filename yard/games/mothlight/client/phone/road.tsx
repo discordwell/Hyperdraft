@@ -23,6 +23,7 @@ import type { Bed } from "../road/cove.tsx";
 import { bedShown, restSaid } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
+import { useArrival } from "../road/arrive.ts";
 import { burnedWords, endedWords } from "../road/ending.tsx";
 import { moves, obsOf } from "../road/index.tsx";
 import type { Picture } from "../road/place.tsx";
@@ -242,6 +243,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const beaten = useStore().ended()?.by?.foe != null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
+  const comes = useArrival('[data-region="way"] > i', ".deck-pile");
   if (o?.screen.view !== "over") return null;
   const { run, road } = o, won = o.screen.result === "won";
   return (
@@ -259,7 +261,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
         </>
       }
     >
-      <div className="ph-last" data-scrolls="">
+      <div ref={comes} className="ph-last" data-scrolls="">
         <header>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>
