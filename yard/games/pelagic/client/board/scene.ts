@@ -17,11 +17,13 @@ import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Tip } from "./cast.ts";
+import { biteAt, goesFor, noseOf } from "./gloves.ts";
 import type { Does, Refusal } from "./hold.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
+import { GORE } from "./skin-gloves.ts";
 import { edgeOf } from "./skin-pale.ts";
 import type { SparksNow } from "./sparks.ts";
 import { behindLights, farOff, glareAt, jets, jetted, newSparks, races, rests, stepSparks } from "./sparks.ts";
@@ -983,6 +985,7 @@ export class Scene {
         if (this.blow !== null) this.past.struck.add(this.blow.ref);
         this.blow = { ref, foe: uid };
         const l = this.coming();
+        if ((goesFor(this.board, uid)?.him ?? null) !== null) return this.turnsOn(a, uid, secs);
         const home = { x: a.goal.x, y: a.goal.y };
         const far = Math.hypot(a.x - home.x, a.y - home.y) > 40;
         if (far) this.glide(a, home, secs * 0.36);
@@ -997,17 +1000,8 @@ export class Scene {
           const land = clamp(l.stop, 60, l.way.way.len);
           const prey = l.way.lane.bites === null ? undefined : this.actor(FIG.follower(l.way.lane.bites));
           const end = prey === undefined ? along(l.way.way, land) : { x: prey.x + prey.w * 0.3, y: prey.y, dx: prey.x - a.x, dy: prey.y - a.y };
-          const t0 = this.clock;
           const run = secs * (far ? 0.38 : 0.5);
-          l.surge = 0;
-          const tick = (): void => {
-            const u = clamp((this.clock - t0) / run);
-            l.surge = land * u * u;
-            if (u < 1) this.after(0.012, tick);
-            // One that misses, or lands for nothing, has no "struck" to clear it: it stood in the dark lane of the next turn (2026-12-22).
-            else this.after(0.4, () => { if (l.surge === land) l.surge = -1; });
-          };
-          tick();
+          this.surges(l, land, run);
           // The flock stays where it is, at the top: it is a bird of it that goes (draw.ts).
           // One that dives stands up out of the deep, twice as high as it lies, so it goes down for each blow first.
           // The one under the mud comes the whole way, and is seen whole while it does.
@@ -1079,6 +1073,64 @@ export class Scene {
         this.glide(M, { x: M.x - 30, y: M.y - 58, rot: -0.16 }, Math.max(0.1, secs * 0.6), (t) => 1 - (1 - t) ** 2);
         this.fizz(M.x + M.w * 0.3, M.y, 12);
         this.after(Math.max(0.12, secs), () => (M.play = null));
+        return;
+      }
+      case "bite": {
+        // `who` has its teeth in `to`, who is its own; and where she has bled too, it goes on from there to her.
+        const uid = ofFoe(b.who)!;
+        if (at === undefined) return;
+        const q = this.boss.pack.noses.get(uid);
+        const l = this.coming();
+        const end = q?.way?.pts.at(-1) ?? biteAt(this.m, at);
+        if (q !== undefined) q.surge = -1;
+        this.wound(at, end.x, end.y - 26, n, false);
+        this.burst(end.x, end.y, GORE, 12, 260);
+        a.shake = this.calm ? 0 : 0.8;
+        if (q !== undefined && l !== undefined && goesFor(this.board, uid)?.her === true && !this.past.dead.has(at.id)) this.after(secs * 0.36, () => {
+          a.play = { strike: 1, coil: 0, f: -1, tense: 0 };
+          const land = clamp(l.stop, 60, l.way.way.len);
+          const to = along(l.way.way, land);
+          this.surges(l, land, secs * 0.6);
+          this.glide(a, { x: to.x + a.w * 0.62, y: to.y, rot: Math.atan2(-to.dy, -to.dx) }, secs * 0.6, quick);
+        });
+        return;
+      }
+      case "circles": {
+        // It smells nobody: once more round, and that was its strike.
+        const uid = ofFoe(b.who)!;
+        const q = this.boss.pack.noses.get(uid);
+        if (q !== undefined && !this.calm) {
+          const [t0, from] = [this.clock, q.lap];
+          const round = (): void => {
+            const u = clamp((this.clock - t0) / secs);
+            q.lap = from + TAU * smooth(0, 1, u);
+            if (u < 1) this.after(0.012, round);
+          };
+          round();
+        }
+        this.after(secs, () => this.past.struck.add(uid));
+        return;
+      }
+      case "mad": {
+        // His own blood is too much for them. The cloud of it bursts, the water goes red out of him to its edges, and he
+        // draws in his white fins, and never holds them out again.
+        const { pack } = this.boss;
+        pack.burst = this.clock;
+        pack.told.him = true;
+        this.counted = 1;
+        a.tween = null;
+        a.play = { hit: 1, coil: 0, strike: 0, tense: 0 };
+        a.shake = this.calm ? 0 : 1.2;
+        this.mood.quake = Math.max(this.mood.quake, 1.1);
+        if (!this.calm) this.boss.hush = this.clock + 0.16;
+        for (const [i, col] of [GORE, WATER.theirs, GORE].entries()) this.after(this.calm ? 0 : 0.05 * i, () => this.burst(a.x + a.w * 0.06, a.y, col, 22, 380 + 140 * i));
+        for (let i = 0; i < 3; i++) this.after(this.calm ? 0 : 0.12 + i * 0.12, () => this.ring(a.x, a.y, a.w * (0.5 + 0.26 * i)));
+        this.after(this.calm ? 0 : secs * 0.3, () => {
+          a.play = { hit: 0.35, coil: 0, strike: 0, tense: 0 };
+          this.glide(a, { x: a.goal.x + 26, y: a.goal.y - 10, rot: 0.14 }, secs * 0.5, (t) => 1 - (1 - t) ** 2);
+          for (let i = 0; i < 4; i++) this.after(i * 0.1, () => this.fizz(a.x - a.w * 0.1, a.y, 7));
+        });
+        this.after(this.calm ? 0 : secs, () => (a.play = a.gone ? a.play : null));
         return;
       }
       case "home": {
@@ -1540,6 +1592,34 @@ export class Scene {
     }
   }
 
+  /** A blow runs down its way: `land` of it in `secs`. */
+  private surges(l: { surge: number }, land: number, secs: number): void {
+    const t0 = this.clock;
+    l.surge = 0;
+    const tick = (): void => {
+      const u = clamp((this.clock - t0) / Math.max(0.01, secs));
+      l.surge = land * u * u;
+      if (u < 1) this.after(0.012, tick);
+      // One that misses, or lands for nothing, has no "struck" to clear it: it stood in the dark lane of the next turn (2026-12-22).
+      else this.after(0.4, () => { if (l.surge === land) l.surge = -1; });
+    };
+    tick();
+  }
+
+  /** One of Gloves' own pack goes for him: it comes round, and is at his glove with its mouth open. */
+  private turnsOn(a: Actor, uid: number, secs: number): void {
+    const q = this.boss.pack.noses.get(uid);
+    const end = q?.way?.pts.at(-1);
+    if (q === undefined || end === undefined) return;
+    a.play = { coil: 1, strike: 0, f: 1, tense: 0 };
+    this.glide(a, { x: a.x - 16, y: a.y + 12 }, secs * 0.34);
+    this.after(secs * 0.34, () => {
+      a.play = { strike: 1, coil: 0, f: 1, tense: 0 };
+      this.surges(q, q.way?.len ?? 0, secs * 0.6);
+      this.glide(a, { x: end.x - a.w * 0.16, y: end.y + a.w * 0.42, rot: -1.18 }, secs * 0.62, quick);
+    });
+  }
+
   /** Her strike goes through the hedge of claws, from `x` to `to` in `secs`: each takes its share as it passes. */
   private clawed(fish: number, x: number, to: number, secs: number): void {
     const run = this.runs.get(fish);
@@ -1726,6 +1806,7 @@ export class Scene {
 
   /** A blow of a card's, a creature's or the ink's on a foe or on one of hers. */
   private hit(a: Actor, n: number): void {
+    if (n > 0) this.bleeds(a);
     this.burst(a.x + a.f * a.w * 0.2, a.y, a.side === "hers" ? WATER.hers : WATER.theirs, 10 + 2 * Math.min(10, n), 300);
     this.mood.quake = Math.max(this.mood.quake, 0.2 + Math.min(0.6, n * 0.06));
     this.thrown(a, a.side === "hers" ? -0.5 : 0.6);
@@ -1763,10 +1844,17 @@ export class Scene {
 
   /** A blow on a life: the number flies, the body is thrown, the water shakes. */
   private wound(a: Actor, x: number, y: number, n: number, hers: boolean): void {
+    if (n > 0) this.bleeds(a);
     this.drop(x, y, n, !hers);
     this.burst(x, y, hers ? WATER.hers : WATER.theirs, 12 + n * 2, 320);
     this.mood.quake = Math.max(this.mood.quake, 0.3 + Math.min(1, n * 0.1));
     this.thrown(a, hers ? -0.5 : 0.7);
+  }
+
+  /** Whose blood is in the water, where a pack goes by that (gloves.ts). */
+  private bleeds(a: Actor): void {
+    if (a.id === FIG.hero) this.boss.pack.told.her = true;
+    if (a.id === this.board.hunter?.fig) this.boss.pack.told.him = true;
   }
 
   private thrown(a: Actor, dir: number): void {
@@ -2119,6 +2207,9 @@ export class Scene {
         g.s = strikers > 3 && k.does === "strike" ? 0.72 : 0.94;
         g.beside = atItsSide(b, k);
         g.dead = 0;
+        // One of Gloves' pack leans to whoever bleeds, turned or not (gloves.ts).
+        const nose = wakes ? noseOf(this, k.uid, true) : null;
+        if (nose !== null) Object.assign(g, { x: g.x + nose.x, y: g.y + nose.y, f: nose.f, rot: nose.rot ?? g.rot, tense: nose.tense });
         if (spent) g.x += 20;
       } else if (holding !== undefined) {
         const f = this.actor(FIG.follower(holding));
@@ -2140,6 +2231,9 @@ export class Scene {
         g.tense = eaten ? 0 : 1;
         g.beside = atItsSide(b, k);
         g.x += sway(3.1, 4);
+        // One of Gloves' pack has its nose to whoever bleeds, and swims round where nobody does.
+        const nose = noseOf(this, k.uid, false);
+        if (nose !== null) Object.assign(g, { x: g.x + nose.x, y: g.y + nose.y, f: nose.f, rot: nose.rot ?? g.rot, tense: eaten ? 0 : nose.tense });
       } else if (up) Object.assign(g, { x: g.x - 34 + sway(1.3, 5), y: g.y - (b.kin.indexOf(k) % 2 === 0 ? 60 : 104) + sway(1.9, 4), rot: 0.06, tense: 1, reach: 0.7, z: 3 });
       else if (k.does === "eat") g.rot = -0.5 - (this.calm ? 0 : 0.08 * Math.sin(this.clock * 4 + c.seed));
       else if (k.dazzled) g.rot = -0.12 + sway(2.4, 0.05);
@@ -2179,6 +2273,8 @@ export class Scene {
         const wild = this.calm ? 0 : turned;
         Object.assign(H.goal, { rot: lerp(swordAt(b, m).rot, 0.04, turned), x: H.goal.x + wild * 9 * Math.sin(this.clock * 5.1), y: H.goal.y - 18 * turned + wild * 7 * Math.sin(this.clock * 8.3) });
       }
+      // Bitten by his own, he keeps to himself, and shakes.
+      if (h.fate?.word === "blood" && !felled) Object.assign(H.goal, { x: H.goal.x + 16 * turned + (this.calm ? 0 : turned * 3 * Math.sin(this.clock * 13)), rot: lerp(H.goal.rot, 0.02, turned) });
       // Risen, he is larger than he was.
       if (h.fate?.word === "smallest") H.goal.s = 1 + 0.17 * turned;
       if (dives(h) && H.strike > 0.02) Object.assign(H.goal, { x: lair.x - 160 * H.strike, y: lerp(lair.y, m.hunter.y + H.h * 0.95, H.strike), w: 16 });
