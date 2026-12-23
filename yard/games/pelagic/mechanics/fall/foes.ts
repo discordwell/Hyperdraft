@@ -464,7 +464,7 @@ export function fallFoeBody(game: Game, enemy: EnemyId, now?: { readonly es: Enc
   const e = now === undefined ? null : enemyByUid(now.es, now.uid);
   const s = now === undefined ? null : fallOf(now.es);
   const body = e === null || s === null ? `${foe.power}/${enemyDef(game.content, enemy).hp}` : `${kinPower(now!.es, s, e)}/${e.hp}`;
-  return [body, ...(foe.threads === undefined ? [] : [`Threads ${foe.threads}`]), ...(foe.shell === undefined ? [] : [`each hit on it is ${foe.shell} smaller`])].join(", ");
+  return [body, ...(foe.threads === undefined ? [] : [`Threads ${foe.threads}`]), ...(foe.shell === undefined ? [] : [`each hit on it is ${foe.shell} smaller`]), ...(foe.blind === true ? ["cannot be Dazzled"] : [])].join(", ");
 }
 
 /** A dark hunter's strikes, while the floor does not glow. */

@@ -110,6 +110,8 @@ export type FollowerView = Creature & {
   /** Toughness bitten out of it for the fight; "now" is without it. */
   readonly holes: number;
   readonly stung: number;
+  /** Slimed by the hunter it struck: half its power until it next eats. */
+  readonly slimed: boolean;
   /** The keywords it has now, whoever gives them; its Gulp is `gulp`. */
   readonly keywords: readonly KeywordName[];
   readonly gulp: number;
@@ -420,6 +422,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     pump: { power: f.pump.power + s.floorPump.power, toughness: f.pump.toughness + s.floorPump.toughness },
     damage: f.damage,
     holes: f.holes ?? 0,
+    slimed: f.slimed === true,
     stung: f.stung,
     keywords: KEYWORDS.filter((kw) => has(es, s, f, kw)),
     gulp: gulpOf(es, s, f),
@@ -714,6 +717,7 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.damage > 0) marks.push(`${f.damage} damage`);
   if (f.holes > 0) marks.push(`${f.holes} power and toughness bitten out of it`);
   if (f.stung > 0) marks.push(`Stung ${f.stung}`);
+  if (f.slimed) marks.push("slimed: half its power until it eats");
   if (f.strikes !== 1) marks.push(f.strikes === 0 ? "strikes nothing" : `strikes ${f.strikes} times`);
   // What its own words do not say: a keyword somebody else gives it.
   const words = [f, ...f.guests].map((x) => x.text).join(" ");
@@ -822,7 +826,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     ...(v.frees.length === 0 ? [] : [`The hunter lets ${andList(v.frees.map((id) => `${v.mouth.find((m) => m.id === id)?.name ?? "one of yours"} ${id}`))} go, and ${v.frees.length === 1 ? "it joins" : "they join"} you again.`]),
     ...(v.swallows.length === 0 ? [] : [`The hunter swallows ${named(v.swallows)}${v.ownAfter?.count?.what !== "toughness" ? "" : `, and holds ${v.ownAfter.count.n} of ${v.ownAfter.count.of} ${v.ownAfter.count.what}`}.`]),
     ...(will === null ? [] : [`It will then have ${will.n}${will.of === null ? "" : ` of ${will.of}`} ${will.what}.`]),
-    ...(v.stuns.length === 0 ? [] : [`Its tail stuns ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tapped next turn.`]),
+    ...(v.stuns.length === 0 ? [] : [`${v.hunter?.own?.word === "hooks" ? "Its hooks hold" : "Its tail stuns"} ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tapped next turn.`]),
     ...(v.crosses.length === 0 ? [] : [`What is left of ${named(v.crosses)} joins the hunt.`]),
     ...(v.bitten.length === 0 ? [] : [`${andList(v.bitten.map((b) => `${v.kin.find((k) => k.uid === b.foe)?.name ?? "A kin"} ${b.foe} bites ${b.n} toughness out of ${named([b.follower])}`))}, for good.`]),
     ...bossSaid(v, named),
