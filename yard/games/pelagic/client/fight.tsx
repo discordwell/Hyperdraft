@@ -493,7 +493,7 @@ export function Fight(props: Props) {
       </div>
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
-      {spentCards.length > 0 && <SpentRow cards={spentCards} row={spentIn} />}
+      <SpentRow m={m} cards={spentCards} row={spentIn} />
       {l.math !== null && <MathToggle rect={l.math} />}
       <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(fall.sources.length)} pool={l.sources} onDone={(key) => send({ kind: "act", key })} />
       {spending && (
