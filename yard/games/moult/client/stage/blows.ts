@@ -40,6 +40,8 @@ export type Blow = {
   readonly from?: readonly [number, number];
   /** So many short ones before the one that lands, all within `go`. */
   readonly taps?: number;
+  /** It goes there turning over, so many times round, and comes back the same way. */
+  readonly rolls?: number;
   /** Through the one it was struck at, and on into the next. */
   readonly through?: true;
   /** What becomes of the shell she shed: she gets back into it, throws it to somebody, or claps it over him. */

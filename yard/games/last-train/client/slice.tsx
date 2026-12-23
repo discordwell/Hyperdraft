@@ -10,11 +10,12 @@ import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Lesson } from "./lesson.ts";
-import { lessonAfter, lessonAt, readLesson, stepNow, withLesson } from "./lesson.ts";
+import { lessonAfter, lessonAt, missNow, readLesson, stepNow, turnHeld, withLesson } from "./lesson.ts";
 import type { BerthSet, Fallen, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
 import { berthOfPayload, cardKind, isTakes, troubleOf } from "./shape.tsx";
 import { crewSays } from "./start.tsx";
+import { encounterOf } from "./table.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0 };
 
@@ -211,8 +212,15 @@ const said = (l: Local): Pick<Local, "saying"> => { const line = l.saying ?? l.c
 function lessonShown(i: Parameters<Slice<Shape>["model"]>[0]): Pick<Shape["model"], "lesson"> {
   const l = i.local.lesson;
   const off = l === undefined || i.shell.mode !== "run" || (i.profile.runsPlayed > 0 && l.again !== true);
-  return off ? {} : { lesson: { ...l, step: i.local.step ?? null } };
+  if (off) return {};
+  const { missed: _kept, ...rest } = l;
+  // Not while the turn plays out: the ticket comes with the next one.
+  const missed = i.local.ending === undefined ? missNow(l, i.turnAt ?? null) : null;
+  return { lesson: { ...rest, step: i.local.step ?? null, ...(missed === null ? {} : { missed }) } };
 }
+
+/** Whether no step has been taken in the turn on the page: the last one was in no fight, or ended the turn before. */
+const turnFresh = (l: Local, obs: Shape["obs"]): boolean => l.before !== undefined && encounterOf(l.before)?.turn !== encounterOf(obs)?.turn;
 
 const AGAIN: Lesson = { done: [], again: true };
 
@@ -255,7 +263,8 @@ export const slice: Slice<Shape> = {
       case "lesson":
         if (msg.to === "skip") return withLesson(local, { done: local.lesson?.done ?? [], over: true }, null);
         // While a turn plays out its first step waits for the end of it (`onSettle`).
-        return withLesson(local, AGAIN, obs === null || local.ending !== undefined ? null : stepNow(obs, AGAIN));
+        if (obs === null || local.ending !== undefined) return withLesson(local, AGAIN, null);
+        return withLesson(local, lessonAt(AGAIN, obs, turnFresh(local, obs)), stepNow(obs, AGAIN));
     }
   },
   // A drink at Water opens its page with what it healed; the pictures the step plays are its own, so none of them has
@@ -281,7 +290,7 @@ export const slice: Slice<Shape> = {
     const falls = beatsHer(step.before, step.after) ? "she" : lastFall(step.after, step.shown);
     // The land stands under every page of what the fight paid, and under the step that leaves the last of them.
     const land = before.screen.view === "reward" ? local.land : undefined;
-    const lesson = local.lesson === undefined ? undefined : lessonAfter(local.lesson, local.step ?? null, step.action);
+    const lesson = local.lesson === undefined ? undefined : lessonAfter(local.lesson, local.step ?? null, step.action, step.before);
     // The step that stood stands on while it is still the one to do; the next comes once this step has played out.
     const stands = local.step !== undefined && !whistle && stepNow(step.after, lesson) === local.step ? local.step : null;
     const next: Local = { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(falls === null ? {} : { falls }), ...(land === undefined ? {} : { land }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
@@ -298,12 +307,13 @@ export const slice: Slice<Shape> = {
     // (played, 2026-12-22): gone at the press, it uncovered the fight's opening line again while the turn played.
     const crew = crewSays(obs) ?? (ending === undefined ? was : undefined);
     const quiet = ending === undefined && saying === undefined && crew?.text === was?.text ? local : { ...played, ...(crew === undefined ? {} : { crew }) };
-    const lesson = lessonAt(local.lesson, obs);
+    const lesson = lessonAt(local.lesson, obs, turnFresh(local, obs));
     const step = stepNow(obs, lesson);
     const at = lesson === quiet.lesson && step === (quiet.step ?? null) ? quiet : withLesson(quiet, lesson, step);
     return at.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === at.aim) ? at : { ...at, aim: null };
   },
   cancel,
+  holds: (m) => (m.obs === null ? null : turnHeld(m.obs, m.lesson)),
   // The working shown or not is the player's own habit, and the lesson is given once: both kept on this device, across runs.
   device: {
     write: (l) => ({ details: l.details === true, ...(l.lesson === undefined ? {} : { lesson: l.lesson }) }),

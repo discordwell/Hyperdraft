@@ -1,12 +1,11 @@
 // The title before the script (src/app/early.ts, node/early.ts): what the build writes into a game's page is the title
 // the script then draws, in the window and for the browser it finds, so nothing moves as the script takes it over.
 
-import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
-import { pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle } from "../node/early.ts";
-import { loadClientWith, shellGameIds } from "../node/load.ts";
+import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle } from "../node/early.ts";
+import { shellGameIds } from "../node/load.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
 import { askedNow, earlyMarkup, keptNow, leftStills, markupAt, standEarly, startScript } from "../src/app/early.ts";
 import { Store } from "../src/app/store.ts";
@@ -21,7 +20,6 @@ import { tiny } from "./fixture/game.tsx";
 /** Games whose title draws only in a browser: they open on the waiting page (node/waiting.ts). */
 const IN_A_BROWSER = ["broadside"];
 
-const DRAW = join(import.meta.dirname, "../src/app/early-draw.tsx");
 const NEW: Kept = { save: false, runs: 0, streak: false, device: null };
 const FIRST_RUN: Asked = { hard: false, save: false, streak: false, notice: false };
 const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
@@ -32,7 +30,7 @@ const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|web
 describe("the title before the script", () => {
   it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", async (id) => {
     const m = readManifest(id);
-    const { client, other } = await loadClientWith<typeof import("../src/app/early-draw.tsx"), GameClient<GameShape>>(m, DRAW);
+    const { client, other, sheets } = await clientForEarly(m);
     const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
     // Each picture of it has a small copy, whose address is no place for the sizes between two boxes to be read.
     const shown = other.shownOn([other.titleOf(client, NEW), other.newRunOf(client, FIRST_RUN)], seen.flatMap(([w, h]) => {
@@ -42,6 +40,8 @@ describe("the title before the script", () => {
     const pictures = [...shown.pictures.keys()];
     const stills = Object.fromEntries([...pictures, ...shown.paintings.keys()].map((name, i) => [name, `data:image/webp;base64,UklGR${i}/1e5+20=`]));
     const titles = titlesOf(client as never, other, m.title, { records: true, urlOf: (address) => (pictures.includes(address) ? `./assets/${pictures.indexOf(address)}.webp` : null) }, stills);
+    // Regression (2026-12-23): one game's title and another's new-run page stood bare until the script came.
+    expect(dressFor(titles, other.lookOf(client).css, sheets).bare).toEqual([]);
     const stood = new Set<string>();
     const kepts: readonly (Kept | Asked)[] = [{ ...FIRST_RUN, notice: true }, { ...FIRST_RUN, hard: true }, { ...FIRST_RUN, hard: true, save: true, streak: true }, NEW, { save: true, runs: 0, streak: false, device: null }, { save: true, runs: 3, streak: true, device: titles.device.length > 0 ? 0 : null }, { save: "won", runs: 3, streak: true, device: null }];
     let drawn = 0;
@@ -245,7 +245,7 @@ describe("the app's script", () => {
 });
 
 describe("the page it is written into", () => {
-  const t: EarlyTitle = { css: ":root{--a:1}", early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
+  const t: EarlyTitle = { css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
   const html = '<html><head><title>T</title></head><body><div id="root"><p>waiting</p></div></body></html>';
 
   it("has its look in the head, the page's own faces with it, and its script after the app's element", () => {
@@ -256,7 +256,9 @@ describe("the page it is written into", () => {
     expect(head).toContain('@font-face{font-family:"A Face";src:url("./assets/a-1.woff2") format("woff2");font-display:swap;font-weight:400}');
     expect(head).toContain('src:local("Near");font-display:swap;ascent-override:90%');
     expect(head).not.toContain("Lost");
-    expect(page.slice(page.indexOf('<div id="root">'))).toMatch(/^<div id="root"><p>waiting<\/p><\/div><script>stand\(\)<\/script>/);
+    // The game's own sheet stands after the skin's, as the script puts it in.
+    expect(head).toMatch(/<\/style><style data-early-sheet>\.name \{ background: url\("\.\/assets\/a-1\.woff2"\), none, url\("data:image\/gif;base64,AA=="\) \}<\/style>$/);
+    expect(page.slice(page.indexOf('<div id="root">'))).toMatch(/^<div id="root"><p>waiting<\/p><\/div><style id="look" data-early-sheet>\.b\{\}<\/style><script>stand\(\)<\/script>/);
   });
 
   it("names the app's scripts after the title's own, so that the page itself comes first on a slow line", () => {

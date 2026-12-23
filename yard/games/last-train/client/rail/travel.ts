@@ -18,6 +18,8 @@ const RUN_DOWN = 700;
 const SET_OFF_MS = 3200;
 /** Without a word that the cars have fired, a run ends this long after its last one. */
 const LAST_CAR = 1600;
+/** The pace it starts back at as a turn comes again: some 470 px of rail in 420 ms, and then it runs on. */
+const BACK = -7;
 /** How long the pull is remembered: long enough for the last car of the longest train to feel it. */
 const KEPT = 1600;
 
@@ -93,6 +95,16 @@ export class Travel {
   open(pace: number): void {
     this.pace = pace;
     this.turn("cruise");
+  }
+
+  /** The fight goes back to an earlier turn, and the train rolls back with it. */
+  back(): void {
+    this.open(BACK);
+  }
+
+  /** How fast it goes, whichever way: what blurs and streams by it knows no way, and none of it stands still. */
+  get quick(): number {
+    return Math.max(1, Math.abs(this.pace));
   }
 
   step(dt: number): void {

@@ -75,11 +75,11 @@ const POPS = 150;
 const eased = (k: number): number => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 
 /** A line said, on his own paper, with its point toward who says it. */
-function Bubble(props: { readonly line: { readonly by: string; readonly text: string }; /** Ms since it began to come up. */ readonly since: number; readonly px: number; readonly from: "left" | "below" | "none"; readonly tail?: number; readonly onPress: () => void }) {
+function Bubble(props: { readonly line: { readonly by: string; readonly text: string }; /** Ms since it began to come up. */ readonly since: number; readonly px: number; readonly from: "left" | "right" | "below" | "none"; readonly tail?: number; readonly onPress: () => void }) {
   const k = eased(props.since / POPS);
-  const point: CSSProperties = props.from === "left" ? { left: -7, top: "50%", marginTop: -6, borderWidth: "0 0 2px 2px" } : { right: props.tail ?? 40, bottom: -8, borderWidth: "0 2px 2px 0" };
+  const point: CSSProperties = props.from === "left" ? { left: -7, top: "50%", marginTop: -6, borderWidth: "0 0 2px 2px" } : props.from === "right" ? { right: -7, top: "50%", marginTop: -6, borderWidth: "2px 2px 0 0" } : { right: props.tail ?? 40, bottom: -8, borderWidth: "0 2px 2px 0" };
   return (
-    <p data-script-line="" data-by={props.line.by} data-words="line" onPointerDown={props.onPress} style={{ position: "relative", margin: 0, padding: "0.3em 0.7em", borderRadius: "0.7em", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", fontSize: props.px, lineHeight: 1.22, fontWeight: 600, textAlign: "center", textWrap: "balance", pointerEvents: "auto", transformOrigin: props.from === "none" ? "50% 50%" : props.from === "left" ? "0 50%" : `calc(100% - ${props.tail ?? 40}px) 100%`, transform: k === 1 ? undefined : `scale(${0.6 + 0.4 * k})`, opacity: k === 1 ? undefined : 0.3 + 0.7 * k }}>
+    <p data-script-line="" data-by={props.line.by} data-words="line" onPointerDown={props.onPress} style={{ position: "relative", margin: 0, padding: "0.3em 0.7em", borderRadius: "0.7em", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", fontSize: props.px, lineHeight: 1.22, fontWeight: 600, textAlign: "center", textWrap: "balance", pointerEvents: "auto", transformOrigin: props.from === "none" ? "50% 50%" : props.from === "left" ? "0 50%" : props.from === "right" ? "100% 50%" : `calc(100% - ${props.tail ?? 40}px) 100%`, transform: k === 1 ? undefined : `scale(${0.6 + 0.4 * k})`, opacity: k === 1 ? undefined : 0.3 + 0.7 * k }}>
       {props.from !== "none" && <i aria-hidden="true" style={{ position: "absolute", width: 10, height: 10, boxSizing: "content-box", background: "var(--paper)", borderStyle: "solid", borderColor: "var(--ink)", transform: "rotate(45deg)", ...point }} />}
       {props.line.text}
     </p>
@@ -401,7 +401,7 @@ function Held(props: { readonly turn: number; readonly line: number; readonly ra
  * What the Doorman says in his open cell, out of him there (unlocks.ts), once its front is off him and till he is changed;
  * from then on it stands with the fight's lines (dress.tsx). `px` its letters' size, `w` the most room it takes.
  */
-export function GateSays(props: { readonly m: Pick<Model, "told">; readonly l: Pick<FightLayout, "cage" | "stood" | "stage">; readonly px: number; readonly w: number }) {
+export function GateSays(props: { readonly m: Pick<Model, "told">; readonly l: Pick<FightLayout, "cage" | "stood" | "stage" | "stands">; readonly px: number; readonly w: number }) {
   const store = useStore();
   const settings = useSnap().shell.settings;
   const still = levelOf(settings.motion) === "off";
@@ -420,10 +420,14 @@ export function GateSays(props: { readonly m: Pick<Model, "told">; readonly l: P
   const since = still ? SPEAKS : ms - SWINGS - 60;
   if (!says) return null;
   const cage = props.l.stood ?? props.l.cage;
-  const x = Math.min(cage.x + cage.w * 1.45, props.l.stage.x + props.l.stage.w - props.w - 8);
+  // Past the front thrown open; on his other side where there is no room for it there, as where his own door shut on him.
+  const x = cage.x + cage.w * 1.45;
+  const past = x + props.w + 8 <= props.l.stage.x + props.l.stage.w;
+  const hero = props.l.stands.get(HERO);
+  const right = cage.x - 16, w = past || hero === undefined ? props.w : Math.min(props.w, right - hero.feet.x - hero.height * 0.4);
   return (
-    <div style={{ position: "absolute", left: x, top: cage.y + cage.h * 0.1, width: props.w, display: "flex", justifyContent: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)", ...(since < 0 ? { visibility: "hidden" } : {}) }}>
-      <Bubble line={{ by: "doorman", text: UNLOCKED_SAYS }} since={since} px={props.px} from="left" onPress={() => {}} />
+    <div data-gate-says={past ? "right" : "left"} style={{ position: "absolute", left: past ? x : right - w, top: cage.y + cage.h * 0.1, width: w, display: "flex", justifyContent: past ? "flex-start" : "flex-end", pointerEvents: "none", zIndex: "var(--z-live)", ...(since < 0 ? { visibility: "hidden" } : {}) }}>
+      <Bubble line={{ by: "doorman", text: UNLOCKED_SAYS }} since={since} px={props.px} from={past ? "left" : "right"} onPress={() => {}} />
     </div>
   );
 }
