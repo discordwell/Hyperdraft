@@ -118,9 +118,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
   const carried = dragOf(store).get() !== null;
   const chosen = useSnap().selected;
   // Chosen by a key, a card stands up though the pointer rests on another.
-  useEffect(() => {
-    if (chosen !== null && chosen !== places.pointed()) places.yields();
-  }, [chosen]);
+  useEffect(() => places.yields(chosen !== null && chosen !== places.pointed()), [chosen]);
   const lifted = m.hand.find((h) => h.uid === (pointed ?? chosen));
   const up = carried || lifted === undefined || lifted.staged ? null : lifted.uid;
   const boxes = places.drawn(up);

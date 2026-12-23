@@ -56,6 +56,7 @@ export class HandPlaces {
   /** The card whose own controls the pointer is on: they lie past its place. */
   private on: CardUid | null = null;
   private up: CardUid | null = null;
+  private keyed = false;
   private wide = 0;
   private top = 0;
   private room: Room = { left: 0, right: 0 };
@@ -66,24 +67,24 @@ export class HandPlaces {
     return () => this.listeners.delete(fn);
   };
   isOver = (): boolean => this.over;
-  /** The card the pointer is on, or null. */
-  pointed = (): CardUid | null => this.up;
+  /** The card the pointer is on, or null; none while a card chosen by a key goes before it (`yields`). */
+  pointed = (): CardUid | null => (this.keyed ? null : this.up);
 
   /** The pointer moved: over the hand or not, and where on it, null for a finger and where something else lies on the hand; `on`, the card whose controls it is on. */
   move(over: boolean, at: Point | null, on: CardUid | null = null): void {
-    const was = [this.over, this.up];
+    const was = [this.over, this.pointed()];
     this.over = over;
     this.pointer = at;
     this.on = on;
+    this.keyed = false;
     this.look();
-    if (was[0] !== this.over || was[1] !== this.up) for (const fn of this.listeners) fn();
+    if (was[0] !== this.over || was[1] !== this.pointed()) for (const fn of this.listeners) fn();
   }
 
-  /** A key chose another card: the one under a pointer that rests gives way to it. */
-  yields(): void {
-    if (this.up === null) return;
-    this.pointer = null;
-    this.up = null;
+  /** While a key has another card chosen, the one under a pointer that rests gives way to it. */
+  yields(keyed: boolean): void {
+    if (this.keyed === keyed) return;
+    this.keyed = keyed;
     for (const fn of this.listeners) fn();
   }
 
