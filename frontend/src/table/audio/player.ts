@@ -23,7 +23,7 @@ const ROOM_IN = 3, ROOM_OUT = 1.4;
 const DIP = { from: -4, by: -5, down: 0.02, hold: 0.18, up: 0.5 } as const;
 const ROOMS_KEPT = 4;
 const SLICE_MS = 5;
-/** What was asked for and is there within this is heard then. Later is too late; but the first press of all waits for the browser to open the loudspeaker. */
+/** What was not there when it was asked for is heard up to this much after its moment. Later is too late; but the first press of all waits for the browser to open the loudspeaker. */
 const OWED_MS = 120, OWED_FIRST_MS = 280;
 /** Where a game has the one and not the other: a blow in four weights is one voice, louder and softer. */
 const INSTEAD: Record<string, readonly (readonly [voice: string, gain: number])[]> = {
@@ -39,20 +39,23 @@ export interface Drawn {
 }
 type Named = AudioBuffer & { __name?: string };
 
+type Rest = () => Promise<void> | null;
+/** A page that is never idle still gets its sounds, if more slowly. */
 const idle = (): Promise<void> => new Promise((go) => {
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => go(), { timeout: 400 });
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => go(), { timeout: 150 });
   else setTimeout(go, 16);
 });
+const soon = (): Promise<void> => new Promise((go) => setTimeout(go));
 /** Lets the page breathe once five milliseconds have gone. */
-function breather(): () => Promise<void> | null {
+function breather(wait = idle): Rest {
   let since = performance.now();
-  return () => (performance.now() - since < SLICE_MS ? null : idle().then(() => {
+  return () => (performance.now() - since < SLICE_MS ? null : wait().then(() => {
     since = performance.now();
   }));
 }
 
 /** One take of a voice, and what brings it to its level. Null: it drew silence. */
-export async function drawVoice(name: string, voice: Voice, take: number): Promise<Drawn | null> {
+export async function drawVoice(name: string, voice: Voice, take: number, rest: Rest = breather()): Promise<Drawn | null> {
   const seconds = voice.ms / 1000;
   const ctx = new OfflineAudioContext(1, Math.ceil(RATE * seconds), RATE);
   voice.draw(new Synth(ctx, seedOf(name, take), seconds));
@@ -60,7 +63,7 @@ export async function drawVoice(name: string, voice: Voice, take: number): Promi
   const data = buffer.getChannelData(0);
   const fade = Math.min(data.length, Math.round((RATE * FADE_MS) / 1000));
   for (let i = 0; i < fade; i++) data[data.length - 1 - i] *= i / fade;
-  const { peak, most } = await loudness([data], RATE, breather());
+  const { peak, most } = await loudness([data], RATE, rest);
   if (!(peak > -90)) return null;
   buffer.__name = name;
   return { buffer, gain: gainOf(voice.level + Math.min(TOP.peak - peak, TOP.loud - most)) };
@@ -101,7 +104,8 @@ export class Player {
   private palette: Palette | null = null;
   private wanted: Room[] = [];
   private drawing = false;
-  private owed: { cue: Cue; theirs: boolean; until: number }[] = [];
+  /** Asked for before it was drawn. `due`: its moment, by the page's clock. */
+  private owed: { cue: Cue; theirs: boolean; due: number; until: number }[] = [];
 
   constructor(private readonly ctx: AudioContext, private readonly common: Palette, loudOfPlace: number) {
     const limiter = ctx.createDynamicsCompressor();
@@ -139,14 +143,25 @@ export class Player {
 
   play(cue: Cue, theirs = false): void {
     if (this.start(cue, theirs)) return;
-    const now = performance.now();
-    this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, until: now + (this.last.size ? OWED_MS : OWED_FIRST_MS) }];
+    const now = performance.now(), due = now + (cue.after ?? 0) * 1000;
+    this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, due, until: due + (this.last.size ? OWED_MS : OWED_FIRST_MS) }];
+    const { name, voice } = this.voiceOf(cue.voice);
+    if (voice && !this.drawn.has(voice)) void this.take(name, voice, breather(soon)); // it does not wait for its turn
   }
 
   /** Something has been drawn, or the browser lets us be heard. */
   settleOwed(): void {
     const now = performance.now();
-    this.owed = this.owed.filter((o) => o.until > now && !this.start(o.cue, o.theirs));
+    this.owed = this.owed.filter((o) => o.until > now && !this.start({ ...o.cue, after: Math.max(0, o.due - now) / 1000 }, o.theirs));
+  }
+
+  /** Draws one more take of a voice. */
+  private async take(name: string, voice: Voice, rest?: Rest): Promise<void> {
+    const takes = this.drawn.get(voice) ?? [];
+    this.drawn.set(voice, takes);
+    const nth = takes.push(null) - 1; // its place, so that nobody else draws it
+    takes[nth] = await drawVoice(name, voice, nth, rest).catch(() => null);
+    this.settleOwed();
   }
 
   /** Whether it is heard, now or as one with the one before it. */
@@ -222,12 +237,7 @@ export class Player {
     const all = [...frame, ...own];
     const take = (nth: number) => {
       const due = all.find(([, voice]) => nth < (voice.variants ?? 1) && (this.drawn.get(voice)?.length ?? 0) <= nth);
-      return due && (async () => {
-        const [name, voice] = due;
-        const drawn = await drawVoice(name, voice, nth).catch(() => null);
-        this.drawn.set(voice, [...(this.drawn.get(voice) ?? []), drawn]);
-        this.settleOwed();
-      });
+      return due && (() => this.take(...due));
     };
     const loop = () => {
       const due = this.wanted.find((room) => !this.loops.has(room));
@@ -247,7 +257,7 @@ export class Player {
     if (this.drawing) return;
     this.drawing = true;
     for (let due = this.next(); due; due = this.next()) {
-      if (!this.owed.length && this.drawn.size) await idle(); // the first of all is the press that has just begun
+      if (this.drawn.size) await idle(); // the first of all is the press that has just begun
       await due();
     }
     this.drawing = false;

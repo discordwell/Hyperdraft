@@ -192,7 +192,14 @@ export function hasModule(id: string): boolean {
   return `./games/${id}/index.tsx` in found;
 }
 
+const here = new Map<string, GameModule>();
+/** A game that has been loaded, at once: a page that knows its game stands with its first picture. */
+export const gameHere = (id: string | null): GameModule | undefined => (id === null ? undefined : here.get(id));
+
 export async function loadGame(id: string): Promise<GameModule | null> {
   const load = found[`./games/${id}/index.tsx`];
-  return load ? (await late(load)()).default : null;
+  if (!load) return null;
+  const game = (await late(load)()).default;
+  here.set(id, game);
+  return game;
 }
