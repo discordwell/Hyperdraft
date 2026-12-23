@@ -260,6 +260,6 @@ test('where the words of a card change, what lies close together is one change, 
 })
 // (23 December: the deck page's `.over` had laid a dark pane over a fight, whose labels have that class too.)
 test('no style of the run reaches past its own sheet', () => {
-  const css = readFileSync(new URL('../grid/board/road.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, ''), all = [...css.matchAll(/([^{}]+)\{/g)].flatMap(([, q]) => q.split(/,(?![^(]*\))/)).map((q) => q.trim())
+  const css = readFileSync(new URL('../grid/board/road.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, ''), all = [...css.matchAll(/([^{}]+)\{/g)].flatMap(([, q]) => { let deep = 0; return [...q].map((c) => { deep += (c === '(') - (c === ')'); return c === ',' && !deep ? '\n' : c }).join('').trim().split('\n') /* at a comma, and none that stands in brackets */ }).map((q) => q.trim()).filter(Boolean)
   assert.ok(all.length > 100); assert.deepEqual(all.filter((q) => !/\.road\b|\.on-road\b|\.ends\b/.test(q) && !q.startsWith('@')), [])
 })
