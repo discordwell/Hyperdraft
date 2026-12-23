@@ -4,7 +4,7 @@
 import * as T from "three";
 import { makeWorld } from "../../skin/seabed.ts";
 import type { Glass } from "./glass.ts";
-import { discard, glass, isWhole, putBy } from "./glass.ts";
+import { discard, glass, isWhole, learn, putBy } from "./glass.ts";
 
 export type Sea = { readonly canvas: HTMLCanvasElement; size(w: number, h: number, ratio: number): boolean; draw(time: number): void; destroy(): void };
 
@@ -48,6 +48,7 @@ function leave(p: Place): void {
 
 /** Makes the place before the hunt that stands in it. */
 export const readySea = (backdrop: string): void => leave(place(backdrop));
+export const learnSea = (): void => void (left !== null && learn(left.on));
 
 export function sea3d(backdrop: string): Sea {
   const p = place(backdrop);

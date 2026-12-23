@@ -17,13 +17,13 @@ import { depthOf } from "../../skin/places.ts";
 import { coast, svg } from "../../skin/sea.ts";
 import { makesWebgl2 } from "../../skin/theatre.ts";
 import type { Cast } from "./cast.ts";
-import { cast3d, castFlat, onSheet, readyCast } from "./cast.ts";
+import { cast3d, castFlat, learnCast, onSheet, readyCast } from "./cast.ts";
 import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
 import { live } from "./live.ts";
 import { heardNow } from "./looms.ts";
 import type { Scene } from "./scene.ts";
 import type { Sea } from "./sea.ts";
-import { readySea, sea3d } from "./sea.ts";
+import { learnSea, readySea, sea3d } from "./sea.ts";
 import type { Pt } from "./measure.ts";
 import { GLOOM } from "./skin-paint.ts";
 
@@ -76,10 +76,12 @@ function solidOn(at: HTMLElement, seaAt: HTMLElement, backdrop: string, act: Act
   }
 }
 
-/** What the next hunt's 3D is drawn on and with, and the place it is in, each to be made while no hunt is on. */
+/** What the next hunt's 3D is drawn on and with, and the place it is in, to be made while no hunt is on. */
 export const huntReady = (backdrop: string): readonly (() => void)[] => [() => readyCast(depthOf(backdrop)), () => readySea(backdrop)].map((make) => () => {
   if (makesWebgl2()) make();
 });
+/** What is left of it for the chip to say, a while later. */
+export const huntLearned: readonly (() => void)[] = [learnCast, learnSea];
 
 export function WaterStage(props: StageProps) {
   const latest = useRef(props);
