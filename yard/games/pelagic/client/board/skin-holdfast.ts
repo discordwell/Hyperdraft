@@ -18,7 +18,8 @@ import type { Actor, Scene } from "./scene.ts";
 import type { G } from "./skin-paint.ts";
 
 const LIGHT = {
-  /** The jelly's own light, and what is left when that has gone: cold, and darker toward the edges. */
+  /** The canyon's dusk, the jelly's own light in it, and what is left when that has gone: cold, and darker toward the edges. */
+  dusk: (a: number): string => `rgba(58,30,86,${a})`,
   yolk: (a: number): string => `rgba(255,206,92,${a})`,
   cold: (a: number): string => `rgba(16,10,44,${a})`,
   edge: (a: number): string => `rgba(9,4,26,${a})`,
@@ -292,35 +293,38 @@ function sleeves(g: G, s: Scene, before: boolean, ink: string): void {
 
 // ---- the water ---------------------------------------------------------------------------------------------------------------------
 
-/** The jelly's light round her, which goes with it as it drifts off; and then the cold, that comes in from the edges with each squeeze. */
+/**
+ * The mouth of the canyon: dark, but for the jelly's light round her and on the floor under her. That goes with it as it
+ * drifts off; and then the cold comes in from the edges with each squeeze.
+ */
 export function paintHoldWater(g: G, s: Scene): void {
   const H = hunterOf(s);
   if (H === undefined) return;
   const { m, clock } = s;
   const { turn, tight, jelly } = s.boss.hold;
   const cold = clamp(turn);
-  if (cold > 0.01) {
-    g.fillStyle = LIGHT.cold(0.42 * cold);
-    g.fillRect(-20, -20, m.W + 40, m.H + 40);
-    // The dark stands round the two of them, and nearer with every turn.
-    const at = { x: lerp(m.W * 0.5, m.maren.x + 240, tight), y: m.H * 0.52 };
-    const R = lerp(1.02, 0.62, clamp(tight)) * m.W * 0.62;
-    g.save();
-    g.translate(at.x, at.y);
-    g.scale(1, 0.62);
-    const f = g.createRadialGradient(0, 0, R * 0.42, 0, 0, R);
-    f.addColorStop(0, LIGHT.edge(0));
-    f.addColorStop(0.55, LIGHT.edge(0.4 * cold));
-    f.addColorStop(1, LIGHT.edge(0.86 * cold));
-    g.fillStyle = f;
-    g.fillRect(-m.W * 1.2, -m.H * 1.6, m.W * 2.4, m.H * 3.2);
-    g.restore();
-  }
+  g.fillStyle = LIGHT.dusk(0.44 * (1 - cold));
+  g.fillRect(-20, -20, m.W + 40, m.H + 40);
+  g.fillStyle = LIGHT.cold(0.46 * cold);
+  g.fillRect(-20, -20, m.W + 40, m.H + 40);
+  // The dark stands round the two of them, and once she squeezes it is nearer with every turn.
+  const mid = { x: lerp(m.W * 0.5, m.maren.x + 240, tight), y: m.H * 0.52 };
+  const far = lerp(1.02, 0.62, clamp(tight)) * m.W * 0.62;
+  g.save();
+  g.translate(mid.x, mid.y);
+  g.scale(1, 0.62);
+  const dark = g.createRadialGradient(0, 0, far * 0.42, 0, 0, far);
+  dark.addColorStop(0, LIGHT.edge(0));
+  dark.addColorStop(0.55, LIGHT.edge(lerp(0.2, 0.4, cold)));
+  dark.addColorStop(1, LIGHT.edge(lerp(0.6, 0.86, cold)));
+  g.fillStyle = dark;
+  g.fillRect(-m.W * 1.2, -m.H * 1.6, m.W * 2.4, m.H * 3.2);
+  g.restore();
   const from = jelly === null ? null : driftAt(jelly, clock);
   const lit = from !== null ? from.k : H.gone || s.past.dead.has(H.id) ? 0 : 1 - cold;
   if (lit < 0.02) return;
   const at = from ?? lapOf(s, H);
-  const R = (300 + (s.calm ? 0 : 14 * Math.sin(clock * 1.7))) * (0.6 + 0.4 * lit);
+  const R = (430 + (s.calm ? 0 : 16 * Math.sin(clock * 1.7))) * (0.6 + 0.4 * lit);
   const f = g.createRadialGradient(at.x, at.y, 6, at.x, at.y, R);
   f.addColorStop(0, LIGHT.yolk(0.62 * lit));
   f.addColorStop(0.34, LIGHT.yolk(0.26 * lit));
@@ -331,6 +335,15 @@ export function paintHoldWater(g: G, s: Scene): void {
   g.beginPath();
   g.arc(at.x, at.y, R, 0, TAU);
   g.fill();
+  // And where it lies on the floor under her.
+  const floor = from === null ? lit : lit * 0.4;
+  g.translate(at.x - 40, m.H * 0.78);
+  g.scale(1, 0.2);
+  const pool = g.createRadialGradient(0, 0, 10, 0, 0, 520);
+  pool.addColorStop(0, LIGHT.yolk(0.5 * floor));
+  pool.addColorStop(1, LIGHT.yolk(0));
+  g.fillStyle = pool;
+  g.fillRect(-520, -520, 1040, 1040);
   g.restore();
 }
 

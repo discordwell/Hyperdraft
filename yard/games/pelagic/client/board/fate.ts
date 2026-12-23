@@ -24,10 +24,9 @@ export type Fate =
       readonly soon: number;
       /** How much harder everyone strikes for it this turn. */
       readonly harder: number;
-      /** How many may be round her: five, and all eight once she has let go of him; whether she has, and whether the plan has her do it. */
+      /** How many may be round her: five, and all eight once she has let go of him; and whether she has. */
       readonly of: number;
       readonly turned: boolean;
-      readonly turns: boolean;
       /** Whom she has in an arm: Whisk, until then. */
       readonly has: Inside | null;
     };
@@ -49,7 +48,7 @@ export function fateOf(fall: FallView, out: Outcome | null): Fate | null {
       const arms = own.count?.n ?? 0;
       const [has] = fall.mouth;
       return {
-        word: "clasp", arms, soon: Math.max(arms, ...told.map((t) => (t.ev === FALL_EV.clasp ? (t.n ?? 0) : 0))), harder: own.figure ?? 0, of: own.count?.of ?? arms, turned: own.turned !== null, turns: told.some((t) => t.ev === FALL_EV.letsGo),
+        word: "clasp", arms, soon: Math.max(arms, ...told.map((t) => (t.ev === FALL_EV.clasp ? (t.n ?? 0) : 0))), harder: own.figure ?? 0, of: own.count?.of ?? arms, turned: own.turned !== null,
         has: has === undefined ? null : { id: has.id, art: figureOf("follower", has.kind), name: has.name, body: has.body, stays: true },
       };
     }
