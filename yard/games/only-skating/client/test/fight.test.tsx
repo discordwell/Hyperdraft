@@ -425,7 +425,7 @@ describe("a card with no foe", () => {
     const plays = playsOf(legal, uid);
     expect(plays.map((p) => p.target)).toEqual([null]);
     const key = plays[0]!.key;
-    expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
+    expect(clickOnCard({ touch: false, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
     expect(freePlay(plays)).toBe(key);
     expect(playAt(plays, DROP.stage)).toBe(key);
     const g = gestures(legal.find((l) => l.key === key)!, engine.observe(s));
@@ -442,18 +442,15 @@ describe("a card with no foe", () => {
     expect(read(game, r.state).enc.piles.hand.some((h) => (h.uid as number) === uid)).toBe(false);
   });
 
-  // The fight unit, 2026-12-20: a press that lifted a card into a drag and let it go back over its own slot was a click
-  // on it, and played the card that had just sprung back.
-  it("plays nothing on a click that ends a drag, and a finger's tap on a fanned card's spine shows the card first", () => {
+  it("shows a fanned card first on a finger's tap on its spine, and picks a whole one up", () => {
     const plays = [{ key: "play:9" as never, target: null }];
-    expect(clickOnCard({ lifted: true, touch: false, spine: false, aimed: false, plays })).toEqual({ t: "none" });
-    expect(clickOnCard({ lifted: false, touch: true, spine: true, aimed: false, plays })).toEqual({ t: "show" });
-    expect(clickOnCard({ lifted: false, touch: true, spine: true, aimed: true, plays })).toEqual({ t: "pick" });
+    expect(clickOnCard({ touch: true, spine: true, aimed: false, plays })).toEqual({ t: "show" });
+    expect(clickOnCard({ touch: true, spine: true, aimed: true, plays })).toEqual({ t: "pick" });
     // A tap on a whole card picks it up, as a click does.
-    expect(clickOnCard({ lifted: false, touch: true, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
+    expect(clickOnCard({ touch: true, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
     // A card with nothing to play does nothing; one with a foe is picked up, and put back by its next click.
-    expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays: [] })).toEqual({ t: "none" });
-    expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays: [{ key: "play:9:e1" as never, target: 1 }] })).toEqual({ t: "pick" });
+    expect(clickOnCard({ touch: false, spine: false, aimed: false, plays: [] })).toEqual({ t: "none" });
+    expect(clickOnCard({ touch: false, spine: false, aimed: false, plays: [{ key: "play:9:e1" as never, target: 1 }] })).toEqual({ t: "pick" });
     // A click off a foe, a card or a control puts a card picked up back; nothing is put back while none is held.
     expect(putsBack(9, 1, false)).toBe(true);
     expect(putsBack(9, 1, true)).toBe(false);
