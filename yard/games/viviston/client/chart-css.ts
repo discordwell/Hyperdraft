@@ -36,16 +36,17 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-stop-at, .hf .pl-stop { position: absolute; display: grid; place-items: center; }
 .pl-stop-at > .pl-stop { inset: 0; width: 100%; height: 100%; }
 .pl-stop > * { pointer-events: none; } .pl-stop :is(.hf-mark, .pl-ships) { transition: opacity .18s; }
-.pl-stop[data-open="false"] .pl-sign { filter: opacity(.86); } .pl-stop[data-open="false"] .pl-ships { opacity: .84; }
-.pl-stop[data-off="true"] .hf-mark, .pl-stop[data-off="true"] .pl-ships { opacity: .3; } .pl-stop[data-off="true"] .pl-sign { filter: opacity(.62); }
+/* A badge is never seen through, or the way under it shows: what is far off is duller, not thinner (2026-12-23). */
+.pl-stop[data-open="false"] .pl-sign { filter: saturate(.8) brightness(.95); } .pl-stop[data-open="false"] .pl-ships { opacity: .84; }
+.pl-stop[data-off="true"] .hf-mark, .pl-stop[data-off="true"] .pl-ships { opacity: .3; } .pl-stop[data-off="true"] .pl-sign { filter: contrast(.6) brightness(1.14) saturate(.7); }
 .pl-stop[data-next="true"] .pl-sign, .pl-stop[data-lit="true"] .pl-sign { filter: none; }
 .pl-stop[data-next="true"] .hf-mark, .pl-stop[data-next="true"] .pl-ships, .pl-stop[data-lit="true"] .hf-mark, .pl-stop[data-lit="true"] .pl-ships { opacity: 1; }
 .pl-sign { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); transition: transform .15s; }
 .pl-sign[data-whose] { --ring: 4px; } .pl-sign[data-whose="melk"] { --rim: var(--melk); } .pl-sign[data-whose="bitaxi"] { --rim: var(--bitaxi); } .pl-sign[data-whose="court"] { --rim: var(--court); }
 .pl-stop[data-lit="true"] .pl-sign, .pl-stop:hover:not(span) .pl-sign { transform: translate(-50%, -50%) scale(1.14); } .pl-stop[data-lit="true"] .pl-sign:not([data-whose]) { --ring: 3px; --rim: var(--wine); }
-.pl-ships { position: absolute; left: 50%; display: flex; justify-content: center; align-items: center; transform: translateX(-50%); width: max-content; }
+.pl-ships { position: absolute; left: 50%; top: 50%; } .pl-ships > i { position: absolute; transform: translate(-50%, -50%); } .pl-ships > i > * { display: block; max-width: none; }
 .pl-craft { filter: drop-shadow(0 0 2px rgb(248 244 236 / .9)) drop-shadow(0 0 5px rgb(248 244 236 / .6)); } .pl-craft[data-dead] { filter: saturate(.25); }
-.pl-been { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgb(42 22 32 / .5); background: rgb(248 244 236 / .5); }
+.pl-been { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgb(42 22 32 / .5); background: #e4ded4; }
 .pl-stop[data-here="true"] .pl-been { width: 20px; height: 20px; border: 3px solid var(--wine); background: var(--chalk); box-shadow: 0 0 0 3px rgb(248 244 236 / .6); }
 .pl-tag { position: absolute; z-index: 2; transform: translate(-50%, -100%); padding: 1px 11px 4px; white-space: nowrap; background: linear-gradient(172deg, var(--chalk), var(--cream)); border-radius: 9px 12px 8px 13px / 11px 8px 12px 9px; box-shadow: 0 3px 9px var(--shade); pointer-events: none; text-align: center; font-size: 15px; } .pl-tag b { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin-right: 7px; }
 .pl-tag[data-beside="1"] { transform: translate(0, -50%); } .pl-tag[data-beside="-1"] { transform: translate(-100%, -50%); }
