@@ -135,6 +135,7 @@
 .t-line g path, .t-line circle { fill: var(--t-aim); stroke: #fff; stroke-width: 2; paint-order: stroke; }
 .t-line:not([data-sure]) { opacity: .7; }
 .t-line[data-quiet] { z-index: 20; opacity: .8; }
+.t-line[data-under] { z-index: 47; } /* out from under the card that is being read (z-index 48): no word of it is crossed */
 .t-line[data-good] g path, .t-line[data-good] circle { fill: var(--t-good); }
 /* What they play is read at the edge of their half, not over what it is about to do: a game with their side elsewhere says where (`left`, `right`, `top`). */
 .t-announce-card { position: fixed; left: 5vw; top: calc(var(--t-strip) + 4vh); z-index: 48; transition: none; /* with less motion everything has one, of no length, and it was measured where it had just stood and laid back over its target (`standClear`) */ width: min(250px, 40vw, 27vh); pointer-events: none !important; animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
