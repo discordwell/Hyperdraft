@@ -42,7 +42,7 @@ import { BOARD, stoneOn } from "./blocks.ts";
 import { pointAt } from "./skin/pointed.ts";
 import { ReadsLit } from "./reads.tsx";
 import { foeTouched } from "./answers.ts";
-import { TopBar } from "./bar.tsx";
+import { TopBar, oreInks } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
@@ -440,7 +440,7 @@ const NOW_STATUS: ReadonlySet<string> = new Set(["cracks", "ravenous", "exposed"
 const isNow = (x: LineSign): boolean => "sign" in x || ("chip" in x ? NOW_STATUS.has(x.chip.glyph) : x.mark.now === true);
 
 /** The signs a crowded line leaves to the foe's hover, the first to go first. */
-const FOLDS: readonly string[] = ["seam", "got-up", "turned", "exposed", "ravenous", "reach", "batter", "dark", "loosed", "ring", "stuck", "closing", "cracks", "snap"];
+const FOLDS: readonly string[] = ["ore", "got-up", "turned", "exposed", "ravenous", "reach", "batter", "dark", "loosed", "ring", "stuck", "closing", "cracks", "snap"];
 const isOf = (x: LineSign, glyph: string): boolean => ("sign" in x ? "sign" : "chip" in x ? x.chip.glyph : x.mark.glyph) === glyph;
 
 /** The least scale a foe's line is read at: its signs 13 px. Its numbers stand at `READ` whatever it is. */
@@ -1345,6 +1345,8 @@ export function Fight(props: Props) {
   const v = m.view?.inner.encounter ?? null;
   const course = courseOf(o);
   const place = course?.place ?? "fell";
+  // Every nugget of the page is this seam's metal (2026-12-23: ore is the nugget everywhere, the rock is the seam alone).
+  const inks = course === null ? {} : oreInks(course.seam.metal);
   // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
   const bare = useRef(false), won = useWon(v === null || (!busy && real.obs?.inner.screen.view === "encounter")), health = m.view?.inner.hp ?? 0;
   useNearDeath(!busy && v !== null && health > 0 && isLow(health, o?.inner.run.maxHp ?? 0), levelOf(motion) !== "off");
@@ -1522,7 +1524,7 @@ export function Fight(props: Props) {
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
-    <div data-region="fight" {...stoneOn(m)} data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? FIGHT : { ...FIGHT, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }} {...(phone !== null && (picked !== undefined || read !== undefined) ? putsBack(back) : {})}>
+    <div data-region="fight" {...stoneOn(m)} data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? { ...FIGHT, ...inks } : { ...FIGHT, ...inks, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }} {...(phone !== null && (picked !== undefined || read !== undefined) ? putsBack(back) : {})}>
       {bare.current && <style>{COMES_CSS}</style>}
       {won !== null && <style>{WON_CSS}</style>}
       <UnderSheet phone={phone !== null} open={read !== undefined}>

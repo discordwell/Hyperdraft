@@ -183,8 +183,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   rounds: { as: "tag", glyph: "turned", title: "Goes to the back", rank: 30 },
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
   nears: { as: "ground", glyph: "jaws", title: "Comes here next", rank: 20 },
-  digs: { as: "seam", glyph: "seam", title: "Digs your ore", rank: 9 },
-  loosens: { as: "seam", glyph: "seam", title: "Shakes ore loose", rank: 9, good: true },
+  digs: { as: "seam", glyph: "ore", title: "Digs your ore", rank: 9 },
+  loosens: { as: "seam", glyph: "ore", title: "Shakes ore loose", rank: 9, good: true },
   shakes: { as: "tag", glyph: "loosed", title: "Light falls out", rank: 10, good: true },
   hands: { as: "tag", glyph: "carried", title: "Will carry it off", rank: 42 },
   gives: { as: "tag", glyph: "loosed", title: "Yours again", rank: 12, good: true },
@@ -206,8 +206,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   runs: { as: "range", glyph: "bolt", title: "Last shock", rank: 56, blow: true },
   drops: { as: "tag", glyph: "crawler", title: "Drops as it falls", rank: 57, blow: true },
   // 2026-12-23, a rock of Bluesilver: on the card that has it, or on the rock where the Work loses it.
-  opens: { as: "tag", glyph: "seam", title: "Its ore is yours", rank: 42, good: true, blow: true },
-  crumbles: { as: "tag", glyph: "seam", title: "Its ore is lost", rank: 43 },
+  opens: { as: "tag", glyph: "ore", title: "Its ore is yours", rank: 42, good: true, blow: true },
+  crumbles: { as: "tag", glyph: "ore", title: "Its ore is lost", rank: 43 },
   // On the King, a number for each Miner this Work fells.
   topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
 };

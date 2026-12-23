@@ -1003,7 +1003,7 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
 export const BESIDE_TITLE = "Beside the blocks";
 
 /** The glyph a thing beside the course is listed with, by its look. */
-const BESIDE_GLYPH: Readonly<Record<BuiltLook, GlyphName>> = { wall: "wall", "wall-flat": "wall", turf: "wall", "turf-flat": "wall", hurdle: "wall", lamp: "lamp", "light-room": "light-room", temper: "edge", lode: "seam", fault: "cracks", spike: "spike", stands: "stands" };
+const BESIDE_GLYPH: Readonly<Record<BuiltLook, GlyphName>> = { wall: "wall", "wall-flat": "wall", turf: "wall", "turf-flat": "wall", hurdle: "wall", lamp: "lamp", "light-room": "light-room", temper: "edge", lode: "ore", fault: "cracks", spike: "spike", stands: "stands" };
 
 /** The phone's one tap over the column beside the course, listing what stands there. */
 function BesideReach(props: { readonly r: Rect; readonly rows: readonly Listed[] }) {
@@ -1239,7 +1239,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       ...(why === undefined ? [] : [{ glyph: "idle", ...idleWords(why, dataOf(why.uid)) }]),
       ...(sc === null || count === null ? [] : [{ glyph: SCALE_GLYPH[sc.scale.op], n: scaleNumber(sc.scale), title: count.title, line: count.line }]),
       ...(notes.get(at) ?? NO_NOTES).filter((x) => x.signed !== true),
-      ...(loosed?.at === at ? [{ glyph: "seam", n: loosed.n, ...looseWords(loosed.name, loosed.n, loosed.blast) }] : []),
+      ...(loosed?.at === at ? [{ glyph: "ore", n: loosed.n, ...looseWords(loosed.name, loosed.n, loosed.blast) }] : []),
       ...(wall === null ? [] : [...(wall.health === 0 ? [] : [{ glyph: "wall", lead: "→", n: wall.health, title: AFTER_WALL, line: wallLine(wall) }]), ...(back === null ? [] : [{ glyph: "card", ...back }])]),
       ...(empties.get(at) ?? []).map((c) => ({ glyph: c.glyph, title: c.words.title, line: c.words.line })),
       ...(face?.at === at ? faceMarkListed(course, dig, faceCover(o), unfiredAt(at), floor, soft, diggers) : []),
@@ -1302,7 +1302,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       <FoeThings layer="front" course={course} covered={under} signs={did} will={told} l={l} inRow={crawlers} />
       {dugOut > 0 && (
         <span key={`ore-${dugOut}`} data-seam-leaves={dugOut} aria-hidden="true" style={{ ...place(cellAt(l.course, course.len - 1, 1)), display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", zIndex: 3, ...LEAVES }}>
-          <Glyph name="seam" size={phone ? 26 : 44} />
+          <Glyph name="ore" size={phone ? 26 : 44} />
         </span>
       )}
       <SignGround on={signs} course={l.course} cut={cutStones(course)} full={new Set(bearers.flatMap((b) => Array.from({ length: b.width }, (_, i) => b.at + i)))} phone={phone} />
@@ -1323,7 +1323,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             ))}
             {/* After the wall's hit, which a card held on a phone's next block would lie over (2026-12-23). */}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
-            {loosed?.at === at && <Chip glyph="seam" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n, loosed.blast)} />}
+            {loosed?.at === at && <Chip glyph="ore" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n, loosed.blast)} />}
             {/* The health a wall laid now stands with, where the Work builds and mends it (T7 r5 fixer, 2026-12-09, looker-rules 6). */}
             {wall !== null && wall.health > 0 && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: wallLine(wall) }} />}
             {back !== null && <BackChip said={back} />}
