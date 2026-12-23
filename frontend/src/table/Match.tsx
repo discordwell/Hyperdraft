@@ -355,6 +355,8 @@ function PlaceInMenu({ game }: { game: string }) {
   );
 }
 
+const LIES_MS = 480;
+
 function YourTurn({ table, game, opens }: { table: Table; game: GameModule; opens: boolean }) {
   const [words, setWords] = useState<string | null>(null);
   const last = useRef<number | null>(null), first = useRef(opens);
@@ -365,11 +367,13 @@ function YourTurn({ table, game, opens }: { table: Table; game: GameModule; open
     if (say === null) return; // you only answer: the turn is still to be called out
     last.current = turn;
     setWords(null);
+    // What they brought last is still coming down: it is seen to lie there before you are called.
+    const { step } = table, comes = step?.by === 'foe' && step.source !== null && !/^(end|pass|done)/.test(step.kind);
     const timer = setTimeout(() => {
       setWords(say);
       if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
       first.current = false;
-    }, 0);
+    }, comes ? Math.min(LIES_MS, table.pace * 0.3) : 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table.yours, turn, game]);
