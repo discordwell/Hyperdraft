@@ -73,10 +73,10 @@ const MODAL: Readonly<Record<string, Chord>> = {
   Dx: ["D2", "A2", "D3", "E3"], Bb: ["Bb2", "D3", "Bb3", "D4"], Gm: ["G2", "D3", "Bb3", "D4"], As: ["A2", "E3", "A3", "D4"], Cx: ["C3", "G3", "D4", "E4"],
 };
 type Row = {
-  /** How long one stroke of the oars is, s; the strings give it six notes. */
+  /** How long one stroke of the oars is, s. */
   readonly bar: number;
-  /** Which of the chord's notes each of the six is; null rests. */
-  readonly round: readonly (0 | 1 | 2 | 3 | null)[];
+  /** Which of the chord's notes the strings go through in it, six or twice six. */
+  readonly round: readonly (0 | 1 | 2 | 3)[];
   /** The chord of each bar. */
   readonly chords: readonly string[];
   readonly room: number; readonly dark: number; readonly top: number; readonly gain: number;
@@ -90,7 +90,7 @@ const HYMN = [["D3", "A3", "D4", "E4"], ["C3", "G3", "C4", "E4"], ["G2", "G3", "
 const ROWS: Readonly<Record<Act, Row>> = {
   1: { bar: 2.4, round: [0, 1, 2, 3, 2, 1], chords: eight(`${OUT} ${OUT} ${OVER} ${OUT} ${OUT}`), room: 2.2, dark: 2600, top: 5600, gain: -1.8, oar: [420, 1500] },
   2: { bar: 2.4, round: [0, 2, 3, 1, 3, 2], chords: [], room: 4.4, dark: 1500, top: 3000, gain: -4, oar: [240, 760] },
-  3: { bar: 3.2, round: [0, 1, 2, 3, null, 2], chords: eight("Dx Dx Bb D Gm D As A Cx G Bb A D Cx Bb A Dx Dx Bb D Gm D As A Dx Dx Cx Bb As A"), room: 4.8, dark: 1700, top: 4200, gain: -1.2, oar: [300, 950] },
+  3: { bar: 3.2, round: [0, 2, 1, 2, 3, 2, 0, 2, 1, 3, 2, 1], chords: eight("Dx Dx Bb D Gm D As A Cx G Bb A D Cx Bb A Dx Dx Bb D Gm D As A Dx Dx Cx Bb As A"), room: 4.8, dark: 1700, top: 4200, gain: -1.8, oar: [300, 950] },
 };
 /** The tune over it, six to a bar: out, and over the top. */
 const ROWED: Line = [["A4", 2], ["D5", 3], ["E5", 1], ["E5", 2], ["D5", 1], ["A4", 3], ["C5", 2], ["D5", 1], ["E5", 2], ["G5", 1], ["D5", 3], ["B4", 3], ["A4", 2], ["C5", 1], ["E5", 2], ["D5", 1], ["B4", 2], ["A4", 1], ["G4", 3], ["A4", 2], ["D5", 1], ["E5", 2], ["C5", 1], ["D5", 5], [null, 1]];
@@ -102,19 +102,19 @@ async function chart(ctx: BaseAudioContext, act: Act): Promise<void> {
   const d = new Desk(ctx, 200 + act, LONG, { gain: row.gain, room: row.room, dark: row.dark, top: row.top });
   await d.rest();
   const chords: readonly Chord[] = act === 2 ? HYMN.flatMap((c) => Array.from({ length: 5 }, () => c)) : row.chords.map((c) => MODAL[c]!);
-  const rope = strings(d, 1.9, act === 3 ? 0.16 : 0.3), glass = glasses(d, 1.7);
-  const round = d.place({ gain: act === 2 ? -7 : -10, pan: -0.14, wet: -12 }), over = d.place({ gain: act === 2 ? -11 : -14, pan: 0.2, wet: -10 }), water = d.place({ gain: act === 1 ? -27 : -25, pan: -0.3, wet: -12 });
+  const rope = strings(d, 1.9, act === 3 ? 0.26 : 0.3), glass = glasses(d, 1.7);
+  const round = d.place({ gain: act === 2 ? -7 : -10, pan: -0.14, wet: -12 }), over = d.place({ gain: act === 2 ? -11 : -14, pan: 0.2, wet: -10 }), water = d.place({ gain: [-27, -25, -19][act - 1]!, pan: -0.3, wet: -12 });
   /** The note an octave up. */
   const up = (n: string): string => n.replace(/\d/, (o) => String(Number(o) + 1));
   for (const [i, chord] of chords.entries()) {
     if (i % 5 === 4) await d.rest();
     const at = i * bar + 0.03;
+    const n = row.round.length, step = bar / n;
     row.round.forEach((k, j) => {
-      if (k === null) return;
-      const gain = [0, -5, -3, -1.5, -5, -4][j]!;
+      const sixth = (6 * j) / n, gain = Number.isInteger(sixth) ? [0, -5, -3, -1.5, -5, -4][sixth]! : -6;
       // Under water the strings are struck glass, and only the oar's own note is still a rope's.
-      if (act === 2 && k > 0) d.play(glass(up(chord[k])), human(d, at + j * eighth, 0.01), j % 2 === 0 ? round : over, gain);
-      else d.play(rope(chord[k]), human(d, at + j * eighth, 0.008), j % 2 === 0 ? round : over, gain + (j % 2 === 0 ? 0 : 3));
+      if (act === 2 && k > 0) d.play(glass(up(chord[k])), human(d, at + j * step, 0.01), j % 2 === 0 ? round : over, gain);
+      else d.play(rope(chord[k]), human(d, at + j * step, 0.008), j % 2 === 0 ? round : over, gain + (j % 2 === 0 ? 0 : 3));
     });
     // The oar: in, drawn, and what runs off the blade.
     const s = d.synth(water);
