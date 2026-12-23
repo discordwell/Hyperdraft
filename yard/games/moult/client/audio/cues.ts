@@ -10,7 +10,7 @@ import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../pa
 import { game } from "../../content/index.ts";
 import { lead } from "../stage/blows.ts";
 import type { Coming } from "../stage/told.ts";
-import { CATCH_MS, COMES, GREAT as COMES_GREAT, HERS, LANDS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, comingOf, moveBlow } from "../stage/told.ts";
+import { CATCH_MS, COMES, GREAT as COMES_GREAT, HERS, LANDS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, comingOf, moveBlow, pitOf } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
@@ -435,6 +435,8 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       if (e.how === "fled") return [...(lastOf(e.enemy, within, at) ? [{ sound: "fight.won", after: 480 } as const] : []), ...(foe.goes === undefined ? [] : [{ sound: foe.goes, rate: foe.size, gain: -3, after: foe.goes in FALLS ? comesDown(id, foe.goes as Fall, foe.size) : 0 }])];
       return fellTo(e.enemy, within, at) === null ? falls(e.enemy, within, at, 0) : [];
     }
+    // In the Ant-lion's pit she goes down with the sand as her turn begins (stage/told.ts `inPit`).
+    case "turnStarted": return at.level !== "off" && (pitOf(fightOf(at.obs)?.enemies ?? []) ?? 0) > (pitOf(fightOf(at.before)?.enemies ?? []) ?? 0) ? [{ sound: "sand.slips" }] : [];
     case "encounterEnded": return e.result === "victory" ? deals(at) : [];
     case "encounterStarted": return [...(tierOf(at) === "boss" && at.level !== "off" ? [] : [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 } as const]), ...walkOn(at)];
     // The last of it is a man on a floor, and then pictures; and if she died, that has been heard.

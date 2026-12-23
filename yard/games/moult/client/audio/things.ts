@@ -9,7 +9,7 @@ import { COMES, HARD, LANDS } from "../stage/told.ts";
 /** What a bowed string stands on (desk.ts `box`). */
 const gutBox: Body = [{ f: 225, t: 0.03, a: 1 }, { f: 430, t: 0.022, a: 0.8 }, { f: 118, t: 0.05, a: 0.9 }, { f: 1050, t: 0.01, a: 0.35 }];
 /** Calfskin, held at one end: a drum with nothing to hold it tight. */
-const skin = (f: number, t = 0.03): Body => [{ f, t, a: 1 }, { f: f * 1.59, t: t * 0.7, a: 0.7 }, { f: f * 2.63, t: t * 0.45, a: 0.5 }, { f: f * 4.1, t: t * 0.3, a: 0.35 }];
+export const skin = (f: number, t = 0.03): Body => [{ f, t, a: 1 }, { f: f * 1.59, t: t * 0.7, a: 0.7 }, { f: f * 2.63, t: t * 0.45, a: 0.5 }, { f: f * 4.1, t: t * 0.3, a: 0.35 }];
 /** A small leaf drawn over others: the nap of it, and the end of it let go. */
 const slip = (t: Take, at: number, dur: number, from: number, to: number, peak: number): void => {
   t.band(at, dur, { f: [from * 0.8, to * 0.8], q: 0.9, peak: 0.5 * peak, shape: (u) => swell(u, 0.35, 0.4), rough: 0.9 });
