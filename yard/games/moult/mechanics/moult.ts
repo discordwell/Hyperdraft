@@ -228,7 +228,7 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep 
   s.tight = 0;
   s.tightPer = null;
   if (holdsRule(es, "oil")) s.oil = true;
-  emitMech(es, MOULT, "moult", shed, () => (might > 0 ? `She climbs out. ${shed} Shell off, ${might} Might.` : `She climbs out. ${shed} Shell off.`));
+  emitMech(es, MOULT, "moult", shed, () => (might > 0 ? `You climb out. ${shed} Shell off, ${might} Might.` : `You climb out. ${shed} Shell off.`));
   if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
   for (const attacks of rules(es, "milk")) s.milk.push({ hits: 1, attacks });
   const after = eyesOf(s, shed);
@@ -384,11 +384,11 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     if (s.cast <= 0) return;
     const hp = Math.max(1, Math.floor(s.cast * n));
     s.cast = 0;
-    standUp(es, s, hp, `The cast stands in front of her, ${hp} Shell in it.`);
+    standUp(es, s, hp, `The cast stands in front of you, ${hp} Shell in it.`);
   },
-  drag: (es, s, n) => standUp(es, s, n, `A dead beast's shell stands in front of her, ${n} Shell in it.`),
+  drag: (es, s, n) => standUp(es, s, n, `A dead beast's shell stands in front of you, ${n} Shell in it.`),
   dragAll(es, s, n) {
-    standUp(es, s, n + s.cast, `A dead beast's shell stands in front of her, ${n + s.cast} Shell in it.`);
+    standUp(es, s, n + s.cast, `A dead beast's shell stands in front of you, ${n + s.cast} Shell in it.`);
     s.cast = 0;
   },
   shutIn(es, s, n, ctx) {
@@ -413,7 +413,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   eat(es, s) {
     const ate = castGone(es, s);
     if (ate <= 0) return;
-    emitMech(es, MOULT, "ate", ate, () => "She eats it.");
+    emitMech(es, MOULT, "ate", ate, () => "You eat it.");
     later(es, s, "ate", ate);
   },
   wear: (es, s) => addBlock(es, PLAYER, castGone(es, s), SELF.source),
@@ -814,7 +814,7 @@ const mechanic: Mechanic<Fight & Json> = {
     const less = barely > 0 ? Math.min(amount, es.enc.player.statuses.grit) : 0;
     if (less > 0) {
       amount -= less;
-      emitMech(es, MOULT, "barely", less, () => `She barely felt it: ${less} less.`, foe);
+      emitMech(es, MOULT, "barely", less, () => `You barely felt it: ${less} less.`, foe);
       if (barely === 2 && from !== null) pushEffect(es, [own("fallOn", less)], { ...SELF, subject: { subj: "enemy", uid: from } }, null);
       if (amount === 0) return { pass: 0, block: true, amount: 0 };
     }
