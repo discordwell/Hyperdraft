@@ -25,6 +25,7 @@ import { designRect, drags, startDrag } from "../../../../packages/shell/src/ui/
 import { Fill } from "../../../../packages/shell/src/ui/plate/Fill.tsx";
 import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
+import { StatusRow } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_OVER, TIP_SPARE, TIP_PRESS_MS, TIP_SLOP, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -44,6 +45,8 @@ import { Card, useCardPicture } from "../pictured.tsx";
 import { MoreSigns, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, mayBeMore, pricedEnd, stoppedBy, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore } from "../cage.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 import type { Dress } from "../dress.tsx";
+import { Battery, Peg, PhoneFinder, Rail } from "../finder.tsx";
+import { LOOK } from "../look.ts";
 import type { DoorsDo } from "../../mechanics/cage/gate.ts";
 import { ENTER_TIP } from "../../mechanics/cage/words.ts";
 import { OnLens } from "../on-lens.tsx";
@@ -91,7 +94,7 @@ import { RoomLight } from "../room-light.tsx";
 import { Lamps } from "../lamps.tsx";
 import { ScriptOver, inCut, GateSays } from "../script-stage.tsx";
 import { holdsOne } from "../../mechanics/cage/deals.ts";
-import { DeckItem } from "../bag.tsx";
+import { DeckItem, deckSays } from "../bag.tsx";
 import { foePage, thingAttr, thingPage } from "../wiki.tsx";
 
 type Props = ViewProps<Shape>;
@@ -286,19 +289,25 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       onClick={(e) => e.target === e.currentTarget && b.choice === null && aim !== null && drop()}
     >
       <PhoneStyle />
-      <FightBar bits={b} />
+      {LOOK === null ? <FightBar bits={b} /> : <FightCorners bits={b} />}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
       <FloorOn backdrop={backdrop} stage={l.stage} window={l.window} radius={dress?.frame.radius ?? 0} />
       <Fear hp={b.heroModel.hp} max={b.heroModel.maxHp} bars={b.cage?.bars ?? 0} />
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...box(l.stage), pointerEvents: "none" }} />
       {b.lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={false} onClick={() => b.freeAim !== null && act(b.freeAim.key)} />}
-      {dress?.mark !== undefined && <div aria-hidden="true" style={{ ...box(l.phone.mark), pointerEvents: "none" }}>{dress.mark(l.phone.mark.w)}</div>}
+      {LOOK === null && dress?.mark !== undefined && <div aria-hidden="true" style={{ ...box(l.phone.mark), pointerEvents: "none" }}>{dress.mark(l.phone.mark.w)}</div>}
       {b.lens !== null && <OnLens lens={b.lens} first={b.firstOn} onLands={() => send({ kind: "local", msg: { t: "heard", what: "marks" } })} />}
       {l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} attrs={{ "data-camera": "" }} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
       <PhoneFallen bits={b} />
       <NumbersOf figure={HERO} box={figureBox(hero, "")} />
       <div data-read-by-column="" style={{ pointerEvents: "none" }}>
-        <Plate plate={b.heroModel} name="You" rect={l.heroPlate} u={PHONE.u} style={lowPlate(b.heroModel.hp, b.heroModel.maxHp)} />
+        {LOOK === null ? (
+          <Plate plate={b.heroModel} name="You" rect={l.heroPlate} u={PHONE.u} style={lowPlate(b.heroModel.hp, b.heroModel.maxHp)} />
+        ) : LOOK === "frame-b" ? (
+          <Battery plate={b.heroModel} rect={l.heroPlate} u={PHONE.u} />
+        ) : (
+          b.heroModel.statuses.length > 0 && <div className="plate" style={{ position: "absolute", left: l.heroPlate.x, top: l.heroPlate.y - 26, padding: 2 }}><StatusRow figure={HERO} statuses={b.heroModel.statuses} u={PHONE.u} /></div>
+        )}
       </div>
       {noted && (
         <div style={{ ...box(notesR), display: "flex", alignItems: "flex-start", justifyContent: "flex-end", flexWrap: "wrap", gap: 4, zIndex: "var(--z-live)", pointerEvents: "none" }}>
@@ -385,9 +394,10 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <GateSays m={m} l={l} px={14} w={230} />
       <RoomLight m={m} l={l} />
       <Lamps m={m} l={l} />
+      {LOOK !== null && <div aria-hidden="true" style={{ position: "absolute", left: 0, top: l.phone.timeline.y + 3, pointerEvents: "none", zIndex: 1 }}><Rail w={l.phone.timeline.w} h={10} /></div>}
       {dress?.timeline !== undefined && (
         <div aria-hidden="true" style={{ ...box(l.phone.timeline), pointerEvents: "none", zIndex: 1 }}>
-          <div style={{ position: "absolute", left: 0, top: l.phone.timeline.h / 2, width: l.phone.timeline.w, transform: "scaleY(0.5)" }}>{dress.timeline((b.cage?.caged ?? b.caged.length) / Math.max(1, b.total), l.phone.timeline.w, b.inCage / Math.max(1, b.total), b.total, b.coming.length)}</div>
+          <div style={{ position: "absolute", left: 0, top: l.phone.timeline.h / 2, width: l.phone.timeline.w, transform: LOOK === null ? "scaleY(0.5)" : "scaleY(0.3)" }}>{dress.timeline((b.cage?.caged ?? b.caged.length) / Math.max(1, b.total), l.phone.timeline.w, b.inCage / Math.max(1, b.total), b.total, b.coming.length)}</div>
         </div>
       )}
       {/* The columns a tap reads, and plays a picked card on. */}
@@ -429,6 +439,54 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
 }
 
 // ---- the bar ----------------------------------------------------------------------------------------------------------
+
+/** The same in the look that is being tried (look.ts), in the picture's corners: the piles stand by the hand, in his health's old place. */
+function FightCorners(props: { readonly bits: PhoneFightBits }) {
+  const { o, l, dress, send, held, heroModel } = props.bits;
+  const n = (x: number | null) => (x === null ? undefined : x);
+  const toPlay = playsLeft(gameAt(o), encounterOf(o));
+  const piles = (
+    <>
+      {toPlay !== null ? (
+        <span data-zone={ZONE.draw} style={{ display: "inline-flex" }}>
+          <BarItem glyph="played" n={toPlay.left} valueOf={VALUE.playsLeft} label={playsLeftTip(toPlay.left, toPlay.limit).title} tip={playsLeftTip(toPlay.left, toPlay.limit)} />
+        </span>
+      ) : (
+        <PileItem pile="draw" words={PILE_TIPS.draw} n={n(held.draw)} open={() => send({ kind: "drawer", open: DRAWER.draw })} />
+      )}
+      <PileItem pile="discard" words={pileTip("discard", gameAt(o))} usedWords={pileTip("exhausted", gameAt(o))} n={n(held.discard)} open={() => send({ kind: "drawer", open: DRAWER.discard })} out={held.out.map((c) => c.name)} used={held.exhausted ?? 0} />
+    </>
+  );
+  const atFeet = LOOK === "frame-b";
+  return (
+    <>
+      <PhoneFinder
+        size={l.size}
+        live
+        channel={dress === null ? null : (phoneDress(dress, props.bits.barObs, true).items[0] ?? null)}
+        plate={atFeet ? null : { ...heroModel, statuses: [] }}
+        money={{ gold: o.run.gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
+        deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
+        held={
+          <>
+            <PhoneHeld o={o} />
+            <LeftBehind o={o} />
+          </>
+        }
+        more={
+          <>
+            {atFeet && piles}
+            <UndoButton style={{ minHeight: TAP, minWidth: 56, padding: "0 6px" }} />
+          </>
+        }
+        map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: false, open: () => send({ kind: "drawer", open: "map" }) }}
+      />
+      {!atFeet && (
+        <div className="display" style={{ ...box({ ...l.piles.draw, w: l.piles.discard.x + l.piles.discard.w - l.piles.draw.x }), display: "flex", alignItems: "center", gap: 4, zIndex: "var(--z-live)" }}>{piles}</div>
+      )}
+    </>
+  );
+}
 
 /** The fight's bar on a phone: the dress, prize money and trophies at its left; the piles, UNDO, the deck and the map at its right (phone/bar.tsx). */
 function FightBar(props: { readonly bits: PhoneFightBits }) {
@@ -803,7 +861,7 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
   useEffect(count);
   return (
     <div data-zone={ZONE.hand} {...{ [TIP_SPARE]: "" }} style={{ ...box(l.hand), zIndex: "calc(var(--z-live) + 1)" }}>
-      <div ref={scroller} onScroll={count} style={{ position: "absolute", inset: 0, overflowX: tabs.scrolls ? "auto" : "visible", overflowY: tabs.scrolls ? "hidden" : "visible", scrollbarWidth: "none" }}>
+      <div ref={scroller} onScroll={count} style={{ position: "absolute", inset: 0, ...(LOOK === null ? {} : { top: -12, paddingTop: 12, boxSizing: "border-box" }), overflowX: tabs.scrolls ? "auto" : "visible", overflowY: tabs.scrolls ? "hidden" : "visible", scrollbarWidth: "none" }}>
       <div style={{ position: "relative", width: tabs.scrolls ? tabs.span : "100%", height: "100%" }}>
         {order.map(([uid], i) => {
           const rot = uid === null || dragged === uid ? undefined : rots.get(uid);
@@ -822,6 +880,14 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
           const plays = b.choice === null ? playsOf(m.legal, h.uid) : [];
           const says = b.choice === null ? playSays(h, plays, enc, m.obs?.turn ?? null) : choiceSays(h.uid, chosen);
           return <Tab key={uid} h={h} away={dragged === uid} stays={keeps.includes(uid) ? keeper : null} cut={cutOf(ends, uid)?.n ?? (caught && props.aim !== uid && !deadLine(h).never ? 0 : null)} better={b.cage?.better?.includes(uid) === true} again={overAgain(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} fits={fitsSlip(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} o={o} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} read={props.read(h)} sheet={() => props.sheet(h)} drag={plays.length > 0 ? props.drag(h) : undefined} />;
+        })}
+        {LOOK !== null && order.map(([uid], i) => {
+          const r = tabs.slots[i]!;
+          return uid === null || dragged === uid || !hand.some((h) => h.uid === uid) ? null : (
+            <span key={`peg-${uid}`} style={{ position: "absolute", left: r.x, top: 0, zIndex: 2 }}>
+              <Peg w={r.w} drop={11} bite={5} wide={10} />
+            </span>
+          );
         })}
         {order.map(([uid, name], i) => {
           const rot = uid === null || dragged === uid ? undefined : rots.get(uid);

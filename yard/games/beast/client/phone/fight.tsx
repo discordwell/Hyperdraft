@@ -37,6 +37,7 @@ import { atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
 import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
+import { LOOK } from "../look.ts";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -154,7 +155,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const fx = phoneFx(i.box.size);
   const fy = phoneFy(i.box.size);
   const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
-  const win: Rect = { x: 0, y: BAR_H, w: W, h: H - BAR_H };
+  // In the look being tried (look.ts) the picture goes to the top edge, behind what stands in its corners.
+  const top = LOOK === null ? BAR_H : 0;
+  const win: Rect = { x: 0, y: top, w: W, h: H - top };
 
   // The foot, from the bottom up: the hand's row and the ends; the plates' row.
   const tabH = Math.round(lerp(TAB_H.short, TAB_H.tall, fy));
@@ -170,7 +173,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const caption: Rect = { x: SIDE, y: BAR_H + 4, w: W - 2 * SIDE, h: CAPTION_H };
   const capBottom = caption.y + caption.h;
   const ground = plateTop - UNDER_FEET;
-  const stage: Rect = { x: 0, y: BAR_H, w: W, h: plateTop - BAR_H };
+  const stage: Rect = { x: 0, y: top, w: W, h: plateTop - top };
 
   // Him, his camera behind him, his plate under him.
   const heroH = Math.round(ground - capBottom - COUNTS_ROOM);
@@ -371,7 +374,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   // The right corner over the ends: the channel's mark at its top right, the dares and notes beside and under it.
   const mark: Rect = { x: W - SIDE - MARK, y: capBottom + 4, w: MARK, h: MARK };
   const dares: Rect = { x: endsX, y: capBottom + 4, w: endsW - MARK - 4, h: Math.max(TAP, plateTop - UNDER_FEET - 4 - (capBottom + 4)) };
-  const timeline: Rect = { x: SIDE, y: plateTop - UNDER_FEET + 1, w: W - 2 * SIDE, h: TIMELINE_H };
+  const timeline: Rect = LOOK === null ? { x: SIDE, y: plateTop - UNDER_FEET + 1, w: W - 2 * SIDE, h: TIMELINE_H } : { x: 0, y: handTop - 7, w: endsX - 4, h: 8 };
 
   // The fallen lie on the floor clear of him, his camera, every home, the open cage at its largest and the right corner
   // (the dares) over the ends.
@@ -379,7 +382,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(heroStand, 0.32), camera, ...homes, corner], cage: { x: cageFrom, y: Math.round(ground + 2 - cageMost), w: cageW, h: Math.round(cageMost) } };
   const fallen = lay(floor);
 
-  const slots = fightBarSlots(W);
+  const bars = fightBarSlots(W);
+  // Where his health stood under him, in the look with the battery in the corner: the two piles, beside the hand they feed.
+  const slots = LOOK !== "frame" ? bars : { ...bars, draw: { x: SIDE, y: plateTop, w: 58, h: PLATE_H }, discard: { x: SIDE + 62, y: plateTop, w: 58, h: PLATE_H } };
   const refusal = phoneRefusal({ size: i.box.size, phone: { caption } }, W / 2);
   return {
     size: { w: W, h: H },

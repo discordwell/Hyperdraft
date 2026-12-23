@@ -66,6 +66,7 @@ import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp,
 import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
+import { HANG, HEAD, LOOK, corners } from "./look.ts";
 
 export { HERO };
 /** A thing's figure id: the template's name for `thingFigure`, kept for the files that read it (beats, facts, views). */
@@ -467,7 +468,7 @@ export const BAR_H = 36;
 /** The layout a page of the run stands in: its window and the dressed bar's height over it, or none. */
 export function framedOf(dress: Dress | null, box: DesignBox, o: Observation): { readonly window: Rect; readonly bar: number } | null {
   if (dress === null) return null;
-  return { window: dress.frame.window(box), bar: BAR_H + (dress.bar(o).progress === undefined ? 0 : PROGRESS_H) };
+  return { window: dress.frame.window(box), bar: LOOK !== null && box.form !== "phone" ? 0 : BAR_H + (dress.bar(o).progress === undefined ? 0 : PROGRESS_H) };
 }
 
 /** A figure's place on the stage: its feet, its height, and where its intent's chips stand. */
@@ -490,6 +491,8 @@ export type FightLayout = Layout & {
   readonly ground: number;
   /** His plate (health, Block, statuses) under his feet. */
   readonly heroPlate: Rect;
+  /** Where his health stands as the battery, in the look that is being tried (look.ts). */
+  readonly battery?: Rect;
   /** Each figure's feet, height and intent point, by figure id: the hero and every thing. */
   readonly stands: ReadonlyMap<FigureId, Stand>;
   /** Each thing's line under its home, by uid: the same all fight. */
@@ -630,6 +633,11 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const win: Rect = i.framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
   const slot = slotOf(i.box.size);
+  // In the look that is being tried (look.ts) the picture goes to the edges, and what stands in its corners has its own room.
+  const tried = LOOK !== null;
+  const head = tried ? HEAD : CAPTION_ROOM;
+  const handX = tried ? HANG.left : HAND_X;
+  const corner = tried ? corners(i.box.size) : null;
   // The band grows with its cards.
   const bandH = BAND_H + slot.h - SLOT.h;
   const bandTop = win.y + win.h - bandH;
@@ -640,8 +648,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - PLATE_ROOM - extra };
   const ground = stage.y + stage.h - UNDER_FEET;
   // A figure's head and its intent stay under the line said over the stage.
-  const tallest = Math.max(80, ground - (stage.y + CAPTION_ROOM + INTENT_H + 12));
-  const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest);
+  const tallest = Math.max(80, ground - (stage.y + head + INTENT_H + 12));
+  const heroH = Math.min(tried ? HERO_TALLEST + 40 : HERO_TALLEST, stage.h * 0.78, tallest);
   // The next move of one that hops stands over its head in the air (`FigureSize.air`), on the floor too, so it stays put.
   const stand = (id: FigureId, x: number, height: number, air = 0, y = ground): Stand => ({ id, feet: { x, y }, height, intent: { x, y: y - height * (1 + air) - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
@@ -657,7 +665,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const asideW = Math.max(0, Math.min(asideWant, edge - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
   const asideH = asideW > GAP ? (asideW - GAP) / 2 / asideHalf : 0;
   // Reserve each spider's 86 px minimum plate and its gap before fitting Ruth's desk.
-  const { from, to, row, spots, ceiling, door: roomDoor } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + CAPTION_ROOM, ground, heroH, 86 + GAP);
+  const { from, to, row, spots, ceiling, door: roomDoor } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + head, ground, heroH, 86 + GAP);
   const heroX = win.x + w * ACROSS.hero;
   const hero = stand(HERO, heroX, heroH);
   const heroPlateW = Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (cageFrom - GAP / 2 - heroX))));
@@ -790,7 +798,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const cageMost = Math.round(heroH * CAGE_MOST);
   const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(hero, 0.32), camera, ...homes], cage: { x: Math.round(cageFrom), y: ground + 2 - cageMost, w: Math.round(cageTo - cageFrom), h: cageMost } };
   const fallen = fallenLaid(i.fallen, floor, { right: to + GAP / 2, w: column });
-  const handW = w - HAND_X - END_COLUMN;
+  const handW = w - handX - END_COLUMN;
   const endsX = win.x + w - END_COLUMN;
   const countsX = Math.max(heroPlate.x, camera.w > 24 ? camera.x + camera.w + 6 : heroPlate.x);
   const counts: Rect = { x: countsX, y: heroPlate.y - 34, w: Math.max(PLATE_LEAST, heroPlate.x + heroPlate.w - countsX), h: 30 };
@@ -817,7 +825,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     counts,
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
-    hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: slot.h + 8 },
+    hand: { x: win.x + handX, y: bandTop + (tried ? HANG.drop : 18), w: handW, h: slot.h + 8 },
     ends,
     undo: { x: ends.x + ends.w + 1, y: disc.y + (disc.h - UNDO) / 2, w: UNDO, h: UNDO },
     choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
@@ -827,13 +835,25 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     // The piles' column: the draw pile and the discard pile; the cards out this turn, face up (2.2); the cards used up.
     // The cards out stand a tag's height under the discard pile, so a card's tag never covers its name under NAMES
     // (T7 r10 p1, looker-screen 10, 2026-12-15: the top card's tag covered the "A" of DISCARD at 1280).
-    piles: { draw: { x: win.x + 8, y: bandTop + 8, w: HAND_X - 16, h: 34 }, discard: { x: win.x + 8, y: bandTop + 44, w: HAND_X - 16, h: 34 }, played: { x: win.x + 8, y: bandTop + 82 + TAG_ABOVE, w: HAND_X - 16, h: OUT_CARD.h + 4 } },
-    exhausted: { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
+    ...(corner === null ? {} : { battery: corner.battery }),
+    piles: corner !== null ? pilesOver(corner.money, bandTop) : { draw: { x: win.x + 8, y: bandTop + 8, w: HAND_X - 16, h: 34 }, discard: { x: win.x + 8, y: bandTop + 44, w: HAND_X - 16, h: 34 }, played: { x: win.x + 8, y: bandTop + 82 + TAG_ABOVE, w: HAND_X - 16, h: OUT_CARD.h + 4 } },
+    exhausted: corner !== null ? { x: corner.money.x + 66, y: bandTop + 70, w: corner.money.w - 66, h: 34 } : { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
     refusal: { x: win.x + 16, y: Math.round(stage.y + stage.h * 0.42), w: w - 32, h: 30 },
     camera,
-    slots: (count) => handSlots(count, handW, slot),
+    // On the rail every card hangs from its upper edge, however tall it is.
+    slots: (count) => (tried ? handSlots(count, handW, count >= HANG.many ? { ...slot, gap: HANG.tight } : slot).map((r) => ({ ...r, y: 0 })) : handSlots(count, handW, slot)),
   };
   return { layout, floor };
+}
+
+/** The piles in the look that is being tried: over the tape's counter, the draw pile beside the discard pile, the cards out under them. */
+function pilesOver(money: Rect, bandTop: number): FightLayout["piles"] {
+  const half = money.w / 2 + 4;
+  return {
+    draw: { x: money.x, y: bandTop + 14, w: half, h: 34 },
+    discard: { x: money.x + half, y: bandTop + 14, w: half - 8, h: 34 },
+    played: { x: money.x, y: bandTop + 56, w: 62, h: OUT_CARD.h + 4 },
+  };
 }
 
 /**
