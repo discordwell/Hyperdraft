@@ -13,11 +13,11 @@ import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { Board, placesOf, playsOf, tried } from "../fight/board.tsx";
+import { Board, placesOf, playOf, tried } from "../fight/board.tsx";
 import { cardOf } from "../fight/door.ts";
 import { FIGHT } from "./engine.ts";
 import type { Props } from "./parts.tsx";
-import { BAR_H, Bar, Behind, faceOf, uidOf } from "./parts.tsx";
+import { BAR_H, Bar, Behind, faceOf, key, uidOf } from "./parts.tsx";
 
 const HAND = { h: 186, w: 156, whole: 140 } as const;
 /** The room at each end of the hand's row: the piles, and UNDO with END TURN. */
@@ -44,10 +44,11 @@ export function FightPage(props: Props) {
   const then = now ? tried(f, held?.slice(FIGHT.length) ?? null) : null;
   const top = h - HAND.h - 36;
   const board: Rect = { x: 16, y: BAR_H + 12, w: w - 32, h: top - BAR_H - 24 };
+  const plays = now ? [...m.legal].flatMap((k) => ((play) => (play === null ? [] : [{ ...play, key: key(k) }]))(playOf(k.slice(FIGHT.length)))) : [];
   const cards = f.hand.map((uid): HandCard => {
     const { id, level } = cardOf(f, uid);
     const face = faceOf(id, level, uidOf(uid));
-    const ways = now ? playsOf(m.legal, FIGHT, uid) : [];
+    const ways = plays.filter((x) => x.uid === uid);
     return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : face.cost === null ? "It can't be played." : (tooDear(face.cost, f.energy) ?? "Nobody stands where it reaches.") };
   });
   const left = then?.end.you.health ?? f.you.health;

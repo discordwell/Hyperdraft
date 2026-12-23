@@ -5,7 +5,7 @@
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { Act, FightAct, Observation, RunEvent, RunState } from "../../../packages/run/src/index.ts";
-import { FORM } from "../../../packages/run/src/index.ts";
+import { SCHEMA, carried, printOf } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { book, game } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
@@ -48,13 +48,7 @@ export type Shape = {
 /** What the keys of a fight's acts start with; the rest is the fight's own key. */
 export const FIGHT = "f:";
 
-/** A short print of what a saved run depends on: one saved under other numbers is refused. */
-function print(x: unknown): string {
-  let h = 0x811c9dc5;
-  for (const c of JSON.stringify(x)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
-  return h.toString(16).padStart(8, "0");
-}
-const CONTENT = print([FORM, book, FOES]);
+const CONTENT = printOf(book, run, FOES);
 
 function present(s: RunState<Mine>): View {
   const moment = s.place.at === "fight" && s.asks.length === 0 ? { fight: door.see(s.place.fight as Fight) as Fight, hits: [], ms: 0 } : null;
@@ -84,7 +78,7 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
     case "buy":
       return `Buy ${words.name(a.id)}`;
     case "remove":
-      return "Put a card in the fire";
+      return "Take a card out";
     case "rest":
       return RESTS[a.id] ?? a.id;
     case "choose":
@@ -119,8 +113,10 @@ function told(e: PageEvent): string | null {
 }
 
 export const engine: Engine<Shape> = {
-  schema: 1,
+  schema: SCHEMA,
   contentHash: (variant) => (variant === null ? CONTENT : null),
+  // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
+  migrateSave: (saved) => carried(book, run, saved),
   variants: [],
   variantOf: () => null,
   newRun: ({ seed, difficulty }) => run.newRun({ seed, difficulty }),

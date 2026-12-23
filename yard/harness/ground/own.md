@@ -34,4 +34,5 @@ words, with `key.png` beside them, and nothing else of this page:
 | What makes a card better | a rest, in place of health | |
 | What you can lose, and what is lost for good | health, one bar | |
 | How you get it back | a rest, 35% | |
+| What the opening promises, and what the last page says of it, won and lost | an inn that opens at dusk: "The cellar is yours again", "They have the inn too" | |
 | What the road lets you choose | one of two or three stops, eight deep, all seen ahead but the unknown | |

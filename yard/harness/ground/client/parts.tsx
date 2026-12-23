@@ -1,6 +1,7 @@
 // What the pages share: a card's and an artifact's face, the run bar, and a page under it with its picture behind.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, CardFace, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
@@ -12,7 +13,7 @@ import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import { words } from "../content/words.ts";
+import { WAY, words } from "../content/words.ts";
 import type { Shape } from "./engine.ts";
 
 export type Props = ViewProps<Shape>;
@@ -56,11 +57,19 @@ export function Bar(props: Props) {
       right={
         <>
           <BarItem glyph="deck" n={o.deck.length} valueOf="deck" label={`Deck ${o.deck.length}`} control="deck" onClick={open("deck")} tip={{ title: `Your deck, ${o.deck.length} cards`, line: "Every card you own." }} />
-          <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={open("map")} tip={{ title: "The way down", line: "Every stop, and the ways between them." }} />
+          <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={open("map")} tip={{ title: WAY.name, line: "Every stop, and the ways between them." }} />
         </>
       }
     />
   );
+}
+
+/** What a page holds, drawn smaller where the window is too low for it, so that no way on is ever cut off. */
+function Fitted(props: { readonly room: number; readonly children: ReactNode }) {
+  const held = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(1);
+  useLayoutEffect(() => setSize(Math.min(1, props.room / (held.current?.offsetHeight ?? props.room))));
+  return <div ref={held} className="col" style={{ flex: "none", alignItems: "center", gap: 24, transform: size < 1 ? `scale(${size})` : undefined }}>{props.children}</div>;
 }
 
 /** A page of the run: its picture, the bar over it, what it holds in the middle and UNDO in its corner. */
@@ -70,14 +79,16 @@ export function Page(props: Props & { readonly region: string; readonly picture:
     <>
       <Behind picture={props.picture} w={w} h={h} />
       {props.bare !== true && <Bar {...props} />}
-      <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, alignItems: "center", justifyContent: "center", gap: 24, padding: 24 }}>
-        {props.title !== undefined && (
-          <div style={{ textAlign: "center" }}>
-            <h1 className="display" style={{ fontSize: "var(--fs-title)", margin: 0 }}>{props.title}</h1>
-            {props.says !== undefined && <p data-words="story" style={{ margin: "8px auto 0", maxWidth: 640, fontSize: "var(--fs-lg)" }}>{props.says}</p>}
-          </div>
-        )}
-        {props.children}
+      <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+        <Fitted room={h - BAR_H - 48}>
+          {props.title !== undefined && (
+            <div style={{ textAlign: "center" }}>
+              <h1 className="display" style={{ fontSize: "var(--fs-title)", margin: 0 }}>{props.title}</h1>
+              {props.says !== undefined && <p data-words="story" style={{ margin: "8px auto 0", maxWidth: 640, fontSize: "var(--fs-lg)" }}>{props.says}</p>}
+            </div>
+          )}
+          {props.children}
+        </Fitted>
       </div>
       {props.bare !== true && <UndoButton style={{ position: "absolute", right: 20, bottom: 20 }} />}
     </>

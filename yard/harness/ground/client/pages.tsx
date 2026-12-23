@@ -2,6 +2,7 @@
 // sent now is drawn and can't be pressed. A lead replaces them one at a time.
 
 import type { ReactNode } from "react";
+import { useRef } from "react";
 import type { MapFacts } from "../../../packages/shell/src/game.ts";
 import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
@@ -15,7 +16,7 @@ import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
-import { RESTS, STOPS, words } from "../content/words.ts";
+import { ENDINGS, PICKS, RESTS, SHUT, STOPS, WAY, words } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
 import type { Model } from "./engine.ts";
 import type { Props } from "./parts.tsx";
@@ -28,7 +29,7 @@ const placeOf = <K extends string>(m: Model, at: K): At<K> | null => ((p) => (p 
 const askOf = <K extends string>(m: Model, ask: K): Ask<K> | null => ((p) => (p !== undefined && "ask" in p && p.ask === ask ? (p as Ask<K>) : null))(m.obs?.page);
 
 // ---------------------------------------------------------------------------
-// Before a run, and the way down.
+// Before a run, and the map.
 
 export const TitlePage = ({ box: { size } }: Props) => <><Behind picture="bg/title" w={size.w} h={size.h} /><Title /></>;
 
@@ -52,12 +53,12 @@ export function MapPage(props: Props) {
   if (map === undefined) return null;
   return (
     <Page {...props} region="run" picture="bg/map">
-      <RunMap map={map} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={Math.min(1100, w - 160)} h={h - BAR_H - 48} direction="down" backdrop="map/act1" />
+      <RunMap map={map} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={Math.min(1100, w - 160)} h={h - BAR_H - 48} direction={WAY.runs} backdrop="map/act1" />
     </Page>
   );
 }
 
-export const MapDrawer = (props: Props) => ((map) => map === undefined ? null : <RunMap map={map} open={{}} w={330} h={Math.max(480, props.box.size.h - 140)} direction="down" backdrop="map/act1" />)(mapOf(props.model));
+export const MapDrawer = (props: Props) => ((map) => map === undefined ? null : <RunMap map={map} open={{}} w={330} h={Math.max(480, props.box.size.h - 140)} direction={WAY.runs} backdrop="map/act1" />)(mapOf(props.model));
 
 // ---------------------------------------------------------------------------
 // What a fight or a find leaves.
@@ -84,12 +85,13 @@ export function OfferPage(props: Props) {
   );
 }
 
-function Things(props: { readonly ids: readonly { readonly id: string; readonly price?: number; readonly sale?: boolean }[]; readonly at: string }) {
+/** `gone`: it was bought, and its place stands empty. */
+function Things(props: { readonly ids: readonly { readonly id: string; readonly price?: number; readonly sale?: boolean; readonly gone?: boolean }[]; readonly at: string }) {
   const w = offerWidth(props.ids.length);
   return (
     <div className="row" style={{ gap: 18, justifyContent: "center" }}>
-      {props.ids.map(({ id, price, sale }) => (
-        <span key={id} className="col" style={{ alignItems: "center", gap: 8, width: w }}>
+      {props.ids.map(({ id, price, sale, gone }) => (
+        <span key={id} className="col" style={{ alignItems: "center", gap: 8, width: w, visibility: gone ? "hidden" : undefined }}>
           <ThingOffer thing={thingOf(id)} actionKey={key(`${props.at}:${id}`)} width={w} take={{ title: words.name(id), line: words.artifactWords(id) }} style={{ width: "100%", flex: "none" }} />
           {price !== undefined && <Price n={price} sale={sale === true} />}
         </span>
@@ -103,14 +105,23 @@ function Things(props: { readonly ids: readonly { readonly id: string; readonly 
 
 const Price = (props: { readonly n: number; readonly sale: boolean }) => <span style={{ color: props.sale ? "var(--focus)" : undefined }}><Gold n={props.sale ? `${props.n}, half price` : props.n} /></span>;
 
+/** The wares as they were laid out: what is bought leaves its place empty, and no other moves under the hand. */
+function useLaid<T extends { readonly id: string }>(now: readonly T[]): readonly (T & { readonly gone: boolean })[] {
+  const laid = useRef(now);
+  if (now.some((x) => !laid.current.some((y) => y.id === x.id))) laid.current = now;
+  return laid.current.map((x) => ((here) => ({ ...(here ?? x), gone: here === undefined }))(now.find((y) => y.id === x.id)));
+}
+
 export function ShopPage(props: Props) {
   const page = placeOf(props.model, "shop");
+  const cards = useLaid(page?.cards ?? []);
+  const artifacts = useLaid(page?.artifacts ?? []);
   if (page === null) return null;
   return (
     <Page {...props} region="shop" picture="bg/shop" title={STOPS.shop.name}>
       <div className="row" style={{ gap: 24, justifyContent: "center", alignItems: "flex-start" }}>
-        {page.cards.map((c, i) => <span key={c.id} className="col" style={{ alignItems: "center", gap: 8 }}><CardButton id={c.id} level={c.level} at={`buy:${c.id}`} uid={2000 + i} zone="shop" /><Price n={c.price} sale={c.sale} /></span>)}
-        <Things ids={page.artifacts} at="buy" />
+        {cards.map((c, i) => <span key={c.id} className="col" style={{ alignItems: "center", gap: 8, visibility: c.gone ? "hidden" : undefined }}><CardButton id={c.id} level={c.level} at={`buy:${c.id}`} uid={2000 + i} zone="shop" /><Price n={c.price} sale={c.sale} /></span>)}
+        <Things ids={artifacts} at="buy" />
       </div>
       <div className="row" style={{ gap: 16, justifyContent: "center" }}>
         {page.removal !== null && <ActionButton actionKey="remove" reason="You can't pay for it." control={TAKE_OUT.open} style={{ minHeight: 52 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><Glyph name="fire" size={22} />TAKE A CARD OUT <Gold n={page.removal.price} /></span></ActionButton>}
@@ -119,12 +130,6 @@ export function ShopPage(props: Props) {
     </Page>
   );
 }
-
-const PICKS = {
-  remove: { ask: "Which one goes in the fire?", gone: "Gone for the rest of the run.", take: "Take it out" },
-  upgrade: { ask: "Which one gets better?", gone: "Better for the rest of the run.", take: "Upgrade it" },
-  copy: { ask: "Which one do you want two of?", gone: "One more like it in your deck.", take: "Copy it" },
-} as const;
 
 /** A card picked out of the deck. The way back is the run's own where it has one, and else takes back what asked for it. */
 export function PickPage(props: Props) {
@@ -149,10 +154,10 @@ export function PickPage(props: Props) {
   );
 }
 
-/** A thing to choose: what it is called, and under it what it does. */
-function Choice(props: { readonly at: string; readonly word: string; readonly children: ReactNode }) {
+/** A thing to choose: what it is called, and under it what it does. `shut`: the verb of it that can't be done now. */
+function Choice(props: { readonly at: string; readonly word: string; readonly shut: string | null; readonly children: ReactNode }) {
   return (
-    <ActionButton actionKey={props.at} reason="You can't pay for it." style={{ width: 380, minHeight: 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: 14, padding: 20, textTransform: "none", whiteSpace: "normal" }}>
+    <ActionButton actionKey={props.at} reason={props.shut === null ? undefined : (SHUT[props.shut] ?? "You can't do it now.")} style={{ width: 380, minHeight: 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: 14, padding: 20, textTransform: "none", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: "var(--fs-xl)" }}>{props.word}</span>
       {props.children}
     </ActionButton>
@@ -165,7 +170,7 @@ export function RestPage(props: Props) {
   return (
     <Page {...props} region="rest" picture="bg/rest" title={STOPS.rest.name}>
       <div className="row" style={{ gap: 18, justifyContent: "center", alignItems: "stretch" }}>
-        {page.offers.map((x) => <Choice key={x.id} at={`rest:${x.id}`} word={RESTS[x.id] ?? x.id}><span data-words="rules">{x.words}</span>{x.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-title)" }}><Glyph name="health" size={34} />+{x.mends}</span>}</Choice>)}
+        {page.offers.map((x) => <Choice key={x.id} at={`rest:${x.id}`} word={RESTS[x.id] ?? x.id} shut={x.shut}><span data-words="rules">{x.words}</span>{x.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-title)" }}><Glyph name="health" size={34} />+{x.mends}</span>}</Choice>)}
       </div>
       <GoOn at="leave" word="GO ON" />
     </Page>
@@ -179,7 +184,7 @@ const Side = (props: { readonly of: Uses }) => props.of.map((u, i) => {
   return (
     <span key={i} className="col" style={{ alignItems: "center", gap: 8, flex: 1 }}>
       <span style={{ fontSize: "var(--fs-lg)" }}>{words.words([u])}</span>
-      {u.v === "card" && <Card face={faceOf(id, 0, 3000 + i)} w={122} h={170} zone="event" tips kindWord={false} />}
+      {u.v === "card" && <Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + i)} w={122} h={170} zone="event" tips kindWord={false} />}
       {u.v === "gain" && <><Art artKey={`relic/${id}`} w={96} h={96} style={{ width: 96, height: 96 }} fit="contain" /><span data-words="rules">{words.artifactWords(id)}</span></>}
     </span>
   );
@@ -193,7 +198,7 @@ export function EventPage(props: Props) {
     <Page {...props} region="event" picture="bg/event" title={words.name(page.id)} says={story.says}>
       <Art artKey={`stop/${page.id}`} w={200} h={200} style={{ width: 200, height: 200, borderRadius: "var(--radius)" }} />
       <div data-region="choices" className="row" style={{ gap: 18, justifyContent: "center", alignItems: "stretch" }}>
-        {page.choices.map((c) => <Choice key={c.id} at={`choose:${c.id}`} word={story.named[c.id] ?? c.id}><span className="row" style={{ alignSelf: "stretch", alignItems: "flex-start", gap: 16, flexWrap: "nowrap" }}><Side of={c.pays} /><Side of={c.gives} /></span></Choice>)}
+        {page.choices.map((c) => <Choice key={c.id} at={`choose:${c.id}`} word={story.named[c.id] ?? c.id} shut={c.shut}><span className="row" style={{ alignSelf: "stretch", alignItems: "flex-start", gap: 16, flexWrap: "nowrap" }}><Side of={c.pays} /><Side of={c.gives} /></span></Choice>)}
       </div>
       <GoOn at="leave" word="WALK ON" />
     </Page>
@@ -201,7 +206,7 @@ export function EventPage(props: Props) {
 }
 
 /** Between two acts, once the Book has more than one. */
-export const SeamPage = (props: Props) => <Page {...props} region="seam" picture="bg/seam" title="Further down"><GoOn at="on" word="GO ON" /></Page>;
+export const SeamPage = (props: Props) => <Page {...props} region="seam" picture="bg/seam" title={WAY.seam}><GoOn at="on" word="GO ON" /></Page>;
 
 // ---------------------------------------------------------------------------
 // The end, and what a drawer holds.
@@ -211,7 +216,7 @@ export function EndPage(props: Props) {
   if (page === null || props.model.obs === null) return null;
   return (
     <Page {...props} region="ending" picture={page.won ? "bg/won" : "bg/lost"} bare>
-      <EndingParts title={page.won ? "The cellar is yours again" : "They have the inn too"} />
+      <EndingParts title={page.won ? ENDINGS.won : ENDINGS.lost} />
     </Page>
   );
 }

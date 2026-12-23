@@ -6,10 +6,10 @@ import type { ActionKey, Gesture, Route } from "../../../packages/shell/src/game
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
-import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { OPENING } from "../content/index.ts";
-import { GROUP_NAMES, words } from "../content/words.ts";
+import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
+import { playOf } from "../fight/board.tsx";
 import { CARDS } from "../fight/cards.ts";
 import { terms } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
@@ -31,10 +31,10 @@ function route({ obs, view }: Model): Route {
   return page.at === "chart" ? { view: "run" } : page.at === "fight" ? { view: "fight" } : page.at === "end" ? { view: "ending" } : page.at === "rest" ? { view: "rest" } : { view: "service", service: page.at };
 }
 
-/** What a hand does on the page for an action: a card dragged to its square, a pick out of the deck, a press. */
+/** What a hand does on the page for an action: a card dragged to its place, a pick out of the deck, a press. */
 function gesture(at: string): Gesture {
-  const [, uid, square] = /^f:play:([^@]+)@?(\d*)$/.exec(at) ?? [];
-  if (uid !== undefined) return { kind: "drag", from: `[data-card-uid="${uidOf(uid)}"]`, to: `[data-drop="${square === "" ? TABLE : `sq-${square}`}"]` };
+  const play = at.startsWith(FIGHT) ? playOf(at.slice(FIGHT.length)) : null;
+  if (play !== null) return { kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${play.at}"]` };
   const press = `[data-action-key="${at}"]`;
   if (at.startsWith("pick:")) return { kind: "click", at: press, via: [`[data-control="${TAKE_OUT.pick(uidOf(at.slice(5)))}"]`] };
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
@@ -47,10 +47,10 @@ export default defineGame<Shape>({
     title: env["VITE_YARD_TITLE"] ?? "Ground",
     hook: env["VITE_YARD_HOOK"] ?? null,
     intro: { who: OPENING[0]!, doing: OPENING[1]!, screens: [{ picture: "panel/opening", lines: OPENING }] },
-    drawers: { deck: "Deck", map: "The way down", draw: "Draw pile", gone: "Discard pile" },
+    drawers: { deck: "Deck", map: WAY.name, draw: "Draw pile", gone: "Discard pile" },
     keywords: {},
     terms,
-    kinds: { strike: "Played at a foe.", move: "Played at a square.", trick: "Played anywhere on the floor.", burden: "Takes a place in your hand and can't be played." },
+    kinds: KINDS,
     hard: "Every hit on you is harder.",
   },
   engine,

@@ -3,7 +3,7 @@
 
 import type { AskFile, AskKind, AskPage } from "../../../packages/wiki/src/registry.ts";
 import { ARTIFACTS } from "../content/artifacts.ts";
-import { NAMES, STOPS, words } from "../content/words.ts";
+import { NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import type { Shape } from "../fight/foes.ts";
 import { FOES } from "../fight/foes.ts";
@@ -21,7 +21,7 @@ const costs = (cost: number | null): string => (cost === null ? "" : `Costs ${co
 const pages: readonly AskPage[] = [
   page("rule", "u:fight", "A fight", ["Each foe shows where it will go and the squares it will hit. It does just that when you end your turn, whatever you did in between.", "It hits whoever stands there, its own kind too.", "Your cards go back into the pile at the end of the turn and you draw new ones."]),
   page("rule", "u:undo", "UNDO", ["Takes back what you did last, as often as you like, until something hidden is shown: a card drawn, a turn ended, a stop come to."]),
-  page("rule", "u:map", "The way down", Object.values(STOPS).map((s) => `${s.name}: ${s.says}`)),
+  page("rule", "u:map", WAY.name, Object.values(STOPS).map((s) => `${s.name}: ${s.says}`)),
   ...terms.terms.map((t) => page("term", `t:${t.id}`, t.name, t.page)),
   ...Object.keys(CARDS).map((id) => {
     const [now, up] = [words.card(id, 0), words.more(id, 0) ? words.card(id, 1) : null];

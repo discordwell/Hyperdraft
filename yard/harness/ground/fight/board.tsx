@@ -2,10 +2,10 @@
 // turn's end would leave. The board shows a moment of the fight, what each foe will do then, and, while a card is held
 // over a square, both as they would be with the card played there.
 
-import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
+import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { type Place, TABLE, type Way as Play } from "../../../packages/shell/src/ui/hand/plays.ts";
+import { type Place, TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { HpAfter, HpBar, HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -18,18 +18,18 @@ function squareIn(r: Rect): (s: Square) => Rect {
   return (s) => ({ x: r.x + (r.w - u * WIDE) / 2 + col(s) * u, y: r.y + (r.h - u * DEEP) / 2 + row(s) * u, w: u, h: u });
 }
 
-/** The squares, as the hand knows the places a card can go. */
-export function placesOf(f: Fight, r: Rect): readonly Place[] {
-  const rect = squareIn(r);
-  return FLOOR.map((s) => ({ name: `sq-${s}`, rect: rect(s), says: FOES[f.foes.find((x) => x.at === s)?.id ?? ""]?.name ?? "this square" }));
-}
+/** What a square is called as a place a card can go. */
+const named = (s: Square): string => `sq-${s}`;
 
-/** The ways a card can be played, out of the fight's keys that can be sent now; `start` is what the run puts before them. */
-export const playsOf = (keys: Iterable<string>, start: string, uid: string): readonly Play[] =>
-  [...keys].flatMap((k) => {
-    const [, card, s] = /^play:([^@]+)@?(\d*)$/.exec(k.slice(start.length)) ?? [];
-    return card === uid ? [{ key: k as ActionKey, at: s === "" ? TABLE : `sq-${s}` }] : [];
-  });
+/** The squares, as the hand knows them. */
+export const placesOf = (f: Fight, r: Rect): readonly Place[] =>
+  FLOOR.map((s) => ({ name: named(s), rect: squareIn(r)(s), says: FOES[f.foes.find((x) => x.at === s)?.id ?? ""]?.name ?? "this square" }));
+
+/** The card a key of the fight plays, and the place it is let go on; null for a key that plays none. */
+export function playOf(key: string): { readonly uid: string; readonly at: string } | null {
+  const [, uid, s] = /^play:([^@]+)@?(\d*)$/.exec(key) ?? [];
+  return uid === undefined ? null : { uid, at: s === "" ? TABLE : named(Number(s)) };
+}
 
 /** The fight with the held card played (its key, or null for none), and what the turn's end would then do. */
 export type Then = { readonly fight: Fight } & ReturnType<typeof turnOver>;

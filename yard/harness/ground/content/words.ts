@@ -1,4 +1,4 @@
-// Every word a player reads that is no button: the names, and how each verb of the run is said. A card's text and an
+// Every word of this world that a player reads: the names, what the pages say, and how each verb of the run is said. A card's text and an
 // artifact's are made from their verbs, so a number is written once, where the rules read it.
 
 import type { Artifact, Hands } from "../../../packages/run/src/index.ts";
@@ -36,6 +36,24 @@ export const STOPS = {
   rest: { name: "Rest", says: "A dry step to sit on." }, unknown: { name: "Unknown", says: "Something is there. You see what when you come to it." }, find: { name: "Artifact", says: "Something shines behind the barrels." }, boss: { name: "The Rat King", says: "Down at the bottom, and he has not eaten." },
 } as const;
 export const RESTS: Readonly<Record<string, string>> = { sit: "Sit down", mend: "Mend your things" };
+
+/** The map: its name, which way it runs (`up`, `down` or `across`), and the title of the page between two acts. */
+export const WAY = { name: "The way down", runs: "down", seam: "Further down" } as const;
+/** The last page's title. */
+export const ENDINGS = { won: "The cellar is yours again", lost: "They have the inn too" };
+/** A card picked out of the deck: the question, what comes of it, and the button. */
+export const PICKS = {
+  remove: { ask: "Which one goes in the fire?", gone: "Gone for the rest of the run.", take: "Take it out" },
+  upgrade: { ask: "Which one gets better?", gone: "Better for the rest of the run.", take: "Upgrade it" },
+  copy: { ask: "Which one do you want two of?", gone: "One more like it in your deck.", take: "Copy it" },
+};
+/** How each kind of card is played. */
+export const KINDS = { strike: "Played at a foe.", move: "Played at a square.", trick: "Played anywhere on the floor.", burden: "Takes a place in your hand and can't be played." };
+/** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */
+export const SHUT: Readonly<Record<string, string>> = {
+  pay: "You can't pay for it.", hurt: "You don't have the health for it.", healthMax: "You don't have the health for it.", heal: "You are not hurt.", mend: "You are not hurt.",
+  remove: "You have no card to spare.", upgrade: "None of your cards gets better.", gain: "You have it already.",
+};
 
 export const words = tongue<Hands & Floor>({
   verbs: VERBS, cards: CARDS, artifacts: ARTIFACTS as Readonly<Record<string, Artifact>>, names: NAMES,

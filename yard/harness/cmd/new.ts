@@ -64,8 +64,8 @@ const GROUND: Starter = {
     ["content/index.ts", '"The rats have the cellar, and the inn opens at dusk."', JSON.stringify(spoken(g.sentence))],
   ],
   first: (id) => [
-    `games/${id}/fight/: the fight. The starter's is squares, holes and a broom, and it goes whole: write the ground this game wants behind the same door (fight/door.ts) and draw it in fight/board.tsx. Nothing outside the folder knows its squares`,
-    `games/${id}/content/index.ts: the opening's words, the deck it starts with, the map, what a fight pays and a shop asks; then events.ts and artifacts.ts. \`node packages/run/bin/runs.ts --game ${id}\` plays it sixty times and says how many are won`,
+    `games/${id}/fight/: the fight. The starter's is squares, holes and a broom, and it goes whole: write the ground this game wants behind the same door (fight/door.ts), and in fight/board.tsx draw it and name the places a card can go. Then what is said of it outside the folder, without which the game does not load: its verbs and its kinds of card in content/words.ts, its foes in wiki/pages.ts and its rules in wiki/terms.ts`,
+    `games/${id}/content/index.ts: the opening's words, the deck it starts with, the map, what a fight pays and a shop asks; then events.ts and artifacts.ts, and words.ts: every name, and what the pages say of this world, the last one too. \`node packages/run/bin/runs.ts --game ${id}\` plays it sixty times and says how many are won`,
   ],
 };
 const starterOf = (g: NewGame): Starter => (g.ground === true ? GROUND : TABLE);
@@ -124,7 +124,7 @@ ${[
   `\`pnpm yard play --game ${g.id} --live\`: from now on each file you save is in the browser at once`,
   `games/${g.id}/own.md: his message at its head, whole, if only the sentence stands there; its one tension in a sentence, then what it gives, sells and takes, in its own way and not the starter's`,
   ...starterOf(g).first(g.id),
-  `games/${g.id}/client/skin.tsx and art.tsx: its colours and its pictures`,
+  `games/${g.id}/client/skin.tsx, art.tsx and glyphs.tsx: its colours, its pictures and its symbols`,
   `\`pnpm yard playable --game ${g.id}\`: plays it for you and says what is broken. games/README.md has the rest`,
 ].map((l, i) => `  ${i + 1}. ${l}`).join("\n")}`;
 

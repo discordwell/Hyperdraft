@@ -2,6 +2,7 @@
 // FINALS under its file's name, the key with each slash a dot: `"foe.rat": new URL("<file>", import.meta.url).href`.
 
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
+import { artErrors } from "../../../packages/shell/src/art/resolve.ts";
 import { CARDS } from "../fight/cards.ts";
 import { glyphs } from "./glyphs.tsx";
 import { INK } from "./skin.tsx";
@@ -31,13 +32,21 @@ const SHAPES: Readonly<Record<string, string>> = {
 
 const svg = (w: number, h: number, box: string, body: string, fit = "xMidYMid meet"): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="${fit}">${body}</svg>`;
 const shape = (body: string): Drawn => (size) => svg(size.w, size.h, "0 0 100 100", body);
+/** Tells whoever plays it through what is not drawn yet: `yard playable` says each once. */
+const lacks = (what: string): void => void (artErrors.includes(what) || artErrors.push(what));
+function empty(key: string): Drawn {
+  lacks(`no drawing for "${key}" in client/art.tsx`);
+  return shape(`<path d="M8 8H92V92H8Z" fill="none" stroke="${INK.dust}" stroke-width="4" stroke-dasharray="10 8"/>`);
+}
 
 const GROUNDS: Readonly<Record<string, string>> = { starter: INK.stone, push: INK.slate, step: INK.moss, curse: INK.plum };
 const DRAWN_BY: Readonly<Record<string, string>> = { go: "go", strike: "hit", sweep: "hit", push: "push", shoo: "push", pull: "pull", draw: "draw" };
 /** A card's: the first thing it does, on the ground of its build. */
 function card(id: string): Drawn {
   const c = CARDS[id];
-  const glyph = glyphs[DRAWN_BY[c?.does[0]?.v ?? ""] ?? "unknown"]!.svg;
+  const verb = c?.does[0]?.v;
+  if (verb !== undefined && DRAWN_BY[verb] === undefined) lacks(`no symbol for a card that begins with "${verb}" in client/art.tsx`);
+  const glyph = glyphs[DRAWN_BY[verb ?? ""] ?? "unknown"]!.svg;
   return (size) => svg(size.w, size.h, "0 0 48 32", `<rect width="48" height="32" fill="${GROUNDS[c?.build ?? ""] ?? INK.stone}"/><g transform="translate(12 4)" color="${INK.linen}">${glyph}</g>`, "xMidYMid slice");
 }
 
@@ -47,7 +56,7 @@ const room: Drawn = (size) => svg(size.w, size.h, "0 0 160 90", `<rect width="16
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
   figure: () => null,
-  standIn: (key) => (key in SHAPES ? shape(SHAPES[key]!) : key.startsWith("card/") ? card(key.slice(5)) : room),
+  standIn: (key) => (key in SHAPES ? shape(SHAPES[key]!) : key.startsWith("card/") ? card(key.slice(5)) : /^(?:bg|map|panel)\//.test(key) ? room : empty(key)),
 };
 
 /** The board draws its own bodies, so the shell's stage stands empty. */

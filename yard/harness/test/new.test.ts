@@ -10,7 +10,7 @@ import { walkRun } from "../../packages/sim/bin/walk-run.ts";
 import { checkFrames } from "../../packages/shell/gfx/frames.ts";
 import { typeErrors } from "../../packages/shell/node/type-errors.ts";
 import type { Engine, GameShape } from "../../packages/shell/src/engine.ts";
-import type { Intent } from "../../packages/shell/src/game.ts";
+import type { Gesture, Intent } from "../../packages/shell/src/game.ts";
 import type { RunState } from "../../packages/run/src/index.ts";
 import { packOf, pilotsOf } from "../../packages/run/src/index.ts";
 import { refusal, titleOf, writeGame } from "../cmd/new.ts";
@@ -126,6 +126,18 @@ describe("yard new --ground", () => {
         if (key === "f:end" && now !== null) expect(now).toBe(will);
       }
     }
+  });
+
+  // A lead's own fight called its places otherwise, and the page's gestures still named the starter's (2026-12-23).
+  it("drags a card to the place the board names, whatever the board calls it, and goes on with a run an earlier build saved", async () => {
+    const yard = emptyYard();
+    writeGame(yard, GROUND);
+    const board = join(yard, "games/relit-lamps/fight/board.tsx");
+    writeFileSync(board, readFileSync(board, "utf8").replace("`sq-${s}`", "`landing-${s}`"));
+    const { default: client } = (await import(pathToFileURL(join(yard, "games/relit-lamps/client/index.tsx")).href)) as { readonly default: { readonly engine: Engine<GameShape>; gestures(l: { readonly key: string }): Gesture } };
+    expect(client.gestures({ key: "f:play:c4@12" })).toMatchObject({ kind: "drag", to: '[data-drop="landing-12"]' });
+    const state = client.engine.newRun({ seed: 1, difficulty: "hard", variant: null }, client.engine.profiles.fresh);
+    expect(client.engine.migrateSave!(JSON.parse(JSON.stringify(state)), "an older build's", client.engine.contentHash(null)!)).toEqual(state);
   });
 
   it("is clean for the compiler, its page and its fight with it", async () => {

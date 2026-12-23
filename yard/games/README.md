@@ -76,8 +76,9 @@ and its fight a small one on squares, to be thrown away whole:
 |---|---|
 | `fight/door.ts` | the fight as the run sees it: what can be done, what it leads to, and `forecast`, the turn's end before it is pressed |
 | `fight/floor.ts`, `cards.ts`, `foes.ts` | its squares, what cards do on them, and who goes where and hits what |
-| `fight/board.tsx` | its drawing, and where a card can be let go. Nothing outside `fight/` knows a square |
-| `content/index.ts` | the Book: the opening, the deck, the map, what a fight pays and a shop asks. `events.ts`, `artifacts.ts` and `words.ts` beside it |
+| `fight/board.tsx` | its drawing, and what each place a card can go to is called: no other file names one |
+| `content/index.ts` | the Book: the opening, the deck, the map, what a fight pays and a shop asks. `events.ts` and `artifacts.ts` beside it |
+| `content/words.ts` | every name, how each verb is said, and what the pages say of this world, from the map's name to the last page |
 | `client/engine.ts` | the rules as the shell reads them, rarely touched |
 | `client/fight.tsx`, `pages.tsx`, `parts.tsx` | the fight's page, every other page, and what they share |
 | `client/skin.tsx`, `art.tsx`, `glyphs.tsx` | its colours, every place a picture will stand, its symbols |
@@ -100,15 +101,17 @@ help them:
 
 ## A run that outlives its build
 
-A game is built many times a day while somebody is in the middle of a run. `migrateSave` in `client/engine.tsx`, with `anyBuild: true` on the game
-(`content/index.ts`), opens a run an earlier build saved, under the deal it was taken with. Every new game has both. It is refused whole, and never half
-opened, where a card, a relic or a fight ahead of it is gone, or where one of its legal actions cannot be taken.
+A game is built many times a day while somebody is in the middle of a run. `migrateSave` in the client's engine opens a run an earlier build saved. Every
+new game has it: one on core hands the state to `continueRetired`, with `anyBuild: true` on the game (`content/index.ts`), under the deal it was taken
+with; one on `packages/run` to `carried`. The run is refused whole, and never half opened, where a card, a relic or a fight ahead of it is gone, or where
+one of its legal actions cannot be taken.
 
 - **Keep `schema` as it is.** The page refuses another number before it asks `migrateSave`, so raising it ends every run. A module that keeps something new
   needs nothing: an older run is given it as the module's `init` starts it. What lies deeper than that is filled in by the game, before it asks core.
 - A foe whose next move is gone makes the one its pattern has at that place.
 - Test it with a run the older build's own code saved; one made up by hand lacks what goes wrong.
-- A game with rules of its own looks up every id the state holds, shows it and tries its legal actions, then gives it back or null.
+- `carried` begins a fight again at its first turn where the fight's own state has another form now (a field renamed or added), and keeps the run.
+- A game with a run of its own too looks up every id the state holds, shows it and tries its legal actions, then gives it back or null.
 
 ## The commands
 
