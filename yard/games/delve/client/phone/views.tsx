@@ -409,7 +409,8 @@ export function PhoneReward(props: Props) {
       })}
       {o.face !== undefined && <DigOnButton face={o.face} k={dig} h={rectOf(l, "dig on")!.h} tight style={at(rectOf(l, "dig on")!)} />}
       {cards.length > 0 && offer !== null && (
-        <div data-zone="reward" data-glide="" {...OFFERS} style={{ ...at(offer), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
+        // Cut only where the row scrolls: a card dealt onto it, or taken off it to the deck, lost its top (2026-12-23).
+        <div data-zone="reward" data-glide="" {...OFFERS} style={{ ...at(offer), ...(l.cardsScroll ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
           {cards.map(({ partner, ...c }, i) => {
             if (l.pair !== null && partner !== null) {
               const { w, h } = l.pair.size;

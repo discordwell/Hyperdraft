@@ -755,8 +755,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "relic":
       return at.before?.inner.screen.view === "reward" ? gainBeats(e, at.before, at.level ?? "light") : handedBeats(e, at);
     case "cardRemoved":
-    case "gold":
       return handedBeats(e, at);
+    case "gold":
+      // What a fight won gives is heard as each piece lands (won.tsx).
+      return cue.within.at(-1)?.block === "reward" ? [] : handedBeats(e, at);
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
@@ -766,8 +768,6 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
-    case "gold":
-      return cue.within.at(-1)?.block === "reward" ? [] : [{ beat: "sound", sound: "ore.pay" }];
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
