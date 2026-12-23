@@ -20,13 +20,16 @@ import { drawnAt } from "./page-at.tsx";
 const DESKS: readonly Size[] = [1024, 1280, 1440, 1665, 1800].flatMap((w) => [768, 860, 900].map((h) => ({ w, h })));
 const SIZES: readonly (readonly [Form, readonly Size[]])[] = [["desk", DESKS], ["phone", PHONE_GRID]];
 
-/** What a page of it says, as it is read aloud. */
-function read(at: number, form: Form): string {
+/** A page of it as it is drawn. */
+function drawn(at: number, form: Form, level: "off" | "lively" = "off"): string {
   const size = form === "desk" ? { w: 1440, h: 900 } : { w: 844, h: 390 };
   const { store, box } = drawnAt("intro", size, form);
-  const panel = createElement(IntroPanel, { intro: client.words.intro!, at, box, level: "off", frame: null, onGo: () => undefined, onSkip: () => undefined });
-  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, panel)));
-  return markup.replace(/<style>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+  const panel = createElement(IntroPanel, { intro: client.words.intro!, at, box, level, frame: null, onGo: () => undefined, onSkip: () => undefined });
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, panel)));
+}
+/** What a page of it says, as it is read aloud. */
+function read(at: number, form: Form): string {
+  return drawn(at, form).replace(/<style>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 }
 
 describe("the run's opening", () => {
@@ -37,6 +40,12 @@ describe("the run's opening", () => {
         const said = read(i, form);
         for (const l of screen.lines.map(introLine)) expect(said, `${form}, page ${i + 1}`).toContain(l.by === null ? l.text : `${l.by}: ${l.text}`);
       }
+  });
+
+  it("has Daisy chew at the barbecue alone, and stand as she is painted with the motion off", () => {
+    const jaws = (n: number, level: "off" | "lively") => drawn(n, "desk", level).match(/<img data-jaw=/g)?.length ?? 0;
+    expect(INTRO.screens!.map((_, n) => jaws(n, "lively"))).toEqual([2, 0, 0]);
+    expect(jaws(0, "off")).toBe(0);
   });
 
   it("stands every plate of speech whole on the page, clear of its buttons, at every size", () => {
