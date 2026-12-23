@@ -97,6 +97,7 @@ ${flap(".lt-rows a[data-control]")}
 [data-form="phone"] .lt-rows :is([data-scroll-more], [data-scroll-end]) { height: 48px !important; }
 .lt-rows [data-control="scroll-more"] { width: 84px !important; height: 42px !important; border-radius: 6px !important; box-shadow: 0 0 0 3px ${INK.plumDeep} !important; background: ${INK.bone} !important; }
 .lt-rows [data-control="scroll-more"]::after { content: none; }
+.lt-rows [data-control="scroll-more"] svg { width: 32px; height: 32px; }
 [data-form="phone"] .lt-rows [data-control="scroll-more"] { width: 64px !important; height: 44px !important; box-shadow: inset 0 0 0 2px ${INK.plumDeep} !important; }
 /* The wiki on it. */
 .lt-read { flex: 1; min-height: 0; display: flex; flex-direction: column; }
