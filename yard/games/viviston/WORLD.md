@@ -36,11 +36,17 @@ tendon and skin, larger than anything of the same strength. Her fins are radiato
 one person again, with knees. Hardly anybody does. A body of ours is flesh: skin, muscle, tendon, bone, membrane, vessel, gland, tubes, and machines taken into tissue.
 **No shells, no claws, no pincers, no insects, no crabs**: that is another game's.
 
-**How a body of ours is thought out** (asked for so, 2026-12-22): from the work, never from a person with something added. The change goes
-all through: no waist, no trunk with a tail, nothing anybody has met in a story book (no mermaid, no centaur, no angel). The face is a
-human face of life size and sits where the work puts it: in a palm, in the middle of a leaf, in the forehead of a hauler. Never a head at the front of a
-long body that tapers away behind it: whatever it was meant to be, that is a fish, a snake or a worm. Size runs from a
-forearm to fourteen metres. Nobody wears clothes of ours: heat film, tethers, insulating sleeves, worn, grey or faded orange, or nothing.
+**How a person of ours is thought out.** The owner's words, 2026-12-23; the people and the word in them stay as they are: "some people are going
+to go for efficiency, like Doctor Weight (a xenosurgeon who has extremely precise fingers). A few terratos, people who have adapted themselves to
+become large and powerful for industrial deep space conditions with four large tentacles, perfectly suited for zero G. A lot of fashion: the bartender
+with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. Think true posthuman."
+
+- Somebody one would like to talk to, first. A real person with an age, a trade and a way of standing, who had the body changed as one learns a trade
+  or has a suit made, long ago, and wears it with complete ease. In clothes of their time, which are cut for the body they have.
+- **For the work:** one thing done very well, and thought through (ears, arms, eyes, fingers); the rest of the person quite ordinary.
+- **Terratos:** five metres and several tonnes, four great tentacles for limbs, a hide that stands vacuum; dockers, movers, anchors. Proud of it, and gentle, because they have to be.
+- **Fashion:** a lot of it. Plumage, fur, skin that moves its own patterns, feet as clever as hands. Groomed, and in good taste or gloriously not.
+- Living and grown, never bolted on: no metal, no cables, nothing that glows for show. Not a costume, not an animal, not a monster, no joke.
 
 **Freeport Viviston** is where all shapes go, and some of the Melk, of the Bitaxi and even of the Court have gone there too. It hangs in the long night behind
 Corrigan, a ringed giant, sixty kilometres of grown city that lives on borrowed light: forty mirrors in high orbit, a quarter of the city to each. The siege takes the mirrors.
