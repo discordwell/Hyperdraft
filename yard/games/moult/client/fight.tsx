@@ -14,7 +14,6 @@ import type { Says } from "../../../packages/shell/src/page.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { inputKind } from "../../../packages/shell/src/app/input.ts";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import type { CardState } from "../../../packages/shell/src/ui/hand/Hand.tsx";
@@ -68,7 +67,7 @@ import type { Going, Question } from "./stage/Give.tsx";
 import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
 import type { Climb } from "./stage/Moult.tsx";
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
-import { OnEndTurn } from "./ends.tsx";
+import { EndButton, OnEndTurn } from "./ends.tsx";
 import { MOULT_KEY } from "./stage/keys.ts";
 import { AtFeet, FEET_CSS } from "./stage/AtFeet.tsx";
 import type { Needs } from "./stage/phone.tsx";
@@ -611,7 +610,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           {choice !== null ? (
             <GiveButton q={choice} keys={marked.map((u) => keyFor(u)!)} inHand={cards.length} shell={(o as Tried).given ?? null} send={(key) => send({ kind: "act", key })} onGive={() => setGoing(goingOf())} />
           ) : !turns && (
-            <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" attrs={{ ...(spent ? { "data-spent": "" } : {}), ...(deadly ? { "data-dies": "" } : {}) }} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+            <EndButton cost={theirs ? null : ends} actionKey={end} attrs={{ ...(spent ? { "data-spent": "" } : {}), ...(deadly ? { "data-dies": "" } : {}) }} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
               {dress?.endTurn === undefined ? (
                 <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 3, lineHeight: 1, textTransform: "none" }}>{!theirs && <OnEndTurn cost={ends} />}<span>End turn</span></span>
               ) : (
@@ -621,7 +620,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   <span>END TURN</span>
                 </span>
               )}
-            </ActionButton>
+            </EndButton>
           )}
         </div>
       </div>
