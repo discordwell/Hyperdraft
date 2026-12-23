@@ -206,7 +206,7 @@ const cellsIn = (set) => { const out = []; for (let i = 0; i < set.length; i++) 
 const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && s.rubble.length ? NOTES.rubble : undefined)
 const holds = (s, a, c, b, his) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b && !!e.his === !!his)?.piece
-  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(his ?? s, at.id).map((r) => ({ ...r })) }) }
+  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(his ?? s, at.id).map((r) => ({ ...r })) }) }
 }
 /** What reaches each side of a great ship this turn as things stand, and what of it comes past the armor. */
 function armorOf(s, a, id) {
