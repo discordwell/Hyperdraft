@@ -107,11 +107,10 @@ export const BAR = 36;
 export const PAD = 16;
 export const CARD = { w: 152, h: 212 } as const;
 /** A card offered after a fight, or on the first morning, on a desk: where one meets it for the first time, so it stands larger than any other and its words with it (as asked, 2026-12-23). `most`: across, with `least`'s shape. */
-export const OFFERED = { least: { w: 176, h: 220 }, most: 244, high: 232, larger: 1.25 } as const;
+export const OFFERED = { least: { w: 176, h: 220 }, most: 244, laid: 188 } as const;
 /** What a card offered `r` large is laid out at before it is drawn at its size: with the room for it, its words stand a quarter larger than a hand card's. */
 export function offeredAt(r: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
-  const k = Math.max(1, Math.min(OFFERED.larger, r.h / OFFERED.high));
-  return { w: Math.round(r.w / k), h: Math.round(r.h / k) };
+  return { w: OFFERED.laid, h: Math.round((OFFERED.laid * r.h) / r.w) };
 }
 
 /** The page's observation: the one presented (a step's first, until a cut). */
