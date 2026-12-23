@@ -58,10 +58,10 @@ export function struckOf(a: TurnAhead | null, standing: ReadonlyMap<number, numb
     };
     return [
       ...does(boards, (g) => g === "board"),
-      ...blowsOf(hits, standing).map(({ flatcar, n, times }): Struck => ({ foe, flatcar, chip: { glyph: "hit", n, times, tip } })),
+      ...blowsOf(hits, standing).map(({ flatcar, n, times }): Struck => ({ foe, flatcar, chip: { glyph: "car-hit", n, times, tip } })),
       ...does(takes, isTakes),
       // One that stands where the move would have taken it off takes this much of it.
-      ...(wears === null || wears.n <= 0 || !there.has(wears.flatcar) ? [] : [{ foe, flatcar: wears.flatcar, chip: { glyph: "hit", n: wears.n, times: 1, tip: its.find((c) => isTakes(c.glyph))?.tip ?? "" } }]),
+      ...(wears === null || wears.n <= 0 || !there.has(wears.flatcar) ? [] : [{ foe, flatcar: wears.flatcar, chip: { glyph: "car-hit", n: wears.n, times: 1, tip: its.find((c) => isTakes(c.glyph))?.tip ?? "" } }]),
     ];
   });
 }
@@ -84,8 +84,8 @@ export function movedOff<C extends Pick<IntentChip, "glyph" | "n" | "times">>(ch
 
 /**
  * A carriage's signs at its foot, side by side where several foes go for it. `card`: on a phone, the small card of a
- * carriage somebody stands on, which hangs under the rail; the signs stand on that then, one over the other, and a press
- * there is the card's. Regression (a picture at 844 by 390, 2026-12-23): at the carriage's foot stands what the one aboard
+ * carriage somebody stands on, which hangs under the rail; the signs stand on that then, one over the other; a press on
+ * one is its own, and beside it the card's, whose carriage takes a press for it too. Regression (a picture at 844 by 390, 2026-12-23): at the carriage's foot stands what the one aboard
  * means to do, where the sky over him is too low for it, and the blow's sign lay over it.
  */
 export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly car: Rect; readonly card: Rect | null; readonly u: number }) {
@@ -97,7 +97,11 @@ export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly
       : { left: card.x, top: card.y, width: card.w, height: card.h, flexDirection: "column", alignItems: "flex-end", justifyContent: "flex-end", pointerEvents: "none" };
   return (
     <span data-struck={signs[0]!.flatcar} data-tip-clear="" style={{ position: "absolute", zIndex: "var(--z-live)", display: "flex", ...stands }}>
-      {signs.map((s, i) => <IntentChipView key={i} chip={s.chip} u={u} />)}
+      {signs.map((s, i) => (
+        <span key={i} style={{ display: "inline-flex", pointerEvents: "auto" }}>
+          <IntentChipView chip={s.chip} u={u} />
+        </span>
+      ))}
     </span>
   );
 }

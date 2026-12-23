@@ -1,5 +1,5 @@
 // A blow by its size, told by the game (game.ts Beat "hit"): a scratch (`light`) leaves the one struck in the drawing it is
-// in and knocks it less, and the replay goes on sooner; a blow of nothing that nothing held writes no number.
+// in, does not paint it white and knocks it less, and the replay goes on sooner; a blow of nothing that nothing held writes no number.
 
 import { describe, expect, it } from "vitest";
 import type { Beat, Rect } from "../../src/game.ts";
@@ -15,17 +15,18 @@ type Hit = Extract<Beat, { readonly beat: "hit" }>;
 const hit = (o: Partial<Hit> = {}): Hit => ({ beat: "hit", who: "e1", amount: 3, blocked: false, by: "medium", ...o });
 
 describe("a scratch", () => {
-  const struck = (b: Hit): { readonly pose: string; readonly knock: number } => {
+  const struck = (b: Hit): { readonly pose: string; readonly knock: number; readonly flash: boolean } => {
     const d = new Director(tableEnv(fixtureTable()));
     d.place(scene([{ id: "e1", x: 1000 }]), 0);
     d.beat(b, 100, 300);
     const rig = d.rigs.get("e1")!;
-    return { pose: rig.pose.at(110), knock: Math.abs(rig.knock.at(110)) };
+    return { pose: rig.pose.at(110), knock: Math.abs(rig.knock.at(110)), flash: rig.flash !== null };
   };
 
-  it("leaves the one struck in its own drawing, knocked less than any other blow of its number", () => {
+  it("leaves the one struck in its own drawing and its own colours, knocked less than any other blow of its number", () => {
     const [scratch, blow] = [struck(hit({ light: true })), struck(hit())];
     expect([scratch.pose, blow.pose]).toEqual(["idle", "hit"]);
+    expect([scratch.flash, blow.flash]).toEqual([false, true]);
     expect(scratch.knock).toBeGreaterThan(0);
     expect(scratch.knock).toBeLessThan(blow.knock / 2);
   });

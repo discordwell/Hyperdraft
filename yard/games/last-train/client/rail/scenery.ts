@@ -131,6 +131,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   /** What a blow draws: what is thrown and what comes off, over the figures. */
   const marks = new Marks();
   const plates = new Plates(marks);
+  const ourEngine = (): Standing | null => figure(FIG.engine);
   const lost = new Lost(outlines, marks);
   const bearing = new Bearing();
   const arrival = new Arrival(atlas);
@@ -274,7 +275,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       pass.shown(t);
       if (place(b.who) !== null) return;
       if (b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, () => inPlace(b.who), marks, k);
-      if (b.delta > 0) signs.gained(b.glyph, t, () => chest(b.who), () => signAt(b.who, b.glyph), k);
+      const { who, glyph } = b;
+      const carried = (): Point | null => {
+        const f = scene?.figures.find((x) => x.id === who);
+        return f !== undefined && bearing.waits(f) ? bearing.crown(f) : null;
+      };
+      if (b.delta > 0) signs.gained({ who, glyph, from: () => chest(who), to: () => signAt(who, glyph), carried }, t, k);
     } else if (b.beat === "card") {
       const flatcar = Number(/^lay:(\d+)$/.exec(b.to)?.[1] ?? Number.NaN);
       if (Number.isNaN(flatcar)) return;
@@ -404,7 +410,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       falls.place(running.page === "fight" ? s.figures.map((f) => f.art) : []);
       // What was gone on from is what came before the fight: he comes into it all the same.
       arrival.place((running.comes ?? null) as Comer | null, s.figures, v, travel.clock, moving && (!still || was.page !== "fight" || was.fight !== running.fight));
-      plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, figure(FIG.engine));
+      plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, ourEngine);
       lost.holds(running.hooked === undefined ? {} : (JSON.parse(running.hooked) as Readonly<Record<string, readonly string[]>>), !now);
       const stands = now || was.page !== "fight" || was.fight !== running.fight;
       fires.place(aboard.loads, travel.clock, stands);
@@ -541,6 +547,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (hard && !travel.hard) ride.jolt(7);
         if (arrival.heaved(travel.clock)) ride.jolt(5, running.flatcars + 1);
         if (falls.jolted(stage) > 0) ride.jolt(6, running.flatcars + 1);
+        plates.frame(stage, ourEngine);
         ride.step(stage);
         ride.boards(scene.figures);
         heat += (running.heat - heat) * (1 - Math.exp(-f.dt / 260));

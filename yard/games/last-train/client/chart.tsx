@@ -47,7 +47,7 @@ import type { Trouble } from "../mechanics/types.ts";
 import { riderPage } from "../wiki/pages.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
-import { Purse } from "./clopper.tsx";
+import { Purse, SPENT_LINE } from "./clopper.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
 import { HAND_LAY, SLOT } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
@@ -395,7 +395,7 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, ...(props.under === true ? {} : { zIndex: BAR_LAYER }) }}
       left={
         <>
-          <Purse money={o.run.gold} shows={shows.gold} line="Spent at the shop." over={props.over === true} />
+          <Purse money={o.run.gold} shows={shows.gold} line={SPENT_LINE} over={props.over === true} />
           {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={{ title: `Day ${o.run.day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` }} />}
           <BarItem glyph="health" n={`${shows.hp}/${o.run.maxHp}`} valueOf={of(valueField.hp(FIG.hero))} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
         </>
@@ -619,9 +619,11 @@ export function berthFitting(o: Observation): { readonly name: string; readonly 
   return o.run.relics.find((r) => r.relic === BERTH) ?? { name: cap(RELIC), text: "" };
 }
 
-/** The Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
-export function BerthHead(props: { readonly title: string; readonly line: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
-  const tip = useTip({ title: props.title, line: props.line });
+/** The Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover, with what there is to know of the choice. */
+export function BerthHead(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly children: ReactNode; readonly style?: CSSProperties }) {
+  const { name, text } = berthFitting(props.o);
+  const on = props.berth.filter((b) => b.flatcar !== null).length;
+  const tip = useTip({ title: name, line: [text, ...(on === 0 ? [BERTH_LATER] : on === BERTH_CARRIAGES.length ? [BERTH_FIRST] : [])].join("\n") });
   return (
     <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...props.style }}>
       <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
@@ -634,9 +636,9 @@ export function BerthHead(props: { readonly title: string; readonly line: string
 
 const cardAt = (o: Observation, uid: number | null): CardFaceView | undefined => o.run.deck.find((x) => (x.uid as unknown as number) === uid);
 
-/** Beside the Berth's cards: whose they are to pick, and that nothing waits for it. Regression (a player's look, 2026-12-23): the page named no Berth, nor said whether she could go on without a card in it. */
-export const BERTH_LATER = "You can do this later.";
-/** Under the carriages the Berth offers, where the train has more: why these. */
+/** That nothing waits for it. Regression (a player's look, 2026-12-23): nothing said whether she could go on without a card in it. */
+const BERTH_LATER = "You can do this later.";
+/** Of the carriages the Berth offers, where the train has more: why these. Regression (a player's look, 2026-12-23): four carriages stood over the chart and three were offered, with no word why. */
 const BERTH_FIRST = `It takes one of your first ${numberWord(BERTH_CARRIAGES.length)} carriages.`;
 
 /** What the Berth asks now: a card, or the carriage of the one picked. */
@@ -687,15 +689,11 @@ export function BerthTrain(props: { readonly berth: readonly BerthItem[]; readon
   const on = props.berth.filter((b) => b.flatcar !== null);
   const name = cardAt(props.o, on[0]?.card ?? null)?.name ?? "it";
   return on.length === 0 ? null : (
-    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", alignSelf: "center", gap: 8, flex: "none", maxWidth: "100%" }}>
-      <span data-region="berth-train" style={{ display: "flex", flexWrap: props.wrap === true ? "wrap" : "nowrap", alignItems: "flex-end", justifyContent: "center" }}>
-        {props.wrap !== true && <TrainPiece w={w * 1.2} h={h} carriage={null} />}
-        {on.map((b) => (
-          <CarriagePick key={b.key} actionKey={b.key} name={name} carriage={b.flatcar!} w={w} h={h} />
-        ))}
-      </span>
-      {/* Regression (a player's look, 2026-12-23): four carriages stood over the chart and three were offered, with no word why. */}
-      {on.length === BERTH_CARRIAGES.length && <span style={{ fontSize: phone ? 12 : 15, lineHeight: 1.25, textAlign: "center" }}>{BERTH_FIRST}</span>}
+    <span data-region="berth-train" style={{ display: "flex", flexWrap: props.wrap === true ? "wrap" : "nowrap", alignItems: "flex-end", alignSelf: "center", justifyContent: "center", flex: "none", maxWidth: "100%" }}>
+      {props.wrap !== true && <TrainPiece w={w * 1.2} h={h} carriage={null} />}
+      {on.map((b) => (
+        <CarriagePick key={b.key} actionKey={b.key} name={name} carriage={b.flatcar!} w={w} h={h} />
+      ))}
     </span>
   );
 }
@@ -731,18 +729,16 @@ export const berthLay = (berth: readonly BerthItem[], size: { readonly w: number
  */
 export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly lay: DeckRow; readonly style?: CSSProperties }) {
   const { lay } = props;
-  const fitting = berthFitting(props.o);
   const riding = props.berth.some((b) => b.flatcar !== null);
   const list = useRef<HTMLDivElement>(null);
   return (
     <div data-region="berth" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
       <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap", height: BERTH_HEAD }}>
-        <BerthHead title={fitting.name} line={fitting.text}>
+        <BerthHead berth={props.berth} o={props.o}>
           <span>
             <Words text={berthTitle(props.berth, props.o)} />
           </span>
         </BerthHead>
-        {!riding && <span style={{ fontSize: 16, whiteSpace: "nowrap" }}>{BERTH_LATER}</span>}
         <BerthAnother berth={props.berth} />
       </div>
       <div ref={list} data-zone="berth" style={riding ? { display: "flex", justifyContent: "center", gap: 28, minHeight: 0 } : rowsStyle(lay)}>

@@ -137,6 +137,8 @@ describe("a foe's row in foes.json, as its pictures change", () => {
     // The way it strikes was seen in the picture of its blow.
     expect(rowAfter({ gait: "legs", strikes: "right" }, "imp", false, ["hit"])).toEqual({ gait: "legs", strikes: "right" });
     expect(rowAfter({ gait: "legs", strikes: "right" }, "imp", false, ["attack"])).toEqual({ gait: "legs" });
+    // So were the star in it and what was cut out of it.
+    expect(rowAfter({ gait: "legs", burst: true, star: true, cut: { attack: [[[0, 0], [9, 0], [9, 9]]] } }, "imp", false, ["attack"])).toEqual({ gait: "legs" });
   });
 });
 

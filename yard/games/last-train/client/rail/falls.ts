@@ -94,7 +94,7 @@ const BRAKES = [300, 1250] as const;
 const HANGMAN: Way = {
   art: "enemy/hangman",
   pose: "idle",
-  shape: 3.02,
+  shape: 3.01,
   lies: 1200,
   parts: [
     {
@@ -130,7 +130,7 @@ const HANGMAN: Way = {
 const CRANE: Way = {
   art: "enemy/hook_car",
   pose: "idle",
-  shape: 1.938,
+  shape: 1.928,
   lies: 1200,
   parts: [
     {
@@ -175,7 +175,7 @@ const CRANE: Way = {
 const TOWN: Way = {
   art: "enemy/company_town",
   pose: "idle",
-  shape: 1.762,
+  shape: 1.768,
   lies: 1600,
   parts: [
     {

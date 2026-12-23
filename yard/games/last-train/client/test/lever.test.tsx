@@ -5,7 +5,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ActionKey, DesignBox, GameShape, Log } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
@@ -29,7 +29,12 @@ import { CONTROL } from "../shape.tsx";
 import { aimsOf, endsOf, enemyPlate, presentedHand } from "../table.tsx";
 import { madeBy } from "../slice.tsx";
 import { readTaught } from "../taught.tsx";
+import { LEVER_HEARD } from "../touch.ts";
 import { sightOver, signsOf } from "./sight.ts";
+
+/** What the game says of its own hand, to be heard (packages/shell/src/audio/touch.ts `sayTouch`). */
+const own = vi.hoisted(() => ({ to: (_what: string, _on: { readonly id: string }): void => undefined }));
+vi.mock("../../../../packages/shell/src/audio/touch.ts", async (real) => ({ ...(await real<object>()), sayTouch: (what: string, on: { readonly id: string }) => own.to(what, on) }));
 
 const placeOf = (kind: string) => (game.content.enemies as unknown as Record<string, { mech: { train: { at: "ahead" | "alongside" | "aboard" } } }>)[kind]!.mech.train.at;
 const NOTCHES: readonly Lever[] = ["end", "highball", "wide"];
@@ -214,6 +219,17 @@ describe("a notch of the lever", () => {
     expect(fightKeys(e("w", { repeat: true }), m, (i) => sent.push(i))).toBe(false);
     expect(fightKeys(e("w"), modelOf(withEnergy(slag(), 1)), (i) => sent.push(i))).toBe(false);
     expect(sent.length).toBe(3);
+  });
+
+  // Regression (a film, 2026-12-23): in the moment the new hand is free and the arm still falls home, E did nothing and
+  // sounded as if it had pulled, and a press on END TURN did nothing and said nothing.
+  it("is knocked back, and heard to be, by a key in the moment before its arm is home", () => {
+    const m = modelOf(slag());
+    const early = { ...m, shell: { ...m.shell, inert: true } } as Model;
+    const [sent, heard]: [unknown[], string[]] = [[], []];
+    own.to = (what, on) => heard.push(`${what} ${on.id}`);
+    expect(fightKeys({ key: "e", repeat: false, ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent, early, (i) => sent.push(i))).toBe(true);
+    expect([sent, heard]).toEqual([[], [`refused ${LEVER_HEARD.tooth}`]]);
   });
 
   it("stands clear of every foe's plate and intent, every carriage's card and the hand, in every fight and with the longest train", () => {
@@ -451,7 +467,7 @@ describe("what a carriage makes", () => {
   // Regression (a player's look, 2026-12-22): "10+20+3" over the Powder Car, whose words say 15 to every foe.
   it("is said as one sum where its hits go to several foes", () => {
     const work = { when: "pass", flatcar: 1, card: 7, alight: false, deals: [{ foe: 1, n: 10 }, { foe: 2, n: 20 }], heat: 0, block: 0, draws: 0, energy: 0 } as const;
-    expect(workOf([work], 7)).toEqual([{ glyph: "hit", text: "30 in all" }]);
+    expect(workOf([work], 7)).toEqual([{ glyph: "hit", text: "30" }]);
   });
 
 
@@ -473,7 +489,7 @@ describe("the order of a foe's moves", () => {
     const said = (at: LtState): readonly string[] => {
       const o = client.engine.observe(at).inner.screen;
       if (o.view !== "encounter") throw new Error("the fight ended");
-      return o.enemies.map((e) => (enemyPlate(e, null, false).tip ?? "").replace(/^.*?(?=After this move|Its moves go|It opens with)/, ""));
+      return o.enemies.map((e) => (enemyPlate(e, null, false).tip ?? "").replace(/^.*?(?=After this move|Its moves go|It opens with)/s, ""));
     };
     const round = "go in order: Nip the Heels, then Snap, then round again.";
     expect(said(s)).toEqual([`After this move its moves ${round}`, `After this move comes Catch Up. Then its moves ${round}`]);

@@ -10,7 +10,7 @@ import { DRAW } from "../skin.tsx";
 import type { Draw, Marks, Pen, Point } from "./marks.ts";
 import { out, over } from "./marks.ts";
 import type { Standing } from "./parts.ts";
-import { throwsOf } from "./ride.ts";
+import { starred, throwsOf } from "./ride.ts";
 import { shoot } from "./shots.ts";
 
 const DEG = Math.PI / 180;
@@ -29,10 +29,11 @@ const LEAST = 0.8;
 /** Where what it strikes with leaves it, from the middle of its foot: shares of its width, the way it goes, and of its height. */
 const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   "enemy/milk_train": [0.3, 0.45],
-  "enemy/hangman": [0.44, 0.26],
+  "enemy/hangman": [0.445, 0.19],
   "enemy/hangmans_widow": [0.42, 0.24],
   "enemy/mail_engine": [0.38, 0.45],
-  "enemy/company_town": [0.46, 0.68],
+  "enemy/company_town": [0.43, 0.932],
+  "enemy/rail_gang": [0.353, 0.282],
   "enemy/turntable": [0.4, 0.6],
   "enemy/slag_ladle": [0.42, 0.72],
   "enemy/gun_car": [0.42, 0.72],
@@ -101,7 +102,7 @@ export class Drives {
       const s = at();
       return s === null ? { x: 0, y: 0 } : { x: s.x + dir * x * s.w, y: s.y - y * s.h };
     };
-    shoot(this.marks, { kind: throws, size: o.size, from: mouth, to: o.to, lands, k });
+    shoot(this.marks, { kind: throws, size: o.size, from: mouth, to: o.to, lands, k, flashed: starred(f.art) });
   }
 
   /** What its brake throws up as it is driven back against it: steam out of the cylinders of one that has them, else sparks from under its wheels. */
