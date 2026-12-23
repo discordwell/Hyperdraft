@@ -1,9 +1,14 @@
 {
- "hero/soft": { "skip": true },
- "hero/soft-a": { "as": "hero/soft" },
- "hero/soft-b": { "skip": true },
- "hero/soft-c": { "as": "hero/soft-slip" },
- "hero/soft-d": { "skip": true },
- "hero/out": { "by": 1.19, "foot": [0.69, 0.985] },
- "cast/stand": { "by": 0.89 }
+ "hero/soft": {"skip": true},
+ "hero/soft-a": {"as": "hero/soft"},
+ "hero/soft-b": {"skip": true},
+ "hero/soft-c": {"as": "hero/soft-slip"},
+ "hero/soft-d": {"skip": true},
+ "hero/out": {"by": 1.19, "foot": [0.69, 0.985]},
+ "cast/stand": {"by": 0.89},
+ "hero/soft-windup": {"by": 0.98, "foot": [0.54, 0.999]},
+ "hero/soft-crush": {"by": 1.12},
+ "hero/soft-jab": {"by": 1.04, "foot": [0.56, 0.999]},
+ "hero/soft-hurt": {"by": 0.95},
+ "cast/fallen": {"by": 0.86}
 }

@@ -3,7 +3,7 @@
 // pointed at, held by a finger or has the focus, the page shows the fight as it would then stand (`onPeek`, fight.tsx).
 
 import type { CSSProperties } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import type { Legal } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -12,6 +12,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { RULES } from "../../mechanics/moult.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
 import type { Shape } from "../engine.tsx";
+import { castNow } from "./castnow.ts";
 import { MOULT_KEY } from "./keys.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import type { Layout } from "../table.tsx";
@@ -94,12 +95,13 @@ function Limbs(props: { readonly v: MoultView }) {
 export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"] }) {
   const { cast, stand } = props.v;
   const tip = useTip({ title: stand === null ? `The cast: ${cast} Shell in it` : `The cast stands: ${stand.hp} of ${stand.of}`, line: said("moult.cast") });
+  const lost = useSyncExternalStore(castNow.subscribe, castNow.get, castNow.get);
   if (cast === 0 && stand === null) return null;
   const r = stand === null ? props.at.lies : props.at.stands;
   return (
-    <span {...tip} data-region="cast" className="plate" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, zIndex: "var(--z-live)" }}>
+    <span {...tip} data-region="cast" data-numbers-of="cast" className="plate" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, zIndex: "var(--z-live)" }}>
       <Glyph name={stand === null ? "cast" : "stand"} size={22} />
-      <span className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>{stand === null ? cast : stand.hp}</span>
+      <span className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>{stand === null ? cast : Math.max(0, stand.hp - lost)}</span>
     </span>
   );
 }

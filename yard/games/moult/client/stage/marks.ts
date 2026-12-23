@@ -39,6 +39,6 @@ export const TRAIT_MARKS: GlyphSet = {
   lid: { svg: cut("M12 1.8A10.2 10.2 0 1 1 11.99 1.8ZM12 5A7 7 0 1 0 12.01 5Z") + line("M12 7.6A4.4 4.4 0 1 1 8.4 14.6M12 10.4A1.8 1.8 0 1 1 11.99 10.4", 1.9), title: "Shuts its door" },
   // A limb, and where it came off.
   limbs: { svg: cut("M2.6 11L4.8 6.8L12 3.4L13.6 6.4L6.6 12ZM16.4 9.4L19.2 8.4L22 22.6L18.4 19.2Z") + line("M12.4 12.4L20 2", 2), title: "Takes limbs" },
-  // Weight laid on, turn on turn.
-  drags: { svg: cut("M12 1.6L18 8H14V12H10V8H6ZM3 14H21V17H3ZM3 19H21V22H3Z"), title: "Dragging on" },
+  // Sand run down.
+  drags: { svg: cut("M3.4 1.4H20.6V4.4H3.4ZM3.4 19.6H20.6V22.6H3.4ZM9 7.4H15L12 11.2ZM12 13.4L16.4 18.4H7.6Z") + line("M5.8 4V6.4C5.8 9.6 10.4 10.4 10.4 12S5.8 14.4 5.8 17.6V20M18.2 4V6.4C18.2 9.6 13.6 10.4 13.6 12S18.2 14.4 18.2 17.6V20", 1.8), title: "Dragging on" },
 };

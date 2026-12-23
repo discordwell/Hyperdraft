@@ -61,5 +61,11 @@ export function numbered(word: string): number {
 }
 export const wordAt = (n: number | undefined): string => words[n ?? 0] ?? "";
 
-/** Where her cast stays, from her own place, a share of her height: behind her while it lies unused, before her when it is stood up. */
-export const CAST_AT = { lies: -0.5, stands: 0.42 } as const;
+/**
+ * Her cast, from her own place, shares of her height. Shed, it stands behind her for a beat (`shed`), then goes over and
+ * lies there, a little up the path (`lies`, `up`). Stood up by a card it is before her (`stands`), and she is a step
+ * back behind it (`back`).
+ */
+export const CAST_AT = { shed: -0.42, lies: -0.42, up: 0.17, stands: 0.3, back: 0.2 } as const;
+/** How long the shed shell stands before it goes over, and how long it takes to. */
+export const TOPPLES = { first: 260, again: 60, ms: 330 } as const;

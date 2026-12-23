@@ -12,6 +12,7 @@ import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
+import { viewOf } from "../mechanics/moult.ts";
 import { glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { CAST_AT } from "./stage/told.ts";
@@ -143,7 +144,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     counters: { x: win.x + 12, y: win.y + win.h - SIDE_H - 10, w: 92, h: SIDE_H },
     rack: { x: win.x + RACK_X, y: win.y + win.h - SIDE_H - 10, w: RACK_W, h: SIDE_H },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
-    cast: { lies: at(win.x + w * 0.255 + she * CAST_AT.lies), stands: at(win.x + w * 0.255 + she * CAST_AT.stands) },
+    cast: { lies: { ...at(0), x: Math.round(win.x + w * 0.255 - PLATE_W / 2 - 96) }, stands: { ...at(0), x: Math.round(win.x + w * 0.255 + PLATE_W / 2 + 4) } },
     shell: { x: win.x + 16, y: ground - 78, w: Math.min(200, w * 0.24 - PLATE_W / 2 - 24), h: 160 },
     figures: [place(HERO, win.x + w * 0.255, she, PLATE_W), ...foes.map((e) => placed.get(e.uid as unknown as number)!)],
   };
@@ -280,6 +281,21 @@ export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
   return { chips: i.parts.map((p) => chipOf(p, i)), unread: false };
 }
 
+/**
+ * An intent's hit as it will land on her or on her cast, before Shell: the engine's own number has the statuses in it, and
+ * what a relic or a rule of hers takes off a hit is only in what ending the turn now comes to (`incoming`). A foe whose
+ * blow goes to somebody else keeps the number it swings with.
+ */
+export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | null): Intent | null {
+  const hits = i?.chips.filter((c) => c.glyph === "hit") ?? [], hit = hits[0];
+  if (i === null || hit === undefined || hit.n === null || hits.length > 1 || enc === null || enc.incoming.unknown.length > 0) return i;
+  const she = viewOf(enc), total = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, 0);
+  if (total === hit.n * hit.times || she === null || she.front !== null || she.turned.includes(e.uid) || (Array.isArray(she.shut) && she.shut.some((x) => x.foe === e.uid))) return i;
+  const even = total % hit.times === 0;
+  const now = { ...hit, n: even ? total / hit.times : total, times: even ? hit.times : 1, tip: `${hit.tip} ${total} of it would land now, before Shell.` };
+  return { ...i, chips: i.chips.map((c) => (c === hit ? now : c)) };
+}
+
 /** The presented numbers of a figure, else the observation's. */
 type Presented = NonNullable<View["encounter"]>;
 
@@ -294,11 +310,11 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
  * A foe's plate: its numbers, and its tooltip's line in the game's words, its health and its next move (ask
  * T7-plate-tip: a plate's tooltip said its health alone, where the foe's own hover said its moves).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = []): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = [], enc: EncounterView | null = null): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next: ${e.intent.text}.`;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...traitChips(e), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}` };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...traitChips(e), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid)], intent: landing(intentOf(e.intent, hidden), e, enc), tip: `Health ${hp} of ${e.maxHp}.${next}` };
 }
 
 /**

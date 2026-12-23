@@ -16,6 +16,7 @@ import { lead } from "./stage/blows.ts";
 import { MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
 import { viewOf } from "../mechanics/moult.ts";
+import { CAST } from "./stage/company.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -103,8 +104,9 @@ function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly B
     case "smelt": return foe === null ? [] : [own("smelt", foe, 0)];
     case "limb": case "pinch": return e.ev === "limb" ? [own("limb", HERO, 0)] : [];
     case "stood": return [own("stood", HERO, still ? 0 : 200)];
-    case "castHit": return [own("castHit", HERO, still ? 0 : 160, { n: e.n })];
-    case "castBroken": return [own("castBroken", HERO, still ? 0 : 200)];
+    // One a foe is shut in is not the one that stands before her.
+    case "castHit": return foe !== null ? [own("stir", foe, 0)] : [{ beat: "hit", who: CAST, amount: e.n, blocked: false, by: null }];
+    case "castBroken": return foe !== null ? [] : [own("castBroken", HERO, 0)];
     case "toppled": return [own("toppled", HERO, still ? 0 : 290, foe === null ? {} : { to: foe })];
     case "ate": return [own("ate", HERO, still ? 0 : 300)];
     case "bodyOff": return foe === null ? [] : [own("body", foe, 0)];
@@ -118,6 +120,8 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "hit": {
       // All of it taken by Shell and a module's share is a blocked hit (core's `absorbed` is at most the amount).
       const through = reached(e), blow = blowOf(within, at), force = blow?.force ?? 0;
+      // What her cast had all of is said there.
+      if (e.target.unit === "player" && through <= 0 && (e.taken ?? 0) >= e.amount && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "castHit" && (x.about as { readonly foe?: number } | undefined)?.foe === undefined))) return [];
       return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: force >= 0.7 ? "heavy" : force >= 0.35 ? "medium" : null, ...(force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) }];
     }
     case "block":

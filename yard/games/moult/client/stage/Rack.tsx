@@ -73,3 +73,14 @@ export function EmptyPlaces(props: { readonly rack: Rect; readonly places: reado
     </span>
   );
 }
+
+/** What a jar does, beside it, while it is pointed at. */
+export function JarSays(props: { readonly tip: { readonly title: string; readonly line: string }; readonly by: Rect; readonly foot: number }) {
+  const { by, tip } = props;
+  return (
+    <span className="tip" data-peek="" aria-hidden="true" style={{ position: "absolute", left: by.x + by.w + 12, top: Math.min(by.y, props.foot - 112), width: 290, boxSizing: "border-box", padding: "9px 12px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)", lineHeight: 1.3 }}>
+      <span className="display" style={{ display: "block", fontSize: "var(--fs-lg)" }}>{tip.title}</span>
+      {tip.line}
+    </span>
+  );
+}

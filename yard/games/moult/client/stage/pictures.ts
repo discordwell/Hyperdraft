@@ -4,6 +4,7 @@
 export type Pic = { readonly url: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly tall: number };
 
 export const PICTURES: Readonly<Record<string, Pic>> = {
+  "cast/fallen": { url: new URL("../pictures/cast/fallen.webp", import.meta.url).href, w: 982, h: 616, foot: [0.592, 0.999], tall: 0.616 },
   "cast/stand": { url: new URL("../pictures/cast/stand.webp", import.meta.url).href, w: 685, h: 832, foot: [0.421, 0.999], tall: 0.861 },
   "foe/corpse-carrier/rest": { url: new URL("../pictures/foe/corpse-carrier/rest.webp", import.meta.url).href, w: 1231, h: 817, foot: [0.497, 0.999], tall: 1 },
   "foe/sexton/rest": { url: new URL("../pictures/foe/sexton/rest.webp", import.meta.url).href, w: 1249, h: 619, foot: [0.55, 0.999], tall: 1 },
@@ -15,8 +16,13 @@ export const PICTURES: Readonly<Record<string, Pic>> = {
   "hero/idle": { url: new URL("../pictures/hero/idle.webp", import.meta.url).href, w: 794, h: 860, foot: [0.5, 0.999], tall: 1 },
   "hero/jab": { url: new URL("../pictures/hero/jab.webp", import.meta.url).href, w: 783, h: 856, foot: [0.403, 0.999], tall: 0.995 },
   "hero/out": { url: new URL("../pictures/hero/out.webp", import.meta.url).href, w: 907, h: 670, foot: [0.69, 0.985], tall: 0.927 },
+  "hero/rest": { url: new URL("../pictures/hero/rest.webp", import.meta.url).href, w: 786, h: 817, foot: [0.518, 0.999], tall: 0.95 },
   "hero/soft": { url: new URL("../pictures/hero/soft.webp", import.meta.url).href, w: 549, h: 834, foot: [0.681, 0.999], tall: 0.97 },
+  "hero/soft-crush": { url: new URL("../pictures/hero/soft-crush.webp", import.meta.url).href, w: 1024, h: 673, foot: [0.311, 0.999], tall: 0.877 },
+  "hero/soft-hurt": { url: new URL("../pictures/hero/soft-hurt.webp", import.meta.url).href, w: 770, h: 801, foot: [0.281, 0.999], tall: 0.885 },
+  "hero/soft-jab": { url: new URL("../pictures/hero/soft-jab.webp", import.meta.url).href, w: 1019, h: 669, foot: [0.56, 0.999], tall: 0.808 },
   "hero/soft-slip": { url: new URL("../pictures/hero/soft-slip.webp", import.meta.url).href, w: 631, h: 782, foot: [0.55, 0.999], tall: 0.91 },
+  "hero/soft-windup": { url: new URL("../pictures/hero/soft-windup.webp", import.meta.url).href, w: 848, h: 791, foot: [0.54, 0.999], tall: 0.901 },
   "hero/windup": { url: new URL("../pictures/hero/windup.webp", import.meta.url).href, w: 907, h: 711, foot: [0.527, 0.999], tall: 0.827 },
 };
 

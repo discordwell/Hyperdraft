@@ -9,7 +9,8 @@ import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
-import { Company } from "./company.ts";
+import { castNow } from "./castnow.ts";
+import { CAST, Company } from "./company.ts";
 import { flatPainter } from "./flat.ts";
 import type { Ground, Painter } from "./paint.ts";
 import { painter } from "./paint.ts";
@@ -97,20 +98,26 @@ function Stage(props: StageProps) {
       if (d.snap) company.snap();
       else if (d.beats.length > 0) {
         const { t, dur } = time.of(d);
-        for (const b of d.beats) company.beat(b, t, dur);
+        for (const b of d.beats) {
+          company.beat(b, t, dur);
+          if (b.beat === "hit" && b.who === CAST) castNow.loses(b.amount);
+        }
       }
       end.ask();
     });
     update.current = () => {
       const p = latest.current;
       company.still = levelOf(p.motion()) === "off";
-      company.place(p.scene, time.now(), replay.progress() !== null);
+      const playing = replay.progress() !== null;
+      company.place(p.scene, time.now(), playing);
+      if (!playing) castNow.loses(null);
       if (p.frozen && p.holding?.() !== true) company.snap();
       for (const f of p.scene.figures) {
         const dir = f.art === "hero" ? "hero/" : `foe/${f.art.slice(6).replaceAll("_", "-")}/`;
         for (const pic of Object.keys(PICTURES)) if (pic.startsWith(dir)) paint.want(pic);
       }
       paint.want("cast/stand");
+      paint.want("cast/fallen");
       safely();
     };
     update.current();
