@@ -125,6 +125,9 @@ describe("a cast that stands in front of her", () => {
     expect(casts(state)).toMatchObject({ stand: { hp: 84 }, cast: 0 });
     expect(enc(state).enemies[0]!.intent!.action).toBe("takes_cast");
     expect(signsOn(state)["toCast"]).toMatchObject({ name: "Runs for the cast in front of you, 84 Shell", says: "Loy gets into it as this turn ends. What Loy does before that leaves 54 in it." });
+    // Over his head the same number stands beside the boathook.
+    const { screen } = observe(game, state);
+    expect(screen.view === "encounter" && screen.enemies[0]!.intent!.parts).toMatchObject([{ part: "hit", perHit: 30 }, { part: "mech", ev: "takes_cast", n: 54, text: "pulls on your cast" }]);
     const next = act(state, "endTurn");
     expect(enc(next).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 54 });
     expect(casts(next).stand).toBeNull();

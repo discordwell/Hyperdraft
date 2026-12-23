@@ -244,7 +244,7 @@ export const LOY_DEEDS = {
     },
   },
   runs: { says: () => "pulls on the next shell" },
-  takes_cast: { says: (n) => (n > 0 ? "pulls on your cast" : "pulls on the next shell"), now: (a) => goesFor(a)?.n ?? 0 },
+  takes_cast: { says: (n) => (n > 0 ? "pulls on your cast" : "pulls on the next shell"), now: (a) => castFor(a)?.n ?? 0 },
   // 2026-12-23, the lead's words.
   sits: { says: () => "He has nothing left." },
   goes: { says: () => "Loy leaves as you end your turn." },
