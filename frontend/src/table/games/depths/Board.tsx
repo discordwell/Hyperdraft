@@ -469,7 +469,7 @@ function Ghost({ held, m, stage }: { held: Held; m: Metrics; stage: React.RefObj
       <Thing id={id} ghost className="dp-boat dp-ghost" style={{ width: w, height: h }}>
         <span className="dp-tags">
           <Plate is="hull">{card.hull ?? 0}</Plate>
-          {card.kind === 'boat' && <Plate is="power" tube={then?.waits === true ? 'waits' : undefined}>{card.power ?? 0}</Plate>}
+          {card.kind === 'boat' && <Plate is="power" tube={then?.loaded === false ? 'spent' : card.waits ? 'waits' : undefined}>{card.power ?? 0}</Plate>}
         </span>
       </Thing>
     </Rider>

@@ -91,7 +91,7 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
     cards: dict[str, Any] = {}
 
     def held(h: C.Held) -> str:
-        cards[h.id] = {**_printed(h.card), "price": [h.card.torpedoes, h.card.sonar]}
+        cards[h.id] = {**_printed(h.card), "price": [h.card.torpedoes, h.card.sonar], "waits": h.card.kind == C.BOAT and "quick" not in h.card.keys}
         return h.id
 
     def floating(b: Boat) -> str:
