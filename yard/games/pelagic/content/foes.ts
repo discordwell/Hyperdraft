@@ -293,10 +293,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(9), light(4)], [heavy(14), light(7)], [light(10), light(7), light(5)], [heavy(15), light(9)]],
     frenzy: [[light(10), light(8), heavy(13)]], grows: 2 },
   // The kin first, and at once, while a small guard can still bite them.
-  "a3-wavers": { name: "Hairy Crab", health: 84,
+  "a3-wavers": { name: "Hairy Crab", health: 78,
     own: { word: "told", says: "Its Wavers strike every turn, and then grow 1." },
-    turns: [[grow(1)], [light(7)], [heavy(11), light(4)], [light(8), light(3)], [heavy(12), light(4)]],
-    frenzy: [[light(7), heavy(10), light(3)]], grows: 2 },
+    turns: [[grow(1)], [light(8)], [heavy(12), light(4)], [light(9), light(3)], [heavy(13), light(4)]],
+    frenzy: [[light(8), heavy(11), light(3)]], grows: 2 },
   // Many of one size, or one that has grown past the sponge.
   "a3-carrier": { name: "Carrier Crab", health: 76,
     own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "Its Sponge blocks your biggest striker that cannot sink it." },
