@@ -122,6 +122,8 @@ export type Words = {
    * run line, a rest's heal and a hit on the player. Absent: `health`.
    */
   readonly heroHealth?: string;
+  /** What a foe's own move calls the others and itself, where the game's cards say another word than "enemy": "every foe gains 1 Strength". */
+  readonly foe?: string;
   /**
    * Which foes the screens and the narration give their number (HH; ask T5-chassis-text: "The Great Tor 1" for a lone
    * foe): absent, "every", as typed actions name a foe, by its name and number; "twins", only a foe that stands beside
@@ -253,6 +255,11 @@ export type Words = {
    * lasting line alone, the chassis's (ask beast T7-junk-words: "Can never be removed." said nothing of the setting).
    */
   readonly hardJunk?: string;
+  /**
+   * What takes a card thrown away as a turn ends out of the deck, where a deal has that (content `DealRules`
+   * thrownIsGone): "the hatchet". A junk card only that can remove says so.
+   */
+  readonly thrownTakenBy?: string;
   /**
    * What a junk card says before how long it lasts, a sentence: "Can't be played." Absent: how long it lasts alone, the
    * first game's, whose players know the word Junk.

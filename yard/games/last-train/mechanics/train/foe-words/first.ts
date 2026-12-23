@@ -6,6 +6,7 @@ import { at } from "../../types.ts";
 import { byRole, foeOwn, holds } from "../foes.ts";
 import { happens } from "../hear.ts";
 import { holding } from "../holds.ts";
+import { numberWord } from "../say.ts";
 import { LIT_BY_FOE, leave, light, newChain, standing } from "../run.ts";
 import { TRAIN_TUNING } from "../tuning.ts";
 import { FOE_CAR, boardsAt, foesCar } from "./cars.ts";
@@ -74,8 +75,7 @@ function town(ctx: TrainCtx, { n, by }: Said): void {
   if (standing(ctx, by)) ctx.port.foeHit(by, n, ["car:rear"]);
 }
 
-/** A verb and "alight" around a carriage's name: the long name goes last. */
-const setsAlight = (car: FoeCar): string => (FOE_CAR[car].includes(",") ? `sets alight ${FOE_CAR[car]}` : `sets ${FOE_CAR[car]} alight`);
+const setsAlight = (car: FoeCar): string => `sets ${FOE_CAR[car]} alight`;
 
 /** Whether something done on the road stops this once more: one of its count is spent (types.ts `FightTally.notes`). */
 function takesNote(ctx: TrainCtx, key: string): boolean {
@@ -107,7 +107,7 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
     says: (n) => `adds ${n} Drag to your train`,
   },
   // With no such car, or another boarder there, he boards the car nearest it (T5 r1 finding 13).
-  board: { does: board, says: (_n, car) => `climbs onto ${FOE_CAR[car ?? "rear"]}, or the carriage nearest it`, names: (ctx, { car, by }) => boardsAt(ctx, car ?? "rear", by) },
+  board: { does: board, says: (_n, car) => `climbs aboard ${FOE_CAR[car ?? "rear"]}, or the carriage nearest it`, names: (ctx, { car, by }) => boardsAt(ctx, car ?? "rear", by) },
   light: {
     does: (ctx, { car, by }) => {
       const flatcar = foesCar(ctx, car ?? "front", by);
@@ -131,7 +131,7 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
       else if (flatcar !== null) leave(ctx, flatcar, "discard", undefined, "pull");
     },
     // With no car's hit last run the reach takes the front car, and says so (T4 r1 verifier, finding 9).
-    says: () => `pulls off ${FOE_CAR.hardest}`,
+    says: () => `destroys ${FOE_CAR.hardest}`,
     names: (ctx) => foesCar(ctx, "hardest", null),
   },
   town: {
@@ -139,7 +139,7 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
     // Its two shells, one for Daisy and one for the back carriage, are drawn apart (client/table.tsx `townChips`).
     hit: (_ctx, { n }) => ({ n, now: false }),
     // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
-    says: (n, _car, lands = n) => `builds a model out of its own health, while it can and fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your back carriage for ${lands}`,
+    says: (n, _car, lands = n) => `builds a model out of its own health; if ${numberWord(TRAIN_TUNING.townModels)} models stand, or it has too little health left, it hits you and your back carriage for ${lands} instead`,
     // It shells the rear car when it builds no model.
     names: (ctx, { by }, foes) => (buildsNow(ctx, by, foes) === null ? foesCar(ctx, "rear", null) : null),
   },

@@ -16,7 +16,7 @@ import { SIGN_HERE, SIGN_HERE_DEF, debtCheck } from "../mechanics/debt/fight.ts"
 import { debt } from "../mechanics/debt/index.ts";
 import { debtCarried } from "../mechanics/debt/run.ts";
 import { lineOf } from "../mechanics/state.ts";
-import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
+import type { BlessingId, DebtRun, DebtState, Kind, LineView } from "../mechanics/types.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { DEBT } from "../mechanics/types.ts";
 import { act, debtIn, endTurn, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
@@ -228,6 +228,12 @@ describe("the blessings the debt acts on (promise 43)", () => {
     expect(costs(after)).toEqual(printed(after));
     const next = endTurn(quiet, after, "ride").state;
     expect(costs(next)).toEqual(printed(next).map((c) => Math.max(0, c - 1)));
+    // Regression (2026-12-23, a fresh player): every card showed one less until the first was played, and then all went up.
+    // What the page has is each card's price without it, and that there is one off the first (client/fight.tsx `plannedCost`).
+    const once = (s: GameState) => (observe(quiet, s).screen as unknown as { mech: { line: LineView } }).mech.line.once;
+    const full = (s: GameState) => read(quiet, s).enc.piles.hand.map((h, i) => once(s).full[String(h.uid)] ?? costs(s)[i]);
+    expect([once(on).first, full(on)]).toEqual([1, printed(on)]);
+    expect([once(after).first, full(after)]).toEqual([0, printed(after)]);
   });
 
   it("promise 43: Up the Sleeve never makes a card cost less than nothing: a free first card costs 0 and gives no energy", () => {

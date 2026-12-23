@@ -486,7 +486,7 @@ describe("the spine's steps as the player reads them (story section 5)", () => {
     ["Somebody's Been in Her Room", SOMEBODYS_BEEN_IN_HER_ROOM, ["Ask who sent them: 1 of boot or lips + The loose floorboard: 2 of lens or book", "Down the stairs: 3 of boot or key"]],
     // Encounter v2 6.6 (batch B2): the desk sergeant is the opening line, and the spotting is Augie's.
     ["Night Court", NIGHT_COURT, ["June's story: 4 of lens or lips", "Out before the lawyer: 3 of boot or book"]],
-    ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, ["Which one has her scarf: 2 of lens or lips", "Corner him: 2 of boot or key", "What Dot took: 2 of lips or book"]],
+    ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, ["Spot her scarf: 2 of lens or lips", "Corner him: 2 of boot or key", "What Dot took: 2 of lips or book"]],
     ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book + Out past the bulls: 5 of lips or key"]],
     // Encounter v2 6.6, staged by hand (batch B3): the vault is a heist, the tickets bring him down; on the roofs the climb
     // is his opening line. Each ends with him.

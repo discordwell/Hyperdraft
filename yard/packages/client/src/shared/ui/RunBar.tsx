@@ -9,8 +9,11 @@
 // that animate come from the presented View.
 
 import type { CSSProperties } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { Landing } from "../app/air.ts";
+import { onLanding, useAir } from "../app/air.ts";
 import { useSnap, useStore } from "../app/context.tsx";
+import { paced } from "../app/pace.ts";
 import type { SymbolName } from "../theme/symbols.ts";
 import { SYMBOL_PAGE } from "../theme/symbols.ts";
 import type { FavorView, Observation } from "@yard/core";
@@ -29,10 +32,26 @@ import { openWiki } from "../wiki/store.ts";
 
 export const DAYS_PER_ACT = 12;
 
+/** What takes a landing on the bar swells with each. */
+function useSwell(at: Landing | undefined): { readonly ref: (el: HTMLElement | null) => void } {
+  const el = useRef<HTMLElement | null>(null);
+  useEffect(
+    () =>
+      at === undefined
+        ? undefined
+        : onLanding((to) => {
+            if (to === at && paced(1) > 0) el.current?.animate([{ scale: "1.2" }, { scale: "1" }], { duration: paced(180), easing: "ease-out" });
+          }),
+    [at],
+  );
+  return { ref: (x) => void (el.current = x) };
+}
+
 /** A glyph and its number on the bar, its words a tooltip; a button when it opens a drawer. */
-function BarPart(props: { readonly sym: SymbolName; readonly n?: number | string | undefined; readonly tip: TipWords; readonly onClick?: () => void; readonly label: string; readonly data?: Record<string, string | number> }) {
+function BarPart(props: { readonly lands?: Landing; readonly sym: SymbolName; readonly n?: number | string | undefined; readonly tip: TipWords; readonly onClick?: () => void; readonly label: string; readonly data?: Record<string, string | number> }) {
   const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip });
   const phone = useForm() === "phone";
+  const swell = useSwell(props.lands);
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const body = (
     <>
@@ -44,12 +63,12 @@ function BarPart(props: { readonly sym: SymbolName; readonly n?: number | string
   const style: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5, ...({ "--cut": "var(--ink)" } as CSSProperties), ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) };
   if (props.onClick === undefined)
     return (
-      <span {...tip} {...data} role="img" aria-label={props.label} style={style}>
+      <span {...tip} {...data} {...swell} role="img" aria-label={props.label} style={style}>
         {body}
       </span>
     );
   return (
-    <button type="button" {...tip} {...data} aria-label={props.label} onClick={props.onClick} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" }}>
+    <button type="button" {...tip} {...data} {...swell} aria-label={props.label} onClick={props.onClick} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" }}>
       {body}
     </button>
   );
@@ -125,9 +144,10 @@ export type BarHeal = { readonly from: number; readonly to: number; readonly max
 
 /**
  * The HP bar filling (rule 186; story v3 7: "the heal between acts, shown as the HP bar filling with no words"): the
- * heart, a bar from what was left to what the heal gives, and the number counting up with it.
+ * heart, a bar from what was left to what the heal gives, and the number counting up with it. `large`: over a picture.
  */
-function HealBar(props: { readonly heal: BarHeal }) {
+export function HealBar(props: { readonly heal: BarHeal; readonly large?: boolean }) {
+  const large = props.large === true;
   const store = useStore();
   const h = props.heal;
   const [hp, setHp] = useState(h.ms === 0 ? h.to : h.from);
@@ -153,9 +173,9 @@ function HealBar(props: { readonly heal: BarHeal }) {
   return (
     // The track gives up width before anything on the bar wraps. Regression (Her Mark 4a's look, finding 8): at 1024 with
     // five relics its fixed 220 px wrapped the act's name ("ACT 2 BLACK / WATER") and the days (10 + 2).
-    <span data-heal-bar="true" data-hp={hp} data-hp-to={h.to} role="img" aria-label={`HP ${hp} of ${h.max}`} style={{ display: "inline-flex", alignItems: "center", gap: 8, flex: "0 1 auto", minWidth: 0, whiteSpace: "nowrap" }}>
-      <Sym name="heart" size={18} />
-      <span style={{ position: "relative", flex: "0 1 220px", minWidth: 48, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: "var(--ink)" }}>
+    <span data-heal-bar="true" data-hp={hp} data-hp-to={h.to} role="img" aria-label={`HP ${hp} of ${h.max}`} className={large ? "heal-large display" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: large ? 14 : 8, flex: "0 1 auto", minWidth: 0, whiteSpace: "nowrap" }}>
+      <Sym name="heart" size={large ? 34 : 18} />
+      <span style={{ position: "relative", flex: large ? "0 1 460px" : "0 1 220px", minWidth: 48, height: large ? 26 : 14, border: "var(--stroke-hair) solid var(--paper)", background: "var(--ink)" }}>
         <span data-heal-from="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: share(h.from), background: "var(--paper)", opacity: 0.55 }} />
         <span data-heal-fill="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: share(hp), background: "var(--spot)" }} />
       </span>
@@ -182,6 +202,8 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
   // The presented screen's observation (§3.4): the day turns at the day event, after Rest's heal, not before it. The heal
   // between acts shows the act that ended (rule 186: the next act's card comes after it).
   const obs = props.obs ?? snap.shown ?? snap.obs;
+  // What has not landed yet is not counted yet.
+  const coming = { gold: useAir("purse"), deck: useAir("deck") };
   if (obs === null) return null;
   const run = obs.run;
   const view = props.obs === undefined ? snap.view : null;
@@ -199,7 +221,7 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
       {props.compact !== true && <VariantMark fight={props.fight === true} />}
       {props.compact !== true && <Days day={run.day} />}
       {props.heal !== undefined ? <HealBar heal={props.heal} /> : props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ page: "t:hp", title: `HP ${hp} of ${run.maxHp}`, line: "" }} data={{ hp }} />}
-      {props.compact !== true && <BarPart sym="coin" n={gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "" }} data={{ gold }} />}
+      {props.compact !== true && <BarPart sym="coin" lands="purse" n={gold - coming.gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "" }} data={{ gold }} />}
       {/* The phone's fight bar has no empty shelf: it opens onto nothing until a relic is kept. */}
       {(props.compact !== true || run.relics.length > 0 || teller !== null) && (
         <button type="button" className="relic-shelf" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${run.relics.length}`} style={{ ...bar, display: "flex", alignItems: "center", gap: 2, minWidth: 44, border: "none" }}>
@@ -221,10 +243,10 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
       {/* In a fight they lie in the left margin, to be thrown (encounter/Favors.tsx). */}
       {props.fight !== true && props.compact !== true && run.favors?.map((f) => <OwesYou key={f.favor} f={f} />)}
       <span style={{ flex: 1 }} />
-      <BarPart sym="deck" n={deck} label={`Deck ${deck}`} tip={{ page: "t:deck", title: `Your deck, ${deck} cards`, line: "" }} onClick={() => store.openDrawer("deck")} data={{ control: "deck" }} />
+      <BarPart sym="deck" lands="deck" n={deck - coming.deck} label={`Deck ${deck}`} tip={{ page: "t:deck", title: `Your deck, ${deck} cards`, line: "" }} onClick={() => store.openDrawer("deck")} data={{ control: "deck", deck }} />
       {/* In a fight the Casebook holds only what has been learned, so with nothing learned yet it is not there to open
           onto a sentence saying so (the words build's screen look, 2026-12-09: "CASEBOOK 0 / Nothing yet. ..."). */}
-      {(props.fight !== true || inCasebook(run) > 0) && <BarPart sym="casebook" n={inCasebook(run) || undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, what you were promised, and the open leads." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />}
+      {(props.fight !== true || inCasebook(store.game.content, run) > 0) && <BarPart sym="casebook" n={inCasebook(store.game.content, run) || undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, what you were promised, and the open leads." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />}
       <BarPart sym="log" label="Log" tip={{ title: "Log", line: "" }} onClick={() => store.openDrawer("log")} data={{ control: "log" }} />
       <BarButton tip={{ title: "Rules", line: "What every word in the game means.", page: null }} data-control="rules" style={bar} onClick={() => openWiki()}>
         ?
