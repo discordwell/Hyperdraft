@@ -61,6 +61,33 @@ describe("a run an earlier build saved", () => {
     expect(engine.step(state as never, key).ok).toBe(true);
   });
 
+  // Regression (2026-12-23, found by the harness's lead): a fight saved before the boards came was opened, and threw at the next trick she played.
+  it("goes on to her next trick, in a fight saved before the boards came with nothing left to play", () => {
+    const keysOf = (s: GameState): string[] => engine.legal(engine.observe(s as never)).map((l) => String(l.key));
+    const after = (s: GameState, key: string): GameState => {
+      const r = engine.step(s as never, key as never);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state as GameState;
+    };
+    const did = (s: GameState): number => (s.screen.screen !== "encounter" ? 0 : Object.values((s.screen.enc.mech!["line"] as { did: Record<string, number> }).did).reduce((x, n) => x + n, 0));
+    const play = (s: GameState): string | undefined => keysOf(s).find((k) => k.startsWith("play"));
+    let spent = fight;
+    for (let card = play(spent); card !== undefined; card = play(spent)) spent = after(spent, card);
+    // As the build of midday on 2026-12-22 left one: her tricks in the fight are not counted. No action open now reads the count, so core has nothing to catch.
+    const raw = JSON.parse(left(fight)) as { state: GameState; undo: unknown };
+    raw.state = structuredClone({ ...spent, contentHash: "an-earlier-build" });
+    raw.undo = null;
+    if (raw.state.screen.screen !== "encounter") throw new Error("not in a fight");
+    const { did: _d, didMost: _m, mostTricks: _t, refused: _r, ...line } = raw.state.screen.enc.mech!["line"] as Record<string, Json>;
+    raw.state.screen.enc.mech!["line"] = line;
+    let state = opened(JSON.stringify(raw));
+    for (let i = 0; i < 100 && state.screen.screen === "encounter" && did(state) === 0; i++) {
+      const keys = keysOf(state);
+      state = after(state, play(state) ?? keys.find((k) => k.startsWith("endTurn")) ?? keys[0]!);
+    }
+    expect(did(state)).toBeGreaterThan(0);
+  });
+
   it("is refused, and not half opened, when it holds a card this build has not", () => {
     const gone = left(fresh, (s) => ({ ...s, run: { ...s.run, deck: Object.fromEntries(Object.entries(s.run.deck).map(([k, c]) => [k, { ...c, card: "gone" }])) as never } }));
     expect(openEnvelope(gone, now).kind).toBe("stale");

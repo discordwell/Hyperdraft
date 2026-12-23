@@ -61,7 +61,7 @@ export const THIRD = 3;
  * if it is the turn's first and Cracked Deck's for each blessing counted. A trick of the kind he says No. to
  * (`boards.ts`) lies in the line for nothing: no points, no symbols, and none of the turn's tricks.
  */
-function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
+function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): void {
   const at = dataOf(es, uid);
   if (at === null) throw new Error(`card ${uid} joins the line but carries no line data (line.check refuses it)`);
   const { d, tier } = at;
@@ -112,8 +112,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   if (trick) trickAgainstSign(es, s, kind);
   if (trick) trickTooMany(es, s);
   if (es.enc.outcome !== null) return;
-  if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third");
-  if (trick && s.tricksThisTurn === 1) fire(es, s, "first");
+  if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third", { now });
+  if (trick && s.tricksThisTurn === 1) fire(es, s, "first", { now });
 }
 
 /**
@@ -125,7 +125,7 @@ export function doAgain(es: EncSim, s: LineState, t: LineCard, now = true): bool
   const at = dataOf(es, uid);
   const face = es.run.deck[uid] === undefined ? null : faceOf(es.game, es.run, uid);
   if (at === null || face === null) return false;
-  join(es, s, uid, pointsAt(at.d, at.tier));
+  join(es, s, uid, pointsAt(at.d, at.tier), now);
   const rest = face.effect.filter((op) => !(op.op === "mech" && op.id === LINE && op.ev === "trick")).flatMap((op) => {
     if (now) return [op];
     if (op.op === "draw" && typeof op.n === "number") return (s.next.draw += op.n), [];

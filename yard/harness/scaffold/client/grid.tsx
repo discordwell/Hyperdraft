@@ -3,7 +3,7 @@
 // nothing else: the rows dug are its `passed` places, the row being dug its `open` ones, each the legal action that
 // digs it. Here each legal action of the chassis's run layer is one cell: a lead is a fight, a day off is a rest or a
 // find (the Fence's goods, Study's lesson), and walking the beat digs on to the next row. The chassis has no run layer
-// of its own, so the rows dug are kept in the slice (slice.tsx `kept`). A game's T7 fills `layerOf` from its engine's run
+// of its own, so the rows dug are kept in the slice (slice.tsx `kept`). A game fills `layerOf` from its engine's run
 // layer, and keeps the grid. A cell is a glyph and at most a number; its words are its tooltip (the owner, BRIEF 5.4).
 
 import type { CSSProperties, ReactNode } from "react";

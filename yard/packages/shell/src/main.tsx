@@ -92,6 +92,12 @@ const store: Store<GameShape> = new Store<GameShape>({
     url.searchParams.set("variant", name);
     history.replaceState(history.state, "", url);
   },
+  onStart: (name) => {
+    const url = new URL(location.href);
+    if (name === null) url.searchParams.delete("start");
+    else url.searchParams.set("start", name);
+    history.replaceState(history.state, "", url);
+  },
   clientInfo: (): ClientInfo => {
     const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
     return { speed: store.getSnapshot().shell.settings.speed, input: coarse ? "touch" : "mouse", width: innerWidth, height: innerHeight, dpr: devicePixelRatio };
@@ -131,6 +137,10 @@ keepRun(store, {
   persist: (navigator.storage as StorageManager | undefined) ?? null,
   coarse: typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches,
 });
+
+// One of the game's starts by the page's address (`?start=<name>`): the page opens on it, and on the title for a name the game has none by.
+const start = params.get("start");
+if (start !== null) store.openStart(start);
 
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.

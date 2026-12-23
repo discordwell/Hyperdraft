@@ -13,7 +13,7 @@
 // line's source, so Block, the modules' steps and `afterHit` meet them as they meet a foe's.
 
 import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
-import { addBlock, dealHit, defOf, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
+import { addBlock, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { godOf } from "../debt/bailiff.ts";
 import { debtTuning } from "../debt/tuning.ts";
@@ -99,6 +99,9 @@ export function rideOn(es: EncSim, s: LineState): void {
   if (s.cards.length > 0 && s.ridden === 2) fire(es, s, "secondRide");
   fire(es, s, "ride");
   fire(es, s, "end");
+  // A trick done again as she rides leaves its other words waiting (cardop.ts `doAgain`). Left so, they would come after the
+  // next draw: its Block would meet no hit of this turn, and no forecast would have the health it costs (Ghost Ride).
+  drive(es);
   if (es.enc.outcome !== null) return;
   spotRides(es, s, did);
   if (es.enc.outcome !== null) return;

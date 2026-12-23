@@ -1,11 +1,9 @@
 // Every control this client draws anchors a tooltip that says what it does (the owner, BRIEF 5.4: "Then you can hover
-// over and it gives a slight tooltip"; ask T7-tip-every-control: with a control's tooltip removed every client test passed,
-// while no check read whether a control had one). Each scripted frame is loaded as the graphics loop loads it
+// over and it gives a slight tooltip"; ask T7-tip-every-control: with a control's tooltip removed every client test passed). Each scripted frame is loaded as the graphics loop loads it
 // (packages/shell/src/hooks/hooks.ts `loadSave`, `place`) and drawn at every size of the grid: the page, the shell's own
 // title and new-run pages, the run's introduction, a panel over the page and an open drawer. A control is what the facts
 // walker takes for one (packages/shell/gfx/facts.ts `CONTROL`), less a bare `[tabindex]`, which is a tooltip's own
-// anchor; it anchors one when it, an element round it, or an element inside it carries `data-tip` with a title. The gate
-// over the recorded pages is `screen.tip-every-control`. From yard/:
+// anchor; it anchors one when it, an element round it, or an element inside it carries `data-tip` with a title. From yard/:
 //   node_modules/.bin/vitest run --config <the client's folder>/vitest.config.ts test/tips.test.tsx
 
 import type { ReactNode } from "react";

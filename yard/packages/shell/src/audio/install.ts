@@ -4,7 +4,7 @@
 
 import { pageKindOf } from "../app/App.tsx";
 import type { Store } from "../app/store.ts";
-import type { GameShape, PageKind } from "../game.ts";
+import type { GameShape, ModelOf, PageKind } from "../game.ts";
 import { playable } from "../game.ts";
 import { bedsSoon, bedsWanted, soundsOf } from "./pick.ts";
 import type { AudioWorld } from "./player.ts";
@@ -57,15 +57,16 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   // A fault in sound never stops the replay the other listeners draw: it is noted, and the cue goes on.
   store.replayer.subscribe((d) => {
     try {
-      const p = store.replayer.progress();
-      const late = p === null || p.replay !== d.replay ? 0 : (p.t - d.at) / Math.max(p.factor, 0.01);
-      player.onCue(d, soundsOf(audio, d), late);
+      const now = store.replayer.progress();
+      const p = now?.replay === d.replay ? now : null;
+      player.onCue(d, soundsOf(audio, d), p === null ? 0 : (p.t - d.at) / Math.max(p.factor, 0.01), p === null ? 1 : p.factor / (p.rate ?? 1));
     } catch (e) {
       player.noteError(`cue ${d.seq}: ${String(e)}`);
     }
   });
   let on: PageKind | null = null;
   let under: string | null = null;
+  let shows: ModelOf<G> | null = null;
   const follow = () => {
     const s = store.getSnapshot();
     const page = pageNow(store);
@@ -74,9 +75,10 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     const obs = s.shell.screen === "game" ? s.shown : null;
     player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
     const over = overNow(store);
-    const turned = on === null ? null : on !== page ? (audio.page?.(on, page, obs) ?? null) : over !== under ? (audio.over?.(under, over, obs) ?? null) : null;
+    const turned = on === null ? null : on !== page ? (audio.page?.(on, page, obs) ?? null) : over !== under ? (audio.over?.(under, over, obs) ?? null) : shows !== null && shows !== s.model ? (audio.model?.(shows, s.model) ?? null) : null;
     on = page;
     under = over;
+    shows = s.model;
     if (turned !== null) player.onPage(turned);
   };
   store.subscribe(follow);
