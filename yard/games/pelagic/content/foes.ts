@@ -132,18 +132,13 @@ type HunterSpec = {
 };
 
 const thr = (n: number): Strike => heavy(n, "through");
-/** Scratch: boss-1-b, who stands in for boss-1 with BB=dimples (or BB=t12) in the environment. Whom do you want thrown, and when is the last throw? */
+/** Scratch: boss-1-b, who stands in for boss-1 with BB=dimples in the environment. Whom do you want thrown, and when is the last throw? */
 const DIMPLES: HunterSpec = { name: "Dimples", health: 50,
   own: { word: "throws", at: 8, says: "She throws every guard she hits: it leaves and joins again." },
   turns: [[grow(1)], [light(4), light(3)], [thr(8), light(4)], [light(6), light(5), light(4)], [thr(11), light(5), light(4)], [light(7), light(6), light(5)], [thr(13), light(6), light(5)]],
   frenzy: [[thr(9), light(6), light(5)]],
-  turned: { turns: [[thr(8), light(4)]], frenzy: true } };
-const TRIES: Readonly<Record<string, HunterSpec>> = {
-  dimples: DIMPLES, t12: DIMPLES,
-  t13: { ...DIMPLES, turned: { turns: [[thr(9), light(6)]], frenzy: false }, grows: 0 },
-  t14: { ...DIMPLES, health: 48 },
-};
-const RIVAL = TRIES[(globalThis as { readonly process?: { readonly env: Readonly<Record<string, string | undefined>> } }).process?.env["BB"] ?? ""];
+  turned: { turns: [[thr(9), light(6)]], frenzy: false }, grows: 0 };
+const RIVAL = (globalThis as { readonly process?: { readonly env: Readonly<Record<string, string | undefined>> } }).process?.env["BB"] === "dimples" ? DIMPLES : undefined;
 
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {

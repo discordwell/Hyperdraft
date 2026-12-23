@@ -250,8 +250,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   },
   throws: {
     count: ({ s, own }) => (s.flags[TURNED] === undefined ? { n: s.flags[THROWN] ?? 0, of: own.at, what: "throws" } : null),
-    later: (own) => `After ${own.at} throws she is bored: she bites, and frenzies.`,
-    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "She is bored: she throws no more, and bites."),
+    later: (own) => `After ${own.at} throws she is bored: she bites, and what she bites sinks.`,
+    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "She is bored: she bites, and what she bites sinks."),
     figure: ({ s }) => (s.flags[TURNED] === undefined ? 0 : 1),
     throws: ({ es, s }) => es.enc.turn < (s.flags[TURNED] ?? Infinity),
     met: ({ es, s, e }, g) => {
