@@ -337,7 +337,7 @@ const act2: Scene[] = [
       say("runner", "Don't let him near me."),
       say("sentry", "Get behind us!"),
     ],
-    // LN198, the lead-up, drawn and never spoken of: from here on it sits in one corner of his picture, larger each day.
+    // LN198, the lead-up, drawn and never spoken of: in Act 2 it sits in one corner of his picture, larger each day.
     drawn: [{ what: "a smudge in one corner of his picture", hint: { cover: "a dirty lens" } }],
     close: host("She's turned her key, and the front gate's light just went green. The big one's already gone up the lift shaft.", { when: "after the fight, at the glass" }),
   },
