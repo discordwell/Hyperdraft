@@ -12,6 +12,8 @@ import { behind, later, useLater } from "../../../../packages/shell/src/app/late
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { laterPicture, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
+import type { BodyId } from "../bodies.ts";
+import { bodiesInAct } from "../bodies.ts";
 import type { SpotId } from "../spots.ts";
 import { spotOfPlate } from "../spots.ts";
 
@@ -35,6 +37,30 @@ function setOf(id: SpotId): Later<unknown> {
 export function fetchSets(ids: readonly SpotId[]): void {
   if (ids.length > 0 && !unavailable()) void behind(ids.map(setOf));
 }
+
+const FIGURES = new Map<BodyId, Later<unknown>>();
+/** A foe's body out of its file. No fight waits for one: where it is not here, he stands as he is drawn in code. */
+function bodyOf(id: BodyId): Later<unknown> {
+  const known = FIGURES.get(id);
+  if (known !== undefined) return known;
+  const part = later<unknown>(async () => {
+    if (!(await CITY.want())) throw new Error("the city did not come");
+    return CITY.now().it!.fetchBody(id);
+  });
+  FIGURES.set(id, part);
+  return part;
+}
+
+/** Fetches these bodies one after another, once nothing the page draws is on its way. */
+export function fetchBodies(ids: readonly BodyId[]): void {
+  if (ids.length > 0 && !unavailable()) void behind(ids.map(bodyOf));
+}
+// A run's first fight follows on the title with no map between, so those of the first act are fetched from there.
+const first = CITY.subscribe(() => {
+  if (CITY.now().it === null) return;
+  first();
+  fetchBodies(bodiesInAct(1));
+});
 
 const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;

@@ -5,12 +5,12 @@ import { keyed } from '../../../../packages/shell/src/cinema/keyed.ts';
  * right, a cold one from behind left, and little anywhere else. The places' paint takes the same lamp (materials.ts, `LAMP`).
  */
 export const LAMP = keyed({
-  key: { color: 0xfff0dc, power: 3.7, from: [-3.6, 4.6, 4.4] },
+  key: { color: 0xfff3e4, power: 3.6, from: [-3.6, 4.6, 4.4] },
   edges: [
     { color: 0xff4f9e, power: 6.5, from: [1.7, 1.5, -6.2] },
     { color: 0x9cc8ff, power: 1.7, from: [-4.4, 2.2, -3.2] },
   ],
-  sky: { above: 0x8fa9d6, below: 0x33262b, power: .55 },
+  sky: { above: 0x8fa9d6, below: 0x33262b, power: .8 },
   // A big cool window to the upper left, a small rose one behind right, a warm floor.
   room: {
     walls: 0x1b2230, power: .5,

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
 import type { Form } from "../layout/screens.ts";
-import type { Act, Told } from "../stage/director.ts";
+import type { Act, Gait, Knock, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
@@ -39,6 +39,12 @@ export interface Cast {
   becomes?(key:string): boolean;
   /** How it stands, for a stage with a shadow under each foot (keyed.ts); measured where it does not say. */
   readonly footing?:Footing;
+  /** It goes on legs of its own: the shell leaves out its bob and its lean on the way, and tells it of its strides and its blow (`Told`). */
+  readonly gait?:Gait;
+  /** It goes down by itself: the shell leaves out its topple and tells it since when it falls (`Told.felled`). */
+  readonly falls?:{ readonly knocks:readonly Knock[] };
+  /** How far it lies over by that now, 0 to 1, below 0 to the left. */
+  lies?():number;
 }
 
 /** One shot this frame, in the units the cast stands in: the stage five high, right and up from its middle. */
@@ -276,7 +282,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
   const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
   // On a stage with one lamp a figure stands on the shadows of its own feet.
   shade.visible = !keyed;
-  return { group, root: model.root, halo, footing: model.footing, muzzle: model.muzzle, animate, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, gait: model.gait, falls: model.falls, get lies() { return model.lies?.() ?? 0; }, muzzle: model.muzzle, animate, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -425,13 +431,20 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     drawFaint(renderer,actors,camera,faint);
     keyed?.figures(false);
   }
+  /** How the figure standing as `id` goes and falls where that is its own, else null. */
+  const gait = (id:string) => cast.get(id)?.gait ?? null, falls = (id:string) => cast.get(id)?.falls?.knocks ?? null;
+  /** Has the figure standing as `id` this far off the floor, in the stage's units: its shadows stay on it. */
+  function lifted(id:string, up:number) {
+    const figure = cast.get(id);
+    if (figure) figure.aloft = up;
+  }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
   /** How far the figure standing as `id` was drawn from its place, across and up in its own units. */
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,place,rename,plays,stands,body,draw,camera,shots,mouthOf,chestOf,
+  return {size,place,rename,plays,gait,falls,lifted,stands,body,draw,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

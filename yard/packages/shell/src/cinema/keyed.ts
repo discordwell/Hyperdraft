@@ -44,8 +44,8 @@ export type Standing = {
   /** How far a move of its own has it from its place. */
   readonly stands: readonly [across: number, up: number];
   readonly footing?: Footing | undefined;
-  /** How far it lies over, 0 to 1, by a fall of its own, and to which side. */
-  readonly lies?: number | undefined;
+  /** How far it lies over by a fall of its own, 0 to 1, below 0 to the left. */
+  readonly lies: number;
   /** How far off the floor its place is, in the stage's units: a step, a hop. */
   aloft: number;
 };
@@ -53,7 +53,7 @@ export type Standing = {
 /** The footing of `root` as it stands now, in the units of `group`: the stretches its lowest twentieth of a height covers. */
 export function footingOf(root: THREE.Object3D, group: THREE.Object3D): Footing {
   group.updateWorldMatrix(true, false);
-  // A mesh with bones keeps its own place in the world only through this.
+  // A mesh with bones learns its own place from this alone.
   group.updateMatrixWorld(true);
   const inverse = group.matrixWorld.clone().invert(), at = new THREE.Vector3(), points: [x: number, y: number][] = [];
   root.traverseVisible((node) => {
@@ -200,7 +200,7 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
       g.group.position.set(at.x, at.y - f.aloft, group.position.z - 0.51);
       g.group.scale.set(size, size, 1);
       const turned = group.rotation.z;
-      const over = Math.max(Math.abs(Math.sin(turned)), Math.abs(f.lies ?? 0)), side = (f.lies ?? 0) !== 0 ? Math.sign(f.lies!) : -Math.sign(turned);
+      const over = Math.max(Math.abs(Math.sin(turned)), Math.abs(f.lies)), side = f.lies !== 0 ? Math.sign(f.lies) : -Math.sign(turned);
       const thin = f.alpha / (1 + 3 * Math.max(0, up + f.aloft / size));
       const tall = f.body.high - g.low;
       g.wide.position.set(across + (g.mid + 0.1) * (1 - over) + side * over * tall * 0.5, -0.004, 0);

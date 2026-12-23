@@ -1,0 +1,96 @@
+// Reads a figure out of a file (.glb: its shapes with bones, one or two surfaces, and the clips `idle`, `attack`, `hit`
+// and, where it has one, `walk`), and gets it ready to be stood on a stage as often as it is asked for (cast.ts). Only a
+// game that has such files loads this (scene.tsx `Cinema.makeCast` is the game's own).
+
+import * as THREE from "three";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { Legs } from "./legs.ts";
+import { giveLegs } from "./legs.ts";
+
+export const CLIPS = ["idle", "attack", "hit", "walk"] as const;
+export type Clips = Partial<Record<(typeof CLIPS)[number], THREE.AnimationClip>>;
+
+/** A file's figure, as every one of its kind on the stage is copied from it. Lengths are the file's own. */
+export type Figure = {
+  readonly scene: THREE.Group;
+  readonly clips: Clips;
+  /** From its soles to its crown, whatever it carries left out. */
+  readonly tall: number;
+  /** How high its soles stand in the file. */
+  readonly low: number;
+  readonly legs: Legs;
+  /** Points of its body by which it is laid on the floor, however it lies. */
+  readonly points: readonly Point[];
+};
+export type Point = { readonly mesh: string; readonly at: number };
+
+const nameOf = (clip: THREE.AnimationClip): string => clip.name.toLowerCase().replace(/^.*[|/]/, "");
+/** What it carries is named so, and is no part of its height. */
+export const isWeapon = (node: THREE.Object3D | null): boolean => node !== null && (/^weapon/i.test(node.name) || isWeapon(node.parent));
+
+export const meshesOf = (root: THREE.Object3D): readonly THREE.Mesh[] => {
+  const all: THREE.Mesh[] = [];
+  root.traverse((node) => {
+    if (node instanceof THREE.Mesh) all.push(node);
+  });
+  return all;
+};
+
+/** Brings everything under `root` to where it stands now. (A mesh with bones learns its own place from `updateMatrixWorld` alone.) */
+export function settle(root: THREE.Object3D): void {
+  root.updateWorldMatrix(true, false);
+  root.updateMatrixWorld(true);
+}
+
+/** Where a corner of a mesh stands in the world as its bones have it now. */
+export function cornerOf(mesh: THREE.Mesh, i: number, into: THREE.Vector3): THREE.Vector3 {
+  into.fromBufferAttribute((mesh.geometry as THREE.BufferGeometry).getAttribute("position"), i);
+  if (mesh instanceof THREE.SkinnedMesh) mesh.applyBoneTransform(i, into);
+  return into.applyMatrix4(mesh.matrixWorld);
+}
+
+/** Whether a corner of a body is of what it can lie on: a hand hangs lower, and so does a coat, on the bone that is left over its legs. */
+function bears(mesh: THREE.Mesh, at: number): boolean {
+  if (!(mesh instanceof THREE.SkinnedMesh)) return true;
+  const { skinIndex, skinWeight } = (mesh.geometry as THREE.BufferGeometry).attributes;
+  const [most] = [0, 1, 2, 3].toSorted((a, b) => skinWeight!.getComponent(at, b) - skinWeight!.getComponent(at, a));
+  return !/^(sleeve|fore|fist|weapon|root)/.test(mesh.skeleton.bones[skinIndex!.getComponent(at, most!)]!.name);
+}
+/** How many corners of a body are asked where they are while it falls. */
+const ASKED = 260;
+
+export async function readFigure(url: string): Promise<Figure> {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const { scene, animations } = await loader.loadAsync(url);
+  const clips: Clips = Object.fromEntries(CLIPS.flatMap((name) => {
+    const clip = animations.find((c) => nameOf(c) === name);
+    return clip === undefined ? [] : [[name, clip]];
+  }));
+  if (clips.idle !== undefined) {
+    const mixer = new THREE.AnimationMixer(scene);
+    mixer.clipAction(clips.idle).play();
+    mixer.update(0);
+    mixer.stopAllAction();
+    mixer.uncacheRoot(scene);
+  }
+  scene.updateMatrixWorld(true);
+  const meshes = meshesOf(scene), at = new THREE.Vector3();
+  let low = Number.POSITIVE_INFINITY, high = Number.NEGATIVE_INFINITY, corners = 0;
+  for (const mesh of meshes) {
+    // Its bones carry it past the box its shape was measured in.
+    mesh.frustumCulled = false;
+    if (isWeapon(mesh)) continue;
+    const { count } = mesh.geometry.getAttribute("position");
+    corners += count;
+    for (let i = 0; i < count; i++) {
+      const { y } = cornerOf(mesh, i, at);
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+  }
+  const legs = giveLegs(scene, low, high - low), every = Math.max(1, Math.floor(corners / ASKED));
+  const points = meshes.filter((m) => !isWeapon(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every })).filter(({ at }) => bears(m, at)));
+  return { scene, clips, tall: high - low, low, legs, points };
+}

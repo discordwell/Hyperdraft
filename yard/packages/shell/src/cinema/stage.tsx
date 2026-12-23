@@ -34,6 +34,8 @@ export function makeStage(style:Cinema) {
     const {clock,replay,table} = latest.current;
     const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
       plays:(who,name)=>scene.plays(who,name),
+      gait:who=>scene.gait(who),
+      falls:who=>scene.falls(who),
       drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; },
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
@@ -118,6 +120,7 @@ export function makeStage(style:Cinema) {
           group.position.y += BEHIND.up*past*size*unit;
           group.scale.multiplyScalar(1-BEHIND.small*past);
         }
+        scene.lifted(rig.who,Math.max(0,pose.ground-pose.y)*unit);
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         group.rotation.z = -pose.rotation-pose.skew*.45;

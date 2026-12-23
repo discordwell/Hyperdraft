@@ -1,0 +1,42 @@
+/// <reference path="../../../../packages/shell/node_modules/vite/client.d.ts" />
+// The bodies that come out of files (skin/figures/<body>.glb; bodies.ts says who stands in which), each fetched ahead of
+// the first fight that needs it (sets-ahead.ts) and kept once it is here. What reads such a file is a part of the script
+// of its own, fetched with the first of them. A fight stands its foes in the bodies that were here as it began, to its end:
+// one that comes later waits for the next, and its foe stands as he is drawn in code.
+
+import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
+import { BODIES, whoseBody, type Body, type BodyId } from '../bodies.ts';
+import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
+
+const FILES = import.meta.glob<string>('./figures/*.glb', { query: '?url', import: 'default', eager: true });
+/** The same with pictures half as wide, for a hand's screen (the shell's node/figures.ts). */
+const SMALL = import.meta.glob<string>('./figures/*.glb', { query: '?url&small', import: 'default', eager: true });
+const small = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+/** Foes stand with their front turned this far to her side, degrees. */
+const TURN = -33;
+
+type Made = (tall: number) => Cast;
+const here = new Map<BodyId, Made>();
+
+/** Fetches a body's file and what reads it. */
+export async function fetchBody(id: BodyId): Promise<Made> {
+  const known = here.get(id);
+  if (known) return known;
+  const url = (small() ? SMALL : FILES)[`./figures/${id}.glb`]!;
+  const { readFigure, stand } = await import('../../../../packages/shell/src/cinema/figure/index.ts');
+  const figure = await readFigure(url), { falls, goes, breaks }: Body = BODIES[id];
+  // On the same ground as a figure drawn in code (theatre.tsx `fightCast`).
+  const made: Made = tall => stand(figure, { height: tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, turn: TURN, falls, goes, breaks });
+  here.set(id, made);
+  return made;
+}
+
+/** The bodies that are here now, as a way to stand a foe in his: null for one who has none, or whose is not here. */
+export function bodiesHere(): (key: string) => Cast | null {
+  const now = new Map(here);
+  return key => {
+    const row = whoseBody(key);
+    return row === null ? null : now.get(row.body)?.(row.tall) ?? null;
+  };
+}

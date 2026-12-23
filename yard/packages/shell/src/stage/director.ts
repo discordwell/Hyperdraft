@@ -204,8 +204,28 @@ export type Walked = {
   readonly ms: number;
   readonly of: number;
 };
-/** What the stage tells a figure whose look answers with its own body (cinema/scene.tsx `Cast`). */
-export type Told = { readonly struck: Struck | null; readonly walked: Walked | null };
+/** How a body that goes on legs of its own is carried (cinema/scene.tsx `Cast.gait`): how long a stride of it is at the most, ms, and how far each jolts the ground, px. */
+export type Gait = { readonly stride: number; readonly jolt: number };
+/** When a body that falls by itself knocks on the ground (cinema/scene.tsx `Cast.falls`), ms from the end of the blow's stop, and how hard, 1 for a man's whole weight. */
+export type Knock = { readonly at: number; readonly hard: number };
+/**
+ * What the stage tells a figure (cinema/scene.tsx `Cast`): `struck` and `walked` one whose look answers with its own body;
+ * the rest one that goes and falls by itself, in place of the stage's own bob, lean and topple.
+ */
+export type Told = {
+  readonly struck: Struck | null;
+  readonly walked: Walked | null;
+  /** The strides it is in the middle of: how many are done, of how many, and which way across the stage, 1 to the right. */
+  readonly steps?: { readonly at: number; readonly of: number; readonly way: 1 | -1 };
+  /** Its blow: 0 as it winds up to 1 as it lands, and how much of that is still on it afterwards, 1 to 0. */
+  readonly swing?: { readonly at: number; readonly left: number };
+  /** Its fall: how long it has been falling, and how much of that is left on one that gets up, 1 to 0. */
+  readonly felled?: { readonly ms: number; readonly left: number };
+};
+/** How long a blow is still on the body of whoever struck it. */
+const SWING_LEFT_MS = 260;
+/** A body going home on its own legs takes this much longer over each stride than on its way to a blow. */
+const HOMEWARD = 1.4;
 /** How long it is told of a way it has come to the end of. */
 const WALKED_MS = 400;
 /** How long the stage tells a figure of a blow, how big a blow is the hardest, and what each class makes of the same one. */
@@ -280,7 +300,7 @@ export const BLEND = { perPx: 6, min: 120, max: 480, unknown: 180 } as const;
 export const RECOVER_HOLD = 60;
 
 export type Shake = { readonly t0: number; readonly ms: number; readonly amp: number; readonly every?: number };
-export type Walk = { readonly t0: number; readonly t1: number; readonly period: number; readonly amp: number; readonly squash?: number };
+export type Walk = { readonly t0: number; readonly t1: number; readonly period: number; readonly amp: number; readonly squash?: number; /** In strides of its own (`Told.steps`). */ readonly own?: true };
 
 export type Rig = {
   /** Whose it is. It changes only where a figure goes on under another name (`carryOn`). */
@@ -369,6 +389,10 @@ export type Rig = {
   lowUntil: number;
   /** When one that lies there began to go over, or null for one on its feet. */
   fellAt: number | null;
+  /** One that fell by itself getting up: since when, and when it had begun to fall. */
+  rose: { readonly t: number; readonly fellAt: number } | null;
+  /** When its last blow landed, and how long it was held there. */
+  landed: { readonly t: number; readonly hs: number } | null;
   /** Hits thrown in this attack. */
   hits: number;
   /** Blows thrown in this fight, so a figure with two attack poses takes them by turns. */
@@ -476,6 +500,10 @@ export type DirectorEnv = {
    * it is. `Act.to` is reckoned by it, so a figure that goes where it says stands on whom it strikes. Absent: 1, 0 and 1.
    */
   drawn?(who: FigureId): { readonly unit: number; readonly foot: number; readonly tall: number };
+  /** How `who` goes on legs of its own, or null for the stage's bob. Absent: null. */
+  gait?(who: FigureId): Gait | null;
+  /** When `who` knocks on the ground as it goes down by itself, or null for the stage's topple. Absent: null. */
+  falls?(who: FigureId): readonly Knock[] | null;
   /** A figure goes on as `who` (StageFigure.was): what is drawn of `was` is its drawing from here. Absent: drawn anew. */
   renamed?(was: FigureId, who: FigureId): void;
 };
@@ -543,6 +571,8 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     fall: null,
     lowUntil: Number.NEGATIVE_INFINITY,
     fellAt: null,
+    rose: null,
+    landed: null,
     acts: [],
     carried: false,
     homing: Number.NEGATIVE_INFINITY,
@@ -851,7 +881,7 @@ export class Director {
         else this.stride(r, at, ms, steps);
         const way = own ? 0 : Math.sign(x - r.slot.at(at)) * r.side;
         const b = CLASS[r.weight].bob;
-        if (b.lean > 0 && way !== 0 && ms > 240) r.tilt.to(at, 120, way * this.lv(b.lean), ease.out).to(at + ms - 120, 160, 0, ease.out);
+        if (b.lean > 0 && way !== 0 && ms > 240 && r.walk?.own !== true) r.tilt.to(at, 120, way * this.lv(b.lean), ease.out).to(at + ms - 120, 160, 0, ease.out);
       }
     }
     // Drawn at another size (the camera nearer or further), it comes to it as it rolls.
@@ -1084,7 +1114,7 @@ export class Director {
     const b = CLASS[r.weight].bob;
     this.stride(r, t, ms, steps);
     const way = Math.sign(x - start) * r.side;
-    if (b.lean > 0 && way !== 0 && ms > 240) r.tilt.to(t, 120, way * this.lv(b.lean), ease.out).to(t + ms - 120, 160, 0, ease.out);
+    if (b.lean > 0 && way !== 0 && ms > 240 && r.walk?.own !== true) r.tilt.to(t, 120, way * this.lv(b.lean), ease.out).to(t + ms - 120, 160, 0, ease.out);
     if (r.looks.enters === "brakes") {
       r.tilt.to(t + ms - 60, 60, way * 3 * DEG, ease.out).to(t + ms, 160, 0, ease.inOut);
       this.punch(t + ms, r.side === 1 ? 1 : -1, 4, 8);
@@ -1396,21 +1426,34 @@ export class Director {
       if (r.approach > 0) r.lunge.to(t0, ms, r.approach, ease.inOut);
       return;
     }
-    const steps = Math.max(1, Math.round(ms / 110));
+    const gait = this.env.gait?.(r.who) ?? null;
+    const steps = gait === null ? Math.max(1, Math.round(ms / 110)) : Math.max(2, Math.round(ms / gait.stride));
     r.lunge.to(t0, ms, r.approach, strides(steps));
     this.stride(r, t0, ms, steps);
-    r.tilt.to(t0, Math.min(90, ms / 2), this.lv(4 * DEG), ease.out);
+    if (gait === null) r.tilt.to(t0, Math.min(90, ms / 2), this.lv(4 * DEG), ease.out);
   }
 
   /** How long a figure's stride takes walking: a small figure scurries at its bob's pace. */
   private strideMs(r: Rig): number {
+    const gait = this.env.gait?.(r.who) ?? null;
+    if (gait !== null) return gait.stride * HOMEWARD;
     return r.weight === "small" ? CLASS.small.bob.period : STRIDE.ms;
   }
 
   /**
-   * A walk's bob in `steps` strides from `t0` over `ms` (`STRIDE`): off the floor mid-stride, landing with a squash.
+   * A walk's bob in `steps` strides from `t0` over `ms` (`STRIDE`): off the floor mid-stride, landing with a squash. A body
+   * on legs of its own is told of its strides instead, and the ground knows each one that is heavy.
    */
   private stride(r: Rig, t0: number, ms: number, steps: number): void {
+    const gait = this.env.gait?.(r.who) ?? null;
+    if (gait !== null) {
+      r.walk = { t0, t1: t0 + ms, period: ms / steps, amp: 0, own: true };
+      if (gait.jolt > 0) for (let k = 1; k <= steps; k++) {
+        this.punch(t0 + (k * ms) / steps, r.side, 0.3 * gait.jolt, gait.jolt);
+        this.dust(r, t0 + (k * ms) / steps, 0.7);
+      }
+      return;
+    }
     const squash = Math.max(STRIDE.squash, CLASS[r.weight].bob.squash);
     r.walk = { t0, t1: t0 + ms, period: ms / steps, amp: this.lv(STRIDE.bob[r.weight]) * this.scale(), squash };
   }
@@ -1463,7 +1506,7 @@ export class Director {
       r.lunge.to(t, walk, 0, ease.inOut);
       r.leap.to(t + walk * (1 - SWERVE), walk * SWERVE, 0, ease.inOut);
     } else {
-      const steps = Math.max(2, Math.round(walk / STRIDE.ms));
+      const steps = Math.max(2, Math.round(walk / (r.weight === "small" ? STRIDE.ms : this.strideMs(r))));
       r.lunge.to(t, walk, 0, strides(steps));
       this.stride(r, t, walk, steps);
     }
@@ -1675,11 +1718,29 @@ export class Director {
 
   /** What a figure that answers with its own body is told at `t`, or null. */
   toldOf(r: Rig, t: number): Told | null {
-    if (this.reduced || r.looks.hit !== "own") return null;
+    const body = this.ofItsBody(r, t);
+    if (this.reduced || r.looks.hit !== "own") return body === null ? null : { struck: null, walked: null, ...body };
     const { struck: s, walked: w } = r;
     const struck = s === null || t < s.t0 || t > s.t0 + STRUCK.ms ? null : { ms: t - s.t0, toward: s.toward, hard: s.hard, flash: s.flash };
     const walked = w === null || t < w.t0 || t > w.t0 + w.of + WALKED_MS ? null : { ms: t - w.t0, of: w.of };
-    return struck === null && walked === null ? null : { struck, walked };
+    return struck === null && walked === null && body === null ? null : { struck, walked, ...body };
+  }
+
+  /** What one that goes and falls by itself is told of its strides, its blow and its fall at `t`, or null for nothing of them. */
+  private ofItsBody(r: Rig, t: number): Pick<Told, "steps" | "swing" | "felled"> | null {
+    const falls = this.env.falls?.(r.who) ?? null, gait = this.env.gait?.(r.who) ?? null;
+    if (falls !== null && r.fellAt !== null) return t < r.fellAt ? null : { felled: { ms: this.reduced ? Number.POSITIVE_INFINITY : t - r.fellAt, left: 1 } };
+    if (falls !== null && r.rose !== null && t < r.rose.t + GETS_UP_MS) return { felled: { ms: t - r.rose.fellAt, left: 1 - ease.inOut((t - r.rose.t) / GETS_UP_MS) } };
+    if (gait === null || this.reduced) return null;
+    const { walk: w, coil: c } = r;
+    if (w !== null && w.own === true && t >= w.t0 && t < w.t1) {
+      const x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at);
+      return { steps: { at: (t - w.t0) / w.period, of: Math.round((w.t1 - w.t0) / w.period), way: x(w.t1) < x(w.t0) ? -1 : 1 } };
+    }
+    if (c === null || t < c.from) return null;
+    if (t < c.blow) return { swing: { at: (t - c.from) / (c.blow - c.from), left: 1 } };
+    const since = t - (r.landed !== null && r.landed.t >= c.blow - 1 ? r.landed.t + r.landed.hs : c.blow);
+    return since >= SWING_LEFT_MS ? null : { swing: { at: 1, left: 1 - Math.max(0, since) / SWING_LEFT_MS } };
   }
 
   /**
@@ -1887,6 +1948,7 @@ export class Director {
     // Contacts of several blows alternate high and low, and the lean with them.
     const alt = a.hits > 1 ? (a.hits % 2 === 0 ? -1.5 : 1.5) * DEG : 0;
     const kind = a.throws ?? "blow";
+    a.landed = { t, hs };
     if (kind === "shot") {
       // No lunge: the gun kicks back, its mouth flashes; at lively a tracer to the victim.
       if (a.flies > 0) {
@@ -2418,6 +2480,14 @@ export class Director {
       r.leaveAt = t0 + ms;
       return;
     }
+    if ((this.env.falls?.(who) ?? null) !== null && !stays && !boss) {
+      // It goes down as it does, and is gone when any other would be.
+      this.goDown(r, t);
+      const down = (r.fellAt ?? t) + GOES_DOWN.fall, gone = Math.max(down + 120, (r.fellAt ?? t) + fallTimes(falls, boss, r.looks.goesAfter).gone);
+      r.alpha.to(down, gone - down, 0, ease.in);
+      r.leaveAt = gone;
+      return;
+    }
     // A fall in the moment its blow landed: the blow is a killing blow, and the fall waits for its pause.
     const took = r.took;
     let t0 = t;
@@ -2491,12 +2561,14 @@ export class Director {
     const struck = k !== null && Math.abs(k.t - t) < 1 && k.through > 0;
     const t0 = struck && !this.reduced ? t + k.hs : t;
     r.pose.cut(t0, lies ? "defeat" : "hit");
+    const knocks = this.env.falls?.(r.who) ?? null;
+    r.rose = null;
+    if (knocks !== null || !this.reduced) r.fellAt = t0;
     if (this.reduced) {
       r.pool.place(0);
       r.value.place(r.bright * LIES.light);
       return;
     }
-    r.fellAt = t0;
     const down = t0 + GOES_DOWN.fall;
     r.pool.to(t0, beat.lightOff, 0, ease.in);
     r.value.to(t0, GOES_DOWN.fall, r.bright * LIES.light, ease.in);
@@ -2510,14 +2582,16 @@ export class Director {
     else r.lift.to(t0, 90, 0, ease.out);
     // A figure drawn lying falls into that drawing; any other is turned over whole, and gives a little as it lands.
     if (lies) this.fallInto(r, t0);
-    else r.spin.to(t0, GOES_DOWN.fall, -LIES.turn, ease.in).to(down, 70, -LIES.turn * 0.93, ease.out).to(down + 70, 90, -LIES.turn, ease.in);
+    else if (knocks === null) r.spin.to(t0, GOES_DOWN.fall, -LIES.turn, ease.in).to(down, 70, -LIES.turn * 0.93, ease.out).to(down + 70, 90, -LIES.turn, ease.in);
     // Its length on the floor stays on the stage.
     const behind = r.side === -1 ? this.width + this.bleed.right - r.slot.final() : r.slot.final() + this.bleed.left;
     const back = r.knock.at(t0);
     r.knock.to(t0, GOES_DOWN.fall, Math.min(back + THROWN.far * force * r.height, behind - r.height * Math.sin(LIES.turn)), up > 0 ? ease.linear : ease.in);
-    this.dust(r, down, 1.4);
     const px = CLASS[r.weight].punch;
-    this.punch(down, r.side === 1 ? -1 : 1, px * 0.4, px);
+    for (const { at, hard } of knocks ?? [{ at: GOES_DOWN.fall, hard: 1 }]) {
+      this.dust(r, t0 + at, 1.4 * Math.min(1.5, hard));
+      this.punch(t0 + at, r.side === 1 ? -1 : 1, px * 0.4 * hard, px * hard);
+    }
   }
 
   /**
@@ -2548,12 +2622,13 @@ export class Director {
     r.leaveAt = null;
     r.kind = "fighter";
     r.fall = null;
+    r.rose = r.fellAt === null || (this.env.falls?.(r.who) ?? null) === null ? null : { t, fellAt: r.fellAt };
     r.fellAt = null;
     r.took = null;
     r.ink.cut(t, false);
     r.stone.cut(t, false);
     const lit = r.who === this.light ? 1 : POOL_REST;
-    r.lowUntil = this.reduced || r.spin.at(t) === 0 ? Number.NEGATIVE_INFINITY : t + GETS_UP_MS;
+    r.lowUntil = this.reduced || (r.spin.at(t) === 0 && r.rose === null) ? Number.NEGATIVE_INFINITY : t + GETS_UP_MS;
     if (this.reduced) {
       for (const c of [r.drain, r.split, r.squash, r.tilt, r.spin, r.lift, r.lunge, r.knock]) c.place(0);
       r.value.place(r.bright);
@@ -2740,6 +2815,8 @@ export class Director {
       r.fall = null;
       r.lowUntil = Number.NEGATIVE_INFINITY;
       r.fellAt = null;
+      r.rose = null;
+      r.landed = null;
       r.acts = [];
       r.carried = false;
       r.pose.place(r.rest);

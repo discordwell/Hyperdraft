@@ -1,0 +1,296 @@
+// A figure out of a file (read.ts), stood on the stage: a copy with bones and surfaces of its own over shapes and pictures
+// it shares with the others of its kind. Its clips are its breath, its blow and how it takes one; its way across the stage
+// (steps.ts) and its fall (falls.ts) are laid over them on its bones, by the names a file gives those: `hips`, `chest`,
+// `crown`, `weapon…` for the arm with what it carries, `leg1` and `leg-1`. A bone a file has not is left out.
+
+import * as THREE from "three";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import type { Told } from "../../stage/director.ts";
+import type { Footing } from "../keyed.ts";
+import { footingOf } from "../keyed.ts";
+import type { Cast } from "../scene.tsx";
+import { join } from "../shared.ts";
+import type { Fallen, Falls } from "./falls.ts";
+import { FALLS } from "./falls.ts";
+import { LEGS } from "./legs.ts";
+import type { Piece, Pieces } from "./pieces.ts";
+import { piecesOf } from "./pieces.ts";
+import type { Clips, Figure } from "./read.ts";
+import { CLIPS, cornerOf, isWeapon, meshesOf, settle } from "./read.ts";
+import type { GoesBy } from "./steps.ts";
+import { GOES } from "./steps.ts";
+
+export type Stands = {
+  /** How high its crown stands, and where its soles do, in the units the stage's figures are built in. */
+  readonly height: number;
+  readonly ground: number;
+  /** How far its front is turned from the one who plays, degrees: below 0 to the left. */
+  readonly turn: number;
+  readonly falls: Falls;
+  readonly goes: GoesBy;
+  /** The mesh that comes to pieces as it lands. */
+  readonly breaks?: string | undefined;
+};
+
+const clamp = (n: number): number => Math.min(1, Math.max(0, n));
+const soft = (n: number): number => THREE.MathUtils.smoothstep(n, 0, 1);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+
+/** What the first of a kind finds out for the rest. */
+type Kind = { footing?: Footing; pieces?: Pieces | null; stood: number };
+const KINDS = new WeakMap<Figure, Kind>();
+
+/** The clips, weighed against each other by how far it is into a blow, out of one and along its way. */
+function clipsOf(model: THREE.Object3D, clips: Clips, phase: number) {
+  const mixer = new THREE.AnimationMixer(model);
+  const acts = Object.fromEntries(CLIPS.flatMap((name) => {
+    const clip = clips[name];
+    if (clip === undefined) return [];
+    const action = mixer.clipAction(clip).play();
+    action.paused = true;
+    return [[name, action]];
+  })) as Partial<Record<(typeof CLIPS)[number], THREE.AnimationAction>>;
+  const show = (name: (typeof CLIPS)[number], at: number, weight: number): void => {
+    const action = acts[name];
+    if (action === undefined) return;
+    action.time = Math.min(0.9999, at) * action.getClip().duration;
+    action.setEffectiveWeight(weight);
+  };
+  return (time: number, blow: { readonly at: number; readonly weight: number }, bent: number, way: { readonly at: number; readonly weight: number }): void => {
+    const hit = acts.hit ? soft(bent / 0.2) : 0, attack = acts.attack ? blow.weight * (1 - hit) : 0, walk = acts.walk ? way.weight * (1 - hit) * (1 - attack) : 0;
+    const breath = clips.idle?.duration ?? 1;
+    show("hit", bent, hit);
+    show("attack", blow.at, attack);
+    show("walk", way.at % 1, walk);
+    show("idle", (time / breath + phase) % 1, 1 - hit - attack - walk);
+    mixer.update(0);
+  };
+}
+
+/** Bones to be turned further than the clips have them, about the figure's own axes, from where the clips left them this frame. */
+function turner(model: THREE.Object3D) {
+  type Held = { readonly bone: THREE.Object3D; readonly at: THREE.Vector3; readonly turn: THREE.Quaternion };
+  const held = new Map<string, Held>(), above = new THREE.Quaternion(), mine = new THREE.Quaternion(), by = new THREE.Quaternion();
+  const boneOf = (name: string): Held | null => {
+    const known = held.get(name);
+    if (known !== undefined) return known;
+    const bone = model.getObjectByName(name);
+    if (bone === undefined) return null;
+    const is = { bone, at: bone.position.clone(), turn: bone.quaternion.clone() };
+    held.set(name, is);
+    return is;
+  };
+  /** How the bone `of` stands turned in the figure. */
+  const turnOf = (of: THREE.Object3D | null, into: THREE.Quaternion): THREE.Quaternion => {
+    into.identity();
+    for (let o = of; o !== null && o !== model; o = o.parent) into.premultiply(o.quaternion);
+    return into;
+  };
+  return {
+    // The mixer writes only what changed since it wrote last, so its own answer is put back before it is asked again.
+    back(): void {
+      for (const { bone, at, turn } of held.values()) {
+        bone.position.copy(at);
+        bone.quaternion.copy(turn);
+      }
+    },
+    keep(): void {
+      for (const { bone, at, turn } of held.values()) {
+        at.copy(bone.position);
+        turn.copy(bone.quaternion);
+      }
+    },
+    turn(name: string, axis: THREE.Vector3, angle: number): void {
+      const it = angle === 0 ? null : boneOf(name);
+      if (it === null) return;
+      turnOf(it.bone.parent, above);
+      by.setFromAxisAngle(axis, angle);
+      mine.copy(above).invert().multiply(by).multiply(above);
+      it.bone.quaternion.premultiply(mine);
+    },
+    /** Moves it down, in the file's lengths. */
+    drop(name: string, down: number): void {
+      const it = down === 0 ? null : boneOf(name);
+      if (it === null) return;
+      turnOf(it.bone.parent, above);
+      it.bone.position.add(new THREE.Vector3(0, -down, 0).applyQuaternion(above.invert()));
+    },
+  };
+}
+
+/** The end of what it carries that is furthest to its front as its blow lands: where a shot leaves it. */
+function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
+  let best: { readonly bone: THREE.Bone; readonly at: THREE.Vector3 } | null = null;
+  const at = new THREE.Vector3();
+  settle(model);
+  for (const mesh of meshesOf(model)) if (mesh instanceof THREE.SkinnedMesh && isWeapon(mesh)) for (let i = 0; i < mesh.geometry.getAttribute("position").count; i += 3) {
+    cornerOf(mesh, i, at);
+    if (best === null || at.x * toward > best.at.x * toward) best = { bone: mesh.skeleton.bones[mesh.geometry.getAttribute("skinIndex").getX(i)]!, at: at.clone() };
+  }
+  if (best === null) return null;
+  const mouth = new THREE.Object3D();
+  mouth.name = "muzzle";
+  mouth.position.copy(best.bone.worldToLocal(best.at));
+  best.bone.add(mouth);
+  return mouth;
+}
+
+const LYING_MS = 1e4;
+/** A piece's way from where it broke off: how fast it leaves, heights a second, and how fast it comes down. */
+const FLIES = { out: 1.1, up: 1.5, down: 9 } as const;
+const spread = (i: number, salt: number): number => {
+  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/** The pieces of what it carried, lying in it unseen until they fly. */
+function broken(root: THREE.Object3D, whole: THREE.SkinnedMesh, pieces: Pieces, size: number, ground: number) {
+  const bone = root.getObjectByName(pieces.bone)!, group = new THREE.Group();
+  const paint = (whole.material as THREE.Material);
+  // Sawn open, its inside is seen.
+  paint.side = THREE.DoubleSide;
+  const all = pieces.all.map((piece: Piece) => {
+    const mesh = new THREE.Mesh(join(piece.shape), paint);
+    group.add(mesh);
+    return { mesh, piece, from: new THREE.Vector3(), turn: new THREE.Quaternion(), flat: Math.max(0.01, new THREE.Box3().setFromBufferAttribute(piece.shape.getAttribute("position") as THREE.BufferAttribute).getSize(new THREE.Vector3()).toArray().sort((a, b) => a - b)[0]! / 2) };
+  });
+  group.visible = false;
+  root.add(group);
+  return (ms: number | null): void => {
+    const on = ms !== null;
+    if (on && !group.visible) {
+      settle(root);
+      const from = root.matrixWorld.clone().invert().multiply(bone.matrixWorld), grown = new THREE.Vector3();
+      for (const it of all) {
+        it.from.copy(it.piece.at).applyMatrix4(from);
+        from.decompose(new THREE.Vector3(), it.turn, grown);
+        it.mesh.scale.copy(grown);
+      }
+    }
+    group.visible = on;
+    whole.visible = !on;
+    if (ms === null) return;
+    all.forEach(({ mesh, from, turn, flat }, i) => {
+      const s = ms / 1000, floor = ground + flat * size, up = size * FLIES.up * (0.25 + spread(i, 1)), g = size * FLIES.down;
+      const lands = (up + Math.sqrt(up * up + 2 * g * Math.max(0, from.y - floor))) / g, t = Math.min(s, lands), slid = 1 - Math.exp(-Math.max(0, s - lands) * 9);
+      const out = size * FLIES.out * (spread(i, 2) * 2 - 1);
+      mesh.position.set(from.x + out * (t + 0.05 * slid), Math.max(floor, from.y + up * t - (g * t * t) / 2), from.z + size * 0.5 * (spread(i, 3) - 0.2) * t);
+      mesh.quaternion.copy(turn).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(spread(i, 4) - 0.5, 0.3 * (spread(i, 5) - 0.5), spread(i, 6) - 0.5).normalize(), (t / lands) * Math.PI * (0.6 + spread(i, 7))));
+    });
+  };
+}
+
+/** Stands one of its kind on the stage. */
+export function stand(figure: Figure, as: Stands): Cast {
+  const kind = KINDS.get(figure) ?? { stood: 0 };
+  KINDS.set(figure, kind);
+  const n = kind.stood++, own = (0.13 + n * 0.618) % 1, size = as.height / figure.tall, faces = as.turn <= 0 ? -1 : 1;
+  const model = clone(figure.scene) as THREE.Group, own_ = new Map<THREE.Material, THREE.Material>();
+  for (const mesh of meshesOf(model)) {
+    // Each darkens by itself, over the one set of pictures.
+    const mine = (m: THREE.Material): THREE.Material => {
+      const known = own_.get(m) ?? m.clone();
+      own_.set(m, known);
+      return known;
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(mine) : mine(mesh.material);
+  }
+  for (const shared of new Set([...meshesOf(model).map((m) => m.geometry), ...[...own_.values()].flatMap((m) => Object.values(m).filter((v): v is THREE.Texture => v instanceof THREE.Texture))])) join(shared);
+  // From the outside in: over in the picture's plane from its soles; round its upright; and the file, its soles at 0.
+  const root = new THREE.Group(), over = new THREE.Group(), round = new THREE.Group();
+  root.add(over);
+  over.add(round);
+  round.add(model);
+  round.scale.setScalar(size);
+  model.position.y = -figure.low;
+  over.position.y = as.ground;
+  round.rotation.y = THREE.MathUtils.degToRad(as.turn);
+  const show = clipsOf(model, figure.clips, own), bones = turner(model), goes = GOES[as.goes], falls = FALLS[as.falls];
+  const arms = [...new Set(meshesOf(model).filter(isWeapon).flatMap((m) => (m instanceof THREE.SkinnedMesh ? [m.skeleton.bones[(m.geometry as THREE.BufferGeometry).getAttribute("skinIndex").getX(0)]!.name] : [])))];
+  const still = { at: 0, weight: 0 };
+  show(0, { at: 0.9999, weight: 1 }, 0, still);
+  const muzzle = mouthOf(root, faces);
+  show(0, still, 0, still);
+  kind.footing ??= footingOf(root, root);
+  const breaks = as.breaks === undefined ? undefined : model.getObjectByName(as.breaks);
+  if (breaks instanceof THREE.SkinnedMesh) {
+    settle(root);
+    kind.pieces ??= piecesOf(breaks);
+  }
+  const fly = breaks instanceof THREE.SkinnedMesh && kind.pieces ? broken(root, breaks, kind.pieces, as.height, as.ground) : null;
+  const points = figure.points.map(({ mesh, at }) => ({ mesh: model.getObjectByName(mesh) as THREE.Mesh, at })), at = new THREE.Vector3(), out = new THREE.Matrix4();
+  /** Its lowest point as it is bent now, over the ground. */
+  function lowest(): number {
+    settle(root);
+    out.copy(root.matrixWorld).invert();
+    return points.reduce((least, p) => Math.min(least, cornerOf(p.mesh, p.at, at).applyMatrix4(out).y), Number.POSITIVE_INFINITY) - as.ground;
+  }
+  const rests = lowest();
+  let lies = 0;
+
+  /** Bends each leg back from its hip, brought in under it by a share of how far it stands out. */
+  function legs(back: readonly [number, number], close: number): void {
+    LEGS.forEach((leg, i) => {
+      const [aside, before] = figure.legs.apart[i] ?? [0, 0];
+      bones.turn(leg, Z, -aside * close);
+      bones.turn(leg, X, before * close + back[i]!);
+    });
+  }
+
+  function fall(fallen: Fallen, left: number): void {
+    over.rotation.z = faces * fallen.over * left;
+    round.rotation.y += -faces * fallen.round * left;
+    model.rotation.x = fallen.pitch * left;
+    model.position.set(0, -figure.legs.hip, 0).applyEuler(model.rotation).add(at.set(0, figure.legs.hip - figure.low, 0));
+    legs([fallen.knees * left, fallen.knees * left], fallen.close * left);
+    bones.turn("chest", X, fallen.chest * left);
+    bones.turn("crown", X, fallen.crown * left);
+    for (const arm of arms) bones.turn(arm, X, fallen.arm * left);
+    over.position.y = as.ground - (lowest() - rests);
+    lies = Math.min(1, fallen.over / 1.3 + 0.8 * clamp(fallen.pitch)) * left * -faces;
+  }
+
+  return {
+    root,
+    ...(muzzle === null ? {} : { muzzle }),
+    footing: kind.footing,
+    gait: goes,
+    falls,
+    lies: () => lies,
+    animate(time, attack, hit, _act, told?: Told | null) {
+      const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
+      const stride = steps && goes.at(steps.at, steps.of);
+      bones.back();
+      show(time, swing ? { at: swing.at, weight: soft(swing.left) * soft(swing.at / 0.12) } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, hit, steps ? { at: steps.at / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
+      bones.keep();
+      over.position.set(0, as.ground, 0);
+      over.rotation.z = 0;
+      round.rotation.y = THREE.MathUtils.degToRad(as.turn);
+      model.rotation.set(0, 0, 0);
+      model.position.set(0, -figure.low, 0);
+      lies = 0;
+      let up = 0;
+      if (stride && steps) {
+        // His side to the one who plays as he goes; on his way home he turns to where he goes, and back as he gets there.
+        const turned = soft(clamp(Math.min(steps.at, steps.of - steps.at) * 1.6));
+        round.rotation.y *= 1 + (steps.way === faces ? 0.75 : -2.5) * turned;
+        up = stride.up * as.height;
+        if (figure.clips.walk === undefined) {
+          model.rotation.set(stride.lean, stride.twist, stride.rock);
+          bones.turn("chest", Y, -1.5 * stride.twist);
+          bones.turn("crown", X, -0.6 * stride.lean);
+          legs([-stride.legs[0] - stride.lean, -stride.legs[1] - stride.lean], 0.75 * stride.on);
+          bones.turn("hips", Z, -0.6 * stride.rock);
+          bones.drop("hips", stride.gives * figure.tall);
+          // Whichever foot is lowest stands on the floor, or as far over it as the stride has him.
+          over.position.y -= lowest() - rests;
+        }
+        over.position.y += up;
+      }
+      if (felled) fall(falls.at(Math.min(LYING_MS, felled.ms), own), felled.left);
+      const lands = falls.knocks.at(-1)!.at;
+      fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
+      return [0, up];
+    },
+  };
+}
