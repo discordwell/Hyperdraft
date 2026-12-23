@@ -7,6 +7,7 @@ import { coversRule } from "./covers.ts";
 import { fireRule } from "./fire.ts";
 import { gatesRule } from "./gates.ts";
 import { hatRule } from "./hat.ts";
+import { headlineRule } from "./headline.ts";
 import { seanceRule } from "./seance.ts";
 import { grudgeRule } from "./grudge.ts";
 import { lapsRule } from "./laps.ts";
@@ -19,5 +20,6 @@ import { stiffRule } from "./stiff.ts";
 import { tenCardsRule } from "./ten-cards.ts";
 import { tradeRule } from "./trade.ts";
 import { wakeRule } from "./wake.ts";
+import { wetRule } from "./wet.ts";
 
-export const act3Rooms: readonly RoomRule[] = [sleepersRule, returnedRule, stiffRule, tradeRule, lapsRule, tenCardsRule, wakeRule, lotRule, chairsRule, onTheAirRule, gatesRule, coversRule, grudgeRule, seanceRule, cartRule, fireRule, hatRule, mirrorRule];
+export const act3Rooms: readonly RoomRule[] = [sleepersRule, returnedRule, stiffRule, tradeRule, lapsRule, tenCardsRule, wakeRule, lotRule, chairsRule, onTheAirRule, gatesRule, coversRule, grudgeRule, seanceRule, cartRule, fireRule, hatRule, mirrorRule, headlineRule as RoomRule, wetRule as RoomRule];

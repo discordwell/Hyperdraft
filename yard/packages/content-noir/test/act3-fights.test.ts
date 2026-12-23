@@ -157,31 +157,70 @@ describe("the Undertaker", () => {
   });
 });
 
+describe("Stop the Presses", () => {
+  const asks = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.progress.beats.flatMap((b) => b.steps.map((x) => (x.def.goals[0] as { count: number }).count)) : []);
+  const says = (s: GameState) => (seen(s).mech!["case"] as { says: { short: string } }).says.short;
+
+  it("prints what you did: hit one of them, and a man who read it comes in; hit nobody, and the step that is open asks 1 more", () => {
+    const s = start("stop_press", PUNCH);
+    const [here, asked] = [seen(s).enemies.length, asks(s)];
+    expect(says(s)).toBe("NOTHING TO SEE: asks 1 more");
+    const quiet = act(s, "endTurn:");
+    expect([seen(quiet).enemies.length, asks(quiet)]).toEqual([here, [asked[0]! + 1, ...asked.slice(1)]]);
+    const hit = act(s, legalActions(game, s).find((l) => l.action.t === "play" && l.action.target === seen(s).enemies[0]!.uid)!.key);
+    expect(says(hit)).toBe("SLOANE RUNS WILD: 1 more man");
+    const loud = act(hit, "endTurn:");
+    expect([seen(loud).enemies.length + (seen(loud).down?.length ?? 0), asks(loud)]).toEqual([here + 1, asked]);
+  });
+
+  it("prints nothing more once the foreman is asked", () => {
+    let s = start("stop_press");
+    const enc = (s.screen as { enc: { progress: { beats: { steps: { filled: boolean }[] }[] } } }).enc;
+    enc.progress.beats[0]!.steps[0]!.filled = true;
+    enc.progress.beats[1]!.steps[0]!.filled = true;
+    const asked = asks(s);
+    expect(says(s)).toBe("The foreman stopped the paper");
+    s = act(s, "endTurn:");
+    expect(asks(s)).toEqual(asked);
+  });
+});
+
 describe("Forty Men at the Pay Window", () => {
+  /** The first cards of the hand that still show a symbol: where three of them stand, two of five. */
+  const dry = (s: GameState) => seen(s).hand.filter((c) => c.symbols.length > 0).map((c) => c.uid);
+  const pay = (s: GameState, n: number) => act(s, `endTurn:${dry(s).slice(0, n).sort((a, b) => a - b).join(",")}`);
+
+  it("as you draw, each man on his feet takes the symbols off a card for the turn; one on the floor touches none", () => {
+    const s = start("forty_men_at_the_pay_window", PUNCH);
+    expect([seen(s).hand.length, dry(s).length]).toEqual([5, 2]);
+    expect((seen(s).mech!["case"] as { now: { marked: { cards: number[] } } }).now.marked.cards).toHaveLength(3);
+    const two = act(punch(punch(s, 1), 2), "endTurn:");
+    expect(dry(two).length).toBe(seen(two).hand.length - 1);
+  });
+
   it("pays a man off for two symbols, or for one while he is down, and the next in line steps up", () => {
-    let s = pitch(start("forty_men_at_the_pay_window"), 1);
+    let s = pay(start("forty_men_at_the_pay_window"), 1);
     expect(seen(s).enemies.map((e) => e.uid)).toEqual([1, 2, 3]);
-    s = pitch(s, 1);
+    s = pay(s, 1);
     expect(seen(s).enemies.map((e) => e.uid)).toEqual([2, 3, 4]);
-    s = pitch(punch(start("forty_men_at_the_pay_window", PUNCH), 2), 1);
+    s = pay(punch(start("forty_men_at_the_pay_window", PUNCH), 2), 1);
     expect(seen(s).enemies.map((e) => e.uid)).toEqual([1, 3, 4]);
     expect(seen(s).down).toBeUndefined();
   });
 
-  it("takes money for a symbol: one lot of it pays the man on his back, two a man standing", () => {
-    const buy = (x: GameState) => act(x, legalActions(game, x).find((l) => l.key.includes("buy:"))!.key);
+  it("takes money for a symbol once a turn: it pays the man on his back", () => {
+    const sale = (x: GameState) => legalActions(game, x).filter((l) => l.key.includes("buy:")).map((l) => l.key);
     let s = start("forty_men_at_the_pay_window", PUNCH);
     s.run.gold = 50;
-    s = buy(buy(s));
-    expect(seen(s).enemies.map((e) => e.uid)).toEqual([2, 3, 4]);
-    s = buy(punch(s, 3));
-    expect(seen(s).enemies.map((e) => e.uid)).toEqual([2, 4, 5]);
-    expect([seen(s).down, s.run.gold]).toEqual([undefined, 5]);
+    s = punch(s, 2);
+    s = act(s, sale(s)[0]!);
+    expect([seen(s).enemies.map((e) => e.uid), s.run.gold, sale(s)]).toEqual([[1, 3, 4], 35, []]);
+    expect(sale(act(s, "endTurn:"))).toHaveLength(1);
   });
 
   it("gives the pay book and a lamp for six men paid, and nothing for six men down", () => {
     let s = start("forty_men_at_the_pay_window");
-    while (s.screen.screen === "encounter") s = pitch(s, 2);
+    while (s.screen.screen === "encounter") s = pay(s, 2);
     expect(s.run.flags).toContain(PAY_BOOK);
     expect(s.run.kit?.map((p) => p.kind)).toEqual(["candle"]);
     s = start("forty_men_at_the_pay_window");
@@ -430,6 +469,15 @@ describe("Act 3's rooms", () => {
       if (s.screen.screen !== "encounter") return s;
     }
   };
+
+  it("Ten Cards: in the dark every card counts 1 on the lid, whatever it shows, and so does every 2 energy", () => {
+    const s = start("ten_cards", SWEEP);
+    const on = (x: GameState) => (x.screen.screen === "encounter" ? x.screen.enc.progress.beats[0]!.steps.reduce((n, b) => n + b.placed, 0) : -1);
+    expect(seen(s).hand.every((c) => c.symbols.join() === "wild")).toBe(true);
+    expect(on(pitch(s, 2)) - on(s)).toBe(2);
+    const bought = act(s, legalActions(game, s).find((l) => l.key.includes("buy:"))!.key);
+    expect([on(bought) - on(s), seen(s).energy - seen(bought).energy]).toEqual([1, 2]);
+  });
 
   it("Ten Cards: ten in hand and no more; he takes the one on the right as each turn ends, and put down he gives them all back, free; only the steps open the lid", () => {
     let s = start("ten_cards", SWEEP);

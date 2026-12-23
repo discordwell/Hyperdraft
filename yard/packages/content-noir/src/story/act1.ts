@@ -104,7 +104,7 @@ export const act1Cases: readonly CaseStory[] = [
     case: CLEAN_HANDS, speaker: "bust/doc", knows: ["morgue", "river", "docks"],
     picture: { cracked: "close/morgue" },
     cracked: ["That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct. I'll put his name on the tag."],
-    passed: ["That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct. I'll put his name on the tag."],
+    passed: ["You put every one of them on my floor, and I still don't know who he is. He'll be buried as Number Eleven."],
     hands: {},
   },
   {

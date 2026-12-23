@@ -434,7 +434,7 @@ export const cleanHands: CaseDef = {
   people: [],
   // Two pickers at the coat, and the lining open, one more down the coal hatch.
   grows: GROWS,
-  mech: says("What they took off him is in their sacks: each Ragpicker you put down fills 1.", "A Ragpicker down fills 1", { rule: { id: "the_sacks", who: RAGPICKER } }),
+  mech: says("What they took off him is in their sacks: each Ragpicker you put down fills 1. With all of them down and no name, he's buried as a number.", "A Ragpicker down fills 1", { rule: { id: "the_sacks", who: RAGPICKER } }),
   enemies: [slot(E.ragpicker), slot(E.ragpicker)],
   waves: [wave([slot(E.ragpicker)], null, undefined, { via: COAL_HATCH })],
   scene: { name: "The Morgue", pattern: null },
@@ -448,8 +448,13 @@ export const cleanHands: CaseDef = {
     step("who_he_was", "Who he was", [symbols(5, "lips", "book")], { at: 0.2, pose: "book" }),
   ),
   optional: null, rival: null,
-  onClose: [setFlag(JOE_NAMED)],
+  // The name is what the case is for. Fists fill three of it, and the last of the pickers down leaves nobody to ask.
+  onClose: [{ op: "if", cond: { cond: "passed" }, then: [], else: [setFlag(JOE_NAMED)] }],
   followUps: [],
+  pays: [
+    { when: [{ cond: "passed" }], says: "Nobody knows who he was", gold: { min: 3, max: 7 }, card: false },
+    { when: [], says: "He has his name back", gold: { min: 14, max: 22 }, card: true },
+  ],
 };
 
 /** The pawnshop's back room, mirrored so the brass-labelled ticket drawers are on Augie's side and Sorkin's desk at the right. */
