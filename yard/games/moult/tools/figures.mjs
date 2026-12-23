@@ -123,19 +123,26 @@ for (const { name, file } of all) {
 }
 /**
  * What turns on a pin, cut off its figure (`pins`: by the piece's name its `ring`, its `pin` and its `tip`, px of the cut sheet of `wide`
- * across, laid over the figure in this order). `off`, a wider ring, is taken out of the figure, and `under` painted where it was: a shape,
- * its colour, and the line round it. A piece without `off` stays on the figure too: it covers a joint.
+ * across, laid over the figure in this order). A piece with `off` is taken out of the figure, so many px wider than itself, and `under` laid where it was, inside
+ * its ring: the other side of her, turned over about half of `flop`. A piece without `off` stays on the figure too: it covers a joint.
  */
 for (const [name, { pins }] of Object.entries(MEND)) {
   const k = kept[name];
   if (pins === undefined || k === undefined || !all.some((f) => f.name === name) || (only.length > 0 && !only.includes(name))) continue;
   const whole = join(OUT, `${name}.webp`), by = k.w / pins.wide, line = (ring) => ring.map(([x, y]) => `${(x * by).toFixed(1)},${(y * by).toFixed(1)}`).join(" ");
   const { file } = all.find((f) => f.name === name), [x, y, w, h] = k.cut, cut = [file, "-crop", `${w}x${h}+${x}+${y}`, "+repage", "-resize", `${k.w}x${k.h}!`];
-  const ring = (points, out) => ["(", "-size", `${k.w}x${k.h}`, `xc:${out ? "white" : "black"}`, "-fill", out ? "black" : "white", "-draw", `polygon ${line(points)}`, "-blur", "0x0.7", ")"];
+  const ring = (points, out, wider = 0) => ["(", "-size", `${k.w}x${k.h}`, "xc:black", "-fill", "white", "-draw", `polygon ${line(points)}`, ...(wider === 0 ? [] : ["-morphology", "Dilate", `Disk:${(wider * by).toFixed(1)}`]), ...(out ? ["-negate"] : []), "-blur", "0x0.7", ")"];
   for (const piece of pins.pieces) run([...cut, "(", "+clone", "-alpha", "extract", ...ring(piece.ring, false), "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${name}.${piece.name}.webp`)]);
-  const off = pins.pieces.find((p) => p.off !== undefined).off, under = pins.under;
-  run(["-size", `${k.w}x${k.h}`, "xc:none", ...(under === undefined ? [] : ["-fill", under.fill, "-stroke", "#2b1c13", "-strokewidth", String(7 * by), "-draw", `polygon ${line(under.ring)}`]), "(", ...cut, "(", "+clone", "-alpha", "extract", ...ring(off, true), "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite", ")", "-compose", "Over", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", whole]);
+  const off = pins.pieces.find((p) => p.off !== undefined), under = pins.under;
+  const blank = ["-size", `${k.w}x${k.h}`, "xc:none"], masked = (points, out, wider) => ["(", "+clone", "-alpha", "extract", ...ring(points, out, wider), "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite"];
+  const beneath = under === undefined ? [] : ["(", ...blank, "(", ...cut, "-flop", ")", "-geometry", `${Math.round(under.flop * by - k.w) < 0 ? "" : "+"}${Math.round(under.flop * by - k.w)}+0`, "-compose", "Over", "-composite", "-geometry", "+0+0", ...masked(under.ring, false), ")", "-compose", "Over", "-composite"];
+  run([...blank, ...beneath, "(", ...cut, ...masked(off.ring, true, off.off), ")", "-compose", "Over", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", whole]);
   Object.assign(k, { sent: null });
+}
+function inside(ring, a, b) {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if (yi > b !== yj > b && a < ((xj - xi) * (b - yi)) / (yj - yi) + xi) c = !c; }
+  return c;
 }
 /**
  * In what order she is painted, plate by plate from below (paint.ts `TEMPERA`): what the contour shuts in is a piece, those of
@@ -153,7 +160,6 @@ function ordered(name, k) {
     open[i] = a > 200 && 0.65 * Math.max(r, g, b) + 0.35 * (0.3 * r + 0.59 * g + 0.11 * b) > 76 ? 1 : 0;
   }
   const wide = MEND[name]?.pins?.wide ?? MEND[name]?.wide ?? w, rings = (MEND[name]?.one ?? []).map((ring) => ring.map(([a, b]) => [(a * w) / wide, (b * w) / wide]));
-  const within = (ring, a, b) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if (yi > b !== yj > b && a < ((xj - xi) * (b - yi)) / (yj - yi) + xi) c = !c; } return c; };
   const about = (i) => [i % w > 0 ? i - 1 : i, i % w < w - 1 ? i + 1 : i, i >= w ? i - w : i, i < n - w ? i + w : i];
   for (let i = 0; i < n; i++) {
     if (open[i] === 0 || piece[i] >= 0) continue;
@@ -166,7 +172,7 @@ function ordered(name, k) {
   const ring = new Map();
   for (const all of pieces) {
     if (all.length < least) { for (const i of all) piece[i] = -1; continue; }
-    const mx = all.reduce((v, i) => v + (i % w), 0) / all.length, my = all.reduce((v, i) => v + Math.floor(i / w), 0) / all.length, r = rings.findIndex((x) => within(x, mx, my));
+    const mx = all.reduce((v, i) => v + (i % w), 0) / all.length, my = all.reduce((v, i) => v + Math.floor(i / w), 0) / all.length, r = rings.findIndex((x) => inside(x, mx, my));
     if (r >= 0 && ring.has(r)) ring.get(r).push(...all);
     else { const own = [...all]; groups.push(own); if (r >= 0) ring.set(r, own); }
   }
@@ -217,6 +223,14 @@ function penned(name, k) {
     // Thinned to one point wide (Zhang and Suen), and drawn again with a nib that gives a little.
     const on = new Uint8Array(n);
     for (let i = 0; i < n; i++) on[i] = a[i] > 0.5 && lum[i] < 0.265 ? 1 : 0;
+    // Specks in the colour are no line.
+    const been = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if (on[i] === 1 && been[i] === 0) {
+      const all = [i];
+      been[i] = 1;
+      for (let q = 0; q < all.length; q++) for (const d of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) { const j = all[q] + d; if (on[j] === 1 && been[j] === 0) { been[j] = 1; all.push(j); } }
+      if (all.length < 22) for (const j of all) on[j] = 0;
+    }
     for (let changed = true; changed;) {
       changed = false;
       for (const step of [0, 1]) {
@@ -241,6 +255,9 @@ function penned(name, k) {
       for (let dv = -2; dv <= 2; dv++) for (let du = -2; du <= 2; du++) { const i = (v + dv) * w + u + du, d = Math.max(0, Math.min(1, r + 0.5 - Math.hypot(du, dv))); if (d > thick[i]) thick[i] = d; }
     }
     for (let i = 0; i < n; i++) out[i] = Math.round(255 * (1 - thick[i]));
+    // Her face and hair (MEND `own`) in their own lines: thinned, there is no look in the eyes.
+    const { own, pins } = MEND[name] ?? {}, by = w / (pins?.wide ?? w);
+    if (own !== undefined) for (let i = 0; i < n; i++) if (inside(own.map(([p, q]) => [p * by, q * by]), i % w, Math.floor(i / w))) out[i] = Math.round(255 * (1 - a[i] * Math.min(1, Math.max(0, (0.5 - lum[i]) / 0.24))));
   }
   run(["-size", `${w}x${h}`, "-depth", "8", "gray:-", "-quality", "82", join(OUT, `${name}.pen.webp`)], { input: out });
 }
