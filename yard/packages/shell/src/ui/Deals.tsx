@@ -140,13 +140,24 @@ function WallMark(props: { readonly mark: DealMark; readonly open: boolean; read
   );
 }
 
+/** The one mark in the wall's place before he has met any: what opens them stands in its tooltip, no sentence beside it (as asked, 2026-12-23). */
+function ClosedMark(props: { readonly mark: DealMark; readonly line: string; readonly shown: boolean; readonly size: number }) {
+  const { Mark, words } = useDress(), { size } = props;
+  const tip = useTip({ title: words.wall, line: props.line });
+  return (
+    <span {...(props.shown ? { ...tip, role: "img", "aria-label": `${words.wall}. ${props.line}`, "data-region": "deals-closed" } : { "aria-hidden": true })} style={{ display: "inline-flex", width: size, height: size, ...(props.shown ? {} : { visibility: "hidden" }) }}>
+      <Mark mark={props.mark} size={size} />
+    </span>
+  );
+}
+
 /**
  * Every deal of the game as a small mark: won with and how often, tried, met, or not yet met. Nothing for a game with none.
  * `shown` false keeps its room and draws nothing in it, for a page that shows it by a press (app/NewRun.tsx); `met`: one
  * the page lays out before its turn (`DealOffer` `first`), which is met by that.
- * Before he has met any, a game may have one small line there in its place (`DealDress.words.closed`). Regression (a fresh
- * player, 2026-12-22): six unknown marks in a panel, the widest thing on the page, told him nothing he could use. The
- * line comes once a run has ended in this browser: on the first run it named a thing told nowhere (2026-12-23).
+ * Before he has met any, a game may have one mark there in its place, which says what opens them (`DealDress.words.closed`). Regression (a fresh
+ * player, 2026-12-22): six unknown marks in a panel, the widest thing on the page, told him nothing he could use. It
+ * comes once a run has ended in this browser: on the first run it named a thing told nowhere (2026-12-23).
  */
 export function DealWall(props: { readonly shown?: boolean; readonly met?: string | null }) {
   const store = useStore();
@@ -157,11 +168,7 @@ export function DealWall(props: { readonly shown?: boolean; readonly met?: strin
   if (deals === null) return null;
   if (words.closed !== undefined && deals.offered.length === 0 && !deals.wall.some((m) => m.seen)) {
     if (store.past.last.length === 0) return null;
-    return (
-      <span className="small" {...(props.shown === false ? { "aria-hidden": true, style: { visibility: "hidden" } } : { "data-region": "deals-closed" })}>
-        {words.closed}
-      </span>
-    );
+    return <ClosedMark mark={{ ...deals.wall[0]!, won: 0, tried: false, seen: false }} line={words.closed} shown={props.shown !== false} size={phone ? 34 : 44} />;
   }
   const size = phone ? 34 : 44;
   return (

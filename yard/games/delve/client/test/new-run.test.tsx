@@ -55,13 +55,14 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
   });
 
   // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
-  it("says in one small line what a win on Hard opens, once a run has ended here, and draws no mark of a wager not met", () => {
+  it("says in the tooltip of one mark what a win on Hard opens, once a run has ended here, and draws no wall of wagers not met", () => {
     const ended = memoryStore();
     writePast(ended, client.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
     for (const [w, h] of SIZES)
       for (const storage of [null, ended]) {
         const m = page("newRun", w, h, storage);
-        expect(m.includes("Win on Hard and your next run can take a wager.")).toBe(storage !== null);
+        expect(m.includes('aria-label="Wagers. Win on Hard and your next run can take a wager."')).toBe(storage !== null);
+        expect(m).not.toContain(">Win on Hard and your next run");
         expect(m).not.toContain("data-deal-mark");
       }
   });

@@ -212,7 +212,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     }));
     const past = offers.filter((f) => made.get(f.card!.uid as unknown as number)! > f.card!.tier + 1);
     expect(past.length, "a card that rises more than one level is among them").toBeGreaterThan(0);
-    const title = (f: (typeof offers)[number]) => `Raise ${f.card!.name} to level ${made.get(f.card!.uid as unknown as number)!}`;
+    const title = (f: (typeof offers)[number]) => `${/^Raise /.test(f.card!.name) ? "" : "Raise "}${f.card!.name} to level ${made.get(f.card!.uid as unknown as number)!}`;
     for (const f of offers) {
       const uid = f.card!.uid as unknown as number;
       expect([f.to, offerWords(f).title, nextFace(f.card!, uid, o.inner)?.tier], f.hub.name).toEqual([made.get(uid), title(f), made.get(uid)]);

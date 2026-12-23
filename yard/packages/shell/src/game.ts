@@ -424,9 +424,9 @@ export type DealDress = {
     /** What an ending's main control says after the game's own words for it, with none and with the one just played; ", no deal" and " with <name>" where the game does not say. */
     readonly again?: { readonly none: string; readonly on: (name: string) => string };
     /**
-     * One line in place of the wall while the player has met none of them and is offered none ("Win on Hard and your next
-     * run can take a wager."), once a run has ended in this browser. The wall of unknown marks stands there for a game
-     * that gives none.
+     * What one mark in place of the wall says in its tooltip while the player has met none of them and is offered none ("Win
+     * on Hard and your next run can take a wager."), once a run has ended in this browser. The wall of unknown marks stands
+     * there for a game that gives none.
      */
     readonly closed?: string;
   };

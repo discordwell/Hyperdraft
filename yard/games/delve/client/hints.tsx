@@ -57,6 +57,12 @@ function faceTaken(o: DelveObs): boolean {
 }
 
 /**
+ * Whether the row is one to press Work on: two cards lie, or one does and no other fits. As asked, 2026-12-23, after a
+ * stranger whom the lesson told to press Work after one card: its second step waits till then, and nothing is said meanwhile.
+ */
+export const rowReady = (o: DelveObs): boolean => o.row.length > 1 || (o.row.length === 1 && !o.legal.some((l) => l.action.t === "lay"));
+
+/**
  * A hint by its id when this is its moment, else null. `opening`: the first fight's first turn, before any Work (a turn
  * past it was reached by a Work, so the hints to lay and to press Work are done by then whatever the save kept).
  */
@@ -65,7 +71,7 @@ function momentOf(id: GuideId, o: DelveObs, opening: boolean): Hint | null {
     case "lay":
       return opening && o.row.length === 0 ? { id, ...HINTS.lay } : null;
     case "work":
-      return opening && o.row.length > 0 ? { id, ...HINTS.work } : null;
+      return opening && rowReady(o) ? { id, ...HINTS.work } : null;
     case "dig": {
       // A card in the hand digs the face laid alone (the course's own `reach`: none while the face is covered or frozen;
       // one that needs others laid to its left first is not named), the seam holds ore, and no card laid lies on the face
@@ -96,6 +102,7 @@ export function hintNow(m: Pick<Model, "obs" | "shown" | "view" | "hintsDone">, 
     if (id === "dark" || done.includes(id)) continue;
     const h = momentOf(id, o, opening);
     if (h !== null) return h;
+    if (id === "work" && opening && o.row.length > 0) return null;
   }
   return null;
 }

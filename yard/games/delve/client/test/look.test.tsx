@@ -458,7 +458,7 @@ describe("the skin", () => {
 
   // As asked, 2026-12-23: Guard has one sign. Three cubes stood over the foe who would gain it, and a shield on his plate once he had it.
   it("draws Guard over a head as the shield a plate holds it in", () => {
-    const shield = /<path d="(M[^"]+Z)" style={{ fill: "currentColor"/.exec(readFileSync(new URL("../../../../packages/shell/src/ui/plate/PlateParts.tsx", import.meta.url), "utf8"))![1]!;
+    const shield = /viewBox="0 0 24 26"[^>]*>\s*<path d="(M[^"]+Z)" style={{ fill: "currentColor"/.exec(readFileSync(new URL("../../../../packages/shell/src/ui/plate/PlateParts.tsx", import.meta.url), "utf8"))![1]!;
     expect(glyphs.guard.svg).toContain(shield);
   });
 

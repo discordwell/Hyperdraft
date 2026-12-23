@@ -1053,8 +1053,8 @@ describe("an after tag's words", () => {
     expect(afterLine(foe, false)).toContain("The foes act after that.");
     // Wren's tag (ADDENDUM-13 item 1): a winning row says the fight ends, and never that the foes act.
     const hero = { hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47, kept: 0 };
-    expect(nextLine(hero, 0, true)).not.toContain("foes");
-    expect(nextLine(hero, 0, true)).toContain("This Work ends the fight.");
+    expect(nextLine(hero, true)).not.toContain("foes");
+    expect(nextLine(hero, true)).toContain("This Work ends the fight.");
   });
 });
 
@@ -1362,7 +1362,7 @@ describe("a foe's crowded line", () => {
   });
 
   it("leaves more of them to the count where they would not be read at their size, and never what the row leaves of it", () => {
-    const signs = [status("cracks", 12), status("ravenous", 3), mark("snap", 6), mark("reach"), mark("closing", 3), mark("stuck", 2)];
+    const signs = [status("cracks", 12), status("ravenous", 3), mark("loosed", 6), mark("reach"), mark("closing", 3), mark("stuck", 2)];
     for (const [w, phone] of [[208, false], [150, false], [94, true], [74, true]] as const) {
       const held = foeLineHeld(signs, { ...left, bite: 12, hit: [{ n: 6, times: 2, glyph: "hit" } as never] }, { w, h: phone ? 22 : 32 }, false, () => true, phone);
       expect(held.u, `${w} wide`).toBeGreaterThanOrEqual(phone ? LINE_U : READ_SCALE);

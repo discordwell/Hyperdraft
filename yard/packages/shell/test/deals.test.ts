@@ -93,16 +93,18 @@ describe("the new-run page of a game with deals", () => {
     for (const d of LIST) expect(markup).not.toContain(d.name);
   });
 
-  it("has one line in the wall's place for a game that gives one, once a run has ended here and until he has met a deal or is offered one", () => {
+  it("has one mark in the wall's place for a game that says what opens them, its words in its tooltip alone, once a run has ended here and until he has met a deal or is offered one", () => {
     const line = "Win on Hard for a deal.";
     const game: GameClient<TinyShape> = { ...dealt, views: { ...dealt.views, deals: { ...PLAIN_DEALS, words: { ...PLAIN_DEALS.words, closed: line } } } };
     const first = page(after(LOST, game));
     expect([first.includes(line), first.includes("data-deal-mark")]).toEqual([false, false]);
     const markup = page(after(LOST, game, played()));
-    expect(markup).toContain(line);
+    expect(tagsWith(markup, { "data-region": "deals-closed", role: "img" })).toHaveLength(1);
+    expect(markup).toContain(`${PLAIN_DEALS.words.wall}. ${line}"`);
+    expect(markup).not.toContain(`>${line}`);
     expect(markup).not.toContain("data-deal-mark");
     // Its room is kept on Regular, as the wall's is.
-    expect(page(testStore({ game, storage: played() }).store)).toMatch(/<span class="small" aria-hidden="true" style="visibility:hidden">Win on Hard for a deal\./);
+    expect(page(testStore({ game, storage: played() }).store)).toMatch(/<span aria-hidden="true" style="[^"]*visibility:hidden">/);
     const won = page(after(WON, game));
     expect(won).not.toContain(line);
     expect(laid(won)).toHaveLength(3);

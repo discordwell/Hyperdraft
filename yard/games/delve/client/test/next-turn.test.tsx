@@ -4,8 +4,8 @@
 // the Guard the Work left her by 1 (found again below: the Work leaves 9 Guard and the foes' shown hits come to 10).
 //
 // Held here: on real fights in each act, under every keepsake and a deck of each road, the number the page draws before
-// End Turn is her health when her next turn starts wherever every foe that acts shows its move, and the most she can
-// have where a foe in the dark acts.
+// End Turn is her health when her next turn starts wherever every foe that acts shows its move. Where a foe in the dark acts
+// it is the most she can have, and the page draws no number.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -28,6 +28,7 @@ import client from "../index.tsx";
 import type { DelveState, Laid, Shape } from "../shape.tsx";
 import { HERO, VALUE } from "../shape.tsx";
 import { turnOf, waits } from "../turn.tsx";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { firstFight } from "./first-fight.tsx";
 
 /** The page a state opens on, at 1440 by 900. */
@@ -162,18 +163,37 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
     expect(page).toContain(html("Then the foes' hits take 1 of your health."));
   });
 
-  it("draws the most she can have, marked, where a foe in the dark acts, and says its hits are not counted", () => {
+  // Regression (a stranger, 2026-12-23): "→≤69 I read as lose 1; a foe in the dark took 11."
+  it("draws no number where a foe in the dark acts, only the dark's sign, and says what is known", () => {
     const s = firstFight(2734, "regular");
     const o = s.inner.screen.screen === "encounter" ? observe(game, s.inner) : null;
     const hidden = (o?.screen as EncounterView).enemies.filter((e) => e.intentHidden === true && !e.justIn).length;
     expect(hidden, "the first fight has a foe in the dark").toBeGreaterThan(0);
     const page = render(s);
-    expect(page).toMatch(new RegExp(`data-after-dark="${HERO}"[^>]*>\\?<`));
-    expect(page).toContain(`aria-label="${NEXT_TITLE}: at most `);
-    expect(page).toContain(html(darkWords(hidden)));
+    const tag = new RegExp(`<span[^>]*aria-label="${NEXT_TITLE}\\. ([^"]*)"[^>]*>(.*?data-after-dark="${HERO}".*?)</svg>`, "s").exec(page)!;
+    expect(tag[2]!.replace(/<[^>]*>/g, "")).toBe("→");
+    expect(page).not.toContain(`data-value-of="${VALUE.afterHp(HERO)}"`);
+    expect(tag[1]).toBe(html(darkWords(hidden, o!.run.hp - turnOf(game, s.inner, s.row)!.after.hero.next)));
+    expect([darkWords(1, 9), darkWords(2, 9), darkWords(1, 0)]).toEqual(["You lose at least 9. A foe in the dark hides the rest.", "You lose at least 9. 2 foes in the dark hide the rest.", "A foe in the dark hides what you lose."]);
     const h = { hp: 60, block: 0, snapped: 0, struck: 8, hits: 8, next: 52, kept: 0 };
-    expect(nextLine(h, 1, false)).toMatch(/^At most 52 health when your next turn starts\./);
-    expect(nextLine(h, 0, false)).toMatch(/^52 health when your next turn starts\./);
-    expect(nextLine(h, 0, false)).not.toContain("dark");
+    expect(nextLine(h, false)).toMatch(/^52 health when your next turn starts\./);
+  });
+
+  // Regression (a stranger, 2026-12-23): "Boss: hit of 22, wall of 16, and the sign said I lose 12. The rest was "Snaps
+  // back", a tiny 6." As asked: "beside his blow over his head, as large as his blow, as long as this Work will bring it".
+  it("draws what a foe snaps back for beside its blow over its head, while the Work as laid brings it", () => {
+    const heads = (row: Parameters<typeof foeFight>[1]) => {
+      const f = foeFight([{ key: "wolf", hp: 60 }], row, { meadow: true, lit: true, len: 4 });
+      const page = render({ inner: f.s, row: rowOf(f.payload) ?? [] });
+      const head = new RegExp(`data-intent-of="foe:?[^"]*"[^>]*>(.*?)</div>`, "s").exec(page)![1]!;
+      return { chips: [...head.matchAll(/data-chip-glyph="([^"]*)"(?: data-chip-n="(\d+)")?[^>]*data-chip-times="(\d+)"/g)].map((x) => x.slice(1)), plate: /data-mark="snap"/.test(page) };
+    };
+    const none = heads([]), blow = none.chips[0]!;
+    expect(blow[0]).toBe("hit");
+    expect(none).toEqual({ chips: [blow], plate: false });
+    expect(heads(["pick"])).toEqual({ chips: [blow, ["snap", "6", "1"]], plate: false });
+    expect(heads(["pick", "pick"]).chips.at(-1)).toEqual(["snap", "6", "2"]);
+    // A wall that stands before the hit stops it.
+    expect(heads(["wall", "pick"]).chips.map((c) => c[0])).not.toContain("snap");
   });
 });
