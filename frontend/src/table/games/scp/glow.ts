@@ -145,6 +145,19 @@ class Program {
   }
 }
 
+type Picture = HTMLImageElement | ImageBitmap;
+/** Out of the file itself it is decoded beside the page. An `<img>` is decoded once more where it is handed over, and the page stands still for it. */
+async function picture(src: string): Promise<Picture> {
+  try {
+    return await createImageBitmap(await (await fetch(src)).blob());
+  } catch {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img;
+  }
+}
+
 export class Glow {
   private gl: WebGL2RenderingContext | null;
   private made = new Map<string, Program>();
@@ -179,12 +192,7 @@ export class Glow {
 
   async load(): Promise<void> {
     const { lamps, colour, shape } = this.baked;
-    const pictures = await Promise.all([...lamps, colour, shape].map(async (src) => {
-      const img = new Image();
-      img.src = src;
-      await img.decode();
-      return img;
-    }));
+    const pictures = await Promise.all([...lamps, colour, shape].map(picture));
     if (this.gone) return;
     if (!this.gl) return this.plain(pictures[lamps.length]);
     this.build(pictures);
@@ -199,7 +207,7 @@ export class Glow {
   }
 
   /** Without a graphics card: the plaster by daylight. */
-  private plain(colour: HTMLImageElement) {
+  private plain(colour: Picture) {
     const x = this.canvas.getContext('2d'), k = this.view, { size, bleed } = this.plan;
     if (!x) return;
     const w = size[0] + bleed[0] + bleed[2], h = size[1] + bleed[1] + bleed[3], tall = this.baked.tall.reduce((a, b) => a + b, 0), dpr = this.canvas.width / Math.max(1, this.canvas.clientWidth);
@@ -208,7 +216,7 @@ export class Glow {
     this.ready = true;
   }
 
-  private build(pictures: HTMLImageElement[]) {
+  private build(pictures: Picture[]) {
     const g = this.gl!, n = this.baked.lamps.length;
     g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
     g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
@@ -240,6 +248,7 @@ export class Glow {
     });
     g.bindFramebuffer(g.FRAMEBUFFER, null);
     g.deleteFramebuffer(into);
+    for (const own of pictures) if ('close' in own) own.close();
     kept.forEach((own, i) => {
       g.activeTexture(g.TEXTURE0 + i);
       g.bindTexture(g.TEXTURE_2D, own);

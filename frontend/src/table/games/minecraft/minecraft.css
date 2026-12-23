@@ -66,7 +66,8 @@
 .mc-hp[data-hurt] .mc-num, .mc-num[data-hurt] { background: #8c1d3c; }
 .mc-body[data-tired] .mc-attack { background: #b3b0c4; color: #4a4560; }
 .mc-body[data-frozen] .mc-attack { background: #a9ecff; color: var(--ink); }
-.mc .t-then { min-width: 0; padding: 0 6px; border-radius: 0; background: var(--ink); font: 400 24px/28px Blockhand, monospace; box-shadow: 0 0 0 2px var(--bone); }
+.mc .t-then { bottom: calc(100% + 3px); min-width: 0; padding: 0 6px; border-radius: 0; background: var(--ink); font: 400 24px/28px Blockhand, monospace; box-shadow: 0 0 0 2px var(--bone); }
+.mc-life-n.t-stat .t-then { top: calc(100% - 1px); bottom: auto; } /* in the tip of the heart */
 .mc .t-stat[data-change=good] .t-then { background: #1f8f4d; }
 .mc .t-stat[data-change=bad] .t-then { background: #b3162f; }
 
@@ -217,7 +218,6 @@
 .mc[data-phone] .mc-life .mc-worn { width: 26px; height: 26px; padding: 2px; }
 .mc[data-phone] .mc-heart, .mc[data-phone] .mc-heart .mc-sign { width: 48px; height: 48px; }
 .mc[data-phone] .mc-life-n { text-shadow: 2px 2px 0 #7a1024; inset: 8px 0 auto; font-size: 23px; }
-.mc[data-phone] .mc-life[data-who=foe] .t-then { top: 27px; bottom: auto; } /* over their heart is the edge of the window */
 .mc[data-phone] .mc-life strong { display: none; }
 .mc[data-phone] .mc-life-more { padding-top: 2px; }
 .mc[data-phone] .mc-clock { left: 8px !important; margin-top: 4px; padding: 2px 6px 3px; transform: none; font-size: 15px; background: rgb(35 26 51 / .5); }

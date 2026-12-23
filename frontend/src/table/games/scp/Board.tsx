@@ -3,6 +3,7 @@ import { say } from '../../audio';
 import type { BoardProps } from '../../module';
 import { MoveButton, usePlay } from '../../kit';
 import { usePaintings } from './ahead';
+import { useArrived } from './Climb';
 import { Corridor, HallLight } from './Corridor';
 import { warmGreat } from './curtain';
 import { Face } from './Face';
@@ -97,12 +98,16 @@ function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
   }, [own]);
 }
 
-/** The crew goes under when the guards have won, and is heard to. A match that was over when it was opened has seen it. */
+/** The crew goes under when the guards have won, or is off with the box when it has, and is heard to. A match that was over when it was opened has seen it. */
 function useEnd(won: SideName | null, crew: number) {
   const been = useRef(won !== null);
   useEffect(() => {
     if (won === null || been.current) return;
     been.current = true;
+    if (won === 'thieves') { // the box is shut, and they are off with it
+      say('door-set', { after: 0.53, gain: -5, pan: -0.5 });
+      say('away', { after: 0.78, gain: 4, pan: -0.4 });
+    }
     if (won === 'guards') for (let i = 0; i < Math.min(3, crew); i++) say('splash', { after: 0.75 + i * 0.13, gain: -5 - 2 * i, pan: -0.3 + 0.15 * i });
     // Once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -113,7 +118,8 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const [own, s] = useSite();
   const [flame, setFlame] = useState<{ x: number; y: number } | null>(null);
   const beat = table.beat, reveal = beat?.kind === 'reveal' ? (beat as Shown) : null;
-  const scene = useLeaving<Run>(useOut(reveal !== null, table) ? null : board.run, 320), veil = useLeaving(reveal, 470);
+  const arrived = useArrived(board.run, table);
+  const scene = useLeaving<Run>(useOut(reveal !== null, table) ? null : arrived, 320), veil = useLeaving(reveal, 470);
   const run = scene.shown;
   usePaintings(table.steps);
   const hangs = run && !run.office ? board.cells[placeNumber(run.place) - 1]?.heat : undefined, at = run ? placeNumber(run.place) + 1 : 0;
@@ -124,10 +130,10 @@ export function Table({ board, table }: BoardProps<Scp>) {
     const top = own.current?.closest<HTMLElement>('.t-table');
     for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
   }, [own, s]);
-  const dive = useMemo<CSSProperties | undefined>(() => {
-    if (!run) return undefined;
-    const p = placeNumber(run.place), r = s.phone ? s.house.halls[p] : s.house.shafts[p];
-    return { transformOrigin: `${s.x + ((r[0] + r[2]) / 2) * s.u}px ${s.y + ((r[1] + r[3]) / 2) * s.u}px` };
+  const door = useMemo(() => { // the way in, in pixels of the board
+    if (!run) return null;
+    const p = placeNumber(run.place), [x0, y0, x1, y1] = s.phone ? s.house.halls[p] : s.house.shafts[p];
+    return { x: s.x + ((x0 + x1) / 2) * s.u, y: s.y + ((y0 + y1) / 2) * s.u };
   }, [run, s]);
   const settled = useSettled();
   useLandings(own, board);
@@ -137,16 +143,16 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const onFlame = useCallback((at: { x: number; y: number } | null) => setFlame(at), []);
   const inside = scene.shown !== null && !scene.gone;
   return (
-    <div ref={own} className="scp" data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
+    <div ref={own} className="scp" data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined} style={door ? { '--door-x': `${door.x - s.w / 2}px`, '--door-y': `${door.y - s.h / 2}px` } as CSSProperties : undefined}>
       <Filters />
-      <div className="scp-dive" style={dive}>
+      <div className="scp-dive" style={door ? { transformOrigin: `${door.x}px ${door.y}px` } : undefined}>
         <HouseLight s={s} flame={flame ?? pyre} on={!inside} />
         <div className="scp-house" style={{ left: s.x, top: s.y }}>
-          <House s={s} />
+          <House s={s} lit={flame !== null} />
           <Near s={s} onFlame={onFlame} away={inside} />
         </div>
       </div>
-      {(settled || run) && <HallLight run={run} s={s} on={inside} />}
+      {(settled || board.run) && <HallLight run={run} s={s} on={inside} />}
       {run && <Corridor run={run} s={s} gone={scene.gone} />}
       {(burning || beat?.kind === 'show') && <Spread cards={(beat!.cards as string[]) ?? []} burning={burning} />}
       {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} s={s} inside={board.run !== null} />}
