@@ -18,7 +18,7 @@ import type { BedId } from "./beds.ts";
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
   // Cards
-  "card.take", "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
+  "card.over", "card.lift", "card.home", "card.take", "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
   // The course: what the player lays and lifts, and what a Work does block by block
   "row.lay", "row.lift", "fire.wood", "fire.stone", "fire.metal",
   "course.built", "course.dug", "course.quiet", "course.loosed", "course.rang", "course.walled", "course.flat", "course.broke", "course.stood",
@@ -341,9 +341,22 @@ const HEARD = /^(takeCard|takeRelic|buy\w*|tradeCard|removeCard|travel|lay|lift|
 
 /**
  * The sound of the player's own hand on the page (the shell's `GameAudio.touch`; 2026-12-23, as asked: "every sound that is
- * missing or late"): a control pressed is a small stone pushed home, but for one whose press is heard by what it does.
+ * missing or late"): a control pressed is a small stone pushed home, but for one whose press is heard by what it does. A
+ * card of the hand is heard under the pointer, taken up, laid back in the hand and refused; one laid on a block is the
+ * course's (`row.lay`).
  */
 export function touchSound(what: Touch, on: Touched): DelveSound | null {
-  if (what === "press") return on.kind === "control" && !HEARD.test(on.id) ? "ui.press" : null;
-  return null;
+  const card = on.kind === "card";
+  switch (what) {
+    case "press":
+      return !card && !HEARD.test(on.id) ? "ui.press" : null;
+    case "over":
+      return card ? "card.over" : null;
+    case "lift":
+      return card ? "card.lift" : null;
+    case "back":
+      return card ? "card.home" : null;
+    case "refused":
+      return "ui.full";
+  }
 }

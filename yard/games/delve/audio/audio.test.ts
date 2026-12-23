@@ -172,7 +172,7 @@ describe("the cue table", () => {
     for (const a of PAGE_KINDS) for (const b of PAGE_KINDS) if (a !== b) played.add(pageSound(a, b) ?? "ui.full");
     // Asked for by the client's own beats: her steps over the map (client/walk.tsx) and what is taken at a reward (client/taken.tsx).
     for (const s of ["walk.step", "card.take"] as const) played.add(s);
-    played.add(touchSound("press", { kind: "control", id: "settings" }) ?? "ui.full");
+    for (const what of ["over", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
 

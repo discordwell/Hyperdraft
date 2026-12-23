@@ -93,6 +93,21 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
   "card.discard": SHARED["card.discard"],
   "card.shuffle": SHARED["card.shuffle"],
   "card.remove": SHARED["card.rip"],
+  // Under the pointer: a thumb over the card's edge, barely there.
+  "card.over": fx(60, -17, (s) => {
+    s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: s.vary(3000, 0.08), q: 1.4, attack: 0.002 });
+    s.burst({ at: 0.012, dur: 0.02, type: "bandpass", freq: s.vary(1700, 0.08), q: 1.2, attack: 0.003, peak: 0.5 });
+  }),
+  // Picked up: its paper flexes as it leaves the fan.
+  "card.lift": fx(130, -10, (s) => {
+    s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: s.vary(2600, 0.06), q: 1.3, attack: 0.0006, peak: 0.7 });
+    swish(s, 0.004, 0.11, 1300, 3600, 0.7);
+  }),
+  // Back in the hand: it slides in among the others and taps home.
+  "card.home": fx(170, -10, (s) => {
+    swish(s, 0, 0.12, 3000, 1100, 0.6);
+    s.burst({ at: 0.115, dur: 0.014, type: "bandpass", freq: s.vary(1500, 0.06), q: 1.1, attack: 0.0006 });
+  }),
   // Taken up off the table: the paper slides, and is drawn away.
   "card.take": fx(220, -8, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2400, 0.06), q: 1.2, attack: 0.0006, peak: 0.6 });

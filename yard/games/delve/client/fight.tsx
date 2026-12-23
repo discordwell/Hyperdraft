@@ -946,6 +946,8 @@ function Pile(props: { readonly glyph: string; readonly n: number | null; readon
 
 /** How far a hand card rises when picked up, and the layer a card under the pointer or picked up stands on over the fan. */
 const LIFT = 12;
+/** How far it stirs under the pointer (2026-12-23, as asked: "the card in the hand"), its place left where it was. */
+const STIRS = 7;
 const OVER_FAN = 100;
 
 /**
@@ -1020,6 +1022,8 @@ function HandCard(props: { /** Whether it is a card more than the last fight dea
       {...(props.more ? { "data-hand-more": "" } : {})}
       style={{ ...handCardBox(props.r, props.z, props.aimed || props.firing, over, props.full, props.order), ...(props.more && moves ? { animation: MORE_COMES } : {}) }}
     >
+      {/* The card stirs under the pointer; the place that answers it stands, so it never slides out from under it. */}
+      <div data-hand-stirs="" style={{ position: "relative", width: "100%", height: "100%", borderRadius: 9, transition: "transform var(--t-fast) ease-out, box-shadow var(--t-fast) ease-out", ...(over && moves && !props.aimed ? { transform: `translateY(${-STIRS}px)`, boxShadow: `0 ${STIRS}px 0 -1px rgb(0 0 0 / 0.28)` } : {}) }}>
       {props.order !== null && <LitRing order={props.order} radius={9} />}
       {props.chips.length > 0 && (
         <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 4px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
@@ -1029,6 +1033,7 @@ function HandCard(props: { /** Whether it is a card more than the last fight dea
       <Peekable card={props.card} uid={props.faced.face.uid} o={props.o} w={props.full.w} h={props.full.h} side="above">
         <Card face={props.faced.face} {...(props.ahead === undefined ? {} : { ahead: props.ahead })} w={props.full.w} h={props.full.h} zone={ZONE.hand} kindWord={false} playable={props.can} selected={props.aimed || props.firing} textLeast={props.full.w > HAND_WIDEST ? HAND_WORDS : undefined} onPointerDown={props.onDown} onClick={props.onPick} />
       </Peekable>
+      </div>
     </div>
   );
 }
@@ -1148,9 +1153,10 @@ function useDropKey(m: Model): ActionKey | null {
   return useSyncExternalStore(drags.subscribe, read, () => null);
 }
 
-/** A hand card dragged is under the pointer: its place in the hand is kept, faint, so the card is seen in one place. A phone's tab writes its own opacity. */
+/** A hand card dragged is under the pointer, and one nothing took is on its way home: its place in the hand is kept, faint, until it lies there, so the card is seen in one place. A phone's tab writes its own opacity. */
 export function LiftedFromHand() {
-  const uid = useDragged();
+  const away = () => (drags.get() ?? drags.getBack())?.uid ?? null;
+  const uid = useSyncExternalStore(drags.subscribe, away, away);
   return uid === null ? null : <style>{`[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"] { opacity: 0.3 !important; }`}</style>;
 }
 
