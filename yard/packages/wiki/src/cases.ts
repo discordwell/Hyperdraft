@@ -400,6 +400,7 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];
   if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);
+  if (act?.firstRun === c.id) out.push(`The first ${wordsOf(game).fight} of a player's very first run, and of no later one.`);
   if (out.length === 0) out.push("No stop on any act's map deals it, so a run never meets it.");
   return out;
 }

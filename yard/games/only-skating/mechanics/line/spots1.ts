@@ -104,7 +104,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     did: ({ es }, _, did) => void waits(es, did.foe!),
   },
   "a1-first-bell": {
-    says: "Every second turn the bell rings: the Sisters kneel and don't touch you.",
+    says: "Every second turn the bell rings: the Sisters kneel and don't hit you.",
     rule: "On turns 2, 4, 6 and so on the bell rings, and no Sister does anything that turn. If you ride they still close in.",
     name: "They kneel",
     thing: "bell",
@@ -122,7 +122,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     rule: "All fight: when the Sergeant falls, every Trooper still up goes home and the fight is over. For each who does, one of the Troopers the Pay Wagon calls later goes home too, with his pay.",
     name: "They go home",
     thing: "doors",
-    pays: [{ pays: "here", says: "as many of the Pay Wagon's go home too" }],
+    pays: [{ pays: "here", says: "as many men fewer at the Pay Wagon" }],
     allFight: true,
     does: ({ es }, end) => {
       const him = kindOf(es, "sergeant")[0];
@@ -235,7 +235,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
     name: "Nobody saw you",
     thing: "poster",
-    pays: [{ pays: "here", says: "no Provost is sure of you: each loses his first move" }],
+    pays: [{ pays: "here", says: "a free first turn at every Provost this act" }],
     allFight: true,
     opens: ({ es, now }) => {
       const k = mostOf(lineRunOf(es.run)?.tally?.did ?? NONE) ?? "spin";
@@ -270,22 +270,22 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       if (did.foe !== undefined) placeHits(es, did.foe, bell(isHard(es)));
     },
     things: ({ now }) => Object.fromEntries([1, 2, 3].map((n) => [`fall-${n}`, now.on.includes(n) ? 1 : 0])),
+    chalked: ({ now }) => [1, 2, 3].map((n) => (now.on.includes(n) ? null : n)),
     note: ({ now }) => (now.on.length === 0 ? null : `${numberWord(BELLS - now.on.length)} still up`),
     worth: ({ now }) => (now.on.length / BELLS) * 0.6,
   },
   "a1-curfew": {
     says: "It's dark: until you land nobody can hit you. They only close in.",
-    rule: "Until your first landing nobody here does anything. If you ride they close in, as ever. When you land the windows light up, and from then on they do what they show.",
+    rule: "Until your first landing nobody does what he shows. If you ride they close in, as ever. When you land the windows light up, and they do what they show from that turn on.",
     name: "In the dark",
     thing: "windows",
     pays: [],
     place: true,
-    turnStarts: ({ es }) => theirs(es).forEach((uid) => waits(es, uid)),
+    // They show what a landing would bring all along, and a ride in the dark takes it from them.
     ended: (at, end) => {
-      if (end.t === "ride") return;
+      if (end.t === "ride") return theirs(at.es).forEach((uid) => waits(at.es, uid));
       at.now.n = 1;
       moved(at.es, 1, 1, () => "Every window lights up.", undefined, "windows");
-      for (const uid of theirs(at.es)) wakes(at.es, uid);
       at.now.state = "gone";
     },
     at: ({ now }) => now.n,
@@ -313,7 +313,11 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     thing: "tram",
     pays: [],
     place: true,
-    does: (at, end) => (second(at) ? { n: tram(isHard(at.es)), later: true, says: end.t === "ride" ? `The tram hits each of them for ${tram(isHard(at.es))}.` : `The tram hits each of them for ${tram(isHard(at.es))}, and you.` } : null),
+    does: (at, end) => {
+      if (!second(at)) return null;
+      const n = tram(isHard(at.es));
+      return end.t === "ride" ? { n, later: true, says: `The tram hits each of them for ${n}.` } : { n, later: true, name: `You too: ${n}`, says: `The tram hits each of them for ${n}, and you.` };
+    },
     turnEnds: (at) => {
       if (!second(at)) return;
       const n = tram(isHard(at.es));
