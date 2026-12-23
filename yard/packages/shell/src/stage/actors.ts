@@ -10,7 +10,7 @@
 import type { Texture } from "pixi.js";
 import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
 import { again } from "../art/again.ts";
-import { hasCome, quiet } from "../art/coming.ts";
+import { hasCome, onceHere, quiet } from "../art/coming.ts";
 import type { ArtTable, StageFigure, StageTable } from "../game.ts";
 import type { Rig } from "./director.ts";
 import { POOL_REST } from "./director.ts";
@@ -75,9 +75,23 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
   return p;
 }
 
-/** Loads every pose of the figures named, through the same table the stage draws from (`ShellParts.load`); one that may stand facing either way, both ways. */
+/**
+ * Readies every pose of the figures named, through the same table the stage draws from (`ShellParts.load`); one that may
+ * stand facing either way, both ways. Each as its picture comes, in the order of what the player meets next
+ * (art/ahead.ts): none is asked for here. Regression (a film on a line of 80 KB a second, 2026-12-23): with every pose
+ * of an act's foes asked for at once as a run began, megabytes of them, the page counted as waiting for 27 seconds, and
+ * the painting of the first stop, which was next, was not asked for until they were in.
+ */
 export function loadFigures(game: { readonly art: ArtTable; readonly stage: Pick<StageTable, "poses"> }, figures: readonly string[]): void {
-  for (const key of figures) for (const pose of game.stage.poses(key)) for (const faces of game.art.drawnFacing?.(key, pose) == null ? (["left"] as const) : (["left", "right"] as const)) void loadPose(game.art, key, pose, faces);
+  for (const key of figures)
+    for (const pose of game.stage.poses(key)) {
+      const url = game.art.figure(key, pose);
+      const ready = () => {
+        for (const faces of game.art.drawnFacing?.(key, pose) == null ? (["left"] as const) : (["left", "right"] as const)) void loadPose(game.art, key, pose, faces);
+      };
+      if (url === null) ready();
+      else onceHere(url, ready);
+    }
 }
 
 /** The outline's width round a figure, in the stage's pixels: thin. */
