@@ -89,3 +89,17 @@ a line that it stands for that one too. To read one build by hand:
 ```
 node packages/sim/bin/reading.ts --game <game> --minutes 35 --rows <a folder for its runs> --to <a folder for the page>
 ```
+
+## Acts, turn by turn
+
+`acts/slow-ahead/` counts what each side of the battleship game gets done: one
+command plays a build's own players, books every act, takes each card and part
+away in the same fight, turns single choices round, and prints it in tables.
+
+```
+node playtests/acts/slow-ahead/acts.mjs <commit> --out <folder>
+```
+
+It needs about fifteen minutes on a machine of its own. The head of `acts.mjs`
+lists the flags, the head of `ledger.mjs` says what an act is. Its tests run on
+a laid build: `SHIP=<build>/yard node --test playtests/acts/slow-ahead/acts.test.mjs`.
