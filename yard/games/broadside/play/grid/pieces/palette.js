@@ -3,11 +3,11 @@
 export const INK = {
   space: '#05070d', star: '#8b95a3', night: '#0f141d', dusk: '#161d28', day: '#aab4c2', // empty space; its stars; the planet: its night side, a band on that, and the edge the sun is on
   her: '#959ca5', herToo: '#7f868f', herDark: '#23272e', herEdge: '#eef2f5', // the great ship: what looks up, a slab of another age, a hollow, the edge of a slab
-  hers: '#f1f4f6', hersToo: '#c2c9d1', hersMark: '#6fb4e6', // what she sends out: paler than she is, so that it is seen before her
+  hers: '#f1f4f6', hersToo: '#c2c9d1', hersSide: '#a3abb5', hersMark: '#6fb4e6', // what she sends out: paler than she is, so that it is seen before her
   him: '#96302d', himToo: '#74241f', himDark: '#1c0c0e', himEdge: '#f0a08c', // he, the same
   foe: '#c23c33', foeToo: '#8f2b26', foeMark: '#ffb59c',
-  lamp: '#ffdf9e', fire: '#fff2d2', // an open bay; an engine that burns, a shot
-  ice: '#a9c6d8', rock: '#8a8580', // rubble, and what drifts far off
+  bay: '#4d4c49', lamp: '#fff4dc', fire: '#fff2d2', // the floor of an open bay and the lamps round it; an engine that burns, a shot
+  ice: '#93b2c6', rock: '#8a8580', // rubble, and what drifts far off
 }
 /** how much of its color a face keeps: in a shadow, where it does not look up, and where it looks at the sun; and where the sun stands, for the eye: right, up, near */
 export const LIGHT = { shadow: 0.46, side: 0.50, sun: 1.12, from: [-0.46, 0.74, -0.49] }
