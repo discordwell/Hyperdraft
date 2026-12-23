@@ -200,7 +200,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   // The way she took, stop by stop.
   const road = ended === undefined ? [] : map.stops.filter((s) => s.been === "taken" || s.id === map.at).sort((p, q) => (p.row ?? 0) - (q.row ?? 0)).map((s) => s.id);
   const boss = ended?.by?.foe.startsWith("hunter_boss") === true;
-  const big = scrolls ? BEATER.phone : BEATER.desk;
+  const big = scrolls ? BEATER.phone : BEATER.desk, less = scrolls ? 0.7 : 1;
   const comesAt = (id: string): number => ended === undefined ? Math.max(0, Math.round(DOWN_MS * (chart.at(id).y / h - LIT) / (1 - LIT)) + 20) : ROAD_AT + Math.round((ROAD_MS * Math.max(0, road.indexOf(id))) / Math.max(1, road.length - 1));
   const wakes = pointed !== null && map.stops.find((s) => s.id === pointed)?.row === mapRows(map) - 1;
 
@@ -216,8 +216,8 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
       <div style={{ position: "absolute", left: 0, top: 0, width: w, height: h }}>
         {road.length > 1 && (
           <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
-            {([["var(--hot)", 17, 0.62], ["var(--paper)", 5, 1]] as const).map(([stroke, k, seen]) => (
-              <path key={k} data-road="" pathLength={1} d={road.slice(1).map((id, i) => thread(chart.way(road[i]!, id))).join("").replace(/(?<=.)M/g, "L")} fill="none" stroke={stroke} strokeWidth={scrolls ? k * 0.7 : k} opacity={seen} strokeLinecap="round" strokeLinejoin="round" />
+            {([["var(--hot)", 24, 0.36, 0, 0], ["var(--hot)", 9, 0.85, 0, 2], ["var(--paper)", 3, 1, 0, 3], ["var(--paper)", 2, 0.8, 8, 3], ["var(--paper)", 2, 0.8, -8, 3]] as const).map(([stroke, wide, seen, side, winds], n) => (
+              <path key={n} data-road="" pathLength={1} d={road.slice(1).map((id, i) => thread(chart.way(road[i]!, id), side * less, winds * less, n)).join("").replace(/(?<=.)M/g, "L")} fill="none" stroke={stroke} strokeWidth={wide * less} opacity={seen} strokeLinecap="round" strokeLinejoin="round" />
             ))}
           </svg>
         )}
