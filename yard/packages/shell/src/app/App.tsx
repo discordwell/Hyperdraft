@@ -379,12 +379,16 @@ function thingNow(thing: string): HTMLElement | null {
 /**
  * What becomes of the click of a press that ended a replay and goes on to `to`: it goes on where it landed on it, and
  * where the replay's end moved it from under the pointer (a hand laid out again as its last cards came) it is pressed
- * where it stands now.
+ * where it stands now. The control of the step that played is never pressed by it. Regression (a game's lead,
+ * 2026-12-23): END TURN drawn without its key while the foes' turn played went by its control's name, and a tap on it
+ * ended the next turn.
  */
-function landing(click: Event, to: { readonly thing: string }): boolean | (() => void) {
-  if (replayThing(click.target) === to.thing) return true;
-  const el = thingNow(to.thing);
-  if (el === null || !(click instanceof MouseEvent)) return false;
+function landing(click: Event, to: { readonly thing: string; readonly step: string | null }): boolean | (() => void) {
+  const straight = replayThing(click.target) === to.thing;
+  const el = straight ? (click.target as Element) : thingNow(to.thing);
+  if (el === null || (to.step !== null && el.closest("[data-action-key]")?.getAttribute("data-action-key") === to.step)) return false;
+  if (straight) return true;
+  if (!(click instanceof MouseEvent)) return false;
   // `detail` 1: a pointer's click, never a key's, which plays a card with one play at once.
   const { clientX, clientY } = click;
   return () => void el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX, clientY }));
@@ -453,7 +457,7 @@ export function App() {
   const kind = pageKindOf(s, route);
   const over = s.screen === "game" ? views.over(snap.model) : null;
   const Over = over?.view;
-  const intro = s.intro ? (store.game.words.intro ?? null) : null;
+  const intro = s.intro ? store.intro : null;
   const motionOn = s.settings.speed !== "instant" && s.settings.motion !== "reduced" && !(s.settings.motion === "system" && systemReduced());
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, motionOn);
@@ -624,7 +628,13 @@ export function App() {
           swallowClick.current = true;
           return;
         }
-        if (!store.interceptsInput()) return;
+        const step = store.lastStep()?.key ?? null, came = from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME;
+        if (!store.interceptsInput()) {
+          // The still moment after it takes what the replay itself took: a card, and what the press came to.
+          const thing = e.button === 0 && store.isInert() ? replayThing(e.target) : null;
+          if (thing !== null && mouseGoesOn(thing, step, came)) store.goOn();
+          return;
+        }
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
         // Nor are the game's wiki, the Rules control that opens it (one press away at any moment), the first fight's guide
@@ -633,8 +643,7 @@ export function App() {
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
           const thing = e.button === 0 ? replayThing(e.target) : null;
-          const step = store.lastStep()?.key ?? null;
-          if (thing !== null && mouseGoesOn(thing, step, from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME)) {
+          if (thing !== null && mouseGoesOn(thing, step, came)) {
             // The replay is at its end under this press, which goes on as any other does: it may lift the card it is on.
             store.skipToEnd();
             store.goOn();
@@ -642,7 +651,7 @@ export function App() {
             swallowReleaseClick(window, (click) => {
               const t = onward.current;
               onward.current = null;
-              return t !== null && t.pointerId === e.pointerId ? landing(click, t) : replayThing(click.target) === thing;
+              return t !== null && t.pointerId === e.pointerId ? landing(click, t) : landing(click, { thing, step }) === true;
             });
             return;
           }
@@ -673,7 +682,7 @@ export function App() {
           if (goes !== false) store.goOn();
           return goes;
         });
-        replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, thing: replayThing(e.target), step: store.lastStep()?.key ?? null };
+        replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, thing: replayThing(e.target), step };
       }}
       onPointerMoveCapture={(e) => {
         // A press that moves is a drag, and its click presses nothing in another place.

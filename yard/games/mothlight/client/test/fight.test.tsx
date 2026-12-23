@@ -10,7 +10,7 @@ import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { stakeOf } from "../lantern.tsx";
 import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
-import { endingOf } from "../fight.tsx";
+import { endingOf, laysBack } from "../fight.tsx";
 import { encounterOf, marksOf } from "../table.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
@@ -175,6 +175,18 @@ it("keeps saying on End turn what a card let go of leaves, while it is seen to l
   expect([held.would, lands.would, stands.would]).toEqual([true, false, false]);
   expect([lands.cost.short, stands.cost.short]).toEqual([held.cost.short, held.cost.short]);
   expect(says({ shown: was, obs: was }).cost.short).not.toBe(held.cost.short);
+});
+
+// From film, 2026-12-23: with 7 health left a Cocoon was lifted, End turn said "−5 health", and the press on it ended the turn without the card: 11 health, and the run.
+it("ends no turn by a press on words that count a card still in hand: the card is laid back, and End turn says what is", () => {
+  const state = room(["fold", "fold", "salt"]), obs = client.engine.observe(state), m = { shown: null, obs } as unknown as Parameters<typeof endingOf>[0], enc = encounterOf(obs)!;
+  const press = (goes: string[]) => {
+    const did: string[] = [], says = endingOf(m, enc, goes);
+    laysBack(says, () => did.push("laid back"))({ preventDefault: () => did.push("no press"), stopPropagation: () => did.push("no turn ended") } as never);
+    return did;
+  };
+  expect(press(["play:1"])).toEqual(["no press", "no turn ended", "laid back"]);
+  expect(press([])).toEqual([]);
 });
 
 // From film, 2026-12-23: a Cocoon held over the sea showed nothing, and End turn still said what the turn would cost without it.

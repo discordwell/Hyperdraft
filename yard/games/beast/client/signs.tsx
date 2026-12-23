@@ -15,6 +15,7 @@ import { TIMES as TOO_MANY_TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { TIMES as CAUGHT_TIMES } from "../mechanics/cage/foes/scp_106.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
+import { BarOff } from "./black-bar.tsx";
 import { ZONE, dueOf, handUp, lostBy, worksOf, thingFigure } from "./shape.tsx";
 import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -561,6 +562,8 @@ export const makes = (works: Works, dial: string | null, lost: boolean): MadeSig
 /** Where the doors of its two booths are in its figure's box (skin/elites2.ts), how wide a card in one is, and the foot of the box, where a tag hides neither door nor dial. */
 const DOORS = { left: 0.142, right: 0.825, y: 0.7, w: 0.2, foot: 0.9 } as const;
 const COMES_OUT_MS = 1250;
+/** Its card made better has a black bar on, that goes as the card stands before the door: so long from its start (black-bar.tsx). */
+const BAR_OFF_MS = 430;
 /** It is on its way back from its hits as it works. */
 const HOME_AGAIN_MS = 120;
 /** A made card comes out of the door, stands before it to be read, and goes to the discard pile; one that is gone comes apart where it stands. */
@@ -630,7 +633,10 @@ function ComesOut(props: { readonly made: NonNullable<CageTold["made"]>; readonl
     <span data-came-out={String(made.card)} data-made-as={made.kind} role="img" aria-label={`${card.name}: ${MADE[made.kind].line}`}>
       {!still && <style>{COMES_OUT}</style>}
       {Array.from({ length: n }, (_, i) => (
-        <span key={i} aria-hidden="true" style={place(at, { zIndex: "var(--z-live)", pointerEvents: "none", ...one(i) })}>{card.drawn}</span>
+        <span key={i} aria-hidden="true" style={place(at, { zIndex: "var(--z-live)", pointerEvents: "none", ...one(i) })}>
+          {/* One it has made better has its black bar on as it comes out, and the bar comes off as it stands to be read. */}
+          {made.kind === "refines" && !still ? <BarOff w={card.w} h={card.h} after={BAR_OFF_MS} rate={1}>{card.drawn}</BarOff> : card.drawn}
+        </span>
       ))}
       <span aria-hidden="true" style={place({ x: Math.min(from.x - 80 * u, stage.x + stage.w - 164 * u), y: at.y - 24 * u, w: 160 * u, h: 34 * u }, { zIndex: "var(--z-live)", display: "flex", justifyContent: "center", pointerEvents: "none", ...(still ? {} : { animation: `beast-made-tag ${COMES_OUT_MS}ms linear ${HOME_AGAIN_MS}ms both` }) })}>
         <Tag faint={false} u={u}>{MADE[made.kind].tag}</Tag>

@@ -14,7 +14,7 @@ import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS, nextOf, runsFor } from "./beasts/loy.ts";
 import type { At, Beasts, Coming, DeedOf, Own, RuleOf, S, Table } from "./beasts/own.ts";
-import { ASIDE, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, might, pick, say, shows, unit, yourTurn } from "./beasts/own.ts";
+import { ASIDE, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, might, pick, plates, say, shows, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS } from "./beasts/wood.ts";
 import type { Fight } from "./moult.ts";
@@ -212,7 +212,7 @@ function climbed(es: EncSim, s: S, gave: number): void {
   for (const { uid, n } of sips(es, s, gave)) {
     const e = enemyByUid(es, uid)!;
     changeStacks(es, PLAYER, "grit", -n);
-    might(es, e, n);
+    might(es, e, n, "drinks");
     emitMech(es, MOULT, "drinksDeep", n, () => `Takes ${n} of your Might.`, { foe: uid });
   }
   s.beasts.glued = [];
@@ -479,7 +479,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
         delete s.beasts.brokenBy;
         if (es.enc.turn === 1) askAll(es, s, (rule, r, a) => rule.begins?.(a, r));
         const { from, n } = drags(es);
-        if (es.enc.turn >= from) for (const e of [...es.enc.enemies]) if (!young(es, e)) might(es, e, n);
+        if (es.enc.turn >= from) for (const e of [...es.enc.enemies]) if (!young(es, e)) might(es, e, n, "drags");
         // What Leaking took of it as it was about to act.
         askAll(es, s, (rule, r, a) => { rule.hurt?.(a, r, null); rule.turn?.(a, r); });
         show(es, s);
@@ -490,7 +490,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       blockComing: (es, s, n) => {
         const by = rooted(es, s);
         if (by === null) return m.hooks.blockComing?.(es, s, n) ?? n;
-        addBlock(es, unit(by), n);
+        plates(es, by, n, "roots");
         return 0;
       },
       blockGained: (es, s, n, by) => {

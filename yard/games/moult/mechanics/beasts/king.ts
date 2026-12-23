@@ -5,7 +5,7 @@ import { actionId, addBlock, applyStatus, changeStacks, dealHit, defOf, defeatEn
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, isRest, nameOf, nextBlow, pick, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, isRest, mends, nameOf, nextBlow, pick, plates, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -54,7 +54,7 @@ function tears(a: At, of: string): void {
   const [left, two] = others(a, of);
   if (a.mine.in || left === undefined || two !== undefined || a.e.hp <= 0) return;
   say(a, "tears", 1, "Tears the other in two.");
-  healEnemy(a.es, left.uid, left.maxHp);
+  mends(a.es, left, left.maxHp, "pair");
   comeIn(a.es, of);
 }
 
@@ -163,14 +163,14 @@ export const KING: Table<KingRule> = {
       const next = a.order(1), { n, times } = a.hitsNext();
       return [
         ...(seesYou(a, r) ? [{ id: "sees", name: "Sees you", says: "Its run does double." }] : []),
-        { id: "next", name: "Next turn", says: next === r.on ? "It stops to look." : `Runs you down ${n}, ${times} times.` },
+        next === r.on ? { id: "next", name: "Looks next turn", says: "It stops to look." } : { id: "next", name: "Runs next turn", says: `Runs you down ${n}, ${times} times.` },
       ];
     },
   },
   doors: {
     words: { name: "Is the door", says: (r) => `While it is open, one hit of ${r.least} or more shuts it until its next move: ${r.shell} Shell and no blow. You cannot hit anybody behind it, and no hit takes it below a quarter.` },
     // It puts up again what she has knocked off it.
-    turn: (a, r) => void (shows(a.e) === r.on && addBlock(a.es, unit(a.e), r.shell - a.e.block)),
+    turn: (a, r) => void (shows(a.e) === r.on && plates(a.es, a.e, r.shell - a.e.block, r.is)),
     bars: (a, r) => shows(a.e) === r.on,
     // flat: it was open, and a hit has shut it.
     shutNow: (a) => a.mine.flat,
@@ -181,7 +181,7 @@ export const KING: Table<KingRule> = {
       a.mine.flat = true;
       showMove(a.es, a.e.uid, actionId(r.on));
       say(a, "shuts", r.shell, "Shuts.");
-      addBlock(a.es, unit(a.e), r.shell - a.e.block);
+      plates(a.es, a.e, r.shell - a.e.block, r.is);
     },
     acted(a) {
       // The blow it was kept from is still to come.
@@ -257,7 +257,7 @@ export const KING: Table<KingRule> = {
   roots: {
     words: { name: "Needs a body", says: (r) => `If Sir Aubrey dies first it grows into you: ${r.n} a turn, past Shell, and ${r.more} more each time. Shell you would gain goes on it, and you cannot moult. Kill it before turn ${r.ripe} and it bursts over you, wherever it is.` },
     live: true,
-    begins: (a, r) => addBlock(a.es, unit(a.e), r.shell),
+    begins: (a, r) => plates(a.es, a.e, r.shell, r.is),
     put: (a) => (a.mine.in ? "feeds" : null),
     roots: (a) => a.mine.in,
     mourns(a, r, fallen) {
@@ -386,7 +386,7 @@ export const KING: Table<KingRule> = {
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {
     words: { name: "The suit", says: () => "While the suit has Shell, you cannot reach the lords inside it. Without, you can." },
-    begins: (a, r) => addBlock(a.es, unit(a.e), r.shell),
+    begins: (a, r) => plates(a.es, a.e, r.shell, r.is),
     takes: (a, _r, n) => Math.min(n, a.e.block),
     open: (a) => a.e.block > 0,
     bars: (a) => a.e.block > 0,
@@ -447,7 +447,7 @@ export const KING_DEEDS = {
       if (now === 0) return say(a, "still", 0, null);
       say(a, "eatsShell", now, "Eats the empty one.");
       defeatEnemies(a.es, empties(a).map((e) => e.uid), "fled");
-      addBlock(a.es, unit(a.e), now);
+      plates(a.es, a.e, now, "climbsOut");
       changeStacks(a.es, unit(a.e), "exposed", -a.e.statuses.exposed);
     },
   },

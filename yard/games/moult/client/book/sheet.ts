@@ -44,7 +44,7 @@ export function bookCss(b: Book): string {
 
   const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, .m-large, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
   /** The one way on of a page. */
-  const MAIN = ".m-way.m-main, .m-spread > .m-more, .m-take.m-take:not(:disabled)";
+  const MAIN = ".m-way.m-main, .m-take.m-take:not(:disabled)";
   return `
 ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; }
 .b-leaf { position: absolute; background: ${at(b.vellum)}; overflow: hidden; }
@@ -91,7 +91,6 @@ button[data-control="end-turn"], button[data-control="moult"], button[data-contr
 button[data-control="undo"] { background: ${b.initial.junk}; }
 ${MAIN} { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; }
 ${MAIN.split(", ").map((s) => `${s}:hover:not(:disabled)`).join(", ")} { background: ${b.initial.skill}; color: ${INK.flake}; border-image: ${panelOver}; }
-.m-many { background: ${INK.flake} ${at(b.vellum)}; border-image: ${line}; }
 button[data-control="end-turn"]:hover:not(:disabled), button[data-control="moult"]:hover:not(:disabled), button[data-control="undo"]:hover:not(:disabled) { border-image: ${panelOver}; }
 button[data-control="end-turn"]::first-letter, button[data-control="undo"] > span::first-letter { text-transform: uppercase; }
 button[data-control="undo"] > span { display: block; }
@@ -122,7 +121,7 @@ button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${fra
 .card.card.card .card-cost { flex: none; width: 36px !important; height: 36px !important; display: inline-grid !important; place-items: center; padding: 0 !important; line-height: 1 !important; color: ${INK.flake}; font-size: 29px !important; border-radius: 0; border-image: ${frame([[ink, 1.6], ["none", 1.8], [INK.flake, 1]])}; }
 .card.card.card[data-rarity="rare"] .card-cost { border-image: ${frame([[ink, 1.6], [gold, 3.2], [ink, 0.8]])}; }
 .card.card.card .card-cost[data-playable="false"] { opacity: 1; background: ${INK.line} !important; }
-.card.card.card.card > div > .card-window { overflow: hidden !important; max-height: min(var(--row, 999px), 64cqw); color: ${ink} !important; }
+.card.card.card.card > div > .card-window { overflow: hidden !important; max-height: 64cqw; color: ${ink} !important; }
 /* Its frame is drawn over the picture. */
 [data-region="rack"] > span { opacity: .42 !important; }
 .card.card .card-window::after { content: ""; position: absolute; inset: 0; border-image: ${frame([[ink, 1.6]])}; pointer-events: none; }

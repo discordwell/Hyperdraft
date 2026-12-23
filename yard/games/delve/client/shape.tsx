@@ -1067,9 +1067,10 @@ export type Look = {
 
 /**
  * The course's turn of a state: null off a fight's player turn (turn.tsx). Reads the state; writes nothing. "forecast"
- * leaves out where each card may be put, for a row a hand only holds a card over.
+ * leaves out where each card may be put, for a row a hand only holds a card over. `made`: the observation already made
+ * of `inner`, so it is made once.
  */
-export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[], reads?: "all" | "forecast") => CourseTurn | null;
+export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[], reads?: "all" | "forecast", made?: Observation) => CourseTurn | null;
 
 
 /** What the stage stands now (Views.stage): Wren, each foe that has come in, each told arrival waiting past the light. */
@@ -1079,7 +1080,7 @@ export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;
 export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
 /** The run bar on every page: health, gold, ore carried and the deck. A page places it at `rect`. */
-export type TopBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect };
+export type TopBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect; };
 
 /** The forge's offers on a page between fights (`BoardView.hub`, `RewardView.hub`): each a control with its key. */
 export type Forge = readonly HubView[];

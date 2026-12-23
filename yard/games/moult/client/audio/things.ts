@@ -135,6 +135,8 @@ export const THINGS = {
   // An upgrade made while she looks on (cues.ts REWRITTEN): the old words come off, the new go on, and gold is laid on the frame.
   "knife": fx(310, -8, 2, (t) => { for (const [at, dur, a] of [[0, 0.075, 0.9], [0.085, 0.07, 0.8], [0.165, 0.085, 1]] as const) scrape(t, at, dur, a); }),
   "pen": fx(520, -8, 2, (t) => { for (const [at, dur, a] of [[0, 0.05, 0.7], [0.07, 0.04, 0.6], [0.13, 0.08, 0.8], [0.235, 0.04, 0.6], [0.29, 0.14, 1]] as const) quill(t, at, dur, a); }),
+  /** It goes to and fro through an entry that is taken out of the deck (pages/strikes.ts, times.ts CUTS). */
+  "pen.strikes": fx(260, -8, 2, (t) => { for (let i = 0; i < 4; i++) quill(t, (i * CUTS.cut) / 4000, CUTS.cut / 4400, 0.8 + 0.07 * i); }),
   /** The run goes by under the quill on the last page (pages/run.tsx, times.ts DRAWS `passes`): three of these, one on another's heels, and a press leaves out what is not begun. */
   "pen.runs": fx(960, -10, 3, (t) => {
     for (let at = 0; at < 0.76;) {
