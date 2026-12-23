@@ -98,7 +98,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
   const stands = (p: Spot, key: string): void => { s.pos.set(key, { x: p.x, y: p.y, vx: 0, vy: 0, shake: 1, seen: now }); };
   const lunge = (key: string | null | undefined, to: Spot, how: number): void => { const q = s.pos.get(key ?? ""); if (q !== undefined) { q.vx = (to.x - q.x) * how; q.vy = (to.y - q.y) * how; } };
   const ribAt = typeof e.rib === "number" ? e.rib : null, rib = ribAt === null ? null : s.rib(ribAt), wound = ribAt === null ? undefined : v.wounds[ribAt];
-  const open = (left: number): void => { if (wound === undefined || ribAt === null) return; wound.n = left; s.her.wound(ribAt, gape(left)); };
+  const open = (left: number): void => { if (wound === undefined || ribAt === null) return; wound.n = left; s.her.tell({ wounds: { [ribAt]: gape(left) } }); };
   switch (e.t) {
     case "throw": { const b = at(e.to ?? ""); lunge(id, b, 9); s.enters(e.to ?? "", at(id), null, 0.16); s.add({ k: "beam", a: at(id), b, n: 4, color: "#f0ddd2", from: now, life: 0.34 }); s.add({ k: "bits", x: b.x, y: b.y, n: 18, color: "#f8f4ec", from: now + 0.24, life: 0.7, seed: b.x }); break; }
     case "strike": lunge(e.arm, at(e.to ?? ""), 14); break;
@@ -142,7 +142,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
       if (rib === null || ribAt === null) break;
       const through = e.t === "wound", to = through ? rib : s.front(ribAt); if (!seen.has(e)) s.marks(e.by ?? "", { x: to.x, y: to.y - 34 * z }, "#ffb3a5");
       if (s.bursts(e.by ?? "")) { bits(to, "#ffb27a", 26); s.add({ k: "ring", x: to.x, y: to.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); }
-      if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 16); say(rib, `+${n}`, "#ff7a68", 58); s.jolt(Math.min(1, 0.3 + n / 18)); s.her.hit(rib, Math.min(1.4, 0.3 + n / 12)); }
+      if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 16); say(rib, `+${n}`, "#ff7a68", 58); s.jolt(Math.min(1, 0.3 + n / 18)); s.her.tell({ struck: { at: rib, how: Math.min(1.4, 0.3 + n / 12) } }); }
       else { if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", 44); } s.shake(id, 1); bits(to, "#e8dccb", 9); }
       break;
     }

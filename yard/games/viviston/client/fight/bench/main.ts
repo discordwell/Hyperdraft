@@ -9,8 +9,8 @@ import { rules } from "../rules.ts";
 import { painted } from "../../art.ts";
 import { STARTER_BODY } from "../../start.ts";
 import { boxPart, partsOf } from "../../her.ts";
-import { createShip } from "../../ship.ts";
-import type { Ship } from "../../ship.ts";
+import { body as made } from "../../ship.ts";
+import type { Her } from "../../ship.ts";
 import { realFight } from "./real.ts";
 import { toy } from "./toy.ts";
 
@@ -21,15 +21,16 @@ function toyFight(): ReturnType<typeof realFight> {
   const before: Fight[] = [];
   return { see: () => s, legal: () => toy.legal(s), crates: s.things.filter((t) => t.kind === "crate").length, act(key) { const r = toy.step(s, key); if (key === "end") before.length = 0; else before.push(s); s = r.state; return r.events as readonly Ev[]; }, back() { const b = before.pop(); if (b === undefined) return false; s = b; return true; } };
 }
-let see = game.see(), ship: Ship | null = null, lifted: readonly string[] = [];
+let see = game.see(), ship: Her | null = null, lifted: readonly string[] = [];
 const body = { ...STARTER_BODY, containers: game.crates, racks: 16 };
 const parts = () => partsOf(body).map((p) => (lifted.includes(p.id) ? { ...p, hurt: 0.97 } : p));
 const phone = (): boolean => innerWidth < 1000;
-if (q.get("her") !== "0") { ship = createShip($("her"), { quality: "high", still: q.has("still") }); void ship.set(parts()); ship.arms(false); ship.view({ from: "side", zoom: 0.8 / 0.86, x: 0, y: (phone() ? 0.54 : 0.57) - 0.5 }); }
+const stands = (): void => void ship?.tell({ view: { is: "whole", at: { x: innerWidth * 0.5, y: innerHeight * (phone() ? 0.54 : 0.57) }, long: innerWidth * 0.8 } });
+if (q.get("her") !== "0") { ship = made.make($("her"), { quality: "high", still: q.has("still") }); void ship.tell({ parts: parts(), hang: false }); stands(); }
 let played: { n: number; key: string; events: readonly Ev[] } | null = null, began: number | null = null, before = see;
 const board = mount($("layers"), $("page"), {
   rules: q.has("real") ? rules : toy, calm: q.has("still"), say: () => undefined, city: painted("sky/viviston-far"),
-  her: { coming: () => document.querySelector<HTMLElement>("canvas[data-her]")?.dataset["her"] === "coming", place: (id) => { const p = ship?.place(id); return p === undefined || p.r === 0 ? null : p; }, wound: (r, how) => ship?.wound(r, how), hit: (at, how) => ship?.hit(at, how), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), paint: (id) => ship?.paint(id) ?? null, canvas: () => document.querySelector("canvas[data-her]"), under: (x) => ship?.under(x) ?? null, lifted: (ids) => { lifted = ids; void ship?.set(parts()); } },
+  her: { coming: () => ship?.coming() ?? false, place: (id) => ship?.place(id) ?? null, tell: (what) => void ship?.tell(what), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), paint: (id) => ship?.paint(id) ?? null, canvas: () => ship?.canvas() ?? null, under: (x) => ship?.under(x) ?? null, arms: made.arms, lifted: (ids) => { lifted = ids; void ship?.tell({ parts: parts() }); } },
   act(key) {
     before = see;
     const events = game.act(key), ms = lasts(events);
@@ -40,8 +41,8 @@ const board = mount($("layers"), $("page"), {
 });
 const show = (at: Fight): void => board.show({ see: at, next: see, played, clock: () => (began === null ? null : performance.now() - began), legal: new Set(began === null ? game.legal() : []) });
 const size = (): void => board.size(innerWidth, innerHeight, phone() ? 40 : 54 * (innerWidth / 1728), phone());
-addEventListener("resize", () => { ship?.view({}); size(); }); size(); show(see);
-see.wounds.forEach((w, r) => ship?.wound(r, w.n === 0 ? 0 : Math.min(1, 0.28 + w.n / 22)));
+addEventListener("resize", () => { stands(); size(); }); size(); show(see);
+void ship?.tell({ wounds: { ...see.wounds.map((w) => (w.n === 0 ? 0 : Math.min(1, 0.28 + w.n / 22))) } });
 $("end").onclick = () => board.stage.end();
 $("undo").onclick = () => { if (began === null && game.back()) { see = game.see(); played = null; show(see); } };
 /** Every part grown every way, as its words stand under one of so many hands in this window: those not said whole, and those of which not one sentence has room. */

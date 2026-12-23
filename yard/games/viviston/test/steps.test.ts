@@ -16,7 +16,7 @@ import { tongue } from "../content/game.ts";
 import { PART_IDS } from "../wiki/pages.ts";
 import { ask, board, events, press } from "./board.ts";
 
-vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS }));
+vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS, body: { high: 0.37, rise: () => 0 } }));
 
 /** Every text that stands on a card, with whose it is. */
 const texts: readonly (readonly [string, string])[] = [

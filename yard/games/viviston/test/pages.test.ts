@@ -22,7 +22,7 @@ import { PART_IDS } from "../wiki/pages.ts";
 import { tongue } from "../content/game.ts";
 
 // Her list of parts needs the kinds and not the drawing, which wants a browser.
-vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS }));
+vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS, body: { high: 0.37, rise: () => 0 } }));
 
 const start = run.observe(run.newRun({ seed: 3, difficulty: "hard" }));
 
