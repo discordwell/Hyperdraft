@@ -119,6 +119,11 @@ export type Engine<G extends GameShape> = {
   /** The variant a state plays, or null for the default. */
   variantOf(state: StateOf<G>): string | null;
   observe(state: StateOf<G>): ObsOf<G>;
+  /**
+   * `observe` without what each action would do from there, where that is a good part of its work: for a check that steps
+   * through many states and reads what `facts` give of each (the sweep). Absent, it reads `observe`.
+   */
+  counted?(state: StateOf<G>): ObsOf<G>;
   legal(obs: ObsOf<G>): readonly Legal<G>[];
   /** One action by its key, read again against the state: the new state and the step's whole log, or why not. */
   step(state: StateOf<G>, key: ActionKey): Stepped<G> | Refused;

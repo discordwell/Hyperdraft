@@ -86,8 +86,12 @@ const LINE_TO = 0.7;
 const EDGE = 16;
 const GAP = 12;
 const PLATE_W = 210;
-/** A foe's part of the stone in a crowd, while there is room for every one: three figures of health, and a bar as long as the next one's. */
-const PLATE_HOLDS = 158;
+/**
+ * The least a foe's part of the stone is wide where a crowd stands close: three figures of health and a landing's sign in
+ * three rows (line.tsx `LAND_SIGN`). At 158 the parts of three men before the Pay Wagon spread so far that the third man's
+ * sign stood under the Wagon and read as its own (2026-12-23).
+ */
+const PLATE_HOLDS = 118;
 /**
  * The stone is hers up to here and theirs from here on, as a share of the width: the same all through a fight, whoever
  * falls or comes in. On a page too narrow for both, five of them stand beside each other first; where a place stands one
@@ -180,12 +184,13 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 // ---- the layout ---------------------------------------------------------------------------------------------------------
 
 /** A drawing's reach either side of its feet, as shares of its height (spans.ts, measured as the stage measures it). */
-const WIDEST: Span = { left: 0.5, right: 0.5 };
-export const spanOf = (art: string): Span => SPANS[figureId(art) ?? ""] ?? WIDEST;
+type Reach = Pick<Span, "left" | "right">;
+const WIDEST: Reach = { left: 0.5, right: 0.5 };
+export const spanOf = (art: string): Reach => SPANS[figureId(art) ?? ""] ?? WIDEST;
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
-export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
+export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
   const span = spanOf(look.figureArt(f.enemy));
   return f.apart === true ? { ...span, left: span.left + APART } : span;
 };

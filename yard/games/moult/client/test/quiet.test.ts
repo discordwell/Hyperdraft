@@ -12,7 +12,8 @@ let heard: string[] = [], inHand = false;
 const beast = { isConnected: true, closest: () => (inHand ? {} : null), dispatchEvent: (e: Event) => void heard.push(e.type) };
 vi.stubGlobal("PointerEvent", Told);
 vi.stubGlobal("window", { addEventListener: (type: string, f: (e: object) => void) => hears.set(type, f) });
-vi.stubGlobal("document", { elementFromPoint: () => beast });
+const page: { turnTo?: string } = {};
+vi.stubGlobal("document", { elementFromPoint: () => beast, documentElement: { dataset: page } });
 vi.useFakeTimers();
 const { quiet } = await import("../stage/quiet.ts");
 
@@ -38,4 +39,9 @@ it("does not answer one that has lain still", () => {
 });
 it("does not answer one over the hand", () => {
   expect(turn(() => { inHand = true; moves(300); })).toEqual([]);
+});
+// A tip stood open over a foe as the fight began: the hand had stirred on the mouse while the leaf still turned (a player, 2026-12-23).
+it("does not answer one that was moved only while the leaf still turned", () => {
+  expect(turn(() => { page.turnTo = "fight"; moves(300); delete page.turnTo; })).toEqual([]);
+  expect(turn(() => { page.turnTo = "fight"; moves(300); delete page.turnTo; moves(320); })).toContain("pointermove");
 });
