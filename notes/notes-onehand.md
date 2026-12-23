@@ -147,3 +147,4 @@ harness: Hand.tsx:526 the row is as long as its cards, not as its `spots`: an em
 - harness: ui/card/name.ts phoneNameSteps(narrow, words, 16): one step left on a narrow face, steps.at(-2) is undefined and Card throws; no title of two lines at 16. Wanted: two lines at the least itself, never fewer than two steps. Ours until then: client/hand.tsx `Names`.
 - One fight with a finger, filmed at 8838abdf8d: ~/play/onehand/finger/fight.webm, sheet.jpg (two fights, 0 faults).
 - Tools new: ~/play/onehand/{faces,undonames}.ts, land.sh. 5344 is stopped, ~/wt/onehand-old is removed, 5342 stays up.
+- 14:05 letters mended on a phone what my 18 px marks broke (163 of 320 faces at eight cards); check faces.browser.ts --phone too, always.

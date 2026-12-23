@@ -36,3 +36,12 @@ Next: bosses' longer ends (Broadbill one long furrow, Glim's light out and the w
 - No headline (REWARD, KEEPSAKE plates go; region aria-label stays). PASS / LEAVE lower right in END TURN's band. Keepsakes (hard, boss): lie before him in the sand, same water; others of beaten.ts `who` (pack, barrel) as extra figures.
 - "won" turn: nothing moves but the hand going down; her gang fades. goesDown/wonTurn's carrying goes.
 - Files: reward.tsx (Reward, Won, cardsUnder), lying.tsx (also the Treasure: keep that place), turns-won.ts, skin/stops/fallen.ts + beaten.ts (what is then unused goes), beaten-at.ts, homing.tsx comesOut (catch from him to the net: keep).
+
+## 14:25 PIECE 4 (who comes along), built, before landing
+- reward.tsx `Won`, stilled.tsx (the hunt's own canvases go on), board/left.ts (what a hunt leaves), turns-won.ts. The Treasure keeps lying.tsx.
+- Mended on the way: her ink arm went black in any hunt where she let it down (skin/cephalopods.ts, art/skin.test.ts holds it); `data-line="said"` took the line's name in a page's turn, so the turn after those two hunts was dropped (turns.ts); a card taken while the catch still swam was seen twice (homing.tsx: one host `data-aloft`).
+- The shell holds presses 300 ms after a replay the player did not start; a cut's own 300 ms before that lets them through. So from 0.3 to 0.6 s after the cards stand a press does nothing. Not mine to change (App.tsx, store.ts holdInert).
+- turns.browser.ts is red on a busy worker with and without this change (600 ms).
+- Stranger, one glance: won, take one of three, PASS for none: right on both stills. Unsure: "15 catch" a cost or a gain; LEAVE: none, or go on.
+
+## 14:30 LANDED bd814a593d piece 4. Next, from the coordinator (14:20): (1) the view that goes down to the beaten one stands still 0.27 s at its start; (5) a boss's second sentence (OwnRule in board/water.tsx) fades in only once her cards are dealt, in the space kept for it, both at once with MOTION off.

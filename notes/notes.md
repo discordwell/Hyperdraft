@@ -306,3 +306,6 @@
 - 14:02 Link 42 up: 3d4192044b, the turn to the map without a jolt (smooth), pairs at 12, no one sent home by mistake (choices).
 - 14:04 Lane bar2 begun: the game marked again by docs/yard/BAR.md on the head of pelagic/screen, on w3.
 - 14:11 Lanes letters and octopus are done (every word at 16 px on a desk outside hands of nine and more; PRACTISE; Maren's rim). letters' own weak point: with seven cards 126 of 322 faces have a picture under a third of the card; on a phone hand names are 11 to 12 px.
+- 14:21 Link 43 up: 5e1f7eb8e6: Maren's rim, phone hand clear, UNDO, the mana row (mended by me). Lane onehand is done: two hunts by finger filmed (critic's point 5).
+- 14:34 Link 44 up: e015c85c95. The fifth piece of the frame is in (lane ends, bd814a593d): all five pieces are up. With it keepsakes that reach what they change (works; held ten minutes for a wrong number at Herring Ball, "-8/0", mended 7689610b45 with a test), START sooner on a slow line (smooth), PASS says +15 catch (mine).
+- 14:35 A stranger plays link 44 from start to end by mouse (own copy of the build on 5333, notes ~/play/stranger/notes.md).

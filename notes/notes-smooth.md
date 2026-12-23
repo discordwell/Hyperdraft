@@ -39,3 +39,8 @@ Tool: ~/play/smooth/cost.ts (a copy of the pages' scenes in it). Page: see below
 
 - 1 LANDED 9e8741f226. Tools: ~/play/smooth/turn.ts (five turns each), dear.ts, cur.ts (currents pixel for pixel), WK=w2|w3 ~/play/smooth/w3.sh LOG 'cmd', sync.sh lays my tree on the workers for the repo's checks.
 - 2: true measure is ~/play/smooth/first.ts (no hooks; needs gz.mjs on 5872, w3.sh starts it): g0: NEW RUN 0.26, asked 1.0, script 8.2, story's words 8.5, its picture 16.0 (three 128 KB comes before deep 415 KB). Plan: split deep.ts so that the story's picture comes first; run pages behind the title; engine 292 KB gz stands in the first script.
+
+## 14:25 order from the lead (after START on a slow line)
+1. A boss's shadow in the dark: its first half second is only three pictures, in both takes (link 40 filmed on a real machine). Find what the page does then (his figure drawn large the first time, the water's colours, shaders) and do it ahead, while the map rests on the stop before him, or in the dark itself.
+Then the list is through: say so on the board.
+START so far: branch pelagic/smooth, parts PAGES, STORY, DRAWINGS, DEEP in client/later.tsx; first script 601 -> 540 KB; measured by ~/play/smooth/first.ts (g0 before, g4 now).
