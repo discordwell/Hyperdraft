@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameEvent, MapView, Observation, RewardView, Words } from "@yard/core";
-import { mapLines, narrate, renderObservation } from "../src/index.ts";
+import { mapLines, narrate, renderObservation, spokenName } from "../src/index.ts";
 import { copy, encounterObservation, uid } from "./fixtures.ts";
 
 /** The hand-written fight (fixtures.ts) under words of its own. */
@@ -133,6 +133,24 @@ describe("the used-up pile (ask beast T5-used-up-pile)", () => {
     const plain = { ...fight(), words: { ...fight().words!, exhaust: undefined } } as never;
     expect(pile(renderObservation(plain))).toMatch(/ Exhausted: \d+\./);
     expect(pile(renderObservation(fight({ exhaust: "Used up" })))).toMatch(/ Used up: \d+\./);
+  });
+});
+
+// Regression (2026-12-23): The Beast's cards are used up, and its choice of cards to use up still said "exhaust".
+describe("a choice of cards to use up", () => {
+  const asked = (words: Partial<Words>, own?: { readonly pick: string; readonly done: string }) => {
+    const o = fight(words), card = o.screen.window[0]!.uid;
+    const at = { ...o, screen: { ...o.screen, pending: { choice: "exhaustFromHand", remaining: 2, ...(own === undefined ? {} : { own }) } }, legal: [{ key: "a", action: { t: "chooseCard", card } }, { key: "b", action: { t: "doneChoosing" } }] } as never;
+    return { names: ["a", "b"].map((k) => spokenName(at, k)), line: renderObservation(at).split("\n").find((l) => l.startsWith("Choose up to"))! };
+  };
+  it("is said as using up where the game has a word of its own for it, and as the chassis says it where it has none", () => {
+    const its = asked({ exhaust: "Used up" }), chassis = asked({ exhaust: undefined as never });
+    expect(its.names[0]).toMatch(/^Use up /);
+    expect(its.names[1]).toBe("Use up no more");
+    expect(its.line).toBe("Choose up to 2 cards of your hand to use up.");
+    expect(chassis.names[1]).toBe("Exhaust no more");
+    expect(chassis.line).toBe("Choose up to 2 cards of your hand to Exhaust.");
+    expect(asked({ exhaust: "Used up" }, { pick: "discard", done: "discard no more" }).names[1]).toBe("Discard no more");
   });
 });
 
