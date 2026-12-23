@@ -51,3 +51,4 @@
 .tb-ghost[data-to]:not([data-to=''])::before{content:attr(data-to);position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;font:600 14px/1 Barlow;color:#14203a;background:#fff;border-radius:5px;padding:6px 9px;z-index:1}
 .tb:not(.phone):has(.tb-hand .card:is(:hover,.up)) .tb-first,.phone .tb:has(.tb-hand .card.up) .tb-first,.tb.phone:has(.tb-hand .card.up) .tb-first{visibility:hidden} /* a card that is looked at stands over the line */
 .phone .tb-first{max-width:580px;box-sizing:border-box;text-align:center;text-wrap:balance} /* never under Undo */
+.tag.chip.empty{background:#0b1424a6}.tag.chip.empty i{color:#b9c6dc}.tag.chip.empty button{pointer-events:auto;font:600 14px/1 Barlow;padding:5px 9px;min-height:26px;border-radius:4px;border:1px solid #ffd48a;background:#1a2a44;color:#ffd48a;cursor:pointer}.phone .tag.chip.empty button{font-size:11px;padding:5px 7px}

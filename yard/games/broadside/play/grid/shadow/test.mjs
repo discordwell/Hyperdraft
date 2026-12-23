@@ -179,8 +179,8 @@ test('a captain who stays comes to whoever keeps away', () => { // 23 December: 
 
 test('a gun that has fired stays in its bay, empty, until one order loads it or a card is laid there, and a gun that stays loaded is loaded still', () => { // 23 December: the line that shut it had slipped behind a comment
   const at = (bay, card) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); s.rubble = []; s.him.face = s.face; [s.him.x, s.him.y] = cell(s, 0, 4); s.bays[bay] = { card, what: 'gun', hull: 1 }; s.waits = 1; return press(s, 'his:') }
-  const next = press(at(4, 'gun'), 'fire', 'end', 'his:'), bay = (s) => rules.see(s).me.bays[4], fired = bay(next); assert.deepEqual([fired.id, fired.empty, fired.holds, fired.shut, fired.load], ['gun', true, null, null, true])
-  const again = press(next, 'load:4'); assert.deepEqual([bay(again).holds, bay(again).empty, again.orders], ['gun', undefined, next.orders - 1])
+  const next = press(at(4, 'gun'), 'fire', 'end', 'his:'), bay = (s) => rules.see(s).me.bays[4], fired = bay(next); assert.deepEqual([fired.id, fired.empty, fired.shut, fired.load], [null, 'gun', null, true])
+  const again = press(next, 'load:4'); assert.deepEqual([bay(again).id, bay(again).empty, again.orders], ['gun', undefined, next.orders - 1])
   const over = press({ ...next, hand: [{ uid: 'x', id: 'torpedo' }] }, 'card:x:4'); assert.deepEqual([bay(over).id, over.pile.filter((id) => id === 'gun').length], ['torpedo', next.pile.filter((id) => id === 'gun').length + 1])
   const held = at(4, 'gun'); held.aimed = 1; assert.equal(rules.see(press(held, 'fire', 'end')).me.bays[4].id, 'gun')
 })
