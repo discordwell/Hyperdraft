@@ -206,7 +206,7 @@ export class Stage {
   /** Which of her containers each of the fight's is. */
   private berths = new Map<string, string>(); private away = "";
   /** How much smaller the ships are drawn when there are many. */
-  private crowd = 1; /** She has been seen. */ private stood = false; private waited = 0; /** She is not there yet, and the ships already are. */ private missing = false;
+  private crowd = 1; /** She has been seen. */ private stood = false; private waited = 0; /** She is not there yet, and the ships already are. */ private missing = false; /** Her picture is on the page, and not only on its way. */ private beheld = false;
   private readonly seats = new Seats();
   /** Arms of people aboard that give her hands something; and what they have given in which turn, which a hand can throw at once. */
   private readonly givers = new Givers(); private readonly given = new Map<string, number>();
@@ -953,12 +953,14 @@ export class Stage {
     const past = Math.max(0.001, t / 1000 - this.last), dt = this.halts(Math.min(0.5, this.turns(past))); this.sat += Math.min(3, past); this.last = t / 1000; this.now += dt;
     if (!this.open || this.shown === null || this.view === null || document.hidden) return;
     // She is there first; where she cannot be drawn at all, the fight begins without her.
-    const coming = this.o.her.coming();
-    if (this.waited < 3 && (coming || this.o.her.place("rib:2") === null)) { this.waited += past; return; }
+    // And she is there when she is seen: made anew she has no place at first, and then comes out of nothing in a third of a second, and her hands and containers stood in the sky without her (2026-12-23).
+    const on = this.o.her.canvas(), nowhere = this.o.her.place("rib:2") === null, absent = this.o.her.coming() || (on !== null && (nowhere || (!this.beheld && +getComputedStyle(on).opacity < 0.9)));
+    this.beheld = !absent;
+    if (this.waited < 3 && (absent || nowhere)) { this.waited += past; return; }
     this.waited = Math.max(3, this.waited);
     // On a slow machine the ships are there before her: nothing of hers hangs in the sky meanwhile. A body that never comes is not waited for.
-    this.missing = coming && this.waited < 25;
-    if (this.missing) this.waited += past;
+    this.missing = absent && this.waited < 25;
+    if (this.missing) { this.waited += past; if (this.entry !== null) return; }
     this.playOn();
     this.lets(this.view);
     this.moor(this.view);
