@@ -48,7 +48,7 @@ export function depthNow(run: Pick<Observation["run"], "act" | "map">): { readon
 // ---- where each thing hangs --------------------------------------------------------------------------------------------------
 
 /** From the top: the net, the snail, the seahorse, and under it the first keepsake; what deeds under the net push down; what the lead takes with its metres; a keepsake's picture. */
-const AT = { net: 0, snail: 85, horse: 125, first: 181, deeds: 20, lead: 64, foot: 10, picture: 36 } as const;
+const AT = { net: 0, snail: 82, horse: 120, first: 176, deeds: 18, lead: 64, foot: 10, picture: 36 } as const;
 /** How large the numbers on it are, in px. */
 const SIZE = { catch: 26, long: 21, metres: 18 } as const;
 /** From one keepsake to the next: as they hang with room, and as close as they come before the lead is held down by them. */
@@ -208,8 +208,8 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
         <div dangerouslySetInnerHTML={picture(lineArt(box.size.h))} />
       </div>
       <Net n={now.run.gold} />
-      {deeds.length > 0 && <span style={{ position: "absolute", left: 0, right: 0, top: AT.net + 83, display: "flex", justifyContent: "center", pointerEvents: "auto", fontSize: 16 }} className="line-number"><Deeds deeds={deeds} /></span>}
-      <Pressed control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail + down, width: LINE_W, height: 41 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
+      {deeds.length > 0 && <span style={{ position: "absolute", left: 0, right: 0, top: AT.net + 82, display: "flex", justifyContent: "center", pointerEvents: "auto", fontSize: 16 }} className="line-number"><Deeds deeds={deeds} /></span>}
+      <Pressed control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail + down, width: LINE_W, height: 38 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         <Sways html={snailArt} i={3} far={0} style={{ marginLeft: LINE_W / 2 - 22, width: 34 }} />
       </Pressed>
       {store.game.words.terms !== undefined && (
