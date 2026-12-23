@@ -49,6 +49,8 @@ function shown(markup: string) {
     // The health the boss has gained so far, and what this dig adds; his own head beside them.
     gained: Number(/data-wait-gained="(\d+)"/.exec(m)![1]),
     adds: Number(/data-dig-adds="(\d+)"/.exec(m)?.[1] ?? 0),
+    // Over each block that still stands, the health he would have once it is dug.
+    steps: [...m.matchAll(/data-dig-step="(\d+)"/g)].map((x) => Number(x[1])),
     boss: /data-boss-head="(\w+)"/.exec(m)![1],
   };
 }
@@ -64,15 +66,17 @@ const press = (s: DelveState): DelveState => {
 };
 
 describe("dig on's control", () => {
+  // The steps: a fresh player on Hard (2026-12-23), "each dig raises a wolf that waits with the act boss: 16 -> 36 -> 66. First tip
+  // shows 16 only; the step is not told before the first press."
   it.each(FORMS)("on a %s, shows its ore, who waits for it and how often is left, before each press", (form, size) => {
     let s = frame("reward");
     const seen = [shown(page(s, form, size))];
     for (let i = 0; i < 3; i++) seen.push(shown(page((s = press(s)), form, size)));
     expect(seen).toEqual([
-      { left: 3, open: true, dug: 0, ore: true, loud: HEARD + 1, gained: 0, adds: A, boss: "delve_tor" },
-      { left: 2, open: true, dug: 1, ore: true, loud: HEARD + 2, gained: A, adds: B, boss: "delve_tor" },
-      { left: 1, open: true, dug: 2, ore: true, loud: HEARD + 3, gained: A + B, adds: C, boss: "delve_tor" },
-      { left: 0, open: false, dug: 3, ore: false, loud: 0, gained: A + B + C, adds: 0, boss: "delve_tor" },
+      { left: 3, open: true, dug: 0, ore: true, loud: HEARD + 1, gained: 0, adds: A, steps: [A, A + B, A + B + C], boss: "delve_tor" },
+      { left: 2, open: true, dug: 1, ore: true, loud: HEARD + 2, gained: A, adds: B, steps: [A + B, A + B + C], boss: "delve_tor" },
+      { left: 1, open: true, dug: 2, ore: true, loud: HEARD + 3, gained: A + B, adds: C, steps: [A + B + C], boss: "delve_tor" },
+      { left: 0, open: false, dug: 3, ore: false, loud: 0, gained: A + B + C, adds: 0, steps: [], boss: "delve_tor" },
     ]);
   });
 
@@ -110,8 +114,8 @@ describe("dig on's control", () => {
 
   it("says the same in words, and names itself to a reader of the page", () => {
     const s = frame("reward");
-    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 1} noise. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2. You can do this 3 times here.`);
-    expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 2} noise. The Starving Wolf waiting with the Great Tor comes with ${A + B} health, not ${A}. You can do this twice more here.`);
+    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 1} noise. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2. You can do this 3 times here, to ${A}, ${A + B} and ${A + B + C} health.`);
+    expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 2} noise. The Starving Wolf waiting with the Great Tor comes with ${A + B} health, not ${A}. You can do this twice more here, to ${A + B} and ${A + B + C} health.`);
     expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) goes to wait with the Great Tor"`);
   });
 

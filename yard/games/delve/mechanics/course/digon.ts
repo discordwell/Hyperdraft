@@ -31,8 +31,8 @@ import { tierName } from "./words.ts";
 /** The course's payload for it (key `mech:course:dig`). */
 export const DIG_ON = "dig";
 
-/** What digging on does now: the ore and its metal, the noise its price goes by (`loud`: this fight's, with her digs here and this one), who goes ahead for it and who then waits, and how often she has dug on here and still may. */
-export type DigOn = { readonly ore: number; readonly metal: number; readonly loud: number; readonly wait: Wait; readonly more: OneMore; readonly made: number; readonly left: number };
+/** What digging on does now: the ore and its metal, the noise its price goes by (`loud`: this fight's, with her digs here and this one), who goes ahead for it and who then waits, how often she has dug on here and still may, and the health he who waits would have after each of those she may (`steps`). */
+export type DigOn = { readonly ore: number; readonly metal: number; readonly loud: number; readonly wait: Wait; readonly more: OneMore; readonly made: number; readonly left: number; readonly steps: readonly number[] };
 
 /** The stop the run stands on. A fight played with no map round it (an example's) is its own. */
 const standsAt = (run: RunState): string => run.map?.at ?? "";
@@ -64,11 +64,16 @@ export function digOnHere(game: Game, run: RunState, r: Json | null, at?: HubAt)
   const ore = t.digOnOre[pi] ?? 0;
   const made = madeHere(run, r);
   if ("fault" in noise || ore <= 0) return null;
-  const loud = fightHeard(game, run) + ore * (made + 1);
-  const price = (t.digOnHealth[pi] ?? 0) * loud;
+  const loudAt = (n: number): number => fightHeard(game, run) + ore * n;
+  const priceAt = (n: number): number => (t.digOnHealth[pi] ?? 0) * loudAt(n);
+  const price = priceAt(made + 1);
   const more = waitsIn(run) === null ? Math.max(0, price - weightOf(game, run, noise.sends, 1).hp) : price;
   const wait: Wait = { kind: noise.sends, level: 1, ...(more > 0 ? { more } : {}) };
-  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, loud, wait, more: oneMore(game, run, wait, 0), made, left: Math.max(0, t.digOnMost - made) };
+  const next = oneMore(game, run, wait, 0);
+  // What each press to come would make of him, so the first is weighed with those after it.
+  const steps: number[] = [];
+  for (let n = made + 1; n <= t.digOnMost; n++) steps.push(n === made + 1 ? next.who.hp : steps.at(-1)! + priceAt(n));
+  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, loud: loudAt(made + 1), wait, more: next, made, left: steps.length, steps };
 }
 
 /** Its ore as a person says it: "2 bluesilver ore". */
