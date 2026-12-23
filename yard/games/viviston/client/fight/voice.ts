@@ -96,7 +96,8 @@ export function voice(): Voice {
       case "blank": return sound.stops();
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
-      case "block": strikes(e.by, n); return id[0] === "c" ? sound.burst(n, { after: 90, gain: -7 }) : undefined;
+      // What holds is heard as a weight that she takes in the bone; what does not says so as it is gone (asked for so, 2026-12-23).
+      case "block": strikes(e.by, n); return id[0] !== "c" || e.left === 0 ? undefined : sound.rack({ gain: 4, rate: 0.88 });
       // What her hands do to a hull is heard as they press.
       case "hurt": {
         if (n <= 0 || e.by === "hands" || e.by === "bleeding") return;
