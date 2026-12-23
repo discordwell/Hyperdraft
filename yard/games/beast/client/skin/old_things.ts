@@ -105,6 +105,7 @@ function whiteRoom(kit: Kit) {
     back.ball(porcelain, 12 - i * .5, y + .65, 1, 7 + i * .3, 2.15, 3.8, .31);
   }
   const head = joint(back, -21, 42, 7);
+  kit.face(head);
   head.ball(porcelain, 0, 0, 0, 15.5, 21, 13);
   const skin: Surface = (x, y) => [x, y, 13 * Math.sqrt(1 - (x / 15.5) ** 2 - (y / 21) ** 2)];
   // It has no face: where its eyes would be there is a five and a five, and where its mouth would be the four that are left
@@ -248,6 +249,7 @@ function sameThing(kit: Kit) {
     step.rotation.x = -.31 * attack;
   });
   const head = joint(shade, -30, 65, 9);
+  kit.face(head);
   head.ball(voidBlue, 0, 0, 0, 14, 16.6, 11);
   const slit = joint(head, -1, -1, 10.9), shut = joint(head, -1, -1, 10.9);
   keyhole(slit, 0, 0, 0, 1.4);
@@ -372,6 +374,7 @@ function oldWing(kit: Kit) {
   sweep(trunk, fern, [[-11, 96, 7, 0], [-7, 96, 7, 2.7], [-1, 94, 9, 2.2], [6, 91, 12, 0]]);
   for (const i of [-1, 0, 1]) trunk.tuft(0x6db66f, 5 + 3 * i, 93, 12, 1.9, 6 + i * 2, -.28 - i * .6);
   const head = joint(trunk, -23, 72, 12);
+  kit.face(head);
   head.ball(hollow, 0, 2, -5, 13.9, 14.3, 11);
   head.ball(sapwood, 0, 0, 0, 12.5, 13, 11.7);
   const face: Surface = (x, y) => [x, y, 11.7 * Math.sqrt(1 - (x / 12.5) ** 2 - (y / 13) ** 2)];

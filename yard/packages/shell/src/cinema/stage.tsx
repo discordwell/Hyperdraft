@@ -9,7 +9,6 @@ import { graphicsOf } from "../stage/graphics.ts";
 import { frameEnd } from "../stage/frame-end.ts";
 import { Told } from "../stage/told.ts";
 import { FLASH_LIGHT } from "./skin.ts";
-import { watchPointer } from "./sight.ts";
 import { ATTR } from "../page.ts";
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
 const UNIT = .92, MIDDLE = .53;
@@ -21,6 +20,9 @@ const NEARS = {by:.06, over:3600};
 const same = (a:Shot, b:Shot): boolean => a.part.x === b.part.x && a.part.y === b.part.y && a.part.h === b.part.h && a.who.join() === b.who.join();
 /** A cut's part, `k` of its way nearer: about its own middle. */
 const nearer = ({x,y,w,h}:Rect, k:number): Rect => { const off = NEARS.by*k; return {x:x+w*off/2,y:y+h*off/2,w:w*(1-off),h:h*(1-off)}; };
+
+/** Which figure the mouse is on, or null. A finger points at none: what it tapped last stays under it for the browser. */
+const pointedAt = ():string | null => matchMedia("(hover: hover)").matches ? document.querySelector(`[${ATTR.points}]:hover`)?.getAttribute(ATTR.points) ?? null : null;
 
 export function makeStage(style:Cinema) {
   return function CinemaStage(props:StageProps) {
@@ -51,8 +53,8 @@ export function makeStage(style:Cinema) {
     let facts:StageProbe;
     // The cut the picture stands in, and when it was made.
     let cut:{ readonly shot:Shot; readonly t0:number } | null = null;
-    const pointer = watchPointer();
-    let looked = 0;
+    // When the last picture was drawn, for what turns to the lens.
+    let turned = 0;
     const nearing = () => cut !== null && driver.time.now()-cut.t0 < NEARS.over;
     function draw() {
       end.drew();
@@ -76,13 +78,10 @@ export function makeStage(style:Cinema) {
       scene.look(cut === null ? null : nearer(cut.shot.part,reduced ? 0 : Math.min(1,(stamp-cut.t0)/NEARS.over)),width,height);
       // A blow built up to lights the whole stage and pushes it in for a moment.
       let jolt = 0;
-      // The one the pointer is on looks at it (page.ts `ATTR.points`); at nothing while a step plays or a cut stands.
-      const mouse = idle && shot === null && quiet === undefined && replay.progress() === null ? pointer.now() : null;
-      const pointed = mouse?.over?.closest(`[${ATTR.points}]`)?.getAttribute(ATTR.points) ?? null;
-      const frame = pointed === null ? null : canvas.current?.getBoundingClientRect() ?? null;
-      const seen = mouse === null || frame === null || frame.width === 0 ? null : {x:((mouse.x-frame.left)/frame.width*width-width/2)*unit,y:(height/2-(mouse.y-frame.top)/frame.height*height)*unit};
-      const passed = Math.min(100,Math.max(0,stamp-looked));
-      looked = stamp;
+      // The one the mouse is on looks into the lens (page.ts `ATTR.points`), and none while a step plays or a cut stands.
+      const pointed = idle && shot === null && quiet === undefined && replay.progress() === null ? pointedAt() : null;
+      const passed = Math.min(100,Math.max(0,stamp-turned));
+      turned = stamp;
       const figures = [...director.rigs.values()].map(rig => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
         const now = quiet?.alive.includes(rig.who) ? slow : held;
@@ -109,7 +108,7 @@ export function makeStage(style:Cinema) {
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
-        scene.looks(rig.who,rig.who === pointed && act === null ? seen : null,passed);
+        scene.lens(rig.who,rig.who === pointed && act === null,passed);
         const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? now/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp));
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
@@ -173,7 +172,6 @@ export function makeStage(style:Cinema) {
     return () => {
       active = false;
       graphics.stop();
-      pointer.stop();
       unsubscribe();
       replay.setReach(null);
       replay.setGoing(null);

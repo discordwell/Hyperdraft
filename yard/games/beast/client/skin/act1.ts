@@ -80,6 +80,7 @@ const thirdChair: Build = kit => {
     }
   }
   const head = kit.joint(sat, 0, 43, 0);
+  kit.face(head);
   head.ball(chairGreen, 0, 14, 0, 12.8, 15, 12.6);
   // One button, drawn in deep, and the creases it pulls.
   const face = -1.5;
@@ -303,6 +304,7 @@ const gold: Build = kit => {
   torso.box(oldSkin, 4, -8, 11, 4, 4, 1.4, .22);
 
   const head = kit.joint(torso, -1, 24, 5);
+  kit.face(head);
   head.ball(oldSkin, 0, 0, 0, 23, 22, 15);
   head.ball(gilt, -2, 1, 5, 21, 20, 14);
   // Two shallow places where eyes were, filled to the brim, and the runs it set in.
