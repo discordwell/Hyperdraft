@@ -69,10 +69,21 @@ export function counted(card: { readonly kind: CourseCardData["kind"]; readonly 
  * 6 for 1 to 3 at `temperPer` 1; 2, 6, 12 at 2), or `temperPer` times k under `temperShape` "flat" (A4 r2, LN456: every
  * edge counting makes k larger); in the Work it is set (`set`), by `temperSet`:
  * k ("whole", as decided since A3 r1: no wait, bold B1, LN167 R1), k - 1 ("fewer"), or nothing ("waits").
+ * `stood`: the Works it has stood before this one, which `temperStood` counts (2026-12-23).
  */
-export function temperTiers(t: CourseTuning, k: number, set: boolean): number {
+export function temperTiers(t: CourseTuning, k: number, set: boolean, stood = 0): number {
   const steps = !set || t.temperSet === "whole" ? k : t.temperSet === "fewer" ? k - 1 : 0;
-  return t.temperPer * (t.temperShape === "flat" ? Math.max(0, steps) : rise(steps));
+  const lift = t.temperPer * (t.temperShape === "flat" ? Math.max(0, steps) : rise(steps));
+  switch (t.temperStood) {
+    case "none":
+      return lift;
+    case "more":
+      return lift === 0 ? 0 : lift + stood;
+    case "times":
+      return lift * (1 + stood);
+    case "after":
+      return lift * stood;
+  }
 }
 
 /**

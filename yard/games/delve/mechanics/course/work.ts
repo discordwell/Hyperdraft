@@ -399,7 +399,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
    */
   const temperLift = (self: Built, end: number): number => {
     const set = builtNow.includes(self);
-    return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set);
+    return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set, self.stood);
   };
 
   /**
@@ -815,6 +815,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     c.len += gained;
     port.emit("widened", gained);
   }
+  for (const b of c.built) if (isTemper(r.data(b.card))) b.stood = (b.stood ?? 0) + 1;
   // Each thing built this Work that goes beside the course moves there (standing.ts `goesBeside`): a Lampstone under
   // `lampFree`, in every place (promise 5; LN53), and Temper (promise 29). It holds no block from the next Work, still
   // lights if it is a light, and the course says it went (LN87). Light the Room goes too since T5 r8 (promise 33).

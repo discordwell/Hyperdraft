@@ -97,6 +97,7 @@ export const COURSE_TUNING: CourseTuning = {
   // the block it takes). On 200 confirm seeds 2, 4, 6 won 17.5% and A3's card bar at 2, 6, 12 18.0%: paired, -0.5
   // [-7.4, +6.4] points, so the count changed and the strength did not.
   temperShape: "flat",
+  temperStood: "none",
   temperRings: true,
   // A3 r2 (bold R1; LN297, LN301, LN302): a worked edge was one a card worked, and no metal worked one: the forge's
   // raises of the starter's own edges fed Temper for free, and the run was a cruise once they came (47 of 100 Hard runs

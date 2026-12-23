@@ -527,6 +527,8 @@ export type Built = {
    * fires again (tiers.ts `standingTier`). Absent: none.
    */
   lift?: number;
+  /** 2026-12-23: the Works a Temper has stood through, the one it was laid in among them (`temperTiers`). Absent: none. */
+  stood?: number;
   /**
    * A4 r3 (2026-12-19, LN468): a wall that holds a light a Lamp Niche gave it. While it stands (on its block, not flat)
    * it is one of the lights lit (ops/counts.ts `lightsLit`), and the course's view shows the light on it (LN450: a mark
@@ -1272,6 +1274,11 @@ export type CourseTuning = {
   readonly temperPer: number;
   /** Temper's steps for k edges counted (A4 r2, LN456): "rising" k(k+1)/2, "flat" k (standing.ts `temperTiers`). */
   readonly temperShape: "rising" | "flat";
+  /**
+   * What each Work a Temper has stood adds to its lift, while an edge is to its right (2026-12-23): "none"; "more" a tier;
+   * "times" its lift once more; "after" as "times", with nothing in the Work it is laid.
+   */
+  readonly temperStood: "none" | "more" | "times" | "after";
   /** Temper rings in each Work it raises an edge, beside the ring as it is set (as decided); false: only as set (arm quiet). */
   readonly temperRings: boolean;
   /**
