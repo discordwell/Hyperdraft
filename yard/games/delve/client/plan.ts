@@ -56,13 +56,18 @@ export const IN_HOLE: FigureId = "hole";
  * house lies farther off. The Thaw stands among ice. Behind the Tor the sky turns red"). `gone`: from 0 at the first stop to 1
  * at the Tor's. Her house is never out of sight and never harmed: behind him it is a small light on the ridge.
  */
-export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "tor" | "tunnel" | "ring"; readonly deep?: undefined } | Cave;
+export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "tor" | "tunnel" | "ring"; readonly deep?: undefined } | Cave | InPlace;
 /**
  * A fight at a stop of the map under the grass (2026-12-23, as asked: "It must get fights that stand in a cave"): only the
  * first stands on the meadow. `deep`: how many stops under that one; the cave's mouth is smaller and higher at each
  * (skin/under.ts `mouthOf`), and its floor goes from grass to earth to rock.
  */
 export type Cave = { readonly gone: number; readonly round: "cave"; readonly deep: number };
+/**
+ * A fight of the King's Stair or of the Old Country (2026-12-23, as asked: "A fight stands in the place its name tells"): in
+ * the place that skin/places/index.ts has for `fight`, or in the act's own room where it has none.
+ */
+export type InPlace = { readonly gone: 0; readonly round: "place"; readonly fight: string };
 /** The ground a fight stands on: its place's, but in the Thaw's cave, where it is ice, and in the rooms under the meadow (skin/under.ts), where it is bare rock. */
 export type Ground = Place | "ice" | "rock" | "earth";
 /** So many stops down the floor of a cave is earth yet, and rock from there on. */

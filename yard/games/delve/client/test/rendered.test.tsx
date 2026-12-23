@@ -1,7 +1,7 @@
 // Delve's pages as the shell renders them (T7 r1 fixer, 2026-12-09): what a page must draw that no check reads. The
 // verifier's breaks of the slice (results/T7/r1/p0/verifier.md, finding 1) removed each of these from the page and passed
 // every test, loop and check: the statuses under their owners, in the game's words (M27, M28: screen.glyphs reads only
-// the chips that are drawn); the front foe's mark (M20); the ore on the run bar (M41); and the ending's way back to the
+// the chips that are drawn); the front foe's mark (M20); the ore on her belt (M41); and the ending's way back to the
 // title (M42). Each page is rendered to markup through the shell's own Page, over delve's client, from a state the
 // engine or a scripted frame reaches. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/rendered.test.tsx
@@ -504,7 +504,7 @@ describe("the frame of a forge's raise", () => {
   });
 });
 
-describe("the run bar", () => {
+describe("her belt", () => {
   it("shows the ore carried on the fight and on the reward (M41)", () => {
     for (const s of [firstFight(), frame("reward")]) {
       const page = render(s);
@@ -513,7 +513,7 @@ describe("the run bar", () => {
   });
 });
 
-describe("the ore on the run bar", () => {
+describe("the ore on her belt", () => {
   // T7 r1 fixer, 2026-12-09 (the verifier's finding 7): two metals' nuggets were one slate lump with the metal only in
   // its outline, so bluesilver and roots-metal read alike at 1024 by 768. Each metal fills its own nugget.
   it("fills each metal's nugget with that metal's ink", () => {
@@ -1509,12 +1509,12 @@ describe("a wave that waits for the cleared room", () => {
 describe("the one more foe of a fight on Hard", () => {
   // As asked, 2026-12-23: "his head and name with "turn 2" on the room's edge ... the hover says what he is, his health and
   // his first move. No sentence more."
-  it("stands at the room's edge from turn one with his name, his health and then his turn, and his hover says his health and first move", () => {
+  it("stands at the room's edge from turn one with his name and his turn, and his hover says his health and first move", () => {
     const s = frame("fight-second"), o = engine.observe(s), page = render(s);
     const [him, ...more] = waitingOf({ obs: o, shown: null, view: null } as never);
     expect([more, him!.from, him!.second?.turn]).toEqual([[], "wave", 2]);
     const own = page.slice(page.indexOf('data-waiting="wave0"')).replace(/<svg[\s\S]*?<\/svg>/g, "");
-    expect(own.slice(own.indexOf(">") + 1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().startsWith(`${him!.name} ${him!.hp} turn 2`), own.slice(0, 400)).toBe(true);
+    expect(own.slice(own.indexOf(">") + 1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().startsWith(`${him!.name} turn 2 ${him!.hp}`), own.slice(0, 400)).toBe(true);
     const first = movesOfKind(o.inner, him!.enemy)!;
     const says = `${him!.hp} health. It opens with ${[...first.opener, ...(first.then.kind === "cycle" ? first.then.order : [])][0]}.`;
     const tips = tagsWith(page, { "data-figure-tip": "wave0" });
@@ -1691,8 +1691,8 @@ describe("the page after a fight won", () => {
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
     expect(textOf(p2)).toContain(html("A raise here takes 3 bluesilver ore."));
-    // The ore held is the run bar's, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
-    expect(p2).not.toContain("You have");
+    // The ore held is her belt's (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
+    expect(p2).not.toMatch(/You have (?!\d+ of \d+ health)/);
   });
 
   // T7 r11 fixer, 2026-12-11 (looker-rules 7): on Hard after Wolves at the Door, the Mattock raised left 1 ore of 4, and
@@ -2334,7 +2334,7 @@ describe("a card that turns a foe to stone, in the Work being replayed (looker-f
 });
 
 describe("the ore dug in a fight (looker-first-timer F3)", () => {
-  it("shows on the run bar what this fight has dug, paid when it is won", () => {
+  it("shows on her belt what this fight has dug, paid when it is won", () => {
     const s = frame("encounter-delve_fight_2");
     if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
     const enc = s.inner.screen.enc;
@@ -2343,7 +2343,7 @@ describe("the ore dug in a fight (looker-first-timer F3)", () => {
     expect(dugNow(engine.observe(dug))).toMatchObject({ n: 3 });
     const page = render(dug);
     expect(tagsWith(page, { "data-value-of": VALUE.dug })).toHaveLength(1);
-    expect(page).toContain(`data-value-of="${VALUE.dug}">3<`);
+    expect(page).toMatch(new RegExp(`data-value-of="${VALUE.dug}"[^>]*>3<`));
     expect(oreWords(2, 0, 3).line).toContain("This fight has given 3 more so far, yours when you win.");
     expect((scriptedFrames ??= script(null).frames).length).toBeGreaterThan(0);
     expect(render(s)).not.toContain(`data-value-of="${VALUE.dug}"`);
@@ -2506,7 +2506,7 @@ describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
 
 describe("Struck Lode's ore, in the Work being replayed (ask T5-loosed-beat)", () => {
   // T7 r9 integrator, 2026-12-11: beats.tsx held Struck Lode's block lit for the ore it shakes loose, and nothing on the
-  // page said why the run bar's ore rose.
+  // page said why the ore on it rose.
   it.each([["lode", "Struck Lode", null], ["burst", "Burst the Vein", "Burst the Vein"]] as const)("shows the ore %s shakes loose over its block while it fires, and not at rest", (kind, name, blast) => {
     const clock = new ManualClock();
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
@@ -2531,8 +2531,8 @@ describe("Struck Lode's ore, in the Work being replayed (ask T5-loosed-beat)", (
 
 describe("the ore a Work wins, in the Work being replayed", () => {
   // 2026-12-22, a player's Hard run: Lucky Find's ore for the last foe never came, and for an earlier one it showed only
-  // on the win page. The run bar's count rises as each piece of ore lands, the killing blow's too.
-  it("rises on the run bar as it lands, before the page turns to the win", () => {
+  // on the win page. Her belt's count rises as each piece of ore lands, the killing blow's too.
+  it("rises on her belt as it lands, before the page turns to the win", () => {
     const clock = new ManualClock();
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
     store.setSettings({ speed: "normal" });
@@ -2546,13 +2546,13 @@ describe("the ore a Work wins, in the Work being replayed", () => {
     expect(store.press(store.obs()!.legal.find((l) => l.action.t === "lay" && l.action.card === uid && l.action.at === 0)!.key)).toBeNull();
     store.settleNow();
     expect(store.press(KEY.work)).toBeNull();
-    const chip = `data-value-of="${VALUE.dug}">1<`;
+    const chip = new RegExp(`data-value-of="${VALUE.dug}"[^>]*>1<`);
     let landed = false;
     for (let t = 0; t < 400 && !landed; t++) {
       clock.advance(25);
-      landed = renderStore(store).includes(chip);
+      landed = chip.test(renderStore(store));
     }
-    expect(landed, "the ore shows on the run bar in the Work").toBe(true);
+    expect(landed, "the ore shows on her belt in the Work").toBe(true);
     store.settleNow();
     expect(store.obs()!.inner.screen.view).toBe("reward");
     // Won, this Fight pays its own ore on top (course/forge.ts `plainPay`).

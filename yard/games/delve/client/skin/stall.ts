@@ -20,6 +20,8 @@ export type CartAt = {
   readonly hem: number;
   /** Where its wheels stand. */
   readonly ground: number;
+  /** The ground before it where whoever minds the stall can lie, from the left to the right: all of it where nothing else stands there. */
+  readonly free?: readonly [number, number];
 };
 
 /** How wide a stripe of its cloth is. */
@@ -95,7 +97,8 @@ const wheelOf = ({ from, to, shelves, board, ground }: CartAt): number => Math.m
 export function underCart(at: CartAt): { readonly hooks: readonly { readonly x: number; readonly y: number }[]; readonly lies: { readonly x: number; readonly y: number } | null } {
   const box = boxUnder(at), size = wheelOf(at), y = at.shelves.at(-1)!-at.board-5, low = Math.max(0, at.ground-MINDER.low);
   if (box === null || size < WHEEL) return { hooks: [], lies: null };
-  const lies = at.shelves.at(-1)!-at.board-low < MINDER.h ? null : { x: box.x+HONESTY.w+1, y: low };
+  const [free, end] = at.free ?? [0, Infinity], x = Math.max(box.x+HONESTY.w+1, free);
+  const lies = at.shelves.at(-1)!-at.board-low < MINDER.h || x+MINDER.w > end ? null : { x, y: low };
   // Nothing hangs over his head.
   const gaps = [[at.from+2*size+3, box.x-3], [lies === null ? box.x+HONESTY.w-1 : lies.x+MINDER.head, at.to-2*size-3]] as const;
   const hooks = gaps.flatMap(([a, b]) => { const n = Math.max(0, Math.min(HUNG.most, Math.floor((b-a)/HUNG.room))); return Array.from({ length: n }, (_, i) => ({ x: Math.round(a+(i+.5)*(b-a)/n), y })); });

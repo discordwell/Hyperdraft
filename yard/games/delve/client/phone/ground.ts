@@ -14,7 +14,7 @@ const TAG_H = 24;
 const PAST = 10;
 
 /**
- * The two places. `room` is where an opening stands on a desk and `top` the bar's foot; `foes` are their figures and the
+ * The two places. `room` is where an opening stands on a desk and `top` the page's; `foes` are their figures and the
  * marks over their heads; `row` is the course's row as far as Work, and `last` its last block.
  */
 export function freePlaces(on: { readonly room: Rect; readonly top: number; readonly wren: Rect; readonly foes: readonly Pick<Rect, "x">[]; readonly row: Rect; readonly last: Rect }): { readonly between: Rect; readonly past: Rect } {

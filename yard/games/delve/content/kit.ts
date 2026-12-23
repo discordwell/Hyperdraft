@@ -41,7 +41,7 @@ export const KIT_FLAGS: readonly FlagDef[] = [
 
 /**
  * What each piece does in the King's fight, in a sentence: what the screen says as it is taken and wherever it is held
- * (the run bar, in every fight). 2026-12-19, LN470 (the owner: "if there are 4 items on the deep king's assistants, we
+ * (her belt, in every fight). 2026-12-19, LN470 (the owner: "if there are 4 items on the deep king's assistants, we
  * shouldn't have a counter; we should simply show the items when they're acquired as you can only practically get one or
  * two per run"), LN481: no count of the four anywhere; each thing shown as it is gained, by its name and what it does.
  * Each sentence is the King's moves' own rule (act3/foes.ts `mends`, his opener; mechanics/course/foes/stowe.ts, his call; act3/fights.ts `litWhen`).

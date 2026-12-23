@@ -6,7 +6,7 @@
 // goes by, and what each press to come makes of him, is its tooltip's. As asked the same evening, after another ("Only the
 // hover says the wolf at the boss grows from 34 to 50 to 68 health. I pressed twice first."): on him stands what grows, his
 // health and what the next press makes of it, and his blow only where that press changes it.
-// A press is seen: Wren digs a course out of the ground at her feet (skin/digs.ts), its ore flies up to the pack, and what
+// A press is seen: Wren digs a course out of the ground at her feet (skin/digs.ts), its ore flies to her tin, and what
 // the noise wakes hears it; only then does he who waits grow.
 
 import type { CSSProperties } from "react";
@@ -75,10 +75,10 @@ export function digOnWords(f: OpenFace): string {
 /** What Skip's tooltip adds while she may still dig on and the choice is the page's last (2026-12-23: a first-time player lost the face to it, and nothing had said so). */
 export const leavesFace = (f: OpenFace | undefined): string => (f !== undefined && f.left > 0 && f.last === true ? " You leave the seam, so you can't dig on." : "");
 
-/** How long its ore flies to the bar, in slow moves of the shell's (320 ms). */
+/** How long its ore flies to her tin, in slow moves of the shell's (320 ms). */
 const ORE_FLIES = 2.4;
 const slowMs = (): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-slow")) || 320;
-/** When, in ms from its press, a dig on's blow lands, what it wakes opens its eyes, comes out of its hole and goes on ahead, and the ore is on the bar. */
+/** When, in ms from its press, a dig on's blow lands, what it wakes opens its eyes, comes out of its hole and goes on ahead, and the ore is in her tin. */
 export function digBeats(): { readonly blow: number; readonly eyes: number; readonly out: number; readonly goes: number; readonly lands: number } {
   const slow = slowMs();
   return { blow: DIG.blow * slow, eyes: DIG.heard * slow, out: DIG.comes * slow, goes: DIG.turns * slow, lands: (DIG.blow + ORE_FLIES) * slow };
@@ -87,7 +87,7 @@ const DUG_CSS = `
 @keyframes delve-dig-ore{0%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:translate(0,-60%) scale(1.25)}30%{opacity:1;transform:translate(0,-75%) scale(1.25)}92%{opacity:1}100%{opacity:0;transform:translate(var(--ox),var(--oy)) scale(.8)}}
 @keyframes delve-dig-grows{0%{transform:scale(var(--was))}45%{transform:scale(1.18)}100%{transform:none}}`;
 
-/** The ore of the dig on just pressed, touching nothing: out of the ground where her pick struck, and up to the pack's count on the bar. */
+/** The ore of the dig on just pressed, touching nothing: out of the ground where her pick struck, and up to the count in her tin. */
 function OreFlies(props: { readonly h: number; readonly metal: number }) {
   const { h } = props, ref = useRef<HTMLSpanElement>(null);
   const [from, setFrom] = useState<{ readonly x: number; readonly y: number; readonly ox: number; readonly oy: number } | null>(null);

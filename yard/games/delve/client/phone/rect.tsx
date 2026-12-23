@@ -30,8 +30,6 @@ export const RULES_LEAST = PHONE.rules;
 export const SIDE = PHONE.edge;
 /** The room kept under the lowest control, over the home bar's strip. */
 export const FOOT = 4;
-/** The run bar's height on a phone: the shell's (ui/RunBar.tsx draws it never shorter than `PHONE.bar`). */
-export const BAR_H = PHONE.bar;
 
 /** How far a box stands between the phone's narrow and wide sizes, 0 to 1, by width and by height. */
 export const phoneFx = (s: Size): number => clamp01((s.w - PHONE_NARROW.w) / (PHONE_WIDE.w - PHONE_NARROW.w));
