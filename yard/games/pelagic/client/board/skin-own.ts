@@ -331,6 +331,30 @@ function holed(g: G, a: Actor, n: number): void {
   g.restore();
 }
 
+/** Slime on somebody who has struck the Hagfish Knot, until it eats: it hangs off the whole of its underside in strings. */
+function slimed(g: G, a: Actor, t: number): void {
+  g.save();
+  g.globalAlpha = 0.8 * clamp(a.fade);
+  g.translate(a.x, a.y);
+  g.fillStyle = "rgba(206,222,196,.85)";
+  g.strokeStyle = C.ink;
+  g.lineWidth = 1.6;
+  const w = a.w * 0.36;
+  g.beginPath();
+  g.moveTo(-w, -a.h * 0.06);
+  g.quadraticCurveTo(0, -a.h * 0.2, w, -a.h * 0.06);
+  for (let i = 5; i >= 0; i--) {
+    const x = -w + (2 * w * i) / 6;
+    const drop = a.h * (0.2 + 0.22 * dice(i, 3)) + 3 * Math.sin(t * 1.4 + i * 1.9);
+    g.bezierCurveTo(x + w / 4, a.h * 0.02, x + w / 5, drop, x + w / 6, drop);
+    g.bezierCurveTo(x + w / 9, drop, x + w / 12, a.h * 0.02, x, 0);
+  }
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.restore();
+}
+
 /** Over the animals: the tail's line to each of hers it will hit, who sits in a belly, who looks out of a skin, and who has been bitten. */
 export function paintOwnOver(g: G, s: Scene, act: Act): void {
   const h = s.board.hunter;
@@ -338,6 +362,10 @@ export function paintOwnOver(g: G, s: Scene, act: Act): void {
   for (const [id, n] of s.holes) {
     const a = s.actor(id);
     if (a !== undefined && !a.gone && a.fade > 0.1) holed(g, a, n);
+  }
+  for (const f of s.board.fish) {
+    const a = f.view.slimed ? s.actor(f.fig) : undefined;
+    if (a !== undefined && !a.gone && a.fade > 0.1) slimed(g, a, s.clock);
   }
   const due = new Map<number, number>();
   for (const l of s.lanes.values()) {

@@ -85,7 +85,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a3-wavers": { name: "They're Not Waving", kin: { 1: ["kin-waver", "kin-waver"] }, every: "kin-waver" },
   "a3-carrier": { name: "It's Carrying Something", kin: { 1: "kin-sponge" } },
   "a3-unfed": { name: "The One That Hasn't Eaten", kin: {} },
-  "a3-spider": { name: "Long Legs", kin: { 1: "kin-isopod", 4: "kin-isopod" } },
+  "a3-spider": { name: "Long Legs", kin: {} },
   "a3-brisinga": { name: "Eleven Arms", kin: {} },
   "a3-goosebeak": { name: "One Breath", kin: {} },
   "a3-phantom": { name: "Four Ribbons", kin: {} },
