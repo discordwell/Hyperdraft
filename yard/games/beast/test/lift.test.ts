@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { CASES, ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
@@ -50,6 +50,25 @@ const end = (s: GameState): GameState => {
   return r.state;
 };
 
+/** Whether some way to play this hand has the first floor lit with a door that holds. */
+function firstInReach(from: GameState): boolean {
+  const seen = new Set<string>();
+  const todo = [from];
+  for (let s = todo.pop(); s !== undefined; s = todo.pop()) {
+    const { door, bars, push, things, oneHand } = cageOf(s);
+    if (oneHand!.rungs[0]!.now === "held" && door.press !== "burst") return true;
+    const key = JSON.stringify([bars, push, things.map((t) => t.fright), encSim({ game, state: s, log: createLog(false) }).enc.piles.hand]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    for (const { action } of legalActions(game, s)) {
+      if (action.t !== "play" && action.t !== "chooseCard") continue;
+      const r = step(game, s, action);
+      if (r.ok && r.state.screen.screen === "encounter") todo.push(r.state);
+    }
+  }
+  return false;
+}
+
 describe.each(LIFTS)("%s: the lift", (id) => {
   const asks = oneHandOf(game, id)!.rungs.map((r) => (typeof r.at === "object" ? r.at.push : 0));
 
@@ -59,6 +78,13 @@ describe.each(LIFTS)("%s: the lift", (id) => {
       expect(oneHand!.rungs.map((r) => [r.push, r.now])).toEqual(asks.map((a) => [a, push >= a ? "held" : undefined]));
     }
     expect(cageOf(full(id, 9)).push).toBe(cageOf(full(id, 0)).push + 9);
+  });
+
+  // A fresh player's hand could light no floor at all (2026-12-22). The deck a run begins with is what he may still have in
+  // Act 1; nobody comes to Act 2 with so little, and even so seven in ten light it there.
+  it("has its first floor in reach of the deck a run begins with", () => {
+    const hands = Array.from({ length: 20 }, (_, i) => enter(id, i + 1));
+    expect(hands.filter(firstInReach).length).toBeGreaterThanOrEqual(game.content.cases[id]!.act === 1 ? 18 : 14);
   });
 
   it("pays every floor its shut door's push came to", () => {
