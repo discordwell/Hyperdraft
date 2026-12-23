@@ -20,8 +20,8 @@ export const turned = (s) => swap(clone(s))
 export const sealed = (s) => (s.him?.helm?.in ?? 0) >= 2
 /** The state without his sealed swing: what comes after this turn is told as if she and he went straight on. */
 export const open = (s) => (sealed(s) ? { ...s, him: { ...s.him, helm: null } } : s)
-/** What the one in this chair can know. */
-export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; c.seed = 1; return c }
+/** What the one in this chair can know. A sealed swing is not in it, and the order it took is not missing either. */
+export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; c.seed = 1; return c }
 
 /** He takes his place. at: [ahead of her, to her starboard, face against hers]; the seed turns port and starboard about. */
 export function seat(s, { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', stays = 0 }) {
