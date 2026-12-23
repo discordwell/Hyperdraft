@@ -66,8 +66,8 @@ it('a monster that a torch keeps out lights that torch, and no other', async () 
   const card = document.querySelector('[data-thing="z"]')!;
   document.elementFromPoint = () => card;
   for (const type of ['pointerdown', 'pointerup']) fireEvent(card, new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1 }));
-  await screen.findByText('Too bright');
-  expect(lit()).toEqual(['torch2']);
+  await screen.findByText('Too bright'); // on what is read of it, and not a second time beside it
+  await waitFor(() => expect(lit()).toEqual(['torch2']));
 });
 
 it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {

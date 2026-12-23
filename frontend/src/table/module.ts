@@ -72,6 +72,8 @@ export interface About {
   /** Words under the name: the kind of card, its class. */
   line?: string;
   flavour?: string;
+  /** What it is made of now, drawn by the game under its words (the parts of a robot). */
+  made?: ReactNode;
   /** Terms this card has that its text does not say; each is explained from `terms`. */
   terms?: string[];
   /** Its page in the wiki, when it has one: an anchor there. */
@@ -110,6 +112,8 @@ export interface GameModule<B extends Board = Board> {
   Board: ComponentType<BoardProps<B>>;
   Face: ComponentType<FaceProps<CardOf<B>>>;
   intro: readonly [Screen, Screen];
+  /** The game's own hand for them, over the table; `onClose` when they are read. Default: a sheet, a page at a time (Intro.tsx). */
+  Intro?: ComponentType<{ onClose: () => void }>;
   /** The first steps on the table itself, for a game that stands on a rule nobody knows from elsewhere. Somebody new is dealt it in place
    * of the pages of `intro`. */
   lesson?: Lesson;
