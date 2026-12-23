@@ -1,7 +1,7 @@
 """Blue cards of the eight decks, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
 
 from mtg_card_kit import MTG, Table
-from src.engine.queries import get_power, get_toughness
+from src.engine.queries import get_power, get_toughness, has_ability
 from src.engine.types import Event, EventType, ZoneType
 from src.wiki.testing import card_test, covers, play
 
@@ -414,3 +414,44 @@ def test_disdainful_stroke_counters_the_spell_it_was_cast_at_and_only_one_of_man
     assert offered == [angel.id]  # not Shock, of mana value 1
     t.resolve()
     assert (angel.zone, shock.zone, t.life()) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD, 18)
+
+
+@card_test(MTG, "First-Time Flyer", text_sha="bc02b7491eaf61a3131b56a0f51050123f6b890fd7c08ee4e91417d1117aa7e4")
+@covers("Flying", "This creature gets +1/+1 as long as there's a Lesson card in your graveyard.")
+def test_first_time_flyer_grows_once_a_lesson_is_learned():
+    t = Table()
+    flyer = t.card("First-Time Flyer")
+    size = lambda: (get_power(flyer, t.state), get_toughness(flyer, t.state))
+    t.card("Firebending Lesson", ZoneType.GRAVEYARD, owner=t.opp)
+    t.card("Shock", ZoneType.GRAVEYARD)
+    assert size() == (1, 2)  # their Lesson and your Shock count for nothing
+    t.card("Firebending Lesson", ZoneType.GRAVEYARD)
+    t.card("Accumulate Wisdom", ZoneType.GRAVEYARD)
+    assert size() == (2, 3) and has_ability(flyer, "flying", t.state)
+    with play(t.game):
+        t.attack(flyer)
+    assert t.life(t.opp) == 18
+
+
+@card_test(MTG, "Tolarian Terror", text_sha="aa604c0a2dc408412f40a3b5835ce553d97376f2bd26dcc8911a8b9ca8838242")
+@covers("This spell costs {1} less to cast for each instant and sorcery card in your graveyard.",
+        "Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)")
+def test_tolarian_terror_costs_less_for_each_spell_spent_and_wards_for_2():
+    t = Table()
+    for name in ("Shock", "Stock Up", "Lightning Strike", "Seam Rip", GROUND, "Island"):  # three instants and sorceries
+        t.card(name, ZoneType.GRAVEYARD)
+    t.card("Shock", ZoneType.GRAVEYARD, owner=t.opp)
+    terror = t.card("Tolarian Terror", ZoneType.HAND)
+    t.lands("Island", 3)
+    assert not t.offered(terror)  # {3}{U}
+    t.lands("Island", 1)
+    t.cast(terror)
+    with play(t.game):
+        t.resolve()
+    assert terror.zone == ZoneType.BATTLEFIELD and all(land.state.tapped for land in t.battlefield(t.you) if land is not terror)
+    for paid in (False, True):
+        t.lands("Mountain", 4, owner=t.opp)
+        t.cast(t.card("Lightning Strike", ZoneType.HAND, owner=t.opp), [terror.id], player=t.opp)
+        t.answer(["pay" if paid else "decline"])
+        t.resolve()
+        assert terror.state.damage == (3 if paid else 0), paid

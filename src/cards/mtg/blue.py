@@ -3,7 +3,7 @@
 from src.cards.card_factories import make_instant, make_sorcery
 from src.cards.interceptor_helpers import (
     aimed, counter_unless_paid, discard_a_card, legal_target_ids, make_copy_token_event, make_cost_reduction,
-    make_etb_trigger, make_spell_cast_trigger, make_spree_resolve, make_spree_setup, make_tap_trigger, make_ward,
+    make_etb_trigger, make_spell_cast_trigger, make_spree_resolve, make_spree_setup, make_static_pt_boost, make_tap_trigger, make_ward,
     make_warp_setup, mana_value, normalize_target, resolving, SpreeMode, target_ids, topmost_spell,
 )
 from src.engine import (
@@ -172,6 +172,24 @@ DISDAINFUL_STROKE = make_instant(
     text="Counter target spell with mana value 4 or greater.",
     resolve=disdainful_stroke_resolve,
     target_requirements=[target_spell(mana_value_min=4)],
+)
+
+
+def first_time_flyer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """+1/+1 as long as there is a Lesson card in your graveyard."""
+    return make_static_pt_boost(obj, 1, 1, lambda target, st: (
+        target.id == obj.id and lessons_in_graveyard(st, target.controller) > 0))
+
+
+FIRST_TIME_FLYER = make_creature(
+    name="First-Time Flyer",
+    power=1, toughness=2,
+    mana_cost="{1}{U}",
+    colors={Color.BLUE},
+    subtypes={"Human", "Pilot", "Ally"},
+    text="Flying\nThis creature gets +1/+1 as long as there's a Lesson card in your graveyard.",
+    rarity="common",
+    setup_interceptors=first_time_flyer_setup,
 )
 
 
@@ -640,6 +658,27 @@ THREE_STEPS_AHEAD = make_instant(
     ),
     setup_interceptors=lambda obj, state: make_spree_setup(obj, base_modes=_THREE_STEPS_AHEAD_MODES),
     resolve=make_spree_resolve(_THREE_STEPS_AHEAD_MODES),
+)
+
+
+def tolarian_terror_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Costs {1} less for each instant and sorcery card in your graveyard. Ward {2}."""
+    def spells_spent(card: GameObject, st: GameState) -> int:
+        return sum(bool({CardType.INSTANT, CardType.SORCERY} & st.objects[oid].characteristics.types)
+                   for oid in st.zones[f'graveyard_{card.owner}'].objects)
+
+    return [make_cost_reduction(obj, applies_to=None, amount=spells_spent, self_only=True), make_ward(obj, mana_cost="{2}")]
+
+
+TOLARIAN_TERROR = make_creature(
+    name="Tolarian Terror",
+    power=5, toughness=5,
+    mana_cost="{6}{U}",
+    colors={Color.BLUE},
+    subtypes={"Serpent"},
+    text="This spell costs {1} less to cast for each instant and sorcery card in your graveyard.\nWard {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)",
+    rarity="common",
+    setup_interceptors=tolarian_terror_setup,
 )
 
 

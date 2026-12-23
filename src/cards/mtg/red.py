@@ -442,6 +442,26 @@ NOVA_HELLKITE = make_creature(
 )
 
 
+def pyroclasm_resolve(targets, state: GameState) -> list[Event]:
+    """2 damage to each creature."""
+    spell = resolving(state, "Pyroclasm")
+    if spell is None:
+        return []
+    return [Event(type=EventType.DAMAGE, payload={'target': o.id, 'amount': 2, 'is_combat': False, 'source': spell.id},
+                  source=spell.id, controller=spell.controller)
+            for o in state.objects.values() if o.zone == ZoneType.BATTLEFIELD and is_creature(o, state)]
+
+
+PYROCLASM = make_sorcery(
+    name="Pyroclasm",
+    mana_cost="{1}{R}",
+    colors={Color.RED},
+    text="Pyroclasm deals 2 damage to each creature.",
+    rarity="uncommon",
+    resolve=pyroclasm_resolve,
+)
+
+
 def sear_resolve(targets, state: GameState) -> list[Event]:
     """4 damage to the creature or planeswalker, if it is still on the battlefield."""
     spell = resolving(state, "Sear")

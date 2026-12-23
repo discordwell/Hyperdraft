@@ -2,12 +2,14 @@
 
 from src.cards.card_factories import make_instant, make_sorcery
 from src.cards.interceptor_helpers import (
-    exile_until_this_leaves, legal_target_ids, make_etb_trigger, map_token, topmost_spell,
+    exile_until_this_leaves, legal_target_ids, make_etb_trigger, make_keyword_grant, make_static_pt_boost, map_token,
+    mana_value, other_creatures_with_subtype, topmost_spell, treasure_token, what_it_exiled_returns,
 )
 from src.engine import (
     CardType, Color, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
-    InterceptorResult, make_enchantment, new_id, ZoneType,
+    InterceptorResult, make_artifact, make_creature, make_enchantment, new_id, ZoneType,
 )
+from src.engine.activated import register_activated_ability
 from src.engine.bending import make_waterbend_activated_ability
 from src.engine.queries import get_types, is_creature
 from src.engine.targeting import TargetFilter, TargetRequirement
@@ -47,6 +49,91 @@ AANGS_ICEBERG = make_enchantment(
     colors={Color.WHITE},
     text="Flash\nWhen this enchantment enters, exile up to one other target nonland permanent until this enchantment leaves the battlefield.\nWaterbend {3}: Sacrifice this enchantment. If you do, scry 2. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)",
     setup_interceptors=aangs_iceberg_setup,
+)
+
+
+def authority_of_the_consuls_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Opposing creatures enter tapped, and you gain 1 life for each."""
+    ways = (EventType.ZONE_CHANGE, EventType.OBJECT_CREATED, EventType.CREATE_TOKEN)      # a card; a token, by either
+
+    def on_the_way(event: Event, st: GameState) -> bool:
+        """Before it is there: a creature that would enter under an opponent's control."""
+        if event.type == EventType.ZONE_CHANGE:
+            card = st.objects.get(event.payload.get('object_id'))
+            return (card is not None and event.payload.get('to_zone_type') == ZoneType.BATTLEFIELD
+                    and card.controller != obj.controller and CardType.CREATURE in card.characteristics.types)
+        if event.type not in ways or event.payload.get('controller') == obj.controller:
+            return False
+        return CardType.CREATURE in ((event.payload.get('token_data') or event.payload).get('types') or {CardType.CREATURE})
+
+    def enters_tapped(event: Event, st: GameState) -> InterceptorResult:
+        tapped = event.copy()
+        tapped.payload['tapped'] = True
+        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=tapped)
+
+    def entered(event: Event, st: GameState) -> list[GameObject]:
+        ids = event.payload.get('object_ids') or [event.payload.get('object_id')]
+        return [o for o in map(st.objects.get, ids) if o is not None and o.zone == ZoneType.BATTLEFIELD
+                and o.controller != obj.controller and CardType.CREATURE in o.characteristics.types]
+
+    def there(event: Event, st: GameState, _: GameObject) -> bool:
+        return event.type in ways and event.payload.get('to_zone_type', ZoneType.BATTLEFIELD) == ZoneType.BATTLEFIELD and bool(entered(event, st))
+
+    def gain(event: Event, st: GameState) -> list[Event]:
+        return [Event(type=EventType.LIFE_CHANGE, payload={'player': obj.controller, 'amount': 1}, source=obj.id,
+                      controller=obj.controller) for _ in entered(event, st)]
+
+    return [Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.TRANSFORM,
+                        filter=on_the_way, handler=enters_tapped, duration='while_on_battlefield'),
+            make_etb_trigger(obj, gain, there)]
+
+
+AUTHORITY_OF_THE_CONSULS = make_enchantment(
+    name="Authority of the Consuls",
+    mana_cost="{W}",
+    colors={Color.WHITE},
+    text="Creatures your opponents control enter tapped.\nWhenever a creature an opponent controls enters, you gain 1 life.",
+    rarity="rare",
+    setup_interceptors=authority_of_the_consuls_setup,
+)
+
+
+def beza_the_bounding_spring_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: for each of lands, life, creatures and cards in hand the opponent has more of, what the card gives for it."""
+    def comes_level(event: Event, st: GameState) -> list[Event]:
+        me = obj.controller
+        foe = next(p for p in st.players if p != me)
+
+        def has(player: str, kind: CardType) -> int:
+            return sum(o.controller == player and o.zone == ZoneType.BATTLEFIELD and kind in get_types(o, st)
+                       for o in st.objects.values())
+
+        events = []
+        if has(foe, CardType.LAND) > has(me, CardType.LAND):
+            events.append(treasure_token(me, obj.id))
+        if st.players[foe].life > st.players[me].life:
+            events.append(Event(type=EventType.LIFE_CHANGE, payload={'player': me, 'amount': 4}, source=obj.id, controller=me))
+        if has(foe, CardType.CREATURE) > has(me, CardType.CREATURE):
+            events += [Event(type=EventType.CREATE_TOKEN, source=obj.id, controller=me, payload={
+                'controller': me, 'name': 'Fish', 'power': 1, 'toughness': 1, 'colors': {Color.BLUE},
+                'types': {CardType.CREATURE}, 'subtypes': {'Fish'}, 'is_token': True}) for _ in range(2)]
+        if len(st.zones[f'hand_{foe}'].objects) > len(st.zones[f'hand_{me}'].objects):
+            events.append(Event(type=EventType.DRAW, payload={'player': me, 'amount': 1}, source=obj.id, controller=me))
+        return events
+
+    return [make_etb_trigger(obj, comes_level)]
+
+
+BEZA_THE_BOUNDING_SPRING = make_creature(
+    name="Beza, the Bounding Spring",
+    power=4, toughness=5,
+    mana_cost="{2}{W}{W}",
+    colors={Color.WHITE},
+    subtypes={"Elemental", "Elk"},
+    supertypes={"Legendary"},
+    text="When Beza enters, create a Treasure token if an opponent controls more lands than you. You gain 4 life if an opponent has more life than you. Create two 1/1 blue Fish creature tokens if an opponent controls more creatures than you. Draw a card if an opponent has more cards in hand than you.",
+    rarity="mythic",
+    setup_interceptors=beza_the_bounding_spring_setup,
 )
 
 
@@ -103,6 +190,67 @@ GET_LOST = make_instant(
         }),
         count=1, label="target creature, enchantment, or planeswalker",
     )],
+)
+
+
+def lyra_dawnbringer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Other Angels you control get +1/+1 and have lifelink."""
+    angels = other_creatures_with_subtype(obj, "Angel")
+    return [*make_static_pt_boost(obj, 1, 1, angels), make_keyword_grant(obj, ['lifelink'], angels)]
+
+
+LYRA_DAWNBRINGER = make_creature(
+    name="Lyra Dawnbringer",
+    power=5, toughness=5,
+    mana_cost="{3}{W}{W}",
+    colors={Color.WHITE},
+    subtypes={"Angel"},
+    supertypes={"Legendary"},
+    text="Flying\nFirst strike (This creature deals combat damage before creatures without first strike.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nOther Angels you control get +1/+1 and have lifelink.",
+    rarity="mythic",
+    setup_interceptors=lyra_dawnbringer_setup,
+)
+
+
+def pinnacle_starcage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: exile every artifact and creature with mana value 2 or less until this leaves. {6}{W}{W}: what it exiled
+    goes to the graveyard, a 2/2 Robot for each, and this is sacrificed."""
+    def enters(event: Event, st: GameState) -> list[Event]:
+        if obj.zone != ZoneType.BATTLEFIELD:
+            return []       # it left before this resolved: nothing is exiled
+        small = [o.id for o in st.objects.values()
+                 if o.zone == ZoneType.BATTLEFIELD and mana_value(o) <= 2
+                 and {CardType.ARTIFACT, CardType.CREATURE} & get_types(o, st)]
+        obj.state.exiled_with_source = small
+        return [Event(type=EventType.ZONE_CHANGE, source=obj.id,
+                      payload={'object_id': oid, 'from_zone_type': ZoneType.BATTLEFIELD, 'to_zone_type': ZoneType.EXILE})
+                for oid in small]
+
+    def robots(o: GameObject, st: GameState, targets) -> list[Event]:
+        held, o.state.exiled_with_source = [oid for oid in o.state.exiled_with_source
+                                            if oid in st.objects and st.objects[oid].zone == ZoneType.EXILE], []
+        for oid in held:
+            st._game.emit(Event(type=EventType.ZONE_CHANGE, source=o.id, payload={
+                'object_id': oid, 'from_zone_type': ZoneType.EXILE, 'to_zone_type': ZoneType.GRAVEYARD}))
+        made = sum(st.objects[oid].zone == ZoneType.GRAVEYARD for oid in held)
+        return [*(Event(type=EventType.CREATE_TOKEN, source=o.id, controller=o.controller, payload={
+                    'controller': o.controller, 'name': 'Robot', 'power': 2, 'toughness': 2, 'colors': set(),
+                    'types': {CardType.ARTIFACT, CardType.CREATURE}, 'subtypes': {'Robot'}, 'is_token': True}) for _ in range(made)),
+                Event(type=EventType.SACRIFICE, payload={'object_id': o.id, 'player': o.controller}, source=o.id)]
+
+    register_activated_ability(
+        obj, cost="{6}{W}{W}", effect_fn=robots,
+        description="{6}{W}{W}: Put each card exiled with this artifact into its owner's graveyard, then create a 2/2 colorless Robot artifact creature token for each card put into a graveyard this way. Sacrifice this artifact.")
+    return [make_etb_trigger(obj, enters), what_it_exiled_returns(obj)]
+
+
+PINNACLE_STARCAGE = make_artifact(
+    name="Pinnacle Starcage",
+    mana_cost="{1}{W}{W}",
+    colors={Color.WHITE},
+    text="When this artifact enters, exile all artifacts and creatures with mana value 2 or less until this artifact leaves the battlefield.\n{6}{W}{W}: Put each card exiled with this artifact into its owner's graveyard, then create a 2/2 colorless Robot artifact creature token for each card put into a graveyard this way. Sacrifice this artifact.",
+    rarity="rare",
+    setup_interceptors=pinnacle_starcage_setup,
 )
 
 

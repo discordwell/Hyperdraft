@@ -1,7 +1,8 @@
 """White cards of the eight decks, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
 
 from mtg_card_kit import MTG, Table
-from src.engine.types import Event, EventType, ZoneType
+from src.engine.queries import get_power, get_toughness, has_ability
+from src.engine.types import CardType, Event, EventType, ZoneType
 from src.wiki.testing import card_test, covers, play
 
 GROUND = "Bear Cub"
@@ -140,3 +141,102 @@ def test_ultima_destroys_artifacts_and_creatures_and_leaves_the_rest():
     t.cast(t.card("Ultima", ZoneType.HAND))
     t.resolve()
     assert (bear.zone, lantern.zone, talent.zone) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)
+
+
+@card_test(MTG, "Beza, the Bounding Spring", text_sha="0c2f7916da846702ba10221a3bab35065129c4b70e52c4f4fd144ecf41c27621")
+@covers("When Beza enters, create a Treasure token if an opponent controls more lands than you.",
+        "You gain 4 life if an opponent has more life than you.",
+        "Create two 1/1 blue Fish creature tokens if an opponent controls more creatures than you.",
+        "Draw a card if an opponent has more cards in hand than you.")
+def test_beza_gives_for_each_thing_the_opponent_has_more_of_and_nothing_else():
+    for more in ("lands", "life", "creatures", "cards", "nothing"):
+        t = Table()
+        t.card("Island", ZoneType.LIBRARY)
+        t.you.life = 15 if more == "life" else 20
+        t.lands("Plains", 4)
+        t.lands("Forest", 5 if more == "lands" else 4, owner=t.opp)
+        t.lands(GROUND, 2 if more == "creatures" else 1, owner=t.opp)  # one each once Beza is there
+        if more == "cards":
+            t.card("Forest", ZoneType.HAND, owner=t.opp)
+        t.cast(t.card("Beza, the Bounding Spring", ZoneType.HAND))
+        with play(t.game):
+            t.resolve()
+        new = [o.name for o in t.battlefield(t.you) if o.name not in ("Plains", "Beza, the Bounding Spring")]
+        assert (new, t.life(), [c.name for c in t.hand()]) == {
+            "lands": (["Treasure"], 20, []), "life": ([], 19, []), "creatures": (["Fish", "Fish"], 20, []),
+            "cards": ([], 20, ["Island"]), "nothing": ([], 20, [])}[more], more
+
+
+@card_test(MTG, "Lyra Dawnbringer", text_sha="4955f21f3d3e751736c7eb760347242074946b945d664b274ff3ef21af6c1462")
+@covers("Flying", "First strike (This creature deals combat damage before creatures without first strike.)",
+        "Lifelink (Damage dealt by this creature also causes you to gain that much life.)",
+        "Other Angels you control get +1/+1 and have lifelink.")
+def test_lyra_gains_life_as_she_strikes_and_leads_the_other_angels():
+    t = Table()
+    lyra, angel = t.card("Lyra Dawnbringer"), t.card("Serra Angel")
+    theirs = t.card("Serra Angel", owner=t.opp)
+    assert all(has_ability(lyra, k, t.state) for k in ("flying", "first_strike", "lifelink"))
+    assert (get_power(lyra, t.state), get_power(angel, t.state), get_toughness(angel, t.state)) == (5, 5, 5)
+    assert (get_power(theirs, t.state), has_ability(theirs, "lifelink", t.state)) == (4, False)
+    with play(t.game):
+        t.attack(lyra, angel)
+    assert (t.life(), t.life(t.opp)) == (30, 10)
+
+
+@card_test(MTG, "Pinnacle Starcage", text_sha="160aaaefc47f5dd909020be168c63c4b2ec017583479f17a067a93eb06c0d714")
+@covers("When this artifact enters, exile all artifacts and creatures with mana value 2 or less until this artifact leaves the battlefield.",
+        "{6}{W}{W}: Put each card exiled with this artifact into its owner's graveyard, then create a 2/2 colorless Robot artifact creature token for each card put into a graveyard this way.",
+        "Sacrifice this artifact.")
+def test_pinnacle_starcage_takes_what_is_small_and_makes_robots_of_it():
+    def caged(*theirs):
+        t = Table()
+        small = [t.card(n, owner=t.opp) for n in theirs]
+        cage = t.card("Pinnacle Starcage", ZoneType.HAND)
+        t.lands("Plains", 11)
+        return t, cage, small
+
+    t, cage, small = caged("Hired Claw", GROUND, "Soul-Guide Lantern")
+    big, mine, rip = t.card("Fire Elemental", owner=t.opp), t.card("Llanowar Elves"), t.card("Seam Rip")  # 5; yours; an enchantment
+    t.cast(cage)
+    with play(t.game):
+        t.resolve()
+    assert {o.zone for o in [*small, mine]} == {ZoneType.EXILE}
+    assert {o.zone for o in (big, rip, cage)} == {ZoneType.BATTLEFIELD}
+    t.happen(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": cage.id}))
+    t.resolve(answers=[[cage.id]])  # the Lantern enters again and takes a card from a graveyard
+    assert {o.zone for o in [*small, mine]} == {ZoneType.BATTLEFIELD}
+    assert (small[0].controller, mine.controller) == (t.opp.id, t.you.id)
+
+    for theirs in ([GROUND], [GROUND, "Hired Claw"]):
+        t, cage, small = caged(*theirs)
+        t.cast(cage)
+        t.resolve()
+        t.activate(cage, "{6}{W}{W}")
+        with play(t.game):
+            t.resolve()
+        assert cage.zone == ZoneType.GRAVEYARD and all(o in t.graveyard(t.opp) for o in small)
+        robots = [o for o in t.battlefield(t.you) if o.name == "Robot"]
+        assert [(get_power(r, t.state), get_toughness(r, t.state)) for r in robots] == [(2, 2)] * len(theirs)
+
+
+@card_test(MTG, "Authority of the Consuls", text_sha="ec9a68d77e8ec3e9757e94fcefb321a4cf27399fb728eb68f70014dce54a4b00")
+@covers("Creatures your opponents control enter tapped.", "Whenever a creature an opponent controls enters, you gain 1 life.")
+def test_authority_of_the_consuls_taps_their_creatures_and_gains_life_for_each():
+    t = Table()
+    t.card("Authority of the Consuls")
+    theirs, land, mine = t.card(GROUND, ZoneType.HAND, owner=t.opp), t.card("Forest", ZoneType.HAND, owner=t.opp), t.card(GROUND, ZoneType.HAND)
+    with play(t.game):
+        t.enter(theirs)
+        t.resolve()
+    with play(t.game):
+        for card in (land, mine):
+            t.enter(card)
+            t.resolve()
+        for kind in (EventType.CREATE_TOKEN, EventType.OBJECT_CREATED):  # a token comes by either
+            t.happen(Event(type=kind, payload={
+                "controller": t.opp.id, "owner_id": t.opp.id, "name": "Demon", "power": 6, "toughness": 6, "zone": ZoneType.BATTLEFIELD,
+                "types": {CardType.CREATURE}, "subtypes": {"Demon"}, "is_token": True}))
+            t.resolve()
+    tokens = [o for o in t.battlefield(t.opp) if o.name == "Demon"]
+    assert [o.state.tapped for o in (theirs, land, mine, *tokens)] == [True, False, False, True, True]
+    assert (t.life(), t.life(t.opp)) == (23, 20)
