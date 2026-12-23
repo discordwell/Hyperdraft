@@ -29,12 +29,12 @@ export const FIGURES = {
   bedtime: { art: "char/bedtime/idle", wide: 2000 / 1632, tall: 1482 / 1632, broad: 994 / 2000, foot: 71 / 1632, mid: 990 / 2000 },
   quiet: { art: "char/quiet/idle", wide: 1152 / 1600, tall: 1157 / 1600, broad: 696 / 1152, foot: 113 / 1600, mid: 636 / 1152 },
 } as const satisfies Readonly<Record<string, Figure>>;
-/** Each of them who quits, and what it says on its way out. */
-type Quitter = Figure & { readonly who: string; readonly says: string };
+/** Each of them who quits. */
+type Quitter = Figure & { readonly who: string };
 const QUITS: Readonly<Record<RoadPart, Quitter>> = {
-  can_of_worms: { ...FIGURES.handful, who: "A handful of Brother Many", says: "It only needs a small can." },
-  finders_keepers: { ...FIGURES.lost, who: "Lost Property", says: "It has packed. Some of it is yours." },
-  stamp_of_approval: { ...FIGURES.inspector, who: "The Inspector", says: "He kept the stamp." },
+  can_of_worms: { ...FIGURES.handful, who: "A handful of Brother Many" },
+  finders_keepers: { ...FIGURES.lost, who: "Lost Property" },
+  stamp_of_approval: { ...FIGURES.inspector, who: "The Inspector" },
 };
 
 /** What a road's part is, for the page: who brings it, its name and its words; null for any other part. */
@@ -134,7 +134,7 @@ export function Companion(props: { readonly line: LineView; readonly relics: Obs
   );
 }
 
-/** Its own page's head: who quits, large, with what it says. */
+/** Its own page's head: who quits, large. */
 export function QuitsHead(props: { readonly relic: string; readonly tall: number; readonly phone?: boolean }): ReactNode {
   const q = quitterOf(props.relic);
   if (q === null) return null;
@@ -142,10 +142,7 @@ export function QuitsHead(props: { readonly relic: string; readonly tall: number
   return (
     <div data-region="quits" className={phone ? "row" : "col"} style={{ alignItems: "center", gap: phone ? 12 : 10, flexShrink: 0 }}>
       <QuitterFigure relic={props.relic} tall={props.tall} />
-      <span className="col" style={{ alignItems: phone ? "flex-start" : "center", gap: 2 }}>
-        <h2 className="display" style={{ margin: 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)" }}>{q.who} quits</h2>
-        <span style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)" }}>{q.says}</span>
-      </span>
+      <h2 className="display" style={{ margin: 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)" }}>{q.who} quits</h2>
     </div>
   );
 }

@@ -8,7 +8,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { promisesNamed } from "../../../harness/checks/engine/promise-examples.check.ts";
+import { promisesNamed } from "../../../packages/lint/src/promise-examples.ts";
 import { PROMISES } from "../bible/plan.ts";
 
 const DIR = new URL(".", import.meta.url).pathname;

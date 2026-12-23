@@ -1,0 +1,70 @@
+/** The room at night: the wall and the cloth, lit by the candles that still burn, and the picture of the place on the wall. */
+import type { CSSProperties } from 'react';
+import { Painting, Place, Thing, usePlay } from '../../kit';
+import type { Who } from '../../types';
+import deskDusk from './room/desk.dusk.webp';
+import deskMine from './room/desk.mine.webp';
+import deskTheirs from './room/desk.theirs.webp';
+import phoneDusk from './room/phone.dusk.webp';
+import phoneMine from './room/phone.mine.webp';
+import phoneTheirs from './room/phone.theirs.webp';
+import { at, u, usePlan } from './layout';
+import { Candle, Flame, Wisp } from './signs';
+import { MOST_CANDLES, known, type KinBoard } from './types';
+
+const glow = (candles: number) => (candles > 0 ? 0.14 + (0.86 * Math.min(candles, MOST_CANDLES)) / MOST_CANDLES : 0);
+
+export function Room({ board }: { board: KinBoard }) {
+  const plan = usePlan();
+  const [dusk, mine, theirs] = plan.wide ? [deskDusk, deskMine, deskTheirs] : [phoneDusk, phoneMine, phoneTheirs];
+  return (
+    <div className="kin-walls" aria-hidden>
+      <img src={dusk} alt="" draggable={false} />
+      <div className="kin-glow"><img src={mine} alt="" draggable={false} style={{ opacity: glow(board.you.candles) }} /></div>
+      <div className="kin-glow" data-who="foe"><img src={theirs} alt="" draggable={false} style={{ opacity: glow(board.foe.candles) }} /></div>
+    </div>
+  );
+}
+
+/** Six candles a side. One that a previewed move would put out gutters; one that is out smokes. */
+export function Candles({ who, board }: { who: Who; board: KinBoard }) {
+  const plan = usePlan();
+  const { preview, bind } = usePlay<KinBoard>();
+  const half = plan.half[who];
+  const now = board[who].candles;
+  const then = known((preview?.board as KinBoard | undefined)?.[who].candles) ?? now;
+  return (
+    <div className="kin-candles" ref={bind(`kin:candles:${who}`)} role="img" aria-label={`${who === 'you' ? 'Your' : 'Their'} candles: ${now} of ${MOST_CANDLES} burn`}>
+      {half.candles.map((h, i) => {
+        // The one nearest the middle goes first.
+        const n = MOST_CANDLES - 1 - i;
+        const state = n < Math.min(now, then) ? 'burns' : n < now ? 'goes' : n < then ? 'comes' : 'out';
+        return (
+          <span key={i} className="kin-candle" data-state={state} ref={bind(`kin:candle:${who}:${n}`)}
+            style={{ ...at(plan, half.candle(i)), width: u(plan.wax * 2), height: u(h + plan.wax), '--i': i } as CSSProperties}>
+            <Candle h={h} w={plan.wax} i={i} cold={who === 'foe'} />
+            <i className="kin-halo" />
+            <Flame />
+            {state === 'out' && <Wisp />}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The place that both sides stand in: its picture hangs between the shadows. */
+export function PlaceOnWall({ board }: { board: KinBoard }) {
+  const plan = usePlan();
+  const { card, preview } = usePlay<KinBoard>();
+  const then = known((preview?.board as KinBoard | undefined)?.place);
+  const id = then ?? board.place;
+  const c = id ? card(id) : undefined;
+  return (
+    <Place name="place" theirs="place" className="kin-frame" label="The place on the wall" data-empty={c ? undefined : ''}
+      style={{ ...at(plan, plan.place), width: u(plan.frame * 2), height: u(plan.frame * 2) }}>
+      <i className="kin-cord" />
+      {id && c && <Thing id={id} ghost={id !== board.place} className="kin-picture"><Painting art={c.art} width={240} /></Thing>}
+    </Place>
+  );
+}

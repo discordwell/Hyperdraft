@@ -264,7 +264,7 @@ const RELICS: readonly RelicDef[] = PART_KEYS.map((k: PartKey) => ({ id: part(k)
 export const FIXTURE_STATUSES: StatusTable = [{ id: STATUS.dues, behaviour: "hitBonus", ticks: "never", name: "Dues" }];
 
 /** The Bailiffs of the plan's worked examples (synthesis 3 and 7), so an example's sums hold whatever the pack's are tuned to. */
-const PLAN_BAILIFF = { ...DEBT_TUNING.bailiff, hp: [30, 60, 120, 180], hit: [4, 6, 8, 16] } as const;
+const PLAN_BAILIFF = { ...DEBT_TUNING.bailiff, hp: [30, 60, 120, 180], hit: [4, 6, 8, 16], room: { hp: [30, 60, 120, 180], hit: [4, 6, 8, 16] } } as const;
 const tuning: SkateGameTuning = { ...base.tuning, draw: 5, topTier: 1, starterTier: 0, mech: { line: LINE_TUNING, debt: { ...DEBT_TUNING, bailiff: PLAN_BAILIFF } } };
 
 const content: Content = {

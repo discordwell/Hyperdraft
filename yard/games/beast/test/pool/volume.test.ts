@@ -13,7 +13,7 @@ import { volume } from "../../mechanics/cage/ops/volume.ts";
 import { applyCardEv, emptyCage, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
 import { cageCardText, cageLine } from "../../mechanics/cage/words.ts";
-import { openingOf } from "../../../../harness/checks/page/look-alike.check.ts";
+import { openingOf } from "../../../../packages/lint/src/look-alike.ts";
 import { cageIn, edit, endTurn, fightOf, inHand, read } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import type { Room } from "../helpers/fake-room.ts";

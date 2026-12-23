@@ -12,6 +12,7 @@ import { caseDef, leadDef } from "../engine/lookup.ts";
 import { idiv } from "../math.ts";
 import { onSetting } from "./difficulty.ts";
 import { goldBounds } from "./economy.ts";
+import { article, capitalize } from "../text/grammar.ts";
 
 export function jobDef(game: Game, id: JobId): JobDef {
   const def = game.content.jobs?.kinds[id];
@@ -23,7 +24,7 @@ export function jobDef(game: Game, id: JobId): JobDef {
 export function jobSays(game: Game, id: JobId, act: number): string {
   const def = jobDef(game, id);
   const man = def.sends?.[act - 1];
-  return man === undefined ? def.says : def.says.replace("{man}", game.content.enemies[man]!.name);
+  return man === undefined ? def.says : def.says.replace("{A man}", capitalize(article(game.content.enemies[man]!.name)));
 }
 
 const listed = (game: Game, lead: LeadId): readonly JobId[] => {

@@ -35,7 +35,7 @@ export const nightExchange: Fight = {
       },
     }),
     place: { plate: "bg/case/the_night_exchange", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: OPAL }, says: "Number, please. I'm on my smoke, hon. You take it." },
+    opening: null,
     people: [{ who: OPAL, at: 0.1 }],
     enemies: [],
     waves: [],
@@ -76,7 +76,7 @@ export const nightExchange: Fight = {
     {
       def: { id: A2_26, act: 2, kind: "pool", title: "The Night Exchange", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: NIGHT_EXCHANGE }, reads: [] },
       opens: true,
-      says: "The night girl wants a smoke, mister. Five turns at her board, and whoever rings, rings for you.",
+      says: "Take the night girl's board for five turns, mister. Whoever rings, rings for you.",
       by: "bust/dot",
       story: { channel: "phone", circles: ["lantern", "street"] },
     },
@@ -84,7 +84,7 @@ export const nightExchange: Fight = {
   spot: { district: "lantern_row", spot: [0.53, 0.61] },
   story: {
     speaker: "bust/dot", knows: ["hill", "press"],
-    cracked: ["Somebody rang from a line that was cut off in 1921. She says that's Tuesdays."],
+    cracked: [],
     hands: {},
   },
 };

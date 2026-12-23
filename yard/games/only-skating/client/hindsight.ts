@@ -1,4 +1,4 @@
-// What Nibs says over a lost run (end.tsx): the one thing that would have kept her up, or the thing that brought her down,
+// What is said over a lost run (end.tsx): the one thing that would have kept her up, or the thing that brought her down,
 // and only what the run itself proves. `roadAfter` keeps, as the run is played, what of an act its last page can no longer
 // see: the Rest she went past, the shop she left with coin, the fight that took half of her.
 
@@ -48,7 +48,7 @@ export function roadAfter(step: Step, was: Road): Road {
 /** "The Receiver" inside a sentence. */
 const inside = (name: string): string => name.replace(/^The /, "the ");
 
-/** What is said of a lost run, the first of these that is so; null in Act 1 where none is. `step` is the one that lost it, `left` the boss that stood over her. */
+/** What is said of a lost run, the first of these that is so; null where none is. `step` is the one that lost it, `left` the boss that stood over her. */
 export function hindsight(step: Step, left: Left | null, road: Road): string | null {
   const { before: b, after: a } = step;
   if (a.screen.view !== "over" || a.screen.result === "won") return null;
@@ -63,13 +63,13 @@ export function hindsight(step: Step, left: Left | null, road: Road): string | n
       if (on !== undefined) return `Landing on ${inside(on)} was the one. You'd still be up.`;
     }
     const chance = a.chance ?? null;
-    if (chance !== null && chance.card !== null) return `You still had ${chance.card}. I saw it.`;
+    if (chance !== null && chance.card !== null) return `You still had ${chance.card}.`;
     if (chance !== null && chance.block !== null) return `${capitalize(numberWord(chance.block))} more Block and you're still up.`;
   }
   if (road.rest !== null) return `You went right past a Rest on ${road.rest} health.`;
-  if (road.shop && a.run.gold >= TOO_MUCH) return `${a.run.gold} coin in your pocket! What were you saving it for?`;
-  if (road.hard !== null) return `That was ${inside(road.hard.name)}, really. It had ${road.hard.took} health off you.`;
-  return a.run.act > 1 ? "Are you finished with that?" : null;
+  if (road.shop && a.run.gold >= TOO_MUCH) return `You went past a Shop with ${a.run.gold} coin.`;
+  if (road.hard !== null) return `${road.hard.name} had ${road.hard.took} health off you.`;
+  return null;
 }
 
 /** Read back from a save, each part checked. */
