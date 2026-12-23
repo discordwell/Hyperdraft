@@ -98,7 +98,7 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
       }
       return false;
     case "study":
-      if (digit !== null && snap.pickedUp === null) return focusNth("[data-region=study] button[data-pick-up]", digit);
+      if (digit !== null && snap.pickedUp === null) return focusNth("[data-region=study] button[data-pick-up], [data-choice=leavePiece] button[data-action-key]", digit);
       return false;
     default:
       return false;

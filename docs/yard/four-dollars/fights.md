@@ -833,7 +833,7 @@ A chapel on Lantern Row · plate `case/the_athenaeum_choir`
 
 *Every gun in Harrow is here in black, and nobody is allowed to go first.*
 
-- **Says:** "Hit a mourner, or let Otto say 3 times it was you, and they all come for you. Drop one with one card, or put 3 Shaken or Exposed on him, and the gangs go for each other."
+- **Says:** "Hit a mourner, or let Otto blame you 3 times, and they all come. Drop one with one card, and the gangs go for each other." (On each mourner: 3 Shaken or Exposed does it too.)
 - **Who:** two of Dutch's Torpedoes (24) and two Narrows men (28), sitting turn about. Nobody swings, and each gains 1 Grit a turn. On a turn you hit one, all four come for you: 2 three times, or 6. Once the two gangs are at it they swing at each other for good. Cousin Otto (34) is there from the start, drunk, and doesn't know the rules: 10 a turn, and nobody minds if you hit him. As each of your turns ends he tells everybody it was you, and the third time all four come for you, hit or not. On the floor he says nothing. **One card that drops a mourner** who was not hurt before it, and nobody saw whose it was: each gang blames the other.
 - **Asks,** in order: *Pay your respects*, lips or book 3; *Look in the coffin*, lens or key 4; *Walk out slow*, boot or key 3.
 - **Pays:** 18 to 26 gold, and a card one tier better out of the coffin.
@@ -964,7 +964,7 @@ An auction on Crown Hill · plate `case/lot_thirty_one`, a rostrum and forty gil
 
 The Trust is selling its books before a court can read them. Dot stands on the block: "That's me he's selling. Put your hand up, mister."
 
-- **Says:** "A card you spend pays what it costs, and 15 gold pays 1. They bid first, 3 times between them." Beside End Turn, the bids they have left.
+- **Says:** "A card you spend pays what it costs, and 15 gold pays 1. They go 1 higher, 3 times between them." Beside End Turn, the bids they have left. A paddle that is up goes higher before your cards are counted; gold is topped the moment you put it down.
 - **Who:** Mr. Pryce, auctioneer, not yours to hit. Mrs. Van Alst and Mr. Thorne, 90 each, *get up*. The lot starts at 3. By turns one of them raises you 1 and the other swings for 22. **The raise comes before your cards are counted,** so what stood at 3 as you looked at it goes for 4; money on the table buys at once, before anybody can say more. They have 3 bids between them, and then they both swing. A bidder who is down bids nothing. When it is sold they both swing, and an Usher comes to close the doors every turn, two at most.
 - **Asks:** *Lot thirty-one*, 3 and rising to 6 at most, paid in what your cards cost; what you pay over the price is gone. Then together *The first page of the roll*, book or lens 3, and *Out with the books*, boot or key 3. Optional *Lot twelve, Toomey's boat*, any 3: Captain Toomey owes you one. With both bidders on the floor she is still for sale.
 - **Pays:** 20 to 30 gold and a card. The same beat as the Reading Room: Dot on the roll, unpaid, Augie's name beside hers, how the door opens, and the book in the kit.
@@ -1191,7 +1191,7 @@ The Anchor, closing time · plate `case/closing_time_at_the_anchor`
 
 *Everyone you ever beat up to close a case has sent somebody.*
 
-- **Says:** "One man for every case you closed with fists. Each has a kid brother. 10 gold pays 1." Beside End Turn, how many brothers are still to come.
+- **Says:** "One man for every case you closed with fists. Each has a kid brother. Each takes 1 drink: 10 gold pays 1." Beside End Turn, how many brothers are still to come.
 - **Who:** somebody's brother, somebody's cousin, somebody's friend: one man for each ordinary case this run that ended with everybody on the floor, at least 2, at most 8. 40 health, 11 a swing from T2, and they stay down. Five are there at once. **Put one down and his kid brother walks in** where he stood, with half his health and all of his swing. The kids have none.
 - **Asks:** *Buy the house a round*, lips or key 9. 10 gold pays 1.
 - **Pays:** 9 gold a man, and a card.

@@ -11,7 +11,8 @@ import { dropFavor, favorsOf } from "../engine/favors.ts";
 import { mulBps } from "../math.ts";
 import { settleRun } from "../mechanic.ts";
 import { endDay } from "./days.ts";
-import { healRun, nextChoice } from "./rewards.ts";
+import { leavePiece, piecesToLeave } from "./kit.ts";
+import { gainGold, healRun, nextChoice } from "./rewards.ts";
 import { removable } from "./fence.ts";
 import { economyValue } from "./economy.ts";
 
@@ -73,11 +74,12 @@ export function workable(game: Game, run: RunState, does: DeckWork, of?: readonl
 
 const WORK_ACTION = { upgrade: "upgrade", remove: "removeCard", copy: "copyCard" } as const satisfies Record<DeckWork, Action["t"]>;
 
-/** One action per card the screen's work can be done to while some is left to do, and finishStudy; or which favor to let go. */
+/** One action per card the screen's work can be done to while some is left to do, and finishStudy; or which favor to let go, or which piece to leave behind. */
 export function studyActions(game: Game, state: GameState): Action[] {
   const screen = state.screen;
   if (screen.screen !== "study") return [];
   if (screen.does === "letGo") return favorsOf(state.run).map((favor) => ({ t: "letGo", favor }));
+  if (screen.does === "leavePiece") return piecesToLeave(state.run, screen.piece!).map((p) => ({ t: "leavePiece", kind: p.kind }));
   const does = screen.does ?? "upgrade";
   const out: Action[] = screen.left > 0 ? workable(game, state.run, does, screen.of).map((c) => ({ t: WORK_ACTION[does], card: c.uid })) : [];
   out.push({ t: "finishStudy" });
@@ -116,8 +118,13 @@ export function studyAction(sim: Sim, action: Action): void {
     dropFavor(sim, action.favor, "letGo");
     return studyDone(sim);
   }
+  if (action.t === "leavePiece") {
+    if (screen.piece === undefined) throw new Error("no piece has come to a full kit");
+    leavePiece(sim, screen.piece, action.kind, gainGold);
+    return studyDone(sim);
+  }
   if (screen.then !== undefined || screen.does !== undefined) {
-    const does = screen.does === undefined || screen.does === "letGo" ? "upgrade" : screen.does;
+    const does = screen.does === undefined || screen.does === "letGo" || screen.does === "leavePiece" ? "upgrade" : screen.does;
     if (action.t === "finishStudy") return studyDone(sim);
     if (action.t !== WORK_ACTION[does]) throw new Error(`not this page's action: ${action.t}`);
     doWork(sim, does, (action as Extract<Action, { t: "upgrade" | "removeCard" | "copyCard" }>).card, screen.of);

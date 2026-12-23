@@ -817,8 +817,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(e.replaced === null ? `Kit: ${e.piece.name}.` : `Kit: ${e.piece.name}, in place of ${e.replaced.name}.`);
         break;
       case "pieceRefused":
-        // Rule 190: the kit did not take the case's find; its gold follows.
-        lines.push(`Your kit has no room for ${e.find.name}.`);
+        // Rule 190: the kit did not take the case's find, or you left it for what the full kit holds; its gold follows.
+        lines.push(before.screen.view === "study" ? `You leave ${e.find.name} behind.` : `Your kit has no room for ${e.find.name}.`);
         break;
       default:
         break;

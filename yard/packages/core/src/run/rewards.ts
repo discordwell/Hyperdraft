@@ -28,7 +28,7 @@ import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
 import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOffersRelic, mechOfferTier, mechOfferWeight, mechRelicSuits, settleRun } from "../mechanic.ts";
-import { actKeepsKit, dealFindOf, dealOnClose, startKit } from "./kit.ts";
+import { actKeepsKit, dealFindOf, startKit } from "./kit.ts";
 import { dealRule } from "../content.ts";
 import { favorsOf, gainFavor, nextToOwe, rackOf } from "../engine/favors.ts";
 import { practise, restHealOf, topTier, workable } from "./off-duty.ts";
@@ -489,8 +489,9 @@ export function closeCase(es: EncSim): void {
   const heals = healsOnClose(game, run);
   healRun(es, healAfterCase(game, run));
   fireCaseClosed(es, heals);
-  // Rules 190, 191: the case's find goes into the kit, or a refused find's 15 gold comes before the case's own.
-  dealOnClose(es, def, gainGold);
+  // Rules 190, 191: the case's find goes into the kit, or a refused find's 15 gold comes before the case's own; what a full
+  // kit leaves behind for an elite's is the first thing chosen.
+  const ofKit = dealFindOf(es, def, gainGold);
   const stop = stopPay(game, run);
   gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold) * economyValue(game, run, "goldTimes"));
   wearRelics(es, def.tier);
@@ -531,7 +532,7 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "oneOf") bonus.push({ choice: "thing", key, shows: grant.of.length, of: grant.of });
     if (grant.grant === "nextLead") bonus.push({ choice: "nextLead", key, from: grant.from });
     if (grant.grant === "maxHp") raiseMostHealth(es, grant.amount);
-    if (grant.grant === "piece") dealFindOf(es, { id: def.id, tier: def.tier, find: grant.find }, gainGold);
+    if (grant.grant === "piece") bonus.push(...dealFindOf(es, { id: def.id, tier: def.tier, find: grant.find }, gainGold));
     if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n, ...(grant.held === true ? { of: enc.piles.hand.map((h) => h.uid) } : grant.of !== undefined ? { of: grant.of } : {}) });
     if (grant.grant === "favor") bonus.push({ choice: "favor", favor: grant.favor });
     if (grant.grant === "exhibit") setFlag(es, grant.flag);
@@ -544,7 +545,7 @@ export function closeCase(es: EncSim): void {
   if (enc.job !== undefined && jobDef(game, enc.job.id).closer === true && enc.closer !== undefined) practise(es, enc.closer);
   const firstWon = run.closed.length === 0;
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
-  const choices: RewardRoll[] = [];
+  const choices: RewardRoll[] = [...ofKit];
   // Rules 96, 100 (ruling 23, 2026-12-04: "An elite's relic is a choice of two"): the relic before the card, drawn on the
   // stream rule 100 drew one from, so the first option is the relic it drew.
   // A deal that has favors for relics pays them after its card, by the tier.
@@ -688,7 +689,7 @@ function madeBetter(game: Game, run: RunState, key: RngKey, offer: CardOffer[], 
 }
 
 /** Rolls a choice as it comes up (rules 123-125, 101). */
-function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choice: "deck" | "favor" }>): RewardChoice {
+function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choice: "deck" | "favor" | "leavePiece" }>): RewardChoice {
   if (roll.choice === "draft") return draftPage(game, run, roll);
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
   if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.filter((c) => isOffered(game, cardDef(game.content, c).id)).map((c, i) => ({ card: cardDef(game.content, c).id, tier: roll.tier ?? prizeTier(game, run, roll.key, i) })) };
@@ -712,7 +713,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
 
 /**
  * Opens the next choice that offers anything; with none left, the rewards are done (rule 96's last part). Work on the
- * deck, and a favor past the rack's room, are done on the study screen, which comes back here.
+ * deck, a favor past the rack's room and a piece past the kit's are done on the study screen, which comes back here.
  */
 export function nextChoice(sim: Sim, screen: RewardScreen): void {
   while (screen.queue.length === 0 && screen.later.length > 0) {
@@ -722,6 +723,10 @@ export function nextChoice(sim: Sim, screen: RewardScreen): void {
       gainFavor(sim, roll!.favor);
       if (favorsOf(sim.state.run).length <= rackOf(sim.game)) continue;
       sim.state.screen = { screen: "study", left: 1, does: "letGo", then: screen };
+      return;
+    }
+    if (roll!.choice === "leavePiece") {
+      sim.state.screen = { screen: "study", left: 1, does: "leavePiece", piece: roll!.piece, then: screen };
       return;
     }
     if (roll!.choice === "deck") {
