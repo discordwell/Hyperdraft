@@ -13,7 +13,7 @@ export type Worth = {
   readonly fights: number;
   /** Health saved a fight, a lost fight having cost all there was. */
   readonly health: Share;
-  /** Against the mean of the ordinary things on the same fights; null where none are named or it is one of them alone. */
+  /** Against the mean of the ordinary things on the same fights, where half of them or more were played; null without such a fight. */
   readonly beside: Share | null;
   /** Moves of the foes fewer, of the fights won both ways. */
   readonly foes: Share;
@@ -45,8 +45,10 @@ export function worthOf(rows: readonly KitRow[], ordinary: readonly string[] = [
   }
   const saved = (p: Pair): number => p.without.lost - p.with.lost;
   const usual = (fight: string, but: string): number | null => {
-    const its = ordinary.flatMap((t) => (t === but ? [] : (pairs.get(t)?.get(fight) ?? []))).map(saved);
-    return its.length === 0 ? null : mean(its);
+    const others = ordinary.filter((t) => t !== but);
+    const its = others.flatMap((t) => pairs.get(t)?.get(fight) ?? []).map(saved);
+    // One of seven, played alone, says what luck did and not what an ordinary thing does.
+    return its.length === 0 || its.length * 2 < others.length ? null : mean(its);
   };
   return [...pairs].map(([thing, m]) => {
     const ps = [...m.values()];

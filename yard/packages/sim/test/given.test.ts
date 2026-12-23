@@ -27,6 +27,12 @@ it("measures a thing against what an ordinary one did for the same fight", () =>
   expect(givenTable(worthOf(rows, ["hook"])).split("\n")[2]).toContain("| bell | 2 | +15.0 ±9.8 | +12.0 ±11.8 | +2.0 | 2 / 1 |");
 });
 
+it("measures by no fight in which most of the ordinary ones were not played", () => {
+  const more = [...rows, fought("x | peg", 18, 5), fought("x | nail", 18, 5), fought("x | screw", 18, 5)];
+  // Of four ordinary things the second fight has one, the hook: only the first counts.
+  expect(worthOf(more, ["hook", "peg", "nail", "screw"]).find((w) => w.thing === "bell")!.beside!.mean).toBe(10 - (4 + 2 + 2 + 2) / 4);
+});
+
 it("takes every act's and kind's first fight before any second, and a second of one run after every run's first", () => {
   const f = (act: number, tier: string, day: number) => ({ act, tier, day, case: "c" });
   const runs = [{ seed: 1, salt: 0, fights: [f(1, "elite", 2), f(1, "elite", 5), f(1, "boss", 9)] }, { seed: 2, salt: 0, fights: [f(1, "normal", 1), f(1, "elite", 3), f(2, "boss", 9)] }] as unknown as KitRow[];
