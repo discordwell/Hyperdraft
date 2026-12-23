@@ -15,6 +15,7 @@ import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
 import { engine } from "../engine.tsx";
 import { comingOf } from "../looms.ts";
+import { dives } from "../turns.ts";
 import type { PgState } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
@@ -109,6 +110,27 @@ describe("a boss", () => {
     expect(shown({ beats: beats("light"), snap: true })).toBe(false);
     expect(shown({ beats: beats("light"), snap: false }, { beats: [], snap: true })).toBe(false);
     expect(shown({ beats: beats("off"), snap: false })).toBe(false);
+  });
+
+  // Regression (the bar and the ends, 2026-12-23): every hunter comes into the page after she has, and was taken for another hunt, so she leapt back up and came down a second time; and before a boss's dark the bright water stood there empty.
+  it.each([...BOSSES, "a1-first-stragglers"])("finds her on her way down, and a boss in the dark already: %s", (hunt) => {
+    const m = modelOf(hunted(hunt));
+    const u = measureOf(layoutFor(m, DESK)!.stage, false);
+    const alone = boardOf({ ...m, view: { ...m.view!, encounter: { ...m.view!.encounter!, enemies: [] } } })!;
+    dives();
+    live.show(alone, u, () => false, (_, place) => place);
+    const s = live.scene!;
+    const her = s.actor("hero")!;
+    for (let t = 0; t < 0.35; t += 0.016) s.step(0.016);
+    const { x, y } = her;
+    const dark = s.gloom;
+    live.cued({ beats: begins(hunt, "light"), snap: false });
+    live.show(boardOf(m)!, u, () => false, (_, place) => place);
+    const now = live.scene!.actor("hero")!;
+    const seen = { hunter: alone.hunter, x: now.x, y: now.y, dark, then: live.scene!.gloom };
+    live.leave();
+    const boss = BOSSES.includes(hunt) ? 1 : 0;
+    expect(seen).toEqual({ hunter: null, x, y, dark: boss, then: boss });
   });
 
   it("is waited for where it is seen to come, and with motion off, or for any other hunter, nothing is", () => {

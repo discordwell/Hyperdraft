@@ -37,7 +37,7 @@ import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { homes, kinSize } from "./board/stand.ts";
-import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
+import { Water, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
@@ -274,6 +274,12 @@ function Said(props: { readonly l: FightLayout; readonly u: Measure; readonly ph
 const LOST = `[data-lost] [data-shore] { opacity: 0; transition: opacity .7s ease-in-out .2s; }
 [data-lost] > :not([data-region="band"], [data-region="run-bar"]), [data-lost] [data-region="water"] { opacity: 0 !important; transition: opacity .38s ease-in .3s; }`;
 
+/** While a boss is on its way in there is nothing to press yet, and none of it stands lit under the dark: it all comes up with him (board/water.tsx `LOOMS`). */
+const ROUND = ':not([data-region="band"], [data-region="run-bar"])';
+const LOOMS = `[data-region="fight"][data-looms="in"] > ${ROUND} { transition: opacity .35s ease-out; }
+[data-region="fight"][data-looms="dark"] > ${ROUND} { opacity: 0 !important; }
+[data-region="fight"][data-looms] > [data-region="band"] { background: rgb(10 34 42) !important; }`;
+
 /** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
 export function Fight(props: Props) {
   useFirst(props.model);
@@ -294,6 +300,7 @@ function Hunt(props: Props) {
   const { model: m, send, box } = props;
   const card = useCardHeld(m);
   const held = useHeld();
+  const looming = useLooming();
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutFor(m, box);
@@ -416,8 +423,9 @@ function Hunt(props: Props) {
   );
 
   return (
-    <div data-region="fight" {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
+    <div data-region="fight" data-looms={looming ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
       <style>{LOST}</style>
+      {looming !== null && <style>{LOOMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} {...(phone ? { middle: piles } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
