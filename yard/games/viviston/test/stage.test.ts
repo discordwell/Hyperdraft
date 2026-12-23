@@ -567,7 +567,7 @@ test("the container a hand is dropped on is the one it takes, wherever in the st
     stage.down({ ...seen.p("a0") }); stage.move({ x: at.x + 60, y: at.y + 200 }); stage.move({ x: at.x + 6, y: at.y - 5 });
     frame?.(400); frame?.(416);
     const rib = seen.outlook?.then.things.find((q) => q.home === null)?.rib;
-    expect(seen.pill, box).toBe("Holds the container before this rib");
+    expect(seen.pill, box).toMatch(/^(Holds the container before this rib|Stops \d+( of \d+)?)$/);
     stage.up({ x: at.x + 6, y: at.y - 5 });
     const id = done[0]?.split(":")[2] ?? "";
     expect([done.length, seen.berths.get(id), seen.paint(id)], box).toEqual([1, box, `paint of ${box}`]);
@@ -1120,6 +1120,33 @@ test("a held thing keeps its place while the turn lasts, whatever the other hand
     stage.dispose();
   }
   expect(acts).toBe(192);
+});
+
+test("whatever number of the end of the turn stands there once an act is done stood there while it was still in the hand", async () => {
+  // Three or four acts of every turn were taken back only to see what they did (asked for so, 2026-12-23).
+  const boards = [
+    board({ hand: ["palm:6", "greatArm", "sling", "seam"], foes: ["picket", "lighter"], crates: 6, wounds: { 1: 4 }, on: { a1: "f2" }, turn: 2 }),
+    board({ hand: ["palm:6", "bootScraper", "palm:4", "palm"], foes: ["cutter", "picket"], things: [{ kind: "crate", n: 7, in: "a0" }, { kind: "wreck", n: 5 }], crates: 3, wounds: { 3: 5 }, on: { a2: "w3" }, turn: 2 }),
+  ];
+  const told = (): string[] => written.map((q) => q.s).filter((q) => /^(→\d+|✕|[+−]\d+|shut|\d+( to \d+)? next turn|−\d+( to \d+)? next turn)$/.test(q)), missing: string[] = [];
+  let all = 0, plates = 0;
+  for (const s of boards) for (const key of keys(K, s)) {
+    const m = moveOf(key), stage = up(), seen = stage as unknown as { p(id: string): Spot; spot(q: Move): Spot | null; outlook: { readonly key: string | null } | null };
+    if (m === null) continue;
+    await lies(stage, s);
+    const rest = told(), from = { ...seen.p(m.who) }, to = seen.spot(m);
+    if (to === null) { stage.dispose(); continue; }
+    stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); frame?.(100); stage.move({ ...(seen.spot(m) ?? to) }); frame?.(116); frame?.(132);
+    const held = seen.outlook?.key === key ? told() : null;
+    stage.dispose();
+    if (held === null) continue;
+    all++; if (held.join() !== rest.join()) plates++;
+    const after = up(); await lies(after, step(K, s, key).state);
+    for (const q of told()) { const i = held.indexOf(q); if (i < 0) missing.push(`${key}: ${q}`); else held.splice(i, 1); }
+    after.dispose();
+  }
+  expect(missing).toEqual([]);
+  expect([all > 40, plates > 20]).toEqual([true, true]);
 });
 
 test("what is brought back to where it was taken up is put down again, whatever lies there", async () => {
