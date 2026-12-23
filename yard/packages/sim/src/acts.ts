@@ -12,7 +12,7 @@
 // A kit file (kit.ts).
 
 import * as core from "@yard/core";
-import type { Action, EffectSource, EnemyState, EventBlock, Game, GameEvent, GameState, HabitFace, LegalAction, LogEntry, Observation, Sim } from "@yard/core";
+import type { Action, CardId, EffectSource, EnemyState, EventBlock, Game, GameEvent, GameState, HabitFace, LegalAction, LogEntry, Observation, Sim } from "@yard/core";
 import { cardName } from "./kit-record.ts";
 
 /** What a thing did to a turn. Absent: nought. Shares of a foe's fall need not be whole numbers. */
@@ -172,6 +172,8 @@ export class ActsRecord {
   private late = false;
   private shares: { readonly by: string; readonly of: readonly { readonly card: number; readonly share: number }[] } | null = null;
   private readonly lies = new Map<number, string>();
+  /** What stands at each place, where a module tells of it by that. */
+  private readonly placed = new Map<number, Thing>();
   /** What could be played or pressed at some time in this turn. */
   private readonly playable = new Set<number>();
   private readonly pressable = new Set<string>();
@@ -350,7 +352,8 @@ export class ActsRecord {
     if (e.e !== "mech") return null;
     const relic = about?.relic ?? state.run.relics.find((r) => e.told?.startsWith(`${this.game.content.relics[r]?.name}:`));
     if (relic !== undefined) return { key: `relic:${relic}`, uid: null };
-    return about?.card === undefined ? null : { key: cardKey(this.cardAt(about.card, state)), uid: about.card };
+    if (about?.card !== undefined) return { key: cardKey(this.cardAt(about.card, state)), uid: about.card };
+    return about?.block === undefined ? null : (this.placed.get(about.block) ?? null);
   }
 
   /** Whose doing something with no source is by what its module says beside it. */
@@ -365,8 +368,14 @@ export class ActsRecord {
 
   /** A word of a module: whose doing what follows is, and by whom that lands which has no one maker. */
   private hears(e: Extract<GameEvent, { readonly e: "mech" }>, where: Where, state: GameState): void {
-    const its = this.named(e, state);
     const about = aboutOf(e);
+    const { current } = this;
+    // Some modules tell of what stands somewhere by its place alone: it is the card's that was played as it came there.
+    if (where === "play" && about?.block !== undefined && about.card === undefined && current !== null && current.uid !== null) {
+      const name = this.game.content.cards[(this.cardAt(current.uid, state) ?? "") as CardId]?.name;
+      if (name !== undefined && e.told?.startsWith(name)) this.placed.set(about.block, current);
+    }
+    const its = this.named(e, state);
     if (about?.shares !== undefined) this.shares = { by: e.by, of: about.shares };
     else if (its !== null || this.shares?.by !== e.by) this.shares = null;
     if (where === "play") return;
@@ -479,6 +488,7 @@ export class ActsRecord {
     if (its === null) return where === "foe" ? null : ((by) => (by !== null && this.ears.by.get(e) !== undefined && this.earlier(by) ? by : null))(this.of(e, where, state));
     if (its.uid === null) return its;
     if (where === "play" || !this.earlier(its) || !this.playedOn.has(its.uid)) return null;
+    if (aboutOf(e)?.card === undefined) return its;
     return this.works.size > 0 ? (this.works.has(wordOf(e)) ? its : null) : OFF_TABLE.has(this.lies.get(its.uid) ?? "") ? null : its;
   }
 
@@ -619,7 +629,7 @@ export class ActsRecord {
     this.energy = 0;
     this.current = null;
     this.foes = [];
-    for (const m of [this.playedOn, this.heldBy, this.toldOf, this.hurtBy, this.laidOn, this.lies]) m.clear();
+    for (const m of [this.playedOn, this.heldBy, this.toldOf, this.hurtBy, this.laidOn, this.lies, this.placed]) m.clear();
     this.fallen.clear();
   }
 
@@ -707,7 +717,7 @@ export class ActsRecord {
   }
 }
 
-type About = { readonly card?: number; readonly foe?: number; readonly relic?: string; readonly shares?: readonly { readonly card: number; readonly share: number }[] };
+type About = { readonly block?: number; readonly card?: number; readonly foe?: number; readonly relic?: string; readonly shares?: readonly { readonly card: number; readonly share: number }[] };
 /** What a module's word is about, and which word it is. */
 const aboutOf = (e: GameEvent): About | undefined => (e.e === "mech" ? (e as unknown as { readonly about?: About }).about : undefined);
 const wordOf = (e: GameEvent): string => (e.e === "mech" ? `${e.by} ${e.ev}` : "");
