@@ -19,7 +19,7 @@ import { P, random, step as defaultStep, type Step } from './palette.ts';
 import { beast, human, bell, skull } from './heads.ts';
 import { board, cart, wheel, glaive, pictureFrame, hammer, crowbar, rifle, cleaver, hook, blackSword, pistolAndWhistle } from './props.ts';
 import { dress } from './costume.ts';
-import { ride, swing, blend, type Move } from './poses.ts';
+import { bent, blend, ride, swing, treads, type Move, type Steps } from './poses.ts';
 import { TALL, type Stance } from './tricks.ts';
 
 /**
@@ -314,7 +314,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   });
 
   const marks=scuff ? changes(base,head,sides,gods) : undefined;
-  function pose(move: Move, t: number, a = +(move==='attack'), h = +(move==='hit'), trick: Stance | null = null) {
+  function pose(move: Move, t: number, a = +(move==='attack'), h = +(move==='hit'), trick: Stance | null = null, steps: Steps | null = null) {
     // The planted heel takes the blow. Rotate the pelvis, weapons and feet
     // together before the spine recoils and the arms open out.
     const heel = knight ? 25 : brute ? 26.5 : sore ? 22.5 : sergeant ? 15.24 : levy ? 15.5 : devil ? 18 : bone ? 12 : 11;
@@ -332,7 +332,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     const idle = Math.sin(t*2.38), fall = move === 'defeat', sit = move === 'sit';
     const perch=devil && sit, hang=dealer && move==='hang';
     const drop = fall && !scuff && !old && !dealer;
-    const k = move === 'recover' ? .24 : a;
+    const k = move === 'recover' ? .24 : bent(a);
     // The folds gather as the body drops. The cloak trails the shoulder
     // when the captain rocks back, keeping the long hem above the heel.
     if (mantle) {
@@ -393,8 +393,8 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     }
     body.updateMatrix();
     const point = (x: number, y: number, z: number): Pt => v([x, y, z]).applyMatrix4(body.matrix).toArray();
-    const [grip, stance] = swing(id, k, h);
-    const brace = sore ? (1-k)*(1-h) : 0;
+    const [grip, stance] = swing(id, a < 0 ? a : k, h);
+    const brace = sore ? (1-Math.abs(k))*(1-h) : 0;
     if(brace){
       grip[0]+=(-23-grip[0])*brace;
       grip[1]+=(21.6-grip[1])*brace;
@@ -418,8 +418,8 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
         blend(blend([-29,62+idle,11],[-35,42,8],k),[-14,72,11],h)));
       weapon.rotation.z=drop ? .27 : -.94+1.65*k-.38*h;
       second.position.set(...(drop ? [4,11,17] as Pt :
-        blend(blend([16,42+idle,19],[-41.7,61,26],k),[28,56,19],h)));
-      second.rotation.z=drop ? Math.PI/2 : -.106+1.77*k+1.52*h;
+        blend(blend([16,42+idle,19],a<0 ? [21,83,9] : [-41.7,61,26],Math.abs(a<0 ? a : k)),[28,56,19],h)));
+      second.rotation.z=drop ? Math.PI/2 : -.106+(a<0 ? 1.0*a : 1.77*k)+1.52*h;
     }
     for (const { s, leg, shin, sleeve, fore, fist, shoe } of sides) {
       const strideWidth = heavy ? 17.5 : devil ? 14 : old ? 7.5 : levy ? 9.5 : 10.5;
@@ -436,7 +436,9 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
         ankle[2] = -s*6;
       }
       if(perch) ankle.splice(0,3,s*13-6,s>0?11:5,17);
+      const lifts = steps && !deck ? treads(steps, s, ankle) : null;
       const knee: Pt = blend(anchor, ankle, .5);
+      if (lifts) { knee[0] += lifts[0]; knee[1] += lifts[1]; }
       knee[0] += scuff ? s*(5+Math.max(0, 46-pelvis[1])*.28)+4 : dealer ? 3 : bone || levy ? -1-k*7 : -5-k*6;
       knee[1] += scuff ? Math.max(0, 34-(pelvis[1]-center[1]))*.43 : 0;
       knee[2] += scuff ? 8 : levy || bone ? 1.2 : 4;
