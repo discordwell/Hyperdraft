@@ -4,6 +4,7 @@
 import type { CardId, Content, DealBook, DealId, RunView } from "@yard/core";
 import { winsWith } from "@yard/core";
 import type { JournalEntry } from "../shared/session/journal.ts";
+import type { Lately } from "../shared/session/profile.ts";
 import { runAccount } from "./account.ts";
 
 /** What a witness can call a lie: the run in the numbers his lines ask for. */
@@ -69,10 +70,21 @@ const CALLS: readonly { readonly calls: DealId; readonly when: (t: Told) => bool
   { calls: "june", when: (t) => t.days > 12, says: (t) => `${first(said(t.days))} days, that took you. She says it took twelve.` },
 ];
 
-/** Who is called first after this run, and why: the first true thing whose witness has not signed. Null when they all have. */
-export function calledFirst(deals: readonly { readonly id: DealId }[], book: DealBook, told: Told): { readonly id: DealId; readonly says: string } | null {
-  const call = CALLS.find((c) => deals.some((d) => d.id === c.calls) && winsWith(book, c.calls) === 0 && c.when(told));
+/**
+ * Who is called first after this run, and why: the first true thing whose witness has not signed, did not tell this run
+ * or the one before, and is not the one he called last. Null when there is none. Regression (a player's report,
+ * 2026-12-23): after a second win he said the same line word for word, and it sent him to the telling he had just lost.
+ */
+export function calledFirst(deals: readonly { readonly id: DealId }[], book: DealBook, told: Told, lately?: Lately): { readonly id: DealId; readonly says: string } | null {
+  const spent = (id: DealId): boolean => winsWith(book, id) > 0 || lately?.before === id || lately?.tellers.includes(id) === true;
+  const call = CALLS.find((c) => deals.some((d) => d.id === c.calls) && !spent(c.calls) && c.when(told));
   return call === undefined ? null : { id: call.calls, says: call.says(told) };
+}
+
+/** Whoever told one of the last two runs stands behind those who did not: the next telling offered is a new one. */
+export function freshFirst<D extends { readonly id: DealId }>(offered: readonly D[], lately: Lately | undefined): readonly D[] {
+  const told = (d: D): boolean => lately?.tellers.includes(d.id) === true;
+  return [...offered.filter((d) => !told(d)), ...offered.filter(told)];
 }
 
 /** The bench: who is called first, then whoever's turn it is, three in all. */

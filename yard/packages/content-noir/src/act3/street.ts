@@ -14,7 +14,7 @@ import { SNEAKY_PETE } from "../act1/cards.ts";
 import { LAST_WAVE_TURN, action, allEnemies, apply, chosen, cycle, damage, defeat, face, fleeCast, inOrder, later, player, says, self, step, summon, symbols, together, wave } from "../dsl.ts";
 import { SEWER_RAT } from "../act1/enemies.ts";
 import { LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
-import { CART_PASSENGER, CHORISTER, GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, PALE_CRAWLER, USHER } from "./enemies.ts";
+import { CART_PASSENGER, CHORISTER, GUEST_FROM_BELOW, LAMPLIGHTER, MAN_AT_THE_FIRE, MASKED_GUEST, PALE_CRAWLER, USHER } from "./enemies.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const cast = (enemy: EnemyId, name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
@@ -169,7 +169,6 @@ export const deadCart: CaseDef = {
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
-const NEW_MAN = "the new man";
 const morningJungle: Place = { plate: "bg/case/coffee_in_the_jungle_act1", mirror: false, ways: [] };
 
 /** Coffee on the side; the new man at Tuesday's fire is a Tenant, and his bindle holds a vanished man's boots. */
@@ -178,7 +177,7 @@ export const jungleCoffee3: CaseDef = {
   place: morningJungle,
   opening: null,
   people: [{ who: TUESDAY, at: 0.07 }],
-  enemies: [cast(GUEST_FROM_BELOW, NEW_MAN), slot(LAMPLIGHTER), leagueFirst],
+  enemies: [slot(MAN_AT_THE_FIRE), slot(LAMPLIGHTER), leagueFirst],
   waves: [wave([slot(SEWER_RAT), slot(SEWER_RAT), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([slot(GUEST_FROM_BELOW), slot(USHER), leagueLast], LAST_WAVE_TURN.normal)],
   scene: { name: "The Jungle", pattern: null },
   beats: [

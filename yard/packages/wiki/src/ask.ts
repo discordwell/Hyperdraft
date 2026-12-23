@@ -64,7 +64,8 @@ function foeText(game: Game, d: EnemyDef, health: string, own: AskOwn): string {
   const same = sameOnHard(game, d, parts);
   const lines = (parts: readonly OwnPart[]): string[] => parts.flatMap((p) => p.lines);
   const body = mechFoeBody(game, d.id);
-  const { regular, hard, byDay } = foeHealth(game, d);
+  const sized = own.health?.(d.id, null) ?? null;
+  const { regular, hard, byDay } = sized === null ? foeHealth(game, d) : { regular: sized, hard: null, byDay: false };
   return [
     `${body ?? `${health} ${regular}${hard === null ? "" : `, ${hard} on Hard`}`}.`,
     ...(body === null && byDay ? [healthBy(game, d)] : []),
@@ -99,6 +100,8 @@ export function askBuild(s: string): string {
 export type AskOwn = {
   /** Its own parts of a foe's page, by the foe's id (own.ts `enemyParts`: what its module's data says of it). */
   readonly parts?: (enemyId: string) => readonly OwnPart[];
+  /** A foe's health where the game's module sets it (own.ts `health`). */
+  readonly health?: NonNullable<PackWikiData["own"]>["health"];
   /** When the moves come that only a fight itself sets (own.ts `OwnLines.called`). */
   readonly called?: Called;
   /** The first act whose foes the file holds back (`foldsFrom`), and whether the last act's are in no part of it. */
@@ -111,6 +114,7 @@ export type AskOwn = {
 /** What the file takes of a game's wiki module. */
 export const askOwn = (data: PackWikiData): AskOwn => ({
   ...(data.own?.enemyParts === undefined ? {} : { parts: data.own.enemyParts }),
+  ...(data.own?.health === undefined ? {} : { health: data.own.health }),
   ...(data.own?.lines?.called === undefined ? {} : { called: data.own.lines.called }),
   ...(data.foldsFrom === undefined ? {} : { foldsFrom: data.foldsFrom }),
   ...(data.lastAct === undefined ? {} : { lastAct: data.lastAct }),

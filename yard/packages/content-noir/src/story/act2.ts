@@ -37,20 +37,20 @@ export const act2Cases: readonly CaseStory[] = [
   {
     case: UNION_HALL_THE_LAST_RALLY, speaker: "bust/chairman", knows: ["cut", "docks"],
     picture: { cracked: "close/last_rally" },
-    cracked: ["We're going down to sit in Number Nine until election day. Nobody digs for Hale till then."],
+    cracked: ["Nobody pays, then, and nobody digs. We sit down in Number Nine until election day."],
   },
 
   // --- The pool leads' cases
   {
     case: MOLLY_B, speaker: "bust/stevedore", knows: ["docks", "river"],
     picture: { cracked: "close/molly_b" },
-    cracked: ["That whisky's going up to the company store at Number Nine. The miners pay double for it."],
+    cracked: ["The miners pay double for it."],
     hands: {},
   },
   {
     case: STEWARD, speaker: "bust/nell", knows: ["cut"],
     picture: { cracked: "close/stewards_report" },
-    cracked: ["Four reports, and every one is stamped. So they read them."],
+    cracked: [],
     passed: [],
   },
   {
@@ -62,7 +62,7 @@ export const act2Cases: readonly CaseStory[] = [
   {
     case: ROSA_HEARS, speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
     picture: { cracked: "close/sergeants_game" },
-    cracked: ["That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get."],
+    cracked: ["That bookkeeper does the payroll for the city's new special police."],
     hands: {},
   },
   {

@@ -129,7 +129,7 @@ export const nightLine: Skin = {
     faces: { display: FAMILY.cut, body: FAMILY.words, mono: "Menlo, Consolas, monospace", card: FAMILY.words },
     load: loadLetters,
   },
-  css: KIT_CSS + CARD_CSS,
+  sheet: KIT_CSS + CARD_CSS,
   game: {
     // ---- the paints (shape.tsx `paintToken`: `var(--game-paint-<paint>)`) ----
     ...Object.fromEntries(Object.entries(PAINT).map(([k, v]) => [`paint-${k}`, v])),

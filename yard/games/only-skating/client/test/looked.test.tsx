@@ -156,7 +156,7 @@ describe("a moment of the gods", () => {
     const cut = laid.findIndex((c) => c.beats.some((b) => b.beat === "cut"));
     expect(cut).toBeGreaterThan(0);
     expect(seen.slice(0, cut)).toContain("letGo");
-    expect(seen[cut - 1]).toBe("turned");
+    expect(seen[cut - 1]).toBe("letGo");
     expect(seen[cut]).toBeNull();
   });
 
@@ -311,7 +311,7 @@ describe("the debt's price", () => {
       expect(shown.length, id).toBeGreaterThan(0);
       for (const g of shown) {
         const tag = unescape(g.tag);
-        expect((/data-tip-line="([^"]*)"/.exec(tag)?.[1] ?? "").split("Until then his Bailiff comes").length - 1, `${id} ${g.value}'s tooltip: ${tag}`).toBe(1);
+        expect((/data-tip-line="([^"]*)"/.exec(tag)?.[1] ?? "").split("Until then his Bailiff is in every fight").length - 1, `${id} ${g.value}'s tooltip: ${tag}`).toBe(1);
         const at = m.indexOf(g.tag);
         const inner = m.slice(at + g.tag.length, m.indexOf("</button>", at));
         const rest = words(inner);
@@ -320,7 +320,7 @@ describe("the debt's price", () => {
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], yours: [], line: null })!.tip).toContain(means);
+    expect(debtChip({ places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], waits: [], line: null })!.tip).toContain(means);
   });
 });
 
@@ -378,9 +378,13 @@ describe("the pages between fights", () => {
   });
 
   // First-timer 13: a Stash after a fight on a one-way road read as that fight's reward.
-  it("title a Stash met on the map, and not the opening stash", () => {
-    expect(tagsWith(page(frame("stash-stop")), "data-region").map((t) => t.value)).toContain("stash-title");
-    expect(tagsWith(page(frame("stash")), "data-region").map((t) => t.value)).not.toContain("stash-title");
+  // The page is the hole in the wall she lifted the board from, with its things standing in it.
+  it("draw a Stash met on the map as the hole in the wall, its things in it, and not the opening stash", () => {
+    const met = page(frame("stash-stop")), opening = page(frame("stash"));
+    expect(met).toContain("thing/hide");
+    expect(tagsWith(met, "data-placed").length).toBeGreaterThan(0);
+    expect(opening).not.toContain("thing/hide");
+    expect(tagsWith(opening, "data-placed")).toEqual([]);
   });
 
   // Rules 8, screen 8, first-timer 16: the ending was "You lost" and TITLE on bare slate.

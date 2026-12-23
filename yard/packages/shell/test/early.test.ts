@@ -8,7 +8,7 @@ import type { EarlyTitle } from "../node/early.ts";
 import { pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle } from "../node/early.ts";
 import { loadClientWith, shellGameIds } from "../node/load.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
-import { askedNow, earlyMarkup, keptNow, leftStills, markupAt, standEarly } from "../src/app/early.ts";
+import { askedNow, earlyMarkup, keptNow, leftStills, markupAt, standEarly, startScript } from "../src/app/early.ts";
 import { Store } from "../src/app/store.ts";
 import type { GameClient, GameShape } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
@@ -202,6 +202,48 @@ describe("the small copies of its pictures", () => {
   });
 });
 
+describe("the app's script", () => {
+  afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
+
+  /** A page with a title or without, seen or not; what it has started so far, and its first picture. */
+  function page(o: { title: boolean; hidden?: boolean; knows?: boolean }) {
+    vi.useFakeTimers();
+    const started: string[] = [];
+    let painted = (_name: string) => {};
+    const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true } };
+    vi.stubGlobal("document", { hidden: o.hidden ?? false, querySelector: () => link, createElement: () => ({}), head: { append: (s: { src: string }) => started.push(s.src) } });
+    vi.stubGlobal("PerformanceObserver", class {
+      constructor(on: (seen: { getEntriesByName(n: string): readonly string[] }) => void) {
+        painted = (name) => on({ getEntriesByName: (n) => (n === name ? [n] : []) });
+      }
+      observe() {}
+    });
+    startScript({ hasAttribute: () => o.title } as unknown as HTMLElement);
+    return { started, painted: (name: string) => painted(name) };
+  }
+
+  it("starts once the title is seen, and once only", () => {
+    const { started, painted } = page({ title: true });
+    painted("first-paint");
+    expect(started).toEqual([]);
+    painted("first-contentful-paint");
+    vi.advanceTimersByTime(1000);
+    expect(started).toEqual(["a.js"]);
+  });
+
+  it("starts after half a second where no picture is named", () => {
+    const { started } = page({ title: true });
+    vi.advanceTimersByTime(499);
+    expect(started).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(started).toEqual(["a.js"]);
+  });
+
+  it.each([["no title stands", { title: false }], ["nobody looks", { title: true, hidden: true }], ["the browser does not know the link", { title: true, knows: false }]])("starts at once where %s", (_, o) => {
+    expect(page(o).started).toEqual(["a.js"]);
+  });
+});
+
 describe("the page it is written into", () => {
   const t: EarlyTitle = { css: ":root{--a:1}", early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
   const html = '<html><head><title>T</title></head><body><div id="root"><p>waiting</p></div></body></html>';
@@ -218,13 +260,19 @@ describe("the page it is written into", () => {
   });
 
   it("names the app's scripts after the title's own, so that the page itself comes first on a slow line", () => {
-    const app = ['<script type="module" crossorigin src="./assets/index-1.js"></script>', '<link rel="modulepreload" crossorigin href="./assets/react-1.js">'];
-    const page = withEarlyTitle(html.replace("</head>", `${app.join("\n")}</head>`), t, () => null);
+    const more = '<link rel="modulepreload" crossorigin href="./assets/react-1.js">';
+    const page = withEarlyTitle(html.replace("</head>", `<script type="module" crossorigin src="./assets/index-1.js"></script>\n${more}</head>`), t, () => null);
     const after = page.slice(page.indexOf("<script>stand()</script>"));
-    for (const tag of app) {
+    for (const tag of ['<link rel="modulepreload" crossorigin data-early-script href="./assets/index-1.js">', more]) {
       expect(page.split(tag), tag).toHaveLength(2);
       expect(after, tag).toContain(tag);
     }
+  });
+
+  it("starts the app's script itself, fetched meanwhile", async () => {
+    const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), t, () => null);
+    expect(page).toContain('<link rel="modulepreload" crossorigin data-early-script href="./assets/index-1.js">');
+    expect(page).not.toContain('<script type="module"');
   });
 
   it("is refused where it has no place", () => {

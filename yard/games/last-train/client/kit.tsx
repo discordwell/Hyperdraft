@@ -117,15 +117,14 @@ ${PLAIN}${SHADE} { --ground: ${DEEP}; color: ${BONE}; }
 /* One that holds a sentence to read (a fitting she sells) stands upright, its words in the words' own letters. */
 ${PLAIN}:has([data-words="rules"]) { --lean: 0deg; }
 ${PLAIN} [data-words="rules"] { font-family: var(--font-body); font-weight: ${WORDS_HEAVY.plain}; text-transform: none; word-spacing: normal; }
-/* Pointed at, it comes up toward the pointer and its ground lights; pressed, it goes down onto its own shade. */
+/* Pointed at, it comes up toward the pointer and its ground lights. How it goes down under a press is the shell's (theme/css.ts): it stands on its own place again for it. */
 @media (hover: hover) {
   ${PLAIN}:hover:not(:disabled) { outline: none; }
-  ${PLAIN}:hover:not(:disabled)::before { --ground: ${WHITE}; translate: 0 -2px; box-shadow: 0 calc(var(--under) + 2px) 0 ${DEEP}; }
+  ${PLAIN}:hover:not(:disabled)::before { --ground: ${WHITE}; }
+  ${PLAIN}:hover:not(:disabled, :active, [data-down])::before { translate: 0 -2px; box-shadow: 0 calc(var(--under) + 2px) 0 ${DEEP}; }
   ${PLAIN}${LIT}:hover:not(:disabled)::before { --ground: color-mix(in srgb, ${LEMON} 55%, ${WHITE}); }
   ${PLAIN}${SHADE}:hover:not(:disabled)::before { --ground: ${ink("plum-light")}; }
 }
-${PLAIN}:active:not(:disabled)::before { translate: 0 calc(var(--under) - 1px); box-shadow: 0 1px 0 ${DEEP}; transition-duration: 0ms; }
-${PLAIN}:active:not(:disabled) { padding-block: calc(6px + var(--under)) calc(8px - var(--under)); }
 /* What the shell gives a chosen, a warning and a disabled button is its own plain box. */
 ${PLAIN}:is([data-selected="true"], [data-danger="true"]) { background: none; border-width: var(--stroke-hair); color: ${PLUM}; outline: none; }
 ${PLAIN}:focus-visible { outline: none; box-shadow: none; }
