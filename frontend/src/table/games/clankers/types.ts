@@ -95,6 +95,9 @@ export interface Lane {
   attacker: string;
   blocker: string | null;
   through: number;
+  /** With what each of the two hits when they meet; null for one that breaks on the way, or is not there. */
+  attacker_hits_for: number | null;
+  blocker_hits_for: number | null;
   attacker_breaks: boolean;
   attacker_loses: string[];
   attacker_body_after: number;
@@ -107,6 +110,8 @@ export interface Attack {
   by: Who;
   lanes: Lane[];
   workshop_after: number;
+  /** And once what stands ready on the attacking side has fired at the end of the turn. */
+  workshop_at_the_end_of_the_turn: number;
   ends_the_match: boolean;
 }
 

@@ -23,5 +23,5 @@ export const diningCar: Dress = {
   Land: ({ colour, tapped, pays }) => <Pane of={colour ?? COLOURS[0]} blind={tapped || (pays && 'half')} />,
   Empty: ({ lands }) => <>{Array.from({ length: Math.max(0, BAYS - lands) }, (_, i) => <span key={lands + i} className="dc-bay"><Pane of={null} /></span>)}</>,
   Life: ({ who, now, after }) => <><Die tone={who}>{now}</Die>{after}</>,
-  Portrait: ({ who, name, deck, waits }) => (who === 'foe' ? <span className="dc-foe"><Person name={faceOf(name, deck)} flip /></span> : <Lamp lit={waits} />),
+  Portrait: ({ who, name, deck, waits }) => (who === 'foe' ? <><span className="dc-foe"><Person name={faceOf(name, deck)} flip /></span>{waits && <Lamp lit />}</> : <Lamp lit={waits} />),
 };

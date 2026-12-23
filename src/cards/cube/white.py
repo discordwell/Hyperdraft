@@ -106,7 +106,7 @@ def _condemn(c):
 
 
 rule("Condemn", **spell(_condemn, aim(lambda g, s, src, o: o.id in g.att, "Target attacking creature"), stops="attack blocks"))
-rule("Ephemerate", **spell(lambda c: c.blink(c.t()), MINE, stops=TRICK))
+rule("Ephemerate", **spell(lambda c: c.blink(c.t()), MINE, stops="stack attack blocks"))   # an attacker that is tapped comes back to block
 
 
 def _journey(c):

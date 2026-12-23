@@ -1,14 +1,14 @@
 {
- "commit": "4d3f6e74385796e1b1d8f70197a8821e0fc491c7",
+ "commit": "64ad8fdb6cb16fb89529d28781cac189cf1adf1b",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T00:42:14Z",
+ "moved": "2026-12-23T02:20:07Z",
  "news": {
-  "said": "The monsters are not funny now",
-  "at": "2026-12-23T00:42:14Z"
+  "said": "SCP-106 hides behind your card",
+  "at": "2026-12-23T02:20:07Z"
  }
 }
