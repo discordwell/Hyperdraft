@@ -12,7 +12,7 @@
 // relics.
 
 import type { Action, ActNo, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, DeckWork, Effect, Game, HubHeal, HubOffer, LegalAction, MapView, Observation, Passives, PassPay, RelicDef, RewardCard, StaticMod, StopDoes, Sym, ThingView, Trigger, Tuning } from "@yard/core";
-import { cardsForSale, drunkChances, facesTaken, faceSymbols, fenceOnlyCards, kindPools, LAST_STOP, modulesOf, ofUse, practisable, removableAt, rewardCards, secondShelfPrice, SYMBOLS, tradeWorth } from "@yard/core";
+import { cardsForSale, drunkChances, facesTaken, faceSymbols, fenceOnlyCards, fightHeal, kindPools, LAST_STOP, modulesOf, ofUse, practisable, removableAt, rewardCards, secondShelfPrice, SYMBOLS, tradeWorth } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -2007,7 +2007,7 @@ function passOut(game: Game, obs: Observation): number {
 function thingFeatures(game: Game, obs: Observation, thing: ThingView, p: RunPolicy, rates: PlayRates, shares: Record<Sym, number>): Features {
   if (thing.gives === "gold") return { price: -thing.n / 100 };
   // A relic by its own numbers; an exhibit about what a favor and a page for the last act are; which lead comes next, nothing it can tell.
-  if (thing.gives === "relic") return relicFeatures(game.content.relics[thing.relic]!, obs.run.deck.length, rates, game.content.economy.healAfterCase[obs.run.difficulty], game);
+  if (thing.gives === "relic") return relicFeatures(game.content.relics[thing.relic]!, obs.run.deck.length, rates, fightHeal(game.content, obs.run.act)[obs.run.difficulty], game);
   if (thing.gives === "exhibit") return { price: -0.3 };
   if (thing.gives === "lead") return {};
   if (thing.gives === "card") return takesFeatures(game, obs.run.deck.length, obs.run.day, [[thing.card.card, thing.card.upgraded]], rates, shares);
@@ -2074,7 +2074,7 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
         if (a.t === "mech") return [{ legal, x: {} }];
         if (a.t !== "takeRelic") return [];
         const def = game.content.relics[a.relic];
-        return [{ legal, x: def === undefined ? { unknown: 1 } : relicFeatures(def, obs.run.deck.length, rates, game.content.economy.healAfterCase[obs.run.difficulty], game) }];
+        return [{ legal, x: def === undefined ? { unknown: 1 } : relicFeatures(def, obs.run.deck.length, rates, fightHeal(game.content, obs.run.act)[obs.run.difficulty], game) }];
       });
     }
     case "fence": {

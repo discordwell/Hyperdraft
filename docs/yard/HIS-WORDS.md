@@ -15,6 +15,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "If you *don't* take some risks early on, you end up with a deck that's just a bit too weak by act 3." (12-21)
 - "Honestly having something where you can decide not to take it is a good game decision!" (12-13)
 - "No one card should be run-winning by itself." (12-14)
+- "A few combos that are just good are fine, it's a roguelike, it feels good to break the game." (12-23) They are found late, not whole in
+  the first fights.
 
 **Cards**
 - "Using a mechanic doesn't mean just having a keyword." (12-02)
@@ -26,6 +28,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "Take 1 leave 2 *in order* feels unsatisfying, even if it is weaker": every choice of an offer is shown at once. (12-22)
 - Of people who come with drawbacks: "it would be nice to be able to avoid taking them if we desire". (12-22) The rules let him leave
   any artifact offered. What a game hands out by rules of its own, it asks about too.
+- "Artifacts can have downsides", and "they generally shouldn't be one-trick-combo-ponies". (12-23)
 - "They can't count on a given card appearing." (12-13)
 - Upgrades: "I like it to be something that affects a multiple." (12-21)
 - A core mechanic needs many cards and artifacts acting on it: "Look at how many cards involve poison interactions." (12-12)
