@@ -158,6 +158,12 @@ test("a hand that springs up in a turn comes at the end, and no other moves; wit
   // A gap is taken before anybody moves (player five reached for a hand that had moved aside, 2026-12-22).
   const four = where(five, 5, 3);
   expect(where(["a0", "a2", "a3", "a4", "a5"], 5, 3)).toEqual([four[0], ...four.slice(2), four[1]]);
+  // Where the button would lie over its name at the end it takes a gap; without one it hangs there all the same, and nobody moves.
+  const last = (ids: readonly string[], turn: number): number[] => { const it = seats.lay(ids, turn, (seat) => seat < 6, (seat) => seat < 5); return ids.map((id) => it.seat(id)); };
+  expect(last(five, 4)).toEqual([0, 1, 2, 3, 4]);
+  expect(last(["a0", "a2", "a3", "a4", "a5"], 4)).toEqual([0, 2, 3, 4, 1]);
+  expect(last(five, 5)).toEqual([0, 1, 2, 3, 4]);
+  expect(last([...five, "a5"], 5)).toEqual([0, 1, 2, 3, 4, 5]);
 });
 
 test("a ship that calls somebody says so on its sign, in the turn before", () => {
