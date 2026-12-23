@@ -56,7 +56,8 @@ export const audio: GameAudio<Shape> = {
       case "lift":
         return { sound: "touch.lift" };
       case "back":
-        return { sound: "card.drop" };
+        // The lesson's water goes back to where it began (lesson/page.tsx).
+        return { sound: on.kind === "control" && on.id === "tide" ? "tide" : "card.drop" };
       case "refused":
         return { sound: "touch.no" };
     }

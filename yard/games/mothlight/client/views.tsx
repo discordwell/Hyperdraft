@@ -19,6 +19,7 @@ import { DRESS } from "./dress.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { BehindItem, layerOf } from "./grid.tsx";
 import { LanternItem } from "./lantern.tsx";
+import { withLesson } from "./lesson/page.tsx";
 import { Deck } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
@@ -173,7 +174,7 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   const sceneView = at(SceneOver);
-  return {
+  return withLesson({
     deals: DEALS_DRESS,
     title: Title,
     newRun: NewRun,
@@ -189,7 +190,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     over: (m) => (m.chart ? { name: "chart", view: at(ChartOpen) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
     stage: (m, box, page = "fight") => (page === "fight" ? scene(m, box, dress) : behind(m, box, page)),
     keys,
-  };
+  });
 }
 
 const keys: Views<Shape>["keys"] = (e, m, send) => {
