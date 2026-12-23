@@ -20,7 +20,7 @@ import { AudioPlayer, foldTail, type AudioWorld } from "../../packages/shell/src
 export const LOUD = { session: -20, within: 1.5, peak: -1 } as const;
 
 /** What a page asked of its player, in ms after the press that unlocked its sound: the method, and what it was given. */
-export type Call = readonly [ms: number, method: "setBeds" | "endBeds" | "beginAgain" | "setHush" | "giveWay" | "skip" | "ask", ...given: unknown[]];
+export type Call = readonly [ms: number, method: "setBeds" | "endBeds" | "beginAgain" | "setHush" | "setMuffled" | "giveWay" | "skip" | "ask", ...given: unknown[]];
 export type Session = { readonly ms: number; readonly calls: readonly Call[] };
 
 /** Two channels of a session. */
