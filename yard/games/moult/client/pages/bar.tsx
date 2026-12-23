@@ -16,6 +16,7 @@ import { grownOf } from "./kept.tsx";
 import { useTipOn } from "./meaning.tsx";
 import { moreOf } from "./more.ts";
 import { onPhone } from "./page.tsx";
+import { game } from "../../content/index.ts";
 import { Waiting, marksOf } from "./waiting.tsx";
 
 /** How many jars she has places for. */
@@ -26,7 +27,7 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
   const o = props.model.shown ?? props.model.obs;
   if (o === null) return null;
   const hp = props.model.view?.hp ?? o.run.hp;
-  const { run } = o;
+  const { run } = o, back = game.content.economy.healAfterCase[run.difficulty];
   // A phone's bar has room for some seven pictures a finger can tell apart: with more, one press opens them all.
   const gathers = onPhone(props.box) && run.relics.length + 2 * marksOf(moreOf(o).owed).length > 7;
   return (
@@ -34,7 +35,7 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H }}
       left={
         <>
-          <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over. It does not come back between fights." }} />
+          <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: `At 0 the run is over. ${back === 0 ? "A won fight gives none back." : `A won fight gives ${back} back.`}` }} />
           <BarItem glyph="gold" n={run.gold} valueOf="gold" label={`Gold ${run.gold}`} tip={{ title: `${run.gold} gold`, line: "Spent at a shop." }} />
           <Strip>
             {gathers ? <Opens glyph="relic" word="Relics" n={run.relics.length} control="relics" onClick={() => props.send({ kind: "drawer", open: "relics" })} tip={{ title: `Your relics, ${run.relics.length}`, line: "" }} /> : <Kept run={run} />}

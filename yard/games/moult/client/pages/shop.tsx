@@ -19,8 +19,7 @@ import { ThingTile } from "./offers.tsx";
 import { Out } from "./out.tsx";
 import { moreOf } from "./more.ts";
 import type { Props } from "./page.tsx";
-import { person } from "./figures.tsx";
-import { Beside, Heading, Page, Way, inAct, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
+import { Beside, Heading, Page, Way, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
 
 /**
  * Whether taking a card out leaves nothing here the player can pay for, so the visit ends with it (core run/fence.ts
@@ -59,7 +58,7 @@ export function Shop(props: Props) {
     <>
       <div inert={open} style={{ display: "contents" }}>
         <Page {...props} region="fence" className="m-shop">
-          <Beside box={box} act={o.run.act} picture={inAct("shop", props.model)} figures={person("pask")} from={1166} fromPhone={null} />
+          <Beside box={box} act={o.run.act} picture="page/shop-1" whole from={1166} fromPhone={null} />
           <Heading>Shop</Heading>
           <div className="m-wares">
           <Deal
