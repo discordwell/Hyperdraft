@@ -27,7 +27,7 @@ import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { cardText, doesText, tierName, timesWord } from "../mechanics/course/words.ts";
 import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
-import { KEEP, faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
+import { KEEP, faceTiers, hitsMore, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
@@ -2153,8 +2153,12 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   // A laid card raised by the row reads at the tier it fires at, numbers and words (T7 r1 p1 fixer, 2026-12-09,
   // looker-rules 9, looker-first-timer F6: Drive Home after a Cairn read 5 +5 where it would strike for 8 +8).
   const tier = firesAt ?? base + kept;
-  // What a card not laid would hit for with the Rise Wren has now; a laid card's hits are the preview's (`dealt`).
-  const rise = keeps && dealt === undefined && data?.ops.some(hitsWithRise) === true ? riseOf(o) : 0;
+  // What Wren's Rise and her keepsakes add to its hits now: in the numbers of a card not laid (a laid card's are the
+  // preview's, `dealt`), and in the words of both. Regression (2026-12-23): under Stonemason's Gloves a Hammer in the hand
+  // said 5 and hit for 6 once laid, and laid its words still said 5 and nothing of the 1.
+  const strikes = data?.ops.some(hitsWithRise) === true;
+  const rise = keeps && strikes ? riseOf(o) : 0;
+  const more = !strikes ? 0 : keeps && o.screen.view === "encounter" ? ((o.screen.mech?.[COURSE] as CourseView | undefined)?.hitsMore ?? 0) : hitsMore(held);
   const text = def === undefined || (tier === c.tier + always && back === 0) ? null : cardText(played, def, tier - always, held, own);
   const higher = (n: number): string => `${n === 1 ? "a tier" : `${n} tiers`} higher for the rest of this fight.`;
   const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It fires ${higher(kept)}`] : []), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
@@ -2164,8 +2168,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
-    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, rise), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}` },
+    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, dealt === undefined ? rise + more : 0), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
+    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${more > 0 ? ` Your keepsakes add ${more} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}` },
   };
 }
 
