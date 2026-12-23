@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { coreAt } from './Floor';
 import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, type Homes, type Spot } from './layout';
 import type { Card, Clankers, Lane } from './types';
 
@@ -119,6 +120,30 @@ it('a crowd that attacks goes straight ahead from where it stands, and those tha
     expect(Math.min(...ahead)).toBeGreaterThan(at.phone ? -0.2 : -0.065);
     expect(ahead.reduce((a, b) => a + b, 0) / sent).toBeGreaterThan(-0.01);
     for (const id of board.foe.robots.slice(sent)) expect(goes.get(id)!.h).toBeGreaterThan(at.phone ? 40 : 68);
+  }
+});
+
+// Nine came, one was stopped, and one of the others walked 650 units across the hall for the place that was left (2026-12-23).
+it('when one of a crowd is stopped, the others move up a little, and nobody crosses the hall', () => {
+  const at = hallFor(1728, 894), zone = (board: Clankers) => (who: 'you' | 'foe') => board[who].robots;
+  for (const [sent, waits] of [[6, 0], [6, 2], [9, 0], [9, 2], [11, 0], [11, 2]]) {
+    const all = hall(sent + waits, 3, 'foe', sent, 0), homes = homesOf(at, all, zone(all)), stood = placesOf(at, all, zone(all), homes);
+    for (let stopped = 0; stopped < sent; stopped++) {
+      const board = { ...all, attack: { by: 'foe', lanes: all.attack!.lanes.map((lane, i) => (i === stopped ? { ...lane, blocker: 'you0' } : lane)) } } as Clankers, then = placesOf(at, board, zone(board), homes);
+      const ways = all.foe.robots.filter((id) => id !== `foe${stopped}`).map((id) => Math.hypot(then.get(id)!.x - stood.get(id)!.x, then.get(id)!.y - stood.get(id)!.y));
+      expect(Math.max(...ways), `${sent} of ${sent + waits} come, the ${stopped + 1}th is stopped`).toBeLessThan(380);
+    }
+  }
+});
+
+// The uppermost of three or four stood before the number of its own workshop on a phone, its gun's "3 2" beside its life (the critic, 2026-12-23).
+it('on a phone none of up to four robots stands before the number of its own workshop', () => {
+  for (const [w, h] of [[390, 800], [360, 596]]) for (let n = 1; n <= 4; n++) for (const who of ['you', 'foe'] as const) {
+    const at = hallFor(w, h), board = hall(who === 'foe' ? n : 2, who === 'you' ? n : 2, 'you', 0, 0), places = placesOf(at, board, (side) => board[side].robots), number = coreAt(at, who);
+    for (const id of board[who].robots) {
+      const spot = places.get(id)!, { w: wide, h: tall } = sizeOf(board.cards[id], spot), beside = Math.abs(spot.x - number.x) - wide / 2 > 19, below = spot.y - tall > number.y + 19;
+      expect(beside || below, `${w}: ${id} of ${n}`).toBe(true);
+    }
   }
 });
 

@@ -23,7 +23,7 @@ export interface Hall {
 }
 
 export function hallFor(width: number, height: number): Hall {
-  if (width <= 700) {
+  if (width <= 700 && height > 456) { // a small phone on its side has the hall of the desk (`clankers.css` asks the same: 500 with the strip above)
     const s = width / 390, h = height / s, bench = h - 204;
     return { phone: true, s, w: 390, h, mid: 195, k: 1, wall: (150 / 596) * bench, bench, girder: (29 / 596) * bench };
   }
@@ -278,20 +278,20 @@ function pack(hall: Hall, attack: Attack, cards: Clankers['cards'], rest: readon
     if (others) return { ...line, spots: new Map([...line.spots, ...waits, ...others]) };
   }
   const spots = new Map(line?.spots), waiting = ranks(hall, by, rest.length, wall);
-  nearest(rest, waiting, stood).forEach((spot, id) => spots.set(id, spot));
+  nearest(rest, waiting, stood, true).forEach((spot, id) => spots.set(id, spot));
   const roof = back + (waiting.length ? (phone ? 14 : 22) : phone ? 16 : -136);
   const lo = line ? line.aside[0].lo - 4 : phone ? 2 : theirs < 3 ? -84 : 8; // with nobody in their way they come over the line, up to whoever stands there
   const hi = Math.min(850 * k, Math.max(lo + 640 * k, ...goes.map((id) => Math.abs((home.get(id)?.x ?? hall.mid) - hall.mid)))); // nobody goes back to attack
   const places = ranks(hall, by, goes.length, phone ? { lo, hi: 192, low: line?.aside[0].low ?? hall.bench - 16, top: hall.wall + 72, roof, tall: 112, over: line ? 1.9 : undefined } : { lo, hi, low: 698, top: 440, roof, tall: line?.tall ?? 270, short: { y: 486, hi: Math.min(hi, 636 * k), lo: behind } });
-  nearest(goes, places, stood).forEach((spot, id) => spots.set(id, spot));
+  nearest(goes, places, stood, true).forEach((spot, id) => spots.set(id, spot));
   return { spots, tall: line?.tall ?? 999, aside: line?.aside ?? [AT_HOME(hall)] };
 }
 
-/** Who takes which of these places, so that they walk least from where they stand: two never change places, and no ways cross. There may be more places than they need. */
-function nearest(ids: readonly string[], spots: readonly Spot[], from: ReadonlyMap<string, Spot>): Map<string, Spot> {
+/** Who takes which of these places, so that they walk least from where they stand: two never change places, and no ways cross. In a crowd (`many`) a way counts by its square: many go a little, and not one of them right across the hall. There may be more places than they need. */
+function nearest(ids: readonly string[], spots: readonly Spot[], from: ReadonlyMap<string, Spot>, many = false): Map<string, Spot> {
   const to = [...spots], far = (i: number, spot: Spot) => {
     const at = from.get(ids[i]); // whoever is not there any more takes what the others leave
-    return at ? Math.hypot(spot.x - at.x, spot.y - at.y) : 0;
+    return at ? Math.hypot(spot.x - at.x, spot.y - at.y) ** (many ? 2 : 1) : 0;
   };
   for (let again = true; again;) {
     again = false;
