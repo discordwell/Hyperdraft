@@ -4,6 +4,7 @@
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../skin.tsx";
 import { ACTED_CSS } from "./acted.tsx";
+import { BREATH_CSS } from "./figures.tsx";
 import { LEAF_CSS } from "./leaf.ts";
 import { OYSTER_CSS } from "./oyster.tsx";
 import { PHONE_CSS } from "./phone.ts";
@@ -83,12 +84,10 @@ const FRONT = `
 .m-name { position: absolute; left: calc(92 * var(--u)); top: calc(74 * var(--u)); font-size: calc(218 * var(--u)) !important; font-weight: 700 !important; letter-spacing: -.015em; height: 1em; }
 .m-name span { position: absolute; left: 0; top: 0; line-height: 1; transform-origin: 0 72%; }
 .m-name-cast { color: transparent; -webkit-text-stroke: calc(2.4 * var(--u)) ${INK.line}; transform: scale(.78); }
-.m-name-new { color: ${INK.lobster}; transform: translateX(.44em); text-shadow: .075em .068em 0 ${INK.cast}; animation: m-climb 1s .25s cubic-bezier(.5, 0, .15, 1) backwards; }
+.m-name-new { color: ${INK.lobster}; transform: translateX(.44em); text-shadow: .075em .068em 0 ${INK.cast}; }
+.m-name-new[data-climbs] { animation: m-climb 1s .25s cubic-bezier(.5, 0, .15, 1) backwards; }
 @keyframes m-climb { from { transform: translateX(0) scale(.78); text-shadow: 0 0 0 ${INK.cast}; } 35% { transform: translateX(.03em) scale(.8, .74); } }
-.m-front[data-small] .m-name { font-size: calc(190 * var(--u)) !important; }
-.m-front[data-small] .m-name-new { animation: none; }
 .m-side { position: absolute; z-index: 2; left: calc(96 * var(--u)); top: calc(404 * var(--u)); width: calc(640 * var(--u)); display: flex; flex-direction: column; align-items: flex-start; gap: calc(30 * var(--u)); }
-.m-front[data-small] .m-side { top: calc(300 * var(--u)); }
 .m-hook { font-size: max(15px, calc(26 * var(--u))); line-height: 1.32; text-wrap: pretty; }
 .m-side nav { display: flex; flex-direction: column; align-items: flex-start; margin-left: calc(-16 * var(--u)); }
 .m-side nav .m-main { margin: 0 0 calc(14 * var(--u)) calc(16 * var(--u)); }
@@ -105,13 +104,12 @@ const FRONT = `
 [data-form="phone"].m-front .m-side { width: 46%; gap: 8px; }
 [data-form="phone"].m-front nav { flex-direction: row; flex-wrap: wrap; align-items: baseline; }
 [data-form="phone"].m-front .m-side { top: calc(400 * var(--u)); }
-[data-form="phone"].m-front[data-small] .m-side { top: calc(290 * var(--u)); }
 `;
 
 const TOLD = `
 .m-plate { position: absolute; z-index: 2; color: ${INK.iron}; }
 .m-told .m-plate { left: calc(96 * var(--u)); right: calc(64 * var(--u)); bottom: calc(34 * var(--u)); height: calc(200 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(48 * var(--u)); }
-body:has(.m-told) [data-region="page-rules"], .m-told [data-control="rules"], [data-region^="drawer-"]:not([data-region="drawer-settings"]) [data-control="rules"] { display: none; }
+body:has(.m-told, .m-front) [data-region="page-rules"], .m-told [data-control="rules"], [data-region^="drawer-"]:not([data-region="drawer-settings"]) [data-control="rules"] { display: none; }
 /* What lies under an open drawer is shut to the hand; it does not go pale for that. */
 [inert] .m-page button:not(:disabled) { opacity: 1; }
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
@@ -458,4 +456,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${DECK}\n${FRONT}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

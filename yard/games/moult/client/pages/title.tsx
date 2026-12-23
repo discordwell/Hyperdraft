@@ -1,8 +1,8 @@
-// The title and the page a run starts from. The name climbs out of itself once, as the page opens: what is left behind is
-// the outline, a size smaller.
+// The title and the page a run starts from: one leaf, on which only the words change. The name climbs out of itself once,
+// as the game opens: what is left behind is the outline, a size smaller.
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { RecordNotice, difficultyLine } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
@@ -17,21 +17,31 @@ import type { Props } from "./page.tsx";
 import { painted } from "./figures.tsx";
 import { Picture, onPhone, sized, unitOf } from "./page.tsx";
 
-function Front(props: { readonly box: Props["box"]; readonly region: string; readonly small?: boolean; readonly children: ReactNode }) {
+/** The name has climbed out of itself since the game was opened. */
+let climbed = false;
+
+function Front(props: { readonly box: Props["box"]; readonly region: string; readonly children: ReactNode }) {
   const { title } = useStore().game.words, { box } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box);
-  // The start page has the shell's way to the rules in its corner.
-  const x = (phone ? 0.52 * box.size.w : 850 * u), top = (phone ? (props.small === true ? 50 : 8) : props.small === true ? 62 : 26) * u, at = { x, y: top, w: box.size.w - x - (phone ? 8 : 26) * u, h: box.size.h - top - (phone ? 8 : 26) * u };
+  const x = phone ? 0.52 * box.size.w : 850 * u, edge = (phone ? 8 : 26) * u, at = { x, y: edge, w: box.size.w - x - edge, h: box.size.h - 2 * edge };
+  const [climbs] = useState(!climbed);
+  useEffect(() => { climbed = true; }, []);
   return (
-    <div className="m-page m-front" data-form={props.box.form} data-region={props.region} data-small={props.small === true ? "" : undefined} style={sized(props.box)}>
-      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={at} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} />
+    <div className="m-page m-front" data-form={props.box.form} data-region={props.region} style={sized(props.box)}>
+      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={at} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} breathes />
       <h1 className="m-name" aria-label={title}>
         <span className="m-name-cast" aria-hidden="true">{title}</span>
-        <span className="m-name-new" aria-hidden="true">{title}</span>
+        <span className="m-name-new" data-climbs={climbs ? "" : undefined} aria-hidden="true">{title}</span>
       </h1>
       <div className="m-side">{props.children}</div>
     </div>
   );
 }
+
+const Rules = () => (
+  <TipButton words={RULES_TIP} data-control="rules" className="m-way" onClick={() => openWiki()}>
+    Rules
+  </TipButton>
+);
 
 export function Title({ box, model, send }: Props) {
   const { hook } = useStore().game.words;
@@ -52,9 +62,7 @@ export function Title({ box, model, send }: Props) {
         <TipButton words={SETTINGS_TIP} data-control="settings" className="m-way" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
           Settings
         </TipButton>
-        <TipButton words={RULES_TIP} data-control="rules" className="m-way" onClick={() => openWiki()}>
-          Rules
-        </TipButton>
+        <Rules />
       </nav>
       <div className="m-before">
         <StreakLine />
@@ -83,7 +91,7 @@ export function NewRun({ box, model, send }: Props) {
   const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
   const [variant, setVariant] = useState<string | null>(model.shell.variant);
   return (
-    <Front box={box} region="new-run" small>
+    <Front box={box} region="new-run">
       <div role="radiogroup" aria-label="Difficulty" className="m-picks">
         {WAYS.map((d) => (
           <Pick key={d.v} name={d.name} line={difficultyLine(store.game.words, d.v)} on={difficulty === d.v} setting={`difficulty-${d.v}`} onPick={() => setDifficulty(d.v)} />
@@ -103,6 +111,7 @@ export function NewRun({ box, model, send }: Props) {
         <button type="button" data-control="back" className="m-way" onClick={() => send({ kind: "title" })}>
           Back
         </button>
+        <Rules />
       </nav>
       <div className="m-before">
         <StreakLine difficulty={difficulty} />

@@ -32,11 +32,17 @@ const either = (is: (end: "from" | "to") => string): string => `${is("from")}, $
 const NOT_SMALL = `:not(${either((end) => `[data-turn-${end}^="drawer:"]`)}, ${either((end) => `[data-turn-${end}^="over:"]:not([data-turn-${end}^="${STORY}"], [data-turn-${end}="${ANSWER}"])`)})`;
 const NOT_FRONT = `:not(${FRONT.flatMap((a) => FRONT.map((b) => `[data-turn-from="${a}"][data-turn-to="${b}"]`)).join(", ")})`;
 const LEAF = `html[data-turn-from]${NOT_SMALL}${NOT_FRONT}`;
+/** Between the title and the new run only the words change: the ones go, and then the others are there. */
+const WORDS = `html[data-turn-from="${FRONT[0]}"][data-turn-to="${FRONT[1]}"], html[data-turn-from="${FRONT[1]}"][data-turn-to="${FRONT[0]}"]`;
 
 export const LEAF_CSS = `
 @property --m-edge { syntax: "<percentage>"; inherits: false; initial-value: 110%; }
 ${LEAF}::view-transition-old(root) { transform-origin: 0 50%; backface-visibility: hidden; animation: m-leaf var(--turn-ms) linear both; }
 ${LEAF}::view-transition { background: linear-gradient(90deg, ${INK.iron}66 var(--m-edge), ${INK.iron}2e calc(var(--m-edge) + 5%), transparent calc(var(--m-edge) + 17%)); animation: m-shade var(--turn-ms) linear both; }
+html:is(${WORDS})::view-transition-old(root) { animation: m-off var(--turn-ms) linear both; }
+/* Not those of the page that goes: it has these names on it before its picture is taken. */
+html[data-turn-from="title"] [data-region="new-run"] .m-side, html[data-turn-from="newRun"] [data-region="title"] .m-side { animation: m-is-there calc(.6 * var(--turn-ms)) calc(.4 * var(--turn-ms)) ease-out both; }
+@keyframes m-off { 45%, to { opacity: 0; } } @keyframes m-is-there { from { opacity: 0; } }
 @keyframes m-leaf { ${frames((turned, t) => `transform: perspective(${EYE * 100}vw) rotateY(${(-90 * turned).toFixed(2)}deg) skewY(${(-2.6 * Math.sin(Math.PI * t)).toFixed(2)}deg); filter: brightness(${(1 - 0.4 * turned ** 1.4).toFixed(3)});`)} }
 @keyframes m-shade { ${frames((turned) => `--m-edge: ${edge(turned).toFixed(1)}%;`)} }
 `;

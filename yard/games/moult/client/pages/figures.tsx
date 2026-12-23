@@ -1,12 +1,14 @@
 // Whoever stands on a page: beasts and her as the fight's painter left them (stage/pictures.ts), people as theirs did,
 // all at one measure, her own height standing, with their feet on one line.
 
+import { useState } from "react";
 import { useViewport } from "../../../../packages/shell/src/app/viewport.ts";
 import { INK } from "../inks.ts";
 import { standIn, tallOf } from "../stage/outline.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import type { PersonId } from "../../content/people.ts";
 import { LEAVES } from "../stage/leaves.ts";
+import { usePace } from "./goes.tsx";
 import { PAINTED, PLATES, SHAPES } from "./pictures.ts";
 
 /** `tall`: against her height. `wide`: against its own height; a person's is a guess, their picture says it as it comes. */
@@ -20,6 +22,8 @@ export function painted(of: string, key: string): readonly Stands[] {
   return pic === undefined ? [] : [{ of, url: pic.url, tall: pic.tall, wide: pic.w / pic.h, drawn: !(key in LEAVES) }];
 }
 const HER = "page/her";
+/** How far down her picture her belt is, in percent. */
+const BELT = 46;
 
 /** How tall each of them is beside her, and how wide to their height. */
 const PEOPLE_ARE: Readonly<Partial<Record<PersonId, readonly [tall: number, wide: number]>>> = { loy: [0.98, 0.27], pask: [0.96, 0.52], cheale: [0.95, 0.51], lugg: [0.97, 0.64], walkelin: [1.04, 0.42] };
@@ -62,8 +66,10 @@ export function Upright() {
 }
 
 /** They stand side by side, as large as the room takes them. */
-export function Figures(props: { readonly of: readonly Stands[]; readonly room: { readonly w: number; readonly h: number }; readonly className?: string }) {
-  const { of, room } = props;
+export function Figures(props: { readonly of: readonly Stands[]; readonly room: { readonly w: number; readonly h: number }; readonly className?: string; readonly breathes?: boolean }) {
+  const { of, room } = props, alive = usePace() > 0 && props.breathes === true;
+  // Two pages that show her keep one breath: it goes by the clock, not by when a page came.
+  const [since] = useState(() => performance.now());
   if (of.length === 0) return null;
   const one = Math.min(room.w / of.reduce((w, f) => w + f.tall * f.wide * 0.94, 0), room.h / Math.max(...of.map((f) => f.tall)));
   return (
@@ -71,8 +77,16 @@ export function Figures(props: { readonly of: readonly Stands[]; readonly room: 
       {of.map((f) => (
         <span key={f.of} className="m-figure" data-of={f.of} style={{ height: f.tall * one }}>
           <img src={f.url} alt="" draggable={false} />
+          {alive && <img className="m-chest" src={f.url} alt="" draggable={false} style={{ animationDelay: `${-since}ms` }} />}
         </span>
       ))}
     </div>
   );
 }
+
+/** Her breath, as in the fight (stage/company.ts): what is over her belt rises from it and settles, and the rest of her stands. */
+export const BREATH_CSS = `
+.m-figure:has(> .m-chest) > img:first-child { clip-path: inset(${BELT}% 0 0 0); }
+.m-figure > .m-chest { position: absolute; inset: 0; clip-path: inset(-3% -3% ${99.8 - BELT}% -3%); transform-origin: 50% ${BELT}%; will-change: transform; animation: m-breath 1650ms ease-in-out infinite alternate; }
+@keyframes m-breath { to { transform: scaleY(1.017) skewX(-.3deg); } }
+`;
