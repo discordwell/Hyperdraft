@@ -3,7 +3,9 @@
 // elements that ride on the animals. Nothing here is the game's state: an order is a key the engine takes, and all of
 // this is made again from the observation.
 
-import type { Input } from "../../../../packages/shell/src/game.ts";
+import type { Input, Point } from "../../../../packages/shell/src/game.ts";
+import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
+import type { Colour } from "../../mechanics/types.ts";
 import type { Held, Msg, OrderChoice } from "../shape.tsx";
 import { actKey, riseKey } from "./act.ts";
 import type { Board } from "./board.ts";
@@ -79,6 +81,11 @@ type Put = (fish: number, place: OrderChoice) => OrderChoice;
 /** What a fish was let go to do: the order of the place it was over, or what it does there. `refused`: that place would not have it. */
 export type Dropped = { readonly fish: number; readonly order: OrderChoice; readonly does: Does | null; readonly refused: boolean };
 
+/** A source on its way from where its card was let go to its place over the cup (pool.tsx): the page's units. */
+export type Laying = { readonly id: number; readonly card: number; readonly colours: readonly Colour[]; readonly from: Point; readonly ms: number };
+/** How long what is under way is still kept once it is there, for the page that has not drawn it in its place yet. */
+const LAID_MS = 400;
+
 class Live {
   scene: Scene | null = null;
   readonly spots = new Map<number, Spot>();
@@ -143,6 +150,25 @@ class Live {
     setTimeout(() => this.word?.id === id && this.hush(), WORD_MS);
   }
   said = (): Word | null => this.word;
+  /** Where a card was let go last, in the page's units (hand.tsx `useEnterFrom`). */
+  letGo: Point | null = null;
+  private under: readonly Laying[] = [];
+  laying = (): readonly Laying[] => this.under;
+  /** The source `to` says sets out (beats.tsx `lays`): from where its card was let go, or from the pile it comes out of. */
+  lays(to: string, secs: number): void {
+    const [card, zone, colours] = to.split("|");
+    const pile = zone === "hand" ? null : designRect(globalThis.document?.querySelector(`[data-zone="${zone}"]`) ?? null);
+    const from = pile === null ? this.letGo : { x: pile.x + pile.w / 2, y: pile.y + pile.h / 2 };
+    if (from === null) return;
+    const it: Laying = { id: ++this.words, card: Number(card), colours: colours!.split(",") as Colour[], from, ms: secs * 1000 };
+    this.under = [...this.under, it];
+    this.told();
+    setTimeout(() => {
+      this.under = this.under.filter((x) => x !== it);
+      this.told();
+    }, it.ms + LAID_MS);
+  }
+
   hush(): void {
     if (this.word === null) return;
     this.word = null;
@@ -156,6 +182,7 @@ class Live {
     if (s === null || s.board.key !== board.key) {
       this.spots.clear();
       s = this.scene = new Scene(board, m, this.spots);
+      s.lays = (to, secs) => this.lays(to, secs);
       s.settle();
       if (!atOnce && diving()) s.dive();
     } else {

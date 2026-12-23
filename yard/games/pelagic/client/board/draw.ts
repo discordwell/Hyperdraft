@@ -512,7 +512,7 @@ function ink(g: G, s: Scene): void {
     const big = q.who === s.board.hunter?.fig;
     if (q.kind === "off") slidesOff(g, a, t / 0.76);
     else if (q.kind === "blind") blinded(g, eyeOn(a), big ? 118 : 60, clock, on);
-    else scald(g, a, a.w * (big ? 0.6 : 0.92), a.h * (big ? 0.7 : 1), clock, on * (big ? 0.62 : 1));
+    else scald(g, q.on?.() ?? a, a.w * (big ? 0.6 : 0.92), a.h * (big ? 0.7 : 1), clock, on * (big ? 0.62 : 1));
   }
   for (const c of s.clouds) {
     const t = clock - c.at;

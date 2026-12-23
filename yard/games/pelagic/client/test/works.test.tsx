@@ -110,6 +110,25 @@ describe("what a card of hers throws", () => {
     }
   });
 
+  // Regression (the lead's film of 2026-12-23): Nip bit the empty water under the plate of a Snake Mackerel that had dived.
+  it("goes to where a body is drawn, however far that is from its place", () => {
+    const t = played(SHARK, 1, "hunter");
+    const m = modelOf(t.before);
+    const s = new Scene(boardOf(m)!, measureOf(layoutFor(m, DESK)!.stage, false), new Map());
+    s.settle();
+    const hunter = FIG.foe(mechOf(engine.observe(t.before))!.fall.hunter!.uid);
+    s.slice = () => ({ x: 1440, y: 660, foot: 684 });
+    for (const [how, y] of [["bites", 660], ["jet", 660], ["boils", 684]] as const) {
+      s.play({ beat: "own", move: "works", who: FIG.hero, to: `${how}>${hunter}`, ms: 0 }, 0);
+      for (let i = 0; i < 25; i++) s.step(0.016);
+      s.play({ beat: "own", move: "meets", who: hunter, to: `${how}>`, n: 2, ms: 200 }, 0.2);
+      const [hit, number] = [s.blows.contacts.at(-1)!, s.drops.at(-1)!];
+      expect(Math.hypot(hit.x - 1440, hit.y - y), how).toBeLessThan(20);
+      expect(Math.hypot(number.x - 1440, number.y - y), how).toBeLessThan(60);
+      for (let i = 0; i < 140; i++) s.step(0.016);
+    }
+  });
+
   it("goes on beside the next card, which waits for nothing", () => {
     const t = played(SHARK, 1, "hunter");
     const m = modelOf(t.before);

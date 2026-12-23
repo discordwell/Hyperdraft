@@ -125,6 +125,7 @@ const MS = {
   clasp: { on: 520, off: 180 },
   letsGo: { on: 1560, off: 300 },
   bite: { on: 260, off: 180 },
+  lays: { on: 240, off: 0 },
   circles: { on: 460, off: 200 },
   mad: { on: 1300, off: 300 },
 } as const;
@@ -540,6 +541,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const to = e.to === "resolving" ? (settles(kids, i, e.card) ?? (standingZone(e.card, at) === ZONE.exhausted ? null : "exhausted")) : e.from === "resolving" ? null : e.to;
         const a = to === null ? null : zoneOf(e.from, e.card, at);
         const z = to === null ? null : zoneOf(to, e.card, at);
+        // A source goes to its place as the token it will be (pool.tsx), and is laid as it is there: a card would lie over the cup it fills.
+        if (a !== null && z === ZONE.sources) return lv === "off" ? [] : [own(lv, "lays", FIG.hero, { to: `${e.card as number}|${a}|${cardOf(game, cardIdOf(e.card, at) as never)!.colours.join()}` })];
         // A follower stands in the water from where its card was let go (hand.tsx `useEnterFrom`): no card goes there beside it.
         return a === null || z === null || a === z || (a === ZONE.hand && z === ZONE.floor) ? [] : [{ beat: "card", uid: e.card as number, from: a, to: z }];
       }
