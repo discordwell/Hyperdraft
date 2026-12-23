@@ -96,6 +96,8 @@ export interface Rules {
   stands(f: Fight): readonly { readonly says: string; readonly lost: boolean }[];
   /** The first turn whose end puts out a light. */
   readonly dark: number;
+  /** What a whole container takes, and over which ribs hers are stacked as a fight begins, one after the other. */
+  readonly crates: { readonly n: number; readonly stacks: readonly number[] };
   /** Whether a light goes out in the city if the turn ends as things are. */
   dims(f: Fight): boolean;
   /** No ship stands any more and the turn's end is the end of it: "take", or "in" where it was the last of the run. "lost": she is dead when this turn ends, as things lie. null: it goes on. */
