@@ -72,7 +72,7 @@ export const rib: Build = (kit) => {
     const breath = sin(time * 0.9 + own), press = is(0, 1), shudder = is(1, strike) * sin(time * 47) * 0.05, close = is(2, wind * 0.6 + strike) + 0.28 * tell("guard");
     lengths[0]!.rotation.z = 0.022 * breath - press * (0.12 * wind - 0.24 * strike) + close * 0.05 - 0.07 * hit + shudder - 0.5 * fallen;
     lengths[1]!.rotation.z = 0.03 * breath - press * (0.22 * wind - 0.36 * strike) + 0.16 * close - 0.08 * hit - shudder * 1.4 + 0.9 * fallen;
-    tip.rotation.z = 0.04 * sin(time * 0.9 + own - 0.6) - press * (0.3 * wind - 0.42 * strike) + 0.34 * close + is(1, wind) * -0.3 + is(1, strike) * (0.16 + 0.05 * blow) - 0.1 * hit + shudder * 2 + 1.1 * fallen;
+    tip.rotation.z = 0.12 * (1 - tell("health")) + 0.04 * sin(time * 0.9 + own - 0.6) - press * (0.3 * wind - 0.42 * strike) + 0.34 * close + is(1, wind) * -0.3 + is(1, strike) * (0.16 + 0.05 * blow) - 0.1 * hit + shudder * 2 + 1.1 * fallen;
     lengths[0]!.rotation.x = 0.02 * sin(time * 0.7 + own);
     kit.lamps[FLOAT] = 0.55 + 0.2 * sin(time * 1.3 + own) + 0.5 * strike - 0.5 * fallen;
     hung.rotation.set(0.12 * sin(time * 1.1 + own), 0, 0.14 * sin(time * 0.9 + own + 1) + press * (0.5 * wind - 0.8 * strike) + 0.4 * hit);

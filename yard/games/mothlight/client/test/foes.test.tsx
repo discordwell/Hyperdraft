@@ -7,9 +7,11 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { comingAfter } from "../skin/heirs.ts";
 import { tellsOf } from "../skin/tells.ts";
-import { makeFoe } from "../skin/foes.ts";
+import { makeFoe, placeOf } from "../skin/foes.ts";
 import type { Tells } from "../skin/foes/kit.ts";
 import { SAG, join } from "../skin/foes/kit.ts";
+import { PASSAGE } from "../skin/places.ts";
+import { makePassage } from "../skin/theatre.tsx";
 import { poses, sheet } from "../sprites.ts";
 
 const keys = Object.keys(game.content.enemies);
@@ -38,7 +40,8 @@ it("gives every foe a body of its own that stands on the water, in its place, an
     const { min, max } = new THREE.Box3().setFromObject(still.root, true);
     // One who wades has the rest of it under the water, where nothing of it is seen.
     expect(min.y, key).toBeGreaterThan(foe.wades ? -0.8 : -0.62);
-    expect(max.y, key).toBeLessThan(0.8);
+    // The Heart hangs by cords that go up out of sight.
+    expect(max.y, key).toBeLessThan(key === "moth_3_heart" ? 2.2 : 0.8);
   }
   // The two harbour lamps are one shape in two colours.
   expect(shapes.size).toBe(keys.length - 1);
@@ -148,4 +151,21 @@ it("knows everyone who can still come into a fight before they come, so that the
   // The fights reached everyone who is never there from the start.
   const there = new Set(Object.values(game.content.cases).flatMap((c) => (c.enemies ?? []).map((e) => e.enemy as string)));
   expect(keys.filter((k) => !there.has(k) && !came.has(k))).toEqual([]);
+});
+
+it("goes inside the Whale with those who stand there, by way of the dark and back out by it, or at once where the page stands still", () => {
+  expect([["moth_3_whale"], ["moth_3_rib", "moth_3_heart"], ["moth_3_heart"], ["moth_3_light"], []].map(placeOf)).toEqual([null, "belly", "belly", null, null]);
+  const over = PASSAGE.wait + PASSAGE.ms, passage = makePassage(), ways = (from: number) => Array.from({ length: 40 }, (_, i) => Math.round(1000 * (passage.at(from + (i * over) / 39)?.way ?? 0)));
+  passage.go(1000, "belly");
+  const into = ways(1000);
+  expect([into[0], into.at(-1)]).toEqual([0, 2000]);
+  expect(into).toEqual([...into].sort((a, b) => a - b));
+  // All dark for a moment, in which the one place becomes the other.
+  expect(into.filter((way) => way === 1000).length).toBeGreaterThan(1);
+  expect([passage.moving(1000), passage.moving(1000 + over)]).toEqual([true, false]);
+  passage.go(9000, null);
+  expect(ways(9000)).toEqual(into.map((way) => 2000 - way));
+  expect(passage.at(9000 + over)).toBeNull();
+  passage.settle("belly", true);
+  expect([passage.at(9000), passage.moving(9000)]).toEqual([{ place: "belly", way: 2 }, false]);
 });

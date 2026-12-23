@@ -19,7 +19,7 @@ const THIN = "#33260f";
 
 export const whale: Build = (kit) => {
   const { body, joint, three } = kit;
-  kit.tall = 1.3;
+  kit.tall = 1.28;
   kit.wide = 2.45;
   kit.float = -0.3;
   kit.wades = true;

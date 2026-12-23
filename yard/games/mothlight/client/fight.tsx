@@ -33,7 +33,7 @@ import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } fr
 import { Lock, lockOn } from "./locks.tsx";
 import { whyNot } from "./wiki.tsx";
 import type { Outcome } from "./outcome.tsx";
-import { Loss, outcomeOf, wonBy } from "./outcome.tsx";
+import { Loss, Mouth, outcomeOf, wonBy } from "./outcome.tsx";
 import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -223,6 +223,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <div key={e.uid}>
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
+            <Mouth at={f} marks={plate.statuses} />
             {taken !== undefined && <Loss at={f} {...taken} />}
           </div>
         );
