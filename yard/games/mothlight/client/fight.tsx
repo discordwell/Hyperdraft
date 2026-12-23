@@ -39,6 +39,9 @@ import { paceOf } from "./pace.ts";
 import { Played, clearOf, standsOf } from "./flight.tsx";
 import { Rises } from "./rises.tsx";
 import { signOf } from "./sign.ts";
+import { marksOf as numbersOf } from "./phone/marks.ts";
+import { Token } from "./token.tsx";
+import type { Sum } from "../mechanics/road.ts";
 import { whyNot } from "./wiki.tsx";
 import { lightOn } from "./skin/aim.ts";
 import type { After, Outcome } from "./outcome.tsx";
@@ -70,36 +73,39 @@ function Counter(props: { readonly glyph: string; readonly n: number | null; rea
   );
 }
 
+/** One thing the plays have left waiting: its words, and its signs. */
+type Waits = { readonly line: string; readonly sums: readonly Sum[]; readonly now?: true };
 /** What the plays of this turn have left standing, beside what waits for the next. */
-export function waitsNow(w: WickView | null): string[] {
-  if (w === null) return [];
-  return [
-    ...(w.twice > 0 ? [w.twice === 1 ? "Your next card happens twice" : `Your next ${w.twice} cards happen twice`] : []),
-    ...(w.third > 0 ? [`${w.third === 1 ? "The next card" : w.third === 2 ? "The second card from now" : "The third card from now"} happens twice`] : []),
-    ...(w.wave > 0 ? [`Foes take ${w.wave === 1 ? "" : w.wave === 2 ? "twice " : `${w.wave} times `}what your Block stops`] : []),
-    ...(w.raft > 0 ? [w.raft === 1 ? "Your Block stays next turn" : `Your Block stays for ${w.raft} turns`] : []),
-  ];
+function standing(w: WickView | null): Waits[] {
+  const out: Waits[] = [], says = (line: string, ...sums: readonly Sum[]) => out.push({ line, sums, now: true });
+  const sign = (of: Sum[0], n: number): Sum => (n > 1 ? [of, `\u00d7${n}`] : [of]);
+  if (w === null) return out;
+  if (w.twice > 0) says(w.twice === 1 ? "Your next card happens twice" : `Your next ${w.twice} cards happen twice`, ["hand", `${w.twice}`], ["twice", "\u00d72"]);
+  if (w.third > 0) says(`${w.third === 1 ? "The next card" : w.third === 2 ? "The second card from now" : "The third card from now"} happens twice`, ["hand", ["1st", "2nd", "3rd"][w.third - 1]!], ["twice", "\u00d72"]);
+  if (w.wave > 0) says(`Foes take ${w.wave === 1 ? "" : w.wave === 2 ? "twice " : `${w.wave} times `}what your Block stops`, ["guard"], sign("foe", w.wave));
+  if (w.raft > 0) says(w.raft === 1 ? "Your Block stays next turn" : `Your Block stays for ${w.raft} turns`, sign("later", w.raft), ["guard"]);
+  return out;
+}
+export const waitsNow = (w: WickView | null): string[] => standing(w).map((x) => x.line);
+const MARK_SIGN: Readonly<Record<string, Sum[0]>> = { guard: "guard", grit: "flame", bleeding: "bleeding", energy: "energy", draw: "draw", hit: "hit" };
+/** A line of what comes with the next turn, by the numbers of its own words; one with none is only a thing to come. */
+export function comesSaid(line: string): Waits {
+  const does = line.replace(/^Next turn[:,] /, "");
+  return { line, sums: [["later"], ...numbersOf(does.replace(/^./, (c) => c.toUpperCase()).replace(/\.?$/, ".")).flatMap(({ glyph, n }): Sum[] => (MARK_SIGN[glyph] === undefined ? [] : [[MARK_SIGN[glyph]!, glyph === "hit" ? n : `+${n}`]]))] };
 }
 
-/** The rows there are for them over the button, and about how many letters go in one. */
-const ROWS = 3, ROW = 31;
-/** The lines that have room, and those that have not: of these the page says only how many. */
-export function roomFor(lines: readonly string[]): readonly [said: readonly string[], more: readonly string[]] {
-  let rows = 0;
-  const over = lines.findIndex((line, i) => (rows += Math.ceil(line.length / ROW)) > ROWS - (i < lines.length - 1 ? 1 : 0));
-  return over < 0 ? [lines, []] : [lines.slice(0, over), lines.slice(over)];
-}
-
-/** What the plays have left standing, in its own words: "1 Now" stood alone at the right, and nobody knew of what (a stranger, 2026-12-23). */
+/** How many plates have room over the button; of the rest it is said how many they are. */
+const PLATES = 4;
+/** What the plays have left waiting, over the button. "1 Now" stood alone at the right, and nobody knew of what (a stranger, 2026-12-23): each says by its signs what it is. */
 function Reminders({ enc }: { readonly enc: EncounterView }) {
-  const lines = [...waitsNow(wickOf(enc)), ...enc.nextTurn].map((line) => line.replace(/\.$/, "")), [said, more] = roomFor(lines);
-  const tip = useTip({ title: "Still to come", line: more.join(" · ") });
-  if (lines.length === 0) return null;
+  const all = [...standing(wickOf(enc)), ...enc.nextTurn.map(comesSaid)], shown = all.slice(0, all.length > PLATES ? PLATES - 1 : PLATES), more = all.slice(shown.length);
+  if (all.length === 0) return null;
+  const whole = (line: string): string => line.replace(/\.?$/, ".");
   return (
-    <ul data-region="to-come" className="to-come">
-      {said.map((line, i) => <li key={i}>{line}</li>)}
-      {more.length > 0 && <li {...tip}>{more.length} {said.length > 0 ? "more" : "to come"}</li>}
-    </ul>
+    <div data-region="to-come" className="tokens" style={{ justifyContent: "flex-end" }}>
+      {shown.map((x, i) => <Token key={i} said={{ title: x.now ? "Now" : "Next turn", line: whole(x.line.replace(/^Next turn[:,] ./, (c) => c.at(-1)!.toUpperCase())), sums: x.sums }} size={19} lit={x.now === true} />)}
+      {more.length > 0 && <Token said={{ title: "Still to come", line: more.map((x) => whole(x.line)).join(" "), sums: [["later", `+${more.length}`]] }} size={19} />}
+    </div>
   );
 }
 

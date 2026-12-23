@@ -110,8 +110,8 @@ const RULES: GlyphSet = {
   tastes: { svg: cut("M6 1.4H8.4V8H10.8V1.4H13.2V8H15.6V1.4H18V9.6C18 12 16.2 13.2 13.8 13.6V22.6H10.2V13.6C7.8 13.2 6 12 6 9.6Z"), title: "Tastes everything first" },
   // An axe.
   heads: { svg: cut("M10 1.4H13V22.6H10ZM14.4 3.6C17.6 4.2 20.2 3.2 22.2 1.4C23.2 6.2 22.8 11.2 21 15.2C19.2 12.4 17.4 11.4 14.4 11.4ZM5.4 4.2H8.6V10.8H5.4Z"), title: "Cuts the worst hurt" },
-  // An open hand.
-  begs: { svg: cut("M5 3.6H7.8V11H5ZM8.8 1.4H11.6V11H8.8ZM12.6 1.8H15.4V11H12.6ZM16.4 4.2H19.2V11H16.4ZM5 12H16.8L20 8.8L22.6 11L18.4 17.4C17.4 20.8 15.4 22.6 12 22.6C7.8 22.6 5 20.2 5 16Z"), title: "Waits to be hit" },
+  // A thick shell, and what has got hold of it.
+  begs: { svg: line("M11 2.2C15.6 2.6 19 6 19 11S15.6 19.6 11 20C6.4 19.6 3 16 3 11S6.4 2.6 11 2.2Z", 2.2) + cut("M16.4 10C19.4 10 21.2 12.6 21.2 16S19.4 22 16.4 22S11.6 19.4 11.6 16S13.4 10 16.4 10Z") + line("M12.4 13L8.6 11.4M12 17.4L8.2 18M20.4 13L23 10.6M20.8 18L23.2 20.4", 1.8), title: "Fastens on you" },
   // A plate before a bag.
   minds: { svg: line("M6.6 1.8C1.6 8 1.6 16 6.6 22.2", 3.4) + cut("M13.8 7.4L11.8 2.4H19.6L17.6 7.4C21 9.6 22.8 12.6 22.8 16C22.8 20.2 20 22.2 15.8 22.2S8.8 20.2 8.8 16C8.8 12.6 10.4 9.6 13.8 7.4Z"), title: "Minds the Sac" },
   // A bag that puts down roots.
@@ -156,6 +156,8 @@ const STATES: GlyphSet = {
   // Its tail up, and nothing out of it yet; and what has come out at the root of it.
   unhit: { svg: line(TAIL, 2.2), title: "Not hit yet" },
   sprayed: { svg: line("M15.4 16C19 12.6 20.6 8 18.6 2", 2.4) + cut("M9.4 22.8C9.8 18 12.4 14.6 16.2 14.6C20 14.6 22.6 18 22.8 22.8ZM10.6 6.2C11.8 8.2 12.4 9 12.4 10A2 2 0 0 1 8.4 10C8.4 9 9.2 8.2 10.6 6.2ZM4 3C5.2 5 5.8 5.8 5.8 6.8A2 2 0 0 1 1.8 6.8C1.8 5.8 2.8 5 4 3ZM4.2 12.2C5.4 14.2 6 15 6 16A2 2 0 0 1 2 16C2 15 3 14.2 4.2 12.2Z"), title: "Has sprayed" },
+  // The tail up, and a shell under it.
+  tailUp: { svg: `<g transform="translate(-9 0) scale(.9)">${line(TAIL, 2.2)}</g>` + cut("M17.8 9.4C21 9.8 23.2 12.4 23.2 16S21 22.6 17.8 23C14.6 22.6 12.4 19.6 12.4 16S14.6 9.8 17.8 9.4ZM17.8 12C16.8 13.6 15.8 14.8 15.8 16.4A2 2 0 0 0 19.8 16.4C19.8 14.8 18.8 13.6 17.8 12Z"), title: "Its tail is up" },
   sees: { svg: cut("M0.8 12C4.6 6 8.2 3.6 12 3.6S19.4 6 23.2 12C19.4 18 15.8 20.4 12 20.4S4.6 18 0.8 12ZM12 7.4A4.6 4.6 0 1 0 12.01 7.4ZM12 9.8A2.2 2.2 0 1 1 11.99 9.8Z"), title: "Sees you" },
   shutDoor: { svg: cut("M3.2 22.6V11.4C3.2 5.8 7.2 1.8 12 1.8S20.8 5.8 20.8 11.4V22.6ZM12 8.4A2.6 2.6 0 0 0 10.8 13.3L10 18H14L13.2 13.3A2.6 2.6 0 0 0 12 8.4Z"), title: "Shut" },
   openDoor: { svg: line(ARCH, 2.6) + cut("M12 7.4L17.2 13.4H14V22.6H10V13.4H6.8Z"), title: "Open" },

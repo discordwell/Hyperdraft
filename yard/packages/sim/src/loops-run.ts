@@ -3,7 +3,7 @@
 
 import { once } from "node:events";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { dealsOf, namedTuningOf, withNamedTuning } from "@yard/core";
+import { compareRiskWrites, dealsOf, namedTuningOf, withNamedTuning } from "@yard/core";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { gameRefOf } from "./cli.ts";
 import type { Told } from "./loops.ts";
@@ -18,6 +18,9 @@ type Feeds = readonly (readonly [string, number])[];
 type Said = { readonly tried: number; readonly idled: number; readonly all: number; readonly limit: number; readonly moved: boolean; readonly found: Told | null };
 
 async function work({ ref, seed, at, of }: Given): Promise<void> {
+  // At each step what a second module writes is held to its place (L62), which takes longer than the step. Off for this
+  // thread, which does nothing else: a finder that turned it off left it off for whoever came after it (2026-12-23).
+  compareRiskWrites(false);
   const game = await loadGame(ref);
   const finder = new LoopFinder(game);
   // Each thread measures a part of the pieces, and then hears what all of them give back.
@@ -83,7 +86,7 @@ function linesOf(head: string, said: readonly Said[], all: boolean, seconds: num
   const [tried, idled] = said.reduce(([n, m], s) => [n + s.tried, m + s.idled], [0, 0]);
   if (tried === 0) return [`${head}not one deck was looked at in ${seconds} s; give it more time.`];
   const looked = `${tried} small decks looked at in ${seconds} s${all ? "" : `, of ${said[0]!.all}: the time ran out, and there may be more`}`;
-  const idle = idled === 0 ? [] : [`In ${idled} of these decks the turn goes on and on but gives nothing more, or takes the last of the health before it has done enough for the first boss: those are not told.`];
+  const idle = idled === 0 ? [] : [`In ${idled} of these decks the turn goes on and on but gives nothing more, or takes the last of the health before it has done enough for a boss: those are not told.`];
   // The threads do not hear of one another. Of two finds the smaller is kept, and none beside a piece that needs no other.
   const every = said.flatMap((s) => s.found ?? []).sort((a, b) => a.pieces.length - b.pieces.length || (a.short < b.short ? -1 : 1));
   const alone = every.filter((t, i) => t.own.length === 1 && every.findIndex((u) => u.own.length === 1 && u.own[0] === t.own[0]) === i);

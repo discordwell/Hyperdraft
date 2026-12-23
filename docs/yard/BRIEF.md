@@ -5488,3 +5488,59 @@ it:
   with a better icon and a better explanation, never with the words.
 - Still a trouble: an icon that reads wrong once it is known, two icons for one
   thing, a number that is not what then happens, nothing under the pointer.
+
+### 5.130 After the figures, the page around them (2026-12-23)
+
+Only Skating, with its new sculpted figures in the fight:
+
+> Good work; this looks *much* better, though you will still need to do a UI pass I'm noticing a few nits in the interface
+
+- When one part of a page becomes good, the rest is seen anew. A new look ends with a
+  pass over the interface: letters, lines, signs, buttons, badges, all of the stuff
+  the world is made of.
+
+HOLD FAST, with armoured back and signs instead of sentences:
+
+> hold fast blast doors look pretty good. IMO having the numbered ring is sufficient for "how much grip does it take to catch," the rest are fine
+
+- One thing says a thing once. The ring with its number needs no second sign beside it.
+
+### 5.131 A little that always gets through is no mechanic (2026-12-23)
+
+> actual question why does nearly every foe have chip damage mechanics?
+
+There was no good answer. 25 of 40 ships in HOLD FAST took one or two blood a turn,
+"even caught", because a perfect turn would otherwise have been free. It asked
+nothing of the player, made the ships alike and spoiled the game's best moment, a ship
+that is caught.
+
+- Damage nobody can answer, laid over many foes to mend a sum, comes out.
+- A foe gets its weight from what it does itself. At most two or three keep such a
+  burn, large enough that one plays otherwise because of it.
+
+### 5.132 Snowballing, what costs something, and stowing (2026-12-23)
+
+> There is a case for how HOLD FAST tends towards snowballing, because your damage resource and your defense resource are the same (grip) much more than the typical attack/block. Additionally, the bleed mechanic means that instead of just taking a few bad hits that damage is progressive
+>
+> Removing chip damage in most cases will make the game easier so I'd like you to balance around both of these. Maybe add in some direct shots that deal damage right away instead or (or in addition to) opening a wound.
+>
+> hands going limp is *not* a real cost. If anything it's a benefit because when a hand goes limp you simply draw a new one. It's a similar principle as why thin decks are good--you're not losing a hand you're drawing an average hand / with shuffles you're drawing your average card!
+>
+> I'd like to try allowing players to stow containers (and wrecks) into the ship midfight! It'll take an extra turn; where you can throw, go limp, and redraw immediately or let go and go limp immediately your hand takes a turn, stows it, then persists with 2 less grip strength into the next turn (almost always a significant cost, since it's worse than drawing new, but some combos might have a value for it!)
+
+For every game:
+
+- Ask of each game whether what attacks and what defends is the same thing. Where it is,
+  whoever leads gains twice, and the lead must be answered in the second half of the
+  fight, not by a harder first turn.
+- Damage that goes on by itself is worth much early and nothing in the last turn; damage
+  at once is worth the same in every turn. A game wants both.
+- **In a game that fills the hand up again, a card used up is no price.** What costs
+  something is a place that stays filled with a weak card, a card that cannot be put
+  down, a place that stays empty.
+- The gap between a player who knows the parts and one who goes by looks shows the
+  snowball. Bring the upper one down; do not press the whole game.
+
+In HOLD FAST: a hand that holds a container or a wreck may stow it as its act. It stays
+for the next turn with 2 less grip. Blunt weapons take blood at once, blades open a
+wound. In some fights a ship comes later.

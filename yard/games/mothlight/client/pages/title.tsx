@@ -131,7 +131,6 @@ function Way(props: { readonly v: string; readonly name: string; readonly line: 
   return (
     <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${props.name}: ${props.line}`} data-setting={props.setting} data-on={props.on ? "" : undefined} className="way" onClick={props.onPick}>
       <b>{props.name}</b>
-      <span>{props.line}</span>
     </button>
   );
 }

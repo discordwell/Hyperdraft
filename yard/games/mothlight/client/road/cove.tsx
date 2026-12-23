@@ -8,11 +8,13 @@ import { buttons } from "../../content/economy.ts";
 import { bedOf } from "../../mechanics/road.ts";
 import { boatOn } from "../shore.tsx";
 import { Plank, Posts } from "../plank.tsx";
+import { Sums } from "../token.tsx";
+import type { Sum } from "../../mechanics/road.ts";
 import { HIGH, Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import { night, roadStyle } from "./skin/look.ts";
 
 /** The bed as the page offers it: what it does, or why it cannot be had now. */
-export type Bed = { readonly key: ActionKey | null; readonly does: string };
+export type Bed = { readonly key: ActionKey | null; readonly does: string; readonly sums: readonly Sum[] };
 /** Of a cove, with the Anchor Chain. */
 const NO_REST = "You cannot rest";
 export const restSaid = ({ rest, heals, hp, most }: { readonly rest: ActionKey | null; readonly heals: number; readonly hp: number; readonly most: number }): string =>
@@ -20,7 +22,7 @@ export const restSaid = ({ rest, heals, hp, most }: { readonly rest: ActionKey |
 export function bedShown(legal: readonly { readonly key: ActionKey; readonly action: Action }[], run: Parameters<typeof bedOf>[0], rest: number): Bed {
   const key = legal.find((l) => l.action.t === "mech" && l.action.payload === "bed")?.key ?? null;
   const { hp, gold } = bedOf(run, rest);
-  return { key, does: key !== null ? `Pay ${buttons(gold)}, heal ${hp}, then choose` : rest === 0 ? "You are not hurt" : !legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") ? NO_REST : hp === 0 ? "You have too few buttons" : "You have slept" };
+  return { key, sums: [["gold", `−${gold}`], ["health", `+${hp}`]], does: key !== null ? `Pay ${buttons(gold)}, heal ${hp}, then choose` : rest === 0 ? "You are not hurt" : !legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") ? NO_REST : hp === 0 ? "You have too few buttons" : "You have slept" };
 }
 
 /** How far the dark comes up over the foot of its picture: in the last act the light on the water shows through it. */
@@ -43,23 +45,23 @@ export function Cove(props: { readonly box: DesignBox; readonly act: number; rea
   return (
     <Place box={props.box} region="cove" picture={pictureOf("cove", props.act)} shade={coveShade(props.act)}>
       <style>{roadStyle}</style>
-      <Do n={3} at={bed} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
-      <Do n={4} at={rest} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} />
-      <Do n={5} at={study} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} />
+      <Do n={3} at={bed} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} sums={props.bed.sums} />
+      <Do n={4} at={rest} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} sums={[["health", `+${props.heals}`]]} />
+      <Do n={5} at={study} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} sums={[["better", `${props.upgrades}`]]} />
     </Place>
   );
 }
 
 /** In the last act a board may be nailed to the cliff itself; every other stands in the water. */
-function Do(props: { readonly n: number; readonly at: At; readonly actionKey: ActionKey | null; readonly control: string; readonly name: string; readonly does: string }) {
+function Do(props: { readonly n: number; readonly at: At; readonly actionKey: ActionKey | null; readonly control: string; readonly name: string; readonly does: string; readonly sums: readonly Sum[] }) {
   const tip = useTip({ title: props.name, line: `${props.does}.` }), cliff = props.at.top === HOLE.y;
   return (
     <>
     {!cliff && <Posts w={props.at.width} h={HIGH - props.at.top + 40} style={{ left: props.at.left, top: props.at.top - 16 }} />}
-    <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} className="road-answer planked" moveOn={props.control} style={{ position: "absolute", ...props.at, textAlign: "center", padding: "24px 24px 26px" }}>
+    <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} className="road-answer planked" short={props.actionKey === null ? props.does : null} label={`${props.name}. ${props.does}`} moveOn={props.control} style={{ position: "absolute", ...props.at, textAlign: "center", padding: "24px 24px 26px" }}>
       <Plank n={props.n} off={props.actionKey === null} loose={cliff} from={[0.5, 0]} />
       <strong className="display" style={{ display: "block", fontSize: 34, fontWeight: 600 }}>{props.name}</strong>
-      <span style={{ display: "block", fontSize: 21, marginTop: 6 }}>{props.does}</span>
+      <span className="tokens" style={{ justifyContent: "center", gap: 22, fontSize: 26, marginTop: 8 }}><Sums of={props.sums} size={30} /></span>
     </ActionButton>
     </>
   );
