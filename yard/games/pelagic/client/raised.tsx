@@ -8,7 +8,7 @@
 // aside in it, and the card that is up. A finger reads a card in the yard's own look, and a phone's hand is not in here.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -166,8 +166,8 @@ function Raised(props: { readonly card: OneCard; readonly rect: Rect; readonly u
       <div data-peek="" data-peek-of={card.uid} data-raised={card.uid} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--ink))", ...(keys ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 11 } : {}) }}>
         <Card face={{ ...card.face, uid: -1 }} w={rect.w} h={rect.h} zone="peek" playable={props.playable} selected={props.up} kindWord={false} textLeast={HAND_WORDS} nameLeast={HAND_WORDS} wordsFirst />
       </div>
-      {/* Its words stand clear of where it comes to stand: a tooltip that opened while it still grew lay on its name and its price. */}
-      <span data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />
+      {/* Its words stand beside where it comes to stand, not over it: what opened while it still grew lay on its name and its price. */}
+      <span data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: 0, width: rect.w, height: rect.y + rect.h, pointerEvents: "none" }} />
       {pace > 0 && (
         <div aria-hidden="true" data-grains="" style={{ position: "absolute", left: rect.x, top: rect.y + rect.h - 5, width: rect.w, height: 0, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none" }}>
           <style>{`@keyframes pg-grain { 0%, 22% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--gx), var(--gy)); } }`}</style>
@@ -178,6 +178,29 @@ function Raised(props: { readonly card: OneCard; readonly rect: Rect; readonly u
       )}
     </>
   );
+}
+
+/**
+ * While a card is up, the box that explains it lies on no card of the row, however tall it is: it stands on the row's upper
+ * edge beside the one that is up. The lead, 2026-12-23: The Shoal Turns' lay over three neighbours, prices and names too.
+ * Between the row and the water's numbers there is not always room for it, so those give way: it goes to the side where it
+ * hides the least of them (Tip.tsx `placeSparing`, which weighs Maren's group first, for she is the first in the water).
+ */
+function useNumbersGiveWay(up: boolean): void {
+  useLayoutEffect(() => {
+    if (!up) return undefined;
+    const numbers = [...document.querySelectorAll<HTMLElement>('[data-region="water"] [data-tip-clear]')];
+    for (const { dataset } of numbers) {
+      delete dataset["tipClear"];
+      dataset["tipSpare"] = "numbers";
+    }
+    return () => {
+      for (const { dataset } of numbers) {
+        delete dataset["tipSpare"];
+        dataset["tipClear"] = "";
+      }
+    };
+  }, [up]);
 }
 
 /**
@@ -207,6 +230,7 @@ export function InSand(props: {
   const uids = cards.map((c) => c.uid);
   const reading = useReading({ uids, slots: laid, hand, over: props.over, phone });
   const { spots, by, card } = reading;
+  useNumbersGiveWay(card !== null);
   const drawn = useMemo(
     // A desk's card is read where it comes up: the yard's own look, which a narrow place opens, stays shut there.
     () => draw(spots.map((s, i) => ({ ...s, y: s.y - (rises[i] ?? 0), ...(phone ? {} : { narrow: false }) })), new Set(phone ? [] : cards.flatMap((c, i) => (spots[i]?.narrow === true ? [c.uid] : [])))),
@@ -224,8 +248,7 @@ export function InSand(props: {
   return (
     <>
       <Hollows backdrop={backdrop} cards={lain} pace={pace} />
-      {/* No card of words lies over the other cards either, where there is any other place for it. */}
-      {cards.map((c, i) => { const r = seen(i); return r === undefined ? null : <span key={c.uid} {...SPARED} aria-hidden="true" style={placed(r, { pointerEvents: "none" })} />; })}
+      {cards.map((c, i) => { const r = seen(i); return r === undefined ? null : <span key={c.uid} {...(card === null || phone ? SPARED : { "data-tip-clear": "" })} aria-hidden="true" style={placed(r, { pointerEvents: "none" })} />; })}
       {drawn}
       {!phone && <Places uids={uids} reading={reading} rises={rises} pace={pace} />}
       {card !== null && read !== undefined && <Raised key={read.uid} card={read} rect={card.rect} up={props.up === read.uid || read.picked === true} playable={canPlay(read)} backdrop={backdrop} pace={pace} />}
