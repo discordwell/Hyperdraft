@@ -32,6 +32,7 @@ import { useMoves } from "./refused.tsx";
 import { ZONE } from "./shape.tsx";
 import type { Faced, FightLayout } from "./table.tsx";
 import { BLOCKS_GAP, HAND_RAISES, HAND_WIDEST, HAND_WORDS, blockOf, handFull, handSlots } from "./table.tsx";
+import { wholeSentence } from "./turn.tsx";
 
 /** How far a card rises in its place as it is thrown, or while it is picked up and another one is pointed at. */
 const LIFT = 12;
@@ -126,6 +127,8 @@ export type HandItem = {
   readonly order: number | null;
   readonly firing: boolean;
   readonly can: boolean;
+  /** Why no block takes it this turn, in the course's words, or null. */
+  readonly why: string | null;
   readonly says: Says | null;
   /** Cards that may come to its place, pictured ahead (card.tsx). */
   readonly ahead?: string | undefined;
@@ -133,10 +136,16 @@ export type HandItem = {
 
 type Pressed = (e: PointerEvent<HTMLElement>, uid: number) => void;
 
-/** A hand card, drawn with its peek (peek.tsx `Peekable`; G2): a right-click or a long press shows it raised a level. */
+/**
+ * A hand card, drawn with its peek (peek.tsx `Peekable`; G2): a right-click or a long press shows it raised a level.
+ *
+ * As asked, 2026-12-23: no note opens over a card of the hand that can be laid. It says its words once, on its own face
+ * once it is up; a bold word of it explains itself when pointed at, and a right click opens everything. One that cannot be
+ * laid says why.
+ */
 function HandCard(props: { readonly item: HandItem; readonly o: Observation; readonly stand: Stand; readonly z: number; readonly raised: boolean; readonly aimed: boolean; readonly onDown: Pressed | undefined; readonly onPick: Pressed; readonly onFocus: (uid: number | null) => void; /** Whether the pointer's own move read it. */ readonly readBy: (uid: number) => boolean }) {
   const { item, stand, raised, aimed } = props, { uid, faced } = item;
-  const tip = useSaid(faced.said);
+  const tip = useSaid(item.why === null ? faced.said : { ...faced.said, line: wholeSentence(item.why), held: faced.said.line }, { hovers: item.why !== null });
   const moves = useMoves();
   const full = handFull(stand.place), covered = isCovered(stand), selected = aimed || item.firing;
   const strip = drawnAt(stand), under = stand.seen < stand.place.w;
@@ -159,12 +168,12 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
             <Card {...shared} face={strip < WORDED ? { ...faced.face, text: "", ...(faced.face.first === undefined ? {} : { first: stacked(faced.face.first) }) } : faced.face} w={strip} zone={ZONE.hand} short="first" textLeast={HAND_WORDS} windowMost={strip < WORDED ? strip : undefined} />
           </div>
         )}
-        {!covered && <Card key={`${under}`} {...shared} {...(item.ahead === undefined ? {} : { ahead: item.ahead })} w={full.w} zone={ZONE.hand} textLeast={words} />}
+        {!covered && <Card key={`${under}`} {...shared} {...(item.ahead === undefined ? {} : { ahead: item.ahead })} w={full.w} zone={ZONE.hand} textLeast={words} tips="learned" />}
         {/* On a level of its own, or the row's words would move as it comes up. */}
         {covered && came.current && (
           <div style={{ position: "absolute", inset: 0, ...(raised ? {} : { visibility: "hidden" }) }}>
             <CardsLevel>
-              <Card {...shared} w={full.w} zone="peek" textLeast={words} />
+              <Card {...shared} w={full.w} zone="peek" textLeast={words} tips="learned" />
             </CardsLevel>
           </div>
         )}
@@ -181,6 +190,7 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
       data-hand-card={uid}
       data-raised={raised ? "" : undefined}
       data-under={under ? "" : undefined}
+      data-read={item.why === null ? "" : undefined}
       onPointerEnter={(e) => {
         tip.onPointerEnter(e);
         // It may come up under a pointer already at rest, from where it stood aside for another.
