@@ -13,6 +13,9 @@ export const harbourStyle = `
 .title-still .title-sky { inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .title-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
 .title-side { position: absolute; left: max(26px, calc(118 * var(--u))); top: 0; bottom: 0; width: max(240px, 36%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: max(12px, calc(44 * var(--u))); padding-bottom: calc(40 * var(--u)); }
+/* After another page it comes once that one's own line is gone (turning.ts). */
+.harbour[data-follows] .title-side { animation: title-follows 300ms ease-out 130ms both; }
+@keyframes title-follows { from { opacity: 0; } }
 .harbour .name { text-transform: none; font-family: var(--font-display); font-size: max(46px, calc(122 * var(--u))); line-height: 1; letter-spacing: -0.01em; color: #eaf3f6; text-shadow: 0 0 calc(50 * var(--u)) #7fb6be55; }
 .harbour .name span { color: #ffd489; text-shadow: 0 0 calc(34 * var(--u)) #ffb94fb0, 0 0 calc(90 * var(--u)) #ff9c3a66; }
 .harbour nav { display: flex; flex-direction: column; align-items: flex-start; gap: max(2px, calc(8 * var(--u))); margin-left: calc(-22 * var(--u)); }
