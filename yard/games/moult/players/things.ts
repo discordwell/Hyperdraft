@@ -45,7 +45,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   shoehorn: { hand: "arm split spall", does: ["moult", "play spall", "end", "play arm", "moult", "play split"] },
   apron: { hand: "cut", does: ["moult", "end", "play plate", "moult"] },
   cover: { hand: "plate plate plate", does: ["play plate", "play plate", "kill", "next"] },
-  sinkers: { hand: "plate plate cut cut", does: ["play plate", "play plate", "play cut", "end", "play cut"] },
+  sinkers: { hand: "plate plate cut cut", does: ["play cut", "end", "play cut"] },
   grindstone: { hand: "cut", does: ["rest"] },
   cord: { at: "t_hard", hand: "cut", does: ["kill", "next", "moult"] },
   cuirass: { hand: "crusher cut", does: ["moult", "play crusher", "kill"] },
@@ -58,7 +58,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   bolt: { hand: "cut", does: ["rest"] },
   key: { hand: "plate plate cut", does: ["play plate", "moult", "play plate", "moult"] },
   fare: { at: "t_two", hand: "cut", does: ["moult", "end"] },
-  trap: { hand: "arm cut makedo", does: ["play arm", "moult", "end", "play makedo"] },
+  trap: { hand: "arm cut cut", does: ["play cut", "play arm", "play cut", "moult", "end"] },
   "trap moss": { hand: "arm arm cut", does: ["play arm", "end", "end"] },
   hinge: { at: "t_two", hand: "cut", does: ["end", "play cut", "end"] },
 

@@ -35,7 +35,7 @@ export type ThingRule =
   | "token"
   /** An attack that costs 2 or more costs 1 more and lands twice (Long Sledge). */
   | "sledge"
-  /** She lacks a limb that no moult grows back (Gin Trap). */
+  /** She lacks a limb that no moult grows back; each one she lacks is n more damage in every hit of her attacks (Gin Trap). */
   | "trap"
   /** A turn in which she plays no card, nothing can hit her (Number Nine's Hinge). */
   | "hinge"
@@ -100,6 +100,8 @@ const SMELLED = { src: "case" } as const;
 
 /** What the jars cost, how often a fight has one in it, and how many a shop has out. */
 export const JARS = { odds: { normal: 3000, elite: 6000, boss: 10000 }, weight: { common: 3, uncommon: 2, rare: 1 }, shelf: 2, price: { common: 35, uncommon: 50, rare: 70 } };
+/** The Shell that weighs enough for the Lead Sinkers and the Brass Gauge. */
+export const HEAVY = 12;
 export type JarRarity = keyof typeof JARS.price;
 export type Jar = { readonly id: FavorId; readonly name: string; readonly rarity: JarRarity };
 
@@ -321,8 +323,9 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       let n = inner.hitBonus?.(es, s, foe, source) ?? 0;
       if (source.src !== "card" || !source.attack) return n;
       if ((es.enc.turnState.attacksPlayed ?? 0) === 0) n += es.enc.player.statuses.grit * sum(es, "steel");
-      if (es.enc.player.block >= TUNING.wears) n += sum(es, "sinkers");
+      if (es.enc.player.block >= HEAVY) n += sum(es, "sinkers");
       if (of(s).price === 0) n += sum(es, "gaff");
+      n += of(s).lost * sum(es, "trap");
       return n;
     },
     foeHit(es, s, hit) {
