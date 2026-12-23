@@ -208,9 +208,11 @@ export const paperweight = part({
 
 export const politeCough = part({
   id: "politeCough", name: "Quick Spur", family: "taken", rarity: "uncommon", looks: "battery", grip: 2, places: 1, n: { x: 3 },
-  text: "Squeezes a ship {x:times} a turn. For catching, its grip stays as it is.",
+  // That it catches with its grip alone stands on the card, because the owner asked whether it does (2026-12-23).
+  text: "Squeezes {x:times} when it grabs a ship, and {x:times} again as each turn ends. For catching, its grip stays as it is.",
   job: "small and often",
   on: {
+    grab: (c, a, _n, id) => { if (c.foe(id)) c.squeeze(a); },
     work: (c, a, n, id, g) => {
       const f = c.foe(id);
       if (!f) return;

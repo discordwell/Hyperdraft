@@ -244,8 +244,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "For this fight, and each time once more.",
   },
   politeCough: {
-    as: "Three times by its whole grip, each time a hurt of its own. For catching it is its grip once.",
-    own: "The hands on that ship as the turn ends.",
+    as: "Each time by its whole grip, and each a hurt of its own. For catching it is its grip once.",
+    own: "The hands on that ship at that moment.",
     metal: "First the one it holds, then the one to the right, and so on. With fewer than three ships it goes round again.",
   },
   sundayBest: {

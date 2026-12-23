@@ -184,22 +184,28 @@ describe("Paperweight", () => {
   });
 });
 
-describe("Polite Cough", () => {
-  it("squeezes a foe three times, and catches it once", () => {
-    const s = press(board({ hand: ["politeCough"], foes: [{ pull: 3 }] }), "grab:a0:f1");
-    expect(caught(s, "f1")).toBe(false);
-    expect(hull(press(s, "end"), "f1")).toBe(94);
+describe("Quick Spur", () => {
+  it("squeezes a ship three times as it grabs it and three times as the turn ends, and catches it once", () => {
+    const s = press(board({ hand: ["politeCough:2"], foes: [{ pull: 3 }] }), "grab:a0:f1");
+    expect([caught(s, "f1"), hull(s, "f1")]).toEqual([false, 94]);
+    const t = press(s, "end");
+    expect(hull(t, "f1")).toBe(88);
+    // The next turn it only goes on holding.
+    expect(hull(press(t, "end"), "f1")).toBe(88 - 3);
   });
-  it("Excuse Me: once more for each other hand on that foe", () => {
-    expect(hull(press(board({ hand: ["politeCough+own:2", "palm"], foes: [{}] }), "grab:a0:f1", "grab:a1:f1", "end"), "f1")).toBe(100 - 4 * 2 - 3);
+  it("on a container it does nothing at once", () => {
+    const s = press(board({ hand: ["politeCough"], foes: [{}], crates: 1 }), "grab:a0:c0");
+    expect([thing(s, "c0")?.n, hull(s, "f1")]).toEqual([7, 100]);
   });
-  it("Pardon Me: a different foe each time, and round again", () => {
+  it("In Step: once more for each other hand on that ship", () => {
+    expect(hull(press(board({ hand: ["politeCough+own:2", "palm"], foes: [{}] }), "grab:a0:f1", "grab:a1:f1", "end"), "f1")).toBe(100 - 3 * 2 - 4 * 2 - 3);
+  });
+  it("Passing Cuts: a different ship each time, and round again", () => {
     const after = (n: number): (number | undefined)[] => { const t = press(board({ hand: ["politeCough+metal:2"], foes: Array.from({ length: n }, () => ({})) }), "grab:a0:f2", "end"); return foes(t).map((id) => hull(t, id)); };
-    expect(after(3)).toEqual([98, 98, 98]);
-    expect(after(2)).toEqual([98, 96]);
+    expect(after(3)).toEqual([96, 96, 96]);
+    expect(after(2)).toEqual([96, 92]);
   });
 });
-
 describe("Sunday Best", () => {
   it("sends the first hit back whole, and not the second", () => {
     const after = press(board({ hand: ["sundayBest"], foes: [{ shots: [{ rib: 0, n: 9 }, { rib: 0, n: 5 }] }], crates: 1 }), "grab:a0:c0", "end");
@@ -463,7 +469,8 @@ describe("grown both ways", () => {
     const pump = press(board({ hand: ["bilgePump+both:3"], foes: [{}], crates: 2, blood: 5, wounds: { 2: 20 } }), "grab:a0:w2", "end");
     expect([pump.blood, hull(pump, "f1"), back(pump)]).toEqual([7, 93, 1]);
     const cough = press(board({ hand: ["politeCough+both:2", "palm"], foes: [{}, {}] }), "grab:a0:f1", "grab:a1:f1", "end");
-    expect([hull(cough, "f1"), hull(cough, "f2")]).toEqual([100 - 4 - 3, 96]);
+    // Alone on the ship as it grabs: three. As the turn ends: four, and the Palm's.
+    expect([hull(cough, "f1"), hull(cough, "f2")]).toEqual([100 - 4 - 4 - 3, 100 - 2 - 4]);
     const gift = press(board({ hand: ["afterYou+both:2"], foes: [{}], crates: 1 }), "grab:a0:c0", "end", "use:a0:f1", "end", "end");
     expect(hull(gift, "f1")).toBe(93);
     const organ = press(board({ hand: ["churchOrgan+both:4", "palm"], foes: [{ hull: 21 }], crates: 5 }), "grab:a0:c0", "grab:a1:c1", "end", "throw:c0:f1");
