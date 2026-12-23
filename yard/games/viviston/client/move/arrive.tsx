@@ -8,9 +8,9 @@ import { cardPart } from "../her.ts";
 import { placeOf } from "../her-layer.tsx";
 import { Box, Mark } from "../marks.tsx";
 import { drawn, ease, land, middle, mixed, move, way } from "./flights.ts";
-import type { Steps } from "./numbers.ts";
+import type { Counted, Steps } from "./numbers.ts";
 import { numbers } from "./numbers.ts";
-import { FLIGHT, lands, leaves, pace } from "./pace.ts";
+import { FLIGHT, lands, leaves, pace, sails } from "./pace.ts";
 import type { Lay, Pressed, Spot } from "./press.ts";
 import { onPress, pressed } from "./press.ts";
 
@@ -94,6 +94,14 @@ function goes(before: Observation, obs: Observation, was: Purse, purse: Purse, p
   return when;
 }
 
+/** The days of a journey go by one after another, and with them the lights go out. */
+function journey(was: Purse, purse: Purse, k: number): Partial<Record<Counted, Steps>> {
+  const n = purse.day - was.day, all = sails(n) * k, out = Math.max(1, was.lights - purse.lights);
+  return { day: { first: all / n, apart: all / n }, lights: { first: all / out, apart: all / out } };
+}
+
+/** How many lights are seen burning now. */
+export const useLights = (now: number): number => useSyncExternalStore(numbers.subscribe, numbers.get, numbers.get)?.lights ?? now;
 /** The numbers as the bar shows them now. While she fights they are what the board says. */
 export function useNumbers(obs: Observation, purse: Purse): Purse {
   const shown = useSyncExternalStore(numbers.subscribe, numbers.get, numbers.get);
@@ -104,7 +112,7 @@ export function useNumbers(obs: Observation, purse: Purse): Purse {
     // Time goes back only where a step is taken back: this is another run.
     if (now || before === null || was === null || press === null || k === 0 || (!press.undo && obs.day < before.obs.day)) return numbers.set(purse);
     if (press.undo) return numbers.go(purse, {}, 160 * k);
-    numbers.go(purse, goes(before.obs, obs, was, purse, press, k), 320 * k);
+    numbers.go(purse, before.obs === obs && purse.day > was.day ? journey(was, purse, k) : goes(before.obs, obs, was, purse, press, k), 320 * k);
   }, [obs, purse, now]);
   return now || shown === null ? purse : shown;
 }

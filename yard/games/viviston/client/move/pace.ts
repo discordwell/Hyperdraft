@@ -1,17 +1,23 @@
 // How fast what moves between two pages moves, and when what flies arrives: by one count for what is seen (`flights.ts`)
 // and what is heard (`sound/heard.ts`).
 
-import { namespaceOf } from "../../../../packages/shell/src/game.ts";
+import type { Settings } from "../../../../packages/shell/src/game.ts";
+import { DEFAULT_SETTINGS, namespaceOf } from "../../../../packages/shell/src/game.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 
-/** 1 as drawn, less when the player wants it fast, 0 when nothing is to move. */
-export function pace(): number {
-  if (typeof window === "undefined") return 1;
-  const { speed, motion } = readSettings(localStorage, namespaceOf("viviston"));
-  return new URLSearchParams(location.search).has("still") || levelOf(motion) === "off" ? 0 : speedFactor[speed];
-}
+const settings = (): Settings => (typeof window === "undefined" ? DEFAULT_SETTINGS : readSettings(localStorage, namespaceOf("viviston")));
+/** 1 as drawn, less when the player wants it fast: what the shell holds a page by. */
+export const quick = (): number => speedFactor[settings().speed];
+/** The same, and 0 when nothing is to move. */
+export const pace = (): number => (typeof window !== "undefined" && (new URLSearchParams(location.search).has("still") || levelOf(settings().motion) === "off") ? 0 : quick());
+
+/** She sails for so long, ms as drawn: a day after the other, but the whole way is never long. */
+const DAY = 330, WAY = 940;
+export const sails = (days: number): number => Math.min(DAY * days, WAY);
+/** And so long she lies there before the page goes on. */
+export const ARRIVED = 260;
 
 /** How long each thing is on its way, and how long after it the next of its kind leaves, ms as drawn. However many come, the last leaves within `most`. */
 export const FLIGHT = { part: { ms: 560, apart: 60, most: 240 }, blood: { ms: 460, apart: 34, most: 300 }, box: { ms: 440, apart: 105, most: 520 } } as const;

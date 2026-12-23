@@ -726,9 +726,12 @@ class Work {
 
   /** A choice's promise outdoes one that only waits its turn. */
   promise(id: string, waits: boolean): void {
-    const { s } = this;
+    const { s, book } = this;
     if (s.shown.signals.includes(id) || s.promises.some((p) => p.id === id && (waits || !p.waits))) return;
     s.promises = [...s.promises.filter((p) => p.id !== id), { id, act: s.act, ...(waits ? { waits } : {}) }];
+    // Whoever is to come by it is met nowhere else before.
+    const brings = book.signals[id]?.choices.flatMap((c) => c.gain.filter((g) => g.v === "gain").map((g) => String(g["id"]))) ?? [];
+    if (!waits) s.shown.people = [...new Set([...s.shown.people, ...brings])];
   }
 
   /** A fight that stood on no chart: a group this act has not shown, if there is one. */

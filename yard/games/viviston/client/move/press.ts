@@ -4,6 +4,8 @@ export type Spot = { readonly x: number; readonly y: number };
 export type Pressed = {
   readonly when: number;
   readonly undo: boolean;
+  /** The page it was on, and where that lay. */
+  readonly page: { readonly el: HTMLElement; readonly at: DOMRect } | null;
   /** Where on the page things come out of it: the ship it was cut from, or the thing itself. */
   readonly source: DOMRect;
   /** Each card that lay on the page, by its id. The one pressed goes before others of its kind. */
@@ -25,7 +27,7 @@ function remember(on: Element): void {
   const all = [...on.querySelectorAll<HTMLElement>("[data-card]"), ...(page?.querySelectorAll<HTMLElement>("[data-card]") ?? [])];
   for (const el of all) if (!cards.has(el.dataset["card"]!)) cards.set(el.dataset["card"]!, { el, at: el.getBoundingClientRect(), pic: (el.querySelector(".hf-pic") ?? el).getBoundingClientRect() });
   const of = on.closest(".hf-wreck")?.querySelector(".hf-held") ?? on;
-  last = { when: performance.now(), undo: on.matches('[data-control="undo"]'), source: of.getBoundingClientRect(), cards };
+  last = { when: performance.now(), undo: on.matches('[data-control="undo"]'), page: page === null ? null : { el: page, at: page.getBoundingClientRect() }, source: of.getBoundingClientRect(), cards };
 }
 if (typeof window !== "undefined") {
   window.addEventListener("click", (e) => {
@@ -38,6 +40,6 @@ if (typeof window !== "undefined") {
   window.addEventListener("keydown", (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
     for (const h of hears) h();
-    last = { when: performance.now(), undo: true, source: new DOMRect(), cards: new Map() };
+    last = { when: performance.now(), undo: true, page: null, source: new DOMRect(), cards: new Map() };
   }, true);
 }

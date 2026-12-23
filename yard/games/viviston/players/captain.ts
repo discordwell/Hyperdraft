@@ -64,10 +64,15 @@ export function bestFurther(s: RunState, h: Habits): { uid: string; way: Way; wo
   const again = twins(s);
   return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).filter((way) => way !== c.way).map((way) => ({ uid: c.uid, way, worth: having(s, { ...c, way }, h) - having(s, c, h) + (again ? partWorth(s, { id: c.id, level: c.level, way: c.way }, h) : 0) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
 }
-const worst = (s: RunState, h: Habits): CardInDeck => {
+/** What a Suture is missed more than its number says, and a plain Palm when a Paired one has a grip by it. */
+const MISSED = { seam: 0.5, palm: 1 } as const;
+/** Who goes home first: a Palm before a Suture, unless she has a Paired one. */
+export function worst(s: Pick<RunState, "deck">, h: Habits): CardInDeck {
   const of = h.taste === "known" ? saves : looks;
-  return [...s.deck].sort((a, b) => of(a.id, a.way) - of(b.id, b.way))[0] as CardInDeck;
-};
+  const paired = s.deck.some((c) => c.id === "palm" && (c.way === "own" || c.both));
+  const missed = (c: CardInDeck): number => of(c.id, c.way) + (c.way !== null ? 0 : c.id === "seam" ? MISSED.seam : c.id === "palm" && paired ? MISSED.palm : 0);
+  return [...s.deck].sort((a, b) => missed(a) - missed(b))[0] as CardInDeck;
+}
 const personWorth = (s: RunState, id: string): number => tongue.personWorth(id) * ahead(s);
 
 /** Who of those that ask does most for her; null when each would do more harm than good. */

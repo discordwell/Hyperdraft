@@ -1,0 +1,76 @@
+// From page to page: what was written on the last one goes as the next one comes, and so do the chart, the sky and the
+// light of the place. She stays, and the bar over her. Nothing waits for it: the new page is there at once, and whatever
+// still goes lies over it unseen by the pointer.
+
+import { under } from "../her-layer.tsx";
+import { pace } from "./pace.ts";
+import { pressed } from "./press.ts";
+
+/** How long the words of a page take to go, its chart and its light, and its sky; ms as drawn. */
+const GOES = { page: 170, sheet: 380, water: 700 } as const;
+
+/** What React has taken away is put back by its picture alone, and fades. */
+function fade(el: HTMLElement, into: HTMLElement, ms: number): void {
+  el.dataset["leaves"] = "";
+  into.append(el);
+  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
+}
+function layer(): HTMLElement {
+  const old = document.getElementById("hf-leaving");
+  if (old !== null) return old;
+  const el = Object.assign(document.createElement("div"), { id: "hf-leaving", inert: true });
+  el.setAttribute("aria-hidden", "true");
+  document.body.append(el);
+  return el;
+}
+/** Where a page lies in the window. Read at the press, while nothing has changed yet and it costs nothing. */
+const lies = (page: HTMLElement): DOMRect => { const p = pressed(); return p?.page?.el === page ? p.page.at : page.getBoundingClientRect(); };
+
+/** The style sheet goes by the same count. */
+function paced(): number {
+  const k = pace();
+  document.body.style.setProperty("--pace", String(k));
+  return k;
+}
+/** The `ref` of a page's root: as the page goes, it is kept for as long as it takes to fade. */
+export const leaving = (page: HTMLElement | null): (() => void) | undefined => {
+  if (page === null) return undefined;
+  return () => {
+    const k = paced(), from = page.dataset["page"] ?? "";
+    document.body.dataset["came"] = from;
+    // What stood on the board of a fight goes with the board.
+    if (k === 0 || from === "fight" || document.hidden) return;
+    const { left, top, width } = lies(page), scale = width / page.offsetWidth;
+    queueMicrotask(() => {
+      if (page.isConnected) return;
+      for (const el of page.querySelectorAll(".hf-bar, .hf-undo, .hf-tendon, .hf-onher, .hf-further")) el.remove();
+      for (const el of page.querySelectorAll("[data-held]")) el.removeAttribute("data-held");
+      const holder = document.createElement("div");
+      holder.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
+      holder.append(page);
+      // Two at once is enough: whoever goes on faster sees the last one.
+      layer().replaceChildren();
+      fade(holder, layer(), GOES.page * k);
+    });
+  };
+};
+
+/** What drifts goes on from where it is, though it is put in anew: its time is that of the window. */
+function drift(el: HTMLElement): void {
+  for (const x of [el, ...el.querySelectorAll<HTMLElement>(".hf-fog")]) if (x.matches(".hf-sky, .hf-fog")) x.style.animationDelay = `${-Math.round(performance.now())}ms`;
+}
+/** The layers behind the pages: what is taken out of them goes softly, and what is put into them comes so. */
+export function softly(): void {
+  const { water, sheet } = under();
+  paced();
+  const watch = (host: HTMLElement, ms: number): void => new MutationObserver((all) => {
+    const k = pace(), gone = all.flatMap((m) => [...m.removedNodes]), come = all.flatMap((m) => [...m.addedNodes]);
+    for (const el of come) if (el instanceof HTMLElement && el.dataset["leaves"] === undefined) {
+      drift(el);
+      if (host === sheet && k > 0) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms * k, easing: "ease-in-out" });
+    }
+    if (k > 0) for (const el of gone) if (el instanceof HTMLElement && el.dataset["leaves"] === undefined) { drift(el); fade(el, host, ms * k); }
+  }).observe(host, { childList: true });
+  watch(water, GOES.water);
+  watch(sheet, GOES.sheet);
+}

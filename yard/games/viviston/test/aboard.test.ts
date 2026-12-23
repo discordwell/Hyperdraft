@@ -88,12 +88,19 @@ test("a lifeboat of an older build with nobody in it who costs nothing can be le
 });
 
 // Asked for so, 2026-12-23: Hauling Hook grown to Second Cast can come in act 1 already, and with her aboard it would rest every other turn.
-test("Great-Aunt Ifeoma is met from the second act on, wherever somebody is met", () => {
-  const met = (act: number): boolean => {
-    const all = Object.keys(book.people).filter((p) => book.people[p]?.tier === "plain" && p !== "ifeoma"), s = { ...lifeboat.s, act, shown: { ...lifeboat.s.shown, people: all } };
-    return layLifeboat(book, structuredClone(s)).includes("ifeoma") && strangers(book, s).includes("ifeoma");
-  };
-  expect([1, 2, 3].map(met)).toEqual([false, true, true]);
+/** Whether they are met in that act of this run once everybody else has been. */
+const metLast = (who: string, act: number, s: RunState): boolean => {
+  const others = Object.keys(book.people).filter((p) => book.people[p]?.tier === "plain" && p !== who), last = { ...s, act, shown: { ...s.shown, people: [...s.shown.people, ...others] } };
+  return layLifeboat(book, structuredClone(last)).includes(who) && strangers(book, last).includes(who);
+};
+test.each(["ifeoma", "maud"])("%s is met from the second act on, wherever somebody is met", (who) => {
+  expect([1, 2, 3].map((act) => metLast(who, act, lifeboat.s))).toEqual([false, true, true]);
+});
+// She stands at her own signal with her bag packed: nobody may have met her in a pod by then.
+test("Maud is met nowhere else once her surgeon is paid", () => {
+  const paid = press(signal("sister"), "choose:own");
+  expect(paid.promises.map((p) => p.id)).toEqual(["maudBack"]);
+  expect([2, 3].map((act) => metLast("maud", act, paid))).toEqual([false, false]);
 });
 
 test("whom she was told of is who sits there", () => {
