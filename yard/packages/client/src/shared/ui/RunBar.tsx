@@ -33,7 +33,7 @@ import { openWiki } from "../wiki/store.ts";
 export const DAYS_PER_ACT = 12;
 
 /** What takes a landing on the bar swells with each. */
-function useSwell(at: Landing | undefined): { readonly ref: (el: HTMLElement | null) => void } {
+export function useSwell(at: Landing | undefined): { readonly ref: (el: HTMLElement | null) => void } {
   const el = useRef<HTMLElement | null>(null);
   useEffect(
     () =>
@@ -90,7 +90,7 @@ function BarButton(props: { readonly tip: TipWords; readonly "data-control"?: st
  * so the fight's words at rest do not grow. The tooltip names the build's commit. A witness's telling is no variant: it
  * is their face, first on the relic shelf (`TellerFace`).
  */
-function VariantMark(props: { readonly fight: boolean }) {
+export function VariantMark(props: { readonly fight: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const v = (snap.shown ?? snap.obs)?.run.tuning ?? null;

@@ -5,6 +5,7 @@
 
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
+import { HIS_CSS } from "../shared/ui/His.tsx";
 import { FIRST, frontCss } from "./front.ts";
 import { PAD_CSS } from "./pocket/style.ts";
 
@@ -633,7 +634,7 @@ export function installRunCss(doc: Document | undefined = globalThis.document): 
   installed = true;
   const el = doc.createElement("style");
   el.id = "yard-run";
-  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS;
+  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS;
   doc.head.appendChild(el);
 }
 
