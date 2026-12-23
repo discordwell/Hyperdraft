@@ -10,7 +10,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "heap", act: 1, name: "The Heap", leave: "Get off and run",
     says: [
-      "You trod in something. To a pismire you now smell dead, and four of them have picked you up and put you on the heap with the others. You got off. They have put you back.",
+      "You trod in something. To a pismire you now smell dead, and four of them have put you on the heap with the others. You got off. They have put you back.",
       "Pismires carry out whatever smells dead. This morning that is a shrew, eleven of their own, and you. You have said you are well. One of them has gone back for your glove.",
     ],
     choices: [
@@ -96,7 +96,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "lick", act: 1, name: "The Lick", leave: "Go round",
     says: [
       "A chalk bank, worn into hollows by tongues. Everything in the wood comes here for its plate. There is a hollow at your height, and it is wet.",
-      "Shell is chalk, and the chalk is here, so they come and lick it, and nobody fights at the bank. There is a snail in your place. It has seen you. It is not hurrying.",
+      "Shell is chalk, so they come here and lick it, and nobody fights at the bank. There is a snail in your place. It has seen you. It is not hurrying.",
     ],
     choices: [
       { label: "Take your turn at it", pays: [{ most: 4 }], gets: [{ holds: 9, lasts: "run" }] },
@@ -130,7 +130,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "yard", act: 2, name: "The Yard", who: "cheale", leave: "Say good morning",
     says: [
       "“Good morning, Yard. Eleven’s complained. He can see you asleep from his window, and he says it isn’t decent, a person just lying there where people can get at them.”",
-      "“No fires in the rooms, no guests, and nothing boiled after nine. That’s none of it you, you’re the yard.” Mrs Cheale looks up at the sky. “I do have to charge for the three days.”",
+      "“No guests, and nothing boiled after nine. That’s none of it you, you’re the yard.” Mrs Cheale looks up at the sky. “I do have to charge for the three days.”",
     ],
     choices: [
       { label: "Stay the three days", pays: [{ gold: 50 }], gets: [{ health: 30 }] },
@@ -284,7 +284,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "vinegar", act: 3, name: "Forty Gallons of Malt", leave: "Mind the buckets",
     says: [
-      "“Does it hurt him?” you ask. The man with the bucket has poured vinegar down the King’s seams since Monday, and he stops to think. “He’s never said.”",
+      "“Does it hurt him?” you ask. The man with the bucket stops to think. He has poured vinegar down the King since Monday. “He’s never said.”",
       "“It’s to loosen him. It’s malt. We did try wine, and he came up in lumps.” They hand the buckets along a chain, up the stairs, and tip them down the King.",
     ],
     choices: [
