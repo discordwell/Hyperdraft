@@ -1,10 +1,12 @@
 // The low-security storeroom (the page after the first fight, one trophy of three): a row of wire lockers standing open
 // in the corridor of the Deep Cells, the guard's stool beside them with nobody on it, his keys still in a door. As one
-// thing is taken the shutters of the others drop. The picture says all of it; the sign is its only words.
+// thing is taken the shutters of the others drop. On a phone the wall has no room for the stool: the cap lies on the
+// lockers. The picture says all of it; the sign is its only words.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { Brush, Pen } from "./skin/brush.tsx";
-import { DEEP_CELLS, Painted } from "./skin/brush.tsx";
+import type { Brush, Pen } from "./skin/brush.ts";
+import { DEEP_CELLS, randomSource } from "./skin/brush.ts";
+import { Painted } from "./skin/painted.tsx";
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
@@ -36,11 +38,11 @@ function plan(w: number, h: number, n: number): Plan {
   const u = small ? 0.5 : Math.max(0.6, Math.min(1, h / 800));
   const post = Math.round(small ? 7 : 16 * u);
   const door = small ? Math.max(0, Math.min(26, Math.round((w - n * 176) / n - 2 * post))) : Math.round(58 * u);
-  const signH = Math.round(small ? 28 : 74 * u);
-  const box = Math.round(small ? 10 : 34 * u);
-  const foot = Math.round(small ? 10 : 34 * u);
+  const signH = Math.round(small ? 25 : 74 * u);
+  const box = Math.round(small ? 9 : 34 * u);
+  const foot = Math.round(small ? 7 : 34 * u);
   const room = Math.round(small ? (w > 640 ? 76 : 0) : 178 * u);
-  const top = signH + Math.round(small ? 3 : 10 * u) + box;
+  const top = signH + Math.round(small ? 2 : 10 * u) + box;
   const high = h - top - foot;
   const each = Math.min((w - room - n * (door + 2 * post)) / n, high / 1.05);
   const wide = n * (each + door + 2 * post) + room;
@@ -130,9 +132,11 @@ function wall(b: Brush, pen: Pen, p: Plan, h: number): void {
     pen.restore();
   });
   for (const r of p.inside) locker(b, p, r, floor);
-  for (const [i, r] of p.inside.entries()) if (p.door > 0) door(b, p, r, floor, i === p.inside.length - 1);
-  sign(b, p, left, right);
-  if (p.stool !== null) stool(b, p.stool, u);
+  if (p.door > 0) for (const [i, r] of p.inside.entries()) door(b, p, r, floor, i === p.inside.length - 1);
+  else keys(b, last.x - p.post * (p.inside.length > 1 ? 1 : 0.5), last.y + last.h * 0.12, 0.62);
+  sign(b, p.sign, first.y - p.box);
+  if (p.stool !== null) stool(b, p.stool);
+  else cap(b, right - 34, first.y - p.box - 1, 0.42);
 }
 
 function locker(b: Brush, p: Plan, r: Rect, floor: number): void {
@@ -155,7 +159,7 @@ function locker(b: Brush, p: Plan, r: Rect, floor: number): void {
   b.shape("#17394b", [r.x, r.y + r.h], [r.x + deepIn, r.y + r.h - deepIn], [r.x + r.w - deepIn, r.y + r.h - deepIn], [r.x + r.w, r.y + r.h]);
   // The lamp under the housing.
   b.rect(r.x + r.w * 0.18, r.y, r.w * 0.64, 5 * u, "#e9ffff");
-  b.glow(r.x + r.w / 2, r.y + 3 * u, r.w * 0.5, 34 * u, light + "88");
+  b.glow(r.x + r.w / 2, r.y + 3 * u, r.w * 0.5, 34 * u, light + "60");
   // The uprights, the foot, and the housing with the shutter rolled up in it.
   for (const px of [x, r.x + r.w]) {
     b.rect(px, y, post, floor - y, b.across(px, px + post, "#0b1f2e", "#4b8299", steel, "#081622"));
@@ -167,6 +171,17 @@ function locker(b: Brush, p: Plan, r: Rect, floor: number): void {
   b.rect(x, y, w, 2 * u, "#d4f8ff66");
   b.rect(r.x, r.y - 4 * u, r.w, 4 * u, "#02070e");
   for (const px of [x + post, x + w - post]) b.oval(px, y + box * 0.42, 3 * u, 3 * u, "#a9d3e0");
+  worn(b, { x, y: r.y + r.h, w, h: floor - r.y - r.h }, u, x);
+  worn(b, { x, y, w, h: box }, u, x + 7);
+}
+
+/** Years of trolleys and boots: short bright scratches and a little rust, the same at every drawing. */
+function worn(b: Brush, r: Rect, u: number, seed: number): void {
+  const any = randomSource(Math.round(seed) + 29);
+  for (let k = 0; k < r.w / (26 * u); k++) {
+    const x = r.x + any() * r.w, y = r.y + r.h * (0.25 + any() * 0.6), long = (5 + any() * 16) * u;
+    b.stroke(any() > 0.72 ? "#6b391f88" : "#d6f6ff33", 1.3 * u, [x, y], [Math.min(r.x + r.w, x + long), y + (any() - 0.5) * 4 * u]);
+  }
 }
 
 /** The door of a locker, swung wide: a frame of tube with wire in it, hung on the left upright, its far edge the nearer to him. */
@@ -228,38 +243,38 @@ function keys(b: Brush, x: number, y: number, u: number): void {
   }
 }
 
-/** Enamel on steel, hung over the lockers: bottle green under a cream line, chipped to the rust at its corners. */
-function sign(b: Brush, p: Plan, left: number, right: number): void {
-  const { x, y, w, h } = p.sign;
+/** Where the enamel has gone from the sign's edge: a chip's outline, once round about its own middle. */
+const CHIP = "M-9 1C-8-5-4-4-2-7 1-8 3-4 7-4 10-1 7 2 8 4 4 7 1 4-2 6-5 7-7 4-9 1Z";
+
+/** Enamel on steel, hung over the lockers: bottle green inside a cream line, chipped at its edge. */
+function sign(b: Brush, r: Rect, top: number): void {
+  const { x, y, w, h } = r;
   const s = h / 74;
-  void left; void right;
-  for (const at of [x + w * 0.12, x + w * 0.88]) b.rect(at - 4 * s, y + h - 4 * s, 8 * s, p.inside[0]!.y - p.box - y - h + 6 * s, "#0a1c2a");
+  for (const at of [x + w * 0.12, x + w * 0.88]) b.rect(at - 4 * s, y + h - 4 * s, 8 * s, top - y - h + 6 * s, "#0a1c2a");
   b.round(x, y, w, h - 2 * s, 9 * s, "#04100e");
   b.round(x + 2 * s, y + 2 * s, w - 4 * s, h - 7 * s, 8 * s, b.shade(y, y + h, "#2f8b74", "#176051", "#0e4a40"));
   b.round(x + 8 * s, y + 8 * s, w - 16 * s, h - 19 * s, 4 * s, "#f2ecd2");
   b.round(x + 11 * s, y + 11 * s, w - 22 * s, h - 25 * s, 3 * s, b.shade(y, y + h, "#25806b", "#15594c"));
   b.text(SIGN, x + w / 2, y + h * 0.63, 41 * s, "#fff5d8");
   b.shape("#ffffff1c", [x + w * 0.1, y + 3 * s], [x + w * 0.34, y + 3 * s], [x + w * 0.27, y + h - 6 * s], [x + w * 0.03, y + h - 6 * s]);
-  for (const [cx, cy, r] of [[0.012, 0.86, 8], [0.03, 0.93, 5], [0.985, 0.1, 7], [0.96, 0.06, 4], [0.62, 0.955, 5]] as const) {
-    b.oval(x + w * cx, y + (h - 6 * s) * cy, r * s * 1.3, r * s, "#5c2c16");
-    b.oval(x + w * cx, y + (h - 6 * s) * cy, r * s * 0.7, r * s * 0.5, "#1c0f0b");
+  for (const [cx, cy, size] of [[0.024, 0.93, 1], [0.972, 0.07, 0.9], [0.6, 0.97, 0.6]] as const) {
+    b.form("#0c2622", CHIP, x + w * cx, y + (h - 6 * s) * cy, size * s, ["#f2ecd2", 1.6]);
+    b.form("#7a3f20", CHIP, x + w * cx + s, y + (h - 6 * s) * cy, size * s * 0.62);
   }
   for (const at of [0.045, 0.955]) { b.oval(x + w * at, y + h * 0.46, 5 * s, 5 * s, "#08231e"); b.oval(x + w * at - s, y + h * 0.46 - s, 3.4 * s, 3.4 * s, "#cfe6dd"); }
 }
 
-/** The guard's stool: his cap on it, his cup by its foot, and nobody. */
-function stool(b: Brush, r: Rect, u: number): void {
+/** The guard's stool with his cap on it, and nobody. */
+function stool(b: Brush, r: Rect): void {
   const s = r.w / 178;
-  const x = r.x + r.w * 0.54, foot = r.y + r.h - 6 * s, seat = foot - 210 * s;
-  void u;
-  b.oval(x, foot, 92 * s, 15 * s, "#02060ccc");
-  b.glow(x, seat - 10 * s, 150 * s, 190 * s, light + "30");
-  const legs = [[-1, 0.7], [1, 0.7], [-0.45, 1], [0.45, 1]] as const;
-  for (const [side, near] of legs) {
-    const wide = (near === 1 ? 11 : 8) * s;
-    const top: [number, number] = [x + side * 34 * s, seat + 8 * s], end: [number, number] = [x + side * 70 * s, foot - (1 - near) * 34 * s];
+  const x = r.x + r.w * 0.53, foot = r.y + r.h - 6 * s, seat = foot - 210 * s;
+  b.oval(x, foot, 80 * s, 13 * s, "#02060ccc");
+  b.glow(x, seat + 20 * s, 84 * s, 150 * s, light + "2c");
+  for (const [side, near] of [[-1, false], [1, false], [-0.45, true], [0.45, true]] as const) {
+    const wide = (near ? 11 : 8) * s;
+    const top: [number, number] = [x + side * 34 * s, seat + 8 * s], end: [number, number] = [x + side * 70 * s, foot - (near ? 0 : 10) * s];
     b.stroke("#030c16", wide + 5 * s, top, end);
-    b.stroke(near === 1 ? "#5d94aa" : "#2b5a70", wide, top, end);
+    b.stroke(near ? "#5d94aa" : "#2b5a70", wide, top, end);
     b.stroke("#cdf4ff77", 2 * s, [top[0] - 2 * s, top[1]], [end[0] - 2 * s, end[1]]);
   }
   for (const [ink, wide] of [["#030c16", 12], ["#7fb0c2", 6]] as const) {
@@ -271,14 +286,17 @@ function stool(b: Brush, r: Rect, u: number): void {
   b.oval(x, seat + 8 * s, 63 * s, 17 * s, b.shade(seat - 9 * s, seat + 25 * s, "#8a4a35", "#4a2118"));
   b.oval(x, seat, 63 * s, 16 * s, b.shade(seat - 16 * s, seat + 16 * s, "#d07f55", "#9a5039"));
   b.oval(x, seat + 1 * s, 44 * s, 9 * s, "#7c3c2c88");
-  // His cap.
-  const cy = seat - 6 * s;
-  b.oval(x + 4 * s, cy + 6 * s, 52 * s, 10 * s, "#1a0c0a99");
-  b.shape("#050d18", [x - 42 * s, cy + 2 * s], [x - 50 * s, cy - 32 * s], [x - 30 * s, cy - 52 * s], [x + 18 * s, cy - 56 * s], [x + 50 * s, cy - 36 * s], [x + 44 * s, cy + 2 * s]);
-  b.shape(b.shade(cy - 54 * s, cy, "#4d6fa5", "#243b68"), [x - 39 * s, cy - 2 * s], [x - 46 * s, cy - 31 * s], [x - 28 * s, cy - 48 * s], [x + 17 * s, cy - 52 * s], [x + 46 * s, cy - 34 * s], [x + 40 * s, cy - 2 * s]);
-  b.rect(x - 40 * s, cy - 17 * s, 81 * s, 16 * s, "#101c36");
-  b.shape("#050d18", [x - 44 * s, cy - 4 * s], [x + 6 * s, cy + 1 * s], [x - 30 * s, cy + 15 * s], [x - 72 * s, cy + 9 * s]);
-  b.shape("#2a3f63", [x - 46 * s, cy - 2 * s], [x - 4 * s, cy + 2 * s], [x - 32 * s, cy + 10 * s], [x - 66 * s, cy + 7 * s]);
-  b.oval(x - 6 * s, cy - 29 * s, 10 * s, 11 * s, "#7c5716");
-  b.oval(x - 6 * s, cy - 30 * s, 8 * s, 9 * s, "#ffd77c");
+  b.oval(x + 4 * s, seat, 54 * s, 10 * s, "#1a0c0a99");
+  cap(b, x, seat, s);
+}
+
+/** A guard's cap, laid down on `y`: its crown, its band, its badge and its peak. */
+function cap(b: Brush, x: number, y: number, s: number): void {
+  const edge = ["#050d18", 7] as const;
+  b.form("#3a5788", "M-43-8C-48-20-54-28-50-36-44-50-20-58 4-60 26-61 48-52 54-40 56-31 46-20 43-8Z", x, y, s, edge);
+  b.form("#5d82b8", "M-48-36C-42-49-20-56 4-58 26-59 46-51 52-40 40-46 24-49 4-48-18-47-36-43-48-36Z", x, y, s);
+  b.form("#131f3c", "M-43-24C-18-31 20-31 44-24L42-6C20-12-18-12-41-6Z", x, y, s);
+  b.form("#22365c", "M-42-9C-20-13 6-12 20-7 6-2-12 6-34 9-52 11-70 9-74 4-70-2-56-6-42-9Z", x, y, s, edge);
+  b.form("#7f9fcc", "M-70 3C-56-3-30-9-6-9-26-5-48 3-70 3Z", x, y, s);
+  b.form("#ffd77c", "M0-41C5-37 9-37 12-37 12-26 8-19 0-15-8-19-12-26-12-37-9-37-5-37 0-41Z", x - 4 * s, y - 4 * s, s, ["#7c5716", 4]);
 }

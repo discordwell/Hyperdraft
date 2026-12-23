@@ -1,8 +1,6 @@
 // The hand that paints the places: the strokes the walls (world.ts) and the things that stand before them
 // (low-security.tsx, machine.tsx) are made of, and the inks of the Deep Cells. Plain 2D canvas, no three.
 
-import { useLayoutEffect, useRef } from "react";
-
 export type Pen = CanvasRenderingContext2D;
 export type Inks = { readonly deep: string; readonly steel: string; readonly light: string; readonly signal: string };
 type Paint = string | CanvasGradient;
@@ -87,6 +85,18 @@ export function brush(paint: Pen, inks: Inks) {
     for (const [x, y] of points) paint.lineTo(x, y);
     paint.stroke();
   }
+  /** A smooth shape from an SVG path, `size` times its own measure about `x`, `y`. */
+  function form(color: Paint, d: string, x: number, y: number, size: number, edge?: readonly [ink: string, width: number]): void {
+    const path = new Path2D(d);
+    paint.save();
+    paint.translate(x, y);
+    paint.scale(size, size);
+    paint.lineJoin = paint.lineCap = "round";
+    if (edge !== undefined) { paint.strokeStyle = edge[0]; paint.lineWidth = edge[1]; paint.stroke(path); }
+    paint.fillStyle = color;
+    paint.fill(path);
+    paint.restore();
+  }
   /** What `draw` paints, inside `path` alone. */
   function within(path: Path2D, draw: () => void): void {
     paint.save();
@@ -94,25 +104,14 @@ export function brush(paint: Pen, inks: Inks) {
     draw();
     paint.restore();
   }
-  return { rect, shade, across, glow, text, caution, shape, round, oval, stroke, within };
+  return { rect, shade, across, glow, text, caution, shape, round, oval, stroke, form, within };
 }
 export type Brush = ReturnType<typeof brush>;
 
-/** The most pixels a painted thing has to a CSS pixel: more is not seen, and costs memory. */
-const SHARPEST = 2;
-
-/** A picture `w` by `h` painted by `draw`, in CSS pixels, as sharp as the screen. `of` names all it is painted from. */
-export function Painted(props: { readonly w: number; readonly h: number; readonly of: string; readonly draw: (b: Brush, pen: Pen) => void }) {
-  const el = useRef<HTMLCanvasElement>(null);
-  const { w, h, of, draw } = props;
-  const k = Math.min(SHARPEST, globalThis.devicePixelRatio || 1);
-  useLayoutEffect(() => {
-    const pen = el.current?.getContext("2d");
-    if (pen == null) return;
-    pen.setTransform(k, 0, 0, k, 0, 0);
-    pen.clearRect(0, 0, w, h);
-    draw(brush(pen, DEEP_CELLS), pen);
-    // `draw` is new at every render; what it paints is named by the rest.
-  }, [w, h, k, of]);
-  return <canvas ref={el} width={Math.round(w * k)} height={Math.round(h * k)} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, pointerEvents: "none" }} />;
+/** The same numbers, 0 to 1, at every drawing: what is worn is worn in the same places. */
+export function randomSource(seed: number): () => number {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
 }
