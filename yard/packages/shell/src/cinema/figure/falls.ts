@@ -3,6 +3,7 @@
 // on the floor by his own shape (cast.ts).
 
 import { GOES_DOWN } from "../../stage/timing.ts";
+import type { Pose } from "./blows.ts";
 
 /** What a fall has done to a body by a moment. Angles in radians, lengths in its heights. */
 export type Fallen = {
@@ -22,12 +23,21 @@ export type Fallen = {
   /** For one with knees and elbows: his shins bent back from there, and his arms hanging from the shoulder. */
   readonly shins?: number;
   readonly arms?: number;
+  /** What he carries, from his hands to where it lies on the floor before him, 0 to 1; what is on a hinge shuts on the way (hinge.ts). */
+  readonly drops?: number;
+  /** How far each part of him is into the pose his fall ends in (`Fall.ends`), 0 to 1. */
+  readonly sinks?: { readonly legs: number; readonly trunk: number; readonly head: number; readonly hands: number };
+  /** For one in a cloak: how far down what is over his belt goes into it, and how far it has spread on the floor by itself, 0 to 1. */
+  readonly into?: number;
+  readonly spreads?: number;
 };
 export type Fall = {
   /** When it knocks on the ground, ms from the end of the blow's stop, and how hard, 1 for a man's whole weight. */
   readonly knocks: readonly { readonly at: number; readonly hard: number }[];
   /** How much of what he rests on as he lies is his feet, 0 to 1: all but nothing where they give. */
   readonly feet?: number;
+  /** For one with knees: how he sits as he lies, in the words of a blow's pose. */
+  readonly ends?: Pose;
   /** `own`: this body's own number, 0 to 1, so that three of a kind do not go down as one. */
   at(ms: number, own: number): Fallen;
 };
@@ -42,6 +52,8 @@ const jar = (ms: number, at: number, lasts: number): number => (ms < at || ms > 
 const LIES = GOES_DOWN.fall;
 /** And one as heavy as a tree: what comes next has begun by then. */
 const TREE = 580;
+/** One who settles in a heap: his head is down last, as what comes next has begun. */
+const HEAP = 480;
 
 export const FALLS = {
   /** He sways forward off the blow, comes back over his heels, and goes over from those in one piece, slowly and then fast, and the ground knows it. */
@@ -96,6 +108,15 @@ export const FALLS = {
         arm: -1.18 * down,
         arms: 0.3 * sags - 1.1 * down,
       };
+    },
+  },
+  /** One in a cloak to his shins: his legs give under it, it settles straight down and spreads on the floor, and what is in it goes on down, his head last, nodding over. What he held lies before him. */
+  heap: {
+    knocks: [{ at: 190, hard: 0.6 }, { at: HEAP, hard: 0.7 }],
+    ends: { hips: { ahead: -0.02, down: 0.165, faces: 52 }, trunk: { bent: 30, turned: 0 }, head: { faces: 34, down: 40 }, front: { ahead: -0.06, up: 0, heel: 58 }, back: { ahead: -0.16, up: 0, heel: 58 }, hand: { at: -62, out: 0.85, aside: 0, up: 0 }, holds: 0, other: { at: -76, out: 0.8, aside: 0, up: 0 } },
+    at(ms, own) {
+      const sits = part(ms, 0, 185 + 20 * own) ** 1.8, sinks = soft(part(ms, 130, 340)), jars = jar(ms, 190, 150);
+      return { ...UP, sinks: { legs: sits * (1 - 0.06 * jars), trunk: 0.25 * sits + 0.75 * sinks, head: part(ms, 190 + 30 * own, HEAP) ** 1.6 - 0.12 * jar(ms, HEAP, 200), hands: soft(part(ms, 40, 260)) }, into: 0.13 * sinks, spreads: soft(part(ms, 20, 240)), drops: part(ms, 60, 250) ** 1.7 };
     },
   },
 } as const satisfies Readonly<Record<string, Fall>>;

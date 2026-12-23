@@ -207,7 +207,7 @@ function Wheel(props: { readonly n: number | null; readonly then?: N | undefined
   const tip = useTip({ title: "Energy", line: "Pays for the cards you play this turn." }, { focusable: false });
   return (
     <span {...tip} role="img" aria-label={props.n === null ? "Energy" : `Energy ${props.n}`} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 1, width: WHEEL }}>
-      <span style={{ position: "relative", width: WHEEL, height: WHEEL, borderRadius: "50%", boxSizing: "border-box", border: "6px solid var(--paper)", outline: "var(--stroke-base) solid var(--line)", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--ink)" }}>
+      <span style={{ position: "relative", width: WHEEL, height: WHEEL, borderRadius: "50%", boxSizing: "border-box", border: "6px solid var(--paper)", outline: "var(--stroke) solid var(--line)", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--ink)" }}>
         <WheelRim n={props.n} size={WHEEL} tread={6} />
         <span className="display" style={{ position: "relative", width: 28, height: 28, borderRadius: "50%", background: "var(--hot)", color: "var(--on-hot)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-lg)", lineHeight: 1 }}>
           {props.n === null ? null : <Num now={String(props.n)} would={written(props.then)} by={{ to: "over", size: 0.7, gap: 18, ink: "var(--paper)" }} ink="var(--on-hot)" takes={CLICKS} attrs={{ "data-value-of": VALUE.energy }} />}
@@ -457,7 +457,7 @@ export function PhoneFight(props: Props) {
         );
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch says={teaches(o, enc.turn, mech?.line ?? null)} />}
-      {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? null} gets={getsNext(o, held.hand, heldUid, peeked?.uid ?? null, m.shell.replayKind === "own")} same={looksAt} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} gripSaid={speaksOfGrip(held.hand)} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={13} />} />}
+      {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? null} gets={getsNext(o, held.hand, heldUid, peeked?.uid ?? null, m.shell.replayKind === "own")} same={looksAt} cards={lineChips(mech.line, o, m.wiped)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} gripSaid={speaksOfGrip(held.hand)} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={13} />} />}
       {/* The bar's middle is the choice's while one waits. */}
       {trick !== null && choice === null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} phone />}
       <div data-goes="all-out" style={{ display: "contents" }}>

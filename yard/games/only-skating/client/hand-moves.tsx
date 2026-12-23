@@ -34,7 +34,7 @@ export const OVER_THE_ROW = 60;
  */
 export function stands(props: { readonly lies: Pick<HandLies, "row" | "at" | "way">; readonly i: number; readonly h: number; readonly up: boolean; readonly away: boolean }): CSSProperties {
   const { lies: { row, at, way }, i, h, up } = props;
-  const p = row.spots[i]!, large = i === at && way !== null, w = large ? laidW(p, row.rules) : p.w;
+  const p = row.spots[i]!, large = i === at && way !== null, w = large ? laidW(p) : p.w;
   const move = [up ? `translateY(${-RAISED}px) rotate(${UP}deg)` : large ? `translateY(${LOWER}px)` : "", large ? `scale(${+((way.w / w) * (up ? HELD_AT : 1)).toFixed(4)})` : ""].filter((x) => x !== "").join(" ");
   return {
     position: "absolute",

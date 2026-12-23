@@ -9,8 +9,10 @@ import { BODIES, STRIKES, standsIn, whoseBody, type Body, type BodyId, type Wear
 import { heardNow } from '../touches.ts';
 import { LEAVES } from './below/names.ts';
 import { PAID_GOES, wayOf } from './goes.ts';
+import { POOL } from '../../mechanics/line/cards.ts';
+import { trickFor } from './plays.ts';
 import type { Object3D } from 'three';
-import type { Figure, Follows } from '../../../../packages/shell/src/cinema/figure/index.ts';
+import type { Copy, Figure, Follows } from '../../../../packages/shell/src/cinema/figure/index.ts';
 import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 
 const FILES = import.meta.glob<string>('./figures/*.glb', { query: '?url', import: 'default', eager: true });
@@ -48,6 +50,13 @@ type Kit = typeof import('../../../../packages/shell/src/cinema/figure/index.ts'
 type Filed = { readonly figure: Figure; readonly kit: Kit };
 const here = new Map<BodyId, Filed>();
 
+/** What one who copies her makes of a trick of hers, by its name: a grab, a spin, or anything else that leaves the ground. What she does for a landing, or on the spot, he leaves be. */
+function copyOf(name: string): Copy | null {
+  const { act, grab, turns } = trickFor(name);
+  if (!(name in POOL) || (act !== 'trick' && act !== 'plant')) return null;
+  return grab !== null ? 'hem' : turns !== 0 ? 'turn' : 'hop';
+}
+
 /** How one that is posed by the drawn one stands in its file's place. */
 const follows = (body: Body, as: Wears): Follows => ({ tall: as.tall, turn: TURN, tint: body.tint });
 /** Stands one of a kind in the body of that file. */
@@ -58,7 +67,7 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
   const way = wayOf(key);
   // The time of his way to her is what it is for the one drawn in code (goes.ts).
-  return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, looks: body.looks, away: body.away, grown: body.grown, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) })), trails: false };
+  return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, looks: body.looks, away: body.away, grown: body.grown, copies: body.copies && copyOf, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) })), trails: false };
 };
 
 /** Fetches a body's file and what reads it. */

@@ -427,12 +427,12 @@ const slide = (u: number, on: number, off: number) => TALL*(-.42*past(u, 0, on)+
 
 const copy = (r: Ride): Ride => [[...r[0]], r[1], r[2], [...r[3]], r[4], r[5], [...r[6]], [...r[7]]];
 
-/** From one stance to another: a trick begun before the last is over goes on from it. */
+/** From one stance to another: a trick begun before the last is over goes on from it. A board that came half round is the same from its other end, and need not come back under her feet. */
 export function betweenStances(a: Stance, b: Stance, t: number): Stance {
-  const near = (x: number, y: number) => y+(((x-y) % full)+full*1.5) % full-Math.PI;
+  const near = (x: number, y: number, round = full) => y+(((x-y) % round)+round*1.5) % round-round/2;
   const hold = (x: Hold | null, y: Hold | null): Hold | null => x === null && y === null ? null : { on: blend((x ?? y)!.on, (y ?? x)!.on, t), w: mix(x?.w ?? 0, y?.w ?? 0, t) };
   const from: Ride = copy(a.ride); from[5] = near(from[5], b.ride[5]);
   return { ride: between(from, b.ride, t), at: [mix(a.at[0], b.at[0], t), mix(a.at[1], b.at[1], t)], turn: mix(near(a.turn, b.turn), b.turn, t), tip: mix(near(a.tip, b.tip), b.tip, t),
-    shove: mix(near(a.shove, b.shove), b.shove, t), loose: mix(a.loose, b.loose, t), feet: mix(a.feet, b.feet, t), left: hold(a.left, b.left), right: hold(a.right, b.right),
+    shove: mix(near(a.shove, b.shove, full/2), b.shove, t), loose: mix(a.loose, b.loose, t), feet: mix(a.feet, b.feet, t), left: hold(a.left, b.left), right: hold(a.right, b.right),
     swoosh: b.swoosh, flick: b.flick, sparks: b.sparks, rail: Math.max(b.rail, a.rail*(1-t)), thud: b.thud, look: mix(a.look, b.look, t), clench: mix(a.clench, b.clench, t) };
 }

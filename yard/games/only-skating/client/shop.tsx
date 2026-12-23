@@ -151,7 +151,7 @@ function PartForSale(props: { readonly part: ShelfPartFor; readonly form: "desk"
   const t = PART_TILE[props.form];
   const box = { flex: "1 1 0", minWidth: 0, maxWidth: t.most, boxSizing: "border-box" } as const;
   // A part bought is gone from the cart, its place kept.
-  if (part.sold) return <span data-sold="" aria-hidden="true" style={{ ...box, border: "var(--stroke-base) dashed var(--line)", borderRadius: 6, opacity: 0.5 }} />;
+  if (part.sold) return <span data-sold="" aria-hidden="true" style={{ ...box, border: "var(--stroke) dashed var(--line)", borderRadius: 6, opacity: 0.5 }} />;
   return (
     <LookAt at={shelfName.part(part.relic)} label={`${part.name}: ${part.text}`} tip={{ title: `${part.name}: ${part.price} coin`, line: priceLine(part.key !== null) }} onLook={props.onLook} attrs={{ "data-part": part.relic }} style={{ ...box, display: "flex", alignItems: "center", gap: t.gap, padding: t.pad, textAlign: "left", whiteSpace: "normal" }}>
       <span aria-hidden="true" style={{ width: t.art, height: t.art, flex: "none" }}>
@@ -180,7 +180,7 @@ export function TakeOutTile(props: { readonly takeOut: ShopRead["takeOut"]; read
   const t = props.takeOut;
   const can = t !== null && t.keys.length > 0;
   const tip = useTip({ title: `Take a card out: ${t?.price ?? 0} coin`, line: can ? "Look through your deck and pick one to be rid of. Looking is free." : `You need ${t?.price ?? 0} coin.` });
-  if (t === null) return <span data-sold="" aria-hidden="true" style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
+  if (t === null) return <span data-sold="" aria-hidden="true" style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
   const claim = can ? saysAttrs({ what: "costs", of: VALUE.gold, n: t.price, on: t.keys.map((k) => k as string) }) : {};
   return (
     <UiButton control={TAKE_OUT.open} tip={tip} disabled={!can} attrs={whyNot(can ? null : t.short)} onClick={props.onOpen} style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.size.w < 100 ? 3 : 8, padding: 6, textTransform: "none", whiteSpace: "normal", textAlign: "center" }}>

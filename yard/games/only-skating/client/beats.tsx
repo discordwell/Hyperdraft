@@ -42,7 +42,7 @@ import { blowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { game } from "../content/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { foeLineOf } from "../mechanics/line/data.ts";
-import { FOE_EV } from "../mechanics/line/foes.ts";
+import { FOE_EV, FOE_STATUS } from "../mechanics/line/foes.ts";
 import type { Thrown } from "../mechanics/line/park.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -51,7 +51,7 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/typ
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
-import { flightOf, hurts, joltOf, volley } from "./blows.ts";
+import { flightOf, hurts, joltOf, volley, withOf } from "./blows.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
@@ -655,20 +655,12 @@ function swingOf(uid: number, at: At): Swing {
   const hows = new Set(act.all.flatMap((a) => (a.how === undefined ? [] : [SWING[a.how]])));
   return hows.size === 1 ? [...hows][0]! : "blow";
 }
-/**
- * What it makes it with, in the words a body's blows go by (bodies.ts `STRIKES`): what else it does to her, or the way its
- * hits are done; and one that hits nobody by what it does in place of that.
- */
-function withOf(uid: number, at: At): string | undefined {
-  const act = actOf(uid, at)?.shown;
-  if (act === undefined) return undefined;
-  for (const e of act.effect) {
-    if (e.op === "summon") return "order";
-    if (e.op === "mech" && e.ev === "whistle") return "whistle";
-    if (e.op === "mech" && (e.ev === "grab" || e.ev === "seize")) return "grab";
-    if (e.op === "mech" && (e.ev === "polish" || e.ev === "rope")) return e.ev;
-  }
-  return act.how ?? (act.effect.some((e) => e.op === "gainBlock") ? "guard" : undefined);
+/** Whether it is on its cue: her line rides, and what it does is doubled (the status it wears for that turn). */
+const onCue = (uid: number, at: At): boolean => ((at.view.encounter?.enemies.find((e) => e.uid === uid)?.statuses as Readonly<Record<string, number>> | undefined)?.[FOE_STATUS.cue] ?? 0) > 0;
+/** What it makes it with (blows.ts). A cue is one blow, and another on a line that rides: twice the hit, and seen to be. */
+function madeWith(uid: number, at: At): string | undefined {
+  const act = actOf(uid, at)?.shown, by = act && withOf(act);
+  return by === "cue" && onCue(uid, at) ? "cueRiding" : by;
 }
 
 /**
@@ -685,7 +677,7 @@ function actBeats(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at
   const turn: Beat = { beat: "turn", who };
   if (hits === 0 && !acts) return [turn];
   const swing = swingOf(uid, at), theirs = theirTurn(at), there = theirs.boots === uid && theirs.stays && act === theirs.first;
-  const guard = there && theirs.guards ? [] : guardsHer(evs, at), using = withOf(uid, at), by = { swing, weight: weightOf(who, at), ...(using === undefined ? {} : { with: using }) };
+  const guard = there && theirs.guards ? [] : guardsHer(evs, at), using = madeWith(uid, at), by = { swing, weight: weightOf(who, at), ...(using === undefined ? {} : { with: using }) };
   if (hits === 0 || at.level === "off" || !(melee(swing) || swing === "sweep"))
     return [turn, ...guard, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, ...by, ...(swing === "shot" ? { flies: flightOf(foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy) } : {}) }];
   return [turn, ...guard, { beat: "attack", who, at: [HERO], hits, ...by, ...(there ? { there: true, raises: COMES.again } : { raises: COMES.raises }), ...(act === theirs.last ? { home: COMES.home } : { overlaps: true }) }];

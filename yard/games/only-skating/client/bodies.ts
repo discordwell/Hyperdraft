@@ -27,8 +27,12 @@ type ByItself = {
   readonly away?: number;
   /** What hangs on him made larger than its file has it, by its joint's name: it is told from the far side of the stage. */
   readonly grown?: Readonly<Record<string, number>>;
+  /** He watches her and does her tricks after her, badly (the shell's cinema/figure/copies.ts). */
+  readonly copies?: true;
   /** The part that comes to pieces as he lands, by its name in the file. */
   readonly breaks?: string;
+  /** How high all of him stands under what hangs over his head, his badge and what he owes, as he breathes: a share of his own height, from sole to crown. Measured off his file, and asked of every one here (test/bodies.test.tsx). */
+  readonly top: number;
 };
 /** One that the figure drawn in code poses, unseen, by the names of its joints (the shell's cinema/figure/follow.ts), as she is through every trick of hers. */
 type Posed = { readonly posed: true };
@@ -38,7 +42,7 @@ export type Body = (ByItself | Posed) & {
 };
 
 /**
- * How a body strikes (the rows of the shell's cinema/figure/blows.ts), by what its act is done with (beats.tsx `withOf`), and
+ * How a body strikes (the rows of the shell's cinema/figure/blows.ts), by what its act is done with (blows.ts `withOf`), and
  * by how the stage has it done where the act says nothing.
  */
 export const STRIKES = {
@@ -49,13 +53,15 @@ export const STRIKES = {
 
 export const BODIES = {
   // All he has in his hands is the crate, and he takes hold of her with it.
-  brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp", guard: "hunch" } },
+  brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, top: 1.02, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp", guard: "hunch" } },
   // His hands stay on his rifle: the point of it, or the other end.
-  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, strikes: { blow: "lunge", club: "butt", fist: "butt" } },
+  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
-  bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, grown: { "hang-sign": 2.2 }, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
+  bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, grown: { "hang-sign": 2.2 }, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
-  attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
+  attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", top: 1.09, strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
+  // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
+  mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "hoof" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
@@ -68,8 +74,6 @@ export type Wears = {
   readonly tall: number;
   /** How far he reaches either side of his feet, as shares of his height, where that is not what the drawn one does (spans.ts): his pole may lie over whoever stands next to him. */
   readonly reach?: { readonly left: number; readonly right: number };
-  /** How high the top of him stands, as a share of the height he is drawn at, where something of his stands over his head: his signs stand over that. */
-  readonly crest?: number;
   /** The parts of the file he goes without, and what his coat is dyed: he has to be told from the others in the same body. */
   readonly without?: readonly string[];
   readonly coat?: number;
@@ -80,9 +84,9 @@ export type Wears = {
 };
 /** What hangs on a Bailiff's hook, one god's each, by its name in his file: he goes without the others, and the rails' own, who are no god's, with none. */
 const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", flip: "sign-flip" } as const;
-const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.31, right: 0.6 }, crest: 1.1, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
-/** The Attendants of three acts are one man: he holds the end of his scraper over his head. */
-const attendant: Wears = { body: "attendant", tall: 1, reach: { left: 0.32, right: 0.21 }, crest: 1.08 };
+const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.31, right: 0.6 }, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
+/** The Attendants of three acts are one man. His coat is a little cooler than in his file, for beside blue stone the grey of it looks brown. */
+const attendant: Wears = { body: "attendant", tall: 1, reach: { left: 0.32, right: 0.21 }, coat: 0xe6edf8 };
 /** Whose body each foe has, and she (`player`). */
 export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   player: { body: "scuff", tall: 1 },
@@ -100,12 +104,19 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   rails_bailiff: bailiff(null),
   attendant,
   // Out in the Crater all day, and brushed for the galleries.
-  crater_attendant: { ...attendant, dust: { color: 0xb3a48f, much: 0.3 } },
-  deep_attendant: { ...attendant, coat: 0x8a8f9c },
+  crater_attendant: { ...attendant, dust: { color: 0xaba59a, much: 0.3 } },
+  deep_attendant: { ...attendant, coat: 0x828b9b },
+  mummer: { body: "mummer", tall: 1, reach: { left: 0.44, right: 0.4 } },
 };
 
 /** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
 export const whoseBody = (key: string): Wears | null => WHOSE[key.slice(key.lastIndexOf("/") + 1).split("~")[0]!] ?? null;
+
+/** How high whoever is drawn under a key stands under what hangs over his head, in heights of his from sole to crown, or null for one drawn in code. */
+export function topOf(key: string): number | null {
+  const row = whoseBody(key), body: Body | null = row && BODIES[row.body];
+  return row === null || body === null || body.posed ? null : row.tall * body.top;
+}
 
 /** The bodies of all these, by their keys, each once. */
 export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].flatMap((key) => whoseBody(key)?.body ?? []))];

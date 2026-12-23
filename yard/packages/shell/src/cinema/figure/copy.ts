@@ -29,9 +29,9 @@ function facesTheEye(shader: { fragmentShader: string }): void {
 }
 
 /** What of a figure is no cloth of his: skin, and what he carries. */
-const BARE = /^(head|hand|fist|weapon)/i;
+const BARE = /^(head|hand|fist|weapon|second)/i;
 /** The same by the joints it hangs on, in a file that has all of him in one mesh; and what hangs on him. */
-const BARE_JOINT = /^(crown|fist|weapon|hang)/;
+const BARE_JOINT = /^(crown|fist|weapon|second|hang)/;
 
 /** Dust on his clothes: its colour, and how much of them it covers, 0 to 1. */
 export type Dust = { readonly color: number; readonly much: number };

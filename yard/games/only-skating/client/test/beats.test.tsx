@@ -25,10 +25,12 @@ import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { AS, HANG_POSE, HOLD, PAID, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
-import { FIG, ZONE } from "../shape.tsx";
+import { FIG, ZONE, mechOf } from "../shape.tsx";
 import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
-import { fallenAt } from "../slice.tsx";
+import { lineChips } from "../fight.tsx";
+import { fightIn, position } from "../lesson.ts";
+import { fallenAt, slice } from "../slice.tsx";
 import { BOOT, LEAVES } from "../skin/below/names.ts";
 import { BOSS_GOES, inLine } from "../skin/plays.ts";
 import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
@@ -409,6 +411,13 @@ describe("a ride and their turn", () => {
     expect(melee(boot.swing)).toBe(false);
   });
 
+  it("tells the Mummer's cue by what he does it with, and a cue on a line that rides from one on an empty line", () => {
+    const s0 = fightOf(game, fight("a3-first-play"), STARTER, { act: 3 }), of = (s: GameState) => beatsOf(take(s, "endTurn:ride").laid, "attack").filter((b) => b.with?.startsWith("cue"));
+    expect(new Set(of(s0).map((b) => b.with))).toEqual(new Set(["cue"]));
+    const rides = beatsOf(take(plays(s0, ["ollie"], ["ollie"]).state, "endTurn:ride").laid, "attack").filter((b) => b.with?.startsWith("cue"));
+    expect(new Set(rides.map((b) => b.with))).toEqual(new Set(["cueRiding"]));
+  });
+
   // Regression (seen on film, 2026-12-23): the next Greedygut took 8 off her as he stood up in the fallen one's body, with no blow.
   it("has one who steps in with a hit for her strike it as he comes, once the one before him has fallen", () => {
     const s0 = edit(game, fightOf(game, fight("a2-first-scouts"), STARTER, { seed: SEED }), (es) => { es.enc.enemies.length = 1; es.enc.enemies[0]!.hp = 1; });
@@ -452,6 +461,26 @@ describe("a ride and their turn", () => {
     const blow = ride.laid.find((c) => inAct(c) && c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;
     expect(blow.beats[0]).toMatchObject({ beat: "hit", who: FIG.hero });
     expect(blow.beats.slice(1)).toEqual([{ beat: "status", who: FIG.foe(1), glyph: "gold", delta: expect.any(Number), by: FIG.hero, pieces: expect.any(Number) }]);
+  });
+
+  // Seen on film, 2026-12-23: he wiped at her line, and the trick he took lay on it until his whole turn was over.
+  it("takes the trick an Attendant polishes off her line off the page as his blow lands, and no other", () => {
+    const riding = position({ foes: [{ foe: "attendant", shows: 0 }], line: ["ollie_flip", "ollie_180"], energy: 0 });
+    fightIn(riding).player.block = 99;
+    const { state, laid } = take(riding, "endTurn:ride");
+    const [kept, taken] = lineIn(game, riding).cards.map((c) => c.uid as number);
+    expect(lineIn(game, state).cards.map((c) => c.uid)).toEqual([kept]);
+    const o = skate(observe(game, riding)), line = mechOf(o)!.line;
+    let local = slice.init();
+    const off = laid.map((d) => {
+      local = slice.onCue!({ ...d, replay: 1 } as never, local);
+      return { at: d.at, uids: lineChips(line, o, local.wiped).filter((t) => t.wiped).map((t) => t.uid) };
+    });
+    const first = off.find((x) => x.uids.length > 0)!, blow = laid.findLast((c) => beatsOf([c], "hit").some((b) => b.who === FIG.hero))!;
+    expect(first.uids).toEqual([taken]);
+    expect(first.at - blow.at).toBeGreaterThanOrEqual(0);
+    expect(first.at - blow.at).toBeLessThan(400);
+    expect(slice.onSettle!(o, local).wiped).toEqual([]);
   });
 
   it("knocks her down for good on the blow that ends her, and the page waits until she has been seen to lie there", () => {

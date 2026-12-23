@@ -1,7 +1,7 @@
 // What a fight waits for before the page gives way to it, and what is fetched ahead so that it need not: behind the title,
-// once the city is here (skin/site.tsx), come the sets of the fights a run opens with and the bodies of who stands there,
-// what is still before her of the story, and her first cards, in the order she sees them. Until these are here nothing of a
-// later minute is fetched: not the wiki, not the track, no other picture.
+// once the city is here (skin/site.tsx), come the sets of the fights a run opens with, her body, what is still before her
+// of the story, the bodies of who stands in those fights, her first cards and who stands in the lesson, in the order she
+// sees them. Until these are here nothing of a later minute is fetched: not the wiki, not the track, no other picture.
 
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { hasCome } from "../../../packages/shell/src/art/coming.ts";
@@ -9,6 +9,8 @@ import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { FIGHTS } from "../content/keys.ts";
+import { bodiesAt, bodiesOf } from "./bodies.ts";
+import { LESSON_FOES } from "./lesson.ts";
 import { firstPictures, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { comesFirst, fightNeeds, wantBodies, wantSets } from "./skin/site.tsx";
@@ -26,19 +28,29 @@ export const FIRST_SPOTS: readonly SpotId[] = [
   ),
 ];
 
-/** The first minute, nearest first. The story comes picture by picture, for she may be past it before the next; one that does not come is left to the page that draws it. */
+/**
+ * The first minute, nearest first: her, whom the title waits for; the story, picture by picture, for she may be past it before
+ * the next (one that does not come is left to the page that draws it); then those she meets, who may still come while the
+ * story lies over their fight (skin/site.tsx `useBuiltWith`).
+ */
 comesFirst(
   later(async () => {
     await wantSets(FIRST_SPOTS);
-    await wantBodies(FIRST_SPOTS);
-    if (sparing()) return true;
+    await wantBodies(bodiesOf(["player"]));
+    if (sparing()) {
+      await wantBodies(FIRST_SPOTS.flatMap(bodiesAt));
+      return true;
+    }
     const asked = new Set<string>();
     const left = (list: readonly (string | null)[]): readonly string[] => list.filter((url): url is string => url !== null && !hasCome(url) && !asked.has(url));
     for (let url = left(firstPictures().story)[0]; url !== undefined; url = left(firstPictures().story)[0]) {
       asked.add(url);
       await preloadArt([url]);
     }
+    await wantBodies(FIRST_SPOTS.flatMap(bodiesAt));
     await preloadArt(left(firstPictures().cards));
+    // The lesson lies over that fight, or is asked for at the title, and stands others there.
+    await wantBodies(bodiesOf(LESSON_FOES));
     return true;
   }),
 );
