@@ -1636,7 +1636,7 @@ export class Stage {
       // The names under her other hands are read as well, and the words under them.
       if (!this.phone) for (const a of v.arms) { const slot = this.home.get(`slot${a.id}`); if (a.on !== null || slot === undefined) continue; const { y, room } = this.label(a, slot); for (const dx of [-0.32, 0, 0.32]) { numbers.push({ x: slot.x + dx * room.name, y, r: 11 * z }); read.push({ x: slot.x + dx * room.name, y: y + 40 * z, r: 30 * z }); } }
       for (const at of this.signs.values()) read.push(...this.boards(at));
-      for (const q of v.things) if (q.home === null) read.push({ ...this.p(q.id), r: 46 * z });
+      for (const q of v.things) if (q.home === null) read.push({ ...this.p(q.id), r: 46 * z }); /* nor on a container on her back, that is taken there (asked for so, 2026-12-23) */ else if (this.trial) read.push({ ...this.p(q.id), r: 26 * z });
       if (v.deck !== undefined) for (const deck of [true, false]) numbers.push({ ...this.pile(deck), r: 30 * z });
       // On a phone the end of the turn fills its corner: a line about it stands beside it, not on it.
       if (this.phone) for (const x of [136, 82, 30]) read.push({ x: this.w - x, y: this.h - 25, r: 20 });
