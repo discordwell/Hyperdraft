@@ -4,7 +4,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { StoreContext } from "../src/app/context.tsx";
 import { Fill, fillTo } from "../src/ui/plate/Fill.tsx";
+
+const store = { subscribe: () => () => {}, getSnapshot: () => ({ shell: { settings: { speed: "normal" } } }) } as never;
 
 it("a blow's part runs out and a gain runs in, and a run under way goes on through the page's other draws", () => {
   const full = fillTo(null, 1, 1);
@@ -23,7 +26,7 @@ it("what a card held would do is shown at once, and taken away at once", () => {
 });
 
 it("under a toll said beforehand the pale part stands unseen as far as what is so, and runs out from there", () => {
-  const [pale, ink] = renderToStaticMarkup(createElement(Fill, { share: 1, sure: 0.7, ink: "red" })).split("</span>");
+  const [pale, ink] = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Fill, { share: 1, sure: 0.7, ink: "red" }))).split("</span>");
   expect(pale).toMatch(/width:100%.*opacity:0"/);
   expect(ink).toContain("width:70%");
 });
