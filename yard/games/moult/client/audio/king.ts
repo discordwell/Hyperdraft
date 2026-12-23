@@ -237,14 +237,16 @@ async function bolting(d: Desk): Promise<void> {
   const boards = d.place({ gain: -2, pan: -0.1, far: -9 });
   const foot = Array.from({ length: 4 }, () => d.thing(0.16, (t) => { t.strike(0.002, timber(t.between(170, 210), 0.05), 1, 0.002, 0.4); t.thump(0.002, 92, 0.07, 0.3); }));
   // He runs, and stops to listen, and runs.
-  for (let t = 0.2, k = 0; t < d.seconds - 2; k++) {
-    const many = 7 + Math.floor(d.rng() * 9);
+  for (let t = 0.2, k = 0; t < d.seconds - 1.6; k++) {
+    // The last run goes on to where the first begins, so that no stop is longer than the others.
+    const left = Math.floor((d.seconds - 0.7 - t) / 0.235), some = 7 + Math.floor(d.rng() * 9);
+    const many = left < some + 12 ? left : some;
     for (let i = 0; i < many; i++) d.play(foot[(k + i) % 4]!, boards, t + i * 0.235 + d.between(0, 0.02), i % 2 === 0 ? 0.5 : 0.36);
     t += many * 0.235 + d.between(0.7, 1.6);
   }
   await d.rest();
   const mouth = d.place({ gain: -4, pan: 0.05 });
-  for (let t = 0.6; t < d.seconds - 2; t += d.between(1.1, 1.5)) {
+  for (let t = 0.6; t < d.seconds - 0.8; t += d.between(1.1, 1.5)) {
     d.play(d.thing(1, (x) => { x.breath(0.01, 0.36, { into: true, peak: 0.4 }); x.breath(0.42, 0.44, { peak: 0.5, voice: 0.02 }); }), mouth, t, 0.3);
     if (t % 8 < 1.3) await d.rest();
   }

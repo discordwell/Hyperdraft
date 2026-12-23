@@ -11,14 +11,16 @@ import type { BedAt, ObsOf } from "../../../../packages/shell/src/game.ts";
 import type { PageKind } from "../../../../packages/shell/src/page.ts";
 import { game } from "../../content/index.ts";
 import type { Shape } from "../engine.tsx";
-import type { Drawn } from "./desk.ts";
+import { BEAT, type Drawn } from "./desk.ts";
 import { HANGER } from "./hanger.ts";
 import { HASP } from "./hasp.ts";
 import { KING } from "./king.ts";
 
 const made = { ...HANGER, ...HASP, ...KING };
 export type BedName = keyof typeof made;
-export const BEDS: Readonly<Record<BedName, Drawn>> = made;
+/** Whose first stroke is to be heard: they begin on the ground's next beat. Every other part joins where the ground stands. */
+const ENTER: readonly BedName[] = ["chase", "ratchet", "galliard", "stag", "wallfish", "hornet", "nine", "robber", "victualler", "tongue", "dowager", "nineteen", "loy", "hauled", "lodged", "dressed", "bolting", "home", "lost"];
+export const BEDS: Readonly<Record<BedName, Drawn>> = { ...made, ...Object.fromEntries(ENTER.map((id) => [id, { ...made[id], enters: BEAT }])) };
 
 /** The parts of an act's music, by what brings each in. */
 type Parts = {

@@ -17,7 +17,8 @@ export const harmonic = (n: number): number => LOW * n;
 /** A beat, s. Everything that has one is in step with everything else. */
 export const BEAT = 0.9;
 
-export type Drawn = Extract<AudioBed, { readonly draw: unknown }>;
+/** `enters`: the kit's own field once its patch is in (a layer that begins at its beginning, on the ground's next multiple of so many s). */
+export type Drawn = Extract<AudioBed, { readonly draw: unknown }> & { readonly enters?: number };
 
 /** A place among the others: level dB, side -1 to 1, and how much of it the wood hears, dB. */
 export type Place = { readonly gain?: number; readonly pan?: number; readonly far?: number };
