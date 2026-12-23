@@ -409,6 +409,17 @@ describe("a ride and their turn", () => {
     expect(melee(boot.swing)).toBe(false);
   });
 
+  // Regression (seen on film, 2026-12-23): the next Greedygut took 8 off her as he stood up in the fallen one's body, with no blow.
+  it("has one who steps in with a hit for her strike it as he comes, once the one before him has fallen", () => {
+    const s0 = edit(game, fightOf(game, fight("a2-first-scouts"), STARTER, { seed: SEED }), (es) => { es.enc.enemies.length = 1; es.enc.enemies[0]!.hp = 1; });
+    const { laid } = take(plays(s0, ["ollie"], ["ollie"]).state, "endTurn:land:1");
+    const fell = laid.find((c) => c.beats.some((b) => b.beat === "defeat"))!, comes = only(laid.filter((c) => c.beats.some((b) => b.beat === "arrive")), "arrivals");
+    const by = eventOf(comes) as Extract<GameEvent, { readonly e: "arrived" }>, hit = laid.find((c) => c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;
+    expect(comes.at).toBeGreaterThan(fell.at);
+    expect(comes.beats).toContainEqual(expect.objectContaining({ beat: "attack", who: FIG.foe(by.enemy), at: [FIG.hero], hits: 1 }));
+    expect(hit.at).toBe(comes.at + comes.dur);
+  });
+
   it("brings each of them after the one before without a wait for him to be home, and the last is home as her turn starts", () => {
     // The first turn has one strike and two take aim; on the second all three come.
     const { laid } = take(take(boots(), "endTurn:ride").state, "endTurn:ride");
