@@ -48,7 +48,7 @@ export function lineOf(f, g, s, far = FOES[f.kind].reach) {
 }
 /** What a Flight goes for: the nearest small ship of hers that is out, or else the nearest of the cells `at` her sides, where her bays are: [x, y, how far]. */
 function prey(s, f, at) {
-  const near = (list) => list.reduce((m, [x, y]) => { const d = Math.abs(x - f.x) + Math.abs(y - f.y); return d < m[2] ? [x, y, d] : m }, [0, 0, 999]), out = s.ships.filter((p) => p.bay === null && !inRubble(s, p.x, p.y))
+  const near = (list) => list.reduce((m, [x, y]) => { const d = Math.abs(x - f.x) + Math.abs(y - f.y); return d < m[2] ? [x, y, d] : m }, [0, 0, 999]), out = s.ships.filter((p) => !inRubble(s, p.x, p.y))
   return near(out.length ? out.map((p) => [p.x, p.y]) : [-3, -2, -1, 0, 1, 2, 3].flatMap((t) => [cell(at, t, -1), cell(at, t, 1)]))
 }
 const span = (f, p) => { let d = 99; for (const [x, y] of cellsOf(f)) d = Math.min(d, Math.abs(x - p.x) + Math.abs(y - p.y)); return d }
@@ -110,7 +110,7 @@ export function tight(s) {
     }
     s.chains = s.chains.filter((q) => q !== c); const lies = B.nums(her(s)), at = c.cells.find(([x, y]) => lies.includes(y * W + x))
     say({ t: 'shot', id: `f${c.by}`, cells: [], at: at ?? c.mid, falls: `c${c.by}.${s.turn + 1}` })
-    for (const p of s.ships.slice()) if (p.bay === null && !inRubble(s, p.x, p.y) && c.cells.some(([x, y]) => x === p.x && y === p.y)) hurt(s, p, c.n, `f${c.by}`)
+    for (const p of s.ships.slice()) if (!inRubble(s, p.x, p.y) && c.cells.some(([x, y]) => x === p.x && y === p.y)) hurt(s, p, c.n, `f${c.by}`)
     if (!at) continue
     const { n } = c; if (s.him) { hitHer(s, ...at, (s.face + (B.dirs[s.face][0] * (at[0] - s.x) + B.dirs[s.face][1] * (at[1] - s.y) > 0 ? 2 : 0)) % 4, n, `f${c.by}`); continue } s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false, past: 'falls' }); if (s.lights <= 0) { s.over = 'lost'; return }
   }
