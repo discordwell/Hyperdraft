@@ -108,13 +108,17 @@ export const heldNow = (o: BeastObs | null): readonly number[] => cageOf(o)?.thi
 /** A thing's line in the cage's view, by uid. */
 export const lineOf = (cage: CageTurn["cage"] | null, uid: number): CageThing | null => cage?.things.find((x) => x.uid === uid) ?? null;
 
-/** The things the presented view holds, in board order: until the replay folds a fight's start in, none. */
+/**
+ * The things the presented view holds, in board order: until the replay folds a fight's start in, none. Ruth, who came in
+ * for the last fight's script, sits at her laptop until the page turns: she goes only as the fight itself ends. Regression
+ * (seen on film, 2026-12-23): she and her desk faded out of the still room before the ending.
+ */
 export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly EnemyView[] {
   const enc = encounterOf(pageObs(m));
   const v = m.view?.encounter ?? null;
   if (enc === null || v === null) return [];
   const woke = wokeNow(m);
-  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid)).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
+  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid) || (e.enemy as string) === BOSSES_LATER.enemies.terminal).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
 }
 
 /**

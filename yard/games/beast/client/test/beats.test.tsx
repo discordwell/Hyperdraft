@@ -20,13 +20,14 @@ import { CORNERED, COUNTED } from "../../content/keys.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { carries, cues } from "../beats.tsx";
 import { BOSSES_LATER } from "../acts.ts";
-import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "../shape.tsx";
+import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Model, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 import { ACT_LEAD, CHASE, DOOR, staying } from "../skin/acts.ts";
 import { BURSTS, FLEES } from "../skin/foe-acts.ts";
 import { slamOf } from "../skin/foe-bodies.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
 import { ROOM_ACTS, ruthAt } from "../skin/room-acts.ts";
+import { standing } from "../table.tsx";
 
 const STATUSES = statusTableOf(game);
 const fold = (v: View, e: BeastEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], STATUSES);
@@ -310,6 +311,9 @@ describe("beast's cue table on the cage", () => {
     expect(still(laid)).toBe(true);
     // With every spider in its cell there is nobody to go, and the room is as still before the ending.
     expect(still(layOut(view, [block("endTurn", gone(4))], room, room))).toBe(true);
+    // The view has let her go by then, as it has them: she is on the stage until the ending, and they are not.
+    const left = { obs: room, shown: room, view: { ...view, encounter: { ...view.encounter!, enemies: [] } } } as unknown as Model;
+    expect(standing(left).map((e) => e.enemy)).toEqual([terminal]);
   });
 
   // Regression (seen on film, 2026-12-23): the first spider of SCP-3125's room ran in from the stage's right edge, through
