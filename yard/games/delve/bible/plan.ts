@@ -140,7 +140,7 @@ export const plan: Plan = {
   scalesSaid: {
     [SCALES.cairn]: /per Cairn|with (?:each|one) Cairn|your Cairns/,
     // Raise the Fold says what it gives with no other wall; that more walls give more is its words' tip (wiki/terms.ts `fold`).
-    [SCALES.wall]: /per wall|left of a wall adds \d+/,
+    [SCALES.wall]: /per wall|beside walls: left adds \d+/,
     // A4 r2 (LN456): Temper's steps by the tools to its right, and Tool on Tool's cards of the hand by the tools side by side.
     [SCALES.edges]: /per tool (?:there|each turn|you lay this turn)\b|for each tool laid/,
     [SCALES.oreDug]: "per ore dug this fight",

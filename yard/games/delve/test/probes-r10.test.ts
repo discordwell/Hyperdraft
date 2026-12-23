@@ -53,7 +53,7 @@ describe("R4: each road's count has no top, and its words say how it climbs", ()
   // The Fold's card says what it gives with no other wall since the same day; its words' tip says that more walls give more.
   it("Drive Home's words say its first two steps, the Fold's say its first, and the Fold's rule goes on past its last number", () => {
     for (const tier of [0, 1, 3]) expect([tier, words("drive", tier)]).toEqual([tier, expect.stringMatching(/, twice with one Cairn, 4 times with two\.$/)]);
-    expect(words("fold")).toContain("The card left of a wall adds 5 to it, the card right of it hits for 5.");
+    expect(words("fold")).toContain("Cards beside walls: left adds 5, right hits 5.");
     expect(terms.terms.find((x) => x.id === "beside-walls")?.short).toContain("Both grow with your other walls.");
     expect(course.rules.find((r) => r.id === "course.fold-strike")!.text).toContain("10 times with four, and more after.");
     // A4 r2 (2026-12-18; LN456): Temper's steps are flat, so "per tool" has no top to go past; nor has "each Work" (2026-12-23).

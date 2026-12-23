@@ -137,7 +137,7 @@ describe("the face's dig is the fight's dig (LN446, LN457)", () => {
   it("the face's words name a Pick as a card that digs there only while a Pick digs: under Keld's Stamp it hits", () => {
     const plain = laid({ row: ["mattock"], tier: 1, relics: [], metal: 1, ore: 2 })!;
     const stamped = laid({ row: ["mattock"], tier: 1, relics: [STAMP], metal: 1, ore: 2 })!;
-    expect(faceWords(null, faceDiggers(engine.observe({ inner: plain.s, row: [] })))).toBe("The seam's face. A Pick or a Mattock laid here digs ore instead of hitting.");
-    expect(faceWords(null, faceDiggers(engine.observe({ inner: stamped.s, row: [] })))).toBe("The seam's face. A Mattock laid here digs ore instead of hitting.");
+    expect(faceWords(null, faceDiggers(engine.observe({ inner: plain.s, row: [] })))).toBe("The last block, where the ore is. A Pick or a Mattock laid here digs ore instead of hitting.");
+    expect(faceWords(null, faceDiggers(engine.observe({ inner: stamped.s, row: [] })))).toBe("The last block, where the ore is. A Mattock laid here digs ore instead of hitting.");
   });
 });

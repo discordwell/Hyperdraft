@@ -428,7 +428,7 @@ export const ROW_OPS: Family<RowOp> = {
   reachToWalls: op<"reachToWalls">(
     {},
     (_op, x) => x.port.reachToWalls(x.s.uid),
-    () => "your walls take every hit first. Unused Guard hits back",
+    () => "your walls take every hit first. Spare Guard hits back",
   ),
 
   // S45 Lucky Find: for each foe this card's `hits` felled in this fire, ore of the seam's metal goes to the pack beside
@@ -466,7 +466,8 @@ export const ROW_OPS: Family<RowOp> = {
         fireThen(then, x);
       }
     },
-    (o, s) => `spend ${o.n} ore from your pack: ${o.then.map((t) => thenWords(t, s)).join(" and ")}`,
+    // What it does before what it costs (as asked, 2026-12-23): "Costs" says that without the ore it does nothing.
+    (o, s) => `${o.then.map((t) => thenWords(t, s)).join(" and ")}. Costs ${o.n} ore from your pack`,
   ),
 
   // S45 Crust of Bread (2026-12-22): Wren mends what the foes' last turn took and nothing older, so no turn is worth

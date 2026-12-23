@@ -148,7 +148,7 @@ describe("the faces at stone", () => {
     ["staggered", "Each wall gains the health of the wall before it, and 5 more."],
     ["buttress", "Each hit on a wall to its right hits back for 10."],
     ["gatepost", "Walls to its right gain 2 each turn. No hit passes them."],
-    ["getbehind", "Guard 5. Your walls take every hit first. Unused Guard hits back."],
+    ["getbehind", "Guard 5 behind your walls. Spare Guard hits back."],
     ["rebuild", "Each turn, throw the wall on its left. What falls returns a level higher."],
     ["niche", "Walls beside it become lights, and gain 5 health per light."],
     ["digin", "Guard 2, then double your Guard."],

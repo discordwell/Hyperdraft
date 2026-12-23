@@ -269,7 +269,7 @@ describe("P-neutral: the neutral cards", () => {
       `Guard ${M() + 1}. The next card returns to your hand next turn.`,
       // A3 r2 (the sameness judge's M3): Hail of Stones hits every foe twice.
       `Hit every foe for ${M()}, twice.`,
-      `Guard ${M()}. Your walls take every hit first. Unused Guard hits back.`,
+      `Guard ${M()} behind your walls. Spare Guard hits back.`,
       "Guard 5. The forge's next raise is free. Once a fight.",
     ]);
   });

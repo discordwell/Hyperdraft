@@ -80,7 +80,7 @@ describe("F4: Struck Lode's ore is said as it falls, heard or quiet", () => {
 describe("F5: Raise the Fold's words say what the cards beside a wall do, and the rule says when a broken Fold stands again", () => {
   it("F5's guard: the Fold's words say that the card just right of a wall hits", () => {
     const text = cardText(pack, card("fold"), 1) ?? "";
-    expect(text).toContain("the card right of it hits for");
+    expect(text).toMatch(/^Wall .* Cards beside walls: .*, right hits \d+\./);
     expect(pack.rules.mechanics.defining.rules.find((r) => r.id === "course.wall-flat")?.text ?? "").toContain("Raise the Fold");
   });
 

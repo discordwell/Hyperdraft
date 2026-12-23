@@ -1301,7 +1301,7 @@ describe("the course's words: a card's text from its course data, and the course
       // 2026-12-22: ore shaken loose is no dig, and is still heard.
       muffle: "The next card gains a level. Digs to its right are silent.",
       temper: "Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 laid or lifting.",
-      fold: "Wall 10, +5 each turn. The card left of a wall adds 5 to it, the card right of it hits for 5. Noise 1.",
+      fold: "Wall 10, +5 each turn. Cards beside walls: left adds 5, right hits 5. Noise 1.",
       // 2026-12-23: the ore it shakes loose is said by the tip of its last words, and its noise as every card's.
       lode: "Hit every foe for 3, +3 each turn. Each ore dug hits for 3. Noise 1.",
     };
@@ -1325,7 +1325,7 @@ describe("the course's words: a card's text from its course data, and the course
     const AT_BLUESILVER: Readonly<Partial<Record<KindKey, string>>> = {
       drive: "Hit 8, twice with one Cairn, 4 times with two.",
       wall: "Wall 16, +8 each turn.",
-      fold: "Wall 16, +8 each turn. The card left of a wall adds 8 to it, the card right of it hits for 8. Noise 1.",
+      fold: "Wall 16, +8 each turn. Cards beside walls: left adds 8, right hits 8. Noise 1.",
     };
     for (const [k, words] of Object.entries(AT_BLUESILVER)) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k as KindKey)]!, 2)]).toEqual([k, words]);
     // 2026-12-22: a Cairn and a Lampstone say what a raise adds; Temper and Struck Lode read no tier.
@@ -1593,7 +1593,7 @@ describe("A1: a card's words say what the slice's players found missing (asks T7
     for (const k of ["fold", "temper"] as const) expect([k, words(k)]).toEqual([k, expect.not.stringMatching(/If two|only one counts|built while it stands|one step less/)]);
     // 2026-12-23, as asked for plain words: Drive Home and Temper say their first two steps, and the forecast on the course
     // shows the rest. The Fold says both its sides with no other wall, and the tip of those words that more walls give more.
-    expect(words("fold")).toMatch(/The card left of a wall adds \d+ to it, the card right of it hits for \d+\./);
+    expect(words("fold")).toMatch(/Cards beside walls: left adds \d+, right hits \d+\./);
     for (const k of ["drive", "temper"] as const) expect([k, words(k)]).toEqual([k, expect.stringMatching(/ with one [^.]*, \d+ (?:times )?with two\./)]);
   });
 });

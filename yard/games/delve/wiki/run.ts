@@ -67,7 +67,7 @@ export const RUN_PAGES: readonly OwnPage[] = [
   {
     id: "run.healing",
     title: "Healing",
-    text: `After each fight won you heal up to ${FIGHT_HEALS}. Sleep at a Rest to heal ${SLEEP}. A boss beaten heals ${missing(ECO.bossHealMissing.regular)} the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard).`,
+    text: `After each fight won you heal up to ${FIGHT_HEALS}. Sleep at a Rest to heal ${SLEEP}. A boss beaten heals ${missing(ECO.bossHealMissing.regular)} the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard). In a fight, lay Crust of Bread; Bread Crock heals you after each one. You never heal past your most.`,
     asks: ["heal", "heals", "recover", "health back", "more health", "get health"],
   },
   {

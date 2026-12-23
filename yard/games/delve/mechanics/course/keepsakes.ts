@@ -683,7 +683,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   crook: "Each fight starts with a Drystone Wall on the first free block.",
   everlit: `Each fight starts with a Lampstone beside the course. It makes ${KEEP.everlit.rings} noise each turn.`,
   splitting: `Every foe comes in with ${KEEP.splitting.cracks} Cracks. Cracks hurt as your turn starts too. Giving Cracks makes ${KEEP.splitting.rings} noise.`,
-  echostone: `All cards gain ${levels(KEEP.echostone.tiers)} each time the dark hears you this fight. Each turn it hears you, one thing more wakes.`,
+  echostone: `All cards gain ${levels(KEEP.echostone.tiers)} each time the dark hears you this fight. Each such turn, one more thing wakes.`,
   stamp: `Your Picks gain ${levels(KEEP.stamp.tiers)} and no longer dig.`,
   // 2026-12-22 (the cards round): it had Set the Foot count as two Cairns.
   dovetail: `Your walls have ${halves(KEEP.dovetail.healthHalves)} the health. Each is also a Cairn.`,
@@ -701,7 +701,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   doublehook: `Block 1 activates ${times(KEEP.doublehook.fires)} more. Each turn makes ${KEEP.doublehook.rings} noise.`,
   // A3 r2 (the true-text K4): "half again" needs its "as high".
   heavyhammer: `Every tool gains ${levels(KEEP.heavyhammer.tiers)}. The forge's prices are ${halves(KEEP.heavyhammer.priceHalves)} as high.`,
-  frostwedge: `Every foe comes in with ${KEEP.frostwedge.cracks} Cracks, and gains ${KEEP.frostwedge.halves === 1 ? "half" : halves(KEEP.frostwedge.halves)} as many again as your turn starts. Each turn makes ${KEEP.frostwedge.rings} noise.`,
+  frostwedge: `Every foe comes in with ${KEEP.frostwedge.cracks} Cracks and gains ${KEEP.frostwedge.halves === 1 ? "half" : halves(KEEP.frostwedge.halves)} its Cracks again each turn. Each turn makes ${KEEP.frostwedge.rings} noise.`,
   stick: `Gain ${said(KEEP.stick.bread)} bread as each act opens.`,
   luckystone: "The first card reward after a hard fight holds a rare.",
   ledger: `${said(KEEP.ledger.free).replace(/^./, (s) => s.toUpperCase())} card removal an act at the trader costs nothing.`,

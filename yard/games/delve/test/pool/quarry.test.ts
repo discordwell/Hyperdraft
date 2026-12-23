@@ -269,7 +269,7 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
     expect(text("brittle")).toBe(`Each hit to its right gives a foe with Cracks ${2 * M()} more.`);
     // A6 r1 (2026-12-21; LN749): the front foe's Cracks first.
     expect(text("split")).toBe(`Give ${M()} Cracks. Every foe loses health for its Cracks now.`);
-    expect(text("shatter")).toBe("Hit for 3 times the foe's Cracks. It loses them.");
+    expect(text("shatter")).toBe("Hit 3 per Crack. The foe loses them.");
     expect(text("runcrack")).toBe("Give 2 Cracks. Every other foe gains as many as the front one has.");
     expect(text("faultline")).toContain("A fallen foe's Cracks go to the next.");
     // A4 r2 (LN452): the starters of Cracks.

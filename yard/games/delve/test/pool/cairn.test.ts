@@ -92,7 +92,7 @@ describe("P-cairn: Landslide (synthesis 12.2 S23)", () => {
         return hits.length;
       });
       expect(counts).toEqual([1, 3, 6, 10]);
-      expect(cardText(game, def, tier)).toBe(`Throw down your Cairns: hit every foe for ${2 * M(tier)}, ${counts[1]} times with two.`);
+      expect(cardText(game, def, tier)).toBe(`Hit every foe for ${2 * M(tier)} with one Cairn, ${counts[1]} times with two. The Cairns fall.`);
     }
   });
 

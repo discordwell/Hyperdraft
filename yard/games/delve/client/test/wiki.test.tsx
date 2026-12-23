@@ -191,7 +191,8 @@ describe("the terms delve draws", () => {
   // own name (names are no terms: the kit, 2026-12-19), known by its tile's mark or by the tip it is the title of; an
   // event's choice named in its button; and a line of the story ("Things that eat light come for your lamp."), which marks
   // none (the kit, 2026-12-22).
-  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-tile-name=| data-choice=| data-words="(?:line|story)"/.test(t.in) || t.in.includes(` data-tip="${t.text}"`) || / data-tip="Dig out/.test(t.in);
+  const named = new Set(Object.values(game.content.cards).map((c) => c.name));
+  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-tile-name=| data-choice=| data-words="(?:line|story)"/.test(t.in) || t.in.includes(` data-tip="${t.text}"`) || named.has(t.text.replaceAll("\u00ad", "")) || / data-tip="Dig out/.test(t.in);
   it("marks every term it draws on at least one page", () => {
     const c = compileTerms(terms);
     const drawn = new Map<string, string>();
@@ -212,7 +213,7 @@ describe("the terms delve draws", () => {
   it("marks each family word a card says, in every card's words and on every page that draws them", () => {
     const FAMILY: readonly (readonly [said: RegExp, term: string])[] = [
       [/\btools?\b/i, "tool"], [/, \+\d+ each turn/, "stands"], [/\bOnce a fight\./, "used-up"], [/\bCairns?\b/, "cairn"], [/\blights?\b/, "light"], [/\bBroken, it stands up again/, "stands-up-again"],
-      [/\b[Dd]ig \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bTakes \d blocks\./, "width"], [/^Wall \d+/, "wall"], [/\bleft of a wall\b/, "beside-walls"], [/\blevels?\b/, "level"],
+      [/\b[Dd]ig \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bTakes \d blocks\./, "width"], [/^Wall \d+/, "wall"], [/\bbeside walls\b/, "beside-walls"], [/\bbehind your walls\b/, "behind-your-walls"], [/\blevels?\b/, "level"],
       [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bHits with the card beside it/, "hits-with"], [/\bThrow down\b/, "thrown-down"], [/\bactivates?\b/, "activate"],
     ];
     const c = compileTerms(terms);

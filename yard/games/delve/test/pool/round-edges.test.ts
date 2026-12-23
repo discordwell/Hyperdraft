@@ -240,10 +240,10 @@ describe("the faces, at stone, as the game says them", () => {
     bar: "Give 2 Cracks each turn. Tools to its right hit +1 per Crack.",
     drillline: "Give every foe 2 Cracks per tool you lay this turn.",
     featherplug: "Give every foe 5 Cracks, then double its Cracks. Noise 3.",
-    shatter: "Hit for 3 times the foe's Cracks. It loses them.",
+    shatter: "Hit 3 per Crack. The foe loses them.",
     runcrack: "Give 2 Cracks. Every other foe gains as many as the front one has.",
-    sap: "Give 2 Undermined. Hit 5 per Undermined.",
-    peg: "Take all the front foe's Rise. Then hit 5.",
+    sap: "Hit 5 per Undermined, after giving 2 more.",
+    peg: "Hit 5 plus the front foe's Rise, which you take.",
   };
   it.each(Object.entries(FACES))("%s", (key, face) => {
     const say = (t: number): string => courseText(KINDS[key as KindKey].course, t, COURSE_TUNING, undefined, undefined, undefined, KINDS[key as KindKey].name);

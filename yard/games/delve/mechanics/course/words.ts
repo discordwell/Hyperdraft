@@ -188,7 +188,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // Raise the Fold, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
       // for the walls that stand (client/table.tsx `opLine`), and rule course.fold-strike's.
       const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t) * sizeAt(t, { m: 1, plus: 0 }, tier);
-      const out = [op.who === null ? `the card left of a wall adds ${gives} to it` : `the card left of a wall adds ${gives} to it, the card right of it hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} `}for ${gives}`];
+      const out = [`cards beside walls: left adds ${gives}${op.who === null ? "" : `, right hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
       return out.join(". ");
@@ -229,6 +229,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
   if (op.op === "unbatter" && before.op === "mendWalls" && before.at === op.at) return ". No hit passes them";
   if (before.op === "guard") {
     if (op.op === "doubleGuard") return ", then double your Guard";
+    if (op.op === "reachToWalls") return " behind your walls. Spare Guard hits back";
     if (op.op === "guardPer") return `, +${say.n(op.size)} per ${countWords(op.count)}`;
     if (op.op === "guardIfDigs") return `, ${say.n(op.size)} more if ${op.at === "next" ? "the next card" : "a card to its right"} digs`;
   }
@@ -247,13 +248,27 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (op.op === "double" && op.who === before.who && op.status === before.status) return `, then double its ${statusName(op.status)}`;
     if (op.op === "copyStatus" && before.who === op.from && op.status === before.status) return `. ${op.to === "every" ? "Every other foe" : cap(WHO_WORDS[op.to])} gains as many as the front one has`;
     if (op.op === "statusByNext" && op.stacks !== "dealt" && op.status === before.status) return `. Each hit of ${REACHED[op.at]} gives ${say.n(op.stacks)} more`;
-    if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && !op.clear) return op.per === 1 ? ". Hit for as many as the foe has" : typeof op.per === "object" && "m" in op.per ? `. Hit ${say.n(op.per)} per ${oneOf(op.status)}` : null;
+    if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && !op.clear) return op.per === 1 ? ". Hit for as many as the foe has" : null;
   }
-  if (before.op === "strip" && op.op === "hit" && op.who === before.who) return `. Then ${hitWords(op.who, say.n(op.size))}`;
   // Crust of Bread (2026-12-22): the hit is for all the foes' last turn took, her walls' part too, so that a turn she sat out behind them pays.
   if (op.op === "hitPer" && op.count === "lost" && op.per === 1 && before.op === "mend") return op.who === "front" ? ". Hit for them" : `. Hit ${WHO_WORDS[op.who]} for them`;
   if (op.op === "sand" && before.op === "thaw") return `, and this block and empty ones give ${levels(say.n(op.n))}`;
   if (op.op === "status" && before.op === "statusPer" && op.who === before.who && op.status === before.status) return `, and ${say.n(op.stacks)} more`;
+  return null;
+}
+
+/**
+ * Two ops, the second a hit, in a sentence that opens on the hit: what a card does first on its face is the number a player
+ * looks for (as asked, 2026-12-23). Only where the words still say what happens before the hit. Null for any other two.
+ */
+function hitFirst(before: CourseOp, op: CourseOp, say: Say): string | null {
+  if (before.op === "strip" && op.op === "hit" && op.who === before.who) {
+    const [hit, whose] = [hitWords(op.who, say.n(op.size)), WHO_WORDS[op.who]];
+    if (before.gain === true) return before.what === "rise" ? `${hit} plus ${whose}'s Rise, which you take` : null;
+    return `${hit}. ${cap(whose)} loses its ${cap(before.what)} first`;
+  }
+  if (before.op === "status" && op.op === "hitStatus" && before.who === "front" && op.who === "front" && op.status === before.status && !op.clear && op.per !== 1)
+    return `hit ${say.n(op.per)} per ${oneOf(op.status)}, after giving ${say.n(before.stacks)} more`;
   return null;
 }
 
@@ -265,11 +280,16 @@ const inOrder = (ops: readonly CourseOp[]): readonly CourseOp[] => [...ops].sort
 function sentences(ops: readonly CourseOp[], tier: number, t: CourseTuning, say: Say): string[] {
   const out: string[] = [];
   let before: CourseOp | null = null;
+  // Whether the last sentence is the op before's alone.
+  let alone = false;
   for (const op of inOrder(ops)) {
     if (idleAt(op, say.own)) continue;
-    const added = before === null ? null : addedTo(before, op, say);
-    if (added === null) out.push(cap(opText(op, tier, t, say)));
+    const turned = before === null || !alone ? null : hitFirst(before, op, say);
+    const added = before === null || turned !== null ? null : addedTo(before, op, say);
+    if (turned !== null) out.splice(-1, 1, cap(turned));
+    else if (added === null) out.push(cap(opText(op, tier, t, say)));
     else out.push(`${out.pop()!}${added}`);
+    alone = turned === null && added === null;
     before = op;
   }
   return out;
@@ -285,13 +305,12 @@ export function doesText(data: CourseCardData, tier: number, t: CourseTuning, ow
 }
 
 /**
- * A spike's noise, on the card. Temper's follows `temperRings`. A ring is said at the noise the noise's tuning gives it, and
- * Struck Lode's ore is said to be heard as dug ore only while the two make the same (T5 r6 F4).
+ * A spike's noise, on the card. Temper's follows `temperRings`. A ring is said at the noise the noise's tuning gives it,
+ * Struck Lode's falling ore too, which rings (T5 r6 F4).
  */
 function ringText(data: CourseCardData, t: CourseTuning, noise: NoiseWords): string | null {
   if (data.kind !== "spike" || data.spike === undefined) return null;
   const ring = noiseNumber(noise.ring);
-  if (data.spike.ring === "ore") return `Noise ${t.lodeHeard ? noiseNumber(noise.ore) : ring}`;
   // T5 r9 looker-first-timer F5 (b): "and at each Work it lifts a card" read as a second effect; it is when it rings.
   if (data.ops.some((o) => o.op === "edgeTier")) return t.temperRings ? `Noise ${ring} laid or lifting` : `Noise ${ring} when laid`;
   return `Noise ${ring}`;
