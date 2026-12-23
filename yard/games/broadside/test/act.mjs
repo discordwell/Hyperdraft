@@ -19,8 +19,9 @@ const orders = (f) => (f.captain ? answer(fight.veiled(f)) : looks(f)), where = 
 
 /** p: what site.check.mjs drives the page with. Sails from `from` to stop `to` of the act, or over its end. */
 export async function sail(p, { seed, act, from = 0, to = 99 }) {
-  const { page, phone, T, saved, mine, agree, again, rest, shot } = p, began = Date.now(), lost = [], done = { undo: false, match: 0, back: false }
+  const { page, phone, T, saved, mine, agree, again, rest, shot, errors } = p, began = Date.now(), lost = [], done = { undo: false, match: 0, back: false }
   const say = (t) => console.log(`${String(Math.round((Date.now() - began) / 1000)).padStart(4)} s  ${t}`)
+  const fine = (at) => must(!errors.length, `${at}: the page broke`)
   /** Pressed where it stands on the page, if it lies on top there. */
   const press = async (sel, at) => {
     const q = await T((sel) => { const e = [...document.querySelectorAll(sel)].find((b) => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden'); if (!e) return null; if (e.closest('.tale,.has,.tb-panel')) e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + Math.min(b.height / 2, e.matches('.stop') ? 20 : 999), top = document.elementFromPoint(x, y); return { x, y, free: e.contains(top), under: top?.outerHTML.slice(0, 120) } }, sel)
@@ -40,7 +41,7 @@ export async function sail(p, { seed, act, from = 0, to = 99 }) {
       if (is) await until((is) => JSON.stringify(window.table.road.state.want) === is, is, `${at}, after ${key}`)
     }
     await page.waitForTimeout(150); if (await T(() => document.querySelector('.road').matches('.sailing'))) await (phone ? page.touchscreen.tap(400, 190) : page.mouse.click(800, 400)) // a press shows the end of the way
-    await until(() => !document.querySelector('.road').matches('.sailing'), null, `${at}, she sails`); must(JSON.stringify(await saved()) === JSON.stringify(now), `${at}: she has not come where the button said`)
+    await until(() => !document.querySelector('.road').matches('.sailing'), null, `${at}, she sails`); must(JSON.stringify(await saved()) === JSON.stringify(now), `${at}: she has not come where the button said`); fine(at)
   }
   /** One order is given, the page is read again, and Undo takes it back all the same. */
   async function undone(f, key) {
@@ -56,7 +57,7 @@ export async function sail(p, { seed, act, from = 0, to = 99 }) {
       let f = q.fight, keys = orders(f); if (turns === 1 && !done[f.captain ? 'his' : 'short']) { done[f.captain ? 'his' : 'short'] = true; await shot(f.captain ? 'match' : 'short fight') }
       if (!done.undo && f.captain && turns > 1) { const key = keys.find((k) => { const { events } = fight.step(f, k); return !events.some((e) => e.t === 'draw') }); if (key) { done.undo = true; await undone(f, key) } }
       for (const key of keys) { if (fight.over(f)) break; await T((k) => void window.table.press(k), key); f = fight.step(f, key).state }
-      if (!fight.over(f)) await press('[data-do=end]', `${where(s)}, ${name}, turn ${turns}, End turn`); await page.waitForTimeout(80); await T(() => void window.table.skip())
+      if (!fight.over(f)) await press('[data-do=end]', `${where(s)}, ${name}, turn ${turns}, End turn`); await page.waitForTimeout(80); await T(() => void window.table.skip()); fine(`${where(s)}, ${name}, turn ${turns}, ${keys.join(' ')}`)
     }
     await rest(); const q = await saved(), last = q.log.at(-1), how = q.end === 'lost' ? 'lost' : last.away ? 'got away' : 'won'; done.match += +!!s.fight.captain
     say(`${where(s)}, ${name}: ${how} in ${turns} turns, ${how === 'lost' ? 0 : last.left} of ${s.of} hull left, ${((Date.now() - t0) / turns / 1000).toFixed(1)} s a turn`); return q
@@ -77,6 +78,6 @@ export async function sail(p, { seed, act, from = 0, to = 99 }) {
     s = easy.stands(s, { ...s.fight, lights: Math.ceil(s.of / 2), over: 'won' }, true); await again(s)
   }
   const s = await saved(); if (s.end === 'won') await last(); else if (!done.back && sunk) { await again({ ...sunk, hull: 1, fight: { ...sunk.fight, lights: 1 } }); await rest(); for (let i = 0; i < 40 && (await saved()).place === 'fight' && !(await saved()).end; i++) { await press('[data-do=end]', 'End turn'); await page.waitForTimeout(80); await T(() => void window.table.skip()); await rest() } if ((await saved()).end) await last() }
-  const over = s.act > act || s.end === 'won'
+  const over = s.act > act || s.end === 'won'; fine('at the end')
   console.log(`${over ? `act ${act + 1} done` : `act ${act + 1}, stop ${from} to ${s.at}: done`}, ${phone ? 'by touch' : 'on the desk'}, ${Math.round((Date.now() - began) / 1000)} s, ${done.match} matches${lost.length ? `, lost and taken as won: ${lost.join('; ')}` : ', none lost'}; Undo after a reload ${done.undo ? 'held' : 'NOT TRIED'}, the look back ${done.back ? 'opened and closed' : 'NOT TRIED'}`)
 }
