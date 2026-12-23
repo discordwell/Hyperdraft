@@ -47,18 +47,18 @@ if (typeof window !== "undefined") {
 }
 
 /** When it starts, in ms from now, and how much louder or softer than drawn, in dB. `step`: it is one of several that climb, the first is 0: exactly so much higher than the one before. */
-export type How = Pick<SoundAsk, "after" | "gain" | "dip" | "rate"> & { readonly step?: number };
+export type How = Pick<SoundAsk, "after" | "gain" | "dip" | "rate"> & { readonly step?: number; /** So many dB under what it would be otherwise. */ readonly less?: number };
 /** And whose ship it is that she feels (client/peoples.ts); the Melk when it is not said. */
 export type Whose = How & { readonly whose?: People };
 /** How much higher each of several is that climb: most of a semitone. */
 const STEP = 1.05;
 /** Says it, never twice alike in a row (varied.ts). The music, which the shell plays, gives way by `dip`. */
-export function say(sound: Sound, { rate = 1, step, dip = 0, ...how }: How = {}): void {
+export function say(sound: Sound, { rate = 1, step, dip = 0, less = 0, ...how }: How = {}): void {
   if (mouth === null || document.hidden) return;
   const set = settings();
   mouth.setSettings(set);
   needs(sound);
-  mouth.onCue({ cue: { t: "panel", panel: sound, edge: "start" }, beats: [], at: 0, dur: 0, seq: 0, snap: false, replay: 0 }, [{ sound, from: "event", ...how, rate: step === undefined ? varied(sound, rate, how.after) : rate * STEP ** step }], 0);
+  mouth.onCue({ cue: { t: "panel", panel: sound, edge: "start" }, beats: [], at: 0, dur: 0, seq: 0, snap: false, replay: 0 }, [{ sound, from: "event", ...how, gain: (how.gain ?? 0) - less, rate: step === undefined ? varied(sound, rate, how.after) : rate * STEP ** step }], 0);
   if (dip > 0 && set.effects > 0) hand?.sink(dip, how.after);
 }
 
