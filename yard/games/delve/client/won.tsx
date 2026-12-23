@@ -94,7 +94,7 @@ const dealtSounds = (m: Model, sooner: number, pace: number): readonly SoundAsk[
 export function wonSounds(m: Model): readonly SoundAsk[] {
   const pieces = piecesOf(m), pace = paceOf(m);
   if (pace === 0) return pieces.length === 0 ? [] : [{ sound: "ore.pay" }];
-  return [...pieces.filter((p) => p.to !== "health").map((p) => ({ sound: p.to === "gold" ? "gold.lands" : "ore.lands", rate: 1 + 0.045 * p.i, ...at(p.at + WON.ms, pace) })), ...dealtSounds(m, 0, pace)];
+  return [{ sound: "course.dug", ...at(DEALT.first - 60, pace) }, ...pieces.filter((p) => p.to !== "health").map((p) => ({ sound: p.to === "gold" ? "gold.lands" : "ore.lands", rate: 1 + 0.045 * p.i, ...at(p.at + WON.ms, pace) })), ...dealtSounds(m, 0, pace)];
 }
 
 /** What is heard as another choice comes on the page of the first. */
@@ -129,6 +129,14 @@ ${REWARD}>[data-zone="reward"] [data-card-uid]{transition:translate ${120 * pace
 ${REWARD}>[data-zone="reward"] button:is(:hover,:focus-visible) [data-card-uid]{translate:0 -7px;scale:1.04}
 }`;
 };
+
+/**
+ * In the room a fight was won in (slabs.tsx) the marks stand on the ground at once, and each slab comes out of the dark of
+ * its bed once her blow has opened the rock, one after another.
+ */
+const slabsCss = (pace: number, sooner: number): string => `
+@keyframes delve-slab-out{0%{opacity:0;filter:brightness(.15);translate:0 6px}20%{opacity:1;filter:brightness(.3)}55%{filter:brightness(.65);translate:0 -3px}100%{filter:none;translate:0 0}}
+${[1, 2, 3, 4, 5].map((i) => `${OFFERED}>:nth-child(${i}){animation:delve-slab-out ${DEALT.ms * pace}ms ${(DEALT.first + (i - 1) * DEALT.apart - sooner) * pace}ms steps(5) backwards}`).join("\n")}`;
 
 /** What has been seen to come in, so that a page drawn again brings none of it a second time. */
 const came = new WeakSet<Gained>();
@@ -245,11 +253,11 @@ export function useWon(model: Model): { readonly short: (to: Count) => number; r
 }
 
 /** The page's sheet: how its things come, and once it stands, how those of a second choice do. */
-export function useComes(): string {
+export function useComes(stays = false): string {
   const pace = speedFactor[useSnap().shell.settings.speed], [stands, setStands] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setStands(true), STANDS * pace);
     return () => clearTimeout(id);
   }, []);
-  return comesCss(pace, stands ? SOONER : 0);
+  return comesCss(pace, stands ? SOONER : 0) + (stays ? slabsCss(pace, stands ? SOONER : 0) : "");
 }

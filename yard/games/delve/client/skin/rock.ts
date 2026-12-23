@@ -1,0 +1,97 @@
+// The rock behind the last foe of a fight won, in the fight's own cells and stood front on as the course's blocks are
+// (../slabs.tsx; 2026-12-23, asked for: "She turns to the rock behind him and strikes it once; three slabs stand in the
+// wall where she struck"): blocks up to the bar, the bed each slab stands in once it is open, the black way out at its
+// right, and the hole in the floor where she may dig on.
+
+import { bedrockOf, type Ground } from "../plan.ts";
+import { GROUND, INK as I, tone } from "../skin.tsx";
+import type { Stamp } from "./batch.ts";
+import { blowsOf, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
+import { BLOW, STILL, fallsBy } from "./foes.ts";
+import { poseAt } from "./motions.ts";
+import { shadow, surface } from "./paint.ts";
+import { Raster, cached, noise } from "./voxels.ts";
+
+/** A place in the room, in its cells from its left and its top. */
+export type Cells = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+/** The rock as it is painted: from which cell on, how far down its foot is, and what is in it. `lamp`: where hers burns. */
+export type Rock = { readonly w: number; readonly h: number; readonly from: number; readonly foot: number; readonly ground: Ground; readonly beds: readonly Cells[]; readonly way: Cells; readonly pit: Cells | null; readonly lamp: { readonly x: number; readonly y: number } };
+
+const B = 12;
+
+/** The rock; `open` once she has struck it. */
+export const rock = (r: Rock, open: boolean): Raster => rocks(JSON.stringify([r, open]));
+const rocks = cached(6, key => {
+  const [{ w, h, from, foot, ground, beds, way, pit, lamp }, open] = JSON.parse(key) as [Rock, boolean];
+  const r = new Raster(w, h), g = GROUND[bedrockOf(ground)], base = h-foot, stone = g.strata[0]![0], pale = g.course;
+  r.lamp(lamp.x, h-lamp.y, -16, 96, 5);
+  r.lamp(way.x+way.w/2, base+way.h+4, -10, 30, 3);
+  for (let i = 0; from+i*B < w; i++) for (let j = 0; j*B < foot+B; j++) {
+    const seed = noise(i, j, 5);
+    // It is broken off towards her, so the sky stands over her as it did.
+    if (i === 0 && j > 3 || i === 1 && j > 5) continue;
+    r.box(from+i*B, base+j*B, -(seed%3), B, B, B, seed%7 === 0 ? I.slate : stone, "rock", -(seed%2)-1, seed);
+  }
+  // What lies at its foot.
+  for (let i = 0; from+i*17 < w; i++) {
+    const seed = noise(i, 9), n = 3+seed%3, x = from+i*17+seed%9;
+    if (x > way.x-n && x < way.x+way.w) continue;
+    r.box(x, base-2-seed%3, -6, n, n, n, seed%2 ? stone : pale, "rock", -2, seed);
+  }
+  r.contact();
+  const fill = (x: number, y: number, a: number, b: number, ink: string) => r.fill(Math.round(x), h-Math.round(y)-Math.round(b), Math.round(a), Math.round(b), ink);
+  if (open) for (const b of beds) {
+    fill(b.x-3, b.y-1, b.w+6, b.h+3, tone(stone, -5));
+    fill(b.x-1, b.y-3, b.w+3, b.h+6, tone(stone, -5));
+    fill(b.x-1, b.y-1, b.w+2, b.h+2, I.coal);
+    // Where the rock broke off round it.
+    for (let i = 0; i < 9; i++) {
+      const s = noise(b.x+i, b.y, 3), side = i%2, y = b.y+(i*b.h)/9;
+      fill(side ? b.x+b.w+1 : b.x-4, y, 3, 2+s%3, tone(stone, s%3 ? 3 : 5));
+    }
+  }
+  arch(fill, way, pale);
+  if (pit !== null) hollow(fill, pit, g.lip, stone, pale);
+  return r;
+});
+
+type Fill = (x: number, y: number, w: number, h: number, ink: string) => void;
+
+function arch(fill: Fill, { x, y, w, h }: Cells, pale: string) {
+  const mid = x+w/2, round = (half: number, high: number, ink: string) => {
+    for (let v = 0; v < high; v++) {
+      const u = Math.max(0, (v-high*.55)/(high*.45)), wide = Math.round(half*Math.sqrt(1-u*u*.86)/2)*2;
+      fill(mid-wide, y+h-1-v, wide*2, 1, ink);
+    }
+  };
+  round(w/2+3, h+4, tone(pale, -4));
+  round(w/2, h, I.coal);
+  for (const [a, b] of [[-1, .12], [-1, .42], [-.62, .93], [-.1, 1.02], [.5, .96], [.93, .3], [.93, .62]] as const) fill(mid+a*w/2-2, y+h*(1-b)-3, 5, 4, tone(pale, -1));
+}
+
+/** The hole in the floor: its far side catches the light, and it is dark below. */
+function hollow(fill: Fill, { x, y, w, h }: Cells, lip: string, stone: string, pale: string) {
+  for (let v = 0; v < h; v++) {
+    const near = Math.min(v, h-1-v), cut = near < 1 ? 6 : near < 3 ? 3 : near < 5 ? 1 : 0;
+    fill(x+cut-1, y+v, w-2*cut+2, 1, tone(stone, -4));
+    fill(x+cut, y+v, w-2*cut, 1, v < 5 ? tone(v < 1 ? pale : lip, v < 1 ? -2 : -1-v) : I.coal);
+  }
+  for (let i = 0; i < 10; i++) {
+    const s = noise(i, x, 7), n = 3+s%3, left = i%2 === 0;
+    fill(left ? x-n-s%4 : x+w+s%4, y+(i*(h-4))/9, n, n, tone(pale, -2-s%3));
+    fill(left ? x-n-s%4 : x+w+s%4, y+(i*(h-4))/9+n-1, n, 1, tone(pale, -6));
+  }
+}
+
+/** One that fell, as it lies: its feet's place at `x`, `y`, as tall as it stood. */
+export type Lies = { readonly art: string; readonly x: number; readonly y: number; readonly tall: number };
+const bodies = cached(8, key => {
+  const [art, tall] = JSON.parse(key) as [string, number], k = Math.max(1, Math.round(tall))/tallOf(art);
+  const s = modelOf(art, "felled", poseAt(BLOW[fallsBy(blowsOf(plain(art))[0])], 1, 0, STILL)).stand(false, k);
+  return s.raster;
+});
+export function drawLies(stamp: Stamp, { art, x, y, tall }: Lies) {
+  const body = surface(bodies(JSON.stringify([art, tall])), -1), floor = shadow(String(Math.round(tall*figureAspect(art)*.8)));
+  stamp(floor, Math.round(x-floor.width/2), Math.round(y-floor.height*.7), floor.width, floor.height, .54);
+  stamp(body, Math.round(x-body.width/2), Math.round(y-body.height+2), body.width, body.height);
+}

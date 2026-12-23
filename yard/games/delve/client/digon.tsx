@@ -39,9 +39,10 @@ export const DIG_ON_KEY = `mech:${COURSE}:${DIG_ON}`;
  * The page after a fight opens out of the dark, and its things come up one after another (2026-12-22; won.tsx): it cut from
  * the last foe's fall to a page that was all there.
  */
-export function RoomOpens() {
-  const lively = useLively(), css = useComes();
-  return lively ? <OutOfDark long={1.6} z={-1} css={css} /> : null;
+export function RoomOpens(props: { /** The room is the fight's own, which stays (slabs.tsx): nothing goes dark. */ readonly stays?: boolean }) {
+  const lively = useLively(), css = useComes(props.stays === true);
+  if (!lively) return null;
+  return props.stays === true ? <style>{css}</style> : <OutOfDark long={1.6} z={-1} css={css} />;
 }
 /** The act's map after it, out of the same dark. */
 export const MapOpens = () => (useLively() ? <OutOfDark long={1.2} z={2} css="" /> : null);
@@ -184,6 +185,12 @@ export function useOpenRoom(face: OpenFace | undefined, page: { readonly w: numb
   if (face === undefined || room === null) return null;
   const name = TIER_NAMES[face.metal];
   return { room, made: face.made, of: face.made + face.left, ore: face.ore, ink: name === undefined ? INK.slateLight : METAL[name], who: look.figureArt(face.wait.kind), lively };
+}
+
+/** She in the room a fight was won in (slabs.tsx), whether or not its face stands open. */
+export function useOpenFace(face: OpenFace | undefined, room: DigRoom, lively: boolean): OpenRoom {
+  const name = face === undefined ? undefined : TIER_NAMES[face.metal];
+  return { room, made: face?.made ?? 0, of: face === undefined ? 0 : face.made + face.left, ore: face?.ore ?? 0, ink: name === undefined ? INK.slateLight : METAL[name], who: face === undefined ? "" : look.figureArt(face.wait.kind), lively };
 }
 
 /** The dark way out of that room, in parts of a window `h` px tall with a bar of `bar` at its top, for the page to close in on as she goes on (walk.tsx). */

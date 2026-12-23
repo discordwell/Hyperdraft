@@ -16,7 +16,8 @@ import { flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
-import { OVER_ROW, rowOf } from "../plan.ts";
+import { OVER_ROW, rowOf, type Hour } from "../plan.ts";
+import { drawLies, rock, type Lies, type Rock } from "./rock.ts";
 import { FightStage } from "./stage.ts";
 import { onPointed } from "./pointed.ts";
 import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
@@ -171,12 +172,18 @@ export function RewardRoom(props: { readonly open?: OpenRoom | null; readonly st
   </>;
 }
 
+/** The room a fight was won in, as it stays (../slabs.tsx): the fight's own painting `high` px of the page, the rock over it, and who lies before it. */
+export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly high: number; readonly rock: Rock; readonly lies: Lies | null; /** She goes out by the dark way, over so long (ms). */ readonly out: number | null };
+export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; readonly won: WonPaint; /** What is offered: another choice, another blow. */ readonly offers: string }) {
+  return <Digging {...props} />;
+}
+
 /** Wren at the open face (digs.ts), over the room's painting and under the page's own things. */
-function Digging(props: OpenRoom & { readonly strikes: Strikes | null }) {
+function Digging(props: OpenRoom & { readonly strikes: Strikes | null; readonly won?: WonPaint; readonly offers?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made), struck = useRef<object | null>(props.strikes?.of ?? null);
   const stage = useRef<{ readonly scene: DigScene; readonly draw: () => void; readonly slow: number } | null>(null);
   latest.current = props;
-  const { home, face, hole, w: wide } = props.room, form = useForm();
+  const { home, face, hole, w: wide } = props.room, rows = props.room.won?.rows ?? ROWS, form = useForm();
   useLayoutEffect(() => {
     const el = canvas.current!, scene = new DigScene(latest.current.room);
     const slow = parseFloat(getComputedStyle(el).getPropertyValue("--t-slow")) || 320;
@@ -184,7 +191,7 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null }) {
       const { clientWidth: w, clientHeight: h } = el, p = latest.current;
       if (!w || !h) return;
       fitCanvas(el, w, h, 1, form);
-      const ctx = el.getContext("2d")!, cell = [el.width/wide, el.height/ROWS] as const;
+      const ctx = el.getContext("2d")!, cell = [el.width/wide, el.height/rows] as const;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, el.width, el.height);
       ctx.imageSmoothingEnabled = false;
@@ -193,9 +200,13 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null }) {
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
+      if (p.won !== undefined) behind(paint(null), p.won, p.room.won!.unit, wide, !p.lively || scene.open(performance.now()));
       scene.draw(paint(null), paint, performance.now(), p, !p.lively);
     }
-    if (latest.current.lively) scene.comes(performance.now(), slow);
+    if (latest.current.lively) {
+      if (latest.current.won === undefined) scene.comes(performance.now(), slow);
+      else scene.breaks(performance.now(), BREAKS*slow);
+    }
     stage.current = { scene, draw, slow };
     draw();
     const resize = new ResizeObserver(draw);
@@ -214,21 +225,42 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null }) {
       resize.disconnect();
       stage.current = null;
     };
-  }, [home, face, hole, wide, form]);
+  }, [home, face, hole, wide, rows, form]);
+  const offered = useRef(props.offers), out = props.won?.out ?? null;
   useLayoutEffect(() => {
     const s = stage.current;
+    if (props.offers !== offered.current && props.lively) s?.scene.breaks(performance.now(), BREAKS*.6*s.slow);
+    offered.current = props.offers;
     if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.made, props.ore, props.ink);
     dug.current = props.made;
     if (props.strikes !== null && props.strikes.of !== struck.current && props.lively) s?.scene.strike(performance.now(), props.strikes.lead);
     struck.current = props.strikes?.of ?? struck.current;
     s?.draw();
   });
+  useLayoutEffect(() => {
+    if (out !== null && latest.current.lively) stage.current?.scene.leaves(performance.now(), out);
+  }, [out]);
   return <div data-behind="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}>
     <canvas ref={canvas} data-dig-room="" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />
     {/* Where the course she digs next stands: its ore flies from there to the pack (digon.tsx). */}
-    <span data-dig-face="" style={{ position: "absolute", left: `${100*(face+4)/wide}%`, top: `${100*(props.room.floor-6-(props.of-props.made+.5)*COURSE_UP)/ROWS}%` }} />
+    <span data-dig-face="" style={{ position: "absolute", left: `${100*(face+4)/wide}%`, top: `${100*(props.room.won === undefined ? props.room.floor-6-(props.of-props.made+.5)*COURSE_UP : props.room.floor+6)/rows}%` }} />
   </div>;
 }
+
+/** When her blow opens the rock, in slow moves of the shell's from the page's coming. */
+export const BREAKS = 1.5;
+
+/** The won fight's room behind her: `cells` across. */
+function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, unit: number, cells: number, open: boolean) {
+  const rw = Math.ceil(cells), rh = Math.ceil(high/unit);
+  stamp(surface(fought(JSON.stringify([place, rw, rh, hour]))), 0, high/unit-rh, rw, rh);
+  stamp(surface(rock(r, open)), 0, 0, r.w, r.h);
+  if (lies !== null) drawLies(stamp, lies);
+}
+const fought = cached(3, key => {
+  const [place, w, h, hour] = JSON.parse(key) as [Place, number, number, Hour];
+  return placeRoom(place, w, h, false, { burning: 3 }, undefined, hour);
+});
 
 const hall: Painting = (w, h) => placeRoom("hall", w, h);
 /** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
