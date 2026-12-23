@@ -3,6 +3,7 @@
 
 import * as T from 'three';
 import { box, cord, egg, loft, plate, ring, rod, type Pt } from '../materials.ts';
+import { round } from '../museum.ts';
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
 import { bank, halo, leaned, words, type Clock, type Group } from '../front-parts.ts';
@@ -58,6 +59,9 @@ const set: SpotSet = {
     const hung = [board(-300, 538, 44, 44, 0x9c3f35, 30, -.3), board(-420, 524, 120, 38, 0x3f7f86, -24, .35), board(-196, 520, 150, 44, 0xa9a08c, -40, .5), board(-112, 494, 20, 42, 0x6a5a8c, 24, -.2), board(212, 598, 60, 28, 0x4c7a4a, -30, -.35), board(306, 584, 130, 26, 0xa35b2c, 34, .3), board(126, 560, 170, 30, 0x4b6791, 20, .1)];
     // His notice, and what is on the stake by it.
     const sign = leaned(k.part(tree, 6, 196, 60) as Group, 0, 0, 0, .3, .06); box(sign, P.bark, 0, 0, 0, 176, 84, 8, 2); words(sign, P.wax, 'IN SEASON', 0, 16, 6, 24, r); words(sign, P.wax, 'YOU', 0, -20, 6, 26, r); for (const c of [-76, 76]) egg(sign, P.nickel, c, 32, 6, 5);
+
+    // Over it the block for the next one: planed, and nothing on it.
+    const block = k.part(tree, 2, 324, 58) as Group; block.rotation.z = -.05; plate(block, P.hide, round(0, 0, 82, 22, .96), -10, 8, 2); plate(block, P.wood, round(0, 0, 73, 22), -2, 3, 1);
 
     // ---- his lantern on the short limb, and the edges: a trap, set; more stumps ----
     const lamp = k.part(tree, 186, 398, 60) as Group; cord(lamp, P.iron, [[0, 0, 0], [0, -34, 0]], 3, false); ring(lamp, P.iron, 0, -46, 0, 13, 3); loft(lamp, P.iron, [[-74, 23, 23], [-58, 7, 7]], 1, 0, 0, 10); loft(lamp, P.wick, [[-116, 15, 15], [-76, 17, 17]], 1, 0, 0, 10); loft(lamp, P.iron, [[-126, 22, 22], [-114, 20, 20]], 1, 0, 0, 10); for (const c of [-1, 1]) rod(lamp, P.iron, [c*19, -116, 8], [c*19, -72, 8], 2.4); const glow = halo(lamp, 170, [0, -96, 20], '1.,.6,.22', clock, .8);
