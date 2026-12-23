@@ -68,13 +68,14 @@ function overOf(m: Model): { readonly name: string; readonly view: typeof After 
 
 /** Where the model says the page is: the presented observation's screen. */
 export function route(m: Model): Route {
-  const v = pageObs(m)?.screen.view;
+  const screen = pageObs(m)?.screen, v = screen?.view;
   if (eventOf(m) !== null) return { view: "service", service: "event" };
   switch (v) {
     case "encounter":
       return { view: "fight" };
     case "reward":
-      return { view: "reward" };
+      // A boss leaves a thing and then a card: a leaf each.
+      return { view: "reward", part: screen?.view === "reward" && screen.choice?.choice === "card" ? "card" : "thing" };
     case "fence":
     case "study":
       return { view: "service", service: v };

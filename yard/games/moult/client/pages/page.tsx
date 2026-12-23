@@ -92,12 +92,12 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
 }
 
 /** The picture of a page of the road, beside its words. `from`: where it begins, in `--u`; on a phone in px, and `null` for not at all. */
-export function Beside(props: Pick<Shows, "picture" | "figures"> & { readonly box: Box; readonly act: number; readonly from: number; readonly fromPhone: number | null; /** On a phone, px left free under it for the way on. */ readonly under?: number; /** Its frame ends where the picture does, and nothing of it is cut. */ readonly whole?: boolean; readonly over?: Over | undefined; readonly acted?: (url: string, w: number) => ReactNode }) {
+export function Beside(props: Pick<Shows, "picture" | "figures" | "ground"> & { readonly box: Box; readonly act: number; readonly from: number; readonly fromPhone: number | null; /** On a phone, px left free under it for the way on. */ readonly under?: number; /** Its frame ends where the picture does, and nothing of it is cut. */ readonly whole?: boolean; readonly over?: Over | undefined; readonly acted?: (url: string, w: number) => ReactNode; readonly stand?: (of: readonly Stands[], room: Room) => ReactNode }) {
   const { box, act } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box), from = phone ? props.fromPhone : props.from, room = roomOf(box);
   if (from === null) return null;
   const x = from * u, y = (phone ? 6 : 22) * u, k = phone ? 0.5 : 0.8, w = box.size.w - x - (phone ? 8 : 26) * u, tall = room.h - y - (phone ? 8 + (props.under ?? 0) : 26) * u;
   const shape = props.whole === true && props.picture !== undefined ? SHAPES[props.picture] : undefined, edge = 24 * k - 1, h = shape === undefined ? tall : Math.min(tall, (w - 2 * edge) / shape + 2 * edge);
-  return <Picture picture={props.picture} figures={props.figures ?? []} field={fieldIn(act)} at={{ x, y, w, h }} k={k} clear={(phone ? 10 : 50) * u} {...(props.over === undefined ? {} : { over: props.over })} acted={props.acted} />;
+  return <Picture picture={props.picture} figures={props.figures ?? []} field={fieldIn(act)} at={{ x, y, w, h }} k={k} clear={(phone ? 10 : 50) * u} {...(props.over === undefined ? {} : { over: props.over })} {...(props.stand === undefined ? {} : { stand: props.stand, ground: props.ground ?? null })} acted={props.acted} />;
 }
 /** What an act's miniatures are painted on. */
 export const fieldIn = (act: number): FieldOf => (act === 1 ? "gold" : act === 2 ? "blue" : "dark");
