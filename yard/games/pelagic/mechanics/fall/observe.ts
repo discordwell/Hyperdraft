@@ -53,7 +53,8 @@ const against = (now: number, printed: number): Against => (now > printed ? "mor
 
 /** A creature's plate from its printed body, its body now and the damage on it. */
 export function plateOf(printed: Body, now: Body, damage: number): PlateNumbers {
-  const toughness = now.toughness - damage;
+  // One that has been sunk is drawn with what killed it still in it: 0 is the least a body shows.
+  const toughness = Math.max(0, now.toughness - damage);
   // Damage shows as less whatever it grew to, as a player of Magic reads it.
   return { power: now.power, toughness, powerIs: against(now.power, printed.power), toughnessIs: damage > 0 ? "less" : against(toughness, printed.toughness) };
 }
