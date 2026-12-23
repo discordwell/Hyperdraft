@@ -6,8 +6,12 @@ import random
 import pytest
 
 from src.ai.minecraft import bot, port, win
+from src.ai.minecraft.port import PORT, SEATS
 from src.cards.minecraft.world import DECKS
 from src.engine import minecraft_core as C
+from src.table.game import Setup
+from src.table.games.minecraft import GAME
+from src.table.match import Match
 
 ME, FOE = 0, 1
 
@@ -136,3 +140,51 @@ def test_a_monster_kept_out_by_a_torch_names_the_torch_until_it_is_struck_out():
 
     poor = position(("compleated", "builder"), 0, {**mine, "mats": [0] * 5}, theirs, [], (False, False, True))
     assert refusal(poor, "Carnophage").targets == (), "it is not the light that keeps it"
+
+
+# ── the Skinwalker may stay what it is ──────────────────────────────────────
+
+def skin_comes(*others: tuple[int, str, str], level: str = "regular") -> Match:
+    """A match in which you have just played a Skinwalker beside ``others``, tokens or not, of either side."""
+    match = Match("0" * 16, Setup("minecraft", ("horrors", "raider"), ME, level, 3))
+    w = match.game.world
+    for seat, name, place in others:
+        C.raise_token(w, seat, name, place).fresh = False
+    w.me, w.ask, w.names["skin"], w.seats[ME].mats = ME, None, "Skinwalker", [9] * 5
+    w.seats[ME].hand.append("skin")
+    match._listed = PORT.legal(match.game, PORT.decision(match.game))
+    match._add(None, "still", "")
+    match._publish()
+    assert match.act("play:skin:lane2") is None  # the cave is dark by day too
+    return match
+
+
+def test_skinwalker_may_stay_what_it_is():
+    match = skin_comes((ME, "Lost Soul", "lane1"))
+    soul, stay = match.legal()
+    assert [soul.label, stay.label] == ["Skinwalker: choose your Lost Soul", "Skinwalker: stay what it is"]
+    seen = [match.preview(m.id)["board"]["cards"]["skin"] for m in (soul, stay)]
+    assert [(c["name"], c["attack"], c["health"]) for c in seen] == [("Lost Soul", 1, 1), ("Skinwalker", 2, 2)]
+    assert match.act(stay.id) is None
+    after = match.game.world
+    assert after.pieces["skin"].card.name == "Skinwalker" and after.ask is None
+
+
+@pytest.mark.parametrize("others", [(), ((FOE, "Skinwalker", "lane1"),)])
+def test_skinwalker_asks_nothing_where_it_would_change_nothing(others):
+    assert skin_comes(*others).game.world.ask is None
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+@pytest.mark.parametrize("other, becomes", [("Lost Soul", "Skinwalker"), ("Iron Golem", "Iron Golem")])
+def test_a_bot_copies_only_what_is_better(other, becomes, level):
+    game = skin_comes((FOE, other, "lane1")).game
+    said = GAME.bot(SEATS[ME], "horrors", level, 3).decide(game, PORT.decision(game), PORT)
+    assert PORT.apply(game, said).ok
+    assert game.world.pieces["skin"].card.name == becomes
+
+
+def test_a_guest_is_told_that_a_skinwalker_may_stay():
+    game = skin_comes((FOE, "Lost Soul", "lane1")).game
+    assert "Skinwalker: stay what it is" in GAME.listed(PORT.legal(game, PORT.decision(game)))
+    assert [line[0].label for line in GAME.lines(game, SEATS[ME], "", 5.0, 3)][0] == "Skinwalker: stay what it is"
