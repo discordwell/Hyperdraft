@@ -224,10 +224,12 @@ export function canLay(s, id, b, g) { // g: the grid of s, for who has it alread
   if (now === 'mine') { const [x, y] = berth(s, b); return IN(x, y) && !(g ?? grid(s))[y * W + x] && !s.torps.some((p) => p.x === x && p.y === y) }
   return now !== 'fighters' && !s.bays[b] && (!s.steam || !!CARDS[id].steams)
 }
+/** What Fighters bring to a foe: 1, and a Line Boat is gone by it. Two turns of three they lay grey in the hand of a fresh player at the wall, for want of a Line Boat (2026-12-23). */
+export const flown = (id, f) => (f.kind === CARDS[id].also ? FOES[f.kind].size : 1)
 /** Where a card can go that goes on no bay: a foe or a torpedo by its id, or the way she should swing, `w-1` or `w1`. */
 export function marksOf(s, id) {
   const now = plain(asNow(s, id))
-  if (now === 'fighters') return [...s.foes.filter((f) => FOES[f.kind].size === 1 || f.kind === CARDS[id].also).map(fid), ...s.torps.filter((p) => !p.mine).map((p) => `s${p.id}`)]
+  if (now === 'fighters') return [...s.foes.map(fid), ...s.torps.filter((p) => !p.mine).map((p) => `s${p.id}`)]
   if (now === 'anchor') return s.helm || s.fire ? [] : ['w-1', 'w1']
   if (now === 'frost') return s.foes.some((f) => FOES[f.kind].go || f.aims) ? ['me'] : []
   if (now === 'watches') return s.more ? [] : ['me']
@@ -275,8 +277,8 @@ export function lay(s, i, b, at) {
     if (!marksOf(s, c.id).length) return false
     say({ t: 'use', id: now }); drilled(as); for (let q = 0; q < 6; q++) if (!s.tugs[q]) { s.tugs[q] = { id: s.next++, holds: CARDS.tug.holds, card: CARDS[as].sends, lent: 1 }; say({ t: 'new', piece: tugOf(s, q) }) }
   } else if (now === 'fighters') {
-    const f = s.foes.find((q) => fid(q) === at && (FOES[q.kind].size === 1 || q.kind === CARDS[as].also)), p = s.torps.find((q) => `s${q.id}` === at && !q.mine); if (!f && !p) return false
-    say({ t: 'use', id: now }); if (f && FOES[f.kind].size > 1) drilled(as); if (f) reach(s, f, FOES[f.kind].size, 'fighters'); else sunk(s, p); won(s)
+    const f = s.foes.find((q) => fid(q) === at), p = s.torps.find((q) => `s${q.id}` === at && !q.mine); if (!f && !p) return false
+    say({ t: 'use', id: now }); if (f && f.kind === CARDS[as].also) drilled(as); if (f) reach(s, f, flown(as, f), 'fighters'); else sunk(s, p); won(s)
   } else {
     if (!canLay(s, c.id, b)) return false
     say({ t: 'use', id: now })

@@ -77,7 +77,7 @@ export function refuses(s, uid) {
   for (let b = 0; b < 6; b++) { const why = says(b); if (why) for (const at of [...outer(s, b), ...(isShip(id) ? beside(s, b) : [])]) out.push({ to: { own: at }, why, ...(isShip(id) && !rides(id) && s.orders && { cell: berth(s, b) }) }) }
   // and whom it cannot go to: a ferry that did not light up took the press and said nothing (a fresh player, 2026-12-22)
   if (id === 'winch' || id === 'fighters') { const to = marksOf(s, c.id), no = (q, why) => { for (const at of cellsOf(q)) out.push({ to: { cell: at }, why }) }
-    for (const f of s.foes) if (s.orders < costs(s, c.id) || !to.includes(fid(f))) no(f, s.orders < costs(s, c.id) ? 'No orders left' : id === 'fighters' ? 'Too large for Fighters' : f.pulled ? 'Pulled this turn already' : !FOES[f.kind].go ? 'It is moored: no Winch moves it' : 'Something lies in its way')
+    for (const f of s.foes) if (s.orders < costs(s, c.id) || !to.includes(fid(f))) no(f, s.orders < costs(s, c.id) ? 'No orders left' : f.pulled ? 'Pulled this turn already' : !FOES[f.kind].go ? 'It is moored: no Winch moves it' : 'Something lies in its way')
     for (const q of s.late) if (!q.from) no(q, 'It is not here yet') }
   return told(s, out)
 }

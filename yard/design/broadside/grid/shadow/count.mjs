@@ -88,7 +88,7 @@ function ahead(s, k) {
       const c = clone(s); steer(c, w); let left = c.orders - (h ? C.fireCosts(c) : 0)
       for (const q of hand) {
         const as = C.asNow(c, q.id), now = C.plain(as), costs = C.costs(c, q.id); if (left < costs) continue; const i = c.hand.findIndex((r) => r.uid === q.uid)
-        if (now === 'fighters') { const p = places(c, q.id)[0]; if (p && C.lay(c, i, ...p)) left--; continue }
+        if (now === 'fighters') { const f = c.foes.find((r) => r.took + C.flown(as, r) >= C.sizeOf(r)), p = f ? C.fid(f) : C.marksOf(c, q.id).find((r) => r[0] === 's'); if (p && C.lay(c, i, 0, p)) left--; continue }
         for (const b of order) if (!((now === 'tug' || now === 'powder') && c.bays[b]) && C.canLay(c, q.id, b) && C.lay(c, i, b)) { left -= costs; break }
       }
       if (h && !C.fire(c)) continue
@@ -161,7 +161,7 @@ const JOBS = {
   road({ who, lineup, deck, parts = [], next = [], seeds: [from, n] }) {
     const t = { n, cost: 0, none: 0, five: 0, lost: 0, ends: 0, shown: 0, now: 0, whole: 0, turns: 0, under: 0, guns: 0, small: 0, wheel: 0, late: 0, news: 0, quiet: 0 }
     for (let i = from; i < from + n; i++) {
-      const seen = [], s = play(who, R.start(i, lineup, 'hard', { deck, parts, next }), seen, FREE && ((q) => { const f = free(q); t.ends++; t.shown += f.shown; t.now += f.now; t.whole += f.whole })), cost = s.over === 'won' ? s.lightsMax - s.lights : s.lightsMax; t.cost += cost; t.none += !cost; t.five += cost >= 5; t.lost += s.over === 'lost'; t.late += !s.over; t.turns += s.turn - 1; const news = seen.filter((e) => e.t === 'drilled').length; t.news += news; t.quiet += !news; t.wheel += seen.filter((e) => e.t === 'order' && e.what === 'wheel' && e.is === 'given').length
+      const seen = [], s = play(who, R.start(i, lineup, 'hard', { deck, parts, next }), seen, FREE ? (q) => { const f = free(q); t.ends++; t.shown += f.shown; t.now += f.now; t.whole += f.whole } : undefined), cost = s.over === 'won' ? s.lightsMax - s.lights : s.lightsMax; t.cost += cost; t.none += !cost; t.five += cost >= 5; t.lost += s.over === 'lost'; t.late += !s.over; t.turns += s.turn - 1; const news = seen.filter((e) => e.t === 'drilled').length; t.news += news; t.quiet += !news; t.wheel += seen.filter((e) => e.t === 'order' && e.what === 'wheel' && e.is === 'given').length
       seen.forEach((e, k) => { if (e.t !== 'gone' || e.id[0] !== 'f' || e.why === 'left') return; const h = seen[k - 1]; t[e.why === 'crushed' ? 'under' : ['torpedo', 'bombers', 'fighters'].includes(h.by) ? 'small' : 'guns']++ })
     }
     return t
@@ -174,7 +174,7 @@ const JOBS = {
       while (!s.end) {
         if (s.place !== 'fight') { s = sails(s); continue }
         const { at, fighting, districts } = s, { kind } = W.stopAt(s); add(`at ${at}`, districts); add(`came ${at}`); add(`kind ${kind}`); add(`met ${fighting}`); if (kind === 'chain') { add('cards', s.deck.length); add('petitions', s.deck.filter((c) => c === 'petition').length); add('parts', s.parts.length); add('drilled', s.deck.filter((c) => C.plain(c) !== c).length) }
-        const f = play(who, s.fight, null, FREE && ((q) => { const o = free(q); add(`turns ${kind}`); add(`shown ${kind}`, o.shown); add(`whole ${kind}`, o.whole); add(`turns ${fighting}`); add(`shown ${fighting}`, o.shown) })); if (!f.over) { add('late'); add(`lost ${fighting}`); break } // a fight that never ends
+        const f = play(who, s.fight, null, FREE ? (q) => { const o = free(q); add(`turns ${kind}`); add(`shown ${kind}`, o.shown); add(`whole ${kind}`, o.whole); add(`turns ${fighting}`); add(`shown ${fighting}`, o.shown) } : null); if (!f.over) { add('late'); add(`lost ${fighting}`); break } // a fight that never ends
         const left = f.over === 'won' ? f.lights : 0; add(`paid ${fighting}`, districts - left); add(`pays ${kind}`, districts - left); if (!left) add(`lost ${fighting}`); if (!left) add(`ends ${at}`); s = W.stands(s, f, true)
       }
       if (s.end === 'won') { add('open'); add('left', s.here.won.left) }
