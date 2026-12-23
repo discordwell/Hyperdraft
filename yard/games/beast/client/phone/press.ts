@@ -5,6 +5,7 @@
 // opened its sheet 450 ms after the press, as the tab never heard the finger move or lift.
 
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { cancelDrags } from "../../../../packages/shell/src/ui/drag.ts";
 import { whenHeld } from "../../../../packages/shell/src/ui/hold.ts";
 
 /** The parts of a pointer event the hold reads. */
@@ -44,6 +45,56 @@ export function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: numb
     hold();
   });
   return cancel;
+}
+
+/** What a finger that reads a card does: `show` once it has stood, `done` as it lifts, slides off the card or is taken away. */
+export type HeldRead = { readonly show: () => void; readonly done: () => void };
+
+/**
+ * A finger's hold that reads while it is down (as asked, 2026-12-23): `show` once the press has stood `ms` within `slop`
+ * px, `done` once that finger lifts, leaves the card (`over`) or is taken away. A tap heard late behind a busy page stays
+ * a tap: there is no finger left to read for. Returns the cancel, which ends a read under way.
+ * Regression (2026-12-23): a finger that strayed 7 px as it stood had lifted the card, and the sheet opened over the drag:
+ * slid away, the card was played unseen behind the sheet. A finger that stands reads, and its drag is over.
+ */
+export function holdReads(on: EventTarget, at: PointerAt, slop: number, ms: number, over: (x: number, y: number) => boolean, read: HeldRead): () => void {
+  let lifted = false;
+  let reading = false;
+  const off = (): void => {
+    on.removeEventListener("pointermove", move, { capture: true });
+    on.removeEventListener("pointerup", end, { capture: true });
+    on.removeEventListener("pointercancel", end, { capture: true });
+  };
+  const stop = (): void => {
+    off();
+    if (!reading) return;
+    reading = false;
+    read.done();
+  };
+  const move = (e: Event): void => {
+    const p = e as unknown as PointerAt;
+    if (reading && p.pointerId === at.pointerId && !over(p.clientX, p.clientY)) stop();
+  };
+  const end = (e: Event): void => {
+    if ((e as unknown as PointerAt).pointerId !== at.pointerId) return;
+    lifted = true;
+    stop();
+  };
+  // Heard before the hold's own, so a late lift is known as one.
+  on.addEventListener("pointermove", move, { capture: true });
+  on.addEventListener("pointerup", end, { capture: true });
+  on.addEventListener("pointercancel", end, { capture: true });
+  const unheld = holdPress(on, at, slop, ms, () => {
+    if (lifted) return;
+    reading = true;
+    cancelDrags();
+    tips.clear();
+    read.show();
+  });
+  return () => {
+    unheld();
+    stop();
+  };
 }
 
 /** The hold of a finger on a part of a page that is not dragged: `down` its press, `stop` as the part goes. */

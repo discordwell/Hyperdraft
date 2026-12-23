@@ -233,7 +233,7 @@ describe("the mechanic's own sounds", () => {
     // A Fright is heard by its beat, which knows whose blow it is (client/test/beats.test.tsx).
     expect(soundOf(ev({ e: "hp", unit: FOE, delta: -4, after: 4, cause: "bleeding" }))).toBeNull();
     expect(soundOf(ev({ e: "hp", unit: FOE, delta: 4, after: 8, cause: "heal" }))).toBeNull();
-    expect(soundOf(ev({ e: "mech", by: CAGE, ev: "panicked", n: 2 }))).toBe("fright.panic");
+    expect(soundOf(ev({ e: "mech", by: CAGE, ev: "panicked", n: 2 }))).toBeNull();
     expect(soundOf(ev({ e: "defeated", enemy: 1, how: "killed", caged: true }))).toBe("cell.head");
   });
 

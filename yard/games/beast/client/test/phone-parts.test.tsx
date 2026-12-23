@@ -5,6 +5,7 @@
 import { isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { STARSTRUCK } from "../../content/keys.ts";
 import { MARKS } from "../../mechanics/cage/words.ts";
 import type { CageThing } from "../../mechanics/cage/words.ts";
@@ -16,9 +17,12 @@ import client from "../index.tsx";
 import { pastPlanRows, tally } from "../phone/history.tsx";
 import { chipRows, lineChips } from "../phone/marks.tsx";
 import { columnRows, discardWords } from "../phone/play.tsx";
-import { groundPress, holdPress } from "../phone/press.ts";
+import { groundPress, holdPress, holdReads } from "../phone/press.ts";
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 /** A pointer event of pointer `id` at (x, y), `after` ms from now by its own stamp, as the window hears it. */
 const pointer = (type: string, id: number, x: number, y: number, after = 0): Event => Object.defineProperty(Object.assign(new Event(type), { pointerId: id, clientX: x, clientY: y }), "timeStamp", { value: performance.now() + after });
@@ -56,6 +60,60 @@ describe("a hold read from the whole page", () => {
     holdPress(page, { pointerId: 1, clientX: 0, clientY: 0, timeStamp: performance.now() }, 10, 400, () => {});
     vi.advanceTimersByTime(400);
     expect(heard).toHaveBeenCalledTimes(6);
+  });
+});
+
+describe("a finger held on a hand card reads it while it is down", () => {
+  const over = (_x: number, y: number) => y > 280;
+  const reads = (then: (page: EventTarget, cancel: () => void) => void): readonly string[] => {
+    vi.useFakeTimers();
+    const page = new EventTarget();
+    const said: string[] = [];
+    const cancel = holdReads(page, { pointerId: 7, clientX: 100, clientY: 300, timeStamp: performance.now() }, 10, 400, over, { show: () => said.push("shown"), done: () => said.push("done") });
+    then(page, cancel);
+    vi.advanceTimersByTime(1000);
+    return said;
+  };
+  const stand = () => vi.advanceTimersByTime(500);
+
+  it("shows the card before the finger lifts, and takes it away once as it lifts, slides off or is lost", () => {
+    expect(reads(() => {})).toEqual(["shown"]);
+    expect(reads((page) => (stand(), page.dispatchEvent(pointer("pointermove", 7, 130, 290))))).toEqual(["shown"]);
+    expect(reads((page) => (stand(), page.dispatchEvent(pointer("pointerup", 7, 100, 300))))).toEqual(["shown", "done"]);
+    expect(reads((page) => (stand(), page.dispatchEvent(pointer("pointermove", 7, 100, 200)), page.dispatchEvent(pointer("pointerup", 7, 100, 200))))).toEqual(["shown", "done"]);
+    expect(reads((page) => (stand(), page.dispatchEvent(pointer("pointercancel", 7, 100, 300))))).toEqual(["shown", "done"]);
+    expect(reads((_page, cancel) => (stand(), cancel()))).toEqual(["shown", "done"]);
+  });
+
+  it("shows nothing for a tap, one heard late behind a busy page too, or for a drag", () => {
+    expect(reads((page) => page.dispatchEvent(pointer("pointerup", 7, 100, 300)))).toEqual([]);
+    expect(reads((page) => page.dispatchEvent(pointer("pointerup", 7, 100, 300, 450)))).toEqual([]);
+    expect(reads((page) => page.dispatchEvent(pointer("pointermove", 7, 100, 250)))).toEqual([]);
+  });
+
+  // Regression (2026-12-23): a finger that strayed 7 px as it stood had lifted the card, and slid away it played the card
+  // unseen behind the sheet its hold had opened.
+  it("plays nothing when a finger that strayed as it stood slides off the card", () => {
+    vi.useFakeTimers();
+    const page = new EventTarget();
+    vi.stubGlobal("window", page);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] as never[] }));
+    const dropped = vi.fn(() => "taken" as const);
+    const press = { pointerId: 7, clientX: 100, clientY: 300, timeStamp: performance.now() };
+    const pick = () => startDrag({ uid: 9, from: "hand", event: { ...press, button: 0, isPrimary: true, pointerType: "touch", target: null }, card: { x: 80, y: 180, w: 84, h: 119 }, blocked: () => false, over: () => "stage", onDrop: dropped });
+    const slide = () => {
+      page.dispatchEvent(pointer("pointermove", 7, 105, 295));
+      vi.advanceTimersByTime(500);
+      page.dispatchEvent(pointer("pointermove", 7, 120, 150));
+      page.dispatchEvent(pointer("pointerup", 7, 120, 150));
+    };
+    pick();
+    slide();
+    expect(dropped, "a drag no hold reads is dropped where it is let go").toHaveBeenCalledTimes(1);
+    pick();
+    holdReads(page, { ...press, timeStamp: performance.now() }, 10, 400, over, { show: () => {}, done: () => {} });
+    slide();
+    expect(dropped).toHaveBeenCalledTimes(1);
   });
 });
 
