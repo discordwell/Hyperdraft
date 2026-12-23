@@ -247,7 +247,7 @@ export class Sculpt {
   loop(c: V3, x: V3, y: V3, R: number, r: number, squash = 1, o: Opt = {}, n = 30, k = 9): void {
     const X = unit(x), Y = unit(sub(y, mul(X, dot(y, X)))), Z = cross(X, Y), pos: V3[] = [], nor: V3[] = [], q: V3[] = [], idx: number[] = [];
     for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) { const a = (i / n) * Math.PI * 2, b = (j / k) * Math.PI * 2, u = add(mul(Y, Math.cos(a)), mul(Z, Math.sin(a) * squash)), w = add(mul(unit(u), Math.cos(b)), mul(X, Math.sin(b))); pos.push(add(c, add(mul(u, R), mul(w, r)))); nor.push(w); q.push([a * R, Math.cos(b) * r, Math.sin(b) * r]); }
-    for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = i * (k + 1) + j, b = a + k + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = i * (k + 1) + j, b = a + k + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     this.hard(pos, nor, q, idx, o);
   }
   /** A ball, or a lens, or a rivet. */

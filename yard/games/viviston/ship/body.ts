@@ -186,6 +186,8 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
     for (let i = 0; i < 6; i++) {
       const x = FORE + 0.75 + 0.47 * i, c = B.at(x, ROW * s, 1.0), n = B.frame(x, ROW * s, 1).n, y: V3 = [0.25, 1, 0];
       S.ring(c, n, y, 0.095, 0.045, { squash: 1.35, k: 0.06, fold: 0.01, folds: 9 }); S.sac(c, n, y, 0.11, 0.095, 0.05, { is: 'wet', layer: LAYER.CUT, k: 0.04 });
+      // a hole this small comes out of the field with corners: its lip is laid on, as high as her skin lies there
+      const lip = add(c, mul(n, 0.02 + 0.02 * Math.max(0, i - 3))); S.seat = { o: lip, n, z: 0.07 }; S.loop(lip, n, y, 0.112, 0.036, 0.66, { is: 'skin' }, 22, 7); S.seat = null;
     }
     // sails under her, before and behind
     sail(S, B.at(-5.2, 2.35 * s, 0.9), unit([-1, -0.62, 0.4 * s]), [-0.62, 1, 0], 2.1 + 0.9 * g, r); if (g > 0.1) sail(S, B.at(-4.2, 2.35 * s, 0.9), unit([-1, -0.62, 0.4 * s]), [-0.62, 1, 0], 1.9 + 0.8 * g, r);

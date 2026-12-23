@@ -8,6 +8,8 @@ import { PEOPLE } from "../content/people.ts";
 import { FOLK } from "../ship/folk.ts";
 import { MODELS } from "../ship/kinds.ts";
 import { another, blocks, lifted, paintOf, plan, stepOf, toneOf } from "../ship/plan.ts";
+import { Sculpt, cross, dot, sub } from "../ship/sculpt.ts";
+import type { V3 } from "../ship/sculpt.ts";
 import { THINGS } from "../ship/things.ts";
 import { Yard } from "../ship/yard.ts";
 
@@ -34,6 +36,24 @@ describe("the ship", () => {
       if (![...p.prims, ...p.sculpt.threads.pos, ...p.sculpt.sheets.pos].every(Number.isFinite) || p.placed[0]!.cloud.length < (drawn(what) ? 4 : 0)) wrong.push(`${what} ${way ?? ""}`);
     }
     expect(wrong).toEqual([]);
+  });
+  it("shows the outside of what is hard and round, not its inside", () => {
+    // A ring was wound the other way about: only its far side was drawn, lit as if it were the near one.
+    const forms: Record<string, (S: Sculpt) => void> = {
+      ring: (S) => S.loop([0, 0, 0], [0, 0, 1], [0, 1, 0], 1, 0.2, 0.7),
+      turned: (S) => S.turn([0, 0, 0], [0, 0, 1], [[0, 0.3], [1, 0.3], [1, 0]]),
+      ball: (S) => S.ball([0, 0, 0], [0, 0, 1], [0, 1, 0], 0.4, 0.3, 0.3),
+      block: (S) => S.block([0, 0, 0], [0, 0, 1], [0, 1, 0], 0.5, 0.4, 0.3, 0.05),
+      thread: (S) => S.thread([[0, 0, 0], [1, 0, 0], [2, 0, 0]], [0.2, 0.2, 0.2]),
+    };
+    const inside = Object.entries(forms).map(([name, draw]) => {
+      const S = new Sculpt(); draw(S);
+      const { pos, nor, idx } = S.threads, at = (l: readonly number[], i: number): V3 => [l[i * 3]!, l[i * 3 + 1]!, l[i * 3 + 2]!];
+      let wrong = 0;
+      for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i]!, idx[i + 1]!, idx[i + 2]!], p = at(pos, a); if (dot(cross(sub(at(pos, b), p), sub(at(pos, c), p)), at(nor, a)) < -1e-9) wrong++; }
+      return [name, idx.length > 0, wrong];
+    });
+    expect(inside).toEqual(Object.keys(forms).map((name) => [name, true, 0]));
   });
   it("has no container in the hold that was taken out of it, and says what colour each is", () => {
     const box = (i: number, hurt?: number) => ({ id: `box:${i}`, kind: "container", at: 0.8 - i * 0.041, ...(hurt === undefined ? {} : { hurt }) });
