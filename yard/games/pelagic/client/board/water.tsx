@@ -524,7 +524,7 @@ export function Water(props: Props) {
       ))}
 
       {/* That its tail will stun whoever struck, over the end of it. */}
-      {b.hunter !== null && b.hunter.tail !== null && <Pinned name="tip" at={pin("tip")} k={k} style={{ zIndex: 3 }}><TailMark h={b.hunter} size={size} /></Pinned>}
+      {b.hunter?.tail?.by === "tail" && <Pinned name="tip" at={pin("tip")} k={k} style={{ zIndex: 3 }}><TailMark h={b.hunter} size={size} /></Pinned>}
 
       {/* How much its belly holds, of how much it can, on it. */}
       {b.hunter?.own?.count?.what === "toughness" && <Pinned name="belly" at={pin("belly")} k={k} style={{ zIndex: 3 }}><Tag size={size} tone="hunt"><span>{b.hunter.own.count.n}</span>{b.hunter.own.then !== null && <span>→ {b.hunter.own.then}</span>}<span style={{ fontWeight: 650, opacity: 0.8 }}>/ {b.hunter.own.count.of}</span></Tag></Pinned>}
@@ -768,7 +768,7 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
     if (named) props.onPoint?.(on);
   };
   const aboard = f.riders.filter((g) => !g.pale).map((g) => (g.view.young === null ? g.name : `a young ${g.name} that needs ${g.view.young} more food`));
-  const line = [bodyLine(f.view), f.view.holes === 0 ? "" : `${f.view.holes} power and ${f.view.holes} toughness are bitten out of it, for this fight.`, saysNow(f.view), stungLine(f.stings, "your next turn"), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", f.view.last ? "It leaves as this turn ends, before the hunt strikes, so it can guard nothing." : "", props.line].filter((x) => x !== "").join(" ");
+  const line = [bodyLine(f.view), f.view.holes === 0 ? "" : `${f.view.holes} power and ${f.view.holes} toughness are bitten out of it, for this fight.`, saysNow(f.view), stungLine(f.stings, "your next turn"), f.view.slimed ? "It is slimed: it has half its power until it eats." : "", aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", f.view.last ? "It leaves as this turn ends, before the hunt strikes, so it can guard nothing." : "", props.line].filter((x) => x !== "").join(" ");
   const words = useTip({ title: f.name, line }, { page: followerPage(f.view.kind) });
   // A guest picked up is seen on its back before it is let go there, where its words would stand.
   const boards = named && props.names!.full !== null;

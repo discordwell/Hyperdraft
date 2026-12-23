@@ -141,12 +141,11 @@ function eatWhileFood(fl: Floor, fs: readonly Follower[], rest: OrderKind | null
  */
 function safeStrikers(fl: Floor): readonly Follower[] {
   const { es, s } = fl;
-  if (ownHides(es, s)) return [];
   const dies = (f: Follower, b: KinBlock): boolean => {
     const kin = enemyByUid(es, b.kin as EnemyUid);
     return b.why === "kills" || b.why === "trades" || (b.why === "saves" && kin !== null && kinPower(es, s, kin) - staticOf(es, s, f, "shell") >= leftOf(es, s, f));
   };
-  let out = ownSends(es, s, fl.ready.filter((f) => powerOf(es, s, f) > 0).sort((a, b) => powerOf(es, s, b) - powerOf(es, s, a)));
+  let out = ownSends(es, s, fl.ready.filter((f) => powerOf(es, s, f) > 0 && !ownHides(es, s, f)).sort((a, b) => powerOf(es, s, b) - powerOf(es, s, a)));
   for (;;) {
     const blocks = kinBlocks(es, s, out.map((f) => order(f, "s")));
     const met = new Map(blocks.map((b) => [b.striker, b]));

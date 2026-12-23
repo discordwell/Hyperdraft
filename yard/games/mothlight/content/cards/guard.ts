@@ -38,7 +38,7 @@ export const guardCards: CardDef[] = [
     "Your next #0 cards this turn happen twice."], { burns: true }),
   // It dealt all your Block as your turn ended, before a foe had struck: from then on blocking was attacking, and there was
   // nothing left to choose (three guests of three, 2026-12-23). What the foes break of it is not thrown.
-  habit("wall", "Sea Wall", "rare", 2, () => [block(6)], (up) => [turnStart([sweep(just(own("kept")), 1 + up)])],
+  habit("wall", "Sea Wall", "rare", 1, () => [block(8)], (up) => [turnStart([sweep(just(own("kept")), 1 + up)])],
     ["Gain $0. When your turn starts, the Block you have left{kept} hits every foe.",
     "Gain $0. When your turn starts, the Block you have left{kept} hits every foe twice."]),
   card("mirror", "Mirror Bay", "rare", 2, () => [hit(scale(guard, 7), 2)],

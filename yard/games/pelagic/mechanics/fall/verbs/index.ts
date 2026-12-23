@@ -10,7 +10,7 @@ import { cardId, createCard, gainPlace, healPlayer } from "../../../../../packag
 import { fallRunOf } from "../../state.ts";
 import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
-import { cardByUid, wholeCost, wordsOf } from "../data.ts";
+import { cardByUid, foeOf, wholeCost, wordsOf } from "../data.ts";
 import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, sizeOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { setsForth } from "../block.ts";
@@ -109,7 +109,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
     return best;
   }),
   big_kin: now((c) => {
-    const kin = kinBySize(c.es, c.s).filter((e) => foeRead(c.s, e.uid).dazzled === 0);
+    const kin = kinBySize(c.es, c.s).filter((e) => foeRead(c.s, e.uid).dazzled === 0 && foeOf(c.es.game, e.enemy)?.blind !== true);
     return kin.find((e) => !foeRead(c.s, e.uid).tapped) ?? kin[0] ?? hunterOf(c.es);
   }),
   newest: now((c) => c.s.followers.reduce<Follower | null>((a, f) => (a === null || f.joined > a.joined ? f : a), null)),

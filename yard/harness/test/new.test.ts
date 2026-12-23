@@ -13,7 +13,8 @@ import type { Engine, GameShape } from "../../packages/shell/src/engine.ts";
 import type { Intent } from "../../packages/shell/src/game.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 import { refusal, titleOf, writeGame } from "../cmd/new.ts";
-import { YARD } from "./toy.ts";
+import { worldOf } from "../run/own.ts";
+import { YARD } from "./git.ts";
 
 /** A yard with no games in it, whose every other part is this one's. */
 function emptyYard(): string {
@@ -37,6 +38,7 @@ describe("yard new", () => {
     const { game } = (await import(pathToFileURL(join(dir, "content/index.ts")).href)) as { readonly game: Game };
     expect(game.content.name).toBe("relit-lamps");
     expect(game.content.intro?.lines?.[0]).toBe(said);
+    expect(worldOf(readFileSync(join(dir, "own.md"), "utf8"))).toBe(LAMPS.sentence);
     // The frames the picture steps open (`pnpm gfx:hand`), each under a name of its own.
     const { frames } = (await import(pathToFileURL(join(dir, "client/facts.tsx")).href)) as { readonly frames: { scripted(variant: null): readonly unknown[] } };
     expect(checkFrames(frames.scripted(null), "the new game").length).toBeGreaterThan(10);

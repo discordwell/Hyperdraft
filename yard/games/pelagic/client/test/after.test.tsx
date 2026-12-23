@@ -286,7 +286,8 @@ describe("the numbers on the board before END TURN", () => {
           if (f.dies === null && f.takes > 0) math.set(VALUE.takes(Number(id)), `−${f.takes}`);
         }
         for (const [uid, f] of Object.entries(a.foes)) if (Number(uid) !== hunter && f.dies === null && f.loses > 0) math.set(VALUE.foeLoses(Number(uid)), `−${f.loses}`);
-        for (const x of o.strikes) if (x.comes) math.set(VALUE.reaches(x.ref), x.reaches > 0 ? `−${x.reaches}` : "0");
+        // One that turns off to bite one of hers has nothing to say beside her.
+        for (const x of o.strikes) if (x.comes && x.bites === null) math.set(VALUE.reaches(x.ref), x.reaches > 0 ? `−${x.reaches}` : "0");
         const verdict = hunter !== null && a.foes[hunter]?.dies != null && a.hp > 0 ? "wins" : a.hp === 0 ? "dies" : null;
         verdicts[verdict ?? "none"]++;
         for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) for (const [on, all] of [[false, always], [true, math]] as const) {

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionKey, Game, GameState, Mechanic } from "@yard/core";
 import { cloneState, legalAction, observe, step } from "@yard/core";
 import type { Plan, SearchCounter, T2Params } from "../src/index.ts";
-import { BOT_DEFAULTS, SearchBot, T2_DEFAULTS, linesToSeeOn, makeBot, parseFlags, planActions, publicModel, rand, rolloutBot, searchTurn, simIn, LOOKAHEAD_DEFAULTS } from "../src/index.ts";
+import { BOT_DEFAULTS, SearchBot, T2_DEFAULTS, linesToSeeOn, makeBot, nextTurn, parseFlags, planActions, publicModel, rand, rolloutBot, searchTurn, simIn, LOOKAHEAD_DEFAULTS } from "../src/index.ts";
 import { applyInPlace } from "../src/model.ts";
 import { BANK, BIG, CALL, GUARD, JAB, LOOK, SWING, smithy, smithyGame, smithyOf, smithyTurn } from "./ways-game.ts";
 
@@ -108,9 +108,40 @@ describe("the lines played on", () => {
     expect(ends.length).toBeGreaterThan(1);
     expect(new Set(ends).size).toBe(ends.length);
   });
+
+  // 2026-12-23, Delve! at The Keystone: of the best four rows laid none was a short one, so the player never saw that it did
+  // better to keep its cards for the next turn.
+  it.each([2, 3])("hold an end that uses less, though many that use all are worth more now, with %i helpers", (helpers) => {
+    const g = smithyGame({ orders: true, helpers, over: { acts: undefined } as never });
+    const t = smithyTurn(g, [], { at: BIG, rest: [SWING, GUARD, CALL, SWING, GUARD, JAB], hp: 60, edit: foes(70, 70) });
+    const told = linesOf(g, t, 4).map((plan) => (plan.end === "" ? 0 : plan.end!.split(",").length));
+    expect(told[0]).toBe(helpers);
+    expect(told.some((n) => n < helpers)).toBe(true);
+  });
+
+  it("are played on for as many turns as are asked", () => {
+    const sample = publicModel(game, s).sample(0);
+    const [best] = searchTurn(game, sample, P, { steps: 0, cap: 5000 }).plans;
+    const small = { ...P, beam: 4, maxNodes: 24, chanceSamples: 0, maxSteps: 300 };
+    for (const turns of [1, 3]) {
+      const state = publicModel(game, s).sample(1);
+      nextTurn(game, state, best!, 1, small, { steps: 0 }, turns);
+      expect(simIn(game, state).enc.turn).toBe(1 + turns);
+    }
+  });
 });
 
 describe("what looking on costs and where it is not done", () => {
+  it("takes a win that the turn's end brings, and looks no further", () => {
+    const g = smithyGame({ orders: true, helpers: 2, over: { acts: undefined } as never });
+    const s = smithyTurn(g, [], { at: BIG, rest: [SWING, GUARD, CALL, SWING, GUARD, JAB], hp: 60, edit: foes(2, 2) });
+    const decide = (t2: T2Params) => player(g, t2).decide(observe(g, s), publicModel(g, s));
+    const looking = decide({ ...P, ahead: AHEAD });
+    const after = step(g, s, legalAction(g, s, looking.key as ActionKey)!.action, { events: false });
+    expect(after.ok && after.state.screen.screen).not.toBe("encounter");
+    expect(looking.steps - decide(P).steps).toBeLessThan(4);
+  });
+
   it("keeps to its steps: two small searches at the most for each line on each sample", () => {
     const s = smithyTurn(game, [SWING, LOOK, GUARD, BANK, LOOK, CALL], { at: BIG, rest: [SWING, SWING, GUARD, JAB, LOOK, BANK], seed: 3, hp: 60, edit: foes(200, 200) });
     const cost = (t2: T2Params): number => player(game, t2).decide(observe(game, s), publicModel(game, s)).steps;
@@ -122,7 +153,8 @@ describe("what looking on costs and where it is not done", () => {
   it("is a flag of the ordinary player, and no rollout's", () => {
     const { spec } = parseFlags(["--ahead", "4,3,600"]);
     expect(spec.t2?.ahead).toEqual({ lines: 4, samples: 3, steps: 600 });
-    for (const wrong of ["4,3", "1,3,600", "4,0,600", "4,3,0", "x"]) expect(() => parseFlags(["--ahead", wrong])).toThrow(/--ahead/);
+    expect(parseFlags(["--ahead", "4,3,600,2"]).spec.t2?.ahead).toEqual({ lines: 4, samples: 3, steps: 600, turns: 2 });
+    for (const wrong of ["4,3", "1,3,600", "4,0,600", "4,3,0", "4,3,600,0", "4,3,600,2,1", "x"]) expect(() => parseFlags(["--ahead", wrong])).toThrow(/--ahead/);
     const s = smithyTurn(game, [SWING, GUARD, BANK], { at: BIG, rest: [SWING, GUARD, CALL], hp: 60, edit: foes(70, 70) });
     const steps = (bot: { decide: SearchBot["decide"] }): number => bot.decide(observe(game, s), publicModel(game, s)).steps;
     const o = { ...BOT_DEFAULTS, t2: P };

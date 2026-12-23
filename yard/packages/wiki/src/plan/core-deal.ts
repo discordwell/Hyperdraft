@@ -29,10 +29,11 @@ import {
   travel,
 } from "@yard/core";
 import type { OwnPlan, PlanSource } from "./core.ts";
-import { layActs } from "./core-acts.ts";
+import { layActs, layings } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
 import { answerCaller, followAny } from "./core-board.ts";
-import { BOSS, HIDDEN, eachKind, kindsBehind, stopGroups } from "./core-stops.ts";
+import { BOSS, HIDDEN, apartOf, eachKind, kindsBehind, stopGroups } from "./core-stops.ts";
+import type { Apart } from "./core-stops.ts";
 import type { Deal, Dealt } from "./held.ts";
 import type { StopId } from "./plan.ts";
 
@@ -99,10 +100,10 @@ function pagesAsCounted(game: Game): Game {
 /** More steps than any run takes: a run that takes more is caught in a circle. */
 const STEPS = 2000;
 
-export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "deal"> = {}, difficulty: Difficulty = "regular"): Deal {
+export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "deal" | "stops"> = {}, difficulty: Difficulty = "regular"): Deal {
   const game = pagesAsCounted(plainLeads(endedForCards(evenPages(own.deal?.game ?? source.game))));
   const mapped = onMap(game);
-  const roads = roadsOf(game);
+  const roads = roadsOf(game, apartOf(own));
   const log = createLog(false);
   return (n, route, pick) => {
     const run = initialRun(game, { seed: seed(n + 1), difficulty });
@@ -224,14 +225,14 @@ function counted<T>(all: readonly (readonly [T, number])[], pick: (below: number
  * often as the act's own maps have it at such a stop, none twice until all have stood. Regression (2026-12-22): each was
  * as likely as the next, and Only Skating's maps put one of Act 2's three hard fights at seven of ten.
  */
-function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below: number) => number) => MapState {
+function roadsOf(game: Game, apart: Apart): (act: ActNo, way: readonly StopId[], pick: (below: number) => number) => MapState {
   const known = new Map<string, ReturnType<typeof kindsBehind>>();
   const kindsAt = (act: ActNo, stop: StopId): ReturnType<typeof kindsBehind> => {
     const key = `${act} ${stop}`;
     const had = known.get(key);
     if (had !== undefined) return had;
     const rules = actRulesOf(game, act)!;
-    const group = eachKind(stopGroups(rules)).find((g) => g.id === stop);
+    const group = eachKind(stopGroups(rules, apart)).find((g) => g.id === stop);
     if (group === undefined) throw new Error(`${stop} is no stop of ${game.content.name}'s map`);
     const kinds = kindsBehind(game, act, rules, group);
     if (kinds.length === 0) throw new Error(`no ${stop} stands in act ${act}`);
@@ -240,7 +241,7 @@ function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below:
   };
   let maps: ReadonlyMap<ActNo, Laid> | undefined;
   /** The act's own maps, counted, as its plan is. */
-  const laid = (act: ActNo): Laid => (maps ??= layActs(game)).get(act)!;
+  const laid = (act: ActNo): Laid => (maps ??= layActs(game, layings(game), apart)).get(act)!;
   /** What a stop the map hides turns out to be at this row: any that stood there on the act's own maps, as often as it did. */
   const turnsOut = (act: ActNo, row: number, pick: (below: number) => number): StopId => {
     const kind = counted(Object.entries(laid(act).behind?.[row] ?? {}), pick);

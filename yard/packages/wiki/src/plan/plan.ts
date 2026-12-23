@@ -143,6 +143,8 @@ export type Stop = {
   /** What it pays or does besides its offers, a line each with the game's own numbers: "Pays 26 to 36 gold.", "Heals three tenths of your health, or improves one card." */
   readonly gives?: readonly string[];
   readonly offers?: readonly Offer[];
+  /** The stop this one is another of: what the two give alike the page says once, there (words.ts `besideLike`). */
+  readonly like?: StopId;
   /** No one of `Act.who` stands at this kind of stop twice in an act. */
   readonly once?: true;
   /** It may pay more than `Act.pays` counts of it, by what he does there or by what it turns out to be: what a way pays in all names it. */
@@ -324,11 +326,13 @@ export function planFaults(plan: RunPlan): string[] {
     }
   };
   for (const o of plan.opens ?? []) offer("the run's start", o);
-  for (const s of plan.stops)
+  for (const s of plan.stops) {
+    if (s.like !== undefined && (s.like === s.id || !stops.has(s.like))) out.push(`${s.name} is like a ${s.like}, which is no other stop of the plan`);
     for (const o of laidAt(s)) {
       offer(s.name, o);
       for (const act of o.acts ?? []) if ((plan.acts[act - 1]?.holds[s.id]?.most ?? 0) === 0) out.push(`${s.name} offers something in act ${act}, where it never stands`);
     }
+  }
   for (const a of plan.acts)
     for (const [stop, pays] of Object.entries(a.pays ?? {})) {
       if (!stops.has(stop)) out.push(`${a.name} says what a ${stop} pays, which is no stop of the plan`);
