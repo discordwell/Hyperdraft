@@ -168,6 +168,7 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
       ["foldShape", { foldShape: "cube" }],
       ["toppleFold", { toppleFold: -1 }],
       ["temperPer", { temperPer: 0 }],
+      ["temperPer", { temperPer: [1, 1, 2, 0, 4] }],
       ["temperRings", { temperRings: "yes" }],
       ["temperBar", { temperBar: "tier" }],
       // A4 r2 (LN456): the old bars "worked" and "card" are gone, and the steps' shape is its own switch.
@@ -178,7 +179,7 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     ];
     for (const [key, change] of bad) expect([key, faults(withTuning(change as never)).map((f) => f.path)]).toEqual([key, [`content.tuning.mech.course.${key}`]]);
     // Every arm the forks name is in its set (bible/forks.json mason-blow, temper-step).
-    for (const change of [{ foldShape: "square" }, { toppleFold: 1 }, { temperPer: 2 }, { temperRings: false }, { temperBar: "place" }, { temperBar: "every" }, { temperBar: "raised" }, { temperShape: "flat" }, { temperSet: "waits" }, { temperSet: "whole" }, { temperGrows: false }])
+    for (const change of [{ foldShape: "square" }, { toppleFold: 1 }, { temperPer: 2 }, { temperShape: "same" }, { temperRings: false }, { temperBar: "place" }, { temperBar: "every" }, { temperBar: "raised" }, { temperShape: "flat" }, { temperSet: "waits" }, { temperSet: "whole" }, { temperGrows: false }])
       expect([change, faults(withTuning(change as never))]).toEqual([change, []]);
   });
 

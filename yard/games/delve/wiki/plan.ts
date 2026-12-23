@@ -16,6 +16,7 @@ import { forgePrice } from "../mechanics/course/forge.ts";
 import { isWall } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
+import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { CourseRun } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { KEEPERS, foesNaming, inLastAct, nightThings } from "./foes.ts";
@@ -78,6 +79,7 @@ function actSays(act: number): readonly Hidden[] {
         "The ore is of that fight's seam. The boss's own fight has no digging on.",
         `A dig gives who waits with the act's boss ${t.digOnHealth[act - 1]} more health for each noise of that fight, your digs there counted.`,
         "Where nobody waits yet, it wakes one who goes to wait there, with that health where it is more than his own.",
+        `Each of his hits is one harder for every ${NOISE_TUNING.moreAHit} health he has gained so.`,
       ],
     },
     ...(last && named.length > 0 ? [{ title: "Whose own rule names Cracks, a light or a wall", lines: named }] : []),

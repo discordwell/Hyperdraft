@@ -293,13 +293,13 @@ export function atWorkStart(x: WorkCtx): void {
   if (!held.includes(keepsakeId("bellows"))) return;
   const isTemper = (d: CourseCardData): boolean => d.ops.some((op) => op.op === "edgeTier");
   const tempers = [
-    ...x.c.built.filter((b) => b.at < 0 && isTemper(x.r.data(b.card))).map((b) => ({ end: -1, beside: true, set: false, stood: b.stood ?? 0 })),
-    ...x.slots.flatMap((s, b) => (s === null || s === undefined || !isTemper(s.data) ? [] : [{ end: b + s.width - 1, beside: false, set: s.laid, stood: x.c.built.find((y) => y.uid === s.uid)?.stood ?? 0 }])),
+    ...x.c.built.filter((b) => b.at < 0 && isTemper(x.r.data(b.card))).map((b) => ({ end: -1, beside: true, set: false, stood: b.stood ?? 0, own: b.tier })),
+    ...x.slots.flatMap((s, b) => (s === null || s === undefined || !isTemper(s.data) ? [] : [{ end: b + s.width - 1, beside: false, set: s.laid, stood: x.c.built.find((y) => y.uid === s.uid)?.stood ?? 0, own: s.tier }])),
   ];
   const first = Math.min(...x.row.filter((l) => x.edges[l.at] !== 0).map((l) => l.at));
   for (const l of x.row) {
     if (x.edges[l.at] === 0) continue;
-    const lifted = tempers.some((tp) => (tp.beside || l.at > tp.end) && temperTiers(x.r.t, countedEdges(x, tp.end), tp.set, tp.stood) > 0);
+    const lifted = tempers.some((tp) => (tp.beside || l.at > tp.end) && temperTiers(x.r.t, countedEdges(x, tp.end), tp.set, tp.stood, tp.own) > 0);
     if (lifted) x.w.extra[l.at]! += atPoint("temper", { held, c: x.c, n: 1, card: l.card, data: l.data, block: l.at, port: x.port }) - 1;
     else if (l.at === first) x.w.extra[l.at]! += KEEP.bellows.fires;
   }

@@ -35,7 +35,7 @@ import { oneOf } from "../mechanics/noise/index.ts";
 import type { Count, CourseCardData, CourseOp } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
-import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
+import { CONTROL, DROP, KEY, VALUE, ZONE, scaleNumber } from "./shape.tsx";
 import { blockEdge } from "./answers.ts";
 import { Den } from "./den.tsx";
 import { OVER_ROW } from "./plan.ts";
@@ -662,8 +662,8 @@ export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
   return { title: "Changes nothing", line: "No card to its right is one it changes, so what it gives goes to waste." };
 }
 
-/** The glyph a road's count is drawn with: a Cairn, a drystone wall, an edge, a card laid. */
-export const SCALE_GLYPH: Readonly<Record<Scale["op"], GlyphName>> = { hitStanding: "cairn", foldMend: "wall", edgeTier: "edge", countLaid: "card" };
+/** The glyph a road's number is drawn with: a Cairn, a drystone wall, a tier, a card laid. */
+export const SCALE_GLYPH: Readonly<Record<Scale["op"], GlyphName>> = { hitStanding: "cairn", foldMend: "wall", edgeTier: "tier", countLaid: "card" };
 
 /**
  * A count a road reads in the Work as laid (`CourseTurn.scales`), as a chip: its glyph and its count, its words a
@@ -674,7 +674,7 @@ export function ScaleChip(props: { readonly uid: number; readonly scale: Scale; 
   const counts = !("counts" in s) || s.counts;
   return (
     <span data-scale-of={props.uid} data-counts={counts ? undefined : "false"} style={{ display: "inline-flex" }}>
-      <Chip glyph={SCALE_GLYPH[s.op]} n={s.count} field={VALUE.scale(props.uid)} dashed={!counts} u={props.u ?? 0.7} tip={props.said} lead={counts ? undefined : <Glyph name="idle" size={14} />} />
+      <Chip glyph={SCALE_GLYPH[s.op]} n={scaleNumber(s)} field={VALUE.scale(props.uid)} dashed={!counts} u={props.u ?? 0.7} tip={props.said} lead={counts ? undefined : <Glyph name="idle" size={14} />} />
     </span>
   );
 }
@@ -763,7 +763,7 @@ export function rowMarksWidth(mark: FireMark | undefined, idle: string | null, f
   if (mark !== undefined) items.push(18 + 4 + String(mark.tier).length * digit(20) + (mark.times > 1 ? 4 + (phone ? 0 : 18 + 1) + (1 + String(mark.times).length) * digit(20) : 0));
   if (idle !== null) items.push(chipWidth(0.7, 0, least) + (idle === "" ? 0 : nameWidth(idle, phone ? IDLE_SAID_PX : READ)));
   // A road's count: its glyph and its number, and a Fold or Temper that does not count wears the idle mark too.
-  if (scale !== null) items.push(chipWidth(0.7, String(scale.count).length, least) + ("counts" in scale && !scale.counts ? 14 + 2 * 0.7 : 0));
+  if (scale !== null) items.push(chipWidth(0.7, String(scaleNumber(scale)).length, least) + ("counts" in scale && !scale.counts ? 14 + 2 * 0.7 : 0));
   // A laid wall's stand: its arrow is a digit's room.
   if (wall !== null) items.push(...(wall.health > 0 ? [chipWidth(0.7, 1 + String(wall.health).length, least)] : []), ...(wall.back > 0 ? [chipWidth(0.7, 1, least) + 16] : []));
   for (const c of chips) items.push(chipWidth(0.7, c.mark.length, least));
@@ -901,7 +901,7 @@ function BesideItem(props: { readonly goes: CSSProperties | null; readonly b: Be
     <div {...tip} data-beside={b.uid} data-lit={props.lit ? "true" : undefined} role="img" aria-label={`${props.words.title}. ${props.words.line}`} aria-hidden={props.quiet || undefined} style={{ ...place(r), pointerEvents: props.quiet ? "none" : "auto", outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2, ...props.goes }}>
       <Drawing drawn={look.built(b.look, props.pl)} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
       {b.n !== null && <Badge glyph={null} n={b.n} field={VALUE.besideN(b.uid)} />}
-      {b.n === null && b.scale !== null && <Badge glyph={SCALE_GLYPH[b.scale.op]} n={b.scale.count} field={VALUE.scale(b.uid)} />}
+      {b.n === null && b.scale !== null && <Badge glyph={SCALE_GLYPH[b.scale.op]} n={scaleNumber(b.scale)} field={VALUE.scale(b.uid)} />}
       {/* The hand that will take it, closing on it from above: the light and its number stay in sight. */}
       {props.sign !== null && (
         <span style={{ position: "absolute", left: "50%", bottom: "62%", transform: "translateX(-50%)", pointerEvents: "none" }}>
@@ -1172,7 +1172,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     return [
       ...(mark === undefined ? [] : [{ glyph: "tier", n: mark.tier, ...fireWords(mark, growsBy(mark)) }]),
       ...(why === undefined ? [] : [{ glyph: "idle", ...idleWords(why, dataOf(why.uid)) }]),
-      ...(sc === null || count === null ? [] : [{ glyph: SCALE_GLYPH[sc.scale.op], n: sc.scale.count, title: count.title, line: count.line }]),
+      ...(sc === null || count === null ? [] : [{ glyph: SCALE_GLYPH[sc.scale.op], n: scaleNumber(sc.scale), title: count.title, line: count.line }]),
       ...(notes.get(at) ?? NO_NOTES).filter((x) => x.signed !== true),
       ...(loosed?.at === at ? [{ glyph: "seam", n: loosed.n, ...looseWords(loosed.name, loosed.n, loosed.blast) }] : []),
       ...(wall === null ? [] : [...(wall.health === 0 ? [] : [{ glyph: "wall", lead: "→", n: wall.health, title: AFTER_WALL, line: wallLine(wall) }]), ...(back === null ? [] : [{ glyph: "card", ...back }])]),
