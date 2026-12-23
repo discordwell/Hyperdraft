@@ -7,7 +7,7 @@ import type { Flank, Pane } from './flank.ts';
 import { Gaze, type Kind, type Look } from './gaze.ts';
 
 /** The iris: brown, and little light on it, which comes from below. Never as bright as her hands (asked for so, 2026-12-23). */
-const IRIS = { inner: '#2c130e', mid: '#57291a', outer: '#371811', glint: 'rgb(214,192,194)' } as const, GLASS = ['#120a16', '#0a050d'] as const;
+const IRIS = { inner: '#2c130e', mid: '#64301f', outer: '#371811', glint: 'rgb(214,192,194)' } as const, GLASS = ['#120a16', '#0a050d'] as const;
 
 export type Eyes = {
   /** Where her picture lies in the window now, how large a dot of it is there, and the window. */ lies(ox: number, oy: number, k: number, w: number, h: number): void;
@@ -25,7 +25,7 @@ export function eyesOn(host: HTMLElement, still: boolean, { w: wide, h: high, ey
   function step(): void {
     if (k <= 0) return;
     gaze.step({ t: now(), eyes: at(), sees, pointer }).forEach((look, i) => {
-      const e = panes[i]!, q = (n: number, of: number): number => Math.round(n * of * k * d * 3), key = `${q(look.x, e.run)} ${q(look.y, e.rise)} ${Math.round(look.open * 40)}`; if (key === drawn[i]) return; drawn[i] = key;
+      const e = panes[i]!, q = (n: number, of: number): number => Math.round(n * of * k * d * 3), key = `${q(look.x, e.run)} ${q(look.y, e.rise)} ${Math.round(look.open * 40)} ${Math.round(look.light * 20)}`; if (key === drawn[i]) return; drawn[i] = key;
       g.setTransform(k * d, 0, 0, k * d, ox * d, oy * d); g.clearRect(e.x - e.run - 3, e.y - e.rise - 3, 2 * e.run + 6, 2 * e.rise + 6); pane(g, e, look, iris, 1 / (k * d));
     });
   }
@@ -63,12 +63,12 @@ function painted(): HTMLCanvasElement {
 }
 
 /** One pane, in dots of her picture; `dot`: how much of one a dot of the window is. */
-function pane(g: CanvasRenderingContext2D, e: Glazed, { x, y, open }: Look, iris: HTMLCanvasElement, dot: number): void {
+function pane(g: CanvasRenderingContext2D, e: Glazed, { x, y, open, light }: Look, iris: HTMLCanvasElement, dot: number): void {
   const { run, rise, r } = e, left = e.x - run, top = e.y - rise, glass = g.createLinearGradient(left, top, left + run, top + 2 * rise); glass.addColorStop(0, GLASS[0]); glass.addColorStop(1, GLASS[1]);
   g.save(); g.fillStyle = glass; g.fill(e.edge); g.clip(e.edge);
   if (open > 0) {
     // It is a ball some way behind the glass: far aside it is seen from the side, and the edge of the pane cuts it.
-    const ix = x * (run - 0.2 * r), iy = y * (rise - 0.15 * r), way = Math.atan2(iy, ix), flat = Math.sqrt(Math.max(0.3, 1 - (ix * ix + iy * iy) / (1.4 * (run * run + rise * rise)))), seen = open * open * (3 - 2 * open), at = (f: () => void): void => { g.save(); g.translate(e.x + ix, e.y + iy); g.rotate(way); g.scale(flat, 1); g.rotate(-way); f(); g.restore(); };
+    const ix = x * (run - 0.2 * r), iy = y * (rise - 0.15 * r), way = Math.atan2(iy, ix), flat = Math.sqrt(Math.max(0.3, 1 - (ix * ix + iy * iy) / (1.4 * (run * run + rise * rise)))), seen = light * open * open * (3 - 2 * open), at = (f: () => void): void => { g.save(); g.translate(e.x + ix, e.y + iy); g.rotate(way); g.scale(flat, 1); g.rotate(-way); f(); g.restore(); };
     at(() => { g.globalAlpha = seen; g.imageSmoothingQuality = 'high'; g.drawImage(iris, -r, -r, 2 * r, 2 * r); g.fillStyle = '#060308'; g.beginPath(); g.arc(0, 0, 0.5 * r, 0, 7); g.fill(); });
     // The wall is thick: near its upper edge there is shade on whatever is behind it.
     for (const [w, a] of [[0.5, 0.2], [0.3, 0.25], [0.14, 0.3]] as const) { g.strokeStyle = `rgba(6,3,9,${a})`; g.lineWidth = w * rise; g.stroke(e.edge); }

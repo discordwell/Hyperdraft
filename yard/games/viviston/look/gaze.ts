@@ -8,8 +8,8 @@ export const atWork: { arms: readonly AtWork[] } = { arms: [] };
 
 /** The great one at the side of her head, one of those at her brow, or one that belongs to an arm (asked for so, 2026-12-23). */
 export type Kind = 'side' | 'brow' | 'arm';
-/** One of her eyes as it is now: where its iris stands behind its pane, -1 to 1 each way, and how much is seen of it, 0 a dark pane to 1. */
-export type Look = { readonly x: number; readonly y: number; readonly open: number };
+/** One of her eyes as it is now: where its iris stands behind its pane, -1 to 1 each way; how much is seen of it, 0 a dark pane to 1; and the light on it, more when it looks at what matters: the ship that strikes next, the hand that works (asked for so, 2026-12-23). */
+export type Look = { readonly x: number; readonly y: number; readonly open: number; readonly light: number };
 /** What is told with each picture. `eyes`: the middle of each pane in the window, and how wide it is there. */
 export type Now = { readonly t: number; readonly eyes: readonly (Spot & { readonly wide: number })[]; readonly sees: Sees | null; readonly pointer: Spot | null };
 
@@ -27,12 +27,14 @@ const TIRED = 20, NEXT = 4, LAST = 9;
 const BLINK = [0.13, 0.07, 0.3] as const;
 /** So far the pointer has to go to be something new, in widths of the first eye. */
 const STIRS = 0.8;
+/** The light on an iris that looks at nothing that matters: at the first glance the pane is a window. */
+const QUIET = 0.78;
 /** How much is seen of an eye that gets tired, and of one that hurts. */
 const TIRES = 0.6, NARROW = 0.42;
 /** A hand works when its palm goes faster than so many widths of an eye in a second, and for so long after. */
 const FAST = 1.5, RESTS = 0.5;
 
-type One = { x: number; y: number; open: number; aim: Spot | null; rate: number; readonly lag: number; looked: number; shown: number; wakes: number; shut: number };
+type One = { x: number; y: number; open: number; light: number; aim: Spot | null; rate: number; readonly lag: number; looked: number; shown: number; wakes: number; shut: number };
 const ease = (rate: number, dt: number): number => 1 - Math.exp(-rate * dt);
 const far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -43,7 +45,7 @@ export class Gaze {
   private watch = ''; private watches = 0; private watched: readonly (number | null)[] = [];
   private own: readonly (string | null)[] = []; private known = new Set<string>(); private palms = new Map<string, Spot>(); private works: { readonly id: string; readonly at: number } | null = null;
   /** `still`: they look, and do not glide, blink or get tired. */
-  constructor(kinds: readonly Kind[], still: boolean, chance: () => number = Math.random) { this.kinds = kinds; this.still = still; this.chance = chance; this.all = kinds.map((_, i) => ({ x: 0, y: 0, open: 1, aim: null, rate: LAZY, lag: 0.25 + ((i * 0.37) % 0.9), looked: -9, shown: -9, wakes: 0, shut: -99 })); }
+  constructor(kinds: readonly Kind[], still: boolean, chance: () => number = Math.random) { this.kinds = kinds; this.still = still; this.chance = chance; this.all = kinds.map((_, i) => ({ x: 0, y: 0, open: 1, light: QUIET, aim: null, rate: LAZY, lag: 0.25 + ((i * 0.37) % 0.9), looked: -9, shown: -9, wakes: 0, shut: -99 })); }
 
   struck(t: number, at: Spot, harm: number, eyes: readonly Spot[]): void {
     if (harm <= 0 || this.still) return; this.hurt = t; this.stirred = t; if (harm < HEAVY) return;
@@ -66,7 +68,7 @@ export class Gaze {
     // Never two at the same time, and seldom (asked for so, 2026-12-23).
     if (!still && this.died === null && t > this.blinksAt) { const awake = this.all.flatMap((e, i) => (e.open > 0.5 ? [i] : [])); this.blinksAt = t + 4 + 6 * this.chance(); if (awake.length > 0) this.blinks = { eye: awake[Math.floor(this.chance() * awake.length)]!, at: t }; }
     this.all.forEach((e, i) => {
-      const at = eyes[i]!, kind = kinds[i]!, own = kind === 'arm' ? hands[i] ?? null : null, ship = ships[this.watched[i] ?? -1];
+      const at = eyes[i]!, kind = kinds[i]!, own = kind === 'arm' ? hands[i] ?? null : null, ship = ships[this.watched[i] ?? -1], matters = this.died === null && (all !== null || (kind === 'side' && near === null && hand !== null) || (kind === 'arm' && hand !== null && this.own[i] === this.works?.id) || (kind === 'brow' && this.watched[i] === 0 && ship?.onto != null));
       const look = (to: Spot, rate: number): void => { e.aim = to; e.rate = rate; e.shown = t; }, /* what it was shown last keeps it until the pointer is news again */ idly = (): void => { if (pointer !== null && this.pointed > e.shown && (still || t - e.looked > e.lag + 0.5)) { e.looked = t; e.aim = pointer; e.rate = LAZY; } };
       if (this.died === null) {
         if (all !== null) look(all, AT_ONCE);
@@ -78,7 +80,7 @@ export class Gaze {
       if (e.aim !== null) { const d = far(e.aim, at) || 1, much = d / (d + 3 * at.wide), goes = still ? 1 : ease(e.rate, dt); e.x += (((e.aim.x - at.x) / d) * much - e.x) * goes; e.y += (((e.aim.y - at.y) / d) * much - e.y) * goes; }
       const tires = this.sleeps(i, TIRED, NEXT * kinds.length), narrow = !still && t - this.hurt < HURTS, hit = !still && t - e.shut < SHUTS;
       const shuts = hit || (kind === 'arm' && own === null) || (this.died !== null ? still || t - this.died > this.sleeps(i, 1.2, LAST - 1.2) : !still && (t < e.wakes ? e.open < 0.3 : quiet > tires)), drowsy = !still && this.died === null && quiet > tires - 3;
-      const open = shuts ? 0 : narrow ? NARROW : drowsy ? TIRES : 1; e.open += (open - e.open) * (still ? 1 : ease(hit || narrow ? 16 : open >= e.open ? 3.2 : 1.6, dt)); if (e.open < 0.012 && open === 0) e.open = 0;
+      const open = shuts ? 0 : narrow ? NARROW : drowsy ? TIRES : 1; e.light += ((matters ? 1 : QUIET) - e.light) * (still ? 1 : ease(3, dt)); e.open += (open - e.open) * (still ? 1 : ease(hit || narrow ? 16 : open >= e.open ? 3.2 : 1.6, dt)); if (e.open < 0.012 && open === 0) e.open = 0;
     });
     const b = this.blinks; if (b === null) return this.all;
     const age = t - b.at, [goes, stays, comes] = BLINK; if (age >= goes + stays + comes) { this.blinks = null; return this.all; }
