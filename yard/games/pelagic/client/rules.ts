@@ -5,8 +5,12 @@
 import { p } from "../skin/palette.ts";
 
 const PAGE = `[data-region="wiki"] > [role="dialog"]`;
-/** A card with its face; one that is only named, under SEE, is a button as every other page there. */
-const FACED = `[data-wiki-link]:has([data-card])`;
+/**
+ * A card with its face, which has its name as a label; one that is only named, under SEE, is a button as every other page
+ * there. Asked of the link itself, and not `:has([data-card])`: with that every card that came anywhere had its whole page
+ * styled anew (test/raised.test.tsx).
+ */
+const FACED = `[data-wiki-link^="c:"][aria-label]`;
 const LINK = `${PAGE} [data-wiki-body] ${FACED}`;
 /** A card's words where cards are listed, in px, on a phone too (the owner, 2026-12-23: read without pointing). */
 const WORDS = 16;
