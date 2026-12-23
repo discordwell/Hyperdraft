@@ -151,8 +151,8 @@ const STATES: GlyphSet = {
   openDoor: { svg: line(ARCH, 2.6) + cut("M12 7.4L17.2 13.4H14V22.6H10V13.4H6.8Z"), title: "Open" },
   // Her health, and the line it must not be under.
   line: { svg: cut("M12 5.2C13.6 2.2 16.8 1.4 19.4 2.8C21.8 4.1 22.6 6.9 21.9 9.4H18.9C19.5 7.6 19.2 6 17.9 5.3C15.8 4.2 13.7 5.6 12 9.4C10.3 5.6 8.2 4.2 6.1 5.3C4.8 6 4.5 7.6 5.1 9.4H2.1C1.4 6.9 2.2 4.1 4.6 2.8C7.2 1.4 10.4 2.2 12 5.2ZM0.6 11H23.4V13.4H0.6ZM3.8 15H20.2L12 23.2Z"), title: "Dead under" },
-  // The bag, and what comes at it.
-  angered: { svg: cut("M14.6 7L12.8 2H20.4L18.6 7C21.8 9.2 23.2 12.4 23.2 15.8C23.2 20.2 20.6 22.2 16.6 22.2C13.6 22.2 11.4 21 10.5 18.6L14.4 15.6L10.6 12.4C11.2 10.2 12.6 8.4 14.6 7ZM0.8 13.8H6.6V10.6L12 15.6L6.6 20.6V17.4H0.8Z"), title: "Hits on the Sac" },
+  // The bag, gone off.
+  bursts: { svg: cut("M14.2 9.6L12.8 5.4H18.6L17.4 9.6C19.8 11.2 21 13.4 21 15.8C21 19 19 20.6 15.8 20.6S10.6 19 10.6 15.8C10.6 13.4 11.8 11.2 14.2 9.6ZM15.8 12L14.8 14.4L12.4 14.6L14.2 16.2L13.6 18.6L15.8 17.2L18 18.6L17.4 16.2L19.2 14.6L16.8 14.4Z") + line("M9 8.4L4.4 4.6M8 14.8H1.6M9 20L4.6 22.8M20.6 6.8L23 3.8M15.6 3.8V0.8", 2), title: "Bursts" },
   // A card bitten; a card whole.
   hungry: { svg: cut("M4 1.6H10.8C10.4 4 12 5.8 14 5.6C13.8 7.8 15.6 9.4 17.4 9C17.6 10.6 18.6 11.4 20 11.4V22.4H4Z"), title: "Tastes the next card" },
   fed: { svg: cut("M4 1.6H20V22.4H4ZM6.6 12.4L10.8 17L17.6 8.6L15.4 6.8L10.6 12.8L8.6 10.6Z"), title: "Has had its taste" },
@@ -197,7 +197,7 @@ const WAITS: GlyphSet = {
 
 /** The same thing done or standing, by another name: the state is its rule's own number. */
 const SAME: Readonly<Record<string, string>> = {
-  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext",
+  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice",
 };
 const ALL: GlyphSet = { ...RULES, ...STATES, ...WAITS };
 /** Each mark there is, once (tools/outlines.mjs --marks). */

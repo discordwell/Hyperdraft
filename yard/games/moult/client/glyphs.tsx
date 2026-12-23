@@ -5,6 +5,7 @@
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { inManner } from "./signs/signs.ts";
 import { TRAIT_MARKS } from "./stage/marks.ts";
 
 const cut = (...d: string[]): string => `<path d="${d.join("")}" fill="currentColor" fill-rule="evenodd"/>`;
@@ -100,8 +101,8 @@ const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", 
 const DONE: GlyphSet = { ...TRAIT_MARKS, ...MOVES };
 const ALL: GlyphSet = { ...DONE, ...Object.fromEntries(Object.entries(DOING).map(([k, of]) => [k, DONE[of]!])), ...Object.fromEntries(Object.entries(ALSO).map(([k, of]) => [k, DRAWN[of]!])), ...DRAWN };
 
-/** The glyphs, each status's under the name the game gives it. */
-export const glyphs: GlyphSet = { ...ALL, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (ALL[d.id] === undefined ? [] : [[d.id, { ...ALL[d.id]!, title: d.name }]]))) };
+/** The glyphs, each status's under the name the game gives it, in the hand the page is made in. */
+export const glyphs: GlyphSet = inManner({ ...ALL, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (ALL[d.id] === undefined ? [] : [[d.id, { ...ALL[d.id]!, title: d.name }]]))) });
 
 /** The glyph of a word of a module's: its own, else its module's, else the plain mark. */
 export const wordGlyph = (word: string, module: string): string => (word in glyphs ? word : module in glyphs ? module : "act");
