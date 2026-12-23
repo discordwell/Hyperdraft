@@ -15,17 +15,15 @@ import { faceOf, linesOf, saysAt } from "./face.ts";
 import type { Written } from "./fit.ts";
 import { SLIM, letters } from "./fit.ts";
 import { reaching } from "./her-layer.tsx";
-import { Box, Figure } from "./marks.tsx";
+import { Figure } from "./marks.tsx";
 import { pace } from "./move/pace.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Props } from "./parts.tsx";
 import { Choice, Go, Lines, Page, isPhone, overhead } from "./parts.tsx";
 import type { Will } from "./point.ts";
+import { Price } from "./short.tsx";
 import { sound } from "./sound/mouth.ts";
 import { PORT, WHY } from "./words.ts";
-
-/** What it costs, on the plate with the seller's name: the very containers it takes, which are the last in her racks. */
-const Price = ({ n, have, racks, size }: { readonly n: number; readonly have: number; readonly racks: number; readonly size: number }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} racks={racks} size={size} />)}</span></span>;
 
 /** Something to be had that is no part of the ship, laid out like a part. */
 function Deed({ id, picture, figure, name, w, h, says, phone, children }: { readonly id: string; /** Its words, a piece for each line they begin, where they can be long: the letters are then as small as they need. */ readonly says?: readonly string[]; /** On a phone. */ readonly phone: boolean; /** A picture that fills its side of the card, as a part's does. */ readonly picture?: string | null; /** Or somebody, who stands narrow on the card and leaves the room to the words: what they ask for stands beside what they do, however small the page (2026-12-23). */ readonly figure?: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {

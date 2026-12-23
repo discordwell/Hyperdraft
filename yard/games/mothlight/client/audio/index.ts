@@ -4,9 +4,9 @@
 import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
-import { wornBy } from "../skin/tells.ts";
 import { weightOf } from "../table.tsx";
-import { beats, heartHeard } from "./hurt.ts";
+import { fails, wingsHeard } from "./hurt.ts";
+import { GAIN } from "./mix.ts";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
 
@@ -19,13 +19,12 @@ function keeperPart(obs: MothObs): number | null {
 /**
  * What a fight without a keeper has of its act's tune (tune.ts): a hard one the pulse as well; the others come in at its
  * beginning or its middle, by their name, so a fight sounds the same after a reload and seldom opens as the last one did.
- * Where Pip's heart is heard (hurt.ts) the pulse gives way to it: two slow beats out of step are a muddle.
  */
 type Way = "hard" | "whole" | "half";
 function wayIn(obs: MothObs): Way | null {
   if (obs.screen.view !== "encounter") return null;
   const { id } = obs.screen.case, tier = game.content.cases[id]?.tier;
-  return tier === "boss" ? null : tier === "elite" ? (wornBy(obs.run.hp, obs.run.maxHp) === 2 ? "whole" : "hard") : [...id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 0 ? "whole" : "half";
+  return tier === "boss" ? null : tier === "elite" ? "hard" : [...id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 0 ? "whole" : "half";
 }
 
 const actOf = (act: number | null) => (act === 2 ? 2 : act === 3 ? 3 : 1);
@@ -40,7 +39,8 @@ const isControl = (id: string): boolean => /^[a-z][a-z0-9-]*$/.test(id) && id !=
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
   beds: BEDS,
-  mix: { crossfadeMs: 2200, groundUnder: 5, ringOn: true },
+  mix: { gain: GAIN, crossfadeMs: 2200, groundUnder: 5, ringOn: true },
+  blow: { sound: "blow.first" },
   early: true,
   at: (obs) => {
     const part = keeperPart(obs);
@@ -75,10 +75,11 @@ export const audio: GameAudio<Shape> = {
     const n = actOf(at.act);
     return [`sea.${n}`, ...(n === 2 ? ["hymn"] : []), `tune.${n}`, `tune.${n}.half`, "cove", "near", `hard.${n}`, `keeper.${n}`, `keeper.${n}.late`];
   },
-  // Called at every change of the page. The page's loops stand down for nothing here; it is the heart that is told.
+  // Called at every change of the page, so Pip's wings are told here too (hurt.ts). The music sinks as Pip comes to the
+  // beacon, and the sea is back as its keeper is up.
   hush: (page, obs, model) => {
-    beats(model !== null && heartHeard(page, obs, model.view), model?.shell.settings ?? null);
-    return 0;
+    fails(model !== null && wingsHeard(page, obs, model.view), model?.shell.settings ?? null);
+    return model?.comes?.hides === true && model.comes.who.length === 0 ? 22 : 0;
   },
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
@@ -87,12 +88,17 @@ export const audio: GameAudio<Shape> = {
     switch (what) {
       case "over":
         return { sound: on.kind === "card" ? "touch.card" : "touch.over" };
+      case "down":
+        return null;
       case "press":
         return on.kind === "control" && isControl(on.id) ? { sound: "touch.press" } : null;
       case "lift":
         return { sound: "touch.lift" };
       case "back":
-        return { sound: "card.drop" };
+        // The sounds' own lamp in the lamp room is heard at each notch as loud as it is turned (lamp-room.tsx).
+        if (on.kind === "control" && on.id === "wick") return { sound: "touch.press" };
+        // In the lesson Pip's lantern goes out, and is lit again (lesson/page.tsx).
+        return { sound: on.kind === "control" && on.id === "lesson-out" ? "lantern.out" : on.kind === "control" && on.id === "lesson-lit" ? "lantern.carried" : "card.drop" };
       case "refused":
         return { sound: "touch.no" };
     }

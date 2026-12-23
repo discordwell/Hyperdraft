@@ -49,8 +49,8 @@ export type Hull = {
   readonly blow?: Doing | null;
   /** What it takes something with, on its way there and back. */
   readonly takes?: Taking | null;
-  /** What it shoots out to strike a hand aside: where to, and how far of the way that is. */
-  readonly knocks?: { readonly to: Spot; readonly out: number } | null;
+  /** It strikes a hand of hers aside: at which place, and since when, s. */
+  readonly knocks?: { readonly to: Spot; readonly t: number } | null;
   /** It has something of ours, or a hand of hers. */
   readonly has?: boolean;
   /** The last thing of ours it took, for a ship that is painted with it: how it is drawn round its middle, in points of the page, as large as it hangs at her ribs; `wreck`: it is what is left of a ship of that kind. */
@@ -76,12 +76,16 @@ export type Hulls = {
   gun(id: string): Spot | null;
   /** The painted ship of this kind, for its shadow; null: there is none. */
   outline?(kind: string): HTMLImageElement | null;
+  /** Draws what this ship strikes a hand aside with, over that hand; false: the board does. */
+  shoots?(id: string, over: CanvasRenderingContext2D): boolean;
   /** How a kind moves that is painted striking; null: its weapon is drawn by the board. */
   way?(kind: string): Way | null;
   /** A ship that strikes lies over that place in the last picture, or one is out beside which nothing is read; `but`: whoever has its hand on that one, it stays. */
   hides?(at: Spot, but: string | null): boolean;
   /** Whether the picture of this kind is there, so that a ship of it is seen. Without this, it is taken to be. */
   there?(kind: string): boolean;
+  /** How long its picture is, in radii of the ship. Without this, as long as the plain one. */
+  long?(kind: string): number;
   size(w: number, h: number, dpr: number): void;
   dispose(): void;
 };

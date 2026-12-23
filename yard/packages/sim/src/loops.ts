@@ -265,7 +265,8 @@ export type FoundLoop = { readonly key: string; readonly set: LoopSet; readonly 
 /** Random thin decks from every playable card and relic; each that loops is minimized, and loops are returned once each by key. */
 export function findLoops(game: Game, s: SearchOptions, o: ProbeOptions): FoundLoop[] {
   const r = rand(s.seed);
-  const cards = Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => c.id);
+  // A favor card lies apart from the deck and is gone once used (content.ts `favor`), so a deck that holds one is no deck of the game (Moult's jars, 2026-12-23).
+  const cards = Object.values(game.content.cards).filter((c) => c.type !== "junk" && c.favor !== true).map((c) => c.id);
   const relics = Object.values(game.content.relics).map((x) => x.id);
   const found = new Map<string, FoundLoop>();
   for (let i = 0; i < s.trials; i++) {

@@ -10,8 +10,8 @@ test("nothing is heard twice alike in a row: another speed each time, or another
     const asked = (i: number): number => 0.9 + 0.001 * i, speeds = Array.from({ length: 200 }, (_, i) => varied(id, asked(i), i * 1000, i * 1000));
     return speeds.some((rate, i) => Math.abs(rate / asked(i) - 1) > 0.0501 || (i > 0 && Math.abs(rate / speeds[i - 1]! - 1) < 0.02));
   });
-  // The last ship is met once in a run.
-  expect(twice).toEqual(["absolute"]);
+  // The last ship is met once in a run, and she dies once.
+  expect(twice).toEqual(["drifts", "absolute"]);
 });
 test("two that are said in one moment are one sound, and one that comes before another already planned is not", () => {
   const first = varied("through", 1, 0, 1e6);

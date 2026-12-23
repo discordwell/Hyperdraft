@@ -21,6 +21,7 @@ import { MARKS } from "../mechanics/cage/words.ts";
 import type { Trophies } from "../mechanics/types.ts";
 import { art, look, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
+import { numbers } from "./numbers.tsx";
 import { cues } from "./beats.tsx";
 import { HYPE_INTO } from "./cage.tsx";
 import { UprightCover } from "./cover.tsx";
@@ -47,6 +48,7 @@ import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
 import { turn } from "./turns.ts";
 import { wearTurns } from "./skin/turns.ts";
+import { wearWords } from "./skin/words.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
@@ -208,6 +210,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   // The game's sound (audio.ts; L47, LN202): its synthesized effects, a bed under every page, and the rules that choose them.
   audio,
+  // The numbers of a blow, as large as it is and there to be read (numbers.tsx; 2026-12-23).
+  numbers,
   hooks: null,
   // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears,
   // and says where the kept cards go.
@@ -233,7 +237,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
  */
 export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
 
-// The page's own sheet for how one page becomes the next; a test draws no page.
-if (typeof document !== "undefined") wearTurns(document);
+// The page's own sheets, for how one page becomes the next and for the words that matter; a test draws no page.
+if (typeof document !== "undefined") {
+  wearTurns(document);
+  wearWords(document);
+}
 
 export default defineGame<Shape>(clientWith(DRESS));

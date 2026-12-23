@@ -448,15 +448,13 @@ describe("the drawings made in code", () => {
     expect(ids.filter((id) => KEPT.includes(`relic.${id}`) === false && draw(art.standIn(`relic/${id}`), 96, 96) === cup)).toEqual([]);
   });
 
-  // The story's own pictures stand on paintings, and draw in the paintings' inks.
+  // The story's own pictures stand on paintings, and draw in the paintings' inks. So do the cage, the cells and his
+  // camera, which stand in the painted room among the cast.
   it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
     const drawn: string[] = [
       ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", ...ROLES.map((r) => ART.fallen(r))].map((k) => art.standIn(k)(STAND_IN_BOX)),
       ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.plan(2), ART.plan(3), ART.face, ART.endCard, ART.reading, ART.together, "scene/a1-late", "scene/a2-late", "scene/a3-boss", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
-      draw(look.cage, 300, 260),
-      draw(look.cell, 160, 220),
       draw(look.tally(12), 120, 40),
-      draw(look.camera, 120, 88),
       (stage.backdrop("bg/nowhere/known") as { drawn: Drawn }).drawn({ w: 1024, h: 420 }),
     ];
     // The Doorman is drawn in the paintings' own inks, to stand among the painted.
@@ -489,14 +487,16 @@ describe("the drawings made in code", () => {
     expect(shut).toContain('width="160" height="220"');
     expect(open).toContain('data-cage="open"');
     expect(shut).not.toContain('data-cage="open"');
-    for (const s of [open, shut]) {
-      expect(s.split(`fill="${PALETTE.steel}"`).length - 1).toBeGreaterThanOrEqual(5);
-      expect(s).toContain(PALETTE.pink);
+    // One highlight runs down each upright: four bars, and the gate's own two beside them on the open cage alone.
+    const uprights = (s: string): number => s.split('stroke="#ffffff"').length - 1;
+    expect([uprights(shut), uprights(open), uprights(look.cage({ w: 300, h: 260 }, { bow: 0, gate: null }))]).toEqual([4, 6, 4]);
+    for (const s of [open, shut, draw(look.gate, 80, 220)]) {
       expect(s).not.toMatch(/<pattern\b/);
+      // Steel in a room whose cast has no ink line, lit by the room it stands in.
+      expect(s).not.toContain(PALETTE.ink);
+      expect(s).toContain("var(--lamp");
     }
-    // The gate: a leaf swung open beside the bars, in the steel's dark, on the open cage alone.
-    const dark = (s: string): number => s.split(`fill="${PALETTE.steelDark}"`).length - 1;
-    expect(dark(open)).toBe(dark(shut) + 1);
+    for (const s of [open, shut]) expect(s).toContain(PALETTE.pink);
   });
 
   // LN21 to LN23, B5.27: the plan under the map is the Site's drawing, and its margin numbers the rows the map draws.

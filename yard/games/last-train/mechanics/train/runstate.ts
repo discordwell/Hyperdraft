@@ -48,8 +48,10 @@ import { berthWorth } from "./worth.ts";
 /** The train's acts in the chart's row scenes, by name (content/map.ts; core `RowScene.does`). */
 export const TRAIN_ACTS = { backCar: "back-car", buck: "buck" } as const;
 
-/** The commons Buck may hold out at the first switch, one from each row: what hits, what grows or goes off, what feeds or guards. */
-export const BUCKS_CARDS: readonly (readonly CardKey[])[] = [["trip_hammer", "rivet_gun"], ["cowhand", "powder_car"], ["mail_car", "hot_box", "cowcatcher"]];
+/** The commons Buck may hold out at the first switch, one from each row: what hits, what grows or goes off, what guards.
+ *  Each does something by itself in a bare deck, laid or played (2026-12-23, 65 fights of Act 1 for each: Mail Car and
+ *  Hot Box were worse there than no card). */
+export const BUCKS_CARDS: readonly (readonly CardKey[])[] = [["trip_hammer", "rivet_gun"], ["cowhand", "powder_car"], ["graze", "cowcatcher"]];
 
 /** Where the Berth's card rides, as the run's state and the payloads name it: "berth_2" is carriage 2. */
 const ON = "berth_";
@@ -216,6 +218,8 @@ function answerBuck(sim: Sim, r: TrainRun, key: string): TrainRun {
 export const trainHub: HubActs<TrainRun> = {
   menu: (game, run, r, at?: HubAt): readonly HubOffer[] => {
     if (r?.gift !== undefined && (at === undefined || at.screen === "board")) return buckOffers(game, run, r.gift);
+    // Fittings take the whole page to choose from, and the chart after them asks for the Berth's card.
+    if (at?.screen === "reward" && at.choice !== undefined && at.choice !== "card") return [];
     return berthOffers(game, run, r);
   },
   apply: (sim, r, payload) => {

@@ -1,3 +1,4 @@
+import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { LayoutInput, Stand } from "./table.tsx";
 import { roomDoorAt } from "./room-door.ts";
 import { thingFigure } from "./shape.tsx";
@@ -108,7 +109,7 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   };
   const { last } = rowRoom(i);
   const door = i.roomDoor === undefined ? null : roomDoorAt({ right, top, ground, heroH, reach: i.roomDoor });
-  if (last === null) return { row: i.roster, from: left, to: right, spots, ceiling: top, door };
+  if (last === null) return { row: i.roster, from: left, to: right, spots, cell: 0, ceiling: top, door };
   const portal = placed(i, "back"), terminal = placed(i, "front"), part = last === "part", script = part || last === "script";
   const w = right - left, h = ground - top;
   const width = (uid: number) => 2 * Math.max(.3, i.sizes.get(uid)?.reach ?? .5);
@@ -139,7 +140,10 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   // On the shortest phones put the cells just behind the desk, clear of the attack chips.
   const short = h < 145;
   const celled = (uid: number) => Math.max(.9, width(uid) + .15);
-  const bank = !script ? Math.max(past.length * tap, Math.min(w * .34, past.reduce((sum, uid) => sum + celled(uid), 0) * h * .23)) : short && terminal !== undefined ? right - edge : w * .54;
+  // On a phone the lines keep a finger's width first, in two rows where they are a crowd; the cells share what is left.
+  const beside = tap ? lineShare - tap : w * .02;
+  const most = tap ? w - Math.ceil(row.length / 2) * lineShare : w;
+  const bank = !script ? Math.min(most, Math.max(past.length * tap, Math.min(w * .34, past.reduce((sum, uid) => sum + celled(uid), 0) * h * .23))) : short && terminal !== undefined ? right - edge : w * .54;
   // They hang where they will for the rest of the fight from his first step into the room, a place kept for its part
   // (2026-12-23): they stood small on the floor until it was shut in, and were all under the ceiling in the same moment.
   const slot = bank / Math.max(1, past.length + (part ? 1 : 0));
@@ -150,12 +154,12 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   });
   const from = left;
   // The part is as tall as the room, so it stands beside the cells and not under them.
-  const to = part && !short ? right - bank : script || !past.length ? edge - (tap ? margin : 0) : right - bank - w * .02;
-  return { row, from, to, spots, ceiling: script && !part && past.length && !short ? back + h * .02 : top, door };
+  const to = part && !short ? right - bank : script || !past.length ? edge - (tap ? margin : 0) : right - bank - beside;
+  return { row, from, to, spots, cell: slot, ceiling: script && !part && past.length && !short ? back + h * .02 : top, door };
 }
 
 /**
- * The share of the open cage's box its bars stand in, from the left: its gate stands open in the rest (art.tsx
+ * The share of the open cage's box its bars stand in, from the left: its gate stands open in the rest (skin/cage.ts
  * `openCage`). What is in the cage stands between the bars. Regression (a fresh player, 2026-12-23): the huddle was laid
  * across the whole box, so with a guard in it the Clerk stood behind the open gate, outside.
  */
@@ -169,13 +173,26 @@ const CRUSH = 0.45;
 const PAIR_GAP = 0.12;
 export const SEAT = 0.4;
 
+/** The one in the cage that hangs in the gap of its open door (`LayoutInput.gap`), or null. One that pairs off stands with its pair. */
+const inGap = (i: Pick<LayoutInput, "stands" | "pairs" | "gap">): number | null =>
+  i.pairs === undefined && i.gap !== undefined && i.stands.get(i.gap) === "cage" ? i.gap : null;
+
+/** Where it hangs: off the floor at the free edge of the gate, which stands open in the last fifth of the cage and covers what is behind it. */
+export function gapStand(i: Pick<LayoutInput, "stands" | "pairs" | "gap">, cage: Rect, tall: (uid: number) => number): { readonly uid: number; readonly stand: Stand } | null {
+  const uid = inGap(i);
+  if (uid === null) return null;
+  const x = cage.x + cage.w;
+  return { uid, stand: { id: thingFigure(uid), feet: { x, y: cage.y + cage.h * 0.76 }, height: Math.min(tall(uid), cage.h * 0.62), intent: { x, y: cage.y - 6 } } };
+}
+
 /**
  * The things in the cage in the order they stand, the measure they are all shrunk by, and how far from the cage's inside
  * the middle of each is: one huddle in board order, or, where they pair off, each pair a huddle of its own in the order
  * they ran in, the one left over with room beside it. `room`: the width between the bars. `wide`: a thing's own width.
  */
-export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs">, room: number, wide: (uid: number) => number): { readonly inCage: readonly number[]; readonly fit: number; readonly x: ReadonlyMap<number, number> } {
-  const inside = i.roster.filter((uid) => i.stands.get(uid) === "cage");
+export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number): { readonly inCage: readonly number[]; readonly fit: number; readonly x: ReadonlyMap<number, number> } {
+  const outer = inGap(i);
+  const inside = i.roster.filter((uid) => i.stands.get(uid) === "cage" && uid !== outer);
   const told = (i.pairs ?? []).map((p) => ({ of: p.of.filter((uid) => inside.includes(uid)), over: p.over === true })).filter((p) => p.of.length > 0);
   const rest = inside.filter((uid) => !told.some((p) => p.of.includes(uid)));
   const groups = [...told, ...(rest.length === 0 ? [] : [{ of: rest, over: false }])];

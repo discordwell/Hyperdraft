@@ -4,7 +4,7 @@
 import type { Sound } from "./sounds.ts";
 
 /** What has notes of the song in it, which would be out of tune with the bed. */
-const TUNED: ReadonlySet<Sound> = new Set<Sound>(["letGo", "wound", "shut", "seal", "eat", "grow", "aboard", "home", "day", "word", "choice", "absolute"]);
+const TUNED: ReadonlySet<Sound> = new Set<Sound>(["letGo", "wound", "drifts", "shut", "seal", "eat", "grow", "aboard", "home", "day", "word", "choice", "absolute"]);
 /** Those, and the Court's: its one tone is the same in every sound and every bed. */
 export const steady = (id: Sound): boolean => TUNED.has(id) || id.endsWith(".court");
 

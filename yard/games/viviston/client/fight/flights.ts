@@ -15,10 +15,10 @@ const FAR = 0.45;
 type Flight = {
   readonly id: string; readonly to: string; readonly since: number; /** Seconds until it hits. */ readonly takes: number;
   readonly from: Spot; /** Where the hands lie on it, from its middle. */ readonly grips: ReadonlyMap<string, Spot>;
-  /** It flies on from what it hit before. */ readonly on: boolean; /** How far it turns over, and which way. */ readonly spin: number; /** Somebody has a net out for it: there it ends, and in nobody's hull. */ readonly net: (() => Spot) | null; at: Spot; v: Spot; hit: boolean;
+  /** It flies on from what it hit before. */ readonly on: boolean; /** What it takes off the hull it hits. */ readonly harm: number; /** How far it turns over, and which way. */ readonly spin: number; /** Somebody has a net out for it: there it ends, and in nobody's hull. */ readonly net: (() => Spot) | null; at: Spot; v: Spot; hit: boolean;
 };
 /** Something that hits, or comes off what it hit: what, whom, and the way it came, one long. */
-export type Hit = { readonly id: string; readonly to: string; readonly way: Spot; /** It was caught in a net. */ readonly kept: boolean };
+export type Hit = { readonly id: string; readonly to: string; readonly way: Spot; readonly harm: number; /** It was caught in a net. */ readonly kept: boolean };
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 const up = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
 /** The way from where it hangs to the hit: ever faster in the hands, and as fast as that when they have let go. */
@@ -26,7 +26,7 @@ const flown = (t: number): number => { const swing = LETS - HUNG, whole = swing 
 
 export class Flights {
   private readonly all = new Map<string, Flight>();
-  add(id: string, to: string, from: Spot, grips: ReadonlyMap<string, Spot>, now: number, takes: number, spin: number, net: (() => Spot) | null = null): void { this.all.set(id, { id, to, since: now, takes, from, grips, on: this.all.has(id), spin, net, at: from, v: { x: 0, y: 0 }, hit: false }); }
+  add(id: string, to: string, from: Spot, grips: ReadonlyMap<string, Spot>, now: number, takes: number, spin: number, harm: number, net: (() => Spot) | null = null): void { this.all.set(id, { id, to, since: now, takes, from, grips, on: this.all.has(id), harm, spin, net, at: from, v: { x: 0, y: 0 }, hit: false }); }
   has(id: string): boolean { return this.all.has(id); }
   /**
    * Everything that is on its way, one picture on: what hits now, and what comes off again. `hits`: how far from the middle of what it is thrown at it is
@@ -35,7 +35,7 @@ export class Flights {
   go(now: number, dt: number, place: (id: string) => Spot, hits: (id: string, to: string) => number, far: number, still: boolean): { readonly hit: readonly Hit[]; readonly off: readonly Hit[] } {
     const hit: Hit[] = [], off: Hit[] = [];
     for (const f of this.all.values()) {
-      const t = (now - f.since) / f.takes, p = f.net?.() ?? place(f.to), dx = f.from.x - p.x, dy = f.from.y - p.y, long = Math.hypot(dx, dy) || 1, one = { id: f.id, to: f.to, way: { x: -dx / long, y: -dy / long }, kept: f.net !== null };
+      const t = (now - f.since) / f.takes, p = f.net?.() ?? place(f.to), dx = f.from.x - p.x, dy = f.from.y - p.y, long = Math.hypot(dx, dy) || 1, one = { id: f.id, to: f.to, harm: f.harm, way: { x: -dx / long, y: -dy / long }, kept: f.net !== null };
       if (now - f.since > f.takes + STANDS) { this.all.delete(f.id); off.push(one); continue; }
       const near = f.net !== null ? 0 : hits(f.id, f.to), end = { x: p.x + (dx / long) * near, y: p.y + (dy / long) * near }, back = f.on ? 0 : up(0, BACK, t) * far * Math.min(1, f.takes / FAR), hangs = { x: f.from.x + (dx / long) * back, y: f.from.y + (dy / long) * back };
       const on = still ? Number(t >= 1) : clamp(f.on ? t : flown(t)), at = { x: hangs.x + (end.x - hangs.x) * on, y: hangs.y + (end.y - hangs.y) * on };

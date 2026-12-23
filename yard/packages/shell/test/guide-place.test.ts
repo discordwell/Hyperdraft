@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { placeTip } from "../src/ui/Tip.tsx";
-import { guidePlace } from "../src/wiki/Tutorial.tsx";
+import { guidePlace, waitsFor } from "../src/wiki/Tutorial.tsx";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -84,5 +84,15 @@ describe("the guide's place", () => {
     const p = guidePlace(whole, { w: 356, h: 64 }, { x: 288, y: 18, w: 68, h: 28 }, table, [whole, line, end]);
     expect(p.y + 64).toBeLessThanOrEqual(line.y);
     expect(Math.abs(p.x + 178 - (whole.x + whole.w / 2))).toBeLessThan(40);
+  });
+
+  it("stands where it is while cards in the air make another place the best one for a moment, and goes there once it stays the best", () => {
+    let w = waitsFor(null, { x: 342, y: 750 }, 0);
+    for (const [x, y, now] of [[241, 750, 250], [143, 808, 350], [143, 808, 600]] as const) {
+      expect(w).not.toBeNull();
+      w = waitsFor(w, { x, y }, now);
+    }
+    expect(w).not.toBeNull();
+    expect(waitsFor(w, { x: 143, y: 808 }, 700)).toBeNull();
   });
 });

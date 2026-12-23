@@ -1,7 +1,8 @@
 // The hand that paints the places: the strokes the walls (world.ts) and the things that stand before them
 // (low-security.tsx, machine.tsx) are made of, and the places' inks. Plain 2D canvas, no three.
 
-import { CONTAINMENT, shades } from "./drawn-room.ts";
+import type { CSSProperties } from "react";
+import { CONTAINMENT, LAMPS, shades } from "./drawn-room.ts";
 
 export type Pen = CanvasRenderingContext2D;
 export type Inks = { readonly deep: string; readonly steel: string; readonly light: string; readonly signal: string };
@@ -29,6 +30,9 @@ export function floorOf(backdrop: string): { readonly near: string; readonly far
   const { deep, light } = backdrop === CONTAINMENT ? { deep: shades["floor"]!.at(-1) as string, light: shades["tile"]![4] as string } : placeInks(backdrop);
   return { near: `color-mix(in srgb, ${deep} 94%, ${light})`, far: `color-mix(in srgb, ${deep} 60%, #000)` };
 }
+
+/** What steel drawn over a room takes that room's light from (cage.ts): set on the page the room is behind. */
+export const litBy = (backdrop: string): CSSProperties => ({ ["--lamp" as string]: backdrop === CONTAINMENT ? LAMPS : placeInks(backdrop).light });
 
 export function brush(paint: Pen, inks: Inks) {
   const { deep, signal } = inks;

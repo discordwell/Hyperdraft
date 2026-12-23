@@ -17,6 +17,7 @@ export const meets = (f: Pick<Fight, "rank" | "turn" | "arms">): boolean => f.ra
 export type Ev = {
   readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number;
   readonly wreck?: string | null; readonly kind?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number;
+  /** A squeeze: what each hand gives to it, one after the other; null: no hand's. */ readonly hands?: readonly (readonly [string | null, number])[];
 };
 export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
 

@@ -1,6 +1,7 @@
 // The ships of the Melk, painted from the side, bow to the left and down: which is which is in ships.ts. The drawing of all ships goes on keeping its books (shields, shots), but does not show these.
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Hull, Hulls } from '../client/fight/hulls-types.ts';
+import { reaches } from '../client/fight/quill.ts';
 import { clamp, hash, picture, url } from './art.ts';
 import { leftOf, paintShip, paintWreck, type Stands, turnedBy } from './hull.ts';
 import { type Parting, parts, SINKS } from './parting.ts';
@@ -9,7 +10,7 @@ import { forPage, isBeaten, isPainted, type P, PICTURES, type Ship, shipOf } fro
 /** The pictures of the ship that will be met as the `n`th of its fight, one over the other, for where it is shown small; null for one that is not painted in this look. */
 export const smallShip = (kind: string, n: number): readonly string[] | null => { const s = shipOf(kind, n); return s === null ? null : forPage(s).toReversed().map(url); };
 /** How the bow hangs by itself. How large what is left of a ship is, against the ship: all of it crushed, or its bow alone. */
-const TURN = -0.24, CRUSHED = 0.64, BOW = 0.86, RAKE = 0.62, /** Seconds in which a ship comes out of another one. */ OUT = 0.6;
+const TURN = -0.24, CRUSHED = 0.64, BOW = 0.86, RAKE = 0.62, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
 const soft = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
 
 export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<Hulls> {
@@ -50,7 +51,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     for (let i = 0; i < 14; i++) { const a = way + (rnd(i) - 0.5) * 1.3, far = (10 + 60 * rnd(i + 40) ** 2) * how * z, was = far * (0.35 + 0.4 * rnd(i + 80)); g.strokeStyle = i % 3 === 0 ? '#fff0d8' : i % 3 === 1 ? '#ffab6b' : '#e8c3b8'; g.lineWidth = how * z * (0.8 + 1.5 * rnd(i + 160)); g.beginPath(); g.moveTo(Math.cos(a) * was, Math.sin(a) * was); g.lineTo(Math.cos(a) * far, Math.sin(a) * far); g.stroke(); }
   }
   function draw(q: Hull, now: number, calm: boolean): void {
-    const s = ship(q), comes = calm ? 1 : clamp((now - (since.get(q.id)?.t ?? -9)) / OUT), large = (q.blow?.p.large ?? 1) * (0.3 + 0.7 * soft(0, 1, comes)), /* a great one hangs half in the dark, and comes out of it as it comes in or strikes */ dark = s.great === undefined ? (q.blow?.p.dark ?? 0) : s.great.dark + (0.97 - s.great.dark) * soft(0, 0.42, q.far ?? 0) - 0.42 * soft(1, 1.14, large), knocks = s.great === undefined || (q.knocks?.out ?? 0) < 0.02 ? null : q.knocks!, k = size(q) * large, tip = put(q, s.bow), hold = near.get(q.id) ?? 0, open = jaws.get(q.id) ?? 0, shy = calm ? 0 : hold * 1.6 * Math.sin(now * 31 + q.r), buckled = 0.09 * hold + 0.10 * clamp(q.squeezed ?? 0), thin = 1 - 0.22 * clamp(q.squeezed ?? 0);
+    const s = ship(q), comes = calm ? 1 : clamp((now - (since.get(q.id)?.t ?? -9)) / OUT), large = (q.blow?.p.large ?? 1) * (0.3 + 0.7 * soft(0, 1, comes)), /* a great one hangs half in the dark, and comes out of it as it comes in or strikes */ dark = s.great === undefined ? (q.blow?.p.dark ?? 0) : s.great.dark + (0.97 - s.great.dark) * soft(0, 0.42, q.far ?? 0) - 0.42 * soft(1, 1.14, large), k = size(q) * large, tip = put(q, s.bow), hold = near.get(q.id) ?? 0, open = jaws.get(q.id) ?? 0, shy = calm ? 0 : hold * 1.6 * Math.sin(now * 31 + q.r), buckled = 0.09 * hold + 0.10 * clamp(q.squeezed ?? 0), thin = 1 - 0.22 * clamp(q.squeezed ?? 0);
     g.setTransform(d, 0, 0, d, (tip.x + shy) * d, tip.y * d); g.rotate(turned(q)); g.scale(k, k * thin); g.translate(-s.bow[0], -s.bow[1]); g.globalAlpha = q.alpha;
     // Its way is seen behind it: thin violet, and a small hard fire.
     const clear = q.free === undefined ? Infinity : (q.free - 6) / k / Math.cos(turned(q)) + s.mid[0], fire = art('fire');
@@ -58,7 +59,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     if (hold < 0.9 && (dark < 0.02 || s.great !== undefined)) for (const [x, y, high] of s.fires) { const long = Math.min((620 * s.w) / 1185, clear - x - high); if (long < high) continue; const way = g.createLinearGradient(x + high, 0, x + high + long, 0), half = high / 9; way.addColorStop(0, `rgba(150,96,160,${0.55 * (1 - hold)})`); way.addColorStop(1, 'rgba(110,60,130,0)'); g.fillStyle = way; g.beginPath(); g.moveTo(x + 0.7 * high, y - half); g.lineTo(x + high + long, y - 1); g.lineTo(x + high + long, y + 1); g.lineTo(x + 0.7 * high, y + half); g.fill(); }
     if (dark < 0.02 || s.great !== undefined) s.fires.forEach(([x, y, high], i) => { const f = (calm ? 1 : 0.9 + 0.16 * Math.sin(now * 23 + i * 2 + s.w) + 0.10 * Math.sin(now * 41 + i)) * (hold < 0.5 ? 1 : /* in her hand it only coughs now and then */ calm ? 0 : clamp(Math.sin(now * 3.1 + i * 2.3) * Math.sin(now * 17 + i) * 2 - 0.9) * 0.6); if (f > 0.03) g.drawImage(fire, x - high / 6, y - high / 2, (fire.width * 0.95 * f * high) / 60, high); });
     g.filter = q.lit > 0.02 || q.shake > 0.02 ? `brightness(${(1 + 0.18 * q.lit + 0.45 * q.shake).toFixed(2)})` : 'none';
-    if (knocks !== null) shoots(s, s.great!, own(q, knocks.to), knocks.out);
+    if (s.great !== undefined && q.knocks != null) tine(g, s.great, own(q, q.knocks.to), q.knocks.t);
     const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, buckled, burst: hold > 0.05 ? clamp(s.great === undefined ? hold * 1.6 : 0.8 * (hold - 0.4) / 0.3) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), grown: q.how ?? 0, dark, dusk: s.great === undefined ? 0 : 0.30 * (1 - soft(1, 1.14, large)), white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
     if (s.great !== undefined && !calm) for (const { t, from } of since.values()) if (from !== null) gate(s.great.gate, (now - t) / OUT);
     g.filter = 'none'; if (bite > 0.02 && q.blow != null && !calm) flecks(q.blow.to, bite, s.made.t === 'row' ? 0.25 : -Math.PI / 2, now, q.r / 80);
@@ -71,10 +72,10 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     const p = own(q, at), m = 14 / size(q), sent = out(q); if (s.great !== undefined) return p[0] > -m && p[0] < s.w && p[1] < s.mid[1] + 0.55 * s.thick + m && p[1] > (p[0] < 380 ? 100 : 0); if (p[0] > s.bow[0] - m && p[0] < s.w && Math.abs(p[1] - s.mid[1]) < s.thick / 2 + m) return true; if (sent === null || s.made.t !== 'tool') return false;
     const [far, r]: readonly [P, number] = s.made.line === null ? [[sent.at[0] + FLIES * Math.cos(sent.turn), sent.at[1] + FLIES * Math.sin(sent.turn)], 50] : [s.made.strands[0]?.[0] ?? s.bow, 26]; return off(p, sent.at, far) < r + m || (s.made.line !== null && Math.hypot(p[0] - sent.at[0], p[1] - sent.at[1]) < (s.made.grows === true ? 200 : 100) + m);
   }
-  /** One tine shoots out from under its bow on a bar of plain steel. */
-  function shoots(s: Ship, { tine, root: [x, y] }: NonNullable<Ship['great']>, [tx, ty]: P, far: number): void {
-    const im = art(tine), long = Math.hypot(tx - x, ty - y) * far, k = 1.25; g.save(); g.translate(x + (tx - x) * far, y + (ty - y) * far); g.rotate(Math.atan2(y - ty, x - tx)); g.scale(k, k);
-    for (const [at, high, colour] of [[0, 9, '#b3a59f'], [9, 9, '#8a8080'], [18, 7, '#3f3b42']] as const) { g.fillStyle = colour; g.fillRect(150, at, Math.max(0, long / k - 150), high); } g.drawImage(im, -3, -9); g.restore();
+  /** One tine shoots out from under its bow on a bar of plain steel, in from the side. */
+  function tine(c: CanvasRenderingContext2D, { tine: name, root: [x, y] }: NonNullable<Ship['great']>, [tx, ty]: P, t: number): void {
+    const im = art(name), k = 1.6, at = reaches({ x, y }, { x: tx, y: ty }, t), long = Math.hypot(at.x - x, at.y - y); if (long < 20) return; c.save(); c.translate(at.x, at.y); c.rotate(Math.atan2(y - at.y, x - at.x)); c.scale(k, k);
+    for (const [from, high, colour] of [[0, 9, '#b3a59f'], [9, 9, '#8a8080'], [18, 7, '#3f3b42']] as const) { c.fillStyle = colour; c.fillRect(150, from, Math.max(0, long / k - 150), high); } c.drawImage(im, -3, -9); c.restore();
   }
   /** Between two of its plates it stands open for a moment, where another one comes out. */
   function gate([x, y]: P, t: number): void {
@@ -116,8 +117,14 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     goesOff: (id) => leaves(id, true) !== null || (all.goesOff?.(id) ?? false),
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },
     outline: (kind) => { const s = shipOf(kind, 0), name = s === null ? undefined : forPage(s)[0]; return name === undefined ? (all.outline?.(kind) ?? null) : (had.get(name) ?? null); },
+    // Over the hand it strikes; what is still under its bow stays there.
+    shoots(id, c) {
+      const q = seen.get(id), great = q === undefined || q.wreck ? undefined : ship(q).great; if (q === undefined || great === undefined || q.knocks == null) return false; const [x, y] = great.root, tip = put(q, ship(q).bow), k = size(q);
+      c.save(); c.translate(tip.x, tip.y); c.rotate(turned(q)); c.scale(k, k); c.translate(-ship(q).bow[0], -ship(q).bow[1]); c.beginPath(); c.rect(-4000, -4000, 8000, 8000); c.arc(x, y, UNDER, 0, 7); c.clip('evenodd'); tine(c, great, own(q, q.knocks.to), q.knocks.t); c.restore(); return true;
+    },
     hides: (at, but) => [...seen.values()].some((q) => q.id !== but && !q.wreck && lies(q, at)) || (all.hides?.(at, but) ?? false),
     there: (kind) => isPainted(kind) || (all.there?.(kind) ?? true),
+    ...(all.long === undefined ? {} : { long: (kind: string) => shipOf(kind, 0)?.long.far ?? (all.long as (kind: string) => number)(kind) }),
     size(W, H, dpr) { d = Math.min(2, Math.max(1, dpr)); over.width = Math.round(W * d); over.height = Math.round(H * d); all.size(W, H, dpr); },
   };
 }

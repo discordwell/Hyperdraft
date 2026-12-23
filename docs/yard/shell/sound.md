@@ -1,7 +1,7 @@
 # Sound for a silent game
 
 A game with `audio: null` gets the shell's nine sounds and one track from these lines, once its branch holds
-`packages/shell/src/audio/shared.ts` and `tools/audio/build.ts`. Its settings then show SOUND, MUSIC and EFFECTS.
+`packages/shell/src/audio/shared.ts` and `tools/audio/build.ts`. Its settings then have the sound, and a slider for the music and one for the effects.
 `games/mothlight` is the whole example. Written here for Pelagic (`<id>` = `pelagic`). The site's build
 (`pnpm shelf:build`) makes the track and says how many of the game's tracks are in the build; a line that starts with
 `!!` names one that is not.
@@ -75,10 +75,14 @@ Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
 ## The player's own hand
 
 `GameAudio.touch(what, on)` gives a sound for what the pointer, a finger or a key does on the page: `over` (the mouse comes
-to a thing that can be pressed), `press` (a control), `lift` (a card of the hand picked up), `back` (put back, or let go over
+to a thing that can be pressed), `down` (a control goes down: with the mouse's button, or as a finger or a key presses it,
+just before `press`), `press` (a control), `lift` (a card of the hand picked up), `back` (put back, or let go over
 nothing), `refused` (pressed and cannot be, or let go where it cannot go). `on` is a control by its action's key or its
 `data-control` name, or a card by its uid and `zone`. It is read off the page's own marks, so a hand of the game's own is
 heard as the shared one is. A page with the shared sounds hears a card lifted and put back.
+
+`GameAudio.blow` is a blow of the game's own, heard as a volume is let go in the settings. Without it the shell takes what
+`beat` names for a blow of 8.
 
 A `press` is asked for before the page draws what it does, so a heavy page never holds its sound back. A drag of the game's
 own, of a thing that is no card, says what it does itself: `sayTouch("lift", { kind: "control", id: "fish:3" })` from

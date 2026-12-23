@@ -1,15 +1,12 @@
 // Everything that can be pressed answers in one way, wherever it is: a touch so soft under the pointer that one would only
-// miss it, a press that gives, and what cannot be had says so by a shake of the head and shows what is short.
+// miss it, a press that gives, and what cannot be had says what is missing (`refuse.ts`).
 
-import type { No } from "../../rules/observe.ts";
-import { pace } from "./pace.ts";
+import type { Answers } from "./refuse.ts";
+import { refuse } from "./refuse.ts";
 
 /** The pointer has to lie on a thing for so long before it is felt, and two things are never felt nearer than that: a quick sweep over many of them is silent. ms */
 const RESTS = 50, APART = 90;
-/** What a thing is short of, and where in the bar that stands. */
-const SHORT: Readonly<Partial<Record<No, "racks" | "blood">>> = { racks: "racks", containers: "racks", whole: "blood", blood: "blood" };
-
-type Says = { readonly feels: () => void; readonly lay: (how: { readonly gain: number }) => void; readonly no: () => void };
+type Says = { readonly feels: () => void; readonly lay: (how: { readonly gain: number }) => void } & Answers;
 let sound: Says;
 
 const button = (e: Event): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>("button:not(:disabled)") : null);
@@ -37,19 +34,9 @@ function over(e: PointerEvent): void {
   touches(el, moved && e.pointerType === "mouse", () => { if (el?.isConnected === true) sound.feels(); });
 }
 
-const SHAKE = [0, -10, 8, -4, 0].map((x) => ({ translate: `${x}px 0` }));
-const SWELL = [{ scale: 1 }, { scale: 1.16, offset: 0.35 }, { scale: 1 }];
 function refused(e: PointerEvent): void {
   const no = e.button === 0 && e.target instanceof Element ? e.target.closest<HTMLElement>('.hf-choice[data-can="false"], .hf-undo:disabled') : null;
-  if (no === null) return;
-  sound.no();
-  const duration = 300 * pace();
-  if (duration === 0) return;
-  no.animate(SHAKE, { duration, easing: "ease-in-out" });
-  const why = no.querySelector<HTMLElement>("[data-why], .hf-why");
-  why?.animate(SWELL, { duration: duration * 1.4 });
-  const short = SHORT[(no.dataset["why"] ?? "done") as No];
-  if (short !== undefined) document.querySelector(`.hf-bar [data-value-of="${short}"] > .hf-turns`)?.animate([{ scale: 1 }, { scale: 1.25, color: "#ff9384", offset: 0.35 }, { scale: 1 }], { duration: duration * 1.8 });
+  if (no !== null) refuse(no, sound);
 }
 
 /** An act of the run and a step back say their own (`sound/mouth.ts`): every other button is heard as softly as it matters. */

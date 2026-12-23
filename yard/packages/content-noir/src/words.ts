@@ -56,6 +56,7 @@ export const noirWords: Words = {
   passed: "closed",
   ruleNumbers: true,
   bossBeaten: "the act's boss case closes",
+  thrownTakenBy: "the hatchet",
   dayOff: "day off",
   daysOff: "days off",
   dayOffName: { rest: "Rest", study: "Study", fence: "Shop" },
