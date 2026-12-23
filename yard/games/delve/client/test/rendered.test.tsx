@@ -1439,7 +1439,7 @@ describe("a digging card laid on a face its tier cannot dig", () => {
     const o0 = engine.observe(s0);
     const face = o0.turn!.course.blocks.findIndex((b) => b.face);
     expect(render(s0)).toContain(html(faceWords(2)));
-    expect(faceWords(2)).toContain("if it activates at bluesilver or higher");
+    expect(faceWords(2)).toContain("if it activates at level 2 or higher");
     const s = layByName(s0, [["Pick", face]]);
     const t = engine.observe(s).turn!;
     expect(t.fires.find((f) => f.at === face)?.tier, "the Pick activates at the starter's level").toBe(1);
@@ -2083,7 +2083,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     const page = renderStore(store);
     const won = tagsWith(page, { "data-won-gold": "" }).length + (page.match(/data-won-gold="\d+"/g) ?? []).length;
     expect(won, "the fight's gold is drawn").toBeGreaterThan(0);
-    const order = (p: string) => [...p.matchAll(/data-tip="Forge ([^"]+?) to /g)].map((m) => m[1]);
+    const order = (p: string) => [...p.matchAll(/data-tip="Raise ([^"]+?) to /g)].map((m) => m[1]);
     const tilesBefore = order(page);
     const offers = forgeOffers(o, o.legal);
     expect(offers.length).toBeGreaterThan(1);
@@ -2097,7 +2097,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     // Every tile still offered stands where it stood; the raised card stands in its tile's place.
     const tilesAfter = order(after);
     expect(tilesAfter.filter((n) => n !== last.card!.name)).toEqual(tilesBefore.filter((n) => n !== last.card!.name && tilesAfter.includes(n)));
-    expect(after.indexOf(`data-raised="${last.card!.uid}"`), "the raised card's tile").toBeGreaterThan(after.indexOf(`data-tip="Forge ${tilesBefore[0]}`));
+    expect(after.indexOf(`data-raised="${last.card!.uid}"`), "the raised card's tile").toBeGreaterThan(after.indexOf(`data-tip="Raise ${tilesBefore[0]}`));
     // And over a reload: the save keeps what the fight gave while its reward stands.
     const model = store.getSnapshot().model;
     expect(model.gained, "the fight put gold in the run").not.toBeNull();

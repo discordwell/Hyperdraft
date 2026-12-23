@@ -211,7 +211,7 @@ function nameOf(o: DelveObs, key: ActionKey): string {
 
 /**
  * A pack's action by its name in the game's words: a card by its name, never its number or a "+" for any tier above
- * the first (WORDS.md rule 7; the pages unit's open item 2: "take Sledge+", "Forge Mattock #3 to bluesilver"); the way
+ * the first (WORDS.md rule 7; the pages unit's open item 2: "take Sledge+", "Raise Mattock #3 to level 2"); the way
  * on by the grid's own words (T7 integrator, 2026-12-09). Each control's name is its aria-label and the live region's.
  */
 function innerName(o: Observation, key: ActionKey): string {
@@ -249,7 +249,7 @@ function innerName(o: Observation, key: ActionKey): string {
   }
 }
 
-/** A protocol name with its numbers and tier marks taken out: "Forge Pick #2 to bluesilver" is "Forge Pick to bluesilver". */
+/** A protocol name with its numbers and tier marks taken out: "Raise Pick (level 1) #2 to level 2" is "Raise Pick (level 1) to level 2". */
 const plain = (name: string): string => {
   const s = name.replace(/ \[[^\]]*\]$/, "").replace(/\+? #\d+/g, "").replace(/(\w)\+(?=[\s,)]|$)/g, "$1");
   return s.charAt(0).toUpperCase() + s.slice(1);

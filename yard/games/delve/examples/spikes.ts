@@ -234,7 +234,7 @@ const FOLD_TWO: ModuleExample = {
 // (`temperShape` "same", `temperGrows`): a stone Temper lifts each a tier, and one more for each Work it has stood, however many are there.
 const TEMPER_ROW: ModuleExample = {
   id: "temper-row",
-  title: "Temper on its block lifts every tool to its right, a stone Pick and one laid on the last block to dig among them, and a level more each Work it stands",
+  title: "Temper on its block lifts every tool to its right, a level 1 Pick and one laid on the last block to dig among them, and a level more each Work it stands",
   teaches: [],
   setup: {
     ...STILL,
