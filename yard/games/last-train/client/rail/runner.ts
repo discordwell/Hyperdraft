@@ -159,7 +159,7 @@ export function runner(texture: Texture, group: Container, salt: number): (strid
   return (stride, rush, visible) => {
     group.visible = visible;
     if (!visible) return;
-    const u = beatOf(stride, uPeriod, rush, salt);
+    const u = beatOf(stride, uPeriod, salt);
     const pose = boundPose(u, rush);
     const poses = allLegPoses(u, rush);
     const moves: Record<string, Move> = {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { allLegPoses, bodyLift, boundPose, feetFor, footInto, beatOf, periodFor, phaseOf, solveTwoBone, type FootSpec } from "../rail/gait.ts";
 import { RUNNER_SIZE } from "../rail/runner-cuts.ts";
+import { Travel } from "../rail/travel.ts";
 import { SIZES } from "../sizes.tsx";
 
 const deg = Math.PI / 180;
@@ -38,8 +39,21 @@ describe("heeler foot paths", () => {
     expect(bodyLift(0.90, fs)).toBeGreaterThan(0);
   });
 
-  it("gets quicker at highball and keeps neighbouring dogs out of step", () => {
-    expect(beatOf(1000, 330, 1, 0.2)).toBeGreaterThan(beatOf(1000, 330, 0, 0.2));
+  it("runs quicker at a highball without a leap of the legs, and keeps neighbouring dogs out of step", () => {
+    // Ten minutes in, a train gathers to a highball: from one frame to the next no dog goes a tenth of a bound.
+    const travel = new Travel();
+    travel.load(5);
+    for (let i = 0; i < 36000; ++i) travel.step(1000 / 60);
+    const steps: number[] = [];
+    travel.whistle();
+    for (let i = 0; i < 180; ++i) {
+      const before = beatOf(travel.stride, periodFor("heeler", 0.6), 0.6);
+      travel.step(1000 / 60);
+      steps.push(beatOf(travel.stride, periodFor("heeler", 0.6), 0.6) - before);
+    }
+    expect(Math.min(...steps)).toBeGreaterThan(0);
+    expect(Math.max(...steps)).toBeLessThan(0.11);
+    expect(Math.max(...steps)).toBeGreaterThan(1.7 * steps[0]!);
     expect(phaseOf(0.5961801263)).not.toBeCloseTo(phaseOf(0.3978893638), 4);
     expect(periodFor("heeler", 0.5961801263)).not.toBeCloseTo(periodFor("heeler", 0.3978893638), 3);
   });

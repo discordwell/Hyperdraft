@@ -260,7 +260,7 @@ export class Ride {
       case "legs": {
         if (rigOf(art) === "runner") {
           // Its body rises and pitches with its own legs (runner.ts).
-          const u = beatOf(stride, periodFor(art, salt), rush, salt);
+          const u = beatOf(stride, periodFor("heeler", salt), salt);
           return { dx: drift, dy: (-cycleLift(u, rush) * height) / PAINTED, turn: boundPose(u, rush).pitch, ...still };
         }
         const p = beat(330) * Math.PI;

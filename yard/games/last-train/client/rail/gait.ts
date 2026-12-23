@@ -111,8 +111,9 @@ export function feetFor(_id = "heeler"): readonly FootSpec[] {
 export function periodOf(_id = "heeler"): number { return 330; }
 export function periodFor(_id = "heeler", salt = 0): number { return 330 * (0.97 + 0.06 * phaseOf(salt, 0.31)); }
 export function phaseOf(salt: number, offset = 0): number { return frac(salt * 0.73 + offset); }
-export function beatOf(stride: number, period: number, rush: number, salt: number): number {
-  return stride / Math.max(1, period * (1 - 0.18 * rush)) + phaseOf(salt);
+/** Where in its bound a dog is, in bounds. `stride` runs quicker with the train by itself: a period that changed with the rush would throw every leg about each time the pace did. */
+export function beatOf(stride: number, period: number, salt: number): number {
+  return stride / period + phaseOf(salt);
 }
 
 function distance(a: readonly [number, number], b: readonly [number, number]): number {
