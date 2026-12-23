@@ -1,5 +1,5 @@
 // The same fight once more, with one thing changed: a thing taken away, or one choice turned round.
-import { open } from './build.mjs'
+import { open, ruled } from './build.mjs'
 import { turn } from './others.mjs'
 import { begin, fight, mind } from './play.mjs'
 
@@ -11,6 +11,6 @@ const beside = new Map()
 export const lifted = async (B, name) => { const k = `${B.folder} ${name}`; if (!beside.has(k)) beside.set(k, await open(B.folder, name)); return beside.get(k) }
 /** { match, who, without: a card or part of hers that is blank, his: the same of his, turn: a name for others.mjs, was: the keys of the fight as it was }. told: the book itself as well. */
 export async function again(B, { match, without, his, who = 'strongest', turn: name, was, told = false }) {
-  const other = name ? turn(B, name, who, mind, /:home$/.test(name) ? await lifted(B, 'home') : null, was) : {}, f = fight(B, begin(B, match, { without, his }), other.she ?? mind(B, who), other.he)
+  const other = name ? turn(B, name, who, mind, /:home$/.test(name) && ruled(B, 'home') ? await lifted(B, 'home') : null, was) : {}, f = fight(B, begin(B, match, { without, his }), other.she ?? mind(B, who), other.he)
   return { ...short(f), ...(told && { rows: f.rows, told: f.told }) }
 }

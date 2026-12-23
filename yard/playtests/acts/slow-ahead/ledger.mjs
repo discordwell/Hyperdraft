@@ -7,12 +7,12 @@
 // A small foe, and a ship of the other side, has one act a turn: it goes, fires or works. One that is dead is denied its act in every later turn of the fight, for as long as its fuel would have lasted.
 // A torpedo that is taken out is one act (dead), a card that is shot in its bay before it leaves is one (other). A blow that lands on something in the way was done.
 //
-// A THING (a card, or `part:<id>`), for the whole fight: { laid, orders, sent, did, gives, saves, returns, denies, lost }
+// A THING (a card, or `part:<id>`), for the whole fight: { laid, orders, sent, loaded, did, gives, saves, returns, denies, lost }
 //   gives    what it brought beyond what was ordered: a second ship or torpedo of the same card, a flight sent in the turn it was laid, a card it brought that was laid, a ship or torpedo that works or runs twice, what a part lays ready (again and again) or leaves behind, a gun that fired and stays loaded
 //   saves    every turn in which it did something and no order was behind it: the first deed after an order belongs to that order
 //   returns  a ship that came aboard and lay in the hand again; for a ship that mends others: every deed of a flight beyond its own fuel or load
 //   denies   acts of the other side that did not come about because of it, shared by how much each thing did to that ship
-const count = () => ({ laid: 0, orders: 0, sent: 0, did: 0, gives: 0, saves: 0, returns: 0, denies: 0, lost: 0 })
+const count = () => ({ laid: 0, orders: 0, sent: 0, loaded: 0, did: 0, gives: 0, saves: 0, returns: 0, denies: 0, lost: 0 })
 const sum = (l, f) => l.reduce((n, x) => n + f(x), 0)
 
 export function ledger(B, s0, where = {}) {
@@ -58,6 +58,8 @@ export function ledger(B, s0, where = {}) {
           if (now === 'aboard') for (const p of a.ships) if (!b.ships.some((q) => q.id === p.id)) { T.returns++; const r = reg.get(`s${p.id}`); if (r) r.gone = 'home' }
           if (now === 'grapple') { held.set(to, card.id); const f = a.foes.find((q) => `f${q.id}` === to); if (f && (!f.to || (f.to.x === f.x && f.to.y === f.y && f.to.face === f.face))) stood.set(to, turn.n) }
         }
+      } else if (what === 'load') { // a gun that has fired stays in its bay, empty: this order loads it again
+        const card = b.bays[id].card; bays[c][id] = { by: card, card, credit: 1, turn: turn.n }; thing(c, card).orders += cost; thing(c, card).loaded++; t.acts[t.acts.length - 1] = `load:${card}`
       } else if (what === 'send') {
         const r = reg.get(id); if (r) { if (r.born === turn.n && r.sent !== turn.n) thing(c, r.at ?? r.by).gives++; r.sent = turn.n; if (!r.credit) r.credit = 1; thing(c, r.by).sent++; t.acts[t.acts.length - 1] = `send:${r.card}:${to[0] === 'b' ? 'home' : to[0] === 'c' ? 'place' : to[0] === 'f' ? 'foe' : to === 'him' ? `him:${how}` : a.torps.some((p) => `s${p.id}` === to) ? 'torpedo' : 'ship'}` }
       }

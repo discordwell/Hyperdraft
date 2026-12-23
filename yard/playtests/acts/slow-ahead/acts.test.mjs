@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { after, beforeEach, test } from 'node:test'
 import { again, short } from './again.mjs'
-import { open } from './build.mjs'
+import { open, ruled } from './build.mjs'
 import { ledger } from './ledger.mjs'
 import { STOPS } from './others.mjs'
 import { begin, fight, his, mind, rebook, run } from './play.mjs'
@@ -31,6 +31,8 @@ function by(hand, plays, turns = 5, how) {
   }
   return { t: L.told()[0], rows: L.rows, s }
 }
+/** Does a gun that has fired stay in its bay in this build, for an order to load it again? */
+const empties = B && 'guns' in R.start(1, Object.keys(R.FOES_OF)[0], 'hard', { deck: ['gun'], lights: 12, of: 12 })
 const four = (t = {}) => [t.gives ?? 0, t.saves ?? 0, t.returns ?? 0, t.denies ?? 0]
 /** A Corvette is laid in turn 1, sent to the foe in turn 2, and works there from then on. */
 const beside = (i, press, uid, s) => { if (i === 1) press(`card:${uid('corvette')}:2`); if (i === 2) press(`send:s${s().ships[0].id}:${`f${s().foes[0].id}`}`) }
@@ -57,6 +59,10 @@ test('an order that holds a foe that would have gone denies one act a turn', { s
 test('a gun that is laid and fired does none of the four', { skip }, () => {
   const plays = (i, press, uid, s) => { const { x, y, face, foes: [f] } = s(), right = (f.y - y) * [1, 0, -1, 0][face] - (f.x - x) * [0, 1, 0, -1][face] > 0; if (i % 3 === 1) press(`card:${uid('gun')}:${right ? 4 : 1}`); if (i % 3 === 2) press('fire') } /* the seed turns port and starboard about */, { t, rows } = by(['gun'], plays, 8, { beside: true })
   assert.deepEqual(four(t.gun), [0, 0, 0, 0]); assert.equal(t.gun.laid, 3); assert.equal(t.gun.did, 3); assert.deepEqual(rows.map((r) => r.self), Array(8).fill(0))
+})
+test('an empty gun that is loaded again is an order like any other: the shot after it is neither given nor saved', { skip: skip || (!empties && 'this build loads no empty gun') }, () => {
+  let bay; const plays = (i, press, uid, s) => { if (i === 1) { const { x, y, face, foes: [f] } = s(); bay = (f.y - y) * [1, 0, -1, 0][face] - (f.x - x) * [0, 1, 0, -1][face] > 0 ? 4 : 1; press(`card:${uid('gun')}:${bay}`) } else press(`load:${bay}`); press('fire') }, { t, rows } = by(['gun'], plays, 4, { beside: true })
+  assert.deepEqual(four(t.gun), [0, 0, 0, 0]); assert.deepEqual([t.gun.laid, t.gun.loaded, t.gun.orders, t.gun.did], [1, 3, 4, 4]); assert.deepEqual(rows.map((r) => [r.done, r.orders, r.self]), Array(4).fill([2, 2, 0])); assert.equal(rows[1].acts[0], 'load:gun')
 })
 test('a foe that is broken is denied its act in every later turn, and what broke it has the credit', { skip }, () => {
   stage(); FOES.chaser = { ...was.chaser, size: 2, idle: 1 }; R.FOES_OF['test.one'] = [[0, 'chaser', -6, 0, 0], [0, 'chaser', -9, 5, 0]]
@@ -85,7 +91,7 @@ test('a run gone through by its keys ends where it ended, and goes its own way f
   const was = run(B, 'simple', 2, { acts: 1 }), end = ({ end: e, act, day, left, deck, steel }) => ({ e, act, day, left, deck, steel }); assert.deepEqual(end(run(B, 'simple', 2, { acts: 1, book: false, was })), end(was))
   const now = run(B, 'simple', 2, { acts: 1, book: false, was, turned: { stop: STOPS.nocard(B) } }); assert.equal(now.turnedAt, 0); assert.deepEqual(now.deck.length < was.deck.length || now.day !== was.day, true); assert.deepEqual(end(now), end(run(B, 'simple', 2, { acts: 1, book: false, turned: { stop: STOPS.nocard(B) } })), 'the same as thought over from the start')
 })
-test('a rule of the players is lifted beside the build and not in it: a whole Corvette may be sent home, and only there', { skip }, async () => {
+test('a rule of the players is lifted beside the build and not in it: a whole Corvette may be sent home, and only there', { skip: skip || (!ruled(B, 'home') && 'this build has no such rule') }, async () => {
   const L = await open(at, 'home'); assert.notEqual(L.R, B.R); stage(); L.FOES.chaser = { ...FOES.chaser }; const file = join(B.at, 'grid/players/sends.mjs'); assert.ok(readFileSync(file, 'utf8').includes('p.fuel <= 2'))
   const { sendings: plain, look } = await import(pathToFileURL(file).href), { sendings: free } = await import(`${pathToFileURL(file).href}?lifted=home`), { G } = await import(pathToFileURL(join(B.at, 'grid/players/game.mjs')).href)
   let s = R.start(1, 'test.one', 'hard', { deck: ['jammed'], lights: 12, of: 12 }); s = R.step(R.step({ ...s, hand: [{ uid: 'c', id: 'corvette' }] }, 'card:c:2').state, 'end').state; const homes = (f) => f(G, s, s.ships[0], look(G, s)).filter((q) => q.why === 'home').length; assert.equal(homes(plain), 0); assert.ok(homes(free) > 0)

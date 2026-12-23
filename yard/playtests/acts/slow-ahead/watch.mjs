@@ -1,12 +1,12 @@
 // One fight of a run told turn by turn, to see with one's own eyes what the book says of a thing: the orders of both, every event as the rules told it, and what the book wrote down for that thing in that turn.
 //   node watch.mjs BUILD DIR SEED STOP [--thing destroyer] [--chair 1] [--without gun] [--turn she:fire] [--all]     DIR holds runs.jsonl; STOP counts the fights of that run from 0; --all: every event, not only those the thing has part in
-import { open } from './build.mjs'
+import { open, ruled } from './build.mjs'
 import { read } from './jobs.mjs'
 import { begin, fight, mind, rebook } from './play.mjs'
 import { turn } from './others.mjs'
 
 const [build, dir, seed, stop] = process.argv.slice(2), flag = (n) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? null : process.argv[i + 1] }, thing = flag('thing'), chair = +(flag('chair') ?? 0), all = process.argv.includes('--all')
-const B = await open(build), r = read(`${dir}/runs.jsonl`).find((q) => q.player === 'strongest' && q.seed === +seed), s = r.stops[+stop], name = flag('turn'), other = name ? turn(B, name, 'strongest', mind, /:home$/.test(name) ? await open(build, 'home') : null) : {}
+const B = await open(build), r = read(`${dir}/runs.jsonl`).find((q) => q.player === 'strongest' && q.seed === +seed), s = r.stops[+stop], name = flag('turn'), other = name ? turn(B, name, 'strongest', mind, /:home$/.test(name) && ruled(B, 'home') ? await open(build, 'home') : null) : {}
 console.log(`run ${seed}, fight ${stop}: ${s.case}, act ${s.act}, day ${s.day}; hull ${s.before}; deck ${s.match.has.deck.join(' ')}; parts ${s.match.has.parts.join(' ') || 'none'}${chair ? `; his ${B.R.CAPTAIN_OF[s.case].deck.join(' ')}; ${B.R.CAPTAIN_OF[s.case].parts.join(' ')}` : ''}`)
 const cards = new Map(), was = {}, word = (e) => { const { t, ...o } = e; return `${t} ${Object.entries(o).filter(([k, v]) => v !== null && v !== undefined && !/^(cell|at|from|way|cells|path)$/.test(k)).map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v).slice(0, 90) : v}`).join(' ')}` }
 const tell = (a, b, events, row, L) => {

@@ -1,18 +1,22 @@
 // The other answer: one choice of the strongest player turned round, everything else left as it is. By name, for the jobs.
 //   between fights   stop(B)(W, s, keys, sails) -> other keys for this stop, or nothing
 //   in a fight       TURNS, for her chair or for his: turn(B, 'she:nofire')
+import { sides } from './play.mjs'
+
 /** The keys of this stop with some of them put in before she sails, as far as the run allows them. */
 const put = (W, s, keys, more) => { const out = []; let q = s; const last = keys.findIndex((k) => /^(next|after|sail)/.test(k)), at = last < 0 ? keys.length : last; for (const k of [...keys.slice(0, at), ...more, ...keys.slice(at)]) { if (!W.legal(q).some((l) => l.key === k)) { if (more.includes(k)) continue; return null } out.push(k); q = W.step(q, k).state } return out }
 const kind = (W, s) => W.stopAt(s).kind
 export const STOPS = {
   /** Buys every part she can pay for and has a place for, the one that is worth most first, before anything else is bought. */
   buys: ({ VALUES }) => (W, s, keys) => {
-    if (kind(W, s) !== 'yard') return false; const can = (q, k) => W.legal(q).some((l) => l.key === k), more = []; let q = s; const go = (k) => { more.push(k); q = W.step(q, k).state }
-    for (const { id } of [...s.here.stock].sort((a, b) => (VALUES[b.id] ?? 0) - (VALUES[a.id] ?? 0))) { const free = s.sits ? s.sits.findIndex((p, b) => !p && !more.includes(`place:${b}`)) : 0; if (free < 0 || keys.includes(`buy:${id}`) || !can(q, `buy:${id}`)) continue; go(`buy:${id}`); if (can(q, `place:${free}`)) go(`place:${free}`) }
-    return more.length > 0 && put(W, s, [...more, ...keys.filter((k) => !/^(buy|place|plates|strike)/.test(k))], keys.filter((k) => /^(plates|strike)/.test(k)))
+    if (kind(W, s) !== 'yard') return false; const can = (q, k) => W.legal(q).some((l) => l.key === k), own = keys.filter((k) => /^(buy|place)/.test(k)), more = []; let q = own.reduce((q, k) => W.step(q, k).state, s); const go = (k) => { more.push(k); q = W.step(q, k).state }
+    for (const { id } of [...s.here.stock].sort((a, b) => (VALUES[b.id] ?? 0) - (VALUES[a.id] ?? 0))) { const free = s.sits ? s.sits.findIndex((p, b) => !p && ![...own, ...more].includes(`place:${b}`)) : 0; if (free < 0 || keys.includes(`buy:${id}`) || !can(q, `buy:${id}`)) continue; go(`buy:${id}`); if (can(q, `place:${free}`)) go(`place:${free}`) }
+    return more.length > 0 && put(W, s, [...own, ...more, ...keys.filter((k) => !/^(buy|place|plates|strike)/.test(k))], keys.filter((k) => /^(plates|strike)/.test(k)))
   },
   /** Weighs everything as it always does, with steel at a tenth of what it was worth to her (LIFTED.steel): the mend that would be made in the build. */
   steel: (B, lifted) => { const L = lifted, W2 = L.road(L.R), sails = L.sailor(W2, L.R, 'best'); return (W, s) => sails.keys(s) },
+  /** Chooses like the strongest and counts a thick deck as a cost, where this build's own chooser knows how: it leaves cards lying and strikes some off. */
+  lean: ({ R, road, sailor }) => { const W2 = road(R), sails = sailor(W2, R, 'lean'); return (W, s) => sails.keys(s) },
   /** Looks once further into a wreck, for hull, with half of it left. */
   further: () => (W, s, keys) => kind(W, s) === 'wreck' && s.here.shown === 1 && s.hull > s.of / 2 && [...keys.filter((k) => /^(keep|leave)/.test(k)), 'further', 'look'],
   /** Leaves what a captain leaves. */
@@ -33,25 +37,25 @@ export const TURNS = {
   nofire: () => ({ base }) => (own) => base(own).filter((k) => k !== 'fire'),
   /** Gives Fire every time it can be given. */
   fire: () => ({ R, base }) => (own) => first(R, own, R.legal(own).some((k) => k.key === 'fire') && 'fire', base),
-  /** Leaves no order over: what is left goes to a torpedo out of a free bay on the side where the other lies, and then to Fire if a gun is loaded. */
+  /** Leaves no order over: what is left goes to a torpedo out of a free bay on the side where the other lies, then to an empty gun, if this build has them, and then to Fire if a gun is loaded. */
   fill: () => ({ R, CARDS, base }) => (own) => {
     const keys = base(own); let q = keys.reduce((s, k) => R.step(s, k).state, own); const [dx, dy] = [[0, 1], [-1, 0], [0, -1], [1, 0]][own.face], right = (own.him.x - own.x) * dx + (own.him.y - own.y) * dy > 0
-    for (;;) { if (q.orders <= 0) return keys; const l = R.legal(q), key = l.map((k) => k.key).find((k) => { const [w, a, b] = k.split(':'), c = w === 'card' && q.hand.find((h) => h.uid === a); return c && CARDS[c.id].torp && +b > 2 === right }) ?? l.find((k) => k.key === 'fire')?.key; if (!key) return keys; keys.push(key); q = R.step(q, key).state }
+    for (;;) { if (q.orders <= 0) return keys; const l = R.legal(q), key = l.map((k) => k.key).find((k) => { const [w, a, b] = k.split(':'), c = w === 'card' && q.hand.find((h) => h.uid === a); return c && CARDS[c.id].torp && +b > 2 === right }) ?? l.find((k) => k.kind === 'load' || k.key === 'fire')?.key; if (!key) return keys; keys.push(key); q = R.step(q, key).state }
   },
-  /** Her chair only: fires a full side every time she can have one this turn, some of the guns still in the hand, and it would hurt him. */
+  /** Her chair only: fires a full side every time she can have one this turn, some of the guns still in the hand or empty, and it would hurt him. */
   full: () => ({ R, CARDS, base }) => (own) => {
-    const gun = (id) => CARDS[id]?.gun && !CARDS[id].itself, guns = own.hand.filter((q) => gun(q.id)).sort((a, b) => CARDS[a.id].cost - CARDS[b.id].cost)
-    for (const q of own.aim ? [] : [0, 3]) {
-      const free = [0, 1, 2].map((i) => q + i).filter((b) => !(own.bays[b] && gun(own.bays[b].card))); if (free.length > guns.length || free.some((b) => own.bays[b] || own.shut[b])) continue
-      try { let s = own; const keys = [...free.map((b, i) => `card:${guns[i].uid}:${b}`), 'fire']; for (const k of keys) s = R.step(s, k).state; let big = false, hurt = false; for (const e of R.step(s, 'end').events) { if (e.t === 'gun') big = e.id === 'me' && e.full; if (big && e.t === 'hit' && e.to === 'him' && CARDS[e.by]?.gun && e.dmg > 0) hurt = true } if (hurt) return [...keys, ...base(s).filter((k) => k !== 'fire')] } catch { /* more than she has orders for */ }
-    } return base(own)
+    for (const keys of sides(CARDS, own)) { let s = own, big = false, hurt = false; for (const k of keys) s = R.step(s, k).state; for (const e of R.step(s, 'end').events) { if (e.t === 'gun') big = e.id === 'me' && e.full; if (big && e.t === 'hit' && e.to === 'him' && CARDS[e.by]?.gun && e.dmg > 0) hurt = true } if (hurt) return [...keys, ...base(s).filter((k) => k !== 'fire')] }
+    return base(own)
   },
   /** Plays Again every time two ships of hers or more are at his side. */
   again: () => ({ R, CARDS, base }) => (own) => { const c = own.hand.find((q) => (CARDS[q.id].of ?? q.id) === 'again'), n = own.ships.filter((p) => p.bay === null && p.on === 'him' && CARDS[p.card].hits > 0).length; return first(R, own, c && n > 1 && lay(R, own, c.id), base) },
   /** May send any ship home, and weighs it. */
-  home: () => ({ lifted }) => lifted,
+  home: () => ({ lifted, base }) => lifted ?? base,
   /** Never sends a ship home. */
   nohome: () => ({ base }) => (own) => base(own).filter((k) => !/^send:s\d+:b\d/.test(k)),
+  /** Loads an empty gun every time one can be loaded; never loads one. */
+  load: () => ({ R, base }) => (own) => first(R, own, R.legal(own).find((k) => k.kind === 'load')?.key, base),
+  noload: () => ({ base }) => (own) => base({ ...own, guns: own.guns?.map(() => null) }),
   /** Plays that card every time it can be played. */
   lay: (id) => ({ R, base }) => (own) => first(R, own, lay(R, own, id), base),
   /** Never plays it. */

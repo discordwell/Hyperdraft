@@ -1,11 +1,11 @@
 // A build of the battleship, laid in a folder of its own: open('<folder>/yard') loads its rules and its own players by import, and says plainly what is missing.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-/** Rules of the build's own players that can be lifted while it is loaded, in memory: nothing is written into the build. By name: the file, what stands there and what is read instead. */
+/** Rules of the build's own players that can be lifted while it is loaded, in memory: nothing is written into the build. By name: the file, what stands there and what is read instead. A build that no longer says so has no such rule (`ruled`), and there is nothing to lift. */
 export const LIFTED = {
   /** Every ship may be sent home, not only a flight at the end of its fuel, an empty one or a hurt one: it is weighed like any other place. */
   home: { file: 'grid/players/sends.mjs', was: 'if (!K.stays && (empty || (p.fuel !== null && p.fuel <= 2) || p.hull < K.hull))', now: 'if (!K.stays)' },
@@ -17,6 +17,8 @@ registerHooks({
   load(url, from, next) { const r = next(url, from), [file, as] = url.split('?lifted='), L = LIFTED[as]; if (!L || !file.endsWith(L.file)) return r; const text = String(r.source); if (!text.includes(L.was)) throw new Error(`${L.file} of this build no longer says: ${L.was}`); return { ...r, source: text.replace(L.was, L.now) } },
 })
 
+/** Does this build still have that rule of its players? */
+export const ruled = (B, name) => readFileSync(join(B.at, LIFTED[name].file), 'utf8').includes(LIFTED[name].was)
 /** lifted: a name of LIFTED. The build is loaded once more beside the plain one. */
 export async function open(folder, lifted = null) {
   const at = [folder, join(folder, 'yard')].map((f) => join(resolve(f), 'games/broadside/play')).find(existsSync); if (!at) throw new Error(`no build in ${folder}: games/broadside/play is not there`)
