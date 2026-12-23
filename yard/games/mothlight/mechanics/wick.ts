@@ -33,11 +33,13 @@ export const carryRule = "Win a fight with exactly 1 energy left and your lanter
 /** Without it a streak ran through all three acts, and a run that kept it began every fight of the third with 16 Flame and more: each was over before a foe had moved. */
 export const beaconRule = "Light a beacon and gain 2 max health for each light in your lantern. Then all but one go out.";
 /** A light was a small gift before: a run won as often with none (7 of 27 starts either way, 2026-12-22), and two fights of three began without. The numbers are the rooms' (content/coasts.ts `DARK`). */
-export const darkRule = "From Act 2 on, a dark lantern means a first hand 1 card short, and every foe starts with Flame.";
+export const darkRule = "From Act 2 on, a dark lantern takes 1 card from a first hand of 5 or more, and every foe starts with Flame.";
 /** For a lantern that is never lit (`darkCosts`). */
 export const neverRule = "Your lantern never stays lit, but in a fight the dark costs you nothing.";
-/** What the dark costs, between fights. */
-export const darkShort = "You start with 1 card fewer, foes with Flame";
+/** What the dark costs, between fights; `card`: also a card of the next first hand (`shortHand`). */
+export const darkShort = (card: boolean): string => (card ? "You start with 1 card fewer, foes with Flame" : "Foes start with Flame");
+/** The first hand the dark takes a card from. With a Tide Clock or a Black Candle it left 3 cards for 5 energy: three guests of three met it, and one lost the run there (2026-12-23). */
+const WHOLE_HAND = 5;
 /** Regression (2026-12-22): a deck that had burned every card that strikes, and kept three that block, stood a hundred turns before a foe that could not get through. */
 export const unarmedRule = "When you have burned every card that can hurt a foe, each turn starts with a Firefly in your hand.";
 const options = () => [""];
@@ -189,6 +191,15 @@ export function litByRest(game: Game, run: RunState, r: Lantern): Lantern {
 export const countsAsOne = (es: EncSim, energy = es.enc.player.energy): boolean => energy === 1 || rules(es, "asOne").includes(energy);
 /** Whether a dark lantern costs anything in this run now. The Dark Lantern can be nothing else, and pays for its energy with every light. */
 export const darkCosts = (game: Game, run: RunState): boolean => run.act > 1 && heldRule(game, run, "neverLit") === null;
+/** The cards a turn brings by the relics of a run in the dark, as core counts them in a fight. */
+const cardsATurn = (game: Game, run: RunState): number => {
+  const holds: Readonly<Record<string, boolean>> = { moth_owl: true, moth_plimsoll: Object.values(run.deck).filter((c) => c.lifetime !== "encounter").length > 24 };
+  return run.relics.reduce((n, id) => n + relicDef(game.content, id).passives.statics.reduce((m, x) => m + (x.mod === "drawPerTurn" && (x.when === undefined || holds[id] === true) ? x.delta : 0), 0), game.content.tuning.draw);
+};
+const wholeHand = (game: Game, chassis: number, waiting: readonly Waiting[]): boolean => tuned(game).dark > 0 && chassis + (everyCardBurns(game) ? MORE : 0) + drawBy(waiting) >= WHOLE_HAND;
+const takesCard = (es: EncSim, s: Fight, chassis: number): boolean => s.lit === 0 && s.dreads && wholeHand(es.game, chassis, s.waiting);
+/** Whether a dark lantern takes a card of the next fight's first hand. */
+export const shortHand = (game: Game, run: RunState, waiting: readonly Waiting[]): boolean => darkCosts(game, run) && wholeHand(game, cardsATurn(game, run), waiting);
 /** A win reads the energy as it is: with Double Wick and Smoulder counted there too, 37 of 38 fights were won lit and nobody had to think about it (a test player, 2026-12-22). */
 const winsLit = (energy: number): boolean => energy === 1;
 
@@ -541,7 +552,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     stayed: {}, plays: 0, lastPlays: 99, caught: 0, dreads: darkCosts(es.game, es.run), free: 0, struck: { hit: false, hurt: false }, play: noPlay(), burning: [], queue: [], reacting: false, now: null,
   }) as unknown as Fight & Json,
   hub, sees,
-  draw: (es, s, chassis) => Math.max(0, chassis + (everyCardBurns(es.game) ? MORE : 0) + (es.enc.turn === 1 ? drawBy(s.waiting) - (s.lit === 0 && s.dreads ? tuned(es.game).dark : 0) : handStays(es.game) ? -FEWER : 0)),
+  draw: (es, s, chassis) => Math.max(0, chassis + (everyCardBurns(es.game) ? MORE : 0) + (es.enc.turn === 1 ? drawBy(s.waiting) - (takesCard(es, s, chassis) ? tuned(es.game).dark : 0) : handStays(es.game) ? -FEWER : 0)),
   run: {
     init: () => ({ lit: 0, last: null }),
     close(es, s, run) {
@@ -567,7 +578,8 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   offersRelic: (game, run, relic) => !(relicDef(game.content, relic).rarity === "rare" && hasItsRare(game, run)) && (heldRule(game, run, "neverLit") === null || (relicDef(game.content, relic).mech as { readonly [WICK]?: { readonly light?: true } } | undefined)?.[WICK]?.light !== true),
   // The first card of a page leans to what the deck is becoming, so a kind's second and third piece come in time.
   offerWeight: (game, run, card, { place }) => {
-    if (place > 0) return 1;
+    // One it has already comes as often as any other: Feeding Frenzy was shown four times more to whoever had bought it (a guest, 2026-12-23).
+    if (place > 0 || Object.values(run.deck).some((c) => c.card === card)) return 1;
     const held = kindsIn(Object.values(run.deck));
     return 1 + Math.round(tuned(game).lean * Math.max(0, ...DECK_KINDS.map((k, i) => (k.cards.includes(card) ? held[i]! : 0))));
   },
@@ -586,7 +598,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
     ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), third: holds(es, "third") ? 3 - (s.plays % 3) : 0, spark: tuned(es.game).spark, everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
     won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy),
-    warms: lightsAfter(es, s, MISSED).heals, dark: s.lit === 0 && s.dreads && tuned(es.game).dark > 0,
+    warms: lightsAfter(es, s, MISSED).heals, dark: takesCard(es, s, cardsATurn(es.game, es.run)),
   }),
   canPlay: (es, _s, card) => {
     const need = sideOf(es, card).needs;

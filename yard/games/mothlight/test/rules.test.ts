@@ -2,9 +2,11 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
-import { lanternOf, wickOf } from "../mechanics/wick.ts";
+import { lanternOf, shortHand, wickOf } from "../mechanics/wick.ts";
 import type { ActNo } from "../../../packages/core/src/index.ts";
 import { endTurnPlan, legalAction, mechOfferCards, offerTier, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
+import { mechOfferWeight } from "../../../packages/core/src/mechanic.ts";
+import { cardKey } from "../content/cards.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { createLog } from "../../../packages/core/src/index.ts";
 import { begin, cocoon, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
@@ -29,6 +31,22 @@ describe("1. Lights", () => {
       return [s, play(s, "endTurn:")].map((x) => page(x).hand.length);
     };
     expect([hands("1_pier", 0), hands("2_pier", 1), hands("2_pier", 0), hands("3_pier", 0)]).toEqual([[5, 5], [5, 5], [4, 5], [4, 5]]);
+  });
+
+  // Regression (2026-12-23): with a Tide Clock's lost card a run on 42 health met 5 energy with 3 cards in hand, and was over in that first turn.
+  it("takes no card from a hand that is short already, and says between fights what it will take", () => {
+    const starts = (relics: string[]) => {
+      const s = fight(Array.from({ length: 30 }, () => "fold"), { room: "2_pier", lit: 0, relics });
+      expect(page(s).mech, relics.join()).toMatchObject({ wick: { dark: shortHand(game, s.run, []) } });
+      return page(s).hand.length;
+    };
+    expect([[], ["clock"], ["candle"], ["clock", "candle"], ["owl"], ["clock", "owl"], ["chart"], ["plimsoll"]].map(starts)).toEqual([4, 4, 4, 3, 5, 4, 6, 6]);
+  });
+
+  it("leans to a card's kind, and not to one the deck has", () => {
+    const weigh = mechOfferWeight(game, fight(["shoal", "prism", "red", ...FILL]).run)!, of = (k: string) => weigh(game.content.cards[cardKey(k)]!.id, { place: 0 } as never);
+    expect(of("salt")).toBeGreaterThan(1);
+    expect(of("shoal")).toBe(1);
   });
 
   // Regression (2026-12-23): its fights began with a card fewer and against stronger foes, for a dark its holder cannot leave.
