@@ -285,3 +285,4 @@
 - 12:31 LINK 37 d866944121: who stays home is hers to say; 168 texts shorter; -20 LUFS. bar's ten shared out to octopus (PRACTISE, rim), works (tips, numbers), mix (music by place), ends (boss's way in), letters (shop, Unknowns), line (catch larger), onehand (a hunt with a finger).
 - 12:31 Yes to value's two changes for Act 3's hard hunts: Phantom Jelly holds an arm on a turn she inks; a guard that lives through Goosebeak's heaviest strike costs it a breath. Aim 15 to 18 health a hunt. Reason: players' reading that Act 3's hard hunts are soft, and "let them hold one act that can be stopped otherwise than by sinking".
 - 12:20 Barnacles stays (players' correction: 10 +-18 health, not 21).
+12:34 - trunk: pelagic up to 9a762383d7 is on yard-trunk (outside our folder only the narrow face's 2:1 picture)
