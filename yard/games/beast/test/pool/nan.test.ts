@@ -1,6 +1,6 @@
-// Nan's own cards (A5, 2026-12-19; LN538, LN541): her hatch's second shelf (content/index.ts `fence.secondShelf`) sells
-// two of the four cards only she sells (mechanics/cage/pool/nan.ts), at a fifth over a card's price; no fight, first
-// choice or first shelf offers one. Before A5 her hatch held five cards drawn at a plain fight's odds from the same pool
+// The Shop's own cards (A5, 2026-12-19; LN538, LN541): its second shelf (content/index.ts `fence.secondShelf`) sells
+// two of the four cards only it holds (mechanics/cage/pool/nan.ts), at a fifth over a card's price; no fight, first
+// choice or first shelf offers one. Before A5 it held five cards drawn at a plain fight's odds from the same pool
 // a fight offers (A4 r2's fixer: "It is not a different selection").
 
 import { describe, expect, it } from "vitest";
@@ -10,10 +10,10 @@ import { game } from "../../content/index.ts";
 import { CARDS } from "../../content/pool/skeleton.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { NAN_KINDS } from "../../mechanics/cage/pool/nan.ts";
+import { MACHINE_KINDS } from "../../mechanics/cage/pool/nan.ts";
 import { shapeFaults } from "./kit.ts";
 
-const OWN = Object.keys(NAN_KINDS) as KindKey[];
+const OWN = Object.keys(MACHINE_KINDS) as KindKey[];
 const ownIds = new Set<string>(OWN.map((k) => kindId(k) as string));
 
 /** A run of the pack at its first hatch of Act 1, its visit count set. */
@@ -22,19 +22,19 @@ function runAt(n: number, visits: number, difficulty: "regular" | "hard" = "regu
   return { ...s.run, fenceVisits: visits };
 }
 
-describe("Nan's own cards", () => {
-  it("are written at their skeleton's shape, each sold only at her hatch", () => {
+describe("the Shop's own cards", () => {
+  it("are written at their skeleton's shape, each held only by the Shop", () => {
     expect(OWN.length).toBe(4);
     for (const k of OWN) {
       expect([k, shapeFaults(k as keyof typeof CARDS)]).toEqual([k, []]);
       expect([k, (game.content.cards[kindId(k)] as { readonly fenceOnly?: true } | undefined)?.fenceOnly]).toEqual([k, true]);
     }
-    // Every card only she sells is one of hers: no other kind of the pack is marked so.
+    // Every card only the Shop holds is one of these: no other kind of the pack is marked so.
     expect(fenceOnlyCards(game).map((c) => c.id as string).sort()).toEqual([...ownIds].sort());
     expect((Object.keys(KINDS) as KindKey[]).filter((k) => (KINDS[k] as { readonly fenceOnly?: true }).fenceOnly === true).sort()).toEqual([...OWN].sort());
   });
 
-  it("are never in a fight's pool, the starter or her first shelf, and the pack's economy is whole", () => {
+  it("are never in a fight's pool, the starter or its first shelf, and the pack's economy is whole", () => {
     expect(rewardCards(game).filter((c) => ownIds.has(c.id as string))).toEqual([]);
     expect(game.content.starterDeck.filter((c) => ownIds.has(c as string))).toEqual([]);
     expect(economyFaults(game.content)).toEqual([]);

@@ -106,7 +106,8 @@ export function trophyRuleFaults(part: Part): string[] {
     if (r === undefined) return [`${k} (${TROPHIES[k].name}): no family builds its rule`];
     if (r.by.part !== part) return [`${k}: built by ${r.by.part}, the skeleton's ${part}`];
     const text = r.text(game);
-    return /^[A-Z].*\.$/.test(text) ? [] : [`${k}: its words are not a sentence: ${JSON.stringify(text)}`];
+    // One ends with a card's name, "Hello, Everybody!".
+    return /^[A-Z].*[.!]$/.test(text) ? [] : [`${k}: its words are not a sentence: ${JSON.stringify(text)}`];
   });
 }
 
