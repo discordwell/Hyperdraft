@@ -82,12 +82,12 @@ export const PEOPLE = {
     tier: "ship", looks: "container",
     // One of the two comes back: with both lost he helped nobody (asked for so, 2026-12-23).
     fight: rule({
-      n: { x: 2, all: 14 }, text: "A hand that takes a container off your back takes {x:word}, as one container of {all}. If it breaks, one of them is on your back again.",
+      n: { x: 2, all: 14 }, text: "A hand that takes a container out of your bays takes {x:word}, as one container of {all}. If it breaks, one of them is in your bays again.",
       on: {
         grab: (c, a, _n, id, from) => {
           const x = c.thing(id);
           if (from === null || x?.kind !== "crate") return;
-          // The next one down, or the top of the nearest stack.
+          // The last one of that bay, or of the nearest.
           const [next] = c.back().map((y, i) => ({ y, i, far: Math.abs((y.home ?? from) - from) })).sort((p, q) => p.far - q.far || (p.y.home ?? 0) - (q.y.home ?? 0) || q.i - p.i);
           if (!next) return;
           const both = c.bundle([x, next.y]);
@@ -212,7 +212,7 @@ export const PEOPLE = {
   abernathys: {
     tier: "plain", looks: "sail",
     fight: rule({
-      n: { x: 7 }, text: "Each turn, the smallest container or wreck that drifts is on your back again, with its full number.",
+      n: { x: 7 }, text: "Each turn, the smallest container or wreck that drifts is in your bays again, with its full number.",
       on: {
         foesDone: (c, _a, n) => {
           const [x] = c.adrift().filter((y) => y.kind === "crate" || y.kind === "wreck").sort((p, q) => p.n - q.n);

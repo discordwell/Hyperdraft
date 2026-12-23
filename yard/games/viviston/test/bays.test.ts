@@ -1,39 +1,38 @@
-// Her open hold as a player sees it: how many boxes stand in each bay, where on her strip the piece of each part stands that joined her, and that nothing that is read lies on anything else.
+// Her open hold as a player sees it: which cubicle each container stands in, where on her strip the piece of each part stands that joined her, and that nothing that is read lies on anything else.
 
 import { expect, test } from "vitest";
-import { bayOf, baysOf, besideOf, type Place, type Room, seatAt, standsIn } from "../look/bays.ts";
+import { baysOf, besideOf, cradleAt, type Place, type Room, seatAt, standsAt } from "../look/bays.ts";
 import { FLANK } from "../look/flank.ts";
 import { machineOf } from "../look/pieces.ts";
 import { footAt, palmOf } from "../look/stand.ts";
-import { BAYS, machinesOf } from "../rules/reckon.ts";
+import { BAYS, cargoIn, cradlesOf, cubiclesOf, IN_BAY } from "../rules/cubicles.ts";
 
-/** A body made up for a test, by what a place takes and how her back goes: her columns from the bow on, a rib to the left of each. */
+/** A body made up for a test: her columns from the bow on, a rib to the left of each, two cubicles above and two below. */
 const at = (x: number, y: number, wide: number, high: number): Room => ({ x, y, wide, high });
 const RIBS = [1140, 910, 680, 450, 220];
-const made = (across: number, back: number): ReturnType<typeof baysOf> => baysOf({ across, back: [[0, back], [1700, back]], roots: { above: RIBS.toReversed().map((x) => ({ x, y: back, wide: 40 })), below: [] }, columns: RIBS.map((x) => ({ high: at(x + 115, 70, 170, 120), low: at(x + 115, 240, 170, 120), wound: at(x, 155, 60, 50), belly: 420 })) });
-/** One abreast and open at the top; two abreast under a closed back; and her as she is painted. */
-const bays = made(1, 10), wide = made(2, -20), her = FLANK.bays!, first = (n: number): readonly number[] => Array.from({ length: n }, (_, i) => i);
-const boxes = (n: number, on = bays, open = BAYS): readonly Place[] => { const at = standsIn(on, first(n), { open }); return first(n).map((rack) => at.get(rack)!); };
+const bays = baysOf({ crate: { wide: 78, high: 62 }, roots: { above: RIBS.toReversed().map((x) => ({ x, y: 10, wide: 40 })), below: [] }, columns: RIBS.map((x) => ({ high: at(x + 115, 70, 170, 120), low: at(x + 115, 240, 170, 120), wound: at(x, 155, 60, 50), belly: 420 })), cubicles: RIBS.toReversed().map((x) => [70, 240].flatMap((y) => [72, 158].map((dx) => at(x + dx, y, 82, 100)))) });
+const her = FLANK.bays!, first = (n: number): readonly number[] => Array.from({ length: n }, (_, i) => i);
+const boxes = (n: number, on = bays, racks = 16, parts = 0): readonly Place[] => cargoIn(racks, parts, n).slice(0, n).map((cubicle) => standsAt(on, cubicle));
 const pieces = (parts: number, on = bays): readonly Room[] => first(parts).map((n) => seatAt(on, n));
 const inBay = <R extends Room>(all: readonly R[], on = bays): readonly (readonly R[])[] => on.at.map(({ storeys: [{ x, wide: w }] }) => all.filter((p) => Math.abs(p.x - x) < w / 2));
 /** How much of the way along her and down lies between two things. */
 const apart = (a: Room, b: Room): readonly [number, number] => [Math.abs(a.x - b.x) - (a.wide + b.wide) / 2, Math.abs(a.y - b.y) - (a.high + b.high) / 2];
 
-test("each blow has its bay: nine containers stand two, two, one, two, two", () => {
-  for (const [n, there] of [[9, [2, 2, 1, 2, 2]], [16, [4, 3, 3, 3, 3]], [24, [5, 5, 4, 5, 5]]] as const) expect(inBay(boxes(n)).map((q) => q.length)).toEqual(there);
+test("nine containers stand two, two, one, two, two, and sixteen fill every cubicle that is hers", () => {
+  for (const [n, there] of [[9, [2, 2, 1, 2, 2]], [16, [4, 3, 3, 3, 3]]] as const) for (const on of [bays, her]) expect(inBay(boxes(n, on), on).map((q) => q.length)).toEqual(there);
 });
 
-test("the first two of a bay stand on her strip and the next two under it", () => {
-  for (const on of [bays, wide, her]) for (const [i, all] of inBay(boxes(24, on), on).entries()) {
-    const [low, high] = on.at[i]!.storeys, within = (p: Room, r: Room): boolean => Math.abs(p.x - r.x) + p.wide / 2 <= r.wide / 2 + 0.01 && Math.abs(p.y - r.y) + p.high / 2 <= r.high / 2 + 0.01;
-    expect(all.slice(0, 4).map((p) => (within(p, low) ? "low" : within(p, high) ? "high" : "nowhere"))).toEqual(["high", "high", "low", "low"]);
+test("a container stands on the floor of its cubicle and inside its walls, and in the cradle that is its own", () => {
+  for (const on of [bays, her]) for (const parts of [0, 5, 12]) for (const n of cargoIn(24, parts, 24 - parts)) {
+    const p = standsAt(on, n), room = on.cubicles[n] ?? cradleAt(on, n); expect(Math.abs(p.x - room.x) + p.wide / 2, `${n}`).toBeLessThanOrEqual(room.wide / 2);
+    expect(p.y + p.high / 2, `${n}`).toBeLessThanOrEqual(room.y + room.high / 2 + 0.01); expect(p.y - p.high / 2, `${n}`).toBeGreaterThanOrEqual(room.y - room.high / 2 - 0.01);
   }
 });
 
-test("every box and every piece has a room of its own, clear of the others and of the foot of each rib, where her wounds open, on her as she is painted as on any other body", () => {
+test("every container and every piece has a room of its own, clear of the others and of the foot of each rib, where her wounds open, on her as she is painted as on any other body", () => {
   const FEET = RIBS.map((x) => at(x, 155, 60, 50));
-  for (const [on, feet] of [[bays, FEET], [wide, FEET], [her, FLANK.wounds]] as const) for (const parts of first(19)) {
-    const racks = Math.max(16, parts), all: readonly Room[] = [...boxes(racks - parts, on, BAYS - machinesOf(parts, racks)), ...pieces(parts, on)];
+  for (const [on, feet] of [[bays, FEET], [her, FLANK.wounds]] as const) for (const parts of first(19)) {
+    const racks = Math.max(16, parts), all: readonly Room[] = [...boxes(racks - parts, on, racks, parts), ...pieces(parts, on)];
     expect(all).toHaveLength(racks);
     all.forEach((a, i) => {
       for (const b of all.slice(i + 1)) expect(Math.max(...apart(a, b)), `${parts} parts: ${i}`).toBeGreaterThan(-0.01);
@@ -42,24 +41,25 @@ test("every box and every piece has a room of its own, clear of the others and o
   }
 });
 
-test("her strip fills from her tail to her head, three pieces beside each bay, and where three stand no cargo does", () => {
-  for (const on of [bays, wide, her]) {
+test("her strip fills from her tail to her head, three pieces beside each bay", () => {
+  for (const on of [bays, her]) {
     const neck = on === her ? 0 : 1, all = pieces(15 + neck, on).map((p) => p.x); expect(all).toEqual(all.toSorted((a, b) => a - b));
     first(15).forEach((n) => { const bay = on.at[besideOf(n)!]!.storeys[0]; expect(Math.abs(all[n]! - bay.x), `${n}`).toBeLessThan(bay.wide / 2 + 20); });
     expect(besideOf(15)).toBeNull(); if (neck > 0) expect(all[15]!).toBeGreaterThan(on.at[0]!.storeys[0].x);
     // What finds no seat stands behind the first, on the stem of her tail.
     expect(seatAt(on, 15 + neck).x).toBeLessThan(all[0]!); expect(seatAt(on, 16 + neck).x).toBeLessThan(seatAt(on, 15 + neck).x);
-    for (const parts of [3, 6, 9, 12]) { const cargo = inBay(boxes(16 - parts, on, BAYS - machinesOf(parts, 16)), on); for (let n = 0; n < parts; n += 3) expect(cargo[besideOf(n)!]).toEqual([]); }
   }
+});
+
+test("the only cubicle no container fits into is the one her belly cuts, and it is never hers", () => {
+  const fits = her.cubicles.map((q) => q.wide >= her.box.wide && q.high >= her.box.high), cut = fits.flatMap((ok, n) => (ok ? [] : [n]));
+  expect(cut).toEqual([(BAYS - 1) * IN_BAY + 2]);
+  for (const racks of [12, 16, 19, 24]) expect(cubiclesOf(racks, 0)[cut[0]!]!.is).toBe("shut");
+  expect(cradlesOf(24)).toBe(5);
 });
 
 test("a machine is of the people most of its pieces come from, and with as many of each of those who came last", () => {
   for (const [three, whose] of [[["frontDoor", "hug", "coatHooks"], "melk"], [["hug", "cork", "doorstop"], "own"], [["looseOne", "doorstop", "frontDoor"], "melk"], [["frontDoor", "hug", "looseOne"], "bitaxi"], [["niceGun", "frontDoor", "kettleLid"], "court"]] as const) expect(machineOf(three), three.join()).toBe(whose);
-});
-
-test("what finds no room in a bay under a closed back stands on that", () => {
-  const stood = inBay(boxes(50, wide), wide)[2]!, over = stood.filter((p) => p.deck); expect(over.length).toBeGreaterThan(0);
-  expect(over[0]!.y + over[0]!.high / 2).toBe(-20); expect(stood.slice(0, -over.length).some((p) => p.deck)).toBe(false);
 });
 
 test("any number of arms leaves her evenly spread over her back, and no hand at rest lies on the next", () => {

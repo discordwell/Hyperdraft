@@ -1,43 +1,73 @@
-// Her strip: what each part that joins her leaves on it, which of her bays become machines by it, and where the cargo stands then (asked for so, 2026-12-23).
+// Her hold is counted by its cubicles: one rack is one cubicle, full, empty, or taken by a part that has grown in (asked for so, 2026-12-23).
 
 import { expect, test } from "vitest";
-import { lay, stacking } from "../fight/engine.ts";
-import { BAYS, machinesOf } from "../rules/reckon.ts";
-import { begin, hatchesOf, slides } from "../look/hatch.ts";
+import { can, cubiclesIn, keys, lay, racksIn, step } from "../fight/engine.ts";
+import { K, board } from "./board.ts";
+import { BAYS, bayAt, cargoIn, cradlesOf, cubiclesOf, isMachine } from "../rules/cubicles.ts";
 import { FLANK } from "../look/flank.ts";
 
-/** What stands in each bay, from her bow on, as a fight begins. */
-const stacks = (parts: number, racks: number): readonly number[] => {
-  const s = lay({ seed: 1, group: "g", act: 1, rank: "fight", foes: [], deck: [], people: [], places: [], blood: 1, max: 1, containers: racks - parts, bays: BAYS - machinesOf(parts, racks), lights: 0, city: 0, hits: 1, begins: [], carry: {} });
-  return Array.from({ length: BAYS }, (_, i) => s.things.filter((t) => t.home === i).length);
-};
+const count = (racks: number, parts: number, is: string): number => cubiclesOf(racks, parts).filter((c) => c.is === is).length;
+const machines = (racks: number, parts: number): readonly string[] => Array.from({ length: BAYS }, (_, i) => BAYS - 1 - i).map((bay) => [false, true].map((low) => (isMachine(cubiclesOf(racks, parts), bay, low) ? (low ? "low" : "high") : "")).join(""));
+const fight = (racks: number, parts: number, containers: number) => lay({ seed: 1, group: "g", act: 1, rank: "fight", foes: [], deck: [], people: [], places: [], blood: 1, max: 1, containers, cubicles: cargoIn(racks, parts, containers), lights: 0, city: 0, hits: 1, begins: [], carry: {} });
 
-test("every third part makes a machine of the next bay from her tail, and what cargo she can still carry stands before it", () => {
-  expect([0, 2, 3, 5, 6, 9, 12, 15, 16].map((n) => machinesOf(n, 16))).toEqual([0, 0, 1, 1, 2, 3, 4, 4, 5]);
-  expect(stacks(0, 16)).toEqual([4, 3, 3, 3, 3]);
-  expect(stacks(3, 16)).toEqual([4, 3, 3, 3, 0]);
-  expect(stacks(9, 16)).toEqual([4, 3, 0, 0, 0]);
-  expect(stacks(12, 16)).toEqual([4, 0, 0, 0, 0]);
+test("whatever has joined her and whatever she has found, counting her cubicles gives her racks", () => {
+  for (const racks of [12, 14, 16, 18, 20, 22, 24]) for (let parts = 0; parts <= racks; parts++) {
+    const inside = Math.min(parts, racks - cradlesOf(racks));
+    expect(count(racks, parts, "part"), `${parts} of ${racks}`).toBe(inside);
+    expect(cargoIn(racks, parts, 0).length, `${parts} of ${racks}`).toBe(racks - parts);
+    expect(count(racks, parts, "hers") + inside + cradlesOf(racks), `${parts} of ${racks}`).toBe(racks);
+  }
+  expect([count(16, 0, "shut"), count(18, 0, "shut"), count(20, 0, "shut"), count(14, 0, "broken"), count(18, 0, "broken")]).toEqual([4, 2, 1, 2, 0]);
+  // Under her tail no container has room.
+  expect(cubiclesOf(24, 0)[18]).toEqual({ is: "shut" });
 });
 
-test("whatever has joined her, no bay has more than one container over her back, and none stands in a machine", () => {
-  for (const racks of [16, 18, 20]) for (let parts = 0; parts <= racks; parts++) {
-    const all = stacks(parts, racks), open = BAYS - machinesOf(parts, racks);
-    expect(Math.max(...all), `${parts} of ${racks}`).toBeLessThanOrEqual(5); expect(all.slice(Math.max(1, open)).every((n) => n === 0), `${parts} of ${racks}`).toBe(true);
+test("two parts make a machine of the upper half of a bay, three of the whole of it, from her tail on", () => {
+  expect(machines(16, 1)).toEqual(["", "", "", "", ""]);
+  expect(machines(16, 2)).toEqual(["high", "", "", "", ""]);
+  expect(machines(16, 3)).toEqual(["highlow", "", "", "", ""]);
+  expect(machines(16, 7)).toEqual(["highlow", "highlow", "", "", ""]);
+  expect(machines(16, 12)).toEqual(["highlow", "highlow", "highlow", "highlow", ""]);
+  expect(machines(16, 16)).toEqual(["highlow", "highlow", "highlow", "highlow", "highlow"]);
+  // Where a find has opened the plate, that one cubicle stays hers.
+  expect(machines(18, 12)).toEqual(["highlow", "highlow", "high", "high", ""]);
+});
+
+test("a part that joins moves the one container whose place it takes, and no other", () => {
+  for (const racks of [16, 18, 20]) for (let containers = 0; containers <= racks; containers++) for (let parts = 0; parts < racks - containers; parts++) {
+    const before = cargoIn(racks, parts, containers).slice(0, containers), after = cargoIn(racks, parts + 1, containers).slice(0, containers);
+    expect(before.filter((n, i) => after[i] !== n).length, `${containers} on ${racks}, ${parts} parts`).toBeLessThanOrEqual(1);
+    expect(new Set(after).size).toBe(containers);
   }
 });
 
-test("more racks never make a bay of a machine again", () => {
-  for (let parts = 0; parts <= 11; parts++) expect(machinesOf(parts, 18), `${parts}`).toBe(machinesOf(parts, 16));
+test("as a fight begins each container stands in a cubicle of its own, at the bay it guards from", () => {
+  for (const [racks, parts, containers] of [[16, 0, 9], [16, 7, 9], [18, 4, 14], [22, 0, 22]] as const) {
+    const s = fight(racks, parts, containers), at = racksIn(s);
+    expect(s.things.map((x) => at.get(x.id))).toEqual(cargoIn(racks, parts, containers).slice(0, containers));
+    expect(s.things.map((x) => x.home)).toEqual(s.things.map((x) => bayAt(at.get(x.id)!)));
+  }
 });
 
-test("a fight that an older build saved stacks as it did", () => expect(stacking(undefined)).toEqual([0, 1, 3, 4, 2]));
+test("a fight that an older build saved stands in the bays it had, one container to a cubicle", () => {
+  const { cubicles: _, ...old } = fight(16, 0, 9), things = old.things.map(({ rack: __, ...x }, i) => ({ ...x, home: [0, 1, 2][i % 3]! })), s = { ...old, bays: 3, things }, at = racksIn(s);
+  expect(cubiclesIn(s).length).toBe(12);
+  expect(new Set(at.values()).size).toBe(9);
+  expect(things.map((x) => bayAt(at.get(x.id)!))).toEqual(things.map((x) => x.home));
+});
 
-test("a hatch is heard once as it begins to open and once as it begins to shut, and not while it slides or when it turns round half way", () => {
-  const all = hatchesOf(FLANK.bays!), one = all[3]!, to = (open: boolean) => (h: (typeof all)[number]): number => (h === one && open ? 1 : 0), heard: string[] = [];
-  const goes = (open: boolean, steps: number): void => { for (let i = 0; i < steps; i++) { const { opens, shuts } = begin(all, to(open)); if (opens > 0) heard.push(`opens ${opens}`); if (shuts > 0) heard.push(`shuts ${shuts}`); slides(all, to(open), 1 / 60); } };
-  goes(true, 40); goes(false, 40);
-  expect(heard).toEqual(["opens 1", "shuts 1"]);
-  goes(true, 5); goes(false, 40);
-  expect(heard).toEqual(["opens 1", "shuts 1", "opens 1"]);
+test("any container of a bay can be taken; its cubicle stays its own, and back it goes there", () => {
+  const s = board({ hand: ["pouch"], foes: ["picket"], crates: 9 }), at = racksIn(s), bay = s.things.filter((x) => x.home === 0);
+  expect(bay.length).toBe(2);
+  // A player who only counts is told of one of them, a hand on the page of both.
+  expect(bay.map((x) => keys(K, s).includes(`grab:a0:${x.id}`))).toEqual([false, true]);
+  expect(bay.map((x) => keys(K, s, true).includes(`grab:a0:${x.id}`))).toEqual([true, true]);
+  for (const x of bay) {
+    expect(can(K, s, `grab:a0:${x.id}`)).toBe(true);
+    const taken = step(K, s, `grab:a0:${x.id}`).state, others = racksIn(taken);
+    expect(taken.things.find((y) => y.id === x.id)!.home).toBe(null);
+    for (const y of s.things) if (y.id !== x.id) expect(others.get(y.id)).toBe(at.get(y.id));
+    const back = step(K, taken, "drop:a0").state;
+    expect(racksIn(back).get(x.id)).toBe(at.get(x.id));
+  }
 });

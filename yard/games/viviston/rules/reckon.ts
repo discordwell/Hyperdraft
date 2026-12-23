@@ -2,6 +2,7 @@
 // rules and the page read the same sums here, so what a page says is what happens.
 
 import type { Book } from "./book.ts";
+import { cargoIn } from "./cubicles.ts";
 import type { Meeting } from "./fight-door.ts";
 import type { CardInDeck, Choice, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Stop, StopKind, Thing } from "./types.ts";
 import type { Look } from "./verbs.ts";
@@ -35,10 +36,6 @@ export function rulesOf(book: Book, s: RunState): Rules {
 export const joinedParts = (s: RunState): CardInDeck[] => s.deck.filter((c) => c.from !== "start");
 /** Where each part that joined her has left a piece of itself on her strip, by its uid: 0 at her tail, then towards her head in the order they came. When one leaves her, those behind it close up (asked for so, 2026-12-23). */
 export const seatsOf = (deck: readonly CardInDeck[]): ReadonlyMap<string, number> => new Map(deck.filter((c) => c.from !== "start").map((c, i) => [c.uid, i]));
-/** Her bays; the seats on the strip beside each; and the containers that find room in one: four within it, a fifth over her back. */
-export const BAYS = 5, SEATS = 3, BOXES = 5;
-/** How many of her bays, from the tail on, are machines: one more for every three parts, as long as the bays that are left have room for every rack that is left. */
-export const machinesOf = (parts: number, racks: number): number => Math.max(0, Math.min(Math.floor(parts / SEATS), BAYS - Math.ceil((racks - parts) / BOXES)));
 export const grafted = (s: RunState): number => joinedParts(s).length;
 
 /** Racks with nothing in them. */
@@ -58,7 +55,7 @@ export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): nu
 export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number } = s): Meeting {
   return {
     act: s.act, rank, group, foes: (book.groups[group] as Group).foes,
-    deck: s.deck, people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, bays: BAYS - machinesOf(grafted(s), s.racks), lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
+    deck: s.deck, people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
     rules: rulesOf(book, s), begins: s.begins.filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };
 }

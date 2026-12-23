@@ -98,7 +98,7 @@ function stands(): void { onHerWay?.(); onHerWay = null; for (const what of wait
 /** A moment in which the page has nothing else to do. */
 export const idle = (what: () => void): void => { if (window.requestIdleCallback === undefined) setTimeout(what, 60); else requestIdleCallback(what, { timeout: 1500 }); };
 /** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. Her hands are made before her first picture, for behind it they would wait until it is drawn. */
-const arrival = new Arrival([nextFrame, made.prepare, armsOpen, cardFree, () => void theShip()], cardFree);
+const arrival = wanted ? /* she is a few pictures, and waits for no graphics card (measured 2026-12-23: that way took three seconds) */ new Arrival([nextFrame, () => void theShip()], () => Promise.resolve()) : new Arrival([nextFrame, made.prepare, armsOpen, cardFree, () => void theShip()], cardFree);
 
 let told = "";
 let growing = false;
@@ -151,13 +151,13 @@ export type HerProps = Body & {
   readonly dead?: boolean;
   /** What is pointed at is shown on her, close. */
   readonly preview?: boolean;
-  /** All her hatches stand open. */
+  /** The doors of her back stand open. */
   readonly open?: boolean;
   /** Parts that are out of sight for now (a container that a hand has lifted), by id. She is not built again for it. */
   readonly hidden?: readonly string[];
 };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
-export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, open: opens = false, hidden = [] }: HerProps): ReactNode {
+export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, open: opens = true, hidden = [] }: HerProps): ReactNode {
   const { maybe, lit, will } = usePoint(), view = risen(asked, far);
   // In the new look the very containers that something pointed at would cost light up behind her ribs.
   const pays = wanted ? Math.min(containers, will?.containers ?? containers) : containers;
@@ -186,7 +186,7 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
   }, [key, maybe, lit, pays, box, view.x, view.y, view.w, preview, away, hidden.join()]);
-  useLayoutEffect(() => { if (!away) bear({ open: opens }); }, [opens, away]);
+  useLayoutEffect(() => { if (!away) bear({ open: opens, hold: racks }); }, [opens, racks, away]);
   useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);
   // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
   const part = maybe !== null ? withMaybe(body, maybe).look : lit;

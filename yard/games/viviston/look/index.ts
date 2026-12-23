@@ -3,7 +3,8 @@ import type { Her, HerBody, Loosens, Told } from '../client/ship.ts';
 import type { Arms } from '../client/fight/arms-types.ts';
 import type { Way } from '../client/fight/blows.ts';
 import type { Hulls } from '../client/fight/hulls-types.ts';
-import { makeArms } from '../client/fight/arms.ts';
+import { coversOpen, takeCovers } from '../ship-painted/ahead.ts';
+import type { Covers } from '../ship-painted/covers.ts';
 import { FLANK, SITS } from './flank.ts';
 import { atWork } from './gaze.ts';
 import { toolOf } from './grips.ts';
@@ -11,6 +12,8 @@ import { isGreat, isPainted, shipOf, wreckage } from './ships.ts';
 import { splinter } from './splinter.ts';
 import { wanted } from './wanted.ts';
 
+/** Settles when she can be drawn: what nobody waits for is made after that. */
+let stands: Promise<unknown> = Promise.resolve();
 export const whale: HerBody = {
   high: 0.40,
   grasps: true,
@@ -22,7 +25,8 @@ export const whale: HerBody = {
   async prepare() { /* a few pictures, and nothing to make */ },
   make(host, how) {
     let it: Her | null = null;
-    const made = import('./her.ts').then(async (m) => (it = await m.makeHer(host, how)));
+    // Her arms are wanted as soon as she is there: they are sent for with her.
+    void drawn().then((m) => m.brings()).catch(() => undefined); const made = import('./her.ts').then(async (m) => (it = await m.makeHer(host, how))); stands = made.catch(() => undefined);
     return {
       coming: () => it === null || it.coming(), place: (id, level) => it?.place(id, level) ?? null, under: (x) => it?.under(x) ?? null, pick: (x, y) => it?.pick(x, y) ?? null, paint: (box) => it?.paint(box) ?? null, canvas: () => it?.canvas() ?? null, haul: async (what) => (await (await made).haul?.(what)) ?? null,
       tell: async (what: Told) => { await (await made).tell(what); },
@@ -38,19 +42,25 @@ export const whale: HerBody = {
     let it: Loosens | null = null; const made = Promise.all([import('./limbs.ts'), import('./floats.ts')]).then(([{ leaving }, { floating }]) => (it = leaving(whale.arms, won, (keeps) => floating(of, phone, won, keeps).map((a) => a.float))));
     return { goes: (from) => void made.then((l) => l.goes(from)), at: (n) => it?.at(n) ?? null, stands: () => it?.stands() ?? false };
   },
-  arms: (host) => armsIn(host, FLANK.bays === undefined ? () => import('./arms.ts') : () => import('./high-arms.ts')),
+  arms: (host) => armsIn(host),
 };
+const drawn = () => (FLANK.bays === undefined ? import('./arms.ts') : import('./high-arms.ts'));
 /** Her arms, on every page the same: those of a body with uprights stand on them as cranes (asked for so, 2026-12-23). On two canvases of their own: behind what lies in `host`, and before it. */
-function armsIn(host: HTMLElement, drawn: () => Promise<{ armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> }>): Arms {
+function armsIn(host: HTMLElement): Arms {
   const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
-  // The shields are nobody's body: they are drawn as before, over the arms.
-  const shields = makeArms(host, () => null); let it: Arms | null = null, size: Parameters<Arms['size']> | null = null, last: Parameters<Arms['draw']> | null = null, gone = false;
-  void drawn().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('her arms did not come', e));
+  let it: Arms | null = null, size: Parameters<Arms['size']> | null = null, last: Parameters<Arms['draw']> | null = null, gone = false;
+  // The shields are nobody's body: they are drawn as before, over the arms, and only a page that has one takes their drawing; that is made ready after her and them, for it holds the page up (measured 2026-12-23: on the reward page the hands came four seconds after their words, for a second one was made there). Null: there is no WebGL here.
+  let shields: Covers | null | undefined;
+  const cover = (): void => {
+    if (shields !== undefined || gone) return;
+    try { shields = takeCovers(host, 'hff-arms'); /* before what was laid over the arms since */ front.after(host.lastElementChild!); if (size !== null) shields.size(...size); } catch (e) { shields = null; console.warn('no shield can be drawn here', e); }
+  };
+  void drawn().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); front.dataset['arms'] = 'there'; await stands; if (!gone) await coversOpen(); }, (e: unknown) => console.warn('her arms did not come', e));
   return {
-    draw(arms, now, calm, over) { last = [arms, now, calm, over]; atWork.arms = arms; it?.draw(arms, now, calm); shields.draw([], now, calm, over); },
+    draw(arms, now, calm, over) { last = [arms, now, calm, over]; atWork.arms = arms; it?.draw(arms, now, calm); if (over !== undefined && over.length > 0) cover(); shields?.draw(over ?? [], now, calm); },
     there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null, ends: (id) => it?.ends?.(id) ?? null, spans: (...asks) => it?.spans?.(...asks) ?? null,
-    size(...all) { size = all; it?.size(...all); shields.size(...all); },
-    dispose() { gone = true; if (atWork.arms === last?.[0]) atWork.arms = []; behind.remove(); front.remove(); it?.dispose(); shields.dispose(); },
+    size(...all) { size = all; it?.size(...all); shields?.size(...all); },
+    dispose() { gone = true; if (atWork.arms === last?.[0]) atWork.arms = []; behind.remove(); front.remove(); it?.dispose(); shields?.dispose(); },
   };
 }
 /** Where each piece lies in the sheet of them: four torn plates, the two halves of a bow, an engine, a strip. */

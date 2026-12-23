@@ -25,6 +25,8 @@ export const CSS = `
 .hff-tell[data-stands] b { font-size: 1.4em; line-height: 1.15; margin: 0; } .hff-tell[data-stands] p + p { margin-top: 0; } .hff-tell[data-stands] .now { color: #ffb4a8; } .hff-tell[data-stands] .next { color: var(--game-bone); } .hff-tell[data-stands] [data-word] { text-decoration-color: rgb(235 228 216 / .55); }
 .hff-tell[data-stands]:has(.hs-steps) { max-width: none; } .hff-tell[data-stands] .hs-steps { justify-content: center; gap: 14px; margin-top: 5px; } .hff-tell[data-stands] .hs-step { flex: none; width: max(var(--picture), 9em); } .hff-tell[data-stands] .hs-step svg { width: var(--picture); margin: auto; } .hff-tell[data-stands] .hs-step b { font: 700 .92em/1.2 var(--font-body); margin-top: 2px; color: #f6e9dd; }
 .hff-note { position: fixed; z-index: 7; visibility: hidden; border: 0; cursor: pointer; padding: 7px 15px 8px; background: var(--game-lamp, #ffd27a); color: #1c1710; border-radius: 14px 4px 15px 5px; box-shadow: 0 5px 18px rgba(8,16,16,.5); font: 700 18px/1.2 "Averia Serif", serif; max-width: 330px; text-align: left; text-transform: none; letter-spacing: 0; }
+/* The thin line from it to what it speaks of (asked for so, 2026-12-23). */
+.hff-note i { position: absolute; left: 0; top: 0; height: 0; border-top: 1.5px solid var(--game-lamp, #ffd27a); transform-origin: 0 0; pointer-events: none; opacity: .75; } .hff-note i[hidden] { display: none; }
 .hff-note[data-form="phone"] { font-size: 14px; padding: 5px 11px 6px; }
 .hf[data-page="fight"] .hf-says { left: 150px; bottom: auto; top: 66px; max-width: none; white-space: nowrap; opacity: .9; }
 .hf[data-form="phone"][data-page="fight"] .hf-says { display: none; }
