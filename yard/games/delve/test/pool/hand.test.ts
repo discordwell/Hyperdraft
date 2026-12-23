@@ -138,8 +138,8 @@ describe("Read the Grain", () => {
   });
 
   it("says it", () => {
-    expect(text("grain")).toBe("The second card to the right gains a tier, the third 2, the fourth 3, and so on.");
-    expect(text("grain", 3)).toBe("The second card to the right gains a tier, the third 2, the fourth 3, and so on. The last gains 2 tiers more.");
+    expect(text("grain")).toBe("The second card to the right gains a tier, the third 2, and so on.");
+    expect(text("grain", 3)).toBe("The second card to the right gains a tier, the third 2, and so on. The last gains 2 tiers more.");
   });
 });
 
@@ -161,8 +161,8 @@ describe("Leave a Gap", () => {
   });
 
   it("says it, on one block", () => {
-    expect([text("gap"), KINDS.gap.width]).toEqual(["The first card past the empty blocks to its right fires once more for each of them.", 1]);
-    expect(text("gap", 2)).toBe("The first card past the empty blocks to its right fires once more for each of them, and gains a tier.");
+    expect([text("gap"), KINDS.gap.width]).toEqual(["The first card past the empty blocks to its right fires once more per block.", 1]);
+    expect(text("gap", 2)).toBe("The first card past the empty blocks to its right fires once more per block, and gains a tier.");
   });
 });
 
@@ -184,7 +184,7 @@ describe("Clear the Rubble", () => {
   });
 
   it("says it", () => {
-    expect(text("clear")).toBe(`Hit every foe once, for ${D(1)} for each card left in your hand. Every Rubble among them leaves the fight.`);
+    expect(text("clear")).toBe(`Hit every foe for ${D(1)} per card left in your hand. Every Rubble among them leaves the fight.`);
   });
 });
 
@@ -218,8 +218,8 @@ describe("Set Aside", () => {
   });
 
   it("says it", () => {
-    expect(text("aside")).toBe("After this Work, the first 2 cards left in your hand stay there for next turn, a tier higher for the rest of the fight.");
-    expect(text("aside", 0)).toBe("After this Work, the first card left in your hand stays there for next turn, a tier higher for the rest of the fight.");
+    expect(text("aside")).toBe("The first 2 cards left in your hand stay for next turn, a tier higher all fight.");
+    expect(text("aside", 0)).toBe("The first card left in your hand stays for next turn, a tier higher all fight.");
   });
 });
 
@@ -233,7 +233,7 @@ describe("Second Wind", () => {
   });
 
   it("says it", () => {
-    expect(text("wind")).toBe(`Guard ${M(1)}. Draw 2 cards more next turn.`);
+    expect(text("wind")).toBe(`Guard ${M(1)}. Draw 2 more next turn.`);
   });
 });
 
@@ -263,7 +263,7 @@ describe("Sand the Blocks", () => {
   });
 
   it("says it", () => {
-    expect(text("salt")).toBe("Frozen blocks thaw, and none freezes before your next Work. This block and every block you leave empty this Work are sanded: next turn the card laid there gains 2 tiers.");
+    expect(text("salt")).toBe("Next turn no block is frozen, and a card laid here or on a block left empty gains 2 tiers.");
   });
 });
 
@@ -328,7 +328,7 @@ describe("Crust of Bread", () => {
   });
 
   it("says it", () => {
-    expect(text("crust")).toBe(`Once it fires, it is gone for the rest of the fight. Mend what the foes' last turn took from you, at most ${2 * M(1)}, and hit the front foe for what it took from you and your walls.`);
+    expect(text("crust")).toBe(`Once a fight. Mend up to ${2 * M(1)} health lost last turn. Hit the front foe for all you and your walls lost.`);
   });
 });
 
@@ -381,8 +381,8 @@ describe("Bright as Day", () => {
   });
 
   it("says it", () => {
-    expect(text("noon")).toBe("After this Work, attacks left in your hand fire, the widest first, one for each light lit.");
-    expect(text("noon", 3)).toBe("After this Work, attacks left in your hand fire, the widest first, one for each light lit, each 2 tiers higher.");
+    expect(text("noon")).toBe("Attacks left in your hand fire too, one per light.");
+    expect(text("noon", 3)).toBe("Attacks left in your hand fire too, one per light, each 2 tiers higher.");
   });
 });
 

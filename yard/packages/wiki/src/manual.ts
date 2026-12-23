@@ -98,10 +98,11 @@ export function cardsSection(model: Model, tail: string, text = true): ManualSec
 /**
  * Every relic by rarity, its opening the count and `tail` (the game's line on where relics come from). One that an answer
  * at the office leaves with you for a case or two (RelicPlace "caller") is told on the screen that gives it, and is left
- * out: the manual is the game up to the end of Act 1, and those callers come later.
+ * out: the manual is the game up to the end of Act 1, and those callers come later. So is one no roll of Act 1 offers
+ * (RelicDef.acts).
  */
 export function relicsSection(model: Model, tail: string): ManualSection {
-  const relics = model.relics.filter((r) => r.def.place?.at !== "caller").sort((a, b) => RARITY_ORDER.indexOf(a.def.rarity) - RARITY_ORDER.indexOf(b.def.rarity) || a.def.name.localeCompare(b.def.name));
+  const relics = model.relics.filter((r) => r.def.place?.at !== "caller" && r.def.acts?.includes(1) !== false).sort((a, b) => RARITY_ORDER.indexOf(a.def.rarity) - RARITY_ORDER.indexOf(b.def.rarity) || a.def.name.localeCompare(b.def.name));
   // The game's word for a relic (W1 r1, looker-screen 9: beast's trophies were "Relics" in the manual).
   const one = relicWord(wordsOf(model.game));
   return {

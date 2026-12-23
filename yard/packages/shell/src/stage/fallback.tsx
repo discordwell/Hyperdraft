@@ -5,6 +5,7 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
+import { again } from "../art/again.ts";
 import { useComing } from "../art/use-coming.ts";
 import type { ArtTable, StageFigure, StageScene, StageTable } from "../game.ts";
 import type { Measured } from "./drawing.ts";
@@ -51,21 +52,28 @@ export function stillBox(f: Pick<StageFigure, "feet" | "height">, canvas: { read
 
 const inks = new Map<string, Ink>();
 
-/** A drawing's ink, measured once a source; null until it is, and where the browser will not read it. */
+/** A drawing's ink, measured once a source; null until it is, and where the browser will not read it. A picture that does not come is asked for again (art/again.ts). */
 function useInk(src: string, mirrored = false): Ink | null {
   const [, landed] = useState(0);
   const key = mirrored ? `${src}|mirrored` : src;
   useEffect(() => {
     if (inks.has(key)) return;
     let live = true;
-    raster(src, undefined, mirrored)
-      .then((c) => {
-        inks.set(key, measure(c));
-        if (live) landed((n) => n + 1);
-      })
-      .catch(() => {});
+    let askNoMore = () => {};
+    const get = (): void =>
+      void raster(src, undefined, mirrored).then(
+        (c) => {
+          inks.set(key, measure(c));
+          if (live) landed((n) => n + 1);
+        },
+        () => {
+          if (live) askNoMore = again(src, get);
+        },
+      );
+    get();
     return () => {
       live = false;
+      askNoMore();
     };
   }, [src, mirrored, key]);
   return inks.get(key) ?? null;
@@ -113,7 +121,7 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
 /** The backdrop's picture, covering the stage from its foot up, over the drawing that stands in for it until it is here. */
 function Place(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number; readonly holds: string; readonly raised?: number | undefined }) {
   const c = useComing(props.url, props.drawing);
-  return <img ref={c.ref} src={props.url} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} data-art-coming={c.coming ? "" : undefined} style={{ position: "absolute", left: 0, top: -(props.raised ?? 0), width: props.w, height: props.h, objectFit: "cover", objectPosition: `center ${props.holds}`, ...c.style }} />;
+  return <img ref={c.ref} src={c.src} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} onError={c.onError} data-art-coming={c.mark} style={{ position: "absolute", left: 0, top: -(props.raised ?? 0), width: props.w, height: props.h, objectFit: "cover", objectPosition: `center ${props.holds}`, ...c.style }} />;
 }
 
 /**

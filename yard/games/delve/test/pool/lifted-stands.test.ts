@@ -37,7 +37,8 @@ function countsOf(key: KindKey, own: number): Game {
 }
 
 /** The numbers Raise the Fold's walls gained, block by block, in the last Work. */
-const mends = (f: Fight): number[] => f.told.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "mended" ? [e.n] : []));
+const told = (f: Fight, ev: "mended" | "wallHits"): number[] => f.told.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === ev ? [e.n] : []));
+const mends = (f: Fight): number[] => told(f, "mended");
 
 describe("a card that stands, lifted a tier: its face says what it does", () => {
   // Two walls to its left and, from the third Work, one to its right, so a wall is the first the foes strike till then; a
@@ -82,28 +83,30 @@ describe("what a tier the row gives changes of a card (words.ts `growsTo`)", () 
 
 describe("Raise the Fold, lifted", () => {
   const gives = (walls: number): number => [1, 1, 3, 6][walls]!;
-  // The Cairn on block 1, the Fold on block 2, the walls past it, and at the second Work a Brace beside the last of them.
+  // The Cairn on block 1, the Fold on block 2, the walls past it, and at the second Work a Brace just right of the last of
+  // them, which hits for what the Fold gives.
   const course = (relics: readonly string[], lift: Card): Fight =>
     fight([lift, "fold", "wall", "wall", "wall", "brace"], { place: "hall", relics });
   it.each([2, 3])("by a Cairn to its left, with %i other walls: a tier up, as its face says", (walls) => {
     const f = course([], "cairn").work(["0@0", "1@1", "2@2", "3@3", "4@4"].slice(0, 2 + walls).join(" ")).work(`5@${2 + walls}`);
     // Every wall is to the Cairn's right too, so its own mend is a tier up.
-    expect(mends(f)).toEqual([...Array.from({ length: walls + 1 }, () => M(2)), gives(walls) * M(2)]);
+    expect([mends(f), told(f, "wallHits")]).toEqual([Array.from({ length: walls + 1 }, () => M(2)), [gives(walls) * M(2)]]);
   });
   it("by Night's Bargain, and at its own metal without it", () => {
     for (const [relics, tier] of [[["delve_bargain"], 2], [[], 1]] as const) {
       const f = course(relics, "brace").work("1@0 2@1 3@2").work("0@3");
-      expect(mends(f)).toEqual([M(tier), M(tier), M(tier), gives(2) * M(tier)]);
+      expect([mends(f), told(f, "wallHits")]).toEqual([[M(tier), M(tier), M(tier)], [gives(2) * M(tier)]]);
     }
   });
   it("for one Work: a card laid to its left gives by the tier the Fold last fired at", () => {
     const f = fight(["wall", "chisel", "fold", "wall", "brace", "brace"], { place: "hall" }).work("0@0 2@2 3@3");
     const [plain, up] = [M(1), M(2)];
-    // The first wall gains its own; the card on block 2 gives it and the Fold beside it 3 times the Fold's size; then the
-    // Fold, a tier up from the Chisel, and the wall past it gain their own.
-    expect(mends(f.work("1@1"))).toEqual([plain, 3 * plain, 3 * plain, up, plain]);
-    expect(mends(f.work("4@1"))).toEqual([plain, 3 * up, 3 * up, plain, plain]);
-    expect(mends(f.work("5@1"))).toEqual([plain, 3 * plain, 3 * plain, plain, plain]);
+    // The first wall gains its own; the card on block 2 has it hit for 3 times the Fold's size and mends the Fold by as
+    // much; then the Fold, a tier up from the Chisel, and the wall past it gain their own.
+    const both = (row: string) => (f.work(row), [mends(f), told(f, "wallHits")]);
+    expect(both("1@1")).toEqual([[plain, 3 * plain, up, plain], [3 * plain]]);
+    expect(both("4@1")).toEqual([[plain, 3 * up, plain, plain], [3 * up]]);
+    expect(both("5@1")).toEqual([[plain, 3 * plain, plain, plain], [3 * plain]]);
   });
 });
 

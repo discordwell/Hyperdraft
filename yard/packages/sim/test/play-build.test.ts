@@ -146,6 +146,14 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(play("none.jsonl", ...random, "--route", "bolder").said).toContain("--route takes bold");
   }, 60_000);
 
+  // What the rule does at a camp is camp.test.ts's: this game has none where both are open.
+  it("lays the camp by a rule on a player, says so in its rows, and refuses a share that is none", () => {
+    const random = ["--player", "--bot random", "--runs", "2"];
+    expect(play("camp.jsonl", ...random, "--camp", "0").code).toBe(0);
+    expect(rowsOf("camp.jsonl").map((r) => r.player)).toEqual(["--bot random --camp 0", "--bot random --camp 0"]);
+    expect(play("none.jsonl", ...random, "--camp", "half").said).toContain("--camp takes a share");
+  }, 60_000);
+
   it("refuses a file whose runs under that name were another player's, and flags that are no player's", () => {
     expect(play("e.jsonl", "--player", "strongest", "--runs", "1")).toMatchObject({ code: 0 });
     const row = rowsOf("e.jsonl")[0]!;

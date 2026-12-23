@@ -10,9 +10,16 @@ import type { Named } from "../queue.ts";
 import { NOTHING_NAMED, atOnce, happen, tell } from "../queue.ts";
 import { moveCard } from "./card.ts";
 
+/** The flag of a pool that is empty and stays so: from her turn's end, and as a fight opens, until the pool is filled for the turn that starts. */
+export const SHUT = "manashut";
+/** The mana that waits for the pool to be filled: what is held over from the last turn (Coffinfish), and what is gained while the pool is shut. */
+export const WAITS = "heldmana";
+
+/** Regression (who played a run by hand, 2026-12-23): the Cork's 2 mana, gained as a fight opened, were gone before she could spend them. */
 export function gain(es: EncSim, s: FallState, n: number, cause: Cause, colour?: Colour): void {
   if (n <= 0) return;
-  s.mana[colour ?? "any"] += n;
+  if (s.flags[SHUT] === 1) s.flags[WAITS] = (s.flags[WAITS] ?? 0) + n;
+  else s.mana[colour ?? "any"] += n;
   tell(es, s, FALL_EV.mana, n, { cause });
 }
 

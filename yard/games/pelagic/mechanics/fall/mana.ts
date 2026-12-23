@@ -12,16 +12,14 @@ import { floorSum, keepsakeStatic, keptStatic } from "./floor.ts";
 import type { CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
 import { fallTuning } from "./tuning.ts";
-import { gives } from "./verbs/ground.ts";
+import { SHUT, WAITS, gives } from "./verbs/ground.ts";
 import { MORE_MANA, NEXT_FREE } from "./verbs/index.ts";
 
-/** Mana held over from the last turn (Coffinfish). */
-const HELD = "heldmana";
-
-/** The turn's start: every source stands ready, the pool is what they and the stones give, and she may lay again. */
+/** The turn's start: every source stands ready, the pool is what they and the stones give, with what waited for it, and she may lay again. */
 export function refillMana(es: EncSim, s: FallState): void {
-  s.mana = { glow: 0, drift: 0, heat: 0, any: (s.flags[HELD] ?? 0) + (s.flags[MORE_MANA] ?? 0) };
-  delete s.flags[HELD];
+  s.mana = { glow: 0, drift: 0, heat: 0, any: (s.flags[WAITS] ?? 0) + (s.flags[MORE_MANA] ?? 0) };
+  delete s.flags[WAITS];
+  delete s.flags[SHUT];
   for (const x of s.sources) {
     x.rested = false;
     gives(s, x);
@@ -34,7 +32,8 @@ export function refillMana(es: EncSim, s: FallState): void {
 /** Unspent mana is gone, but for what her followers hold for her. */
 export function loseMana(es: EncSim, s: FallState): void {
   const held = Math.min(manaNow(s), floorSum(es, s, "hold"));
-  if (held > 0) s.flags[HELD] = held;
+  if (held > 0) s.flags[WAITS] = held;
+  s.flags[SHUT] = 1;
   s.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
   for (const x of s.sources) if (x.colours.length === 2) x.rested = true;
 }

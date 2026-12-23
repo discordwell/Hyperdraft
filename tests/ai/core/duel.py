@@ -1,4 +1,4 @@
-"""Duel: a small two-seat card game the planner's tests play (not a test file).
+"""Duel: a small two-seat card game the core's tests play (not a test file).
 
 It keeps the shared engine's state shape, so ``game_ids``, ``state_digest`` and
 ``redeal_pools`` work on it unchanged: ``state.players`` in seat order,
@@ -30,15 +30,11 @@ import random
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
 
 from src.ai.core import bench
 from src.ai.core.bench import Caps, RandomLegal
-from src.ai.core.budget import HARD, REGULAR
-from src.ai.core.evaluate import LinearEval
 from src.ai.core.fork import game_ids, redeal_pools, renumber
-from src.ai.core.planner import PlannerBot
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.ai.core.seeds import bot_rng
 
@@ -53,7 +49,6 @@ MAX_ENERGY = 3
 LISTS = {
     "duel": ["Bolt", "Bolt", "Bolt", "Spark", "Spark", "Ember", "Ember", "Scout", "Scout", "Grunt", "Grunt", "Grunt"],
 }
-WEIGHTS = Path(__file__).with_name("duel_weights.json")
 
 
 def uuid_id() -> str:
@@ -293,34 +288,6 @@ class DuelPort:
 
 PORT = DuelPort()
 
-# ---------------------------------------------------------------- the evaluation
-HAND_VALUE = {"Bolt": 3.0, "Grunt": 2.0, "Spark": 1.0, "Ember": 1.0, "Scout": 0.5}
-
-
-def _grunts(g: Duel, seat: str) -> int:
-    return board(g, seat).count("Grunt")
-
-
-FEATURES: dict[str, Callable[[Duel, str], float]] = {
-    "life": lambda g, seat: g.state.players[seat].life - g.state.players[other(g, seat)].life,
-    "hand": lambda g, seat: len(g.state.zones[f"hand_{seat}"].objects),
-    "hand_value": lambda g, seat: sum(HAND_VALUE[n] for n in names(g, f"hand_{seat}")),
-    "grunts": lambda g, seat: _grunts(g, seat) - _grunts(g, other(g, seat)),
-}
-
-
-def threat(g: Duel, seat: str) -> float:
-    """The opponent's Grunts: what its board deals at the start of its next turn."""
-    return float(_grunts(g, other(g, seat)))
-
-
-EVAL = LinearEval.load(WEIGHTS, FEATURES)
-
-
-def planner(budget):
-    return lambda seed, deck: lambda seat: PlannerBot(seat, EVAL, budget, bot_rng(seed), threat=threat)
-
-
 # ---------------------------------------------------------------- the ladder registry
 @dataclass
 class Match:
@@ -337,8 +304,6 @@ class DuelRegistry:
     CAPS = Caps(turns=30, decisions=300)
     BOTS: dict[str, bench.Factory] = {
         "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
-        "regular": planner(REGULAR),
-        "hard": planner(HARD),
     }
 
     @staticmethod
