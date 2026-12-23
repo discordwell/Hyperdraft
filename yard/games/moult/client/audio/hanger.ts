@@ -5,16 +5,12 @@
 // What she wears is what plays: the strings are her shell standing, the knocks are its weight, and when she climbs out
 // of it they stop, and there is the wood and her breath.
 
-import type { Drawn } from "./desk.ts";
-import { BEAT, harmonic, loop, plucked } from "./desk.ts";
+import type { Drawn, Room } from "./desk.ts";
+import { BEAT, harmonic, loop, marks, plucked } from "./desk.ts";
 import type { Desk } from "./desk.ts";
 import { hollow, horn, plate, swell, timber } from "./matter.ts";
 
 const EIGHTH = BEAT / 2;
-/** Marks in bars of eight: x a stroke, X a hard one, o a soft one; each with where it falls. */
-const marks = (bars: readonly string[]): readonly { readonly i: number; readonly at: number; readonly how: number }[] =>
-  [...bars.join("")].flatMap((c, i) => (c === "." ? [] : [{ i, at: i * EIGHTH, how: c === "X" ? 1 : c === "x" ? 0.62 : 0.34 }]));
-
 // ---- the wood -------------------------------------------------------------------------------------------------------
 
 /** Cold air in the tops, dry leaf, the droppings of whatever eats the canopy ticking down through it, a trunk that leans. */
@@ -302,21 +298,24 @@ async function hers(d: Desk): Promise<void> {
   for (const [n, at, beats] of [[2, 3, 12], [3, 17, 9], [7 / 4, 27, 8], [2, 36, 9]] as const) for (const cents of [-6, 5]) d.stroke(under, harmonic(n) * 2 ** (cents / 1200), at * BEAT, beats * BEAT, 0.16);
 }
 
+/** What is hers wherever she is, laid in step with the ground of an act: a bow under half her health, the high note near the end of it, her breath when she is Soft; and what a boss of any act has when he is under half his. */
+export const hersIn = (ground: string, where: Room) => {
+  const over = (id: string, beats: number, tail: number, rate: number, gain: number, lay: (d: Desk) => Promise<void>): Drawn => loop(ground === "wood" ? id : `${id}/${ground}`, beats, tail, rate, gain, lay, ground, where);
+  return { rub: over("rub", 40, 3, 16_000, -2, rub), thin: over("thin", 28, 3, 16_000, 4, thin), breath: over("breath", 46, 3, 16_000, 5, breath), late: over("late", 32, 2, 20_000, 2, late) };
+};
+
 const LAID = {
+  ...hersIn("wood", "wood"),
   wood: loop("wood", 64, 4, 24_000, -4, wood),
   timbers: loop("timbers", 130, 4, 11_025, 3, timbers, "wood"),
   calls: loop("calls", 150, 5, 12_000, -10, calls, "wood"),
   gut: loop("gut", 44, 4, 16_000, -10, gut, "wood"),
   knuckles: loop("knuckles", 36, 2, 24_000, 8, knuckles, "wood"),
   carapace: loop("carapace", 52, 3, 16_000, 1, carapace, "wood"),
-  rub: loop("rub", 40, 3, 16_000, -2, rub, "wood"),
-  thin: loop("thin", 28, 3, 16_000, 4, thin, "wood"),
-  breath: loop("breath", 46, 3, 16_000, 5, breath, "wood"),
   chase: loop("chase", 44, 3, 16_000, 2, chase, "wood"),
   stag: loop("stag", 56, 5, 16_000, -4, stag, "wood"),
   wallfish: loop("wallfish", 58, 6, 16_000, -10, wallfish, "wood"),
   hornet: loop("hornet", 60, 4, 16_000, 2, hornet, "wood"),
-  late: loop("late", 32, 2, 20_000, 2, late, "wood"),
   hers: loop("hers", 60, 6, 14_000, -2, hers, "wood"),
 } satisfies Record<string, Drawn>;
 export const HANGER: Readonly<Record<keyof typeof LAID, Drawn>> = LAID;

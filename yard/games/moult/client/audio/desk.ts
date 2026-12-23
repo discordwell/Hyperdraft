@@ -22,6 +22,30 @@ export type Drawn = Extract<AudioBed, { readonly draw: unknown }>;
 /** A place among the others: level dB, side -1 to 1, and how much of it the wood hears, dB. */
 export type Place = { readonly gain?: number; readonly pan?: number; readonly far?: number };
 
+/** Where it is played: the wood; a house of thick walls and long corridors; the hall over the King. */
+export type Room = "wood" | "house" | "hall";
+const LONG: Readonly<Record<Room, number>> = { wood: 2.4, house: 0.9, hall: 4.2 };
+
+/** Walls: many close answers and a floor that goes at once, boxy; or a hall, which goes on and gets darker. */
+function walls(ctx: BaseAudioContext, rng: Rng, hall: boolean): Float32Array {
+  const rate = ctx.sampleRate;
+  const x = new Float32Array(Math.ceil(LONG[hall ? "hall" : "house"] * rate));
+  let low = 0;
+  let boxy = 0;
+  let last = 0;
+  for (let i = 0; i < x.length; i++) {
+    const t = i / rate;
+    const u = t / (hall ? 3.9 : 0.62);
+    low += (rng() * 2 - 1 - low) * (hall ? 0.5 * Math.exp(-1.9 * t) + 0.03 : 0.34 * Math.exp(-3 * t) + 0.05);
+    // What a small room keeps: a little of 190 Hz.
+    boxy += low * 0.12 - boxy * 0.02 - last * 0.0007;
+    last += boxy;
+    x[i] = (low + (hall ? 0 : 0.25 * boxy)) * Math.exp(-6.9 * u) * Math.min(1, t / (hall ? 0.05 : 0.004));
+  }
+  const sum = Math.sqrt(x.reduce((s, v) => s + v * v, 0));
+  return x.map((v) => v / sum);
+}
+
 /** What the wood gives back: the near trunks one by one, a short dark floor, and the slope across, once from each side. */
 function wood(ctx: BaseAudioContext, rng: Rng, side: 0 | 1): Float32Array {
   const rate = ctx.sampleRate;
@@ -56,7 +80,7 @@ export class Desk {
   readonly near: GainNode;
   private readonly far: GainNode;
 
-  constructor(ctx: BaseAudioContext, id: string, seconds: number, tail: number, gain: number) {
+  constructor(ctx: BaseAudioContext, id: string, seconds: number, tail: number, gain: number, where: Room = "wood") {
     this.ctx = ctx;
     this.rng = mulberry32([...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0, 0x811c9dc5));
     this.seconds = seconds;
@@ -70,9 +94,8 @@ export class Desk {
     this.near.connect(low);
     const room = ctx.createConvolver();
     room.normalize = false;
-    const buffer = ctx.createBuffer(2, Math.ceil(2.4 * ctx.sampleRate), ctx.sampleRate);
-    buffer.getChannelData(0).set(wood(ctx, this.rng, 0));
-    buffer.getChannelData(1).set(wood(ctx, this.rng, 1));
+    const buffer = ctx.createBuffer(2, Math.ceil(LONG[where] * ctx.sampleRate), ctx.sampleRate);
+    for (const side of [0, 1] as const) buffer.getChannelData(side).set(where === "wood" ? wood(ctx, this.rng, side) : walls(ctx, this.rng, where === "hall"));
     room.buffer = buffer;
     this.far = ctx.createGain();
     this.far.connect(room).connect(low);
@@ -301,11 +324,15 @@ export class Desk {
   }
 }
 
+/** Marks in bars: x a stroke, X a hard one, o a soft one; each with where it falls, in eighths. */
+export const marks = (bars: readonly string[]): readonly { readonly i: number; readonly at: number; readonly how: number }[] =>
+  [...bars.join("")].flatMap((c, i) => (c === "." ? [] : [{ i, at: (i * BEAT) / 2, how: c === "X" ? 1 : c === "x" ? 0.62 : 0.34 }]));
+
 /** A gut string plucked near its middle: the parts of a string, the high ones gone first. */
 export const plucked = (f: number, t = 0.9): Body => Array.from({ length: 11 }, (_, i) => i + 1).map((k) => ({ f: f * k * (1 + 0.0004 * k * k), t: t * k ** -1.15, a: Math.abs(Math.sin(k * 1.35)) * k ** (k < 4 ? 0.25 : -0.35) }));
 
 /** A loop of so many beats. `rate`: a dark one needs less. */
-export function loop(id: string, beats: number, tail: number, rate: number, gain: number, lay: (d: Desk) => void | Promise<void>, layerOf?: string): Drawn {
+export function loop(id: string, beats: number, tail: number, rate: number, gain: number, lay: (d: Desk) => void | Promise<void>, layerOf?: string, where: Room = "wood"): Drawn {
   const seconds = beats * BEAT;
-  return { seconds, tail, rate, ...(layerOf === undefined ? {} : { layerOf }), draw: (ctx) => lay(new Desk(ctx, id, seconds, tail, gain)) };
+  return { seconds, tail, rate, ...(layerOf === undefined ? {} : { layerOf }), draw: (ctx) => lay(new Desk(ctx, id, seconds, tail, gain, where)) };
 }
