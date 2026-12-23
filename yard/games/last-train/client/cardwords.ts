@@ -35,7 +35,9 @@ export const CARD_CSS = `
 [data-ticket] :is([data-side="1"], [data-side="one"]) { background: var(--stub); color: ${DEEP}; padding-block: .56em; font-weight: 500; }
 [data-ticket="one"] [data-side="one"] { border-top: 2.5px solid ${DEEP}; }
 [data-ticket][data-narrow] [data-side] { padding: 5px calc(3px + var(--covered, 0px)) 6px 3px; }
-[data-ticket][data-narrow] [data-side="1"] { padding-block: 6px 5px; }
+[data-ticket][data-narrow] [data-side="1"] { padding-block: 5px 6px; }
+[data-ticket] [data-fold] { fill: var(--game-ink-bone); stroke: ${DEEP}; }
+[data-ticket]:is([data-no], [data-rest]) [data-fold] { fill: color-mix(in srgb, var(--game-ink-bone) 60%, var(--game-ink-slate-deep)); }
 [data-form="phone"] [data-ticket] [data-side="0"] { border-top-width: 1.5px; }
 /* Pointed at while it can be played, or taken up: lemon round it. */
 [data-ticket] [data-glow] { opacity: 0; transition: opacity 90ms ease-out; }

@@ -86,10 +86,11 @@ const TIP_ID = "yard-tip";
 
 /**
  * An open explanation. `from`: the element the mouse was over when a hover opened it (the anchor itself, or a figure
- * whose tooltip stands by its plate). `pinned`: held (a finger's, a right click's, the hold key's), so it stays until a
- * press outside the chain, and the pointer can go into it. `page`: the wiki page of what it explains, or null. `by`:
- * the input that held it. `depth`: 1 for the explanation of a thing or a word on the page, 2 and 3 for those opened
- * inside it (`Tips.goIn`), whose `el` is the word that opened them.
+ * whose tooltip stands by its plate), or the one the keyboard is on. `pinned`: held (a finger's, a right click's, the
+ * hold key's), so it stays until a press outside the chain, and the pointer can go into it. `page`: the wiki page of what
+ * it explains, or null. `by`: the input that held it, and `keys` where the keyboard's focus opened it. `depth`: 1 for the
+ * explanation of a thing or a word on the page, 2 and 3 for those opened inside it (`Tips.goIn`), whose `el` is the word
+ * that opened them.
  */
 export type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean; readonly from?: HTMLElement; readonly page?: string | null; readonly by?: InputKind; readonly depth?: number };
 
@@ -1060,7 +1061,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // closing layer opens nothing (`focusQuietly`).
       if (quietFocus === e.currentTarget) return;
       const el = e.currentTarget;
-      if (opts.focusOpens !== false && opts.hovers !== false && el.matches(":focus-visible")) tips.show(id.current, wordsRef.current, opts.anchor?.() ?? el, false, el);
+      if (opts.focusOpens !== false && opts.hovers !== false && el.matches(":focus-visible")) tips.show(id.current, wordsRef.current, opts.anchor?.() ?? el, false, el, { by: "keys" });
     },
     onBlur: () => {
       if (tips.get()?.pinned !== true) tips.hide(id.current);
@@ -1530,7 +1531,7 @@ function Explanation(props: {
   // A finger's explanation is touchable, its controls a finger wide (on the phone form a design px is a CSS px).
   const finger = props.phone || props.input === "touch" || o.by === "touch";
   // A hover is the mouse's whatever was used last: after Escape it is not told the key that holds it (2026-12-22).
-  const reads = props.input === "keys" && o.from !== undefined ? "mouse" : props.input;
+  const reads = props.input === "keys" && o.by !== "keys" ? "mouse" : props.input;
   const tap = finger ? TOUCH_MIN : 28;
   const page = pageOfOpen(o);
   const toWiki = held && hasPage(page);
