@@ -647,11 +647,10 @@ export type FallTuning = {
   readonly collection: boolean;
   readonly pass: { readonly heal: number; readonly catch: number };
   /**
-   * The offers: the chance in a hundred that a page holds another card of a build she owns `of` cards of. `other`: where she
-   * holds one half of a pair, how many times as likely the other half is on a page or at an Unknown, and at how many hard
-   * fights and shops in a hundred it is one of the keepsakes shown.
+   * The offers: the chance in a hundred that a page holds another card of a build she owns `of` cards of. `other`: how
+   * many times as likely the other half of a pair is for a run that holds one, wherever a card or a keepsake is drawn.
    */
-  readonly offers: { readonly of: number; readonly again: number; readonly bristlemouth: number; readonly other: { readonly times: number; readonly chance: number } };
+  readonly offers: { readonly of: number; readonly again: number; readonly bristlemouth: number; readonly other: number };
   /** Cards and keepsakes that ask for each other, by key (mechanics/fall/pairs.ts). The pack names them (content/pairs.ts). */
   readonly pairs: readonly (readonly [string, string])[];
   readonly practice: { readonly price: number; readonly more: number };

@@ -12,7 +12,7 @@ import { fallComing, fallEnemyOp, fallFellToWin, fallFoeBody, fallFoeDeals, fall
 import { fallHub, fallSettings } from "./gang.ts";
 import { fallDraw, wholeHand } from "./hand.ts";
 import { leanWeight } from "./lean.ts";
-import { keepsakeSuits } from "./pairs.ts";
+import { pairWeight } from "./pairs.ts";
 import { FALL_CAUSE, fallIntentText, fallNarrate, fallObserve, fallTell } from "./observe.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallCanPlay, fallCardOp, fallPlayedTo, fallPlays } from "./play.ts";
@@ -43,7 +43,7 @@ export const fall: Mechanic<FallState, FallRun> = {
   hub: fallHub,
   settings: fallSettings,
   offerWeight: leanWeight,
-  relicSuits: keepsakeSuits,
+  likelier: pairWeight,
   hooks: { turnStart: fallTurnStart, afterDraw: fallAfterDraw, turnEnd: fallTurnEnd, foesDone: fallFoesDone },
   canPlay: fallCanPlay,
   plays: { ...fallPlays, read: readPlay },

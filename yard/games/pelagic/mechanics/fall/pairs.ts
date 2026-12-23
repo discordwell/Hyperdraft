@@ -1,8 +1,8 @@
 // What an offer leans to in a run that holds one half of a pair (the pack's `pairs`): the other half. The halves are met far
 // apart (the owner, 2026-12-23), so only those she held as the act began ask, and one that has found its other half no more.
 
-import type { Game, RelicId, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, deckCards, rngKeys, rollBelow } from "../../../../packages/core/src/index.ts";
+import type { Game, RunState } from "../../../../packages/core/src/index.ts";
+import { deckCards } from "../../../../packages/core/src/index.ts";
 import { fallRunOf } from "../state.ts";
 import type { FallRun } from "../types.ts";
 import { idOf } from "./data.ts";
@@ -30,17 +30,5 @@ export function askedFor(game: Game, run: RunState): ReadonlySet<string> {
   return new Set(others.filter((id) => !held.has(id)));
 }
 
-/** How many times as likely this card or keepsake is for what she holds. */
-export const pairWeight = (game: Game, run: RunState, id: string): number => (askedFor(game, run).has(id) ? fallTuning(game).offers.other.times : 1);
-
-/**
- * Core's `relicSuits`: at so many of the hard fights and shops in a hundred, a keepsake asked for is one of those shown.
- * The stop rolls it, so the same run is shown the same. A boss shows its own and nothing else.
- */
-export function keepsakeSuits(game: Game, run: RunState): (relic: RelicId) => boolean {
-  const asked = askedFor(game, run);
-  const stop = run.map?.stops.find((x) => x.id === run.map!.at);
-  if (asked.size === 0 || stop === undefined || stop.kind === LAST_STOP) return () => false;
-  const shown = rollBelow(run.seed, rngKeys.prize(run.act, stop.id, "thing"), 0, 100) < fallTuning(game).offers.other.chance;
-  return (relic) => shown && asked.has(relic);
-}
+/** How many times as likely this card or keepsake is for what she holds, wherever one is drawn: core's `likelier`, and a page's own weight (lean.ts). */
+export const pairWeight = (game: Game, run: RunState, id: string): number => (askedFor(game, run).has(id) ? fallTuning(game).offers.other : 1);
