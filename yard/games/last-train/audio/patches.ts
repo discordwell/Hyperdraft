@@ -1,5 +1,5 @@
 // Last Train's own sounds, each a seeded patch drawn by the shell's synth: the lever and its whistle, the fire, the train
-// at work, the cows and a Cinder. A card, a plain blow, Block and a button keep the shell's (packages/shell/src/audio/
+// at work, the cows and a Cinder, money and the act's chart. A card, a plain blow, Block and a button keep the shell's (packages/shell/src/audio/
 // patches.ts). client/beats.tsx and client/audio.ts say when each is heard; `node games/last-train/audio/listen.ts`
 // writes each as a file, and whole turns of them over the music.
 //
@@ -405,6 +405,23 @@ export const PATCHES = {
       s.noise(at, dur + 0.02).connect(s.filter("bandpass", s.vary(from, 0.06), 0.9, { to, at, until: at + dur })).connect(s.env(at, attack, dur, peak)).connect(stack);
     }
     push(s, 0, 118, 62, 0.13, 0.35);
+  }),
+
+  // Money taken in: notes flicked onto the till's plate and its little pawl falling after them.
+  "scrip.in": fx(170, -10, (s) => {
+    for (const [at, peak] of [[0, 0.7], [s.between(0.038, 0.05), 0.55]] as const) s.burst({ at, dur: 0.03, type: "bandpass", freq: s.vary(2900, 0.08), to: 1900, q: 0.9, attack: 0.002, peak });
+    const falls = s.between(0.074, 0.084);
+    knock(s, falls, 2100, 0.4, 0.006);
+    struck(s, { at: falls, f: 1480, peak: 0.42, ring: 0.05, modes: BAR, dull: 1 });
+    struck(s, { at: falls, f: 470, peak: 0.3, ring: 0.04, modes: BAR });
+  }),
+  // The act's chart is unrolled: stiff paper drawn out in one go, and its edge let down.
+  "chart.open": fx(480, -12, (s) => {
+    s.burst({ at: 0, dur: 0.36, type: "bandpass", freq: s.vary(850, 0.06), to: s.vary(2300, 0.06), q: 0.7, attack: 0.09, peak: 0.8 });
+    s.burst({ at: 0.03, dur: 0.3, type: "highpass", freq: 3600, q: 0.6, attack: 0.12, peak: 0.16 });
+    const down = s.between(0.35, 0.37);
+    s.burst({ at: down, dur: 0.05, type: "lowpass", freq: s.vary(1500, 0.08), q: 0.8, attack: 0.002, peak: 0.6 });
+    push(s, down, 180, 120, 0.06, 0.3);
   }),
 
   // Cows. Hooves climbing onto planks: before and behind, in a hurry.
