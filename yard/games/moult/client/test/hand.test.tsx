@@ -129,6 +129,12 @@ describe("how a hand is written", () => {
   it("breaks its lines as they are counted: as full as they get", () => {
     expect(/\.h-words \{([^}]*)\}/.exec(HAND_CSS)![1]).not.toContain("text-wrap");
   });
+  // The pointer crosses the hand on its way to a foe: its note opened while a card was read, was never measured, and so never placed (2026-12-23).
+  it("keeps a note out of sight while a card is read, and lets it have its size", () => {
+    const hides = [...HAND_CSS.matchAll(/[^{}]*#yard-tip[^{}]*\{([^}]*)\}/g)].map((m) => m[1]!);
+    expect(hides.length).toBeGreaterThan(0);
+    for (const rule of hides) { expect(rule).toContain("visibility: hidden"); expect(rule).not.toContain("display"); }
+  });
   it("never has a letter smaller than 16 px on a desk", () => {
     expect(Math.min(...WORDS_PX, ...NAME_PX) * (934 / 900)).toBeGreaterThanOrEqual(16);
   });

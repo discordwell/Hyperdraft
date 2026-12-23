@@ -10,7 +10,7 @@ import { useTipOn } from "./meaning.tsx";
 import { moreOf } from "./more.ts";
 
 /** `sign`: of the event it comes from; `glyph`: of what it does. */
-type Mark = { readonly key: string; readonly sign: string; readonly glyph: string; readonly foes: boolean; readonly n: string; readonly title: string; readonly line: string; readonly lasts: Lasts };
+type Mark = { readonly key: string; readonly sign: string; readonly glyph: string; readonly foes: boolean; /** The most of it, not what she has: the number stands under a line, as her most health does. */ readonly most?: boolean; readonly n: string; readonly title: string; readonly line: string; readonly lasts: Lasts };
 
 /** The sign of each event that leaves something waiting, by its id. */
 const SIGNS: Readonly<Record<string, string>> = {
@@ -22,17 +22,17 @@ const signOf = (event: string): string => SIGNS[EVENTS.find((e) => e.name === ev
 
 const into = (lasts: Lasts): string => (lasts === "run" ? "every fight" : lasts === 1 ? "your next fight" : `your next ${lasts} fights`);
 const more = (n: number): string => `${Math.abs(n)} ${n < 0 ? "less" : "more"}`;
-const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
+export const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 
 /** One thing owed, `n` of it, as its mark. */
-function markOf(what: Owed["what"], n: number, lasts: Lasts): Pick<Mark, "glyph" | "foes" | "n" | "line"> {
+export function markOf(what: Owed["what"], n: number, lasts: Lasts): Pick<Mark, "glyph" | "foes" | "most" | "n" | "line"> {
   const at = into(lasts);
   switch (what) {
     case "wears": return { glyph: "guard", foes: false, n: signed(n), line: `You walk into ${at} wearing ${more(n)} Shell.` };
     case "limb": return { glyph: "limb", foes: false, n: signed(-n), line: `You walk into ${at} ${n === 1 ? "a limb" : `${n} limbs`} short. A moult grows ${n === 1 ? "it" : "them"} back for that fight.` };
-    case "holds": return { glyph: "holds", foes: false, n: signed(n), line: `In ${at} your shell holds ${more(n)}.` };
+    case "holds": return { glyph: "guard", foes: false, most: true, n: signed(n), line: `In ${at} your shell holds ${more(n)}.` };
     case "might": return { glyph: "grit", foes: false, n: signed(n), line: `You walk into ${at} with ${n} Might.` };
-    case "stands": return { glyph: "cast", foes: false, n: String(n), line: `A cast in front of you takes the first ${n} damage in ${typeof lasts === "number" && lasts > 1 ? `each of ${at}` : at}.` };
+    case "stands": return { glyph: "stand", foes: false, n: String(n), line: `A cast in front of you takes the first ${n} damage in ${typeof lasts === "number" && lasts > 1 ? `each of ${at}` : at}.` };
     case "foesWear": return { glyph: "guard", foes: true, n: signed(n), line: `Every foe wears ${n} Shell at the start of ${at}.` };
     case "foesMight": return { glyph: "grit", foes: true, n: signed(n), line: `Every foe starts ${at} with ${n} Might.` };
     case "foesCracked": return { glyph: "exposed", foes: true, n: String(n), line: `Every foe starts ${at} Cracked ${n}.` };
@@ -58,15 +58,18 @@ export function Waiting(props: { readonly of: Observation }) {
   return <span className="m-waits" data-region="waiting">{marks.map((m) => <Waits key={m.key} mark={m} />)}</span>;
 }
 
+/** A small square for every fight a thing still lasts; none for what lasts for good. */
+export const Lasting = ({ lasts }: { readonly lasts: Lasts }) => (lasts === "run" ? null : <i aria-hidden="true">{Array.from({ length: lasts }, (_, i) => <s key={i} />)}</i>);
+
 function Waits(props: { readonly mark: Mark }) {
-  const { sign, glyph, foes, n, title, line, lasts } = props.mark;
+  const { sign, glyph, foes, most, n, title, line, lasts } = props.mark;
   const tip = useTipOn({ title, line }, line);
   return (
-    <span {...tip} role="img" aria-label={`${title}: ${line}`} className="m-owed" data-foes={foes ? "" : undefined}>
+    <span {...tip} role="img" aria-label={`${title}: ${line}`} className="m-owed" data-foes={foes ? "" : undefined} data-most={most === true ? "" : undefined}>
       <Glyph name={sign} size={24} />
       <b>{n}</b>
       <Glyph name={glyph} size={18} />
-      {lasts !== "run" && <i aria-hidden="true">{Array.from({ length: lasts }, (_, i) => <s key={i} />)}</i>}
+      <Lasting lasts={lasts} />
     </span>
   );
 }

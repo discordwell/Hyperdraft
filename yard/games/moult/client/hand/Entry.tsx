@@ -249,7 +249,7 @@ ${WRITTEN}
 [data-form="phone"] > .h-cut, [data-form="rows"] > .h-cut { left: -6px; right: -6px; top: -5px; }
 .h-cut > .m-slip.m-slip, .h-slip > .m-slip.m-slip { left: 0; top: 0; width: 100%; height: 100%; opacity: 1; }
 [data-hand-card] { transition: opacity .1s; }
-/* While a card is read its slip says why it cannot be played, and no tip does but that of a word of it. */
+/* While a card is read its slip says why it cannot be played, and no tip does but that of a word of it. Out of sight, but there: one that opened in that moment with no size got no place, and stayed unseen for as long as the pointer rested on its thing (2026-12-23). */
 :root:has([data-slip]):not(:has([data-slip] [data-tip]:hover)) #yard-tip:not([data-pinned]), [data-slip]:has([data-tip]:hover) > .tip { visibility: hidden !important; }
 /* What it waits for stands on it too. */
 [data-where-it-goes] { display: none !important; }

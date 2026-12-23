@@ -219,7 +219,7 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "card/barely": 1.500,
   "card/behind": 1.500,
   "card/better": 1.500,
-  "card/bigger": 1.503,
+  "card/bigger": 1.500,
   "card/brace": 1.500,
   "card/buckram": 1.500,
   "card/busy": 1.500,
