@@ -39,7 +39,7 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-stop[data-lit="true"] .pl-sign, .pl-stop:hover:not(span) .pl-sign { transform: translate(-50%, -50%) scale(1.22); }
 .pl-ships { position: absolute; left: 50%; display: flex; justify-content: center; align-items: center; transform: translateX(-50%); width: max-content; }
 /* A picture of a black ship on a black sky: a little more light on it, and an edge. */
-img.pl-craft { filter: brightness(1.6) drop-shadow(0 0 1px rgb(190 208 218 / .5)); }
+img.pl-craft { filter: brightness(1.25) drop-shadow(0 0 1px rgb(190 208 218 / .5)); } img.pl-craft[data-dead] { filter: brightness(.72) saturate(.25); }
 .pl-been { width: 11px; height: 11px; border-radius: 50%; border: 1.6px solid rgb(169 201 214 / .6); background: var(--night); }
 .pl-stop[data-here="true"] .pl-been { width: 20px; height: 20px; border: 3px solid var(--hers); }
 .pl-tag { position: absolute; z-index: 2; transform: translate(-50%, -100%); padding: 1px 9px 3px; white-space: nowrap; background: rgb(4 6 10 / .86); pointer-events: none; text-align: center; font-size: 15px; } .pl-tag b { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin-right: 7px; }

@@ -8,11 +8,16 @@ import { LIGHT, NOISE } from "./light.ts";
 import { Band } from "./signs.ts";
 import { pace } from "../ship/watch.ts";
 
-export const HANDS = ["plain", "claw", "clamp", "maw", "hook", "seam", "sling", "tongue", "coil", "net", "small", "fist", "eye", "gun", "shield", "bell", "jaw"] as const;
-const NEAREST: Readonly<Record<string, (typeof HANDS)[number]>> = { arm: "plain", tendril: "coil", plate: "shield", spine: "claw", rib: "clamp", sail: "net", gland: "tongue", lung: "bell", nerve: "seam", battery: "gun", engine: "fist", mast: "hook", longarm: "coil", surgeonsarm: "seam", heart: "tongue", cable: "coil", lamp: "eye", fan: "net", horn: "claw", furnace: "bell", container: "fist" };
-/** Parts with a hand of their own, whatever they look like in the ship. */
-const OWN: Readonly<Record<string, (typeof HANDS)[number]>> = { seam: "seam", sling: "sling" };
-const handOf = (looks: string): string => { const k = OWN[looks] ?? ((HANDS as readonly string[]).includes(looks) ? looks : NEAREST[looks] ?? "plain"); return pictures.includes(`hand/${k}-open`) ? k : "plain"; };
+export const HANDS = ["plain", "maw", "seam", "tongue", "coil", "net", "small", "fist", "eye"] as const;
+/**
+ * Her hands are hands (asked for so, 2026-12-23): no cannon, pincer, trumpet, talon or iron clamp at the end of an arm of hers. What a part looks like in the
+ * ship says which hand it has here. The other changes a hand can have are being painted; until they come one of these stands for them.
+ */
+const NEAREST: Readonly<Record<string, (typeof HANDS)[number]>> = {
+  arm: "plain", tendril: "coil", spine: "coil", mast: "coil", longarm: "coil", cable: "coil", hook: "coil", sail: "net", fan: "net", lung: "net", furnace: "net", bell: "net", sling: "net", gland: "tongue", heart: "tongue",
+  nerve: "seam", surgeonsarm: "seam", claw: "seam", jaw: "small", plate: "fist", shield: "fist", rib: "fist", clamp: "fist", battery: "fist", gun: "fist", engine: "fist", horn: "fist", container: "fist", lamp: "eye",
+};
+const handOf = (looks: string): string => { const k = (HANDS as readonly string[]).includes(looks) ? looks : NEAREST[looks] ?? "plain"; return pictures.includes(`hand/${k}-open`) ? k : "plain"; };
 const POINTS = 28;
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
 const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -34,7 +39,7 @@ in vec2 at;uniform vec4 bone[N];/* x, y, half its width, how far along in widths
 vec4 knot(int i){return bone[clamp(i,0,N-1)];}
 void main(){float f=at.x*float(N-1);int i=int(min(floor(f),float(N-2)));float t=f-float(i);vec4 a=knot(i-1),b=knot(i),c=knot(i+1),d=knot(i+2);
  vec4 p=.5*(2.*b+(c-a)*t+(2.*a-5.*b+4.*c-d)*t*t+(3.*b-a-3.*c+d)*t*t*t),v=.5*((c-a)+2.*(2.*a-5.*b+4.*c-d)*t+3.*(3.*b-a-3.*c+d)*t*t);
- way=normalize(v.xy+vec2(1e-4,0));float on=(at.x-ring.x)/(ring.y-ring.x),w=p.z*(1.+.20*ring.z*smoothstep(-.12,.10,on)*smoothstep(1.12,.90,on))+fat;if(worn.x==4.&&fat==0.){float x=(p.w-worn.y)*worn.z/w;w*=1.+.42*exp(-x*x*9.);}if(worn.x==7.){float x=(p.w-worn.y)*worn.z/p.z;w*=1.+.34*smoothstep(.16,-.05,x)+.05*sin(x*5.1+worn.w)*step(x,-.6);}vec2 n=vec2(way.y,-way.x);uv=vec2(p.w,at.y*2.-1.);along=at.x;px=w;gl_Position=onto(p.xy+n*uv.y*w);}`;
+ way=normalize(v.xy+vec2(1e-4,0));float on=(at.x-ring.x)/(ring.y-ring.x),w=p.z*(1.+.20*ring.z*smoothstep(-.12,.10,on)*smoothstep(1.12,.90,on))+fat;if(worn.x==4.&&fat==0.){float x=(p.w-worn.y)*worn.z/w;w*=1.+.42*exp(-x*x*9.);}vec2 n=vec2(way.y,-way.x);uv=vec2(p.w,at.y*2.-1.);along=at.x;px=w;gl_Position=onto(p.xy+n*uv.y*w);}`;
 const ARM_F = `${NOISE}${LIGHT}${GROWN}
 in vec2 uv;in vec2 way;in float along;in float px;out vec4 o;uniform sampler2D skin,relief;uniform float fat,tired,lit1,seed,pull,now,root;uniform vec3 tint,ring;uniform vec4 worn;
 /* a thing of metal on the arm: lean: how its face turns along it and across it */
@@ -82,15 +87,10 @@ void main(){float v=uv.y,rim=1.-smoothstep(1.-2.2/max(px,2.),1.,abs(v));
   else if(worn.x==5.){/* its blood shows: a red vein and a green one, and the beat goes down them */
    float in1=smoothstep(root*.7,root*1.5,along);e=mix(e,e*vec3(1.28,.60,.60),.75*in1);for(int i=0;i<2;i++){float f=float(i),y=(f*2.-1.)*.30+.20*sin(uv.x*1.1+seed*6.+f*2.4)+.07*sin(uv.x*3.7+f),q=(v-y)/(.25-.06*f),ve=exp(-q*q*1.3)*in1,beat=pow(max(0.,sin(uv.x*.7-now*4.2+f)),6.);
     vec3 kk=i==0?vec3(.40,.018,.022):vec3(.045,.30,.21);e=mix(e,forged(vec2(0.,clamp(q*.55+g*.5,-.9,.9)),d,kk*(.7+.9*beat),.6),ve*.86);e+=kk*beat*ve*.55;}}
-  else if(worn.x==7.){/* a sleeve down to the wrist: an old work suit, quilted against the cold, faded orange, with a grey cuff */
-   float on=smoothstep(.10,-.02,x),cuff=smoothstep(-.62,-.56,x),c=fract(x/1.30+.06*sin(v*2.+seed*9.))-.5,creases=grain(vec2(x*2.3+seed*5.,v*2.2))-.5;
-   vec2 ln=mix(vec2(-c*1.15+creases*.75,g*.86+creases*.35),vec2(smoothstep(-.20,.06,x)*.7-smoothstep(-.40,-.62,x)*.6,g*.92),cuff);vec3 ns=vec3(ln,0.);ns.z=sqrt(max(.08,1.-min(.92,dot(ln,ln))));ns=normalize(vec3(d.x*ns.x-d.y*ns.y,d.y*ns.x+d.x*ns.y,ns.z));
-   vec3 cloth=mix(vec3(.265,.118,.056),vec3(.200,.135,.098),smoothstep(.36,.66,wear));cloth=mix(cloth,vec3(.090,.092,.096),cuff)*(.80+.40*grain(uv*vec2(38.,26.)));cloth*=1.-.50*smoothstep(.40,.5,abs(c))*(1.-cuff);
-   cloth*=.34+.66*edge;cloth=lit(cloth*1.5,vec3(0,0,1),ns,0.,.10,1.);e*=1.-.6*smoothstep(.55,.0,x)*step(0.,x);e=mix(e,cloth,on);}
  }
  o=vec4(show(e)*a,a);}`;
-/** What each kind of arm (`content/arms.ts`) wears between the shoulder and the hand; and the sleeve of somebody aboard who reaches in. */
-const WORN: Readonly<Record<string, number>> = { davit: 1, shyOne: 2, nightWatch: 3, backDoor: 4, redArm: 5, crane: 6, sleeve: 7 };
+/** What each kind of arm (`content/arms.ts`) wears between the shoulder and the hand. */
+const WORN: Readonly<Record<string, number>> = { davit: 1, shyOne: 2, nightWatch: 3, backDoor: 4, redArm: 5, crane: 6 };
 /** The shoulder: her own skin swollen over the joint. Places are in sizes of the hand: x along her outline, y out of her, 0 on it. Below, it has an edge; inside her it runs out into her skin. It is never wider than two to each side: her wounds open between the arms. */
 const JOINT = 1.15;
 const HUMP_V = `${SCREEN}
@@ -134,7 +134,7 @@ void main(){vec2 l=vec2(at.x*1.5-.75,at.y*1.25-.12);loc=l;float f=clamp((l.y-pal
  a=vec2(wrists.x+lo.x*flip,wrists.y-lo.y);b=vec2(wrists.z+ls.x*flip,wrists.w-ls.y);
  vec2 p=l;p.x+=curl.x*f*f*.5+curl.y*sin(f*3.)*.12;p*=grow;float c=cos(seat.w),z=sin(seat.w);p=vec2(c*p.x-z*p.y,z*p.x+c*p.y);gl_Position=onto(seat.xy+vec2(p.x,-p.y)*seat.z);}`;
 const HAND_F = `${NOISE}${LIGHT}${GROWN}
-in vec2 a,b;in float reach;in vec2 loc;out vec4 o;uniform sampler2D skinA,reliefA,skinB,reliefB;uniform vec4 seat;uniform sampler2D armSkin;uniform vec4 wrists;uniform float metal,palmY;uniform float shut,flip,tired,lit1,shadow,seed,now;uniform vec3 tint;uniform vec2 signs;/* chalk on it, a light in it */
+in vec2 a,b;in float reach;in vec2 loc;out vec4 o;uniform sampler2D skinA,reliefA,skinB,reliefB;uniform vec4 seat;uniform sampler2D armSkin;uniform vec4 wrists;uniform float metal,palmY;uniform float shut,flip,tired,lit1,shadow,seed,now;uniform vec3 tint;uniform vec3 signs;/* chalk on it, a light in it, its palm towards us */
 vec4 of(sampler2D t,vec2 p){vec2 i=step(vec2(0),p)*step(p,vec2(1));return texture(t,p)*i.x*i.y;}
 void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.10);m=shut<=.01?0.:shut>=.99?1.:m;
  if(shadow>0.){vec2 ea=min(a,1.-a),eb=min(b,1.-b);float s=mix(textureLod(skinA,a,4.).a*smoothstep(0.,.07,min(ea.x,a.y)),textureLod(skinB,b,4.).a*smoothstep(0.,.07,min(eb.x,b.y)),m);s=smoothstep(.02,.75,s)*.6*smoothstep(.0,.14,loc.y);o=vec4(vec3(.004,.008,.012)*s,s);return;}
@@ -145,7 +145,15 @@ void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.
  float t=tone*.66*flesh(c.rgb);vec3 k=grown(c.rgb*tint*mix(like,vec3(1),smoothstep(.02,.55,loc.y)*.75),t,loc*4.);
  /* near its outline, 0 to 1: what is on the other side of the hand comes round there */
  float brim=signs.x+signs.y>0.?1.-smoothstep(.42,.97,mix(textureLod(skinA,a,4.).a,textureLod(skinB,b,4.).a,m)):0.,chalk=0.;
- if(signs.x>0.){/* it is on the palm: from behind, on the fingertips, along the edges, and where one hand has wiped the other */
+ if(signs.z>0.){/* its palm: the same outline without the sinews and nails, the pads and creases of a palm on it, and all of it white where there is chalk */
+  vec2 q=vec2(loc.x*flip,loc.y-palmY)/.125;float in1=1.-smoothstep(1.25,1.75,length(q*vec2(1.,.92)));vec4 sa=textureLod(skinA,a,4.2),sb=textureLod(skinB,b,4.2),so=mix(sa,sb,m);vec3 flat_=grown(so.rgb/max(.3,so.a)*tint*vec3(1.08,.98,.94),t,loc*4.);
+  float life=abs(length(q-vec2(-1.25,-.75))-1.35),head=abs(q.y-.12+.22*q.x),heart=abs(q.y-.62-.16*q.x*q.x),line=max(max(smoothstep(.13,.02,life)*step(q.y,.62)*step(-1.1,q.x),smoothstep(.11,.02,head)*smoothstep(-1.,-.7,q.x)*smoothstep(.9,.5,q.x)),smoothstep(.11,.02,heart)*smoothstep(-.55,-.2,q.x))*in1;
+  float joint=smoothstep(.030,.006,abs(fract(reach*3.1+.12)-.5)*.32)*smoothstep(.30,.42,reach)*(1.-smoothstep(.93,1.,reach));line=max(line,joint*.75);
+  float pads=exp(-dot(q-vec2(-.78,-.42),q-vec2(-.78,-.42))*2.2)+.8*exp(-dot(q-vec2(.72,-.38),q-vec2(.72,-.38))*2.4)+.55*exp(-pow((q.y-.98)*2.6,2.))*(.6+.4*cos(q.x*7.));
+  k=mix(k,flat_*(.80+.32*pads*in1),.90);float up=pads*.55*in1+.9*sqrt(clamp(1.-brim,0.,1.)),steep=seat.z*.125*1.25;n0=vec3(0.,0.,1.);n=normalize(vec3(-dFdx(up)*steep,-dFdy(up)*steep,1.));
+  float d=fbm(loc*vec2(26.,22.)+seed*40.),fine=grain(loc*240.+seed*9.);chalk=signs.x*(.10+.90*smoothstep(.40,.68,d+.16*(fine-.5)+.26*min(pads,1.)*in1+.16*(1.-in1)-.12*brim))*smoothstep(.02,.16,loc.y+.10*(d-.5))*(1.-.80*line)*(.76+.24*fine);
+  k*=1.-.62*line;k=mix(k,vec3(.52,.515,.495),chalk*.88)*(1.-.35*brim*brim);}
+ else if(signs.x>0.){/* it is on the palm: from behind, on the fingertips, along the edges, and where one hand has wiped the other */
   float d=fbm(loc*vec2(34.,24.)+seed*40.),fine=grain(loc*260.+seed*9.),wipe=smoothstep(.52,.70,fbm(vec2(loc.x*9.+loc.y*5.,loc.y*3.)+seed*13.))*smoothstep(.12,.24,loc.y)*.55;
   chalk=signs.x*clamp((brim*1.15*smoothstep(.05,.20,loc.y)+smoothstep(.52,.86,reach)*.75+wipe)*smoothstep(.26,.60,d+.16*(fine-.5)+.10*brim),0.,1.)*(.72+.28*fine);
   k=mix(k,vec3(.60,.595,.575)*(.55+.45*smoothstep(.0,.16,dot(c.rgb,vec3(.3,.55,.15)))),chalk*.88);}
@@ -235,11 +243,11 @@ export class Limbs {
     const warm = a.metal ? 0.3 : 1, tint = (p: Program): void => { gl.uniform3f(p.at("tint"), (1 + 0.34 * warm) * (1 - a.limp * 0.66), (1 + 0.08 * warm) * (1 - a.limp * 0.56), (1 - 0.04 * warm) * (1 - a.limp * 0.44)); };
     const p = this.arm; gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4fv(p.at("bone[0]"), bone); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief);
     gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("tone"), a.tone ?? 0); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.3) / Math.max(1, run), 0.04, 0.26)); gl.uniform3f(p.at("ring"), (a.size * 1.15) / Math.max(1, run), (a.size * 2.05) / Math.max(1, run), a.metal ? 1 : 0); tint(p);
-    const one = wide * thick * 0.8; const worn = WORN[a.arm ?? ""] ?? 0; gl.uniform4f(p.at("worn"), worn, (worn === WORN["sleeve"] ? Math.max(0, run - a.size * 1.15) : a.size * (a.metal ? 2.95 : 2.7)) / one, one, seed * 40);
+    const one = wide * thick * 0.8; gl.uniform4f(p.at("worn"), WORN[a.arm ?? ""] ?? 0, (a.size * (a.metal ? 2.95 : 2.7)) / one, one, 0);
     const q = this.hand; const seat = (): void => {
       gl.useProgram(q.it); gl.uniform2f(q.at("field"), w, h); gl.uniform4f(q.at("seat"), sx, sy, px, turn); gl.uniform4f(q.at("wrists"), g(0), g(1), other[0] as number, other[1] as number);
       this.bind(q, "skinA", 0, open.skin); this.bind(q, "reliefA", 1, open.relief); this.bind(q, "skinB", 2, shutPic.skin); this.bind(q, "reliefB", 3, shutPic.relief); this.bind(q, "armSkin", 4, skin.skin);
-      gl.uniform1f(q.at("metal"), a.metal ? 1 : 0); gl.uniform1f(q.at("shut"), clamp(Math.max(m.shut, 0.22 * rest, 0.28 * a.limp) + 0.025 * Math.sin(now * 1.3 + seed * 8) * still * (1 - m.shut))); gl.uniform1f(q.at("flip"), side); gl.uniform1f(q.at("grow"), grow); gl.uniform1f(q.at("palmY"), palmUp); gl.uniform1f(q.at("tired"), a.tired); gl.uniform1f(q.at("lit1"), a.lit); gl.uniform1f(q.at("tone"), a.tone ?? 0); gl.uniform1f(q.at("seed"), seed); gl.uniform1f(q.at("now"), now); gl.uniform2f(q.at("signs"), a.chalk ? 1 : 0, m.light < 0.01 ? 0 : m.light); tint(q);
+      gl.uniform1f(q.at("metal"), a.metal ? 1 : 0); gl.uniform1f(q.at("shut"), clamp(Math.max(m.shut, 0.22 * rest, 0.28 * a.limp) + 0.025 * Math.sin(now * 1.3 + seed * 8) * still * (1 - m.shut))); gl.uniform1f(q.at("flip"), side); gl.uniform1f(q.at("grow"), grow); gl.uniform1f(q.at("palmY"), palmUp); gl.uniform1f(q.at("tired"), a.tired); gl.uniform1f(q.at("lit1"), a.lit); gl.uniform1f(q.at("tone"), a.tone ?? 0); gl.uniform1f(q.at("seed"), seed); gl.uniform1f(q.at("now"), now); gl.uniform3f(q.at("signs"), a.chalk ? 1 : 0, m.light < 0.01 ? 0 : m.light, a.palmOut ? 1 : 0); tint(q);
       const cross = clamp((vx * Math.cos(turn) - vy * Math.sin(turn)) / 900, -0.5, 0.5); gl.uniform2f(q.at("curl"), -cross * still + a.limp * 0.35 * side, still * 0.5 * Math.sin(now * 0.9 + seed * 5) * (1 - a.shut));
     };
     if (pace.grain) { gl.uniform1f(p.at("fat"), a.size * 0.16 + 3); this.put(this.ribbon); seat(); gl.uniform1f(q.at("shadow"), 1); this.put(this.leaf); }

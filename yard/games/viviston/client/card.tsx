@@ -69,7 +69,8 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
     );
   }
   const size = asked ?? (letters(face, w, h, 9, w < 170 ? 11 : w < 240 ? 15 : 16.5) || 9);
-  const pic = Math.max(0.26, Math.min(0.66, 1 - (words + size * 1.1) / h));
+  // Under the words the sheet leaves a twentieth of the card, and the last line needs a little for what hangs below it.
+  const pic = Math.max(0.26, Math.min(0.66, 0.95 - (words + size * 0.25) / h));
   return (
     <span className="hf-card" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size, "--w": `${w}px` } as CSSProperties}>
       <Organ card={card} w={w} h={h * pic} />

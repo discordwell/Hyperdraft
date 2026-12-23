@@ -5,7 +5,6 @@ import type { Arms, Reach, Spot } from "./arms-types.ts";
 
 type Tone = { readonly edge: string; readonly low: string; readonly mid: string; readonly high: string };
 const SKIN: Tone = { edge: "#2b1420", low: "#8b5a66", mid: "#d3aaa4", high: "#fbeade" };
-const CLOTH: Tone = { edge: "#1d0f08", low: "#5d3320", mid: "#a8683f", high: "#d99a68" };
 const METAL: Tone = { edge: "#05070a", low: "#1d232b", mid: "#4a5562", high: "#b9cbdc" };
 const mix = (a: string, b: string, t: number): string => {
   const p = (s: string, i: number): number => parseInt(s.slice(1 + 2 * i, 3 + 2 * i), 16);
@@ -57,8 +56,6 @@ function one(g: CanvasRenderingContext2D, a: Reach, now: number): void {
   g.save();
   g.globalAlpha = 1 - 0.35 * a.limp;
   limb(g, curve, (t) => s * thin * (0.66 - 0.4 * t + 0.13 * Math.sin(t * 9 + 0.6) * (1 - t) + 0.16 * Math.max(0, t - 0.85) / 0.15), tone, 34);
-  // Somebody aboard who reaches in has a sleeve down to the wrist.
-  if (a.arm === "sleeve") limb(g, curve, (t) => (t > 0.88 ? 0 : s * (0.78 - 0.36 * t + 0.03 * Math.sin(t * 60))), CLOTH, 34);
   const near = at(curve, 0.93), face = Math.atan2(palm.y - near.y, palm.x - near.x);
   // fingers: they go round what is held, or hang open
   const aim = a.on === null ? face : Math.atan2(a.on.y - palm.y, a.on.x - palm.x);

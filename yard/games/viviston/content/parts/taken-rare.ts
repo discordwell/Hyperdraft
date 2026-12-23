@@ -144,7 +144,7 @@ const fires = (c: C, f: SeenFoe): void => {
 };
 export const captainsChair = part({
   id: "captainsChair", name: "Override", family: "taken", rarity: "rare", looks: "heart", grip: 5, places: 2, n: {},
-  text: "A caught ship it holds still strikes: the ship with the least hull, or itself if it is alone.",
+  text: "A caught ship it holds still strikes: the ship with the least hull, which can be itself.",
   job: "the worse they are the better to hold",
   on: { idles: (c, a, _n, f) => { if (c.held(a).includes(f.id)) fires(c, f); } },
   own: { name: "General Override", grip: 6, text: "So does every other caught ship.", on: { idles: (c, a, _n, f) => { if (c.held(a).some((id) => { const g = c.foe(id); return g && c.caught(g); })) fires(c, f); } } },

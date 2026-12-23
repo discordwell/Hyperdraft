@@ -289,9 +289,9 @@ export const PEOPLE = {
   junho: {
     tier: "plain", looks: "hook",
     fight: rule({
-      n: {}, text: "Every container, wreck or missile that would drift lands in an empty hand, which can throw it at once.",
+      n: { more: 5 }, text: "Every container, wreck or missile that would drift grows by {more} and lands in an empty hand, which can throw it at once.",
       on: {
-        drifts: (c, _a, _n, x, opened) => {
+        drifts: (c, _a, n, x, opened) => {
           if (x.card !== null || c.holders(x.id).length > 0) return;
           // Letting go costs nothing: he catches each of them once a turn (on a Lap twice), or one container would go round for ever.
           const [turn, times] = String(x.memo["junho"] ?? "").split(":"), had = turn === String(c.s.turn) ? Number(times) : 0;
@@ -299,6 +299,7 @@ export const PEOPLE = {
           if (!hand || had > c.holders("qjunho").length) return;
           c.memo(x, "junho", `${c.s.turn}:${had + 1}`);
           c.give(hand, x.id);
+          c.grow(x, n.more);
         },
       },
       asks: { text: "He does not ask first: that hand is full then, wanted or not.", on: {} },

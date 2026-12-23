@@ -1,10 +1,10 @@
 // The board alone: on the toy's rules, ?fight=pikes|mortar|comb|warden&deck=plain|strong|wild&seed=1, or on the fight's own (real.ts). &her=0: without her.
 
 import { PARTS } from "../../../content/cards.ts";
-import { NAMES, NAMES_PHONE, UNDER, fold, named, pitch, whole } from "../ink.ts";
+import { NAMES, NAMES_PHONE, fold, named, pitch, under, whole } from "../ink.ts";
 import type { Ev, Fight, Hand } from "../seam.ts";
 import { mount } from "../mount.ts";
-import { lasts } from "../play.ts";
+import { beats, lasts } from "../play.ts";
 import { rules } from "../rules.ts";
 import { speak } from "../speak.ts";
 import { painted } from "../../art.ts";
@@ -50,12 +50,12 @@ function cut(hands: number): { readonly parts: number; readonly short: readonly 
   const g = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D, z = Math.min(innerWidth / 1728, innerHeight / 934), small = phone(), room = pitch(innerWidth, small ? z * 1.42 : z, hands, small), wide = room.words, short: string[] = [], none: string[] = [], wider = new Set<string>();
   let parts = 0;
   for (const card of Object.keys(PARTS)) for (const way of [null, "own", "metal", "both"]) {
-    const text = rules.words(see, { card, way } as unknown as Hand), it = whole(text, UNDER, (x, px) => fold(g, x, wide, px * z)), shown = it.lines.join(" ");
+    const text = rules.words(see, { card, way } as unknown as Hand), it = whole(text, under(96, z), (x, px) => fold(g, x, wide, px * z)), shown = it.lines.join(" ");
     parts++;
     const name = rules.name({ card, way } as unknown as Hand);
     if (!(small ? named(g, name, room.name, NAMES_PHONE, 1) : named(g, name, room.name, NAMES, z)).fits) wider.add(name);
-    if (shown !== text) (shown === "…" ? none : short).push(`${card} ${way}: ${shown}`);
+    if (it.more) (it.lines.length === 0 ? none : short).push(`${card} ${way}: ${shown}`);
   }
   return { parts, short, none, wider: [...wider] };
 }
-Object.assign(globalThis, { bench: { get see() { return see; }, get busy() { return began !== null; }, stage: board.stage, get ship() { return ship; }, cut } });
+Object.assign(globalThis, { bench: { get see() { return see; }, get busy() { return began !== null; }, /** What happened last, and when: `[ms, event]`. */ get beats() { return beats(played?.events ?? []).list.map((b) => [Math.round(b.at), b.e]); }, stage: board.stage, get ship() { return ship; }, cut } });

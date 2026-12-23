@@ -30,7 +30,7 @@ import { Box, Face, Figure, Mark } from "./marks.tsx";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Water } from "./water.tsx";
-import { BAR, ROOM, UNDO, WHY, days } from "./words.ts";
+import { BAR, FURTHER, ROOM, UNDO, WHY, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
 
 export type Props = ViewProps<Shape>;
@@ -71,12 +71,12 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} band={view.band} />
       <Bar {...props} obs={obs} />
-      <InWreck.Provider value={at === "wrecks" || at === "graveyard"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
+      <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
       {model.local.says !== null && model.local.scene === null && at !== "end" && at !== "chart" && <p className="hf-says">{model.local.says}</p>}
       {props.last !== true && <Undo />}
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
-      {!isPhone(box) && !["chart", "signal", "home", "room"].includes(at) && <Ways box={box} beside={at === "wrecks"} />}
+      {!isPhone(box) && !["chart", "signal", "home", "room"].includes(at) && <Ways box={box} foot={props.foot !== undefined} />}
     </div>
   );
 }
@@ -212,26 +212,27 @@ export function Exchange({ obs, room }: { readonly obs: Observation; readonly ro
 
 const WAY = { w: 430, h: 92, gap: 14 } as const;
 /**
- * Both ways the part pointed at can go further: names and words, one at each side of the foot, always in the same place.
- * `beside`: together below the part instead, on a page whose foot is free and whose parts stand far apart.
+ * Both ways the part pointed at can go further, side by side below that very part: at the two ends of the foot they lay
+ * under the parts next to it and read as theirs (2026-12-23). What the page's foot holds stands to the right of them.
  */
-function Ways({ box, beside }: { readonly box: DesignBox; readonly beside: boolean }) {
+function Ways({ box, foot }: { readonly box: DesignBox; readonly foot: boolean }) {
   const { card, el } = usePoint();
   if (card === null || card.level > 0) return null;
   const both = 2 * WAY.w + WAY.gap;
-  const r = beside && el !== null ? el.getBoundingClientRect() : null;
-  const at = r === null ? null : Math.max(226, Math.min(box.size.w - 34 - both, ((r.left + r.right) / 2 - box.offset.x) / box.scale - both / 2));
-  return <>{waysOf(card.id).map((c, i) => <Further key={c.way} card={c} side={i === 0 ? "left" : "right"} at={at === null ? null : at + i * (WAY.w + WAY.gap)} />)}</>;
+  const most = box.size.w - both - (foot ? 254 : 34);
+  const r = el?.getBoundingClientRect();
+  const at = r === undefined ? most : Math.max(226, Math.min(most, ((r.left + r.right) / 2 - box.offset.x) / box.scale - both / 2));
+  return <>{waysOf(card.id).map((c, i) => <Further key={c.way} card={c} left={at + i * (WAY.w + WAY.gap)} says={FURTHER.can[i === 0 ? 0 : 1]} />)}</>;
 }
-function Further({ card, side, at }: { readonly card: CardOffer; readonly side: "left" | "right"; readonly at: number | null }) {
+function Further({ card, left: at, says }: { readonly card: CardOffer; readonly left: number; readonly says: string }) {
   const face = faceOf(card);
   const { w, h } = WAY;
   const left = face.places > 1 ? 62 + 17 * face.places : 62;
   const size = lettersOf(face, w - left - 20, h - 40) || 11;
   return (
-    <span className="hf-card hf-further" data-family={card.way === "metal" ? "taken" : "grown"} data-side={side} style={{ width: w, height: h, ...(at === null ? {} : { left: at, right: "auto" }), fontSize: size }}>
+    <span className="hf-card hf-further" data-family={card.way === "metal" ? "taken" : "grown"} style={{ left: at, width: w, height: h, fontSize: size }}>
       <Grip face={face} size={34} />
-      <span className="hf-words" style={{ left }}><b>{face.name}: {face.way}</b><span><Does face={face} /></span></span>
+      <span className="hf-words" style={{ left }}><b><small>{says}</small> {face.way}</b><span><Does face={face} /></span></span>
     </span>
   );
 }

@@ -52,8 +52,11 @@ const MARKS = {
   sound: <><path d="M6 18V30H14L25 39V9L14 18Z" fill="currentColor" /><path d="M31 17A10 10 0 0 1 31 31M36 11A18 18 0 0 1 36 37" {...S} strokeWidth={3.4} /></>,
   mute: <><path d="M6 18V30H14L25 39V9L14 18Z" fill="currentColor" /><path d="M32 18L43 30M43 18L32 30" {...S} strokeWidth={3.4} /></>,
   settings: <path d="M8 14H40M8 24H40M8 34H40M17 9V19M31 19V29M20 29V39" {...S} strokeWidth={3.6} />,
-  her: <><path d="M3 25C12 14 32 13 45 23C34 34 13 35 3 25Z" fill="currentColor" /><path d="M14 17V9M23 15.5V6M32 17V11M18 32V39M28 32V37" {...S} strokeWidth={3} /></>,
+  // Her outline: a blunt head to the right and two sails at the stern, nothing else. Ribs or arms on it, small and dark, make an insect (seen so by a fresh player, 2026-12-23).
+  her: <path d="M9 25.4L18 20.4C25 16.4 36 15.4 43 17.4C46.6 18.4 47.4 21 47.4 25.4S46.6 32.4 43 33.4C36 35.4 25 34.4 18 30.4ZM17 20.4L1 7L25 16.8ZM17 30.4L1 43.8L25 34Z" fill="currentColor" />,
   lock: <><rect x={11} y={21} width={26} height={20} fill="currentColor" /><path d="M16 21V15A8 8 0 0 1 32 15V21" {...S} strokeWidth={3.6} /></>,
+  /** One more hand of hers. */
+  hand: <g transform="translate(3 1)">{HAND}</g>,
   own: <><path d="M25 43A15 15 0 1 1 33.4 16.6A15 15 0 0 1 25 43Z" fill="currentColor" fillOpacity={0.3} stroke="currentColor" strokeWidth={3} /><circle cx={35.5} cy={12.5} r={8.5} fill="currentColor" /><circle cx={21.5} cy={29} r={4.6} fill="currentColor" /></>,
   metal: <><path d="M24 3L37 14L33 38L24 45L13 36L11 14Z" fill="currentColor" fillOpacity={0.3} stroke="currentColor" strokeWidth={3} strokeLinejoin="round" /><path d="M24 3L20 18L24 45M20 18L11 14M20 18L37 14" {...S} strokeWidth={2.4} /></>,
   home: <><path d="M33 10.5A17 17 0 1 0 33 37.5" {...S} strokeWidth={3.2} /><path d="M18 24H43M35 15.5L43.5 24L35 32.5" {...S} strokeWidth={3.6} /></>,

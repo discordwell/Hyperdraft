@@ -254,8 +254,14 @@ export function ChartPage(props: Props) {
   // Its name stands over a stop, or beside it where the way there comes in from above.
   const last = ways.find((x) => x.b === to?.id ? x.a === way.at(-2) : x.a === to?.id && x.b === way.at(-2));
   const came = last?.fall.at(last.b === to?.id ? 0.8 : 0.2).p;
-  const beside = goal === null || came === undefined || came.y > goal.y - 5 || to?.kind === "boss" ? 0 : came.x > goal.x ? -1 : 1;
   const off = to === null ? 0 : markWide(to.kind) * 0.61 + 9;
+  const would = goal === null || came === undefined || came.y > goal.y - 5 || to?.kind === "boss" ? 0 : came.x > goal.x ? -1 : 1;
+  // Never over the mark of another stop, where one of the three places is free of them: it hid the dock that came next (2026-12-23).
+  const hides = (side: number): number => goal === null ? 0 : stops.filter((s) => {
+    const p = spot(s.id), half = markWide(s.kind) / 2, x = goal.x + side * (off + 100), y = goal.y - (side === 0 ? off + 15 : 0);
+    return s.id !== to?.id && Math.abs(p.x - x) < 100 + half && Math.abs(p.y - y) < 15 + half;
+  }).length;
+  const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
   const says = headOf(obs.act, stops, local.says);
   const strip = box.size.h - l.strip;
   return (

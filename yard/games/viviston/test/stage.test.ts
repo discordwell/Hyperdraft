@@ -77,10 +77,10 @@ let bar: { readonly now: Living; readonly goes: Goes } | null = null;
 /** Whether her body is still being made. */
 let coming = false;
 /** A board of the page's size, before it is shown anything. */
-function up(w = 1728, h = 934, phone = false): Stage {
+function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728;
   const stage = new Made({ dataset: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
-    rules, calm: true, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: { readonly told: { readonly title: string } } | null) => { card = what?.told.title ?? null; }, city: null, speak: (m: Moment) => speak(m), said, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
+    rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: { readonly told: { readonly title: string } } | null) => { card = what?.told.title ?? null; }, city: null, speak: (m: Moment) => speak(m), said, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
     her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4)) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : 54, phone);
@@ -1464,17 +1464,31 @@ test("a hand told to take what is gone by now says so, and points nowhere", asyn
 
 test("what somebody aboard puts into a hand has their name beside it for a moment and says that it can be thrown, and nobody waits for that", async () => {
   const see = (q: State): Fight => q as unknown as Fight, words = (): string[] => written.map((q) => q.s.replaceAll("\u00a0", " ")).filter((q) => q === "Jun-ho Baek" || q === "ready to throw");
-  for (const [w, h, phone] of [[1728, 934, false], [1280, 720, false], [844, 390, true]] as const) for (const more of [[], ["picket"]]) {
-    const stage = up(w, h, phone), s = board({ hand: ["palm", "sling", "palm", "palm", "palm"], foes: [{ kind: "greaser", hull: 6 }, ...more, { kind: "cutter", hull: 24 }], crates: 3, on: { a0: "c0" }, turn: 2, people: ["junho"] }), r = step(K, s, "throw:c0:f1");
+  for (const [w, h, phone] of [[1728, 934, false], [1280, 720, false], [844, 390, true]] as const) for (const more of [[], ["picket"]]) for (const calm of [true, false]) {
+    const stage = up(w, h, phone, calm), s = board({ hand: ["palm", "sling", "palm", "palm", "palm"], foes: [{ kind: "greaser", hull: 6 }, ...more, { kind: "cutter", hull: 24 }], crates: 3, on: { a0: "c0" }, turn: 2, people: ["junho"] }), r = step(K, s, "throw:c0:f1");
     const played = { n: 1, key: "throw:c0:f1", events: r.events as readonly Ev[] }, still = (q: State, more: object = {}): Shown => ({ see: see(q), next: see(q), played, clock: () => null, legal: new Set(keys(K, q)), ...more });
     stage.show(still(s, { played: null })); await opens(stage); frame?.(16);
-    let t = 0;
+    const wreck = r.state.things.find((q) => q.kind === "wreck")!;
+    expect(lasts(played.events)).toBe(lasts(played.events.filter((e) => e.t !== "grow")));
+    let t = 0, held = Infinity, jumps = Infinity;
     stage.show(still(s, { next: see(r.state), clock: () => t, legal: new Set() }));
-    for (; t <= lasts(played.events); t += 40) frame?.(16 + t);
+    for (; t <= lasts(played.events); t += 40) {
+      frame?.(16 + t);
+      // It drifts with the number it broke off with; what it grows by is written beside it in the picture in which its number jumps.
+      if (stage.view?.things.some((q) => q.id === wreck.id) !== true) continue;
+      const on = (stage as unknown as { p(id: string): Spot }).p(wreck.id), seen = written.filter((q) => /^\d+$/.test(q.s)).reduce((a, b) => (Math.hypot(a.x - on.x, a.y - on.y) <= Math.hypot(b.x - on.x, b.y - on.y) ? a : b)).s, says = written.filter((q) => q.s === "+5").length;
+      if (stage.view.arms.some((a) => a.on === wreck.id)) held = Math.min(held, t);
+      if (says > 0) jumps = Math.min(jumps, t);
+      expect([seen, says], `${w} ${calm} ${t}`).toEqual(says > 0 ? [String(wreck.n), 1] : [String(wreck.n - 5), 0]);
+    }
+    expect(jumps - held, `${w} ${calm}`).toBeLessThanOrEqual(calm ? 0 : 200);
     // The turn is over when it always was: the hand can throw now, whatever is still to be seen.
     stage.show(still(r.state)); frame?.(16 + t);
     expect(stage.busy).toBe(false);
+    // With motion the arm may still be bringing it; that it is ready stands there when it has arrived.
+    if (!calm) for (let i = 0; i < 9; i++) frame?.((t += 40) + 16);
     expect(words().sort(), `${w}`).toEqual(["Jun-ho Baek", "ready to throw"]);
+    expect(written.filter((q) => q.s === "+5").length, `${w}`).toBe(1);
     expect(clashes(), `${w}`).toEqual([]);
     for (let i = 1; i <= 6; i++) frame?.(16 + t + 400 * i);
     expect(words(), `${w}`).toEqual(["ready to throw"]);
@@ -1487,24 +1501,29 @@ test("what somebody aboard puts into a hand has their name beside it for a momen
 });
 
 test("one arm gives several one after the other, each within half a second, and lets go of what is taken out of it", () => {
-  const g = new Givers(), to = { k1: { x: 200, y: 300 }, k2: { x: 260, y: 300 } }, home = { x: 400, y: 400 };
-  g.add("junho", "Jun-ho Baek", "k1", { x: 300, y: 100 }, 0, false); g.add("junho", "Jun-ho Baek", "k2", { x: 500, y: 120 }, 0, false);
-  const there: Record<string, number> = {}; let reached = 0, last: Spot | null = null;
+  const g = new Givers(), to = { k1: { x: 200, y: 300 }, k2: { x: 260, y: 300 } }, home = { x: 400, y: 400 }, gift = (thing: string) => ({ who: "junho", thing, more: 5 });
+  g.add(gift("k1"), "Jun-ho Baek", { x: 300, y: 100 }, 0, false); g.add(gift("k2"), "Jun-ho Baek", { x: 500, y: 120 }, 0, false);
+  const there: Record<string, number> = {}, jumps: string[] = []; let reached = 0, last: Spot | null = null;
   for (let t = 0; t < 1.2; t += 0.01) {
     for (const id of ["k1", "k2"] as const) if (g.carried(id, to[id], t) === null) there[id] ??= t;
     const arms = g.arms(t, () => home, 30, 40);
     expect(arms.length).toBeLessThanOrEqual(1);
     const palm = arms[0]?.palm ?? null;
     // It does not jump from one to the next.
+    for (const c of g.caught(t)) { jumps.push(`${c.thing} +${c.more} ${c.by}`); expect(g.owed(c.thing)).toBe(0); expect(arms[0]?.on).not.toBeNull(); }
+    if (jumps.length < 2) expect(g.owed("k2")).toBe(5);
     if (last !== null && palm !== null) expect(Math.hypot(palm.x - last.x, palm.y - last.y)).toBeLessThan(75);
     if (arms[0]?.on != null) reached++;
     last = palm;
   }
   expect(reached).toBeGreaterThan(20);
+  // The number of each jumps once, as the palm takes hold of it.
+  expect(jumps).toEqual(["k1 +5 true", "k2 +5 true"]);
   expect(there["k1"]).toBeLessThan(0.5); expect((there["k2"] as number) - (there["k1"] as number)).toBeLessThan(0.5);
   expect(g.arms(1.2, () => home, 30, 40)).toEqual([]);
-  g.add("junho", "Jun-ho Baek", "k3", { x: 300, y: 100 }, 5, false);
+  g.add(gift("k3"), "Jun-ho Baek", { x: 300, y: 100 }, 5, false);
   expect(g.carried("k3", to.k1, 5.1)).not.toBeNull();
   g.lets("k3", 5.1);
+  expect(g.caught(5.1)).toEqual([{ thing: "k3", more: 5, by: false }]);
   expect(g.carried("k3", to.k1, 5.11)).toBeNull();
 });
