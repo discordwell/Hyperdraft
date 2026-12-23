@@ -22,7 +22,7 @@ export const WORDS = {
     cold: card('coldWater', RED, { short: 'Cold' }), lids: card('closedLids', RED, { short: 'Lids' }), watches: card('bothWatches', GOLD, { short: 'Watches' }),
     mine: card('mine', BLUE), powder: card('powderTug', BLUE, { short: 'Powder' }), every: card('everyBoat', BLUE, { short: 'Every' }),
     water: card('waterline', VIOLET, { short: 'Water' }), swing: card('hardOver', VIOLET, { short: 'Over', pic: 'overAndFire' }), frost: card('hardFrost', VIOLET, { short: 'Frost' }),
-    petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
+    jammed: { name: 'Jammed', text: 'Does nothing. Quiet water clears it.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on a run: ../../run/README.md
   },
   parts: given.parts,
   ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),

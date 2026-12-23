@@ -166,18 +166,18 @@ const JOBS = {
     }
     return t
   },
-  /** A road to the first wall. */
+  /** A run through three acts. */
   sail({ who, plan, seeds: [from, n] }) {
     const W = road(R), t = { n, open: 0 }, add = (k, v = 1) => { t[k] = (t[k] ?? 0) + v }
     for (let i = from; i < from + n; i++) {
       const sails = sailor(W, R, plan); let s = W.start(i)
       while (!s.end) {
         if (s.place !== 'fight') { s = sails(s); continue }
-        const { at, fighting, districts } = s, { kind } = W.stopAt(s); add(`at ${at}`, districts); add(`came ${at}`); add(`kind ${kind}`); add(`met ${fighting}`); if (kind === 'chain') { add('cards', s.deck.length); add('petitions', s.deck.filter((c) => c === 'petition').length); add('parts', s.parts.length); add('drilled', s.deck.filter((c) => C.plain(c) !== c).length) }
+        const { fighting, hull } = s, at = (s.act + 1) * 100 + s.at, { kind } = W.stopAt(s); add(`at ${at}`, hull); add(`came ${at}`); add(`kind ${kind}`); add(`met ${fighting}`); if (kind === 'end') { add('cards', s.deck.length); add('jammed', s.deck.filter((c) => c === 'jammed').length); add('parts', s.parts.length); add('drilled', s.deck.filter((c) => C.plain(c) !== c).length) }
         const f = play(who, s.fight, null, FREE ? (q) => { const o = free(q); add(`turns ${kind}`); add(`shown ${kind}`, o.shown); add(`whole ${kind}`, o.whole); add(`turns ${fighting}`); add(`shown ${fighting}`, o.shown) } : null); if (!f.over) { add('late'); add(`lost ${fighting}`); break } // a fight that never ends
-        const left = f.over === 'won' ? f.lights : 0; add(`paid ${fighting}`, districts - left); add(`pays ${kind}`, districts - left); if (!left) add(`lost ${fighting}`); if (!left) add(`ends ${at}`); s = W.stands(s, f, true)
+        const left = f.over === 'won' ? f.lights : 0; add(`paid ${fighting}`, hull - left); add(`pays ${kind}`, hull - left); if (!left) add(`lost ${fighting}`); if (!left) add(`ends ${at}`); s = W.stands(s, f, true)
       }
-      if (s.end === 'won') { add('open'); add('left', s.here.won.left) }
+      if (s.end === 'won') { add('open'); add('left', s.hull) }
     }
     return t
   },
@@ -239,14 +239,14 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log('fight          player costs   by deck: side, small, under   nothing  5 or more  lost   turns   wheel   crushed, by her guns, by small ships')
     for (const id of ids) for (const who of o.who.split(',')) { const mine = jobs.map((j, i) => [j, out[i]]).filter(([j]) => j.lineup === id && j.who === who).map(([, t]) => t), sum = (k) => mine.reduce((a, t) => a + t[k], 0), n = sum('n'), per = (k) => (sum(k) / n).toFixed(1).padStart(4), of = (k) => `${pc(sum(k), n)}`.padStart(3); console.log(`${id.replace('road.', '').padEnd(14)} ${who.padEnd(6)} ${per('cost')}            ${mine.map((t) => (t.cost / t.n).toFixed(1).padStart(4)).join(' ')}              ${of('none')}      ${of('five')}      ${of('lost')}    ${per('turns')}    ${per('wheel')}    ${per('under')}     ${per('guns')}          ${per('small')}${sum('late') ? `   ${sum('late')} never end` : ''}${FREE ? `   turns with a free order ${pc(sum('shown'), sum('ends'))}, that costs no card either ${pc(sum('whole'), sum('ends'))}, at this END ${pc(sum('now'), sum('ends'))}` : ''}`) }
   } else if (what === 'sail') {
-    const plan = o.plan === 'side,under,boats' ? [0, 1, 2] : o.plan.split(',').map((p) => (/\d/.test(p) ? +p : p)), jobs = o.who.split(',').flatMap((who) => plan.map((plan) => ({ sail: 1, who, plan, seeds }))), out = await count(jobs, cores, set), KINDS = ['fight', 'hard', 'chain']
+    const plan = o.plan === 'side,under,boats' ? [0, 1, 2] : o.plan.split(',').map((p) => (/\d/.test(p) ? +p : p)), jobs = o.who.split(',').flatMap((who) => plan.map((plan) => ({ sail: 1, who, plan, seeds }))), out = await count(jobs, cores, set), KINDS = ['fight', 'hard', 'end']
     for (const who of o.who.split(',')) {
       const mine = out.filter((_, i) => jobs[i].who === who), t = {}; for (const q of mine) for (const k in q) t[k] = (t[k] ?? 0) + q[k]
       const keys = (w) => Object.keys(t).filter((k) => k.startsWith(`${w} `)).map((k) => k.slice(w.length + 1)), per = (a, b) => ((t[a] ?? 0) / (t[b] || 1)).toFixed(1), rows = keys('came').sort((a, b) => a - b)
-      console.log(`${who}: ${pc(t.open, t.n)} of 100 open the wall, ${t.n} roads; by plan ${mine.map((q, i) => `${R.ROAD.trades[plan[i]] ?? plan[i]} ${pc(q.open, q.n)}`).join(', ')}. ${per('left', 'open')} districts left there.${t.late ? ` ${t.late} never end.` : ''}`)
-      console.log(`  ${pc(t['kind chain'] ?? 0, t.n)} come to the wall, with ${per('cards', 'kind chain')} cards, ${per('drilled', 'kind chain')} drilled, ${per('petitions', 'kind chain')} petitions, ${per('parts', 'kind chain')} parts. She pays ${KINDS.map((k) => `${per(`pays ${k}`, `kind ${k}`)} in ${{ fight: 'a fight', hard: 'a hard one', chain: 'the last' }[k]} (${((t[`kind ${k}`] ?? 0) / t.n).toFixed(1)} a road)`).join(', ')}`)
-      if (FREE) console.log(`  turns with an order that costs nothing at this END and the next, of 100: ${KINDS.map((k) => `${{ fight: 'a fight', hard: 'a hard one', chain: 'the last' }[k]} ${pc(t[`shown ${k}`] ?? 0, t[`turns ${k}`])} (no card either ${pc(t[`whole ${k}`] ?? 0, t[`turns ${k}`])})`).join(', ')}`)
-      console.log(`  districts when a fight begins, by stop: ${rows.map((r) => `${r}: ${per(`at ${r}`, `came ${r}`)}`).join('  ')}\n  lost there, of 100 roads: ${rows.map((r) => `${r}: ${pc(t[`ends ${r}`] ?? 0, t.n)}`).join('  ')}`)
+      console.log(`${who}: ${pc(t.open, t.n)} of 100 won all three acts, ${t.n} runs; by plan ${mine.map((q, i) => `${R.ROAD.trades[plan[i]] ?? plan[i]} ${pc(q.open, q.n)}`).join(', ')}. ${per('left', 'open')} hull left there.${t.late ? ` ${t.late} never end.` : ''}`)
+      console.log(`  ${((t['kind end'] ?? 0) / t.n).toFixed(1)} ends of an act a run, come to with ${per('cards', 'kind end')} cards, ${per('drilled', 'kind end')} refitted, ${per('jammed', 'kind end')} jammed, ${per('parts', 'kind end')} parts. She pays ${KINDS.map((k) => `${per(`pays ${k}`, `kind ${k}`)} in ${{ fight: 'a fight', hard: 'a hard one', end: 'the end of an act' }[k]} (${((t[`kind ${k}`] ?? 0) / t.n).toFixed(1)} a run)`).join(', ')}`)
+      if (FREE) console.log(`  turns with an order that costs nothing at this END and the next, of 100: ${KINDS.map((k) => `${{ fight: 'a fight', hard: 'a hard one', end: 'the end of an act' }[k]} ${pc(t[`shown ${k}`] ?? 0, t[`turns ${k}`])} (no card either ${pc(t[`whole ${k}`] ?? 0, t[`turns ${k}`])})`).join(', ')}`)
+      console.log(`  hull when a fight begins, by act and stop: ${rows.map((r) => `${r}: ${per(`at ${r}`, `came ${r}`)}`).join('  ')}\n  lost there, of 100 runs: ${rows.map((r) => `${r}: ${pc(t[`ends ${r}`] ?? 0, t.n)}`).join('  ')}`)
       console.log(`  each fight, what she pays, of 100 lost, times met${FREE ? ', of 100 turns with an order that costs nothing' : ''}: ${keys('met').sort((a, b) => t[`paid ${b}`] / t[`met ${b}`] - t[`paid ${a}`] / t[`met ${a}`]).map((k) => `${k.replace('road.', '')} ${per(`paid ${k}`, `met ${k}`)}/${pc(t[`lost ${k}`] ?? 0, t[`met ${k}`])}/${t[`met ${k}`]}${FREE ? `/${pc(t[`shown ${k}`] ?? 0, t[`turns ${k}`])}` : ''}`).join(', ')}`)
     }
   } else if (what === 'drill') {
