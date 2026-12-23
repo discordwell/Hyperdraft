@@ -7,7 +7,7 @@ import { Back, focusOf, personOf } from './Face';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Sign } from './marks';
-import { box, slotOf, spot, unit, type Rect, type Site } from './plan';
+import { box, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { Share, Suspects, Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
 import { SAYS, spanOf } from './words';
@@ -197,7 +197,7 @@ function Drain({ s }: { s: Site }) {
   const before = line.reduce((n, a) => n + wide(a), 0) - end, k = before > 0 ? Math.min(1, (x1 - x0 - end) / before) : 1;
   let x = x0;
   const loot = side.won.flatMap((id) => Array.from({ length: Math.max(1, board.cards[id]?.worth ?? 1) }, () => id));
-  const [bx, by, b, gap] = s.phone ? [298, 484, 26, 3] : [30, 638, 36, 5];
+  const [bx, by, b, gap] = lootOf(s);
   return (
     <>
       {line.map((a, i) => {

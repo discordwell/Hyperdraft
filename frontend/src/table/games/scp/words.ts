@@ -137,7 +137,7 @@ function opened(raw: Raw, step: Step<Scp>, board: Scp): Shown | null {
   const steal = find('steal'), lie = find('lie');
   const outcome: Outcome = steal ? 'stolen' : lie ? 'lie' : find('slips') ? 'slips' : find('stays') ? 'stays' : 'seen';
   return {
-    kind: 'reveal', shows: card, outcome, sound: outcome === 'lie' ? 'fall' : 'hit', place: raw.place as string, n: Number(steal?.worth ?? lie?.n ?? burns),
+    kind: 'reveal', shows: card, outcome, lasts: 2.6, sound: outcome === 'lie' ? 'fall' : 'hit', place: raw.place as string, n: Number(steal?.worth ?? lie?.n ?? burns),
     burned, burns, set: burned.length ? without(board, burned) : undefined,
     says: `Behind the last door: ${step.board.cards[card].name}`,
   };
@@ -173,7 +173,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     case 'lock': {
       const { burned, burns } = cameOf(b, all);
       return {
-        kind: 'reveal', shows: b.card as string, outcome: 'locked', sound: 'block', place: b.place as string, n: Number(b.worth), burned, burns,
+        kind: 'reveal', shows: b.card as string, outcome: 'locked', lasts: 2.6, sound: 'block', place: b.place as string, n: Number(b.worth), burned, burns,
         set: burned.length ? without(board, burned) : undefined, says: `${name(b.card)} is locked up: ${b.worth}`,
       } satisfies Shown;
     }

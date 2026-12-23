@@ -1,13 +1,15 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { BoardProps } from '../../module';
 import { MoveButton, usePlay } from '../../kit';
+import { usePaintings } from './ahead';
 import { Corridor, HallLight } from './Corridor';
+import { warmGreat } from './curtain';
 import { Face } from './Face';
 import { House, HouseLight } from './House';
 import { Filters, Sign } from './marks';
 import { Near } from './Near';
 import { site, type Site } from './plan';
-import { Reveal, Spread, usePaintings } from './Reveal';
+import { Reveal, Spread, greatPower } from './Reveal';
 import { Says } from './Says';
 import { placeNumber, type Run, type Scp } from './types';
 import { useLeaving } from './useLeaving';
@@ -52,9 +54,13 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const [own, s] = useSite();
   const [flame, setFlame] = useState<{ x: number; y: number } | null>(null);
   const beat = table.beat, reveal = beat?.kind === 'reveal' ? (beat as Shown) : null;
-  const scene = useLeaving<Run>(board.run, 320), veil = useLeaving(reveal, 260);
+  const scene = useLeaving<Run>(board.run, 320), veil = useLeaving(reveal, 470);
   const run = scene.shown;
   usePaintings(table.steps);
+  const hangs = run && !run.office ? board.cells[placeNumber(run.place) - 1]?.heat : undefined, at = run ? placeNumber(run.place) + 1 : 0;
+  useEffect(() => { // the great curtain is painted while they are still at the doors
+    if (hangs !== undefined) warmGreat(s, greatPower(hangs), at);
+  }, [hangs, at, s]);
   useLayoutEffect(() => {
     const top = own.current?.closest<HTMLElement>('.t-table');
     for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
@@ -79,7 +85,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
       <HallLight run={run} s={s} on={inside} />
       {run && <Corridor run={run} s={s} gone={scene.gone} />}
       {(beat?.kind === 'burn' || beat?.kind === 'show') && <Spread cards={(beat.cards as string[]) ?? []} burning={beat.kind === 'burn'} />}
-      {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} />}
+      {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} s={s} inside={board.run !== null} />}
       <Asks />
       <Says board={board} />
     </div>
