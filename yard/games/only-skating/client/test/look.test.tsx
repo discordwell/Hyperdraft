@@ -160,6 +160,12 @@ describe("the title", () => {
     const size = { w: 400, h: 400 };
     expect(art.standIn(keys[1]!)(size)).toBe(art.standIn("hero")(size));
   });
+
+  // Regression (2026-12-23): the hand that came up with her was a gray box with a line through it until its picture came.
+  it("never shows the missing picture's box for a picture that is on its way", () => {
+    const size = { w: 400, h: 400 }, box = art.standIn("char/nobody/idle")(size).slice(-60);
+    for (const name of FINAL_NAMES) expect(art.standIn(name.replaceAll(".", "/"))(size).endsWith(box), name).toBe(false);
+  });
 });
 
 describe("the stage", () => {
