@@ -107,6 +107,8 @@ type Fight = {
   readonly people?: readonly Person[];
   /** The fight's own seam, where the piece is about one (`mech.course.seam`); else the meadow's. */
   readonly seam?: { readonly metal: Tier; readonly ore: number };
+  /** What a kind of foe asks here in place of its own question (`mech.course.asks`). */
+  readonly asks?: Readonly<Partial<Record<FoeKey, string>>>;
   /** The lowest row of the act's map it may stand on, from 0 (`MapRules.caseRows`); absent, any. */
   readonly row?: number;
   /** The piece it follows (`MapRules.follows`, L14). */
@@ -169,8 +171,9 @@ const FIGHTS: readonly Fight[] = [
   // A Great Digger under the orchard's trees: a lone big one.
   { id: IDS.orchard, scene: "a1.orchard", role: "pool", foes: [own("delver")], row: ROW.second },
   { id: IDS.bear, scene: "a1.bear", role: "pool", foes: [own("bear")], row: ROW.second },
-  // The vein rings: its seam holds more bluesilver than the meadow's, and digging it out wakes the hill (the noise).
-  { id: IDS.vein, scene: "a1.vein", role: "pool", foes: [own("pebble"), own("pebble")], seam: { metal: 2, ore: 6 }, row: ROW.second },
+  // The vein rings, and the rocks that come to it have it in them (2026-12-23, mechanics/course/foes/veined.ts). Its seam is
+  // the meadow's: the ore it held over that is in the rocks.
+  { id: IDS.vein, scene: "a1.vein", role: "pool", foes: [own("pebble"), own("pebble")], asks: { pebble: "veined" }, row: ROW.second },
   // Two roll on the first turn, as in the vein, and the third settles (2026-12-22: with three at once, 7 openings of 40 lost
   // health whatever she laid).
   { id: IDS.rocks, scene: "a1.rocks", role: "pool", foes: [own("pebble"), own("pebble"), opensOn("pebble", "Settle")], row: ROW.third, follows: IDS.rock },
@@ -239,7 +242,7 @@ function caseOf(f: Fight): CaseDef {
     f.wave === undefined
       ? []
       : [{ enemies: f.wave.foes.map(slot) as [EnemySlot, ...EnemySlot[]], turn: f.wave.turn ?? null, ...(f.wave.via === undefined ? {} : { via: f.wave.via.id }), ...(f.wave.after === true ? { afterTurnEnd: true } : {}) }];
-  const course: CourseCaseData = f.seam === undefined ? { place: PLACE } : { place: PLACE, seam: f.seam };
+  const course: CourseCaseData = { place: PLACE, ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.asks === undefined ? {} : { asks: f.asks }) };
   const noise: NoiseCaseData = { sends: SENDS };
   return {
     id: f.id,
