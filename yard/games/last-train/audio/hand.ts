@@ -49,7 +49,7 @@ export const HAND = {
   }),
 
   // A card of the hand picked up off the plank: its edge springs from under the thumb and it is in the air.
-  "hand.lift": fx(105, -3, (s) => {
+  "hand.lift": fx(105, -2, (s) => {
     flick(s, 0, 0.75);
     paper(s, 0.004, 0.07, 1100, 2600, 0.5);
   }),
@@ -72,7 +72,7 @@ export const HAND = {
 
   // A book of cards or a page of settings taken down and opened: its cover, its leaves, the cover on the table. It is shut
   // with the same, lower.
-  "hand.book": fx(210, -1, (s) => {
+  "hand.book": fx(210, -0.5, (s) => {
     leather(s, 0, 0.55, 1200);
     paper(s, 0.002, 0.09, 800, 1900, 0.42);
     s.grains({ at: 0.03, span: 0.075, count: 5, dur: [0.004, 0.009], freq: [1900, 3300], q: 1.6, db: [-13, -8] });
@@ -81,7 +81,7 @@ export const HAND = {
     struck(s, { at: down, f: 340, peak: 0.5, ring: 0.03, modes: WOOD, dull: 1.2 });
   }),
   // The next picture of the story: a glass slide pushed along its wooden runner until it stops.
-  "hand.slide": fx(230, -2, (s) => {
+  "hand.slide": fx(230, -0.5, (s) => {
     knock(s, 0, 1700, 0.34, 0.007);
     const stops = s.between(0.125, 0.14);
     const runs = wavering(s, 0.003, stops, 0.55, 70, 0.6);
@@ -102,7 +102,7 @@ export const HAND = {
   }),
   // UNDO: a card put down, backwards. It swells out of nothing into its own knock, and is gone.
   "hand.undo": fx(170, -3, (s) => {
-    flick(s, 0, 0.3, 1500);
+    flick(s, 0, 0.6, 1500);
     const stops = s.between(0.118, 0.128);
     const drawn = s.ctx.createGain();
     along(drawn.gain, [[0, 0.03], [stops * 0.55, 0.16], [stops - 0.004, 1], [stops + 0.002, 0]]);
@@ -117,7 +117,7 @@ export const HAND = {
   }),
 
   // A card taken for the deck: snapped up off the plank.
-  "hand.card": fx(170, -1, (s) => {
+  "hand.card": fx(170, 0, (s) => {
     flick(s, 0, 0.8, 2300);
     struck(s, { at: 0, f: 610, peak: 0.35, ring: 0.02, modes: WOOD, dull: 1.2 });
     paper(s, 0.008, 0.085, 1000, 2900, 0.55);
@@ -200,14 +200,14 @@ export const HAND = {
     }
   }, 2),
   // A stop ahead marked on the chart: a grease pencil round it.
-  "hand.mark": fx(130, -6, (s) => {
+  "hand.mark": fx(130, -4.5, (s) => {
     leather(s, 0, 0.35, 1700);
     const drawn = wavering(s, 0, 0.1, 0.7, 90, 0.9);
     s.noise(0, 0.105).connect(s.filter("bandpass", s.vary(1900, 0.06), 1.5, { to: 1350, at: 0, until: 0.1 })).connect(drawn);
     s.chain(drawn, s.swell(0, 0.012, 0.06, 0.028, 1));
   }),
   // The glove closing on the lever's grip, before anything has moved.
-  "hand.grip": fx(100, -2, (s) => {
+  "hand.grip": fx(100, -0.5, (s) => {
     leather(s, 0, 0.9, 800);
     paper(s, 0.008, 0.05, 620, 1000, 0.35);
     const play = s.between(0.03, 0.038);
