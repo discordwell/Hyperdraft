@@ -3,8 +3,8 @@
 
 import type { CardDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
-import { GRUB, GRUB_BITES } from "../../mechanics/beasts.ts";
-import { bang, beast, does, fight, move, past, strikes, winds } from "./kit.ts";
+import { GRUB, GRUB_BITES, PAST } from "../../mechanics/beasts.ts";
+import { aside, bang, beast, does, fight, move, over, past, strikes, winds } from "./kit.ts";
 
 const acts = [2] as const;
 /** The suits of the Queue from the front: what each holds, and hits for. */
@@ -96,19 +96,19 @@ export const beasts2: EnemyDef[] = [
   // ---- bosses ----
   beast("number_nine", "Number Nine", {
     acts, hp: 340, role: "boss",
-    moves: [move("drags", "Drags you in", "hook", strikes(18)), move("shut", "Shuts the door", null, winds()), move("comes", "Comes out", "bite", strikes(10)), move("fangs", "Fangs", "bite", strikes(31))],
+    moves: [move("drags", "Drags you in", "hook", strikes(18)), move("shut", "Shuts the door", "bite", winds(), aside(6)), move("comes", "Comes out", "bite", strikes(10)), move("fangs", "Fangs", "bite", strikes(31))],
     lunge: move("lunge", "Out at you", "bite", strikes(25)),
-    rules: [{ is: "door", on: "shut", each: 5 }], grows: { drags: 4, comes: 4, fangs: 4, lunge: 3 },
+    rules: [{ is: "door", on: "shut", each: 5, gap: 2 }], grows: { drags: 4, comes: 4, fangs: 4, lunge: 3 },
   }),
   beast("robber", "The Robber", {
     acts, hp: 335, role: "boss",
-    moves: [move("pinch", "Pinch", "hook", strikes(17)), move("climbs", "Climbs", null, winds()), move("drops", "Drops on you", "club", strikes(31)), move("pinches", "Pinch", "hook", strikes(12, 2))],
+    moves: [move("pinch", "Pinch", "hook", strikes(17)), move("climbs", "Climbs", null, winds(), does("snatches")), move("drops", "Drops on you", "club", over(31)), move("pinches", "Pinch", "hook", strikes(12, 2))],
     lunge: move("lunge", "Reaches down", "hook", strikes(21)),
     rules: [{ is: "robs", each: 2, drops: 40 }], grows: { pinch: 3, drops: 3, pinches: 3, lunge: 3 },
   }),
   beast("victualler", "The Victualler", {
     acts, hp: 325, role: "boss",
-    moves: [move("ladle", "Ladle", "club", strikes(18)), move("rakes", "Rakes the fire", null, does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(33)), move("skewers", "Skewers", "knife", strikes(7, 3))],
+    moves: [move("ladle", "Ladle", "club", strikes(18)), move("rakes", "Rakes the fire", "bite", aside(4, PAST), does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(33)), move("skewers", "Skewers", "knife", strikes(7, 3))],
     put: [move("eats", "Sits down to eat", "hook", past(45))],
     lunge: move("lunge", "Prods you", "hook", strikes(22)),
     rules: [{ is: "cooks", at: 10, per: 10, eats: 45 }], grows: { ladle: 4, cleaver: 4, skewers: 1, lunge: 2 },

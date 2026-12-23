@@ -10,8 +10,9 @@ import { TUNING } from "../moult.ts";
 
 /** Said of every foe that draws a blow back. */
 export const STAYS_DRAWN = "A blow it has drawn back stays drawn.";
-/** Words on a beast's hit: it goes past Shell; it is the fall, which is as deep as the Shell she wears; it is the bang after the fist. */
-export const PAST = "past", FALL = "fall", BANG = "bang";
+/** Words on a beast's hit: it goes past Shell; it is the fall, which is as deep as the Shell she wears; it is the bang after the fist; no
+ *  cast of hers takes it; it comes beside what the foe is really doing, which is no attack: it can still smell her. */
+export const PAST = "past", FALL = "fall", BANG = "bang", OVER = "over", ASIDE = "aside";
 
 /** What is kept of one beast. Each rule says at its entry what the last five are to it. */
 export type Own = {

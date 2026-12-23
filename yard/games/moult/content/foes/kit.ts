@@ -4,13 +4,16 @@
 import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Rule } from "../../mechanics/beasts.ts";
-import { BANG, FALL, GUARDS, PAST, STAYS_DRAWN, does, drawsBack, traitsOf } from "../../mechanics/beasts.ts";
+import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, STAYS_DRAWN, does, drawsBack, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 /** Goes to health whatever she wears; `fall`: takes as much as the Shell she wears. */
 export const past = (amount: number, times = 1): Op => ({ op: "attack", amount, times, flags: [PAST] });
 export const fall = (): Op => ({ op: "attack", amount: 0, times: 1, flags: [FALL] });
+/** No cast takes it. `aside`: it comes beside what the foe is really doing, which is no attack. */
+export const over = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [OVER] });
+export const aside = (amount: number, ...flags: string[]): Op => ({ op: "attack", amount, times: 1, flags: [...flags, OVER, ASIDE] });
 /** The bang that follows a fist: double where the fist broke her Shell. */
 export const bang = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [BANG] });
 /** The guards, who come with its move when she has broken an order. */
@@ -59,7 +62,7 @@ function nose(b: Beast): TraitDef[] {
 /** The lunge. That of a foe which draws a blow back shows the blow that is still to come: whatever else it does that is no attack, it cannot smell her in. */
 function lungeOf(id: string, b: Beast): readonly ActionDef[] {
   if (b.lunge === undefined) return [];
-  const quiet = b.moves.filter((m) => !m.effect.some((o) => o.op === "attack") && b.blind?.includes(m.id) !== true), draws = quiet.filter(drawsBack);
+  const quiet = b.moves.filter((m) => !m.effect.some((o) => o.op === "attack" && o.flags?.includes(ASIDE) !== true) && b.blind?.includes(m.id) !== true), draws = quiet.filter(drawsBack);
   if (draws.length > 0 && draws.length < quiet.length) throw new Error(`${id}: one that winds up has no other quiet move`);
   return [{ ...b.lunge, id: actionId("lunge"), effect: [...b.lunge.effect, ...(draws.length > 0 ? [winds()] : [])] }];
 }

@@ -14,14 +14,14 @@ import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS } from "./beasts/loy.ts";
 import type { At, Beasts, Coming, DeedOf, Own, RuleOf, S, Table } from "./beasts/own.ts";
-import { BANG, FALL, PAST, PLAYER, SELF, STAYS_DRAWN, might, shows, unit, yourTurn } from "./beasts/own.ts";
+import { ASIDE, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, might, shows, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS } from "./beasts/wood.ts";
 import type { Fight } from "./moult.ts";
 import { LUNGE, holdsNow } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
 
-export { BANG, FALL, GRUB, GUARDS, PAST, STAYS_DRAWN };
+export { ASIDE, BANG, FALL, GRUB, GUARDS, OVER, PAST, STAYS_DRAWN };
 export type Rule = WoodRule | HaspRule | KingRule | LoyRule;
 
 /** A beast's own data, under `mech.moult`: its rules, what each of its moves grows by, and the moves in which it cannot smell. */
@@ -340,11 +340,15 @@ export function withBeasts(moult: Mechanic): Mechanic {
       const a = seen(es, s, e);
       return (m.hitBonus?.(es, s, uid, source) ?? 0) + total(a, (rule, r) => rule.more?.(a, r));
     },
-    hitWords: (game, flag, ...rest) => (flag === PAST || flag === FALL ? "past Shell" : flag === BANG ? "as the bang" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
+    hitWords: (game, flag, ...rest) => (flag === PAST || flag === FALL ? "past Shell" : flag === OVER ? "past your cast" : flag === BANG ? "as the bang" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
     beforeBlock: (es, s, hit: IncomingHit) => {
       const slips = s.slip, moults = s.moults, found = es.enc.player.block;
+      // What stands before her is not there for a blow that goes over it.
+      const { stand } = s, over = hit.flags.includes(OVER);
+      if (over) s.stand = null;
       // Nothing stands between her and the ground.
       const answer = hit.flags.includes(FALL) && slips === 0 ? { pass: hit.amount, block: false } : m.beforeBlock!(es, s, hit);
+      if (over) s.stand ??= stand;
       s.beasts.missed = s.slip < slips;
       // A hit that never came to her found nothing on her.
       if (hit.source.src === "enemy") s.beasts.found = answer.pass > 0 && answer.to === undefined ? found : 0;

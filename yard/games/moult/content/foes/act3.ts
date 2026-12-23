@@ -2,7 +2,8 @@
 // is true of each animal are in the notes. Numbers are Hard's.
 
 import type { ActionDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { beast, cracks, does, fall, fight, guards, leaks, move, numbs, past, plates, strikes, winds } from "./kit.ts";
+import { aside, beast, cracks, does, fall, fight, guards, leaks, move, numbs, over, past, plates, strikes, winds } from "./kit.ts";
+import { PAST } from "../../mechanics/beasts.ts";
 
 const acts = [3] as const;
 /** What stands there and gains nothing as a fight drags on, and what goes when nobody but these is left. */
@@ -165,19 +166,19 @@ export const beasts3: EnemyDef[] = [
   }),
   beast("loy_number_nine", "Loy in Number Nine", {
     acts, hp: 145, role: "boss",
-    moves: [move("shut", "Shuts the door", null, winds()), move("comes", "Comes out", "bite", strikes(16)), move("fangs", "Fangs", "bite", strikes(40))],
+    moves: [move("shut", "Shuts the door", "bite", winds(), aside(9)), move("comes", "Comes out", "bite", strikes(16)), move("fangs", "Fangs", "bite", strikes(40))],
     lunge: move("lunge", "Out at you", "bite", strikes(30)),
-    rules: [{ is: "wears" }, { is: "door", on: "shut", each: 5 }], grows: { comes: 4, fangs: 4 },
+    rules: [{ is: "wears" }, { is: "door", on: "shut", each: 5, gap: 2 }], grows: { comes: 4, fangs: 4 },
   }),
   beast("loy_robber", "Loy in the Robber", {
     acts, hp: 145, role: "boss",
-    moves: [move("pinch", "Pinch", "hook", strikes(28)), move("climbs", "Climbs", null, winds()), move("drops", "Drops on you", "club", strikes(46))],
+    moves: [move("pinch", "Pinch", "hook", strikes(28)), move("climbs", "Climbs", null, winds(), does("snatches")), move("drops", "Drops on you", "club", over(46))],
     lunge: move("lunge", "Reaches down", "hook", strikes(30)),
     rules: [{ is: "wears" }, { is: "robs", each: 2, drops: null }], grows: { pinch: 4, drops: 4 },
   }),
   beast("loy_victualler", "Loy in the Victualler", {
     acts, hp: 145, role: "boss",
-    moves: [move("ladle", "Ladle", "club", strikes(28)), move("rakes", "Rakes the fire", null, does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(44))],
+    moves: [move("ladle", "Ladle", "club", strikes(28)), move("rakes", "Rakes the fire", "bite", aside(6, PAST), does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(44))],
     put: [move("eats", "Sits down to eat", "hook", past(50))],
     lunge: move("lunge", "Prods you", "hook", strikes(30)),
     rules: [{ is: "wears" }, { is: "cooks", at: 10, per: 10, eats: 50 }], grows: { ladle: 4, cleaver: 4 },

@@ -30,7 +30,7 @@ export type HaspRule =
   /** The suits from the front, and which of them this one has on. */
   | { readonly is: "queues"; readonly suits: readonly string[]; readonly at: number }
   | { readonly is: "knocks"; readonly at: number; readonly falls: number; readonly more: number }
-  | { readonly is: "door"; readonly on: string; readonly each: number }
+  | { readonly is: "door"; readonly on: string; readonly each: number; /** What each card puts on the blow through the gap. */ readonly gap?: number }
   /** `drops`: what it has to lose in a turn to drop them, or null for one that never does. */
   | { readonly is: "robs"; readonly each: number; readonly drops: number | null }
   | { readonly is: "cooks"; readonly at: number; readonly per: number; readonly eats: number };
@@ -237,10 +237,10 @@ export const HASP: Table<HaspRule> = {
   },
   // n: cards it has counted.
   door: {
-    words: { name: "Behind a door", says: (r) => `While the door is shut you cannot hurt it, and it counts your cards. Then it comes out, and hits ${r.each} harder for each card.` },
+    words: { name: "Behind a door", says: (r) => `While the door is shut you cannot hurt it, and it counts your cards. ${r.gap === undefined ? "Then it comes out, and hits" : `It strikes through the gap, ${r.gap} harder for each card. Then it comes out,`} ${r.each} harder for each card.` },
     takes: (a, r, n) => (shows(a.e) === r.on ? 0 : n),
     instead: (a, r) => (shows(a.e) === r.on ? "The door is shut: it does nothing." : null),
-    size: (a, r, move, n) => (move === "comes" ? n + r.each * a.mine.n : n),
+    size: (a, r, move, n) => n + a.mine.n * (move === "comes" ? r.each : move === r.on ? (r.gap ?? 0) : 0),
     card: (a, r) => void (shows(a.e) === r.on && (a.mine.n += 1)),
     acted: (a, _r, move) => void (move === "comes" && (a.mine.n = 0)),
     marks: (a, r) => (shows(a.e) === r.on || a.mine.n > 0 ? [{ id: "counted", name: "Cards counted", n: a.mine.n, says: `${r.each * a.mine.n} more when it comes out.` }] : []),
@@ -248,7 +248,7 @@ export const HASP: Table<HaspRule> = {
   // n: health it has lost this turn; more: cards it has the use of that lie elsewhere.
   robs: {
     words: { name: "Robs you", says: (r) => `It takes the last card you play each turn, and hits ${r.each} harder for each it has. ${r.drops === null ? "They come back when the shell breaks." : `Take ${r.drops} health off it in one turn and it drops them all.`}` },
-    size: (a, r, _move, n) => n + r.each * (heldBy(a.es, a.e.uid).length + a.mine.more),
+    size: (a, r, _move, n) => n + r.each * (heldBy(a.es, a.e.uid).length + a.mine.more + stillTakes(a)),
     turn: (a) => void (a.mine.n = 0),
     hurt(a, r, hit) {
       if (hit === null) return;
@@ -280,12 +280,14 @@ export const HASP: Table<HaspRule> = {
     put: (a, r) => (a.mine.n + (a.mine.flat ? 0 : reddens(a, r)) >= r.at ? "eats" : null),
     turn: (a) => void (a.mine.flat = false),
     dusk: (a, r) => void Object.assign(a.mine, { n: a.mine.n + reddens(a, r), flat: true }),
+    // The fire scalds her as red as she is.
+    size: (a, r, move, n) => (move === "rakes" ? n + a.mine.n + (a.mine.flat ? 0 : reddens(a, r)) : n),
     moulted(a) {
       Object.assign(a.mine, { n: 0, more: a.mine.more + 1 });
       say(a, "cools", a.mine.more, "Puts more wood on.");
     },
     acted: (a, _r, move) => void (move === "eats" && (a.mine.n = 0)),
-    marks: (a, r) => [{ id: "red", name: "Red", n: a.mine.n, says: `${reddens(a, r)} more as this turn ends.` }],
+    marks: (a, r) => [{ id: "red", name: "Red", n: a.mine.n, says: `${reddens(a, r)} more as this turn ends. When it rakes the fire, each does 1 to you.` }],
     worth: (a) => -1.2 * a.mine.n - 3 * a.mine.more,
   },
 };
@@ -294,6 +296,8 @@ const ordinal = (n: number): string => (["sixth", "seventh", "eighth", "ninth", 
 /** The cards she has still to play before the ceiling comes down. */
 const cardsTo = (mine: At["mine"], r: { readonly at: number }): number => Math.ceil((r.at - mine.n) / (mine.in ? 2 : 1));
 
+/** What the Robber has besides by the time it drops, told as it climbs: what it takes on the way up. */
+const stillTakes = (a: At): number => (shows(a.e) === "climbs" ? 1 : 0);
 /** It gets into the next suit, and is as good as new. */
 function movesUp(a: At, r: Extract<HaspRule, { readonly is: "queues" }>, e: EnemyState): void {
   const at = r.suits.indexOf(e.enemy) - 1, suit = r.suits[at]! as EnemyId, hp = enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, suit));
@@ -319,7 +323,7 @@ export const HASP_DEEDS = {
   lies_up: { says: (n) => (n > 1 ? `does nothing for ${n} turns` : "does nothing, then is hungry again"), now: (a) => (a.mine.n > 1 ? a.mine.n : 0) },
   // `n`: the Shell it takes to hold a grub.
   lays: {
-    says: (n) => (n > 0 ? "leaves a Grub on top of your draw pile" : "no Grub: your Shell is too thin"),
+    says: (n) => (n > 0 ? "leaves a Grub on top of your draw pile" : "no Grub: too little Shell"),
     now: (a, n) => ((yourTurn(a.es) ? a.es.enc.player.block : a.s.beasts.missed ? 0 : a.s.beasts.found) >= n ? 1 : 0),
     does(a, now) {
       if (now === 0) return say(a, "noGrub", 1, null);
@@ -358,6 +362,22 @@ export const HASP_DEEDS = {
     },
   },
   steps: { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all },
+  // As it climbs it takes what she has left there, or the next card she would draw.
+  snatches: {
+    says: (n) => (n > 0 ? "takes your cast up with it" : "takes the top card of your draw pile"),
+    now: (a) => a.s.cast + (a.s.stand?.hp ?? 0),
+    does(a, now) {
+      const { es, s } = a, { window, unseen } = es.enc.piles, [top] = [...window, ...unseen];
+      if (now > 0) {
+        Object.assign(s, { cast: 0, stand: null, roped: 0 });
+        a.mine.more += 1;
+        say(a, "robbed", 2, "Takes your cast.");
+      } else if (top !== undefined) {
+        takeCard(es, top, a.e.uid);
+        say(a, "robbed", 1, `Takes ${cardName(es, top)}.`);
+      }
+    },
+  },
   listens: { says: () => "next turn each card counts for two" },
   rakes: { says: (n) => `you gain ${n} Red`, does(a, now) { a.mine.n += now; say(a, "rakes", now, null); } },
 } satisfies Record<string, DeedOf>;
