@@ -42,6 +42,8 @@ const wide = () => { const high = lot([1.5, 2, 2.25, 3]); return along(2, [8, 11
 const SCORES = {
   /** One low tone, and now and then another above it: she lies there */
   title: [[14, 18], [10, 13], [18, 24]].map((every) => () => { const high = lot([1.5, 2, 1.5, 1.125, 2.25]); return [...ground([1, 1.5, 1.3333], 0.8, 640, { p: -0.2 }), ...along(4, every, (at) => tone(at, 11 + 3 * r(), high(), 0.5, 900, { p: 0.4 }))] }),
+  /** Her last page: she lies there with every wound she has, and gets cold. Nobody plays: one tone as low as there is one, plates that tick in rows that grow slower, and now and then she gives. It becomes less with every round, and it does not comfort. n: the how manyth round */
+  wreck: [[0.8409, 1.1892, 1], [1, 0.7937, 1.1892], [0.8909, 1.1892, 0.7937]].map((highs) => (_, n) => { const slower = 1 + n; return [...ground(highs, 0.55, 330, { what: 'hollow' }), ...along(2 * r(), [5 * slower, 10 * slower], (at) => { const p = sway(0.9), high = 0.7 + 0.7 * r(), k = 0.10 + 0.14 * r(); let t = at, gap = 0.09 + 0.16 * r(); return rows(3 + Math.floor(6 * r()), (j) => { const one = { what: 'cooled', at: t, k: k * 0.86 ** j * (0.6 + 0.8 * r()), high: high * (1 - 0.02 * j), low: 4200, p: p + sway(0.1) }; t += gap; gap *= 1.25 + 0.3 * r(); return one }) }), ...along(5 + 6 * r(), [13 * slower, 24 * slower], (at) => ({ what: 'old', at, k: 0.3 + 0.2 * r(), high: 0.6 + 0.35 * r(), low: 620, p: sway(0.8) }))] }),
   /** Wide and slow, nothing beats, and the highest that is drawn anywhere: two that move against each other; one far to the left and an answer from the right; or a single line with room around it */
   map: [
     () => { const high = lot([2, 3, 2.25, 1.5, 4]); return [...ground([1.5, 2, 1.3333], 0.2, 700), ...along(0, [6, 8.5], (at, i) => { const h = high(), p = i % 2 ? 0.9 : -0.9, k = 1.5 / (0.5 + h / 2); return [tone(at, 12 + 3 * r(), h, k * 0.75, 1900, { p }), tone(at + 1.2, 11, h * 1.003, k * 0.4, 1500, { p: -p })] })] },
@@ -67,7 +69,7 @@ const ENDS = {
   lost: [tone(0, 7, 1, 0.9, 480, { up: 0.5, down: 6, sinks: 0.5 }), tone(0.8, 6, 1.0667, 0.4, 420, { up: 0.8, down: 5, sinks: 0.42 })],
 }
 /** How loud each of them is beside the others, so that none is louder than the next one */
-const EVEN = { title: 1.2, map: 1.75, fight: 1.25, captain: 1, carrier: 1.3, yard: 0.82 }
+const EVEN = { wreck: 1.6, title: 1.2, map: 1.75, fight: 1.25, captain: 1, carrier: 1.3, yard: 0.82 }
 /** What is drawn by acts, as her bed is another one in each: her own walls; the same with grit under the bow, a little lower; and at the Inner Edge few walls, hollow, lower still. lift: where the ceiling lies beside that */
 const STEEL = [{ what: 'bowed', high: 1, lift: 1 }, { what: 'grated', high: 0.9439, lift: 1.3 }, { what: 'hollow', high: 0.8409, lift: 0.85 }]
 const LOOPS = new Set(['bowed', 'grated', 'hollow', 'his', 'whirr'])
@@ -94,7 +96,7 @@ export function singer({ A, made, out, lowest, now, ahead }) {
   function fill() {
     const p = here; if (!p?.ways || !made.bowed) return; const t = now(); p.from ??= t - p.at; p.done ??= p.at; const till = t - p.from + ahead
     while (p.done < till) {
-      const n = Math.floor(p.done / ROUND), round = n * ROUND, a = p.done - round, b = Math.min(ROUND, till - round); if (p.nth !== n) { p.nth = n; p.score = [...p.ways()(p.his), ...(act === 1 ? rubble() : [])] }
+      const n = Math.floor(p.done / ROUND), round = n * ROUND, a = p.done - round, b = Math.min(ROUND, till - round); if (p.nth !== n) { p.nth = n; p.score = [...p.ways()(p.his, n), ...(act === 1 && !p.id.startsWith('wreck') ? rubble() : [])] }
       for (const n of p.score) { const on = n.at >= a && n.at < b, into = p.fresh && n.at < a && n.at + (n.sec ?? 0) > a + 1; if (!on && !into || (n.near ?? 0) > near && hot < 0.9 || (n.hot ?? 0) > hot || n.cool && hot > 0.1) continue; const at = p.from + round + n.at; note(n, Math.max(at, t), into ? a - n.at : Math.max(0, t - at), p) }
       p.fresh = false; p.done = round + b
     }
@@ -102,6 +104,8 @@ export function singer({ A, made, out, lowest, now, ahead }) {
   /** He is nearer, or it is tighter: what was written down and has not begun is written again */
   function rewrites() { const p = here, t = now(); if (!p?.from && p?.from !== 0) return; for (const one of p.live) if (one.t > t + 0.05) { one.s.disconnect(); p.live.delete(one) } p.done = Math.min(p.done, t + 0.05 - p.from) }
   function leaves(p, sec) { const t = now(); p.at = p.from === undefined ? p.at : t - p.from; for (const g of [p.deep, p.full]) { anew(g); turns(g, 0, sec / 4) } for (const { s, t: at } of p.live) if (at > t + sec * 1.6) s.disconnect(); else s.stop(t + sec * 1.6) }
+  /** All of it is heard for as long as one stays: there is nothing to think about any more */
+  function stays() { thin = Infinity; for (const g of [full, alone]) { anew(g); turns(g, 1, 0.7) } }
   /** All of it is heard, and in THINKS seconds only the lowest part, unless somebody does something until then */
   function wakes() { const t = now(); thin = t + THINKS; for (const [g, v] of [[full, 0], [alone, 2.6]]) { anew(g); turns(g, 1, 0.7); turns(g, v, 3.5, thin) } }
   return {
@@ -111,12 +115,12 @@ export function singer({ A, made, out, lowest, now, ahead }) {
       const id = his ? `${what} ${his.n} ${his.gap} ${his.rate} ${act}` : `${what} ${act}`, other = close !== near || presses !== hot; near = close; hot = presses; anew(back); turns(back, 1, 0.6); wakes()
       if (here?.id === id) { if (other) rewrites(); return fill() } if (here) leaves(here, what === 'won' ? 1.1 : FADE); here = null; const t = now()
       if (ENDS[what]) { here = opens(id, 0, 1); for (const n of ENDS[what]) note({ ...n, deep: true }, t + n.at, 0, here); return }
-      if (!SCORES[what]) return; const was = places[id], p = here = places[id] = { ...opens(id, was?.at), his, ways: was?.ways ?? lot(SCORES[what]), nth: was?.nth, score: was?.score, fresh: true }; for (const g of [p.deep, p.full]) turns(g, EVEN[what], FADE / 3); fill()
+      if (!SCORES[what]) return; const was = places[id], p = here = places[id] = { ...opens(id, was?.at), his, ways: was?.ways ?? lot(SCORES[what]), nth: was?.nth, score: was?.score, fresh: true }; for (const g of [p.deep, p.full]) turns(g, EVEN[what], FADE / 3); if (what === 'wreck') stays(); fill()
     },
     /** Which act it is, 0 to 2 */
     world(n) { act = n },
     /** Something was pressed: whoever does something is not thinking. What has gone out stays out until the turn ends */
-    stirs() { if (now() < thin) wakes() },
+    stirs() { if (now() < thin && thin < Infinity) wakes() },
     /** The turn ends, and is played: all of it is there again, a step back, until plays() says that it is over */
     ends() { wakes(); anew(back); turns(back, 0.5, 0.3) },
     /** Something is heard that one must not miss, for so long */
