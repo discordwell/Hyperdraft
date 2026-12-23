@@ -3,7 +3,7 @@
 // a corner of the card standing out of it.
 
 import type { Build, Finish, P2, P3 } from "./kit.ts";
-import { EYES, TAU, blink, bronze, clamp, dice, fade, gold, ink, ivory, lit, max, mix, ramp, sides, times } from "./kit.ts";
+import { EYES, TAU, blink, bronze, clamp, dice, fade, gold, ink, ivory, lit, max, mix, ramp, sides, thrownOver, times } from "./kit.ts";
 
 const { sin, cos, exp, abs, PI } = Math;
 /** What is written on the cards in the graves still shines a little. */
@@ -12,7 +12,7 @@ const KEPT = 2;
 const STANDS = 8;
 /** Where a card of yours comes to him (outcome.tsx `MOUTHS`). */
 const HANDED: P3 = [-80, 2, 22];
-const GRAVES: readonly (readonly [...P3, number])[] = [[-54, -39, 36, 0.4], [-86, -31, 2, -0.5], [-93, -39, 36, 0.44], [57, -39, 38, -0.42], [-122, -31, 4, 0.46], [77, -32, 10, 0.4]];
+const GRAVES: readonly (readonly [...P3, number])[] = [[-54, -39, 36, 0.4], [-86, -31, 2, -0.5], [-93, -39, 36, 0.44], [57, -39, 38, -0.42], [77, -32, 10, 0.4], [-122, -31, 4, 0.46]];
 
 /** The outline of the shell from above, a horseshoe: `a` round from its brow, its ends drawn out behind it. */
 const rim = (a: number): P2 => {
@@ -162,11 +162,10 @@ export const sexton: Build = (kit) => {
   const graves = GRAVES.map(([x, y, z, lean], i) => {
     // It leans as its card does, and the earth lies level in it.
     const grave = reach(body, x, y, z), k = i % 2 ? 0.94 : 1.04, c = cos(lean), d = sin(lean), level = (a: number, b: number, far: number): P3 => [a * c + b * d, b * c - a * d, far];
-    grave.rotation.z = lean;
     cardIn(grave, STANDS);
     grave.skin({ ...earth, start: -1, end: 6.5 }, 32, 6, (u, v) => { const a = u * TAU, r = v * (1 + 0.09 * sin(a * 4 + i) + 0.05 * sin(a * 9)); return level(11.8 * k * r * sin(a), 7.4 * (1 - v * v) - 0.6, 1 + 7.4 * k * r * cos(a)); }, true);
     times(4, (j) => grave.rock(j % 2 ? clod : earth.to, ...level(-8 + 5 * j + roll(), 1.4 + roll(), 5 + 2 * roll()), 1.8, 1.5, 1.5, i * 9 + j, 0.3));
-    return { grave, y };
+    return { grave, x, y, lean };
   });
   // The one that goes under now; and what comes off the spade with it.
   const going = reach(body, 0, 0, 0), thrown = reach(body, 0, 0, 0);
@@ -217,11 +216,14 @@ export const sexton: Build = (kit) => {
     bank.visible = wall > 0.01;
     bank.scale.set(0.5 + 0.5 * wall, max(0.01, wall), 0.5 + 0.5 * wall);
     // The earth comes up round it as the card goes in, and it is one of the graves.
-    graves.forEach(({ grave, y }, i) => {
+    const tilt = thrownOver(bank), c = cos(tilt), d = sin(tilt);
+    graves.forEach(({ grave, x, y, lean }, i) => {
       const k = ramp(clamp(buried - i), 0.42, 0.95);
       grave.visible = k > 0.01;
       grave.scale.setScalar(0.12 + 0.88 * k);
-      grave.position.y = y - 4 * (1 - k);
+      const up = y - 4 * (1 - k);
+      grave.position.set(x * c + up * d, up * c - x * d, grave.position.z);
+      grave.rotation.z = lean - tilt;
     });
     going.visible = some > 0.01 && whole < GRAVES.length && down < 0.1;
     if (going.visible) {
