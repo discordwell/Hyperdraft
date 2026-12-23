@@ -17,6 +17,9 @@ const most = plan.acts.map((a) => a.ways.find((w) => w.name === "Most hard fight
 /** The plan as the page shows it before he opens a drawer; the cards and what they say stand apart. */
 const open = JSON.stringify({ ...plan, things: [], acts: plan.acts.map(({ hidden: _h, ...a }) => a), stops: plan.stops.map(({ hidden: _h, ...s }) => s) });
 
+/** Two minutes of one core, and 1,015 s of a full machine (2026-12-23): past the ten minutes every other test has. */
+const FULL = 1_800_000;
+
 describe("the plan of a run", () => {
   it("can be drawn, and leaves out no card and no keepsake", () => {
     expect(planFaults(plan)).toEqual([]);
@@ -44,9 +47,9 @@ describe("the plan of a run", () => {
 
   it("agrees with ten thousand runs down the usual way", () => {
     expect(held(plan, deal, { runs: 10_000 }).apart).toEqual([]);
-  });
+  }, FULL);
 
   it("agrees with four thousand down the way with the most hard fights", () => {
     expect(held(plan, deal, { route: most, runs: 4_000 }).apart).toEqual([]);
-  });
+  }, FULL);
 });
