@@ -15,6 +15,7 @@ export async function ahead(base, game, { seed = 7, turns = 6, level = 'regular'
     const m = pick[Math.floor(rnd() * pick.length)]; if (/^(end|end_turn|pass)$/.test(m.kind) || /end turn/i.test(m.label)) ends++
     const got = await post(`/api/table/${id}/move`, { move: m.id, at: s.last }); done++; said.push(m.label); if (got.detail) said.push('! ' + JSON.stringify(got.detail).slice(0, 100))
   }
+  await new Promise((k) => setTimeout(k, 400)); if (!said.includes('OVER') && (await now()).over) said.push('OVER')
   return { id, said, done, ends }
 }
 if (process.argv[1].endsWith("ahead.mjs")) { const o = await ahead(process.argv[2], process.argv[3], { seed: +(process.argv[4] ?? 7), turns: +(process.argv[5] ?? 5) }); console.log(o.id, o.done, o.ends, o.said.join(' | ').slice(0, 1500)) }

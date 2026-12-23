@@ -1,0 +1,4 @@
+hearthstone desk: "moves": 32, "over": { "won": false, "cause": "the hero fell", "turns": 13, "broke": false }, "pressed": 136, "previews": 110, "preview_ms": { "median": 69, "worst": 120 }, "wrong": {}}
+depths phone: "moves": 28, "over": { "won": false, "cause": "The Flagship was sunk by Night Hunter", "turns": 9, "broke": false }, "pressed": 69, "previews": 94, "preview_ms": { "median": 64, "worst": 73 }, "wrong": {}}
+pokemon phone: "moves": 51, "over": { "won": false, "cause": "prizes", "turns": 18, "broke": false }, "pressed": 68, "previews": 129, "preview_ms": { "median": 63, "worst": 67 }, "wrong": {}}
+yugioh desk: "moves": 46, "over": { "won": false, "cause": "no life points left", "turns": 19, "broke": false }, "pressed": 56, "previews": 95, "preview_ms": { "median": 63, "worst": 66 }, "wrong": {}}

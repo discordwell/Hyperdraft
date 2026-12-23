@@ -1,0 +1,2 @@
+import { placesOf } from '~/wt/mend2-minecraft/frontend/src/table/games/minecraft/scene/places';
+for (const [w,h] of [[844,390],[844,356],[932,430],[740,360],[1280,720],[1366,768],[1728,934],[1728,900],[1024,768]]) { const p=placesOf(w,h), L=p.L; const foot=p.cam.project(L.at(L.cx,L.H[2],L.d))[1]; console.log(w,h,'foot',foot.toFixed(), 'line', [0,1,2].map((l)=>p.line(l)!.toFixed()), 'square rows y', [0,1,2].map((q)=>{const b=p.squareBox('you',q);return `${b.top.toFixed()}..${(b.top+b.height).toFixed()}`}).join(' ')); }

@@ -13,6 +13,9 @@ SCENES = {
     200: ([1, 3, 2, 0], 38, 39, 3, [("Charging Bull", 0), ("Whale", 3)], ["Umbrella", "Dove", "Merger", "Fox", "Bailout"], [("Day Trader", 1), ("Lemming", 0)]),
     202: ([1, 0, 1, 1], 35, 38, 4, [("Bull Calf", 2), ("Groundhog", 1)], ["Umbrella", "Unicorn", "Bailout"], [("Magpie", 1), ("Hyena", 0), ("Zombie Company", 5), ("Vulture", 0), ("Night Owl", 2), ("Magpie", 0)]),
     204: ([1, 1, 2, 0], 24, 26, 4, [("Fox", 1), ("Dove", 1), ("Whale", 4), ("Hawk", 0), ("Bull Calf", 2), ("Groundhog", 0)], ["Umbrella", "Unicorn"], [("Magpie", 1), ("Hyena", 0), ("Zombie Company", 5), ("Vulture", 0), ("Night Owl", 2), ("Elephant", 0)]),
+    212: ([1, 0, 1, 1], 35, 38, 0, [("Groundhog", 1)], ["Merger", "Bailout", "Umbrella", "Unicorn", "Bailout"], [("Magpie", 1), ("Hyena", 0), ("Zombie Company", 5), ("Vulture", 0), ("Bull Calf", 2), ("Night Owl", 2), ("Hawk", 0)]),
+    214: ([1, 1, 2, 0], 24, 26, 0, [("Fox", 1), ("Dove", 1), ("Whale", 4), ("Hawk", 0), ("Bull Calf", 2), ("Groundhog", 0)], ["Umbrella", "Unicorn"], [("Magpie", 1), ("Hyena", 0), ("Zombie Company", 5), ("Vulture", 0), ("Night Owl", 2), ("Elephant", 0)]),
+    216: ([1, 1, 2, 0], 24, 26, 0, [("Fox", 1), ("Dove", 1), ("Whale", 4), ("Hawk", 0), ("Bull Calf", 2), ("Groundhog", 0), ("Unicorn", 8), ("Pike", 1)], ["Umbrella", "Unicorn"], [("Magpie", 1), ("Hyena", 0), ("Zombie Company", 5), ("Vulture", 0), ("Night Owl", 2), ("Elephant", 0), ("Cockroach", 0), ("Loan Shark", 2)]),
     206: ([1, 1, 2, 0], 24, 26, 4, [("Fox", 1), ("Dove", 1), ("Whale", 4), ("Hawk", 0), ("Bull Calf", 2), ("Groundhog", 0), ("Unicorn", 8), ("Pike", 1)], ["Umbrella", "Unicorn"], [("Magpie", 1), ("Hyena", 0), ("Zombie Company", 5), ("Vulture", 0), ("Night Owl", 2), ("Elephant", 0), ("Cockroach", 0), ("Loan Shark", 2)]),
     110: ([1, 3, 2, 0], 38, 39, 9, [("Bull Calf", 4), ("Fox", 0)], ["Merger", "Umbrella", "Dove"], [("Day Trader", 1), ("Lemming", 0)]),
     112: ([1, 1, 2, 0], 24, 26, 9, [("Fox", 1), ("Dove", 2)], ["Dove"], [("Fox", 1), ("Hawk", 0)]),
@@ -42,8 +45,9 @@ SCENES = {
     148: ([0, 1, 1, 0], 24, 26, 9, [("Day Trader", 1), ("Lemming", 0), ("Vulture", 0)], ["Dove"], [("Fox", 1), ("Hawk", 0), ("Vulture", 0)]),
     78: ([0, 1, 2, 0], 24, 26, 4, [("Fox", 1), ("Dove", 0), ("Elephant", 0)], ["Short Sale"], [("Hawk", 0)], ["Whale", "Whale"]),
 }
+ATTACK = {212: ['Magpie', 'Night Owl', 'Bull Calf'], 214: ['Magpie', 'Hyena', 'Zombie Company', 'Vulture', 'Night Owl', 'Elephant'], 216: ['Magpie', 'Hyena', 'Zombie Company', 'Vulture', 'Night Owl', 'Elephant', 'Cockroach', 'Loan Shark']}   # they come: the match begins with your blocks
 def scene(seed, decks, first=None):
-    if seed not in SCENES: return real(seed, decks, 0)
+    if seed not in SCENES: return real(seed, decks, first)
     tape, mine, theirs, cash, floor, hand, foes, *more = SCENES[seed]
     f = real(seed, decks, 0); f.phase, f.turn, f.day = "main", 11, 5
     f.tape[5:9] = tape
@@ -57,6 +61,7 @@ def scene(seed, decks, first=None):
     row(0, floor); row(1, foes)
     f.seats[0].hand = [(f"s0c{80+n}", K[x]) for n, x in enumerate(hand)]
     if more: f.seats[1].hand = [(f"s1c{80+n}", K[x]) for n, x in enumerate(more[0])]; f.seats[1].cash_most = 8
+    if seed in ATTACK: f.active, f.phase, f.sent = 1, 'block', [next(p.id for p in f.seats[1].floor if p.card.name == n) for n in ATTACK[seed]]; [setattr(p, 'spent', True) for p in f.seats[1].floor if p.id in f.sent]
     return f
 C.new_floor = scene
 import src.ai.finance.registry

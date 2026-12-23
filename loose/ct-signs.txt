@@ -1,0 +1,8 @@
+AssertionError: expected 'End turn' to match /1 boat can still fire/i
+ FAIL  src/table/games/depths/page.test.tsx > tells a boat that can fire now from one that must wait and from one that has fired, and counts it by the end of the turn
+type check: exit 0
+ Test Files  1 failed | 82 passed (83)
+      Tests  1 failed | 759 passed (760)
+   Duration  128.01s (transform 34.12s, setup 18.04s, collect 51.12s, tests 227.09s, environment 44.66s, prepare 13.99s)
+tests: exit 1
+whole output: /tmp/client-tests-U9n87o
