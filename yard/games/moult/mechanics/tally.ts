@@ -93,7 +93,8 @@ export function withTally(inner: Mechanic): Mechanic {
     },
     afterHit: (es, s, hit) => {
       const { source } = hit;
-      if (source.src === "enemy") {
+      // What a rule of its takes from her is said in that rule's own words, and not as a blow.
+      if (source.src === "enemy" && hit.attack) {
         const struck = (of(s).tally.struck ??= {}), uid = source.enemy as number;
         struck[uid] = (struck[uid] ?? 0) + hit.amount;
       }

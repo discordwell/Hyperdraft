@@ -10,7 +10,12 @@ const same = (a, b) => String(a) === String(b), TAU = Math.PI * 2
 const dart = (x, z, s) => [[x + 0.16 * s, z], [x - 0.12 * s, z + 0.12 * s], [x - 0.05 * s, z], [x - 0.12 * s, z - 0.12 * s]], hull = (l, w) => [[l / 2, 0], [l * 0.22, w / 2], [-l / 2, w * 0.42], [-l / 2, -w * 0.42], [l * 0.22, -w / 2]]
 const FLIGHT = [dart(0.16, 0, 1.2), dart(-0.14, 0.2, 1.2), dart(-0.14, -0.2, 1.2)], LONG = { corvette: [0.6, 0.26], tug: [0.42, 0.3], boardingBoat: [0.46, 0.2], frigate: [0.8, 0.34], destroyer: [0.8, 0.24], tender: [0.66, 0.36], decoy: [0.44, 0.26], minelayer: [0.6, 0.3], torpedo: [0.44, 0.1], slowTorpedo: [0.5, 0.16], smallTorpedo: [0.3, 0.08] }
 const FLIES = new Set(['fighters', 'bombers', 'drones', 'leadFlight', 'guardFlight', 'flight'])
-export const mark = (kind, big = 1) => (FLIES.has(kind) ? FLIGHT : [hull(...(LONG[kind] ?? [0.7, 0.24]).map((n) => n * big))])
+/** A mine: a ball with its horns, as it lies there afterwards. */
+const MINE = [Array.from({ length: 12 }, (_, i) => [Math.cos(i * TAU / 12) * 0.18, Math.sin(i * TAU / 12) * 0.18]), ...Array.from({ length: 8 }, (_, i) => [[-0.035, 0.16], [-0.03, 0.31], [0.03, 0.31], [0.035, 0.16]].map(([u, w]) => { const a = i * TAU / 8, c = Math.cos(a), n = Math.sin(a); return [u * c - w * n, u * n + w * c] }))]
+export const mark = (kind, big = 1) => (kind === 'mine' ? MINE : FLIES.has(kind) ? FLIGHT : [hull(...(LONG[kind] ?? [0.7, 0.24]).map((n) => n * big))])
+
+/** What will lie on that space at the end of the turn, as a mark in the colour of whose it is. */
+export const ghosted = (sc, kind, c, face, color, k, big) => { const [x, z] = sc.flat(c), a = sc.face(face), [n, m] = [Math.cos(a) * sc.S, Math.sin(a) * sc.S]; for (const p of mark(kind, big)) sc.low.poly(p.map(([u, w]) => [x + u * n - w * m, z + u * m + w * n]), color, k, 0.95) }
 
 /** What each of his takes of her hull when this turn ends, by its id: that burns, and what comes to nothing is thin. (The lead, 2026-12-23: on a full board it is what one must see first.) */
 export const burns = (turn) => { const out = new Map(); for (const e of turn?.events ?? []) if (e.t === 'hit' && e.to === 'me' && e.his && e.dmg > 0 && /^[sf]\d/.test(e.by)) out.set(e.by, (out.get(e.by) ?? 0) + e.dmg); return out }
@@ -23,7 +28,7 @@ const stones = (sc, c) => { const [x, z] = sc.flat(c); for (const p of STONES) {
 export function plan(t, f, idle = new Map()) {
   const sc = t.scene, { low, high } = sc, v = f.seen, turn = f.turns[0]; if (!turn) return
   const at = (c) => sc.flat(c), ships = v.ships ?? [], hurts = burns(turn), body = new Map(bodies(v).map((q) => [q.id, q])), after = new Map(bodies(turn.after).map((q) => [q.id, q]))
-  const ghost = (kind, c, face, color, k, big) => { const [x, z] = at(c), a = sc.face(face), [n, m] = [Math.cos(a) * sc.S, Math.sin(a) * sc.S]; for (const p of mark(kind, big)) low.poly(p.map(([u, w]) => [x + u * n - w * m, z + u * m + w * n]), color, k, 0.95) }
+  const ghost = (...of) => ghosted(sc, ...of)
   const short = (a, b, cut) => { const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz) || 1, k = Math.min(cut, d * 0.35); return [[a[0] + dx / d * k, a[1] + dz / d * k], [b[0] - dx / d * k, b[1] - dz / d * k]] }
   const arrow = (a, b, w, color, k, o = {}) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]), s = 8 + w * 2.6, e = [b[0] - Math.cos(d) * s * 0.4, b[1] - Math.sin(d) * s * 0.4]; low.line([a, e], w, color, k, o); low.tip(b, d, s, color, Math.min(1, k * 1.15), (o.y ?? 0.6) + 0.1) }
 
@@ -40,10 +45,15 @@ export function plan(t, f, idle = new Map()) {
   taken.clear()
 
   // what each does to its foe. late: the match is over before she has it (the lead, 2026-12-23: what comes to nothing is seen beforehand)
+  /** A Guard Flight stops a hit on the one it is with: a pale bar lies across that blow where it would land, as before whoever stands in the way of a shot, and a thin line says whose bar it is. It was an arrow like that of a blow, red, at his own ship, and nobody saw why two blows of a Corvette did nothing. (Act 1 by hand, 2026-12-23.) */
+  const wards = (q, w, ward) => {
+    const near = (a) => ward.cells.map(at).sort((b, c) => Math.hypot(b[0] - a[0], b[1] - a[1]) - Math.hypot(c[0] - a[0], c[1] - a[1]))[0], by = [...new Set(turn.events.filter((e) => e.t === 'work' && e.how === 'guard' && e.id === q.id).map((e) => e.by))].map((id) => ships.find((p) => p.id === id)?.cell ?? (['me', 'him'].includes(id) ? null : body.get(id)?.at)).filter(Boolean)
+    for (const c of by.length ? by : [q.cell]) { const a = at(c), b = near(a), d = Math.atan2(b[1] - a[1], b[0] - a[0]), r = sc.S * 0.4, big = ['me', 'him'].includes(w.to), k = sc.S * (big ? -0.06 : 0.28) /* at the edge of the hull, past the button that lies on the blow */, m = [b[0] - Math.cos(d) * k, b[1] - Math.sin(d) * k], g = at(q.cell), y = big ? sc.UP + 0.6 : 1.6; high.line([[m[0] - Math.sin(d) * r, m[1] + Math.cos(d) * r], [m[0] + Math.sin(d) * r, m[1] - Math.cos(d) * r]], 7, PALE, 1, { y }); if (c !== q.cell) (big ? high : low).line([short(g, m, 12)[0], big ? sc.flat(sc.cellUnder(...sc.px(m, sc.UP))) : m], 2.2, q.mine === false ? THEIRS : HERS, 0.9, { dash: 5, y: 1.1 }); if (looks(q.id)) t.tag(m, big ? sc.UP + 14 : 4, `stops ${w.n}`, 'work over stops') }
+  }
   const late = (w) => w.how === 'board' && t.seen.left != null && w.of - w.n > t.seen.left - 1
   for (const q of ships) {
     const works = []; for (const w of [q.work ?? []].flat()) { const was = works.find((o) => o.to === w.to && o.how === w.how && (o.n === w.n || w.how === 'board')); if (!was) works.push({ ...w, times: 1 }); else if (w.how === 'board') was.n = w.n /* it tells how far it is by now */; else was.times++ }
-    if (q.cell) for (const w of works) { const foe = body.get(w.to); if (!foe) continue
+    if (q.cell) for (const w of works) { const foe = body.get(w.to); if (!foe) continue; if (w.how === 'guard') { wards(q, w, foe); continue }
     const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(q.cell)[0], a[1] - at(q.cell)[1]) - Math.hypot(b[0] - at(q.cell)[0], b[1] - at(q.cell)[1]))[0], [a, b] = short(at(q.cell), near, 10)
     const theirs = q.mine === false, burn = theirs && w.to === 'me' ? hurts.get(q.id) : 0, own = t.seen.ships?.find((p) => p.id === q.id), twice = !theirs && w === works[0] && own?.canTwice, asked = looks(q.id) || t.focus === w.to && w.to !== 'him' && w.to !== 'me', half = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
     if (burn) { blaze(low, [a, b]); continue }

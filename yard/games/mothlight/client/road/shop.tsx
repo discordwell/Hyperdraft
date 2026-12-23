@@ -76,4 +76,4 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
 const words = (name: string, short: string | null) => (short === null ? {} : { tip: null, short, label: `${name}, ${short}` });
 /** A board hangs from her rail by two ropes. */
 const Ropes = ({ of }: { readonly of: { readonly left: number; readonly top: number; readonly width: number } }) => <>{[24, of.width - 30].map(x => <i key={x} aria-hidden="true" className="trader-ropes" style={{ left: x, height: of.top + 9 - railAt(of.left + x) }} />)}</>;
-const Price = ({ n, more }: { readonly n: number; readonly more?: true }) => <>{more && "+"}{buttons(n)}</>;
+const Price = ({ n, more }: { readonly n: number; readonly more?: true }) => (more === true ? <i data-pays={n} style={{ fontStyle: "normal" }}>+{buttons(n)}</i> : <>{buttons(n)}</>);
