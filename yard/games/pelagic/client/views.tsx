@@ -4,10 +4,10 @@
 // its drawer is gang.tsx's; the bar is bar.tsx's.
 //
 // The run page is the slope drawn as a thing of the sea (B5.27): the act's map going down toward the whale, over the
-// picture of the slope (`map/act<n>`), with the way taken, the ways open now and the ways shut, every stop's kind ahead
-// by its mark and word, and each harder fight's pay in its tooltip (the shell's RunMap; LN22, B5.24-harder-shown). A key
-// to the marks stands beside it.
-// On a phone the map scrolls down in its own box, the key at its foot, so every stop stays a finger's size.
+// picture of the slope (`map/act<n>`), with the way taken, the ways open now and the ways shut, every stop ahead as what
+// lives there (map.tsx), its kind's word and each harder fight's pay in its tooltip (LN22, B5.24-harder-shown). It has no
+// key: the pictures say what they are.
+// On a phone the map scrolls down in its own box, so every stop stays a finger's size.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
@@ -18,14 +18,13 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { game } from "../content/index.ts";
 import { KEEPSAKE_DRAWER, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight, lostNow } from "./bar.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Ended } from "./ended.tsx";
 import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
-import { MapKey, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
+import { layerOf, stopsOpen } from "./grid.tsx";
 import { Fight, fightKeys, sceneOf } from "./later.tsx";
 import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
@@ -34,7 +33,7 @@ import { useHuntReady } from "./ready.ts";
 import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
 import { Reward } from "./reward.tsx";
-import { SCROLL_BAR, Slope, keyUnder, mapHeight } from "./slope.tsx";
+import { NarrowSlope, SCROLL_BAR, Slope } from "./slope.tsx";
 import { Treasure, Unknown, isWide } from "./stops.tsx";
 import { Title } from "./title.tsx";
 
@@ -100,24 +99,7 @@ function bodyOf(dress: Dress | null, box: DesignBox, o: Observation | null): Rec
 
 const at = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
 
-/**
- * The run page's parts, in the body: the map, and the key to its marks beside it on a desk (on a phone it stands at the
- * map's foot, inside the box that scrolls).
- */
-export function runLayout(box: DesignBox, body: Rect): { readonly map: Rect; readonly key: Rect | null } {
-  const phone = box.form === "phone";
-  const pad = phone ? PHONE.edge : 16;
-  const gap = phone ? PHONE.gap : 12;
-  const keyW = 168;
-  const top = { x: body.x + pad, y: body.y + pad, w: body.w - 2 * pad, h: body.h - 2 * pad };
-  return {
-    map: { ...top, w: phone ? top.w : top.w - keyW - gap },
-    // Under where the note of who stays home comes (deck.tsx).
-    key: phone ? null : { x: top.x + top.w - keyW, y: top.y + 124, w: keyW, h: top.h - 124 },
-  };
-}
-
-/** The run page: the bar; the slope's map with the stops open now; and the key to its marks. */
+/** The run page: the bar, and the slope's map with the stops open now. */
 function Run(props: Dressed) {
   const o = pageObs(props.model);
   const layer = layerOf(props.model);
@@ -125,17 +107,12 @@ function Run(props: Dressed) {
   useHuntReady(o, layer.map?.stops.some((s) => s.kind === "last" && open[s.id] !== undefined) === true);
   if (o === null) return null;
   const body = bodyOf(props.dress, props.box, o);
-  const l = runLayout(props.box, { x: 0, y: 0, w: body.w, h: body.h });
+  const page = { x: 0, y: 0, w: body.w, h: body.h };
   return (
     <>
       <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} />
       <div data-region="run" style={{ ...at(body), isolation: "isolate" }}>
-        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w: body.w, h: body.h }} inside={l.map} level={levelOf(props.model.shell.settings.motion)} lost={lostNow(props.model)} />}
-        {layer.map !== undefined && l.key !== null && (
-          <div style={{ ...at(l.key), pointerEvents: "none", display: "flex", alignItems: "flex-start", justifyContent: "flex-end" }}>
-            <MapKey map={layer.map} />
-          </div>
-        )}
+        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={page} inside={page} level={levelOf(props.model.shell.settings.motion)} lost={lostNow(props.model)} />}
       </div>
       <Slept m={props.model} o={o} box={props.box} />
     </>
@@ -148,11 +125,10 @@ function MapDrawer(props: Props) {
   if (map === undefined) return null;
   const phone = props.box.form === "phone";
   // The drawer is a column at the page's side (the shell's Drawer: at most 384 wide on a desk, a sheet on a phone) whose
-  // body scrolls: the map is drawn to its width, every row a finger apart, its key under it.
+  // body scrolls: the map is laid down it, narrow.
   const w = phone ? Math.round(Math.max(360, props.box.size.w * 0.64)) - 2 * PHONE.edge - SCROLL_BAR : 320;
-  const h = Math.max(mapHeight(map) + keyUnder(w), phone ? 0 : props.box.size.h - 140);
   const o = pageObs(props.model);
-  return <RunMap map={map} open={{}} w={w} h={h} glyphs={mapGlyphs()} backdrop={ART.slope(o?.run.act ?? 1, o?.foot)} direction="down" />;
+  return <NarrowSlope map={map} act={o?.run.act ?? 1} foot={o?.foot} w={w} lost={lostNow(props.model)} alive={levelOf(props.model.shell.settings.motion) !== "off"} />;
 }
 
 // ---- the picture an act begins on, over its first page --------------------------------------------------------------------

@@ -1,0 +1,220 @@
+// The map of an act, laid on its slope (slope.tsx) or in the drawer over any page (views.tsx): what lives at each stop
+// (skin/map/stops.ts), and between them the currents she may go down, each run's in their own places (map-lie.ts). The
+// shell's map (packages/shell/src/ui/RunMap.tsx) lies over it unseen and is what is pressed, read and gone through by keys.
+//
+// 2026-12-23, the lead for the owner: rows of white discs could be anybody's. Known at a glance without a word; every
+// stop's kind and every way seen for the whole act before one is chosen; the eyes look at the pointer and blink.
+
+import type { CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useLater } from "../../../packages/shell/src/app/later.ts";
+import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
+import type { MapDrawn } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
+import type { Look } from "../skin/map/stops.ts";
+import { mapGlyphs } from "./grid.tsx";
+import { DEEP } from "./later.tsx";
+import type { Chart, Point, Way } from "./map-lie.ts";
+import { along } from "./map-lie.ts";
+import { DEPTH_OF_ACT } from "./shape.tsx";
+
+// ---- the currents -------------------------------------------------------------------------------------------------------
+
+const f = (n: number): string => n.toFixed(1);
+/** Where a current runs, every few px of it, each point with the way across it there. */
+function run(w: Way): readonly { readonly x: number; readonly y: number; readonly u: number; readonly v: number; readonly t: number }[] {
+  const N = Math.max(8, Math.min(40, Math.round((Math.hypot(w[3].x - w[0].x, w[3].y - w[0].y) + 40) / 13)));
+  return Array.from({ length: N + 1 }, (_, i) => {
+    const t = i / N, p = along(w, t), q = along(w, Math.min(1, t + 0.02)), o = along(w, Math.max(0, t - 0.02)), len = Math.hypot(q.x - o.x, q.y - o.y) || 1;
+    return { ...p, u: -(q.y - o.y) / len, v: (q.x - o.x) / len, t };
+  });
+}
+/** One thread of a current, `side` px off its middle, that winds as it goes; the middle itself where nothing is said. */
+export function thread(w: Way, side = 0, winds = 0, from = 0): string {
+  return `M${run(w).map(({ x, y, u, v, t }, i) => { const o = side * (0.3 + 0.9 * Math.sin(Math.PI * t)) + winds * Math.sin(i * 0.62 + from) * Math.sin(Math.PI * t); return `${f(x + u * o)} ${f(y + v * o)}`; }).join("L")}`;
+}
+/** Its body, `wide` across at the middle of it, narrow where it leaves and where it comes. */
+function body(w: Way, wide: number): string {
+  const left: string[] = [], right: string[] = [];
+  for (const { x, y, u, v, t } of run(w)) {
+    const half = wide * (0.16 + 0.34 * Math.sin(Math.PI * t)) * (1 + 0.24 * Math.sin(t * 15 + w[0].x));
+    left.push(`${f(x + u * half)} ${f(y + v * half)}`);
+    right.unshift(`${f(x - u * half)} ${f(y - v * half)}`);
+  }
+  return `M${left.join("L")}L${right.join("L")}Z`;
+}
+const WATER = { taken: ["var(--paper)", 0.26, 0.9], open: ["var(--hot)", 0.4, 1], ahead: ["var(--paper)", 0.17, 0.78], shut: ["var(--paper)", 0.03, 0.13] } as const;
+type Runs = keyof typeof WATER;
+/** One current, still: its body, a brighter one within it, and four threads of it, each with its own gaps. */
+function Current(props: { readonly w: Way; readonly runs: Runs; readonly i: number; readonly k: number }) {
+  const [ink, wide, thin] = WATER[props.runs], { w, k, i } = props;
+  return (
+    <g stroke={ink} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d={body(w, 34 * k)} fill={ink} stroke="none" opacity={wide} />
+      <path d={body(w, 17 * k)} fill={ink} stroke="none" opacity={wide} />
+      <path d={thread(w, 0, 3.2 * k, i)} strokeWidth={2.2 * k} opacity={thin} strokeDasharray={`${64 + (i % 5) * 9} 22 ${30 + (i % 3) * 8} 34`} strokeDashoffset={i * 23} />
+      {props.runs !== "shut" && <path d={thread(w, 8 * k, 2.4 * k, i + 2)} strokeWidth={1.6 * k} opacity={thin * 0.75} strokeDasharray={`${40 + (i % 4) * 9} 46 18 30`} strokeDashoffset={i * 17} />}
+      {props.runs !== "shut" && <path d={thread(w, -8 * k, 2.4 * k, i + 4)} strokeWidth={1.6 * k} opacity={thin * 0.75} strokeDasharray={`${52 - (i % 4) * 7} 38 24 52`} strokeDashoffset={i * 31} />}
+      {props.runs !== "shut" && <path d={thread(w, 15 * k, 2 * k, i + 5)} strokeWidth={1.2 * k} opacity={thin * 0.5} strokeDasharray="22 70 34 60" strokeDashoffset={i * 13} />}
+    </g>
+  );
+}
+const Currents = memo(function Currents(props: { readonly map: MapFacts; readonly chart: Chart; readonly next: string; readonly dark: boolean }) {
+  const { map, chart } = props, next = new Set(props.next.split(" ")), been = new Map(map.stops.map((s) => [s.id, s.been])), k = chart.picture.w / 116;
+  const runs = (a: string, b: string): Runs => {
+    if (props.dark) return "shut";
+    if (been.get(a) === "taken" && been.get(b) === "taken") return "taken";
+    if (a === map.at && next.has(b)) return "open";
+    return been.get(a) !== undefined && a !== map.at ? "shut" : been.get(b) !== undefined ? "shut" : "ahead";
+  };
+  return (
+    <svg data-currents="" width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER}>
+      {map.paths.map(([a, b], i) => <Current key={`${a}>${b}`} w={chart.way(a, b)} runs={runs(a, b)} i={i} k={Math.max(0.8, k)} />)}
+    </svg>
+  );
+});
+const UNDER: CSSProperties = { position: "absolute", left: 0, top: 0, pointerEvents: "none" };
+
+/** What drifts down the currents open to her: a few small marks that the browser carries, and nothing painted. */
+const Drift = memo(function Drift(props: { readonly ways: readonly (readonly [string, Way])[] }) {
+  const N = 9, MOTES = 4;
+  return (
+    <div aria-hidden="true" style={UNDER}>
+      <style>{props.ways.map(([name, w], i) => `@keyframes sea-drift-${i}{${Array.from({ length: N + 1 }, (_, j) => { const p = along(w, j / N); return `${((100 * j) / N).toFixed(1)}%{transform:translate(${f(p.x)}px,${f(p.y)}px);opacity:${j === 0 || j === N ? 0 : 1}}`; }).join("")}}/*${name}*/`).join("")}</style>
+      {props.ways.flatMap(([name], i) => Array.from({ length: MOTES }, (_, j) => {
+        const r = [4, 2.6, 3.4, 2.2][j]!, ms = 3100 + 260 * (i % 3), side = [0, 5, -5, 3][j]!;
+        return <i key={`${name}${j}`} data-drifts="" style={{ position: "absolute", left: side - r, top: side * 0.6 - r, width: 2 * r, height: 2 * r, borderRadius: "50%", background: "var(--paper)", animation: `sea-drift-${i} ${ms}ms linear infinite both`, animationDelay: `${-(ms * j) / MOTES}ms` }} />;
+      }))}
+    </div>
+  );
+});
+
+// ---- who lives there ----------------------------------------------------------------------------------------------------
+
+const LOOKS: ReadonlySet<string> = new Set<Look>(["fight", "hard", "shop", "rest", "treasure", "unknown"]);
+const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+/** One stop's own picture, `w` across. */
+const Lives = memo(function Lives(props: { readonly stop: MapStopFacts; readonly act: number; readonly how: "next" | "ahead" | "taken" | "passed"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly pointed: boolean; readonly pressed: boolean }) {
+  const { stop, how, x, y, w, h } = props, { it } = useLater(DEEP);
+  if (it === null || !LOOKS.has(stop.kind)) return null;
+  const seed = seedOf(stop.id), all = it.stopPictures(stop.kind as Look, DEPTH_OF_ACT[props.act]!, seed), here = how === "next" || how === "ahead";
+  const layer = (src: string | undefined, more: Record<string, unknown> = {}) => src === undefined ? null : <img alt="" draggable={false} src={src} {...more} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", maxWidth: "none", ...(more["style"] as CSSProperties | undefined) }} />;
+  return (
+    <div data-lives={stop.id} data-lives-how={how} {...(props.pointed ? { "data-pointed": "" } : {})} {...(props.pressed ? { "data-pressed": "" } : {})} aria-hidden="true" style={{ position: "absolute", left: x - w / 2, top: y - h / 2, width: w, height: h }}>
+      {how === "next" && <i data-calls="" />}
+      {layer(here ? all.back : (all.gone ?? all.back))}
+      {here && layer(all.pupils, { "data-pupils": `${f(x)} ${f(y)}` })}
+      {here && layer(all.lids, { "data-lids": "", style: { animationDuration: `${4300 + (seed % 7) * 610}ms`, animationDelay: `${-(seed % 41) * 170}ms` } })}
+      {layer(all.front)}
+    </div>
+  );
+});
+
+const DRESS = `
+[data-lives] { pointer-events: none; transform-origin: 50% 62%; transition: scale 170ms cubic-bezier(.3,1.6,.5,1); }
+[data-lives-how="next"] { scale: 1.14; }
+[data-lives-how="taken"] { opacity: .74; }
+[data-lives-how="passed"] { opacity: .3; }
+[data-lives][data-pointed] { scale: 1.2; z-index: 2; }
+[data-lives-how="next"][data-pointed] { scale: 1.34; }
+[data-lives][data-pressed] { scale: 1.46; transition-duration: 60ms; }
+[data-calls] { position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(closest-side, var(--hot) 42%, color-mix(in srgb, var(--hot) 42%, transparent) 66%, transparent); }
+[data-calls="boss"] { background: radial-gradient(closest-side, transparent 62%, color-mix(in srgb, var(--hot) 46%, transparent) 78%, transparent); pointer-events: none; }
+[data-lids] { opacity: 0; }
+[data-sea-map="alive"] [data-calls] { animation: sea-calls 1500ms ease-in-out infinite alternate; }
+@keyframes sea-calls { from { opacity: .55; transform: scale(.9); } to { opacity: 1; transform: scale(1.06); } }
+[data-sea-map="alive"] [data-lids] { animation: sea-blinks 5000ms linear infinite; }
+@keyframes sea-blinks { 0%, 95.8% { opacity: 0; } 96.4%, 98.8% { opacity: 1; } 99.4%, 100% { opacity: 0; } }
+[data-sea-map="alive"] [data-pupils] { will-change: transform; transition: transform 130ms ease-out; }
+[data-sea-lit] { animation: sea-lights 150ms ease-out both; }
+@keyframes sea-lights { from { opacity: 0; } }
+`;
+
+/** Every eye on the map after the pointer, or after her while there is none: moved, never painted. */
+function useGaze(on: boolean, her: Point | null, unit: number) {
+  const box = useRef<HTMLDivElement>(null);
+  const hx = her?.x ?? null, hy = her?.y ?? null;
+  useEffect(() => {
+    const el = box.current;
+    if (!on || el === null) return;
+    const look = (at: Point): void => {
+      for (const p of el.querySelectorAll<HTMLElement>("[data-pupils]")) {
+        const [x, y] = p.dataset["pupils"]!.split(" ").map(Number) as [number, number], dx = at.x - x, dy = at.y - y, d = Math.hypot(dx, dy) || 1, far = Math.min(1, d / 70) * unit;
+        p.style.transform = `translate(${f((dx / d) * far)}px,${f((dy / d) * far * 0.8)}px)`;
+      }
+    };
+    if (hx !== null && hy !== null) look({ x: hx, y: hy });
+    let frame = 0;
+    const moved = (e: globalThis.PointerEvent): void => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect(), k = r.width / el.offsetWidth || 1;
+        look({ x: (e.clientX - r.x) / k, y: (e.clientY - r.y) / k });
+      });
+    };
+    window.addEventListener("pointermove", moved, { passive: true });
+    return () => (cancelAnimationFrame(frame), window.removeEventListener("pointermove", moved));
+  }, [on, hx, hy, unit]);
+  return box;
+}
+
+/**
+ * The ways of the course he plans, "a>b". The shell's map keeps the course to itself and draws each way of it as a second
+ * line after the path's own; on this map that line is not seen, and the way itself is drawn as planned.
+ */
+function usePlanned(box: { readonly current: HTMLElement | null }): readonly string[] {
+  const [planned, setPlanned] = useState("");
+  useEffect(() => {
+    const svg = box.current?.querySelector("[data-path]")?.closest("svg");
+    if (svg == null) return;
+    const read = (): void => setPlanned([...svg.querySelectorAll("[data-path] + line")].map((l) => (l.previousElementSibling as SVGElement).dataset["path"]!).join(" "));
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(svg, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [box]);
+  return planned === "" ? [] : planned.split(" ");
+}
+
+const UNSEEN = { taken: "transparent", ahead: "transparent", open: "transparent", shut: "transparent", course: "transparent", stop: "transparent", here: "transparent" } as const;
+
+/**
+ * The map in `chart`. `pointed`: the stop pointed at, whose ways from `her` are `lit`; `dark`: a run that has ended, with only the way she took still seen.
+ */
+export function SeaMap(props: { readonly map: MapFacts; readonly act: number; readonly chart: Chart; readonly open: Readonly<Record<string, ActionKey>>; readonly next: readonly string[]; readonly alive: boolean; readonly her?: Point | null; readonly pointed?: string | null; readonly pressed?: string | null; readonly lit?: readonly Way[]; readonly dark?: boolean }) {
+  const { map, act, chart, open, alive, her = null, pointed = null, pressed = null, lit = [], dark = false } = props;
+  const { it } = useLater(DEEP);
+  const next = props.next.join(" "), { picture, tap } = chart;
+  const box = useGaze(alive && !dark, her, (picture.w / 240) * 7);
+  const planned = usePlanned(box);
+  const drifts = useMemo(() => map.paths.flatMap(([a, b]) => (a === map.at && next.split(" ").includes(b) ? [[`${a}>${b}`, chart.way(a, b)] as const] : [])), [map, chart, next]);
+  const drawn: MapDrawn = {
+    at: chart.at, size: tap, glyph: 0.54,
+    look: (s, { planned: marked }) => ({ background: "transparent", border: "none", boxShadow: "none", opacity: 1, color: it === null && s.kind !== "last" ? "var(--paper)" : "transparent", ...(marked ? { outline: "4px dotted var(--paper)", outlineOffset: 10 } : {}) }),
+    // He is pressed wherever he is seen.
+    reach: (s) => (s.kind === "last" ? { x: chart.boss.x - chart.boss.rx, y: chart.boss.y - chart.boss.ry, w: 2 * chart.boss.rx, h: 2 * chart.boss.ry } : { x: chart.at(s.id).x - picture.w * 0.42, y: chart.at(s.id).y - picture.h * 0.42, w: picture.w * 0.84, h: picture.h * 0.84 }),
+  };
+  const k = picture.w / 116;
+  return (
+    <div ref={box} data-sea-map={alive ? "alive" : ""} style={{ position: "absolute", left: 0, top: 0, width: chart.w, height: chart.h }}>
+      <style>{DRESS}</style>
+      <Currents map={map} chart={chart} next={next} dark={dark} />
+      {planned.length > 0 && (
+        <svg width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER}>
+          {planned.map((id) => { const [a, b] = id.split(">") as [string, string]; return <path key={id} d={thread(chart.way(a, b))} fill="none" stroke="var(--paper)" strokeWidth={7 * k} strokeLinecap="round" strokeDasharray={`0.1 ${15 * k}`} />; })}
+        </svg>
+      )}
+      {lit.length > 0 && (
+        <svg data-sea-lit="" key={pointed} width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER}>
+          {lit.map((w, i) => <Current key={i} w={w} runs="open" i={i} k={1.35 * k} />)}
+        </svg>
+      )}
+      {alive && !dark && <Drift ways={drifts} />}
+      {map.stops.some((s) => s.kind === "last" && props.next.includes(s.id)) && <i data-calls="boss" aria-hidden="true" style={{ left: chart.boss.x - 1.3 * chart.boss.rx, top: chart.boss.y - 1.7 * chart.boss.ry, width: 2.6 * chart.boss.rx, height: 3.4 * chart.boss.ry }} />}
+      {map.stops.map((s) => { const p = chart.at(s.id); return <Lives key={s.id} stop={s} act={act} how={s.been ?? (s.id === map.at ? "taken" : next.split(" ").includes(s.id) ? "next" : "ahead")} x={p.x} y={p.y} w={picture.w} h={picture.h} pointed={pointed === s.id} pressed={pressed === s.id} />; })}
+      <RunMap map={map} open={open} w={chart.w} h={chart.h} glyphs={mapGlyphs()} direction="down" legend={false} inks={UNSEEN} drawn={drawn} {...(it !== null || dark ? { here: "" } : {})} />
+    </div>
+  );
+}
