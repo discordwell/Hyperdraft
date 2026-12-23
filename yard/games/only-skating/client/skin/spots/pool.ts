@@ -76,7 +76,7 @@ const set: SpotSet = {
     const at = (u: number, d: number): Pt => [across(u)*d/5, -((floor-.5)*1.8)/.005, (5-d)/.005], ink: number[] = [];
     for (let i = 0; i<MARKS; i++) {
       // The first of them near her end, and then all over the place.
-      const u = .47+(i*.377)%.5, d = 1.9+r()*1.25, w = .02+r()*.035, turn = (r()-.5)*.5, bow = (r()-.5)*.09, half = .012+r()*.012, side: [Pt, Pt][] = [];
+      const u = .47+(i*.377)%.5, d = 1.95+r()*1.3, w = .028+r()*.04, turn = (r()-.5)*.6, bow = (r()-.5)*.16, half = .034+r()*.026, side: [Pt, Pt][] = [];
       for (let j = 0; j<=6; j++) { const s = j/6*2-1, thin = half*Math.sqrt(Math.max(.05, 1-s*s*.92)), c = u+s*w, e = d+s*turn*.4+bow*(1-s*s); side.push([at(c, e-thin), at(c, e+thin)]); }
       for (let j = 0; j<6; j++) { const [a, b] = side[j]!, [c, e] = side[j+1]!; ink.push(...a, ...c, ...b, ...b, ...c, ...e); }
     }

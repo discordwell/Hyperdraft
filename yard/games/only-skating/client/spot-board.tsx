@@ -290,7 +290,7 @@ const CHALKED: Readonly<Record<string, readonly Share[]>> = {
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
   ],
-  "a3-boss": [{ x: 0.5, y: 0.72 }],
+  "a3-boss": [{ x: 0.445, y: 0.72 }],
 };
 
 /** The rule's own numbers, in chalk on the place, once its set is drawn. */
