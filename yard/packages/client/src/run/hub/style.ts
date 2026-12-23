@@ -218,10 +218,6 @@ export const HUB_CSS = `
 [data-form="phone"] .prologue[data-phase="panel"] .panel-line, [data-form="phone"] .cutscene .cutscene-line { font-size: var(--fs-md); line-height: 1.25; }
 [data-form="phone"] .cutscene .cutscene-lines { flex-wrap: nowrap; gap: 20px; padding: 0 36px; }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
-/* A second speaker who comes in a moment after the first. */
-.prologue .panel-said[data-late] { animation: yard-late 500ms var(--ease-out) 1000ms both; }
-@keyframes yard-late { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .prologue .panel-said[data-late] { animation: none; } }
 .prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
 .prologue .panel-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); text-align: left; }
 

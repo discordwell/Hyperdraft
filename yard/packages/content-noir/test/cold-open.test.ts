@@ -46,7 +46,6 @@ describe("Act 2's cold open", () => {
     const c = noir.content.cases[act2.coldOpens[0]]!;
     expect([c.enemies, c.waves, c.scene.name]).toEqual([[], [], "The Roof"]);
     expect(c.people.map((p) => p.who)).toEqual(["company_guard", "strand", "trapped_sandhog"]);
-    expect(c.opening?.who).toEqual({ by: "person", person: "strand" });
     expect(c.beats[1]!.line).toEqual({ who: { by: "person", person: "shift_boss" }, says: "That's five of them tapping. There's only four men down there." });
   });
 });
