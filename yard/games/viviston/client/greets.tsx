@@ -33,15 +33,17 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
     const hands = new Hands(kinds.length, Math.random, (what) => heard[what]());
     // Beside a finger a hand has to be large enough to be seen.
     const large = Math.max(31 * k, 17);
+    // On trial they lie along her back, as large as in a fight, and the nearest opens and goes after the pointer (asked for so, 2026-12-23).
+    const rests = body.rests === true, sizes = rests ? { large, small: large } : { large }, FOLDED = 172 * k;
     // Made when she stands: what draws them holds the page up for as long as making half of her does (2026-12-23, measured).
     let arms: Arms | null = null;
-    let room: Room = { k, large, above: [], below: [] }, pressable: readonly Clear[] = [], size = "", hung = "", frame = 0, last = 0, moved = -1e6, gone = false, folded = false;
+    let room: Room = { k, ...sizes, above: [], below: [] }, pressable: readonly Clear[] = [], size = "", hung = "", frame = 0, last = 0, moved = -1e6, gone = false, folded = false;
     let at: { x: number; y: number } | null = null, down = false, seen = true, theirs = false;
 
     /** Where the page's words and buttons are: read when they may have changed, never while something moves. */
     const read = (): void => {
       const of = (css: string): Clear[] => [...document.querySelectorAll<HTMLElement>(css)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map(({ left, right, top, bottom }) => ({ left, right, top, bottom }));
-      room = { k, large, above: of(".hf-name, .hf-hook, .hf-corner"), below: of(".hf-ways") }; pressable = of(".hf-ways, .hf-corner");
+      room = { k, ...sizes, above: of(".hf-name, .hf-hook, .hf-corner"), below: of(".hf-ways") }; pressable = of(".hf-ways, .hf-corner");
     };
     const beside = (x: number, y: number): boolean => pressable.some((c) => x > c.left - APART && x < c.right + APART && y > c.top - APART && y < c.bottom + APART);
     const move = (e: PointerEvent): void => {
@@ -76,7 +78,7 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       const dt = last === 0 ? 0 : Math.min(0.05, (t - last) / 1000); last = t;
       for (let i = 0; i < kinds.length; i++) {
         const seat = placeOf(`arm:${i}`)?.x; if (seat === undefined) continue;
-        const x = (seats[i] = seats[i] === null ? seat : seats[i]! + (seat - seats[i]!) * 0.08), side = ship.under(x); roots[i] = side === null ? null : { x: side.x, y: side.y, nx: side.nx, ny: side.ny, tone: side.tone };
+        const x = (seats[i] = seats[i] === null ? seat : seats[i]! + (seat - seats[i]!) * 0.08), side = ship.under(rests ? x - FOLDED : x), back = rests ? ship.under(x) : null; roots[i] = side === null ? null : { ...(back === null ? {} : { lies: { x, y: back.y - 0.1 * large } }), x: side.x, y: side.y, nx: side.nx, ny: side.ny, tone: side.tone };
       }
       const free = at !== null && !theirs && (down || !beside(at.x, at.y)) ? at : null;
       if (!calm) hands.step(t / 1000, dt, roots, room, { at: free, down, quiet: (performance.now() - moved) / 1000 }, where);
@@ -90,7 +92,7 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       for (const q of hands.all) {
         const r = roots[q.i]; if (r == null || q.out <= 0) continue;
         const kind = kinds[q.i]!, px = hands.size(q, room);
-        list.push({ id: `greet${q.i}`, looks: "plain", metal: false, ...(kind === "plain" ? {} : { arm: kind }), root: r, out: { x: r.nx, y: r.ny }, tone: r.tone, palm: { x: q.x, y: q.y }, on: q.on ? { x: q.onX, y: q.onY, r: px } : null, size: px, shut: q.shut, tremble: 0.3 * q.strain, tired: 0, limp: 0, lit: 0 });
+        list.push({ id: `greet${q.i}`, looks: "plain", metal: false, ...(kind === "plain" ? {} : { arm: kind }), root: r, out: { x: r.nx, y: r.ny }, tone: r.tone, palm: { x: q.x, y: q.y }, on: q.on && (!rests || q.shut > 0.5) ? { x: q.onX, y: q.onY, r: px } : null, size: px, shut: q.shut, tremble: 0.3 * q.strain, tired: 0, limp: 0, lit: rests ? q.near : 0 });
       }
       // Whoever is nearest to us is drawn last.
       list.sort((a, b) => a.size - b.size);

@@ -60,14 +60,17 @@ export const SPINE_CSS = `${CHART_CSS}
 .pl-ways .v-twig { fill: #8d5f6d; opacity: .62; } .pl-ways[data-pointed="true"] .v-twig { opacity: .3; }
 .pl-calls { position: absolute; width: 0; height: 0; pointer-events: none; } .pl-calls::before { content: ""; position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; border-radius: 50%; box-shadow: 0 0 0 3px #fbe6d2, 0 0 30px 9px rgb(251 214 196 / .62); animation: pl-breathes 2.1s cubic-bezier(.45, 0, .55, 1) infinite alternate; } @keyframes pl-breathes { from { transform: scale(.94); opacity: .4; } to { transform: scale(1.12); opacity: 1; } }
 .pl[data-still] .pl-calls::before { animation: none; } @media (prefers-reduced-motion: reduce) { .pl-calls::before { animation: none; } }
-/* She is made while the chart is read, for the fight; here her small picture stands for her. */
-#hf-under > .hf-her { opacity: 0 !important; }
-.pl-she { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 .pl-hint { position: absolute; left: 0; right: 0; bottom: 30px; margin: 0; text-align: center; font-size: 17px; color: #c3a5ab; pointer-events: none; }
 .hf .pl-new { position: absolute; z-index: 3; left: 40px; bottom: 24px; min-height: 40px; font-size: 18px; }
 .pl-head > span { text-shadow: none; color: #d9bcb8; }
 .hf[data-page="chart"] .hf-undo.hf-undo:disabled { visibility: hidden; }
-.pl-city { background: var(--game-tide); color: var(--game-chalk); }
+/* The city hangs in the dark without a box, and goes over into it (asked for so, 2026-12-23). */
+.pl-city { background: none; border: 0; box-shadow: none; color: var(--game-chalk); } .pl-city > span { -webkit-mask-image: radial-gradient(closest-side, #000 46%, transparent); mask-image: radial-gradient(closest-side, #000 46%, transparent); }
+`;
+
+/** The title of the trial: what the ways on are stands in the middle over all of them, under her and on the dark (asked for so, 2026-12-23). */
+export const TITLE_CSS = `
+.hf:not([data-form="phone"]) .hf-new { display: block; } .hf:not([data-form="phone"]) .hf-new > small { position: absolute; left: 50%; bottom: 100%; width: auto; margin-bottom: 9px; translate: -50% 0; }
 `;
 
 /** The bar on every page in the same dark plum as over the chart, and the dark she comes out of (the trial, asked for so, 2026-12-23). */
