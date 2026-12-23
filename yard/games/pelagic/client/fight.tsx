@@ -466,8 +466,9 @@ function Hunt(props: Props) {
         askAt={ask}
         {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
         // 2026-12-23, from a film of a hand (232 of 335 faces stood at 11 px in a hand of seven): the picture gives its height
-        // before the words go under 14. A size or two less still saves half a picture (the shell's `fitText`).
+        // before the words go under 14, and all of it where they need it.
         least={HAND_WORDS}
+        wordsFirst
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : isSmall(card) ? { draw: () => undefined } : {})}
       />
       {/* What the play she holds would draw or look at. */}
