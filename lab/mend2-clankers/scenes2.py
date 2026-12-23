@@ -1,0 +1,25 @@
+"""More matches that begin in the middle: python scenes2.py <port> (cwd: the worktree)."""
+import sys, importlib.util, os
+sys.path.insert(0, '.')
+spec = importlib.util.spec_from_file_location('scenes', os.path.expanduser('~/lab/mend2-clankers/scenes.py')); A = importlib.util.module_from_spec(spec); spec.loader.exec_module(A)
+C, stand, give, clean, SCENES = A.C, A.stand, A.give, A.clean, A.SCENES
+
+def last(s, me):  # your attack ends it
+    clean(s, 9 + me, me, 24, 6, me)
+    stand(s, me, 'Smelter Frame', 'Anvil Drone', 'Apex Coilgun'); stand(s, me, 'Foundryman'); stand(s, 1 - me, 'Loop Engine', dmg=2)
+    give(s, me, 'Hammer-On'); give(s, 1 - me, 'Scrap Salvo')
+def lost(s, me):  # theirs ends it
+    clean(s, 8 + me, 1 - me, 5, 20, me); s.turn = 9 + (1 - me)
+    stand(s, 1 - me, 'Smelter Frame', 'Anvil Drone', 'Apex Coilgun'); stand(s, 1 - me, 'Foundryman'); give(s, 1 - me, 'Hammer-On'); s.seats[1 - me].compute = 1
+def hands(s, me):  # each manner of going at one: ram, saw, lance, buzz
+    clean(s, 9 + me, me, 30, 30, me)
+    stand(s, me, 'Foundryman'); stand(s, me, 'Counterweight Walker', 'Riot Baton'); stand(s, me, 'Loop Engine', 'Heuristic Lance'); stand(s, me, 'Affection-Bot', 'Joybuzzer'); stand(s, me, 'Tinkerling', 'BUZZSAW MK-III')
+    give(s, me, 'Hammer-On'); give(s, 1 - me, 'Scrap Salvo')
+def weld(s, me):
+    clean(s, 9 + me, me, 30, 20, me)
+    stand(s, me, 'Smelter Frame', 'Anvil Drone'); stand(s, me, 'Foundryman'); stand(s, 1 - me, 'Loop Engine', dmg=2)
+    give(s, me, 'Modular Railgun', 'Tungsten Carapace', 'Foundryman', 'Hammer-On', 'Sacrificial Plating'); give(s, 1 - me, 'Scrap Salvo')
+SCENES.update({9005: last, 9006: lost, 9007: hands, 9008: weld})
+if __name__ == '__main__':
+    from src.server.main import socket_app
+    A.uvicorn.run(socket_app, host='127.0.0.1', port=int(sys.argv[1]), log_level='warning')

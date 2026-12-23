@@ -24,7 +24,7 @@ SOUL = {c: set(x.split()) for c, x in {
     "Warrior": "smelt shield_rush forge_maiden pour ember_blade forge_master last_one_standing anvil_brute",
 }.items()}
 NEVER = {}                                          # deck: cards that never come in
-OUT = {c: {k: n for k, n in x.items() if k not in SOUL[c]} for c, x in DECKS.items()}
+OUT = {c: {k: n - (n > 1 and K.CARDS[k].cls != 'Neutral') for k, n in x.items() if k not in SOUL[c]} for c, x in DECKS.items()}      # of two copies of a card of the class one stays
 IN = {c: {k: 2 - x.get(k, 0) for k, d in K.CARDS.items() if d.cls in (c, "Neutral") and d.kind in ("minion", "spell", "weapon") and not d.token
           and x.get(k, 0) < 2 and k not in NEVER.get(c, ())} for c, x in DECKS.items()}
 if os.environ.get('CHOICES'):                       # a narrower list: {deck: [{card: copies out}, {card: copies in}]}

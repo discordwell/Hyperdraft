@@ -61,6 +61,6 @@ SCENES = {
     # The last blow.
     920012: lambda: scene(("stormchaser", (E, R, R), 0), ("fenwarden", (L, M), 6), bench=["bookdrop", "sizzle"], foe_bench=["mossling"], hand=["temper"], ghosts=["sizzle"], foe_ghosts=["eightlet", "munch"], decks=("storm", "fen"), candles=(3, 1)),
     # They kill you in their turn: end the turn.
-    920014: lambda: scene(("emberchick", (), 2), ("monsoon", (E, E, R, R), 0), bench=["downy", "musketeer"], foe_bench=["sizzle"], hand=["mending", "emberchick"], decks=("dawn", "storm"), candles=(2, 3)),
+    920014: lambda: scene(("helmbeak", (E, S), 1), ("monsoon", (E, E, R, R), 0), bench=["downy", "musketeer"], foe_bench=["sizzle"], hand=["mending", "emberchick"], decks=("dawn", "storm"), candles=(1, 3)),
     920016: lambda: scene(None, ("stormchaser", (E, R), 0), bench=[], foe_bench=["sizzle"], hand=["emberchick", "musketeer", "downy"], decks=("dawn", "storm"), candles=(4, 3)),
 }

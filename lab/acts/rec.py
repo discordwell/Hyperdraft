@@ -71,6 +71,33 @@ class Watch:
         if s.first is None and kind in(None,'main'): s.first=seat
         yield
 BAN=set(filter(None,o.ban.split('|')))
+import dataclasses
+def fields(h):
+    if isinstance(h,type): return ()
+    return getattr(h,'_fields',None) or tuple(getattr(h,'__dataclass_fields__',()))
+def tune(bot,ch):
+    parts=[bot]+[p for n in ('mind','thinker','player') if (p:=getattr(bot,n,None)) is not None]; left=dict(ch)
+    for part in parts:
+        for slot in dir(part):
+            if slot.startswith('__'): continue
+            try: h=getattr(part,slot)
+            except Exception: continue
+            f=fields(h); mine={k:v for k,v in ch.items() if k in f}
+            if mine and part is not h:
+                setattr(part,slot,h._replace(**mine) if isinstance(h,tuple) else dataclasses.replace(h,**mine))
+                for k in mine: left.pop(k,None)
+    for k in list(left):
+        for part in parts:
+            if hasattr(part,k) and not callable(getattr(part,k)): setattr(part,k,left.pop(k)); break
+    if left: raise RuntimeError(f'no setting {left}; has {[ (type(p).__name__,[s for s in dir(p) if s[0]!="_"]) for p in parts]}')
+def make(lv,seed,dk):
+    name,_,rest=lv.partition(':'); ch={k:(float(v) if '.' in v else int(v)) for k,v in (x.split('=') for x in rest.split(',') if x)}
+    f=R.BOTS[name](seed,dk)
+    def at(seat):
+        b=f(seat) if callable(f) and not hasattr(f,'decide') else f
+        if ch: tune(b,ch)
+        return b
+    return at
 class Rec:
     def __init__(s,b,rows,seat): s.b,s.rows,s.i=b,rows,seat
     def __getattr__(s,n): return getattr(s.b,n)
@@ -87,11 +114,11 @@ def one(j):
     try:
         made=[]
         for i,(lv,dk) in enumerate(zip(ls,(x,y))):
-            m=Y.maker(R,lv)(seed_for(o.seed,f'{x}|{y}:{i}',n),dk)
+            m=make(lv,seed_for(o.seed,f'{x}|{y}:{i}',n),dk)
             made.append((lambda m,i: (lambda seat: Rec(m(seat) if callable(m) and not hasattr(m,'decide') else m,rows,i)))(m,i))
         M=R.build_match(seed_for(o.seed,f'{x}|{y}',n),x,y,*made); w=Watch(); p=R.play(M,R.CAPS,w)
         return dict(n=n,a=x,b=y,la=ls[0],lb=ls[1],w=p.winner,turn=p.turns,how=p.cause,first=w.first,t=round(time.process_time()-t,2),turns=rows)
-    except Exception: return dict(n=n,a=x,b=y,err=traceback.format_exc()[-900:])
+    except (Exception,SystemExit): return dict(n=n,a=x,b=y,err=traceback.format_exc()[-900:])
 def jobs():
     l2=o.level2 or o.level; k=0
     for r in itertools.count():

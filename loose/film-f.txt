@@ -1,0 +1,21 @@
+✓ built in 50.57s
+== finance desk 10 11
+film {"frames":347,"sounds":78,"marks":17}{ "game": "finance", "size": "desk", "moves": 10, "over": null, "pressed": 0, "previews": 11, "preview_ms": { "median": 112, "worst": 208 }, "wrong": {}}
+  0    0.72s you: Keep this hand                                                    9 pictures, 4 differ; heard: press@1265, draw@1628
+  1    2.39s they: Vulture Fund is thinking                                         3 pictures, 3 differ; heard: draw@-44
+  2    2.65s they: Vulture Fund plays Magpie                                        23 pictures, 15 differ; heard: over@113
+  3    5.42s they: Vulture Fund borrows 1 on Magpie                                 8 pictures, 8 differ; heard: ballast@18, airs@67
+  4    6.29s they: Vulture Fund plays Cockroach                                     18 pictures, 11 differ; heard: coin@2192, ballast@2356, end@2358
+  5    8.65s they: Vulture Fund ends the turn for 1 Capital                         14 pictures, 13 differ; heard: ballast@-3, end@-1, airs@28, line@221, slip@509, paid@666, draw@906, turn@909, coin@1095, coin@1170
+  6    9.98s you: Play Bull Calf                                                    20 pictures, 16 differ; heard: over@424, lift@459, aim@1091, drop@2734, coin@2894, coin@2970, ballast@3057, airs@3088
+  7   14.01s you: Borrow 1 on Bull Calf                                             31 pictures, 20 differ; heard: lift@514, aim@1393, pump1@1811, coin@2041, pump2@2135, coin@2366, street@2544, drop@2656
+  8   17.97s you: Play Bailout                                                      19 pictures, 17 differ; heard: over@444, lift@623, aim@1564, drop@2937, order@3142
+  9   21.15s they: You play Bailout                                                 13 pictures, 12 differ; heard: order@-46, stamp@349, vent@539, coin@1052, coin@1127
+ 10   22.93s you: Borrow 1 on Bull Calf                                             26 pictures, 18 differ; heard: lift@545, aim@1625, press@2668, drop@2687, pump2@2842, coin@3034
+ 11   27.49s you: Borrow 1 on Bull Calf                                             22 pictures, 17 differ; heard: lift@845, aim@2096, pump1@2255, coin@2486, drop@2623
+ 12   32.54s you: Put Umbrella on Bull Calf                                         13 pictures, 9 differ; heard: over@563, lift@899, aim@1377, drop@4078, coin@4324, order@4351
+ 13   38.20s you: Play Day Trader                                                   27 pictures, 19 differ; heard: over@539, lift@616, aim@1220, drop@2235, coin@2439, ballast@2602, airs@2632
+ 14   41.78s you: Borrow 1 on Day Trader                                            23 pictures, 19 differ; heard: lift@564, aim@1521, pump1@1674, coin@1904, drop@2066
+ 15   45.08s you: Play Merger: Bull Calf and Day Trader, onto Bull Calf             13 pictures, 9 differ; heard: over@514, lift@725, aim@1412, aim@3842, drop@4226, order@4496
+ 16   49.89s they: You play Merger: Bull Calf and Day Trader, onto Bull Calf        2 pictures, 2 differ; heard: stamp@74, take@332
+sheets: ~/lab/film/door/23-070434

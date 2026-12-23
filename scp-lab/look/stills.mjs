@@ -9,7 +9,7 @@ await page.evaluate(() => { localStorage.setItem('hyperdraft:table:intro', JSON.
 const seen = new Set(), out = []
 const decks = ['graves', 'wreckers', 'serpent', 'redrite'], foes = ['nightshift', 'corridor', 'blackfiles', 'secondchance']
 
-for (let seed = 1; seed < 40 && seen.size < 11; seed++) for (const deck of decks) {
+for (let seed = 1; seed < 40 && seen.size < +(process.argv[6] ?? 11); seed++) for (const deck of decks) { if (seen.size >= +(process.argv[6] ?? 11)) break;
   const made = await api('/api/table', { game: 'scp', level: 'regular', seed, deck, foe_deck: foes[(seed + decks.indexOf(deck)) % 4] })
   if (!made.id) { out.push(JSON.stringify(made).slice(0, 200)); continue }
   const get = () => api(`/api/table/${made.id}?since=999999`)

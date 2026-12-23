@@ -3,8 +3,9 @@ import { open } from '~/tools/browse.mjs'
 import { film, listenIn } from '~/tools/film.mjs'
 const [, , port, size, tag, kinds, only = '', count = '1', pace = 'normal', first = '1'] = process.argv
 const base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms)), touch = size === 'phone'
-const { page, problems, close } = await open({ size })
+const { page, shot, problems, close } = await open({ size })
 await listenIn(page)
+await page.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, t, ...a) => st(function run() { if (window.__hold) st(run, 60); else f(...a) }, t) })
 await page.goto(`${base}/draft`)
 const api = (path, body) => page.evaluate(async ([p, b]) => { const r = await fetch(p, b ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : undefined); return r.json() }, [path, body])
 await page.evaluate((p) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['scp'])); localStorage.setItem('hyperdraft:table:pace', JSON.stringify(p)) }, pace)
@@ -37,6 +38,14 @@ for (let seed = +first; seed < 60 && done < +count; seed++) for (const deck of d
         const x = r.x + r.width / 2, y = r.y + r.height / 2; f.mark(`${name}: ${hit.label}`)
         if (touch) { await page.touchscreen.tap(x, y); await wait(400); await page.touchscreen.tap(x, y) } else await page.mouse.click(x, y)
       } else out.push('no button ' + name)
+      if (tag.startsWith('st')) {
+        await page.waitForFunction(() => document.querySelector(window.__wants ?? '.scp-scene[data-act]') && (window.__hold = true), null, { timeout: 9000 }).catch(() => out.push('no act ' + name))
+        const gives = /Helix/.test(name) ? 430 : /Venn|Kane/.test(name) ? 510 : 600
+        for (const at of [gives - 40, gives + 40, gives + 110, gives + 180, gives + 300, gives + 520]) {
+          await page.evaluate((t) => { for (const a of document.querySelector('.scp-scene')?.getAnimations({ subtree: true }) ?? []) { a.pause(); a.currentTime = t } }, at)
+          await shot(`${tag}-${done}/${String(at).padStart(4, '0')}`)
+        }
+      }
       await wait(pace === 'fast' ? 3500 : 5500); out.push(`${tag}-${done} ${name} ${hit.label} ` + JSON.stringify(await f.end())); done++
       await page.goto(`${base}/draft`); break
     }

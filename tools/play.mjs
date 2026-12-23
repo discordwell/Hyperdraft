@@ -51,7 +51,7 @@ const tap = async (p) => { if (touch) await page.touchscreen.tap(p.x, p.y); else
 const free = async () => page.evaluate(() => { // an empty place on the table, near its middle
   const b = document.querySelector('.t-board').getBoundingClientRect(), spots = [0.52, 0.44, 0.6, 0.36, 0.66, 0.28].flatMap((h) => [0.5, 0.3, 0.7, 0.12, 0.88, 0.04, 0.96].map((w) => ({ x: b.left + b.width * w, y: b.top + b.height * h })))
   const up = document.querySelector('.t-hand-card[data-held]')?.getBoundingClientRect(), clear = (s) => !up || s.y < up.top - 8 || s.x < up.left - 70 || s.x > up.right + 70 // well beside the lifted card: a tap on it, or where it lay, plays nothing
-  return spots.find((s) => clear(s) && !document.elementFromPoint(s.x, s.y)?.closest('[data-thing], button, a')) ?? spots[0] })
+  const bare = (s, not) => clear(s) && !document.elementFromPoint(s.x, s.y)?.closest(not); return spots.find((s) => bare(s, '[data-thing], [data-place], button, a')) ?? spots.find((s) => bare(s, '[data-thing], button, a')) ?? spots[0] })
 // Presses each thing that has a move twice where it stands, and puts it back: that must never make a move.
 let pressed = 0, last = null
 const press = async (ids, last) => {
@@ -91,7 +91,7 @@ for (; n < Number(count); n++) {
       await tap(from); await wait(260); if (fresh) await shot(name + '-held')
       if (to.length || !(await page.locator('.t-choice').count())) for (const [i, g0] of goals.entries()) { const g = last = to.length ? (await spots(m))[i] ?? g0 : await free(); await tap(g); await wait(to.length ? 420 : 0); if (fresh && to.length) await shot(name + '-aim'); if (to.length && (await now()).last === s.last && !(await page.locator('.t-choice-one').count())) await tap(g); await wait(150) }
     } else {
-      const g = goals[0]; await page.mouse.move(from.x, from.y); await page.mouse.down()
+      let g = goals[0]; await page.mouse.move(from.x, from.y); await page.mouse.down(); if (!to.length) { await page.mouse.move(from.x, from.y - 40, { steps: 3 }); await wait(120); g = last = await free() } // places come up once it is lifted ("Face-down"): none of them is the open table
       for (let i = 1; i <= 8; i++) { await page.mouse.move(from.x + (g.x - from.x) * i / 8, from.y + (g.y - from.y) * i / 8); await wait(14) }
       await wait(380); if (fresh) await shot(name + '-aim'); await page.mouse.up(); await wait(200)
       for (let i = 1; i < goals.length; i++) { const t = (await spots(m))[i]; if (t) { await page.mouse.move(t.x, t.y); await wait(330); await tap(t); await wait(200) } }

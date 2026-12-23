@@ -65,7 +65,7 @@ class Fit:
         t = [(i, self.at[k], v) for i, x in enumerate(F) for k, v in x.items() if k in self.at]; i, j, v = zip(*t)
         return sp.csr_matrix((np.array(v, float), (i, j)), shape=(len(F), len(self.names)))
     def solve(self, g, h):
-        sd = np.array([{'share': 1., 'pair': .7, 'first': .3, 'level': .35, 'all': g, 'one': h}[k] for k in self.kind]); L = 1 / sd ** 2; t = np.zeros(len(sd)); X, y = self.X, self.y
+        sd = np.array([{'share': 1., 'pair': .7, 'first': .3, 'level': .18, 'all': g, 'one': h}[k] for k in self.kind]); L = 1 / sd ** 2; t = np.zeros(len(sd)); X, y = self.X, self.y
         for _ in range(12):
             p = 1 / (1 + np.exp(-X @ t)); H = (X.T @ X.multiply((p * (1 - p))[:, None]).tocsr()).toarray() + np.diag(L); d = np.linalg.solve(H, X.T @ (y - p) - L * t); t = t + d
             if abs(d).max() < 1e-5: break

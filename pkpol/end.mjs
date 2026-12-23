@@ -1,0 +1,39 @@
+// The last blow of a match, filmed: node end.mjs <port> <desk|phone> <won|lost> [seed]
+import { createRequire } from 'module';
+const T = process.env.HOME + '/tools/';
+const { open } = await import(T + 'browse.mjs'), { film, listenIn } = await import(T + 'film.mjs');
+const [port, size = 'desk', how = 'won', first = '3'] = process.argv.slice(2), base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const api = async (path, body) => (await fetch(base + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined)).json();
+const RANK = { attack: 9, energy: 1, evolve: 0, bench: 0.5, pick: 0, part: 0, promote: 0, ability: 3, play: 4, stadium: 4, retreat: 50, end: 10, stop: 8 };
+const decks = (await api('/api/table/games')); const all = (decks.games ?? decks).find((g) => g.id === 'pokemon').decks.map((d) => d.id ?? d);
+const MINE = ['Miraidon', ...all.filter((d) => /Charizard|Raging|Hands/.test(d))], FOES = all.filter((d) => d !== 'Miraidon' && !MINE.includes(d));
+console.log(all.join());
+let found = null;
+for (let seed = Number(first); seed < Number(first) + 60 && !found; seed++) {
+  const { id } = await api('/api/table', { game: 'pokemon', level: 'regular', seed, ...(how === 'won' ? { you: MINE[seed % MINE.length], foe: FOES[(seed >> 1) % FOES.length] } : {}) });
+  for (let i = 0; i < 2500; i++) {
+    const s = await api(`/api/table/${id}?since=999999`);
+    if (s.over) { console.log('seed', seed, 'over', s.over.won, s.over.cause, s.over.turns); break; }
+    if (s.turn !== 'you') { await wait(40); continue; }
+    const page = await api(`/api/table/${id}?since=${s.last - 1}`), b = page.steps[page.steps.length - 1].board, can = s.moves.filter((m) => !m.why_not);
+    const hit = can.find((m) => m.kind === 'attack' && b.cards[b.you.active]?.attacks?.[Number(m.id.split('|')[1])]?.knocks_out);
+    if (how === 'won' && hit && ((b.cards[b.foe.active]?.prizes ?? 1) >= b.you.prizes_left || (!b.foe.bench.length && b.turn > 2))) { found = { id, move: hit, seed }; break; }
+    if (how === 'lost' && b.foe.prizes_left <= 2 && b.turn > 6 && can.some((m) => m.kind === 'end')) { found = { id, move: can.find((m) => m.kind === 'end'), seed }; break; }
+    const done = how === 'lost' ? can.filter((m) => m.kind !== 'attack') : can;
+    const near = (x) => (x.kind === 'energy' && !x.targets.includes(b.you.active) ? 0.5 : 0);
+    const m = (done.length ? done : can).slice().sort((x, y) => (RANK[x.kind] ?? 5) + near(x) - (RANK[y.kind] ?? 5) - near(y) || (x.kind === 'attack' ? Number(y.id.split('|')[1]) - Number(x.id.split('|')[1]) : 0))[0];
+    await api(`/api/table/${id}/move`, { move: m.id, at: s.last });
+  }
+}
+if (!found) { console.log('no such match found'); process.exit(1); }
+console.log('match', found.id, 'seed', found.seed, found.move.label);
+const { page, problems, close } = await open({ size, delay: 30 });
+await listenIn(page); await page.goto(`${base}/draft/pokemon`); await page.evaluate(() => localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['pokemon'])));
+await page.goto(`${base}/play/${found.id}`); await page.waitForSelector('.t-play'); await wait(3500);
+await page.mouse.click(size === 'phone' ? 195 : 860, 20); await wait(2500);
+const reel = await film(page, `./shots/film-end-${size}-${how}`);
+reel.mark(found.move.label);
+await page.evaluate(async ([id, move]) => { const s = await (await fetch(`/api/table/${id}?since=999999`)).json(); await fetch(`/api/table/${id}/move`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ move, at: s.last }) }); }, [found.id, found.move.id]);
+for (let i = 0; i < 160 && !(await page.locator('.t-over').count()); i++) await wait(250);
+reel.mark('the page of the end is there'); await wait(3500);
+console.log(JSON.stringify(await reel.end()), await problems()); await close();

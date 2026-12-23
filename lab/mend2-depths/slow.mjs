@@ -8,6 +8,8 @@ const base = `http://127.0.0.1:${port}`, phone = size === 'phone'
 const dir = `~/lab/mend2-depths/shots/slow-${tag}`; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true })
 const SCENE = { fire: [9202, 'deep', 'wolfpack'], big: [9206, 'deep', 'wolfpack'], guarded: [9207, 'deep', 'wolfpack'], guard: [9204, 'carrier', 'wolfpack'], launch: [9201, 'carrier', 'wolfpack'], end: [9201, 'carrier', 'wolfpack'], dive: [9202, 'deep', 'wolfpack'], last: [9208, 'deep', 'wolfpack'], charges: [9209, 'carrier', 'wolfpack'], look: [9202, 'deep', 'wolfpack'] }
 const [seed, deck, foe_deck] = SCENE[what]
+if (process.env.STILL) await page.emulateMedia({ reducedMotion: 'reduce' })
+await page.addInitScript(() => { window.__heard = [] })
 await page.clock.install()
 await page.addInitScript(() => { window.__heard = [] })
 await page.goto(`${base}/draft/depths`)
@@ -30,7 +32,7 @@ if (what === 'fire' || what === 'big' || what === 'guarded' || what === 'last') 
   console.log(c.name, 'at', s.board.cards[to].name, JSON.stringify(c.aims[to])); await drag(await at(who), await at(to)); act = () => page.mouse.up()
 }
 if (what === 'charges') { const c = await card('Charge Pattern'); await drag(c, { x: 1100, y: 420 }); act = () => page.mouse.up() }
-if (what === 'launch') { const c = await card('Escort Frigate'), d = await mid('[data-place=depth_0]'); await page.mouse.move(c.x, c.y); await wait(500); act = async () => {}; globalThis.path = [c, { x: 760, y: 420 }, { x: 760, y: d.y + 30 }] }
+if (what === 'launch') { const c = await card('Escort Frigate'), d = await mid('[data-place=depth_0]'); await page.mouse.move(c.x, c.y); await wait(500); act = async () => {}; globalThis.path = [c, { x: phone ? 150 : 760, y: 420 }, { x: phone ? 150 : 760, y: d.y + (phone ? 14 : 30) }] }
 if (what === 'dive') { const w = boat('Deep Lurker'), a = await at(w), d = await mid('[data-place=depth_3]'); await drag(a, { x: a.x, y: d.y }); act = () => page.mouse.up() }
 if (what === 'look') { const w = boat('Echo Repeater', 'foe') ?? s.board.foe.boats.find((i) => !s.board.cards[i].seen); const p = await at(w); await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.up(); await wait(600); act = async () => { await page.mouse.down(); await page.mouse.up() } }
 if (what === 'end') { const p = await mid('.t-end'); await page.mouse.move(p.x, p.y); act = async () => { await page.mouse.down(); await page.mouse.up() } }

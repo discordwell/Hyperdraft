@@ -1,12 +1,12 @@
 // act.mjs <desk|phone> <seed> <port> <name> "<steps>"   steps with ; between: play:Whale  attack:Fox  block:Dove:Hawk  pump:Whale:1500  coin:Whale:900  press:.t-end  end  wait:900  raise:Dove
 import { open } from '~/tools/browse.mjs'
-import { film, listenIn } from '~/tools/film.mjs'
-const [, , size, seed, port, name, steps] = process.argv, base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms))
+import { film, listenIn } from './film2.mjs'
+const [, , size, seed, port, name, steps] = process.argv, base = `http://127.0.0.1:${port}`, SLOW = +(process.env.SLOW ?? 5), wait = (ms) => new Promise((r) => setTimeout(r, ms * SLOW))
 const post = async (u, b) => (await fetch(base + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json()
-const { page, shot, problems, close } = await open({ size, delay: 40 }); await listenIn(page)
+const { page, shot, problems, close } = await open({ size, delay: 0 }); await listenIn(page); page.setDefaultTimeout(90000)
 const { id } = await post('/api/table', { game: 'finance', level: process.env.LEVEL || 'regular', seed: +seed, deck: process.env.DECK ?? 'The Deep End', foe_deck: process.env.FOE ?? 'Vulture Fund' })
 await page.goto(base + '/draft'); await page.evaluate((p) => { localStorage.setItem('hyperdraft:table:intro', '["finance"]'); if (p) localStorage.setItem('hyperdraft:table:pace', JSON.stringify(p)) }, process.env.PACE)
-await page.goto(`${base}/play/${id}`); await page.waitForSelector('.fi'); await wait(1500); await page.mouse.click(860, 300); await wait(+(process.env.READY ?? 3500))
+await page.goto(`${base}/play/${id}`); await page.waitForSelector('.fi'); await wait(500); await page.mouse.click(860, 300); await wait(+(process.env.READY ?? 3500))
 const reel = await film(page, `./shots/${name}`, { width: +(process.env.WIDE ?? 864) })
 const box = async (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.5 } }, sel)
 const card = (l) => `.t-hand-card[aria-label^="${l}"]`, trader = (l) => `.fi-trader[aria-label*="${l}"]`
@@ -22,6 +22,7 @@ for (const s of steps.split(';').filter(Boolean)) {
   if (what === 'press') { await page.locator(a).first().click(); await wait(+(b ?? 2500)) }
   if (what === 'end') { await page.locator('.t-controls .t-end').click(); await wait(+(a ?? 3000)) }
   if (what === 'wait') await wait(+a)
+  if (what === 'dump') console.log(JSON.stringify(await page.evaluate((n) => [...document.querySelectorAll('*')].filter((e) => (e.src || getComputedStyle(e).backgroundImage || '').includes(n)).map((e) => { const r = e.getBoundingClientRect(); return [e.outerHTML.slice(0, 260), e.parentElement.outerHTML.slice(0, 200), [r.x, r.y, r.width, r.height].map(Math.round)] }), a), null, 1))
   if (what === 'shot') await shot(`${name}-${a}`)
 }
 console.log(JSON.stringify(await reel.end()), JSON.stringify(await problems())); await close()

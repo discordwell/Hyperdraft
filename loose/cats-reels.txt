@@ -1,2 +1,1 @@
-phone 8631 deck=couch foe=snack wins=1 phase=answer do=play till=[data-bout] from=400 to=1500 dt=200 w=300 cols=6 clip=0,0,390,400 prefix=phone
-desk 8631 deck=naptime foe=shadow wins=1 phase=answer pace=fast do=play till=[data-bout] from=50 to=600 dt=40 clip=60,250,1200,420 w=420 cols=4 prefix=fast
+desk 8631 deck=snack foe=greg phase=answer.bowl.*b[67] wins=1 do=play from=2300 to=4600 dt=80 w=420 cols=6 clip=0,350,1300,440 prefix=sick
