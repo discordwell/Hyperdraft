@@ -61,6 +61,14 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, buckled, burst: hold > 0.05 ? clamp(hold * 1.6) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), grown: q.how ?? 0, dark, white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
     g.filter = 'none'; if (bite > 0.02 && q.blow != null && !calm) flecks(q.blow.to, bite, s.made.t === 'row' ? 0.25 : -Math.PI / 2, now, q.r / 80);
   }
+  /** How far that place is from the way between two others. */
+  const off = ([x, y]: P, [a, b]: P, [c, e]: P): number => { const u = clamp(((x - a) * (c - a) + (y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2 || 1)); return Math.hypot(x - a - u * (c - a), y - b - u * (e - b)); };
+  /** Whether a ship that strikes lies there, with all that it has sent out; the Ambush is everywhere. */
+  function lies(q: Hull, at: Spot): boolean {
+    const s = ship(q), { blow } = q; if (blow == null) return false; if (s.way.longer !== undefined) return (blow.p.large ?? 1) > 1.02;
+    const p = own(q, at), m = 14 / size(q), sent = out(q); if (p[0] > s.bow[0] - m && p[0] < s.w && Math.abs(p[1] - s.mid[1]) < s.thick / 2 + m) return true; if (sent === null || s.made.t !== 'tool') return false;
+    const [far, r]: readonly [P, number] = s.made.line === null ? [[sent.at[0] + FLIES * Math.cos(sent.turn), sent.at[1] + FLIES * Math.sin(sent.turn)], 50] : [s.made.strands[0]?.[0] ?? s.bow, 26]; return off(p, sent.at, far) < r + m || (s.made.line !== null && Math.hypot(p[0] - sent.at[0], p[1] - sent.at[1]) < (s.made.grows === true ? 200 : 100) + m);
+  }
   /** It comes apart, from where it is in the last picture. */
   function leaves(id: string, hot: boolean): Parting | null {
     const q = seen.get(id); if (q === undefined || q.wreck || (hot && ship(q).tanks === undefined)) return null; const large = q.blow?.p.large ?? 1, p: Parting = { s: ship(q), hot, at: q.at, turn: turned(q), k: size(q) * large, t: clock, lasts: hot ? 2.2 : 1.9, seed: hash(id) }; parting.push(p); return p;
@@ -92,6 +100,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     breaks(id, wreck) { const p = leaves(id, false); if (p !== null && wreck !== null) { born.set(wreck, p); which.set(wreck, which.get(id) ?? 0); } all.breaks(id, wreck); },
     goesOff: (id) => leaves(id, true) !== null || (all.goesOff?.(id) ?? false),
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },
+    hides: (at, but) => [...seen.values()].some((q) => q.id !== but && !q.wreck && lies(q, at)) || (all.hides?.(at, but) ?? false),
     there: (kind) => isPainted(kind) || (all.there?.(kind) ?? true),
     size(W, H, dpr) { d = Math.min(2, Math.max(1, dpr)); over.width = Math.round(W * d); over.height = Math.round(H * d); all.size(W, H, dpr); },
   };

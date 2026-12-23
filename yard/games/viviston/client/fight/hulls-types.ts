@@ -72,6 +72,8 @@ export type Hulls = {
   gun(id: string): Spot | null;
   /** How a kind moves that is painted striking; null: its weapon is drawn by the board. */
   way?(kind: string): Way | null;
+  /** A ship that strikes lies over that place in the last picture, or one is out beside which nothing is read; `but`: whoever has its hand on that one, it stays. */
+  hides?(at: Spot, but: string | null): boolean;
   /** Whether the picture of this kind is there, so that a ship of it is seen. Without this, it is taken to be. */
   there?(kind: string): boolean;
   size(w: number, h: number, dpr: number): void;
