@@ -62,7 +62,15 @@ const END_STOP = "end";
 const counted = (all: readonly number[]): Count => ({ least: Math.min(...all), most: Math.max(...all), mean: all.reduce((a, b) => a + b, 0) / all.length });
 const exactly = (n: number): Count => ({ least: n, most: n, mean: n });
 
-const fightName = (id: string): string => run.lineup(id)!.name;
+/** The game calls a short fight by what it carries. Here, where each stands by itself, those of one act that share a name are numbered. */
+const NAMED = new Map(ACTS.flatMap((_, act) => {
+  const F = run.act(act);
+  const ids = [...new Set([...(F.first ?? []), ...F.kinds.flat()])];
+  const all = tally(ids.map((id) => run.lineup(id)!.name));
+  const at = new Map<string, number>();
+  return ids.map((id): [string, string] => { const { name } = run.lineup(id)!; at.set(name, (at.get(name) ?? 0) + 1); return [id, all.get(name) === 1 ? name : `${name} ${at.get(name)}`]; });
+}));
+const fightName = (id: string): string => NAMED.get(id) ?? run.lineup(id)!.name;
 /** Who stands in a fight: those it begins with, then who comes later, and after which turn. */
 function foesOf(id: string): readonly Foes[] {
   const by = new Map<number, string[]>();
@@ -235,7 +243,7 @@ export const plan: RunPlan = {
   starts: [`${HULL.regular} hull and ${START.steel} steel.`, `Your deck: ${listed(deck)}.`],
   opens: [{ how: "choose", draws: oneOfEach(START.offer.odds, 0), improved: ACTS.map(() => START.offer.refitted), note: "One of each kind, all refitted, or none." }],
   hard: [`You have ${HULL.hard} hull, not ${HULL.regular}.`, `A won fight mends ${FIGHT.mended} hull, not ${REGULAR.mended}.`],
-  taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low. Some ways meet the same captain twice; the chances take him for another one, and are some points high for what he leaves.`,
+  taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low. Some ways meet the same captain twice; the chances take him for another one, and are a few points high for what he leaves.`,
 };
 
 // ---- a run dealt by the game -----------------------------------------------------------------------------------------------
