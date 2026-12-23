@@ -16,6 +16,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { compiledTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
@@ -208,5 +209,24 @@ describe("the tooltip of a card", () => {
     const all = rulesTexts(game).map(said);
     expect(all.filter((l) => l !== "").length).toBeGreaterThan(all.length * 0.9);
     expect(Math.max(...all.map((l) => l.split("\n").length - 1))).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("a card carried", () => {
+  it("over a foe is drawn small with its picture and its name, and the page stands", () => {
+    // Regression (2026-12-23): the first card carried to a foe took the whole page down.
+    const store = storeOf(firstFight());
+    const m = store.getSnapshot().model;
+    const box = boxOf(1728, 934, "desk");
+    const uid = (m.obs as unknown as { screen: { hand: { uid: number }[] } }).screen.hand[0]!.uid;
+    const page = (over: string | null): string => {
+      drags.set({ uid, from: "hand", x: 900, y: 300, grab: { x: 60, y: 60 }, w: 190, h: 240, over });
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: m, send: () => null, box }))));
+    };
+    try {
+      for (const over of [null, "foe:1", "maren"]) expect(page(over), String(over)).toContain(`data-drag-ghost="${uid}"`);
+    } finally {
+      drags.set(null);
+    }
   });
 });
