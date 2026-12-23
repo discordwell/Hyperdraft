@@ -11,14 +11,14 @@ import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Send, Settings, Size } from "../../../packages/shell/src/game.ts";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { besideThe, faceOf, upgradesOf } from "./cards.tsx";
 import { DECK_WORDS, StaysHome, inOrder } from "./deck.tsx";
 import { DRAWINGS } from "./later.tsx";
+import { useCardTip } from "./meant.ts";
 import { paceOf } from "./pace.ts";
 import type { Model, PgFace, Shape } from "./shape.tsx";
-import { THING, pageObs } from "./shape.tsx";
+import { pageObs } from "./shape.tsx";
 import { Figure } from "./stays.tsx";
 import type { StepCard } from "./stops.tsx";
 import { StopPage, stopLayout } from "./stops.tsx";
@@ -108,6 +108,13 @@ function Face(props: { readonly face: PgFace; readonly high: number; readonly zo
   );
 }
 
+/** One of a desk's two cards, saying what its own words mean; a press on it is the pair's. */
+function Side(props: { readonly name: "was" | "becomes"; readonly of: Learner; readonly text: string; readonly children: ReactNode }) {
+  const { was } = props.of;
+  const tip = useCardTip({ card: was.card, name: was.name, text: props.text }, { acts: true, focusable: false });
+  return <span {...tip} {...{ [`data-${props.name}`]: "" }} style={{ position: "relative", display: "flex" }}>{props.children}</span>;
+}
+
 /** What it is, the hoop, and what it becomes. */
 function Two(props: { readonly of: Learner; readonly high: number; readonly zone: string; readonly act: number; readonly phone: boolean }) {
   const { of, high, zone, phone } = props;
@@ -115,15 +122,15 @@ function Two(props: { readonly of: Learner; readonly high: number; readonly zone
   const drawn = phone ? 1 : DRAWN, room = Math.round(high * (phone ? PHONE_HOOP : PAIR.hoop)), ry = Math.round(high * 0.27), rx = Math.round(ry * 0.3);
   return (
     <>
-      <span data-was="" style={{ display: "block" }}><Face face={besideThe(faceOf(of.was, of.was.uid), of.up)} high={high} zone={zone} drawn={drawn} /></span>
+      <Side name="was" of={of} text={of.was.text}><Face face={besideThe(faceOf(of.was, of.was.uid), of.up)} high={high} zone={zone} drawn={drawn} /></Side>
       <span aria-hidden="true" style={{ position: "relative", flex: "none", display: "grid", placeItems: "center", width: room, height: 2 * ry + 20 }}>
         {!phone && it !== null && <span data-hoop="" style={{ position: "absolute", left: "50%", top: "50%", width: 2 * rx + 20, height: 2 * ry + 20, marginLeft: -rx - 10, marginTop: -ry - 10 }} dangerouslySetInnerHTML={{ __html: it.hoopArt(props.act, rx * 2, ry * 2, false) + `<i style="position:absolute;inset:0">${it.hoopArt(props.act, rx * 2, ry * 2, true)}</i>` }} />}
         <span className="display" style={{ position: "relative", fontSize: phone ? 20 : 52, lineHeight: 1, WebkitTextStroke: "7px var(--ink)", paintOrder: "stroke fill" }}>→</span>
       </span>
-      <span data-becomes="" style={{ position: "relative", display: "flex" }}>
+      <Side name="becomes" of={of} text={of.up.text}>
         <StaysHome uid={of.was.uid} />
         <Face face={besideThe(of.up, of.was)} high={high} drawn={drawn} />
-      </span>
+      </Side>
     </>
   );
 }
@@ -247,7 +254,7 @@ function Slides({ all, zone, act, room, title, pairs, slid }: Lies & { readonly 
 /** One pair of a phone's, the button that practises it; held, it says what it does and has the way to the card's page. */
 function Slide(props: { readonly of: Learner; readonly high: number; readonly zone: string; readonly act: number }) {
   const { was, up, k } = props.of;
-  const tip = useTip({ title: `Practise ${was.name}`, line: up.text }, { page: THING.card(was.card) });
+  const tip = useCardTip({ card: was.card, name: was.name, text: up.text }, { title: `Practise ${was.name}` });
   return (
     <span style={{ flex: "0 0 100%", display: "flex", justifyContent: "center", scrollSnapAlign: "center" }}>
       <ActionButton actionKey={k} tip={tip} attrs={{ "data-pair": String(was.uid) }} style={{ display: "flex", alignItems: "center", padding: 0, border: "none", background: "none", minHeight: 0, textTransform: "none" }}>

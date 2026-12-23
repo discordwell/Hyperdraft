@@ -10,9 +10,9 @@ import { Ahead, ahead, AT_ONCE } from "../../src/shared/assets/ahead.ts";
 import type { Errand } from "../../src/shared/assets/ahead.ts";
 import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
 import type { Here } from "../../src/shared/assets/next.ts";
-import { filesOf, nextFrom } from "../../src/shared/assets/next.ts";
+import { filesOf, nextFrom, receiptHead } from "../../src/shared/assets/next.ts";
 import { initAssets, resolveAsset, undrawn } from "../../src/shared/assets/resolve.ts";
-import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
+import { firstTurnState, saveSession, seamState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { ActorView, loadPose, posesOf, poseShape } from "../../src/stage/actors.ts";
 import { loadBody } from "../../src/stage/body.ts";
@@ -76,7 +76,7 @@ describe("the page's errands", () => {
 });
 
 describe("what comes next", () => {
-  const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, lesson: false, prologue: null, act: 1, encounter: null, deck: [], offered: [], leads: [], reading: null };
+  const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, lesson: false, prologue: null, act: 1, encounter: null, deck: [], offered: [], seam: [], dayOff: false, leads: [], reading: null };
   const painted = () => initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.map((r) => r.key.replaceAll("/", ".")).map((k) => [k, `${k}.webp`])), standins: {} }), async () => null);
 
   it("from the title: the opening's own place first, then whoever stands in it, then the starter's cards; the map after", async () => {
@@ -125,8 +125,24 @@ describe("what comes next", () => {
     const enc = fight(shown.case);
     const offered = ["card/jab", "relic/fathers_flask"];
     const next = nextFrom(noir, { ...title, screen: "encounter", encounter: enc, offered });
-    expect(next.near).toEqual([...offered, shown.picture!.cracked, shown.picture!.passed, ...(shown.picture!.when ?? []).map((w) => w.then)]);
-    expect(nextFrom(noir, { ...title, screen: "encounter", encounter: enc }).far).toContain(shown.picture!.cracked);
+    const head = receiptHead(shown.case);
+    const frame = [...(head === null ? [] : [head]), shown.picture!.cracked, shown.picture!.passed, ...(shown.picture!.when ?? []).map((w) => w.then)];
+    expect(next.near).toEqual([...offered, ...frame]);
+    // Won within seconds of the first load, it stood empty still: what is known of that page goes before the scene's later pictures.
+    expect(nextFrom(noir, { ...title, screen: "encounter", encounter: enc }).soon).toEqual(frame);
+  });
+
+  // Regression (the film of 2026-12-23): ACT TWO stood blurred for 1.2 seconds, its painting asked for as it was shown.
+  it("the next act's card: with the pictures the act ends on, and first of all between the two acts", async () => {
+    await painted();
+    const [one, two] = noir.content.acts;
+    const card = `bg/act/${two!.act}`;
+    expect(nextFrom(noir, { ...title, screen: "encounter", act: one!.act, encounter: fight(one!.boss.fallback) }).far).toContain(card);
+    const { store } = testStore();
+    store.load(saveSession(noir, seamState(noir, 2, 30)));
+    const seam = { phase: "heal", plan: { close: false, closing: null, heal: null, act: two!.act, opening: null, before: null } } as const;
+    const here = hereOf({ ...store.getSnapshot(), screen: "board", seam });
+    expect(nextFrom(noir, here).near[0]).toBe(card);
   });
 
   it("on the board: the pictures its days off close on", () => {

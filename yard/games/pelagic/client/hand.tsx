@@ -13,7 +13,6 @@ import type { HandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { handNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard as OneCard, Place } from "../../../packages/shell/src/ui/hand/plays.ts";
 import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
-import { findTerms } from "../../../packages/wiki/src/registry.ts";
 import type { FallView, HandView } from "../mechanics/fall/observe.ts";
 import type { Colour } from "../mechanics/types.ts";
 import { COLOURS, COLOUR_WORD } from "../mechanics/types.ts";
@@ -28,12 +27,12 @@ import { restOf } from "./board/stand.ts";
 import { faceInHand } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
 import { inkPlaces } from "./ink.tsx";
+import { meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
 import { armsOut, colourAt, giveInk, inkKey, keyNow, namesOf, playsOf } from "./play.ts";
 import type { FightLayout, Model, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { TERM } from "../content/term-ids.ts";
 import { HAND_WORDS } from "./table.tsx";
 import { ahead } from "./turn.tsx";
 import { wayRects } from "./ways.tsx";
@@ -81,27 +80,6 @@ export const playsIn = (legal: readonly Legal<Shape>[], uid: number): readonly A
 
 /** What a play or a pick of a hand card does that the facts can be held to (page.ts `Says`): the card leaves the hand. */
 const leaves = (uid: number, on: readonly ActionKey[]): Says | null => (on.length === 0 ? null : { what: "leaves", of: `card:${uid}`, n: null, on });
-
-/** Words that stand on every other card, and in the water itself: pointed at, each says what it means. */
-const EVERYDAY: ReadonlySet<string> = new Set([TERM.creature, TERM.follower, TERM.kin, TERM.hunter, TERM.foe, TERM.body, TERM.size, TERM.floor, TERM.join, TERM.sink, TERM.leave, TERM.fall, TERM.strike, TERM.trick, TERM.source, TERM.mana, TERM.spent, TERM.draw, TERM.round]);
-
-/** What the marked words of a card mean, a line each, over how it is played in its tooltip: three that are its own, or two of every day where it has none. */
-export function meant(terms: CompiledTerms | null, text: string): string {
-  if (terms === null) return "";
-  const was = MEANT.get(text);
-  if (was !== undefined) return was;
-  const lines = new Map<string, string>();
-  for (const { term, start, end } of findTerms(terms, text)) {
-    // "Vent 2" is said with the card's own number.
-    const n = /^\D*?\s(\d+)/.exec(text.slice(start, end + 4))?.[1];
-    if (!lines.has(term.id)) lines.set(term.id, n === undefined ? `${term.name}: ${term.short}\n` : `${term.name}: ${term.short}\n`.replace(/\bN\b/g, n));
-  }
-  const own = [...lines].filter(([id]) => !EVERYDAY.has(id)).slice(0, 3);
-  const all = (own.length > 0 ? own : [...lines].slice(0, 2)).map(([, line]) => line).join("");
-  MEANT.set(text, all);
-  return all;
-}
-const MEANT = new Map<string, string>();
 
 /** The hand's cards with their ways. `terms`: the game's words, compiled; `t`: her turn, or null while something plays; `answer`: what a card is to the question asked of the hand now. */
 export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; readonly given: number; readonly held: CardHeld | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {

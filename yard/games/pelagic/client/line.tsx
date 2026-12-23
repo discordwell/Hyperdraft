@@ -23,7 +23,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
-import { cardsArt, knotArt, leadArt, lineArt, netArt, seahorseArt, snailArt } from "../skin/line.ts";
+import { bubbleArt, cardsArt, knotArt, leadArt, lineArt, netArt, seahorseArt, snailArt } from "../skin/line.ts";
 import { Deeds, KIT_MARK, Kit, SAY, kitLine, spentOf } from "./bar.tsx";
 import { GANG_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { LINE_W } from "./frame.ts";
@@ -90,11 +90,12 @@ function Sways(props: { readonly html?: string; readonly i: number; readonly far
   );
 }
 
-/** Something on the line that is pressed: its picture, and the label and mark it had on the strip. */
-function Pressed(props: { readonly control: string; readonly label: string; readonly tip: TipWords; readonly at: CSSProperties; readonly onClick: () => void; readonly children: ReactNode }) {
+/** Something on the line that is pressed: its picture in a bubble of air (`bubble`: how wide, how far down, and how far beside the line), and the label and mark it had on the strip. */
+function Pressed(props: { readonly bubble: readonly [wide: number, top: number, aside?: number]; readonly control: string; readonly label: string; readonly tip: TipWords; readonly at: CSSProperties; readonly onClick: () => void; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   return (
     <button type="button" {...tip} data-control={props.control} aria-label={props.label} onClick={props.onClick} style={{ position: "absolute", pointerEvents: "auto", ...props.at }}>
+      <span data-hangs="" aria-hidden="true" style={{ position: "absolute", left: (LINE_W - props.bubble[0]) / 2 + (props.bubble[2] ?? 0), top: props.bubble[1] }} dangerouslySetInnerHTML={picture(bubbleArt(props.bubble[0]))} />
       {props.children}
     </button>
   );
@@ -210,11 +211,11 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
       </div>
       <Net n={now.run.gold} />
       {deeds.length > 0 && <span style={{ position: "absolute", left: 0, right: 0, top: AT.net + 82, display: "flex", justifyContent: "center", pointerEvents: "auto", fontSize: 16 }} className="line-number"><Deeds deeds={deeds} /></span>}
-      <Pressed control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail + down, width: LINE_W, height: 38 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
+      <Pressed bubble={[40, -2, -6]} control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail + down, width: LINE_W, height: 38 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         <Sways html={snailArt} i={3} far={0} style={{ marginLeft: LINE_W / 2 - 22, width: 34 }} />
       </Pressed>
       {store.game.words.terms !== undefined && (
-        <Pressed control="rules" label="Rules" tip={RULES_TIP} at={{ left: 0, top: AT.horse + down, width: LINE_W, height: 47 }} onClick={() => openWiki()}>
+        <Pressed bubble={[50, -2, 7]} control="rules" label="Rules" tip={RULES_TIP} at={{ left: 0, top: AT.horse + down, width: LINE_W, height: 47 }} onClick={() => openWiki()}>
           <Sways html={seahorseArt} i={4} far={3} style={{ marginLeft: LINE_W / 2 - 4, width: 28 }} />
         </Pressed>
       )}
@@ -231,12 +232,12 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
       {things.map((t, i) => <span key={t.key} data-tied="" style={{ ...tied(relics.length + i), left: 0, width: LINE_W, display: "flex", justifyContent: "center" }}>{t.it}</span>)}
       {knot(AT.net + 2)}
       <div ref={end} style={{ position: "absolute", left: 0, top: at.lead, width: LINE_W, height: AT.lead }}>
-        {o.run.map === undefined ? <Depth name={name}>{lead}</Depth> : <Pressed control="map" label={SAY.map.label} tip={{ title: name, line: SAY.map.tip.line }} at={{ left: 0, top: 0, width: LINE_W, height: AT.lead }} onClick={() => send({ kind: "drawer", open: MAP_DRAWER })}>{lead}</Pressed>}
+        {o.run.map === undefined ? <Depth name={name}>{lead}</Depth> : <Pressed bubble={[50, -3]} control="map" label={SAY.map.label} tip={{ title: name, line: SAY.map.tip.line }} at={{ left: 0, top: 0, width: LINE_W, height: AT.lead }} onClick={() => send({ kind: "drawer", open: MAP_DRAWER })}>{lead}</Pressed>}
         <span role="img" aria-label={`${name}, ${metres} metres`} style={{ position: "absolute", left: 0, minWidth: LINE_W, top: 44, display: "flex", justifyContent: "center" }}><span className="line-number" style={{ fontSize: SIZE.metres }}>{metres} m</span></span>
       </div>
       {!hunt && (
         <span data-zone="deck" style={{ position: "absolute", left: 0, bottom: 4, width: LINE_W, height: 56 }}>
-          <Pressed control="gang" label={SAY.gang.label} tip={SAY.gang.tip} at={{ left: 0, top: 0, width: LINE_W, height: 56 }} onClick={() => send({ kind: "drawer", open: GANG_DRAWER })}>
+          <Pressed bubble={[56, 0]} control="gang" label={SAY.gang.label} tip={SAY.gang.tip} at={{ left: 0, top: 0, width: LINE_W, height: 56 }} onClick={() => send({ kind: "drawer", open: GANG_DRAWER })}>
             <span data-hangs="" aria-hidden="true" style={{ display: "block", width: 48, margin: "2px auto 0", transformOrigin: "50% 100%" }} dangerouslySetInnerHTML={picture(cardsArt)} />
           </Pressed>
         </span>

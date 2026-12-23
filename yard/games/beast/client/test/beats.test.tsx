@@ -221,6 +221,9 @@ describe("beast's cue table on the cage", () => {
     const { laid, after } = f.act("Surprise!", thing);
     expect(cageOf(after)!.things.find((x) => x.uid === thing)!.inCage).toBe(true);
     const ran = cageCue(laid, "ran");
+    // Regression (2026-12-23, seen on a film): its panic was heard on the blow and again on the card's own noise.
+    expect(all(laid, "hit").filter((x) => x.b.who === thingFigure(thing)).map((x) => x.b.amount)).toEqual([5, 1]);
+    expect(all(laid, "sound").filter((x) => x.b.sound === "fright.panic").map((x) => x.c.at)).toEqual([all(laid, "hit")[0]!.c.at]);
     // He waited by it for that, and runs home behind it.
     expect(beatsOf(all(laid, "attack")[0]!.c, "pose")).toMatchObject([{ who: HERO, pose: staying("beast_surprise") }]);
     expect(beatsOf(ran, "pose")).toMatchObject([{ who: HERO, pose: CHASE }, { who: thingFigure(thing), pose: FLEES, as: "hit" }]);

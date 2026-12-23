@@ -480,8 +480,11 @@ describe("what outlasts a landing", () => {
     expect([line(s).cards.map((c) => c.key), line(s).trickPoints, line(s).bar]).toEqual([["hung_up"], 4, { spin: 0, grind: 1, hands: 0, flip: 0 }]);
     const f = land(played(["kickflip", "hung_up"], "dummy", ["hung_up"]));
     expect([line(f).cards.map((c) => c.key), line(f).trickPoints, line(f).bar]).toEqual([["kickflip", "hung_up"], 13, { spin: 0, grind: 1, hands: 0, flip: 1 }]);
-    // It is there to land again with nothing played.
-    expect(lost(land(s))[0]!).toBeGreaterThan(lost(s)[0]!);
+    // It is there to land again, and by itself it does not: a landing wants a card played since the last.
+    expect(legalActions(game, s).some((l) => l.key.startsWith("endTurn:land"))).toBe(false);
+    const behind = playAll(plantHand(game, s, ["ollie"], 1), ["ollie"]);
+    expect(line(behind).cards.map((c) => c.key)).toEqual(["hung_up", "ollie"]);
+    expect(lost(land(behind))[0]!).toBeGreaterThan(lost(s)[0]!);
   });
   it("a trick that stayed is none of the next landing's for the golden hand", () => {
     const s = land(played(["ollie_180", "ollie_flip", "five_o", "kickflip", "hung_up"]));
@@ -954,7 +957,7 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
   });
   it("Broken Record: it stays, twice as big each landing; fixed, three times", () => {
     const s = land(played(["kickflip", "broken_record"]));
-    expect([line(s).cards.map((c) => [c.key, c.points]), line(s).trickPoints, line(land(s)).trickPoints]).toEqual([[["broken_record", 6]], 6, 12]);
+    expect([line(s).cards.map((c) => [c.key, c.points]), line(s).trickPoints, line(land(playAll(plantHand(game, s, ["ollie"], 1), ["ollie"]))).trickPoints]).toEqual([[["broken_record", 6]], 6, 12]);
     expect(line(land(played(["broken_record"], "dummy", ["broken_record"]))).trickPoints).toBe(9);
   });
   it("Ledge Hog: everything on the bar is a grind, and each adds 1 to the multiplier", () => {

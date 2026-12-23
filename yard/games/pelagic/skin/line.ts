@@ -22,17 +22,27 @@ export const knotArt = pic(14, 12, fill('M2 4Q7 0 12 4Q14 7 11 9Q7 12 3 9Q0 7 2 
 
 const fish = (x: number, y: number, k: number, turn: number, color: string): string =>
   `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">${fill('M-10 0Q-2 -7 7 -1L12 -5V6L7 2Q-2 8 -10 0Z', color, 2)}<circle cx="-5.4" cy="-1" r="1.3" fill="${p.ink}"/></g>`
-/** What lies in the net, a fish for so much catch. */
-const LIE = [[27, 45, 1.25, 10, '#d8e6e2'], [36, 37, 1.1, 214, p.pink], [20, 35, 1.1, -34, p.lemon], [31, 28, 1, 14, p.glass], [18, 26, .85, 200, '#d8e6e2'], [38, 25, .85, -20, p.pink]] as const
-/** The net, 56 by 66, tied at its top; `n`: how much is in it. */
+/** What lies in the net, a fish for so much catch, one on another from the largest up; the plate with the number stands over its foot. */
+const LIE = [[27, 41, 1.72, 4, '#d8e6e2'], [28, 29, 1.4, 188, p.pink], [27, 19.6, 0.94, -6, p.glass]] as const
+/** The net, 56 by 66, a sack of it tied at its neck and hung there; `n`: how much is in it. Empty it hangs limp, and with fish in it the tail of one stands out of it: with a ring round its mouth it was taken for a lantern (2026-12-23). */
 export function netArt(n: number): string {
-  const bag = 'M12 19C5 34 8 60 28 62C48 60 51 34 44 19Z'
-  const mesh = 'M20 22Q14 42 23 60M28 23V61M36 22Q42 42 33 60M10 31Q28 38 46 31M9 44Q28 52 47 44'
+  const full = n > 0
+  const bag = full ? 'M24 12C9 17 2 32 5 46Q9 63 28 63Q47 63 51 46C54 32 47 17 32 12Z' : 'M25 12C20 22 15 38 19 50Q23 62 28 62Q34 62 37 50C41 38 35 22 31 12Z'
+  const mesh = full
+    ? 'M20 15Q27 34 48 53M13 21Q22 44 38 61M6 34Q12 50 22 62M27 13Q36 28 52 38M36 15Q29 34 8 53M43 21Q34 44 18 61M50 34Q44 50 34 62M29 13Q20 28 4 38'
+    : 'M27 13Q27 40 22 58M29 13Q30 40 34 58M22 24Q30 34 38 42M34 24Q26 34 18 42M19 38Q28 50 36 54M37 38Q28 50 20 54'
+  const tail = full ? cord('M43 33Q54 30 57 22', p.lemon, 2.4, 3) + fill('M56 24Q62 22 63 15Q58 16 55 19Q54 14 50 12Q49 19 54 24Z', p.lemon, 2) : ''
   return pic(56, 66,
-    cord('M28 2L13 18M28 2L43 18M28 2V14', HEMP, 1.7) +
-    fill(bag, `${p.ink}b8`, 0) + LIE.slice(0, Math.min(LIE.length, Math.ceil(n / 45))).map(([x, y, k, turn, color]) => fish(x, y, k, turn, color)).join('') +
-    run(mesh, HEMP, 1.1, ' opacity=".8"') + run(bag, p.ink, 4.4) + run(bag, HEMP, 1.9) +
-    cord('M12 19Q28 25 44 19Q28 13 12 19Z', HEMP, 2))
+    tail + fill(bag, `${p.ink}a8`, 0) + LIE.slice(0, Math.ceil(n / 45)).map(([x, y, k, turn, color]) => fish(x, y, k, turn, color)).join('') +
+    run(mesh, p.ink, 2.6, ' opacity=".4"') + run(mesh, HEMP, 1.2, ' opacity=".95"') + run(bag, p.ink, 4.4) + run(bag, HEMP, 2) +
+    cord('M28 0V8', HEMP, 1.8) + fill('M23 12Q20 6 23 3Q28 7 33 3Q36 6 33 12Q28 15 23 12Z', HEMP, 2) + cord('M23.4 11Q28 13.6 32.6 11', '#a98a4c', 1.8, 0))
+}
+/** A bubble of air `d` wide, what stands in it can be pressed: everything pressed on the line has one, and nothing else on it does. */
+export function bubbleArt(d: number): string {
+  const [m, r] = [d / 2, d / 2 - 2]
+  const at = (turn: number, far: number): string => `${(m + Math.cos(turn) * far).toFixed(1)} ${(m + Math.sin(turn) * far).toFixed(1)}`
+  return pic(d, d, `<circle cx="${m}" cy="${m}" r="${r}" fill="${p.glass}" fill-opacity=".24" stroke="${p.ink}" stroke-width="4.6"/><circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="${p.foam}" stroke-width="2.2"/>` +
+    run(`M${at(3.5, r - 5)}A${r - 5} ${r - 5} 0 0 1 ${at(4.45, r - 5)}`, '#fff', 2.6, ' opacity=".8"') + `<circle cx="${at(4.85, r - 5).split(' ')[0]}" cy="${at(4.85, r - 5).split(' ')[1]}" r="1.4" fill="#fff" opacity=".8"/>`)
 }
 /** The lead at the line's end, 34 by 42, hung by the ring at its top. */
 export const leadArt = pic(34, 42,

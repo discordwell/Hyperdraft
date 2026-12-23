@@ -46,6 +46,8 @@ export type Fall = {
   readonly firm?: true;
   /** It stays as it came down, and does not lie flat. */
   readonly stays?: true;
+  /** He is beaten and not dead, and keeps his colour: only what is to the right of this edge loses it, eight points of the picture from its top down, shares of its width and height. */
+  readonly alive?: readonly (readonly [u: number, v: number])[];
 };
 /** `hung`, `low`: shares of the picture's width and height; `low` runs flat to its first point and on to its second. */
 export type Wings = { readonly hung: readonly [u: number, v: number]; readonly low: readonly [u0: number, v0: number, u1: number, v1: number] };
@@ -66,6 +68,8 @@ export type Beast = {
   readonly limbs?: readonly { readonly sways: Turned; readonly struck: Turned; readonly hangs: Turned; /** How it is held all the while. */ readonly stands?: Turned }[];
   /** The same for a pose in which they are held otherwise, or that has parts of its own, and how much quicker they go there than it breathes. */
   readonly posed?: Readonly<Record<string, { readonly quick: number; readonly limbs: NonNullable<Beast["limbs"]> }>>;
+  /** How far before its feet it strikes, a share of its picture's front: feelers go on beyond its jaws. */
+  readonly strikes?: number;
   /** What comes off it when it is hit. */
   readonly sheds?: "chips" | "wet" | "bodies";
 };

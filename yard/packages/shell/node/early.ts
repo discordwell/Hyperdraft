@@ -277,16 +277,28 @@ export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle 
   return { css, sheets, early: EARLY_CSS, script: await scriptOf(titles), faces };
 }
 
-/** A sheet of the game's own as the page has it, by the name the game looks for it by: its files where the build has them, and its words in another face until theirs is here. */
+const FACE_RULE = /@font-face\s*\{[^{}]*\}/g;
+
+/** A sheet's words with its files where the build has them, `lost` in place of one it has not. */
+const filesOf = (css: string, urlOf: (file: string) => string | null, lost: string): string =>
+  css.replace(/url\((["']?)([^"')]+)\1\)/g, (all, _quote, file: string) => {
+    if (/^(?:data:|#)/.test(file)) return all;
+    const url = urlOf(file);
+    return url === null ? lost : `url("${url}")`;
+  });
+
+/**
+ * A copy of a sheet of the game's own for the pages before the script, without its faces (`ownFaces`) and with nothing in
+ * place of a file the build has no address for. It bears no id: the game looks for its sheet by that before it puts it in.
+ * Regression (2026-12-23): a game found this copy in its sheet's place, never put its own in, and was without every
+ * ground of its pages from then on.
+ */
 const sheetFor = ({ id, css }: OwnSheet, urlOf: (file: string) => string | null): string =>
-  `<style${id === "" ? "" : ` id="${id}"`} ${SHEET}>${css
-    .replace(/url\((["']?)([^"')]+)\1\)/g, (all, _quote, file: string) => {
-      if (/^(?:data:|#)/.test(file)) return all;
-      const url = urlOf(file);
-      return url === null ? "none" : `url("${url}")`;
-    })
-    .replace(/font-display:\s*block/g, "font-display:swap")
-    .replace(/<(?=\/)/g, "\\3c ")}</style>`;
+  `<style ${SHEET}="${id}">${filesOf(css.replace(FACE_RULE, ""), urlOf, "none").replace(/<(?=\/)/g, "\\3c ")}</style>`;
+
+/** The faces a sheet of the game's own declares, for the page to keep as it keeps the skin's: words in one stand in another until it is here. */
+const ownFaces = ({ css }: OwnSheet, urlOf: (file: string) => string | null): readonly string[] =>
+  (css.match(FACE_RULE) ?? []).map((rule) => filesOf(rule, urlOf, "lost").replace(/font-display:\s*block/g, "font-display:swap")).filter((rule) => !/(?<![\w-])lost(?![\w-])/.test(rule));
 
 /** A face as the page's own style names it, its files by the address the built page has them at; null where the build has no such file. */
 function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly css: string; readonly files: readonly string[] } | null {
@@ -315,7 +327,7 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
   const faces = t.faces.flatMap((f) => faceCss(f, urlOf) ?? []);
   const asked = faces.flatMap((f) => f.files).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${f}">`);
   const sheets = (at: OwnSheet["at"]) => t.sheets.filter((s) => s.at === at).map((s) => sheetFor(s, urlOf)).join("");
-  const look = `${asked.join("")}<style>${faces.map((f) => f.css).join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>${sheets("head")}`;
+  const look = `${asked.join("")}<style>${[...faces.map((f) => f.css), ...t.sheets.flatMap((s) => ownFaces(s, urlOf))].join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>${sheets("head")}`;
   const withLook = html.slice(0, end) + `${sheets("body")}<script>${t.script}</script>\n  ` + html.slice(end);
   return withLook.replace("</head>", () => `${look}</head>`).replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, `<link rel="modulepreload" crossorigin ${LATER} href="$1">`);
 }

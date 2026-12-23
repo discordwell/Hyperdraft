@@ -223,7 +223,8 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
   const kinds = (Object.values(game.content.cards) as CardDef[]).filter((k) => opts.kinds === undefined || opts.kinds.includes(k.id));
   const empty = { read: 0, held: 0, unread: 0, unreadWhy: [] };
   if (enter === null) return { blind: "the client's engine keeps a state of its own (engine.pack) and names no way in from the pack's (PackBridge.enter), so no page of it can be drawn from the pack", places: 0, kinds: 0, pages: 0, renders: [], claims: empty, says: [], unclaimed: [], seen: [] };
-  if (places.length === 0 || kinds.length === 0) return { blind: `the pack has ${places.length} places and ${kinds.length} card kinds`, places: places.length, kinds: kinds.length, pages: 0, renders: [], claims: empty, says: [], unclaimed: [], seen: [] };
+  // `kinds` given as none: the scripted frames' claims alone.
+  if (places.length === 0 || (kinds.length === 0 && opts.kinds?.length !== 0)) return { blind: `the pack has ${places.length} places and ${kinds.length} card kinds`, places: places.length, kinds: kinds.length, pages: 0, renders: [], claims: empty, says: [], unclaimed: [], seen: [] };
 
   const renders: RenderFault[] = [];
   const says: SaysFault[] = [];

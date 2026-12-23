@@ -3,8 +3,8 @@
 // which resolved before any face was asked for, and a row of chips was measured on a fallback face. A skin loads every
 // face it draws with before the first layout (game.ts `FontSet.load`, ui/fonts.ts `loadFaces`).
 
-import { describe, expect, it } from "vitest";
-import { loadFaces, withPageFaces } from "../src/ui/fonts.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { facesOnce, loadFaces, withPageFaces } from "../src/ui/fonts.ts";
 
 describe("the page's faces", () => {
   it("are each asked for before the start waits on the set, and one that fails leaves the fallback", async () => {
@@ -45,4 +45,28 @@ describe("a face the page has already", () => {
     await loadFaces(fonts, ["400 16px A Face"]);
     expect(asked).toEqual(["400 16px A Face"]);
   });
+
+  it("goes out of the sheet of a game's that declares it again, and every other rule stays", () => {
+    class Face {
+      readonly name: string;
+      readonly of: Readonly<Record<string, string>>;
+      constructor(name: string, of: Readonly<Record<string, string>> = {}) {
+        [this.name, this.of] = [name, of];
+      }
+      readonly style = { getPropertyValue: (what: string) => (what === "font-family" ? this.name : (this.of[what] ?? "")) };
+    }
+    vi.stubGlobal("CSSFontFaceRule", Face);
+    const sheet = (...cssRules: object[]) => ({ cssRules, deleteRule: (i: number) => void cssRules.splice(i, 1) });
+    const rule = { selectorText: ".a" };
+    const [page, own, theirs] = [
+      sheet(new Face('"A Face"'), rule),
+      sheet(new Face("A Face"), rule, new Face("A Face", { "unicode-range": "U+30-39" }), new Face("'A Face'"), new Face("B Face"), new Face("B Face")),
+      { get cssRules(): never { throw new Error("not the page's"); } },
+    ];
+    facesOnce([page, theirs, own] as unknown as CSSStyleSheet[]);
+    expect(page.cssRules).toHaveLength(2);
+    expect(own.cssRules.map((r) => (r instanceof Face ? `${r.name}${r.of["unicode-range"] ?? ""}` : "a rule"))).toEqual(["a rule", "A FaceU+30-39", "B Face", "B Face"]);
+  });
 });
+
+afterEach(() => vi.unstubAllGlobals());

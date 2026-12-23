@@ -6,6 +6,9 @@
 
 import type { Economy } from "../../../packages/core/src/index.ts";
 
+/** What Hard does, in a line of its own on the page a run begins on, whichever setting is picked (as asked, 2026-12-23). */
+export const ON_HARD = "On Hard, more come in, they hit harder, and one card in your deck can't be played.";
+
 export function hardLine(e: Pick<Economy, "healAfterCase" | "bossHealMissing">): string {
   const afterFight = e.healAfterCase.hard < e.healAfterCase.regular;
   const afterBoss = e.bossHealMissing.hard < e.bossHealMissing.regular;

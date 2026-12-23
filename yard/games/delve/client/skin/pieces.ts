@@ -4,6 +4,7 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { INK as I } from "../skin.tsx";
+import type { Nears } from "../foe-looks.ts";
 import type { Piece } from "./acts.ts";
 import { SINK, TAIL, goneAt, type Actor, type Running } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
@@ -81,24 +82,6 @@ const faces = cached(12, key => {
   for (const [y, z] of [[7,-5],[13,-1],[19,-5],[22,3],[12,5]] as const) m.add(ink, -3, y, z, 3, 4, 5, "steel", 1);
   return sprite(m, k);
 });
-/** How high one course of the face that stands open after a fight is, in her cells. */
-export const COURSE_UP = 10;
-const open = cached(16, key => {
-  const [ink, made, of] = JSON.parse(key) as [string, number, number];
-  const m = new Model();
-  for (let i = 0; i < of; i++) {
-    // Dug from the top down: a course dug out leaves the rock behind it.
-    const y = (of-1-i)*COURSE_UP, dug = i < made, deep = i%2 ? I.slate : I.slateDeep;
-    m.add(deep, 9, y, -8, 8, COURSE_UP, 19, "rock", -2);
-    if (dug) continue;
-    m.add(I.slate, -2, y, -8, 11, COURSE_UP, 19, "rock", i%2);
-    for (const [up, z] of i%2 ? [[1, 3], [5, -5]] as const : [[2, -6], [4, 2]] as const) m.add(ink, -3, y+up, z, 3, 4, 6, "steel", 1);
-  }
-  return sprite(m, 1);
-});
-/** The face that stands open in the room after a fight, `made` of its `of` courses dug, one of its cells to one of the room's. */
-export const openFace = (ink: string, made: number, of: number) => open(JSON.stringify([ink, made, of]));
-
 /** Which cells of a step between two take the upper one: a four by four weave, so that light thins out with no rings. */
 const WEAVE = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 /** A disc of light about a point of the stage, `open` cells wide; or, `dark`, the dark over all but that disc. */
@@ -371,6 +354,25 @@ export function looseOre(v: View, o: Spilt, to: number, bag: number) {
 
 /** A stone out of the top of a wall on the course at (`x`, `from`) to the one it hits at (`to`, `y`), in the air from `t0` to `t1`; what it leaves behind it is gone at `gone`. */
 export type Flung = { readonly x: number; readonly from: number; readonly to: number; readonly y: number; readonly t0: number; readonly t1: number; readonly gone: number };
+/** What runs down before a boss, from `t` on: when each stone strikes, the last alone, and how long all of it is. `falls`: from the roof; else it is shaken up out of the meadow. */
+export type Trickle = Nears & { readonly t: number; /** How long a ms of it is here (Fast). */ readonly pace: number; readonly falls: boolean };
+/** They are gone so long (ms) after he has set out, and one falls, or hops, so long. */
+export const TRICKLE_GOES = 260;
+const DROPS = 240, HOPS = 170;
+export function trickle(v: View, o: Trickle, x: number, floor: number) {
+  const since = (v.t-o.t)/o.pace, cell = v.k*v.unit, fades = 1-clamp((since-o.ms)/TRICKLE_GOES);
+  if (fades <= 0) return;
+  for (const [i, lands] of [...o.runs, o.last].entries()) {
+    if (lands > o.ms) continue;
+    const last = i === o.runs.length, size = last ? .38 : .2+.08*chance(i, 10), to = x+(chance(i, 11)-.5)*34*cell, way = chance(i, 12) < .5 ? -1 : 1, down = clamp((since-lands+DROPS)/DROPS), hop = clamp((since-lands)/HOPS);
+    const stone = (turns: number, at: readonly [number, number], alpha = 1) => put(v, thing({ kind: "stone", size, ink: i%2 ? I.slateLight : I.stone }, Math.floor(turns*4)*30, v.k), at, alpha);
+    if (o.falls && down < 1 && down > 0) stone(down, [to, floor*down*down]);
+    if (since < lands) continue;
+    stone(way*hop, [to+way*hop*6*cell, floor-(last ? 10 : 8-i)*cell*4*hop*(1-hop)], fades);
+    // The dust each knocks up.
+    for (let k = 0; k < (last ? 7 : 4); k++) if (hop < 1) chip(v, k%2 ? I.granite : I.slateLight, [to+(chance(i*8+k, 13)-.5)*18*cell*(.4+hop), floor-7*cell*4*hop*(1-hop)*chance(i*8+k, 14)], last ? 2 : 1, 1-hop);
+  }
+}
 /** Its dust hangs along its way for a moment, so the eye has the wall it came from; and it breaks where it lands. */
 export function flungStone(v: View, o: Flung) {
   const cell = v.k*v.unit, foot = o.from+4*cell, up = Math.max(6*cell, (foot-o.y)*.2), of = (t: number) => clamp((t-o.t0)/(o.t1-o.t0));
