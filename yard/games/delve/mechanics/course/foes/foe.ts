@@ -129,6 +129,8 @@ export type Foe = {
   readonly shows?: (x: FoeCtx, picked: string) => string;
   /** Its move's attack as it lands now: the number on its head, read from what `counted` wrote; null as the move says it. Rise and the rest come after. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number } | null;
+  /** The blow of its move goes past walls by its own rule now, so no part of it comes from behind her (course/behind.ts). */
+  readonly past?: (x: FoeCtx) => boolean;
   /** Its turn has come: its question before its move, or in place of it (true). */
   readonly acts?: (x: FoeCtx) => boolean | void;
   /** Its move is made and it stands. */

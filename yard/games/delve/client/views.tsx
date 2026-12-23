@@ -57,6 +57,7 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
+import { changes } from "./found.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { RUN } from "./skin.tsx";
 import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, RunCounts, Shape } from "./shape.tsx";
@@ -92,15 +93,15 @@ export const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
 export const CARD_BUTTON: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left" };
 const bare = CARD_BUTTON;
 
-/** A card offered as a reward: pressing it takes it into the deck. Its sentence is its tooltip; its next tier, its peek. */
-export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
+/** A card offered as a reward: pressing it takes it into the deck, or the cards `takes` names. Its sentence is its tooltip; its next tier, its peek. */
+export function OfferedCard(props: { readonly takes?: readonly string[]; readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
   const f = faceOf(props.face, props.uid, props.o);
   const tip = useSaid(f.said);
   const names = useSnap().shell.settings.labels;
   // A phone's reward draws its cards at the room's read face (phone/views.tsx); the desk's at `CARD`.
   const at = props.size ?? CARD;
   return (
-    <Peekable card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
+    <Peekable change={{ adds: props.takes ?? [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
       <ActionButton actionKey={props.k} tip={tip} attrs={props.attrs} style={bare}>
         <Card face={faceFor(f.face, names)} w={at.w} h={at.h} zone={ZONE.reward} tips kindWord={false} />
       </ActionButton>
@@ -1384,7 +1385,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
   const costs = on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.price, on });
   return (
     <span className="col" data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
-      <Peekable card={props.face} uid={props.uid} o={props.o} w={size.w} h={size.h} face={layout}>
+      <Peekable change={stock === "sold" ? undefined : { adds: [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={size.w} h={size.h} face={layout}>
         <ActionButton actionKey={props.k} tip={tip} style={bare}>
           <span style={{ position: "relative", display: "block" }}>
             <span style={{ display: "block", opacity: STOCK_INK[stock] }}>
@@ -1618,7 +1619,7 @@ function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: Act
   const line = choiceLine(c);
   const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line) });
   return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload }}>
+    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...changes(c.deck ?? {}) }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 2, textAlign: "left" }}>
         <span>{c.label}</span>
         {!c.walk && (

@@ -143,7 +143,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return `let ${obs.run.favors?.find((f) => f.favor === a.favor)?.name ?? a.favor} go`;
     case "leavePiece": {
       const piece = screen.view === "study" ? screen.pieces?.find((p) => p.kind === a.kind) : undefined;
-      return `leave ${piece?.name ?? a.kind} behind${piece?.pays === undefined ? "" : ` for ${piece.pays} ${moneyWord(w)}`}`;
+      return `leave behind: ${piece?.name ?? a.kind}${piece?.pays === undefined ? "" : `, for ${piece.pays} ${moneyWord(w)}`}`;
     }
     case "finishStudy":
       // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).

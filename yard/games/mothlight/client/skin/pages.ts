@@ -210,6 +210,19 @@ ${fireInks}
 .shore .deck-pile > .edge { position: absolute; top: 0; width: 4px; height: calc(100% - 24px); min-width: 0; min-height: 0; padding: 0; border: none; background: none; }
 .deck-pile > .count { position: absolute; right: -9px; bottom: -11px; min-width: 38px; height: 30px; padding: 0 9px; border-radius: 15px; display: grid; place-items: center; background: #14284a; color: #fff4d6; border: 1.5px solid var(--card); font-family: var(--font-display); font-size: 18px; line-height: 1; z-index: 2; }
 
+/* The Verger's lock on a card of the hand (locks.tsx). One that has sprung ends unseen, so that it is gone at once where nothing moves. */
+.lock { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; display: grid; grid-template-rows: 25% auto; justify-items: center; pointer-events: none; border-radius: 10px; background: rgba(46, 54, 80, 0.66); animation: lock-veil 260ms ease-out; }
+.lock-body { grid-row: 2; overflow: visible; filter: drop-shadow(0 2px 3px rgba(${NIGHT}, 0.7)); animation: lock-shut 300ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.lock text { font-family: var(--font-display); }
+.lock[data-lock="sprung"] { background: transparent; animation: lock-clear 360ms ease-out; }
+.lock[data-lock="sprung"] .lock-body { opacity: 0; animation: lock-fall 620ms ease-in; }
+.lock[data-lock="sprung"] .lock-bow { transform-origin: 29px 24px; transform: rotate(38deg) translateY(-5px); animation: lock-bow 140ms cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes lock-veil { from { background: transparent; } }
+@keyframes lock-shut { from { opacity: 0; transform: translateY(-14px) scale(1.5); } }
+@keyframes lock-clear { from { background: rgba(46, 54, 80, 0.66); } }
+@keyframes lock-fall { 0% { opacity: 1; transform: none; } 14% { transform: translateY(-5px) scale(1.12); } 34% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(74px) rotate(24deg); } }
+@keyframes lock-bow { from { transform: none; } }
+
 .shore[data-still] *, .shore[data-still] *::before, .shore[data-still] *::after { animation: none !important; }
 .shore[data-still] .shore-star, .shore[data-still] .shore-glitter { opacity: 0.5; }
 `;

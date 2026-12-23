@@ -463,6 +463,10 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (!(t.firstHand >= 0)) at("firstHand", "firstHand is 0 or more");
   if (!(t.spikeWidth >= 1)) at("spikeWidth", "a spike keeps a block or more");
   if (!(t.batter >= 1)) at("batter", "batter is 1 or more");
+  list("behindFrom", 3);
+  if (Array.isArray(t.behindFrom) && t.behindFrom.some((n) => !Number.isInteger(n) || n < 0)) at("behindFrom", "behindFrom is a turn for each act, or 0 for never");
+  list("behindPart", 3);
+  if (Array.isArray(t.behindPart) && t.behindPart.some((n) => !(n >= 0 && n <= 1))) at("behindPart", "behindPart is the part of a blow that comes from behind, from 0 to 1, for each act");
   if (!(Number.isInteger(t.wallOffers) && t.wallOffers >= 1)) at("wallOffers", "wallOffers is a whole number, 1 or more: 1 draws a wall as any other card of its rarity");
   // The roads' switches (forks mason-blow and temper-step; types.ts CourseTuning).
   if (!["rising", "square"].includes(t.foldShape)) at("foldShape", `foldShape is "rising" or "square"`);
