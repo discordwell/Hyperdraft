@@ -30,11 +30,11 @@ import { Fight, fightKeys, sceneOf } from "./later.tsx";
 import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
-import { useHerReady, useHuntReady } from "./ready.ts";
+import { useHuntReady } from "./ready.ts";
 import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
 import { Reward } from "./reward.tsx";
-import { NarrowSlope, SCROLL_BAR, Slope } from "./slope.tsx";
+import { type Ahead, NarrowSlope, SCROLL_BAR, Slope, useSlopeReady } from "./slope.tsx";
 import { footTaken } from "./stays.tsx";
 import { Treasure, Unknown, isWide } from "./stops.tsx";
 import { Title } from "./title.tsx";
@@ -177,6 +177,14 @@ function leaves(m: Model): boolean {
   return now.view !== next.view || (now.view === "service" && next.view === "service" && now.service !== next.service);
 }
 
+/** The slope she goes back to from the stop whose page this is. */
+export function slopeAhead({ model: m, box }: Pick<Props, "model" | "box">): Ahead | null {
+  const o = pageObs(m), map = layerOf(m).map;
+  if (o === null || map === undefined) return null;
+  const { w, h } = bodyOf(DRESS, box, o), heals = o.screen.view === "board" ? o.screen.restHeals : 0;
+  return { map, act: o.run.act, foot: o.foot, rect: { x: 0, y: 0, w, h }, level: levelOf(m.shell.settings.motion), losts: heals > 0 ? [lostNow(m), lostNow(m, heals)] : [lostNow(m)] };
+}
+
 /**
  * A stop's page goes as it stood. What may be done by then is the next page's: with no place of its own here, each of the
  * ways on would get a button in the foot (stops.tsx `othersOf`) while the page turns.
@@ -184,9 +192,7 @@ function leaves(m: Model): boolean {
 const stop = (V: (p: Props) => ReactNode) =>
   function Stop(p: Props) {
     const stood = useRef(p.model.legal);
-    const o = pageObs(p.model);
-    const heals = o?.screen.view === "board" ? o.screen.restHeals : 0;
-    useHerReady(o?.run.act, heals > 0 ? [lostNow(p.model), lostNow(p.model, heals)] : [lostNow(p.model)]);
+    useSlopeReady(slopeAhead(p));
     if (leaves(p.model)) return <V {...p} model={{ ...p.model, legal: stood.current }} />;
     stood.current = p.model.legal;
     return <V {...p} />;
