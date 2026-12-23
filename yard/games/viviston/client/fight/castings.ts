@@ -71,7 +71,7 @@ function make({ pts, holes = [], body = "plate", bevel = 3, keen, ground = 7, wo
       // A ground side is bright steel as far as the stone went, and at its very edge a line of light. Any other has lost its paint where it was knocked.
       const tilt = isKeen ? 0.62 : body === "plate" ? 0.86 * (1 - smooth(0.72, 1, d)) : 0.5 * (1 - d); tx = tx * (1 - tilt) + ox * tilt; ty = ty * (1 - tilt) + oy * tilt;
       const l = (r + 2 * e + b) / 4, bright = isKeen ? Math.min(226, 78 + 0.92 * l) * (0.95 + 0.08 * fine) : 118 + 0.5 * l, bare = isKeen ? 0.9 * (1 - smooth(0.9, 1, d)) : 0.8 * (1 - 0.6 * d) * smooth(0.5, 0.66, spots * 0.65 + fine * 0.35) * (bolted ? 1 : 0.4); r += (bright - r) * bare; e += (bright + 1 - e) * bare; b += (bright + 3 - b) * bare;
-      if (isKeen) { const lip = 0.95 * clamp(1.5 - away), step = 1 - 0.55 * smooth(0.8, 0.95, d); r = (r + (246 - r) * lip) * step; e = (e + (247 - e) * lip) * step; b = (b + (246 - b) * lip) * step; }
+      if (isKeen) { const lip = 0.97 * clamp((2.1 - away) / 0.8), step = 1 - 0.55 * smooth(0.8, 0.95, d); r = (r + (246 - r) * lip) * step; e = (e + (247 - e) * lip) * step; b = (b + (246 - b) * lip) * step; }
     } else {
       // Dirt lies in the corner behind the edge and in the seams. A line runs round a plate; where a seam meets it, a bolt on either side holds the ends down.
       let dirt = 0.42 * Math.exp((bevel - away) / 1.3) + 0.72 * (1 - smooth(0.25, 0.85, Math.abs(gap))) + 0.3 * Math.exp(-Math.abs(gap) / 2.2) * grime; if (body === "plate" && !length && !bolted && !spins && big > 12) dirt += 0.5 * (1 - smooth(0.2, 0.75, Math.abs(away - bevel - INSET)));
@@ -83,7 +83,7 @@ function make({ pts, holes = [], body = "plate", bevel = 3, keen, ground = 7, wo
       const left1 = 1 - Math.min(0.85, dirt); r *= left1; e *= left1; b *= left1;
     }
     if (steel > 0) { r += (232 - r) * steel * 0.85; e += (234 - e) * steel * 0.85; b += (235 - b) * steel * 0.85; }
-    skin.set([r, e, b, whole[o * 4 + 3] as number], o * 4); faces.set([tx, ty], o * 2); rims.set([isKeen ? 99 : away, isKeen ? 0.5 * Math.min(1, away * 0.6) : 1 - 0.6 * steel], o * 2);
+    skin.set([r, e, b, whole[o * 4 + 3] as number], o * 4); faces.set([tx, ty], o * 2); rims.set([isKeen ? 99 : away, isKeen ? 0.5 * smooth(1.2, 3, away) : 1 - 0.6 * steel], o * 2);
   }
   return { w, h, k, x: left, y: top, skin, faces, rims, dark, lit: new Map() };
 }

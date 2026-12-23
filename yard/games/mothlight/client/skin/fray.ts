@@ -7,9 +7,12 @@ import { blowOf, foeBlow } from "./blows.ts";
 import { HORIZON } from "./night.ts";
 import type { Pen } from "./pen.ts";
 import { tint } from "./pen.ts";
+import { struckOf } from "./light.ts";
+import { TORN_MS } from "./quake.ts";
 import type { Own } from "./rares.ts";
 import { OWNS } from "./rares.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
+import { SKIN } from "./silk.ts";
 import type { Cut, Gift, Look } from "./strikes.ts";
 import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, rnd, smoke, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
 
@@ -28,7 +31,7 @@ type Act = {
   /** What it does for Pip is drawn already, so the Block it raises adds nothing of its own. */
   readonly gave: boolean;
 };
-type Live = { readonly t0: number; readonly t1: number; readonly who: FigureId; readonly to: FigureId; readonly last: FigureId | null; readonly blow: Act["blow"]; readonly k: number; readonly amount: number; readonly act: number; readonly draw: (c: Cut, ms: number) => void };
+type Live = { readonly t0: number; readonly t1: number; readonly who: FigureId; readonly to: FigureId; readonly last: FigureId | null; readonly blow: Act["blow"]; readonly k: number; readonly amount: number; readonly act: number; /** It lands on the silk before Pip, which holds it. */ readonly silk: boolean; readonly draw: (c: Cut, ms: number) => void };
 
 const NONE: Act["blow"] = { power: 0.4, marks: new Set(), plan: "glow" };
 const IDLE: Act = { who: HERO, look: fallen, blow: NONE, at: [], act: 1, left: 0, k: 0, last: null, gave: false };
@@ -119,11 +122,11 @@ export function makeFray() {
   const stood = new Map<FigureId, Spot>();
   const planked = (who: FigureId): boolean => stood.get(who)?.art === PLANKED;
 
-  const add = (a: Act | null, t: number, ms: number, to: FigureId, draw: Live["draw"], amount = 0) =>
-    live.push({ t0: t, t1: t + ms, who: a?.who ?? HERO, to, last: a?.last ?? null, blow: a?.blow ?? NONE, k: a?.k ?? 0, amount, act: a?.act ?? 1, draw });
+  const add = (a: Act | null, t: number, ms: number, to: FigureId, draw: Live["draw"], amount = 0, silk = false) =>
+    live.push({ t0: t, t1: t + ms, who: a?.who ?? HERO, to, last: a?.last ?? null, blow: a?.blow ?? NONE, k: a?.k ?? 0, amount, act: a?.act ?? 1, silk, draw });
   /** `gift` at `t`; one still picture of it with motion off. */
-  const show = (still: boolean, a: Act | null, t: number, ms: number, to: FigureId, draw: Live["draw"], amount = 0) =>
-    still ? add(a, t, STILL.ms, to, (c) => draw(c, STILL.at), amount) : add(a, t, ms, to, draw, amount);
+  const show = (still: boolean, a: Act | null, t: number, ms: number, to: FigureId, draw: Live["draw"], amount = 0, silk = false) =>
+    still ? add(a, t, STILL.ms, to, (c) => draw(c, STILL.at), amount, silk) : add(a, t, ms, to, draw, amount, silk);
   const come = (a: Act, t: number, ms: number, to: FigureId, still: boolean) => {
     if (!still && a.look.come !== undefined && ms > 0) add(a, t, ms, to, (c, x) => a.look.come!(c, clamp(x / ms)));
   };
@@ -165,7 +168,8 @@ export function makeFray() {
     show(still, a, t + late, look.lasts ?? 760, HERO, look.land);
   }
 
-  function hit(b: Extract<Beat, { beat: "hit" }>, t: number, dur: number, still: boolean) {
+  /** `torn`: it tears Pip's silk first, and is on Pip a moment after. */
+  function hit(b: Extract<Beat, { beat: "hit" }>, t: number, dur: number, still: boolean, torn: boolean) {
     let a: Act | undefined;
     for (let i = acts.length - 1; i >= 0 && a === undefined; i--) if (acts[i]!.left > 0 && (acts[i]!.who === HERO) === (b.who !== HERO)) a = acts[i];
     if (a === undefined) {
@@ -173,11 +177,12 @@ export function makeFray() {
       return;
     }
     const { land } = a.look, way = b.who === HERO ? -1 : 1;
-    show(still, a, t, a.look.lasts ?? LAND_MS, b.who, (c, ms) => {
+    show(still, a, torn && !still ? t + TORN_MS : t, a.look.lasts ?? LAND_MS, b.who, (c, ms) => {
       land(c, ms);
       if (!still && c.power > 0.6) c.sky.knock += 0.05 * way * c.power * fade(ms / 260) * Math.cos(ms * 0.07);
-    }, b.amount);
-    if (b.blocked) show(still, a, t, planked(b.who) ? 760 : 360, b.who, planked(b.who) ? splintered : guarded, b.amount);
+    }, b.amount, b.blocked && b.who === HERO);
+    // Pip's own is silk, which answers for itself (silk.ts).
+    if (b.blocked && b.who !== HERO) show(still, a, t, planked(b.who) ? 760 : 360, b.who, planked(b.who) ? splintered : guarded, b.amount);
     a.k++;
     a.left--;
     a.last = b.who;
@@ -202,7 +207,7 @@ export function makeFray() {
       }
       for (const b of beats) {
         const a = acts.at(-1) ?? null;
-        if (b.beat === "hit") hit(b, t, dur, still);
+        if (b.beat === "hit") hit(b, t, dur, still, b.who === HERO && beats.some((x) => x.beat === "own" && x.who === HERO && (struckOf(x.move)?.held ?? 0) > 0) && !b.blocked);
         else if (b.beat === "guard") {
           const mine = a?.who === HERO ? a : null;
           if (b.who !== HERO) show(still, { ...IDLE, who: b.who, act: a?.act ?? 1 }, t, 620, b.who, planked(b.who) ? nailedOn : foeLooks.brace.land, b.amount);
@@ -228,7 +233,7 @@ export function makeFray() {
         if (to === undefined || who === undefined) continue;
         const [dx, dy] = FROM[who.art] ?? [0, 0];
         const c: Cut = {
-          pen, sky, spots, pip, to, last: x.last === null ? null : stood.get(x.last) ?? null, from: x.who === HERO ? [spots.lamp.x, spots.lamp.y] : [who.x + dx * who.size, who.y + dy * who.size],
+          pen, sky, spots, pip, to: x.silk ? { ...to, x: to.x + SKIN * to.size, size: 0.7 * to.size } : to, last: x.last === null ? null : stood.get(x.last) ?? null, from: x.who === HERO ? [spots.lamp.x, spots.lamp.y] : [who.x + dx * who.size, who.y + dy * who.size],
           power: x.blow.power, k: x.k, amount: x.amount, marks: x.blow.marks, act: x.act,
         };
         x.draw(c, t - x.t0);
