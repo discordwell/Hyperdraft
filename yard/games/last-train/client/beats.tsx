@@ -517,6 +517,9 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       const struck: Beat = { beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null };
       return card === undefined ? [struck] : [struck, ...(e.ev === "uncouple" ? [] : [torn(n)]), { beat: "card", uid: card, from: ZONE.car(n), to: e.ev === "uncouple" ? ZONE.hand : ZONE.discard }, heard("card.slide")];
     }
+    // It takes the blow and stands: struck as one that goes, with what it took over it.
+    case "worn":
+      return n === null || e.n === 0 ? [] : [{ beat: "hit", who: FIG.car(n), amount: e.n, blocked: false, by: null }];
     case "hook":
       return n === null ? [] : [{ beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null }, { beat: "scenery", cue: "hooked", who: FIG.car(n), ...(hook === null ? {} : { n: hook }), ms: HOOKED_MS }];
     case "drag":

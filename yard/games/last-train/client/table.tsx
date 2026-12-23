@@ -363,7 +363,7 @@ const DRAG_RULE = "That many of your back carriages sit out every pass until you
 const CAR_HIT_RULE = rulesAt(trainTuning(game)).find((r) => r.id === "train.car-hit")?.text ?? "";
 
 /** One part of an intent as a chip, with its own words: the move's name and what this part does, never the others'. */
-function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: Holds | null = HANGMANS, beaten = ""): IntentChip {
+function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: Holds | null = HANGMANS, takes: Taking = AS_SAID): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -394,7 +394,7 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
-      return { glyph: foeSign(p.ev)?.glyph ?? "act", n: signNumber(p.ev, p.n), times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : `${said(trainLine(p.ev, p.n, p.text, holds))}${isTakes(p.ev) ? beaten : ""}` };
+      return { glyph: foeSign(p.ev)?.glyph ?? "act", n: signNumber(p.ev, p.n), times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : `${said(trainLine(p.ev, p.n, p.text, holds))}${isTakes(p.ev) ? takes.says : ""}`, ...(isTakes(p.ev) && takes.n !== null ? { n: takes.n } : {}) };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
@@ -411,15 +411,28 @@ export function townWork(turn: TurnAhead | null, uid: number): number | null | u
   return turn!.arrives.find((x) => foeRole(x.key) === "model")?.came;
 }
 
+/** What becomes of a carriage a foe means to take, where the turn does not go by the move's own words: a sentence more, and the damage a carriage that stands takes of it. */
+type Taking = { readonly says: string; readonly n: number | null };
+const AS_SAID: Taking = { says: "", n: null };
+
 /**
- * What a foe that takes a carriage is told of a turn in which another has taken it first: it takes none. Regression (a
- * player's run on Hard, 2026-12-23): two Sawyers each said they destroy the back carriage, and one carriage went.
+ * A foe that takes a carriage takes none where another has taken it first, or where the carriage stands. Regressions (a
+ * player's run on Hard, 2026-12-23): two Sawyers each said they destroy the back carriage, and one carriage went; (a look
+ * at the Devil, the same day): he said he destroys the carriage he stands on, a Cowlossus, for eleven turns.
  */
-function beatenLine(turn: TurnAhead | null, uid: number): string {
+function takingOf(turn: TurnAhead | null, uid: number): Taking {
   const i = turn?.acts.findIndex((a) => a.foe === uid) ?? -1;
-  if (i < 0 || turn!.acts[i]!.takes !== null) return "";
+  if (i < 0 || turn!.acts[i]!.takes !== null) return AS_SAID;
+  const { wears } = turn!.acts[i]!;
+  if (wears !== null) return wears.n === 0 ? { says: ` Carriage ${wears.flatcar} can't be destroyed now.`, n: null } : { says: ` Carriage ${wears.flatcar} takes ${wears.n} damage of it and isn't destroyed yet.`, n: wears.n };
   const first = turn!.acts.slice(0, i).find((a) => a.takes !== null);
-  return first === undefined ? "" : ` Another foe takes carriage ${first.takes} first, so it takes none.`;
+  return first === undefined ? AS_SAID : { says: ` Another foe takes carriage ${first.takes} first, so it takes none.`, n: null };
+}
+
+/** Who comes in the place of a foe that falls this turn (`FoeData.then`), as the turn has it; null for one that falls for good, and for one that stands. */
+export function becomes(turn: TurnAhead | null, uid: number, kind: string): TurnAhead["arrives"][number] | null {
+  const then = (foeTable[kind]?.mech?.[TRAIN] as FoeData | undefined)?.then;
+  return then === undefined || turn?.foes[String(uid)]?.falls == null ? null : (turn.arrives.find((x) => x.key === then.foe) ?? null);
 }
 
 /**
@@ -436,10 +449,10 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, model:
  * foe that falls before it acts does none of it, and the core gives its parts as 0: its chips show what the move was
  * and no number. Regression (a player's look, 2026-12-22): the struck-out move read "0" and "0".
  */
-export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town?: number | null, beaten = ""): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town?: number | null, takes: Taking = AS_SAID): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town) : [chipOf(p, i, drags, holds, beaten)]));
+  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town) : [chipOf(p, i, drags, holds, takes)]));
   return { chips: i.nothing === "falls" ? chips.map((c) => ({ ...c, n: null, times: 1, tip: `${i.text}. It falls before it can act.` })) : chips, unread: false };
 }
 
@@ -481,7 +494,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const uid = e.uid as unknown as number;
   const after = foeAfter(turn, uid, e.hp);
   const def = game.content.enemies[e.enemy]!;
-  const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid), beatenLine(turn, uid));
+  const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid), takingOf(turn, uid));
   const intent = shown !== null && e.justIn ? { ...shown, chips: shown.chips.map((c) => ({ ...c, tip: `Next turn. ${c.tip}` })) } : shown;
   return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, def, undefined, false, hidden ? undefined : e.intent?.action)}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
 }
