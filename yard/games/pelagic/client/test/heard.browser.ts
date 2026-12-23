@@ -130,133 +130,137 @@ await page.waitForFunction(() => "__yard" in window, null, { timeout: 120_000 })
 await page.evaluate(() => (window as unknown as Win).__yard.ready());
 await page.waitForTimeout(1500);
 
-// ---- from the title to the first END TURN ----------------------------------------------------------------------------
-await page.mouse.move(300, 200);
-await click("SETTINGS", control("settings"), 700);
-await click("the drawer's cross", control("drawer-close"), 700);
-await click("NEW RUN", control("new-run"), 700);
-await over("HARD", '[data-setting="difficulty-hard"]');
-await over("REGULAR", '[data-setting="difficulty-regular"]');
-await click("START", control("start"), 1500);
-for (const n of [1, 2, 3]) await click(`CONTINUE, picture ${n}`, control("intro-continue"), 1300);
-await see("slope");
-await click("THE GANG", control("gang"), 700);
-await click("the drawer's cross", control("drawer-close"), 600);
-await over("a stop far off", control("plot-4a"));
-await click("a stop, a hunt", '[data-action-key="travel:1a"]', 1200);
-await still(page);
-await page.waitForTimeout(600);
-await see("hunt");
-const hand = await page.evaluate(() => [...document.querySelectorAll('[data-card-uid][data-card-zone="hand"]')].map((e) => ({ uid: e.getAttribute("data-card-uid")!, what: (e.textContent ?? "").slice(0, 18) })));
-for (const c of hand) await over(`card ${c.what}`, cardAt(c.uid));
-const source = hand.find((c) => c.what.includes("Source"))!;
-await click(`card ${source.what}, taken up`, cardAt(source.uid));
-await over("the water with it in hand", { x: 1150, y: 430 });
-await over("END TURN with it in hand", control("end-turn"));
-await click(`card ${source.what}, put back`, cardAt(source.uid));
-await click("UNDO, with nothing to undo", control("undo"));
-const water: Point = { x: 760, y: 420 };
-await drag(`card ${source.what}`, cardAt(source.uid), { x: 300, y: 900 });
-await drag(`card ${source.what}`, cardAt(source.uid), water, 1400);
-await still(page);
-await click("UNDO", control("undo"), 900);
-await drag(`card ${source.what}`, cardAt(source.uid), water, 1400);
-await still(page);
-await see("laid");
-await click("MATH", control("math"));
-await click("END TURN", control("end-turn"), 3500);
-await still(page);
-await page.waitForTimeout(800);
-await see("turn-2");
-
-// ---- a hunt won, its reward, the slope --------------------------------------------------------------------------------
-const manifest = readManifest("pelagic");
-const { engine } = (await loadClientWith<Record<string, never>>(manifest, join(import.meta.dirname, "loose.ts"))).client as unknown as GameClient<Shape>;
-const pack = await loadGame(gameRefOf(manifest));
-const player = enginePlayer(engine, pack, makeBot(pack, { bot: "greedy" }));
-let s = (await page.evaluate(() => (window as unknown as Win).__yard.frames().find((f) => f.id === "encounter-a1_first_threads")!.save)) as PgState;
-let last: { readonly s: PgState; readonly key: string } | null = null;
-for (let n = 0; n < 200 && last === null; n++)
-  for (const key of player.next(s)) {
-    const r = engine.step(s, key);
-    if (!r.ok) throw new Error(`${key} was refused`);
-    if (engine.observe(r.state).screen.view === "reward") {
-      last = { s, key };
-      break;
-    }
-    s = r.state;
-  }
-if (last === null) fault("the player won no hunt");
-else {
-  await page.evaluate((x: unknown) => (window as unknown as Win).__yard.loadSave(x), last.s as unknown);
-  await still(page);
-  await page.waitForTimeout(500);
-  await mark(`the turn that wins: ${last.key.replace(/:.*/, "")}`, true);
-  await perform(page, last.key);
-  await still(page, 60_000);
-  await page.waitForTimeout(1500);
-  await see("reward");
-  const cards = await page.locator('[data-action-key^="takeCard"]').count();
-  for (let i = 0; i < cards; i++) await over(`card ${i + 1} of the reward`, '[data-action-key^="takeCard"]', i);
-  await press("the reward's card", 1500);
-  await still(page);
-  await page.waitForTimeout(1200);
-  await see("after");
-}
-
-// ---- the other things her hand does -------------------------------------------------------------------------------------
-if (o.more) {
-  const open = async (frame: string): Promise<void> => {
-    await mark(`(${frame})`, false);
-    await page.mouse.move(8, 500);
-    await page.evaluate(async (id) => {
-      const y = (window as unknown as Win).__yard;
-      const f = y.frames().find((x) => x.id === id)!;
-      await y.loadSave(f.save);
-      await y.place(f.tags);
-    }, frame);
-    await still(page);
-    await page.waitForTimeout(900);
-  };
-  await open("fight-followers");
-  const fish = '[data-control^="follower:"]';
-  const at = await pointOf(fish);
-  await click("a fish, taken up", fish, 600);
-  await see("fish");
-  const place = await page.evaluate(() => [...document.querySelectorAll('[data-action-key^="order:"]')].map((e) => e.getAttribute("data-action-key")!));
-  console.log("its places:", place.join(" "));
-  await click("a place for it", `[data-action-key="${place.at(-1)!}"]`, 700);
-  await click("UNDO", control("undo"), 700);
-  await over("the fish again", fish);
-  await mark("take up the fish", true);
-  await page.mouse.down();
-  await page.mouse.move(at.x + 420, at.y - 60, { steps: 18 });
-  await page.waitForTimeout(150);
-  await mark("let go of the fish", true);
-  await page.mouse.up();
-  await page.waitForTimeout(900);
-  await click("the pile", control("pile-unseen"), 700);
+async function walk(): Promise<void> {
+  // ---- from the title to the first END TURN ----------------------------------------------------------------------------
+  await page.mouse.move(300, 200);
+  await click("SETTINGS", control("settings"), 700);
   await click("the drawer's cross", control("drawer-close"), 700);
-  await click("RULES", control("rules"), 1200);
-  await click("the rules' cross", "[data-wiki-close]", 700);
-  await open("shop");
-  await click("a card bought", '[data-action-key^="buyCard:"]:not(:disabled)', 1200);
-  await open("shop-removal");
-  await click("BACK", control("back"), 700);
-  await click("the cleaners", control("removal"), 900);
-  await click("a card practised", '[data-action-key^="mech:fall:practice:"]', 1500);
-  await click("LEAVE", '[data-action-key="leaveFence"]', 1500);
-  await open("rest");
-  await click("REST", '[data-action-key="offDuty:rest"]', 2200);
-  await open("treasure");
-  await click("a keepsake", '[data-action-key^="takeRelic:"]', 1800);
-  await open("unknown");
-  await click("a way", '[data-action-key^="mech:fall:way:"]', 1800);
-  await open("scene-2");
-  await click("CONTINUE", control("scene-continue"), 1500);
-  await open("ending-won");
-  await click("TITLE", control("to-title"), 1500);
+  await click("NEW RUN", control("new-run"), 700);
+  await over("HARD", '[data-setting="difficulty-hard"]');
+  await over("REGULAR", '[data-setting="difficulty-regular"]');
+  await click("START", control("start"), 1500);
+  for (const n of [1, 2, 3]) await click(`CONTINUE, picture ${n}`, control("intro-continue"), 1300);
+  await see("slope");
+  await click("THE GANG", control("gang"), 700);
+  await click("the drawer's cross", control("drawer-close"), 600);
+  await over("a stop far off", control("plot-4a"));
+  await click("a stop, a hunt", '[data-action-key="travel:1a"]', 1200);
+  await still(page);
+  await page.waitForTimeout(600);
+  await see("hunt");
+  const hand = await page.evaluate(() => [...document.querySelectorAll('[data-card-uid][data-card-zone="hand"]')].map((e) => ({ uid: e.getAttribute("data-card-uid")!, what: (e.textContent ?? "").slice(0, 18) })));
+  for (const c of hand) await over(`card ${c.what}`, cardAt(c.uid));
+  const source = hand.find((c) => c.what.includes("Source"))!;
+  await click(`card ${source.what}, taken up`, cardAt(source.uid));
+  await over("the water with it in hand", { x: 1150, y: 430 });
+  await over("END TURN with it in hand", control("end-turn"));
+  await click(`card ${source.what}, put back`, cardAt(source.uid));
+  await click("UNDO, with nothing to undo", control("undo"));
+  const water: Point = { x: 760, y: 420 };
+  await drag(`card ${source.what}`, cardAt(source.uid), { x: 300, y: 900 });
+  await drag(`card ${source.what}`, cardAt(source.uid), water, 1400);
+  await still(page);
+  await click("UNDO", control("undo"), 900);
+  await drag(`card ${source.what}`, cardAt(source.uid), water, 1400);
+  await still(page);
+  await see("laid");
+  await click("MATH", control("math"));
+  await click("END TURN", control("end-turn"), 3500);
+  await still(page);
+  await page.waitForTimeout(800);
+  await see("turn-2");
+
+  // ---- a hunt won, its reward, the slope --------------------------------------------------------------------------------
+  const manifest = readManifest("pelagic");
+  const { engine } = (await loadClientWith<Record<string, never>>(manifest, join(import.meta.dirname, "loose.ts"))).client as unknown as GameClient<Shape>;
+  const pack = await loadGame(gameRefOf(manifest));
+  const player = enginePlayer(engine, pack, makeBot(pack, { bot: "greedy" }));
+  let s = (await page.evaluate(() => (window as unknown as Win).__yard.frames().find((f) => f.id === "encounter-a1_first_threads")!.save)) as PgState;
+  let last: { readonly s: PgState; readonly key: string } | null = null;
+  for (let n = 0; n < 200 && last === null; n++)
+    for (const key of player.next(s)) {
+      const r = engine.step(s, key);
+      if (!r.ok) throw new Error(`${key} was refused`);
+      if (engine.observe(r.state).screen.view === "reward") {
+        last = { s, key };
+        break;
+      }
+      s = r.state;
+    }
+  if (last === null) fault("the player won no hunt");
+  else {
+    await page.evaluate((x: unknown) => (window as unknown as Win).__yard.loadSave(x), last.s as unknown);
+    await still(page);
+    await page.waitForTimeout(500);
+    await mark(`the turn that wins: ${last.key.replace(/:.*/, "")}`, true);
+    await perform(page, last.key);
+    await still(page, 60_000);
+    await page.waitForTimeout(1500);
+    await see("reward");
+    const cards = await page.locator('[data-action-key^="takeCard"]').count();
+    for (let i = 0; i < cards; i++) await over(`card ${i + 1} of the reward`, '[data-action-key^="takeCard"]', i);
+    await press("the reward's card", 1500);
+    await still(page);
+    await page.waitForTimeout(1200);
+    await see("after");
+  }
+
+  // ---- the other things her hand does -------------------------------------------------------------------------------------
+  if (o.more) {
+    const open = async (frame: string): Promise<void> => {
+      await mark(`(${frame})`, false);
+      await page.mouse.move(8, 500);
+      await page.evaluate(async (id) => {
+        const y = (window as unknown as Win).__yard;
+        const f = y.frames().find((x) => x.id === id)!;
+        await y.loadSave(f.save);
+        await y.place(f.tags);
+      }, frame);
+      await still(page);
+      await page.waitForTimeout(900);
+    };
+    await open("fight-followers");
+    const fish = '[data-control^="follower:"]';
+    const at = await pointOf(fish);
+    await click("a fish, taken up", fish, 600);
+    await see("fish");
+    const place = (await page.locator('[data-action-key^="order:"]').last().boundingBox())!;
+    await over("a place for it, the fish in hand", { x: place.x + place.width / 2, y: place.y + place.height / 2 });
+    await press("a place for it", 700);
+    await click("UNDO", control("undo"), 700);
+    await over("the fish again", fish);
+    await mark("take up the fish", true);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 420, at.y - 60, { steps: 18 });
+    await page.waitForTimeout(150);
+    await mark("let go of the fish", true);
+    await page.mouse.up();
+    await page.waitForTimeout(900);
+    await click("the pile", control("pile-unseen"), 700);
+    await click("the drawer's cross", control("drawer-close"), 700);
+    await click("RULES", control("rules"), 1200);
+    await click("the rules' cross", "[data-wiki-close]", 700);
+    await open("shop");
+    await click("a card bought", '[data-action-key^="buyCard:"]:not(:disabled)', 1200);
+    await open("shop-removal");
+    await click("BACK", control("back"), 700);
+    await click("the cleaners", control("removal"), 900);
+    await click("a card practised", '[data-action-key^="mech:fall:practice:"]', 1500);
+    await click("LEAVE", '[data-action-key="leaveFence"]', 1500);
+    await open("rest");
+    await click("REST", '[data-action-key="offDuty:rest"]', 2200);
+    await open("treasure");
+    await click("a keepsake", '[data-action-key^="takeRelic:"]', 1800);
+    await open("unknown");
+    await click("a way", '[data-action-key^="mech:fall:way:"]', 1800);
+    await open("scene-2");
+    await click("CONTINUE", control("scene-continue"), 1500);
+    await open("ending-won");
+    await click("TITLE", control("to-title"), 1500);
+  }
 }
+// What was heard before a step that fails is still told.
+await walk().catch((e: Error) => fault("the walk stops:", e.message));
 
 // ---- what was heard ----------------------------------------------------------------------------------------------------
 const { heard, clicks, errors } = await page.evaluate(() => ({ heard: (window as unknown as Win).__heard, clicks: (window as unknown as Win).__clicks, errors: (window as unknown as Win).__yard.audio?.()?.errors ?? [] }));
