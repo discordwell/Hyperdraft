@@ -63,11 +63,6 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
   const k = e.key;
   const digit = /^[1-9]$/.test(k) ? Number(k) : null;
   switch (snap.screen) {
-    case "room9":
-      // A key held over from the last turn begins nothing: Esc alone moves on, to the statement.
-      if (k !== "Escape") return false;
-      store.dismissRoom9();
-      return true;
     case "board": {
       // SPEC §6.14: WALK THE BEAT is Enter. Regression (2026-12-03, VERIFY-client defect 14): Enter did nothing.
       const walk = keyOf(obs, "walkBeat");
