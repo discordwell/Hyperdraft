@@ -41,13 +41,15 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
 
-/** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them. */
+/** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them; and each foe's head, for a sign (`sign/trooper`). */
 const CUT_OUT: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]),
+  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person,sign}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]),
 );
 export const CUT_OUTS: readonly string[] = Object.keys(CUT_OUT).sort();
 /** A foe cut out, by the figure he is. */
 export const cutOut = (foe: string): string => `foe/${finalIdOf(foe) ?? foe}`;
+/** His head alone, for where he stands small beside a number. */
+export const signOf = (foe: string): string => `sign/${finalIdOf(foe) ?? foe}`;
 
 /** The finals this client names, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();

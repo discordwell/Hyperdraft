@@ -42,7 +42,6 @@ import client from "../index.tsx";
 import { landingAt, landings } from "../line.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, DROP, END, VALUE } from "../shape.tsx";
-import { whoseBody } from "../bodies.ts";
 import { SPANS } from "../spans.ts";
 import { REACHES } from "../reaches.ts";
 import { figureId } from "../standins.tsx";
@@ -103,8 +102,8 @@ const troopers = (deck: readonly CardKey[] = STARTER): GameState => fightOf(figh
 /** Each foe's drawing as the stage stands it: its left and right edge, by its span about its feet. */
 function drawnBoxes(l: ReturnType<typeof layoutOf>, foes: readonly { readonly enemy: string }[]): { readonly lo: number; readonly hi: number }[] {
   return l.foes.map((f, i) => {
-    // Its measured drawing (spans.ts), or what its body out of a file takes (bodies.ts, reaches.ts), read here past the layout's own reading of it.
-    const art = look.figureArt(foes[i]!.enemy), s = whoseBody(art)?.reach ?? REACHES[figureId(art) ?? ""] ?? SPANS[figureId(art) ?? ""]!;
+    // What its body out of a file takes (reaches.ts) or its drawing (spans.ts), as measured: not the ground a layout gives it (bodies.ts `reach`), which a neighbour may stand on where nobody is.
+    const art = look.figureArt(foes[i]!.enemy), s = REACHES[figureId(art) ?? ""] ?? SPANS[figureId(art) ?? ""]!;
     return { lo: f.feet.x - s.left * f.height, hi: f.feet.x + s.right * f.height };
   });
 }
