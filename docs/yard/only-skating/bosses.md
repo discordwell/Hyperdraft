@@ -87,8 +87,8 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
   other.
 - **Why** (for `story/reasons.md`): a man who can't get his pay out of her takes it out of the box it was promised from,
   and whoever has been paid goes home, because pay is all he stayed for.
-- **There:** the Wagon, 430 health, then the 270; Troopers of 18. On Regular 280 and 175; Troopers of 12 who hit for 1;
-  the cannon at 5, 8 and 11; and a plate is 70, so that a new player's little Block is worth a landing.
+- **There:** the Wagon, 430 health, then the 270; Troopers of 18. On Regular 280 and 176; Troopers of 12 who hit for 1;
+  the cannon at 4, 6 and 8; and a plate is 70, so that a new player's little Block is worth a landing.
 - **It asks a small deck** to stand there. One Brace stops both men, and that is 80 off the Wagon, a landing it hasn't
   got. So riding on with Block up pays, while the line grows and the hits for riding double.
 - **It asks a big deck** whether to go through the men, who eat 18 each, or to let them work and keep the line another
@@ -266,7 +266,8 @@ Built on 2026-12-23: his row is in `mechanics/line/spots-hard.ts`, he and his si
 - **It grows:** a sign a turn, and his No, 4 harder each time he says it.
 - **Why:** he can't lie down while there is a sign up. Somebody might skate.
 - **There:** Old No, 155 health; signs of 20. He starts with the small one: Mind the Post, 9 and a little Block; then No, 16; then
-  No, No, No, 6 three times. On Regular 87, signs of 13, and a trick costs 2.
+  No, No, No, 6 three times. On Regular 100, signs of 13, his blows
+  half as hard, and a trick costs 2.
 - **It asks a small deck** which one first: the sign that costs it 4 a trick, or him, who gets up again.
 - **It asks a big deck** to pay: the more it does of one thing, the more of what it does is struck out.
 - **A turn-1 kill:** 175 through the one sign and him.
