@@ -43,6 +43,8 @@ export function road(toy) {
     const rank = (c) => Object.keys(NEAREST).indexOf(T.cards[plain(c)]?.[1] ?? 'plain'), his = die.shuffle([...new Set(captain(id).deck)].filter((c) => isCard(c) && rank(c) > 0)), first = (crew ? his : his.sort((a, b) => rank(b) - rank(a))).filter((c, i) => his.findIndex((q) => plain(q) === plain(c)) === i).slice(0, n), kinds = [...new Set(captain(id).deck.map((c) => T.cards[plain(c)]?.[0]).filter((k) => k !== undefined))]
     return { cards: cards([...first.map((c) => () => c), ...Array.from({ length: n - first.length }, () => (had) => draw(s, die, kinds, odds, { had }) ?? draw(s, die, every, odds, { had }))]), part: partOf(s, id), crew: Math.min(s.of - s.hull, s.hard === 'hard' ? crew ?? 0 : crew ? REGULAR.crew : 0) }
   }
+  /** One thing of all he leaves, or, with `both` in the table, one of his cards and besides that his part or his crew. */
+  const laid = (one, { both }) => (both ? { offer: one.cards, ...((one.part || one.crew > 0) && { one: { ...one, cards: [] } }) } : { one })
   /** The part he can leave, and the one that stands beside him on the map: the first of his that she has not. */
   const partOf = (s, id) => captain(id).parts.find((p) => PARTS[p] && !s.parts.includes(p)) ?? null
   /** The parts that can still come: none that is hers and none that is for a later act. One that a captain ahead of her has, or a wreck, comes only when nothing else is left. */
@@ -227,7 +229,7 @@ export function road(toy) {
       if (s.act === ACTS.length - 1) { s.place = 'end'; s.end = 'won'; return }
       s.act++; s.at = 0; s.way = []; s.ordered = null; mend(s, Math.ceil((s.of - s.hull) * END.mends)); s.chart = null; lays(s)
     } else if (kind === 'fight') mend(s, s.hard === 'hard' ? pays.mended : REGULAR.mended)
-    const lies = !won ? {} : kind === 'fight' ? { offer: carried(s, die, trade) } : { one: leaves(s, die, id, pays) }
+    const lies = !won ? {} : kind === 'fight' ? { offer: carried(s, die, trade) } : laid(leaves(s, die, id, pays), pays)
     s.here = { won: { ...brings, mended: s.hull - left }, ...lies }; s.place = 'stop'
   }
 
