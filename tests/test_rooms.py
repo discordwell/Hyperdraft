@@ -105,7 +105,7 @@ def test_unlock_door1_fires_effect():
     )
     card_def = CardDefinition(
         name="Effect Room", mana_cost="{1}{W}",
-        characteristics=chars, text="Door A test", setup_interceptors=setup,
+        characteristics=chars, text="Door A {1}{W}: When you unlock this door, gain 3 life.\n//\nDoor B {2}{W}", setup_interceptors=setup,
     )
     room = _spawn_room(game, p1, card_def)
 
@@ -148,7 +148,7 @@ def test_door2_activated_ability_unlocks_and_fires_effect():
         )
         card_def = CardDefinition(
             name="Door2 Room", mana_cost="{1}{W}",
-            characteristics=chars, text="...", setup_interceptors=setup,
+            characteristics=chars, text="Door A {1}{W}\n//\nDoor B {2}{W}: When you unlock this door, draw a card.", setup_interceptors=setup,
         )
         room = _spawn_room(game, p1, card_def)
         room.state.summoning_sickness = False

@@ -266,10 +266,25 @@ export class Model {
   private z = 0;
   private size = 1;
   private frame: Frame | null = null;
+  private cut: readonly [left: number, right: number, foot: number, top: number] | null = null;
 
   add(ink: string, x: number, y: number, z: number, w: number, h: number, d: number, grain: Grain = "rock", light = 0) {
     const s = this.size;
+    if (this.cut !== null) {
+      const [left, right, foot, top] = this.cut, a = Math.max(left, x+this.x), b = Math.max(foot, y+this.y);
+      [w, h] = [Math.min(right, x+this.x+w)-a, Math.min(top, y+this.y+h)-b];
+      [x, y] = [a-this.x, b-this.y];
+      if (w <= 0 || h <= 0) return;
+    }
     this.parts.push({ box: [s*x + this.x, s*y + this.y, s*z + this.z, s*w, s*h, s*d, ink, grain, light, this.parts.length], frame: this.frame });
+  }
+
+  /** Of what `build` adds, square to this lattice and at its size, only what lies in this part of it: from `left` to `right` and from `foot` to `top`, told from (`x`, `y`). */
+  within([left, right, foot, top]: readonly [number, number, number, number], [x, y]: readonly [number, number], build: () => void) {
+    const was = this.cut;
+    this.cut = [left+x, right+x, foot+y, top+y];
+    build();
+    this.cut = was;
   }
 
   /** What `build` adds, `size` times as large about the joint it stands in. */
@@ -339,6 +354,15 @@ export class Model {
    * foot: a figure in motion is stood by that point, since its picture's width and foot change with its pose.
    */
   stand(right = false, scale = 1): Standing {
+    const parts = this.standing(right,scale);
+    for (;;) {
+      const next = parts.next();
+      if (next.done) return next.value;
+    }
+  }
+
+  /** `stand`, a few of its boxes at each step, for whoever draws it between other things (stills.ts). */
+  *standing(right = false, scale = 1): Generator<void, Standing> {
     const cubes = this.solids(right,scale);
     let left = Infinity, bottom = Infinity, top = -Infinity, end = -Infinity;
     for (const s of cubes) {
@@ -365,7 +389,8 @@ export class Model {
         if (grain === "glass" && ink === INK.lamp && w*h >= 5) r.lamp(x+w/2,y+h/2,z,8);
       } else if (s.ink[1] === "glass" && s.ink[0] === INK.lamp && 4*s.half[0]*s.half[1] >= 5) r.lamp(...s.middle,8);
     }
-    for (const s of cubes) {
+    for (const [i,s] of cubes.entries()) {
+      if (i%12 === 11) yield;
       if ("box" in s) r.box(...s.box);
       else r.turned(s.middle,s.axes,s.half,...s.ink);
     }

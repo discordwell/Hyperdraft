@@ -7,6 +7,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
+import { flagsTakenUp } from "../../packages/sim/src/strongest.ts";
 import { LIMITS } from "../targets.ts";
 import type { JobChunk, Lack } from "../cmd/job.ts";
 import { fittedPolicy, jobWorkers, pairedDiff, seedBlocks, startBudget, wilson } from "./common.ts";
@@ -43,7 +44,7 @@ export function rungsOf(m: Manifest): { readonly rungs: readonly Rung[]; readonl
 /**
  * The run search over a module's acts between fights (P4's `hub` kind: each act listed is taken on two resampled
  * futures, the act's boss played on from each) and the turn search's two probes where the module grows its rows (the
- * kill probe, the loss plateau's ranking): harness unit HT-a's census player. Its beam keeps one line of each outcome
+ * kill probe, the loss plateau's ranking): harness unit HT-a's measuring player. Its beam keeps one line of each outcome
  * (`--distinct 1`; ask beast T5-search-order): with the same cards in other orders kept apart, a beam of 10 held one to
  * four different lines, and a search five times as wide beat it on 5.1% of the third game's turns, 0.5% with it. One
  * decision's work is bounded in engine steps (`--max-steps`, LIMITS `search.decision-steps`; harness unit ID): the
@@ -71,21 +72,23 @@ export function searchBeam(m: Manifest): number | null {
 }
 
 /**
- * The measuring player: the strongest player the census, the growth measure, the boss reading, the player-cause
+ * The measuring player: the strongest player the growth measure, the boss reading, the player-cause
  * reading and the fight-ends reading play by (packages/discover/bin/players.ts, checks/content/lab-result.ts). It is
  * the reference rung, else the search rung, choosing a module's act between fights by the run search and searching its
  * turns with the two probes (RUN_SEARCH). On the second game's T4 r4 build it wins 95 of 200 bare Hard runs where the
  * lane's driver wins 91 and the search rung at beam 60 wins 18 (HT-a). Where no module lists an act between fights and
  * none grows its rows, it plays every decision as its rung does. It searches at the beam the game states, else the
- * search's own.
+ * search's own. The flags a game was measured to be won more by go after that (packages/sim/players/strongest.json);
+ * `measured` false leaves them out.
  */
-export function measuringRung(m: Manifest, rungs: readonly Rung[] = rungsOf(m).rungs): Rung | null {
+export function measuringRung(m: Manifest, rungs: readonly Rung[] = rungsOf(m).rungs, measured = true): Rung | null {
   const r = rungs.find((x) => x.id === "reference") ?? rungs.find((x) => x.id === "search");
   if (r === undefined) return null;
   const beam = searchBeam(m);
   const bot = r.flags.indexOf("--bot");
-  const flags = [...r.flags.map((f, i) => (i === bot + 1 && bot >= 0 ? "p4" : f)), ...(bot < 0 ? ["--bot", "p4"] : []), ...RUN_SEARCH, ...(beam === null ? [] : ["--beam", String(beam)])];
-  return { id: r.id, what: `${r.what}, a module's act between fights chosen by rollouts${beam === null ? "" : `, at beam ${beam}`} (${flags.join(" ")})`, flags, runSeconds: r.runSeconds * 10 };
+  const taken = measured ? flagsTakenUp(join(m.root, "yard"), m.id) : [];
+  const flags = [...r.flags.map((f, i) => (i === bot + 1 && bot >= 0 ? "p4" : f)), ...(bot < 0 ? ["--bot", "p4"] : []), ...RUN_SEARCH, ...(beam === null ? [] : ["--beam", String(beam)]), ...taken];
+  return { id: r.id, what: `${r.what}, a module's act between fights chosen by rollouts${beam === null ? "" : `, at beam ${beam}`}${taken.length === 0 ? "" : ", and what the game was won more by"} (${flags.join(" ")})`, flags, runSeconds: r.runSeconds * 10 };
 }
 
 /** Seeds a chunk plays. */

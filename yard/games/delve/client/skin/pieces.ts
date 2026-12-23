@@ -5,7 +5,7 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { INK as I } from "../skin.tsx";
 import type { Piece } from "./acts.ts";
-import { LINGER, TAIL, type Actor, type Running } from "./actor.ts";
+import { SINK, TAIL, goneAt, type Actor, type Running } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { held, type Item } from "./held.ts";
 import { solid, surface } from "./paint.ts";
@@ -21,7 +21,7 @@ type Sprite = { readonly img: HTMLCanvasElement; readonly x: number; readonly y:
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const both = (u: number) => u*u*(3-2*u);
 /** A number from 0 to 1, the same for the same act and the same `i`. */
-function chance(seed: number, i: number): number {
+export function chance(seed: number, i: number): number {
   let h = Math.imul(seed*7919+i*104729+13, 0x9e3779b1)>>>0;
   h = Math.imul(h^(h>>>15), 0x85ebca6b)>>>0;
   return ((h^(h>>>13))>>>0)/4294967296;
@@ -43,7 +43,7 @@ const things = cached(90, key => {
   const [item, angle, k] = JSON.parse(key) as [Item, number, number];
   return sprite(modelOf(item, angle), k);
 });
-const thing = (item: Item, angle: number, k: number) => things(JSON.stringify([item, ((Math.round(angle/30)*30)%360+360)%360, k]));
+export const thing = (item: Item, angle: number, k: number) => things(JSON.stringify([item, ((Math.round(angle/30)*30)%360+360)%360, k]));
 
 /** The first `n` stones of a wall three stones long, away from the viewer, laid course on course. */
 const walls = cached(60, key => {
@@ -81,6 +81,23 @@ const faces = cached(12, key => {
   for (const [y, z] of [[7,-5],[13,-1],[19,-5],[22,3],[12,5]] as const) m.add(ink, -3, y, z, 3, 4, 5, "steel", 1);
   return sprite(m, k);
 });
+/** How high one course of the face that stands open after a fight is, in her cells. */
+export const COURSE_UP = 10;
+const open = cached(16, key => {
+  const [ink, made, of] = JSON.parse(key) as [string, number, number];
+  const m = new Model();
+  for (let i = 0; i < of; i++) {
+    // Dug from the top down: a course dug out leaves the rock behind it.
+    const y = (of-1-i)*COURSE_UP, dug = i < made, deep = i%2 ? I.slate : I.slateDeep;
+    m.add(deep, 9, y, -8, 8, COURSE_UP, 19, "rock", -2);
+    if (dug) continue;
+    m.add(I.slate, -2, y, -8, 11, COURSE_UP, 19, "rock", i%2);
+    for (const [up, z] of i%2 ? [[1, 3], [5, -5]] as const : [[2, -6], [4, 2]] as const) m.add(ink, -3, y+up, z, 3, 4, 6, "steel", 1);
+  }
+  return sprite(m, 1);
+});
+/** The face that stands open in the room after a fight, `made` of its `of` courses dug, one of its cells to one of the room's. */
+export const openFace = (ink: string, made: number, of: number) => open(JSON.stringify([ink, made, of]));
 
 /** Which cells of a step between two take the upper one: a four by four weave, so that light thins out with no rings. */
 const WEAVE = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
@@ -116,7 +133,7 @@ export type View = {
 
 export function drawPieces(v: View, actor: Actor, layer: Layer) {
   for (const r of actor.played) {
-    if (v.t < r.began || v.t > r.contacts.at(-1)!+LINGER) continue;
+    if (v.t < r.began || v.t > goneAt(r)) continue;
     const newer = actor.played.some(p => p.began > r.began);
     if (layer === "back" && r.move.stand === "face") face(v, r, actor);
     if (layer === "over" && !newer) trail(v, r, actor);
@@ -130,15 +147,15 @@ const point = (v: View, at: number, x: number, up: number, z = 0): readonly [num
   return [at+(x+z*.625)*c, v.floor-(up-x*.25+z*.5)*c];
 };
 const snap = (v: View, n: number) => Math.round(n/v.unit)*v.unit;
-function put(v: View, s: Sprite, [x, y]: readonly [number, number], alpha = 1) {
+export function put(v: View, s: Sprite, [x, y]: readonly [number, number], alpha = 1) {
   v.stamp(s.img, snap(v, x)-s.x*v.unit, snap(v, y)-s.y*v.unit, s.img.width*v.unit, s.img.height*v.unit, alpha);
 }
 /** A square chip, `cells` of the stage across. */
-function chip(v: View, ink: string, [x, y]: readonly [number, number], cells = 1, alpha = 1) {
+export function chip(v: View, ink: string, [x, y]: readonly [number, number], cells = 1, alpha = 1) {
   if (alpha > 0) v.stamp(solid(ink), snap(v, x), snap(v, y), cells*v.unit, cells*v.unit, alpha);
 }
 /** Going down into the floor again at the end of its time, 0 to 1. */
-const sunk = (v: View, r: Running) => both(clamp((v.t-(r.contacts.at(-1)!+LINGER-230))/220));
+const sunk = (v: View, r: Running) => both(clamp((v.t-(goneAt(r)-SINK))/SINK));
 /** Drawn as far as the floor, the rest of it gone under. */
 function sinking(v: View, s: Sprite, at: readonly [number, number], gone: number) {
   if (gone >= 1) return;
@@ -185,7 +202,7 @@ function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
 }
 
 /** How far over the floor a thing's grip is when it stands by itself. */
-const FOOT: Readonly<Partial<Record<Item["kind"], number>>> = { stone: 4, turf: 4, slab: 9, post: 12, timber: 14, anvil: 8, hurdle: 10, door: 12, bar: 6, mirror: 9, ore: 3, cart: 10, shield: 6, lamp: -1, jar: 0, moonstone: 0, spike: 8 };
+const FOOT: Readonly<Partial<Record<Item["kind"], number>>> = { stone: 4, turf: 4, board: 9, barrow: 10, gap: 7, slab: 9, post: 12, timber: 14, anvil: 8, hurdle: 10, door: 12, bar: 6, mirror: 9, ore: 3, cart: 10, shield: 6, lamp: -1, jar: 0, moonstone: 0, spike: 8 };
 const standing = (item: Item) => (FOOT[item.kind] ?? 4)*(item.size ?? 1);
 
 function wall(v: View, r: Running, p: Of<"wall">, since: number) {
@@ -320,9 +337,68 @@ function ore(v: View, r: Running, actor: Actor, p: Of<"ore">, since: number) {
     const s = since/1000, out = -(6+a*22), up0 = 10+b*13, rise = 14+a*26, g = 190;
     const fall = (rise+Math.sqrt(rise*rise+2*g*up0))/g, bounce = Math.max(0, s-fall), second = rise*.7;
     const up = s < fall ? up0+rise*s-g*s*s/2 : Math.max(0, second*bounce-g*bounce*bounce/2);
-    const x = -3+out*Math.min(s, fall+.2), gone = clamp((since-LINGER+300)/200);
+    const x = -3+out*Math.min(s, fall+.2), gone = clamp((v.t-(goneAt(r)-300))/200);
     if (lump) put(v, thing({ kind: "ore", size: .55+.3*b, ink }, s < fall ? Math.floor(since/50)*30 : 0, v.k), point(v, from, x, up+2, a*12-4), 1-gone);
     else if (since < 360) chip(v, i%2 ? I.slateLight : I.lamp, point(v, from, x*1.5, up+4, a*8), i%3 ? 1 : 2, 1-since/360);
+  }
+}
+
+/** What a foe carried as it fell: `n` ore out of the creel at `x`, `up` px off the floor, from `t0` to `t1`. */
+export type Spilt = { readonly x: number; readonly up: number; readonly n: number; readonly t0: number; readonly t1: number };
+/** Each lump falls, lies a moment, and leaps into her bag, at `to` across the stage and `bag` down it. */
+export function looseOre(v: View, o: Spilt, to: number, bag: number) {
+  for (let i = 0; i < o.n; i++) {
+    const late = .3*i/o.n, s = ((v.t-o.t0)/(o.t1-o.t0)-late)/(1-late);
+    if (s <= 0 || s >= 1) continue;
+    const a = chance(i, 3), down = clamp(s/.4), on = both(clamp((s-.5)/.5)), lies = o.x+(a-.35)*20*v.k*v.unit*down, foot = v.floor-v.k*v.unit;
+    put(v, thing({ kind: "ore", size: .55+.15*a, ink: I.bluesilver }, down < 1 || on > 0 ? Math.floor(s*14)*30 : 0, v.k), [lies+(to-lies)*on, foot-o.up*(1-down*down)+(bag-foot)*on-o.up*2.4*on*(1-on)]);
+  }
+}
+
+/** A stone out of the top of a wall on the course at (`x`, `from`) to the one it hits at (`to`, `y`), in the air from `t0` to `t1`; what it leaves behind it is gone at `gone`. */
+export type Flung = { readonly x: number; readonly from: number; readonly to: number; readonly y: number; readonly t0: number; readonly t1: number; readonly gone: number };
+/** Its dust hangs along its way for a moment, so the eye has the wall it came from; and it breaks where it lands. */
+export function flungStone(v: View, o: Flung) {
+  const cell = v.k*v.unit, foot = o.from+4*cell, up = Math.max(6*cell, (foot-o.y)*.2), of = (t: number) => clamp((t-o.t0)/(o.t1-o.t0));
+  const at = (u: number): readonly [number, number] => [o.x+(o.to-o.x)*u, foot+(o.y-foot)*u-up*4*u*(1-u)];
+  const u = of(v.t), n = 12;
+  for (let i = 1; i < n; i++) {
+    const passed = o.t0+(o.t1-o.t0)*i/n, old = (v.t-passed)/(o.gone-passed);
+    if (old > 0 && old < 1) chip(v, i%3 === 0 ? I.slateLight : I.stone, [at(i/n)[0]+(chance(i, 4)-.5)*2*cell, at(i/n)[1]+(chance(i, 6)*3-1+old*4)*cell], 4-(i%2), 1-old*old);
+  }
+  if (u < 1) {
+    put(v, thing({ kind: "stone", size: 1 }, Math.floor(u*6)*30, v.k), at(u));
+    return;
+  }
+  for (let i = 0; i < 9; i++) {
+    const s = (v.t-o.t1)/(o.gone-o.t1), a = chance(i, 2)-.5, b = chance(i, 8);
+    if (s < 1) chip(v, i%3 === 0 ? I.granite : i%3 === 1 ? I.stone : I.slateLight, [o.to+a*26*s*cell, o.y+(22*s*s-(6+b*12)*s)*cell], 2+Math.round(b*2), 1-s*s);
+  }
+}
+
+/** Earth and stones thrown up where one digs himself in or comes up, at (`x`, `y`), from `t0` to `t1`. */
+export type Clods = { readonly x: number; readonly y: number; readonly t0: number; readonly t1: number };
+export function clods(v: View, o: Clods) {
+  const cell = v.k*v.unit, all = o.t1-o.t0;
+  for (let i = 0; i < 26; i++) {
+    const a = chance(i, 2)-.5, b = chance(i, 7), late = .62*i/26*all, s = (v.t-o.t0-late)/(260+b*160);
+    if (s <= 0 || s >= 1) continue;
+    chip(v, i%4 === 0 ? I.granite : i%4 === 1 ? I.stone : i%4 === 2 ? I.peat : I.furDeep, [o.x+(a*8+a*34*s)*cell, o.y-(4*s*(1-s)*(9+b*17))*cell], 1+Math.round(b*2), 1);
+  }
+}
+
+/** Cold on its way from a mouth at (`x`, `y`) to the block at `to`, from `t0` to `t1`. */
+export type Cold = { readonly x: number; readonly y: number; readonly to: number; readonly t0: number; readonly t1: number };
+/** It rolls down and spreads as it goes, and is off the stage's foot over the block. */
+export function coldBreath(v: View, o: Cold) {
+  const n = 22, cell = v.k*v.unit;
+  for (let i = 0; i < n; i++) {
+    const late = .5*i/n, u = ((v.t-o.t0)/(o.t1-o.t0)-late)/(1-late);
+    if (u <= 0 || u >= 1) continue;
+    const a = chance(i, 5)-.5, b = chance(i, 9), on = 1-(1-u)**1.7, wide = (4+14*on)*cell;
+    const y = o.y+(v.h+3*cell-o.y)*u**1.5+(b-.5)*wide*.5, size = 2+Math.round(b*2+on*2);
+    // The stage ends over the blocks: none of it hangs there, cut in half.
+    if (y+size*v.unit < v.h) chip(v, i%3 === 0 ? I.rime : i%3 === 1 ? I.ice : I.azure, [o.x+(o.to-o.x)*on+a*wide, y], size, .9*Math.min(1, (1-u)*3));
   }
 }
 
@@ -330,21 +406,24 @@ function crack(v: View, r: Running, actor: Actor, p: Of<"crack">, since: number)
   if (since < 0) return;
   const foes = targets(r, actor), from = r.move.stand === "foe" ? r.mark-6*actor.ground.cell : r.mark;
   const ends = foes.length > 0 ? foes.map(f => f.x) : [from+34*actor.ground.cell], fade = 1-clamp((since-620)/300);
-  ends.forEach((end, j) => {
-    const far = Math.max(18, Math.abs(end-from)/(v.unit*2)+6), way = Math.sign(end-from) || 1, n = Math.floor(far*clamp(since/150));
-    for (let i = 0; i < n; i++) {
-      const bend = Math.round(Math.sin(i*.9+j*2)*1.4+(chance(r.seed+j, Math.floor(i/3))-.5)*3), x = from+way*i*v.unit*2, y = v.floor+(bend-j*3)*v.unit;
-      v.stamp(solid(I.coal), snap(v, x), y, 2*v.unit, (i%5 === 0 ? 3 : 2)*v.unit, .9*fade);
-      v.stamp(solid(p.ink ?? I.amber), snap(v, x), y, 2*v.unit, v.unit, fade*(i > n-6 ? 1 : .55)*(since < 400 ? 1 : .6));
-      if (i%7 === 3) v.stamp(solid(I.coal), snap(v, x), y+2*v.unit, v.unit, 3*v.unit, .8*fade);
-    }
-    // At its end it opens up them.
-    if (foes[j] !== undefined && since > 130) {
-      const tall = Math.min(foes[j]!.tall*.8, (since-130)/7);
-      for (let i = 0; i < tall; i += 1.4) chip(v, i%2.8 < 1.4 ? p.ink ?? I.amber : I.coal, point(v, end, Math.sin(i*.8)*2.4-1, i), 1, fade*.9);
-    }
-  });
+  ends.forEach((end, j) => fissure(v, { from, end, tall: foes[j]?.tall ?? 0, ink: p.ink ?? I.amber, seed: r.seed, j }, since, fade));
 }
+/** A crack that runs along the ground, `since` ms old, the `j`th of those that run together. At its end it opens up one so `tall` (0: nobody is there). */
+function fissure(v: View, { from, end, tall, ink, seed, j }: { readonly from: number; readonly end: number; readonly tall: number; readonly ink: string; readonly seed: number; readonly j: number }, since: number, fade: number) {
+  const far = Math.max(18, Math.abs(end-from)/(v.unit*2)+6), way = Math.sign(end-from) || 1, n = Math.floor(far*clamp(since/150));
+  for (let i = 0; i < n; i++) {
+    const bend = Math.round(Math.sin(i*.9+j*2)*1.4+(chance(seed+j, Math.floor(i/3))-.5)*3), x = from+way*i*v.unit*2, y = v.floor+(bend-j*3)*v.unit;
+    v.stamp(solid(I.coal), snap(v, x), y, 2*v.unit, (i%5 === 0 ? 3 : 2)*v.unit, .9*fade);
+    v.stamp(solid(ink), snap(v, x), y, 2*v.unit, v.unit, fade*(i > n-6 ? 1 : .55)*(since < 400 ? 1 : .6));
+    if (i%7 === 3) v.stamp(solid(I.coal), snap(v, x), y+2*v.unit, v.unit, 3*v.unit, .8*fade);
+  }
+  if (tall === 0 || since <= 130) return;
+  for (let i = 0; i < Math.min(tall*.8, (since-130)/7); i += 1.4) chip(v, i%2.8 < 1.4 ? ink : I.coal, point(v, end, Math.sin(i*.8)*2.4-1, i), 1, fade*.9);
+}
+
+/** The Cracks of one that fell at `from`, on their way to the one at `end` from `t0` to `t1`. */
+export type RunsOn = { readonly from: number; readonly end: number; readonly tall: number; readonly t0: number; readonly t1: number };
+export const cracksOn = (v: View, o: RunsOn) => fissure(v, { ...o, ink: I.slateLight, seed: 7, j: 0 }, (v.t-o.t0)*.6, 1-clamp((v.t-o.t1+300)/300));
 
 function sparks(v: View, r: Running, actor: Actor, p: Of<"sparks">, since: number) {
   const hone = r.move.motion === "hone";

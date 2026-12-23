@@ -8,12 +8,16 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { tierName } from "../mechanics/course/words.ts";
 import type { CourseTurn, GlyphName, LeftInHand } from "./shape.tsx";
+import { INK } from "./skin.tsx";
+import type { Names, Sign } from "./signs.tsx";
+import { SignTag, signsListed } from "./signs.tsx";
 import { PEEK_LINE, withoutPeek } from "./table.tsx";
 
 const tiers = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
 
 /** A chip of this file: its glyph, what stands beside it, and its words. */
-export type LeftChip = { readonly glyph: GlyphName; readonly mark: string; readonly words: TipWords };
+/** `sign`: a foe does it (signs.tsx), and it wears the foes' mark. */
+export type LeftChip = { readonly glyph: GlyphName; readonly mark: string; readonly words: TipWords; readonly sign?: Sign };
 
 /** First, second and on, as a chip says it. */
 export const nth = (k: number): string => {
@@ -21,7 +25,7 @@ export const nth = (k: number): string => {
   return `${k}${teen ? "th" : (["th", "st", "nd", "rd"][k % 10] ?? "th")}`;
 };
 
-/** What the Work does with one card left in the hand: it fires from it, it stays there, both, or neither. */
+/** What the Work does with one card left in the hand: it fires from it, it stays there, both, it leaves the fight, or none of these. */
 export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
   const k = left.fires.findIndex((f) => f.uid === uid);
   const fire = left.fires[k];
@@ -29,11 +33,38 @@ export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
   const out: LeftChip[] = [];
   if (fire !== undefined) {
     const times = fire.times === 1 ? "" : fire.times === 2 ? " twice" : ` ${fire.times} times`;
-    out.push({ glyph: "lamp", mark: nth(k + 1), words: { title: "Fires from your hand", line: `After this Work it fires${times} from your hand, ${nth(k + 1)}, at tier ${fire.tier} (${tierName(fire.tier)}).` } });
+    out.push({ glyph: "fires", mark: nth(k + 1), words: { title: "Fires from your hand", line: `After this Work it fires${times} from your hand, ${nth(k + 1)}, at tier ${fire.tier} (${tierName(fire.tier)}).` } });
   }
-  if (stay !== undefined) out.push({ glyph: "waits", mark: stay.up === 0 ? "" : `+${stay.up}`, words: { title: "Stays in your hand", line: `After this Work it stays in your hand for next turn${stay.up === 0 ? "" : `, ${tiers(stay.up)} higher for the rest of the fight`}.` } });
+  if (stay !== undefined) out.push({ glyph: "kept", mark: stay.up === 0 ? "" : `+${stay.up}`, words: { title: "Stays in your hand", line: `After this Work it stays in your hand for next turn${stay.up === 0 ? "" : `, ${tiers(stay.up)} higher for the rest of the fight`}.` } });
+  if (left.gone.includes(uid)) out.push({ glyph: "exhausted", mark: "", words: { title: "Leaves the fight", line: "This Work takes it out of the fight." } });
   return out;
 }
+
+/** A card's place among those the row fires from the hand, from 0; null for one that does not fire. */
+export function orderIn(left: LeftInHand | null, uid: number): number | null {
+  const k = left?.fires.findIndex((f) => f.uid === uid) ?? -1;
+  return k < 0 ? null : k;
+}
+
+// 2026-12-22, as it was asked for: "the edges in the hand that will fire lift a little and light up as soon as the row is
+// laid that way, in the order they will fire", and "whatever breaks the row puts their light out at once".
+/** How far a card that will fire from the hand is lifted. */
+export const LIT_RISE = 8;
+/** How long after the first the one at `order` lights up: the eye runs along them as they will fire. */
+export const litDelay = (order: number): string => `calc(var(--t-fast) * ${order})`;
+/** The light round a card that will fire from the hand; `inside` for a tab, whose row cuts what is past its edge. */
+export function LitRing(props: { readonly order: number; readonly radius: number; readonly inside?: true }): ReactNode {
+  const glow = props.inside === true ? `inset 0 0 0 2px ${INK.gold}, inset 0 0 8px 2px ${INK.hit}` : `0 0 0 3px ${INK.gold}, 0 0 16px 6px ${INK.hit}`;
+  return (
+    <>
+      <style>{"@keyframes delve-lit{from{opacity:0}}"}</style>
+      <span aria-hidden="true" data-will-fire={props.order + 1} style={{ position: "absolute", inset: 0, borderRadius: props.radius, boxShadow: glow, pointerEvents: "none", zIndex: props.inside === true ? 1 : 0, animation: `delve-lit var(--t-fast) ease-out ${litDelay(props.order)} both` }} />
+    </>
+  );
+}
+
+/** What the foes will do to a card left in the hand (2026-12-22: the Toll-taker takes the best of them). */
+export const signChips = (signs: readonly Sign[] = [], names: Names): readonly LeftChip[] => signsListed(signs, names).map((x, i) => ({ glyph: x.glyph as GlyphName, mark: "", words: { title: x.title, line: x.line }, sign: signs[i]! }));
 
 /** What shows on the hand now: with `held`, a card that acts on the hand and is not laid yet, what laying it would do. */
 export const leftShown = (turn: CourseTurn | null, held: number | null): LeftInHand | null => (turn === null ? null : ((held === null ? undefined : turn.leftIf[held]) ?? turn.left));
@@ -47,7 +78,7 @@ export function saidLeft(line: string, chips: readonly LeftChip[]): string {
 
 /** The chips over a card of the hand; they take no press, since the card's own words say them. */
 export function LeftChips(props: { readonly chips: readonly LeftChip[]; readonly u: number }): ReactNode {
-  return props.chips.map((c) => (
+  return props.chips.map((c) => c.sign !== undefined ? <SignTag key={c.glyph} sign={c.sign} phone={props.u < 0.7} k={props.u < 0.7 ? 0.9 : props.u} /> : (
     <ChipFace key={c.glyph} glyph={c.glyph} u={props.u} dashed label={`${c.words.title}. ${c.words.line}`} attrs={{ "data-left": c.glyph }}>
       {c.mark !== "" && <span>{c.mark}</span>}
     </ChipFace>

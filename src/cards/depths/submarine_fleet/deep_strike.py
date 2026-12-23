@@ -6,8 +6,8 @@ Sonar. Then a single huge Vessel (Black Demon X-7, Triton-Class) dives
 from SURFACE to CRUSH in one turn and detonates.
 
 Mechanics emphasised here:
-  - Crush-Dive triggers (DEPTHS_DIVE / DEPTHS_SURFACE_VESSEL filtered by
-    ``payload.get("object_id") == obj.id``)
+  - Crush-Dive triggers (``_factories.make_crush_dive_trigger``: a dive or
+    surface of the Vessel itself, once each turn)
   - Charge-Swap doctrines (activated abilities emitting DEPTHS_RESUPPLY)
   - Hybrid ``{X(T/S)}`` costs (Contingency Plan, Final Surge)
   - Sacrifice-into-damage (Implosion Strike)
@@ -27,9 +27,9 @@ from typing import Optional
 from src.cards.interceptor_helpers import make_activated_ability
 from src.engine.depths import (
     DepthBand,
+    charge_event,
     get_flagship,
     is_vessel,
-    vessels_at_depth,
 )
 from src.engine.types import (
     CardDefinition,
@@ -46,10 +46,12 @@ from src.engine.types import (
 )
 
 from ._factories import (
+    card_targets,
+    fires_once_this_turn,
     make_action,
     make_crew,
+    make_crush_dive_trigger,
     make_doctrine,
-    make_mine,
     make_vessel,
     make_weapon,
     make_depths_end_phase_trigger,
@@ -57,79 +59,8 @@ from ._factories import (
 
 
 # ---------------------------------------------------------------------------
-# Crush-Dive trigger helper
-# ---------------------------------------------------------------------------
-
-def _make_crush_dive_trigger(
-    obj: GameObject,
-    effect_fn,
-    *,
-    description: str = "Crush-Dive trigger",
-) -> Interceptor:
-    """Custom interceptor: fires when ``obj`` itself dives or surfaces.
-
-    Listens on both ``DEPTHS_DIVE`` and ``DEPTHS_SURFACE_VESSEL`` events
-    whose payload's ``object_id`` matches ``obj.id``. ``effect_fn`` is
-    called as ``(event, state) -> list[Event]`` and the returned events
-    are queued via ``InterceptorResult.REACT`` (same shape as the
-    standard make_etb_trigger flow).
-    """
-
-    src_id = obj.id
-
-    def _filter(event: Event, state: GameState) -> bool:
-        if event.type not in (EventType.DEPTHS_DIVE, EventType.DEPTHS_SURFACE_VESSEL):
-            return False
-        if event.payload.get("object_id") != src_id:
-            return False
-        # Source must still exist and be on the battlefield (Crush-Dive
-        # triggers from sacrificed/sunk vessels don't fire).
-        src = state.objects.get(src_id)
-        if src is None:
-            return False
-        return src.zone == ZoneType.BATTLEFIELD
-
-    def _handler(event: Event, state: GameState) -> InterceptorResult:
-        new_events = effect_fn(event, state) or []
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=list(new_events),
-        )
-
-    return Interceptor(
-        id=new_id(),
-        source=src_id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=_filter,
-        handler=_handler,
-        duration="while_on_battlefield",
-    )
-
-
-# ---------------------------------------------------------------------------
 # Common event builders
 # ---------------------------------------------------------------------------
-
-def _gain_charges_event(
-    source: GameObject,
-    *,
-    tc: int = 0,
-    sc: int = 0,
-) -> Event:
-    """Emit a DEPTHS_RESUPPLY with explicit pool gains (no per-turn cap math)."""
-    return Event(
-        type=EventType.DEPTHS_RESUPPLY,
-        payload={
-            "player": source.controller,
-            "tc_gained": tc,
-            "sc_gained": sc,
-            "reason": "card_effect",
-        },
-        source=source.id,
-        controller=source.controller,
-    )
-
 
 def _draw_event(source: GameObject, *, count: int = 1) -> Event:
     return Event(
@@ -245,8 +176,8 @@ def _my_vessels(state: GameState, my_player_id: str, *, include_flagship: bool =
 
 def _pressure_probe_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _effect(event: Event, st: GameState) -> list[Event]:
-        return [_gain_charges_event(obj, sc=1)]
-    return [_make_crush_dive_trigger(obj, _effect, description="Crush-Dive: gain 1 SC")]
+        return [charge_event(obj.controller, obj.id, sc=1)]
+    return [make_crush_dive_trigger(obj, _effect)]
 
 
 # --- Pressure Hull Veteran: Crush-Dive — draw 1 -----------------------------
@@ -254,7 +185,7 @@ def _pressure_probe_setup(obj: GameObject, state: GameState) -> list[Interceptor
 def _pressure_hull_veteran_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _effect(event: Event, st: GameState) -> list[Event]:
         return [_draw_event(obj, count=1)]
-    return [_make_crush_dive_trigger(obj, _effect, description="Crush-Dive: draw 1")]
+    return [make_crush_dive_trigger(obj, _effect)]
 
 
 # --- Deep-Lurker: Crush-Dive — gain +1/+0 EOT --------------------------------
@@ -262,7 +193,7 @@ def _pressure_hull_veteran_setup(obj: GameObject, state: GameState) -> list[Inte
 def _deep_lurker_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _effect(event: Event, st: GameState) -> list[Event]:
         return [_pt_mod_event(obj, target_id=obj.id, power_mod=1, toughness_mod=0)]
-    return [_make_crush_dive_trigger(obj, _effect, description="Crush-Dive: +1/+0 EOT")]
+    return [make_crush_dive_trigger(obj, _effect)]
 
 
 # --- Bathysphere Veteran: Crush-Dive — +0/+2 EOT -----------------------------
@@ -270,20 +201,18 @@ def _deep_lurker_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 def _bathysphere_veteran_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _effect(event: Event, st: GameState) -> list[Event]:
         return [_pt_mod_event(obj, target_id=obj.id, power_mod=0, toughness_mod=2)]
-    return [_make_crush_dive_trigger(obj, _effect, description="Crush-Dive: +0/+2 EOT")]
+    return [make_crush_dive_trigger(obj, _effect)]
 
 
-# --- Black Demon X-7: Crush-Dive — deal 4 damage ----------------------------
+# --- Black Demon X-7: Crush-Dive — deal 4 to the enemy Flagship -------------
 
 def _black_demon_x7_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _effect(event: Event, st: GameState) -> list[Event]:
-        # AI/UI picks a target via the targeting system normally; for now
-        # default to opposing flagship so the trigger always lands.
         target = _opposing_flagship(st, obj.controller)
         if target is None:
             return []
         return [_damage_event(obj, target.id, 4, reason="crush_dive")]
-    return [_make_crush_dive_trigger(obj, _effect, description="Crush-Dive: deal 4 damage to a Vessel")]
+    return [make_crush_dive_trigger(obj, _effect)]
 
 
 # --- Triton-Class: Whenever this dives, gain 2 TC ---------------------------
@@ -304,7 +233,7 @@ def _triton_class_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _handler(event: Event, st: GameState) -> InterceptorResult:
         return InterceptorResult(
             action=InterceptorAction.REACT,
-            new_events=[_gain_charges_event(obj, tc=2)],
+            new_events=[charge_event(obj.controller, obj.id, tc=2)],
         )
 
     return [Interceptor(
@@ -326,7 +255,7 @@ def _shadow_vector_setup(obj: GameObject, state: GameState) -> list[Interceptor]
         if target is None:
             return []
         return [_damage_event(obj, target.id, 2, reason="crush_dive")]
-    return [_make_crush_dive_trigger(obj, _effect, description="Crush-Dive: deal 2 to opposing Flagship")]
+    return [make_crush_dive_trigger(obj, _effect)]
 
 
 # --- Salvage Diver: {2S}: dive 1 band ---------------------------------------
@@ -370,9 +299,9 @@ def _frogman_squad_setup(obj: GameObject, state: GameState) -> list[Interceptor]
 
 def _battery_reroute_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _t_to_s(o: GameObject, st: GameState, targets) -> list[Event]:
-        return [_gain_charges_event(o, sc=1)]
+        return [charge_event(o.controller, o.id, sc=1)]
     def _s_to_t(o: GameObject, st: GameState, targets) -> list[Event]:
-        return [_gain_charges_event(o, tc=1)]
+        return [charge_event(o.controller, o.id, tc=1)]
     make_activated_ability(
         obj, cost="{2T}", effect_fn=_t_to_s,
         description="{2T}: gain 1 SC", once_per_turn=True,
@@ -384,44 +313,30 @@ def _battery_reroute_setup(obj: GameObject, state: GameState) -> list[Intercepto
     return []
 
 
-# --- Crush-Depth Doctrine: 2+ band changes/turn → 1 to opposing Flagship ----
+# --- Crush-Depth Doctrine: a Vessel of yours changes depth → 1 to the enemy
+# Flagship, once each turn for each Vessel ---------------------------------
 
 def _crush_depth_doctrine_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Tracks per-vessel band changes per turn. On the 2nd change, fires once."""
     src_id = obj.id
 
     def _filter(event: Event, st: GameState) -> bool:
         if event.type not in (EventType.DEPTHS_DIVE, EventType.DEPTHS_SURFACE_VESSEL):
             return False
-        # Must be a vessel we control
-        oid = event.payload.get("object_id")
-        if not oid:
-            return False
-        vessel = st.objects.get(oid)
-        if vessel is None or not is_vessel(vessel):
-            return False
-        if vessel.controller != obj.controller:
+        vessel = st.objects.get(event.payload.get("object_id"))
+        if vessel is None or not is_vessel(vessel) or vessel.controller != obj.controller:
             return False
         src = st.objects.get(src_id)
         return src is not None and src.zone == ZoneType.BATTLEFIELD
 
     def _handler(event: Event, st: GameState) -> InterceptorResult:
-        # Balance pass 2026-05-06: original fired on the 2nd depth change
-        # per vessel per turn, which never triggered after the AI dive-loop
-        # fix (vessels only dive once now). Fire on every change so the
-        # doctrine actually pays off Deep_Strike's diving emphasis.
-        oid = event.payload.get("object_id")
         target = _opposing_flagship(st, obj.controller)
-        if target is None or not oid:
+        if target is None or not fires_once_this_turn(st.objects[src_id], st, event.payload["object_id"]):
             return InterceptorResult(action=InterceptorAction.PASS)
         return InterceptorResult(
             action=InterceptorAction.REACT,
             new_events=[_damage_event(obj, target.id, 1, reason="crush_depth_doctrine")],
         )
 
-    # Per-turn tracker no longer needed (the "fire only on 2nd change"
-    # bookkeeping was removed in the same balance pass; effect now fires
-    # on every change so there's no per-turn state to reset).
     return [
         Interceptor(
             id=new_id(),
@@ -484,14 +399,12 @@ def _cold_water_engineer_attach_effect(obj: GameObject, state: GameState) -> lis
     return make_equipment_setup()(obj, state)
 
 
-# --- Crush Capacitor (Weapon): when equipped changes depth, deal 1 to Flag --
+# --- Crush Capacitor (Weapon): when equipped changes depth, deal 1 to the
+# enemy Flagship, once each turn -------------------------------------------
 
 def _crush_capacitor_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """
-    Track the equipped target via the standard attach hook. On any DEPTHS_DIVE
-    or DEPTHS_SURFACE_VESSEL whose object_id matches the equipped target,
-    deal 1 to the opposing Flagship.
-    """
+    """On a dive or surface of the Vessel this is attached to, deal 1 to the
+    enemy Flagship, once each turn."""
     src_id = obj.id
 
     def _filter(event: Event, st: GameState) -> bool:
@@ -507,7 +420,7 @@ def _crush_capacitor_setup(obj: GameObject, state: GameState) -> list[Intercepto
 
     def _handler(event: Event, st: GameState) -> InterceptorResult:
         target = _opposing_flagship(st, obj.controller)
-        if target is None:
+        if target is None or not fires_once_this_turn(st.objects[src_id], st):
             return InterceptorResult(action=InterceptorAction.PASS)
         return InterceptorResult(
             action=InterceptorAction.REACT,
@@ -569,30 +482,22 @@ def _scuba_saboteur_setup(obj: GameObject, state: GameState) -> list[Interceptor
 # Cast-effect functions for Action cards
 # ---------------------------------------------------------------------------
 
-def _crush_depth_charges_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """
-    Deal 4 damage to target Vessel ignoring depth modifier.
+def _most_hull_first(vessels: list[GameObject]) -> list[GameObject]:
+    return sorted(vessels, key=lambda o: int(o.characteristics.toughness or 0), reverse=True)
 
-    Targeting flow: tries first chosen_target; falls back to any opposing
-    vessel with the highest hull. The "ignore depth modifier" flag lives
-    on the DAMAGE payload as ``ignore_depth_modifier`` — combat-side
-    transformer will respect it.
+
+def _crush_depth_charges_cast(obj: GameObject, state: GameState) -> list[Event]:
+    """Deal 4 damage to target Vessel ignoring depth modifier.
+
+    With no target sent: the opposing Vessel with the most hull. The
+    "ignore depth modifier" flag lives on the DAMAGE payload.
     """
-    targets = list(getattr(obj.state, "chosen_targets", []) or [])
-    target_id: Optional[str] = targets[0] if targets else None
-    if target_id is None:
-        opp = sorted(
-            _opposing_vessels(state, obj.controller),
-            key=lambda o: int(o.characteristics.toughness or 0),
-            reverse=True,
-        )
-        if opp:
-            target_id = opp[0].id
-    if target_id is None:
-        return []
-    ev = _damage_event(obj, target_id, 4, reason="crush_depth_charges")
-    ev.payload["ignore_depth_modifier"] = True
-    return [ev]
+    events = []
+    for target in card_targets(obj, state, _most_hull_first(_opposing_vessels(state, obj.controller))):
+        ev = _damage_event(obj, target.id, 4, reason="crush_depth_charges")
+        ev.payload["ignore_depth_modifier"] = True
+        events.append(ev)
+    return events
 
 
 def _pressure_wave_cast(obj: GameObject, state: GameState) -> list[Event]:
@@ -608,32 +513,28 @@ def _pressure_wave_cast(obj: GameObject, state: GameState) -> list[Event]:
 
 
 def _contingency_plan_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Gain X charges in either pool (X chosen at cast time)."""
+    """Gain X charges split evenly, the odd one as Sonar (X paid from the fuller pool)."""
     x = int(getattr(obj.state, "x_value", 0) or 0)
     if x <= 0:
         return []
-    # Default: split as even as possible, leaning Sonar (the constrained pool).
     sc = (x + 1) // 2
     tc = x - sc
-    return [_gain_charges_event(obj, tc=tc, sc=sc)]
+    return [charge_event(obj.controller, obj.id, tc=tc, sc=sc)]
 
 
 def _final_surge_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Target Vessel you control gains +X/+0 EOT and homing."""
+    """Target Vessel you control gains +X/+0 EOT and homing (with no target
+    sent: your Vessel with the most power)."""
     x = int(getattr(obj.state, "x_value", 0) or 0)
-    targets = list(getattr(obj.state, "chosen_targets", []) or [])
-    target_id: Optional[str] = targets[0] if targets else None
-    if target_id is None:
-        # Fall back: pick our highest-power Vessel.
-        mine = sorted(
-            _my_vessels(state, obj.controller, include_flagship=False),
-            key=lambda o: int(o.characteristics.power or 0),
-            reverse=True,
-        )
-        if mine:
-            target_id = mine[0].id
-    if target_id is None or x <= 0:
+    mine = sorted(
+        _my_vessels(state, obj.controller, include_flagship=False),
+        key=lambda o: int(o.characteristics.power or 0),
+        reverse=True,
+    )
+    picks = card_targets(obj, state, mine)
+    if not picks or x <= 0:
         return []
+    target_id = picks[0].id
     return [
         _pt_mod_event(obj, target_id=target_id, power_mod=x, toughness_mod=0),
         Event(
@@ -675,26 +576,9 @@ def _deep_pulse_bomb_cast(obj: GameObject, state: GameState) -> list[Event]:
 
 
 def _battery_drain_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Opponent loses up to 3 SC. Direct mutation (no negative-charge event)."""
-    events: list[Event] = []
-    for pid, player in state.players.items():
-        if pid == obj.controller:
-            continue
-        loss = min(3, int(getattr(player, "sc", 0) or 0))
-        if loss <= 0:
-            continue
-        player.sc -= loss
-        events.append(Event(
-            type=EventType.DEPTHS_RESUPPLY,
-            payload={
-                "player": pid,
-                "tc_gained": 0,
-                "sc_gained": -loss,
-                "reason": "battery_drain",
-            },
-            source=obj.id, controller=obj.controller,
-        ))
-    return events
+    """Opponent loses up to 3 SC."""
+    return [charge_event(pid, obj.id, sc=-3, reason="battery_drain")
+            for pid in state.players if pid != obj.controller]
 
 
 def _implosion_strike_cast(obj: GameObject, state: GameState) -> list[Event]:
@@ -716,14 +600,11 @@ def _implosion_strike_cast(obj: GameObject, state: GameState) -> list[Event]:
     if hull <= 0:
         return []
 
-    targets = list(getattr(obj.state, "chosen_targets", []) or [])
-    target_id: Optional[str] = targets[0] if targets else None
-    if target_id is None:
-        opp_fs = _opposing_flagship(state, obj.controller)
-        if opp_fs is not None:
-            target_id = opp_fs.id
-    if target_id is None:
+    opp_fs = _opposing_flagship(state, obj.controller)
+    picks = card_targets(obj, state, [opp_fs] if opp_fs is not None else [])
+    if not picks:
         return []
+    target_id = picks[0].id
 
     sac = Event(
         type=EventType.SACRIFICE,
@@ -796,7 +677,7 @@ BLACK_DEMON_X7 = make_vessel(
     default_depth=DepthBand.SURFACE,
     keywords=["homing"],
     is_legendary=True,
-    text="Crush-Dive: deal 4 damage to target Vessel. Homing.",
+    text="Crush-Dive: deal 4 damage to the enemy Flagship. Homing.",
     setup_interceptors=_black_demon_x7_setup,
 )
 
@@ -890,7 +771,7 @@ SOUND_CHANNEL_PILOT = make_crew(
     name="Sound-Channel Pilot",
     cost="{2T,2S}",
     keywords_to_grant=["homing", "reach"],
-    text="Equipped Vessel has homing and reach.",
+    text="Equipped Vessel has Homing and Reach.",
 )
 
 # TODO: Cold-Water Engineer — needs trigger-doubler hook (no engine shim
@@ -935,7 +816,7 @@ DIVE_TUBE = make_weapon(
 CRUSH_CAPACITOR = make_weapon(
     name="Crush Capacitor",
     cost="{2T,1S}",
-    text="Equipped Vessel: when it changes depth, deal 1 to opposing Flagship.",
+    text="Equipped Vessel: when it changes depth, deal 1 to the enemy Flagship. Once each turn.",
     setup_interceptors=_crush_capacitor_setup,
 )
 
@@ -953,7 +834,7 @@ CRUSH_DEPTH_DOCTRINE = make_doctrine(
     name="Crush-Depth Doctrine",
     cost="{2T,1S}",
     text=("Whenever a Vessel you control changes depth, "
-          "deal 1 to opposing Flagship."),
+          "deal 1 to the enemy Flagship. Once each turn for each Vessel."),
     setup_interceptors=_crush_depth_doctrine_setup,
 )
 
@@ -1016,7 +897,7 @@ def _abyssal_doctrine_setup(obj: GameObject, state: GameState) -> list[Intercept
 ABYSSAL_DOCTRINE = make_doctrine(
     name="Abyssal Doctrine",
     cost="{4T,3S}",
-    text="Your Vessels at DEEP/CRUSH get homing and silent_running.",
+    text="Your Vessels at DEEP/CRUSH get Homing and Silent Running.",
     setup_interceptors=_abyssal_doctrine_setup,
 )
 
@@ -1028,6 +909,7 @@ CRUSH_DEPTH_CHARGES = make_action(
     cost="{2T,2S}",
     text="Deal 4 damage to target Vessel ignoring depth modifier.",
     cast_effect_fn=_crush_depth_charges_cast,
+    target={"side": "any"},
 )
 
 PRESSURE_WAVE = make_action(
@@ -1040,7 +922,7 @@ PRESSURE_WAVE = make_action(
 CONTINGENCY_PLAN = make_action(
     name="Contingency Plan",
     cost="{X(T/S)}",
-    text="Gain X charges in either pool (at most until cap).",
+    text="Gain X charges split evenly between Torpedo and Sonar, the odd one as Sonar.",
     cast_effect_fn=_contingency_plan_cast,
 )
 
@@ -1054,8 +936,9 @@ DEEP_PULSE_BOMB = make_action(
 FINAL_SURGE = make_action(
     name="Final Surge",
     cost="{X(T/S)}",
-    text="Target Vessel you control gains +X/+0 EOT and homing.",
+    text="Target Vessel you control gains +X/+0 EOT and Homing.",
     cast_effect_fn=_final_surge_cast,
+    target={"side": "own"},
 )
 
 BATTERY_DRAIN = make_action(
@@ -1070,6 +953,7 @@ IMPLOSION_STRIKE = make_action(
     cost="{4T,2S}",
     text="Sacrifice a Vessel at DEEP: deal damage equal to its hull to target Vessel or Flagship.",
     cast_effect_fn=_implosion_strike_cast,
+    target={"side": "any", "flagship": True},
 )
 
 

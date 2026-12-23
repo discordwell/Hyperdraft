@@ -8,12 +8,12 @@
 // the hit before it) starts with the cue before it and takes no time, so a hit's number shows on the blow's frame. An
 // attack's cue lasts until its first hit lands, so the stage lands the blow on that frame whatever came between.
 
-import type { Beat, Block, BlowAhead, Clock, Cue, CueTable, Delivered, Engine, EventOf, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
+import type { Beat, Block, BlowAhead, Clock, Cue, CueTable, Delivered, Engine, EventOf, FallHow, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
 import { isBlock } from "../game.ts";
 import { Strikes } from "./beats.ts";
 import { levelOf } from "./level.ts";
 import type { TimingCtx } from "./timing.ts";
-import { MOVE_MS, SKIP_RATE, cueTiming, returnMs, speedFactor } from "./timing.ts";
+import { MOVE_MS, PRESS_LEAD_MS, SKIP_RATE, cueTiming, returnMs, speedFactor } from "./timing.ts";
 import { hitPause } from "./weight.ts";
 
 /** A cue placed on the replay's clock, with the presented view once it has landed. Times are ms at the laid speed. */
@@ -84,7 +84,8 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   // comes as it ends (ask T7-fall-cut); where nothing goes (a foe caged, or at off), the page holds past the blow.
   if (beats.some((b) => b.beat === "cut") && s.blow !== null && s.gone <= s.blow) s.t = Math.max(s.t, s.blow + lastBlowHold(d.timing.level));
   let at: number;
-  if (beats.length === 0 && cue.t === "event") at = s.anchor;
+  // A cue that is only heard is placed as one with no beats: a sound never moves what is seen.
+  if (cue.t === "event" && beats.every((b) => b.beat === "sound")) at = s.anchor;
   else {
     at = s.t;
     s.anchor = at;
@@ -125,7 +126,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   }
   // The attack's cue lasts until its first blow lands; its last blow holds the next cue while its attacker goes home.
   for (const b of struck) {
-    s.landing.get(b.who)?.push({ who: b.on.who, at, dur: tm.dur, pause: pauseOf(b.on) });
+    s.landing.get(b.who)?.push({ who: b.on.over ?? b.on.who, at, dur: tm.dur, pause: pauseOf(b.on) });
     const attack = s.awaiting.get(b.who);
     if (attack !== undefined) {
       attack.dur = at - attack.at;
@@ -202,7 +203,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
   let id = 0;
   let speed: Speed = "normal";
   let reach: ((who: string, at: string) => number) | null = null;
-  let going: ((who: string, how: "fall" | "flee", kill: number | null) => number) | null = null;
+  let going: ((who: string, how: FallHow, kill: number | null) => number) | null = null;
   let placed: (() => boolean) | null = null;
 
   const motion = (): MotionSetting => deps.motion();
@@ -212,13 +213,31 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     return presented.v;
   }
 
-  function deliverUntil(until: number, snap: boolean): void {
+  /** Whether the page waits now (ReplayerDeps.held). A wait that ends gives the replay back its own pace. */
+  let waiting = false;
+  function waits(): boolean {
+    const now = deps.held?.() ?? false;
+    if (waiting && !now) {
+      rate = 1;
+      skips = 0;
+      lastNow = clock.now();
+    }
+    waiting = now;
+    return now;
+  }
+
+  /** Delivers the cues up to `until`; `stop` leaves the rest where the page waits. */
+  function deliverUntil(until: number, snap: boolean, stop = true): void {
     while (next < cues.length && cues[next]!.at <= until) {
       const c = cues[next]!;
       next++;
       presented = { v: c.view };
       const d: Delivered<EventOf<G>> = { cue: c.cue, beats: c.beats, at: c.at, dur: c.dur, seq: c.seq, snap, replay: id, ...(c.blows === undefined ? {} : { blows: c.blows }) };
       for (const fn of listeners) fn(d);
+      if (stop && next < cues.length && waits()) {
+        t = c.at;
+        return;
+      }
     }
   }
 
@@ -240,22 +259,33 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
 
   function frame(at: number): boolean {
     if (!running || at !== id) return false;
+    if (next < cues.length && waits()) {
+      lastNow = clock.now();
+      return true;
+    }
     const now = clock.now();
     t += (now - lastNow) * rate;
     lastNow = now;
+    const had = next;
     deliverUntil(t, false);
     // Every cue has run: the page rests once every figure stands in its place (ask T7-rest-walk), never later than
-    // REST_HOLD_MS of stage time after the last cue.
-    if (t >= total && (placed === null || placed() || t >= total + REST_HOLD_MS * factor)) {
+    // REST_HOLD_MS of stage time after the last cue. Where the page waits, cues are left though their hour has come.
+    // Whom the cue that landed in this very frame brought in, the page has yet to draw, and the stage to place: it is
+    // asked on the next one (at off nobody walks in, and nothing waits). Regression (gfx/input/rest.spec.ts,
+    // 2026-12-22): on a slow machine one frame outlasted a newcomer's whole walk in, and the page rested with that foe's
+    // plate and intent unseen.
+    const drawn = next === had || levelOf(motion()) === "off";
+    if (next >= cues.length && t >= total && (placed === null || (drawn && (placed() || t >= total + REST_HOLD_MS * factor)))) {
       settle();
       return false;
     }
     return true;
   }
 
-  function finish(): void {
+  function finish(stop?: "waits"): void {
     if (!running) return;
-    deliverUntil(Number.POSITIVE_INFINITY, true);
+    deliverUntil(Number.POSITIVE_INFINITY, true, stop === "waits");
+    if (next < cues.length) return;
     settle();
   }
 
@@ -275,12 +305,14 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       skips = 0;
       running = true;
       lastNow = clock.now();
+      waiting = false;
       if (total === 0) {
         deliverUntil(Number.POSITIVE_INFINITY, speed === "instant");
-        settle();
-        return;
-      }
-      deliverUntil(0, false);
+        if (next >= cues.length) {
+          settle();
+          return;
+        }
+      } else deliverUntil(0, false);
       const mine = id;
       clock.loop(() => frame(mine));
     },
@@ -288,9 +320,17 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     kind: () => (running ? (current?.kind ?? null) : null),
     skip(): void {
       if (!running) return;
+      const c = cues.slice(0, next).findLast((x) => x.dur > 0);
+      if (c?.beats.some((b) => b.beat === "hold" && b.press === "ends") === true) {
+        const to = c.at + c.dur - PRESS_LEAD_MS * factor;
+        if (t < to) {
+          t = to;
+          return;
+        }
+      }
       skips++;
       if (skips === 1) rate = SKIP_RATE;
-      else finish();
+      else finish("waits");
     },
     finish,
     view,
@@ -309,7 +349,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       settleListeners.add(fn);
       return () => settleListeners.delete(fn);
     },
-    progress: (): ReplayProgress | null => (running ? { replay: id, t, factor } : null),
+    progress: (): ReplayProgress | null => (running && !waiting ? { replay: id, t, factor } : null),
     setReach(fn): void {
       reach = fn;
     },

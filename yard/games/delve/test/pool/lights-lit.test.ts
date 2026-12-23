@@ -37,7 +37,7 @@ const hall = (built: Built[], litAlways = false): CourseState => courseOf("hall"
 /** The course's CountDef by id, read as the screen reads it. */
 const readCount = (id: string, c: CourseState): number => {
   const def = courseCounts().find((d) => d.id === id)!;
-  const n = def.read({ game } as unknown as EncSim, c as unknown as Json);
+  const n = def.read({ game, run: { relics: [] } } as unknown as EncSim, c as unknown as Json);
   if (typeof n !== "number") throw new Error(`count ${id} read per side, not one number`);
   return n;
 };
@@ -56,8 +56,8 @@ describe("LN442: Light the Room is a light that stays lit beside the course for 
   });
 
   it("fault 1: it lifts every card laid at every Work after the one it is set in, not once", () => {
-    // Work 1 sets it and a Lampstone: two lights lit. Works 2 and 3 lay a stone Pick each: rise(2 - 1) = a tier each time.
-    const first = workOnce([lay(1, "lightroom", 0), lay(2, "lamp", 1)], { place: "hall", course: hall([]), foes: [{ hp: 99999 }] });
+    // Work 1 sets it and two Lampstones: three lights lit. Works 2 and 3 lay a stone Pick each: rise(3 - 2) = a tier each time.
+    const first = workOnce([lay(1, "lightroom", 0), lay(2, "lamp", 1), lay(5, "lamp", 2)], { place: "hall", course: hall([]), foes: [{ hp: 99999 }] });
     const second = workOnce([lay(3, "pick", 0)], { place: "hall", course: { ...first.c, built: first.c.built.map((b) => ({ ...b })) }, foes: [{ hp: 99999 }] });
     const third = workOnce([lay(4, "pick", 2)], { place: "hall", course: { ...second.c, built: second.c.built.map((b) => ({ ...b })) }, foes: [{ hp: 99999 }] });
     expect([hitsBy(second.f.calls, 3), hitsBy(third.f.calls, 4)]).toEqual([[at(2)], [at(2)]]);
@@ -100,7 +100,7 @@ describe("LN444: one count of light, the lights lit", () => {
   // stayed at the lamped walls' count. Taken away, a wall's light goes dark and the wall stands.
   it("taking the lights away darkens a wall's Lamp Niche light, and the wall still stands", () => {
     const set = (c: CourseState, n: number): CourseState => {
-      courseCounts().find((d) => d.id === "lights")!.set!({ game } as unknown as EncSim, c as unknown as Json, n);
+      courseCounts().find((d) => d.id === "lights")!.set!({ game, run: { relics: [] } } as unknown as EncSim, c as unknown as Json, n);
       return c;
     };
     const lamped = (uid: number, block: number): Built => ({ ...standing(uid, "wall", block), health: 10, lamp: true });

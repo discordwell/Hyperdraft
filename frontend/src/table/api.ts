@@ -1,0 +1,33 @@
+import type { Board, GameOnTable, OpenMatch, Page, Preview } from './types';
+
+/** The server answered, and the answer is no: 404 the match is gone, 410 the rules changed under it. */
+export class TableError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+async function ask<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const answer = await fetch(`/api/table${path}`, body === undefined ? { signal } : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
+  });
+  if (!answer.ok) {
+    const said = await answer.json().catch(() => null);
+    throw new TableError(answer.status, typeof said?.detail === 'string' ? said.detail : `The server answered ${answer.status}`);
+  }
+  return answer.json();
+}
+
+export const table = {
+  games: () => ask<{ games: GameOnTable[] }>('/games').then((r) => r.games),
+  open: (match: OpenMatch) => ask<Page>('', match),
+  /** The same match dealt again: decks, level and options as they were, new cards. */
+  again: (id: string) => ask<Page>(`/${id}/again`, {}),
+  /** The steps after `since`; with `wait`, the server holds the request that many seconds until there is one. */
+  look: <B extends Board>(id: string, since: number, wait = 0, signal?: AbortSignal) =>
+    ask<Page<B>>(`/${id}?since=${since}&wait=${wait}`, undefined, signal),
+  move: <B extends Board>(id: string, move: string, at: number) => ask<Page<B>>(`/${id}/move`, { move, at }),
+  preview: <B extends Board>(id: string, move: string, at: number) => ask<Preview<B>>(`/${id}/preview`, { move, at }),
+  undo: <B extends Board>(id: string, at: number) => ask<Page<B>>(`/${id}/undo`, { at }),
+  concede: <B extends Board>(id: string, at: number) => ask<Page<B>>(`/${id}/concede`, { at }),
+};

@@ -12,7 +12,7 @@ import { A1_1, A1_1B, A1_2, A1_3, A1_3B, A1_4, A1_5, A1_6, A1_6B, A1_7, A1_7B, A
 /** A street lead's id (street.ts `streetLead`). */
 const street = (id: string): LeadId => id as LeadId;
 
-export const leadHooks: Readonly<Record<LeadId, string>> = {
+export const act1LeadHooks: Readonly<Record<LeadId, string>> = {
   [A1_MIDPOINT]: "That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow.",
   [A1_1]: "Our maid went down to the cellar and hasn't come back up. Mr. Ashworth won't have the police in the house.",
   [A1_1B]: "This is Mrs. Daly, the Ashworths' cook. Would you come and get our Bridget out of the cellar?",
@@ -42,7 +42,7 @@ export const leadHooks: Readonly<Record<LeadId, string>> = {
  */
 // The read-through names no face for the Shell Game's card (a note under the door): the cobbler, who carries the
 // building's messages up the stairs, stands in until W5 draws its bringer (2026-12-09).
-export const leadBringers: Readonly<Record<LeadId, Speaker>> = {
+export const act1LeadBringers: Readonly<Record<LeadId, Speaker>> = {
   [A1_MIDPOINT]: "bust/tuesday",
   [A1_1]: "bust/housekeeper",
   [A1_1B]: "bust/daly",
@@ -70,7 +70,7 @@ export const leadBringers: Readonly<Record<LeadId, Speaker>> = {
  * A lead card's own picture where one was painted for it (BUILD-WORDS W5 and section 4; yard/notes/words-art-check.md):
  * what the card shows in place of its case's place, since the title alone, or a line, would have to say it.
  */
-export const leadPictures: Readonly<Record<LeadId, ArtKey>> = {
+export const act1LeadPictures: Readonly<Record<LeadId, ArtKey>> = {
   [A1_4]: "lead/packard",
   [A1_5]: "lead/no_name",
   [A1_6B]: "lead/cigar_box",
@@ -79,6 +79,6 @@ export const leadPictures: Readonly<Record<LeadId, ArtKey>> = {
 };
 
 /** What a lead card holds in its corner where no person brought it, and no line beside it (W5): Big Sal's calling card. */
-export const leadCorners: Readonly<Record<LeadId, ArtKey>> = {
+export const act1LeadCorners: Readonly<Record<LeadId, ArtKey>> = {
   [A1_9]: "office/prop/sal_card",
 };

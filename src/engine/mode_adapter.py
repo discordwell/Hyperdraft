@@ -36,7 +36,6 @@ class GameModeAdapter:
       - draw-from-empty-library loses the game
       - no armor / no max-life cap
       - ZONE_CHANGE from battlefield does not reset card state
-      - summoning sickness uses timestamp + haste
       - no card is "MINION" — the 7-minion board cap is a no-op
     """
 
@@ -159,10 +158,19 @@ class GameModeAdapter:
         MTG / YGO: the player loses the game.
         HS: fatigue damage (1, then 2, 3, ...).
         Returns a list of follow-up events to inject (e.g. fatigue DAMAGE).
+
+        Here (Magic, Yu-Gi-Oh!, Minecraft, SCP, Depths): the draw that loses
+        the game sets ``has_lost`` and returns one ``PLAYER_LOSES`` whose
+        reason is "empty library", so the event log names the cause. A draw
+        after the loss, or with ``empty_library_draw_loses`` off, returns
+        nothing, which ends the draw handler's loop: a three-card draw from
+        an empty library writes one loss.
         """
-        if state.empty_library_draw_loses:
-            player.has_lost = True
-        return []
+        if not state.empty_library_draw_loses or player.has_lost:
+            return []
+        player.has_lost = True
+        from .types import Event, EventType
+        return [Event(type=EventType.PLAYER_LOSES, payload={"player": player.id, "reason": "empty library"})]
 
     # ---------------------------------------------------------------
     # Zone transitions
@@ -176,10 +184,15 @@ class GameModeAdapter:
         state: "GameState",
     ) -> None:
         """
-        Fires when an object moves from BATTLEFIELD into a hidden zone (HAND/LIBRARY).
+        Fires on every zone change, after the object has moved and before a
+        card entering the battlefield sets up its interceptors.
         MTG: no state reset — the object becomes a new instance on re-entry anyway.
-        HS: reset minion state (damage, keyword flags, P/T modifiers) and restore
-            characteristics from card_def.
+        HS: a minion is reset (damage, keyword flags, P/T modifiers, summoning
+            sickness unless it has Charge) and its characteristics restored
+            from card_def when it moves into the hand or the library from any
+            other zone (the battlefield, the graveyard), and when it returns
+            from the graveyard to the battlefield (a resurrection), so it comes
+            back as printed.
         """
         return None
 
@@ -264,24 +277,26 @@ class GameModeAdapter:
 
     def delegates_start_to_session(self) -> bool:
         """
-        If True, Game.start_game() returns early after setting the turn order;
-        the session layer drives setup (PKM.setup_game, YGO.setup_game).
-        For YGO, even setting the turn order is skipped — see start_game's
-        pre-existing branch behavior.
+        If True, Game.start_game() runs no setup of its own (no mulligans, no
+        turn manager start): the session layer drives it (the mode's
+        setup_game). Unless skips_turn_order_setup is also True, start_game
+        sets the turn order first.
         """
         return False
 
     def skips_turn_order_setup(self) -> bool:
         """
-        If True, Game.start_game() returns before even calling set_turn_order
-        (YGO: the turn manager's setup_game has already done it).
+        If True, Game.start_game() returns at once, before set_turn_order: the
+        turn manager's setup_game has already ordered the turns (Yu-Gi-Oh!'s,
+        and Pokémon's from its coin flip).
         """
         return False
 
     def shuffle_turn_order(self, player_ids: list) -> list:
         """
-        Reorder player_ids before turn order is set. HS: random shuffle.
-        Default: preserve original order.
+        Reorder player_ids before turn order is set.
+        Default: preserve original order. (HS orders turns in setup_starting_hands,
+        from the game's own RNG.)
         """
         return player_ids
 
@@ -314,27 +329,6 @@ class GameModeAdapter:
 
     def uses_pokemon_card_serializer(self) -> bool:
         """PKM uses _serialize_pokemon_card for graveyard/hand. Default: False."""
-        return False
-
-    def includes_game_log_in_state(self) -> bool:
-        """PKM and YGO surface a game log in the client state. Default: False."""
-        return False
-
-    def tap_ability_blocked_by_summoning_sickness(
-        self,
-        obj: "GameObject",
-        state: "GameState",
-    ) -> bool:
-        """
-        Should this creature be prevented from activating a `{T}: Add` ability
-        due to summoning sickness?
-        MTG: same-timestamp entry blocks tap unless the creature has haste.
-        HS: uses the explicit `obj.state.summoning_sickness` flag directly.
-        """
-        if obj.entered_zone_at == state.timestamp:
-            from .queries import has_ability
-            if not has_ability(obj, 'haste', state):
-                return True
         return False
 
 
@@ -452,9 +446,14 @@ class HearthstoneModeAdapter(GameModeAdapter):
 
     def on_leave_battlefield_to_hidden(self, obj, from_zone_type, to_zone_type, state):
         from .types import ZoneType, CardType
-        if from_zone_type != ZoneType.BATTLEFIELD:
-            return
-        if to_zone_type not in (ZoneType.HAND, ZoneType.LIBRARY):
+        # Into the hand or the library from any zone but those two: the
+        # battlefield, and the graveyard (the Riftclash Throne returns dead
+        # minions to the hand). And from the graveyard to the battlefield
+        # (Heiter's Deathrattle resurrects a minion), so it returns as printed.
+        hidden = (to_zone_type in (ZoneType.HAND, ZoneType.LIBRARY)
+                  and from_zone_type not in (None, ZoneType.HAND, ZoneType.LIBRARY))
+        resurrected = from_zone_type == ZoneType.GRAVEYARD and to_zone_type == ZoneType.BATTLEFIELD
+        if not (hidden or resurrected):
             return
         if CardType.MINION not in obj.characteristics.types:
             return
@@ -502,17 +501,12 @@ class HearthstoneModeAdapter(GameModeAdapter):
             hero.state.weapon_attack = 0
             hero.state.weapon_durability = 0
 
-    def tap_ability_blocked_by_summoning_sickness(self, obj, state):
-        return bool(obj.state.summoning_sickness)
-
-    def shuffle_turn_order(self, player_ids):
-        import random
-        order = list(player_ids)
-        random.shuffle(order)
-        return order
-
     async def setup_starting_hands(self, game, player_ids):
-        """HS: P1 draws 3, P2 draws 4 + The Coin."""
+        """HS: the game's RNG picks who goes first; the first draws 3, the second 4 + The Coin."""
+        from .turn_state import _get_rng
+        player_ids = list(player_ids)
+        _get_rng(game.state).shuffle(player_ids)
+        game.turn_manager.set_turn_order(player_ids)
         for i, player_id in enumerate(player_ids):
             draw_count = 3 if i == 0 else 4
             game.draw_cards(player_id, draw_count)
@@ -541,10 +535,11 @@ class HearthstoneModeAdapter(GameModeAdapter):
         )
 
     def register_system_interceptors(self, game):
-        """Register HS's Divine Shield + Immune PREVENT interceptors."""
+        """Register HS's Divine Shield + Immune PREVENT interceptors and the
+        hand limit's TRANSFORM interceptor."""
         from .types import (
             Event, EventType, Interceptor, InterceptorPriority,
-            InterceptorAction, InterceptorResult, new_id,
+            InterceptorAction, InterceptorResult, ZoneType, new_id,
         )
         from .queries import has_ability
 
@@ -616,6 +611,68 @@ class HearthstoneModeAdapter(GameModeAdapter):
             )
         )
 
+        # The hand limit: a card that would go back to a full hand goes to its
+        # owner's graveyard instead, as an overdrawn card is burned. It does
+        # not die (no OBJECT_DESTROYED, no Deathrattle), so the payload names
+        # no zone it came from: a move off the battlefield into the graveyard
+        # counts as a death for the death triggers. Game's BOUNCE rewrite is
+        # registered first, so a BOUNCE arrives here as a ZONE_CHANGE.
+        def _full_hand(event, state):
+            obj = state.objects.get(event.payload.get("object_id"))
+            if obj is None:
+                return None
+            if event.type == EventType.ZONE_CHANGE:
+                key = event.payload.get("to_zone")
+                zone = state.zones.get(key) if key else None
+                to_type = event.payload.get("to_zone_type") or (zone.type if zone else None)
+                if to_type != ZoneType.HAND:
+                    return None
+                if zone is None or zone.type != ZoneType.HAND:
+                    owner = event.payload.get("to_zone_owner") or obj.owner
+                    zone = state.zones.get(f"hand_{owner}")
+            elif event.type in (EventType.RETURN_TO_HAND, EventType.BOUNCE):
+                zone = state.zones.get(f"hand_{obj.owner}")
+            else:
+                return None
+            if zone is None or obj.id in zone.objects:
+                return None
+            limit = self.hand_size_limit(state.players.get(zone.owner), state)
+            if limit is None or len(zone.objects) < limit:
+                return None
+            return obj
+
+        def _hand_limit_filter(event, state):
+            return _full_hand(event, state) is not None
+
+        def _hand_limit_handler(event, state):
+            obj = _full_hand(event, state)
+            return InterceptorResult(
+                action=InterceptorAction.TRANSFORM,
+                transformed_event=Event(
+                    type=EventType.ZONE_CHANGE,
+                    payload={
+                        "object_id": obj.id,
+                        "to_zone_type": ZoneType.GRAVEYARD,
+                        "to_zone": f"graveyard_{obj.owner}",
+                        "hand_full": True,
+                    },
+                    source=event.source,
+                    controller=event.controller,
+                ),
+            )
+
+        game.register_interceptor(
+            Interceptor(
+                id=new_id(),
+                source="SYSTEM",
+                controller="SYSTEM",
+                priority=InterceptorPriority.TRANSFORM,
+                filter=_hand_limit_filter,
+                handler=_hand_limit_handler,
+                duration="forever",
+            )
+        )
+
 
 # =============================================================================
 # Pokemon TCG
@@ -654,10 +711,11 @@ class PokemonModeAdapter(GameModeAdapter):
     def delegates_start_to_session(self):
         return True
 
-    def uses_pokemon_card_serializer(self):
+    def skips_turn_order_setup(self):
+        # PokemonTurnManager.setup_game flips the coin and sets the turn order.
         return True
 
-    def includes_game_log_in_state(self):
+    def uses_pokemon_card_serializer(self):
         return True
 
     def register_ai_player(self, game, player_id):
@@ -702,9 +760,6 @@ class YugiohModeAdapter(GameModeAdapter):
     def skips_turn_order_setup(self):
         return True
 
-    def includes_game_log_in_state(self):
-        return True
-
     def register_ai_player(self, game, player_id):
         game.turn_manager.ai_players.add(player_id)
 
@@ -727,10 +782,6 @@ class MinecraftModeAdapter(GameModeAdapter):
         # Avatar HP caps at the player's max_life (default 20). This keeps
         # heals from exceeding the starting cap.
         return int(getattr(player, "max_life", None) or 20)
-
-    def create_combat_manager(self, state):
-        from .minecraft_combat import MinecraftCombatManager
-        return MinecraftCombatManager(state)
 
     def create_turn_manager(self, state):
         from .minecraft_turn import MinecraftTurnManager
@@ -807,12 +858,8 @@ class MinecraftModeAdapter(GameModeAdapter):
 
     def apply_player_damage(self, player, amount, state):
         # Avatar armor reduces incoming player damage while equipped.
-        armor_id = getattr(player, "mc_avatar_gear", {}).get("armor")
-        armor_obj = state.objects.get(armor_id) if armor_id else None
-        reduction = 0
-        if armor_obj and armor_obj.card_def:
-            reduction = int(getattr(armor_obj.card_def, "mc_armor", 0) or 0)
-        player.life -= max(0, amount - reduction)
+        from .minecraft import avatar_armor
+        player.life -= max(0, amount - avatar_armor(state, player.id))
         return 0
 
     def post_creature_damage_destroy_check(self, obj, event, state):
@@ -842,9 +889,6 @@ class MinecraftModeAdapter(GameModeAdapter):
     def register_ai_player(self, game, player_id):
         if hasattr(game.turn_manager, "set_ai_player"):
             game.turn_manager.set_ai_player(player_id)
-
-    def includes_game_log_in_state(self):
-        return True
 
 
 # =============================================================================
@@ -878,9 +922,6 @@ class SCPModeAdapter(GameModeAdapter):
     def register_ai_player(self, game, player_id):
         if hasattr(game.turn_manager, "set_ai_player"):
             game.turn_manager.set_ai_player(player_id)
-
-    def includes_game_log_in_state(self):
-        return True
 
 
 # =============================================================================

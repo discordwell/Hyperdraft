@@ -29,17 +29,27 @@
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
-import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
-import type { FallenRole, Look } from "./shape.tsx";
+import type { CageBent, FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
+import { chalk, eye, inked } from "./ink.ts";
+import { box, ellipse, flat, n, poly, stroke, svg } from "./lines.ts";
+import type { RoomSet } from "./sets.ts";
+import { NEAR_FOOT, drawSet, edgesOver, frontOf, hornIn, lightOf, loudspeaker, setOf, shadowUnder } from "./sets.ts";
 import { PALETTE } from "./skin.tsx";
-import { DIRECTOR, PORTER, SMUDGE } from "./skin/cast.ts";
-import { Box3, Vector3 } from "three";
-import { CONTAINMENT, drawnRoom } from "./skin/containment.ts";
-import { Theatre, cast } from "./skin/theatre.tsx";
+import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
+import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
+import { cardPictured, drawnPicture } from "./skin/pictures.ts";
+import { DOORMAN_DRAWN, doormanAtHisDoor, greyManLetOut } from "./skin/after_you.ts";
+import { type Him, afterYou, dayOne, gateShut, hisPage, morning, notGoing, roomLeftOpen, roomShut, spiderKept, stillWaiting } from "./skin/day_one.ts";
+import { greyManShutIn } from "./skin/shut_in.ts";
+import { unstanced } from "./skin/foe-acts.ts";
+import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
+import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { kindId } from "../mechanics/cage/cards.ts";
 import { story } from "../bible/story.ts";
 
 // ---- the finals -------------------------------------------------------------------------------------------------------
@@ -47,9 +57,11 @@ import { story } from "../bible/story.ts";
 /**
  * Every picture of the kept style, by its name in the art run (`char.beast_moth.idle`), each the URL of its file as the
  * build serves it. Read from the folder, so the packet's batch is drawn as soon as its finals are kept; a name kept both
- * as a PNG and a WebP draws the WebP.
+ * as a PNG and a WebP draws the WebP. The pictures no page shows are left out, so nobody fetches them (2026-12-22): the
+ * cards' paintings, whose cards the game draws itself (skin/stills.ts; the wiki reads its own from the folder), and the
+ * figures of the Counting Man and the Porter, whose places The Grey Man and the Doorman have.
  */
-const FILES: Readonly<Record<string, string>> = import.meta.glob("../../../../art-runs/yard-beast/final/gloss/*.{png,webp}", { eager: true, query: "?url", import: "default" });
+const FILES: Readonly<Record<string, string>> = import.meta.glob(["../../../../art-runs/yard-beast/final/gloss/*.{png,webp}", "!../../../../art-runs/yard-beast/final/gloss/{card,char.beast_counting,char.villain}.*"], { eager: true, query: "?url", import: "default" });
 
 const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(FILES)
@@ -61,24 +73,8 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
 /** The finals this client draws, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 
-/** The painted story pictures (the intro's, the scenes', an act's close), as the page loads them. */
-export const STORY_URLS: readonly string[] = FINAL_NAMES.filter((x) => /^(panel|scene)\./.test(x)).map((x) => FINALS[x]!);
-
-/** The pictures decoded so far: a story's panel is drawn with its picture whole, or not yet. */
-const decoded = new Set<string>();
-
-/**
- * Loads and decodes the pictures (the shell's `preloadArt`), and marks each decoded. The fight page decodes the story's
- * pictures as it opens, so an act's close stands whole when the last door shuts (the looker-screen, T7 r7, 2026-12-12).
- */
-export function warmPictures(urls: readonly string[]): Promise<void> {
-  return Promise.all(urls.map((u) => (decoded.has(u) ? undefined : preloadArt([u]).then(() => void decoded.add(u))))).then(() => undefined);
-}
-
-/** Whether a picture is decoded; with no browser images (a test's markup) it always is. */
-export function pictureReady(url: string | null): boolean {
-  return url === null || typeof Image === "undefined" || decoded.has(url);
-}
+/** The address of each of them, in the names' order. */
+export const FINAL_URLS: readonly string[] = FINAL_NAMES.map((x) => FINALS[x]!);
 
 /**
  * The art run's manifest of the kept style (`final/gloss/manifest.json`, written by `pnpm art:finals`): each figure's
@@ -92,30 +88,64 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
   | undefined;
 
 /**
- * The painted figures a story picture drawn in code stands in its room (a scene's stand-in, the lost ending), each held
- * whole in the drawing: a drawing in code is an SVG shown as a picture, which loads no file but one it holds.
+ * The painted figures a story picture drawn in code stands in its room (a scene's stand-in, the lost ending), each named
+ * by its file: the shell writes them into the drawing as the page shows it (packages/shell/src/art/held.ts). Held in the
+ * script, they and the plates below were 858 KB of the first page (2026-12-22).
  */
-const INLINE: Readonly<Record<string, string>> = Object.fromEntries(
+const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(
   // Him with his camera and his thumb up, him sulking, Nan, Ruth, and the moth and the drain's hands that crowd round
   // the shut locker (story a1-mid) and Cell Nine (a1-late): the glob names each, so no other picture is held. G2 adds
-  // the Porter holding his door, the Thing from the Bottom and the Site's guard, standing and caught (the Director, the
-  // office security and Gus in Acts 2 and 3), and him waving (the end card, his own reading).
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,trader.idle,keeper.idle,villain.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+  // the Thing from the Bottom and the Site's guard, standing and caught (the Director, the
+  // office security and Gus in Acts 2 and 3), and him waving (the end card, his own reading). His poses with the camera
+  // in a scene of his own (`STAGED`): waving at somebody, his hand held out, hugging it.
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,player.camidle,player.camhit,player.camattack,trader.idle,keeper.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
   ),
 );
 
 /**
- * The style's plates a story picture of a later act stands on, held whole (packet section 6): Act 2's filing room, Act
+ * The style's plates a story picture of a later act stands on, named by their files (packet section 6): Act 2's filing room, Act
  * 3's yard at the gate, and his block (the end card's cell). Each is 1672 by 941 (`PLATE`), as compose/grounds.py makes
  * every plate.
  */
 const PLATES: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/bg.{offices.filing,yard.gate,block.home}.png", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/bg.{offices.filing,yard.gate,block.home}.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.png$/, ""), url] as const,
   ),
 );
 export const PLATE = { w: 1672, h: 941 } as const;
+
+/**
+ * The story's pictures drawn over a painting or a plate the style kept (as large as each other, `PLATE`), by the key the
+ * story shows each under. The opening's: the same painting with its people drawn again on it, as the fights show them.
+ * Regression (2026-12-22): it told of the Doorman and The Grey Man over a picture of the Porter and the Counting Man.
+ * The ending's (skin/day_one.ts): a picture for each of its moments. `top`: where the picture starts in a window too wide
+ * for the whole of it, which the page would trim at its head and its foot alike: at his desk that cut the Doorman's cap
+ * off.
+ */
+const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: (painting: string, size: Size, him: Him) => string; readonly top?: number } | undefined>> = {
+  [ART.intro(2)]: { painting: "panel.intro_2", on: doormanAtHisDoor, top: 0 },
+  [ART.intro(3)]: { painting: "panel.intro_3", on: greyManLetOut, top: 30 },
+  [ART.close(1)]: { painting: "panel.act1_close", on: greyManShutIn },
+  "scene/a3-end-room-open": { painting: "bg.yard.gate", on: roomLeftOpen, top: 90 },
+  "scene/a3-end-room-shut": { painting: "bg.yard.gate", on: roomShut, top: 90 },
+  "scene/a3-end-kept": { painting: "bg.yard.gate", on: spiderKept, top: 90 },
+  "scene/a3-end-gate": { painting: "bg.yard.gate", on: gateShut, top: 86 },
+  "scene/a3-end-after-you": { painting: "panel.intro_2", on: afterYou, top: 0 },
+  "scene/a3-end-inside": { painting: "panel.intro_1", on: notGoing, top: 0 },
+  "scene/a3-end-waiting": { painting: "panel.intro_1", on: stillWaiting, top: 0 },
+  "scene/a3-end-page": { painting: "panel.intro_1", on: hisPage, top: 86 },
+  "scene/a3-end-morning": { painting: "panel.intro_1", on: morning, top: 0 },
+};
+
+/** Him as he is painted, for those pictures: `tall` is his body's, his feet's middle at (`x`, `foot`). */
+const himIn: Him = (pose, x, foot, tall, left = false) => {
+  const hero = MANIFEST?.characters?.[HERO_ART]?.height ?? 0;
+  return `<g data-who="player">${(hero > 0 ? painted(HERO_ART, pose, x, foot, tall / hero, left) : null) ?? ""}</g>`;
+};
+
+/** His cell on day one as markup in the plates' measure (`PLATE`), for the ending's last picture (back_in.tsx); null until its painting is kept. */
+export const dayOneCell = (): string | null => (FINALS["panel.intro_1"] === undefined ? null : dayOne(FINALS["panel.intro_1"], PLATE, himIn));
 
 /** The art run's id of a fallen person's figure, by role: `char.fallen_<role>.<pose>` (art/tables.ts `cast`). */
 const FALLEN_PREFIX = "fallen/";
@@ -133,7 +163,7 @@ function finalOf(key: string): string | null {
   const role = fallenRoleOf(key);
   if (role !== null) return `fallen_${role}`;
   if (!key.startsWith("enemy/")) return null;
-  const id = key.slice("enemy/".length);
+  const id = unstanced(key)[0].slice("enemy/".length);
   const own = id.startsWith("beast_") ? (THING_ART as Readonly<Record<string, string>>)[id.slice("beast_".length)] : undefined;
   return own ?? id;
 }
@@ -198,12 +228,15 @@ export function figureScale(key: string): number {
  */
 export const reachDrawn = (key: string): boolean => figureUrl(key, "idle") === null;
 
+/** How far off the floor a thing that hops is in the air, in its own heights (skin/reach.ts `CAST_AIR`); 0 for one that does not. */
+export const figureAir = (key: string): number => CAST_AIR[key] ?? 0;
+
 export function figureReach(key: string): number {
   // Act 3's things the style painted before the pool named them stand in the 3D cast as figures of their own, so they are
   // as wide as those figures stand, as the acts' other things are (`STYLE_ART`). Regression (the cast-3d looker,
   // 2026-12-20): measured by their painted canvases, which hold every pose, the Fence Walkers asked for room as wide as
   // a stride and stood at 0.59 of the Beast, shorter than the kennel dog beside them.
-  if (key === SMUDGE || STYLE_HEIGHT[key] !== undefined) return castReach(key);
+  if ((key === SMUDGE || STYLE_HEIGHT[key] !== undefined) && CAST_REACH[key] !== undefined) return CAST_REACH[key];
   const id = finalOf(key);
   const c = id === null ? undefined : MANIFEST?.characters?.[id];
   const perUnit = MANIFEST?.stage?.spritePxPerUnit;
@@ -214,51 +247,9 @@ export function figureReach(key: string): number {
   // An act's thing stands in the 3D cast as its own figure, as wide as that figure stands (beast cast-3d, 2026-12-20): a
   // car-wide moth measured as the 2D heap's narrow box stood over both its neighbours.
   const family = lookOf(key).family;
-  if (family === "terminal" || (family === "heap" && fallenRoleOf(key) === null)) return castReach(key);
+  if ((family === "terminal" || (family === "heap" && fallenRoleOf(key) === null)) && CAST_REACH[key] !== undefined) return CAST_REACH[key];
   const [, , w, h] = drawingOf(key).box.split(" ").map(Number);
   return w! / 2 / h!;
-}
-
-/** Each 3D figure's reach, measured once: half its width at rest for each unit of its height, as the stage stands it. */
-const CAST_REACH = new Map<string, number>();
-
-/** The 3D stage stands a figure at this share of its idle's height (the shell's cinema stage, `size`). */
-const CAST_HEIGHT = 0.92;
-
-function castReach(key: string): number {
-  const known = CAST_REACH.get(key);
-  if (known !== undefined) return known;
-  const size = new Box3().setFromObject(cast(key).root, true).getSize(new Vector3());
-  const reach = Math.round(((CAST_HEIGHT * size.x) / 2 / size.y) * 1000) / 1000;
-  CAST_REACH.set(key, reach);
-  return reach;
-}
-
-// ---- the drawing kit: flat colour, one even ink line ------------------------------------------------------------------
-
-type Pt = readonly [number, number];
-
-const n = (v: number): string => String(Math.round(v * 10) / 10);
-
-function svg(size: Size, body: string, box = `0 0 ${n(size.w)} ${n(size.h)}`, aspect = "xMidYMax meet"): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.max(1, Math.round(size.w))}" height="${Math.max(1, Math.round(size.h))}" viewBox="${box}" preserveAspectRatio="${aspect}">${body}</svg>`;
-}
-
-/** A shape in its flat ink with the one ink line round it. */
-const inked = (d: string, fill: string, w = 3): string => `<path d="${d}" fill="${fill}" stroke="${PALETTE.ink}" stroke-width="${n(w)}" stroke-linejoin="round" stroke-linecap="round"/>`;
-/** A shape in its flat ink alone: a step of shade, a mark inside a shape. */
-const flat = (d: string, fill: string): string => `<path d="${d}" fill="${fill}"/>`;
-const stroke = (d: string, ink: string, w: number): string => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${n(w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const ellipse = (cx: number, cy: number, rx: number, ry: number): string => `M${n(cx - rx)} ${n(cy)}a${n(rx)} ${n(ry)} 0 1 0 ${n(2 * rx)} 0a${n(rx)} ${n(ry)} 0 1 0 ${n(-2 * rx)} 0Z`;
-const box = (x: number, y: number, w: number, h: number): string => `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}Z`;
-const poly = (pts: readonly Pt[]): string => `M${pts.map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}Z`;
-
-/** His chalk: a pink stroke with its lighter core. */
-const chalk = (d: string, w: number): string => stroke(d, PALETTE.pink, w) + stroke(d, PALETTE.chalkLight, Math.max(0.6, w * 0.28));
-
-/** An eye: white, ringed in the ink, its iris toward `look` (-1 left, 1 right), its pupil small when afraid. */
-function eye(cx: number, cy: number, r: number, iris: string, look: number, afraid = false): string {
-  return inked(ellipse(cx, cy, r, r), PALETTE.paper, Math.max(1, r * 0.22)) + flat(ellipse(cx + look * r * 0.32, cy, r * 0.55, r * 0.55), iris) + flat(ellipse(cx + look * r * 0.4, cy, r * (afraid ? 0.18 : 0.28), r * (afraid ? 0.18 : 0.28)), PALETTE.ink);
 }
 
 /** A seeded stream in [0, 1) (mulberry32): a drawing is the same for its key every time. */
@@ -275,7 +266,7 @@ function stream(seed: string): () => number {
 
 // ---- figures with no final: organic silhouettes in the packet's inks (packet sections 5, 7 and 9) ------------------------
 
-type Family = "beast" | "chair" | "rats" | "monitor" | "hands" | "eyes" | "guard" | "moth" | "heap" | "fallen" | "smudge" | "director" | "terminal";
+type Family = "beast" | "doorman" | "chair" | "rats" | "monitor" | "hands" | "eyes" | "guard" | "moth" | "heap" | "fallen" | "smudge" | "director" | "terminal";
 type Drawing = { readonly box: string; readonly body: string };
 type FigureLook = { readonly family: Family; readonly scale: number; readonly main: string; readonly second: string; readonly accent: string };
 
@@ -455,6 +446,12 @@ function terminal(l: FigureLook): Drawing {
   return { box: "0 0 198 158", body: desk + screen + book + seat + legs + coat + badge + arm + face + hair + eye };
 }
 
+/** A heap in the air (`CAST_AIR`): smaller in the same box, off the floor, with its shadow under it. */
+function hopped(d: Drawing): Drawing {
+  const [x, y, w, h] = d.box.split(" ").map(Number) as [number, number, number, number];
+  return { box: d.box, body: `<g opacity="0.45">${flat(ellipse(x + w / 2, y + h * 0.95, w * 0.3, h * 0.04), PALETTE.ink)}</g><g transform="translate(${n(x + w * 0.14)} ${n(y)}) scale(0.72)">${d.body}</g>` };
+}
+
 /** Anything else: a soft heap with two eyes, its ink by its key. Faces left. */
 function heap(l: FigureLook): Drawing {
   const mass = inked("M10 120C6 80 24 40 60 34C96 28 120 60 120 96C120 108 118 116 116 120Z", l.main);
@@ -506,6 +503,7 @@ function director(l: FigureLook): Drawing {
  */
 const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   [HERO_ART]: { family: "beast", scale: 1, main: PALETTE.plum, second: PALETTE.teal, accent: PALETTE.pink },
+  [PORTER.slice("enemy/".length)]: { family: "doorman", scale: 1.09, main: PALETTE.pink, second: PALETTE.night, accent: PALETTE.lemon },
   beast_chair: { family: "chair", scale: 0.55, main: PALETTE.door, second: PALETTE.doorDark, accent: PALETTE.hedge },
   beast_rats: { family: "rats", scale: 0.42, main: PALETTE.steelDark, second: PALETTE.steel, accent: PALETTE.ink },
   beast_monitor: { family: "monitor", scale: 1.05, main: PALETTE.grey, second: PALETTE.steel, accent: PALETTE.tile },
@@ -521,7 +519,8 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   // height beside the Beast the art tables' (art/tables.ts `ACTS_THINGS`), its inks its 3D figure's, a heap on the 2D stage.
   ...actThings({
     beast_third_chair: [0.62, PALETTE.green, PALETTE.hedge, PALETTE.cream],
-    beast_shoes: [0.32, PALETTE.door, PALETTE.cream, PALETTE.teal],
+    beast_shoes: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
+    beast_shoes_up: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
     beast_tapper: [0.7, PALETTE.wall, PALETTE.wallDark, PALETTE.cream],
     beast_gold: [0.45, PALETTE.cream, PALETTE.steel, PALETTE.lemon],
     beast_twin: [0.95, PALETTE.steel, PALETTE.door, PALETTE.paper],
@@ -541,10 +540,11 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_a2_choir: [1.0, PALETTE.creamLight, PALETTE.lilac, PALETTE.nightLight],
     beast_a2_captain: [0.8, PALETTE.teal, PALETTE.steel, PALETTE.cream],
     beast_a3_crawler: [0.3, PALETTE.cream, PALETTE.grey, PALETTE.steelDark],
-    beast_a3_big_moth: [0.9, PALETTE.floorLight, PALETTE.teal, PALETTE.pool],
+    beast_a3_big_moth: [0.88, PALETTE.floorLight, PALETTE.teal, PALETTE.pool],
     beast_a3_storm_arm: [0.9, PALETTE.grey, PALETTE.door, PALETTE.tile],
     beast_a3_gate_guard: [0.72, PALETTE.hedge, PALETTE.door, PALETTE.steel],
     beast_a3_extra_dog: [0.6, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
+    beast_a3_extra_dog_up: [0.6, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
     beast_a3_pole: [1.1, PALETTE.grey, PALETTE.steel, PALETTE.tile],
     beast_a3_van: [0.7, PALETTE.creamLight, PALETTE.door, PALETTE.pool],
     beast_a3_tall: [1.2, PALETTE.grey, PALETTE.floor, PALETTE.nightLight],
@@ -602,7 +602,8 @@ function drawingOf(key: string): Drawing {
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(l, role);
   if (l.family === "terminal") return terminal(l);
-  return l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : l.family === "smudge" ? smudge() : l.family === "director" ? director(l) : heap(l);
+  if (l.family === "doorman") return DOORMAN_DRAWN;
+  return l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : l.family === "smudge" ? smudge() : l.family === "director" ? director(l) : key.endsWith("_up") && figureAir(key.slice(0, -3)) > 0 ? hopped(heap(l)) : heap(l);
 }
 
 /**
@@ -626,60 +627,7 @@ function drawnFigure(key: string, x: number, foot: number, tall: number, left: b
  * cell doors (two shut and chalked, two open on the deep green), blue-grey concrete with no line at the wall's foot,
  * the hall's ends falling to deep green. Measured from the stage's height, so a wider stage shows more hall.
  */
-/**
- * What a story's room holds on the hall's wall, where its lines name it (`ROOM_PROPS`): the night shift's lockers, hanging
- * open and empty but the one on the end (story a1-mid); Cell Nine's walls covered in tally marks in rows (a1-late). Drawn
- * in the packet's flat inks until the scenes are painted. Regression (the lookers, T7 r6, 2026-12-12): the row-6 scene's
- * picture showed no lockers, and Cell Nine's no tally marks: every scene stood on the one corridor.
- */
-type RoomProps = "lockers" | "tally";
-const ROOM_PROPS: Readonly<Record<string, RoomProps>> = { "scene/a1-mid": "lockers", "scene/a1-late": "tally" };
-/** The room a story picture's key stands in, or none (the plain hall). */
-export const roomPropsOf = (key: string): RoomProps | null => ROOM_PROPS[key] ?? null;
-
-function roomProps(what: RoomProps, w: number, h: number, foot: number): string {
-  const line = Math.max(1, h * 0.004);
-  if (what === "lockers") {
-    // A row of tall steel lockers between the second open door and the last cell door, each door swung out on its hinge
-    // and its inside dark; the one on the end shut.
-    // Clear of the hall's second open door, swung out, and of its last cell door (`hall`: doors at 0.46 and 0.865 of the
-    // width, each 0.151 of the height wide), at every shape of the picture.
-    const dw = h * 0.151;
-    const x0 = Math.max(w * 0.56, w * 0.47 + dw * 1.4);
-    const x1 = w * 0.855 - dw * 0.1;
-    const count = 6;
-    const lw = (x1 - x0) / count;
-    const y0 = h * 0.22;
-    let out = flat(box(x0 - lw * 0.08, y0 - h * 0.015, x1 - x0 + lw * 0.16, foot - y0 + h * 0.015), PALETTE.steelDark);
-    const vents = (x: number, wd: number): string => stroke(`M${n(x + wd * 0.2)} ${n(y0 + (foot - y0) * 0.1)}h${n(wd * 0.6)}M${n(x + wd * 0.2)} ${n(y0 + (foot - y0) * 0.14)}h${n(wd * 0.6)}`, PALETTE.steelDark, line);
-    // Every inside first, then the doors swung out over them, so each open door stands in front of its neighbour.
-    for (let i = 0; i < count; i++) out += inked(box(x0 + i * lw + lw * 0.05, y0, lw * 0.9, foot - y0), i === count - 1 ? PALETTE.steel : PALETTE.deep, line);
-    for (let i = 0; i < count; i++) {
-      const x = x0 + i * lw;
-      if (i === count - 1) {
-        out += vents(x + lw * 0.05, lw * 0.9) + flat(box(x + lw * 0.72, y0 + (foot - y0) * 0.45, lw * 0.08, (foot - y0) * 0.08), PALETTE.ink);
-        continue;
-      }
-      const dx = lw * 0.42;
-      out += inked(poly([[x + lw * 0.95, y0], [x + lw * 0.95 + dx, y0 + (foot - y0) * 0.05], [x + lw * 0.95 + dx, foot - (foot - y0) * 0.03], [x + lw * 0.95, foot]]), PALETTE.steel, line);
-    }
-    return `<g data-room="lockers">${out}</g>`;
-  }
-  // The Counting Man's tally, scratched in the ink line in rows across the wall above the tiles: five to a group.
-  let marks = "";
-  const rows = 3;
-  const gw = h * 0.05;
-  for (let r = 0; r < rows; r++) {
-    const y = h * (0.2 + r * 0.045);
-    for (let x = w * 0.04 + (r % 2) * gw * 0.6; x < w * 0.96 - gw; x += gw * 1.8) {
-      for (let k = 0; k < 4; k++) marks += `M${n(x + k * gw * 0.22)} ${n(y)}v${n(h * 0.03)}`;
-      marks += `M${n(x - gw * 0.1)} ${n(y + h * 0.026)}L${n(x + gw * 0.8)} ${n(y + h * 0.004)}`;
-    }
-  }
-  return `<g data-room="tally" opacity="0.75">${stroke(marks, PALETTE.ink, Math.max(1, h * 0.0035))}</g>`;
-}
-
-function hall(place: string, room: RoomProps | null = null): Drawn {
+function hall(place: string): Drawn {
   return (size) => {
     const { w, h } = size;
     const foot = h * 0.6;
@@ -713,7 +661,6 @@ function hall(place: string, room: RoomProps | null = null): Drawn {
       flat(box(0, h * 0.38, w, foot - h * 0.38), PALETTE.tile) +
       stroke(tiles, PALETTE.tileLight, Math.max(1, h * 0.002)) +
       `<path d="${box(0, foot, w, h - foot)}" fill="url(#fl-${place})"/>` +
-      (room === null ? "" : roomProps(room, w, h, foot)) +
       doors +
       `<path d="${box(0, foot - h * 0.006, w, h * 0.014)}" fill="${PALETTE.strip}" opacity="0.5"/>` +
       `<path d="${box(0, 0, w, h)}" fill="url(#ends-${place})"/>`;
@@ -792,38 +739,26 @@ const face: Drawn = (size) => {
   return svg(size, flat(box(0, 0, 100, 100), PALETTE.tileLight) + mop + tips + grin + eye(38, 46, 5, PALETTE.hedge, 0) + eye(62, 46, 5, PALETTE.hedge, 0) + stick, "0 0 100 100", "xMidYMid slice");
 };
 
-/** The Porter at his door, holding it: small, neat, in his blue-violet coat and cap (packet "Character colours"). */
-function porter(x: number, foot: number, s: number): string {
-  const coat = inked(`M${n(x - 10 * s)} ${n(foot - 52 * s)}C${n(x - 12 * s)} ${n(foot - 30 * s)} ${n(x - 13 * s)} ${n(foot - 10 * s)} ${n(x - 14 * s)} ${n(foot - 4 * s)}L${n(x + 14 * s)} ${n(foot - 4 * s)}C${n(x + 13 * s)} ${n(foot - 10 * s)} ${n(x + 12 * s)} ${n(foot - 30 * s)} ${n(x + 10 * s)} ${n(foot - 52 * s)}Z`, PALETTE.dusk, 2);
-  const arm = inked(`M${n(x - 9 * s)} ${n(foot - 48 * s)}L${n(x - 26 * s)} ${n(foot - 40 * s)}L${n(x - 25 * s)} ${n(foot - 35 * s)}L${n(x - 8 * s)} ${n(foot - 42 * s)}Z`, PALETTE.dusk, 1.6);
-  const head = inked(ellipse(x, foot - 60 * s, 7 * s, 8 * s), PALETTE.lilac, 1.6);
-  const cap = inked(`M${n(x - 8 * s)} ${n(foot - 64 * s)}C${n(x - 7 * s)} ${n(foot - 74 * s)} ${n(x + 7 * s)} ${n(foot - 74 * s)} ${n(x + 8 * s)} ${n(foot - 64 * s)}Z`, PALETTE.dusk, 1.6);
-  const buttons = [0, 1, 2].map((i) => flat(ellipse(x - 3 * s, foot - (44 - i * 9) * s, 1.2 * s, 1.2 * s), PALETTE.steel) + flat(ellipse(x + 3 * s, foot - (44 - i * 9) * s, 1.2 * s, 1.2 * s), PALETTE.steel)).join("");
-  return coat + buttons + arm + head + cap;
-}
-
 /**
- * A person of the cast in a scene's stand-in where the style painted none, drawn as the Porter is (a coat, a head, the
- * hair), in their own colours (packet "Character colours"): Nan's lavender-grey cardigan and white bun, Ruth's slate-blue
- * cardigan and night-blue hair, the Porter's blue-violet coat.
+ * A person of the cast in a scene's stand-in where the style painted none: a coat, a head, the hair, in their own colours
+ * (packet "Character colours"): Nan's lavender-grey cardigan and white bun, Ruth's slate-blue cardigan and night-blue hair.
  */
 const PEOPLE_INKS: Readonly<Record<string, { readonly coat: string; readonly hair: string }>> = {
   trader: { coat: PALETTE.lilac, hair: PALETTE.creamLight },
   keeper: { coat: PALETTE.slate, hair: PALETTE.night },
-  villain: { coat: PALETTE.dusk, hair: PALETTE.dusk },
 };
 
 /**
  * Who of the bible's cast a story picture stands where its scene gives them lines (story.ts cast ids), in the order they
- * stand from him, each as the figure the style painted for them: Nan, Ruth and the Porter as themselves; G2, for the
- * later acts, the Director as her fight draws her (`ROLE_ART`, in code), the office security and Gus as the Site's night
+ * stand from him, each as the figure the style painted for them, Nan and Ruth as themselves; the Doorman as he is
+ * drawn (skin/after_you.ts); G2, for the later acts, the Director as her fight draws her (`ROLE_ART`, in code), the office security and Gus as the Site's night
  * guard, and the Thing from the Bottom as itself. Regression class (the lookers, T7 r1 p1): a scene that draws its
  * speaker reads its lines as his.
  */
 const IN_SCENES: readonly { readonly who: string; readonly id: string }[] = [
   { who: "trader", id: "trader" },
   { who: "keeper", id: "keeper" },
-  { who: "villain", id: "villain" },
+  { who: "villain", id: PORTER.slice("enemy/".length) },
   { who: "boss-2", id: DIRECTOR.slice("enemy/".length) },
   { who: "sentry", id: "beast_guard" },
   { who: "guard", id: "beast_guard" },
@@ -839,12 +774,12 @@ function person(who: string, x: number, foot: number, s: number): string {
 }
 
 /**
- * A painted figure stood in a story picture drawn in code: its picture held whole, its feet at (`x`, `foot`), at `s`
+ * A painted figure stood in a story picture drawn in code: its picture named by its file, its feet at (`x`, `foot`), at `s`
  * drawing units a unit of the style's stage (the manifest's heights), turned toward screen-left when `left`. Null where
  * the figure is not painted: the drawing in code stands for it.
  */
 function painted(id: string, pose: string, x: number, foot: number, s: number, left = false): string | null {
-  const href = INLINE[`char.${id}.${pose}`];
+  const href = PAINTED[`char.${id}.${pose}`];
   const c = MANIFEST?.characters?.[id];
   const perUnit = MANIFEST?.stage?.spritePxPerUnit;
   if (href === undefined || c?.canvas === undefined || c.anchor === undefined || perUnit === undefined) return null;
@@ -863,27 +798,26 @@ function storyScale(h: number, share: number): number {
   return hero === undefined || hero <= 0 ? 0 : (h * share) / hero;
 }
 
-/** The Site's loudspeaker on the wall, for a voice heard over it (the Director's, from the shelters). */
-function loudspeaker(x: number, y: number, s: number): string {
-  return `<g data-who="speaker">${inked(`M${n(x - 10 * s)} ${n(y - 6 * s)}h${n(8 * s)}l${n(12 * s)} ${n(-8 * s)}v${n(28 * s)}l${n(-12 * s)} ${n(-8 * s)}h${n(-8 * s)}Z`, PALETTE.steel, 2)}</g>`;
-}
-
 type Scene = (typeof story.scenes)[number];
+
+/** What a picture's key ends in once its scene's fight is over. */
+const AFTER = /\.after$/;
 
 /**
  * The bible's scene a story picture's key draws: `scene/<key>` (a row's scene, content/map.ts), or an act's seam or the
  * ending by a panel's name (`panel/act2_close` is a2-close, `panel/act3_open` a3-open, `panel/day_one` a3-end), as the
- * acts may name them. Undefined: no scene (the intro's pictures, a key of no story).
+ * acts may name them. Undefined: no scene (the intro's pictures, a key of no story). `scene/<key>.after` is the same
+ * scene once its fight is over, and `scene/a3-end-<what it shows>` one moment of the ending.
  */
 export function sceneOf(key: string): Scene | undefined {
   const seam = /^panel\/act(\d)_(open|close)$/.exec(key);
-  const id = seam !== null ? `a${seam[1]}-${seam[2]}` : key === "panel/day_one" || key === "panel/ending" ? "a3-end" : /^(scene|panel)\//.test(key) ? key.replace(/^(scene|panel)\//, "") : null;
+  const id = seam !== null ? `a${seam[1]}-${seam[2]}` : key === "panel/day_one" || key === "panel/ending" ? "a3-end" : /^(scene|panel)\//.test(key) ? key.replace(/^(scene|panel)\//, "").replace(AFTER, "").replace(/^(a3-end)-.*$/, "$1") : null;
   return id === null ? undefined : story.scenes.find((x) => x.key === id);
 }
 
 /**
  * Whether a voice of a scene is heard there and not seen, so the picture puts the Site's loudspeaker on its wall: the
- * Director over the speakers, but at her lift and in her cell she is there (a2-boss, a2-close); the Porter over her open
+ * Director over the speakers, but at her lift and in her cell she is there (a2-boss, a2-close); the Doorman over her open
  * microphone (a2-call); SCP-3125 when its line comes from the speakers. `whens` are the voice's lines' stage words.
  */
 function heard(who: string, scene: string, whens: readonly string[]): boolean {
@@ -895,15 +829,18 @@ function heard(who: string, scene: string, whens: readonly string[]): boolean {
 
 /**
  * Who is in a story picture: the people the bible's scene of that key gives lines to before its fight (the lines the
- * run plays on its row, content/map.ts), its voice over the wall, and him.
+ * run plays on its row, content/map.ts), its voice over the wall, and him. The scene's first line is one of them: O-5
+ * said hers in `a2-mid` over speakers the picture did not have. Once the fight is over (`.after`), the people of the lines
+ * said then. Regression (2026-12-22): the guard he had just caged at the control room's door stood there still, with the
+ * thing hiding behind him.
  */
 function presentIn(key: string): { readonly people: readonly string[]; readonly voice: boolean } {
   const scene = sceneOf(key);
-  const lines = scene?.lines ?? [];
+  const lines = [...(scene?.opening === undefined ? [] : [scene.opening]), ...(scene?.lines ?? [])];
   const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-  const before = after < 0 ? lines : lines.slice(0, after);
-  const by = new Set(before.map((l) => l.by as string));
-  const whens = (who: string): string[] => before.filter((l) => l.by === who).map((l) => l.when ?? "");
+  const now = after < 0 ? lines : AFTER.test(key) ? lines.slice(after) : lines.slice(0, after);
+  const by = new Set(now.map((l) => l.by as string));
+  const whens = (who: string): string[] => now.filter((l) => l.by === who).map((l) => l.when ?? "");
   const id = scene?.key ?? "";
   return { people: IN_SCENES.map((c) => c.who).filter((p) => by.has(p) && !heard(p, id, whens(p))), voice: [...by].some((p) => heard(p, id, whens(p))) };
 }
@@ -949,11 +886,11 @@ export function groundOf(scene: Scene | undefined): string | null {
   return PLATES[plate] === undefined ? null : plate;
 }
 
-/** A plate held whole, laid over a picture of `size` from its foot: the floor stays at the foot at every shape. */
+/** A plate laid over a picture of `size` from its foot: the floor stays at the foot at every shape. Its dark ground shows until the plate is here. */
 const plateOver =
   (plate: string): Drawn =>
   (size) =>
-    svg(size, `<image data-plate="${plate}" href="${PLATES[plate]}" x="0" y="0" width="${n(size.w)}" height="${n(size.h)}" preserveAspectRatio="xMidYMax slice"/>`, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
+    svg(size, `${flat(box(0, 0, size.w, size.h), PALETTE.wallDark)}<image data-plate="${plate}" href="${PLATES[plate]}" x="0" y="0" width="${n(size.w)}" height="${n(size.h)}" preserveAspectRatio="xMidYMax slice"/>`, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
 
 /** A drawing's SVG body alone, to lay inside another. */
 const inner = (s: string): string => s.replace(/^<svg[^>]*>|<\/svg>$/g, "");
@@ -989,23 +926,66 @@ export const NINE_CROWD: readonly CrowdThing[] = [
   { id: "beast_hands", x: 0.93, left: true },
 ];
 
-/** The things each room a story picture stands in holds beside its people: the lockers' crowd, Cell Nine's. */
-const CROWDS: Readonly<Record<RoomProps, readonly CrowdThing[]>> = { lockers: CROWD, tally: NINE_CROWD };
+/** The second of her guards at the control room's door (story a2-late: "Two of her guards"), beside the one who speaks. */
+const LATE_GUARD: readonly CrowdThing[] = [{ id: "beast_guard", x: 0.47, left: true }];
+
+/** The things a scene's room holds beside its people, until its fight is over: the lockers' crowd, Cell Nine's, the second guard. */
+const CROWDS: Readonly<Record<string, readonly CrowdThing[]>> = { "a1-mid": CROWD, "a1-late": NINE_CROWD, "a2-late": LATE_GUARD };
 
 /**
  * A room's crowd, each a little back (`s * 0.8`): painted where the style kept the thing, else its drawing in code at
  * the size the style stands it beside him (`figureScale`).
  */
-function crowd(room: RoomProps, w: number, h: number, s: number): string {
+function crowd(scene: string, place: string, w: number, h: number, s: number): string {
   const hero = MANIFEST?.characters?.[HERO_ART]?.height ?? 0;
-  return CROWDS[room].map((c) => `<g data-crowd="${c.id}">${painted(c.id, "idle", w * c.x, h * 0.9, s * 0.8, c.left) ?? drawnFigure(`enemy/${c.id}`, w * c.x, h * 0.9, figureScale(`enemy/${c.id}`) * hero * s * 0.8, c.left)}</g>`).join("");
+  return (CROWDS[scene] ?? [])
+    .map((c) => {
+      const tall = figureScale(`enemy/${c.id}`) * hero * s * 0.8;
+      return `<g data-crowd="${c.id}">${shadowUnder(place, w * c.x, h * 0.88, tall * 0.55)}${painted(c.id, "idle", w * c.x, h * 0.88, s * 0.8, c.left) ?? drawnFigure(`enemy/${c.id}`, w * c.x, h * 0.88, tall, c.left)}</g>`;
+    })
+    .join("");
 }
 
 /**
+ * How a scene stands him and the people in its room, in the picture's width: his pose, his place, which way he looks, the
+ * others' places in the order they speak, and how much nearer the camera they are than he. Regression (a first-time
+ * player, 2026-12-22, shots 0055, 0092 and 0155): three scenes of Act 1 stood him in one pose at one place in one
+ * corridor, and Gus, who speaks through his locker's door, out in it.
+ */
+type Staging = { readonly pose: "host" | "idle" | "camidle" | "camhit" | "camattack"; readonly x: number; readonly left?: true; readonly others?: readonly number[]; readonly nearer?: number };
+const STAGED: Readonly<Record<string, Staging>> = {
+  // "This is Nan", his palm out to her in her chair.
+  "a1-home": { pose: "idle", x: 0.25, others: [0.69], nearer: 1.6 },
+  // Ruth has come back in at the left, by the place on the wall his camera was on; he holds it.
+  "a1-shut-out": { pose: "host", x: 0.63, left: true, others: [0.28], nearer: 1.15 },
+  "a1-mid": { pose: "host", x: 0.22 },
+  // "Gus! My biggest fan!", waving at the shut locker.
+  "a1-locker": { pose: "camidle", x: 0.2, others: [0.47], nearer: 1.1 },
+  "a1-late": { pose: "host", x: 0.22, others: [0.5] },
+  // Whispering, his camera hugged to him.
+  "a1-ninety": { pose: "camhit", x: 0.32, others: [0.64], nearer: 1.15 },
+  // "I do mind! You're out of your cell!"
+  "a1-boss": { pose: "camattack", x: 0.32 },
+  "a2-call": { pose: "camidle", x: 0.27 },
+  "a2-home": { pose: "host", x: 0.24, others: [0.5, 0.69, 0.86], nearer: 1.3 },
+  // "Nobody puts Ruth in a cell but me."
+  "a2-mid": { pose: "camattack", x: 0.28, others: [0.68] },
+  // The office security stand before the thing they shield ("Get behind us!").
+  "a2-late": { pose: "host", x: 0.22, others: [0.62, 0.84] },
+  "a2-close": { pose: "host", x: 0.22, others: [0.49, 0.8] },
+  "a3-home": { pose: "host", x: 0.24, others: [0.58, 0.82], nearer: 1.25 },
+  "a3-room": { pose: "camidle", x: 0.27 },
+  // The Doorman's hand, held out to him, clear of whoever stands between them.
+  "a3-open": { pose: "host", x: 0.27, others: [0.78] },
+  "a3-boss": { pose: "host", x: 0.27, others: [0.53, 0.84] },
+  "a3-end": { pose: "host", x: 0.27, others: [0.64, 0.87] },
+};
+
+/**
  * A story picture not painted yet (`panel/<id>`, `scene/<id>`): the Deep Cells' hall, or a later act's plate (Act 2's
- * Offices, Act 3's Yard; `groundOf`), with the Porter holding a cell door open for the intro's second (story 8: "After
- * you."), and the Beast's figure at the side for any other, with the people who speak in the scene beside him, a voice
- * from the shelters on the wall's loudspeaker, a room's crowd, and SCP-3125 where the packet puts it (`smudgeIn`).
+ * Offices, Act 3's Yard; `groundOf`), with the Beast's figure at the side, the people who speak in the scene beside him,
+ * a voice from the shelters on the wall's loudspeaker, a room's crowd, and SCP-3125 where the packet puts it
+ * (`smudgeIn`).
  * Regression (the lookers, T7 r1 p1, 2026-12-11): every scene drew his figure alone, so Nan's and Ruth's lines read as
  * his figure's.
  */
@@ -1014,60 +994,92 @@ function panel(key: string): Drawn {
   if (key === ART.endCard) return endCard;
   if (key === ART.reading) return reading;
   if (key === ART.nan) return nanAtBars;
+  const redrawn = REDRAWN[key];
+  const painting = redrawn === undefined ? undefined : FINALS[redrawn.painting];
+  if (redrawn !== undefined && painting !== undefined) {
+    return ({ w, h }) => {
+      // A tenth over the window's shape, which the page tells only nearly.
+      const tall = redrawn.top === undefined ? PLATE.h : Math.min(PLATE.h, Math.round(((PLATE.w * h) / w) * 1.1));
+      return svg({ w: PLATE.w, h: tall }, redrawn.on(painting, PLATE, himIn), `0 ${Math.min(redrawn.top ?? 0, PLATE.h - tall)} ${PLATE.w} ${tall}`);
+    };
+  }
   const scene = sceneOf(key);
+  const id = scene?.key ?? "";
   const plate = groundOf(scene);
-  const room = roomPropsOf(key);
-  const ground = plate === null ? hall(`panel-${hashId(key)}`, room) : plateOver(plate);
-  const him = beast();
+  const place = `panel-${hashId(key)}`;
+  const room: RoomSet | null = plate === null ? setOf(id) : null;
   const here = presentIn(key);
+  // Gus is in his locker, and the room draws him there.
+  const people = here.people.filter((p) => !(p === "guard" && id === GUS_INSIDE));
   const it = smudgeIn(scene);
+  const staged: Staging | undefined = STAGED[id];
+  const him = beast();
   return (size) => {
     const { w, h } = size;
-    let out = inner(ground(size));
+    const hero = MANIFEST?.characters?.[HERO_ART]?.height ?? 0;
+    let out = room === null ? `${lightOf(place)}${inner(plateOver(plate!)(size))}` : drawSet(room, place, size, { inside: id === GUS_INSIDE, gone: id === "a1-shut-out" });
     // At the gate it stands in the yard, behind everything that crosses it, as tall as the gatehouse.
     if (it === "standing") out += smudgeAt("smudge-gate", w * 0.64, h * 0.92, h * 0.86);
-    if (key === ART.intro(2)) out += porter(w * 0.36, h * 0.86, h / 160);
-    // The people who speak, painted where the style kept them (Nan in her armchair, Ruth with the book, the Porter
-    // holding his door), turned to him. Regression (the lookers, T7 r2, 2026-12-11): Nan was a lilac trapezoid and Ruth a
+    // Him near the camera, as the painted opening frames him; smaller where three or more others, or it, share the room.
+    const share = people.length > 2 || it === "standing" || it === "caged" ? 0.6 : 0.74;
+    const s = storyScale(h, share);
+    const foot = h * NEAR_FOOT;
+    // The people who speak, painted where the style kept them (Nan in her armchair, Ruth with the book),
+    // turned to him. Regression (the lookers, T7 r2, 2026-12-11): Nan was a lilac trapezoid and Ruth a
     // blue one, though both are painted.
-    const s = storyScale(h, 0.56);
     // Beaten, the thing's cage stands between him and the people (a3-end), so they stand a little further off.
-    const step = here.people.length > 2 || it === "caged" ? 0.16 : 0.18;
-    const first = it === "caged" ? 0.68 : here.people.length > 2 ? 0.52 : 0.6;
-    here.people.forEach((p, i) => {
-      const x = w * (first + i * step);
-      const id = IN_SCENES.find((c) => c.who === p)!.id;
-      const pic = painted(id, "idle", x, h * 0.92, s, true);
-      const hero = MANIFEST?.characters?.[HERO_ART]?.height ?? 0;
-      const stood = pic ?? (lookOf(`enemy/${id}`).family === "heap" ? null : drawnFigure(`enemy/${id}`, x, h * 0.92, figureScale(`enemy/${id}`) * hero * s, true));
-      out += stood === null ? (PEOPLE_INKS[p] === undefined ? "" : person(p, x, h * 0.9, h / 150)) : `<g data-who="${p}">${stood}</g>`;
+    const step = people.length > 2 || it === "caged" ? 0.16 : 0.18;
+    const first = it === "caged" ? 0.68 : people.length > 2 ? 0.52 : 0.62;
+    const left = staged?.left !== true;
+    const near = staged?.nearer ?? 1;
+    // The first of them last, so whoever stands nearer him stands before the others.
+    [...people.entries()].reverse().forEach(([i, p]) => {
+      const x = w * (staged?.others?.[i] ?? first + i * step);
+      const who = IN_SCENES.find((c) => c.who === p)!.id;
+      const tall = figureScale(`enemy/${who}`) * hero * s * near;
+      const pic = painted(who, "idle", x, foot, s * near, left);
+      const stood = pic ?? (lookOf(`enemy/${who}`).family === "heap" ? null : drawnFigure(`enemy/${who}`, x, foot, tall, left));
+      const under = shadowUnder(place, x, foot, h * (p === "keeper" || p === "villain" ? 0.09 : 0.2) * near);
+      out += stood === null ? (PEOPLE_INKS[p] === undefined ? "" : under + person(p, x, h * 0.94, h / 150)) : `${under}<g data-who="${p}">${stood}</g>`;
       // The Director in her cell at the close of Act 2 ("You can't hold me"): the shut cell over her.
-      if (p === "boss-2" && scene?.key === "a2-close") {
-        const ch = figureScale(DIRECTOR) * hero * s * 1.06;
-        out += `<g data-lock="" transform="translate(${n(x - ch * 0.3)} ${n(h * 0.92 - ch)})">${inner(cell({ w: ch * 0.6, h: ch }))}</g>`;
+      if (p === "boss-2" && id === "a2-close") {
+        const ch = tall * 1.06;
+        out += `<g data-lock="" transform="translate(${n(x - ch * 0.3)} ${n(foot - ch)})">${inner(cell({ w: ch * 0.6, h: ch }))}</g>`;
       }
     });
-    if (here.voice) out += loudspeaker(w * 0.86, h * 0.2, h / 160);
-    if (room !== null) out += crowd(room, w, h, s);
+    if (here.voice) {
+      const horn = room === null ? HORN_ON_PLATE(size) : hornIn(room, size);
+      out += loudspeaker(horn.x, horn.y, horn.s);
+    }
+    if (!AFTER.test(key)) out += crowd(id, place, w, h, s);
     // Beaten, small enough for a cage: the cage keeps its line, what lies under it has none.
     if (it === "caged") {
       const cw = h * 0.3;
       out += smudgeAt("smudge-caged", w * 0.5, h * 0.9, h * 0.22);
       out += `<g data-lock="" transform="translate(${n(w * 0.5 - cw / 2)} ${n(h * 0.9 - cw * 1.04)})">${inner(cell({ w: cw, h: cw * 1.04 }))}</g>`;
     }
-    const fh = h * 0.56;
-    // In the lockers' room he stands left of the row, so the shut one on the end stands clear of him. Regression (the
-    // first-timer, T7 r7, 2026-12-12): the shut end locker stood behind his head and his camera.
-    const beside = here.people.length > 0 || room !== null || it === "standing" || it === "caged";
-    const fx = key === ART.intro(2) ? w * 0.68 : beside ? w * 0.28 : w * (0.2 + (hashId(key) % 60) / 100);
-    // Him as the packet stands him in scenes (section 7: "holding his camera on himself with a thumbs-up"), painted.
-    const host = key === ART.intro(2) ? null : painted(HERO_ART, "host", fx, h * 0.92, s);
-    out += `<g data-who="player">${host ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${him.body}</g>`}</g>`;
+    const fh = h * share;
+    const beside = people.length > 0 || it === "standing" || it === "caged";
+    const fx = w * (staged?.x ?? (beside ? 0.27 : 0.3 + (hashId(key) % 40) / 100));
+    // Him as the packet stands him in scenes (section 7: "holding his camera on himself with a thumbs-up"), painted, or in
+    // the pose his scene's words ask for (`STAGED`).
+    const host = painted(HERO_ART, staged?.pose ?? "host", fx, foot, s, staged?.left === true);
+    out += `${shadowUnder(place, fx, foot, fh * 0.4)}<g data-who="player">${host ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(foot - fh)}) scale(${n(fh / 200)})">${him.body}</g>`}</g>`;
+    out += room === null ? edgesOver(place, size) : frontOf(room, place, size);
     // On his lens, the picture's upper left over the wall or the sky, about as wide as a card in the hand, on no figure.
-    if (it === "lens") out += smudgeAt("smudge-lens", w * 0.15, h * 0.3, h * 0.2);
+    if (it === "lens") out += smudgeAt("smudge-lens", w * 0.11, h * 0.25, h * 0.2);
     return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
   };
 }
+
+/** The scene Gus speaks in from inside his locker (sets.ts `lockers`). */
+const GUS_INSIDE = "a1-locker";
+
+/** Where the horn hangs on the Offices' plate, laid over the picture from its foot (`plateOver`): on the side of the pillar right of the door, under the ceiling. */
+const HORN_ON_PLATE = ({ w, h }: Size): { readonly x: number; readonly y: number; readonly s: number } => {
+  const k = Math.max(w / PLATE.w, h / PLATE.h);
+  return { x: w / 2 + 0.241 * PLATE.w * k, y: Math.max(h * 0.11, h - 0.86 * PLATE.h * k), s: h * 0.15 };
+};
 
 /** The plate's tally board on his cell wall (bg.block.home), in the plate's measure: 70 to 616 across, 106 to 561 down. */
 export const TALLY_BOARD = { x: 72, y: 108, w: 542, h: 451 } as const;
@@ -1392,9 +1404,10 @@ export const cagePainted = (key: string): boolean => figureUrl(key, "defeat") !=
  */
 const cell: Drawn = (size) => {
   const { w, h } = size;
-  const lw = Math.max(1.5, w * 0.014);
+  // A cell of three is wide, its bars no thicker than a cell of one's: they stood before what is in it (2026-12-22).
+  const lw = Math.max(1.5, Math.min(w, h) * 0.014);
   const rail = Math.max(5, h * 0.07);
-  const bar = Math.max(5, w * 0.075);
+  const bar = Math.max(5, Math.min(w * 0.075, h * 0.085));
   const top = inked(box(lw, lw, w - 2 * lw, rail), PALETTE.steel, lw);
   const base = inked(box(lw, h - rail - lw, w - 2 * lw, rail), PALETTE.steelDark, lw);
   const bars = [0.1, 0.37, 0.63, 0.9].map((f) => inked(box(w * f - bar / 2, rail + lw, bar, h - 2 * rail - 2 * lw), PALETTE.steel, lw)).join("");
@@ -1409,28 +1422,51 @@ const cell: Drawn = (size) => {
  * the cell's flat steel base and top, the hinge post and three thick upright bars across its front with wide gaps
  * (never mesh across a figure), and its gate swung open on its hinge at the right, so the room can run in; his pink tag
  * hangs from the top. Each part takes the one ink line. The door shuts as the turn ends (the cell drawn over a caught
- * figure, `cell`, is the same cage with its gate to).
+ * figure, `cell`, is the same cage with its gate to). `bent`: with more in it than its bars hold (door.tsx `CageBars`).
  */
-const openCage: Drawn = (size) => {
+const openCage = (size: Size, bent: CageBent = { bow: 0, gate: 1 }): string => {
   const { w, h } = size;
   const lw = Math.max(1.5, w * 0.014);
   const rail = Math.max(5, h * 0.07);
   const bar = Math.max(5, w * 0.075);
   // The body takes the left four fifths; the gate stands open in the last fifth.
   const bw = w * 0.8;
-  const top = inked(box(lw, lw, bw - 2 * lw, rail), PALETTE.steel, lw);
+  // Bowed, each bar's middle goes out from the cage's own, the outer ones furthest, and the top goes up over them.
+  const lift = -h * 0.1 * bent.bow;
+  const top = inked(bent.bow === 0 ? box(lw, lw, bw - 2 * lw, rail) : `M${n(lw)} ${n(lw)}Q${n(bw / 2)} ${n(lw + 2 * lift)} ${n(bw - lw)} ${n(lw)}v${n(rail)}Q${n(bw / 2)} ${n(lw + rail + 2 * lift)} ${n(lw)} ${n(lw + rail)}Z`, PALETTE.steel, lw);
   const base = inked(box(lw, h - rail - lw, bw - 2 * lw, rail), PALETTE.steelDark, lw);
-  const bars = [0.08, 0.36, 0.64, 0.94].map((f) => inked(box(bw * f - bar / 2, rail + lw, bar, h - 2 * rail - 2 * lw), PALETTE.steel, lw)).join("");
+  const bars = [0.08, 0.36, 0.64, 0.94].map((f) => {
+    const [x, y, high] = [bw * f - bar / 2, rail + lw, h - 2 * rail - 2 * lw];
+    if (bent.bow === 0) return inked(box(x, y, bar, high), PALETTE.steel, lw);
+    const out = 2 * bw * 0.32 * (f - 0.5) * bent.bow, up = lift * 4 * f * (1 - f);
+    return inked(`M${n(x)} ${n(y + up)}Q${n(x + out)} ${n(y + high / 2)} ${n(x)} ${n(y + high)}h${n(bar)}Q${n(x + bar + out)} ${n(y + high / 2)} ${n(x + bar)} ${n(y + up)}Z`, PALETTE.steel, lw);
+  }).join("");
   // The gate, hinged on the last post and swung out toward the viewer: drawn narrow and leaning, its two bars and rails.
   const hx = bw * 0.94 + bar / 2;
-  const gx = w - lw;
-  const gate =
+  const gx = hx + (w - lw - hx) * Math.max(0.12, bent.gate ?? 0);
+  const gate = bent.gate === null ? "" :
     inked(poly([[hx, rail + lw], [gx, rail * 0.4 + lw], [gx, h - rail * 0.4 - lw], [hx, h - rail - lw]]), PALETTE.steelDark, lw) +
     inked(poly([[hx + (gx - hx) * 0.3, rail * 0.82 + lw], [hx + (gx - hx) * 0.5, rail * 0.7 + lw], [hx + (gx - hx) * 0.5, h - rail * 0.7 - lw], [hx + (gx - hx) * 0.3, h - rail * 0.82 - lw]]), PALETTE.steel, lw);
   const sx = bw * 0.5;
   const string = stroke(`M${n(sx)} ${n(rail + lw)}L${n(sx + w * 0.02)} ${n(rail + h * 0.12)}`, PALETTE.ink, Math.max(1, lw * 0.7));
   const tag = inked(poly([[sx - w * 0.05, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.22], [sx - w * 0.05, rail + h * 0.22]]), PALETTE.pink, lw);
-  return svg(size, `<g data-cage="open">${bars + top + base + gate + string + tag}</g>`, `0 0 ${n(w)} ${n(h)}`, "none");
+  return svg(size, `<g data-cage="open">${bars + top + base + gate + string + tag}</g>`, `0 0 ${n(w)} ${n(h)}`, "none", bent.bow !== 0);
+};
+
+/** The star that goes off behind what a full cage pays (pay.tsx `CountPay`): his pink, in the one ink line. */
+const star: Drawn = (size) => {
+  const r = Math.min(size.w, size.h) / 2;
+  const points = Array.from({ length: 24 }, (_, i): readonly [number, number] => { const far = i % 2 === 0 ? 0.97 : 0.62, a = (i * Math.PI) / 12; return [r + r * far * Math.cos(a), r + r * far * Math.sin(a)]; });
+  return svg(size, inked(poly(points), PALETTE.pink, 3));
+};
+
+/** The open cage's gate by itself, seen from the front: what flies off as the cage bursts (door.tsx `CageBars`). */
+const gate: Drawn = (size) => {
+  const { w, h } = size;
+  const lw = Math.max(1.5, w * 0.03), post = Math.max(4, w * 0.16);
+  const bars = [0.35, 0.65].map((f) => inked(box(w * f - post / 2, post, post, h - 2 * post), PALETTE.steel, lw)).join("");
+  const frame = [box(lw, lw, w - 2 * lw, post), box(lw, h - post - lw, w - 2 * lw, post), box(lw, lw, post, h - 2 * lw), box(w - post - lw, lw, post, h - 2 * lw)].map((d) => inked(d, PALETTE.steelDark, lw)).join("");
+  return svg(size, bars + frame, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
 /**
@@ -1500,12 +1536,6 @@ function actPlateOf(caseId: string): string | null {
   return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? null : plate;
 }
 
-/**
- * A story picture the pack names by its scene that the style painted under another name: Act 1's close, which the seam
- * tells as `scene/a1-close` and the style painted as `panel/act1_close`.
- */
-const PICTURE_OF: Readonly<Record<string, string>> = { "scene/a1-close": ART.close(1) };
-
 /** A stand-in the later acts draw, and the picture or drawing it stands on (the report's list, for G3 and the 3D redo). */
 export type StandIn = { readonly key: string; readonly on: string };
 
@@ -1529,7 +1559,7 @@ export function standIns(): readonly StandIn[] {
     .map((c) => c.id as string);
   return [
     ...[2, 3].map((a) => ({ key: ART.plan(a), on: `the plan drawn in code, sheet ${a} of 3` })),
-    ...pictures.map((key) => ({ key, on: PICTURE_OF[key]?.replace("/", ".") ?? groundOf(sceneOf(key)) ?? "the Deep Cells' hall drawn in code" })),
+    ...pictures.map((key) => ({ key, on: REDRAWN[key]?.painting ?? groundOf(sceneOf(key)) ?? "the Deep Cells' hall drawn in code" })),
     { key: ART.endCard, on: "bg.block.home" },
     { key: ART.reading, on: "bg.offices.filing" },
     ...enemies.map((e) => ({ key: `enemy/${e}`, on: look.figureArt(e) })),
@@ -1539,11 +1569,19 @@ export function standIns(): readonly StandIn[] {
 
 const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-"));
 
+/** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
+const pictureGround = (card: string): Drawn => ({ w, h }) => {
+  const scare = (pack.content.cards as Readonly<Record<string, { readonly type: string } | undefined>>)[kindId(card as KindKey)]?.type === "attack";
+  return svg({ w, h }, flat(box(0, 0, w, h), scare ? PALETTE.lemon : PALETTE.pool) + (scare ? flat(ellipse(0.8 * w, 0.5 * h, 0.4 * h, 0.4 * h), PALETTE.creamLight) : flat(box(0, 0.76 * h, w, 0.24 * h), PALETTE.tile)));
+};
+
 export const art: ArtTable = {
-  picture: (key) => FINALS[(PICTURE_OF[key] ?? key).replaceAll("/", ".")] ?? null,
+  picture: (key) => (REDRAWN[key] !== undefined ? null : (FINALS[key.replaceAll("/", ".")] ?? drawnPicture(key))),
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
+    // The title's picture of him, by its file's name, is his drawing until it is here.
+    if (key.startsWith(`char/${HERO_ART}/`)) return silhouette("hero");
     if (key === "hero" || key.startsWith("enemy/") || fallenRoleOf(key) !== null) return silhouette(key);
     if (key.startsWith("bg/")) return drawnBackdrop(key);
     const act = /^map\/act(\d+)$/.exec(key);
@@ -1552,19 +1590,22 @@ export const art: ArtTable = {
     if (key.startsWith("panel/") || key.startsWith("scene/")) return panel(key);
     if (key.startsWith("card/")) return cardStandIn(key);
     if (key.startsWith("relic/")) return trophy(key);
-    return missing;
+    const pictured = cardPictured(key);
+    return pictured === null ? missing : pictureGround(pictured);
   },
 };
 
 export const stage: StageTable = {
   renderer: Theatre,
   poses: posesOf,
-  // A blow flashes toward paper; a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
-  looks: () => ({ hit: "flash", defeat: "stays" }),
+  // The Beast is lit by a blow, and a thing answers one with its own body (skin/foe-bodies.ts); a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
+  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays" }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
   backdrop: (key) => (FINALS[key.replaceAll("/", ".")] !== undefined ? { picture: key } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
   pool: "rings",
+  // The fight's picture stays standing under what a won fight pays (room-behind.tsx).
+  pages: ["fight", "reward", "service"],
 };
 
 /**
@@ -1581,9 +1622,12 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_showers: "showers",
   beast_padded: "padded",
   beast_eyes: "isolation",
+  beast_more: "isolation",
   beast_fire_door: "fire_door",
   beast_crates: "crates",
   beast_prizes: "cupboard",
+  // 2026-12-22: Lost Property is where the cup came from.
+  beast_lost: "cupboard",
   beast_gym: "gym",
   beast_lockers: "lockers",
   beast_cell_nine: "nine",
@@ -1594,15 +1638,6 @@ export function roomOf(caseId: string): string | null {
   const room = ROOMS[caseId];
   return room === undefined || FINALS[`bg.cells.${room}`] === undefined ? null : `bg/cells/${room}`;
 }
-
-/** A card's picture by its content id: the style stage's, for the cards of the pack they were painted for. */
-const CARD_FINAL: Readonly<Record<string, string>> = {
-  beast_last_to_leave: "last_to_leave",
-  // An old thing handed a prize it never asked for (packet section 5): A Prize Nobody Asked For.
-  beast_prize: "the_prize",
-  // A hundred days in a box: the cage's A Hundred Days (the pen's was `beast_day_hundred`).
-  beast_hundred_days: "hundred_days",
-};
 
 /**
  * Each figure's poses painted off the ground (a jump, a ride in the air), by the art key the stage asks: none in the
@@ -1631,11 +1666,13 @@ export const look: Look = {
     caseId === BOSSES_LATER.cases.gate && (stage === "part" || stage === "script" || stage === "done")
       ? CONTAINMENT
       : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
-  cardArt: (card) => {
-    const fin = CARD_FINAL[card] ?? card;
-    return FINALS[`card.${fin}`] === undefined ? null : `card/${fin}`;
+  corridor: (act) => {
+    const plate = ACT_PLATE[act];
+    return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? ART.hall : plate;
   },
   cage: openCage,
+  gate,
+  star,
   cell,
   cagePainted: (figure) => cagePainted(figure),
   tally,

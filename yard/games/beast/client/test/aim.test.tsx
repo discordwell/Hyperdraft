@@ -23,11 +23,13 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { TAKES_CLICKS } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { PREFIX, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
+import { plain } from "../../test/helpers/foe-fight.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
@@ -199,7 +201,7 @@ function boxOf(markup: string, selector: string): Rect {
 const covers = (outer: Rect, inner: Rect, slack = 0.5): boolean => inner.x >= outer.x - slack && inner.y >= outer.y - slack && inner.x + inner.w <= outer.x + outer.w + slack && inner.y + inner.h <= outer.y + outer.h + slack;
 
 it("holding a calm shows each moth's own remaining panic, including the one already at zero", () => {
-  const s = fightOf("moths", ["hello", "duck"]);
+  const s = plain(fightOf("moths", ["hello", "duck"]));
   const [first, second] = encOf(s).enemies;
   first!.hp = 4;
   second!.hp = 2;
@@ -295,6 +297,24 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect(pathTo(t.draw(), ring), "Duck held").toBeNull();
   });
 
+  // Regression (a first-time player, 2026-12-22): a full copy of the card dragged stayed in the hand.
+  it.each(["desk", "phone"] as const)("leaves its place in the hand empty while it is dragged, on a %s", (form) => {
+    const s = oneThing();
+    const [card, other] = [cardIn(s, "surprise"), cardIn(s, "duck")];
+    const t = table(s, form === "desk" ? boxAt(1728, 934) : boxAt(712, 300, "phone"));
+    const place = (uid: number) => (form === "desk" ? handCard(uid) : `[data-hand-card="${uid}"][data-tab=""]`);
+    const empty = (uid: number) => pathTo(t.draw(), place(uid))!.some((tag) => /[";]opacity:0[";]/.test(tag));
+    expect([empty(card), empty(other)]).toEqual([false, false]);
+    drags.set({ uid: card, from: "hand", x: 700, y: 100, grab: { x: 0, y: 0 }, w: 120, h: 170, over: null });
+    try {
+      expect([empty(card), empty(other)]).toEqual([true, false]);
+      expect(t.draw()).toContain(`data-drag-ghost="${card}"`);
+    } finally {
+      drags.set(null);
+    }
+    expect(empty(card)).toBe(false);
+  });
+
   it("dropped anywhere on the stage, away from the thing, is played on it", () => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
@@ -354,14 +374,14 @@ describe("a card that takes a thing, with two things standing", () => {
     expect(t.acts()).toEqual([playOn(card, guards[1]!)]);
   });
 
-  it("is picked up by Enter, which cannot choose the thing, and a drop on the stage away from both says where it goes", () => {
+  it("is picked up by Enter, which cannot choose the thing, and a drop on the stage away from both leaves it picked up", () => {
     const s = twoThings();
     const card = cardIn(s, "surprise");
     const t = table(s);
     press(t.draw(), handCard(card), KEY);
     expect(t.model().aim).toBe(card);
     expect(t.acts()).toEqual([]);
-    expect(dropKey(t.model().legal, card, DROP.stage)).toEqual({ why: expect.any(String) });
+    expect(dropKey(t.model().legal, card, DROP.stage)).toEqual({ up: true });
   });
 });
 
@@ -425,6 +445,52 @@ describe("a click or a tap never spends a card", () => {
       expect([lit.x, lit.y, lit.w, lit.y + lit.h]).toEqual([l.stage.x, l.stage.y, l.stage.w, l.bandTop]);
       press(held, spot, MOUSE);
       expect([spot, t.acts()]).toEqual([spot, [`play:${card}`]]);
+    }
+  });
+
+  // Regression (the fresh player, 2026-12-22): with Hello, Everybody! picked up, a click on a thing opened the thing's
+  // page in the wiki and played nothing. The shell leaves every click in a part so marked to that part (ui/Tip.tsx).
+  it("the whole room, whatever stands in it, takes the click only while a card that goes anywhere in it is held", () => {
+    const takes = (markup: string, spot: string): boolean => pathTo(markup, spot)!.some((t) => t.includes(` ${TAKES_CLICKS}=`));
+    const s = twoThings();
+    for (const [k, whole] of [["hello", true], ["surprise", false]] as const) {
+      const t = table(s);
+      const spots = [`[data-figure-tip="${HERO}"]`, ...thingsOf(s, "moth").flatMap((uid) => [`[data-figure-tip="${thingFigure(uid)}"]`, `[data-plate-of="${thingFigure(uid)}"]`])];
+      const rest = t.draw();
+      for (const spot of spots) expect([k, spot, takes(rest, spot)]).toEqual([k, spot, false]);
+      press(rest, handCard(cardIn(s, k)), MOUSE);
+      const held = t.draw();
+      for (const spot of spots) expect([k, spot, takes(held, spot)]).toEqual([k, spot, whole]);
+    }
+  });
+
+  // Regression (the fresh player, 2026-12-22): a drag begun on the Loud mark in the corner of a card's picture lifted
+  // nothing, on every card that has one there.
+  it("a drag begun on the Loud mark over a card's picture lifts the card, as one begun on its face does", () => {
+    const s = twoThings();
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    const page = t.draw();
+    const slot = pathTo(page, handCard(card))!;
+    const from = page.indexOf(slot[slot.length - 1]!);
+    expect(page.indexOf('data-narrow-loud=""', from), "its Loud stands over the picture").toBeGreaterThan(from);
+    const path = pathTo(page.slice(0, from).replace(/data-narrow-loud=""/g, "") + page.slice(from), '[data-narrow-loud=""]')!;
+    const win = new EventTarget();
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { querySelector: () => null, querySelectorAll: () => [] }));
+    try {
+      const at = (x: number, y: number) => ({ pointerId: 1, pointerType: "mouse", button: 0, buttons: 1, isPrimary: true, clientX: x, clientY: y });
+      const down = { ...at(300, 700), target: { closest: (sel: string) => (path.some((x) => x.includes(` ${sel.slice(1, -1)}=`)) ? {} : null) }, currentTarget: {}, nativeEvent: at(300, 700) };
+      for (const tag of [...path].reverse()) {
+        const id = / data-hit="(\d+)"/.exec(tag)?.[1];
+        (id === undefined ? undefined : (hits.props.get(id)?.["onPointerDown"] as ((e: unknown) => void) | undefined))?.(down);
+      }
+      win.dispatchEvent(Object.assign(new Event("pointermove"), at(330, 600)));
+      expect(drags.get()?.uid).toBe(card);
+      win.dispatchEvent(Object.assign(new Event("pointercancel"), at(330, 600)));
+      expect(drags.get()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 

@@ -16,9 +16,10 @@ import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, STARTER, card } from "../content/keys.ts";
 import { lineDataOf } from "../mechanics/line/cards.ts";
 import { line } from "../mechanics/line/index.ts";
-import { SAID, dataScales, lineScales, saidIn } from "../mechanics/line/scales.ts";
-import type { ReaderCount } from "../mechanics/types.ts";
-import { ARMS, KINDS, READER_COUNTS, SCALE_COUNTS } from "../mechanics/types.ts";
+import { COUNTS, countSaid } from "../mechanics/line/effects.ts";
+import { dataScales, lineScales, scaleOf } from "../mechanics/line/scales.ts";
+import type { CountKey, ReaderCount } from "../mechanics/types.ts";
+import { KINDS, READER_COUNTS } from "../mechanics/types.ts";
 import { benchCard, benchGame, benchLine, benchModule } from "./fixtures/words-bench.ts";
 
 const YARD = new URL("../../..", import.meta.url).pathname;
@@ -49,52 +50,114 @@ function disagreements(g: Game): string[] {
   const out: string[] = [];
   for (const c of Object.values(g.content.cards).filter(moduleData)) {
     const states = scales(g, c);
+    const everHeard = new Set<string>();
     for (let tier = 0; tier <= topTier(g); tier++) {
       const text = cardTextAt({ game: g, combat: null }, c, tier);
       const heard = Object.keys(said).filter((count) => says(text, said[count]!));
+      for (const x of heard) everHeard.add(x);
       for (const x of heard) if (!states.includes(x)) out.push(`${c.name} at tier ${tier}: says ${x}, states ${states.join(", ") || "nothing"}`);
-      for (const x of states) if (!heard.includes(x)) out.push(`${c.name} at tier ${tier}: states ${x}, says ${heard.join(", ") || "nothing"}`);
     }
+    // A fix may change what a card counts (Handrail), so a count stated is said at one tier at least.
+    for (const x of states) if (!everHeard.has(x)) out.push(`${c.name}: states ${x}, says ${[...everHeard].join(", ") || "nothing"}`);
   }
   return out;
 }
 
-/** 5.2 and 11.7: the ten scalers of the pack and the count each reads; every other card, nothing. */
-const GROWS: Readonly<Partial<Record<CardKey, ReaderCount>>> = {
-  carve: "otherSpins",
-  dig_in: "otherGrinds",
-  darkslide: "otherGrinds",
-  hold_tight: "handsWithGrip",
-  late_grab: "handsWithGrip",
-  showboat: "otherFlips",
-  long_way_round: "paidRides",
-  lean_on_it: "grindBlock",
-  owe_it: "blessings",
-  pay_them_back: "debtsLetGo",
+/** The pack's scalers and what each counts, at either tier; every other card, nothing. */
+const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
+  carve: ["otherSpins"],
+  dig_in: ["otherGrinds"],
+  darkslide: ["otherGrinds"],
+  hold_tight: ["handsWithGrip"],
+  late_grab: ["handsWithGrip"],
+  showboat: ["otherFlips"],
+  long_way_round: ["ridden"],
+  let_it_ride: ["ridden"],
+  juggling_act: ["inHand"],
+  duck: ["coming"],
+  encore: ["styles"],
+  fingerflip: ["spent"],
+  cover_shot: ["spins"],
+  too_cool: ["inHand"],
+  bank_it: ["onBar"],
+  where_am_i: ["spins"],
+  on_a_roll: ["landings"],
+  ledge_hog: ["grinds"],
+  gazelle_flip: ["kinds", "onBar"],
+  impossible: ["tricksInLine"],
+  whiplash_claim: ["lost"],
+  salad_grind: ["kinds"],
+  bluntslide: ["before"],
+  manual: ["kinds"],
+  say_your_prayers: ["blessings"],
+  push: ["kinds"],
+  pop_out: ["block"],
+  full_send: ["spent"],
+  dominoes: ["felled"],
+  lean_on_it: ["grindBlock"],
+  owe_it: ["blessings"],
+  pay_them_back: ["debtsLetGo"],
+  backspin: ["before"],
+  handrail: ["grinds"],
+  sparks: ["grinds"],
+  dead_weight: ["block"],
+  take_the_hit: ["lost"],
+  let_go: ["spent"],
+  grudge: ["hands"],
+  flip_out: ["tricksThisTurn", "tricksInLine"],
+  big_spin: ["landings"],
+  body_armour: ["grip"],
+  long_game: ["grip"],
+  rot: ["grinds"],
+  gravel_rash: ["gained"],
+  powerslide: ["onBar"],
+  show_off: ["inHand"],
+  tough_crowd: ["foes"],
+  come_at_me: ["coming"],
+  put_money_on_it: ["spent"],
+  money_talks: ["spent"],
+  call_it_a_night: ["spent"],
+  blindside: ["spent"],
+  barricade: ["foes"],
+  primo: ["otherFlips"],
+  getting_warmer: ["landings"],
+  noise_complaint: ["linePoints"],
+  curl_up: ["spent"],
+  loose_board: ["tricksInLine"],
+  photo_incentive: ["kinds", "onBar"],
+  crowd_surf: ["foes"],
+  look_no_hands: ["spent"],
+  tre_flip: ["flips"],
+  hurricane: ["grinds"],
+  axle_stall: ["ridden"],
+  caveman: ["spent"],
+  timber: ["spent"],
+  jersey_barrier: ["block"],
+  method: ["spent"],
+  break_a_leg: ["hands"],
+  roast_beef: ["hands", "onBar"],
+  bomb_the_hill: ["ridden"],
 };
 
+/** Every count a card may name. */
+const ALL = Object.keys(COUNTS) as CountKey[];
+
 describe("the words a count is said with", () => {
-  it("each count's words are the plan's scalesSaid for it, in both arms, and the plan gives words for every count and no other", () => {
-    expect(Object.keys(plan.scalesSaid ?? {}).sort()).toEqual(Object.values(SCALE_COUNTS).sort());
-    for (const arm of ARMS) for (const c of READER_COUNTS) expect([arm, c, says(saidIn(c, arm), plan.scalesSaid![SCALE_COUNTS[c]]!)]).toEqual([arm, c, true]);
-    // 11.6: the session arm counts blessings awake, the codex arm blessings held.
-    expect([saidIn("blessings", "session"), saidIn("blessings", "codex")]).toEqual(["for each blessing awake", SAID.blessings]);
+  it("each count's words are the plan's scalesSaid for it, and the plan gives words for every count and no other", () => {
+    expect(Object.keys(plan.scalesSaid ?? {}).sort()).toEqual(ALL.map(scaleOf).sort());
+    for (const c of ALL) expect([c, says(countSaid(c), plan.scalesSaid![scaleOf(c)]!)]).toEqual([c, true]);
   });
 
   it("no count's words say another count, so a card that says one is heard saying that one alone", () => {
-    for (const arm of ARMS)
-      for (const c of READER_COUNTS) {
-        const heard = READER_COUNTS.filter((o) => says(saidIn(c, arm), plan.scalesSaid![SCALE_COUNTS[o]]!));
-        expect([arm, c, heard]).toEqual([arm, c, [c]]);
-      }
+    for (const c of ALL) expect([c, ALL.filter((o) => says(countSaid(c), plan.scalesSaid![scaleOf(o)]!))]).toEqual([c, [c]]);
   });
 });
 
 describe("scales: what each card the line fires grows with", () => {
   it("a reader states its count, the same at every tier; a card with no reader states nothing", () => {
     expect(line.scales).toBe(lineScales);
-    expect(dataScales(benchLine(benchCard(bench, "spin_reader")))).toEqual([SCALE_COUNTS.otherSpins]);
-    expect(dataScales(benchLine(benchCard(bench, "block_reader")))).toEqual([SCALE_COUNTS.grindBlock]);
+    expect(dataScales(benchLine(benchCard(bench, "spin_reader")))).toEqual([scaleOf("otherSpins")]);
+    expect(dataScales(benchLine(benchCard(bench, "block_reader")))).toEqual([scaleOf("grindBlock")]);
     expect(dataScales(benchLine(benchCard(bench, "spin_three")))).toEqual([]);
     expect(dataScales(null)).toEqual([]);
   });
@@ -106,16 +169,15 @@ describe("scales: what each card the line fires grows with", () => {
       const v = await check.run(bench, ctx);
       expect([check.id, v.state, v.examined], v.evidence).toEqual([check.id, "pass", carried.length]);
     }
-    // Every count the plan names is read by a bench card, in both arms.
+    // Every count a reader may name is read by a bench card.
     const stated = new Set(Object.values(bench.content.cards).flatMap((c) => bench.rules.mechanics.defining.scales!(bench, c)));
-    expect([...stated].sort()).toEqual(Object.values(SCALE_COUNTS).sort());
-    expect(disagreements(benchGame({ bargain: "codex" }))).toEqual([]);
+    expect([...stated].sort()).toEqual(READER_COUNTS.map(scaleOf).sort());
   });
 
-  it("the pack: the ten readers state their counts, every other card nothing, and the plan counts ten scalers", async () => {
+  it("the pack: each scaler states what it counts, every other card nothing, and the plan counts the scalers", async () => {
     const g = await pack();
     const cardOf = (k: CardKey): CardDef => g.content.cards[card(k)]!;
-    for (const k of CARD_KEYS) expect([k, lineScales(g, cardOf(k))]).toEqual([k, GROWS[k] === undefined ? [] : [SCALE_COUNTS[GROWS[k]!]]]);
+    for (const k of CARD_KEYS) expect([k, lineScales(g, cardOf(k))]).toEqual([k, (GROWS[k] ?? []).map(scaleOf)]);
     expect(CARD_KEYS.filter((k) => lineScales(g, cardOf(k)).length > 0)).toHaveLength(plan.counts["scalers"]!);
   });
 
@@ -129,15 +191,12 @@ describe("scales: what each card the line fires grows with", () => {
     }
   });
 
-  it("promise 18: the scales half: the starter prints no symbol at either tier it is dealt, so no symbol count a reader states is fed by it", () => {
+  it("promise 18: the scales half: the starter's tricks (LN661) feed a symbol count by one of each kind at most, so a reader pays for what a deck goes out of its way to take (LN297)", () => {
     const symbolCounts: readonly ReaderCount[] = ["otherSpins", "otherGrinds", "otherFlips", "handsWithGrip", "kinds"];
-    for (const k of new Set(STARTER)) {
-      const d = lineDataOf(k);
-      expect([k, KINDS.filter((kind) => (d?.symbols[0][kind] ?? 0) > 0)]).toEqual([k, []]);
-    }
+    for (const kind of KINDS) expect([kind, STARTER.filter((k) => (lineDataOf(k)?.symbols[0][kind] ?? 0) > 0).length]).toEqual([kind, 1]);
     // Each symbol count's words say a symbol of another card, never the reader's own ("other"), but the kinds' count,
     // whose reading leaves the card's own print out (types.ts `ReaderCount`).
-    for (const c of symbolCounts) expect([c, /\bother\b/.test(SAID[c]) || c === "kinds"]).toEqual([c, true]);
+    for (const c of symbolCounts) expect([c, /\bother\b/.test(COUNTS[c].said) || c === "kinds"]).toEqual([c, true]);
   });
 });
 
@@ -153,7 +212,7 @@ describe("breaks, each caught by the gate's own reading", () => {
 
   it("break: a statement of another count (the flip reader states grinds), caught by mechanic.scales-said", async () => {
     const id = benchCard(bench, "flip_reader").id;
-    const g = planted(bench, { scales: (gg, c) => (c.id === id ? [SCALE_COUNTS.otherGrinds] : benchModule.scales!(gg, c)) });
+    const g = planted(bench, { scales: (gg, c) => (c.id === id ? [scaleOf("otherGrinds")] : benchModule.scales!(gg, c)) });
     const v = await saidCheck.run(g, ctx);
     expect(v.state).toBe("fail");
     expect(v.faults!.map((f) => f.code).sort()).toEqual(["mechanic.scales-missed", "mechanic.scales-stray"]);

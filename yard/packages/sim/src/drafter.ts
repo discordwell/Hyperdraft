@@ -2,12 +2,14 @@
 // card only when a measured table says the card lifts the deck it has; the random drafter takes or skips at random.
 // With take-none and take-the-first-offer they answer "does taking cards pay".
 //
-// The table is written by the dud census (WHY.md ask 3) and read here. Its shape is below.
+// The per-card census that wrote such tables (WHY.md ask 3) went on 2026-12-22. A table on disk is read as before: its
+// shape is below.
 
 import { readFileSync } from "node:fs";
 import type { Action, ActionKey, Difficulty, Game, Observation } from "@yard/core";
 import { contentHash, facesTaken } from "@yard/core";
 import { mix, unit } from "./model.ts";
+import { mostlyElsewhere } from "./own-table.ts";
 import type { RunWeights } from "./policy.ts";
 import { moneyInHealth } from "./policy.ts";
 
@@ -30,14 +32,14 @@ export type LiftContext = {
   /** By card id: each card a reward can offer that was read. A card not here is not taken. */
   readonly cards: Readonly<Record<string, CardLift>>;
   /**
-   * A route's deck (the census's route contexts, harness unit HY-b): the starter and the route's cards, each card read
+   * A route's deck (harness unit HY-b): the starter and the route's cards, each card read
    * where it is meant to pay. Read beside the nearest plain context once the run holds one of the route's cards more
    * than the starter does, so a drafter that has started a route takes its partners.
    */
   readonly route?: string;
 };
 
-/** The census's table. A drafter reads the context whose deck is nearest its own (fewest copies apart). */
+/** A table of lifts. A drafter reads the context whose deck is nearest its own (fewest copies apart). */
 export type LiftTable = {
   /** The measure that wrote it. */
   readonly tool: string;
@@ -94,7 +96,11 @@ export function makeDrafter(game: Game, spec: DraftSpec): Drafter {
   const table = loadLiftTable(spec.table);
   const hash = contentHash(game.content);
   if (spec.anyContent !== true && table.contentHash !== hash)
-    throw new Error(`the lift table ${spec.table} was read on content ${table.contentHash}, and this game's is ${hash}: read the census again, or draft with anyContent`);
+    throw new Error(`the lift table ${spec.table} was read on content ${table.contentHash}, and this game's is ${hash}: use one read on this content, or lift-any:PATH where only the numbers changed`);
+  const cards = [...new Set(table.contexts.flatMap((c) => Object.keys(c.cards)))];
+  const here = mostlyElsewhere(game, cards);
+  if (here !== null)
+    throw new Error(`the lift table ${spec.table} is not this game's (${game.content.name}): it was read on ${table.game}, and ${here} of the ${cards.length} cards it lifts are this game's. Leave --draft out to draft by the player's own table`);
   return { spec, table };
 }
 

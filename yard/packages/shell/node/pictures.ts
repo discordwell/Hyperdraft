@@ -1,0 +1,208 @@
+// The game's pictures as the page is sent them, made at the build (ADDENDUM of 2026-12-22: on the owner's line, 60 to 90
+// KB a second, a card's painting of 118 KB drawn an inch across is a second and a half of an empty frame). None is sent
+// larger than the game draws it on a screen of twice the pixels, and none finer than an eye tells apart: a build of the
+// shell takes each painting out of `art-runs/`, writes it again no wider than its row of the table says, as a WebP at
+// `QUALITY`, and serves that under the painting's own name. The paintings stay as they are; the copies are kept beside
+// the build's other caches by what they were made of, so a second build makes none.
+//
+// A machine with no ffmpeg builds with the paintings as they are, and says so.
+
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import { basename, dirname, extname, join, resolve } from "node:path";
+import type { Plugin } from "vite";
+import type { SentTable } from "../src/art/sent.ts";
+import { SENT, sentRow } from "../src/art/sent.ts";
+
+/** The WebP quality of a copy: at 82 the paintings of three games measured 0.99 of their own likeness (SSIM), at about half their weight. */
+export const QUALITY = 82;
+
+/**
+ * A copy at its painting's own size is worth a second loss only where it weighs less than this share of it: a set kept
+ * light already goes as it was painted (a sky drawn twice as wide as its file showed its clouds' edges softened, for a
+ * quarter of a second of the owner's line).
+ */
+const WORTH = 0.6;
+
+/** A change here makes every copy again. */
+const MADE = "2";
+
+export type Size = { readonly w: number; readonly h: number };
+
+/** A picture's own size from its first bytes, or null for a file that is no picture (a pointer to one that was not fetched). */
+export function sizeOf(file: string): Size | null {
+  const b = Buffer.alloc(32);
+  const f = openSync(file, "r");
+  try {
+    readSync(f, b, 0, 32, 0);
+  } finally {
+    closeSync(f);
+  }
+  if (b.toString("latin1", 1, 4) === "PNG") return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  if (b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WEBP") return null;
+  const kind = b.toString("latin1", 12, 16);
+  if (kind === "VP8X") return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+  if (kind === "VP8L") return { w: 1 + (b.readUInt32LE(21) & 0x3fff), h: 1 + ((b.readUInt32LE(21) >>> 14) & 0x3fff) };
+  return kind === "VP8 " ? { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff } : null;
+}
+
+const nameOf = (file: string): string => basename(file, extname(file));
+
+/**
+ * The picture a painting's row measures: a figure's idle (`char.<id>.idle`) for every pose of it, since the stage stands
+ * all of a figure's poses at its idle's scale and a pose sent at another would jump; any other picture, itself.
+ */
+export function measuredBy(file: string): string {
+  const parts = nameOf(file).split(".");
+  if (parts[0] !== "char" || parts.length !== 3) return file;
+  const idle = [".webp", ".png"].map((ext) => join(dirname(file), `char.${parts[1]!}.idle${ext}`)).find((f) => existsSync(f));
+  return idle ?? file;
+}
+
+const run = (cmd: string, args: readonly string[], fed?: Uint8Array): Promise<Buffer> =>
+  new Promise((ok, no) => {
+    const child = execFile(cmd, [...args], { encoding: "buffer", maxBuffer: 1 << 26 }, (e, out) => (e === null ? ok(out) : no(e)));
+    if (fed === undefined) return;
+    // One that ends before it has read them all says why by its exit.
+    child.stdin?.on("error", () => {});
+    child.stdin?.end(fed);
+  });
+
+/** How tall what is painted stands in a picture, as a share of its height: its rows that are not clear. */
+async function painted(file: string, size: Size): Promise<number> {
+  const h = 256;
+  const w = Math.max(1, Math.round((size.w * h) / size.h));
+  const alpha = await run("ffmpeg", ["-v", "error", "-i", file, "-vf", `format=yuva420p,alphaextract,scale=${w}:${h}:flags=area`, "-f", "rawvideo", "-pix_fmt", "gray", "-"]);
+  let top = h;
+  let bottom = -1;
+  for (let y = 0; y < h; y++)
+    if (alpha.subarray(y * w, (y + 1) * w).some((a) => a > 16)) {
+      top = Math.min(top, y);
+      bottom = y;
+    }
+  return bottom < top ? 1 : (bottom - top + 1) / h;
+}
+
+/** The share of its own size a painting is sent at: 1 for one no larger than it is drawn. */
+export async function shareOf(file: string, table: SentTable): Promise<number> {
+  const row = sentRow(table, nameOf(file));
+  if (row === null) return 1;
+  const by = measuredBy(file);
+  const size = sizeOf(by);
+  if (size === null) return 1;
+  if ("across" in row) return Math.min(1, row.across / size.w);
+  return Math.min(1, row.tall / (size.h * (await painted(by, size))));
+}
+
+/** At most this many encodes at once. */
+function pool(n: number): <T>(job: () => Promise<T>) => Promise<T> {
+  let free = n;
+  const waiting: (() => void)[] = [];
+  return async (job) => {
+    if (free > 0) free--;
+    else await new Promise<void>((go) => waiting.push(go));
+    try {
+      return await job();
+    } finally {
+      const next = waiting.shift();
+      if (next !== undefined) next();
+      else free++;
+    }
+  };
+}
+
+/** How many copies this build has begun: each is made under a name of its own, for two paintings may be the same picture. */
+let begun = 0;
+
+/** The copy of a painting the page is sent, made if it is not kept yet; the painting itself where it is no picture, or a copy would weigh about as much. */
+export async function sentCopy(file: string, table: SentTable, cache: string): Promise<string> {
+  const size = sizeOf(file);
+  if (size === null) return file;
+  const share = await shareOf(file, table);
+  const w = Math.max(1, Math.round(size.w * share));
+  const h = Math.max(1, Math.round(size.h * share));
+  const dir = join(cache, createHash("sha256").update(readFileSync(file)).update(`${MADE}/${w}x${h}/${QUALITY}`).digest("hex").slice(0, 20));
+  const copy = join(dir, `${nameOf(file)}.webp`);
+  const asPainted = join(dir, "as-painted");
+  if (existsSync(copy)) return copy;
+  if (existsSync(asPainted)) return file;
+  mkdirSync(dir, { recursive: true });
+  const making = join(dir, `making-${process.pid}-${++begun}`);
+  await run("ffmpeg", ["-v", "error", "-y", "-i", file, ...(share < 1 ? ["-vf", `scale=${w}:${h}:flags=lanczos`] : []), "-c:v", "libwebp", "-quality", String(QUALITY), "-compression_level", "6", "-f", "webp", making]);
+  const worth = statSync(making).size < statSync(file).size * (share < 1 ? 1 : WORTH);
+  renameSync(making, worth ? copy : asPainted);
+  return worth ? copy : file;
+}
+
+/** How many pixels a still has, at most, and its WebP quality: a hall of 1728 by 934 is 2 KB, its hero 10. */
+const STILL_PIXELS = 100_000;
+const STILL_QUALITY = 45;
+
+/**
+ * A picture's still: itself once more, very small, as an address of its own (src/art/coming.ts `stillOf`), for the title
+ * that stands before the script (node/early.ts). `across`: how wide it is drawn there. Null for a file that is no picture,
+ * and on a machine with no ffmpeg: its drawing stands in for it, as before.
+ */
+export async function stillFrom(file: string, across: number): Promise<string | null> {
+  const size = existsSync(file) ? sizeOf(file) : null;
+  if (size === null) return null;
+  const share = Math.min(1, across / size.w, Math.sqrt(STILL_PIXELS / (size.w * size.h)));
+  const [w, h] = [size.w, size.h].map((x) => Math.max(1, Math.round(x * share)));
+  return webpAddress(["-i", file, "-vf", `scale=${w}:${h}:flags=area`], ["-quality", String(STILL_QUALITY)]);
+}
+
+/** The same of a scene painted in code (src/art/use-coming.ts `useEarlyPainting`): every pixel as it is, for its page draws it with hard edges. */
+export function stillOfPainting(p: { readonly w: number; readonly h: number; readonly rgb: Uint8Array }): Promise<string | null> {
+  return webpAddress(["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${p.w}x${p.h}`, "-i", "-"], ["-lossless", "1", "-quality", "100"], p.rgb);
+}
+
+/** One picture through ffmpeg into a WebP's address, or null where it writes none. */
+async function webpAddress(from: readonly string[], as: readonly string[], fed?: Uint8Array): Promise<string | null> {
+  const made = await run("ffmpeg", ["-v", "error", ...from, "-frames:v", "1", "-c:v", "libwebp", ...as, "-compression_level", "6", "-f", "image2pipe", "-"], fed).catch(() => null);
+  return made === null || made.length === 0 ? null : `data:image/webp;base64,${made.toString("base64")}`;
+}
+
+/** A module's import of a painting by its address or whole (`?url`, `?inline`). */
+const PAINTING = /\/art-runs\/.*\.(webp|png)\?(url|inline)$/;
+
+/** The copies a build has made, by the painting each was made of. */
+export type Copies = Map<string, Promise<string>>;
+
+/** The build's part: every painting the game's client imports out of `art-runs/` is the copy the page is sent. */
+export function yardPictures(tableOf: () => Promise<SentTable>, cache: string, made: Copies = new Map()): Plugin {
+  const slot = pool(availableParallelism());
+  let table: SentTable = SENT;
+  let able = true;
+  return {
+    name: "yard-pictures",
+    enforce: "pre",
+    apply: "build",
+    async buildStart() {
+      table = { ...SENT, ...(await tableOf()) };
+      able = await run("ffmpeg", ["-hide_banner", "-encoders"]).then((out) => out.toString("utf8").includes("libwebp"), () => false);
+      if (!able) this.warn("no ffmpeg that writes WebP here: the page is sent every picture as it was painted");
+    },
+    async resolveId(id, importer) {
+      if (!able || importer === undefined || !PAINTING.test(id.startsWith(".") ? resolve(dirname(importer), id) : id)) return null;
+      const [path, query] = id.split("?") as [string, string];
+      const file = path.startsWith(".") ? resolve(dirname(importer), path) : path;
+      if (!existsSync(file)) return null;
+      let copy = made.get(file);
+      if (copy === undefined) made.set(file, (copy = slot(() => sentCopy(file, table, cache))));
+      return `${await copy}?${query}`;
+    },
+    async generateBundle() {
+      const all = await Promise.all([...made].map(async ([file, copy]) => [statSync(file).size, statSync(await copy).size] as const));
+      const kb = (i: 0 | 1) => Math.round(all.reduce((n, x) => n + x[i], 0) / 1000);
+      if (all.length > 0) this.info(`${all.length} pictures: ${kb(0)} KB as painted, ${kb(1)} KB as sent`);
+    },
+  };
+}
+
+/** Where the copies are kept: beside the music's cache where the site's build names one, else under the shell's packages. */
+export const picturesCache = (shell: string): string => {
+  const given = process.env["YARD_AUDIO_CACHE"];
+  return given !== undefined && given !== "" ? join(resolve(given), "pictures") : join(shell, "node_modules/.cache/yard-pictures");
+};

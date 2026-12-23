@@ -11,10 +11,11 @@ import type { CardFaceView, CaseId, GameState, RelicId } from "../../../../packa
 import { cloneState, observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
+import { RISE } from "../../content/statuses.ts";
 import { preview } from "../../mechanics/course/forecast.ts";
 import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
-import { kindId } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseState } from "../../mechanics/types.ts";
@@ -98,10 +99,10 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     const got = shownAndFired(s, k);
     expect([got.shown, got.fired]).toEqual([2, 2]);
     expect(got.words).toMatch(/for the rest of this fight/);
-    // Its peek is the card the forge would make, one tier up from its own, with no tier of this fight's in it.
+    // Its peek is the card the forge would make, one tier up from its own (the Heirloom two), with no tier of this fight's in it.
     const c = inHand(s, k);
     const up = nextFace(c, c.uid as number, observe(game, s));
-    expect(/\{glyph:tier\}(\d+)/.exec(up?.face.text ?? "")?.[1]).toBe("2");
+    expect(/\{glyph:tier\}(\d+)/.exec(up?.face.text ?? "")?.[1]).toBe(k === "heirloom" ? "3" : "2");
   });
 
   // 2026-12-22 (LN456: no lasting mark the player cannot see): what lasts, and what counts as an edge for one Work, is drawn.
@@ -151,6 +152,45 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
   });
 });
 
+// Regression (a player at the hosted copy, 2026-12-22: "Cards in the hand don't show what the Rise adds to them now; he had
+// to lay one to see it"). A hand card's hit says what it deals with the Rise Wren has, as it does once it is laid.
+describe("Wren's Rise is on the hits of the cards in the hand", () => {
+  const risen = (s: GameState, n: number): GameState => {
+    const q = cloneState(s);
+    if (q.screen.screen !== "encounter") throw new Error("no fight");
+    q.screen.enc.player.statuses[RISE] = n;
+    return q;
+  };
+  const inTheHand = (s: GameState, k: KindKey) => {
+    const c = inHand(s, k);
+    return faceOf(c, c.uid as number, observe(game, s));
+  };
+
+  it("a Pick in the hand says the hit it deals once laid, and why on its hover", () => {
+    const s = risen(fight(["pick", "brace", "brace", "brace", "brace"]), 2);
+    const pick = inHand(s, "pick");
+    const uid = pick.uid as number;
+    const turn = turnOf(game, s, [{ uid, at: 0 }])!;
+    const laid = faceOf(pick, uid, observe(game, s), 1, undefined, turn.counted[uid], null, turn.dealt[uid] ?? []);
+    const hand = inTheHand(s, "pick");
+    expect(hand.face.text).toBe(laid.face.text);
+    expect(hand.said.line).toContain("Your Rise adds 2 to each hit.");
+    const plain = inTheHand(risen(s, 0), "pick");
+    expect(plain.face.text).not.toBe(hand.face.text);
+    expect(plain.said.line).not.toContain("Rise");
+  });
+
+  it("says it of each hit of several, once for a hit a count makes, and not on a card that hits nothing", () => {
+    const line = (k: KindKey, n: number) => inTheHand(risen(fight([k, "brace", "brace", "brace", "brace"]), n), k).face.text;
+    expect(line("brace", 2)).toBe(line("brace", 0));
+    for (const k of Object.keys(KINDS) as KindKey[]) {
+      const ops = KINDS[k].course.ops ?? [];
+      const own = ops.filter((o) => ["hit", "hits", "hitPer", "hitStanding", "stone", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall", "topple", "robWalls"].includes(o.op));
+      expect(line(k, 2) !== line(k, 0), k).toBe(own.length > 0 || ops.some((o) => o.op === "spendOre" || o.op === "hitBack"));
+    }
+  });
+});
+
 // A raise adds to every card (2026-12-22): a card that lifts the next one lifts it more at each metal from bluesilver up,
 // and the count is read at the metal the forge gave the card, so a lift on the row changes the tier it fires at and not
 // that count. What the forge offers, the wiki's row of tiers and a card lifted on the row each say so.
@@ -169,6 +209,22 @@ describe("what a raise gives is shown before it is bought", () => {
     const up = nextFace(c, c.uid as number, observe(game, s))!;
     expect(up.face.text).toBe(raised.find((f) => f.tier === 2)!.text);
     expect(up.said.line).toContain(first);
+  });
+
+  // Regression (2026-12-22, a fresh player on Hard): Struck Lode's right-click showed three raised cards, each the card it
+  // was, and nothing said no forge raises it. Temper was the other. The Heirloom's right-click showed raises of one tier.
+  it("a right-click shows the raises the forge makes and no other, and a card with none says no forge raises it", () => {
+    const none: string[] = [];
+    for (const def of Object.values(game.content.cards)) {
+      if (def.type === "junk") continue;
+      const face = cardFace(def.id)!;
+      const shown = [face, ...upgradesOf(face, null)!];
+      expect(new Set(shown.map((f) => f.text)).size, def.name).toBe(shown.length);
+      expect(cardText(game, def, 1, [])!.includes("No forge raises it."), def.name).toBe(shown.length === 1);
+      if (shown.length === 1) none.push(def.name);
+    }
+    expect(none).toContain("Struck Lode");
+    expect(upgradesOf(cardFace(kindId("heirloom"))!, null)!.map((f) => f.tier)).toEqual([3, 4]);
   });
 
   it("a Swing Through a Cairn lifts fires a tier up and still says what its own metal gives", () => {

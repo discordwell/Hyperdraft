@@ -5,7 +5,7 @@
     <!-- viewport-fit=cover: on a phone the page's ground fills the screen under the notch and the home bar, and the
          design box is fitted inside them (app/viewport.ts reads the safe-area insets). -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- The game's title is set at boot (GameWords.title). No icon is asked for: a request that answers 404 is a console error.
+    <!-- The build writes the game's title in (node/waiting.ts). No icon is asked for: a request that answers 404 is a console error.
          The home screen's tags (the manifest, iOS's icon and title, the bar's colour) are added by the build
          (vite.config.ts `homeScreen`), which writes the files they name beside this page. -->
     <title></title>

@@ -7,9 +7,13 @@
 // `ACT_ONE.caseRows` and `ACT_ONE.follows` its rows of the plan (content/map.ts `PLAN`), with each map kind's pool in
 // `ACT_ONE.kinds`. Nothing here imports content/fights.ts or content/map.ts, so either may re-export it.
 //
-// The eight measured fights keep their ids and their things (content/keys.ts `FIGHT_KEYS`; the forks unit and every
-// fixture that plays one still plays it), but for the boss, the Grey Man in the Counting Man's place at his size (LN701,
-// LN716). Every other piece keeps its id, so a save of the probe still finds its case.
+// The eight measured fights keep their ids (content/keys.ts `FIGHT_KEYS`; the forks unit and every fixture that plays one
+// still plays it) and their things, but for the boss, the Grey Man in the Counting Man's place at his size (LN701,
+// LN716), and The Drains. Every other piece keeps its id, so a save of the probe still finds its case.
+//
+// Casts (2026-12-22): each common thing asks a question of its own now (mechanics/cage/foes), so a room's cast is its
+// question. The run's first fight is one where nothing breaks "a thing runs in at its nerve" before he has learnt it:
+// Hall Moths and Drain Hands start on row 2, and so do Two Guards, for what they cost. The Rat Swarm stands in one room, the last guard post.
 //
 // The Hard rooms (A4 r3, the act-one author, 2026-12-21; LN703, LN729, LN730, LN738): SCP-173 before the middle room,
 // its own row 3 (the bible's day 4), so the plan (content/map.ts `counts.hard.before`) stands it one or two rows before
@@ -41,10 +45,12 @@ import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { ThingKey } from "../keys.ts";
 import { PREFIX, THING_KEYS, thingId } from "../keys.ts";
-import { THINGS } from "../things.ts";
+import { THINGS, hitOf, waitIds, windUpIds } from "../things.ts";
 import type { ActOneThingKey } from "./things.ts";
 import { ACT_ONE_ENEMIES, ACT_ONE_THINGS, actOneThingId } from "./things.ts";
 import { ACT_ONE_STEPS, cageStep } from "./steps.ts";
+import type { OneHandRoom } from "../one-hand.ts";
+import { oneHandData } from "../one-hand.ts";
 
 // ---- the things ----------------------------------------------------------------------------------------------------
 
@@ -98,8 +104,12 @@ export type Piece = {
   readonly then?: { readonly things: NonEmpty<Foe>; readonly via: Way };
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
+  /** What winds up in it after the first strikes a turn after it, so that no two blows land at once (`slotsOf`). */
+  readonly inTurn?: true;
   /** The things its things call in, in order (`mech.cage.calls`: a move says the nth, and each comes once). */
   readonly calls?: readonly Foe[];
+  /** The room is one hand long, and which of them it is (content/one-hand.ts). */
+  readonly oneHand?: OneHandRoom;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -114,41 +124,69 @@ const DRYERS: Way = { id: wayId("dryers"), at: { x: 0.95, lift: 0.1 } };
 /** The way the showers' last hands come up by: a plughole in the floor behind the first two. */
 const PLUGHOLE: Way = { id: wayId("plughole"), at: 0.8 };
 
+/** Where the guard at the drains has been asleep: the floor beside them. */
+const DRAINS_FLOOR: Way = { id: wayId("drains_floor"), at: 0.8 };
+/** The way the guard with the net comes by: the far end of the block. */
+const BLOCK_END: Way = { id: wayId("block_end"), at: 0.95 };
+/** The way the swarm comes in by: a hole in the back wall of Cell Nine. */
+const CELL_WALL: Way = { id: wayId("cell_wall"), at: 0.9 };
+/** The way the last guard and his moth come in by: the door at the back of the boiler room. */
+const BOILER_DOOR: Way = { id: wayId("boiler_door"), at: 0.95 };
+
 /** Act 1's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_ONE.caseRows`). */
 export const ACT_ONE_PIECES: readonly Piece[] = [
-  // The cold opens, one a run: his own block, the first fight, before Ruth is back. Together.
-  { key: "moths", scene: "a1-first-moths", kind: "open", things: ["moth", "moth", "moth"] },
-  { key: "guards", scene: "a1-first-guards", kind: "open", things: ["guard", "guard"] },
-  // The hands at the drain, the moth over them at the light.
-  { key: "drain", scene: "a1-first-drain", kind: "open", things: ["hands", "hands", "moth"] },
+  // The cold opens, one a run: his own block, the first fight, before Ruth is back. A new player's first is the first
+  // listed. Each comes at him with one thing, or two small ones, so that the first turn can be won without a scratch
+  // (2026-12-22: the two guards together hit for 12 before he could do anything, and cost a careful player 9 health on
+  // Hard with the starting deck; these cost 2 to 4).
+  // In order: the moth, then the guard who came after it.
+  { key: "catcher", scene: "a1-first-catcher", kind: "open", things: ["moth"], then: { things: ["guard"], via: BLOCK_END } },
+  // In order: the chair he slept in, then the guard, who wakes up as it goes.
+  { key: "drains", scene: "a1-first-drains", kind: "open", things: ["chair"], then: { things: ["guard"], via: DRAINS_FLOOR } },
+  // Two chairs, side by side.
+  { key: "wheels", scene: "a1-first-wheels", kind: "open", things: ["chair", "chair"] },
 
   // Row 2 (the bible's day 2): before Ruth is back, so no one stands behind him.
+  { key: "guards", scene: "a1-guards", kind: "fight", things: ["guard", "guard"] },
+  { key: "moths", scene: "a1-moths", kind: "fight", things: ["moth", "moth", "moth"] },
+  // The hands at the drain, the moth over them at the light.
+  { key: "drain", scene: "a1-drain", kind: "fight", things: ["hands", "hands", "moth"] },
   // The moth in front of the tenant's chair, the tenant reading at the back of his cell.
   { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["moth"], people: [TENANT_AT] },
+  // One hand long (content/one-hand.ts): four asleep round their dinner.
+  { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "moth", "shoes", "guard"] },
+  // One hand long (content/lift.ts): three asleep before the service lift's doors, and the cage is the lift.
+  { key: "lift", scene: "a1-lift", kind: "odd", oneHand: "lift", things: ["chair", "moth", "guard"] },
   // The chair hides among its coats, the coats' moths in front of it (story 12).
   { key: "coat_rack", scene: "a1-coat-rack", kind: "fight", things: ["moth", "moth", "chair"], hides: ["chair"] },
   // In order: two moths, then the third out of the dryers.
   { key: "laundry", scene: "a1-laundry", kind: "fight", things: ["moth", "moth"], then: { things: ["moth"], via: DRYERS } },
 
   // Row 3 on: Ruth is back, behind him.
-  { key: "drains", scene: "a1-drains", kind: "fight", things: ["rats", "moth"], people: [RUTH_BEHIND] },
   // The guard riding the front chair, the second chair beside it.
   { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["chair", "chair", "guard"], people: [RUTH_BEHIND] },
-  // The story's four guards are three here: four hit 44 a turn against his 70, past Act 1's two or three heads (10.5).
-  { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard", "guard"], people: [RUTH_BEHIND] },
+  // In order: two guards, then the third out of the back of the boiler room with the moth from their lamp.
+  // 2026-12-22: both wound up on turn one and hit for 15 on turn two, 30 together. The second hits on turn three now: on the
+  // same boards the room costs 7 health on Hard where it cost 10.
+  { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard"], inTurn: true, then: { things: ["guard", "moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
   // Two heaps of left shoes hopping out of the cupboard.
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
+  // One hand long: three asleep on what other people lost.
+  { key: "lost", scene: "a1-lost", kind: "odd", oneHand: "lost", things: ["chair", "tapper", "rats"] },
   // In order: two hands up the plugholes, then a third.
   { key: "showers", scene: "a1-showers", kind: "fight", things: ["hands", "hands"], then: { things: ["hands"], via: PLUGHOLE }, people: [RUTH_BEHIND] },
-  // Moths round the fire door's sign.
-  { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "moth"], people: [RUTH_BEHIND] },
-  // The thing in the wall, alone; it hides by its own data.
+  // The moth round the fire door's sign, the guard behind it at the door.
+  { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
+  // The thing in the wall, alone.
   { key: "padded", scene: "a1-padded", kind: "odd", things: ["tapper"], people: [RUTH_BEHIND] },
-  // A thousand crates: the moths in front, the chair hiding in a crate behind them.
-  { key: "crates", scene: "a1-crates", kind: "fight", things: ["moth", "moth", "chair"], hides: ["chair"], people: [RUTH_BEHIND] },
-  { key: "mirror", scene: "a1-mirror", kind: "odd", things: ["moth", "moth"], people: [RUTH_BEHIND] },
-  // The thing in gold in front of its drain, its grey hands behind it.
-  { key: "wish", scene: "a1-wish", kind: "odd", things: ["gold", "hands"], people: [RUTH_BEHIND] },
+  // One hand long (content/one-more.ts): three in the open cage already, two asleep beside it.
+  { key: "more", scene: "a1-more", kind: "odd", oneHand: "more", things: ["guard", "hands", "moth", "chair", "shoes"], people: [RUTH_BEHIND] },
+  // A thousand crates: the moths in front, the shoes hiding in a crate behind them.
+  { key: "crates", scene: "a1-crates", kind: "fight", things: ["moth", "moth", "shoes"], hides: ["shoes"], people: [RUTH_BEHIND] },
+  // The hands on the mirror's frame, the moth on its glass.
+  { key: "mirror", scene: "a1-mirror", kind: "odd", things: ["hands", "moth"], people: [RUTH_BEHIND] },
+  // The grey hands out of the drain, the thing in gold behind them.
+  { key: "wish", scene: "a1-wish", kind: "odd", things: ["hands", "gold"], people: [RUTH_BEHIND] },
   // The middle room: things crowding round the last shut locker, where Gus is (he is met after the fight, a1-locker).
   { key: "lockers", scene: "a1-mid", kind: "middle", things: ["chair", "hands", "moth"], people: [RUTH_BEHIND] },
   // The Third Chair, the guard riding it.
@@ -156,19 +194,23 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The probe's two Hard fights (content/keys.ts `FIGHT_KEYS`): cases of the pack, never dealt (A4 r3; LN703).
   { key: "eyes", scene: "a1-isolation", kind: "probe", things: ["eyes", "moth"], people: [RUTH_BEHIND] },
   { key: "monitor", scene: "a1-monitor", kind: "probe", things: ["monitor", "guard"], people: [RUTH_BEHIND] },
-  // The Hard rooms (LN703, LN729, LN738). Before the middle room: SCP-173 in the corridor, two moths at the light.
-  { key: "room_173", scene: "a1-statue", kind: "hard", things: ["scp_173", "moth", "moth"], people: [RUTH_BEHIND] },
-  // After it: SCP-096 in its cell, a night guard who looked.
-  { key: "room_096", scene: "a1-sobbing", kind: "hard", things: ["scp_096", "guard"], people: [RUTH_BEHIND] },
+  // The Hard rooms (LN703, LN729, LN738). Before the middle room: SCP-173 in the corridor, moths at the light: two that hit
+  // on turn one, and since 2026-12-22 a third that winds up, for the room cost 10 health on Hard once SCP-173 could be held still.
+  { key: "room_173", scene: "a1-statue", kind: "hard", things: ["scp_173", "moth", "moth", "moth"], people: [RUTH_BEHIND] },
+  // After it: SCP-096 out of its cell, and two night guards, one who hits on turn one and one who winds up (2026-12-22: with
+  // one guard, looking at it cost 3 more health than not; with two, 9).
+  { key: "room_096", scene: "a1-sobbing", kind: "hard", things: ["scp_096", "guard", "guard"], people: [RUTH_BEHIND] },
   // After it: SCP-1048 in the toy store, a bear it built beside it, two more to come.
   { key: "room_1048", scene: "a1-bears", kind: "hard", things: ["scp_1048", "bear"], calls: ["bear", "bear"], people: [RUTH_BEHIND] },
   // The same thing in both doorways: two of it, side by side. A plain fight since A4 r3.
   { key: "pair", scene: "a1-pair", kind: "fight", things: ["twin", "twin"], people: [RUTH_BEHIND] },
-  { key: "gym", scene: "a1-gym", kind: "fight", things: ["guard", "rats"], people: [RUTH_BEHIND] },
+  { key: "gym", scene: "a1-gym", kind: "fight", things: ["guard", "shoes", "shoes"], people: [RUTH_BEHIND] },
   // The thing in the old wing, alone at its bars.
   { key: "years", scene: "a1-years", kind: "odd", things: ["old_wing"], people: [RUTH_BEHIND] },
-  // The last guard post, by Cell Nine: what moved into the Grey Man's empty cell.
-  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["rats", "hands", "hands"], people: [RUTH_BEHIND] },
+  // The last guard post, by Cell Nine: what moved into the Grey Man's empty cell. In order: the hands, then the swarm out
+  // of the wall behind them (2026-12-22: the three at once hit for 21 on the first turn, whatever he did; and the two
+  // hands' wound-up blows landed together on the second, 26 to 38, so each strikes on a turn of its own).
+  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands"], inTurn: true, then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
   // The stair: the Grey Man at the end of the block, alone; Ruth behind him. 2026-12-22: two hall moths stood with him, so
   // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
@@ -198,6 +240,46 @@ function marksOf(p: Piece): readonly string[] | null {
   return [two > 1 ? `${foeName(lead)}, twice` : foeName(lead)];
 }
 
+/**
+ * How much of a room may hit on turn one (2026-12-22): one thing, for what a Duck's Block stops, and in a Hard fight or
+ * the boss's two, for no more than twice that. What is over it opens on winding up (content/things.ts `windUpOf`).
+ */
+const TURN_ONE: Readonly<Record<CaseTier, { readonly things: number; readonly hits: number }>> = {
+  normal: { things: 1, hits: 5 },
+  elite: { things: 2, hits: 10 },
+  boss: { things: 2, hits: 10 },
+};
+
+/** What a thing hits for on the turn it opens, by its own order. */
+const opensFor = (k: Foe): number => hitOf(isKept(k) ? THINGS[k].moves[0]! : (ACT_ONE_THINGS[k].opener ?? ACT_ONE_THINGS[k].moves)[0]!);
+const thingOf = (k: Foe) => (isKept(k) ? THINGS[k] : ACT_ONE_THINGS[k]);
+const windsUp = (k: Foe): boolean => thingOf(k).winds !== undefined;
+/**
+ * The first wave's slots, front to back: a thing hits on turn one while the room's share of it lasts, and else winds up.
+ * One that hides waits a turn and then keeps its own order, since the bigger blow would come from where nobody looks. A
+ * later wave's things show their move a turn ahead as they come in, so they open on their own.
+ */
+function slotsOf(p: Piece): EnemySlot[] {
+  // The probe's two rooms are measured as they are, and no map deals them.
+  // Nothing in a room one hand long is awake to hit him first.
+  const { things, hits } = p.kind === "probe" || p.oneHand !== undefined ? { things: Infinity, hits: Infinity } : TURN_ONE[TIER[p.kind]];
+  const now = { things: 0, hits: 0, wound: 0 };
+  return p.things.map((k): EnemySlot => {
+    const slot: EnemySlot = { enemy: foeId(k), cast: null, ownStep: null };
+    if (thingOf(k).late === true && p.kind !== "probe") return { ...slot, opensWith: waitIds(k) };
+    const n = opensFor(k);
+    const hides = p.hides?.includes(k) === true;
+    if (n === 0 || (!hides && now.things < things && now.hits + n <= hits)) {
+      if (n > 0) now.things += 1;
+      now.hits += n;
+      return slot;
+    }
+    if (!windsUp(k)) throw new Error(`content/act1: ${p.key} has ${k} hit on turn one past what a room may, and it has no way to wind up`);
+    now.wound += 1;
+    return { ...slot, opensWith: hides ? waitIds(k) : windUpIds(k, p.inTurn === true && now.wound > 1) };
+  });
+}
+
 function caseOf(p: Piece): CaseDef {
   const s = sceneOf(p.scene);
   const id = pieceCaseId(p);
@@ -208,6 +290,7 @@ function caseOf(p: Piece): CaseDef {
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_ONE_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
+    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 1)),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
@@ -224,7 +307,7 @@ function caseOf(p: Piece): CaseDef {
     place: { plate: `bg/case/${id}`, mirror: false, ways: p.then === undefined ? [] : [p.then.via] },
     opening: opening === null ? null : { who: HERO, says: opening },
     people: p.people ?? [],
-    enemies: p.things.map(slot),
+    enemies: slotsOf(p),
     waves: p.then === undefined ? [] : [{ enemies: [slot(p.then.things[0]), ...p.then.things.slice(1).map(slot)], turn: null, via: p.then.via.id }],
     scene: { name: s.title, pattern: null },
     beats: [],
@@ -310,7 +393,7 @@ function beforeTheFight(s: Scene): StoryLine[] {
 
 /**
  * The scenes played as he comes to a row, whatever room he takes there: the bible's Act 1 scenes between rooms (Cell
- * One at row 1, Shut Out at row 2, the End Locker at row 6, right after the middle room every path runs through, and
+ * One, which plays with Nan's three trophies after the first fight, `firstChoice` in content/index.ts; Shut Out at row 2, the End Locker at row 6, right after the middle room every path runs through, and
  * Ninety at the Rest row under the stair), and the middle room's and the last guard post's ways in. The call is not
  * among them: the bible tells it once, as the intro's third picture.
  * 2026-12-11, beast LN119, the maintainer: "The call is told once, as the intro's third picture, where the bible puts it;

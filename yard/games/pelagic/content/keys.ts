@@ -1,0 +1,104 @@
+// The names the pack, the rules and the screens share. A key is a plain animal's or a role's, with hyphens; the id core
+// holds is the same with underscores (mechanics/fall/data.ts `idOf`). The cards' own keys are content/pool/'s.
+
+import type { CaseTier } from "../../../packages/core/src/index.ts";
+import type { Colour, Family } from "../mechanics/types.ts";
+
+// ---- cards ---------------------------------------------------------------------------------------------------------------
+
+/** The plain sources, one a colour: they follow the deck by themselves, and are never offered or practised. */
+export const BASIC: Readonly<Record<Colour, string>> = { glow: "source-glow", drift: "source-drift", heat: "source-heat" };
+
+/** The deck a run starts with: ten cards and six sources. */
+export const STARTER: readonly string[] = [
+  BASIC.glow, BASIC.glow, BASIC.glow,
+  BASIC.drift, BASIC.drift, BASIC.drift,
+  "grouper", "goatfish", "rockfish", "rockfish", "rockfish", "wreckfish", "wreckfish", "nip", "nip", "scraps",
+];
+
+/** The 1/1 that has no words and no card. */
+export const FRY = "fry";
+
+// ---- keepsakes -------------------------------------------------------------------------------------------------------------
+
+/** The bosses' own keepsakes: two of Broadbill's, two of Auntie Glim's. The rest are content/keepsakes.ts's. */
+export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "scrap-of-glims-light", "glims-rod"] as const;
+
+// ---- the hunts --------------------------------------------------------------------------------------------------------------
+
+/** The kinds of kin. */
+export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod", "kin-gannet", "kin-cookie", "kin-barrel", "kin-waver", "kin-sponge", "kin-pack"] as const;
+
+/**
+ * The fights, by act and tier: an act's plain ones, its hard ones, and the three bosses. A fight's key is the story's page key (bible/story.ts
+ * `chart`), its family the chart's; each has a hunter of its own, `hunter-<key>`.
+ */
+export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; readonly tier: CaseTier; readonly family: Family }[] = [
+  { key: "a1-first-stragglers", act: 1, tier: "normal", family: "flashes" },
+  { key: "a1-first-threads", act: 1, tier: "normal", family: "threads" },
+  { key: "a1-first-fangs", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-barracudinas", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-tiger", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-gannets", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-mackerel", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-long", act: 1, tier: "elite", family: "threads" },
+  { key: "a1-shark", act: 1, tier: "elite", family: "teeth" },
+  { key: "a1-biggest", act: 1, tier: "elite", family: "flashes" },
+  { key: "a1-thresher", act: 1, tier: "elite", family: "teeth" },
+  { key: "a1-humpback", act: 1, tier: "elite", family: "eye" },
+  { key: "a2-first-lamp", act: 2, tier: "normal", family: "lure" },
+  { key: "a2-first-teeth", act: 2, tier: "normal", family: "jaws" },
+  { key: "a2-first-cold", act: 2, tier: "normal", family: "flashes" },
+  { key: "a2-seal", act: 2, tier: "normal", family: "eye" },
+  { key: "a2-oarfish", act: 2, tier: "normal", family: "eye" },
+  { key: "a2-cookies", act: 2, tier: "normal", family: "teeth" },
+  { key: "a2-blackfish", act: 2, tier: "normal", family: "teeth" },
+  { key: "a2-fangtooth", act: 2, tier: "elite", family: "jaws" },
+  { key: "a2-red", act: 2, tier: "elite", family: "lure" },
+  { key: "a2-giant", act: 2, tier: "elite", family: "eye" },
+  { key: "a2-swallower", act: 2, tier: "elite", family: "jaws" },
+  { key: "a2-phronima", act: 2, tier: "elite", family: "slime" },
+  { key: "a3-first-slime", act: 3, tier: "normal", family: "slime" },
+  { key: "a3-first-shells", act: 3, tier: "normal", family: "legs" },
+  { key: "a3-first-frozen", act: 3, tier: "normal", family: "flashes" },
+  { key: "a3-rattails", act: 3, tier: "normal", family: "slime" },
+  { key: "a3-lizardfish", act: 3, tier: "normal", family: "teeth" },
+  { key: "a3-wavers", act: 3, tier: "normal", family: "legs" },
+  { key: "a3-carrier", act: 3, tier: "normal", family: "legs" },
+  { key: "a3-unfed", act: 3, tier: "elite", family: "legs" },
+  { key: "a3-spider", act: 3, tier: "elite", family: "legs" },
+  { key: "a3-brisinga", act: 3, tier: "elite", family: "legs" },
+  { key: "a3-goosebeak", act: 3, tier: "elite", family: "eye" },
+  { key: "a3-phantom", act: 3, tier: "elite", family: "threads" },
+  { key: "boss-1", act: 1, tier: "boss", family: "teeth" },
+  { key: "boss-2", act: 2, tier: "boss", family: "lure" },
+  { key: "boss-3", act: 3, tier: "boss", family: "flashes" },
+];
+
+/** A fight's hunter's key. */
+export const hunterOf = (fight: string): string => `hunter-${fight}`;
+
+/** Who comes to the whale: followers with no card, on Maren's side as Carmine's fight opens (content/kit.ts). */
+export const KIT = ["kit-first", "kit-freed", "kit-sparks", "kit-deserter", "kit-deserter-late", "kit-unfed", "kit-pigs"] as const;
+export type KitPiece = (typeof KIT)[number];
+
+/** How many bodies each piece stands as. */
+export const KIT_BODIES: Readonly<Record<KitPiece, number>> = {
+  "kit-first": 2,
+  "kit-freed": 1,
+  "kit-sparks": 1,
+  "kit-deserter": 1,
+  "kit-deserter-late": 1,
+  "kit-unfed": 1,
+  "kit-pigs": 2,
+};
+
+// ---- statuses: what stands on a foe for all to see ---------------------------------------------------------------------------
+
+/** The marks a foe carries, as the pack's status table states them (content/statuses.ts). */
+export const STATUS = { grown: "grown", stung: "stung", dazzled: "dazzled" } as const;
+
+// ---- the map ------------------------------------------------------------------------------------------------------------------
+
+/** The map's kinds of stop; the act's last fight is core's `LAST_STOP`. */
+export const STOP = { fight: "fight", hard: "hard", unknown: "unknown", treasure: "treasure", shop: "shop", rest: "rest" } as const;

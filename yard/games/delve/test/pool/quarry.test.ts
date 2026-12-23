@@ -130,19 +130,19 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect([hitsBy(f.calls, 1), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[M()], 0, 0]);
   });
 
-  it("Quarryman's Bar: an edge to its right hits for 1 more for each Cracks on its foe; a move, an edge to its left and an uncracked foe gain nothing", () => {
+  it("Quarryman's Bar gives the front foe 2 Cracks, and an edge to its right hits for 1 more for each on its foe: from the first Work, with nothing before it; a move and an edge to its left gain nothing", () => {
     const { f } = packWork([lay(1, "pick", 0), lay(2, "bar", 1), lay(3, "pick", 2), lay(4, "breakguard", 3)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 9 } });
-    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 3), hitsBy(f.calls, 4), cracksOn(f, 100)]).toEqual([[M()], [M() + 9], [M()], 9]);
+    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 3), hitsBy(f.calls, 4), cracksOn(f, 100)]).toEqual([[M()], [M() + 11], [M()], 11]);
     const clean = packWork([lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }] });
-    expect(hitsBy(clean.f.calls, 3)).toEqual([M()]);
+    expect([hitsBy(clean.f.calls, 3), cracksOn(clean.f, 100)]).toEqual([[M() + 2], 2]);
   });
 
   it("Quarryman's Bar reads each foe's own Cracks as each hit lands: a Sledge's three hits, and Brittle Ground's Cracks from the hit before", () => {
     const wide = packWork([lay(1, "bar", 0), lay(2, "sledge", 1)], { foes: [{ hp: 999 }, { hp: 999 }, { hp: 999 }], stacks: { [stackKey(100, "cracks")]: 2, [stackKey(102, "cracks")]: 30 } });
-    expect(hitsBy(wide.f.calls, 2)).toEqual([3 * M() + 2, 3 * M(), 3 * M() + 30]);
+    expect(hitsBy(wide.f.calls, 2)).toEqual([3 * M() + 4, 3 * M(), 3 * M() + 30]);
     const loop = packWork([lay(1, "brittle", 0), lay(2, "bar", 1), lay(3, "hammer", 2)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 1 } });
     // The Hammer's first hit cracks the foe 2M more, so its second hits for 2M more.
-    expect(hitsBy(loop.f.calls, 3)).toEqual([M() + 1, M() + 1 + 2 * M()]);
+    expect(hitsBy(loop.f.calls, 3)).toEqual([M() + 3, M() + 3 + 2 * M()]);
   });
 
   it("Brittle Ground gives 2M Cracks for every hit a card to its right lands on a cracked foe, a move's too, and a card fired twice gives twice", () => {
@@ -206,14 +206,17 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect([hitsBy(up.f.calls, 1), cracksOn(up.f, 100)]).toEqual([[M(BLUESILVER)], M(BLUESILVER)]);
   });
 
-  it("Spalling Hammer: a hit that fells the front foe leaves its Cracks on the new front foe, as its words read (LN447)", () => {
-    const { f } = packWork([lay(1, "spalling", 0)], { foes: [{ hp: 2 }, { hp: 99 }] });
-    expect([hitsBy(f.calls, 1), cracksOn(f, 101)]).toEqual([[M()], M()]);
+  it("Spalling Hammer hits for every Crack the front foe holds, its own with them, and takes none away", () => {
+    const { f } = packWork([lay(1, "spalling", 0), lay(2, "spalling", 1)], { foes: [{ hp: 99 }, { hp: 99 }], stacks: { [stackKey(100, "cracks")]: 7 } });
+    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 2), cracksOn(f, 100)]).toEqual([[7 + M()], [7 + 2 * M()], 7 + 2 * M()]);
   });
 
   it("Spalling Hammer cracks the foe for Quarryman's Bar to its right: the Bar's edge hits for that many more in the same Work (LN465)", () => {
     const { f } = packWork([lay(1, "spalling", 0), lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }] });
-    expect(hitsBy(f.calls, 3)).toEqual([2 * M()]);
+    expect(hitsBy(f.calls, 3)).toEqual([2 * M() + 2]);
+    // The other way round the Hammer is the Bar's edge, and strikes for the Cracks twice.
+    const after = packWork([lay(1, "bar", 0), lay(2, "spalling", 1)], { foes: [{ hp: 999 }] });
+    expect(hitsBy(after.f.calls, 2)).toEqual([2 * (M() + 2)]);
   });
 
   // A6 r1 (2026-12-21; LN749): the front foe gains Cracks M (5) first, so it loses 14 where it held 9.
@@ -260,20 +263,21 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
   it("each says its numbers at its tier and its one rule, the status by its name in the game's table", () => {
     expect(text("wedge")).toBe(`The front foe gains ${M()} Cracks. Each hit of the next card gives the foe it lands on ${M()} more.`);
     expect(text("wedge", BLUESILVER)).toBe(`The front foe gains ${M(BLUESILVER)} Cracks. Each hit of the next card gives the foe it lands on ${M(BLUESILVER)} more.`);
-    expect(text("bar")).toBe("Stays on its block. Edges to its right hit for 1 more for each Cracks on the foe.");
+    expect(text("bar")).toBe("Stays on its block. The front foe gains 2 Cracks. Edges to its right hit for 1 more for each Cracks on the foe.");
+    expect(text("bar", BLUESILVER)).toBe("Stays on its block. The front foe gains 3 Cracks. Edges to its right hit for 2 more for each Cracks on the foe. The next card gains a tier.");
     expect(text("featherplug")).toBe(`Every foe gains ${M()} Cracks, then the Cracks on every foe double. It makes 3 noise as it fires.`);
     expect(text("brittle")).toContain(`Each hit a card to its right lands on a foe with Cracks gives it ${2 * M()} more`);
     // A6 r1 (2026-12-21; LN749): the front foe's Cracks first.
     expect(text("split")).toBe(`The front foe gains ${M()} Cracks. Every foe loses health equal to its Cracks now, as it does when its turn starts.`);
     expect(text("shatter")).toBe("Hit the front foe once for 3 times its Cracks. It loses them all.");
     expect(text("runcrack")).toBe("The front foe gains 2 Cracks, then every other foe gains as many as it holds.");
-    expect(text("faultline")).toContain("When your Work fells a foe that holds Cracks, the front foe gains them");
+    expect(text("faultline")).toContain("When a foe that holds Cracks falls, the front foe gains them, or the next to come if none stands");
     // A4 r2 (LN452): the starters of Cracks.
     expect(text("scoring")).toBe(`Edge. Hit the front foe for ${M()}. The next card's first hit gives the foe as many Cracks as it deals.`);
     expect(text("drillline")).toBe("Every foe gains 2 Cracks for each edge you lay this Work.");
     expect(text("freezethaw")).toBe(`Stays on its block. Every foe gains ${M()} Cracks.`);
     // A4 r3 (LN465): the common that hits and cracks.
-    expect(text("spalling")).toBe(`Edge. Hit the front foe for ${M()}. The front foe gains ${M()} Cracks.`);
+    expect(text("spalling")).toBe(`Edge. The front foe gains ${M()} Cracks. Hit it for as many as it holds.`);
   });
 });
 
@@ -303,7 +307,7 @@ describe("LN452: the pool's starters of Cracks", () => {
     expect(commons.length).toBeGreaterThanOrEqual(3);
     const hitsWhatItCracks = commons.filter((k) => {
       const ops = KINDS[k as keyof typeof KINDS].course.ops;
-      return anywhere(KINDS[k as keyof typeof KINDS].course).some((who) => ops.some((o) => o.op === "hit" && o.who === who));
+      return anywhere(KINDS[k as keyof typeof KINDS].course).some((who) => ops.some((o) => (o.op === "hit" || o.op === "hitStatus") && o.who === who));
     });
     expect(hitsWhatItCracks).toContain("spalling");
     expect(hitsWhatItCracks.length).toBeGreaterThanOrEqual(1);
@@ -313,9 +317,10 @@ describe("LN452: the pool's starters of Cracks", () => {
     for (const [k] of starters) expect([k, (STATUS_POOL.cracks.appliedBy.cards as readonly string[]).includes(k)]).toEqual([k, true]);
   });
 
-  // A3 r2 (bold R5) kept: the standing appliers add only to a foe already cracked, so the starter's own hits feed neither.
-  it("Quarryman's Bar and Brittle Ground still give Cracks only to a foe already cracked (A3 r2's rule, kept)", () => {
-    for (const k of ["bar", "brittle"] as const) expect([k, startsOn(KINDS[k].course)]).toEqual([k, []]);
+  // A3 r2 (bold R5) kept: Brittle Ground adds only to a foe already cracked, so the starter's own hits feed it nothing.
+  // Quarryman's Bar starts its own since 2026-12-22, a few a Work and none on a hit.
+  it("Brittle Ground still gives Cracks only to a foe already cracked (A3 r2's rule, kept)", () => {
+    expect(startsOn(KINDS.brittle.course)).toEqual([]);
   });
 });
 
@@ -424,7 +429,7 @@ describe("P-quarry: the leaf's price of statuses (ops/status.ts `statusAtLeaf`, 
 describe("P-quarry: what stands of the quarry is priced at the leaf, and the dry run reads it", () => {
   const board = { foes: 2, night: 0, threat: 14, m: M(), step: M(STONE_TIER + 1) - M(), ore: 1 };
   const reading = (len: number) => ({ c: courseOf("hall", { len }), t: COURSE_TUNING, b: board, data: (card: string) => KINDS[card.replace(/^delve_/, "") as keyof typeof KINDS].course, fold: null });
-  const bar = KINDS.bar.course.ops[0]!;
+  const bar = KINDS.bar.course.ops[1]!;
   const fault = KINDS.faultline.course.ops[0]!;
   it("Quarryman's Bar is worth the Cracks the blocks to its right will give, and nothing beside the course or on the last block", () => {
     const on = (at: number) => poolWorth(bar, 0, built(1, { card: "delve_bar", data: KINDS.bar.course }, at), reading(6));

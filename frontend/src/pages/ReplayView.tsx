@@ -71,60 +71,12 @@ function ReplayBoardSwitch({ gameState, playerId }: ReplayBoardSwitchProps) {
       <HSGameBoard
         gameState={gameState}
         playerId={playerId}
-        isMyTurn={false}
-        canPlayCard={() => false}
-        canAttuneCard={() => false}
-        canAttack={() => false}
-        canUseHeroPower={false}
-        getAttackableTargets={() => []}
-        onPlayCard={noop}
-        onAttuneCard={noop}
-        onAttack={noop}
-        onHeroPower={noop}
-        onEndTurn={noop}
       />
     );
   }
 
   if (mode === 'pokemon') {
-    const opponentId = Object.keys(gameState.players).find((id) => id !== playerId) || '';
-    const myPlayer = gameState.players[playerId] || null;
-    const opponentPlayer = opponentId ? gameState.players[opponentId] : null;
-    const myActivePokemon = gameState.active_pokemon?.[playerId] ?? null;
-    const opponentActivePokemon = opponentId ? gameState.active_pokemon?.[opponentId] ?? null : null;
-    const myBench = gameState.bench?.[playerId] ?? [];
-    const opponentBench = opponentId ? gameState.bench?.[opponentId] ?? [] : [];
-    const stadiumCard = gameState.stadium_card ?? null;
-    const hand = gameState.hand ?? [];
-    const myGraveyard = gameState.graveyard?.[playerId] ?? [];
-    const opponentGraveyard = opponentId ? gameState.graveyard?.[opponentId] ?? [] : [];
-
-    return (
-      <PKMGameBoard
-        gameState={gameState}
-        playerId={playerId}
-        isMyTurn={false}
-        myPlayer={myPlayer}
-        opponentPlayer={opponentPlayer}
-        myActivePokemon={myActivePokemon}
-        opponentActivePokemon={opponentActivePokemon}
-        myBench={myBench}
-        opponentBench={opponentBench}
-        stadiumCard={stadiumCard}
-        hand={hand}
-        myGraveyard={myGraveyard}
-        opponentGraveyard={opponentGraveyard}
-        canPlayCard={() => false}
-        canAttachEnergy={() => false}
-        onPlayCard={noop}
-        onAttachEnergy={noop}
-        onAttack={noop}
-        onRetreat={noop}
-        onEvolve={noop}
-        onUseAbility={noop}
-        onEndTurn={noop}
-      />
-    );
+    return <PKMGameBoard gameState={gameState} playerId={playerId} />;
   }
 
   if (mode === 'yugioh') {
@@ -146,8 +98,6 @@ function ReplayBoardSwitch({ gameState, playerId }: ReplayBoardSwitchProps) {
     const oppGraveyard = opponentId ? gameState.graveyard?.[opponentId] ?? [] : [];
     const myBanished = gameState.banished?.[playerId] ?? [];
     const oppBanished = opponentId ? gameState.banished?.[opponentId] ?? [] : [];
-    const myExtraDeckSize = gameState.extra_deck_sizes?.[playerId] ?? 0;
-    const oppExtraDeckSize = opponentId ? gameState.extra_deck_sizes?.[opponentId] ?? 0 : 0;
 
     return (
       <YGOGameBoard
@@ -167,8 +117,6 @@ function ReplayBoardSwitch({ gameState, playerId }: ReplayBoardSwitchProps) {
         oppGraveyard={oppGraveyard}
         myBanished={myBanished}
         oppBanished={oppBanished}
-        myExtraDeckSize={myExtraDeckSize}
-        oppExtraDeckSize={oppExtraDeckSize}
         ygoPhase={gameState.ygo_phase ?? 'MAIN1'}
         onNormalSummon={noop}
         onSetMonster={noop}
@@ -323,7 +271,6 @@ function ReplayBoardSwitch({ gameState, playerId }: ReplayBoardSwitchProps) {
         isMyTurn={false}
         canPlayCard={() => false}
         canUseVessel={() => false}
-        canIntercept={() => false}
         onPlayCard={noopDepth}
         onDive={noop}
         onSurface={noop}
@@ -817,10 +764,9 @@ export function ReplayView() {
         </div>
       </div>
 
-      {/* Lab Timeline — HD-CRIT 17. Same widget as the lobby ticker and
-          the live-game rail, here in scrubber-mode against the active
-          phase/action axis (whichever viewMode is selected). The legacy
-          <input type=range> + bottom caption row was replaced by this. */}
+      {/* Lab Timeline — HD-CRIT 17. The same widget as the in-board rail,
+          here as the scrubber over the selected axis (phases or actions,
+          whichever viewMode is selected). */}
       <div
         className="px-4 py-4 border-b"
         style={{

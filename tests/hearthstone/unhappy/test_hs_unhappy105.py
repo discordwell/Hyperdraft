@@ -34,7 +34,7 @@ from src.cards.hearthstone.shaman import LIGHTNING_BOLT, FERAL_SPIRIT
 from src.cards.hearthstone.warlock import SOULFIRE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

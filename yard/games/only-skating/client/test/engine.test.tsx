@@ -2,20 +2,22 @@
 // every end of the turn is offered, and each is priced by what its own step does (turn.tsx), so a page drawn from `turn`
 // says what the engine will do (B5.29-page-says), and each says the line's own words for it (promises 3 and 4). The
 // fights are the pack's, built by the game's own test helpers; each turn's hand is planted from the pack's tricks of a
-// kind (test/pack.tsx), every play and every end is the engine's.
+// kind (test/pack.tsx), every play and every end is the engine's. A card's upgrades are the faces its tiers become
+// (`upgradesOf`, LN528; T7 r5, the fight unit).
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { endTurnPlan } from "../../../../packages/core/src/index.ts";
+import { cardId, endTurnPlan, topTier } from "../../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
+import { lineOf } from "../../mechanics/state.ts";
 import { edit, endTurn, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { engine } from "../engine.tsx";
 import type { End, SkateObs } from "../shape.tsx";
 import { END, HUB, mechOf, offerOf, planHides, readHub } from "../shape.tsx";
 import { slice } from "../slice.tsx";
-import { godsOf, turnOf } from "../turn.tsx";
+import { godsOf, turnOf, upgradesOf } from "../turn.tsx";
 import { blessingOfGod, lay, owing, plainCards, tricksOf, uidOf } from "./pack.tsx";
 
 // ---- fights -------------------------------------------------------------------------------------------------------------
@@ -50,7 +52,7 @@ function forewarnedAfterARide(): { readonly fresh: GameState; readonly ridden: G
   return { fresh, ridden };
 }
 
-/** The troopers' fight while she owes a debt of the Carver's: his Bailiff walks in on the first turn (the session arm). */
+/** The troopers' fight while she owes a debt of the Carver's: his Bailiff walks in on the first turn. */
 const owingTheCarver = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER, { debt: (r) => owing(r, [blessingOfGod("spin")]) });
 
 // ---- what a step does ------------------------------------------------------------------------------------------------------
@@ -211,12 +213,11 @@ describe("the controls the turn offers", () => {
     expect(turnOf(troopersWithALine())).toMatchObject({ sticker: END.ride, noRide: null });
   });
 
-  it("draws the sticker off while she is Grabbed or Whistled with a line open, and says why in a person's words", () => {
-    const s = grabbedByTheGreedygut();
-    const t = turnOf(s)!;
-    expect(t.sticker).toBeNull();
-    expect(t.ends.map((e) => e.kind)).toEqual(["land"]);
-    expect(t.noRide).toMatch(/ has you Grabbed: land on him to get free\.$/);
+  it("lands on the grabber alone while she is Grabbed, and rides on out of it at the price the sticker says; Whistled draws the sticker off and says why", () => {
+    const t = turnOf(grabbedByTheGreedygut())!;
+    expect(t.sticker).toBe(END.ride);
+    expect(t.ends.map((e) => e.kind)).toEqual(["land", "ride"]);
+    expect(t.ends.find((e) => e.kind === "ride")!.words).toContain("You tear loose");
     const whistled = edit(game, troopersWithALine(), (es) => {
       lineIn(game, es.state).whistled = true;
     });
@@ -294,5 +295,56 @@ describe("the slice", () => {
     const seam = [{ picture: "scene/a1-close", lines: [{ by: null, text: "Off they go." }] }];
     expect(slice.kept!.read({ seam })).toMatchObject({ aim: null, seam });
     expect(slice.kept!.read({ seam: "nonsense" })).toMatchObject({ seam: null });
+  });
+});
+
+// LN528 (2026-12-19): wherever a card is offered or chosen, a right click shows its upgrades, each as the card it becomes.
+describe("a card's upgrades", () => {
+  it("shows a card at its first tier as the face it becomes at each tier up to the top, and none at the top or for Junk", () => {
+    const s = fightOf(game, fight("a1-first-boots"), STARTER);
+    const ollie = engine.observe(s).run.deck.find((c) => c.card === cardId("ollie"))!;
+    expect(ollie.tier).toBe(0);
+    const ups = upgradesOf(ollie);
+    expect(ups).toHaveLength(topTier(game) - ollie.tier);
+    const next = ups[0]!;
+    expect(next.tier).toBe(1);
+    expect(next.upgraded).toBe(true);
+    expect(next.card).toBe(ollie.card);
+    // The face it becomes is the card's own printed upgrade (core's peek).
+    expect(next.text).toBe(ollie.upgrade!.to.text);
+    expect(next.cost).toBe(ollie.upgrade!.to.cost);
+    expect(next.tierMark).not.toEqual(ollie.tierMark);
+    // At the top tier, nothing more.
+    const top = edit(game, s, (es) => {
+      for (const c of Object.values(es.run.deck)) if (c.card === cardId("ollie")) (c as { tier: number }).tier = topTier(game);
+    });
+    const raised = engine.observe(top).run.deck.find((c) => c.card === cardId("ollie"))!;
+    expect(raised.tier).toBe(topTier(game));
+    expect(upgradesOf(raised)).toEqual([]);
+    expect(upgradesOf({ ...ollie, type: "junk", upgrade: null })).toEqual([]);
+  });
+
+  it("says of the Inspector's free copies that they cost nothing, wherever her deck is shown, and as what they become", () => {
+    const s = fightOf(game, fight("a1-first-boots"), STARTER);
+    const flip = engine.observe(s).run.deck.find((c) => c.cost !== null && c.cost > 0)!;
+    const stamped = edit(game, s, (es) => void (lineOf(es)!.company = { ...lineOf(es)!.company, stamped: [flip.uid as number] }));
+    const deck = engine.observe(stamped).run.deck;
+    const free = deck.find((c) => c.uid === flip.uid)!;
+    expect(free).toMatchObject({ cost: 0, text: `Free. ${flip.text}` });
+    expect(upgradesOf(free)[0]!.cost).toBe(0);
+    expect(deck.filter((c) => c.text.startsWith("Free. "))).toHaveLength(1);
+  });
+
+  it("gives every card of the pool at its first tier an upgrade that changes what it says or costs", () => {
+    const s = fightOf(game, fight("a1-first-boots"), STARTER);
+    const o = engine.observe(s);
+    let seen = 0;
+    for (const c of o.run.deck) {
+      const up = upgradesOf(c)[0];
+      if (up === undefined) continue;
+      seen++;
+      expect(up.text !== c.text || up.cost !== c.cost, c.name).toBe(true);
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });

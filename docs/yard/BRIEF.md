@@ -3848,7 +3848,7 @@ Read as:
   one that should win most.
 - A test player that wins by taking nothing is not proof that taking
   nothing is best. Read where it loses: Pelagic's card-skipping player
-  lost 4 of the owner's 12 starts, all four in Act 3.
+  lost a third of its runs, all of them in Act 3.
 - No reading may say a risk is wrong until a player that takes it well
   has been measured. A drafter that does not know the game's cards
   measures bad drafting, not drafting.
@@ -4869,3 +4869,182 @@ mobility; its world changes. Grand, and played straight. The driving test
 is kept whole on GitHub (tags `student-driver-main-2026-12-22` and
 `student-driver-toys-2026-12-22`) for a game of its own one day. The look
 and the names are our own (5.93).
+
+### 5.103 One game overnight from an idea; a wiki to plan from; no single structure (2026-12-22)
+
+> Anyhow because I have boat credit, I want you to do two things:
+> 1. I want to test the harness at building a game end to end because I'm going to go to sleep soon. I'll probably wake up and play video games tomorrow but I want to sort of fulfill the original premise of Hyperdraft, which is to make a roguelike deck builder without human iteration. I'm going to put in an idea and you come up with what the vibe of the game is going to be. Then I actually have to figure that out and I have to figure out how to play it. I get one shot, win or lose, kind of.
+>
+> so I'm definitely going to be browsing the wiki. I want to know things like the distribution of elites, even just shit like, with Pelagic, you pick an artifact at the artifact spots and you're simply given a random one when you beat an elite. I don't think this is this kind of small variance in gameplay. I actually like that. I like not providing a single structure because if you tell the agents always, "Oh well you just give them a choice between three artifacts, or this is how many things you should have in your shop," now the problem is: when I do that this is inevitably going to end up with just a bunch of kind of shitty Slay the Spire clones. So how do I say it's little touches like that, where the game is balanced, like Pelagic? I was struggling with that and I'll probably still struggle with it but that really is kind of just built around "you're going to take damage" and minimizing how much inevitable damage you take. And really leaning into that.
+>
+> [pasted by the owner]
+> now that I'm kind of codifying it, no, I don't want to destroy the magic. I do, however, for planning out my one-shot route, want to see things like:
+> - how powerful the card upgrades are
+> - all the cards and all their upgrades
+> - drop rates
+> - what are the odds of getting a particular card by a particular point?
+> - we're seeing it by a particular point
+> [end of paste]
+>
+> oh and same for artifacts and artifact choices because I can't count on getting good rolls. I guess I'm going to do Plagik a few more times and we are going to edit it but it really did feel like that run. The "everything gains gulp" kind of carried me. But also I genuinely am going to actually be disciplined and build a deck that is just shoals because Start with an aggro deck and some of the soldier cards are just better, like two 1-1s that are 2-1 when attacking, is better than a 2-2.
+>
+> I would like to see again also if people got some really impressive visualizations using Astra 6.3. Curious if you have to install Blender or some special software for this or if you can just do it. But I feel like the Codex illustrations that I got, they unfortunately all look kind of samey, like they have that low (not quite voxel but sort of low polygon count) feeling to them, which is why, for Plagic, I actually like the fish. But I don't know. You can search the web for people who have done impressive things with Codex. If any of them are sharing, did they use Harness tools and if so, what? Can we try that with Claude? The problem is Claude does not have image gen models. When I try to get Claude to make things, it can but it does stuff like renders Sick figures and shit.
+>
+> I had a science fiction story that I wrote before AI made it so that there were words everywhere and all of them kind of sucked. One of the concepts in it was living ships. Basically humans are like the bioengineers of the galaxy and we are willing to just give random people, like, "Oh would you like to be a 20-foot-tall tentacled thing that can survive in space? And throw cargo containers around?" Everyone else is terrified because it upsets their social orders. We're just like, whatever. But some human spaceships are essentially a collective of people because, well, it takes more than one mind to run and operate a spaceship.
+>
+> Anyhow you operate on biologicals; your baseline ship is weaker, pound for pound, than other species. It is, however, much larger. Eventually you'll upgrade to full warship and face off against some dreadnaughts.
+>
+> Everybody who's part of the ship was human, once, and if they really wanted to they could be again. Now their individual boundaries are blurred... so maybe you're the captian?
+>
+> Anyhow, you start as more or less a merchant vessel but Freeport Viviston, the major human colony, has come under siege and you've decided to help. You can grow your own parts; you can also take salvaged spaceship debris and build around it. So you start as about as aesthetic as a spaceship made from flesh can be; most of your body is a superstructure to hold shipping containers in place. As you increase your capability for violence through growing new structure and integrating captured pieces of enemy ships into your body, you should look like some biomechanical HR Geiger horror. Every card you draft (as well as artifacts / upgrades) has a visual impact.
+
+Read as:
+
+- **The living ship** is a new game, built from this message alone, with
+  nobody asked on the way, and he plays it once. Its lead finds the rules,
+  the vibe and the name.
+- **For every game: a wiki he can plan a run from.** Every card with its
+  upgrades beside it, what each fight and stop gives and how often, where
+  the hard fights stand, and the odds of having seen or been able to take
+  a card or an artifact by any point. From the game's data, and never
+  strategy. Surprises lie behind a press.
+- **For every game: no single structure.** How many are offered, what a
+  shop holds, how an artifact comes are each game's own answers. A rule
+  about counts for all of them makes clones. Small touches are liked (in
+  Pelagic an artifact is chosen at one stop and given at random by a hard
+  fight).
+- **A game leans into one tension.** Pelagic's is that damage comes and
+  you lose as little as you can.
+- **The look**: smooth and alive, as Pelagic's fish, and not the low
+  polygons our agents fall into.
+- Of Pelagic: the keepsake that gives everyone Gulp carried a run alone;
+  two 1/1 bodies with Shoal beat a 2/2.
+
+### 5.104 HOLD FAST: the play stands, the look is wrong; and a traditional deckbuilder (2026-12-22)
+
+The owner, after playing HOLD FAST (id `viviston`, the living ship of
+5.103), word for word:
+
+> Okay, nice work on the space game.
+>
+> The enemies are bit too goofy! They should look more alien.
+>
+> Escape pods: take 1 leave 2 *in order* feels unsatisfying, even if it is weaker. Also because a lot of people have drawbacks it would be nice to be able to avoid taking them if we desire.
+>
+> These humans should look like posthumans. People with a more-or-less arbitrary ability to alter their biology, so they're going to have human faces but a lot of absolutely wild variety. This is a science fiction setting; the alien ships should look alien; the lamps and letterboxes and suchlike just don't fit. Medium-hard SF setting
+>
+> I like the grabbing hands mechanic or maybe you could take it to a completely different setting. Basically I like the game so far re: gameplay just a lot of stylistic choices don't line up
+>
+>
+> Since we still have plenty of claude credit, while you work on that, I would also like you to make me a more "traditional" roguelike deckbuilder on the new model. Claude's choice; just don't use the same tired AI tropes of dreams and light.
+
+What it asks:
+
+- **HOLD FAST.** Its rules stay. Its ships become alien, each people of
+  them with a logic of its own; what she takes from them is alien
+  hardware and no household thing; the people aboard are posthuman, a
+  human face over any body at all; the setting is medium-hard science
+  fiction, the chart too. At a lifeboat all three stand there at once,
+  and nobody comes aboard anywhere without the player's yes.
+- **For every game:** a comic world is not a safe default. The look, the
+  names and the foes belong to the setting the owner gave; when it is a
+  serious one, only the people in it may be funny.
+- **For every game:** an offer whose choices come one after another, the
+  earlier ones gone, feels bad even when it is balanced. Show them
+  together, weaker if need be. A gift with a drawback can be refused.
+- **A new game, the traditional kind:** one hero, a deck, energy, foes that
+  show what they will do, a branching map, shops, relics, bosses. World
+  and hero are Claude's choice. **Never dreams or light**, nor the other
+  worn themes a model reaches for first: lanterns, memory, echoes,
+  whispers, tides, stars, clockwork, mirrors, weaving, ink, forgotten
+  gods, keepers of lighthouses, archives and gardens. This holds for
+  every world we choose ourselves from now on.
+
+### 5.105 HOLD FAST: three peoples in warships, and shields for everybody (2026-12-22)
+
+The owner, on the first pictures of its new ships, word for word:
+
+> so the ship designs, I don't like them. I really would like them to look more like hostile alien corvettes. There's the Melk, who are violent, warlike border-dwellers. There's the Bitaxi, avian nomads whose large ships hold greenhouses. The final boss and some of the harder enemies come from the Lishanist Court, an authoritarian ultratech, massive, stable civilization.
+
+And minutes later:
+
+> oh and we're going to give everyone holtzmann shileds in HOLD FAST. Easiest way to explain the melee shit
+
+What it asks:
+
+- **Ships are warships:** a bow, weapons, engines, hostile. Alien is not
+  the same as abstract: the ships he turned down were forms of which
+  nobody could say where the front was, which is what the brief had asked
+  for.
+- **The Melk, the Bitaxi, the Lishanist Court** are his, by name and by
+  what he says of each. The last boss and some of the harder foes come
+  from the Court.
+- **Shields that stop what is fast and let through what is slow**, for
+  everyone. It is why shots can be caught, why ships fight at arm's
+  length, and why a freighter with hands is dangerous. In the game the
+  word is "shield".
+- **For every game:** when the owner is awake and the look is new, he sees
+  a handful of pictures before the rest is painted. 34 ships were painted
+  before he had seen one.
+
+### 5.106 HOLD FAST: true posthumans (2026-12-23)
+
+The owner, on the first pictures of its people, word for word:
+
+> posthuman pics aren't great.
+>
+> some people are going to go for efficiency, like Doctor Weight (a xenosurgeon who has extremely precise fingers). A few terratos, people who have adapted themselves to become large and powerful for industrial deep space conditions with four large tentacles, perfectly suited for zero G. A lot of fashion: the bartender with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. Think true posthuman.
+
+What it asks:
+
+- **Biology is a choice there**, as ordinary as clothes or the tools of a
+  trade. Nearly everybody is a person you would know again, dressed, with
+  one change made beautifully. The pictures he turned down were bodies
+  with a face somewhere in them.
+- **Three kinds:** for the work (Doctor Weight, a xenosurgeon), the
+  terratos (large, four tentacles, industrial deep space, zero gravity),
+  and fashion, a lot of it (the bartender with feathers, the man in a suit
+  with a wolf's fur in place of hair, flexible feet).
+- He sees the first eight before the rest are painted.
+
+### 5.107 HOLD FAST: saws and hammers, no hands but ours, terratos (2026-12-23)
+
+The owner, on nine ships and eight people, word for word:
+
+> terratos should look more inhuman. because they're holtzmann shields enemy ships should be using melee attacks, slow missiles; like more sawblades and hammers. our theme is hands we don't need *them* to have hands. TBQH I would like you to try a different art style for the ships
+
+And two minutes later:
+
+> melk are good. lishanist court no. Terratos should be like a humanoid ball of tentacles; it's still a person but it's deeply inhuman and would be real biohorror if they weren't having a good time
+
+What it asks:
+
+- **Enemy ships strike:** saws, hammers, rams, and slow missiles, because
+  of the shields. **No enemy has hands**, nor claws or arms that do the
+  same: hands are the player's.
+- **The Melk's look is right. The Lishanist Court's was not** (slender,
+  seamless, bright). The ships are to be tried in another art style.
+- **A terrato is a humanoid ball of tentacles:** a person, deeply
+  inhuman, and having a good time.
+
+### 5.108 Shields explain and change nothing; Moult to be completed, in one manner (2026-12-23)
+
+The owner, on HOLD FAST, word for word:
+
+> okay I'd like to play my current (original) hold fast with pictures. please put them back. Also shields don't actually change gameplay they just explain why TF spaceships are fighting with hands
+
+And later, on Moult:
+
+> I'm done with the original. Moult--go ahead and make it a completed thing. The hyper-realistic artstyle looks kinda ugly, though if you have a unified aesthetic that's fine.
+
+What it asks:
+
+- **HOLD FAST:** the shields are the reason for the fighting with hands
+  and no rule of the game.
+- **For every game:** a picture is taken out only when the one that
+  replaces it is in, and a page somebody has open is never replaced under
+  them.
+- **Moult** is finished whole. **One manner for everything on the
+  screen:** figures, cards, signs, map, buttons, letters. Realistic
+  figures on a flat modern page looked ugly to him although each picture
+  was good.

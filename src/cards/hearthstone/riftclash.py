@@ -12,6 +12,7 @@ ongoing engines, or bend the win condition.
 """
 
 from src.engine.game import make_minion, make_spell, make_hero, make_hero_power
+from src.engine.hearthstone_cost import cost_aura
 from src.engine.queries import get_power, get_toughness
 from src.engine.types import (
     Event,
@@ -26,7 +27,7 @@ from src.engine.types import (
     InterceptorResult,
     new_id,
 )
-from src.cards.interceptor_helpers import get_enemy_hero_id, get_enemy_minions
+from src.cards.interceptor_helpers import get_enemy_hero_id, get_enemy_minions, make_cant_attack
 
 # Reuse stable Stormrift cards as a base chassis.
 from src.cards.hearthstone.stormrift import (
@@ -371,7 +372,7 @@ MOLTEN_OVERSEER = make_minion(
 
 
 def _cinder_lance_resolve(obj: GameObject, state: GameState, target_id: str) -> list[Event]:
-    """Resolve Cinder Lance against the chosen enemy minion."""
+    """Resolve Cinder Lance against the highest-Attack enemy minion."""
     if not target_id or target_id not in state.objects:
         return []
     events = [
@@ -403,54 +404,10 @@ def _cinder_lance_resolve(obj: GameObject, state: GameState, target_id: str) -> 
 
 
 def cinder_lance_effect(obj: GameObject, state: GameState, _targets=None) -> list[Event]:
-    """Deal 3 damage to the chosen enemy minion; on-kill / on-survive branches.
-
-    PendingChoice: caster picks the target. AI preserves the
-    highest-attack pick via ``heuristic_pick``. Humans can pick a 3-HP
-    survivor to bank a Charge, or freeze a heavy threat.
-    """
-    enemies = _enemy_minion_ids(obj, state)
-    if enemies:
-        enemy_objs = [state.objects[mid] for mid in enemies if mid in state.objects]
-
-        # Legacy explicit-target path.
-        if _targets:
-            explicit = _targets[0]
-            if isinstance(explicit, dict):
-                explicit = explicit.get('id')
-            if explicit in {m.id for m in enemy_objs}:
-                return _cinder_lance_resolve(obj, state, explicit)
-
-        from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-        best_id = _highest_attack_enemy_minion_id(obj, state)
-        options = [
-            {
-                'id': m.id,
-                'label': getattr(m.card_def, 'name', None) or m.name,
-                'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-            }
-            for m in enemy_objs
-        ]
-
-        def _resolve_handler(choice, selected, st):
-            tid = selected[0] if selected else best_id
-            if isinstance(tid, dict):
-                tid = tid.get('id', best_id)
-            return _cinder_lance_resolve(obj, st, tid)
-
-        return create_choice_and_resolve(
-            state,
-            choice_type='target',
-            player_id=obj.controller,
-            prompt='Choose an enemy minion to scorch with Cinder Lance.',
-            options=options,
-            source_id=obj.id,
-            min_choices=1,
-            max_choices=1,
-            handler=_resolve_handler,
-            heuristic_pick=[best_id],
-        )
+    """Deal 3 damage to the highest-Attack enemy minion; on-kill / on-survive branches."""
+    best_id = _highest_attack_enemy_minion_id(obj, state)
+    if best_id is not None:
+        return _cinder_lance_resolve(obj, state, best_id)
 
     hero = get_enemy_hero_id(obj, state)
     if hero:
@@ -910,56 +867,11 @@ def _ice_shackle_resolve(obj: GameObject, state: GameState, target_id: str) -> l
 
 
 def ice_shackle_effect(obj: GameObject, state: GameState, _targets=None) -> list[Event]:
-    """Damage and freeze the chosen enemy minion; draw on refreeze.
-
-    PendingChoice: caster picks the target. AI preserves the
-    highest-attack pick. Humans can prioritise an already-frozen minion
-    to bank the draw, or refreeze the minion most likely to swing.
-    """
-    enemies = _enemy_minion_ids(obj, state)
-    if not enemies:
-        return []
-    enemy_objs = [state.objects[mid] for mid in enemies if mid in state.objects]
-    if not enemy_objs:
-        return []
-
-    if _targets:
-        explicit = _targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in {m.id for m in enemy_objs}:
-            return _ice_shackle_resolve(obj, state, explicit)
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
+    """Damage and freeze the highest-Attack enemy minion; draw on refreeze."""
     best_id = _highest_attack_enemy_minion_id(obj, state)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in enemy_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best_id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best_id)
-        return _ice_shackle_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose an enemy minion to shackle with ice.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best_id],
-    )
+    if best_id is None:
+        return []
+    return _ice_shackle_resolve(obj, state, best_id)
 
 
 ICE_SHACKLE = make_spell(
@@ -1048,12 +960,13 @@ def rift_conflagration_effect(obj: GameObject, state: GameState, _targets=None) 
             )
         )
 
-    # Hero power cost reduction
+    # "Your next Hero Power this turn costs (0)", written as Kirin Tor Mage writes
+    # "costs (0)". Every path prices the Hero Power through effective_cost.
     player = state.players.get(obj.controller)
     if player is not None:
         player.cost_modifiers.append({
-            "card_type": "hero_power",
-            "amount": -2,
+            "card_type": CardType.HERO_POWER,
+            "amount": 99,
             "duration": "this_turn",
             "floor": 0,
             "uses_remaining": 1,
@@ -1071,54 +984,12 @@ RIFT_CONFLAGRATION = make_spell(
 )
 
 
-def void_matrix_setup(obj: GameObject, _state: GameState) -> list[Interceptor]:
+def void_matrix_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """
     Legendary enchantment-style minion. Can't attack.
-    While on the board: your spells cost {1} less (floor 0).
+    While on the board: your spells cost {1} less.
     When you cast a spell, summon a 1/3 Frost Wraith with Taunt.
     """
-    obj.state.cant_attack = True
-
-    # Cost reduction is installed as a persistent, per-game-long cost_modifier.
-    # We guard via a one-shot setup (only once per ETB).
-    installed_flag = {"done": False}
-
-    def _etb_filter(event: Event, s: GameState) -> bool:
-        return (
-            event.type == EventType.ZONE_CHANGE
-            and event.payload.get("object_id") == obj.id
-            and event.payload.get("to_zone_type") == ZoneType.BATTLEFIELD
-        )
-
-    def _etb_handler(_event: Event, s: GameState) -> InterceptorResult:
-        if installed_flag["done"]:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        installed_flag["done"] = True
-        player = s.players.get(obj.controller)
-        if player is not None:
-            player.cost_modifiers.append({
-                "card_type": "spell",
-                "amount": -1,
-                "duration": "while_source_alive",
-                "source_id": obj.id,
-                "floor": 0,
-            })
-        return InterceptorResult(action=InterceptorAction.PASS)
-
-    def _ltb_filter(event: Event, s: GameState) -> bool:
-        if event.type != EventType.OBJECT_DESTROYED:
-            return False
-        return event.payload.get("object_id") == obj.id
-
-    def _ltb_handler(_event: Event, s: GameState) -> InterceptorResult:
-        player = s.players.get(obj.controller)
-        if player is not None:
-            player.cost_modifiers = [
-                m for m in player.cost_modifiers
-                if m.get("source_id") != obj.id
-            ]
-        return InterceptorResult(action=InterceptorAction.PASS)
-
     def _spell_filter(event: Event, s: GameState) -> bool:
         if event.type not in (EventType.CAST, EventType.SPELL_CAST):
             return False
@@ -1151,25 +1022,8 @@ def void_matrix_setup(obj: GameObject, _state: GameState) -> list[Interceptor]:
             ],
         )
 
-    return [
-        Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=_etb_filter,
-            handler=_etb_handler,
-            duration="while_on_battlefield",
-        ),
-        Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=_ltb_filter,
-            handler=_ltb_handler,
-            duration="until_leaves",
-        ),
+    return cost_aura(obj, CardType.SPELL, 1, seats="you", state=state) + [
+        make_cant_attack(obj),
         Interceptor(
             id=new_id(),
             source=obj.id,
@@ -1253,16 +1107,15 @@ CRYSTAL_ARCHIVE = make_minion(
 # =============================================================================
 
 
-def riftclash_throne_setup(obj: GameObject, _state: GameState) -> list[Interceptor]:
+def riftclash_throne_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """
     The Riftclash Throne (mythic): persistent state modifier, SYMMETRIC.
     - At the end of each turn, both players draw a card.
-    - Each turn's first spell costs {2} less (floor 0).
+    - Each turn's first spell costs {2} less.
     - Minions that die return to their owner's hand instead of graveyard
       for the first 3 turns this is in play.
     """
     install_state = {
-        "installed_discount_turn": None,
         "turns_alive": 0,
         "bounce_horizon": None,  # turn_number at which bouncing stops
     }
@@ -1291,37 +1144,10 @@ def riftclash_throne_setup(obj: GameObject, _state: GameState) -> list[Intercept
             )
             for pid in s.players
         ]
-        # Clear the "first-spell discount" cost mod for all players this turn.
-        for player in s.players.values():
-            player.cost_modifiers = [
-                m for m in player.cost_modifiers if m.get("source_id") != obj.id
-            ]
-        install_state["installed_discount_turn"] = None
         return InterceptorResult(
             action=InterceptorAction.REACT,
             new_events=draws,
         )
-
-    def _turn_start_filter(event: Event, _s: GameState) -> bool:
-        return event.type == EventType.TURN_START
-
-    def _turn_start_handler(event: Event, s: GameState) -> InterceptorResult:
-        # Install a first-spell discount for the active player this turn.
-        active_pid = event.payload.get("player") if isinstance(event, Event) else None
-        if not active_pid:
-            tm = getattr(s, "turn_manager", None)
-            active_pid = getattr(tm, "active_player_id", None) if tm else None
-        if active_pid and active_pid in s.players:
-            player = s.players[active_pid]
-            player.cost_modifiers.append({
-                "card_type": "spell",
-                "amount": -2,
-                "duration": "this_turn",
-                "source_id": obj.id,
-                "floor": 0,
-                "uses_remaining": 1,
-            })
-        return InterceptorResult(action=InterceptorAction.PASS)
 
     def _death_filter(event: Event, s: GameState) -> bool:
         if event.type != EventType.OBJECT_DESTROYED:
@@ -1352,7 +1178,7 @@ def riftclash_throne_setup(obj: GameObject, _state: GameState) -> list[Intercept
             ],
         )
 
-    return [
+    return cost_aura(obj, CardType.SPELL, 2, seats="all", state=state, first_each_turn=True) + [
         Interceptor(
             id=new_id(),
             source=obj.id,
@@ -1369,15 +1195,6 @@ def riftclash_throne_setup(obj: GameObject, _state: GameState) -> list[Intercept
             priority=InterceptorPriority.REACT,
             filter=_end_turn_filter,
             handler=_end_turn_handler,
-            duration="while_on_battlefield",
-        ),
-        Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=_turn_start_filter,
-            handler=_turn_start_handler,
             duration="while_on_battlefield",
         ),
         Interceptor(

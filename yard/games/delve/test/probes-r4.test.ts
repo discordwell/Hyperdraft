@@ -184,12 +184,12 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
     expect(text).not.toMatch(/\bmark\b|noise level|\btell\b/);
   });
 
-  it("F3: a fight that opens with noise carried from the act says why something stirs", () => {
+  it("F3: a fight that opens with noise carried from the act says why who sleeps there is heavier", () => {
     const s = fold([["pick", 1], ["pick", 1], ["mattock", 1], ["wall", 1]], "regular");
     const loud = cloneState(s);
     const es = encSim({ game, state: loud, log: createLog(false) });
     (es.enc.mech!["noise"] as unknown as { level0: number }).level0 = 1;
-    expect(screen(loud)).toMatch(/The noise of your earlier fights in this act still carries here\./);
+    expect(screen(loud)).toMatch(/The noise of your earlier fights in this act gives it \d+ more health and 2 more on each hit\./);
     expect(screen(s)).not.toMatch(/earlier fights/);
   });
 

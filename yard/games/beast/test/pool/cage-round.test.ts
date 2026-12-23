@@ -91,7 +91,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       const { s, uids: [u] } = table("mixed", [["cage_match", 0]], inside(0, 0, 0));
       expect(view(s).push).toBe(20);
       const r = play(s, u!);
-      expect([view(r.state).push, block(r.state)]).toEqual([10, 5]);
+      expect([view(r.state).push, block(r.state), cageIn(r.state).bars]).toEqual([10, 5, 6]);
       expect(cageEvents(r.events).filter((e) => e.startsWith("build:"))).toEqual(["build:brawl:5", "build:brawl:5"]);
       expect(usedUp(r.state, u!)).toBe(false);
     });
@@ -116,18 +116,18 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       expect(b).toBe(a - 2 * Math.min(...first));
       // A cage that bursts leaves the room loose for another turn, and nothing is off their push then.
       const t = table("mixed", [["cage_match", 0]], inside(0, 0));
-      const next = endTurn(play(t.s, t.uids[0]!).state, "press").state;
+      const next = endTurn(edit(play(t.s, t.uids[0]!).state, (_es, c) => void (c.bars = 0)), "press").state;
       expect(view(edit(next, inside(0, 0))).push).toBe(16);
     });
-    it("on a cage with fewer than two in it nobody fights, and the page says why", () => {
+    it("on a cage with fewer than two in it nobody fights, and the page says why; its bars go up all the same", () => {
       for (const [change, says] of [[() => {}, "build:noBrawl:0"], [inside(0), "build:noBrawl:1"]] as const) {
         const { s, uids: [u] } = table("moths", [["cage_match", 0]], change);
         const r = play(s, u!);
-        expect([cageEvents(r.events).filter((e) => e.startsWith("build:")), block(r.state)]).toEqual([[says], 0]);
+        expect([cageEvents(r.events).filter((e) => e.startsWith("build:")), block(r.state), cageIn(r.state).bars]).toEqual([[says], 0, 6]);
       }
     });
     it("the bars that hold the door are the bars it now needs", () => {
-      const { s, uids: [u] } = table("mixed", [["cage_match", 0]], both(inside(0, 0, 0), (_es, c) => void (c.bars = 10)));
+      const { s, uids: [u] } = table("mixed", [["cage_match", 0]], both(inside(0, 0, 0), (_es, c) => void (c.bars = 4)));
       expect(view(s).door.press).toBe("burst");
       const after = play(s, u!).state;
       expect(view(after).door.press).toBe("shut");
@@ -135,16 +135,44 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     });
   });
 
-  it("Check the Locks: a card for the turn, one or two more for each cell shut, and 3 bars a card", () => {
-    for (const [tier, cells, cards] of [[0, 0, 1], [0, 2, 3], [1, 0, 1], [1, 2, 5]] as const) {
-      const { s, uids: [u] } = table("eyes", [["check_locks", tier]], (_es, c) => void c.cells.push(...Array.from({ length: cells }, () => cell("moth"))));
-      const after = play(s, u!).state;
-      expect([read(after).enc.piles.hand.length, cageIn(after).bars]).toEqual([cards, 3 * cards]);
-    }
+  describe("Behind the Bars", () => {
+    it("every bar up is Block too, or every two at its plain face, and they all stay up", () => {
+      for (const [tier, bars, got] of [[0, 0, 4], [0, 21, 14], [1, 0, 4], [1, 21, 25]] as const) {
+        const { s, uids: [u] } = table("moths", [["behind", tier]], (_es, c) => void (c.bars = bars));
+        const after = play(s, u!).state;
+        expect([block(after), cageIn(after).bars]).toEqual([got, bars]);
+      }
+    });
+    // The two feed each other: the Block it gives is what Carry the Set turns into bars, which it counts again.
+    it("with Carry the Set twice over in one turn, each better, at 20 bars and at 40", () => {
+      for (const [bars, steps] of [[20, [[24, 20], [0, 51], [55, 51], [0, 113]]], [40, [[44, 40], [0, 91], [95, 91], [0, 193]]]] as const) {
+        const { s, uids } = table("moths", [["behind", 1], ["carry_set", 1], ["behind", 1], ["carry_set", 1]], (_es, c) => void (c.bars = bars));
+        let now = s;
+        const seen = uids.map((u) => {
+          now = play(now, u).state;
+          return [block(now), cageIn(now).bars];
+        });
+        expect(seen).toEqual(steps);
+      }
+    });
   });
 
-  it("Tally Marks: 5 bars, and one more for every 5 things shut in this run, or every 3; this fight's count", () => {
-    for (const [tier, bars] of [[0, 5 + 2], [1, 5 + 4]] as const) {
+  it("Check the Locks: a card for the turn and one for each cell shut, and 3 bars for each it draws; better, 5 for each card drawn this turn", () => {
+    for (const [tier, cells, cards, bars] of [[0, 0, 1, 3], [0, 2, 3, 9], [1, 0, 1, 5], [1, 2, 3, 15]] as const) {
+      const { s, uids: [u] } = table("eyes", [["check_locks", tier]], (_es, c) => void c.cells.push(...Array.from({ length: cells }, () => cell("moth"))));
+      const after = play(s, u!).state;
+      expect([read(after).enc.piles.hand.length, cageIn(after).bars]).toEqual([cards, bars]);
+    }
+    // Two drawn before it by another card: the better one pays for them too.
+    const { s, uids: [ask, u] } = table("eyes", [["head_count", 0], ["check_locks", 1]], inside(0, 0));
+    const drew = play(s, ask!).state;
+    const before = cageIn(drew).drawn;
+    expect(before).toBeGreaterThan(0);
+    expect(cageIn(play(drew, u!).state).bars).toBe(5 * (before + 1));
+  });
+
+  it("Tally Marks: 6 bars, and one more for every 5 things shut in this run, this fight's too; its better face counts them again for each cell shut this fight", () => {
+    for (const [tier, bars] of [[0, 6 + 2], [1, 6 + 2 * 3]] as const) {
       const { s, uids: [u] } = table("eyes", [["tally_marks", tier]], (_es, c) => {
         c.fam!.build!.caught = 9;
         c.cells.push(cell("moth", "moth"), cell("guard"));
@@ -154,12 +182,12 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     }
   });
 
-  it("Not You: the better one goes back out a whisper short of its nerve", () => {
+  it("Not You: what goes out puts up its push as bars, its panic in it; the better one is out a whisper short of its nerve", () => {
     for (const [tier, left] of [[0, 4], [1, 1]] as const) {
       const { s, uids: [u] } = table("moths", [["not_you", tier]], inside(2, 5));
       const out = thingAt(s, 0);
       const after = play(s, u!).state;
-      expect([cageIn(after).inCage, 8 - frightOf(after, out), cageIn(after).bars]).toEqual([[thingAt(s, 1)], left, 4]);
+      expect([cageIn(after).inCage, 8 - frightOf(after, out), cageIn(after).bars]).toEqual([[thingAt(s, 1)], left, 4 + 4 + 2]);
       // Anything Loud runs it back in from there.
       const { s: s2, uids: [n, h] } = table("moths", [["not_you", tier], ["hello", 0]], inside(2, 5));
       expect(cageIn(play(play(s2, n!).state, h!).state).inCage.length).toBe(2);
@@ -325,12 +353,16 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
 
     it("counts the room, the cells, the push and the guests", () => {
       expect(says("three", "hello", 1)).toBe("Frighten every loose thing 2, and 1 more for each loose thing (5 now). Loud 2.");
-      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, and 2 more for each cell shut this fight (5 now). Put up 3 bars for each card this draws (15 now). Quiet.");
+      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, and 1 more for each cell shut this fight (3 now). Put up 5 bars for each card drawn after your five (15 now). Quiet.");
       expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the push in the cage, and 3 more (14 now). Used up. Quiet.");
-      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("gain that much Block (5 now). Quiet.");
-      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("gain that much Block (9 now). Do it again until only one still pushes. Quiet.");
+      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("off both as your Block (5 now). Quiet.");
+      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("off both as your Block (9 now). Again while two push. Quiet.");
       expect(says("mixed", "cage_match", 0, inside(0))).toContain("(0 now)");
       expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(6 now)");
+    });
+    it("Not You counts the push of the one it would let out, and with nobody in the cage says no number", () => {
+      expect(says("mixed", "not_you", 0, inside(1, 0, 3))).toContain("Put up 4 bars, and as many more as it pushed (9 now). Quiet.");
+      expect(says("mixed", "not_you", 1)).toContain("Put up 4 bars, and as many more as it pushed. Quiet.");
     });
     it("counts the guest its own card makes, and leaves the number out where the target decides it", () => {
       const guests = (...at: readonly number[]): Change => (es, c) => at.forEach((i) => guest(c, es.enc.enemies[i]!.uid));
@@ -338,15 +370,28 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       expect(says("mixed", "knitted", 1, guests(0, 1, 2))).toContain("(9 now)");
       expect(says("mixed", "plus_one", 1, guests(1))).not.toContain("now)");
     });
+    // Regression (2026-12-22): a thing let back out of its cell (a Masked Man, SCP-106) was shut in this run, as the play
+    // counts it, and the hand's number left it out.
+    it("Tally Marks' number in the hand counts what was let back out of a cell, as its play does", () => {
+      for (const tier of [0, 1] as const) {
+        const { s, uids: [u] } = table("eyes", [["tally_marks", tier]], (_es, c) => {
+          c.fam!.build!.caught = 9;
+          c.opened = [900];
+          c.cells.push(cell("moth"));
+        });
+        expect(cageIn(play(s, u!).state).bars).toBe(Number(/\((\d+) now\)/.exec(face(s, u!))?.[1]));
+      }
+    });
     it("Tally Marks says it in the hand, in the deck and on the reward page, the last fight's cells among them", () => {
       const { s, uids: [u, bars] } = table("moths", [["tally_marks", 1], ["put_up_bars", 1]], both(inside(0, 0), (_es, c) => {
-        c.cells.push(cell("moth", "moth", "moth", "moth"));
+        c.cells.push(cell("moth", "moth", "moth", "moth", "moth"));
       }));
       const deckSays = (x: GameState): string => observe(fixture, x).run.deck.find((c) => c.uid === u)!.text;
-      expect([face(s, u!), deckSays(s)].map((t) => /\((\d+) now\)/.exec(t)?.[1])).toEqual(["6", "6"]);
+      expect([face(s, u!), deckSays(s)].map((t) => /\((\d+) now\)/.exec(t)?.[1])).toEqual(["8", "8"]);
+      expect(face(s, u!)).toContain("in this run (8 now). Count them again for each cell shut this fight. Quiet.");
       const done = endTurn(play(s, bars!).state, "press").state;
       expect(done.screen.screen).toBe("reward");
-      expect(deckSays(done)).toBe("Put up 5 bars, and 1 more for every 3 things you have shut in this run (7 now). Quiet.");
+      expect(deckSays(done)).toBe("Put up 6 bars, and 1 more for every 5 things shut in this run (7 now). Count them again for each cell shut this fight. Quiet.");
     });
   });
 });

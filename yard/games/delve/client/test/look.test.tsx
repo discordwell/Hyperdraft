@@ -2,7 +2,6 @@
 import { monolith } from "../skin/cards.ts";
 import { construction, farHit, guardStone, implement, tiers } from "../skin/equipment.ts";
 import { panel } from "../skin/story.ts";
-import { keepsake } from "../skin/keepsakes.ts";
 import { figure } from "../skin/cast.ts";
 import { room, section } from "../skin/rooms.ts";
 import { chamber, entrance } from "../skin/world.ts";
@@ -11,21 +10,24 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf } from "../../../../packages/shell/src/art/names.ts";
-import { backdropSource } from "../../../../packages/shell/src/stage/backdrop.ts";
+import { backdropSource } from "../../../../packages/shell/src/stage/place.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { packetFile } from "../../../../tools/art/catalog.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";
+import { EVENTS } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
+import { KIT } from "../../content/kit.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { PLATE, art, cutFace, figureAspect, keepsakeLook, look, ownLook, stage, standInFamily } from "../art.tsx";
+import { PLATE, art, cutFace, figureAspect, look, ownLook, stage, standInFamily } from "../art.tsx";
 import { BAR_INK } from "../bar.tsx";
-import { KEEPSAKES } from "../fixtures.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, GlyphName, Material, Place } from "../shape.tsx";
 import { COMPOSED, FRAME, GLYPHS, HOUSE_ART, INTRO_PANELS, RUN_ART, keepsakeArt, panelKey } from "../shape.tsx";
 import { GROUND, INK, METAL, ROUND, RUN, SANS, cardFrame, ramp, skins, voxel } from "../skin.tsx";
 import { PLATE_INKS } from "../fight.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
+import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
+import { TEXT_FLOORS } from "../table.tsx";
 import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
 import { PAGES, jobsOf, missingPages } from "../../art/screens.ts";
 
@@ -42,15 +44,12 @@ const ENEMIES = Object.keys(game.content.enemies);
  * change list, `pnpm art:handoff --game delve`). A kind painted is taken off the list, which the test below asks.
  */
 const ADDED_FOES: ReadonlySet<string> = new Set(
-  ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
+  ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "toll", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
 );
-const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "spike", "stands"];
+const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "turf", "turf-flat", "hurdle", "lamp", "light-room", "temper", "lode", "fault", "spike", "stands"];
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
-/**
- * Keepsakes by ids a later stage may give them: the kit's four things as kit.ts words them, the built relics, and the
- * road and the noise each of synthesis 7.1's drafts lifts.
- */
-const KEEPSAKE_SAMPLES: readonly string[] = ["delve_bucket", "delve_horn", "delve_sack", "delve_shield", "keystone", "delve_first_cairn", "delve_first_wall", "delve_worked_edge", "delve_quiet_spike", "delve_far_rim"];
+/** Every keepsake the pack offers, and what the King's folk leave Wren for his fight (content/kit.ts), by id. */
+const KEEPSAKE_PICTURES: readonly string[] = [...Object.keys(game.content.relics), ...Object.values(KIT)];
 /** The glyphs G2 adds (shape.tsx `GLYPHS`): the run bar's depth, the statistics, a hint, the house, the kit, a peek. */
 const G2_GLYPHS: readonly GlyphName[] = ["depth", "stats", "hint", "house", "kit", "peek"];
 
@@ -113,7 +112,7 @@ describe("the glyphs", () => {
   // Regression (G2 r1 p1, looker-screen 9): with Names on, a fight of three lit foes read 31 words at rest against its 30,
   // "Comes to nothing" under each foe's move among them: that move names itself in one word, and none in more than three.
   it("names each glyph a foe's move or status wears in three words at most, a move that comes to nothing in one", () => {
-    for (const name of ["hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits", "front", "lit", "dark", "night", "stone", "lost", "void"] as const)
+    for (const name of ["hit", "guard", "rise", "ravenous", "reach", "batter", "snap", "arrive", "flee", "act", "unread", "waits", "front", "lit", "dark", "night", "stone", "lost", "void"] as const)
       expect(glyphs[name].title.split(" ").length, name).toBeLessThanOrEqual(3);
     expect(glyphs.void.title).toBe("Fizzles");
   });
@@ -162,9 +161,9 @@ describe("the finals", () => {
     expect(existsSync(FINAL_DIR)).toBe(true);
   });
 
-  it("replaces every panel and relic file in the kept style with a distinct projection", () => {
-    const files = readdirSync(FINAL_DIR).filter(f => /^(relic|panel)\./.test(f));
-    expect(files).toHaveLength(8);
+  it("replaces every panel file in the kept style with a distinct projection", () => {
+    const files = readdirSync(FINAL_DIR).filter(f => f.startsWith("panel."));
+    expect(files).toHaveLength(6);
     const draws = files.map(file => {
       const call = callOf(file.replace(/\.webp$/, ""), art.hero ?? null);
       if (call?.kind !== "picture") throw new Error(file);
@@ -204,25 +203,6 @@ describe("the finals", () => {
     expect(panel("intro_night").pixels).toContain(INK.moon);
     expect(panel("intro_dusk").pixels).not.toContain(INK.moon);
     expect(panel("intro_meadow").pixels).toContain(RUN.sky);
-  });
-
-  it("projects the equipment in the hand and every former card picture in code", () => {
-    const cards = Object.keys(game.content.cards);
-    const pictured = cards.filter(c => look.cardArt(c) !== null);
-    const previous = readdirSync(FINAL_DIR).filter(f => f.startsWith("card.")).map(f => f.split(".")[1]!);
-    for (const id of [...previous, ...game.content.starterDeck, "delve_hammer", "delve_standing", "delve_behindwall"])
-      expect(pictured).toContain(id);
-    const drawings = pictured.map(c => {
-      const key = look.cardArt(c)!;
-      expect(art.picture(key)).toBeNull();
-      const svg = art.standIn(key)({ w: 180, h: 90 });
-      expect(svg).toContain('shape-rendering="crispEdges"');
-      expect(new Set(coloursIn(svg)).size).toBeGreaterThan(10);
-      expect(coloursIn(svg).filter(ink => !INKS.has(ink))).toEqual([]);
-      return svg;
-    });
-    expect(new Set(drawings).size).toBe(pictured.length);
-    expect(look.cardArt("absent")).toBeNull();
   });
 });
 
@@ -333,9 +313,11 @@ describe("the drawings made in code", () => {
         expect(new Set(coloursIn(svg)).size).toBeGreaterThan(6);
         expect(svg).not.toMatch(/stroke=|<image/);
       }
-      const flat = construction("wall-flat", p), full = construction("wall", p);
-      expect(flat.w).toBe(full.w);
-      expect(flat.h).toBeLessThan(full.h / 2);
+      for (const kind of ["wall", "turf"] as const) {
+        const flat = construction(`${kind}-flat`, p), full = construction(kind, p);
+        expect(flat.w, kind).toBe(full.w);
+        expect(flat.h, kind).toBeLessThan(full.h / 2);
+      }
     }
   });
 
@@ -390,7 +372,7 @@ describe("the drawings made in code", () => {
         draw(cutFace(p, 40), 1024, 400),
         art.standIn(PLATE[p].replaceAll(".", "/"))({ w: 1024, h: 420 }),
       ]),
-      ...[...ENEMIES.map((id) => look.figureArt(id)), "hero", "card/delve_brace", RUN_ART, HOUSE_ART, "relic/anything", ...KEEPSAKE_SAMPLES.map(keepsakeArt), ...INTRO_PANELS.map(panelKey)].map((k) => art.standIn(k)(STAND_IN_BOX)),
+      ...[...ENEMIES.map((id) => look.figureArt(id)), "hero", RUN_ART, HOUSE_ART, "relic/anything", ...KEEPSAKE_PICTURES.map(keepsakeArt), ...INTRO_PANELS.map(panelKey)].map((k) => art.standIn(k)(STAND_IN_BOX)),
       ...Object.values(glyphs).map((g) => g.svg),
     ];
     const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c));
@@ -499,6 +481,11 @@ describe("the skin", () => {
     expect(Math.abs(baseline - ROUND.cap / 2 - 0.5)).toBeLessThanOrEqual(0.03);
     expect(voxel.fonts.faces.body.startsWith(`"${SANS.family}"`)).toBe(true);
   });
+
+  // 2026-12-22: a card's rules were printed in one face in the hand and in another at a reward, where a button's letters took them.
+  it("prints a card's rules in the rounded face, on a button and off it", () => {
+    expect(voxel.fonts.faces.card).toBe(voxel.fonts.faces.display);
+  });
 });
 
 describe("the packet", () => {
@@ -564,29 +551,24 @@ describe("the screen list's look (G2)", () => {
     expect(new Set(portraits).size).toBe(3);
   });
 
-  it("projects the horn and keystone under the original keepsake keys", () => {
-    for (const name of ["horn","keystone"] as const) {
-      const key = keepsakeArt(name);
-      expect(keepsakeLook(key)).toBe(name);
-      expect(art.standIn(key)({w:96,h:96})).toContain(keepsake(name).paths());
+  // Regression (2026-12-22, a fresh player on the hosted game): a keepsake whose id held no word of a short list wore one
+  // of fourteen things picked by a hash of the id, so the Cold Chisel was a lit lantern and Hard Hat and Stone Annex shared one.
+  it("draws each keepsake of the pack, and each piece of the King's kit, as a thing of its own", () => {
+    const drawn = KEEPSAKE_PICTURES.map((id) => art.standIn(keepsakeArt(id))({ w: 96, h: 96 }));
+    const undrawn = art.standIn(keepsakeArt("nobody_drew_this"))({ w: 96, h: 96 });
+    expect(KEEPSAKE_PICTURES.filter((_, i) => drawn[i] === undrawn)).toEqual([]);
+    expect(new Set(drawn).size).toBe(KEEPSAKE_PICTURES.length);
+    for (const [i, svg] of drawn.entries()) {
+      expect(svg, KEEPSAKE_PICTURES[i]).toMatch(/^<svg [^>]*crispEdges[^>]*>.*<path /s);
+      expect(coloursIn(svg).filter((c) => !INKS.has(c)), KEEPSAKE_PICTURES[i]).toEqual([]);
     }
   });
 
-  // The fixture's keepsakes (fixtures.ts) and every keepsake a stage writes before its picture is built: five on the
-  // run bar were five copies of one keystone.
-  it("stands in for each keepsake with no final as an object of its own, in the skin's inks", () => {
-    for (const ids of [KEEPSAKES as readonly string[], KEEPSAKE_SAMPLES]) {
-      const missing = ids.filter((id) => art.picture(keepsakeArt(id)) === null);
-      const looks = missing.map((id) => keepsakeLook(keepsakeArt(id)));
-      expect(new Set(looks).size, `${missing.join(", ")}: ${looks.join(", ")}`).toBe(missing.length);
-      for (const id of missing) {
-        const svg = art.standIn(keepsakeArt(id))({ w: 96, h: 96 });
-        expect(svg, id).toMatch(/^<svg [^>]*crispEdges[^>]*>.*<path /s);
-        expect(coloursIn(svg).filter((c) => !INKS.has(c)), id).toEqual([]);
-      }
-    }
-    expect(["delve_bucket", "delve_horn", "delve_sack", "delve_shield"].map((id) => keepsakeLook(keepsakeArt(id)))).toEqual(["bucket", "horn", "sack", "shield"]);
-    expect(art.standIn(keepsakeArt("anything"))({ w: 96, h: 96 })).toBe(art.standIn(keepsakeArt("anything"))({ w: 96, h: 96 }));
+  it("draws each event as a scene of its own", () => {
+    const plain = art.standIn("event/nobody_drew_this")({ w: 312, h: 156 });
+    const scenes = EVENTS.map((e) => art.standIn(`event/${e.id}`)({ w: 312, h: 156 }));
+    expect(EVENTS.filter((_, i) => scenes[i] === plain)).toEqual([]);
+    expect(new Set(scenes).size).toBe(EVENTS.length);
   });
 
   it("composes the home and a piece's fight beside the tagged screens, each from a frame the client names", () => {
@@ -601,4 +583,13 @@ describe("the screen list's look (G2)", () => {
     expect(jobs.map((j) => [j.kind, j.name])).toEqual([["screen", "meadow"], ["screen", "home"], ["scene", "intro-1"]]);
     expect(missingPages([frame(FRAME.rest)])).toEqual([`page meadow-piece: the build makes no frame ${FRAME.piece}`]);
   });
+});
+
+it("the page's own text floors are the harness's, at every size of its grid", () => {
+  expect(TEXT_FLOORS.map(([w, h]) => [w, h])).toEqual(SIZE_GRID.map((s) => [...s]));
+  expect(TEXT_FLOORS.map(([, , floor]) => floor)).toEqual(LIMITS["screen.text-floor"].value);
+  // And no file of the page takes the harness's targets, 12 KB of a player's first script (2026-12-22).
+  const client = join(import.meta.dirname, "..");
+  const takes = readdirSync(client, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/^(?:test|node_modules)\b/.test(f) && /from "[^"]*\/harness\/targets\.ts"/.test(readFileSync(join(client, f), "utf8")));
+  expect(takes).toEqual([]);
 });

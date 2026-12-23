@@ -7,6 +7,8 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace, Skin } from "../src/game.ts";
+import { BoxContext } from "../src/app/box.ts";
+import { boxOf } from "../src/layout/screens.ts";
 import { Card } from "../src/ui/card/Card.tsx";
 import { ThingOffer } from "../src/ui/Offer.tsx";
 import { glyphGroups, textParts } from "../src/ui/card/keywords.ts";
@@ -84,6 +86,25 @@ describe("a card", () => {
   it("reads a thing offered as its name, then what it does, as two sentences", () => {
     const m = render(testStore().store, createElement(ThingOffer, { thing: { picture: "relic/x", name: "A Tin", text: "Gain 2 Block each fight." }, actionKey: null, width: 300, take: { title: "Take it", line: "" } }));
     expect(m.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toContain("A Tin: Gain 2 Block each fight.");
+  });
+
+  // Asked by a game whose keepsakes name cards (2026-12-22): its own words, with the card under the hand, in the offer.
+  it("draws a thing offered with the game's own words where it gives them, in the same letters, on a desk and on a phone", () => {
+    const words = createElement("b", { "data-own": "1" }, "Start each fight with a Lamp.");
+    const offer = (form: "desk" | "phone", own: boolean): string => {
+      const r = boxOf(form === "phone" ? { w: 844, h: 390 } : { w: 1440, h: 900 }, ["desk", "phone"]);
+      if (!r.ok) throw new Error("no box");
+      const thing = createElement(ThingOffer, { thing: { picture: "relic/x", name: "A Tin", text: "Gain 2 Block each fight." }, actionKey: null, width: 300, take: { title: "Take it", line: "" }, ...(own ? { words } : {}) });
+      return render(testStore().store, createElement(BoxContext.Provider, { value: r.box }, thing));
+    };
+    for (const form of ["desk", "phone"] as const) {
+      const [own, plain] = [offer(form, true), offer(form, false)];
+      const read = (m: string): string => m.replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
+      expect(read(own), form).toBe("A Tin: Start each fight with a Lamp.");
+      expect(tagsWith(own, { "data-own": "1" }), form).toHaveLength(1);
+      expect(read(plain), form).toBe("A Tin: Gain 2 Block each fight.");
+      expect(tagsWith(own, { "data-words": "rules" }), form).toEqual(tagsWith(plain, { "data-words": "rules" }));
+    }
   });
 
   // Ask T7-keyword-break: the third game's reward card read "LOUD / 2." and "Gain 4 / BLOCK.".
@@ -277,7 +298,14 @@ describe("a card title's last steps", () => {
   it("never break a word anywhere, and mark a long word's syllables with soft hyphens", async () => {
     const { nameBox, nameSteps, syllables, SOFT_HYPHEN } = await import("../src/ui/card/name.ts");
     for (const narrow of [true, false]) for (const step of nameSteps(narrow, true)) expect(nameBox(step).overflowWrap, `${step.px}`).toBe("normal");
-    expect(nameSteps(true, true).at(-1)).toMatchObject({ px: 9, syllables: true });
+    // A word stands whole a size under the one it would first be broken at.
+    for (const narrow of [true, false])
+      for (const words of [true, false]) {
+        const steps = nameSteps(narrow, words);
+        const breaks = steps.findIndex((s) => s.syllables === true);
+        expect(steps[breaks - 1]!.px, `${narrow} ${words}`).toBeLessThan(steps[breaks]!.px);
+        expect(steps.at(-1)).toMatchObject({ px: 9, syllables: true });
+      }
     expect(syllables("EVERYBODY").split(SOFT_HYPHEN)).toEqual(["EVE", "RY", "BODY"]);
     expect(syllables("BARRIER").split(SOFT_HYPHEN)).toEqual(["BAR", "RIER"]);
     expect(syllables("EVERYBODY!").split(SOFT_HYPHEN)).toEqual(["EVE", "RY", "BODY!"]);

@@ -1,7 +1,7 @@
-// Part P-counts's tests (A3 r1): every count the pool reads (S10, S12, S14, the counts `countOf` names) and the ops that
+// Part P-counts's tests (A3 r1): every count the pool reads (S10, S12, the counts `countOf` names) and the ops that
 // read one (S11 tierPer, S13 guardPer and guardRise), each played on a fake fight (test/pool/kit.ts). The contract seat
 // wrote them failing (2026-12-12); P-counts makes each pass in mechanics/course/ops/counts.ts. P-counts added the rest
-// (2026-12-12): where a footing counts, what a light and a kind are, a second doubler, the leaf, the words and the lines.
+// (2026-12-12): what a light and a kind are, a second doubler, the leaf, the words and the lines.
 
 import { describe, expect, it } from "vitest";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
@@ -67,12 +67,6 @@ describe("P-counts: the counts (S10, S12, S14, and the pool's counts in countOf)
     expect(tierOf(f.calls, 5)).toBe(STONE + 4);
   });
 
-  it("S14 footing: Set the Foot laid before Drive Home counts as a Cairn for that Work: 1 + rise(1) sizes", () => {
-    const foot = inline("foot", { kind: "move", footing: "cairn", ops: [] });
-    const { f } = workOnce([laid(1, foot, 0), laid(2, drive, 1)], { foes: [{ hp: 999 }] });
-    expect(hitsOnFront(f.calls).reduce((a, b) => a + b, 0)).toBe(2 * M());
-  });
-
   it("oreBeyond (LN167 R5): Burst the Vein counts the ore dug beyond the seam's own, not the seam's", () => {
     const burst = move("burst", { op: "hitPer", who: "front", count: "oreBeyond", per: 1 });
     const { f } = workOnce([laid(1, burst, 0)], { foes: [{ hp: 999 }], course: { dug: 4, beyond: 3 } });
@@ -95,21 +89,7 @@ describe("P-counts: the counts (S10, S12, S14, and the pool's counts in countOf)
   });
 });
 
-describe("P-counts: where each count is read (S10, S12, S14, L28)", () => {
-  const capstone = stands("capstone", { op: "tierPer", at: "right", count: "cairn", per: 1 });
-  const foot = inline("foot", { kind: "move", footing: "cairn", ops: [] });
-
-  it("S14: a footing counts for a card to its right that reads Cairns, and not for one to its left", () => {
-    const after = workOnce([laid(1, foot, 0), laid(2, capstone, 1), laid(3, edge, 2)], { foes: [{ hp: 999 }] });
-    const before = workOnce([laid(2, capstone, 0), laid(1, foot, 1), laid(3, edge, 2)], { foes: [{ hp: 999 }] });
-    expect([tierOf(after.f.calls, 3), tierOf(before.f.calls, 3)]).toEqual([STONE + 1, STONE]);
-  });
-
-  it("S14: a footing is the Work's: the next Work it counts for nothing", () => {
-    const { c } = workOnce([laid(1, foot, 0)], { foes: [{ hp: 999 }] });
-    expect(fedCount(c, rulesWith("fell", [foot]).data, "cairn")).toBe(0);
-  });
-
+describe("P-counts: where each count is read (S10, S12, L28)", () => {
   it("S10: a Cairn that lights (Waymark) counts as a Cairn and as a light; a plain Cairn is no light", () => {
     const waymark = inline("waymark", { kind: "stands", feeds: "cairn", ops: [{ op: "light" }] });
     const data = rulesWith("fell", [waymark, cairn]).data;
@@ -129,12 +109,6 @@ describe("P-counts: where each count is read (S10, S12, S14, L28)", () => {
     const one = courseOf("fell", { built: [built(1, lamp, -1), built(2, lamp, -1), built(3, mirror, 0)] });
     const two = courseOf("fell", { built: [built(1, lamp, -1), built(2, lamp, -1), built(3, mirror, 0), built(4, mirror, 1)] });
     expect([fedCount(one, data, "light"), fedCount(two, data, "light"), fedCount(two, data, "cairn")]).toEqual([4, 8, 0]);
-  });
-
-  it("S12: a doubler doubles a footing as it doubles what stands", () => {
-    const doubler = stands("double-cairns", { op: "countDouble", count: "cairn" });
-    const { f } = workOnce([laid(1, foot, 0), laid(2, capstone, 2), laid(3, edge, 3)], { foes: [{ hp: 999 }], cards: [doubler], course: { built: [built(9, doubler, 1)] } });
-    expect(tierOf(f.calls, 3)).toBe(STONE + 2);
   });
 
   it("L28 kinds: a Cairn, a wall that gives Cracks and a light standing, an edge laid: Tinker's Kit counts five kinds and no copy twice", () => {

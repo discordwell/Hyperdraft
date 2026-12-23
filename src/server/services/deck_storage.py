@@ -7,12 +7,19 @@ Stores decks as JSON files in data/decks/ directory.
 
 import json
 import os
+import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
 from src.decks.deck import Deck, DeckEntry
+
+
+def is_deck_id(name: str) -> bool:
+    """Whether a name can be a deck's id. It becomes the deck's file name, and a visitor may send any: only a plain
+    name is one, never a way to another file, nor the list of decks kept beside them."""
+    return re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name) is not None and name != "index"
 
 
 class DeckStorageService:
@@ -47,9 +54,9 @@ class DeckStorageService:
         with open(self.index_path, 'w') as f:
             json.dump(index, f, indent=2)
 
-    def _deck_path(self, deck_id: str) -> Path:
-        """Get the path for a deck file."""
-        return self.data_dir / f"{deck_id}.json"
+    def _deck_path(self, deck_id: str) -> Optional[Path]:
+        """The file a deck is kept in, or None where the id is no deck's id."""
+        return self.data_dir / f"{deck_id}.json" if is_deck_id(deck_id) else None
 
     def list_decks(self, game: Optional[str] = None) -> list[dict]:
         """
@@ -74,7 +81,7 @@ class DeckStorageService:
         Returns the full deck data or None if not found.
         """
         deck_path = self._deck_path(deck_id)
-        if not deck_path.exists():
+        if deck_path is None or not deck_path.exists():
             return None
 
         try:
@@ -117,6 +124,8 @@ class DeckStorageService:
         if deck_id is None:
             deck_id = str(uuid.uuid4())
             created_at = now
+        elif self._deck_path(deck_id) is None:
+            raise ValueError("not a deck's id")
         else:
             # Preserve original creation time + original game tag if set
             existing = self.get_deck(deck_id)
@@ -188,7 +197,7 @@ class DeckStorageService:
         Returns True if deleted, False if not found.
         """
         deck_path = self._deck_path(deck_id)
-        if not deck_path.exists():
+        if deck_path is None or not deck_path.exists():
             return False
 
         # Remove file

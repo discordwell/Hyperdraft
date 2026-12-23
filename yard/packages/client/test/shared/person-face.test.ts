@@ -3,6 +3,7 @@
 // drawn bust stands in; Alderman Ashworth's cut from the lectern figure he stands on (Her Mark 4d). Rendered to markup
 // in Node.
 
+import "../../src/shared/assets/drawings.ts";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, describe, expect, it } from "vitest";

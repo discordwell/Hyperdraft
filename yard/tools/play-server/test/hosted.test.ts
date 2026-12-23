@@ -1,13 +1,13 @@
 // The hosted run log service (hosted.ts; docs/yard/site/DESIGN.md 4.2): every guard on its own, in-process, with a
 // fake clock and a stubbed free-space reading, and the whole service through node:http once.
 
-import { readFileSync, readdirSync, rmSync } from "node:fs";
+import { readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Deps, Limits, Request } from "../hosted.ts";
-import { Hosted, LIMITS, hostedHandler, limitsFrom, notAPerson, sourceOf } from "../hosted.ts";
+import { Hosted, LIMITS, buildsNoter, hostedHandler, limitsFrom, notAPerson, sourceOf } from "../hosted.ts";
 import { MAX_BODY } from "../handler.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
 
@@ -281,6 +281,34 @@ describe("the hosted run log service", () => {
     const lines = readFileSync(join(dir, "builds.jsonl"), "utf8").trim().split("\n");
     expect(lines).toHaveLength(1);
     expect(JSON.parse(lines[0]!)).toMatchObject(games[0]!);
+  });
+
+  // The reader refuses a run whose build is not in builds.jsonl (harness/cmd/runs.ts). The list was read at start alone,
+  // and a game published without a restart (scripts/roguelike/publish.sh) would have had every run refused.
+  it("notes a build published since it started, before it stores a run, and the builds of pages still open", async () => {
+    const { h, dir } = await open();
+    const list = join(scratch(), "live.json");
+    const publish = (games: unknown[]) => {
+      writeFileSync(`${list}.part`, JSON.stringify({ games }));
+      renameSync(`${list}.part`, list);
+    };
+    const server = createServer(hostedHandler(h, buildsNoter(h, list)));
+    await new Promise<void>((d) => server.listen(0, "127.0.0.1", d));
+    const send = (runId: string) => fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/roguelike/x/runlog`, { method: "POST", body: first(runId) });
+    const noted = () => readFileSync(join(dir, "builds.jsonl"), "utf8").trim().split("\n").map((l) => (JSON.parse(l) as { commit: string }).commit);
+    try {
+      // No list yet: a run is stored all the same.
+      expect((await send("r-pub-0001")).status).toBe(200);
+      publish([{ id: "beast", commit: "aaaaaaaa", contentHash: "1", was: [] }]);
+      expect((await send("r-pub-0002")).status).toBe(200);
+      expect(noted()).toEqual(["aaaaaaaa"]);
+      // Two publishes with no request between them.
+      publish([{ id: "beast", commit: "cccccccc", contentHash: "3", was: [{ id: "beast", commit: "bbbbbbbb", contentHash: "2" }, { id: "beast", commit: "aaaaaaaa", contentHash: "1" }] }]);
+      await Promise.all([send("r-pub-0003"), send("r-pub-0004")]);
+      expect(noted()).toEqual(["aaaaaaaa", "cccccccc", "bbbbbbbb"]);
+    } finally {
+      await new Promise((d) => server.close(d));
+    }
   });
 
   // Regression (site check, 2026-12-08): every guard's test sets its own limit, so a default changed to 5,000 new runs a

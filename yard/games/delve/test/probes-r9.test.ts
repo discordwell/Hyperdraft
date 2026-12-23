@@ -77,7 +77,8 @@ function strongRowAt(leaf: Leaf, st: GameState): string[] {
 
 describe("R1: the strong player lays a card that lifts the cards to its right before them (LN89, LN90)", () => {
   // The mason, Hard, dev seed 1000003, its first Work that laid a Fold right of a wall: "wall, Fold, wall, Lampstone,
-  // Pick". Laid first, the Fold makes the wall built under it strike at once (rule course.fold-strike).
+  // Pick". Laid first, the Fold stands as the walls after it are laid, and each gives the wall it is laid next to
+  // health to strike for (rule course.fold-strike).
   it("R1: where it laid a wall, then Raise the Fold, it lays the Fold before the walls", () => {
     const { row, state } = saved("r9-fold-first");
     expect(row.slice(0, 2)).toEqual(["wall@0", "fold@1"]);
@@ -177,7 +178,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   it("F5: Temper's words say when it rings, not a second thing it does, in fewer words than the 113 they were", () => {
     const t = words("temper");
     expect(t).not.toMatch(/at each Work it lifts a card/);
-    expect(t).toMatch(/ Noise 1 when laid and each Work it lifts\. Width 1\.$/);
+    expect(t).toMatch(/ Noise 1 when laid and each Work it lifts\. No forge raises it\. Width 1\.$/);
     expect(t.split(/\s+/).length).toBeLessThan(113);
   });
 
@@ -188,6 +189,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
     beside: [],
     seam: { metal: 2, ore: 2, start: 4 },
     lost: 0,
+    wallsLost: 0,
     dug: 2,
     loose: 0,
     reach: [],
@@ -198,6 +200,8 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
     lights: 0,
     kept: {},
     honed: {},
+    lifts: {},
+    raised: {},
     foes: [{ uid: 1, name: "Bear", front: true, lit: true, night: false, snaps: 0 }],
     example: null,
     ...over,

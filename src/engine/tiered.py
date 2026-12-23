@@ -52,6 +52,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Optional, Sequence
 
+from . import faults
 from .types import (
     Event,
     EventType,
@@ -548,11 +549,7 @@ def make_tiered_resolve(tiers: Sequence[TierDefinition]):
             if idx < 0 or idx >= len(tier_list):
                 continue
             tier = tier_list[idx]
-            try:
-                produced = tier.effect_fn(spell_obj, state) or []
-            except Exception:
-                produced = []
-            events.extend(produced)
+            events.extend(faults.effect(state, spell_obj.id, "spell", tier.effect_fn, spell_obj, state))
 
         # Clean up the stash so re-casts (e.g. flashback) get a fresh prompt.
         clear_chosen_tier(state, spell_obj.id)

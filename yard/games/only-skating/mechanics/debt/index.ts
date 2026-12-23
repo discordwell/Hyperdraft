@@ -7,11 +7,10 @@
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { DebtRun, DebtState } from "../types.ts";
 import { DEBT } from "../types.ts";
-import { debtAfterDraw, debtBeforeBlock, debtCardOp, debtCheck, debtComing, debtCostLess, debtDraw, debtEnemyOp, debtInit, debtKeepsBlock, debtTurnEnd, debtTurnStart } from "./fight.ts";
+import { debtAfterDraw, debtBeforeBlock, debtCardOp, debtCheck, debtComing, debtCostLess, debtDraw, debtEnemyOp, debtHears, debtInit, debtKeepsBlock, debtTurnEnd, debtTurnStart } from "./fight.ts";
 import { debtHub } from "./hub.ts";
 import { debtCounts, debtHitWords, debtNarrate, debtObserve, debtRules, debtTell } from "./observe.ts";
 import { debtCarried, debtRunClose, debtRunInit } from "./run.ts";
-import { lineTuning } from "../line/tuning.ts";
 import { DEBT_TUNING, debtTuning } from "./tuning.ts";
 import { debtCardWorth, debtRelicWorth, debtValue } from "./value.ts";
 
@@ -19,20 +18,20 @@ export const debt: Mechanic<DebtState, DebtRun> = {
   id: DEBT,
   role: "risk",
   secondWay: false,
-  // Its own state; Bailiffs in and sent off (`addEnemy`, `defeatEnemies` as fled) and their doubling hit (`statuses`);
-  // the Scab's rot and a blessing's Block (`block`); a blessing's cards and energy (`hand`, `energy`); most health (the
-  // session arm's cut, the codex arm's price; core's verb, ask T3-most-health). Nothing of the line's (L62).
+  // Its own state; Bailiffs in and sent off (`addEnemy`, `defeatEnemies` as fled), their doubling hit (`statuses`) and what
+  // the ones on her side hit for (`hp`); the Scab's rot and a blessing's Block (`block`); a blessing's cards and energy
+  // (`hand`, `energy`); Regrowth's most health. Nothing of the line's (L62).
   writes: [DEBT, "arrivals", "enemies", "statuses", "block", "hand", "energy", "hp"],
   tuning: DEBT_TUNING,
   get rules() {
     return debtRules();
   },
-  rulesAt: (game) => debtRules(debtTuning(game), lineTuning(game)),
+  rulesAt: (game) => debtRules(debtTuning(game)),
   check: debtCheck,
   init: (es) => debtInit(es),
   run: { init: debtRunInit, close: debtRunClose, carried: debtCarried },
   hub: debtHub,
-  hooks: { turnStart: debtTurnStart, afterDraw: debtAfterDraw, turnEnd: debtTurnEnd },
+  hooks: { turnStart: debtTurnStart, afterDraw: debtAfterDraw, turnEnd: debtTurnEnd, cardHeard: debtHears },
   relicWorth: debtRelicWorth,
   cardWorth: debtCardWorth,
   enemyOp: debtEnemyOp,

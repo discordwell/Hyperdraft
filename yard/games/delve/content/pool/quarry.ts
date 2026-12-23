@@ -6,7 +6,7 @@
 //
 // The road (synthesis 10.1, 10.2): Cracks tick at each foe's turn start, past Guard, and never fall (L122). The appliers
 // put them on; Feather and Plug doubles them; Split the Stone and Shatter cash them, Run the Crack and Fault Line spread
-// them, Hold the Split turns them into Guard, and Quarryman's Bar (2026-12-22) puts them on every edge's hit. What the
+// them, Hold the Split turns them into Guard, and Quarryman's Bar (2026-12-22) adds them to every edge's hit. What the
 // player decides, late too (LN137): when to double, when to cash, when to spread. A stack a card puts on is sized by M
 // (bold B9; the referee's finding 1), or by D where a count or a second foe takes it as well (2026-12-22), so the forge
 // raises each applier.
@@ -34,9 +34,13 @@ export const QUARRY_KINDS = {
     name: "Plug Drill", width: 1, type: "attack", rarity: "common",
     course: { kind: "edge", arch: "quarry", digs: 1, ops: [{ op: "hit", who: "front", size: s(1) }], onFace: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] },
   },
-  // 2026-12-22: it reads the Cracks and gives none, where it gave them on an edge's hits beside Brittle Ground, which does on
-  // any: with one before the other, each hit makes the next one bigger.
-  bar: { name: "Quarryman's Bar", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "statusLifts", at: "right", status: "cracks", per: 1 }, LIFT_NEXT] } },
+  // 2026-12-22: it reads the Cracks on an edge's hits, where it gave them there beside Brittle Ground, which does on any: with
+  // one before the other, each hit makes the next one bigger. And it cracks the front foe itself at each Work, a few (D), so it
+  // pays from the first one with nothing before it: laid with no Cracks about it did nothing, and it was laid least.
+  // From bluesilver up it counts each of the Cracks more than once (LN733: a raise changes what multiplies), so Cracks that
+  // grow all fight and the edges in the row multiply each other: beside Drill the Line, the road that reaches Act 3 with no
+  // Temper. Its price is a block for the fight, and it lifts nothing until something is cracked.
+  bar: { name: "Quarryman's Bar", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "status", who: "front", status: "cracks", stacks: D }, { op: "statusLifts", at: "right", status: "cracks", per: [1, 1, 2, 3, 4] }, LIFT_NEXT] } },
   // B6: the standing applier, on every hit laid to its right (Drive Home's separate hits each give Cracks), sized by M (the
   // referee's finding 1). A3 r2 (bold R5; B5.24-routes, LN297): only to a foe already cracked, at 2M, so the starter's own
   // hits feed it nothing until a Wedge, a Plug Drill or a keepsake has cracked the foe: a count the player arranges, the
@@ -57,7 +61,11 @@ export const QUARRY_KINDS = {
   // A6 r1 builder (2026-12-21; LN749, census.no-dud, LN452): as it is built every foe gains Cracks M, so the line it
   // carries starts with it. Taking no card, the reference with it added fought 1.09 more fights a run, against 1.93 fewer
   // as it was (dev[0..120)).
-  faultline: { name: "Fault Line", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "carryStatus", status: "cracks", to: "front" }], onBuild: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
+  // 2026-12-22: a common, and every fall passes them on (passon.ts): the foes of Act 2 come in twos and in a second wave,
+  // and what was put on the first was lost with it.
+  // It leaves its block after its Work, as the Lampstone does: standing on it, a deck did worse at Act 2's first fight
+  // with it than without (28.3 health lost against 24.1; beside the course 24.4).
+  faultline: { name: "Fault Line", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "quarry", beside: true, ops: [{ op: "carryStatus", status: "cracks", to: "front" }], onBuild: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
   // A4 r2 (2026-12-18; the owner's LN452: "how do I give a foe cracks? not seeing a lot of cards that do it"; LN453,
   // LN460): three more cards that start Cracks on a foe that has none, one at each rarity, none on the front foe alone,
   // beside Wedge (the front foe) and Plug Drill (every foe, on the face). Brittle Ground keeps A3 r2's rule, Cracks only on
@@ -72,5 +80,7 @@ export const QUARRY_KINDS = {
   // A4 r3 (2026-12-19; the owner's LN465: "we need a common that does damage and cracks"; LN478): a common edge that hits
   // the front foe and cracks it, in one card, beside Wedge, Plug Drill and Scoring Iron, the commons that already start
   // Cracks. Numbers on measurement: run/results/A4/r3/p0/author-act-one.md.
-  spalling: { name: "Spalling Hammer", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "status", who: "front", status: "cracks", stacks: s(1) }] } },
+  // 2026-12-22: its hit is the foe's Cracks, these with them, and they stay. The first is the 5 and 5 it was, and each after
+  // is bigger: decks of Cracks won 4 of 44 runs on Hard for want of a blow, since Cracks bite once a turn and never the first.
+  spalling: { name: "Spalling Hammer", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "status", who: "front", status: "cracks", stacks: s(1) }, { op: "hitStatus", who: "front", status: "cracks", per: 1, clear: false }] } },
 } as const satisfies Record<string, Kind>;

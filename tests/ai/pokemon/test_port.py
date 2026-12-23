@@ -1,0 +1,58 @@
+"""What a seat at Pokémon is owed: it sees only what it may, a deal of the rest keeps that, and every move has its
+own words."""
+from __future__ import annotations
+
+import json
+import random
+
+import pytest
+
+from src.ai.core.fork import fork_for_seat
+from src.ai.core.seeds import bot_rng
+from src.ai.pokemon import registry
+from src.ai.pokemon.port import HAND, PORT, SEATS
+from src.cards.pokemon.printed.decks import DECKS
+from src.table.games.pokemon import GAME
+
+
+def games(seed: int, n: int = 4):
+    """Every decision of a few matches played at random."""
+    rng = random.Random(seed)
+    for _ in range(n):
+        decks = rng.choice(list(DECKS)), rng.choice(list(DECKS))
+        g = registry.build_match(rng.getrandbits(30), *decks, lambda s: None, lambda s: None).game
+        while (d := PORT.decision(g)) is not None:
+            yield g, d
+            moves = PORT.legal(g, d)
+            assert PORT.apply(g, rng.choice(moves[:-1] if len(moves) > 1 and rng.random() < 0.9 else moves)).ok
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_a_deal_of_what_is_hidden_changes_nothing_the_seat_sees(seed):
+    for g, d in games(seed):
+        for seat in SEATS:
+            world = fork_for_seat(g, seat, PORT, bot_rng(seed))
+            assert PORT.view(world, seat) == PORT.view(g, seat)
+            assert sorted(c for s in world.seats for c in (*s.deck, *s.hand, *s.prizes)) == sorted(
+                c for s in g.seats for c in (*s.deck, *s.hand, *s.prizes)) or g.phase == "setup"
+        world = fork_for_seat(g, d.seat, PORT, bot_rng(seed))
+        assert [a.id for a in PORT.legal(world, d)] == [a.id for a in PORT.legal(g, d)]
+        for a in PORT.legal(world, d)[:6]:
+            assert PORT.apply(fork_for_seat(g, d.seat, PORT, bot_rng(seed)), a).ok
+
+
+def test_the_board_names_nothing_hidden_and_every_move_has_its_own_words():
+    for g, d in games(5, 6):
+        me = SEATS.index(d.seat)
+        board = json.dumps(GAME.board(g, d.seat))
+        foe = g.seats[1 - me]
+        hidden = [*foe.deck, *foe.prizes, *(c for c in foe.hand if c not in foe.seen), *g.seats[me].prizes]
+        if g.phase == "setup":
+            hidden += [m.id for m in foe.mons()]
+        assert not [c for c in hidden if f'"{c}"' in board]
+        moves = HAND.legal(g, d)
+        labels = [a.label for a in moves]
+        assert len(set(labels)) == len(labels), sorted(x for x in labels if labels.count(x) > 1)
+        assert all(a.disabled_reason for a in moves if a.id not in {b.id for b in moves if not b.disabled_reason})
+        assert {a.id for a in PORT.legal(g, d)} <= {a.id for a in moves if not a.disabled_reason}
+        assert GAME.tell(json.loads(board))

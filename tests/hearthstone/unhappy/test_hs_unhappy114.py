@@ -47,7 +47,7 @@ from src.cards.hearthstone.rogue import KIDNAPPER, VANISH
 from src.cards.hearthstone.warlock import HELLFIRE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

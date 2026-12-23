@@ -2,8 +2,7 @@
 Server-side integration tests for the priority-window UI plumbing.
 
 These tests exercise the path the React UI relies on:
-  * Live MTG matches default to ``auto_resolve_triggers=False`` so
-    triggered abilities go on the stack.
+  * In Magic triggered abilities go on the stack.
   * ``GameSession.get_client_state`` surfaces ``pending_triggers`` and
     ``stack`` (with descriptions for triggered abilities) so the frontend
     can render the queue and the priority prompt.
@@ -26,7 +25,7 @@ if _REPO_ROOT in sys.path:
     sys.path.remove(_REPO_ROOT)
 sys.path.insert(0, _REPO_ROOT)
 
-from fastapi import BackgroundTasks
+import pytest
 
 from src.engine import (
     Game, Event, EventType, ZoneType, CardType,
@@ -34,9 +33,9 @@ from src.engine import (
 )
 from src.engine.stack import TriggeredStackItem, process_pending_triggers
 from src.cards.interceptor_helpers import make_etb_trigger
-from src.server.models import CreateMatchRequest
-from src.server.routes.match import create_match
-from src.server.session import GameSession, session_manager
+from src.server.session import GameSession
+
+pytestmark = pytest.mark.priority
 
 
 # ---------------------------------------------------------------------------
@@ -81,58 +80,6 @@ def _make_perm_with_etb(state, *, name, controller, life_amount=3, description="
 # Tests
 # ---------------------------------------------------------------------------
 
-def test_live_mtg_match_disables_auto_resolve_triggers():
-    """Creating a human-vs-bot MTG match should flip auto_resolve_triggers off."""
-
-    async def _run():
-        response = await create_match(
-            request=CreateMatchRequest(
-                mode="human_vs_bot",
-                game_mode="mtg",
-                player_name="Tester",
-            ),
-            background_tasks=BackgroundTasks(),
-        )
-
-        session = session_manager.get_session(response.match_id)
-        assert session is not None
-
-        opts = session.game.state.options
-        assert opts.auto_resolve_triggers is False, (
-            "Live MTG matches should disable auto_resolve_triggers so "
-            "triggered abilities surface a priority window in the UI."
-        )
-
-        await session_manager.remove_session(response.match_id)
-
-    asyncio.run(_run())
-
-
-def test_hearthstone_match_keeps_auto_resolve_triggers_on():
-    """Hearthstone matches don't use the MTG stack; flag should stay True."""
-
-    async def _run():
-        response = await create_match(
-            request=CreateMatchRequest(
-                mode="human_vs_bot",
-                game_mode="hearthstone",
-                player_name="Tester",
-            ),
-            background_tasks=BackgroundTasks(),
-        )
-
-        session = session_manager.get_session(response.match_id)
-        assert session is not None
-
-        # HS doesn't use auto_resolve_triggers — defaults to True.
-        opts = session.game.state.options
-        assert opts.auto_resolve_triggers is True
-
-        await session_manager.remove_session(response.match_id)
-
-    asyncio.run(_run())
-
-
 def test_get_client_state_surfaces_pending_triggers():
     """A trigger queued in state.pending_triggers must appear in client state."""
     session = GameSession(id="t1", game=Game(mode="mtg"), mode="human_vs_bot")
@@ -140,8 +87,6 @@ def test_get_client_state_surfaces_pending_triggers():
     session.add_player("Bob", is_ai=True)
     state = session.game.state
 
-    # Disable auto-resolve so ETB queues a trigger.
-    state.options.auto_resolve_triggers = False
     state.active_player = p1
 
     obj, _ = _make_perm_with_etb(state, name="Soul Warden", controller=p1, life_amount=1)
@@ -186,7 +131,6 @@ def test_get_client_state_serializes_triggered_stack_item():
     session.add_player("Bob", is_ai=True)
     state = session.game.state
 
-    state.options.auto_resolve_triggers = False
     state.active_player = p1
 
     obj, _ = _make_perm_with_etb(state, name="Soul Warden", controller=p1, life_amount=1)
@@ -224,7 +168,6 @@ def test_priority_window_pass_resolves_trigger():
     p1 = session.add_player("Alice", is_ai=False)
     session.add_player("Bob", is_ai=True)
     state = session.game.state
-    state.options.auto_resolve_triggers = False
     state.active_player = p1
 
     starting_life = state.players[p1].life
@@ -242,7 +185,7 @@ def test_priority_window_pass_resolves_trigger():
     ))
 
     assert len(state.pending_triggers) == 1
-    # Life unchanged — auto-resolve is off, so the effect hasn't run.
+    # Life unchanged: the effect hasn't run.
     assert state.players[p1].life == starting_life
 
     # Client snapshot should show the queued trigger.
@@ -280,8 +223,6 @@ def test_priority_window_pass_resolves_trigger():
 
 def main():
     tests = [
-        test_live_mtg_match_disables_auto_resolve_triggers,
-        test_hearthstone_match_keeps_auto_resolve_triggers_on,
         test_get_client_state_surfaces_pending_triggers,
         test_get_client_state_serializes_triggered_stack_item,
         test_priority_window_pass_resolves_trigger,

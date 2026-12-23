@@ -420,11 +420,7 @@ def resolve_chain(*resolvers: ResolveFn) -> ResolveFn:
     def _resolve(targets: list[list[Target]], state: GameState) -> list[Event]:
         events: list[Event] = []
         for fn in fns:
-            try:
-                more = fn(targets, state) or []
-            except Exception:
-                more = []
-            events.extend(more)
+            events.extend(fn(targets, state) or [])
         return events
 
     return _resolve

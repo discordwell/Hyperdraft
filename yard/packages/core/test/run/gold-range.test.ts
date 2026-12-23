@@ -7,13 +7,14 @@
 // and gold-range-run.test.ts plays whole runs on the whole engine to show a range moves no other roll.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Economy, Game, GameEvent, GoldRange, RewardChoice } from "../../src/index.ts";
-import { seed } from "../../src/ids.ts";
+import type { Economy, Game, GameEvent, GoldRange, RelicDef, RewardChoice } from "../../src/index.ts";
+import { relicId, seed } from "../../src/ids.ts";
 import { encounterKey, rngKeys } from "../../src/rng-keys.ts";
 import { economyFaults, goldBounds, goldMid, goldText } from "../../src/run/economy.ts";
 import { playCase, rewardOf, rewardText } from "../../src/run/leads.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import { rewardAction } from "../../src/run/rewards.ts";
+import { relicText } from "../../src/text/render.ts";
 import { resetFakes } from "./fakes.ts";
 import { C, mkAct, mkCase, sim, win, world } from "./world.ts";
 import type { TestSim } from "./world.ts";
@@ -50,7 +51,7 @@ function takeFirsts(s: TestSim, seen: RewardChoice[]): void {
   while (s.state.screen.screen === "reward") {
     const head = s.state.screen.queue[0]!;
     seen.push(head);
-    rewardAction(s, head.choice === "card" ? { t: "takeCard", card: head.options[0]!.card } : { t: "takeRelic", relic: head.options[0]! });
+    rewardAction(s, head.choice === "card" ? { t: "takeCard", card: head.options[0]!.card } : head.choice === "thing" ? { t: "takeThing", at: 0 } : { t: "takeRelic", relic: head.options[0]! });
   }
 }
 
@@ -114,6 +115,28 @@ describe("a fight's gold as a range (LN540)", () => {
     closeOn(s, "boss2", 12);
     expect(goldPaid(s.log.events)).toEqual([]);
     expect(s.state.screen).toEqual({ screen: "over", result: "won" });
+  });
+
+  // Regression (2026-12-23): with a relic that halves what fights pay, a run held 264.5 gold, and the map said 15 where the
+  // fight paid 7: the relic's part was put on as the gold was given, where neither the words nor the rounding saw it.
+  it("a relic that changes what fights pay leaves whole coins, and the board says what will be paid", () => {
+    const pays = (times: number): RelicDef => ({ id: relicId("pays"), name: "Pays", rarity: "common", passives: { triggers: [], statics: [{ mod: "economy", field: "goldTimes", set: times }] } });
+    const base = world({ cases: [mkCase("x"), mkCase("sal", { tier: "elite" })], relics: [pays(0.5)] });
+    const g: Game = { ...base, content: { ...base.content, economy: { ...base.content.economy, gold: { ...base.content.economy.gold, normal: 15, elite: { min: 25, max: 35 } } } } };
+    const s = sim(g, { gold: 0, relics: [relicId("pays")] });
+    const said = (c: string) => rewardOf(g, s.state.run, g.content.cases[C(c)]!, false);
+    expect(said("x").gold).toBe(7);
+    expect(said("sal").goldRange).toEqual({ min: 12, max: 17 });
+    closeOn(s, "x");
+    takeFirsts(s, []);
+    closeOn(s, "sal");
+    const [normal, elite] = goldPaid(s.log.events);
+    expect(normal).toBe(7);
+    expect(Number.isInteger(elite)).toBe(true);
+    expect(elite).toBeGreaterThanOrEqual(12);
+    expect(elite).toBeLessThanOrEqual(17);
+    expect(relicText({ game: g, combat: null }, pays(0.5))).toContain("Fights pay half the gold.");
+    expect(relicText({ game: g, combat: null }, pays(2))).toContain("Fights pay 2 times the gold.");
   });
 
   it("the board says a range as a range, and weighs it at its middle rounded down", () => {

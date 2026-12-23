@@ -15,12 +15,9 @@ export function paintedCity(base: City, map: HubMap | null): City {
   if (map === null) return base;
   const districts = Object.fromEntries(DISTRICT_IDS.map((d) => [d, { ...base.districts[d], poly: map.districts[d] ?? base.districts[d].poly }])) as unknown as City["districts"];
   const buildings = Object.fromEntries(Object.entries(base.buildings).map(([id, b]) => [id, { ...b, poly: map.buildings[id] ?? b.poly }])) as City["buildings"];
-  const acts = Object.fromEntries(
-    Object.entries(base.acts).map(([a, c]) => [a, { ...c, partial: c.partial.map((p) => ({ ...p, poly: map.partial[`act${a}_${p.district}_gate`] ?? p.poly })) }]),
-  ) as unknown as City["acts"];
   const where: Record<string, { readonly district: CityDistrict; readonly spot: Pt }> = { ...base.where };
   for (const [c, w] of Object.entries(map.where)) if (isDistrict(w.district)) where[c] = { district: w.district, spot: w.spot };
-  return { ...base, districts, buildings, acts, where: where as City["where"] };
+  return { ...base, districts, buildings, where: where as City["where"] };
 }
 
 /** The office picture's parts beyond its hotspots: where the window view, the door's visitors and the arrivals stand. */

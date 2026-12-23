@@ -6,7 +6,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { engine, whatIf } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import { gestures, handCard, laidCard } from "../gestures.tsx";
 import type { Ground } from "../rearrange.ts";
 import { putInto } from "../rearrange.ts";
@@ -14,6 +13,7 @@ import type { CourseTurn, DelveObs, DelveState, Laid } from "../shape.tsx";
 import { DROP, KEY } from "../shape.tsx";
 import { letGo } from "../table.tsx";
 import { waits } from "../turn.tsx";
+import { script } from "./scripted.ts";
 
 /** A row written as blocks: "A B . W W # C" is A on 1, B on 2, a two-wide W on 4 and 5, a closed block 6, C on 7. */
 type Drawn = { readonly row: Laid[]; readonly g: Ground };
@@ -87,7 +87,8 @@ describe("how laid cards make room", () => {
 });
 
 /** The fights the frames stand in that wait on the player's row: open, crowded, frozen and full courses. */
-const fights = (): { readonly id: string; readonly s: DelveState }[] => script(null).frames.flatMap((f) => (f.save !== undefined && waits((f.save as DelveState).inner) ? [{ id: f.id, s: f.save as DelveState }] : []));
+let staged: readonly { readonly id: string; readonly s: DelveState }[] | null = null;
+const fights = () => (staged ??= script(null).frames.flatMap((f) => (f.save !== null && waits((f.save as DelveState).inner) ? [{ id: f.id, s: f.save as DelveState }] : [])));
 
 /** A seeded run of numbers under 1. */
 function rolls(seed: number): () => number {
@@ -149,8 +150,8 @@ describe("a hand at the course", () => {
     for (const [i, f] of fights().entries()) {
       const roll = rolls(900 + i);
       let s = f.s;
+      let o = engine.observe(s);
       for (let n = 0; n < 4; n++) {
-        const o = engine.observe(s);
         const keep = JSON.stringify(s);
         const lays = o.legal.filter((l) => l.action.t === "lay" || l.action.t === "move" || l.action.t === "lift");
         if (lays.length === 0) break;
@@ -168,10 +169,14 @@ describe("a hand at the course", () => {
           moved++;
           const a = l.action;
           const from = o.row.find((x) => x.uid === a.card);
-          expect(gestures(l, o)).toEqual({ kind: "drag", from: from === undefined ? handCard(a.card) : laidCard(a.card, from.at), to: `[data-drop="${DROP.block(a.at)}"]` });
-          expect(letGo(o.turn!, { uid: a.card, over: DROP.block(a.at), grab: { x: 40 }, w: 90 * (o.turn!.widths[a.card] ?? 1) })).toMatchObject({ key: l.key });
+          const g = gestures(l, o);
+          expect(g).toMatchObject({ kind: "drag", from: from === undefined ? handCard(a.card) : laidCard(a.card, from.at) });
+          // The gesture's own drag, from the card's middle to its target's, makes the move.
+          const over = /data-drop="([^"]+)"/.exec((g as { readonly to: string }).to)![1]!;
+          expect(letGo(o.turn!, { uid: a.card, over, on: { x: 300, w: 100 }, x: 350, grab: { x: 90 }, w: 180 })).toMatchObject({ key: l.key });
         }
         s = r.state;
+        o = after;
       }
     }
     expect(moved).toBeGreaterThan(3);
@@ -189,7 +194,8 @@ describe("letting go of a card", () => {
   const move = (uid: number, at: number) => ({ key: KEY.move(uid, at), back: [] });
   // Card 1 lies on block 1, the two-wide card 2 on blocks 3 and 4 of five; card 3 is in the hand.
   const turn = { widths: { 1: 1, 2: 2, 3: 1 }, spots: { 3: [move(3, 0), lay(3, 1), move(3, 2), move(3, 3), { why: "Block 5 is frozen." }] }, moves: { 1: [null, move(1, 1), move(1, 2), move(1, 3), { why: "Block 5 is frozen." }], 2: [move(2, 0), move(2, 1), null, { why: "Block 5 is frozen." }] } } as unknown as CourseTurn;
-  const held = (uid: number, over: string | null, x = 10) => ({ uid, over, grab: { x }, w: uid === 2 ? 200 : 100 });
+  // Held at `x` of its width, the pointer over the middle of a block, or `along` of the way over it.
+  const held = (uid: number, over: string | null, x = 10, along = 0.5) => ({ uid, over, on: { x: 500, w: 100 }, x: 500 + 100 * along, grab: { x }, w: uid === 2 || uid === 4 ? 200 : 100 });
 
   it("takes a laid card back to the hand off the course, and leaves it where it lies on its own block", () => {
     expect(letGo(turn, held(1, null))).toEqual({ key: KEY.lift(1) });
@@ -206,6 +212,24 @@ describe("letting go of a card", () => {
     expect(letGo(turn, held(2, DROP.block(2), 150))).toMatchObject({ key: KEY.move(2, 1) });
     expect(letGo(turn, held(2, DROP.block(1), 10))).toMatchObject({ key: KEY.move(2, 1) });
     expect(letGo(turn, held(2, DROP.block(0), 150))).toMatchObject({ key: KEY.move(2, 0) });
+  });
+
+  // Regression (a player's notes, 2026-12-22): a Mattock let go over blocks 2 and 3, held by its middle on the line between
+  // them, was refused, and later laid on 3 and 4: the pointer's block was always its first.
+  it("lays a wide hand card on the blocks it lies over, and on the nearest that take it where those refuse", () => {
+    const free = { widths: { 4: 2 }, spots: { 4: [lay(4, 0), lay(4, 1), lay(4, 2), lay(4, 3), { why: "It runs past the end." }] }, moves: {} } as unknown as Parameters<typeof letGo>[0];
+    // On the line between blocks 2 and 3, from either side of it.
+    expect(letGo(free, held(4, DROP.block(1), 100, 1))).toEqual(lay(4, 1));
+    expect(letGo(free, held(4, DROP.block(2), 100, 0))).toEqual(lay(4, 1));
+    // Nearer the next line, the blocks at its sides; held by its left end or its right, the blocks under the card.
+    expect(letGo(free, held(4, DROP.block(2), 100, 0.9))).toEqual(lay(4, 2));
+    expect(letGo(free, held(4, DROP.block(2), 20, 0.2))).toEqual(lay(4, 2));
+    expect(letGo(free, held(4, DROP.block(2), 180, 0.8))).toEqual(lay(4, 1));
+    // The end of the course, and a block that refuses it.
+    expect(letGo(free, held(4, DROP.block(4), 100, 0.9))).toEqual(lay(4, 3));
+    const frozen = { ...free, spots: { 4: [lay(4, 0), { why: "Block 3 is frozen." }, { why: "Block 3 is frozen." }, lay(4, 3), { why: "It runs past the end." }] } } as unknown as Parameters<typeof letGo>[0];
+    expect(letGo(frozen, held(4, DROP.block(1), 100, 0.9))).toEqual(lay(4, 0));
+    expect(letGo(frozen, held(4, DROP.block(2), 100, 0.5))).toEqual({ why: "Block 3 is frozen.", at: 2 });
   });
 
   it("is nothing a page of another moment answers", () => {

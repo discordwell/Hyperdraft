@@ -1,6 +1,6 @@
 // The shipped players on a map of branching paths (core run/map.ts): every one travels a whole run; the run policy
-// weighs the act ahead, not only the next stop (policy.ts routeFeatures), so it is no "first listed"; the newcomer and
-// the random bot take any path; and the measure of how much a planned route beats a random one (route-gain.ts).
+// weighs the act ahead, not only the next stop (policy.ts routeFeatures), so it is no "first listed"; the
+// random bot takes any path; and the measure of how much a planned route beats a random one (route-gain.ts).
 
 import { describe, expect, it } from "vitest";
 import type { GameState, MapState, MapStop } from "@yard/core";
@@ -84,14 +84,16 @@ describe("route gain", () => {
   });
 
   it("is not zero where the route matters: a planned route wins more on the fixture with fights that hurt", () => {
-    const hurt = { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).map(([k, e]) => [k, { ...e, pattern: { ...e.pattern, actions: [{ ...e.pattern.actions[0], effect: [{ op: "attack" as const, amount: 12, times: 1 }] }, ...e.pattern.actions.slice(1)] as typeof e.pattern.actions } }])) } };
-    const planned = makeBot(hurt, { bot: "t2" });
-    const random = new RandomRoute(makeBot(hurt, { bot: "t2" }), 17);
-    const seeds = Array.from({ length: 30 }, (_, i) => i + 1);
+    const hurt = { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).map(([k, e]) => [k, { ...e, pattern: { ...e.pattern, actions: [{ ...e.pattern.actions[0], effect: [{ op: "attack" as const, amount: 15, times: 1 }] }, ...e.pattern.actions.slice(1)] as typeof e.pattern.actions } }])) } };
+    // With cards taken it wins this small map by any route; with the starter alone the route decides.
+    const player = { bot: "t2", draft: { kind: "none" } } as const;
+    const planned = makeBot(hurt, player);
+    const random = new RandomRoute(makeBot(hurt, player), 17);
+    const seeds = Array.from({ length: 100 }, (_, i) => i + 1);
     const g = routeGain(
       seeds.map((s) => playMeasuredRun(hurt, s, planned, newStats(), { difficulty: "hard", cap: 20_000, tier0: "off" })),
       seeds.map((s) => playMeasuredRun(hurt, s, random, newStats(), { difficulty: "hard", cap: 20_000, tier0: "off" })),
     );
-    expect(g.gain.lastFightHp.lo).toBeGreaterThan(0);
+    expect(g.gain.won.lo).toBeGreaterThan(0);
   });
 });

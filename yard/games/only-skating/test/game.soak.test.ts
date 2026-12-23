@@ -13,8 +13,10 @@ import { encounterState, greedyPolicy, makeBot, publicModel, rand, seedsOf } fro
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { FIGHT_KEYS, STARTER, card, fight, foe } from "../content/keys.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { LineFoeEv } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
+import { withTuning } from "./helpers/fixture.ts";
 
 const SEEDS = seedsOf("dev", 40);
 /** The turn a fight is called stuck at: the sim's fight frames stop a fight there (packages/sim/src/frames.ts `FIGHT_TURN_CAP`). */
@@ -105,8 +107,9 @@ function capped(g: Game, fights: readonly string[], seeds: readonly number[], pl
   return out;
 }
 
-/** The pack with the Sergeant undoing her every turn and answering nothing: all his health back and Block no landing passes, and no hit on her. */
-function undoer(g: Game): Game {
+/** The pack with the Sergeant undoing her every turn and answering nothing: all his health back and Block no landing passes, and no hit on her. They never have enough of it either: from the turn they do, the closing-in hit ends every fight. */
+function undoer(pack: Game): Game {
+  const g = withTuning({ closing: { ...lineTuning(pack).closing, enough: TURN_CAP * 2 } }, pack);
   const def = g.content.enemies[foe("sergeant")]!;
   const hold: Op[] = [
     { op: "mend", amount: 999, target: { sel: "self" } },
@@ -123,6 +126,8 @@ describe("every fight of the probe ends", () => {
   });
 
   it("break: a foe that undoes her every turn with no answer leaves its fight at the cap, caught by this reading (and fights.every-fight-ends)", () => {
-    expect(capped(undoer(game), ["a1-sacks"], SEEDS.slice(0, 1), (_g, sd) => greedy(sd))).toEqual([`a1-sacks on ${SEEDS[0]!}`]);
+    // A deck of plain cards (the starter before LN661): it lands every turn, so the closing-in hit never grows to end it.
+    const plain: readonly CardKey[] = ["ollie", "ollie", "ollie", "ollie", "ollie", "brace", "brace", "brace", "brace", "boneless"];
+    expect(capped(undoer(game), ["a1-sacks"], SEEDS.slice(0, 1), (_g, sd) => greedy(sd), plain)).toEqual([`a1-sacks on ${SEEDS[0]!}`]);
   });
 });

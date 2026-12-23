@@ -6,18 +6,22 @@
 // writes nothing.
 
 import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, statusKit, statusTableOf, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
-import { forecastWork, preview, startsFire } from "../mechanics/course/forecast.ts";
+import { foesTurn, forecastWork, preview, startsFire } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
 import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
-import { driveTimes, foldCounted, foldSteps, temperTiers } from "../mechanics/course/standing.ts";
+import { driveHits, foldCounted, foldGives, foldsStanding, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
+import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
+import { stepsAt } from "../mechanics/course/tiers.ts";
+import { harmsNone } from "../mechanics/course/deals.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
+import { kindNamed } from "../mechanics/course/who.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
@@ -79,7 +83,7 @@ export function groundOf(game: Game, inner: GameState, row: readonly Laid[]): Gr
   const width = (uid: number): number => view.hand.find((h) => h.uid === uid)?.width ?? 1;
   const under = new Set(row.flatMap((l) => Array.from({ length: width(l.uid) }, (_, i) => l.at + i)));
   const stands = (x: number): boolean => c.built.some((b) => b.at >= 0 && b.at <= x && x < b.at + b.width);
-  return { len: view.len, width, closed: (x) => !under.has(x) && (view.free[x] !== true || stands(x)) };
+  return { len: view.len, width, closed: (x) => !under.has(x) && (view.free[x] !== true || stands(x)), ...(view.one === true ? { one: true as const } : {}) };
 }
 
 /** The row with `uid` put on block `at` by hand, the others making room (rearrange.ts `putInto`), or null where none is made. */
@@ -167,17 +171,11 @@ export function hitsOf(i: IntentView | null | undefined): HitPart[] | null {
 
 const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.length === b.length && a.every((x, k) => x.n === b[k]!.n && x.times === b[k]!.times);
 
-/** The health a foe's damage over time (its Cracks) takes as its turn starts, before it moves (core rule 77): never more than it has. */
-function biteOf(game: Game, s: GameState, uid: number, hp: number): number {
-  if (s.screen.screen !== "encounter") return 0;
-  const held = s.screen.enc.enemies.find((e) => (e.uid as unknown as number) === uid)?.statuses as Readonly<Record<string, number>> | undefined;
-  const n = statusKit(statusTableOf(game)).byBehaviour.overTime.reduce((sum, id) => sum + (held?.[id] ?? 0), 0);
-  return Math.min(hp, n);
-}
-
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
-function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null): Outcome {
+function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null, payload: string): Outcome {
   const after = f === null ? inner : f.after;
+  // What the foes' turn does to them and the walls, and the Guard it leaves Wren (2026-12-22; Buttress, Rebuild, Standing Stone, Get Behind the Wall).
+  const then = f === null ? { hits: [], walls: [], guard: 0, bites: [], signs: [] } : foesTurn(game, inner, payload, after);
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
   const was = before.screen.view === "encounter" ? before.screen.enemies : [];
@@ -191,6 +189,16 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // the light and then falls to a blow to its right lost its move all the same (T7 r5 fixer, 2026-12-09, looker-rules 4:
   // its mark said "The light in your row won't do that", and the Work's line said it shied).
   const shied = new Set(f === null ? [] : flat(f.events).flatMap((x) => (x.e === "intent" && x.hesitate === true && x.actor !== null ? [x.actor as number] : [])));
+  // A move counted from her row reads as the foes' turn after this row lands it (2026-12-22): `after` alone would be
+  // counted again, from a Work with nothing laid.
+  const countsRow = new Set((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.foes.filter((x) => x.counts === true).map((x) => x.uid));
+  // Who flees as the boss falls (2026-12-22, a first player: the tag said 0, and the log that the wolf flees).
+  const ran = fledIn(f);
+  // Whom who the Work wakes takes the lamplight from: he steps in front, and no light stands (2026-12-22, a first player:
+  // it was understood only afterwards).
+  const seen0 = before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined, seen1 = enc?.mech?.[COURSE] as CourseView | undefined;
+  const woke = seen0?.place === "fell" && seen1?.lit === false && (enc?.mech?.[NOISE] as NoiseView | undefined)?.woke != null && !(after.screen.screen === "encounter" && after.screen.enc.outcome !== null);
+  const dims = new Set(woke ? seen0!.foes.filter((x) => x.lit).map((x) => x.uid) : []);
   const foes = was.map((e) => {
     const now = enc?.enemies.find((x) => x.uid === e.uid);
     const down = now === undefined || now.hp <= 0;
@@ -198,19 +206,35 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const was1 = e.intentHidden === true ? null : hitsOf(e.intent);
     const is1 = now === undefined || now.intentHidden === true ? null : hitsOf(now.intent);
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
-    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, seen, bite: down || now === undefined || now.justIn === true ? 0 : biteOf(game, after, e.uid as number, now.hp) };
+    const counts = countsRow.has(e.uid as number);
+    const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...(ran.has(e.uid as number) ? { flees: true as const } : {}), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), ...(harmsNone(game) ? { sent: true as const } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
   // row raised it to, showed only after the Work).
   const course = enc?.mech?.[COURSE] as CourseView | undefined;
-  const walls = (course?.blocks ?? []).flatMap((b) => (b.stands?.wall === true && !b.stands.flat ? [{ at: b.at, health: b.stands.health }] : []));
+  const robbed = new Map<number, number>();
+  for (const e of f === null ? [] : flat(f.events)) if (e.e === "mech" && e.by === COURSE && e.ev === "robbed" && e.about?.card !== undefined) robbed.set(e.about.card, (robbed.get(e.about.card) ?? 0) + e.n);
+  const walls: Outcome["walls"][number][] = (course?.blocks ?? []).flatMap((b) => {
+    const s = b.stands;
+    if (s?.wall !== true || s.flat) return [];
+    const struck = then.walls.find((w) => w.uid === s.uid);
+    return [{ at: b.at, health: s.health, left: struck?.health ?? s.health, back: struck?.back ?? 0, ...(robbed.has(s.uid) ? { robbed: robbed.get(s.uid)! } : {}) }];
+  });
+  // And those the Work itself throws down with a Rebuild standing (2026-12-22): none left on the block, and the hand they come back to.
+  const stood = new Map((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.blocks.flatMap((b) => (b.stands === null ? [] : [[b.stands.uid, b.at] as const])));
+  for (const l of rowOf(payload) ?? []) stood.set(l.uid, l.at);
+  for (const e of f === null ? [] : flat(f.events)) {
+    const at = e.e === "mech" && e.by === COURSE && e.ev === "rebuilt" ? stood.get(e.about?.card ?? -1) : undefined;
+    if (at !== undefined && e.e === "mech") walls.push({ at, health: 0, left: 0, back: e.n });
+  }
   // What Keld's Mark gives the edges in this Work, and the cards honed once it is done (2026-12-22).
   const upNow = new Map((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.blocks.flatMap((b) => (b.stands?.edgesUp === undefined ? [] : [[b.stands.uid, b.stands.edgesUp] as const])) ?? []);
   const edgesUp = Object.fromEntries((course?.blocks ?? []).flatMap((b) => (b.stands?.edgesUp === undefined || b.stands.edgesUp === (upNow.get(b.stands.uid) ?? 0) ? [] : [[b.stands.uid, b.stands.edgesUp - (upNow.get(b.stands.uid) ?? 0)] as const])));
   // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
   // left" and nothing said three snaps cost the 18).
-  const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length;
+  const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length + f.signs.filter((s) => s.kind === "snaps").length;
   // What stands on the last block as the Work leaves the course (LN106): the forecast's own Work says which thing keeps
   // its block and which goes beside the course, so the page keeps no rule of its own on it.
   const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;
@@ -219,7 +243,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // turn lands them on a copy, past her Guard and walls, and what that turn's start takes.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
   const next = won ? o.run.hp : Math.max(0, o.run.hp - struck - (plan?.bleedNext ?? 0));
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next }, foes, came, won, walls, edgesUp, honed: course?.honed ?? {}, onFace, sand, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, edgesUp, honed: course?.honed ?? {}, onFace, sand, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /**
@@ -235,6 +259,7 @@ function cameIn(inner: GameState, f: Preview | null, was: readonly number[]): Ou
   const enc = f.after.screen.enc;
   const fell = flat(f.events).flatMap((e) => (e.e === "defeated" ? [e.enemy as unknown as number] : []));
   const fallen = enc.defeated.slice(inner.screen.enc.defeated.length);
+  const ran = fledIn(f);
   const kindOf = new Map<number, string>(fell.map((uid, k) => [uid, fallen[k]?.enemy as string]));
   for (const e of enc.enemies) kindOf.set(e.uid as unknown as number, e.enemy as string);
   const struck = new Map<number, number>();
@@ -245,9 +270,12 @@ function cameIn(inner: GameState, f: Preview | null, was: readonly number[]): Ou
     const kind = kindOf.get(uid);
     if (kind === undefined) return [];
     const now = enc.enemies.find((e) => (e.uid as unknown as number) === uid);
-    return [{ uid, enemy: kind, hp: now?.hp ?? 0, block: now?.block ?? 0, down: now === undefined || now.hp <= 0, struck: struck.get(uid) ?? 0 }];
+    return [{ uid, enemy: kind, hp: now?.hp ?? 0, block: now?.block ?? 0, down: now === undefined || now.hp <= 0, ...(ran.has(uid) ? { flees: true as const } : {}), struck: struck.get(uid) ?? 0 }];
   });
 }
+
+/** Who flees in the Work, by uid. */
+const fledIn = (f: Preview | null): ReadonlySet<number> => new Set(f === null ? [] : flat(f.events).flatMap((x) => (x.e === "defeated" && x.how === "fled" ? [x.enemy as unknown as number] : [])));
 
 /** Every event of a log, depth first. */
 const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
@@ -283,14 +311,17 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
 }
 
 /**
- * Whether all a card does is by counts, and every one read 0: a wall's whole health may be by a count (Tailings Heap), and
+ * Whether all a card does is by counts, and every one read 0, or to a kind of foe it found none of: a wall's whole health may be by a count (Tailings Heap), and
  * Clear the Rubble's junk is among the hand it counts.
  */
 function countsNothing(data: CourseCardData, counted: Counted | undefined): boolean {
   if (counted === undefined) return false;
   const wall = data.wall;
   if (wall !== undefined && (wall.healthPer === undefined || counted[wall.healthPer.count] !== 0 || wall.health.m + wall.health.plus > 0)) return false;
-  return data.ops.every((op) => op.op === "exhaustJunk" || ((op.op === "hitPer" || op.op === "guardPer" || op.op === "statusPer") && counted[op.count] === 0));
+  return data.ops.every((op) => {
+    const kind = kindNamed(op);
+    return op.op === "exhaustJunk" || ((op.op === "hitPer" || op.op === "guardPer" || op.op === "statusPer") && counted[op.count] === 0) || (kind !== null && counted[kind] === 0);
+  });
 }
 
 /**
@@ -302,15 +333,34 @@ function countsNothing(data: CourseCardData, counted: Counted | undefined): bool
  */
 function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   const out: Idle[] = [];
-  const lost = courseOf(encSim({ game, state: inner, log: createLog(false) })).lost ?? 0;
+  const { lost = 0, wallsLost = 0 } = courseOf(encSim({ game, state: inner, log: createLog(false) }));
   for (const x of p?.fires ?? []) {
     const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
     const data = id === undefined ? null : cardData(game, id);
     if (data === null || out.some((i) => i.at === x.at)) continue;
-    // Crust of Bread with nothing to mend, and Bright as Day with nothing to throw (2026-12-22): laid, each does nothing.
-    const spent = data.ops.some((op) => op.op === "mend") && lost === 0;
-    const throws = data.ops.some((op) => op.op === "fireHand") && !p!.fires.some((y) => y.at === FROM_HAND);
+    // Crust of Bread with nothing to mend, and Bright as Day or Edge on Edge with nothing to throw (2026-12-22): laid, each does nothing.
+    const spent = data.ops.some((op) => op.op === "mend") && lost + wallsLost === 0;
+    const throws = data.ops.some((op) => op.op === "fireHand" || op.op === "edgesFromHand") && !p!.fires.some((y) => y.at === FROM_HAND);
     if (spent || throws || countsNothing(data, p!.counts[x.uid])) out.push({ at: x.at, uid: x.uid, why: "empty" });
+  }
+  return out;
+}
+
+/**
+ * How many foes each card left in the hand would find of the kind it names (types.ts `FoeKind`), by its uid: laid now, on
+ * the last block the row leaves it, so past the lights laid before it, or alone where the row leaves it none. A card is
+ * absent that names no kind, and one the fight would be over before.
+ */
+function wouldFind(game: Game, inner: GameState, row: readonly Laid[], hand: readonly number[], len: number): Record<number, Counted> {
+  const out: Record<number, Counted> = {};
+  for (const uid of hand) {
+    const id = inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card;
+    const kinds = (id === undefined ? null : cardData(game, id))?.ops.flatMap((op) => kindNamed(op) ?? []) ?? [];
+    if (kinds.length === 0) continue;
+    const blocks = Array.from({ length: len }, (_, k) => len - 1 - k);
+    const laid = [row, []].flatMap((r) => blocks.map((at) => withCard(r, { uid, at }))).find((r) => takes(game, inner, r));
+    const read = laid === undefined ? undefined : preview(game, inner, payloadOf(laid))?.counts[uid];
+    if (read !== undefined) out[uid] = Object.fromEntries(kinds.flatMap((k) => (read[k] === undefined ? [] : [[k, read[k]]])));
   }
   return out;
 }
@@ -325,7 +375,7 @@ export function guardsOf(p: Preview | null): Record<number, number[]> {
 /** What a run of the Work does with the cards left in the hand (`LeftInHand`): its fires from the hand, and the cards the course keeps there after it. */
 function leftOf(game: Game, inner: GameState, f: Preview | null): LeftInHand {
   const screen = f?.after.screen;
-  if (f === null || screen?.screen !== "encounter") return { stay: [], fires: [] };
+  if (f === null || screen?.screen !== "encounter") return { stay: [], fires: [], gone: [] };
   const fires = new Map<number, { readonly uid: number; readonly tier: number; readonly times: number }>();
   for (const x of f.fires) if (x.at === FROM_HAND && x.after !== true) fires.set(x.uid, { uid: x.uid, tier: x.tier, times: x.times });
   const read = (state: GameState) => courseOf(encSim({ game, state, log: createLog(false) }));
@@ -333,11 +383,15 @@ function leftOf(game: Game, inner: GameState, f: Preview | null): LeftInHand {
   const kept = (c: typeof was, uid: number): number => c.kept?.[String(uid)] ?? 0;
   // A Work that ends the fight leaves no next turn to stay for.
   const stay = screen.enc.outcome === null ? handStays(now) : [];
-  return { stay: stay.map((uid) => ({ uid, up: kept(now, uid) - kept(was, uid) })), fires: [...fires.values()] };
+  const hand = inner.screen.screen === "encounter" ? inner.screen.enc.piles.hand : [];
+  // One a foe takes waits in the exhausted pile too, and comes back.
+  const held = heldCards(now);
+  const gone = hand.filter((h) => screen.enc.piles.exhausted.includes(h.uid) && !held.includes(h.uid as number) && game.content.cards[inner.run.deck[h.uid]!.card]?.type === "junk");
+  return { stay: stay.map((uid) => ({ uid, up: kept(now, uid) - kept(was, uid) })), fires: [...fires.values()], gone: gone.map((h) => h.uid) };
 }
 
 /** The ops of a card that acts on the cards left in the hand. */
-const ON_HAND: ReadonlySet<CourseOp["op"]> = new Set(["keep", "fireHand"]);
+const ON_HAND: ReadonlySet<CourseOp["op"]> = new Set(["keep", "fireHand", "edgesFromHand", "exhaustJunk"]);
 
 /** `leftOf` with each hand card that acts on the hand laid too, on the first block that takes it, by its uid. */
 function leftIfOf(game: Game, inner: GameState, row: readonly Laid[], spots: Readonly<Record<number, readonly Spot[]>>): Record<number, LeftInHand> {
@@ -381,7 +435,7 @@ function besideOf(inner: GameState, course: CourseView, fires: readonly Fire[]):
 
 /** The op by which a card reads a count (a road's scaler: Drive Home, Raise the Fold, Temper), if it has one. */
 type ScaleOp = Extract<CourseOp, { readonly op: Scale["op"] }>;
-const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find((op): op is ScaleOp => op.op === "hitStanding" || op.op === "foldMend" || op.op === "edgeTier");
+const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find((op): op is ScaleOp => op.op === "hitStanding" || op.op === "foldMend" || op.op === "edgeTier" || op.op === "countLaid");
 
 /**
  * Each card that reads a count, by uid: laid in the row, standing on a block or beside the course (asks T4-drive-op,
@@ -390,14 +444,15 @@ const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find
  * Work fires the card or leaves the course, so no rule of a count is copied here:
  *
  * - Drive Home: the Cairns standing as it fires (those built to its left this Work count, those to its right do not
- *   yet), and its hits in sizes (`driveTimes`);
- * - Raise the Fold: the other walls standing once the Work is done (`foldCounted`), and its step (`foldSteps`);
+ *   yet), and its hits in sizes (`driveHits`);
+ * - Raise the Fold: the other walls standing once the Work is done (`foldCounted`), and what it gives (`foldGives`);
  * - Temper: its tiers, the lift the Work gave it as it fired it (its number, promise 29), and the edges it read
- *   for that lift (`temperTiers`: every one from beside the course, those to its right from its block).
+ *   for that lift (`temperTiers`: every one from beside the course, those to its right from its block);
+ * - Counting Stones: the cards it has counted once the Work is done, toward the next that fires more (its own number).
  *
  * Whether the Work counts a Fold or a Temper: under `foldCopies` and `temperCopies` "add" (A3 r1 caps 4 and 5, as
  * decided) every one counts. Under "largest" it is read off the Work's own events: the one it counts rings (work.ts: a
- * Fold the walls do not mend by rings nothing, LN111), and the only one of its kind counts.
+ * Fold that gives nothing rings nothing, LN111), and the only one of its kind counts.
  */
 export function scalesOf(game: Game, inner: GameState, payload: string): Record<number, Scale> {
   const es = encSim({ game, state: cloneState(inner), log: createLog(false) });
@@ -420,7 +475,10 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
   if (scalers.size === 0) return {};
   const edgesLaid = edgeSlots(c, r, laid);
   const out: Record<number, Scale> = {};
-  const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>): Scale => ({ op: "hitStanding", count: fedCount(c, r.data, op.count), times: driveTimes(op, c, r.data) });
+  const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>): Scale => {
+    const count = fedCount(c, r.data, op.count);
+    return { op: "hitStanding", count, times: driveHits(op, count) };
+  };
   const rang = new Set<number>();
   /** The cards this Work fired: a Temper among them holds this Work's lift as its number (work.ts, promise 29). */
   const firedNow = new Set<number>();
@@ -450,16 +508,23 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         // A Drive Home the Work never reaches, the fight over first, reads the course where the Work stopped.
         out[uid] ??= drive(op);
         break;
-      case "foldMend":
-        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), steps: foldSteps(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid) };
+      case "countLaid": {
+        const b = c.built.find((x) => x.uid === uid);
+        out[uid] = { op: "countLaid", count: b?.n ?? 0, of: op.every, times: stepsAt(op.times, b?.tier ?? 0) };
         break;
+      }
+      case "foldMend": {
+        const folds = foldsStanding(c, r.data).filter((other) => other !== uid).length;
+        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(folds > 0 ? { folds } : {}), ...(op.who === null ? { hitsNone: true as const } : {}) };
+        break;
+      }
       case "edgeTier": {
         // The Work's own lift: a Temper it fired holds it as its number. The count is the one the Work makes for that lift,
         // by the one function it reads (2026-12-22: a Sledge counts as two and a Draw the Edge makes one of any card, so a
         // count got back from the lift no longer names the cards).
         const lift = firedNow.has(uid) ? (c.built.find((b) => b.uid === uid)?.n ?? null) : null;
-        const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal);
-        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid) };
+        const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal, op.at);
+        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid), ...(op.at === "next" ? { next: true as const } : {}) };
         break;
       }
     }
@@ -514,7 +579,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
     widths,
     fires,
     idle: [...idleOf(said, fires, row), ...emptyOf(game, inner, said)],
-    counted: said?.counts ?? {},
+    counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     guards: guardsOf(said),
     dug: dugOf(said),
@@ -528,7 +593,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
     // What the foes' shown hits take in their turn after the Work, past Guard and the walls (T7 r6 fixer, 2026-12-09,
     // looker-first-timer F1: a Work that left Wren to a hit that ended the run carried no mark), and so her health as her
     // next turn starts (ADDENDUM-13 item 1).
-    after: outcomeOf(game, inner, o, said, endTurnPlan(game, inner, payload)),
+    after: outcomeOf(game, inner, o, said, endTurnPlan(game, inner, payload), payload),
     work: { key: KEY.work, name: rowName(row, (uid) => cardName(game, inner, uid)) },
   };
 };

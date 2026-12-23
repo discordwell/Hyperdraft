@@ -2,7 +2,7 @@
 // comes, and ends on the events that say no click is coming (a new press, the pointer taken, a key), never on a clock.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { swallowReleaseClick } from "../src/ui/click.ts";
+import { isAgain, isGuarding, swallowAgain, swallowReleaseClick } from "../src/ui/click.ts";
 
 const click = (on: EventTarget): boolean => {
   const e = new Event("click", { cancelable: true });
@@ -43,5 +43,66 @@ describe("a press's own click let go on where it may land", () => {
     swallowReleaseClick(off, () => false);
     expect(click(off), "taken").toBe(true);
     expect(click(off), "only that one").toBe(false);
+  });
+
+  it("runs what `pass` answers in its place, once it is taken and the guard is gone", () => {
+    const on = new EventTarget();
+    let seen = 0;
+    swallowReleaseClick(on, () => () => {
+      seen++;
+      expect(click(on), "a click made in its place is not taken").toBe(false);
+    });
+    expect(click(on), "taken").toBe(true);
+    expect(seen).toBe(1);
+  });
+});
+
+describe("the second of two quick presses, once the first put another page under it", () => {
+  const FIRST = { x: 600, y: 300, at: 5_000 };
+  /** A click at a place and a time, as a browser says it (`detail` 0 is a key's). */
+  const clickAt = (on: EventTarget, x: number, y: number, at: number, detail = 1): boolean => {
+    const e = Object.defineProperties(new Event("click", { cancelable: true }), { clientX: { value: x }, clientY: { value: y }, timeStamp: { value: at }, detail: { value: detail } });
+    on.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+
+  // Regression (Delve!'s trader on a phone, 2026-12-22): a second quick tap where her removal was opened landed on a card
+  // of the deck it had just opened, and took it out for good.
+  it("presses nothing, and the next press is a press again", () => {
+    const on = new EventTarget();
+    swallowAgain(FIRST, on);
+    expect(clickAt(on, 604, 297, 5_180), "the second tap").toBe(true);
+    expect(clickAt(on, 604, 297, 5_300), "only that one").toBe(false);
+  });
+
+  // Regression (the bunk's deck in WebKit at an iPhone's size, 2026-12-22): the deck stood 360 ms after the tap that opened
+  // it, and a second tap 440 ms after the first, for want of an answer, picked the card that had come to stand there.
+  it("is counted from when what the first brought was drawn, on a page that took its time", () => {
+    const on = new EventTarget();
+    swallowAgain(FIRST, on, (then) => then(5_360));
+    expect(clickAt(on, 604, 297, 5_440), "the second tap").toBe(true);
+    const later = new EventTarget();
+    swallowAgain(FIRST, later, (then) => then(5_360));
+    expect(clickAt(later, 604, 297, 5_800), "one made with the new page in sight").toBe(false);
+  });
+
+  // Regression (2026-12-22): a machine burned one card of a hand and at once pressed the next, which had come to its place.
+  // The press did nothing, and `pnpm yard playable` called Mothlight a game that refuses what it offers.
+  it("is known while it lasts to what presses without waiting, and is over in time", () => {
+    swallowAgain(FIRST, new EventTarget(), (then) => then(5_100));
+    expect([5_180, 5_440, 5_460].map(isGuarding)).toEqual([true, true, false]);
+  });
+
+  it("is told by how soon and how near it comes: a press on another card, a later one and a key's all count", () => {
+    for (const [why, x, y, at, detail] of [
+      ["a card further off", 700, 300, 5_180, 1],
+      ["the same place, later", 600, 300, 5_900, 1],
+      ["a key's", 600, 300, 5_100, 0],
+    ] as const) {
+      const on = new EventTarget();
+      swallowAgain(FIRST, on);
+      expect(clickAt(on, x, y, at, detail), why).toBe(false);
+    }
+    expect(isAgain(FIRST, { x: 610, y: 310, at: 5_200 })).toBe(true);
   });
 });

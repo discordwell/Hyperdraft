@@ -3,14 +3,14 @@
 // or where the count adds none to the amount printed.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EnemyUid, GameState } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardUid, EnemyUid, GameState, Op } from "../../../packages/core/src/index.ts";
 import { cardTextAt, observe, partsNow } from "../../../packages/core/src/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import { applyCardEv, frightOf, kitOf } from "../mechanics/cage/rules.ts";
-import { ruleCtx } from "../mechanics/cage/index.ts";
+import { ruleCtx } from "../mechanics/cage/data.ts";
 import { cageAmounts } from "../mechanics/cage/words.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
 import { turn } from "../mechanics/cage/ops/turn.ts";
@@ -48,6 +48,16 @@ describe("the number a count makes now is on the card's face", () => {
     expect(face(opening("eyes_alone", ["unboxing"], (_es, c) => void (c.hype = 2)), "unboxing")).toMatch(/for each Hype \(\d+ now\)\./);
   });
 
+  // 2026-12-22: Double or Nothing's twice is in the number, and in what the card gives, from 10 Hype on.
+  it("under Double or Nothing, Go Viral says and gives twice the Hype from 10 on, and its own under 10", () => {
+    for (const [has, gives] of [[9, 9], [10, 20]] as const) {
+      const s = opening("eyes_alone", ["go_viral"], (_es, c) => void (c.hype = has), ["double"]);
+      expect(face(s, "go_viral")).toContain(`Double your Hype (${gives} now).`);
+      const after = play(s, inHand(s, "go_viral")[0]!).state;
+      expect((read(after).enc.mech![CAGE] as unknown as CageState).hype).toBe(has + gives);
+    }
+  });
+
   it("off the hand it says its rule alone: the deck's page and a card as printed", () => {
     const s = opening("eyes_alone", ["thumbnail"], (_es, c) => void (c.hype = 6));
     const deck = observe(fixture, s).run.deck.find((c) => c.card === kindId("thumbnail"))!;
@@ -71,6 +81,8 @@ function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
       c.bars = 11;
       c.noise = 8;
       c.drawn = 2;
+      // 2026-12-22: a loud card before it (Encore).
+      c.loudest = 6;
       Object.assign(famOf(c, "turn"), { turn: 3, plays: 2, quiet: 4 });
       es.enc.player.block = 9;
       // A card came before it this turn: its number is its own work, and Creeped Out has landed.
@@ -83,6 +95,8 @@ function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
 }
 
 const cageOf = (es: ReturnType<typeof read>): CageState => es.enc.mech![CAGE] as unknown as CageState;
+
+const faceOps = (def: CardDef, tier: number): readonly Op[] => (def.type === "junk" ? [] : (tier > 0 ? def.upgraded : def.base).effect);
 
 /** What a clause of a hand card gives, its operations played on the fight as its floor starts: how far each thing it can change moved. */
 function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number[] {
@@ -113,7 +127,7 @@ function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number
 
 describe("every card's number is what playing it gives", () => {
   const said = new Set<string>();
-  for (const trophies of [[], ["second_camera", "clearance"], ["confetti"]] as readonly (readonly TrophyKey[])[])
+  for (const trophies of [[], ["second_camera", "clearance"], ["confetti"], ["clicker"]] as readonly (readonly TrophyKey[])[])
     for (const k of KIND_KEYS)
       for (const tier of [0, 1]) {
         const s = rich([k, tier], trophies);
@@ -125,7 +139,10 @@ describe("every card's number is what playing it gives", () => {
           it(`${def.name}${tier > 0 ? "+" : ""}${trophies.length > 0 ? ` under ${trophies.join(" and ")}` : ""}: ${a.n}`, () => {
             // Lean on It's two counts are said together: "(3 and 3 now)".
             expect(face(s, k)).toMatch(new RegExp(`\\((\\d+ and )?${a.n}( and \\d+)? now\\)`));
-            expect(given(s, uid, a, def.type === "attack")).toContain(a.n);
+            // Stage Dive's number is what it would do to a thing that can take it: its nerve is the most the target takes.
+            const target = read(s).enc.enemies[0]!;
+            const capped = def.type === "attack" && faceOps(def, tier).some((o) => o.op === "mech" && o.ev === "stopAtNerve");
+            expect(given(s, uid, a, def.type === "attack")).toContain(capped ? Math.min(a.n, target.hp) : a.n);
           });
         }
       }

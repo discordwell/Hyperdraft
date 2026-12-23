@@ -31,6 +31,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   handFull: null,
   cardGained: null,
   cardRemoved: null,
+  favor: null,
   cardUpgraded: null,
   hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(d), t, dur),
   hp: (e) => (dir, t) => dir.hp(unit(e.unit), e.cause, e.after, t),
@@ -45,7 +46,10 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   waveIn: (e) => (dir, t) => dir.waveIn(e.wave, t),
   beatOpened: (e) => (dir, t) => dir.beatOpened(e.place, t),
   stepWorked: null,
-  defeated: (e) => (dir, t) => dir.defeat(e.enemy, e.how, t),
+  defeated: (e) => (dir, t) => dir.defeat(e.enemy, e.how, t, e.up !== undefined),
+  keptOut: null,
+  stoodUp: (e) => (dir, t) => dir.standUp(e.enemy, t),
+  moved: null,
   // A relic or Habit flashes on the shelf or the rail; an enemy's trigger twitches its figure.
   triggered: (e) => {
     if (e.by.src !== "enemy") return null;
@@ -54,6 +58,10 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   },
   intent: null,
   spent: (e) => (dir, t) => dir.spent(e.cards, t),
+  answered: (e) => {
+    const card = e.card;
+    return card === null ? null : (dir, t) => dir.spent([card], t);
+  },
   hunch: null,
   floor: null,
   placed: null,
@@ -77,6 +85,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   relic: null,
   piece: null,
   pieceRefused: null,
+  relicWorn: null,
   day: null,
   leadArrived: null,
   leadGone: null,

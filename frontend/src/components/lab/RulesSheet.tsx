@@ -1,65 +1,108 @@
 /**
  * RulesSheet — Phase A2 rules-at-a-glance slide-over.
  *
- * Hit `?` anywhere in the app and the current engine's one-page rules
- * reference slides in from the right. Esc or click-outside to close. The
- * engine is derived from the React Router params (`mode`, `game`,
- * `matchId`-suffix), falling back to a `lastEngine` localStorage hint,
- * and finally to MTG.
+ * Hit `?` anywhere in the app, or a page's Rules button, and the current
+ * game's one-page rules reference slides in from the right. Esc or
+ * click-outside to close. The game is the one the page names with
+ * `usePageRulesSheet` (the Draft page, its wiki and the SCP board do), else
+ * the one in the path (`/deckbuilder/<game>`, `/game/:id/<suffix>`, `/cats`,
+ * `/clankers`), else MTG. App mounts the sheet outside `<Routes>`, so it
+ * reads the path itself: route params are always empty here.
+ *
+ * A game's rules are its sheet, `data/rulesSheets/<game>.md`, while that
+ * file exists. A game's wiki unit deletes its sheet; from then on the same
+ * slide-over shows the game's wiki (`WikiBody`, from `/api/wiki/<game>`),
+ * with a link that opens the full page in a new tab. The slide-over never
+ * navigates, so a live match is never left.
  *
  * The panel is paper / ink / sodium per HD-PAL-01. The body renders a
  * tiny subset of markdown (h2, h3, p, strong, em, inline code) — that's
  * all the per-engine `.md` files use. No `react-markdown` dependency.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import { matchPath, useLocation } from 'react-router-dom';
 import { useQuestionMark } from '../../hooks/useQuestionMark';
 import { LAB_ENGINES, getLabEngine, type LabEngineMeta } from './engineMeta';
 import { type GameModeId } from '../brand/modes';
 
-// Static markdown imports — Vite's `?raw` suffix returns the file body as a
-// string at build time. This keeps the rules sheets in version control as
-// plain `.md` files (easy to edit, easy to read in PR review) without a
-// fetch round-trip.
-import mtgMd from '../../data/rulesSheets/mtg.md?raw';
-import hearthstoneMd from '../../data/rulesSheets/hearthstone.md?raw';
-import pokemonMd from '../../data/rulesSheets/pokemon.md?raw';
-import yugiohMd from '../../data/rulesSheets/yugioh.md?raw';
-import minecraftMd from '../../data/rulesSheets/minecraft.md?raw';
-import financeMd from '../../data/rulesSheets/finance.md?raw';
-import depthsMd from '../../data/rulesSheets/depths.md?raw';
-import scpMd from '../../data/rulesSheets/scp.md?raw';
-import catsMd from '../../data/rulesSheets/cats.md?raw';
-import clankersMd from '../../data/rulesSheets/clankers.md?raw';
+// The sheets, by game id, read at build time. Globbed rather than imported
+// one by one, so a deleted sheet is a missing key, not a broken import.
+const SHEET_FILES = import.meta.glob<string>('../../data/rulesSheets/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
-const SHEETS: Record<string, string> = {
-  mtg: mtgMd,
-  hearthstone: hearthstoneMd,
-  pokemon: pokemonMd,
-  yugioh: yugiohMd,
-  minecraft: minecraftMd,
-  finance: financeMd,
-  depths: depthsMd,
-  scp: scpMd,
-  cats: catsMd,
-  clankers: clankersMd,
-};
+export type RulesSheets = Partial<Record<GameModeId, string>>;
 
-const LAST_ENGINE_STORAGE_KEY = 'hd.lastEngine';
+const SHEETS: RulesSheets = Object.fromEntries(
+  Object.entries(SHEET_FILES).map(([path, md]) => [path.replace(/^.*\/([^/]+)\.md$/, '$1'), md]),
+);
+
+// The wiki body loads with the wiki page's chunk, only when a game has no sheet.
+const WikiBody = lazy(() => import('../../pages/DraftWiki').then((m) => ({ default: m.WikiBody })));
+
+// ────────────────────────────────────────────────────────────────────────
+// Shared state: whether the sheet is open, and which game's sheet the page
+// on screen asks for. App mounts one RulesSheet; pages reach it through
+// `usePageRulesSheet` and `openRulesSheet`.
+// ────────────────────────────────────────────────────────────────────────
+
+interface SheetState {
+  open: boolean;
+  pageSheet: GameModeId | null;
+}
+
+let sheetState: SheetState = { open: false, pageSheet: null };
+const sheetListeners = new Set<() => void>();
+
+function setSheetState(patch: Partial<SheetState>) {
+  sheetState = { ...sheetState, ...patch };
+  for (const listener of sheetListeners) listener();
+}
+
+function subscribeSheet(listener: () => void) {
+  sheetListeners.add(listener);
+  return () => {
+    sheetListeners.delete(listener);
+  };
+}
+
+function readSheetState() {
+  return sheetState;
+}
+
+/** Opens the rules sheet: what a page's visible Rules button calls. */
+export function openRulesSheet() {
+  setSheetState({ open: true });
+}
+
+/** While the calling page is mounted, `?` and `openRulesSheet()` show `sheet`. */
+export function usePageRulesSheet(sheet: GameModeId) {
+  useEffect(() => {
+    setSheetState({ pageSheet: sheet });
+    return () => setSheetState({ pageSheet: null });
+  }, [sheet]);
+}
 
 interface RulesSheetProps {
   /**
-   * Explicit engine override. When provided, takes precedence over route
-   * detection. Mainly used by tests + by power-user views that want to
-   * peek at a non-current engine's rules.
+   * Explicit engine override. When provided, takes precedence over the
+   * page's sheet and route detection. Used by tests.
    */
   engineId?: string;
-  /**
-   * Force-open the panel from a parent (testing + future header button).
-   * When undefined, the panel manages its own open state via `?`.
-   */
-  initialOpen?: boolean;
+  /** The sheets by game id, in place of `data/rulesSheets/*.md`. Used by tests. */
+  sheets?: RulesSheets;
 }
 
 // Order matches the URL→engine map below; checked in priority order.
@@ -77,9 +120,7 @@ const ROUTE_SUFFIX_TO_ENGINE: Array<[RegExp, GameModeId]> = [
   // Clankers lives on /clankers and /game/:matchId/clankers.
   [/\/game\/[^/]+\/clankers(?:\/|$)/, 'clankers'],
   [/^\/clankers(?:\/|$)/, 'clankers'],
-  // Deckbuilder and per-engine card viewers carry the engine in :game.
-  // We surface that below via useParams; keep this list focused on game
-  // routes where the suffix is the only signal.
+  // /deckbuilder/<game> names its game in a segment, read by resolveEngine.
 ];
 
 function engineFromPath(pathname: string): GameModeId | undefined {
@@ -89,39 +130,28 @@ function engineFromPath(pathname: string): GameModeId | undefined {
   return undefined;
 }
 
-function resolveEngine(
-  override: string | undefined,
-  params: Record<string, string | undefined>,
-  pathname: string,
-): LabEngineMeta {
-  // 1. Explicit override (tests, future deep-link cases)
+function resolveEngine(override: string | undefined, pageSheet: GameModeId | null, pathname: string): LabEngineMeta {
+  // 1. Explicit override (tests)
   if (override) {
     const hit = getLabEngine(override);
     if (hit) return hit;
   }
-  // 2. Route params — `:game` from /deckbuilder/:game, `:mode` if any view
-  //    adopts it later.
-  for (const key of ['game', 'mode', 'engine']) {
-    const v = params[key];
-    if (!v) continue;
-    const hit = getLabEngine(v);
+  // 2. The sheet the page on screen names (the Draft page's selected game)
+  if (pageSheet) {
+    const hit = getLabEngine(pageSheet);
     if (hit) return hit;
   }
-  // 3. URL suffix patterns (/game/:id/hs, /cats, …)
+  // 3. The deckbuilder's game, `/deckbuilder/:game`; an unknown game falls through
+  const deckbuilderGame = matchPath('/deckbuilder/:game', pathname)?.params.game;
+  if (deckbuilderGame) {
+    const hit = getLabEngine(deckbuilderGame);
+    if (hit) return hit;
+  }
+  // 4. URL suffix patterns (/game/:id/hs, /cats, …)
   const fromPath = engineFromPath(pathname);
   if (fromPath) {
     const hit = getLabEngine(fromPath);
     if (hit) return hit;
-  }
-  // 4. localStorage hint from the user's last picked engine
-  try {
-    const last = window.localStorage.getItem(LAST_ENGINE_STORAGE_KEY);
-    if (last) {
-      const hit = getLabEngine(last);
-      if (hit) return hit;
-    }
-  } catch {
-    // SSR / sandboxed environments — just fall through
   }
   // 5. Default
   return LAB_ENGINES[0]; // MTG
@@ -310,22 +340,25 @@ function MarkdownView({ md }: { md: string }) {
 // RulesSheet panel
 // ────────────────────────────────────────────────────────────────────────
 
-export function RulesSheet({ engineId, initialOpen = false }: RulesSheetProps = {}) {
-  const params = useParams();
+export function RulesSheet({ engineId, sheets = SHEETS }: RulesSheetProps = {}) {
   const location = useLocation();
-  const [open, setOpen] = useState(initialOpen);
+  const { open, pageSheet } = useSyncExternalStore(subscribeSheet, readSheetState);
   const scrimRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   const engine = useMemo(
-    () => resolveEngine(engineId, params, location.pathname),
-    [engineId, params, location.pathname],
+    () => resolveEngine(engineId, pageSheet, location.pathname),
+    [engineId, pageSheet, location.pathname],
   );
 
-  const md = SHEETS[engine.id] ?? SHEETS.mtg;
+  const md = sheets[engine.id];
 
-  const toggle = useCallback(() => setOpen((v) => !v), []);
+  const setOpen = useCallback((next: boolean) => setSheetState({ open: next }), []);
+  const toggle = useCallback(() => setSheetState({ open: !sheetState.open }), []);
   useQuestionMark(toggle);
+
+  // The open flag outlives this component; close it when the sheet unmounts.
+  useEffect(() => () => setSheetState({ open: false }), []);
 
   // Esc to close while open.
   useEffect(() => {
@@ -406,7 +439,7 @@ export function RulesSheet({ engineId, initialOpen = false }: RulesSheetProps = 
                 color: 'var(--ink-3)',
               }}
             >
-              {engine.code} · rules sheet
+              {engine.code} · {md === undefined ? 'wiki' : 'rules sheet'}
             </span>
             <h1
               style={{
@@ -443,7 +476,31 @@ export function RulesSheet({ engineId, initialOpen = false }: RulesSheetProps = 
           </button>
         </header>
 
-        <MarkdownView md={md} />
+        {md !== undefined ? (
+          <MarkdownView md={md} />
+        ) : (
+          <>
+            <a
+              href={`/draft/${engine.id}/wiki`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-block',
+                marginTop: 14,
+                fontFamily: 'var(--font-mono)',
+                fontSize: 10.5,
+                letterSpacing: '.14em',
+                textTransform: 'uppercase',
+                color: 'var(--ink-2)',
+              }}
+            >
+              Full wiki ↗
+            </a>
+            <Suspense fallback={null}>
+              <WikiBody game={engine.id} sheetNote={false} />
+            </Suspense>
+          </>
+        )}
 
         <footer
           style={{

@@ -1,7 +1,8 @@
 """Hearthstone Warlock Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, Characteristics, ObjectState, new_id
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, declare, target_in_play
 from src.cards.interceptor_helpers import (
     get_enemy_targets, get_enemy_minions, get_all_minions, get_enemy_hero_id,
     make_end_of_turn_trigger, make_whenever_takes_damage_trigger
@@ -13,21 +14,20 @@ from src.cards.interceptor_helpers import (
 # ============================================================================
 
 def soulfire_effect(obj, state, targets):
-    """Deal 4 damage. Discard a random card."""
+    """Deal 4 damage to the character the move names. Discard a random card."""
     events = []
-    enemies = get_enemy_targets(obj, state)
-    if enemies:
-        target = random.choice(enemies)
+    target = target_in_play(targets, state)
+    if target is not None:
         events.append(Event(
             type=EventType.DAMAGE,
-            payload={'target': target, 'amount': 4, 'source': obj.id, 'from_spell': True},
+            payload={'target': target.id, 'amount': 4, 'source': obj.id, 'from_spell': True},
             source=obj.id
         ))
     # Discard random card
     hand_key = f"hand_{obj.controller}"
     hand = state.zones.get(hand_key)
     if hand and hand.objects:
-        discard_id = random.choice(list(hand.objects))
+        discard_id = _get_rng(state).choice(list(hand.objects))
         events.append(Event(
             type=EventType.DISCARD,
             payload={'player': obj.controller, 'object_id': discard_id},
@@ -37,26 +37,23 @@ def soulfire_effect(obj, state, targets):
 
 
 def mortal_coil_effect(obj, state, targets):
-    """Deal 1 damage to a minion. If that kills it, draw a card."""
-    events = []
-    enemy_minions = get_enemy_minions(obj, state)
-    if enemy_minions:
-        target = random.choice(enemy_minions)
+    """Deal 1 damage to the minion the move names. If that kills it, draw a card."""
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
+    events = [Event(
+        type=EventType.DAMAGE,
+        payload={'target': target.id, 'amount': 1, 'source': obj.id, 'from_spell': True},
+        source=obj.id
+    )]
+    # Check if target will die from this damage
+    effective_hp = target.characteristics.toughness - target.state.damage
+    if effective_hp <= 1:
         events.append(Event(
-            type=EventType.DAMAGE,
-            payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True},
+            type=EventType.DRAW,
+            payload={'player': obj.controller, 'count': 1},
             source=obj.id
         ))
-        # Check if target will die from this damage
-        target_obj = state.objects.get(target)
-        if target_obj:
-            effective_hp = target_obj.characteristics.toughness - target_obj.state.damage
-            if effective_hp <= 1:
-                events.append(Event(
-                    type=EventType.DRAW,
-                    payload={'player': obj.controller, 'count': 1},
-                    source=obj.id
-                ))
     return events
 
 
@@ -65,7 +62,7 @@ def shadow_bolt_effect(obj, state, targets):
     events = []
     enemy_minions = get_enemy_minions(obj, state)
     if enemy_minions:
-        target = random.choice(enemy_minions)
+        target = _get_rng(state).choice(enemy_minions)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 4, 'source': obj.id, 'from_spell': True},
@@ -79,7 +76,7 @@ def drain_life_effect(obj, state, targets):
     events = []
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True},
@@ -119,25 +116,11 @@ def hellfire_effect(obj, state, targets):
 
 
 def power_overwhelming_effect(obj, state, targets):
-    """Give a friendly minion +4/+4 until end of turn. Then, it dies."""
-    battlefield = state.zones.get('battlefield')
-    friendly_minions = []
-    if battlefield:
-        for mid in battlefield.objects:
-            m = state.objects.get(mid)
-            if m and CardType.MINION in m.characteristics.types and m.controller == obj.controller:
-                friendly_minions.append(mid)
-
-    if not friendly_minions:
+    """Give the friendly minion the move names +4/+4 until end of turn. Then, it dies."""
+    target_obj = target_in_play(targets, state)
+    if target_obj is None:
         return []
-
-    if targets:
-        chosen = targets[0]
-        if chosen not in friendly_minions:
-            return []
-        target = chosen
-    else:
-        target = random.choice(friendly_minions)
+    target = target_obj.id
 
     # Register end-of-turn interceptor to destroy the minion
     def end_turn_filter(event, s):
@@ -199,7 +182,7 @@ def demonfire_effect(obj, state, targets):
                 'Demon' in m.characteristics.subtypes):
                 friendly_demons.append(mid)
     if friendly_demons:
-        target = random.choice(friendly_demons)
+        target = _get_rng(state).choice(friendly_demons)
         events.append(Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target, 'power_mod': 2, 'toughness_mod': 2, 'duration': 'permanent'},
@@ -208,7 +191,7 @@ def demonfire_effect(obj, state, targets):
     else:
         enemy_minions = get_enemy_minions(obj, state)
         if enemy_minions:
-            target = random.choice(enemy_minions)
+            target = _get_rng(state).choice(enemy_minions)
             events.append(Event(
                 type=EventType.DAMAGE,
                 payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True},
@@ -217,20 +200,18 @@ def demonfire_effect(obj, state, targets):
     return events
 
 
-def _shadowflame_resolve(obj, state, sacrifice_id):
-    """Sacrifice the chosen friendly minion and fan its attack to all enemy minions."""
-    sac_obj = state.objects.get(sacrifice_id)
-    if sac_obj is None:
+def shadowflame_effect(obj, state, targets):
+    """Destroy the friendly minion the move names and deal its Attack damage to all enemy minions."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
-    sacrifice_attack = sac_obj.characteristics.power
+    sacrifice_attack = target.characteristics.power
     events = [Event(
         type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': sacrifice_id, 'reason': 'shadowflame'},
+        payload={'object_id': target.id, 'reason': 'shadowflame'},
         source=obj.id
     )]
-    # Deal its attack damage to all enemy minions
-    enemy_minions = get_enemy_minions(obj, state)
-    for mid in enemy_minions:
+    for mid in get_enemy_minions(obj, state):
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': mid, 'amount': sacrifice_attack, 'source': obj.id, 'from_spell': True},
@@ -239,73 +220,12 @@ def _shadowflame_resolve(obj, state, sacrifice_id):
     return events
 
 
-def shadowflame_effect(obj, state, targets):
-    """Destroy a friendly minion and deal its Attack damage to all enemy minions.
-
-    Phase 4 PendingChoice demo (Hearthstone): the controlling player chooses
-    which friendly minion to sacrifice. AI behavior is preserved via
-    ``heuristic_pick`` (still the highest-attack friendly minion). Humans now
-    get a real decision — sometimes sacrificing a weak minion to save a big
-    one from a board clear is the right call.
-    """
-    # Find friendly minions
-    battlefield = state.zones.get('battlefield')
-    friendly_minions = []
-    if battlefield:
-        for mid in battlefield.objects:
-            m = state.objects.get(mid)
-            if m and CardType.MINION in m.characteristics.types and m.controller == obj.controller:
-                friendly_minions.append(m)
-    if not friendly_minions:
-        return []
-
-    # Direct target override (e.g. legacy explicit targeting path).
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in {m.id for m in friendly_minions}:
-            return _shadowflame_resolve(obj, state, explicit)
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in friendly_minions
-    ]
-    best = max(friendly_minions, key=lambda m: m.characteristics.power)
-
-    def _resolve_handler(choice, selected, st):
-        target_id = selected[0] if selected else best.id
-        # Tolerate raw-id or {id: ...} selection shapes.
-        if isinstance(target_id, dict):
-            target_id = target_id.get('id', best.id)
-        return _shadowflame_resolve(obj, st, target_id)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose a friendly minion to sacrifice to Shadowflame.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-
 def bane_of_doom_effect(obj, state, targets):
     """Deal 2 damage to a character. If that kills it, summon a random Demon."""
     events = []
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True},
@@ -338,7 +258,7 @@ def siphon_soul_effect(obj, state, targets):
     events = []
     enemy_minions = get_enemy_minions(obj, state)
     if enemy_minions:
-        target = random.choice(enemy_minions)
+        target = _get_rng(state).choice(enemy_minions)
         events.append(Event(
             type=EventType.OBJECT_DESTROYED,
             payload={'object_id': target, 'reason': 'siphon_soul'},
@@ -452,6 +372,7 @@ def _corruption_resolve(obj, state, target_id):
         priority=InterceptorPriority.REACT,
         filter=turn_start_filter,
         handler=destroy_target,
+        duration='forever',
         uses_remaining=1
     )
     state.interceptors[int_obj.id] = int_obj
@@ -459,59 +380,12 @@ def _corruption_resolve(obj, state, target_id):
 
 
 def corruption_effect(obj, state, targets):
-    """Choose an enemy minion. At the start of your next turn, destroy it.
-
-    PendingChoice: caster picks the marked minion. AI preserves the
-    highest-attack pick via ``heuristic_pick`` (the biggest threat is the
-    target most worth delaying a turn for).
-    """
-    enemy_minions = get_enemy_minions(obj, state)
-    enemy_objs = [state.objects[mid] for mid in enemy_minions if mid in state.objects]
-    if not enemy_objs:
+    """At the start of your next turn, destroy the enemy minion the move names."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
+    return _corruption_resolve(obj, state, target.id)
 
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in {m.id for m in enemy_objs}:
-            return _corruption_resolve(obj, state, explicit)
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(enemy_objs, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in enemy_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _corruption_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose an enemy minion to corrupt — it will be destroyed at the start of your next turn.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-
-# ============================================================================
-# BATTLECRY EFFECTS
-# ============================================================================
 
 def dread_infernal_battlecry(obj, state):
     """Deal 1 damage to ALL other characters."""
@@ -545,7 +419,7 @@ def succubus_battlecry(obj, state):
     hand_key = f"hand_{obj.controller}"
     hand = state.zones.get(hand_key)
     if hand and hand.objects:
-        discard_id = random.choice(list(hand.objects))
+        discard_id = _get_rng(state).choice(list(hand.objects))
         events.append(Event(
             type=EventType.DISCARD,
             payload={'player': obj.controller, 'object_id': discard_id},
@@ -600,7 +474,7 @@ def doomguard_battlecry(obj, state):
     hand = state.zones.get(hand_key)
     if hand and hand.objects:
         cards_to_discard = min(2, len(hand.objects))
-        discard_ids = random.sample(list(hand.objects), cards_to_discard)
+        discard_ids = _get_rng(state).sample(list(hand.objects), cards_to_discard)
         for discard_id in discard_ids:
             events.append(Event(
                 type=EventType.DISCARD,
@@ -716,7 +590,7 @@ def blood_imp_setup(obj: GameObject, state: GameState):
                     friendly_minions.append(mid)
 
         if friendly_minions:
-            target = random.choice(friendly_minions)
+            target = _get_rng(state).choice(friendly_minions)
             return [Event(
                 type=EventType.PT_MODIFICATION,
                 payload={
@@ -742,26 +616,26 @@ def summoning_portal_setup(obj, state):
 # BASIC WARLOCK CARDS
 # ============================================================================
 
-SOULFIRE = make_spell(
+SOULFIRE = declare(make_spell(
     name="Soulfire",
     mana_cost="{0}",
     spell_effect=soulfire_effect,
     text="Deal 4 damage. Discard a random card."
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
-MORTAL_COIL = make_spell(
+MORTAL_COIL = declare(make_spell(
     name="Mortal Coil",
     mana_cost="{1}",
     spell_effect=mortal_coil_effect,
     text="Deal 1 damage to a minion. If that kills it, draw a card."
-)
+), PlaySpec(target=TargetSpec()))
 
-CORRUPTION = make_spell(
+CORRUPTION = declare(make_spell(
     name="Corruption",
     mana_cost="{1}",
     spell_effect=corruption_effect,
     text="Choose an enemy minion. At the start of your turn, destroy it."
-)
+), PlaySpec(target=TargetSpec(side="enemy")))
 
 VOIDWALKER = make_minion(
     name="Voidwalker",
@@ -840,12 +714,12 @@ BLOOD_IMP = make_minion(
     text="Stealth. At the end of your turn, give another random friendly minion +1 Health."
 )
 
-POWER_OVERWHELMING = make_spell(
+POWER_OVERWHELMING = declare(make_spell(
     name="Power Overwhelming",
     mana_cost="{1}",
     spell_effect=power_overwhelming_effect,
     text="Give a friendly minion +4/+4 until end of turn. Then, it dies."
-)
+), PlaySpec(target=TargetSpec(side="friendly")))
 
 DEMONFIRE = make_spell(
     name="Demonfire",
@@ -854,12 +728,12 @@ DEMONFIRE = make_spell(
     text="Deal 2 damage to a minion. If it's a friendly Demon, give it +2/+2 instead."
 )
 
-SHADOWFLAME = make_spell(
+SHADOWFLAME = declare(make_spell(
     name="Shadowflame",
     mana_cost="{4}",
     spell_effect=shadowflame_effect,
     text="Destroy a friendly minion and deal its Attack damage to all enemy minions."
-)
+), PlaySpec(target=TargetSpec(side="friendly")))
 
 BANE_OF_DOOM = make_spell(
     name="Bane of Doom",
@@ -956,7 +830,7 @@ def sacrificial_pact_effect(obj, state, targets):
                 'Demon' in m.characteristics.subtypes):
                 friendly_demons.append(mid)
     if friendly_demons:
-        target = random.choice(friendly_demons)
+        target = _get_rng(state).choice(friendly_demons)
         events.append(Event(
             type=EventType.OBJECT_DESTROYED,
             payload={'object_id': target, 'reason': 'sacrificial_pact'},

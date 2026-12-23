@@ -17,7 +17,7 @@ import { RunRecord } from "./record.ts";
 import type { RunLogBox } from "./runlog.ts";
 import type { RunEnd, RunKept } from "./past.ts";
 import type { KeyValueStore } from "./save.ts";
-import { readSlot, writeSlot } from "./save.ts";
+import { readSlot, setAside, writeSlot } from "./save.ts";
 
 /** SPEC §3.2 rule 2. */
 export const NO_LONGER_POSSIBLE = "That is no longer possible.";
@@ -95,10 +95,11 @@ export class Session<G extends GameShape> {
     if (this.box?.enabled === true && init.rec !== undefined && init.rec !== null) this.recorder = RunRecord.resume<G>(init.rec, this.box.now);
   }
 
-  /** A new run (§3.3). The run in the slot it overwrites is abandoned, and its record kept (BRIEF 5.13). */
+  /** A new run (§3.3). The run in the slot it overwrites is abandoned, and its record kept (BRIEF 5.13); a save this build refuses is set aside. */
   static newRun<G extends GameShape>(game: SessionGame<G>, setup: RunSetup, init: SessionInit<G>): Session<G> {
     const box = init.mode === "run" ? (init.runlog ?? null) : null;
     if (box !== null && init.store !== null) abandonSaved(game, init.store, box);
+    if (init.mode === "run" && init.store !== null) setAside(init.store, expectOf(game));
     const state = game.engine.newRun(setup, init.profile);
     const profile = init.mode === "run" ? game.engine.profiles.started(init.profile, state) : init.profile;
     const s = new Session(game, state, { ...init, profile, rec: null, run: { difficulty: setup.difficulty, fought: false } });
@@ -112,7 +113,8 @@ export class Session<G extends GameShape> {
 
   /** A run continued from its save; a save whose record cannot be read is played on unrecorded. */
   static resume<G extends GameShape>(game: SessionGame<G>, env: Envelope<G>, init: Omit<SessionInit<G>, "mode" | "profile" | "rec" | "run">): Session<G> {
-    const s = new Session(game, env.state, { ...init, mode: "run", profile: env.profile, rec: env.rec, run: env.run ?? null });
+    // Read again by the engine: a run carried over has the profile an earlier build wrote.
+    const s = new Session(game, env.state, { ...init, mode: "run", profile: game.engine.profiles.parse(env.profile), rec: env.rec, run: env.run ?? null });
     if (env.undo !== null) s.undoStack.push(...rebuildUndo(game.engine, env.undo, env.state));
     s.won = env.won === true;
     return s;
@@ -192,15 +194,35 @@ export class Session<G extends GameShape> {
     return this.undoStack.length;
   }
 
+  /** What one undo takes back now: how many frames from the top (`Engine.undoSpan`), and the one it is named by; null with none. */
+  private undoNow(): { readonly from: number; readonly named: UndoFrame<G> } | null {
+    const n = this.undoStack.length;
+    if (n === 0) return null;
+    const span = this.engine.undoSpan?.(this.undoStack.map((f) => f.key)) ?? { steps: 1, named: n - 1 };
+    return { from: n - span.steps, named: this.undoStack[span.named]! };
+  }
+
   /** The key of the action an undo would take back now, or null. */
   undoKey(): string | null {
-    return this.undoStack.at(-1)?.key ?? null;
+    return this.undoNow()?.named.key ?? null;
+  }
+
+  /**
+   * That action's name, read on the page it was taken on, or null. Regression (2026-12-21): named on
+   * the page after it, a card played had left the hand, and UNDO's words were "Takes back play:11".
+   */
+  undoName(): string | null {
+    const now = this.undoNow();
+    return now === null ? null : this.engine.name(now.named.obs, now.named.key);
   }
 
   undo(): boolean {
-    const frame = this.undoStack.pop();
-    if (frame === undefined) return false;
-    this.recorder?.undo();
+    const now = this.undoNow();
+    if (now === null) return false;
+    const { from } = now;
+    const frame = this.undoStack[from]!;
+    for (let n = this.undoStack.length; n > from; n--) this.recorder?.undo();
+    this.undoStack.length = from;
     this.state = frame.state;
     this.commit(frame.obs);
     this.save();
@@ -377,13 +399,26 @@ function rebuildUndo<G extends GameShape>(engine: Engine<G>, undo: UndoHistory<G
   return stateHash(s) === stateHash(now) ? frames : [];
 }
 
-/** What a page expects of a save of this game. */
+/** What a page expects of a save of this game. A run it carries over from another build is one the engine can show and play. */
 export function expectOf<G extends GameShape>(game: SessionGame<G>): EnvelopeExpect {
+  const { engine } = game;
   return {
     game: game.ns,
-    schema: game.engine.schema,
-    contentHash: (variant) => game.engine.contentHash(variant),
-    ...(game.engine.migrateSave ? { migrateSave: game.engine.migrateSave } : {}),
+    schema: engine.schema,
+    contentHash: (variant) => engine.contentHash(variant),
+    ...(engine.migrateSave === undefined
+      ? {}
+      : {
+          migrateSave: (saved, previous, current) => {
+            try {
+              const state = engine.migrateSave!(saved, previous, current);
+              if (state !== null) engine.legal(engine.observe(state));
+              return state;
+            } catch {
+              return null;
+            }
+          },
+        }),
   };
 }
 

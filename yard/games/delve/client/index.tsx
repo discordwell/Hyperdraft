@@ -24,8 +24,9 @@ import { glyphs } from "./glyphs.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
+import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
-import { views } from "./views.tsx";
+import { runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
@@ -73,6 +74,7 @@ export const words: GameWords = {
     // A3 r1 (LN159; the true-text judge's T1): a card that leaves says so in these words, and this is what it means.
     // A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so beside the course a card fires, not "works".
     "Leaves its block": "After the Work it is laid in, it moves beside the course. There it takes up no block, and it fires at every Work.",
+    "On loan": "Lay it, and it goes back to the King once the fight is won. The card laid after it gains a tier for good, once for each card on loan.",
     Width: "The number of blocks a card needs. There’s no energy cost.",
     Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
@@ -92,7 +94,7 @@ export const words: GameWords = {
     seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does while the seam holds ore, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. A fire after the seam is dug out does what the card does, so a second fire is never lost. Digging makes noise.`,
     ore: "Spend ore at the forge between fights to upgrade cards.",
     // A3 r1 (LN159): "Noise 1." on a card is this keyword's form (the true-text judge's T1).
-    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it fires. Fill the meter and another enemy arrives in one or two turns.",
+    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it fires. Each 3 noise stirs what sleeps in the rock by the seam, or wakes it.",
     // A3 r1 (LN159): the meadow's dark and its shy are said here, where every light's words show "lit", since a light's
     // face says only that it lights (course/words.ts; ask T7-lamp-words's condition kept).
     // A4 r2 integrator (2026-12-19, LN376, LN443; ask A3-keyword-words (4)): what the meadow's dark does to a foe in it
@@ -140,4 +142,10 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
+  // player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click took one unread.
+  settleMs: 500,
+  runSaid,
+  // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
+  cover: { scene: Descent },
 });

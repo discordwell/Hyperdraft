@@ -5,24 +5,31 @@
 // operation with a `target` does nothing once its enemy is gone (rule 70).
 // Text: the module's words for it ("rimes 1 block", "put up 3 bars"): a card's in the player's voice, an enemy's in its.
 
+import type { EnemyUid } from "../ids.ts";
 import type { Game, OpModule } from "../rules.ts";
-import { mechCardOp, mechCardOpText, mechEnemyOp, mechEnemyOpText, modulesOf } from "../mechanic.ts";
+import type { EffectSource } from "../state.ts";
+import { mechCardOp, mechCardOpText, mechEnemyOp, mechEnemyOpText, mechOwnOp, mechOwnOpText, modulesOf } from "../mechanic.ts";
 import { evalAmount, selectEnemies } from "../engine/interpreter.ts";
 import { quantity, voiceOf } from "../text/grammar.ts";
 
 export const mech: OpModule<"mech"> = {
   execute(op, ctx, es) {
     const n = evalAmount(es, op.n, ctx);
+    if (mechOwnOp(es, op, n, ctx)) return;
     if (ctx.source.src !== "card") return mechEnemyOp(es, op, n, ctx.source.src === "enemy" ? ctx.source.enemy : null);
     const target = selectEnemies(es, { sel: "chosen" }, ctx)[0] ?? null;
     if (op.target !== undefined && target === null) return;
-    mechCardOp(es, op, n, { card: ctx.source.card, target });
+    mechCardOp(es, op, n, { card: ctx.source.card, target, ...(ctx.how === undefined ? {} : { how: ctx.how }) });
   },
   text(op, tc) {
-    if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpText(tc.game, op);
+    const own = mechOwnOpText(tc.game, op);
+    if (own !== null) return own;
+    if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpText(tc.game, op, tc.combat === null ? undefined : { es: tc.combat.es, by: foeOf(tc.combat.ctx.source) });
     return mechCardOpText(tc.game, op, (noun) => quantity(tc, op.n, noun), tc.relics ?? tc.combat?.es.run.relics);
   },
 };
+
+const foeOf = (source: EffectSource): EnemyUid | null => (source.src === "enemy" ? source.enemy : null);
 
 /** Whether the module a mech operation names takes a card's operation (`cardOp`). */
 const takesCards = (game: Game, id: string): boolean => modulesOf(game).some((m) => m.id === id && m.cardOp !== undefined);

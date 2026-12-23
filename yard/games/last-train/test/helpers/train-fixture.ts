@@ -100,11 +100,8 @@ const RELICS: readonly RelicDef[] = FITTING_KEYS.map((k) => ({ id: fitting(k), n
 
 // ---- the game ------------------------------------------------------------------------------------------------------
 
-/**
- * The pack's numbers, but no Pick-up as a fight closes: an example reads the close it names, and the Pick-ups are
- * promise 22's own example (runstate.test.ts, on `withTuning`).
- */
-const tuning: TrainGameTuning = { ...base.tuning, topTier: 1, starterTier: 0, mech: { train: { ...TRAIN_TUNING, pickUps: [] }, ash: ASH_TUNING } };
+/** The pack's numbers. */
+const tuning: TrainGameTuning = { ...base.tuning, topTier: 1, starterTier: 0, mech: { train: TRAIN_TUNING, ash: ASH_TUNING } };
 
 const content: Content = {
   ...base,

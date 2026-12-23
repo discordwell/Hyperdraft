@@ -32,10 +32,10 @@ export const BENCH: readonly KindKey[] = ["cairn", "wall", "lamp"];
  */
 export const MAP: MapRules = {
   kinds: {
-    // A plain fight of the act.
+    // A plain fight of the act, which pays ore beyond what is dug in it (core MapStopView `modules`; course/forge.ts `plainPay`).
     hollow: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 5 },
     // The harder way (LN45 (3), LN46): an elite fight, which says what it pays before it is chosen (core MapStopView
-    // `says` and `modules`: the chassis's pay and the ore the course pays a harder fight).
+    // `says`: its gold and its keepsake).
     vein: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 2 },
     // Up to the house. The bunk: a night there is spent one way (2026-12-22; mechanics/course/bunk.ts): asleep, which mends
     // health, or up with Keld for a raise, or with a card on the fire. The run carries no food (A4: ask A4-bread, the owner's).
@@ -62,6 +62,9 @@ export const MAP: MapRules = {
     from: { vein: 2, bunk: 2, bench: 1, door: 1 },
     notTwice: ["vein", "bunk", "bench", "door"],
   },
+  // No fight comes right after one with the same foes, nor stands beside one. Not "foe": then Act 3, whose rooms nearly all
+  // hold the King's miners, shows one of its rooms on every map, and four rooms of Act 2 come a third as often (2026-12-23).
+  apart: true,
   // Each act's harder fights stand on its map at least once, and at most twice.
   counts: { vein: { least: 1, most: 2 } },
   // A4 (2026-12-18): a piece of an act's story stands no higher than its own row (act1/index.ts, act3/fights.ts): one
@@ -72,5 +75,7 @@ export const MAP: MapRules = {
   // ledger's B5.21-one-way-board and LN379: "One way on is fine. Look at the Slay the Spire maps"). The map is shown
   // before the boss, the boss its one stop. The cold open, the middle fight and the bunk are still gone to at once; the
   // bunk waits there on its own choice (2026-12-22), at full health too, so no bunk is passed unseen.
-  waits: ["last"],
+  // 2026-12-22: a raise at the forge on the map ends on the map ("The free raise on the map starts the next fight by
+  // itself. It should end on the map."), its one way on waiting for the press.
+  waits: ["last", "acted"],
 };

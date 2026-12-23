@@ -42,7 +42,8 @@ describe("the sim's players on the probe pack", () => {
     it(`${bot} finishes each of the pack's fights with the starter, and wins Act 1's first fights`, () => {
       const won: string[] = [];
       for (const f of FIGHT_KEYS) {
-        const player = makeBot(game, { bot });
+        // The search looks a little way and guesses at no draw: what is read is that a fight ends, not how well it is played.
+        const player = makeBot(game, { bot, t2: { maxNodes: 40, chanceSamples: 0 } });
         player.reset();
         let s = start(f);
         for (let i = 0; s.screen.screen === "encounter"; i++) {
@@ -65,6 +66,34 @@ describe("the sim's players on the probe pack", () => {
         if (result === "victory") won.push(f);
       }
       if (bot === "t2") expect(won).toEqual(expect.arrayContaining(["a1-first-boots", "a1-first-shrine", "a1-first-bell"]));
+    });
+});
+
+// Velvet stood at 1 for ever before a player who only covered up (test/park.test.ts), and this file never finished.
+describe("no boss fight goes on for ever", () => {
+  /** The starter through a boss, by one who plays each Brace and nothing else, and lands on anyone but the boss while others stand. */
+  function stalled(f: string, difficulty: "regular" | "hard"): number {
+    const deck = STARTER.map((k) => ({ card: card(k), upgraded: false, tier: 0 }));
+    let s = encounterState(game, { caseId: fight(f), difficulty, soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, DEV[0]!);
+    let turn = 0;
+    while (s.screen.screen === "encounter" && turn <= 60) {
+      turn = read(game, s).enc.turn;
+      const legal = legalActions(game, s);
+      const es = read(game, s);
+      const boss = es.enc.enemies.find((e) => game.content.enemies[e.enemy]!.role === "boss")?.uid as number | undefined;
+      const others = es.enc.enemies.filter((e) => (e.uid as number) !== boss).map((e) => `endTurn:land:${e.uid}`);
+      const brace = legal.find((l) => l.action.t === "play" && es.run.deck[l.action.card]?.card === card("brace"));
+      const trick = others.length === 0 ? undefined : legal.find((l) => l.action.t === "play");
+      const l = brace ?? trick ?? legal.find((x) => others.includes(x.key)) ?? legal.find((x) => x.key === "endTurn:ride") ?? legal.find((x) => x.action.t === "endTurn")!;
+      const r = step(game, s, l.action);
+      if (!r.ok) throw new Error(`a legal action was refused: ${r.rejected.reason}`);
+      s = r.state;
+    }
+    return turn;
+  }
+  for (const f of FIGHT_KEYS.filter((k) => FIGHTS[k]!.tier === "boss"))
+    it(`${f}: a starter deck that only covers up and never lands on the boss is brought to an end`, () => {
+      for (const difficulty of ["regular", "hard"] as const) expect(stalled(f, difficulty), difficulty).toBeLessThan(40);
     });
 });
 

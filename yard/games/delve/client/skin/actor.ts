@@ -5,24 +5,14 @@
 // Times are the stage's (packages/shell/src/stage/driver.ts), so Fast and a skip hurry her with everything else.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import type { Plan, Spot } from "../plan.ts";
 import { moveOf, type Move } from "./acts.ts";
 import { MOTIONS, poseAt } from "./motions.ts";
 import { REST, between, headOf, type Body, type Hands } from "./wren.ts";
 
-/**
- * How far an act is, in the words the shell's own stage uses for one (the kit, 2026-12-22): `at` is 0 as it begins, 0.5 on
- * the very frame its first blow lands and its number shows (it waits there while its other blows land), and 1 home again.
- * `to`: where what it strikes next stands, from the figure's own place, in the figure's own heights. `blows.next`: 0 to 1
- * from one landing to the next.
- */
-export type Act = {
-  readonly name: string;
-  readonly began: number;
-  readonly at: number;
-  readonly to: { readonly across: number; readonly up: number; readonly tall: number } | null;
-  readonly blows: { readonly landed: number; readonly of: number; readonly next: number };
-};
+// How far an act is, is the shell's own `Act`, and means the same here, but for one thing: a card that strikes nobody is
+// at 0.5 on the frame its work is done (`Plan.lead`), where the shell runs such a move evenly.
 
 export type Foe = { readonly near: number; readonly x: number; readonly tall: number; readonly wide: number };
 
@@ -61,6 +51,8 @@ export type Running = {
   readonly mark: number;
   /** Whether she has set off home, or on to the next card's place. */
   left: "home" | "on" | null;
+  /** When it was cleared out of a foe's way, or null. */
+  cleared: number | null;
   readonly to: Act["to"];
   /** Its number in the order she has acted, for what falls differently each time. */
   readonly seed: number;
@@ -83,6 +75,10 @@ const STRIDE = { far: 24, least: 60 } as const;
 const PACE = { on: .42, home: .27 } as const;
 /** How long what an act built or threw may still be seen after its last blow. */
 export const LINGER = 1000;
+/** When what came of an act is gone: its time after the last blow, or sooner where a foe sets out at her (`cleared`). */
+export const goneAt = (r: Running): number => Math.min(r.contacts.at(-1)!+LINGER, (r.cleared ?? Infinity)+SINK);
+/** How long it takes to go. */
+export const SINK = 220;
 
 const HURT: Partial<Body> = { lean: -18, twist: -12, x: -3, y: -1, nod: -8, hx: 4, hy: 17, gx: -10, gy: 17, shut: 1, bx: -5, fx: -1, haft: 0 };
 
@@ -90,7 +86,7 @@ const HURT: Partial<Body> = { lean: -18, twist: -12, x: -3, y: -1, nod: -8, hx: 
 const IDLE_HANDS: Hands = { lead: { kind: "pick" }, off: null };
 
 /** How far from her place the working end of what she holds is as the blow lands, in cells. */
-function reachOf(m: Move): number {
+export function reachOf(m: Move): number {
   const pose = poseAt(MOTIONS[m.motion], .5);
   return m.bare ? pose.x+pose.gx : headOf(pose, m.length).x;
 }
@@ -141,12 +137,21 @@ export class Actor {
     const there = near ? contact : Math.max(t+30, contact-Math.min(70, (contact-t)*.26));
     const foe = first === null ? null : g.foe(first);
     this.played.push({
-      name, plan, move, began: t, contacts: [contact], landed: 0, was, ways: [{ t0: t, t1: there, from, to: goal }], mark, left: null,
+      name, plan, move, began: t, contacts: [contact], landed: 0, was, ways: [{ t0: t, t1: there, from, to: goal }], mark, left: null, cleared: null,
       to: foe === null ? null : { across: (foe.near-g.home)/g.tall, up: 0, tall: foe.tall/g.tall },
       seed: ++this.count,
     });
     if (plan.blows.length === 0) this.leave(this.last()!, contact);
     while (this.played.length > 10) this.played.shift();
+  }
+
+  /** She comes in from `from`, over so long, to her own place, and has done nothing yet. */
+  comes(from: number, t: number, ms: number) {
+    const move = { ...moveOf("delve_pick"), pieces: [] }, { home } = this.ground;
+    this.played.push({
+      name: "comes", plan: { spot: null, lead: 0, on: [], blows: [], digs: 0, metal: null, nth: 1, stood: false, then: null }, move,
+      began: t, contacts: [t-TAIL], landed: 0, was: REST, ways: [{ t0: t, t1: t+ms, from, to: home }], mark: home, left: "home", cleared: null, to: null, seed: ++this.count,
+    });
   }
 
   /** A blow of hers landed at `t`; the replay is due to land the next `dur` after it. */
@@ -155,7 +160,8 @@ export class Actor {
     if (r === undefined || r.landed >= r.plan.blows.length) return;
     r.contacts[r.landed++] = t;
     if (r.landed === r.plan.blows.length) {
-      this.leave(r, t);
+      // Regression (2026-12-22, seen at the Den Mother): she was over her and away as the snap came, which bit at nobody.
+      if (r.plan.answered !== true) this.leave(r, t);
       return;
     }
     r.contacts.push(t+dur);
@@ -165,7 +171,32 @@ export class Actor {
       r.ways.push({ t0: t+30, t1: t+dur-30, from: this.x(t+30), to: foe.near+(3-reachOf(r.move))*this.ground.cell });
   }
 
-  struck(t: number, hard: boolean) { if (this.busy(t)) this.hurt = { t, hard }; }
+  struck(t: number, hard: boolean) {
+    if (!this.busy(t)) return;
+    this.hurt = { t, hard };
+    this.answered(t);
+  }
+
+  /** A foe has answered her last blow at `t`: she goes on. */
+  answered(t: number) {
+    const r = this.last();
+    if (r !== undefined && r.plan.answered === true && r.left === null && r.landed >= r.plan.blows.length) this.leave(r, t);
+  }
+
+  /** Everything stands where `ground` has it now: on her way to her next card's foe, or about to set off, she goes to where that is. */
+  aim(ground: Ground, t: number) {
+    this.ground = ground;
+    const r = this.last(), n = r?.plan.then ?? null, way = r?.ways.at(-1), foe = n?.on == null ? null : ground.foe(n.on);
+    if (r?.left !== "on" || n === null || foe === null || way === undefined || moveOf(n.card, n.digs, n.sets === true).stand !== "foe") return;
+    if (Math.abs(this.goalOf(n, t)-way.to) < ground.cell) return;
+    if (t < way.t0) r.ways.pop();
+    this.onward(r, Math.max(t, way.t0));
+  }
+
+  /** A foe sets out at her at `t`: what her finished acts have left standing goes down, so that its blow is seen. */
+  clearWay(t: number) {
+    for (const r of this.played) if (r.landed >= r.plan.blows.length && t >= r.contacts.at(-1)!) r.cleared ??= t;
+  }
 
   /** The replay is over: she goes home, whatever was still to come. */
   rest(t: number) {
@@ -175,10 +206,14 @@ export class Actor {
 
   /** The way on, once the act's last blow has landed at `t`. */
   private leave(r: Running, t: number) {
-    const n = r.plan.then;
-    if (n === null) this.go(r, t+STAY.home, this.ground.home, true);
-    else this.go(r, t+STAY.on, this.place(n.card, n.spot, n.digs, n.sets === true, n.on, t).goal, false);
+    if (r.plan.then === null) this.go(r, t+STAY.home, this.ground.home, true);
+    else this.onward(r, t+STAY.on);
   }
+  /** To her next card's place, from `t0`. */
+  private onward(r: Running, t0: number) {
+    this.go(r, t0, this.goalOf(r.plan.then!, t0), false);
+  }
+  private goalOf(n: NonNullable<Plan["then"]>, t: number): number { return this.place(n.card, n.spot, n.digs, n.sets === true, n.on, t).goal; }
 
   private go(r: Running, t0: number, to: number, home: boolean) {
     const from = this.x(t0), far = Math.abs(to-from)/this.ground.cell;
@@ -197,7 +232,7 @@ export class Actor {
   /** Whether anything of hers may still move at `t`. */
   moving(t: number): boolean {
     const r = this.last();
-    return this.busy(t) || (r !== undefined && t < r.contacts.at(-1)!+LINGER);
+    return this.busy(t) || (r !== undefined && t < goneAt(r));
   }
 
   /** Where her feet are across the stage. */

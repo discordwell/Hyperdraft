@@ -4,7 +4,7 @@ import { P, random } from './palette.ts';
 
 // The eyes are the datum on all nine heads. Each head can turn independently
 // of the collar and the shoulder line.
-export function human(p: Object3D, who: string, variant = false, net = false) {
+export function human(p: Object3D, who: string, variant = false, net = false, eyesClosed = false) {
   const scuff = who === 'scuff', old = who === 'wheels', dealer = who === 'velvet';
   const skin = !dealer && !old && variant ? P.skin : P.face;
   const hair = old ? P.silver : P.hair;
@@ -21,16 +21,22 @@ export function human(p: Object3D, who: string, variant = false, net = false) {
     egg(p, skin, 6.2*s, -1.5, .25, 1, 1.97, 1);
     egg(p, P.scar, 6.6*s, -1.3, .85, .48, 1, .43);
     const eye = group(p, 2.68*s, .03, 5.73); eye.rotation.y = .34*s;
-    egg(eye, P.lip, 0, -.15, .11, 1.88, .7, .33, .12*s);
-    egg(eye, P.wax, 0, -.17, .29, 1.55, .38, .3, .13*s);
-    egg(eye, P.deep, scuff ? .45 : -.32, -.07, .47, .64, .61, .23);
-    egg(eye, P.ice, scuff ? .51 : -.06, .14, .68, .14);
-    rod(eye, P.deep, [-s*1.42, .03, .55], [s*1.45, .47, .52], .16, .22);
+    if (eyesClosed) {
+      eye.position.z-=(scuff && s>0) || (dealer && s<0) ? 1.06 : .34;
+      egg(eye,skin,0,-.08,.24,1.94,.79,.56,.1*s);
+      cord(eye,P.deep,[[-1.75*s,-.21,.55],[0,-.42,.84],[1.47*s,-.28,.75],[2.07*s,-.05,.49]],.13);
+    } else {
+      egg(eye, P.lip, 0, -.15, .11, 1.88, .7, .33, .12*s);
+      egg(eye, P.wax, 0, -.17, .29, 1.55, .38, .3, .13*s);
+      egg(eye, P.deep, scuff ? .45 : -.32, -.07, .47, .64, .61, .23);
+      egg(eye, P.ice, scuff ? .51 : -.06, .14, .68, .14);
+      rod(eye, P.deep, [-s*1.42, .03, .55], [s*1.45, .47, .52], .16, .22);
+    }
     if (dealer || scuff) {
       const arch: Pt = [s*.69, 1.36, .61];
       rod(eye, hair, [-s*1.59, 1.06, .48], arch, dealer ? .15 : .21, .17);
       rod(eye, hair, arch, [s*2.13, .96, .02], .17, .047);
-      if (dealer) {
+      if (dealer && !eyesClosed) {
         rod(eye, P.deep, [s*1.27, .33, .53], [s*2.05, .53, .33], .19, .035);
         cord(eye, P.lip, [[-s*1.32, -.61, .33], [s*.3, -.98, .46], [s*1.64, -.61, .13]], .13);
       }

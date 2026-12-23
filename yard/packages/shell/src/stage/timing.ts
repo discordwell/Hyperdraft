@@ -2,7 +2,7 @@
 // beats (timeline.ts); the stage moves the same beats inside these windows, so a heavy blow holds as long as the stage
 // takes to land it. Mapped over the shell's beat kinds, so a new kind fails to compile until it has a timing.
 
-import type { Beat, BeatKind, MotionLevel, Speed } from "../game.ts";
+import type { Beat, BeatKind, FallHow, MotionLevel, Speed } from "../game.ts";
 import { melee } from "./beats.ts";
 import { ACT_LEAD, defeatMs, windowPause } from "./weight.ts";
 
@@ -22,7 +22,7 @@ export type TimingCtx = {
    * How long a figure's going runs from its defeat beat's start until it is gone, in ms at Normal, as the stage runs it
    * (`Replayer.setGoing`): `kill` is the pause of the blow its fall lands on, or null. Absent or null with no stage.
    */
-  readonly going?: (who: string, how: "fall" | "flee", kill: number | null) => number | null;
+  readonly going?: (who: string, how: FallHow, kill: number | null) => number | null;
 };
 
 const fixed = (ms: number): Timing => ({ dur: ms, gap: ms });
@@ -32,6 +32,14 @@ export const RETURN_MS = 150;
 
 /** How long a figure's own move runs that a pose names no time for, where the figure strikes nothing in it. */
 export const MOVE_MS = 700;
+
+/** One stepping out of a way on another's body (director.ts `stepOut`): coming out into the opening, and its two blinks there. */
+export const DOORWAY = { out: 220, blinks: 420 } as const;
+/** One that will get up again goes over (`fall`) and lies there: long enough to be seen down. */
+export const GOES_DOWN = { fall: 320, lies: 300 } as const;
+
+/** One that fell getting up where it lies, ending in the stamp of its feet. */
+export const GETS_UP_MS = 640;
 
 /** A status's stamp: it slams on in 120, holds 220 and drops to the plate in 120; the next cue may start after 180. */
 export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180 } as const;
@@ -73,18 +81,28 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
     const step = melee(b.swing) && first !== undefined ? Math.max(0, c.reach(b.who, first)) : 0;
     return fixed(ACT_LEAD[b.weight] + step);
   },
-  hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : 220 + windowPause(b.amount, b.by)),
+  hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : 220 + windowPause(b.amount, b.by, b.force)),
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
   status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
-  arrive: (_b, c) => fixed(c.level === "off" ? READ_MS : 350),
-  defeat: (b, c) => fixed(c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
+  arrive: (b, c) => fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : b.out === undefined ? 350 : 350 + DOORWAY.out + DOORWAY.blinks),
+  defeat: (b, c) => fixed(b.how === "down" ? (c.level === "off" ? READ_MS : GOES_DOWN.fall + GOES_DOWN.lies) : c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
-  pose: (b, c) => (c.level === "off" ? fixed(0) : { dur: (b.after ?? 0) + Math.min(500, b.ms ?? 500), gap: (b.after ?? 0) + 140 }),
+  pose: (b, c) => {
+    if (c.level === "off") return fixed(0);
+    const from = b.after ?? 0;
+    return b.quick === true ? { dur: from + 140, gap: from } : { dur: from + Math.min(500, b.ms ?? 500), gap: from + 140 };
+  },
+  // It eases over beside whatever comes next.
+  turned: () => fixed(0),
   // Cards fly overlapping, one every 90 ms.
   card: (_b, c) => (c.level === "off" ? fixed(0) : { dur: 200, gap: 90 }),
   cut: (_b, c) => fixed(c.level === "off" ? 0 : 300),
   hold: (b) => fixed(Math.max(0, b.ms)),
+  // The game's own drawing moves with what comes next, unless the game holds for it; nothing waits for it at off.
+  scenery: (b, c) => fixed(c.level === "off" ? 0 : Math.max(0, b.ms ?? 0)),
+  own: (b) => fixed(Math.max(0, b.ms)),
+  sound: () => fixed(0),
 };
 
 /** An attacker's walk home after its last hit, at a level: none at off, where nobody stepped out. */
@@ -113,6 +131,9 @@ export function cueTiming(beats: readonly Beat[], c: TimingCtx): Timing {
 
 /** Replay speed: Fast halves every duration; Instant folds each replay at once. */
 export const speedFactor: { readonly [S in Speed]: number } = { normal: 1, fast: 0.5, instant: 0 };
+
+/** A press that ends a hold (game.ts Beat "hold" `press`) goes to this long before it is over, ms at Normal: the step out and the wind-up of the blow after it. */
+export const PRESS_LEAD_MS = 300;
 
 /** A skip's first press plays the rest at this many times speed. */
 export const SKIP_RATE = 4;

@@ -14,7 +14,7 @@
 // shown number with Exposed's half added (one rounding).
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, Op, StatusId, Statuses } from "@yard/core";
+import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, Observation, Op, StatusId, Statuses } from "@yard/core";
 import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, opsIn, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
@@ -23,11 +23,11 @@ import { instrument } from "./instrument.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
 /**
- * A few milliseconds an encounter, with room to spare, so a raised count is not cut off by the default 5 seconds. The
- * 150 take about 3.5 s alone on the doubled pool (2026-12-20; about 2 s before it), so the floor is 20 seconds: at 5
- * a loaded machine cut the test off.
+ * The project's own limit (vitest.config.ts, `game`: 60 seconds) at the least, and more for a raised count. It was 5
+ * seconds at the least, which the 150 encounters fill on a slower machine: 5.2 to 6.0 seconds alone on an eight-thread
+ * rented one (2026-12-19), so the test failed two runs in three there with nothing wrong, and held a stage's end.
  */
-const TIMEOUT = Math.max(20_000, ENCOUNTERS * 40);
+const TIMEOUT = Math.max(600_000, ENCOUNTERS * 400);
 const inst = instrument(noir);
 const game = inst.game;
 
@@ -56,7 +56,7 @@ function* states(seedBase: number): Generator<{ state: GameState; seed: number; 
 type Expect =
   // `listed`: the hits as they land, one number each (a trigger between two hits changed them), not one number every hit lands as (rule 65).
   | { readonly kind: "hit"; readonly ns: readonly number[]; readonly all: boolean; readonly listed: boolean }
-  | { readonly kind: "block" | "energy" | "draw" | "scry" | "fill" | "fillOptional" | "drunk" | "drunkTo" | "spendLimit" | "meter"; readonly n: number }
+  | { readonly kind: "block" | "heal" | "energy" | "draw" | "scry" | "fill" | "fillOptional" | "drunk" | "drunkTo" | "spendLimit" | "meter"; readonly n: number }
   // Rules 167, 170 (2026-12-04): an Attack card marked to miss reads "Miss." where its damage would be and deals nothing.
   | { readonly kind: "miss"; readonly n: 0 }
   | { readonly kind: "status"; readonly status: StatusId; readonly n: number; readonly on: "target" | "all" | "you" };
@@ -65,29 +65,48 @@ const STATUS: Record<string, StatusId> = { Grit: "grit", Exposed: "exposed", Sha
 
 /** What one sentence of a card's text promises, or "none" for a sentence with no number to check, or null for one this test does not read. */
 function promises(sentence: string): Expect[] | "none" | null {
-  const s = sentence.replace(/ (instead|again)\.$/, ".");
+  // A counted number's rule stands beside it in brackets; the number is what the play is held to.
+  const s = sentence.replace(/ (instead|again)\.$/, ".").replace(/ \([^()]*(?:equal to|for each)[^()]*\)/g, "");
   let m: RegExpExecArray | null;
-  if ((m = /^Deal (\d+) damage( to all enemies)?( twice| (\d+) times)?\.$/.exec(s))) {
-    const times = m[3] === " twice" ? 2 : m[4] !== undefined ? Number(m[4]) : 1;
-    return [{ kind: "hit", ns: Array<number>(times).fill(Number(m[1])), all: m[2] !== undefined, listed: false }];
-  }
+  // Rounds of hits as they land: "Deal 4 damage 5 times, then 3 twice"; a round against several is one number for each of them.
   const list = String.raw`\d+(?:, \d+)*(?: and \d+)?`;
-  if ((m = new RegExp(String.raw`^Deal (${list}) damage( to all enemies)?((?:, then ${list})*)\.$`).exec(s))) {
-    return [{ kind: "hit", ns: `${m[1]}${m[3]}`.split(/, then |, | and /).map(Number), all: m[2] !== undefined, listed: true }];
+  const times = String.raw`(?:,? (?:twice|\d+ times)(?: more)?)?`;
+  if ((m = new RegExp(String.raw`^Deal (${list}) damage( to all enemies)?(${times}(?:, then ${list}(?: damage)?${times})*)\.$`).exec(s))) {
+    const rounds = `${m[1]}${m[3]}`.split(", then ").map((r) => {
+      const [, ns, n] = new RegExp(String.raw`^(${list})(?: damage)?(?:,? (twice|\d+)(?: times)?(?: more)?)?$`).exec(r)!;
+      return Array<number[]>(n === undefined ? 1 : n === "twice" ? 2 : Number(n)).fill(ns!.split(/, | and /).map(Number)).flat();
+    });
+    return [{ kind: "hit", ns: rounds.flat(), all: m[2] !== undefined, listed: rounds.length > 1 || m[1]!.includes(" and ") }];
   }
-  if (s === "Miss.") return [{ kind: "miss", n: 0 }];
+  if (s === "Miss." || s === "Miss twice more.") return [{ kind: "miss", n: 0 }];
   // Throw Him Out's kill (2026-12-06): a splash and a Fill in one sentence.
   if ((m = /^Deal (\d+) damage( to all enemies)? and Fill (\d+)\.$/.exec(s))) {
     return [{ kind: "hit", ns: [Number(m[1])], all: m[2] !== undefined, listed: false }, { kind: "fill", n: Number(m[3]) }];
   }
   if ((m = /^Miss and Fill (\d+)\.$/.exec(s))) return [{ kind: "miss", n: 0 }, { kind: "fill", n: Number(m[1]) }];
+  // Throw Him Out, upgraded: the splash, a Fill and an energy.
+  if ((m = /^Deal (\d+) damage to all enemies, Fill (\d+) and gain (\d+) energy\.$/.exec(s))) {
+    return [{ kind: "hit", ns: [Number(m[1])], all: true, listed: false }, { kind: "fill", n: Number(m[2]) }, { kind: "energy", n: Number(m[3]) }];
+  }
+  // A clause for each thing done, in one sentence: "Deal 24 damage and Fill 2", "Draw 1 card and Fill 1", "Deal 6 damage again and apply 2 Exposed".
+  if ((m = /^((?:Deal|Draw|Gain) \d+ [^,]+?) and ((?:apply|Fill|fill) .+\.)$/.exec(s))) {
+    const first = promises(`${m[1]}.`);
+    const second = promises(`${m[2]!.charAt(0).toUpperCase()}${m[2]!.slice(1)}`);
+    return Array.isArray(first) && Array.isArray(second) ? [...first, ...second] : null;
+  }
+  if ((m = /^Gain (\d+) energy and your spend limit is (\d+) higher this turn\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "spendLimit", n: Number(m[2]) }];
+  // Sucker Punch, upgraded: both parts, that many times over.
+  if ((m = /^Apply 1 (\w+) and deal (\d+) damage, (\d+) times\.$/.exec(s)) && STATUS[m[1]!] !== undefined) {
+    return [{ kind: "status", status: STATUS[m[1]!]!, n: Number(m[3]), on: "target" }, { kind: "hit", ns: Array<number>(Number(m[3])).fill(Number(m[2])), all: false, listed: false }];
+  }
   // Two Fingers Paired (the doubled pool, 2026-12-19): an energy and a draw in one sentence.
-  if ((m = /^Gain (\d+) energy and draw (\d+) cards?\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
+  if ((m = /^Gain (\d+)(?: more)? energy and draw (\d+) cards?\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
+  if ((m = /^Heal (\d+)\.$/.exec(s))) return [{ kind: "heal", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) Block\.$/.exec(s))) return [{ kind: "block", n: Number(m[1]) }];
-  if ((m = /^Gain (\d+) energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
+  if ((m = /^Gain (\d+)(?: more)? energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
   // A status on you: Grit, and the doubled pool's Lead With Your Chin, "Gain 2 Exposed." (the engine's words for a status you put on yourself).
   if ((m = /^Gain (\d+) (Grit|Exposed|Shaken|Bleeding)\.$/.exec(s))) return [{ kind: "status", status: STATUS[m[2]!]!, n: Number(m[1]), on: "you" }];
-  if ((m = /^Draw (\d+) cards?\.$/.exec(s))) return [{ kind: "draw", n: Number(m[1]) }];
+  if ((m = /^Draw (\d+) cards?(?: that costs? nothing and stays? in your hand until you use (?:it|them))?\.$/.exec(s))) return [{ kind: "draw", n: Number(m[1]) }];
   if ((m = /^Scry (\d+)\.$/.exec(s))) return [{ kind: "scry", n: Number(m[1]) }];
   if ((m = /^Fill (\d+)\.$/.exec(s))) return [{ kind: "fill", n: Number(m[1]) }];
   if ((m = /^Fill (\d+) on the optional step\.$/.exec(s))) return [{ kind: "fillOptional", n: Number(m[1]) }];
@@ -95,15 +114,20 @@ function promises(sentence: string): Expect[] | "none" | null {
   if ((m = /^Your Drunk becomes (\d+)\.$/.exec(s))) return [{ kind: "drunkTo", n: Number(m[1]) }];
   // Big Score (the doubled pool, 2026-12-19): a raise for the encounter changes this turn's limit as one for the turn does.
   if ((m = /^Your spend limit is (\d+) (higher|lower) this (turn|encounter)\.$/.exec(s))) return [{ kind: "spendLimit", n: (m[2] === "higher" ? 1 : -1) * Number(m[1]) }];
-  if ((m = /^Take (\d+) box(es)? off the rival's meter\.$/.exec(s))) return [{ kind: "meter", n: Number(m[1]) }];
+  if ((m = /^Take (\d+) box(es)? off (?:the rival's meter|it)\.$/.exec(s))) return [{ kind: "meter", n: Number(m[1]) }];
   if ((m = /^Apply (.+?)( to all enemies)?\.$/.exec(s)) && !/equal to|for each/.test(s)) {
     const on = m[2] === undefined ? "target" : "all";
     const parts = m[1]!.split(/, | and /).map((p) => /^(\d+) (\w+)$/.exec(p));
     if (parts.some((p) => p === null || STATUS[p[2]!] === undefined)) return null;
     return parts.map((p) => ({ kind: "status", status: STATUS[p![2]!]!, n: Number(p![1]), on }));
   }
+  // "Make it Hesitate and deal 24 damage": the number is the second half's.
+  if ((m = /^Make (?:.+? Hesitate|it flee)(?:(?: and|,) (.+))?\.$/.exec(s))) return m[1] === undefined ? "none" : promises(`${m[1].charAt(0).toUpperCase()}${m[1].slice(1)}.`);
+  // What a card does if you still hold it, and that it will not keep: read as Incoming, below. What it puts on a page you owe on.
+  if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
+  if (/^Owe \d+\.$|^The others swing at him, not at you\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
-  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Change |^The next card|^Next turn|^Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each /.test(s)) return "none";
+  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands /.test(s)) return "none";
   return null;
 }
 
@@ -127,7 +151,10 @@ function promisesOf(card: HandCardView): { expects: Expect[]; unchecked: Set<str
     const p = promises(body.charAt(0).toUpperCase() + body.slice(1));
     // "Double your Grit." and "Double the target's Bleeding." (2026-12-06): a rule, so the card's status numbers are not
     // all shown and its statuses go unchecked.
-    if (/^Double /.test(body)) unchecked.add("status");
+    // Rumor Mill puts the same statuses on others too, so what lands is more than what it applies to the target.
+    if (/^Double |^Put the target's /.test(body)) unchecked.add("status");
+    // How many it takes to show the symbols is not known, so the card's draws are not all shown.
+    if (/^Draw (?:cards )?until /.test(body)) unchecked.add("draw");
     if (p === null) {
       unread.push(sentence);
       continue;
@@ -188,10 +215,14 @@ function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: 
   return { events, started, after: s };
 }
 
-function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: Rand): string[] {
+function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, state: GameState, r: Rand): string[] {
   if (play.action.t !== "play") return [];
+  // Double Shift said that this card happens twice; the card says what it does once.
+  if (state.screen.screen === "encounter" && state.screen.enc.turnState.nextPlayTwice === true) return [];
   const target = play.action.target;
-  const { expects, unchecked } = promisesOf(card);
+  // Aimed at him, the card reads what it does to him where that is not its text (core `HandCardView.against`).
+  const said = card.against?.find((a) => a.target === target)?.text ?? card.text;
+  const { expects, unchecked } = promisesOf({ ...card, text: said });
   const { events, started, after } = playTagged(state, card.uid, target, r);
   const def = game.content.cards[card.card]!;
   const printed = new Set<Op>(def.type === "junk" ? [] : opsIn((card.upgraded ? def.upgraded : def.base).effect));
@@ -200,7 +231,7 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
   // The card's own events: its operations', and those outside any operation (its start, its end, a choice answered).
   const mine = events.filter((t) => t.by === null || (t.by.src === "card" && t.by.card === card.uid));
   const bad: string[] = [];
-  const say = (what: string) => bad.push(`${card.name}${card.upgraded ? "+" : ""} "${card.text}" (paired ${card.paired}, target ${target ?? "-"}): ${what}`);
+  const say = (what: string) => bad.push(`${card.name}${card.upgraded ? "+" : ""} "${said}" (paired ${card.paired}, target ${target ?? "-"}): ${what}`);
   const of = <K extends GameEvent["e"]>(e: K) => mine.filter((t): t is Tagged & { e: Extract<GameEvent, { e: K }> } => t.e.e === e);
   const kinds = new Set(expects.map((x) => x.kind));
   for (const kind of kinds) {
@@ -209,21 +240,32 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
     const total = want.reduce((n, x) => n + (x.kind === "hit" ? 0 : x.n), 0);
     switch (kind) {
       case "hit": {
-        const shows = (n: number, t: Tagged & { e: { amount: number } }, listed: boolean) => (listed ? t.e.amount === n : lands(n, t.e.amount, t.at?.you ?? noStatuses(), t.at?.target ?? noStatuses()));
         const hits = of("hit").filter((t) => t.e.target.unit === "enemy");
         const aimed = want.flatMap((x) => (x.kind === "hit" && !x.all ? x.ns.map((n) => ({ n, listed: x.listed })) : []));
-        const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && t.e.target.uid === target);
+        // A hit on a man with somebody in front of him lands on that one, as his plate says (EnemyView `coveredBy`), until the card itself Shakes him.
+        const front = seen.screen.view === "encounter" ? seen.screen.enemies.find((e) => e.uid === target)?.coveredBy : undefined;
+        // Its number then meets that one's statuses.
+        const met = (t: Tagged & { e: Extract<GameEvent, { e: "hit" }> }): Statuses | null | undefined =>
+          front != null && t.e.target.unit === "enemy" && t.e.target.uid === front && seen.screen.view === "encounter" ? seen.screen.enemies.find((e) => e.uid === front)?.statuses : t.at?.target;
+        const shows = (n: number, t: Tagged & { e: Extract<GameEvent, { e: "hit" }> }, listed: boolean) => (listed ? t.e.amount === n : lands(n, t.e.amount, t.at?.you ?? noStatuses(), met(t) ?? noStatuses()));
+        const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && (t.e.target.uid === target || t.e.target.uid === front));
         // The target may fall to anything on the way, a trigger included (Con Artist on Sucker Punch's own Exposed).
-        const fell = events.some((t) => t.e.e === "defeated" && t.e.enemy === target);
+        const fell = events.some((t) => t.e.e === "defeated" && (t.e.enemy === target || t.e.enemy === front));
         if (onTarget.length !== aimed.length && !(fell && onTarget.length < aimed.length)) say(`${onTarget.length} hits on the target, shown ${aimed.length}`);
         onTarget.forEach((t, i) => {
           const a = aimed[i];
           if (a !== undefined && !shows(a.n, t, a.listed)) say(`hit ${i + 1} landed ${t.e.amount}, shown ${a.n}`);
         });
-        const spread = want.find((x) => x.kind === "hit" && x.all);
-        if (spread?.kind === "hit") {
-          if (spread.listed && hits.length !== spread.ns.length) say(`${hits.length} hits on all enemies, shown ${spread.ns.length}`);
-          hits.forEach((t, i) => {
+        // Each part that hits everybody by its own hits, in the order the card says them: the second may land otherwise
+        // than the first (Knock Heads, Paired, on Soldier Dace).
+        const spreads = want.flatMap((x) => (x.kind === "hit" && x.all ? [x] : []));
+        const unlisted = spreads.filter((x) => !x.listed).length;
+        const free = hits.length - spreads.reduce((n, x) => n + (x.listed ? x.ns.length : 0), 0);
+        if (spreads.length > 0 && (unlisted === 0 ? free !== 0 : free < 0)) say(`${hits.length} hits on all enemies, shown ${hits.length - free}`);
+        let at = 0;
+        for (const spread of spreads) {
+          const its = hits.slice(at, (at += spread.listed ? spread.ns.length : Math.ceil(Math.max(0, free) / unlisted)));
+          its.forEach((t, i) => {
             const n = spread.listed ? spread.ns[i] : spread.ns[0];
             if (n !== undefined && !shows(n, t, spread.listed)) say(`a hit on all enemies landed ${t.e.amount}, shown ${n}`);
           });
@@ -233,6 +275,12 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
       case "block": {
         const got = of("block").filter((t) => t.e.unit.unit === "player" && t.e.delta > 0).reduce((n, t) => n + t.e.delta, 0);
         if (got !== total) say(`gained ${got} Block, shown ${total}`);
+        break;
+      }
+      case "heal": {
+        const got = of("hp").filter((t) => t.e.unit.unit === "player" && t.e.delta > 0).reduce((n, t) => n + t.e.delta, 0);
+        // It stops at your full health.
+        if (got !== total && !(got < total && after.run.hp === after.run.maxHp)) say(`healed ${got}, shown ${total}`);
         break;
       }
       case "energy": {
@@ -265,7 +313,7 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
         // Rule 28: a wild no open step takes is held for a later one, and symbols held before are placed as a beat the
         // Fill opens; the held count's change keeps the Fill's own wilds apart from them.
         const placed =
-          of("placed").filter((t) => !t.e.optional).reduce((n, t) => n + t.e.n, 0) + of("symbolsLost").reduce((n, t) => n + t.e.n, 0) + of("held").reduce((n, t) => n + t.e.added, 0);
+          of("placed").filter((t) => t.op !== null && !t.e.optional).reduce((n, t) => n + t.e.n, 0) + of("symbolsLost").reduce((n, t) => n + t.e.n, 0) + of("held").reduce((n, t) => n + t.e.added, 0);
         if (placed !== total) say(`placed ${placed}, shown Fill ${total}`);
         break;
       }
@@ -344,7 +392,7 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
   const of = (op: string) => by.filter((t) => t.op?.op === op);
   const sum = (ns: readonly number[]) => ns.reduce((a, b) => a + b, 0);
   const shownHits = parts.flatMap((p) => (p.part === "hit" ? Array<number>(p.hits).fill(p.perHit) : []));
-  const landedHits = by.filter((t) => t.e.e === "hit" && t.e.target.unit === "player" && (t.op?.op === "attack" || t.op?.op === "damage")).map((t) => (t.e as Extract<GameEvent, { e: "hit" }>).amount);
+  const landedHits = by.filter((t) => t.e.e === "hit" && t.e.target.unit === "player" && (t.op?.op === "attack" || t.op?.op === "damage" || t.op?.op === "playsYours")).map((t) => (t.e as Extract<GameEvent, { e: "hit" }>).amount);
   say("hits", shownHits, landedHits);
   // Rule 47's "by then": your Exposed as each hit's operation started.
   for (const p of parts) if (p.part === "hit") for (const b of p.byThen) if (b.on === "you") {
@@ -352,8 +400,10 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
     if (at !== undefined && at !== null && at.you[b.status] !== b.stacks) bad.push(`${who} showed your ${b.status} ${b.stacks} by then, and it was ${at.you[b.status]}`);
   }
   // Block to itself, and Block to another: the enemy on its left, or the one it names (the Divers' Mayor Hale, 4d item 5).
-  const blocks = (to: "self" | "other") => sum(of("gainBlock").flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.delta > 0 && (t.e.unit.uid === self) === (to === "self") ? [t.e.delta] : [])));
-  for (const to of ["self", "other"] as const) say(`Block to ${to}`, sum(parts.flatMap((p) => (p.part === "block" && (p.to === "self") === (to === "self") ? [p.amount] : []))), blocks(to));
+  const blocks = (to: "self" | "other") => sum([...of("gainBlock"), ...of("playsYours")].flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.delta > 0 && (t.e.unit.uid === self) === (to === "self") ? [t.e.delta] : [])));
+  // Block to all of them is what each gets, the one acting among them (Arne Skog's Stacks the Ice).
+  const others = new Set(of("gainBlock").flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.unit.uid !== self ? [t.e.unit.uid] : []))).size;
+  for (const to of ["self", "other"] as const) say(`Block to ${to}`, sum(parts.flatMap((p) => (p.part !== "block" ? [] : p.to === "all" ? [p.amount * (to === "self" ? 1 : others)] : (p.to === "self") === (to === "self") ? [p.amount] : []))), blocks(to));
   for (const on of ["you", "self"] as const) for (const status of ["grit", "exposed", "shaken", "bleeding"] as const) {
     // "Every enemy" includes the one acting (Act 2's Picket Captain's Rally, the first such intent the content's cases hold).
     const shown = sum(parts.flatMap((p) => (p.part === "status" && (p.on === on || (on === "self" && self !== null && p.on === "enemies")) && p.status === status ? [p.stacks] : [])));
@@ -384,7 +434,11 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
   const where = `${v.case.id} turn ${v.turn}`;
   const isHit = (t: Tagged): t is Tagged & { e: Extract<GameEvent, { e: "hit" }> } => t.e.e === "hit" && t.e.target.unit === "player";
   const acting = events.filter((t) => t.by !== null && (t.by.src === "enemy" || t.by.src === "scene"));
-  const hits = acting.filter(isHit);
+  // What goes off in your hand as the turn ends comes before anybody acts (core engine/held.ts).
+  const fromHand = events.filter((t) => t.by?.src === "card").filter(isHit);
+  const shownInHand = (v.incoming.fromHand ?? []).map((x) => [x.card as number, x.total]);
+  if (JSON.stringify(shownInHand) !== JSON.stringify(fromHand.map((t) => [t.by?.src === "card" ? (t.by.card as number) : 0, t.e.amount]))) bad.push(`${where}: from your hand ${JSON.stringify(shownInHand)}, landed ${fromHand.map((t) => t.e.amount).join("+")}`);
+  const hits = [...fromHand, ...acting.filter(isHit)];
   const total = hits.reduce((n, t) => n + t.e.amount, 0);
   const past = hits.reduce((n, t) => n + t.e.amount - t.e.absorbed, 0);
   if (!(v.intentsHidden && v.enemies.length > 0)) {
@@ -405,11 +459,14 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
     }
     bad.push(...intentLanded(`${where}: ${e.name} ${e.uid}`, e.intent, by, e.uid));
   }
-  bad.push(...intentLanded(`${where}: the Scene`, v.scene.intent, acting.filter((t) => t.by?.src === "scene"), null));
+  // Under Smoked Glasses the Scene's move is what is known: a foe whose hidden move got it felled (a Habit hits back)
+  // changes the board the Scene then acts on.
+  const felledUnseen = v.intentsHidden && acting.some((t) => t.by?.src === "enemy") && events.some((t) => t.e.e === "defeated");
+  if (!felledUnseen) bad.push(...intentLanded(`${where}: the Scene`, v.scene.intent, acting.filter((t) => t.by?.src === "scene"), null));
   // Rule 154 by source: each actor's hits, and what of them got past your Block.
   if (!(v.intentsHidden && v.enemies.length > 0)) {
     const landed = new Map<number | null, { total: number; afterBlock: number }>();
-    for (const t of hits) {
+    for (const t of acting.filter(isHit)) {
       const who = t.by?.src === "enemy" ? (t.by.enemy as number) : null;
       const x = landed.get(who) ?? { total: 0, afterBlock: 0 };
       landed.set(who, { total: x.total + t.e.amount, afterBlock: x.afterBlock + t.e.amount - t.e.absorbed });
@@ -420,6 +477,9 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
   }
   return { checked: true, bad };
 }
+
+/** What a fight's own rule, printed over it, takes from a card: Ten Cards draws and looks at nothing, and on the way home your Block covers Tuesday. */
+const FIGHT_TAKES: Readonly<Record<string, RegExp>> = { ten_cards: /: (?:drew|revealed) 0, /, walk_tuesday_home: /: gained 0 Block, / };
 
 describe("the screen tells the truth over random encounters", () => {
   it("every number in a playable hand card's text is what playing it does", () => {
@@ -435,7 +495,9 @@ describe("the screen tells the truth over random encounters", () => {
         const uid = l.action.card;
         const card = hand.find((h) => h.uid === uid)!;
         for (const u of promisesOf(card).unread) unread.set(u.replace(/\d+/g, "N"), (unread.get(u.replace(/\d+/g, "N")) ?? 0) + 1);
-        bad.push(...checkPlay(card, l, state, r).map((b) => `seed ${seed} turn ${v.screen.view === "encounter" ? v.screen.turn : 0}: ${b}`));
+        const at: string = v.screen.case.id;
+        const where = `seed ${seed}, ${at} turn ${v.screen.turn}`;
+        bad.push(...checkPlay(v, card, l, state, r).filter((b) => FIGHT_TAKES[at]?.test(b) !== true).map((b) => `${where}: ${b}`));
         plays++;
       }
     }

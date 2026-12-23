@@ -20,7 +20,10 @@ import { lineOf } from "../mechanics/state.ts";
 import type { Bar, CaseLine, FoeLine, LineState } from "../mechanics/types.ts";
 import { LINE, emptyBar } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
-import { failsAsExample, fixture, foesOn, handUid, plantHand, withLine } from "./helpers/fixture.ts";
+import { NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, plantHand, withLine, withTuning } from "./helpers/fixture.ts";
+
+// The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
+const fixture = withTuning(NO_ADDS, packFixture);
 
 // ---- the game: this file's foes and fights on the fixture ------------------------------------------------------------
 
@@ -251,11 +254,11 @@ describe("the example fight", () => {
     // "Ride on: you take 11 and spend 1 Grip. Dead Hang: 4 more hanging, 6 in all."
     const rode = endTurn(G, t2, "ride");
     expect([hpOf(t2) - hpOf(rode.state), lineIn(G, rode.state).grip, lineIn(G, rode.state).held]).toEqual([15 - 4, 4, t.closing.first * 3]);
-    // "Land: 26, signature line a fifth more: 31. The sergeant stands at 39. The 2 hanging lands on you."
+    // "Land: 26. The sergeant stands at 44. The 2 hanging lands on you."
     const [sergeant] = foesOn(G, t2) as [number];
-    expect(landingOf(read(G, t2), lineIn(G, t2), sergeant).deals).toBe(31);
+    expect(landingOf(read(G, t2), lineIn(G, t2), sergeant).deals).toBe(26);
     const landed = endTurn(G, t2, `land:${sergeant}`);
-    expect(read(G, landed.state).enc.enemies.find((e) => e.uid === sergeant)!.hp).toBe(39);
+    expect(read(G, landed.state).enc.enemies.find((e) => e.uid === sergeant)!.hp).toBe(44);
     expect(evs(landed.events, "heldLanded")).toEqual([t.closing.first]);
   });
 });

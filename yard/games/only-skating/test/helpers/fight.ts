@@ -3,10 +3,11 @@
 // key; the modules' states. Every unit's tests use these over `test/helpers/fixture.ts`'s small game until the pack
 // lands, and over the pack's `game` after. Shared: nobody edits it but the integrator.
 
-import type { EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
+import type { ActNo, EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { caseLineOf } from "../../mechanics/line/data.ts";
 import type { DebtRun, DebtState, LineState } from "../../mechanics/types.ts";
-import { DEBT, LINE } from "../../mechanics/types.ts";
+import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 
 export type FightOpts = {
   readonly seed?: number;
@@ -18,10 +19,11 @@ export type FightOpts = {
   readonly gold?: number;
   /** The debt's run state as the run's stops left it (blessings taken, debts owed). */
   readonly debt?: (r: DebtRun, run: RunState) => DebtRun;
+  readonly difficulty?: "regular" | "hard";
   /** Played as the run's act this fight is in (a Bailiff's size, the weighing). */
-  readonly act?: 1 | 2 | 3;
-  // The T4 architect, round 4: a fight of the Last Park (act 4) is fought as the third act's run until core has a fourth
-  // (ask T2-fourth-act); its rules read the case, not the run's act.
+  readonly act?: ActNo;
+  /** The Last Park with its crowd still waiting for her call; else it has had one for flips. */
+  readonly asks?: true;
 };
 
 /** A fresh fight of `game`: its case by key, the deck by card key, as the sim's encounter setup builds one. */
@@ -29,7 +31,7 @@ export function fightOf(game: Game, key: string, deck: readonly string[], opts: 
   const fixed = new Set(opts.fixed ?? []);
   const run = initialRun(game, {
     seed: seed(opts.seed ?? 1),
-    difficulty: "regular",
+    difficulty: opts.difficulty ?? "regular",
     forced: {},
     deck: deck.map((k, i) => ({ card: cardId(k), upgraded: fixed.has(i), tier: fixed.has(i) ? 1 : 0 })),
     hp: opts.hp ?? game.content.economy.maxHp,
@@ -43,6 +45,8 @@ export function fightOf(game: Game, key: string, deck: readonly string[], opts: 
   const sim = { game, state, log: createLog(false) };
   startEncounter(sim, { caseId: caseId(key), soured: false, street: null });
   if (state.screen.screen === "encounter" && state.screen.enc.outcome !== null) finishEncounter(encSim(sim));
+  const line = state.screen.screen === "encounter" ? (state.screen.enc.mech?.[LINE] as unknown as LineState | undefined) : undefined;
+  if (opts.asks !== true && line !== undefined && caseLineOf(game, caseId(key))?.park === true) line.called = "flip";
   return state;
 }
 
@@ -60,7 +64,7 @@ export const read = (game: Game, s: GameState): EncSim => encSim({ game, state: 
 /** The line's and the debt's states in the state's fight, and the debt's run state. */
 export const lineIn = (game: Game, s: GameState): LineState => read(game, s).enc.mech![LINE] as unknown as LineState;
 export const debtIn = (game: Game, s: GameState): DebtState => read(game, s).enc.mech![DEBT] as unknown as DebtState;
-export const debtRunIn = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [], receipts: [] };
+export const debtRunIn = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [] };
 
 /** A copy of the state with its fight changed (a planted state). */
 export function edit(game: Game, s: GameState, change: (es: EncSim) => void): GameState {
@@ -98,4 +102,13 @@ export function flat(entries: readonly LogEntry[]): GameEvent[] {
 /** The modules' events of a step, in order, as `{ by, ev, n }`. */
 export function mechEvents(events: readonly EventBlock[]): { readonly by: string; readonly ev: string; readonly n: number }[] {
   return flat(events as unknown as LogEntry[]).flatMap((e) => (e.e === "mech" ? [{ by: e.by, ev: e.ev, n: e.n }] : []));
+}
+
+/** What each hit of the Bailiffs on her side was for, in order: a hit follows its Bailiff's `helps`. */
+export function yoursDealt(events: readonly GameEvent[]): number[] {
+  return events.flatMap((e, i) => {
+    if (e.e !== "mech" || e.by !== DEBT || e.ev !== DEBT_EV.helps) return [];
+    const hit = events.slice(i + 1).find((x) => x.e === "hit");
+    return hit?.e === "hit" ? [hit.amount] : [];
+  });
 }

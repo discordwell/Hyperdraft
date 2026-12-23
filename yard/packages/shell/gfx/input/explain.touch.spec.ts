@@ -10,7 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Finger, Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, handOfTabs, hold, opened, revision, tap } from "./finger.ts";
+import { ACT_MS, fightWhere, finger, handOfTabs, hold, opened, pressable, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -30,7 +30,9 @@ async function rewardPage(page: Page): Promise<boolean> {
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
     await page.evaluate(() => (window as unknown as Win).__yard.settled());
-    if ((await page.locator("[data-pick]").count()) > 0) return true;
+    if ((await page.locator("[data-pick]").count()) === 0) continue;
+    await pressable(page);
+    return true;
   }
   return false;
 }
@@ -108,6 +110,7 @@ const strayLines = (page: Page) =>
   });
 
 async function tapOn(page: Page, f: Finger, sel: string): Promise<void> {
+  await pressable(page);
   await tap(f, await centreOf(page, sel));
   await page.waitForTimeout(250);
 }
@@ -333,6 +336,7 @@ test.describe("a phone held landscape at 750 by 340, every card a page offers", 
     for (const save of saves) {
       await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x), save);
       await page.evaluate(() => (window as unknown as Win).__yard.settled());
+      if ((await page.locator("[data-pick]").count()) > 0) await pressable(page);
       for (let i = 0; i < (await page.locator("[data-pick]").count()); i++) {
         const card = await page.evaluate((n) => {
           const el = document.querySelectorAll<HTMLElement>("[data-pick]")[n]!;

@@ -10,22 +10,26 @@
 // of their turn cannot be known (an intent hidden, a card she has not seen), `after` is null: the copy saw the real one,
 // and the page shows none of it.
 
-import type { Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { cardLabel, createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardTextAt, createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { blessingsOf } from "../mechanics/debt/blessings.ts";
-import { armOf, debtRunOf } from "../mechanics/state.ts";
-import type { Arm, DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import { perTrick } from "../mechanics/debt/bailiff.ts";
+import { blessingDef } from "../mechanics/debt/blessings.ts";
+import { askWords } from "../mechanics/feats.ts";
+import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
+import type { DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
-import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took } from "./shape.tsx";
+import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
 import { mechOf, planHides, readEnd } from "./shape.tsx";
+import { faceOf, viewOfFace } from "./table.tsx";
 
 /** What one end's step did. */
 type Read = {
-  /** By foe, in the order the step first touched its health: what it is down, and whether it fell. */
-  readonly foes: Map<number, { down: number; falls: boolean }>;
+  /** By foe, in the order the step first touched its health: what it is down, whether it fell, and the health it got back up with. */
+  readonly foes: Map<number, { down: number; falls: boolean; healed: number; up: number }>;
   /** Her health and coin, as the step moved them (negative: taken). */
   hers: number;
   coin: number;
@@ -39,7 +43,7 @@ type Read = {
 };
 
 const foeAt = (r: Read, uid: number) => {
-  const at = r.foes.get(uid) ?? { down: 0, falls: false };
+  const at = r.foes.get(uid) ?? { down: 0, falls: false, healed: 0, up: 0 };
   r.foes.set(uid, at);
   return at;
 };
@@ -48,7 +52,13 @@ function readEvent(r: Read, e: GameEvent): void {
   switch (e.e) {
     case "hp":
       if (e.unit.unit === "player") r.hers += e.delta;
-      else foeAt(r, e.unit.uid).down -= e.delta;
+      else {
+        const f = foeAt(r, e.unit.uid);
+        f.down -= e.delta;
+        // A mend on their turn (the Wrights' Bless the Wheels), said apart from the hit (T7 r6, looker-rules 3: a landing
+        // the mend undid whole said "You take nothing" and no word of the foe's health coming back).
+        if (e.delta > 0) f.healed += e.delta;
+      }
       return;
     case "gold":
       r.coin += e.delta;
@@ -56,10 +66,14 @@ function readEvent(r: Read, e: GameEvent): void {
     case "defeated":
       if (e.how !== "fled") foeAt(r, e.enemy).falls = true;
       return;
+    case "arrived":
+      if (r.foes.get(e.enemy)?.falls === true) foeAt(r, e.enemy).up = e.hp;
+      return;
     case "mech":
       if (e.by !== LINE) return;
       if (e.ev === LINE_EV.ultimate && KINDS[e.n] !== undefined) r.ultimates.add(KINDS[e.n]!);
       else if (e.ev === LINE_EV.grip) r.grip += 1;
+      else if (e.ev === FOE_EV.torn) r.grip += e.n;
       else if (e.ev === LINE_EV.wipedOut) r.wipeOut = true;
       else if (e.ev === LINE_EV.held) r.held = e.n;
       else if (e.ev === LINE_EV.heldLanded) r.held = 0;
@@ -103,7 +117,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const done = step(g, state, l.action);
   if (!done.ok) throw new Error(`turn.tsx: the engine refused ${l.key}, which it lists as legal`);
   const r = readStep(done.events);
-  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 ? [{ uid, hp: f.down, falls: f.falls }] : []));
+  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}) }] : []));
   const known = { takes: Math.max(0, -r.hers), coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held };
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
@@ -118,6 +132,8 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     deals: land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
     letsGo: land?.letsGo ?? 0,
+    ...(land?.goesOn === true ? { goesOn: true } : {}),
+    brings: land?.brings ?? false,
     took,
     // Their turn did not come (the landing won the fight): nothing in it is hidden.
     after: !r.theirs ? known : planHides(endTurnPlan(g, state, l.action.payload)) ? null : known,
@@ -133,7 +149,6 @@ function foeName(obs: Observation, uid: number): string {
 function noRideOf(g: Game, state: GameState, obs: Observation): string | null {
   const line = mechOf(obs)?.line;
   if (line === undefined) return null;
-  if (line.marks.grabbedBy !== null) return `${foeName(obs, line.marks.grabbedBy)} has you Grabbed: land on him to get free.`;
   if (line.marks.whistled) return "You are Whistled: you can't ride on this turn.";
   return payloadsOf(g).problem(encSim({ game: g, state, log: createLog(false) }), "ride");
 }
@@ -157,15 +172,6 @@ export const turnOf: TurnOf = (state) => {
   return turnIn(g, state, observe(g, state));
 };
 
-/** A blessing's name in an arm, by debt/blessings.ts; its id where the arm's data has none. */
-function blessingName(arm: Arm, id: string): string {
-  try {
-    return blessingsOf(arm).find((b) => b.id === id)?.name ?? id;
-  } catch {
-    return id;
-  }
-}
-
 /** The places the gods' screen has: two an act across four acts (LN612). */
 const ACTS = [1, 2, 3, 4] as const;
 const PER_ACT = 2;
@@ -176,16 +182,15 @@ const PER_ACT = 2;
  * Bailiff stands between fights.
  */
 export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
-  const arm = armOf(g);
   const blessings = r?.blessings ?? [];
   const places = ACTS.flatMap((a) => {
     const taken = blessings.filter((b) => b.act === a);
     return Array.from({ length: PER_ACT }, (_, i) => {
       const b = taken[i];
-      return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingName(arm, b.id), god: b.god, awake: b.awake }, dark: b === undefined && act > a };
+      return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingDef(b.id).name, god: b.god }, dark: b === undefined && act > a };
     });
   });
-  return { arm, places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], line: null };
+  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null, asks: askWords(d.god, act, r?.seen ?? []) })), letGo: r?.letGo.length ?? 0, yours: blessings.filter((b) => r?.letGo.includes(b.debt)).map((b) => ({ id: b.debt, god: b.god, per: perTrick(g, act), hits: 0 })), seen: [...(r?.seen ?? [])], line: null };
 }
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */
@@ -207,4 +212,46 @@ export function seizedOf(state: GameState, obs: Observation): readonly Seized[] 
     const c = obs.run.deck.find((d) => (d.uid as number) === x.uid);
     return { by: x.by, card: c === undefined ? "a trick" : cardLabel(c) };
   });
+}
+
+/**
+ * Her deck as every page that shows it says it: a card the Inspector has turned into a free copy costs nothing and says
+ * so, as its stamp does in her hand. Not on the page that doubles one, for the double costs what the card prints.
+ */
+export function freeInDeck(state: GameState, obs: Observation): Observation {
+  const free = new Set(mechOf(obs)?.line.company.stamped ?? lineRunOf(state.run)?.company?.stamped ?? []);
+  if (free.size === 0) return obs;
+  const says = <P extends { readonly cost: number | null; readonly text: string }>(p: P): P => ({ ...p, cost: 0, text: `Free. ${p.text}` });
+  const said = <C extends CardFaceView & { readonly uid: number }>(c: C): C => (free.has(c.uid) ? { ...says(c), upgrade: c.upgrade === null ? null : { ...c.upgrade, to: says(c.upgrade.to) } } : c);
+  const { screen, run } = obs;
+  return { ...obs, run: { ...run, deck: run.deck.map(said) }, screen: screen.view === "study" && screen.does !== "copy" ? { ...screen, upgrades: screen.upgrades.map(said) } : screen };
+}
+
+/**
+ * What a card becomes at each upgrade a run can give it (shape.tsx `UpgradesOf`; LN528; T7 r5, the fight unit,
+ * 2026-12-20), each tier above its own up to the game's top (core `topTier`) as the face it becomes: the next tier as
+ * the card's own `upgrade` prints it (core's printed peek, the parts she holds counted), each further tier from the
+ * pack's card definition (`cardTextAt`). Empty for Junk, a card the pack does not know, and a card at its top tier.
+ */
+export const upgradesOf: UpgradesOf = (card) => {
+  if (card.type === "junk") return [];
+  const def = game.content.cards[card.card as keyof typeof game.content.cards];
+  if (def === undefined || def.type === "junk") return [];
+  const out: CardFaceView[] = [];
+  for (let tier = card.tier + 1; tier <= topTier(game); tier++) {
+    const printed = tier === card.tier + 1 && card.upgrade !== null ? card.upgrade.to : { cost: def.upgraded.cost, text: cardTextAt({ game, combat: null }, def, tier) };
+    out.push({ ...card, tier, upgraded: true, cost: card.cost === null ? null : printed.cost, text: printed.text, tierMark: tierMark(game, def, tier), upgrade: null });
+  }
+  return out;
+};
+
+/**
+ * A card's upgrades as the shell's held explanation draws them (game.ts `GameClient.upgradesOf`; LN528, the owner for
+ * every game: "right clicking on a card selection should show upgrades"): the faces `upgradesOf` gives, for the core
+ * card the face was drawn from (table.tsx `viewOfFace`). Null for a face no core card drew, which the game cannot say.
+ */
+export function upgradeFaces(face: CardFace): readonly CardFace[] | null {
+  const view = viewOfFace(face);
+  if (view === undefined) return null;
+  return upgradesOf(view).map((f, i) => faceOf(f, -1 - i));
 }

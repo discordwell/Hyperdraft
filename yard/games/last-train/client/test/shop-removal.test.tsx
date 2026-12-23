@@ -90,8 +90,8 @@ describe("the shop's card removal (LN539)", () => {
       expect(tagsWith(after.markup, { "data-zone": ZONE.remove })).toEqual([]);
       expect(tagsWith(after.markup, { "data-control": CONTROL.removeCard }).length).toBe(1);
     }
-    const local = { aim: null, rest: null, seamAt: 0, taken: [], removing: true as const };
-    expect(cancel(local)).toEqual({ aim: null, rest: null, seamAt: 0, taken: [] });
-    expect(cancel({ aim: null, rest: null, seamAt: 0, taken: [] })).toBeNull();
+    const local = { aim: null, rest: null, seamAt: 0, removing: true as const };
+    expect(cancel(local)).toEqual({ aim: null, rest: null, seamAt: 0 });
+    expect(cancel({ aim: null, rest: null, seamAt: 0 })).toBeNull();
   });
 });

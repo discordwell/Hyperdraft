@@ -58,6 +58,15 @@ export function wordOnPage<T extends Pick<TipProps, "onPointerDown" | "onPointer
   };
 }
 
+/**
+ * The handlers of a part of a card that has words of its own (its kind, its rarity's mark): as a word's on the page, so
+ * a right click anywhere on an offered card is for its upgrades. Regression (a game of the yard's reward page, 2026-12-22): one
+ * on the kind, in the middle of the card, held what the kind means.
+ */
+export function useCardPart(words: TipWords): ReturnType<typeof wordOnPage<TipProps>> {
+  return wordOnPage(useTip(words, { focusable: false, acts: true }));
+}
+
 // A word inside an explanation (`.kw-in`) is underlined by its own text decoration, never by the card's `.kw` border:
 // under a finger its padding is 14 px deep, and the border stood at the padding's foot. The border stays, unseen, so the
 // word's reach keeps its height (44 px under a finger). Regression (the kit's
@@ -226,7 +235,7 @@ export function PopoutTerms(props: { readonly from: HTMLElement | undefined; rea
       {ids.map((id) => {
         const t = terms.byId.get(id)!;
         return (
-          <InWord key={id} text={t.name} words={{ title: t.name, line: t.short }} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
+          <InWord key={id} text={t.name.replace(/ N$/, "")} words={{ title: t.name, line: t.short }} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
         );
       })}
     </div>

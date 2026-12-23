@@ -18,7 +18,6 @@ from __future__ import annotations
 from src.engine.types import (
     CardDefinition,
     CardType,
-    Characteristics,
     Event,
     EventType,
     GameObject,
@@ -35,165 +34,15 @@ from src.cards.interceptor_helpers import (
     make_attack_trigger,
     make_activated_ability,
 )
-
-
-# =============================================================================
-# Card factory functions
-# =============================================================================
-
-def make_trader(
-    name: str,
-    cost: str,
-    power: int,
-    toughness: int,
-    *,
-    subtypes: set[str] | None = None,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_TRADER},
-        subtypes=subtypes or set(),
-        mana_cost=cost,
-        power=power,
-        toughness=toughness,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_order(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    resolve=None,
-    setup_interceptors=None,
-    dark_pool: bool = False,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    subtypes: set[str] = {"Dark Pool Order"} if dark_pool else {"Market Order"}
-    chars = Characteristics(
-        types={CardType.FIN_ORDER},
-        subtypes=subtypes,
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        resolve=resolve,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_strategy(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    resolve=None,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_STRATEGY},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        resolve=resolve,
-    )
-
-
-def make_asset(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_ASSET},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_structure(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_STRUCTURE},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_derivative(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_DERIVATIVE},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
+from src.cards.finance.fina.rules import gain_liquidity_this_turn
+from src.cards.finance.fina.factories import (
+    make_asset,
+    make_derivative,
+    make_order,
+    make_strategy,
+    make_structure,
+    make_trader,
+)
 
 
 # =============================================================================
@@ -450,7 +299,7 @@ def _theta_decay_trader_setup(obj: GameObject, state: GameState) -> list[Interce
     def pre_market_effect(event: Event, state: GameState) -> InterceptorResult:
         current = state.objects.get(obj.id)
         if current and current.state.counters.get("leverage", 0) > 0:
-            current.state.counters["leverage"] -= 1
+            # The COUNTER_REMOVED handler lowers the count.
             remove_event = Event(
                 type=EventType.COUNTER_REMOVED,
                 payload={
@@ -736,53 +585,20 @@ HEDGE_FUND_PM = make_trader(
     rarity="rare",
 )
 
-# 11. Synthetic Long {5} 5/4 — Leverage 3. At Market Close, may pay 2 CR per
-#     counter instead of 1 to keep all; if so, get +1/+0 permanently.
+# 11. Synthetic Long {5} 5/4 — Leverage 3.
 def _synthetic_long_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    leverage_interceptors = _make_leverage_setup(3)(obj, state)
-
-    # RECONCILE TODO: The "may pay 2 instead of 1 to keep counters and get
-    # permanent +1/+0" requires player choice at Market Close. The global
-    # leverage tick handles standard drain. For now, register the power
-    # boost query modifier and track permanent +1/+0 stacks in turn_data.
-    boost_key = f"synthetic_long_boost_{obj.id}"
-
-    def power_filter(event: Event, state: GameState) -> bool:
-        return (
-            event.type == EventType.QUERY_POWER
-            and event.payload.get("object_id") == obj.id
-        )
-
-    def power_effect(event: Event, state: GameState) -> InterceptorResult:
-        bonus = int(state.turn_data.get(boost_key, 0))
-        if bonus <= 0:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        # priority class: queries.get_power reads transformed_event.payload['value'].
-        new_event = event.copy()
-        new_event.payload["value"] = new_event.payload.get("value", 0) + bonus
-        return InterceptorResult(
-            action=InterceptorAction.TRANSFORM,
-            transformed_event=new_event,
-        )
-
-    boost_interceptor = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.QUERY,
-        filter=power_filter,
-        handler=power_effect,
-        duration="while_on_battlefield",
-    )
-
-    return leverage_interceptors + [boost_interceptor]
+    # FIN-6: the Market Close choice ("you may pay 2 Capital Reserve per
+    # counter instead of 1 to keep all Leverage counters; if you do, this gets
+    # +1/+0 permanently") was never built: its +1/+0 read a turn_data key
+    # nothing wrote. No served deck holds the card; its text says Leverage 3.
+    return _make_leverage_setup(3)(obj, state)
 
 
 SYNTHETIC_LONG = make_trader(
     "Synthetic Long",
     "{5}",  # rebalance: cyc3-overshoot cost {4} → {5} (5/4 + Lev3 = 8/4 with manageable -3 drain at {4} is overstatted)
     5, 4,
-    text="Leverage 3. At Market Close, you may pay 2 Capital Reserve per counter instead of 1 to keep all Leverage counters; if you do, this gets +1/+0 permanently.",
+    text="Leverage 3.",
     setup_interceptors=_synthetic_long_setup,
     rarity="rare",
 )
@@ -848,11 +664,7 @@ def _lbo_specialist_setup(obj: GameObject, state: GameState) -> list[Interceptor
         lev = 4  # Leverage count at ETB time
         if current:
             lev = int(current.state.counters.get("leverage", 4))
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals, player.mana_crystals_available + lev
-            )
+        gain_liquidity_this_turn(state, obj.controller, lev)
         return []
 
     return leverage_interceptors + [make_etb_trigger(obj, etb_effect)]
@@ -888,11 +700,7 @@ def _exposure_manager_setup(obj: GameObject, state: GameState) -> list[Intercept
             return InterceptorResult(action=InterceptorAction.PASS)
         if CardType.FIN_TRADER not in target.characteristics.types:
             return InterceptorResult(action=InterceptorAction.PASS)
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals, player.mana_crystals_available + 1
-            )
+        gain_liquidity_this_turn(state, obj.controller, 1)
         return InterceptorResult(action=InterceptorAction.PASS)
 
     removal_interceptor = Interceptor(
@@ -945,13 +753,7 @@ def _basis_trade_analyst_setup(obj: GameObject, state: GameState) -> list[Interc
         if not target_id:
             return []
 
-        # Move 1 counter
-        current.state.counters["leverage"] = max(0, current.state.counters["leverage"] - 1)
-        target_obj = state.objects.get(target_id)
-        if target_obj:
-            target_obj.state.counters["leverage"] = (
-                target_obj.state.counters.get("leverage", 0) + 1
-            )
+        # Move 1 counter: the counter handlers change both counts.
         return [
             Event(
                 type=EventType.COUNTER_REMOVED,
@@ -1149,9 +951,7 @@ def _capital_call_resolve(event: Event, state: GameState) -> list[Event]:
     )]
 
     if found_leverage > 0:
-        player.mana_crystals_available = min(
-            player.mana_crystals, player.mana_crystals_available + found_leverage
-        )
+        gain_liquidity_this_turn(state, player.id, found_leverage)
 
     return events
 
@@ -1202,11 +1002,6 @@ def _leveraged_buyout_resolve(event: Event, state: GameState) -> list[Event]:
             controller=controller,
         ))
 
-    # Fallback: set counters directly
-    target_obj.state.counters["leverage"] = (
-        target_obj.state.counters.get("leverage", 0) + toughness
-    )
-
     return events
 
 
@@ -1239,9 +1034,7 @@ def _carry_trade_resolve(event: Event, state: GameState) -> list[Event]:
 
     gain = min(5, total_leverage)
     if gain > 0:
-        player.mana_crystals_available = min(
-            player.mana_crystals, player.mana_crystals_available + gain
-        )
+        gain_liquidity_this_turn(state, player.id, gain)
 
     return []
 
@@ -1458,41 +1251,59 @@ def _black_scholes_model_setup(obj: GameObject, state: GameState) -> list[Interc
         )
 
     def pre_market_effect(event: Event, state: GameState) -> InterceptorResult:
+        # "you may pay 1 Liquidity": its controller picks a leveraged Trader
+        # or "None". A bot pays for the first one on the battlefield.
         player = state.players.get(obj.controller)
         if not player or player.mana_crystals_available < 1:
             return InterceptorResult(action=InterceptorAction.PASS)
-
-        # Find a Trader with Leverage counters
         battlefield = state.zones.get("battlefield")
-        if not battlefield:
+        leveraged = [
+            oid for oid in (battlefield.objects if battlefield else ())
+            if (t := state.objects.get(oid)) is not None
+            and t.controller == obj.controller
+            and CardType.FIN_TRADER in t.characteristics.types
+            and t.state.counters.get("leverage", 0) > 0
+        ]
+        if not leveraged:
             return InterceptorResult(action=InterceptorAction.PASS)
 
-        for oid in list(battlefield.objects):
-            target = state.objects.get(oid)
-            if not target or target.controller != obj.controller:
-                continue
-            if CardType.FIN_TRADER not in target.characteristics.types:
-                continue
-            if target.state.counters.get("leverage", 0) > 0:
-                # Pay 1 Liquidity and remove 1 counter
-                player.mana_crystals_available -= 1
-                target.state.counters["leverage"] -= 1
-                remove_event = Event(
-                    type=EventType.COUNTER_REMOVED,
-                    payload={
-                        "object_id": oid,
-                        "counter_type": "leverage",
-                        "amount": 1,
-                        "reason": "black_scholes",
-                    },
-                    source=obj.id,
-                    controller=obj.controller,
-                )
-                return InterceptorResult(
-                    action=InterceptorAction.REACT, new_events=[remove_event]
-                )
+        def answer(choice, selected, st):
+            pick = selected[0] if selected else None
+            pick = pick.get("id") if isinstance(pick, dict) else pick
+            paying = st.players.get(obj.controller)
+            target = st.objects.get(pick) if pick in leveraged else None
+            if (paying is None or paying.mana_crystals_available < 1 or target is None
+                    or target.state.counters.get("leverage", 0) <= 0):
+                return []
+            # Pay 1 Liquidity; the COUNTER_REMOVED handler lowers the count.
+            paying.mana_crystals_available -= 1
+            return [Event(
+                type=EventType.COUNTER_REMOVED,
+                payload={
+                    "object_id": pick,
+                    "counter_type": "leverage",
+                    "amount": 1,
+                    "reason": "black_scholes",
+                },
+                source=obj.id,
+                controller=obj.controller,
+            )]
 
-        return InterceptorResult(action=InterceptorAction.PASS)
+        from src.engine.pending_choice_helpers import create_choice_and_resolve
+        events = create_choice_and_resolve(
+            state,
+            choice_type="modal",
+            player_id=obj.controller,
+            prompt="The Black-Scholes Model: pay 1 Liquidity to remove 1 Leverage counter",
+            options=[{"id": oid, "label": state.objects[oid].name} for oid in leveraged]
+            + [{"id": "none", "label": "None"}],
+            source_id=obj.id,
+            handler=answer,
+            heuristic_pick=leveraged[0],
+        )
+        if not events:
+            return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
 
     pre_market_interceptor = Interceptor(
         id=new_id(),
@@ -1566,7 +1377,7 @@ IMPLIED_VOLATILITY_SURFACE = make_asset(
 def _greeks_dashboard_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def add_leverage(src_obj: GameObject, st: GameState, targets: list) -> list[Event]:
         events: list[Event] = []
-        target_id = targets[0].object_id if targets else None
+        target_id = targets[0] if targets else None
         if not target_id:
             return []
         target = st.objects.get(target_id)
@@ -1582,13 +1393,11 @@ def _greeks_dashboard_setup(obj: GameObject, state: GameState) -> list[Intercept
             source=src_obj.id,
             controller=src_obj.controller,
         ))
-        # Fallback: direct update
-        target.state.counters["leverage"] = target.state.counters.get("leverage", 0) + 1
         return events
 
     make_activated_ability(
         obj,
-        cost="{2}, Tap",
+        cost="{2}, {T}",
         effect_fn=add_leverage,
         description="Add 1 Leverage counter to target Trader you control.",
         targets_required=1,
@@ -1658,8 +1467,6 @@ DERIVATIVES_DESK_CONSOLE = make_structure(
 #     of Leverage counters on one Trader by 1 (minimum 0 per counter).
 def _risk_waterfall_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     # TRANSFORM on FIN_LEVERAGE_TICK: reduce cost for one Trader by 1.
-    # Track which Trader we've already discounted this Market Close.
-    discount_key = f"risk_waterfall_discounted_{obj.id}"
 
     def tick_filter(event: Event, state: GameState) -> bool:
         return (
@@ -1670,7 +1477,7 @@ def _risk_waterfall_setup(obj: GameObject, state: GameState) -> list[Interceptor
     def tick_handler(event: Event, state: GameState) -> InterceptorResult:
         # Only discount the first Trader's leverage tick per Market Close
         turn_key = f"risk_waterfall_turn_{obj.id}"
-        current_turn = state.turn_data.get("current_turn", 0)
+        current_turn = state.turn_number
         last_used = state.turn_data.get(turn_key, -1)
         if last_used == current_turn:
             return InterceptorResult(action=InterceptorAction.PASS)
@@ -1775,7 +1582,7 @@ def _theta_decay_collar_setup(obj: GameObject, state: GameState) -> list[Interce
         host_id = obj.state.attached_to
         host = state.objects.get(host_id) if host_id else None
         if host and host.state.counters.get("leverage", 0) > 0:
-            host.state.counters["leverage"] -= 1
+            # The COUNTER_REMOVED handler lowers the count.
             remove_event = Event(
                 type=EventType.COUNTER_REMOVED,
                 payload={
@@ -1871,7 +1678,7 @@ def _gamma_amplifier_setup(obj: GameObject, state: GameState) -> list[Intercepto
         )
 
     def tick_handler(event: Event, state: GameState) -> InterceptorResult:
-        current_turn = state.turn_data.get("current_turn", 0)
+        current_turn = state.turn_number
         last_used = state.turn_data.get(prevent_key, -1)
         if last_used == current_turn:
             return InterceptorResult(action=InterceptorAction.PASS)
@@ -2118,28 +1925,20 @@ def _covered_call_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             transformed_event=new_event,
         )
 
-    # REACT on DAMAGE event where source is the host Trader and target is a player
-    # (unblocked damage = direct to player)
+    # Unblocked combat damage reaches the player as a LIFE_CHANGE whose reason
+    # is finance_combat_unblocked and whose source is the attacker.
     def unblocked_filter(event: Event, state: GameState) -> bool:
         host_id = obj.state.attached_to
         return (
-            event.type == EventType.DAMAGE
+            event.type == EventType.LIFE_CHANGE
             and host_id is not None
-            and event.payload.get("source") == host_id
-            and event.payload.get("target") in (state.players if hasattr(state, "players") else {})
+            and event.payload.get("reason") == "finance_combat_unblocked"
+            and event.source == host_id
         )
 
     def unblocked_effect(event: Event, state: GameState) -> InterceptorResult:
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals, player.mana_crystals_available + 1
-            )
+        gain_liquidity_this_turn(state, obj.controller, 1)
         return InterceptorResult(action=InterceptorAction.PASS)
-
-    # Alternative: listen to ATTACK_DECLARED on host and check is_unblocked
-    # For now use a simpler PHASE_based approach — RECONCILE TODO: tie to
-    # unblocked-attack confirmation event when available in engine.
 
     return [
         Interceptor(

@@ -89,6 +89,15 @@ describe("A4 r2: the smith's cards act on what the row shows (LN456)", () => {
     expect([tiersOf(f, 1), c.kept?.["1"], eventsOf(f.calls, "kept")]).toEqual([[STONE, STONE + 1, STONE + 2, STONE + 3], 4, [1, 1, 1, 1]]);
   });
 
+  // Regression (2026-12-22, a fresh player on Hard): laid on the ore it dug, came back to the hand and read the same.
+  it("Keld's Heirloom climbs when it digs as when it hits, and digs more for it", () => {
+    const face = courseOf("fell").len - 1;
+    const row = [lay(1, "heirloom", face)];
+    const { f, c } = works([row, row, [lay(1, "heirloom", 0)]]);
+    expect([tiersOf(f, 1), eventsOf(f.calls, "dug").length, callsOf(f.calls, "hit").length]).toEqual([[STONE, STONE + 1, STONE + 2], 2, 1]);
+    expect(c.kept?.["1"]).toBe(3);
+  });
+
   it("Draw the Edge: the next card is an edge this Work alone, whatever it is, and counts as one more", () => {
     // Temper fires first and counts it as drawn: a Brace is two edges, a Pick two, beside the plain Pick's one.
     const brace = works([[lay(1, "temper", 0), lay(2, "drawedge", 1), lay(3, "brace", 2)], [lay(3, "brace", 1)]], every);
@@ -98,15 +107,8 @@ describe("A4 r2: the smith's cards act on what the row shows (LN456)", () => {
   });
 
   it("Draw the Edge that fires twice gives its tiers twice and counts once", () => {
-    const { f } = works([[lay(1, "swing", 0), lay(2, "drawedge", 1), lay(3, "edgeonedge", 2), lay(4, "pick", 3)]], every);
-    // Edge on Edge is the drawn one: it is two edges, with the Pick three.
-    expect([tiersOf(f, 3), firedAt(f.calls, 4).length]).toEqual([[STONE + 2], 4]);
-  });
-
-  it("Edge on Edge: the next edge fires once more for each edge Temper would count, itself included", () => {
-    const row = [lay(1, "edgeonedge", 0), lay(2, "pick", 1), lay(3, "pick", 2)];
-    expect([firedAt(works([row], every).f.calls, 2).length, firedAt(works([row], raised).f.calls, 2).length]).toEqual([3, 1]);
-    expect(firedAt(works([[lay(1, "edgeonedge", 0), lay(2, "brace", 1)]], every).f.calls, 2)).toHaveLength(1);
+    const { f } = works([[lay(1, "temper", 0), lay(2, "swing", 1), lay(3, "drawedge", 2), lay(4, "pick", 3)]], every);
+    expect(tiersOf(f, 4)).toEqual([STONE + 2 + lift(2)]);
   });
 
   it("Hone: the next card gains a tier each time it fires, for the rest of the fight; promise 4", () => {
@@ -139,8 +141,8 @@ describe("P-edge: the smith's cards", () => {
     expect(unwritten("P-edge")).toEqual([]);
   });
 
-  it("Edge on Edge grows with the count Temper reads, in the measure's own word (scales.ts SCALES.edges); the rest grow with none", () => {
-    expect(EDGE_OPS.timesPer.scales({ op: "timesPer", at: "next", count: "edges" })).toEqual([SCALES.edges]);
+  it("Edge on Edge grows with the edges laid, in the measure's own word (scales.ts SCALES.edges); the rest grow with none", () => {
+    expect(EDGE_OPS.edgesFromHand.scales({ op: "edgesFromHand" })).toEqual([SCALES.edges]);
     for (const op of ["liftEdges", "tierKeep", "edgesKeep", "asEdge"] as const) expect([op, EDGE_OPS[op].scales(undefined as never)]).toEqual([op, []]);
   });
 
@@ -159,7 +161,7 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
     expect(say(KINDS.anvil.course)).toBe("Stays on its block. Every edge to its right fires two tiers higher.");
     expect(say(KINDS.mark.course)).toBe("Stays on its block. After each Work in which an edge to its right fires, your edges fire a tier higher for the rest of the fight. It makes 2 noise as it fires.");
     expect(say(KINDS.drawedge.course)).toBe("The next card is an edge this Work. It counts as one edge more, and gains a tier.");
-    expect(say(KINDS.edgeonedge.course)).toBe("The next card, if it is an edge, fires once more for each edge you lay this Work.");
+    expect(say(KINDS.edgeonedge.course)).toBe("After this Work, edges left in your hand fire, the widest first, one for each edge in an unbroken row just right of this card.");
     expect(say(KINDS.heirloom.course)).toMatch(/^Edge\. Hit the front foe for \d+\. Each time it fires, it fires a tier higher for the rest of the fight\. It comes back to your hand next turn\. The forge raises it two tiers a time\./);
   });
 

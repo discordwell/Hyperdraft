@@ -4,6 +4,7 @@
 // `courseTuning`, never from this constant.
 
 import type { Game } from "../../../../packages/core/src/index.ts";
+import { playsDeal } from "../../../../packages/core/src/index.ts";
 import type { CourseTuning, DelveTuning } from "../types.ts";
 
 export const COURSE_TUNING: CourseTuning = {
@@ -45,22 +46,26 @@ export const COURSE_TUNING: CourseTuning = {
   ravenous: 3,
   // T5 r1 closed fork dig-price on its arm forge-cheaper: a tier costs 3, 4 or 6 ore of the place's metal.
   forgeOre: [3, 4, 6],
-  // LN117 (2026-12-11, the maintainer; LN45 (3), the owner: "if you're fighting tougher enemies, you get something for
-  // it"): a harder fight pays ore worth about one working at the forge beyond what was dug, in its place's metal. A
-  // first number, each place's own forge price as it stands above; A2 tunes it.
-  harderOre: [3, 4, 6],
+  // 2026-12-23: a plain fight chosen on the map pays one raise at the forge beyond what was dug, each place's own price as
+  // it stands above. The harder fight paid it before (LN117, 2026-12-11), and pays its keepsake, its gold and its cards now
+  // (LN45 (3), the owner: "if you're fighting tougher enemies, you get something for it").
+  plainOre: [3, 4, 6],
+  // 2026-12-22 (dig on): about a third of the ore a plain fight's seam holds (`seamOre`), and at most three times a fight,
+  // about the whole seam again.
+  digOnOre: [1, 2, 3],
+  digOnMost: 3,
+  // 2026-12-23: for each noise of the fight, her digs there counted (digon.ts). The fights of the strongest players on Hard make 4 to
+  // 11 noise, most of them 9 in Act 1, and a dig's ore is worth about 20 of his health to their decks in Act 1, 45 in Act 2 and 100 in
+  // Act 3: so it is taken after a quiet fight, once or not at all after a common one, and left after a loud one.
+  // What his health costs (2026-12-22): at the Great Tor's door on Hard, eleven decks lost 9 more to one with 100 health more, 19 with
+  // 240, and half their runs with 600. In Act 2 half the decks fell the Mason before he who waits strikes, whatever he has, and the
+  // others lose far more; in Act 3 nothing under about 300 was felt. Health alone, and no harder hits: those grew unseen, and cost
+  // next to nothing until they cost the run.
+  digOnHealth: [2, 5, 8],
   dead: [],
+  wallOffers: 2,
   // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
   // the fork's as-decided arm. Forks mason-blow and temper-step (bible/forks.json) read every key below.
-  // T5 r8 closed fork mason-blow on its arm strike-base (bible/forks.json; the run's results/T5/r8/p1/fixer.md, on
-  // LN109's starter): a drystone wall built while the Fold stands strikes at once for its own mend alone (the mason 83.0%
-  // of Hard runs and 1.5 points over the cairn road's 81.5%, against 90.5% and 9.0 as round 6 had it, "whole").
-  // T5 r9 (2026-12-11, the fixer; looker-rules R1, LN90: a reading from a player that misses the plain play is not
-  // trusted until the play is mended) read it again with the mended player: strike-base leaves the mason at 79.0%, 13
-  // points under the cairn road's 92.0%, and "whole" at 90.0%, 2 under, with 30.9% of its Works at height laying no card
-  // against 28.1%. Neither holds clause (a); "whole" keeps the mason a rival road that wins (LN73) with the larger swing,
-  // so it is written back (the run's results/T5/r9/p0/fixer.md).
-  foldFresh: "whole",
   foldShape: "rising",
   toppleFold: 0,
   // T5 r8 closed fork temper-step on its arm two-a-step: Temper's steps are 2, 6 and 12 tiers (the smith 97.5% of Hard
@@ -116,8 +121,14 @@ export const COURSE_TUNING: CourseTuning = {
   widthPerFound: 0,
 };
 
-/** The course's tuning in this game: the content's `tuning.mech.course` over the defaults. */
+const tunings = new WeakMap<Game, CourseTuning>();
+/** The course's tuning in this game: the content's `tuning.mech.course` over the defaults, put together once a game. */
 export function courseTuning(game: Game): CourseTuning {
+  const known = tunings.get(game);
+  if (known !== undefined) return known;
   const own = (game.content.tuning as Partial<DelveTuning>).mech?.["course"] as Partial<CourseTuning> | undefined;
-  return own === undefined ? COURSE_TUNING : { ...COURSE_TUNING, ...own };
+  const base = own === undefined ? COURSE_TUNING : { ...COURSE_TUNING, ...own };
+  const t = playsDeal(game, "you-broke-it") ? { ...base, toppleWalls: 1 } : base;
+  tunings.set(game, t);
+  return t;
 }

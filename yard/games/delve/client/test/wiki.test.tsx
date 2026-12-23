@@ -17,10 +17,12 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
+import { PANEL } from "../../../../packages/shell/src/wiki/Layer.tsx";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
-import { answerLocal, termPages } from "../../../../packages/shell/src/wiki/search.ts";
+import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
+import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
@@ -30,7 +32,6 @@ import { game } from "../../content/index.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
 import { wikiData } from "../../wiki/index.ts";
 import { terms } from "../../wiki/terms.ts";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { ListedRows } from "../phone/hand.tsx";
 import type { DelveState, HintId, Model, Shape } from "../shape.tsx";
@@ -40,6 +41,7 @@ import { whyMore } from "../things.tsx";
 import { forgeRaises } from "../views.tsx";
 import { tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
+import { script } from "./scripted.ts";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -92,7 +94,8 @@ function textsOf(markup: string): { readonly text: string; readonly inTerm: bool
 
 describe("the wiki's pages of delve's things", () => {
   const ask = shellAskFile(game, "delve", MANIFEST.title, terms);
-  const ids = new Set(ask.pages.map((p) => p.id));
+  // Those it holds back until a run has come to their act among them: the shell opens none before.
+  const ids = new Set([...ask.pages, ...ask.later!].map((p) => p.id));
 
   // Regression (2026-12-21): "How do I get a shield?" and "What does exhaust mean?" were answered with "The rules say
   // nothing on that", and "How do I upgrade a card?" with Ravenous.
@@ -107,7 +110,16 @@ describe("the wiki's pages of delve's things", () => {
       ["t:shaken", "How do I make a foe weaker?"],
       ["t:cracks", "Is there poison?"],
       ["t:width", "What does a card cost?", "Is there mana or energy?"],
-      ["t:mend", "How do I heal?"],
+      // Regression (a fresh player, 2026-12-22): "rest" was answered with what a tier is, and "boss", "map", "shop" and
+      // "elite" with nothing; "heal" said what the word means on a card and not where Wren is healed.
+      ["u:run.healing", "How do I heal?", "heal", "healing"],
+      ["u:run.rest", "rest", "What does a Rest do?", "sleep"],
+      ["u:run.boss", "boss", "bosses"],
+      ["u:run.map", "map", "stops"],
+      ["u:run.trader", "shop", "trader", "How do I remove a card?"],
+      ["u:run.hard-fight", "elite", "hard fight"],
+      ["u:run.event", "event"],
+      ["u:run.ends", "How do I win?"],
       ["t:used-up", "What does exhaust mean?", "Why did my card disappear?"],
       ["t:forge", "How do I upgrade a card?"],
       ["t:gold", "How do I get money?"],
@@ -129,15 +141,14 @@ describe("the wiki's pages of delve's things", () => {
   it("answers each question of the wiki's own with its own answer, in every wording it lists, with the wiki file read and without", () => {
     const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
     const compiled = compileTerms(terms, MANIFEST.title);
-    for (const pages of [file.pages, termPages(terms)])
+    for (const pages of [file!.pages, termPages(terms)])
       for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
   });
 
   it("names, on every thing it draws, a page wiki/ask.json holds", () => {
     const named = new Map<string, string>();
     for (const p of allPages()) for (const m of p.markup.matchAll(/ data-thing="([^"]+)"/g)) named.set(m[1]!, `${p.form} ${p.id}`);
-    // The keepsakes a frame's fixture stands in (client/fixtures.ts `delve_keepsake_*`) are no pack's: no player meets them.
-    for (const [page, where] of named) if (!page.startsWith("r:delve_keepsake_")) expect(ids.has(page), `${page} (${where})`).toBe(true);
+    for (const [page, where] of named) expect(ids.has(page), `${page} (${where})`).toBe(true);
     // Foes, keepsakes, cards and terms are each named somewhere.
     for (const kind of ["e:", "r:", "c:", "t:"]) expect([...named.keys()].some((k) => k.startsWith(kind)), kind).toBe(true);
   });
@@ -176,9 +187,10 @@ describe("the wiki's pages of delve's things", () => {
 
 describe("the terms delve draws", () => {
   // Words that read as a term and are none: a fight's name after "Next:" (a heading, not the course's next block), a card's
-  // own name (names are no terms: the kit, 2026-12-19), an event's choice named in its button, and a line of the story
-  // ("Things that eat light come for your lamp."), which marks none (the kit, 2026-12-22).
-  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-card-title| data-choice=| data-words="(?:line|story)"/.test(t.in) || / data-tip="Dig out/.test(t.in);
+  // own name (names are no terms: the kit, 2026-12-19), known by its tile's mark or by the tip it is the title of; an
+  // event's choice named in its button; and a line of the story ("Things that eat light come for your lamp."), which marks
+  // none (the kit, 2026-12-22).
+  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-tile-name=| data-choice=| data-words="(?:line|story)"/.test(t.in) || t.in.includes(` data-tip="${t.text}"`) || / data-tip="Dig out/.test(t.in);
   it("marks every term it draws on at least one page", () => {
     const c = compileTerms(terms);
     const drawn = new Map<string, string>();
@@ -365,7 +377,8 @@ describe("the wiki on a phone", () => {
   };
   const asks = (markup: string): string[] => [...markup.matchAll(/<[a-z]+[^>]* data-ask="[^"]*"[^>]*>/g)].map((m) => m[0]);
 
-  it("draws a term's page at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", () => {
+  it("draws a term's page at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", async () => {
+    await PANEL.want();
     openWiki("t:work");
     for (const [w, h] of [[844, 390], [932, 430]] as const) {
       const store = storeAt();

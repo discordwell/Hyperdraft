@@ -226,7 +226,6 @@ const edge = { kind: "edge", ops: [] } as CourseCardData;
 const moveCard = { kind: "move", ops: [] } as CourseCardData;
 const cairn = { kind: "stands", feeds: "cairn", ops: [] } as unknown as CourseCardData;
 const wall = { kind: "stands", feeds: "wall", ops: [] } as unknown as CourseCardData;
-const foot = { kind: "move", footing: "cairn", ops: [] } as unknown as CourseCardData;
 
 describe("P-keepsakes: each point as the keepsakes held change its number", () => {
   it("workStart: Plumb Line lifts block 1; Echo Stone a tier a mark; Tinker's Box a tier a status on the front foe; Night's Bargain every card; Heavy Hammer every edge", () => {
@@ -270,17 +269,17 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect([atPoint("past", held(["oldapron"])), atPoint("past", held([]))]).toEqual([KEEP.oldapron.times, 0]);
   });
 
-  it("snap, stay, foeHit: Leather Apron halves a snap; Salt Pouch has one card stay; Hard Hat meets the dark with Guard, and leaves no night thing Ravenous", () => {
-    expect([7, 1].map((n) => atPoint("snap", held(["apron"], { n })))).toEqual([3, 0]);
+  it("snap, stay, foeHit, foeSize: Leather Apron takes 3 off a snap and off a hit that reaches past walls; Salt Pouch has one card stay; Hard Hat meets the dark with Guard, and takes 3 off each hit from it", () => {
+    expect([7, 1].map((n) => atPoint("snap", held(["apron"], { n })))).toEqual([7 - KEEP.apron.less, 0]);
     expect([atPoint("stay", held(["saltpouch"])), atPoint("stay", held([]))]).toEqual([KEEP.saltpouch.cards, 0]);
     expect((["fell", "salt", "hall"] as const).map((place) => atPoint("foeHit", held(["hardhat"], { c: courseOf(place), n: 1 })))).toEqual([0, 0, 0]);
-    expect([held(["hardhat"], { n: 2 }), held([], { n: 2 })].map((x) => atPoint("ravenous", x))).toEqual([0, 2]);
+    const size = (keys: readonly CourseKeepsake[], unlit: boolean, past: boolean) => atPoint("foeSize", held(keys, { n: 10, unlit, past }));
+    expect([size([], true, true), size(["hardhat"], true, false), size(["hardhat"], false, true), size(["apron"], true, false), size(["apron"], false, true)]).toEqual([10, 10 - KEEP.hardhat.less, 10, 10, 10 - KEEP.apron.less]);
     expect(atPoint("foeHit", held([], { c: courseOf("fell"), n: 1 }))).toBe(1);
   });
 
-  it("face, footing, foldFrom: Mossy Cairn leaves the face open under a Cairn; Dovetail Gauge counts a Cairn's footing twice; Mason's Plumb counts the Fold from the first wall", () => {
+  it("face, foldFrom: Mossy Cairn leaves the face open under a Cairn; Mason's Plumb counts the Fold from the first wall", () => {
     expect([cairn, wall].map((data) => atPoint("face", held(["mossy"], { data, n: 1 })))).toEqual([0, 1]);
-    expect([foot, moveCard].map((data) => atPoint("footing", held(["dovetail"], { data, n: 1 })))).toEqual([KEEP.dovetail.counts, 1]);
     expect([atPoint("foldFrom", held(["masonplumb"], { n: 2 })), atPoint("foldFrom", held([], { n: 2 }))]).toEqual([KEEP.masonplumb.from, 2]);
   });
 
@@ -420,17 +419,6 @@ describe("P-keepsakes: the points that act on a fight of the pack", () => {
     expect(atPoint("close", { es: esOf(holding(s, [])), c: null, n: 3 })).toBe(3);
   });
 
-  // Regression (the integrator, 2026-12-12; P-keepsakes's join, footing): Dovetail Gauge's words said Set the Foot
-  // counts as two Cairns, and the Work's count weighed every footing one.
-  it("footing (ops/counts.ts, the rules carry the keepsakes held): with Dovetail Gauge Set the Foot counts two Cairns for Drive Home", () => {
-    const hits = (held: readonly string[]): number => {
-      const f = fakeFight([{ hp: 999 }]);
-      work(courseOf("fell"), [lay(1, "foot", 0), lay(2, "drive", 1)], f.port, withHeld(rulesWith("fell", []), held));
-      return hitsBy(f.calls, 2).length;
-    };
-    expect([hits([]), hits([keepsakeId("dovetail")])]).toEqual([2, 4]);
-  });
-
   it("hit: Stonemason's Gloves add 1 to each of Wren's hits for each Cairn standing", () => {
     const es = esOf(holding(fightWith(4, []), ["masongloves"]));
     const c = courseIn(es);
@@ -495,23 +483,24 @@ describe("P-keepsakes: each point read through the course (the caller is the par
 
   it("reveal (course/index.ts intentHidden, P-rules): in the Old Country, Pocket Mirror shows every foe's move on the first turn", () => {
     const hidden = (keys: readonly CourseKeepsake[]) => {
-      const es = esOf(fightWith(15, keys));
+      const es = esOf(fightWith(18, keys));
       return es.enc.enemies.map((e) => game.rules.mechanics.defining.intentHidden?.(es, es.enc.mech![COURSE]!, e.uid) ?? false);
     };
-    expect(hidden([]).every((h) => h)).toBe(true);
+    // The front one's move is on the course, where she sees it; the two behind stand past her light.
+    expect(hidden([])).toEqual([false, true, true]);
     expect(hidden(["pocketmirror"]).some((h) => h)).toBe(false);
   });
 });
 
 describe("P-keepsakes: the course's calls, played through a Work", () => {
-  it("snap (port.ts, P-rules): with Leather Apron a wolf struck in the open snaps back for half", () => {
+  it("snap (port.ts, P-rules): with Leather Apron a wolf struck in the open snaps back for 3 less, half of its snap", () => {
     const snapped = (keys: readonly CourseKeepsake[]): number[] => {
       const s = fightWith(5, keys);
       return courseEvents(endTurn(s, `${inHand(s, "delve_pick")}@0`).events, "snapped");
     };
     const bare = snapped([]);
     expect(bare.length).toBeGreaterThan(0);
-    expect(snapped(["apron"])).toEqual(bare.map((n) => Math.floor(n / KEEP.apron.share)));
+    expect(snapped(["apron"])).toEqual(bare.map((n) => n - KEEP.apron.less));
   });
 
   it("hit (port.ts, P-rules): with Stonemason's Gloves a Pick beside the Mallet's Cairn hits 1 harder", () => {

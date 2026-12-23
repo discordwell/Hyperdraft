@@ -14,9 +14,9 @@ Labels:
 - **guess** means my estimate. The text says what it rests on.
 
 Every number below comes from one script. You can run it again:
-`/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/verify-sums/sums.py`.
+`<scratch>/verify-sums/sums.py`.
 I measured the boss fights with
-`/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/verify-sums/boss.py`.
+`<scratch>/verify-sums/boss.py`.
 It reads the expert run file that the environment note saved
 (`.../scratchpad/rl-env/hard-expert.json`: 200 Act 1 Hard runs, yard-core2
 157e0833).

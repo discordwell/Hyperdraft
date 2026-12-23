@@ -42,7 +42,7 @@ from src.cards.hearthstone.classic import (
 )
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -536,6 +536,8 @@ def test_pint_sized_summoner_first_minion_cheaper():
     """Pint-Sized Summoner: first minion each turn costs (1) less."""
     game, p1, p2 = new_hs_game()
     pint = make_obj(game, PINT_SIZED_SUMMONER, p1)
+    # The discount is written at its controller's turn start (HS-4).
+    game.emit(Event(type=EventType.TURN_START, payload={'player': p1.id}))
 
     # P1 should have the cost reduction modifier
     has_pint_mod = any('pint_sized' in m.get('id', '') for m in p1.cost_modifiers)

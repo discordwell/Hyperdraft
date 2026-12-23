@@ -56,6 +56,7 @@ output, so two independent doublers stack to 4x as expected.
 
 from typing import Callable, Optional
 
+from . import faults
 from .types import (
     Event,
     EventType,
@@ -69,6 +70,7 @@ from .types import (
     new_id,
     CardType,
 )
+from .turn_state import _get_rng
 
 
 # ---------------------------------------------------------------------------
@@ -146,6 +148,7 @@ def make_replacement_interceptor(
         try:
             return bool(event_filter(event, state))
         except Exception:
+            faults.tripped(state, source_id, "ability")
             return False
 
     def handler(event: Event, state: GameState) -> InterceptorResult:
@@ -559,9 +562,7 @@ def make_skip_to_graveyard_replacer(
                 target.zone = ZoneType.LIBRARY
                 target.entered_zone_at = state.timestamp
                 if shuffle_after:
-                    import random
-
-                    random.shuffle(state.zones[library_key].objects)
+                    _get_rng(state).shuffle(state.zones[library_key].objects)
             new_event = event.copy()
             new_event.payload["redirected_to_library"] = True
             new_event.payload["object_id"] = None  # destroy handler will no-op

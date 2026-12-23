@@ -1,11 +1,12 @@
 #!/bin/bash
 # The production site on this machine, for the roguelike shelf's tests (docs/yard/site/DESIGN.md 7): a committed ref
-# staged as deploy.sh stages it, the shelf built by build-yard.sh, and docker-compose.prod.yml started as the compose
-# project yard-site-test by deploy.sh's own step 5 (scripts/deploy/compose-up.sh, from the stage), with its port
-# published on 127.0.0.1:${YARD_SITE_PORT:-8130}. The art folders are empty, or YARD_SITE_ART_RUNS names an art-runs
+# staged as deploy.sh stages it, every roguelike it pins published into the stage by publish.sh, and
+# docker-compose.prod.yml started as the compose project yard-site-test by deploy.sh's own step 5
+# (scripts/deploy/compose-up.sh, from the stage), with its port published on 127.0.0.1:${YARD_SITE_PORT:-8130}. The art folders are empty, or YARD_SITE_ART_RUNS names an art-runs
 # folder to mount read-only as the host's. Nothing is deployed and no host is reached.
 #
 #   scripts/roguelike/local-site.sh up [REF]          stage REF (default HEAD), build, start, check (check-shelf.py)
+#   scripts/roguelike/local-site.sh publish <id>...   publish.sh to the running site, from REF's pins (YARD_SITE_REF, default HEAD)
 #   scripts/roguelike/local-site.sh start             start the staged images without building (`up --no-build`), check
 #   scripts/roguelike/local-site.sh check             check-shelf.py against the running site
 #   scripts/roguelike/local-site.sh down [--volumes]  stop it; --volumes also deletes its run store and its images
@@ -33,6 +34,8 @@ in_stage() {
 }
 
 compose() { in_stage docker compose "${FILES[@]}" "$@"; }
+
+publish() { PUBLISH_TO="$(cat "${STATE}")/storage/roguelike" YARD_MUSIC="${YARD_MUSIC:-optional}" "${ROOT}/scripts/roguelike/publish.sh" "$@"; }
 
 started() {
   for _ in $(seq 1 90); do
@@ -64,8 +67,10 @@ services:
     ports: !override
       - "127.0.0.1:${PORT}:8030"
 YML
-    YARD_MUSIC="${YARD_MUSIC:-optional}" "${ROOT}/scripts/roguelike/build-yard.sh" "${REF}" "${STAGE}/roguelike"
-    in_stage bash scripts/deploy/compose-up.sh "${FILES[@]}"
+    "${ROOT}/scripts/roguelike/build-runlog.sh" "${REF}" "${STAGE}/roguelike/_runlog"
+    mkdir -p "${STAGE}/storage/roguelike"
+    PUBLISH_REF="${REF}" PUBLISH_SITE=none publish --all
+    COMPOSE_SITE="http://127.0.0.1:${PORT}" in_stage bash scripts/deploy/compose-up.sh "${FILES[@]}"
     started
     ;;
   start)
@@ -74,13 +79,17 @@ YML
     started
     ;;
   check) check ;;
+  publish)
+    shift
+    PUBLISH_REF="${YARD_SITE_REF:-HEAD}" PUBLISH_SITE="http://127.0.0.1:${PORT}" publish "$@"
+    ;;
   down)
     [ -f "${STATE}" ] || { echo "no local site is up"; exit 0; }
     if [ "${2:-}" = "--volumes" ]; then compose down --volumes --rmi local; else compose down; fi
     rm -rf "$(cat "${STATE}")" "${STATE}"
     ;;
   *)
-    echo "usage: local-site.sh up [REF] | start | check | down [--volumes]" >&2
+    echo "usage: local-site.sh up [REF] | publish <id>... | start | check | down [--volumes]" >&2
     exit 2
     ;;
 esac

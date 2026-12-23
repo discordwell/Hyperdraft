@@ -1,162 +1,54 @@
 // The lights' and the lode's cards of 2026-12-22 (Brace, Dazzle, Glowworm Jar, Night Eyes, Prospector's Lamp, Look for
 // Flaws, Burst the Vein, Dowsing, Tailings Heap; Hard Hat the keepsake), each laid in the pack's own game at every tier,
-// wood to a tier past roots-metal. Work is pressed and the board is read, and the forecast shown before the press is
-// held to say every event the Work then says. Only the foes are this file's own: each makes one move for ever.
+// wood to a tier past roots-metal, on a fight of test/helpers/pack-fight.ts.
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, CaseDef, EnemyDef, Game, GameState } from "../../../../packages/core/src/index.ts";
-import { actionId, caseId, enemyId, observe } from "../../../../packages/core/src/index.ts";
-import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { fightId } from "../../content/fights.ts";
-import { game as PACK } from "../../content/index.ts";
-import { RAVENOUS, RISE, STATUS_ID } from "../../content/statuses.ts";
-import { forecastWork } from "../../mechanics/course/forecast.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
-import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
-import { lightsLit } from "../../mechanics/course/ops/counts.ts";
 import { digAt, LIFT, sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
-import type { CourseCaseData, CourseFoeData, Place, StatusWord } from "../../mechanics/types.ts";
-import { COURSE } from "../../mechanics/types.ts";
-import { courseIn, deckOf, edit, flat, read, work } from "../helpers/course-fixture.ts";
+import { KEEP } from "../../mechanics/course/keepsakes.ts";
+import { oreWonOf } from "../../mechanics/course/ops/dig.ts";
+import { PLACES } from "../../mechanics/types.ts";
+import { fight, HP } from "../helpers/pack-fight.ts";
+import type { Card, Fight, Foe } from "../helpers/pack-fight.ts";
 
 const TIERS = [0, 1, 2, 3, 4, 5] as const;
 const M = (tier: number): number => sizeAt(COURSE_TUNING, { m: 1, plus: 0 }, tier);
 const D = (tier: number): number => digAt(COURSE_TUNING, tier);
 const L = (tier: number): number => stepsAt(LIFT, tier);
 
-type Foe = { readonly hp?: number; readonly hit?: number; readonly night?: boolean; readonly holds?: Partial<Record<StatusWord, number>> };
-type Card = KindKey | readonly [KindKey, number];
-type Setup = { readonly place?: Place; readonly foes?: readonly Foe[]; readonly wave?: Foe; readonly seam?: CourseCaseData["seam"]; readonly relics?: readonly string[] };
-
-const HP = 500;
-const tierOf = (c: Card): number => (typeof c === "string" ? 1 : c[1]);
-const keyOf = (c: Card): KindKey => (typeof c === "string" ? c : c[0]);
-
-const foeDef = (f: Foe, i: number): EnemyDef => {
-  const move: ActionDef = {
-    id: actionId(`lo_${i}`), name: "Move", how: "bite",
-    effect: [f.hit === undefined ? { op: "applyStatus", status: RISE, stacks: 1, target: { sel: "self" } } : { op: "attack", amount: f.hit, times: 1 }],
-  };
-  return {
-    id: enemyId(`lo_${i}`), name: `Foe ${i + 1}`, acts: [1, 2, 3], role: "regular", hp: f.hp ?? 9999,
-    pattern: { actions: [move], opener: [], then: { kind: "cycle", order: [move.id] }, swaps: [] }, triggers: [], mech: { [COURSE]: { night: f.night === true } satisfies CourseFoeData },
-  };
-};
-
-/** A fight whose whole deck is in the hand each turn; a row is cards by their place in the deck, "0@3 1@1" (blocks from 0). */
-class Fight {
-  private readonly game: Game;
-  private readonly deck: readonly Card[];
-  s: GameState;
-  /** What the last Work did, before the foes' turn. */
-  private after: GameState | null = null;
-  private told: ReturnType<typeof flat> = [];
-
-  constructor(deck: readonly Card[], { place = "fell", foes = [{}, {}], wave, seam, relics = [] }: Setup = {}) {
-    this.deck = deck;
-    const defs = [...foes, ...(wave === undefined ? [] : [wave])].map(foeDef);
-    const base = PACK.content.cases[fightId(1)] as CaseDef;
-    const slot = (d: EnemyDef) => ({ enemy: d.id, cast: null, ownStep: null });
-    const own: CaseDef = {
-      ...base, id: caseId("lights_ore"), enemies: defs.slice(0, foes.length).map(slot),
-      waves: wave === undefined ? [] : [{ enemies: [slot(defs[foes.length]!)], turn: 2 }],
-      mech: { ...base.mech, [COURSE]: { place, ...(seam === undefined ? {} : { seam }) } },
-    };
-    this.game = { ...PACK, content: { ...PACK.content, enemies: { ...PACK.content.enemies, ...Object.fromEntries(defs.map((d) => [d.id, d])) }, cases: { ...PACK.content.cases, [own.id]: own } } };
-    const s = encounterState(this.game, { caseId: own.id, difficulty: "regular", soured: false, deck: deck.map((c) => ({ card: kindId(keyOf(c)), upgraded: tierOf(c) > 0, tier: tierOf(c) })), relics: relics as never, flags: [], hp: HP }, 1);
-    this.s = edit(s, (es) => {
-      for (const [i, f] of foes.entries()) for (const [w, n] of Object.entries(f.holds ?? {})) (es.enc.enemies[i]!.statuses as Record<string, number>)[STATUS_ID[w as StatusWord]] = n;
-    }, this.game);
-  }
-
-  private uid(i: number): number {
-    const same = this.deck.slice(0, i).filter((c) => keyOf(c) === keyOf(this.deck[i]!)).length;
-    return deckOf(this.s, keyOf(this.deck[i]!))[same]!;
-  }
-
-  /** Lays the row, holds the forecast to the Work, and ends the turn. */
-  work(row = ""): this {
-    const payload = row.split(" ").filter((x) => x !== "").map((x) => x.split("@").map(Number)).map(([i, at]) => `${this.uid(i!)}@${at!}`).join(",");
-    const said = forecastWork(this.game, this.s, payload)!;
-    const pressed = work(this.s, payload, this.game);
-    const shown = flat(said.events);
-    this.told = flat(pressed.events);
-    expect(this.told.slice(0, shown.length), "the forecast says what the Work does").toEqual(shown);
-    this.after = said.after;
-    this.s = pressed.state;
-    return this;
-  }
-
-  /** The state the Work left, the foes' turn not yet come. */
-  private get board() {
-    return read(this.after!, this.game).enc;
-  }
-  get guard(): number {
-    return this.board.player.block;
-  }
-  hurt(i = 0): number {
-    const e = this.board.enemies[i]!;
-    return e.maxHp - e.hp;
-  }
-  foe(status: StatusWord, i = 0): number {
-    return (this.board.enemies[i]!.statuses as Readonly<Record<string, number>>)[STATUS_ID[status]] ?? 0;
-  }
-  get course() {
-    return courseIn(this.after!, this.game);
-  }
-  get lights(): number {
-    return this.lit(this.after!);
-  }
-  /** The lights as the next turn starts. */
-  get lightsNow(): number {
-    return this.lit(this.s);
-  }
-  private lit(s: GameState): number {
-    return lightsLit(courseIn(s, this.game), (id) => KINDS[id.replace(/^delve_/, "") as KindKey].course);
-  }
-  /** The tiers a card of the deck fired at. */
-  fired(i: number): number[] {
-    const uid = this.uid(i);
-    return this.told.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "fired" && e.about?.card === uid ? [e.n] : []));
-  }
-  /** The names of the course's events a card of the deck made, less its fires. */
-  events(i: number): string[] {
-    const uid = this.uid(i);
-    return this.told.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev !== "fired" && e.about?.card === uid ? [e.ev] : []));
-  }
-  get hp(): number {
-    return this.s.run.hp;
-  }
-  get hand(): number {
-    return read(this.s, this.game).enc.piles.hand.length;
-  }
-  get screen() {
-    const { screen } = observe(this.game, this.s);
-    if (screen.view !== "encounter") throw new Error(`the screen is ${screen.view}`);
-    return screen;
-  }
-  stacks(status: string, i = 0): number {
-    return (read(this.s, this.game).enc.enemies[i]!.statuses as Readonly<Record<string, number>>)[status] ?? 0;
-  }
-}
-
-const fight = (deck: readonly Card[], setup?: Setup): Fight => new Fight(deck, setup);
+/** Burst the Vein's hit for `n` ore: 2 for the first at stone, as M grows, and that much more for each than for the one before. */
+const blast = (n: number, tier = 1): number => (sizeAt(COURSE_TUNING, { m: 0.4, plus: 0 }, tier) * n * (n + 1)) / 2;
 const at = <T>(f: (t: number) => T): T[] => TIERS.map(f);
 /** A seam nothing here empties, of a metal every tier digs, and what a stone Pick on the face takes from it. */
 const RICH = { metal: 0, ore: 5000 };
 
 describe("Brace: Guard M+1, and M+1 more if the next card digs", () => {
-  const guard = (t: number, next: KindKey, row = "0@0 1@1") => fight([["brace", t], next], { seam: RICH }).work(row).guard;
-  it("gives it twice before a Pick, on the face or off it, and once before a card that does not dig, or none", () => {
-    expect(at((t) => guard(t, "pick"))).toEqual(at((t) => 2 * (M(t) + 1)));
-    expect(at((t) => guard(t, "pick", "0@2 1@3"))).toEqual(at((t) => 2 * (M(t) + 1)));
-    expect(at((t) => guard(t, "chisel"))).toEqual(at((t) => M(t) + 1));
-    expect(at((t) => guard(t, "pick", "0@0"))).toEqual(at((t) => M(t) + 1));
+  type Row = { readonly tier?: number; readonly next?: Card; readonly row?: string; readonly seam?: typeof RICH; readonly relics?: readonly string[] };
+  /** A Brace, the card after it, and a Pick; blocks from 0 on a course of six, whose seam's face is block 5. */
+  const brace = ({ tier = 1, next = "pick", row = "0@4 1@5", seam = RICH, relics = [] }: Row): Fight =>
+    fight([["brace", tier], next, "pick"], { seam, relics }).change((c) => void (c.len = 6)).work(row);
+  const ore = (f: Fight): number => f.course.dug;
+
+  it("gives it twice before a card that digs ore, on the face or from any block", () => {
+    expect(at((tier) => brace({ tier }).guard)).toEqual(at((t) => 2 * (M(t) + 1)));
+    for (const [next, row] of [["mattock", "0@3 1@4"], ["gad", "0@0 1@1"], ["claimcairn", "0@0 1@1"]] as const) expect([next, brace({ next, row }).guard]).toEqual([next, 12]);
+  });
+  // Regression (2026-12-22, the owner's fresh player): a Brace before a Mattock on blocks 4 and 5, the seam at block 6, gave 18
+  // Guard for a Mattock that hit and dug nothing.
+  it("gives it once before a digger that digs nothing: off the face, at a seam dug out or too hard, or one that digs no more", () => {
+    for (const r of [{ next: "mattock", row: "0@2 1@3" }, { row: "0@2 1@3" }, { seam: { metal: 0, ore: 0 } }, { seam: { metal: 5, ore: 9 } }, { relics: ["delve_stamp"] }] as const) {
+      const f = brace(r);
+      expect([f.guard, ore(f)], JSON.stringify(r)).toEqual([6, 0]);
+    }
+  });
+  it("gives it once before a card that does not dig, or none", () => {
+    expect(at((tier) => brace({ tier, next: "chisel" }).guard)).toEqual(at((t) => M(t) + 1));
+    expect(brace({ row: "0@4" }).guard).toBe(6);
   });
   it("asks the card in the next block, not one after a gap or before it, and says nothing of an empty block", () => {
-    expect([guard(1, "pick", "0@0 1@2"), guard(1, "pick", "1@0 0@1")]).toEqual([6, 6]);
-    expect(fight(["brace"]).work("0@0").events(0)).toEqual([]);
+    expect([brace({ row: "0@3 1@5" }), brace({ row: "1@0 0@1 2@5" })].map((f) => [f.guard, ore(f) > 0])).toEqual([[6, true], [6, true]]);
+    expect(brace({ row: "0@0" }).events(0)).toEqual([]);
   });
 });
 
@@ -244,31 +136,63 @@ describe("Look for Flaws: every foe gains M Cracks for each light lit", () => {
   });
 });
 
-describe("Burst the Vein: after this Work, every foe once, for M for each ore dug this Work and each before it beyond the seam's own", () => {
+describe("Burst the Vein: after this Work, it shakes one ore loose, and every foe takes 0.4 M more with each ore of this Work and each before it beyond the seam's own", () => {
   it("counts what the Pick on the face digs after it, wherever it lies", () => {
     for (const t of TIERS) {
       const f = fight([["burst", t], "pick"], { seam: RICH }).work("0@0 1@3");
       expect(f.course.dug).toBeGreaterThan(0);
-      expect([f.hurt(0), f.hurt(1)]).toEqual([M(t) * f.course.dug, M(t) * f.course.dug]);
+      expect([f.hurt(0), f.hurt(1)]).toEqual([blast(f.course.dug + 1, t), blast(f.course.dug + 1, t)]);
       expect(f.events(0)).toContain("acted");
     }
   });
-  it("counts nothing of an earlier Work's dig within the seam's own ore, and nothing dug hits nobody", () => {
+  it("counts nothing of an earlier Work's dig within the seam's own ore: with nothing dug, its own loose ore alone", () => {
     const f = fight(["burst", "pick"], { seam: RICH }).work("1@3").work("0@0");
-    expect(f.hurt()).toBe(0);
+    expect(f.hurt()).toBe(blast(1));
   });
   it("counts each ore once in the Work it is dug: ore past the seam's own is not counted twice", () => {
-    // Shake Loose's ore is beyond the seam's own from the first.
+    // Shake Loose's two and its own one are beyond the seam's own from the first.
     const f = fight(["burst", "shake"]).work("0@0 1@1");
     const loose = f.hurt(1) - M(1);
-    expect(loose).toBe(2 * M(1));
-    // The next Work, with nothing dug in it, counts them as beyond the seam's own.
+    expect(loose).toBe(blast(3));
+    // The next Work, with nothing dug in it, counts them as beyond the seam's own, and one more.
     const before = f.hurt(1);
-    expect(f.work("0@0").hurt(1) - before).toBe(2 * M(1));
+    expect(f.work("0@0").hurt(1) - before).toBe(blast(4));
   });
   it("counts Mother Lode's second count of an ore as one more", () => {
     const f = fight(["burst", "pick", "motherlode"], { seam: RICH }).work("2@0 0@1 1@3");
-    expect(f.hurt()).toBe(M(1) * 2 * f.course.dug);
+    expect(f.hurt()).toBe(blast(2 * f.course.dug + 1));
+  });
+});
+
+// Its price (2026-12-22): a fresh player won Act 1 on Hard by it alone, every fight over by the second turn, and kept all the
+// ore for the forge. With all of its Work's ore gone, a deck built round it lost the road: half goes.
+describe("Burst the Vein's price: half the ore of its Work, rounded up, goes up in its blast, and the rest is hers", () => {
+  const won = (f: Fight): number => oreWonOf(f.course);
+  const half = (ore: number): readonly [hers: number, gone: number] => [Math.floor(ore / 2), Math.ceil(ore / 2)];
+  it("keeps half its own Work's ore, and all that was dug before it and after it", () => {
+    const f = fight(["burst", "pick"], { seam: RICH }).work("1@3"), kept = won(f);
+    expect(kept).toBeGreaterThan(0);
+    f.work("0@0 1@3");
+    const [hers, gone] = half(f.course.dug - kept + 1);
+    expect([won(f), f.course.burnt]).toEqual([kept + hers, gone]);
+    expect(f.events(0)).toContain("burnt");
+    expect(won(f.work("1@3"))).toBe(2 * kept + hers);
+  });
+  it("leaves her the ore beyond the seam's own that an earlier Work shook loose, which it counts", () => {
+    const f = fight(["burst", "shake"]).work("1@1");
+    expect(won(f)).toBe(2);
+    expect(won(f.work("0@0"))).toBe(2);
+    expect([f.course.beyond, f.course.burnt]).toEqual([3, 1]);
+  });
+  it("two in a Work both hit for all of it, and it goes up once", () => {
+    const f = fight(["burst", "burst", "pick"], { seam: RICH }).work("0@0 1@1 2@3");
+    expect(f.hurt()).toBe(2 * blast(f.course.dug + 2));
+    expect([won(f), f.course.burnt]).toEqual(half(f.course.dug + 2));
+  });
+  it("what Mother Lode counts over again was never ore, so the purse loses only what was dug, and Struck Lode stands on", () => {
+    const f = fight(["burst", "pick", "motherlode", "lode"], { seam: RICH }).work("2@0 0@1 3@2 1@3");
+    expect([won(f), f.course.burnt]).toEqual(half(f.course.dug + 2));
+    expect(f.course.built.map((b) => b.at)).toEqual([0, 2]);
   });
 });
 
@@ -303,15 +227,33 @@ describe("Tailings Heap: after this Work, a wall of M for each ore dug this figh
   });
 });
 
-describe("Hard Hat: hits from foes in the dark meet Guard, and no night thing is Ravenous", () => {
+describe("Hard Hat: hits from foes in the dark deal 3 less and meet Guard, in every act", () => {
   const relics = ["delve_hardhat"];
   it("in the meadow, Guard meets the hit of a foe in the dark", () => {
     const lost = (held: readonly string[]) => HP - fight(["brace"], { foes: [{}, { hit: 6 }], relics: held }).work("0@0").hp;
     expect([lost([]), lost(relics)]).toEqual([6, 0]);
   });
-  it("in the salt, a night thing in the dark has no Ravenous, and with no hat it has", () => {
-    const foes: readonly Foe[] = [{ night: true, hit: 1 }, { night: true, hit: 1 }];
-    const ravenous = (held: readonly string[]) => [0, 1].map((i) => fight(["brace"], { place: "salt", foes, relics: held }).stacks(RAVENOUS, i));
-    expect([ravenous([]).every((n) => n > 0), ravenous(relics)]).toEqual([true, [0, 0]]);
+  // Regression (from play, 2026-12-22): the Foreman, Act 2's hard fight, offered it, and it worked on the meadow alone.
+  it("in each place a hit from the dark deals 3 less than with no hat, and a lit foe's deals as much", () => {
+    for (const place of PLACES) {
+      const lost = (held: readonly string[], row: string) => HP - fight(["pick", "lamp"], { place, foes: [{ hit: 10 }, { hit: 10 }], relics: held }).work(row).hp;
+      // The meadow's front foe stands in the light of Wren's lamp.
+      const dark = place === "fell" ? 1 : 2;
+      expect([place, lost([], "0@0") - lost(relics, "0@0")]).toEqual([place, dark * KEEP.hardhat.less]);
+      expect([place, lost([], "1@0") - lost(relics, "1@0")]).toEqual([place, 0]);
+    }
+  });
+  it("is the hit the foe's intent shows", () => {
+    const shown = (held: readonly string[]) => fight(["pick"], { place: "salt", foes: [{ hit: 10 }], relics: held }).work("0@0").screen.enemies[0]!.intent?.parts.map((p) => (p.part === "hit" ? p.perHit : null));
+    expect([shown([]), shown(relics)]).toEqual([[10], [10 - KEEP.hardhat.less]]);
+  });
+});
+
+describe("Leather Apron: hits that reach past walls deal 3 less, in every act (only Act 1's foes snap)", () => {
+  it("takes 3 off a hit that reaches, and nothing off one a wall can meet", () => {
+    for (const place of PLACES) {
+      const lost = (held: readonly string[], reach: boolean) => HP - fight(["pick", "lamp"], { place, foes: [{ hit: 10, ...(reach ? { reach: true as const } : {}) }], relics: held }).work("1@0").hp;
+      expect([place, lost([], true) - lost(["delve_apron"], true), lost([], false) - lost(["delve_apron"], false)]).toEqual([place, KEEP.apron.less, 0]);
+    }
   });
 });

@@ -1,8 +1,0 @@
-[
-  {
-    "round": 4,
-    "why": "the shared code the end was refused for (15 paths outside the lane, two of them check files) is on the trunk now (dd13952e3), and the lane took the trunk by hand (a7de2b180): no file of the game changed, so only the end is read again",
-    "at": "2026-12-20T20:57:17.395Z",
-    "trunk": "28196bd878849bcfee1206b02cf75a82519cd0a3"
-  }
-]

@@ -63,6 +63,7 @@ from .mana import _handle_mana_produced
 from .targeting import _handle_target_required
 from .misc import (
     _handle_player_loses,
+    _handle_player_wins,
     _handle_freeze_target,
     _handle_silence_target,
     _handle_transform,
@@ -113,6 +114,7 @@ EVENT_HANDLERS = {
     EventType.SACRIFICE: _handle_sacrifice,
     EventType.MANA_PRODUCED: _handle_mana_produced,
     EventType.PLAYER_LOSES: _handle_player_loses,
+    EventType.PLAYER_WINS: _handle_player_wins,
     EventType.CREATE_TOKEN: _handle_create_token,
     EventType.EXILE: _handle_exile,
     EventType.EXILE_FROM_TOP: _handle_exile_from_top,

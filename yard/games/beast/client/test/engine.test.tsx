@@ -16,6 +16,7 @@ import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, PREFIX, thingId, trophyId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
+import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
@@ -24,6 +25,7 @@ import { RUN_ENDS, endLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import { atAct, packRun, gameOf } from "../acts.ts";
 import type { BeastEvent, BeastObs, BeastState, CageView, EndOffer } from "../shape.tsx";
+import { lostBy } from "../shape.tsx";
 import { slice } from "../slice.tsx";
 
 // ---- helpers -------------------------------------------------------------------------------------------------------------
@@ -47,6 +49,8 @@ function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[]
     p.hand.push({ uid, paired: false });
   }
   p.unseen = unseen;
+  // SCP-173's room is these tests' big thing and two small ones: its third moth (2026-12-22) stays out.
+  if (key === "room_173") encOf(s).enemies.splice(3);
   return s;
 }
 
@@ -109,7 +113,7 @@ function expectEndsKept(s: BeastState): readonly EndOffer[] {
       dare: end.dare,
     });
     // Health: the held door's price, the hits past his Block, and a lost dare's forfeit at the next turn's start.
-    if (!end.hits.unknown) expect([end.key, did.lost]).toEqual([end.key, end.takes + end.hits.afterBlock + end.dare.lost.reduce((a, n) => a + n, 0)]);
+    if (!end.hits.unknown) expect([end.key, did.lost]).toEqual([end.key, end.costs]);
   }
   return ends;
 }
@@ -206,24 +210,25 @@ describe("each end's offer is what its press does", () => {
 
   // Regression (T7 r10 p1, looker-first-timer 2, 2026-12-15): with The Old Padlock, END TURN said "The cell takes every
   // bar" where the door took only the bars it needed and left the rest up. A3 r1 (ask A3-trophy-client-words): the
-  // Padlock now leaves half the bars a door did not need, at every door, so of a surplus of 8 it leaves 4.
+  // Padlock now leaves half the bars a door did not need, at every door.
   it("says the bars a shut leaves standing, every bar taken or half those the cell did not need under The Old Padlock", () => {
     const shut = (relics: readonly TrophyKey[]) => {
       const s = cloneState(twoChairs(relics));
-      cageOf(s).bars += 8;
+      cageOf(s).bars = engine.observe(s).turn!.cage.push + 8;
       const turn = engine.observe(s).turn!;
       const press = turn.ends.find((e) => e.payload === "press")!;
       const a = act(s, press.key);
       // What stood once the door shut: the bars after the step, and any a guard cut in the things' turn after it.
       const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
-      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, line: endLine(press, turn.cage) };
+      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, half: Math.floor((turn.cage.bars - turn.cage.push) / 2), line: endLine(press, turn.cage) };
     };
     const plain = shut([]);
     expect(plain).toMatchObject({ said: 0, stood: 0 });
     expect(plain.line).toContain("The cell takes every bar");
     const lock = shut(["padlock"]);
-    expect(lock).toMatchObject({ said: 4, stood: 4 });
-    expect(lock.line).toContain("The Old Padlock leaves half the bars the cell did not need, so 4 bars stay up");
+    expect(lock.half).toBeGreaterThan(1);
+    expect(lock).toMatchObject({ said: lock.half, stood: lock.half });
+    expect(lock.line).toContain(`The Old Padlock leaves half the bars the cell did not need, so ${lock.half} bars stay up`);
     expect(lock.line).not.toContain("every bar");
   });
 
@@ -231,17 +236,17 @@ describe("each end's offer is what its press does", () => {
   // under the Padlock the door left every bar it did not need, and the line said the Padlock left half; with Folding
   // Chairs it said the cell took only the bars it needed, of bars the trophy put up as the door shut.
   it("gives the rules' reason for the bars a shut leaves: Measure Twice under The Old Padlock, and Folding Chairs", () => {
-    const shut = (s0: BeastState, extra = 0) => {
+    const shut = (s0: BeastState, spare = 0) => {
       const s = cloneState(s0);
-      cageOf(s).bars += extra;
+      cageOf(s).bars = engine.observe(s).turn!.cage.push + spare;
       const turn = engine.observe(s).turn!;
       const press = turn.ends.find((e) => e.payload === "press")!;
       const a = act(s, press.key);
       const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
       return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, spare: turn.cage.bars - turn.cage.push, line: endLine(press, turn.cage) };
     };
-    // Measure Twice played under the Padlock, 8 bars more: every spare bar stays, and the line says the cell took only
-    // what it needed.
+    // Measure Twice played under the Padlock, 8 bars to spare: every one stays, and the line says the cell took only what
+    // it needed.
     const m0 = fightOf("chairs", [...STARTER, "measure"], ["surprise", "surprise", "hello", "put_up_bars", "measure"], 4, "regular", ["padlock"]);
     let m = act(m0, playKey(m0, "surprise", thing(m0, "chair", 0))).state;
     m = act(m, playKey(m, "surprise", thing(m, "chair", 1))).state;
@@ -249,7 +254,7 @@ describe("each end's offer is what its press does", () => {
     m = act(m, playKey(m, "put_up_bars")).state;
     m = act(m, playKey(m, "measure")).state;
     const measured = shut(m, 8);
-    expect(measured.spare).toBeGreaterThan(1);
+    expect(measured.spare).toBe(8);
     expect(measured).toMatchObject({ said: measured.spare, stood: measured.spare });
     expect(measured.line).toContain(`The cell takes only the bars it needs, so ${measured.spare} bars stay up`);
     expect(measured.line).not.toContain("Old Padlock");
@@ -257,10 +262,11 @@ describe("each end's offer is what its press does", () => {
     const chairs = shut(twoChairs(["folding_chairs"]));
     expect(chairs).toMatchObject({ said: 4, stood: 4 });
     expect(chairs.line).toContain("The cell takes every bar, and 4 bars go up as the door shuts, so 4 bars stay up");
-    // Both trophies, 8 spare: the Padlock leaves 4 of them and the chairs put up 4.
+    // Both trophies: the Padlock leaves half of the spare and the chairs put up 4.
     const both = shut(twoChairs(["padlock", "folding_chairs"]), 8);
-    expect(both).toMatchObject({ said: 8, stood: 8, spare: 8 });
-    expect(both.line).toContain("The Old Padlock leaves half the bars the cell did not need, and 4 bars go up as the door shuts, so 8 bars stay up");
+    const left = Math.floor(both.spare / 2) + 4;
+    expect(both).toMatchObject({ said: left, stood: left });
+    expect(both.line).toContain(`The Old Padlock leaves half the bars the cell did not need, and 4 bars go up as the door shuts, so ${left} bars stay up`);
   });
 
   // Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN at 2 health said only "they hit you for
@@ -287,14 +293,31 @@ describe("each end's offer is what its press does", () => {
 // ---- a card's preview -----------------------------------------------------------------------------------------------------
 
 /** What the cage and his Block are after a play, in a preview's terms, read from the step. */
-function afterPlay(a: Act) {
+function afterPlay(a: Act, was: BeastObs) {
   if (a.after.screen.view !== "encounter") throw new Error("the play ended the fight");
   const view = a.after.screen.mech![CAGE] as unknown as CageView;
+  // A loose thing whose next move the play changed: its sign after the play, where it had one to read before.
+  const foes = (o: BeastObs) => (o.screen.view === "encounter" ? o.screen.enemies : []);
+  const then = foes(a.after);
+  const drawn = (i: unknown): string => JSON.stringify(i, (k, v: unknown) => (k === "byThen" || k === "text" ? undefined : v));
+  const moved = (x: CageView["things"][number]) => {
+    const before = foes(was).find((f) => (f.uid as unknown as number) === x.uid);
+    const f = then.find((y) => (y.uid as unknown as number) === x.uid);
+    if (x.inCage || before === undefined || f === undefined || before.intentHidden === true || drawn(before.intent) === drawn(f.intent)) return {};
+    return { move: { intent: f.intent, statuses: f.statuses, lost: lostBy(x) } };
+  };
   return {
     bars: view.bars,
     push: view.push,
-    own: view.own,
+    pays: view.pays,
+    ...(view.offer === undefined ? {} : { offer: view.offer }),
+    // The cards a field took: none in this room.
+    takes: 0,
     door: view.door,
+    // What a thing does by a rule of its own, as the card is played and as the turn then ends (mechanics/cage/foes): nothing in this room.
+    does: [],
+    signs: [],
+    typed: {},
     hp: a.after.run.hp,
     block: a.after.screen.block,
     // His Hype as the cage holds it, read by a card of the deck or not (LN675).
@@ -302,7 +325,7 @@ function afterPlay(a: Act) {
     noise: view.noise,
     chalk: (view as CageView & { readonly chalk?: number }).chalk ?? 0,
     runsIn: mechOf(a.log, CAGE, "ran").map((e) => (e as { about?: { foe?: number } }).about!.foe as number),
-    things: Object.fromEntries(view.things.map((x) => [String(x.uid), { fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage, marks: Object.fromEntries([...x.marks.flatMap((m) => (m.id === "spooked" ? [[m.id, m.n]] : [])), ...x.family.map((m) => [m.id, m.n])]) }])),
+    things: Object.fromEntries(view.things.map((x) => [String(x.uid), { fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage, marks: Object.fromEntries([...x.marks.flatMap((m) => (m.id === "spooked" ? [[m.id, m.n]] : [])), ...x.family.map((m) => [m.id, m.n])]), ...moved(x) }])),
   };
 }
 
@@ -311,13 +334,19 @@ function expectPreviewsKept(s: BeastState): void {
   const o = engine.observe(s);
   const plays = engine.legal(o).filter((l) => l.action.t === "play");
   expect(Object.keys(o.turn!.previews).sort()).toEqual(plays.map((l) => l.key as string).sort());
-  for (const l of plays) expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, afterPlay(act(s, l.key))]);
+  for (const l of plays) {
+    const played = act(s, l.key);
+    // What the end of that turn would then do and what would stay in his hand are the turn's own after the play.
+    const { signs, typed, kept } = engine.observe(played.state).turn!;
+    expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, expect.objectContaining({ ...afterPlay(played, o), signs, typed, kept })]);
+  }
 }
 
 describe("a card's preview", () => {
   it("is the cage and his Block after the play, for every play along a first turn against SCP-173 and two moths", () => {
     const deck: KindKey[] = [...STARTER, "found_you", "steel_bars", "turn_it_up", "unboxing"];
-    const s0 = fightOf("room_173", deck, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up", "surprise"]);
+    // Moths that ask nothing: the second would fly in behind the first.
+    const s0 = plain(fightOf("room_173", deck, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up", "surprise"]));
     const [m1, m2] = [thing(s0, "moth", 0), thing(s0, "moth", 1)];
     expectPreviewsKept(s0);
     let s = act(s0, playKey(s0, "surprise", m1)).state;
@@ -329,6 +358,43 @@ describe("a card's preview", () => {
     expect([...both.runsIn].sort()).toEqual([m1, m2].sort());
     s = act(s, playKey(s, "surprise", m2)).state;
     expectPreviewsKept(s);
+  });
+});
+
+describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)", () => {
+  // It loses its next move at a card aimed at it and has it back at the next one, and each event counted as a move he had
+  // not seen.
+  it("can be taken back when it showed nothing, the move the statue loses and has back among it", () => {
+    const f = foeFight([{ key: "scp_173", move: "Snap" }], ["surprise", "duck"]);
+    const looks = act(f.s as BeastState, `play:${f.hand[0]}:e${f.things[0]}` as ActionKey);
+    const away = act(looks.state, `play:${f.hand[1]}` as ActionKey);
+    expect([looks, away].map((a) => events(a.log).flatMap((e) => (e.e === "intent" ? [e.hesitate] : [])))).toEqual([[true], [false]]);
+    for (const a of [looks, away]) expect(engine.undoable({ t: "play" } as never, a.log)).toBe(true);
+    const shown = [{ block: "play", label: "", children: [{ e: "intent", actor: 1, action: "x", hesitate: false }] }] as unknown as Log<BeastEvent>;
+    expect(engine.undoable({ t: "play" } as never, shown), "a new move shown").toBe(false);
+    // What SCP-096 does at a look was in the card's preview.
+    const crying = foeFight(["scp_096"], ["surprise"]);
+    expect(engine.undoable({ t: "play" } as never, act(crying.s as BeastState, `play:${crying.hand[0]}:e${crying.things[0]}` as ActionKey).log)).toBe(true);
+  });
+
+  // The number was a thing's place among all that came in, so the two moths were Hall Moth 2 and Hall Moth 3.
+  it("calls the two moths Hall Moth 1 and Hall Moth 2, on the page and in the log, and the statue by its name alone", () => {
+    const s = fightOf("room_173", STARTER, ["surprise", "surprise", "surprise", "hello"]);
+    const named = (o: BeastObs): readonly string[] => (o.screen.view === "encounter" ? (o.screen.mech![CAGE] as unknown as CageView).things.map((t) => t.name) : []);
+    expect(named(engine.observe(s))).toEqual(["SCP-173", "Hall Moth 1", "Hall Moth 2"]);
+    const moth = thing(s, "moth", 1);
+    // The button that plays it says the same name (a first-time player, 2026-12-22: "no Hall Moth 1").
+    expect(engine.name(engine.observe(s), playKey(s, "surprise", moth))).toMatch(/ on Hall Moth 2$/);
+    let at: BeastState = s;
+    const lines: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const a = act(at, playKey(at, "surprise", moth));
+      lines.push(...engine.narrate(a.log, a.before, a.after));
+      at = a.state;
+      if (cageOf(at).inCage.includes(moth)) break;
+    }
+    expect(lines.join("\n")).toContain("Hall Moth 2");
+    expect(lines.join("\n")).not.toContain("Hall Moth 3");
   });
 });
 
@@ -409,7 +475,6 @@ describe("a save", () => {
     expect(engine.schema).toBe(SCHEMA);
     expect(openEnvelope(envelope(SCHEMA, state), want).kind).toBe("ok");
     expect(openEnvelope(envelope(SCHEMA * 100 + 1, { inner: state, door: "hold" }), want).kind).toBe("stale");
-    expect(engine.migrateSave).toBeUndefined();
   });
 });
 

@@ -9,18 +9,25 @@
 import { describe, expect, it } from "vitest";
 import type { ActionDef, Game, GameState, LegalAction, Mechanic, RelicDef } from "../../../packages/core/src/index.ts";
 import { actionId, addEnemy, arrivalOrigin, cardId, cloneState, endTurnThroughEnemyTurn, legalActions, mechValue, mechWonValue, observe, relicId } from "../../../packages/core/src/index.ts";
-import { PRIOR_RATES, PRIOR_WEIGHTS, dot, evaluate, makeBot, publicModel, relicFeatures } from "../../../packages/sim/src/index.ts";
+import { PRIOR_RATES, PRIOR_WEIGHTS, botOptions, dot, evaluate, makeBot, parseFlags, publicModel, relicFeatures, rewardFeatures } from "../../../packages/sim/src/index.ts";
 import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
 import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
-import { PART_KEYS, STARTER, part } from "../content/keys.ts";
+import { game as pack } from "../content/index.ts";
+import { PART_KEYS, STARTER as PACK_STARTER, card, foe, part } from "../content/keys.ts";
 import { line } from "../mechanics/line/index.ts";
+import { deckOfNames, lineDeckWorth } from "../mechanics/line/deck.ts";
+import { landingOf } from "../mechanics/line/landing.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import { BLOCK_HP, FOE_HP, dueAtStart, lineCardWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue, nextHand } from "../mechanics/line/value.ts";
+import { BLOCK_HP, FOE_HP, dueAtStart, lineProgress, lineRelicWorth, lineValue, lineWonValue, nextHand } from "../mechanics/line/value.ts";
 import type { LineState } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
-import { FIXTURE_CARDS, FOE, FX, fixture, foesOn, lineState, plantHand, withContent, withLine } from "./helpers/fixture.ts";
+import { FIXTURE_CARDS, FOE, FX, PLAIN_STARTER, fixture, foesOn, lineState, plantHand, withContent, withLine } from "./helpers/fixture.ts";
+import { testFight, withTestFoes } from "./helpers/foes.ts";
+
+// The leaf's examples read a deck that prints nothing they did not put there: the starter before LN661 (T5 r7).
+const STARTER = PLAIN_STARTER;
 
 const YARD = new URL("../../../", import.meta.url).pathname;
 
@@ -133,7 +140,7 @@ describe("the line's value at a search's leaf", () => {
     const played = playAll(fixture, plantHand(fixture, s, ["three_sixty", "ollie"]), ["three_sixty", "ollie"]);
     expect(valueOf(fixture, leafAfter(fixture, played, `land:${foesOn(fixture, played)[1]}`))).toBe(0);
     expect(valueOf(fixture, edit(fixture, played, (es) => void (es.enc.outcome = "victory")))).toBe(0);
-    expect(lineWonValue()).toBe(0);
+    expect(lineWonValue(read(fixture, s), lineState(fixture, s))).toBe(0);
   });
 
   it("the win an open state bends under holds none of the open line's worth: the line states its won value (core mechWonValue)", () => {
@@ -172,7 +179,7 @@ describe("the line's value at a search's leaf", () => {
     const t = lineTuning(fixture);
     // Their turn took health: with no Grip she wipes out (its health, and the next hand on one energy less).
     const wipes = set((x) => void (x.tookOnRide = true));
-    expect(dueAtStart(lineState(fixture, wipes))).toEqual({ grip: false, wipeOut: true, free: false });
+    expect(dueAtStart(read(fixture, wipes), lineState(fixture, wipes))).toEqual({ grip: false, wipeOut: true, free: false });
     expect(valueOf(fixture, wipes)).toBeLessThan(plain - t.wipeOut.hp + 1e-9);
     // With Grip she spends one: less than the wipe-out costs.
     const grips = set((x) => {
@@ -205,7 +212,7 @@ describe("the line's value at a search's leaf", () => {
       (before, key, after) => {
         if (key !== "endTurn:ride" || after === null) return;
         const leaf = leafAfter(fixture, before, "ride");
-        const due = dueAtStart(lineState(fixture, leaf));
+        const due = dueAtStart(read(fixture, leaf), lineState(fixture, leaf));
         const heard = mechEvents(act(fixture, before, key).events).filter((e) => e.by === LINE);
         expect(heard.some((e) => e.ev === LINE_EV.wipedOut)).toBe(due.wipeOut);
         expect(heard.filter((e) => e.ev === LINE_EV.grip).length > 0).toBe(due.grip);
@@ -218,6 +225,28 @@ describe("the line's value at a search's leaf", () => {
 });
 
 // ---- value: by behaviour ------------------------------------------------------------------------------------------------
+
+// The core's own worth for a card that stays in play counts the turns a case's steps have left, and this game's fights
+// have no steps: the searching player held every Style to be worth nothing and never put one in play until the line
+// said what one is worth (`lineHabitWorth`).
+describe("a Style in the searching player's hands", () => {
+  const styled = withTestFoes(pack);
+  const HAND = ["grudge", "ollie", "ollie", "nose_grab", "take_the_hit"] as const;
+  const against = (game: Game, hp: number): GameState =>
+    edit(game, plantHand(game, fightOf(game, testFight("bite"), [...PACK_STARTER, "grudge", "take_the_hit"]), HAND, 3), (es) => {
+      for (const e of es.enc.enemies) e.hp = hp;
+    });
+  const puts = (game: Game, hp: number): boolean => turnOf(game, against(game, hp)).keys.includes(card("grudge"));
+
+  it("goes in play against a foe that will stand for turns, and stays in hand against one this turn fells", () => {
+    expect([puts(styled, 300), puts(styled, 8)]).toEqual([true, false]);
+  });
+  it("break: with no worth from the line it never goes in play", () => {
+    const { habitWorth: _, ...rest } = styled.rules.mechanics.defining;
+    const blindToStyles: Game = { ...styled, rules: { ...styled.rules, mechanics: { ...styled.rules.mechanics, defining: rest as Mechanic } } };
+    expect(puts(blindToStyles, 300)).toBe(false);
+  });
+});
 
 /** The turn the searching player plays from `s`: the card keys it played, then its end. */
 function turnOf(game: Game, s: GameState): { readonly keys: readonly string[]; readonly end: string; readonly state: GameState } {
@@ -371,6 +400,55 @@ describe("promise 40: `progress` never falls", () => {
   });
 });
 
+// ---- foes still to come ----------------------------------------------------------------------------------------------------
+
+describe("who is still to come is counted as there already, so bringing them in is no loss", () => {
+  // Regression, 2026-12-22: with Velvet at 1 the test player saw 1200 health come in with a landing on her and rode on for
+  // ever behind her Block: 55 cards in the line by the tenth turn, and a search of 18 seconds a card.
+  it("a landing on Velvet at 1 brings the Receiver out and is worth more than riding on past her", () => {
+    const at1 = edit(pack, fightOf(pack, "a4_park", PACK_STARTER), (es) => {
+      es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === foe("velvet")).map((e) => ({ ...e, hp: 1 }));
+      const l = es.enc.mech![LINE] as unknown as LineState;
+      l.cards = [{ uid: 1, key: "ollie", tier: 0, points: 5, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 0 } }];
+      l.trickPoints = 5;
+    });
+    const her = read(pack, at1).enc.enemies[0]!.uid as number;
+    const [landed, rode] = [`land:${her}`, "ride"].map((end) => endTurn(pack, at1, end).state);
+    expect(read(pack, landed!).enc.enemies.map((e) => e.enemy)).toEqual([foe("receiver")]);
+    expect(evaluate(read(pack, landed!))).toBeGreaterThan(evaluate(read(pack, rode!)) - 25);
+  });
+
+  // Regression, 2026-12-22: behind Block that grew faster than the foes hit, with a line that grew by itself, she rode on
+  // for ever: the line was worth all the foes' health together though one landing takes one foe's, and its worth never wore off.
+  it("a line's worth is what a landing takes off the foes, and it wears off as she rides on and on", () => {
+    const lined = (points: number, ridden: number): GameState =>
+      edit(pack, fightOf(pack, "a4_park", PACK_STARTER), (es) => {
+        const l = es.enc.mech![LINE] as unknown as LineState;
+        l.cards = [{ uid: 1, key: "ollie", tier: 0, points, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 0 } }];
+        Object.assign(l, { trickPoints: points, ridden });
+      });
+    const worth = (points: number, ridden = 0): number => evaluate(read(pack, lined(points, ridden)));
+    const es = read(pack, lined(900, 0));
+    const her = es.enc.enemies.find((e) => e.enemy === foe("velvet"))!;
+    // All that a landing of 900 takes off Velvet is what takes her to 1.
+    expect(landingOf(es, es.enc.mech![LINE] as unknown as LineState, her.uid as number).takes).toBe(her.hp - 1);
+    expect(worth(90, 9)).toBeLessThan(worth(90, 4));
+  });
+
+  it("clearing a room with somebody to step in is worth no less than leaving its last foe up", () => {
+    const s = fightOf(pack, "a2_larder", PACK_STARTER);
+    const one = (hp: number): GameState => edit(pack, s, (es) => void (es.enc.enemies = es.enc.enemies.slice(0, 1).map((e) => ({ ...e, hp }))));
+    const cleared = edit(pack, one(1), (es) => {
+      const l = es.enc.mech![LINE] as unknown as LineState;
+      l.cards = [{ uid: 1, key: "ollie", tier: 0, points: 5, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 0 } }];
+      l.trickPoints = 5;
+    });
+    const after = endTurn(pack, cleared, `land:${read(pack, cleared).enc.enemies[0]!.uid as number}`).state;
+    expect(read(pack, after).enc.waves.every((w) => w.came > 0)).toBe(true);
+    expect(evaluate(read(pack, after))).toBeGreaterThan(evaluate(read(pack, one(1))) - 25);
+  });
+});
+
 // ---- worth: the parts and the cards --------------------------------------------------------------------------------------
 
 describe("what the parts and the cards are worth to the run policy", () => {
@@ -388,17 +466,31 @@ describe("what the parts and the cards are worth to the run policy", () => {
     for (const k of PART_KEYS) expect(dot(PRIOR_WEIGHTS, relicFeatures(def(k), 12, PRIOR_RATES, 0, fixture)), k).toBeGreaterThan(0);
   });
 
-  it("every card with line data is worth something a play; more spin is worth more; a fix that adds a symbol is worth more", () => {
-    for (const k of FIXTURE_CARDS) {
-      const w = lineCardWorth(fixture, cardId(k), false);
-      expect(Number.isFinite(w), k).toBe(true);
-    }
-    const worth = (k: string, up = false) => lineCardWorth(fixture, cardId(k), up);
-    expect(worth("ollie")).toBeGreaterThan(0);
-    expect(worth("brace")).toBe(0);
-    expect(worth("five_forty")).toBeGreaterThan(worth("three_sixty"));
-    expect(worth("kick_turn", true)).toBeGreaterThan(worth("kick_turn"));
-    expect(worth("hang_on", true)).toBeGreaterThan(worth("hang_on"));
+  /** What a card is priced at beside these, in health a fight: the deck with it less the deck without. */
+  const beside = (cards: readonly string[], k: string): number => {
+    const deck = deckOfNames([...PACK_STARTER, ...cards]);
+    return lineDeckWorth(pack, [...deck, ...deckOfNames([k])]) - lineDeckWorth(pack, deck);
+  };
+  const HANDS = ["japan", "stalefish", "white_knuckles", "hold_tight"];
+  const SPINS = ["three_sixty", "frontside_180", "backspin", "five_forty"];
+  const GRINDS = ["feeble", "smith", "body_armour", "slow_grind"];
+
+  it("a card is priced by the deck it joins", () => {
+    // What a Grip multiplies wants hands; what counts the spins past two wants spins.
+    expect(beside(HANDS, "ambidextrous")).toBeGreaterThan(beside(SPINS, "ambidextrous") + 2);
+    expect(beside(SPINS, "centrifuge")).toBeGreaterThan(beside(GRINDS, "centrifuge") + 1.5);
+    // The same card is worth less where it is drawn in place of better ones.
+    expect(beside(["deja_vu", "smith+", "smith+", "body_varial+", "dead_weight+", "white_knuckles+"], "feeble")).toBeLessThan(beside([], "feeble") / 2);
+    // A fix is worth having.
+    expect(beside(GRINDS, "smith+")).toBeGreaterThan(beside(GRINDS, "smith"));
+  });
+
+  it("the drafter takes a card that wins fights over one few decks can feed, and that over nothing", () => {
+    const run = botOptions(parseFlags(["--game", "only-skating", "--bot", "t2", "--policy", "games/only-skating/players/run-policy.json"]).spec).run;
+    const score = (k: Parameters<typeof card>[0]): number => dot(run.weights, rewardFeatures(pack, PACK_STARTER.map((c) => [c, false] as const), 1, [[card(k) as string, false]], run)[0]!);
+    for (const good of ["handrail", "white_knuckles", "body_armour", "flip_out", "frontside_180"] as const)
+      for (const narrow of ["rot", "crash_test", "centrifuge", "red_mist"] as const) expect(score(good), `${good} over ${narrow}`).toBeGreaterThan(score(narrow));
+    expect(score("handrail")).toBeGreaterThan(0);
   });
 });
 

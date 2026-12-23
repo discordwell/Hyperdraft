@@ -53,6 +53,8 @@ export const ATTR = {
   valueOf: "data-value-of",
   /** The plate under a figure, by the figure's id: its statuses are drawn under it. */
   plateOf: "data-plate-of",
+  /** Where the numbers that rise from a figure are born, by the figure's id: over the top edge of this element. A figure with none has them over its plate. */
+  numbersOf: "data-numbers-of",
   /** A figure's intent, by the figure's id; each chip inside it is a glyph, with the engine's number and how many times. */
   intentOf: "data-intent-of",
   chipGlyph: "data-chip-glyph",
@@ -114,6 +116,11 @@ export const ATTR = {
   saysOf: "data-says-of",
   saysN: "data-says-n",
   saysOn: "data-says-on",
+  /**
+   * A card one tier better, drawn beside the card it is of (its uid) on a right click or a hold, by a game that shows its
+   * upgrades so and not in the card's held explanation (ui/Tip.tsx `CardSection`).
+   */
+  raisedOf: "data-raised-of",
   /** What the effects overlay draws in motion (a card in flight, a stamp, a pop): not at rest, so no words of the screen. */
   fx: "data-fx",
 } as const;
@@ -215,7 +222,9 @@ export type FrameRecord = { readonly id: string; readonly tags: readonly string[
  *   press draws, shows or marks one (not there before it, as an element nor in its place), which closes what that press
  *   opened (a step back, or more); or, past the first part, the way back of the part under it stays, as it was, made
  *   anew in its place or moved, or drawn over it (a drawer's one BACK; a stack of screens, each BACK in one spot), and
- *   pressing it is a step back to that press's control. The proof backs out of each in turn, through every element of
+ *   pressing it is a step back to that press's control. A press that only picks its own control, which stays marked
+ *   `data-selected="true"` (a card of an opened deck), opened nothing: the way back of the part it stands in may leave
+ *   that part whole. The proof backs out of each in turn, through every element of
  *   each control that is drawn: a list two presses away has two ways back.
  * - Of several gestures in turn (`steps`), the first made is held to these rules, as `firstControl` reads it; a later
  *   click's `via` is pressed in turn as `clicksOf` reads it.
@@ -236,6 +245,9 @@ export const encounterTag = (id: string): string => `case:${id}`;
  * new run opens it. The intro question (harness/readers/intro.ts) is asked of these frames.
  */
 export const INTRO_TAG = "intro";
+
+/** The tag of a frame drawn with the game's deals laid out, as for a player who has won on Hard (engine.ts `DealTable`). */
+export const DEALS_TAG = "deals";
 
 /**
  * `intro-screen:<n>`: on a frame tagged `intro`, the screen of an introduction of screens drawn, from 1 (absent: the
@@ -280,6 +292,8 @@ export type FigureFacts = {
  */
 export type GamePageFacts = {
   readonly budget: number | null;
+  /** The words of the game's turn clock (game.ts `FactsTable.clockWords`); absent, the reader's own: `heat`. */
+  readonly clockWords?: readonly string[];
   readonly reach: readonly string[];
   readonly truth: Readonly<Record<string, number>>;
   /** While the run's introduction is drawn: what it says, and the screen drawn (`IntroFacts`). */
@@ -450,6 +464,8 @@ export type StageProbe = {
     readonly box: Rect | null;
     /** The move of its own it is in the middle of, and how far through (stage/director.ts `Act`), on a stage that has it. */
     readonly act?: { readonly name: string; readonly at: number };
+    /** Where its place is across the canvas now, whatever its own act does there, on a stage that has such acts. */
+    readonly place?: number;
   }[];
   /** Whether a move other than the idles is under way. */
   readonly moving: boolean;
@@ -482,16 +498,28 @@ export type SoundOutcome =
   | "late";
 
 /** A sound a cue asked for: by the table's id, which rule named it, its bus, and what became of it. */
-export type SoundLog = { readonly sound: string; readonly from: "event" | "beat"; readonly outcome: SoundOutcome; readonly bus: "effects" | "ui" | null; readonly replay: number; readonly seq: number };
+export type SoundLog = {
+  readonly sound: string;
+  readonly from: "event" | "beat" | "page";
+  readonly outcome: SoundOutcome;
+  readonly bus: "effects" | "ui" | null;
+  readonly replay: number;
+  readonly seq: number;
+  /** How it was played, where it was asked for otherwise than as drawn (game.ts `SoundAsk`). */
+  readonly rate?: number;
+  readonly gain?: number;
+};
 
 /** What the page's sound is doing (`ShellHooks.audio`), read by a test, never by ear. */
 export type AudioProbe = {
   /** The page's audio context: "none" until the player's first press. */
   readonly context: "none" | "suspended" | "running" | "closed" | "interrupted";
-  /** The bed the page wants now, by the table's id, or null. */
+  /** The bed the page wants now, by the table's id, or null; the first, where it wants several. */
   readonly wants: string | null;
-  /** The bed sounding: its id, whether it plays, and why not. */
+  /** The bed sounding: its id, whether it plays, and why not. The first wanted, where several sound. */
   readonly bed: { readonly id: string; readonly playing: boolean; readonly error: string | null } | null;
+  /** Every bed sounding, those on their way out left out. */
+  readonly beds: readonly { readonly id: string; readonly playing: boolean; readonly error: string | null }[];
   /** Every sound asked for since the last probe, and what became of it. */
   readonly log: readonly SoundLog[];
   readonly errors: readonly string[];
@@ -546,6 +574,13 @@ export type ShellHooks = {
    */
   press(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
+  /**
+   * Whether every control that moves the game takes a press now: a game may have one settle for a moment after it comes
+   * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere, as does the second of two quick presses in
+   * one place (ui/click.ts `swallowAgain`). With `at`, a point of the window: whether what is drawn there does, which a
+   * card of a hand always does. Absent on a page of before these rules, and one of the first of them asks of every control.
+   */
+  pressable?(at?: { readonly x: number; readonly y: number }): boolean;
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
   setSpeed(speed: "normal" | "fast" | "instant"): void;

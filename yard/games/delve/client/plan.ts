@@ -15,6 +15,8 @@ export type Plan = {
   readonly on: readonly FigureId[];
   /** Whom each of its blows lands on, in the order they land. */
   readonly blows: readonly FigureId[];
+  /** A foe strikes back at her last blow. She goes on once that is seen. */
+  readonly answered?: true;
   /** The ore it digs off the face, 0 for a card that digs none now, and the ore's metal. */
   readonly digs: number;
   readonly metal: string | null;
@@ -31,6 +33,22 @@ export type Plan = {
 export type ActBeat = Extract<Beat, { readonly beat: "pose" }> & { readonly plan: Plan };
 export const planOf = (b: Beat): Plan | null => (b.beat === "pose" && "plan" in b ? (b as ActBeat).plan : null);
 
-/** The scene with the middle of each block of the course, across the stage in its own pixels. */
-export type CourseScene = StageScene & { readonly spots: readonly number[] };
+/** A foe's last act: the beat its fall is played on, till its blow lands, with the blocks it runs over, from the card that felled it back to Wren. */
+export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly run: readonly number[]; /** The foe it comes down on, where it is not Wren. */ readonly onto?: string };
+export const ontoOf = (b: Beat): string | null => (runOf(b) === null ? null : ((b as LastBeat).onto ?? null));
+export const runOf = (b: Beat): readonly number[] | null => (b.beat === "own" && "run" in b ? (b as LastBeat).run : null);
+
+/** Whose fight it is where a boss stands, by his content id less the pack's own part. */
+export type BossKey = "tor" | "maren" | "stowe";
+/** The boss as the page has him now: how much of the height it keeps for him is his own (foe-looks.ts `KING_STANDS`), his Rise, his Guard, and whether he is felled. */
+export type BossSeen = { readonly who: FigureId; readonly is: BossKey; readonly body: number; readonly rise: number; readonly guard: number; readonly felled: boolean };
+
+/** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
+export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly boss: BossSeen | null; /** See `belowOf`. */ readonly below: readonly FigureId[] };
+/** Who has climbed down from the stage's floor onto her course: the page has his feet lower by `BELOW` of his height. */
+export const belowOf = (s: StageScene): readonly FigureId[] => (s as Partial<CourseScene>).below ?? [];
+export const BELOW = .4;
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
+export const yardOf = (s: StageScene): boolean => (s as Partial<CourseScene>).yard === true;
+export const bossOf = (s: StageScene): BossSeen | null => (s as Partial<CourseScene>).boss ?? null;
+export const rowOf = (s: StageScene): number => (s as Partial<CourseScene>).row ?? s.rect.h;

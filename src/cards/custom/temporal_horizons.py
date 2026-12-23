@@ -71,41 +71,6 @@ def make_chronicle_end_step(
     return make_end_step_trigger(source_obj, effect_fn, controller_only=True)
 
 
-def make_temporal_counter_effect(
-    source_obj: GameObject,
-    effect_fn: Callable[[Event, GameState], list[Event]],
-    counter_threshold: int = 1
-) -> Interceptor:
-    """
-    Temporal — Whenever a time counter is added to a permanent you control, trigger effect.
-    Or: Permanents you control with time counters get an effect.
-    """
-    def temporal_filter(event: Event, state: GameState, obj: GameObject) -> bool:
-        if event.type != EventType.COUNTER_ADDED:
-            return False
-        if event.payload.get('counter_type') != 'time':
-            return False
-        # Check if it's on a permanent we control
-        target_id = event.payload.get('object_id')
-        target = state.objects.get(target_id)
-        if not target:
-            return False
-        return target.controller == obj.controller
-
-    return Interceptor(
-        id=new_id(),
-        source=source_obj.id,
-        controller=source_obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=lambda e, s: temporal_filter(e, s, source_obj),
-        handler=lambda e, s: InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=effect_fn(e, s)
-        ),
-        duration='while_on_battlefield'
-    )
-
-
 def make_temporal_hexproof(source_obj: GameObject) -> Interceptor:
     """
     Permanents you control with time counters on them have hexproof.
@@ -160,19 +125,6 @@ def make_rewind_death(source_obj: GameObject, time_counters: int = 3) -> Interce
     return make_death_trigger(source_obj, rewind_effect)
 
 
-def make_suspend_exile(source_obj: GameObject, time_counters: int, suspend_cost: str) -> list[Interceptor]:
-    """
-    Suspend N — {cost}. Rather than cast this from hand, pay cost and exile with N time counters.
-    At the beginning of your upkeep, remove a time counter.
-    When the last is removed, cast it without paying its mana cost.
-
-    Note: Suspend is typically a special action, not an interceptor on the battlefield.
-    This returns empty as suspend setup happens differently.
-    """
-    # Suspend is handled by the hand zone / casting system, not battlefield interceptors
-    return []
-
-
 def make_prophecy_upkeep(
     source_obj: GameObject,
     effect_fn: Callable[[Event, GameState], list[Event]]
@@ -183,30 +135,6 @@ def make_prophecy_upkeep(
     Effect typically involves revealing and getting bonus if certain condition met.
     """
     return make_upkeep_trigger(source_obj, effect_fn, controller_only=True)
-
-
-def make_time_counter_upkeep_add(source_obj: GameObject, target_filter: Callable[[GameObject, GameState], bool] = None) -> Interceptor:
-    """
-    At the beginning of your upkeep, put a time counter on each permanent you control
-    (or permanents matching filter).
-    """
-    def add_counters_effect(event: Event, state: GameState) -> list[Event]:
-        events = []
-        for obj_id, obj in state.objects.items():
-            if obj.controller != source_obj.controller:
-                continue
-            if obj.zone != ZoneType.BATTLEFIELD:
-                continue
-            if target_filter and not target_filter(obj, state):
-                continue
-            events.append(Event(
-                type=EventType.COUNTER_ADDED,
-                payload={'object_id': obj_id, 'counter_type': 'time', 'amount': 1},
-                source=source_obj.id
-            ))
-        return events
-
-    return make_upkeep_trigger(source_obj, add_counters_effect, controller_only=True)
 
 
 # =============================================================================
@@ -1242,21 +1170,6 @@ def entropy_orb_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 # No setup needed - land with activated ability
 
 
-# --- Entropy Marsh (#208) ---
-def entropy_marsh_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Entropy Marsh enters tapped. When Entropy Marsh enters, each player mills one card."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        events = []
-        for player_id in state.players.keys():
-            events.append(Event(
-                type=EventType.MILL,
-                payload={'player': player_id, 'amount': 1},
-                source=obj.id
-            ))
-        return events
-    return [make_etb_trigger(obj, etb_effect)]
-
-
 # --- Accelerated Peak (#209) ---
 # No setup needed - land with activated ability
 
@@ -1267,18 +1180,6 @@ def entropy_marsh_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
 # --- Rift Nexus (#211) ---
 # No setup needed - land
-
-
-# --- Temporal Oasis (#212) ---
-def temporal_oasis_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Temporal Oasis enters tapped. When Temporal Oasis enters, scry 1."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.SCRY,
-            payload={'player': obj.controller, 'amount': 1},
-            source=obj.id
-        )]
-    return [make_etb_trigger(obj, etb_effect)]
 
 
 # --- Decay Temple (#213) ---
@@ -1700,21 +1601,6 @@ def entropy_shard_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
 # --- Temporal Haven (#262) ---
 # Land with activated ability - no setup needed
-
-
-# --- Suspended Citadel (#263) ---
-def suspended_citadel_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Suspend 3 - {0}. When Suspended Citadel enters, each player gains 5 life."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        events = []
-        for player_id in state.players.keys():
-            events.append(Event(
-                type=EventType.LIFE_CHANGE,
-                payload={'player': player_id, 'amount': 5},
-                source=obj.id
-            ))
-        return events
-    return [make_etb_trigger(obj, etb_effect)]
 
 
 # --- Eternal Nexus (#264) ---
@@ -2156,62 +2042,6 @@ def suspended_island_land_setup(obj: GameObject, state: GameState) -> list[Inter
     def eff(e, s):
         return [Event(type=EventType.COUNTER_REMOVED, payload={'object_id': obj.id, 'counter_type': 'time', 'amount': 1}, source=obj.id)] if obj.state.counters.get('time', 0) > 0 else []
     return [make_upkeep_trigger(obj, eff, controller_only=True)]
-
-
-def _tmh_s17_count_subtype(state: GameState, controller: str, subtype: str) -> int:
-    """Count controller's battlefield permanents with `subtype`."""
-    bf = state.zones.get('battlefield')
-    if not bf:
-        return 0
-    n = 0
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != controller:
-            continue
-        if o.characteristics and subtype in (o.characteristics.subtypes or set()):
-            n += 1
-    return n
-
-
-def _tmh_s17_count_type(state: GameState, controller: str, cardtype: CardType) -> int:
-    """Count controller's battlefield permanents of `cardtype`."""
-    bf = state.zones.get('battlefield')
-    if not bf:
-        return 0
-    n = 0
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != controller:
-            continue
-        if o.characteristics and cardtype in (o.characteristics.types or set()):
-            n += 1
-    return n
-
-
-def _tmh_s17_count_in_graveyard(state: GameState, controller: str) -> int:
-    """Count cards in controller's graveyard (graveyard zone read)."""
-    gy = state.zones.get(f'graveyard_{controller}')
-    if gy is None:
-        return 0
-    return len(gy.objects)
-
-
-def _tmh_s17_count_in_hand(state: GameState, controller: str) -> int:
-    """Count cards in controller's hand (hand zone read)."""
-    hd = state.zones.get(f'hand_{controller}')
-    if hd is None:
-        return 0
-    return len(hd.objects)
-
-
-def _tmh_s17_active_caster(state: GameState) -> str:
-    """Best-effort caster lookup for instant/sorcery resolve fns."""
-    caster = getattr(state, 'active_player', None)
-    if caster:
-        return caster
-    if state.players:
-        return next(iter(state.players))
-    return None
 
 
 # --- SHAPE 1: ETB scry + drain (W defenders + guardians, Knight ally scaling) ---
@@ -3214,21 +3044,6 @@ def _tmh_count_allies_by_subtype(state: GameState, controller_id: str, subtype: 
             continue
         subs = o.characteristics.subtypes or set()
         if subtype in subs:
-            n += 1
-    return n
-
-
-def _tmh_count_my_creatures(state: GameState, controller_id: str) -> int:
-    """Count battlefield creatures controlled by `controller_id`."""
-    bf = state.zones.get('battlefield')
-    if not bf:
-        return 0
-    n = 0
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != controller_id:
-            continue
-        if CardType.CREATURE in (o.characteristics.types or set()):
             n += 1
     return n
 
@@ -5644,8 +5459,6 @@ TEMPORAL_HORIZONS_CARDS = {
     # Phase A2 (slice 1) — decision-axis flip
     "Chronowarden, Reader of Fates": CHRONOWARDEN_READER_OF_FATES,
 }
-
-print(f"Loaded {len(TEMPORAL_HORIZONS_CARDS)} Temporal Horizons cards")
 
 
 # =============================================================================

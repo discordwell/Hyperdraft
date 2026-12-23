@@ -21,7 +21,7 @@ export const skinA: Skin = {
   // owner 2026-12-02, brand.md: HYPERDRAFT in capitals.
   // The owner, 2026-12-20: the title is "Harrow, 1931" (it was "Her Mark").
   // HARROW, 1931 is 4.07 em in League Gothic at 0.02 em of tracking, rounded up.
-  title: { brand: "HYPERDRAFT YARD", name: "Harrow, 1931", nameEm: 4.1 },
+  title: { brand: "HYPERDRAFT YARD", name: "Harrow, 1931", nameEm: 4.1, cover: INK },
   wikiHref: "wiki/index.html",
   color: {
     ink: INK,
@@ -38,6 +38,7 @@ export const skinA: Skin = {
       1: { spot: AMBER, onSpot: INK, spotOnInk: AMBER },
       2: { spot: RED, onSpot: PAPER, spotOnInk: PAPER },
       3: { spot: GREEN, onSpot: INK, spotOnInk: GREEN },
+      4: { spot: GREEN, onSpot: INK, spotOnInk: GREEN },
       none: { spot: PAPER, onSpot: INK, spotOnInk: PAPER },
     },
     plate: { fill: PAPER, text: INK, frame: INK, hp: INK, trough: NONE, back: "transparent" },

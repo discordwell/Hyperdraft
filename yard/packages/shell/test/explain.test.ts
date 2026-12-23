@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import type { CardFace } from "../src/game.ts";
 import type { Held, TipWords } from "../src/ui/Tip.tsx";
-import { ACTING, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
+import { setInputKind } from "../src/app/input.ts";
+import { ACTING, TAKES_CLICKS, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
 import { GFX_ACTING, GFX_HOLD_KEY } from "../gfx/explain.ts";
 import { EXPLAIN_DEPTH, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "../src/ui/explain.ts";
 import { forgetPages, setPagesFile, setThingPages } from "../src/wiki/pages.ts";
@@ -94,6 +95,25 @@ describe("a held explanation (rules 2 and 3)", () => {
     // A focus elsewhere opens nothing in its place either.
     tips.show(tips.id(), { title: "Deck", line: "" }, other, false);
     expect(titles(tips)).toEqual(["Bench Bell"]);
+  });
+
+  // Regression (the kit, 2026-12-22): the wheel over a deck closed the card held there.
+  it("stays as the page under it scrolls, laid out again; one only shown closes", () => {
+    const { tips } = page();
+    const card = held(tips, "Strike");
+    const word = held(tips, "Steady");
+    tips.hold(card, "mouse");
+    tips.goIn(2, word, "mouse");
+    const was = tips.chain();
+    tips.scrolled((x) => x === card.el);
+    expect(titles(tips)).toEqual(["Strike", "Steady"]);
+    expect(tips.chain()).not.toBe(was);
+    tips.clear();
+    tips.show(card.id, card.words, card.el, false, card.from);
+    tips.scrolled((x) => x !== card.el);
+    expect(titles(tips)).toEqual(["Strike"]);
+    tips.scrolled((x) => x === card.el);
+    expect(titles(tips)).toEqual([]);
   });
 
   it("opens a word's own beside it after the wait, which a sibling word replaces, kept while the pointer crosses to it", () => {
@@ -333,6 +353,14 @@ describe("a click outside a held explanation (rule 6)", () => {
     expect(clickGoesToPage(w, w, false)).toBe(true);
   });
 
+  // Regression (the Beast's fresh player, 2026-12-22): a card for every thing was picked up and a thing clicked, and the
+  // thing's page opened over the fight; the card was not played.
+  it("leaves a click on whatever stands in a part of the page that takes every click", () => {
+    const w = wordIn(false);
+    const inRoom = { ...w, closest: (sel: string) => (sel === `[${TAKES_CLICKS}]` ? {} : sel === "[data-tip]" ? inRoom : null) } as unknown as HTMLElement;
+    expect(clickGoesToPage(inRoom, inRoom, false)).toBe(false);
+  });
+
   it("is read by the harness's walker as the shell reads it: what a press acts in, and the key that holds", () => {
     expect(GFX_ACTING).toBe(ACTING);
     expect(GFX_HOLD_KEY).toBe(HOLD_KEY);
@@ -368,6 +396,43 @@ describe("a held card's explanation (rule 7)", () => {
     expect(tagsWith(m, { "data-held-mark": "" })).toHaveLength(1);
   });
 
+  it("marks on each upgrade of a card offered what is new against the card before it, and marks nothing on a hand card's", () => {
+    const ups = [face("Strike", true, "Deal 9 damage."), { ...face("Strike", true, "Deal 9 damage. Draw 1."), tier: 2, cost: 0 }];
+    const { store } = testStore({ game: { ...tiny, upgradesOf: () => ups } });
+    const marks = (attrs: Readonly<Record<string, string>>) => {
+      const card = el({ "data-card": "Strike", ...attrs });
+      setCardFace(card, face("Strike", false, "Deal 6 damage."));
+      pageTips.hold({ id: pageTips.id(), words: { title: "Strike", line: "Deal 6 damage." }, el: card, from: card, page: null }, "mouse");
+      const m = render(store, createElement(TipLayer));
+      return { words: [...m.matchAll(/<mark[^>]*>(.*?)<\/mark>/g)].map((x) => x[1]!.replace(/<[^>]*>/g, "").replaceAll("\u00a0", " ")), costs: tagsWith(m, { "data-new": "true" }).length + tagsWith(m, { "data-new": "" }).length };
+    };
+    expect(marks({ "data-pick": "" })).toEqual({ words: ["9", "Draw 1."], costs: 1 });
+    // A hand card says its numbers as they are this turn, and its upgrade's are the printed ones.
+    expect(marks({})).toEqual({ words: [], costs: 0 });
+  });
+
+  // Regression (a fresh player on Hard, 2026-12-22): on a page of cards drawn as they would become, nothing said what a
+  // card is now but a line of words, so what each gains could not be weighed.
+  it("draws the card as it is now in place of the words, on a hover and held, where the anchor gives one, and says the line to neither", () => {
+    const { store } = testStore({ game: { ...tiny, upgradesOf: () => [] } });
+    const card = el({ "data-card": "Strike", "data-pick": "" });
+    setCardFace(card, face("Strike", true, "Deal 9 damage."));
+    const words: TipWords = { title: "Now: Strike", line: "Deal 6 damage. Made better: Deal 9 damage.", beside: { key: "strike", node: createElement("b", { "data-now": "" }, "Deal 6 damage.") } };
+    const drawn = (): string => render(store, createElement(TipLayer));
+    pageTips.show(pageTips.id(), words, card, false);
+    const hover = drawn();
+    pageTips.hold({ id: pageTips.id(), words, el: card, from: card, page: null }, "mouse");
+    const held = drawn();
+    for (const m of [hover, held]) {
+      expect(m).toContain("Now: Strike");
+      expect(tagsWith(m, { "data-now": "" })).toHaveLength(1);
+      expect(m).not.toContain("Made better: Deal 9");
+      // What it would become stands on the page, as large, and what that becomes in turn is not said of the card as it is.
+      expect(m).not.toContain("Deal 9 damage.");
+      expect(m).not.toContain("No further upgrade.");
+    }
+  });
+
   // Regression (the kit, 2026-12-22): on a phone the Wiki control stood at the foot of every held card, below what
   // the card becomes, so it lay under the fold and the way to the page could not be seen.
   it("puts a finger's way to the wiki in its head, before the card's words, and a mouse's at its foot", () => {
@@ -393,6 +458,22 @@ describe("a held card's explanation (rule 7)", () => {
       const m = render(store, createElement(TipLayer));
       expect(tagsWith(m, { "data-tip-more": "" }), by).toHaveLength(1);
       expect(m).toContain("Why?");
+    }
+  });
+
+  it("names the key that holds it to the keys alone, never to a hover after a key was pressed", () => {
+    const { store } = testStore();
+    const card = el();
+    setInputKind("keys");
+    try {
+      const shown = (from?: HTMLElement) => {
+        pageTips.show(pageTips.id(), { title: "Strike", line: "Deal 6 damage." }, card, false, from);
+        return tagsWith(render(store, createElement(TipLayer)), { "data-tip-hold-key": "" }).length;
+      };
+      expect(shown()).toBe(1);
+      expect(shown(card)).toBe(0);
+    } finally {
+      setInputKind("mouse");
     }
   });
 

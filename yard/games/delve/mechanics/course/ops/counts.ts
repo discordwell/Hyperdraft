@@ -6,8 +6,6 @@
 //     beside it; `feedsAs` counts a thing as that many of the kind it feeds (Heaped Cairn 2);
 //   - S12: each `countDouble` standing doubles its kind's count, and a second one doubles it again (Mirror Stone; the
 //     referee's finding 9 asked whether it does: it does, so a second copy is never a dead block, R3, L125);
-//   - S14: a move with `footing` counts as one of its kind standing for the Work it is laid in, for the cards to its
-//     right (Set the Foot), before the doubling;
 //   - `edges` is the edges laid this Work that Temper counts (edges.ts `countedEdges`, as `temperBar` decides; A4 r2,
 //     LN456: no card marks an edge), the one rule Temper's and Edge on Edge's counts share;
 //   - `oreDug` and `oreBeyond` are the dig family's books (dig.ts `oreDugOf`, `oreBeyondOf`: LN167 R5's ore beyond the
@@ -32,15 +30,20 @@ import { is } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 import { oreBeyondOf, oreDugOf } from "./dig.ts";
 import { countedEdges } from "./edges.ts";
-import { atPoint, heldInWork } from "../keepsakes.ts";
+
+/** How often, in words, as words.ts says it. */
+export const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
 
 /** The rise of a count (round 5): k(k+1)/2, so 0, 1, 3, 6, 10 for k = 0..4; nothing for a count under one. */
 export function rise(k: number): number {
   return k <= 0 ? 0 : (k * (k + 1)) / 2;
 }
 
-/** A thing that stands on the course now: on a block (`at` >= 0) and not lying flat. Beside the course is not on it. */
-export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat;
+/** Whether a thing is under no foe's shield, where it would do nothing (2026-12-22, types.ts `Built.under`). */
+export const works = (b: Built): boolean => b.under !== true;
+
+/** A thing that stands on the course now: on a block (`at` >= 0), not lying flat, and under no foe's shield. Beside the course is not on it. */
+export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat && works(b);
 
 /** A thing that stands, on the course or beside it (a thing beside the course is never flat). */
 const stands = (b: Built): boolean => b.at < 0 || onCourse(b);
@@ -65,11 +68,21 @@ export const isLight = (d: CourseCardData): boolean => d.ops.some((op) => op.op 
  */
 export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wall !== undefined;
 
-/** How many of `kind` a card counts as at its own metal, `own`, while it stands (S10): the lights it is; its `feedsAs` (absent 1) for the kind it feeds; one for a wall. */
+/** The free blocks next to a thing on the course: none, one or two. */
+export const freeBeside = (c: CourseState, w: Built): number =>
+  [w.at - 1, w.at + w.width].filter((b) => b >= 0 && b < c.len && !c.built.some((x) => x.at >= 0 && x.at <= b && b < x.at + x.width)).length;
+
+/** Whether a card is a wall the Fold counts and Topple throws down: every wall but a Fold. */
+export const isOtherWall = (d: CourseCardData): boolean => isWall(d) && !d.ops.some((op) => op.op === "foldMend");
+
+/**
+ * How many of `kind` a card counts as at its own metal, `own`, while it stands (S10): the lights it is; its `feedsAs`
+ * (absent 1) for the kind it feeds; one for a wall, and one Cairn for a wall under Dovetail Gauge (`alsoCairn`).
+ */
 export function feedWeight(c: CourseState, d: CourseCardData, kind: FeedKind, own: Tier): number {
   if (kind === "light") return lightsOf(c, d, own);
   if (d.feeds === kind) return stepsAt(d.feedsAs ?? 1, own);
-  return kind === "wall" && isWall(d) ? 1 : 0;
+  return (kind === "wall" ? isWall(d) : d.alsoCairn === true) ? 1 : 0;
 }
 
 /** Where a thing counts toward `kind`: a Cairn or a wall on the course and not flat; a light there or beside it (S10). */
@@ -85,13 +98,17 @@ export function doubling(c: CourseState, data: (card: string) => CourseCardData,
   return m;
 }
 
+/** How many lights a thing is while it stands, before the doubling: its own, and the one a wall holds for a Lamp Niche. */
+export const lightWeight = (c: CourseState, data: (card: string) => CourseCardData, b: Built): number => feedWeight(c, data(b.card), "light", b.tier) + (b.lamp === true ? 1 : 0);
+
 /**
  * The things of `kind` standing, each by its weight, before the doubling. A fight lit for the fight (`litAlways`: Sun-Stone,
- * a fight the kit's colour lights) holds one light of its own, with no card (A4 r2, LN444: one count for light).
+ * a fight the kit's colour lights) holds one light of its own, with no card (A4 r2, LN444: one count for light), and so
+ * does each foe that carries a lamp, while it stands (2026-12-22, the Stair Watch).
  */
 function standingWeight(c: CourseState, data: (card: string) => CourseCardData, kind: FeedKind): number {
-  let n = kind === "light" && c.litAlways ? 1 : 0;
-  for (const b of c.built) if (countsAt(b, kind)) n += feedWeight(c, data(b.card), kind, b.tier) + (kind === "light" && b.lamp === true ? 1 : 0);
+  let n = kind === "light" ? (c.litAlways ? 1 : 0) + Object.values(c.foes ?? {}).filter((f) => f.lamp === true).length : 0;
+  for (const b of c.built) if (countsAt(b, kind) && !(kind === "light" && b.dark === true)) n += kind === "light" ? lightWeight(c, data, b) : feedWeight(c, data(b.card), kind, b.tier);
   return n;
 }
 
@@ -99,14 +116,13 @@ function standingWeight(c: CourseState, data: (card: string) => CourseCardData, 
  * Whether a thing standing is a light: its card is one (`isLight`), or it is a wall that holds a Lamp Niche's light (A4
  * r3, LN468: `Built.lamp`, counted while the wall stands).
  */
-export const lightStands = (b: Built, data: (card: string) => CourseCardData): boolean => stands(b) && (isLight(data(b.card)) || b.lamp === true);
+export const lightStands = (b: Built, data: (card: string) => CourseCardData): boolean => stands(b) && b.dark !== true && (isLight(data(b.card)) || b.lamp === true);
 
 /**
  * How many things of kind `kind` stand now (`feeds`; S10, S12): a Cairn built to the left of the card that reads it in
  * the same Work counts (the Work built it first), one laid to its right does not yet, and neither does one lying flat, or
  * a drystone wall at no health (it has left `c.built`). A Cairn or a wall counts on the course; a light on the course or
- * beside it. Each counts by its weight (`feedsAs`), doubled for each doubler of its kind standing. A footing is a Work's
- * and is not here (`countOf`).
+ * beside it. Each counts by its weight (`feedsAs`), doubled for each doubler of its kind standing.
  */
 export function fedCount(c: CourseState, data: (card: string) => CourseCardData, kind: FeedKind): number {
   return standingWeight(c, data, kind) * doubling(c, data, kind);
@@ -129,17 +145,8 @@ export const isLit = (c: CourseState, data: (card: string) => CourseCardData): b
 // Gate Hurdle and Rampart among them), so the counted word is "wall", not the starter's Drystone Wall alone.
 export const FED_WORDS: Readonly<Record<FeedKind, readonly [string, string]>> = { cairn: ["Cairn", "Cairns"], wall: ["wall", "walls"], light: ["light", "lights"] };
 
-/** The thing that reads a count in a Work: what it stands as (for `own`) and its last block (a footing counts to its right). */
-export type Reader = { readonly built: Built | null; readonly end: number };
-
-/** S14: the footings of `kind` laid this Work to the left of the reader; every one laid this Work when no reader is named. */
-function footings(x: WorkCtx, kind: FeedKind, self?: Reader): number {
-  // The integrator (2026-12-12; P-keepsakes's join): each footing weighed by the keepsakes held (Dovetail Gauge: two).
-  const held = heldInWork(x.r);
-  return x.row
-    .filter((l) => l.data.footing === kind && (self === undefined || l.at + l.width - 1 < self.end))
-    .reduce((n, l) => n + (held.length === 0 ? 1 : atPoint("footing", { held, c: x.c, n: 1, data: l.data })), 0);
-}
+/** The thing that reads a count in a Work: what it stands as, for `own`. */
+export type Reader = { readonly built: Built | null };
 
 // ---- L28's kinds: a Cairn, a wall, an edge, a light and a Cracks card ------------------------------------------------
 
@@ -173,10 +180,10 @@ function givesCracks(d: CourseCardData): boolean {
 /** The kinds of L28 a card is. */
 export function varietyOf(d: CourseCardData): Variety[] {
   const out: Variety[] = [];
-  if (d.feeds === "cairn" || d.footing === "cairn") out.push("cairn");
-  if (d.wall !== undefined || d.feeds === "wall" || d.footing === "wall") out.push("wall");
+  if (d.feeds === "cairn" || d.alsoCairn === true) out.push("cairn");
+  if (isWall(d)) out.push("wall");
   if (d.kind === "edge") out.push("edge");
-  if (isLight(d) || d.footing === "light") out.push("light");
+  if (isLight(d)) out.push("light");
   if (givesCracks(d)) out.push("cracks");
   return out;
 }
@@ -191,17 +198,17 @@ export const leftInHand = (x: Pick<WorkCtx, "port" | "w">): readonly InHand[] =>
 
 /** The front foe's count of something the port reads, or 0 with no foe standing. */
 const front = (x: WorkCtx, read: (foe: number) => number): number => {
-  const f = x.port.foes()[0];
+  const f = x.front();
   return f === undefined ? 0 : read(f);
 };
 
-/** A count as the Work reads it now (types.ts `Count`). `self` is the thing that reads it: its number for `own`, its last block for a footing. */
+/** A count as the Work reads it now (types.ts `Count`). `self` is the thing that reads it: its number for `own`. */
 export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
   switch (count) {
     case "cairn":
     case "wall":
     case "light":
-      return (standingWeight(x.c, x.r.data, count) + footings(x, count, self)) * doubling(x.c, x.r.data, count);
+      return fedCount(x.c, x.r.data, count);
     case "edges":
       return countedEdges(x);
     case "oreDug":
@@ -222,6 +229,8 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
       return front(x, (f) => x.port.stacks(f, "cracks"));
     case "hand":
       return leftInHand(x).length;
+    case "lost":
+      return (x.c.lost ?? 0) + (x.c.wallsLost ?? 0);
     case "kinds":
       return kindsAmong([...x.row.map((l) => l.data), ...x.c.built.filter(stands).map((b) => x.r.data(b.card))], x.edges.some((n) => n > 0));
     case "own":
@@ -234,8 +243,8 @@ export type LeafFight = { readonly foes: number };
 
 /**
  * A count as the leaf reads it on the course as it stands (value.ts `opYield`), `n` the reading thing's own number. No
- * Work is running there, so no footing and no edge laid counts, and the counts the port alone knows (the noise's marks,
- * the foes in the dark, the front foe's statuses and Cracks, the hand) read 0: no card that stands reads one (content/pool/skeleton.ts), and one that
+ * Work is running there, so no edge laid counts, and the counts the port alone knows (the noise's marks,
+ * the foes in the dark, the front foe's statuses and Cracks, the hand, the foes' last turn) read 0: no card that stands reads one (content/pool/skeleton.ts), and one that
  * did would need the leaf's `Reading` to carry it. `foes` reads `fight` when given.
  */
 export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardData, count: Count, n: number, fight?: LeafFight): number {
@@ -262,6 +271,7 @@ export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardDa
     case "statuses":
     case "cracksFront":
     case "hand":
+    case "lost":
       return 0;
   }
 }
@@ -300,10 +310,9 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     }
     case "oreDug":
       return ["ore dug this fight", "ore dug this fight"];
-    case "oreBeyond": {
-      const said = "ore dug this Work, and for each ore dug before it beyond the seam's own";
-      return [said, said];
-    }
+    // What it counts from before the Work is a sentence of its own (`ORE_BEFORE`).
+    case "oreBeyond":
+      return ["ore this Work", "ore this Work"];
     case "oreLeft":
       return ["ore left in the seam", "ore left in the seam"];
     case "marks":
@@ -322,12 +331,17 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     }
     case "cracksFront":
       return ["Cracks on the front foe", "Cracks on the front foe"];
+    case "lost":
+      return ["health the foes' last turn took from you and your walls", "health the foes' last turn took from you and your walls"];
     case "hand":
       return ["card left in your hand", "cards left in your hand"];
     case "own":
       return ["time it has fired this fight", "times it has fired this fight"];
   }
 }
+
+/** What the count `oreBeyond` takes from before this Work, after the words of the hit that reads it (Burst the Vein). */
+export const ORE_BEFORE = "Earlier ore beyond the seam's own counts";
 
 /** The words a count is said in after "for each" (words.ts reads them for `hitPer`): "ore dug this fight". */
 export function countWords(count: Count, say?: CountSay): string {
@@ -358,6 +372,7 @@ export const SCALE_OF: Readonly<Record<Exclude<Count, "own">, ScaleWord>> = {
   kinds: "course:kinds laid or standing this Work",
   cracksFront: "course:Cracks on the front foe",
   hand: "course:cards left in the hand",
+  lost: "course:health the foes' last turn took from you and your walls",
 };
 
 /** What an op that reads `count` grows with: its count's word; a thing's own number is the spike's `turns`, not the op's. */
@@ -373,7 +388,7 @@ export function tierPerTiers(op: Settled<OpOf<"tierPer">>, k: number): number {
 export const guardRiseOf = (op: OpOf<"guardRise">, m: number, k: number): number => m * (op.base + rise(k));
 
 /** The blocks a word reaches from a thing standing, at the leaf: next is the block after its last, if any; from beside the course, next none and right every block. */
-function reachedAtLeaf(at: "next" | "right", thing: Built, len: number): number {
+export function reachedAtLeaf(at: "next" | "right", thing: Built, len: number): number {
   // The integrator (2026-12-12; P-lamplight's join 4): from beside the course "right" reaches every block (work.ts `reach`).
   if (thing.at < 0) return at === "right" ? len : 0;
   const after = Math.max(0, len - (thing.at + thing.width));
@@ -390,7 +405,7 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
     part: "P-counts",
     fields: { at: is.where, count: is.counted, per: is.or(is.whole, is.word("rise")), from: is.opt(is.count) },
     fire: (op, x) => {
-      const tiers = tierPerTiers(settled(op, x.s.tier), x.count(op.count, { built: x.self, end: x.end }));
+      const tiers = tierPerTiers(settled(op, x.s.tier), x.count(op.count, { built: x.self }));
       if (tiers <= 0) return;
       for (const b of x.reach(op.at, x.end)) x.w.gain[b]! += tiers;
     },
@@ -429,7 +444,7 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
     part: "P-counts",
     fields: { count: is.counted, size: is.size },
     fire: (op, x) => {
-      const amount = sizeAt(x.r.t, op.size, x.tier) * x.count(op.count, { built: x.self, end: x.end });
+      const amount = sizeAt(x.r.t, op.size, x.tier) * x.count(op.count, { built: x.self });
       if (amount > 0) x.port.guard(amount);
     },
     words: (op, s) => `Guard ${sizeAt(s.t, op.size, s.tier)} for each ${countWords(op.count, s)}`,
@@ -442,7 +457,7 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
     part: "P-counts",
     fields: { count: is.counted, size: is.size, base: is.nat },
     fire: (op, x) => {
-      const amount = guardRiseOf(op, sizeAt(x.r.t, op.size, x.tier), x.count(op.count, { built: x.self, end: x.end }));
+      const amount = guardRiseOf(op, sizeAt(x.r.t, op.size, x.tier), x.count(op.count, { built: x.self }));
       if (amount > 0) x.port.guard(amount);
     },
     words: (op, s) => {

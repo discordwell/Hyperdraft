@@ -269,8 +269,8 @@ describe("P-lode: the lode road's cards", () => {
     expect(unwritten("P-lode")).toEqual([]);
   });
 
-  it("Burst the Vein reads the ore beyond the seam's own once the row has fired, sized by M (LN167 R5, cap 6; 2026-12-22)", () => {
-    expect(KINDS.burst.course.ops).toEqual([{ op: "hitPer", who: "every", count: "oreBeyond", per: { m: 1, plus: 0 }, after: true }]);
+  it("Burst the Vein shakes one ore loose and reads the ore beyond the seam's own once the row has fired, each ore for 0.4 M more than the one before (LN167 R5; 2026-12-22)", () => {
+    expect(KINDS.burst.course.ops).toEqual([{ op: "loose", n: 1 }, { op: "hitPer", who: "every", count: "oreBeyond", per: { m: 0.4, plus: 0 }, after: true, climbs: true, burns: true }]);
   });
 
   it("each of the lode's own-op cards fires as laid in a fight: Ore Cart, Follow the Vein, Mother Lode, Hammer and Gad", () => {
@@ -328,7 +328,7 @@ describe("P-lode: the words and the leaf of the dig's ops, and the lode's term (
   });
 
   it("the lode's term: nothing with no Burst in the deck; with one, the ore beyond so far and each Mother Lode's count to come, on every foe", () => {
-    const b = { foes: 2, m: 5 };
+    const b = { foes: 2, deals: (n: number) => 5 * n };
     const data = (card: string) => (card === kindId("motherlode") ? KINDS.motherlode.course : KINDS.pick.course);
     const counted = courseOf("fell", { beyond: 4 });
     const mother = courseOf("fell", { built: [built(1, pack("motherlode"), 0)] });

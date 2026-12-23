@@ -21,8 +21,8 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "You win by closing the case",
-      text: "Every fight is a case, with a row of steps that each ask for certain symbols. Fill the last step and the case closes at once, even with enemies still standing. Most cases also close when every enemy is beaten and none are left to come.",
-      rules: [30, 32, 39, 181],
+      text: "Every fight is a case, with a row of steps that each ask for certain symbols. Fill the last step and the case closes at once, even with enemies still standing. Most cases also close when every enemy is beaten and none are left to come. Once only the last steps of an elite's or a boss's case are open, putting its man down closes it.",
+      rules: [30, 32, 39, 181, 194],
     },
     {
       title: "Steps open in order",
@@ -71,7 +71,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "Elites are a choice",
-      text: "Each act offers 2 elite leads, ringed in red pencil. Take them for 30 gold and a choice of 2 relics, or let them go cold. On Hard there are 3, and the first must be followed.",
+      text: "Each act offers 2 elite leads, ringed in red pencil. Take them for gold and a choice of 2 relics, or let them go cold. On Hard there are 3, and the first must be followed.",
       rules: [121, 112, 100, 132],
     },
     {

@@ -1,82 +1,33 @@
 """Hearthstone Warrior Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_weapon
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
 from src.cards.interceptor_helpers import (
-    get_enemy_targets, get_enemy_minions, get_friendly_minions, get_enemy_hero_id,
+    get_enemy_minions, get_friendly_minions, get_enemy_hero_id,
     make_enrage_trigger, make_whenever_takes_damage_trigger, get_all_minions
 )
-from src.cards.hearthstone.basic import FIERY_WAR_AXE, ARCANITE_REAPER
+from src.cards.hearthstone.classic import FIERY_WAR_AXE, ARCANITE_REAPER
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, chosen, damaged, declare, target_in_play
 
 
 # ============================================================================
 # BASIC WARRIOR CARDS
 # ============================================================================
 
-def _execute_resolve(obj, state, target_id):
-    """Kill the chosen damaged enemy minion."""
-    if not target_id or target_id not in state.objects:
-        return []
-    return [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': target_id, 'reason': 'execute'}, source=obj.id)]
-
-
 def execute_effect(obj, state, targets):
-    """Destroy a damaged enemy minion.
-
-    PendingChoice: caster picks which damaged enemy minion to remove.
-    AI keeps the highest-attack damaged pick via ``heuristic_pick``.
-    """
-    enemies = get_enemy_minions(obj, state)
-    damaged = [state.objects[mid] for mid in enemies
-               if state.objects.get(mid) and state.objects[mid].state.damage > 0]
-    if not damaged:
+    """Destroy the damaged enemy minion the move names."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
-
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in {m.id for m in damaged}:
-            return _execute_resolve(obj, state, explicit)
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(damaged, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in damaged
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _execute_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose a damaged enemy minion to destroy.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
+    return [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': target.id, 'reason': 'execute'}, source=obj.id)]
 
 
-EXECUTE = make_spell(
+EXECUTE = declare(make_spell(
     name="Execute",
     mana_cost="{1}",
     text="Destroy a damaged enemy minion.",
     spell_effect=execute_effect
-)
+), PlaySpec(target=TargetSpec(side="enemy", where=damaged)))
 
 def whirlwind_effect(obj, state, targets):
     """Deal 1 damage to ALL minions."""
@@ -180,7 +131,7 @@ def cleave_effect(obj, state, targets):
 
     events = []
     targets_to_hit = min(2, len(enemies))
-    chosen = random.sample(enemies, targets_to_hit)
+    chosen = _get_rng(state).sample(enemies, targets_to_hit)
 
     for target in chosen:
         events.append(Event(type=EventType.DAMAGE, payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True}, source=obj.id))
@@ -212,7 +163,7 @@ def charge_spell_effect(obj, state, targets):
     """Give a friendly minion Charge."""
     friendlies = get_friendly_minions(obj, state)
     if friendlies:
-        target = random.choice(friendlies)
+        target = _get_rng(state).choice(friendlies)
         minion = state.objects.get(target)
         if minion:
             minion.characteristics.abilities.append({'keyword': 'charge'})
@@ -280,22 +231,21 @@ KOR_KRON_ELITE = make_minion(
 # ============================================================================
 
 def inner_rage_effect(obj, state, targets):
-    """Deal 1 damage to a minion and give it +2 Attack."""
-    all_minions = get_all_minions(state)
-    if all_minions:
-        target = random.choice(all_minions)
-        return [
-            Event(type=EventType.DAMAGE, payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True}, source=obj.id),
-            Event(type=EventType.PT_MODIFICATION, payload={'object_id': target, 'power_mod': 2, 'toughness_mod': 0, 'duration': 'permanent'}, source=obj.id)
-        ]
-    return []
+    """Deal 1 damage to the minion the move names and give it +2 Attack."""
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
+    return [
+        Event(type=EventType.DAMAGE, payload={'target': target.id, 'amount': 1, 'source': obj.id, 'from_spell': True}, source=obj.id),
+        Event(type=EventType.PT_MODIFICATION, payload={'object_id': target.id, 'power_mod': 2, 'toughness_mod': 0, 'duration': 'permanent'}, source=obj.id)
+    ]
 
-INNER_RAGE = make_spell(
+INNER_RAGE = declare(make_spell(
     name="Inner Rage",
     mana_cost="{0}",
     text="Deal 1 damage to a minion and give it +2 Attack.",
     spell_effect=inner_rage_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 def upgrade_effect(obj, state, targets):
     """If you have a weapon, give it +1/+1. Otherwise, equip a 1/3 weapon."""
@@ -338,50 +288,43 @@ UPGRADE = make_spell(
 )
 
 def slam_effect(obj, state, targets):
-    """Deal 2 damage to a minion. If it survives, draw a card."""
-    all_minions = get_all_minions(state)
-    if not all_minions:
+    """Deal 2 damage to the minion the move names. If it survives, draw a card."""
+    minion = target_in_play(targets, state)
+    if minion is None:
         return []
-
-    target = random.choice(all_minions)
-    events = [Event(type=EventType.DAMAGE, payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True}, source=obj.id)]
+    events = [Event(type=EventType.DAMAGE, payload={'target': minion.id, 'amount': 2, 'source': obj.id, 'from_spell': True}, source=obj.id)]
 
     # Check if minion will survive (simple check - doesn't account for interceptors)
-    minion = state.objects.get(target)
-    if minion and (minion.characteristics.toughness - minion.state.damage) > 2:
+    if (minion.characteristics.toughness - minion.state.damage) > 2:
         events.append(Event(type=EventType.DRAW, payload={'player': obj.controller, 'count': 1}, source=obj.id))
 
     return events
 
-SLAM = make_spell(
+SLAM = declare(make_spell(
     name="Slam",
     mana_cost="{2}",
     text="Deal 2 damage to a minion. If it survives, draw a card.",
     spell_effect=slam_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 def cruel_taskmaster_battlecry(obj, state):
-    """Battlecry: Deal 1 damage to a minion and give it +2 Attack."""
-    all_minions = get_all_minions(state)
-    # Exclude self
-    all_minions = [mid for mid in all_minions if mid != obj.id]
+    """Battlecry: Deal 1 damage to the minion the move names and give it +2 Attack."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
+        return []
+    return [
+        Event(type=EventType.DAMAGE, payload={'target': target.id, 'amount': 1, 'source': obj.id}, source=obj.id),
+        Event(type=EventType.PT_MODIFICATION, payload={'object_id': target.id, 'power_mod': 2, 'toughness_mod': 0, 'duration': 'permanent'}, source=obj.id)
+    ]
 
-    if all_minions:
-        target = random.choice(all_minions)
-        return [
-            Event(type=EventType.DAMAGE, payload={'target': target, 'amount': 1, 'source': obj.id}, source=obj.id),
-            Event(type=EventType.PT_MODIFICATION, payload={'object_id': target, 'power_mod': 2, 'toughness_mod': 0, 'duration': 'permanent'}, source=obj.id)
-        ]
-    return []
-
-CRUEL_TASKMASTER = make_minion(
+CRUEL_TASKMASTER = declare(make_minion(
     name="Cruel Taskmaster",
     attack=2,
     health=2,
     mana_cost="{2}",
     text="Battlecry: Deal 1 damage to a minion and give it +2 Attack.",
     battlecry=cruel_taskmaster_battlecry
-)
+), PlaySpec(target=TargetSpec()))
 
 def frothing_berserker_setup(obj, state):
     """Whenever a minion takes damage, gain +1 Attack."""
@@ -439,26 +382,24 @@ ARATHI_WEAPONSMITH = make_minion(
 )
 
 def mortal_strike_effect(obj, state, targets):
-    """Deal 4 damage. If you have 12 or less Health, deal 6 instead."""
+    """Deal 4 damage to the character the move names; 6 if you have 12 or less Health."""
     player = state.players.get(obj.controller)
     damage = 4
 
     if player and player.life <= 12:
         damage = 6
 
-    enemies = get_enemy_targets(obj, state)
-    if enemies:
-        target = random.choice(enemies)
-        return [Event(type=EventType.DAMAGE, payload={'target': target, 'amount': damage, 'source': obj.id, 'from_spell': True}, source=obj.id)]
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
+    return [Event(type=EventType.DAMAGE, payload={'target': target.id, 'amount': damage, 'source': obj.id, 'from_spell': True}, source=obj.id)]
 
-    return []
-
-MORTAL_STRIKE = make_spell(
+MORTAL_STRIKE = declare(make_spell(
     name="Mortal Strike",
     mana_cost="{4}",
     text="Deal 4 damage. If you have 12 or less Health, deal 6 instead.",
     spell_effect=mortal_strike_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 def brawl_effect(obj, state, targets):
     """Destroy all minions except one (chosen randomly)."""
@@ -466,7 +407,7 @@ def brawl_effect(obj, state, targets):
     if len(all_m) <= 1:
         return []
 
-    survivor = random.choice(all_m)
+    survivor = _get_rng(state).choice(all_m)
     events = []
 
     for mid in all_m:
@@ -487,28 +428,23 @@ BRAWL = make_spell(
 )
 
 def shield_slam_effect(obj, state, targets):
-    """Deal 1 damage for each Armor you have."""
+    """Deal 1 damage to the minion the move names for each Armor you have."""
     player = state.players.get(obj.controller)
-    if not player or player.armor <= 0:
+    target = target_in_play(targets, state)
+    if not player or player.armor <= 0 or target is None:
         return []
+    return [Event(
+        type=EventType.DAMAGE,
+        payload={'target': target.id, 'amount': player.armor, 'source': obj.id, 'from_spell': True},
+        source=obj.id
+    )]
 
-    enemies = get_enemy_minions(obj, state)
-    if enemies:
-        target = random.choice(enemies)
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target, 'amount': player.armor, 'source': obj.id, 'from_spell': True},
-            source=obj.id
-        )]
-
-    return []
-
-SHIELD_SLAM = make_spell(
+SHIELD_SLAM = declare(make_spell(
     name="Shield Slam",
     mana_cost="{1}",
-    text="Deal 1 damage for each Armor you have.",
+    text="Deal 1 damage to a minion for each Armor you have.",
     spell_effect=shield_slam_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 def battle_rage_effect(obj, state, targets):
     """Draw a card for each damaged friendly character."""
@@ -603,7 +539,7 @@ def rampage_effect(obj, state, targets):
     damaged = [mid for mid in all_minions if state.objects.get(mid) and state.objects[mid].state.damage > 0]
 
     if damaged:
-        target = random.choice(damaged)
+        target = _get_rng(state).choice(damaged)
         return [Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target, 'power_mod': 3, 'toughness_mod': 3, 'duration': 'permanent'},

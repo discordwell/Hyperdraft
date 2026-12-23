@@ -2,10 +2,10 @@
 // T4 unit pack, round 4): the pack's cards, parts and modules, each fight's foes and spot planted as the page gives them
 // (a foe of the page is named by its numbers, which A3 moves; the pack's own foes are unit acts'), each turn's hand
 // planted as the page deals it (the engine's shuffle is not the page's), and every play, price and landing the
-// engine's. The session arm.
+// engine's.
 //
-// - 7.1, two debts at The Stair: a Hat Trick with a flip lets the Kick's debt go, then a 720 the Carver's; the counter
-//   under the bar says what the landing does (promise 22), and the gods have seen the Hat Trick (promise 21).
+// - 7.1, two debts at The Stair: a Hat Trick with a flip lets the Kick's debt go and his Bailiff changes sides; the
+//   Carver's walks in, and a 720 lets his go too. The gods have seen the Hat Trick (promise 21).
 // - 7.2, a ride, a wipe-out and a 720 at a bowl: the line is kept through the wipe-out (promise 8), and its spins land
 //   at the spot's curve (promise 29).
 // - 7.3, Dead Hang and its bill on a floor: the held hit doubles and is shown on both buttons (promise 14).
@@ -14,13 +14,18 @@ import { describe, expect, it } from "vitest";
 import type { ActionDef, CaseDef, EnemyDef, EventBlock, Game, GameState, Json, LogEntry, Op } from "../../../packages/core/src/index.ts";
 import { actionId, cardId, enemyId, observe } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
-import { game } from "../content/index.ts";
+import { game as pack } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { STARTER, fight, foe } from "../content/keys.ts";
 import { OWNER_LINE, debtTell } from "../mechanics/debt/observe.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { CaseLine, DebtRun, FoeLine, Kind, LineView, PartyId, SpotShape } from "../mechanics/types.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
-import { debtIn, edit, endTurn, fightOf, flat, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { debtIn, edit, endTurn, fightOf, flat, lineIn, mechEvents, play, read, yoursDealt } from "./helpers/fight.ts";
+import { NO_ADDS, withTuning } from "./helpers/fixture.ts";
+
+// The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
+const game: Game = withTuning(NO_ADDS, pack);
 
 const SEED = seedsOf("dev", 1)[0]!;
 
@@ -115,16 +120,16 @@ const STAIR = onPage("a1-pilgrims", [SISTER_A, SISTER_B], "stairs", ["hands", "f
 /** The deck: the starter and the tricks 7.1 draws. */
 const DECK_71: readonly CardKey[] = [...STARTER, "kickflip", "three_sixty", "hang_on", "frontside_180", "five_forty", "boardslide"];
 
-/** Two debts from the stash: the Kick's taken first (Afterglow), then the Carver's (Edge); both asleep. */
+/** Two debts from the stash: the Kick's taken first (Afterglow), then the Carver's (Frenzy). */
 const twoDebts = (r: DebtRun): DebtRun => ({
   ...r,
   blessings: [
-    { id: "afterglow", god: "flip", act: 1, debt: 1, awake: false },
-    { id: "edge", god: "spin", act: 1, debt: 2, awake: false },
+    { id: "afterglow", god: "flip", act: 1, debt: 1 },
+    { id: "frenzy", god: "spin", act: 1, debt: 2 },
   ],
   owed: [
     { id: 1, god: "flip", blessing: "afterglow", act: 1, from: "stash" },
-    { id: 2, god: "spin", blessing: "edge", act: 1, from: "stash" },
+    { id: 2, god: "spin", blessing: "frenzy", act: 1, from: "stash" },
   ],
   nextId: 3,
 });
@@ -139,26 +144,26 @@ const turn1 = once(() => {
   return { opening, sisterA, v1: viewOf(STAIR, t1), landed1: endTurn(STAIR, t1, `land:${sisterA.uid}`) };
 });
 
-describe("7.1, two debts at The Stair (session arm)", () => {
-  it("opens with both Bailiffs standing beside the Sisters, the Kick's and the Carver's", () => {
+describe("7.1, two debts at The Stair", () => {
+  it("opens with the Kick's Bailiff beside the Sisters, for his is the older debt, and the Carver's still to come", () => {
     const { opening } = turn1();
     expect(bailiffOf(opening, "flip")).toBeDefined();
-    expect(bailiffOf(opening, "spin")).toBeDefined();
+    expect(bailiffOf(opening, "spin")).toBeUndefined();
     expect(opening.run.hp).toBe(52);
   });
 
-  it("promise 22: turn 1's line of 17 holds a Hat Trick with a flip, and the line under the bar says one more lets both debts go", () => {
+  it("promise 22: turn 1's line of 17 holds a Hat Trick with a flip, all the Kick asks, so the line under the bar has nothing to say", () => {
     const { v1, sisterA } = turn1();
     expect(v1.points).toEqual({ tricks: 17, plain: 0 });
     expect(v1.bar).toEqual({ spin: 2, grind: 0, hands: 2, flip: 1 });
     expect(v1.grip).toBe(2);
-    expect(v1.counter).toBe("Land 1 more to clear both debts");
+    expect(v1.counter).toBeNull();
     const onA = v1.lands.find((l) => l.foe === sisterA.uid)!;
     expect(onA.landing.deals).toBe(25);
     expect(onA.letsGo).toBe(1);
   });
 
-  it("promise 21: landed on Sister A, the Hat Trick lets the Kick's debt go with the owner's line; the gods have seen it, and 25 fells her and carries 1 into Sister B", () => {
+  it("promise 21: landed on Sister A, the Hat Trick lets the Kick's debt go with the owner's line; the gods have seen it, 25 fells her and carries 1 into Sister B, and the Kick's Bailiff hits her too", () => {
     const { landed1 } = turn1();
     const s = landed1.state;
     expect(mechEvents(landed1.events).filter((e) => e.by === DEBT && e.ev === "letGo").map((e) => e.n)).toEqual([1]);
@@ -167,14 +172,15 @@ describe("7.1, two debts at The Stair (session arm)", () => {
     expect(bailiffOf(s, "spin")).toBeDefined();
     const d = debtIn(STAIR, s);
     expect(d.owed.map((x) => x.id)).toEqual([2]);
-    expect(d.blessings.find((b) => b.id === "afterglow")?.awake).toBe(true);
+    expect(d.letGo).toEqual([1]);
     expect(d.seen).toEqual(["hatTrick"]);
     expect(foesOf(STAIR, s, "page_sister_a")).toEqual([]);
-    expect(foesOf(STAIR, s, "page_sister_b")[0]!.hp).toBe(23);
+    expect(foesOf(STAIR, s, "page_sister_b")[0]!.hp).toBe(23 - debtTuning(STAIR).yours.per[0]);
+    expect(yoursDealt(flat(landed1.events as unknown as LogEntry[]))).toEqual([debtTuning(STAIR).yours.per[0]]);
     expect(lineIn(STAIR, s).cards).toEqual([]);
   });
 
-  it("turn 2: Frontside 180, the 540 and a Boardslide show 67 on Sister B, a 720 with the signature line; landed, it lets the Carver's debt go and wins the fight with no cut", () => {
+  it("turn 2: Frontside 180, the 540 and a Boardslide show 56 on Sister B, a 720; landed, it lets the Carver's debt go and wins the fight with no cut", () => {
     const s1 = turn1().landed1.state;
     const hpBefore = s1.run.hp;
     const t2 = playAll(STAIR, plantHand(STAIR, s1, ["frontside_180", "five_forty", "boardslide", "ollie", "brace"]), ["frontside_180", "five_forty", "boardslide"]);
@@ -183,7 +189,7 @@ describe("7.1, two debts at The Stair (session arm)", () => {
     expect(v2.points.tricks).toBe(14);
     const sisterB = foesOf(STAIR, t2, "page_sister_b")[0]!;
     const onB = v2.lands.find((l) => l.foe === sisterB.uid)!;
-    expect([onB.landing.seven20, onB.landing.signature, onB.landing.deals, onB.letsGo]).toEqual([true, 1, 67, 1]);
+    expect([onB.landing.seven20, onB.landing.deals, onB.letsGo]).toEqual([true, 56, 1]);
     const r = endTurn(STAIR, t2, `land:${sisterB.uid}`);
     expect(mechEvents(r.events).filter((e) => e.by === DEBT && e.ev === "letGo").map((e) => e.n)).toEqual([2]);
     expect(ownerLines(r.events)).toBe(1);
@@ -247,7 +253,7 @@ describe("7.3, Dead Hang and its bill on a floor", () => {
     expect([v.ride.takes, v.ride.grip, v.ride.godTrick, v.ride.held]).toEqual([15, 1, "deadHang", 2]);
   });
 
-  it("promise 14: turn 2 holds 2 and builds 26; Land shows 31 with the held 2 landing on her, and Ride on shows 11 with 6 held", () => {
+  it("promise 14: turn 2 holds 2 and builds 26; Land shows 26 with the held 2 landing on her, and Ride on shows 11 with 6 held", () => {
     const rode = endTurn(FLOOR, floor1(), "ride").state;
     expect(lineIn(FLOOR, rode).held).toBe(2);
     const t2 = playAll(FLOOR, plantHand(FLOOR, rode, ["tail_grab", "madonna", "ollie", "brace", "boneless"]), ["tail_grab", "madonna"]);
@@ -255,7 +261,7 @@ describe("7.3, Dead Hang and its bill on a floor", () => {
     expect([v.points.tricks, v.bar.hands, v.bar.grind, v.grip]).toEqual([26, 5, 1, 5]);
     const sergeant = foesOf(FLOOR, t2, "page_sergeant")[0]!;
     const onSergeant = v.lands.find((l) => l.foe === sergeant.uid)!;
-    expect([onSergeant.landing.deals, onSergeant.landing.signature, onSergeant.landing.heldLands]).toEqual([31, 1, 2]);
+    expect([onSergeant.landing.deals, onSergeant.landing.heldLands]).toEqual([26, 2]);
     expect([v.ride.takes, v.ride.held]).toEqual([11, 6]);
   });
 });

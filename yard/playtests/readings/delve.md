@@ -1,8 +1,10 @@
-# Delve!: the build of 22 December 2026 (08fe50136), read the same day
+# Delve!: the build of 23 December 2026, 00:47 (8f1029360), read by 01:30
 
-- **What changed:** against this morning's build (173b6ad74) only one thing plays differently: skipping a card pays nothing again. So the 313 runs read on that build still count, and are used here beside 44 new ones.
-- **A strong player wins on Hard far more often than not.** The strongest test player won 13 of 15 runs (62 to 96 in 100), and 13 of 17 on the build before. The player with a person's habits (takes every gift and every hard fight, improves cards rather than rests) won 12 of 14: here those habits cost nothing one can see (few runs).
-- **Choosing cards well matters here,** unlike in Only Skating and Mothlight: with cards drawn at random a quick form of the same player won 52 of 161 (likely).
-- **A card nobody chose:** on the build before, taking one at random helped early (0.7 more fights won a run in Act 1) and cost something in Act 3 (0.4 fewer). Neither is sure. So a middling card seems to cost this deck something late, which is what makes skipping a real choice, but not early.
-- No kind of deck stands out over the others: lamplight, mason, cairn and edge won 12 or 13 of 20 each, quarry 8 and lode 7 (too close to call). No card of 113 is one to always take or always leave.
-- How sure: "likely" is something luck does less than once in 20 tries. A Delve! run takes the test player minutes, so there are few; the players see only what a player sees, and play the turns better than a person does at first meeting.
+- **A strong human should win about three runs in four on Hard.** Our strongest test player, which now chooses its cards by trial fights and looks one turn ahead, won 46 of 60 runs, so 65 to 86 in 100. Choosing by our table instead it won 33 on the same starts. The players that look no further than their own turn were not played on this build; on the one before they won 12 of 44, and 22 with their cards chosen by trial fights.
+- **The bosses are the soft part.** The King costs that player 10 health in under five turns and nothing at all in 26 of 47 meetings; The Mason costs 11 and The Great Tor 6. Each of the three ended one run.
+- **What ends its runs is Act 3's rooms:** 8 of the 14 lost end there, three each at The Keystone and The Shield-bearer. An ordinary room of Act 3 costs it 12 health and a hard one 16, against 8 and 9 in Act 1.
+- **What its winning decks look like:** 27 cards and five or six trophies, with Pick, Mattock and Chisel raised three times and Wall two or three. Rampart is in 31 of the 46, Raise the Fold in 27, Light the Room in 22.
+- **No card is needed to win here.** With Raise the Fold by the end of Act 2 it won 23 of 28, without it 23 of 28.
+- **The dearest first room is Wolves at the Door,** 15 health in five turns, and it ends nobody.
+- **What to change first:** The King, who has room to be much harder, in the same build that makes the thing the noise wakes come later in Act 3.
+- How: 120 runs on Hard, the same 60 starts for two test players that see only what a player sees. The six kinds of deck, a person's habits and Regular were not played on this build; what they did on the one before is in this page's history.

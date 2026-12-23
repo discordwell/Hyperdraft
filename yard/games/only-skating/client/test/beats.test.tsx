@@ -5,7 +5,7 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/beats.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { GameEvent, GameState, Observation, View } from "../../../../packages/core/src/index.ts";
+import type { EncSim, GameEvent, GameState, Observation, View } from "../../../../packages/core/src/index.ts";
 import { foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
 import type { Beat, Log, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
@@ -16,12 +16,20 @@ import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight, foe } from "../../content/keys.ts";
+import { FOE_EV } from "../../mechanics/line/foes.ts";
+import { UP_SAYS } from "../../mechanics/line/habits.ts";
+import { heldOf } from "../../mechanics/line/fit.ts";
+import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
-import { AS, HOLD, WIPE_OUT_POSE, cues } from "../beats.tsx";
+import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
-import { FIG, SEVEN_TWENTY, ZONE } from "../shape.tsx";
-import { godsOfRun } from "../turn.tsx";
+import { FIG, ZONE } from "../shape.tsx";
+import { landingOn } from "../playback.ts";
+import { fallenAt } from "../slice.tsx";
+import { inLine } from "../skin/plays.ts";
+import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
+import { godsOfRun, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -32,7 +40,7 @@ const LEVELS: readonly MotionLevel[] = ["off", "light", "lively"];
 const fold = (v: View, e: GameEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e] }], STATUSES);
 
 /** The pack's observation as the client's (shape.tsx `SkateObs`): the cue table reads only the pack's part. */
-const skate = (o: Observation): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [] });
+const skate = (o: Observation): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [], held: heldOf([]) });
 
 type Step = { readonly state: GameState; readonly laid: readonly Laid<Shape>[] };
 
@@ -105,7 +113,7 @@ const foeUid = (s: GameState, k: Parameters<typeof foe>[0]): number => {
   return e.uid;
 };
 
-/** The boots while she owes the Carver: his Bailiff walks in on the first turn (the session arm). */
+/** The boots while she owes the Carver: his Bailiff walks in on the first turn. */
 const owingTheCarver = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED, debt: (r) => owing(r, [blessingOfGod("spin")]) });
 /** Act 1's boss while she owes the Carver: the Pay Wagon and his Bailiff, just in. */
 const wagonFight = (): GameState => fightOf(game, fight("a1-boss"), STARTER, { seed: SEED, act: 1, debt: (r) => owing(r, [blessingOfGod("spin")]) });
@@ -116,7 +124,7 @@ describe("a card played", () => {
   it("is Scuff's pose by the card's slug, then the card flies from the hand to the line; its move to the discard pile is silent", () => {
     const first = lineOfThree().steps[0]!;
     const pose = only(beatsOf(first.laid, "pose"), "poses");
-    expect(pose).toEqual({ beat: "pose", who: FIG.hero, pose: "ollie", as: AS.trick });
+    expect(pose).toMatchObject({ beat: "pose", who: FIG.hero, pose: "ollie", as: AS.trick });
     const flights = beatsOf(first.laid, "card");
     expect(flights).toHaveLength(1);
     expect(flights[0]).toMatchObject({ from: ZONE.hand, to: ZONE.line });
@@ -130,18 +138,23 @@ describe("a card played", () => {
       const p = plays(boots(), [k, "ollie", "ollie", "ollie", "brace"], [k]);
       const st = p.steps[0]!;
       const joins = st.laid.some((c) => isMech(c, LINE, LINE_EV.trick));
-      expect(only(beatsOf(st.laid, "pose"), "poses"), k).toEqual({ beat: "pose", who: FIG.hero, pose: k, as: joins ? AS.trick : AS.card });
+      expect(only(beatsOf(st.laid, "pose"), "poses"), k).toMatchObject({ beat: "pose", who: FIG.hero, pose: k, as: joins ? AS.trick : AS.card });
       expect(only(beatsOf(st.laid, "card"), "flights"), k).toMatchObject({ from: ZONE.hand, to: joins ? ZONE.line : ZONE.discard });
     }
   });
 });
 
+/** The poses of a landing's cue: the line's tricks again, then the one she lands on. */
+const posesOf = (landed: Laid<Shape>): readonly Extract<Beat, { readonly beat: "pose" }>[] => beatsOf([landed], "pose");
+
 describe("a landing", () => {
-  it.each(LEVELS)("gives her pose before her attack, on the turn end's cue, and the blow lands on its first hit's cue (motion %s)", (level) => {
+  it.each(LEVELS)("does the line's tricks again and the landing's own move before her attack, on the turn end's cue, and the blow lands on its first hit's cue (motion %s)", (level) => {
     const l = lineOfThree(level);
     const land = take(l.state, "endTurn:land:1", level);
     const landed = landingCue(land.laid);
-    expect(landed.beats.map((b) => b.beat)).toEqual(["pose", "attack"]);
+    const tricks = level === "off" ? 0 : 3;
+    expect(landed.beats.map((b) => b.beat)).toEqual([...Array<string>(tricks).fill("pose"), "pose", "hold", "attack"]);
+    expect(posesOf(landed).slice(0, tricks).map((b) => b.pose)).toEqual(Array<string>(tricks).fill(inLine("ollie")));
     const firstHit = land.laid.find((c) => c.beats.some((b) => b.beat === "hit"))!;
     expect(landed.at + landed.dur).toBe(firstHit.at);
   });
@@ -159,31 +172,106 @@ describe("a landing", () => {
     expect(beatsOf(land.laid, "defeat").map((d) => d.who)).toContain(FIG.foe(1));
   });
 
-  it("with fewer spins than the 720 takes the pose of the line's last card", () => {
-    const p = plays(boots(), ["ollie", "boneless", "brace", "brace", "brace"], ["ollie", "boneless"]);
-    const land = take(p.state, "endTurn:land:2");
-    expect(beatsOf(land.laid, "pose")[0]).toEqual({ beat: "pose", who: FIG.hero, pose: "boneless", as: AS.trick });
+  // Regression (2026-12-22): a landing of 122 on a foe with 52 health left said 52 over him, the engine's hit being only as
+  // big as it takes to fell him; the number is what she landed.
+  it("says the whole of what it brings over the foe it fells, and over the next what the first left of it", () => {
+    const l = lineOfThree();
+    const s = edit(game, l.state, (es) => {
+      es.enc.enemies[0]!.hp = 1;
+    });
+    const deals = landingOn(observe(game, s), 1)!.deals;
+    expect(deals).toBeGreaterThan(2);
+    const hits = beatsOf(take(s, "endTurn:land:1").laid, "hit");
+    expect(hits.slice(0, 2).map((h) => [h.who, h.amount])).toEqual([[FIG.foe(1), deals], [FIG.foe(2), deals - 1]]);
+  });
+
+  it("puts what it set off before its blow on the blow, so nothing stands between her wind-up and the hit", () => {
+    const land = take(spins(boots(), 4), "endTurn:land:2");
+    const landed = landingCue(land.laid);
+    const hit = land.laid.find((c) => c.beats.some((b) => b.beat === "hit"))!;
+    expect(hit.at).toBe(landed.at + landed.dur);
+    expect(hit.beats.filter((b) => b.beat === "status").map((b) => b.glyph)).toContain("ultimate");
   });
 
   // The verifier's break M41 (T7 r1, 2026-12-15): a landing one spin short of the 720 posed as seven_twenty passed.
-  it("of three spins, one short of the 720, takes the pose of the line's last card", () => {
+  it("of three spins, one short of the 720, does not land on a 720", () => {
     const s = spins(boots(), 3);
     expect(lineIn(game, s).bar.spin).toBe(3);
     const land = take(s, "endTurn:land:2");
-    expect(beatsOf(land.laid, "pose")[0]).toEqual({ beat: "pose", who: FIG.hero, pose: ONE_SPIN, as: AS.trick });
+    const poses = posesOf(landingCue(land.laid));
+    expect(poses[0]).toMatchObject({ who: FIG.hero, pose: inLine(ONE_SPIN), as: AS.trick });
+    expect(poses.at(-1)!.pose).toMatch(/^slam\//);
   });
 
   // LN263, LN498: the 720 is spin's Ultimate, and the Carver's feat in Act 1 while his Bailiff stands.
-  it("of a 720 takes the pose seven_twenty and stamps the Ultimate; letting the Carver's debt go, the gods' line holds", () => {
+  it("of a 720 lands on a 720 and stamps the Ultimate; letting the Carver's debt go, the gods' line holds", () => {
     const s = spins(owingTheCarver(), 4);
     expect(lineIn(game, s).bar.spin).toBeGreaterThanOrEqual(4);
     const land = take(s, `endTurn:land:${read(game, s).enc.enemies[0]!.uid}`);
     const landed = landingCue(land.laid);
-    expect(landed.beats[0]).toEqual({ beat: "pose", who: FIG.hero, pose: SEVEN_TWENTY, as: AS.trick });
-    expect(landed.beats[1]).toMatchObject({ beat: "attack", who: FIG.hero });
+    expect(posesOf(landed).at(-1)!.pose).toMatch(/^slam-720\//);
+    expect(landed.beats.at(-1)).toMatchObject({ beat: "attack", who: FIG.hero });
     expect(beatsOf(land.laid, "status").filter((b) => b.glyph === "ultimate" && b.who === FIG.hero).length).toBeGreaterThanOrEqual(1);
     const letGo = only(land.laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go");
     expect(letGo.beats).toEqual([{ beat: "hold", ms: HOLD.letGo }]);
+  });
+});
+
+describe("the golden hand", () => {
+  /** A line of `n` tricks landed. */
+  const landed = (n: number, level: MotionLevel = "light") => take(edit(game, lineOfThree(level).state, (es) => {
+    const l = es.enc.mech![LINE] as unknown as { cards: { plain: boolean }[] };
+    l.cards = Array.from({ length: n }, () => ({ ...l.cards[0]!, plain: false }));
+  }), "endTurn:land:1", level);
+  const cueOf = (land: ReturnType<typeof landed>) => only(land.laid.filter((c) => isMech(c, LINE, LINE_EV.hand)), "hands");
+
+  it("comes once the blow has landed: a high five for five tricks and a fist bump for six, held until its coin is paid, and a click ends it", () => {
+    for (const [n, pose] of [[5, "high_five"], [6, "fist_bump"]] as const) {
+      const land = landed(n), cue = cueOf(land);
+      expect(cue.at).toBeGreaterThan(land.laid.findLast((c) => c.beats.some((b) => b.beat === "hit" && b.who !== FIG.hero))!.at);
+      expect(cue.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose }, { beat: "hold", press: "ends" }]);
+      const pays = land.laid.find((c) => c.seq > cue.seq && c.beats.length > 0)!;
+      expect(pays.beats).toMatchObject([{ beat: "pose", pose: "five_over" }, { beat: "status", who: FIG.hero, glyph: "gold", delta: 20 }]);
+    }
+  });
+
+  it("with motion off, holds the two hands together long enough to be seen", () => {
+    expect(cueOf(landed(5, "off")).beats).toMatchObject([{ beat: "pose", pose: "high_five", ms: HOLD.handStill }, { beat: "hold", ms: HOLD.handStill }]);
+  });
+});
+
+describe("the undercity's people", () => {
+  const MANY = FIG.foe(1 as never);
+  const robe = (level: MotionLevel) => take(edit(game, plays(fightOf(game, fight("a1-under-robe"), STARTER, { seed: SEED }), ["ollie", "ollie", "ollie"], ["ollie", "ollie", "ollie"], level).state, (es) => {
+    es.enc.enemies[0]!.hp = 1;
+  }), "endTurn:land:1", level).laid;
+
+  it("Brother Many comes apart before he goes, a click cutting it short, and the Handfuls get up out of him", () => {
+    const laid = robe("light");
+    const end = only(laid.filter((c) => beatsOf([c], "pose").some((b) => b.pose === "die")), "ends");
+    expect(end.beats).toMatchObject([{ beat: "hit", who: MANY }, { beat: "pose", who: MANY, pose: "die" }, { beat: "hold", press: "ends" }]);
+    expect(beatsOf(laid, "pose").filter((b) => b.pose === "rise")).toHaveLength(2);
+    expect(beatsOf(laid, "arrive")).toEqual([]);
+  });
+
+  // The regression (found on the page, 2026-12-22): his end was laid on the cue of his defeat, which takes a figure off
+  // the stage from its first frame, and the Handfuls' getting up on the cue that puts them there, before they stood on it.
+  it("his end is all but over before his defeat takes him off the stage, and a Handful stands there before it gets up", () => {
+    const laid = robe("light");
+    const gone = laid.find((c) => c.beats.some((b) => b.beat === "defeat"))!, end = laid.find((c) => beatsOf([c], "pose").some((b) => b.pose === "die"))!;
+    const die = only(beatsOf([end], "pose"), "ends");
+    expect(gone.at - end.at - die.after!).toBeGreaterThan(0.8 * die.ms!);
+    for (const c of laid.filter((x) => beatsOf([x], "pose").some((b) => b.pose === "rise"))) {
+      const who = only(beatsOf([c], "pose"), "poses").who;
+      const came = laid.find((x) => { const e = eventOf(x); return e?.e === "arrived" && FIG.foe(e.enemy) === who; })!;
+      expect(came.at, who).toBeLessThan(c.at);
+    }
+  });
+
+  it("with motion off he falls and they come in as anyone does", () => {
+    const laid = robe("off");
+    expect(beatsOf(laid, "pose").filter((b) => ["die", "rise"].includes(b.pose))).toEqual([]);
+    expect(beatsOf(laid, "arrive")).toHaveLength(2);
   });
 });
 
@@ -201,7 +289,7 @@ describe("a ride and their turn", () => {
     });
     const ride = take(one, "endTurn:ride");
     const wiped = only(ride.laid.filter((c) => isMech(c, LINE, LINE_EV.wipedOut)), "wipe-outs");
-    expect(wiped.beats).toEqual([
+    expect(wiped.beats).toMatchObject([
       { beat: "pose", who: FIG.hero, pose: WIPE_OUT_POSE, as: AS.wipeOut },
       { beat: "status", who: FIG.hero, glyph: "wipeout", delta: 1 },
     ]);
@@ -239,7 +327,8 @@ describe("a ride and their turn", () => {
   });
 
   it("names each foe as the actor of its own act: the wagon shoots as a boss, the Bailiff come for the debt strikes", () => {
-    const s = wagonFight();
+    // The Bailiff who opened the fight takes aim on its first turn, and swings on the second.
+    const s = take(wagonFight(), "endTurn:ride").state;
     const t1 = take(s, "endTurn:ride");
     const attacks = beatsOf(t1.laid, "attack").filter((a) => a.who !== FIG.hero && a.hits > 0);
     const wagon = FIG.foe(foeUid(s, "pay_wagon"));
@@ -274,9 +363,9 @@ describe("the gods' moments", () => {
     return cues.beats({ t: "event", event, within: [] }, { before: o, obs: o, view: playerView(boots()), level } as never);
   };
 
-  it("hold for a Bailiff come in and for most health cut, and stamp a debt opened", () => {
+  it("hold for a Bailiff come in and for one gone over to her, and stamp a debt opened", () => {
     expect(debtCue(DEBT_EV.bailiff)).toEqual([{ beat: "hold", ms: HOLD.bailiff }]);
-    expect(debtCue(DEBT_EV.cut)).toEqual([{ beat: "hold", ms: HOLD.cut }]);
+    expect(debtCue(DEBT_EV.turned)).toEqual([{ beat: "arrive", who: FIG.yours(1), from: "right" }, { beat: "hold", ms: HOLD.turned }]);
     expect(debtCue(DEBT_EV.owed)).toEqual([{ beat: "status", who: FIG.hero, glyph: "debt", delta: 1 }]);
     expect(debtCue(DEBT_EV.seen)).toEqual([{ beat: "hold", ms: HOLD.seen }]);
   });
@@ -288,5 +377,114 @@ describe("the gods' moments", () => {
     expect(debtCue(DEBT_EV.bailiff, "off")).toEqual([{ beat: "hold", ms: READ_MS }]);
     expect(debtCue(DEBT_EV.letGo, "off")).toEqual([{ beat: "hold", ms: HOLD.letGo }]);
     expect(debtCue(DEBT_EV.seen, "off")).toEqual([{ beat: "hold", ms: HOLD.seen }]);
+  });
+});
+
+describe("a boss who gets back up", () => {
+  /** The Hunt with one Ollie in the line that lands for more than he has. */
+  const hunt = (): GameState =>
+    edit(game, plays(fightOf(game, fight("a2-hunt"), STARTER, { seed: SEED, act: 2 }), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie"]).state, (es) => {
+      const l = lineAt(es);
+      l.trickPoints = 9000;
+      l.cards = l.cards.map((c) => ({ ...c, points: 9000 }));
+    });
+  const lineAt = (es: EncSim): LineState => es.enc.mech![LINE] as unknown as LineState;
+
+  it("falls under the whole number, gets up where he lies with what he has left said over him, and makes his move", () => {
+    const s = hunt();
+    const him = foeUid(s, "huntsman");
+    const full = read(game, s).enc.enemies.find((e) => e.uid === him)!.maxHp;
+    const half = Math.ceil(full / 2);
+    const land = take(s, `endTurn:land:${him}`);
+    expect(beatsOf(land.laid, "hit").find((b) => b.who === FIG.foe(him))!.amount).toBeGreaterThan(full);
+    // He goes over as his health runs out, his plate at 0 while he lies there, and he is never off the board between.
+    const down = land.laid.find((c) => c.beats.some((b) => b.beat === "defeat"))!;
+    expect(beatsOf(land.laid, "defeat").map((b) => [b.who, b.how])).toEqual([[FIG.foe(him), "down"]]);
+    expect(down.view.encounter!.enemies.find((e) => e.uid === him)!.hp).toBe(0);
+    const gone = land.laid.find((c) => c.cue.t === "event" && c.cue.event.e === "defeated")!;
+    const back = land.laid.find((c) => c.beats.some((b) => b.beat === "arrive"))!;
+    expect([gone.at, back.at]).toEqual([down.at + down.dur, down.at + down.dur]);
+    expect(beatsOf(land.laid, "arrive")).toEqual([{ beat: "arrive", who: FIG.foe(him), from: "floor" }]);
+    const up = land.laid.find((c) => isMech(c, LINE, FOE_EV.gotUp))!;
+    expect(up.beats).toEqual([{ beat: "status", who: FIG.foe(him), glyph: "gets_up", delta: half }, { beat: "hold", ms: HOLD.up }]);
+    expect(beatsOf(land.laid, "attack").filter((b) => b.who === FIG.foe(him)).length).toBeGreaterThan(0);
+  });
+
+  it("says over him what happened, his health filling as he rises", () => {
+    const s = hunt();
+    const him = foeUid(s, "huntsman");
+    const land = take(s, `endTurn:land:${him}`);
+    const up = land.laid.find((c) => c.beats.some((b) => b.beat === "arrive"))!;
+    const fallen = fallenAt({ cue: up.cue, beats: up.beats, replay: 4, at: up.at }, null);
+    expect(fallen).toEqual({ uid: him, up: Math.ceil(read(game, s).enc.enemies.find((e) => e.uid === him)!.maxHp / 2), replay: 4, at: up.at });
+    expect(UP_SAYS.up).toBe("Gets Back Up");
+  });
+
+  it("falls for good under three kinds of trick, and says that three kinds did it", () => {
+    const s = edit(game, hunt(), (es) => {
+      const l = lineAt(es);
+      l.bar = { spin: 3, grind: 3, hands: 1, flip: 3 };
+    });
+    const him = foeUid(s, "huntsman");
+    const land = take(s, `endTurn:land:${him}`);
+    // He goes over as one that will get up does, and goes only from there, once it has been read.
+    expect(beatsOf(land.laid, "defeat").map((b) => [b.who, b.how])).toEqual([[FIG.foe(him), "down"], [FIG.foe(him), "fall"]]);
+    expect(beatsOf(land.laid, "arrive").some((b) => b.from === "floor")).toBe(false);
+    const kept = land.laid.find((c) => isMech(c, LINE, FOE_EV.staysDown))!;
+    expect(kept.beats).toContainEqual({ beat: "hold", ms: HOLD.forGood });
+    expect(fallenAt({ cue: kept.cue, beats: kept.beats, replay: 4, at: kept.at }, null)).toEqual({ uid: him, up: null, replay: 4, at: kept.at });
+    expect(UP_SAYS.down).toBe("Three kinds: down for good");
+  });
+
+  it("is told on the Land button: down to 0, and up with half", () => {
+    const s = hunt();
+    const him = foeUid(s, "huntsman");
+    const end = turnOf(s)!.ends.find((e) => e.foe === him)!;
+    const full = read(game, s).enc.enemies.find((e) => e.uid === him)!.maxHp;
+    expect([leavesAt(end, full), upAt(end)]).toEqual([0, Math.ceil(full / 2)]);
+    expect(tookWords(end.took, () => "He")).toBe(`He takes ${full}, falls and gets back up with ${Math.ceil(full / 2)}`);
+    // What the page claims of his health is no plain loss, so it claims none.
+    expect(claimsOf(end).some((c) => c.what === "hits")).toBe(false);
+  });
+});
+
+// LN620 (2026-12-19): beaten once, Velvet stands at 1; hit again, the thing the gods put in her comes out and the true last
+// boss fight follows (T7 r5, the fight unit: her hang, and the Receiver's coming, where the stage showed a plain hold and
+// Velvet walking off as a foe that flees).
+describe("the Last Park", () => {
+  /** The Last Park with Velvet at `hp` and three Ollies in the line. */
+  const park = (hp: number): GameState => {
+    const s = plays(fightOf(game, fight("a4-park"), STARTER, { seed: SEED, act: 3 }), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie", "ollie", "ollie"]).state;
+    return edit(game, s, (es) => {
+      const v = es.enc.enemies.find((e) => e.enemy === foe("velvet"))!;
+      v.hp = hp;
+      v.block = 0;
+    });
+  };
+
+  it("shows Velvet hanging as a landing stops her at 1, and holds", () => {
+    const s = park(5);
+    const v = foeUid(s, "velvet");
+    const land = take(s, `endTurn:land:${v}`);
+    const at = land.laid.find((c) => isMech(c, LINE, LINE_EV.velvet));
+    expect(at, "the velvet event").toBeDefined();
+    expect(at!.beats).toEqual(expect.arrayContaining([{ beat: "pose", who: FIG.foe(v), pose: HANG_POSE, as: "hit" }, { beat: "hold", ms: HOLD.hang }]));
+    expect(read(game, land.state).enc.enemies.find((e) => e.uid === v)!.hp).toBe(1);
+  });
+
+  it("stamps the gods' crack on Velvet hit at 1, holds for the Receiver, and takes her down into her shadow, never off the stage", () => {
+    const s = park(1);
+    const v = foeUid(s, "velvet");
+    const land = take(s, `endTurn:land:${v}`);
+    const at = land.laid.find((c) => isMech(c, LINE, LINE_EV.receiver));
+    expect(at, "the receiver event").toBeDefined();
+    expect(at!.beats).toEqual([{ beat: "status", who: FIG.foe(v), glyph: "debt", delta: 1 }, { beat: "hold", ms: HOLD.receiver }]);
+    const down = beatsOf(land.laid, "defeat").filter((b) => b.who === FIG.foe(v));
+    expect(down).toHaveLength(1);
+    expect(down[0]!.how).toBe("fall");
+    // The Receiver comes in.
+    const receiver = read(game, land.state).enc.enemies.find((e) => e.enemy === foe("receiver"));
+    expect(receiver).toBeDefined();
+    expect(beatsOf(land.laid, "arrive").map((b) => b.who)).toContain(FIG.foe(receiver!.uid as number));
   });
 });

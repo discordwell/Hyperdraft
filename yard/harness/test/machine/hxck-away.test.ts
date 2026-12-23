@@ -1,8 +1,8 @@
 // A measure run on the second machine brings back only what it made (the HX check). The box keeps one lab folder for
 // each game, shared by every run of it, and the lab is sent there without its progress files. Before the check, each
-// beat brought back every progress file there and the tool's exit every file there: a stopped census's progress file
-// left by an older run came back over this machine's finished one, so the gate read "the census measure stopped" of a
-// census made whole here; and another run's results came into this run's folder. The box here is a folder of the
+// beat brought back every progress file there and the tool's exit every file there: a stopped measure's progress file
+// left by an older run came back over this machine's finished one, so the gate read "the growth measure stopped" of a
+// measure made whole here; and another run's results came into this run's folder. The box here is a folder of the
 // test's own and ssh a stand-in that runs each line on this machine, as in away.test.ts.
 
 import { execFileSync } from "node:child_process";
@@ -59,11 +59,11 @@ describe("the HX check: a measure on the box", () => {
     const boxLab = join(placesOn(machine, "toy", "x").runs, "toy", "lab");
     mkdirSync(lab, { recursive: true });
     mkdirSync(boxLab, { recursive: true });
-    // Here: a census made whole. There: an older run's census, stopped on a chunk, and another run's result.
-    const done = JSON.stringify({ version: 1, tool: "discover:census", game: "toy", state: "done", total: 9, done: 9, stopped: null });
-    writeFileSync(join(lab, "census.progress.json"), done);
-    writeFileSync(join(lab, "census.json"), '{"made":"here"}');
-    writeFileSync(join(boxLab, "census.progress.json"), JSON.stringify({ version: 1, tool: "discover:census", game: "toy", state: "stopped", total: 9, done: 3, stopped: { fault: "lab.chunk-stuck", key: "k", arm: "a", seeds: [1, 1], seconds: 900, replay: "x" } }));
+    // Here: a measure made whole. There: an older run's, stopped on a chunk, and another run's result.
+    const done = JSON.stringify({ version: 1, tool: "discover:growth", game: "toy", state: "done", total: 9, done: 9, stopped: null });
+    writeFileSync(join(lab, "growth.progress.json"), done);
+    writeFileSync(join(lab, "growth.json"), '{"made":"here"}');
+    writeFileSync(join(boxLab, "growth.progress.json"), JSON.stringify({ version: 1, tool: "discover:growth", game: "toy", state: "stopped", total: 9, done: 3, stopped: { fault: "lab.chunk-stuck", key: "k", arm: "a", seeds: [1, 1], seconds: 900, replay: "x" } }));
     writeFileSync(join(boxLab, "other-run.json"), '{"made":"by another run"}');
     const out = join(runs, "toy", "results", "T5", "r1", "p0.json");
     const spec = parseSpec({ what: "a toy measure", fixed: 1, of: "its chunk", arms: 1, chunks: [{ id: "toy", cmd: [process.execPath, "tool.mjs", "--out", join(lab, "toy.json"), "--summary", "{out}"], slots: "tool", measure: true }], chunkThreadSeconds: 1, workers: 2, wallBudget: 600 }, "toy");
@@ -73,12 +73,12 @@ describe("the HX check: a measure on the box", () => {
     expect((JSON.parse(readFileSync(join(lab, "toy.progress.json"), "utf8")) as { state: string }).state).toBe("done");
     expect(readFileSync(join(lab, "toy-cache", "cache.jsonl"), "utf8").trim().split("\n")).toHaveLength(4);
     // What it did not make stayed there.
-    expect(readFileSync(join(lab, "census.progress.json"), "utf8")).toBe(done);
-    expect(readFileSync(join(lab, "census.json"), "utf8")).toBe('{"made":"here"}');
+    expect(readFileSync(join(lab, "growth.progress.json"), "utf8")).toBe(done);
+    expect(readFileSync(join(lab, "growth.json"), "utf8")).toBe('{"made":"here"}');
     expect(existsSync(join(lab, "other-run.json"))).toBe(false);
   }, 60_000);
 
-  // On the box (2026-12-14) no progress file came back while a census ran, with A's runner or this one: the tool keeps
+  // On the box (2026-12-14) no progress file came back while a measure ran, with A's runner or this one: the tool keeps
   // each running chunk's job in its `.chunks/` folder and removes it as the chunk ends, so a file listed or offered for
   // the copy was gone by the time it was sent, rsync exited non-zero, and the whole beat was thrown away. Here the
   // listing names a file that is gone on every other reading.

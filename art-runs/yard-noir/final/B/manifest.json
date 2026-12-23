@@ -24,10 +24,27 @@
    "facing": "left",
    "poses": [
     "idle",
-    "attack",
-    "hit",
     "attack2",
-    "defeat"
+    "hit",
+    "defeat",
+    "attack"
+   ]
+  },
+  "ashworths_reflection": {
+   "height": 0.4326,
+   "canvas": [
+    624,
+    822
+   ],
+   "baseline": 818,
+   "anchor": 228,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack2",
+    "hit",
+    "defeat",
+    "attack"
    ]
   },
   "augie": {
@@ -57,7 +74,8 @@
     "lens.left",
     "look.left",
     "guard",
-    "stagger"
+    "stagger",
+    "recover"
    ]
   },
   "benny": {
@@ -403,6 +421,21 @@
     "recover"
    ]
   },
+  "graves": {
+   "height": 0.441,
+   "canvas": [
+    732,
+    838
+   ],
+   "baseline": 834,
+   "anchor": 319,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
   "guest_from_below": {
    "height": 0.4536,
    "canvas": [
@@ -544,6 +577,24 @@
     "hit"
    ]
   },
+  "mayor_hale": {
+   "height": 0.42,
+   "canvas": [
+    588,
+    808
+   ],
+   "baseline": 804,
+   "anchor": 246,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack1",
+    "attack2",
+    "hit",
+    "defeat",
+    "contact"
+   ]
+  },
   "mugger": {
    "height": 0.42,
    "canvas": [
@@ -576,6 +627,21 @@
    ]
   },
   "pale_crawler": {
+   "height": 0.0924,
+   "canvas": [
+    917,
+    285
+   ],
+   "baseline": 281,
+   "anchor": 441,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "pale_crawler_act2": {
    "height": 0.0924,
    "canvas": [
     917,
@@ -829,16 +895,6 @@
   }
  },
  "people": {
-  "ashworth": {
-   "height": 0.4326,
-   "canvas": [
-    255,
-    822
-   ],
-   "baseline": 818,
-   "anchor": 112,
-   "facing": "left"
-  },
   "ashworth_lectern": {
    "height": 0.4326,
    "canvas": [
@@ -888,16 +944,6 @@
    "baseline": 755,
    "anchor": 122,
    "facing": "right"
-  },
-  "chairman": {
-   "height": 0.399,
-   "canvas": [
-    386,
-    759
-   ],
-   "baseline": 755,
-   "anchor": 164,
-   "facing": "left"
   },
   "chairman_seated": {
    "height": 0.3276,
@@ -1238,16 +1284,6 @@
    "baseline": 755,
    "anchor": 176,
    "facing": "left"
-  },
-  "old_sandhog": {
-   "height": 0.399,
-   "canvas": [
-    438,
-    759
-   ],
-   "baseline": 755,
-   "anchor": 241,
-   "facing": "right"
   },
   "rosa": {
    "height": 0.399,
@@ -1693,6 +1729,9 @@
      ]
     ]
    }
+  },
+  "bg/case/down_number_nine": {
+   "raining": false
   },
   "bg/case/every_death_in_harrow": {
    "raining": false
@@ -2348,6 +2387,356 @@
   "bg/case/stop_press": {
    "raining": false
   },
+  "bg/case/the_ashworth_house_bell_candle": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
+  "bg/case/the_ashworth_house_bell_candle_chalk": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
+  "bg/case/the_ashworth_house_bell_candle_chant": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
+  "bg/case/the_ashworth_house_bell_chalk": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
+  "bg/case/the_ashworth_house_bell_chant": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
+  "bg/case/the_ashworth_house_bell_chant_chalk": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
+  "bg/case/the_ashworth_house_candle_chalk": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
+  "bg/case/the_ashworth_house_candle_chant": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
+  "bg/case/the_ashworth_house_candle_chant_chalk": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
+  "bg/case/the_ashworth_house_chant_chalk": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
   "bg/case/the_athenaeum_choir": {
    "raining": false
   },
@@ -2558,41 +2947,6 @@
   },
   "bg/case/the_ledger_cage": {
    "raining": false
-  },
-  "bg/case/the_long_stair": {
-   "raining": false,
-   "ways": {
-    "mirror": [
-     [
-      0.786,
-      0.74
-     ],
-     [
-      0.786,
-      0.21
-     ],
-     [
-      0.81,
-      0.165
-     ],
-     [
-      0.862,
-      0.139
-     ],
-     [
-      0.914,
-      0.165
-     ],
-     [
-      0.938,
-      0.21
-     ],
-     [
-      0.938,
-      0.74
-     ]
-    ]
-   }
   },
   "bg/case/the_man_in_the_rain": {
    "raining": false,
@@ -3024,41 +3378,6 @@
     ]
    ]
   },
-  "bg/case/the_spur": {
-   "raining": false,
-   "ways": {
-    "mirror": [
-     [
-      0.786,
-      0.74
-     ],
-     [
-      0.786,
-      0.21
-     ],
-     [
-      0.81,
-      0.165
-     ],
-     [
-      0.862,
-      0.139
-     ],
-     [
-      0.914,
-      0.165
-     ],
-     [
-      0.938,
-      0.21
-     ],
-     [
-      0.938,
-      0.74
-     ]
-    ]
-   }
-  },
   "bg/case/the_steward_in_the_footing": {
    "raining": false
   },
@@ -3077,7 +3396,7 @@
   "bg/case/two_drunks_swinging_act3": {
    "raining": true
   },
-  "bg/case/union_hall_thursday_night": {
+  "bg/case/union_hall_the_last_rally": {
    "raining": false
   },
   "bg/case/wine_cellar": {
@@ -3197,6 +3516,9 @@
     ]
    }
   },
+  "bg/case/union_hall_thursday_night": {
+   "raining": false
+  },
   "bg/act/1": {
    "raining": false
   },
@@ -3204,9 +3526,6 @@
    "raining": false
   },
   "bg/act/3": {
-   "raining": false
-  },
-  "bg/case/down_number_nine": {
    "raining": false
   }
  },
@@ -4483,7 +4802,8 @@
     "kowalczyk": "office/glass/kowalczyk",
     "road_kid": "office/glass/road_kid",
     "super": "office/glass/super",
-    "motorman": "office/glass/motorman"
+    "motorman": "office/glass/motorman",
+    "nell": "office/glass/nell"
    },
    "arrivals": {
     "note": "office/prop/note",
@@ -4496,7 +4816,8 @@
     "glove": "office/prop/glove",
     "handbill": "office/prop/handbill",
     "landing_lamp": "office/prop/landing_lamp",
-    "pawn_ticket": "office/prop/pawn_ticket"
+    "pawn_ticket": "office/prop/pawn_ticket",
+    "note.pour_night": "office/prop/note.pour_night"
    }
   },
   "shop/pawnshop": {

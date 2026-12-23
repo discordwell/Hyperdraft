@@ -21,6 +21,18 @@ export type KitFight = {
   readonly turns: number;
   /** False too for a fight still going as the run was cut off: its `hpOut` is above 0. */
   readonly won: boolean;
+  /**
+   * What the run held as the fight began: money, relics, and the deck by card id, a "+" after it for each tier it was raised. A row written before
+   * 22 December 2026 has none; one written on that day has one "+" at most.
+   */
+  readonly held?: { readonly gold: number; readonly relics: readonly string[]; readonly deck: readonly string[] };
+  /** Health lost to hits, health lost to what Block does not stop, and health that came back, all within the fight. As old as `held`. */
+  readonly health?: { readonly hits: number; readonly pastBlock: number; readonly healed: number };
+  /**
+   * Each end of a turn made another way than the plain one, where the game gives more than one: how (what its payload
+   * says last, after a colon), the turn, and the foes' health standing before it and after, of what they began with.
+   */
+  readonly ends?: readonly { readonly turn: number; readonly how: string; readonly foes: number; readonly left: number; readonly of: number }[];
 };
 
 export type KitRow = {
@@ -38,6 +50,13 @@ export type KitRow = {
   readonly start?: string;
   /** "capped": cut off, by the sim's own limits on a fight's turns and a run's actions, with no end. */
   readonly result: "won" | "lost" | "capped";
+  /**
+   * Of a run cut off in a fight: whether its player, in one of the last ten turns, ended the turn where a legal play or
+   * another way to end it hurt a foe or worked a step. If so the player stood still, and the fault is likelier its own
+   * than the game's. If not, it did what it could see to do, and the fight may have no end. Absent in a row of before
+   * 2026-12-22.
+   */
+  readonly idle?: boolean;
   /** Where it ended. */
   readonly act: number;
   readonly day: number;
@@ -66,16 +85,23 @@ export type KitRow = {
   /**
    * Each time and place a module of the game offered something between fights that could be left or chosen among, and what
    * was taken of it: ids, "<module>:<act>", or "relic:<id>" for a boss's relic that may be left. `names`: what the
-   * screen calls each of `offered`, in the same order.
+   * screen calls each of `offered`, in the same order. An offer walked away from has `took` empty: the act that does so
+   * ("Walk on") is in neither list where the screen tells it from the others (kit-record.ts). A module whose acts none of
+   * them say what they give cannot be told so: there the way out stands among the rest, by its name. An act that hands a
+   * gift back is one of the acts offered, and stands in `took` when it was done.
    */
   readonly gifts: readonly { readonly act: number; readonly offered: readonly string[]; readonly took: readonly string[]; readonly names: readonly string[] }[];
-  /** The deck at the end by card id, "+" after a bettered one. */
+  /** The deck at the end by card id, a "+" after it for each tier it was raised (one at most in a row of 22 December 2026 or before). */
   readonly deck: readonly string[];
+  /** The cards owned at the end that sat out the fights, said as `deck` says its own; absent where none did. */
+  readonly home?: readonly string[];
   readonly relics: readonly string[];
   /** What the player was on this build, spelled out: the flags of the build's own sim, and what the kit laid on top. */
   readonly plays: string;
   /** The kit that played it, by the hash of its files. */
   readonly kit: string;
+  /** The build's search did not take the clock of a long fight (clock.ts): its player may have stood still in one. */
+  readonly noClock?: true;
   /** With `start`: whether the run began in the very state the log began in. Absent where the build cannot say. */
   readonly sameStart?: boolean;
 };

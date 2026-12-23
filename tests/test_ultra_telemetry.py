@@ -714,6 +714,9 @@ def test_action_endpoint_logs_ultra_decision(isolated_dirs, monkeypatch):
         async def handle_action(self, action):
             return True, "ok"
 
+        def next_state_seq(self):
+            return 1
+
         def get_client_state(self, pid):
             # Return a dummy GameStateResponse-compatible object via duck typing
             from src.server.models import GameStateResponse
@@ -792,6 +795,9 @@ def test_action_endpoint_skips_non_ultra_seat(isolated_dirs, monkeypatch):
 
         async def handle_action(self, action):
             return True, "ok"
+
+        def next_state_seq(self):
+            return 1
 
         def get_client_state(self, pid):
             from src.server.models import GameStateResponse

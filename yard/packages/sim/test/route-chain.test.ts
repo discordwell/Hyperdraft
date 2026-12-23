@@ -3,9 +3,9 @@
 // where their W gains cross; on a map and on Harrow's lead board, each read from a real observation.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
-import type { CaseId, Game, GameState, LeadId, MapState, MapStop, Observation, RelicId, RngKey } from "@yard/core";
-import { LAST_STOP, caseDef, leadDef, newRun, observe, rollBelow, seed } from "@yard/core";
+import { noir } from "./fixtures/first-game.ts";
+import type { CaseId, Game, GameState, LeadId, MapState, MapStop, MechanicId, Observation, RelicId, RngKey } from "@yard/core";
+import { LAST_STOP, caseDef, dealtAct, leadDef, newRun, observe, rollBelow, seed } from "@yard/core";
 import type { Along, ChainInputs, Choice, FightAt, Leave, LossDist, RouteChain, Walk } from "../src/route-chain.ts";
 import { boardWalk, chainEconomy, lossDist, mapWalk, routeChain, startAt } from "../src/route-chain.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
@@ -258,7 +258,8 @@ describe("the lead board's rules hold on its later days", () => {
     f.tier !== "boss" && f.case !== undefined && f.case === lethal ? lossDist(["lost"]) : lossDist(f.tier === "boss" ? [20, 28, 36] : [4, 6, 8]);
 
   it("a lead that must be followed is followed by its last day, so a lethal one leaves no way to live", () => {
-    const act = noir.content.acts[0];
+    // The run's own midpoint: an act has more than one for the place, and the run is dealt which (core run/deal.ts).
+    const act = dealtAct(noir.content.acts[0], newRun(noir, { seed: seed(1), difficulty: "regular" }).run);
     const caseOf = (lead: LeadId): CaseId => {
       const t = leadDef(noir.content, lead).target;
       return t.kind === "case" ? t.case : t.routes[0]!.case;
@@ -306,6 +307,23 @@ describe("the map is read from the observation and the content alone", () => {
     expect(asked("travel:1a")).toEqual([{ tier: "normal", kind: "odd" }, { tier: "boss", passed: [{ kind: "hard", case: HARD[0] }] }]);
     expect(asked("travel:1b")).toEqual([{ tier: "elite", kind: "hard", case: HARD[0] }, { tier: "boss", passed: [] }]);
     expect(asked("travel:1c")).toEqual([{ tier: "normal", kind: "fight" }, { tier: "boss", passed: [{ kind: "hard", case: HARD[0] }] }]);
+  });
+
+  // Last Train's Pick-up and Offer are a module's own acts at a stop (core StopDoes "mech"): the walk knew no such stop,
+  // and with one on the act ahead no road of that game could be priced (2026-12-22).
+  it("goes through a stop of a module's own act as through an event, its kind told to what such a stop is worth", () => {
+    const rules = relicPlan.content.map!;
+    const pickUp = { does: { does: "mech", id: "train" as MechanicId, act: "pick-up" }, word: "Pick-up", weight: 0 } as const;
+    const game: Game = { ...relicPlan, content: { ...relicPlan.content, map: { ...rules, kinds: { ...rules.kinds, pickup: pickUp } } } };
+    const obs = observe(game, mapState(game, 60, [stopOf("1a", 0, 0, "pickup", ["2a"]), stopOf("1b", 0, 1, "shop", ["2a"]), stopOf("2a", 1, 0, LAST_STOP, [])]));
+    const root = asChoice(mapWalk(game, obs));
+    expect(root.ways.map((w) => [w.key, w.step])).toEqual([["travel:1a", { t: "event", kind: "pickup" }], ["travel:1b", { t: "fence" }]]);
+    const worth = (one: number): readonly number[] => {
+      const chain = routeChain({ ...inputsFor(game, obs, () => lossDist([10, 10, 10, "lost"]), () => 0.5), eventWorth: (kind) => (kind === "pickup" ? one : 0) });
+      return ["travel:1a", "travel:1b"].map((key) => valueOf(chain, root, startAt(60), key));
+    };
+    expect(worth(0)).toEqual([0.375, 0.375]);
+    expect(worth(0.125)).toEqual([0.5, 0.375]);
   });
 
   it("reads the heal after a fight with the relics held: one that stops it stops it in the chain", () => {

@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import { walkMs, type Act } from '../../../../packages/shell/src/stage/director.ts';
 import type { Kit, Motion as Move, Piece } from './kit.ts';
 import { chalk, cream, grape, ink, lilac, navy, plum, pool, sides, steel, teal, white } from './kit.ts';
-import type { CardAct, Stand } from './acts.ts';
-import { actNamed } from './acts.ts';
+import type { CardAct } from './acts.ts';
+import { actNamed, goesTo, stays } from './acts.ts';
 import type { Loose, Motion, Spot, Stance } from './motions.ts';
 import { MOTIONS, READY } from './motions.ts';
+import { BACK, ROOM, meets, placeFor, type Place, type Room } from './places.ts';
 import { HEAD_WORN, LETTERED, PAIRED, buildProp, type PropName } from './props.ts';
 import { LIT_Z, isDark, makeFlies } from './flies.ts';
 
@@ -16,23 +18,6 @@ import { LIT_Z, isDark, makeFlies } from './flies.ts';
 // begins, 0.5 on the frame the blow's number shows, 1 home again (`Act`). Each frame is worked out from that alone, but
 // for where he was standing when it began: an act cut short by the next card goes on from there, and one cut short by
 // nothing walks him home.
-
-/**
- * An act as the stage hands it over (the shell's `Act`; ask of 2026-12-22): `to` is where what it strikes next stands
- * from his own place, in his heights; `at` waits at 0.5 while its other blows land, `blows.next` running 0 to 1 from one
- * to the next.
- */
-export type Act = {
-  readonly name: string;
-  readonly began: number;
-  readonly at: number;
-  readonly to: { readonly across: number; readonly up: number; readonly tall: number } | null;
-  readonly blows: { readonly landed: number; readonly of: number; readonly next: number };
-};
-
-/** The room round him, in his heights from his place: where the open cage stands, and how far he may go to the right. */
-export type Room = { readonly cage: readonly [from: number, to: number]; readonly end: number };
-export const ROOM: Room = { cage: [0.5, 1.35], end: 4 };
 
 const { sin, cos, PI, abs, min, max, sign, round } = Math;
 const clamp = (v: number, low = 0, high = 1): number => min(high, max(low, v));
@@ -71,27 +56,19 @@ const running = (phase: number, creeps: boolean): Loose => {
 /** How high he may leap with his head still in the picture. */
 const HEADROOM = 0.34;
 
+/**
+ * After his last blow the stage gives him a walk home (director.ts `act`: what is left of the hit, then `walkMs`), three
+ * times his way there where the thing stands far off. He runs it, in about the time he took to get there (ms).
+ */
+const HIT_LEFT = 220, RUNS_HOME = 360;
+function throughOf(act: Act, room: Room): number {
+  if (act.at <= .5 || act.to === null || act.blows.of === 0) return clamp(act.at);
+  const given = HIT_LEFT + max(200, walkMs(act.to.across, room.wide));
+  return clamp(.5 + (act.at - .5) * max(1, given / RUNS_HOME));
+}
+
 type Placed = { x: number; up: number; z: number; squash: number; roll: number; pitch: number };
 const HOME: Placed = { x: 0, up: 0, z: 0, squash: 0, roll: 0, pitch: 0 };
-
-type Place = { readonly x: number; readonly z: number; readonly face: 1 | -1 };
-/** Where an act stands him, and which way he faces there. */
-function placeFor(stand: Stand, act: Act, room: Room, looksBack: boolean): Place {
-  const { to } = act;
-  const face = looksBack ? -1 : 1;
-  if (stand === 'home') return { x: 0, z: 0, face };
-  if (stand === 'cage') return { x: max(0, room.cage[0] - .4), z: 0, face };
-  if (stand === 'door') return { x: room.cage[1] + .34, z: .9, face: -1 };
-  if (to === null) return { x: stand === 'front' ? 0 : room.end, z: 0, face: stand === 'front' ? 1 : -1 };
-  if (stand === 'over') return { x: to.across, z: -.9, face: 1 };
-  if (stand === 'front') {
-    const beside = .42 * to.tall + .36, x = to.across - beside;
-    // On its near side, but where the cage stands there: the cage is drawn over him.
-    return x > room.cage[1] + .2 ? { x, z: .9, face: 1 } : { x: min(room.end, to.across + beside), z: .9, face: -1 };
-  }
-  // On its far side: hidden behind a small thing until he jumps up, and beside one as big as himself.
-  return { x: min(room.end, to.across + .5 * to.tall + .2), z: to.tall > .7 ? .9 : -.9, face: -1 };
-}
 
 /** The arm's two lengths and how they lie at rest (his build below): shoulder to elbow, elbow to palm. */
 const UPPER = new THREE.Vector3(21, -7, 4), FORE = new THREE.Vector3(0, 24, 3);
@@ -135,6 +112,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   for (const offset of [-4, -1.5, 1, 3.5]) suit.box(chalk, -12 + offset, 3, 23.3, 1.65, 6, .9, -.18);
   suit.box(chalk, -12, 3, 24, 14, 1.7, 1, .32);
   const head = joint(suit, 0, 31, 5);
+  head.name = 'head';
   head.ball(grape, 0, 0, 0, 29, 23, 21);
   // His ruff and his fringe hang on joints of their own, so they swing on when he stops.
   const ruff = joint(head), fringe = joint(head, 0, 10, 12);
@@ -282,6 +260,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   let let_go = false, away = false, before = 0, seen = 0;
   /** Where he struck last, for an act whose next blow is on another thing: he goes from the one to the other. */
   let struck: { readonly landed: number; x: number; at: number } = { landed: 0, x: 0, at: 0 };
+  /** Where this act stands him by each it goes to: chosen once, so he holds his place as the room changes round him. */
+  const places = new Map<string, Place>();
   const thrown = new THREE.Vector3(), goal = new THREE.Vector3(), mouth = new THREE.Vector3();
 
   function begin(act: Act): boolean {
@@ -295,19 +275,22 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     take(row.hand);
     before = spot.x;
     struck = { landed: 0, x: 0, at: 0 };
+    places.clear();
     return true;
   }
 
   function play(act: Act, room: Room): void {
     const { row, motion } = playing!;
-    const t = clamp(act.at), o = clamp((t - .5) * 2);
+    const t = throughOf(act, room), o = clamp((t - .5) * 2), waits = stays(act.name);
     const chases = row.motion === 'chase', lets = row.lets ?? motion.lets;
-    const place = placeFor(row.stand ?? motion.stand, act, room, row.motion === 'selfie');
+    const dark = isDark(row.fly ?? motion.fly), to = act.to?.who ?? '';
+    const place = (to === '' ? undefined : places.get(to)) ?? placeFor(row.stand ?? motion.stand, act, room, row.motion === 'selfie', dark);
+    places.set(to, place);
     const far = abs(place.x - left.x), leaps = motion.go === 'leap', creeps = motion.go === 'creep';
     // The way there: a step for a step's room, two to five for more, one bound for a leap.
     const arrive = far < .06 ? .12 : leaps ? .45 : far < .6 ? .3 : .39;
     const gone = far < .06 ? 1 : leaps ? clamp((t - .06) / (arrive - .06)) : over(.04, arrive, t);
-    const home = abs(place.x) < .06 ? 1 : over(chases ? .3 : .34, .94, o);
+    const home = waits ? 0 : abs(place.x) < .06 ? 1 : over(.34, .94, o);
     // The blow comes down in the last moment before its frame, faster and faster; each blow after the first, the same.
     const snap = lets === 'throws' ? .15 : row.motion === 'stomp' ? .09 : .055;
     const { landed, of, next } = act.blows;
@@ -323,6 +306,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     else s = blend(motion.hit, motion.hold, out(.06, .42, o));
     if (again && landed % 2 === 1) { const hand = s.near; s.near = [-s.far[0], s.far[1], s.far[2]]; s.far = [-hand[0], hand[1], hand[2]]; }
     motion.more?.(s, { t, k, o, landed });
+    // While he waits for it to run he hops with glee.
+    if (waits && o > .3) s.up += .05 * abs(sin(act.at * 40));
     if (place.face < 0) s = mirrored(s);
 
     // Where he is on the way, and his legs under it.
@@ -331,14 +316,23 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     const way = goes ? sign(place.x - left.x) || 1 : -(sign(place.x) || 1);
     const u = goes ? gone : home, length = goes ? far : abs(place.x);
     spot.x = goes ? mix(left.x, strikesAt, gone) : mix(place.x, 0, home);
-    const depth = isDark(row.fly ?? motion.fly) ? LIT_Z : place.z;
-    spot.z = goes ? mix(left.z, depth, over(0, .3, gone)) : mix(depth, 0, over(.7, 1, abs(place.x) < .06 ? o : home));
+    // Before the dark where nobody stands behind him there; else behind them all, from his first steps to his last.
+    if (dark) spot.z = room.others?.some((b) => meets(spot.x, b)) === true ? BACK : LIT_Z;
+    else spot.z = goes ? mix(left.z, place.z, over(0, .12, gone)) : mix(place.z, 0, over(.88, 1, abs(place.x) < .06 ? o : home));
     const steps = creeps && goes ? max(4, round(length / .3)) : clamp(round(length / .55), 2, 6);
     const moving = length < .06 ? 0 : (goes ? over(.02, .1, u) : over(0, .12, u)) * (1 - over(.86, 1, u));
-    if (moving > 0 && !(leaps && goes)) {
+    if (chases) {
+      // Behind the thing as it runs, never ahead of it, and past the cage home; from home he only cheers it in.
+      const behind = act.to === null ? 0 : clamp(act.to.across + .5 * act.to.tall + .35, 0, max(0, left.x));
+      spot.x = mix(behind, 0, over(.62, .96, t));
+      spot.z = left.z * (1 - over(.86, 1, t));
+      const run = far < .06 ? 0 : (left.x - spot.x) / far;
+      const legs = over(.01, .08, run) * (1 - over(.9, 1, run));
+      if (legs > 0) s = blend(s, Object.assign(mirrored(running((left.x - spot.x) / .55 * PI, false)), { near: [...s.near], far: [...s.far] }), legs);
+    } else if (moving > 0 && !(leaps && goes)) {
       let run = running(u * steps * PI, creeps && goes);
       if (way < 0) run = mirrored(run);
-      if (chases || (row.hand !== undefined && motion.grip !== 'head' && goes)) { run.near = [...s.near]; run.far = [...s.far]; }
+      if ((row.hand !== undefined && motion.grip !== 'head' && goes)) { run.near = [...s.near]; run.far = [...s.far]; }
       s = blend(s, run, moving);
     } else if (leaps && goes && length > .06) {
       s.up += min(HEADROOM, .2 + .08 * length) * 4 * gone * (1 - gone);
@@ -351,7 +345,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     before = spot.x;
     swing = mix(swing, speed, .45);
     stand(s, spot);
-    const rested = over(length > .06 ? .82 : .55, 1, o);
+    const rested = waits ? 0 : over(length > .06 || (chases && far > .06) ? .82 : .55, 1, o);
     toward(idle, rested);
     const fresh = 1 - over(0, .13, t);
     toward(from, fresh);
@@ -373,7 +367,9 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   function hold(act: Act, t: number, o: number, s: Loose, place: Place, motion: Motion, row: CardAct, room: Room): void {
     const size = row.size ?? 1, lets = row.lets ?? motion.lets;
     const worn = row.hand !== undefined && HEAD_WORN.has(row.hand);
-    const shown = out(.02, .14, t) * (1 - over(worn ? .7 : .62, worn ? .9 : .82, o));
+    // The door he slammed is the cage's own from then on.
+    const door = (row.stand ?? motion.stand) === 'door';
+    const shown = out(.02, .14, t) * (1 - over(worn ? .7 : door ? .06 : .62, worn ? .9 : door ? .2 : .82, o));
     if (!let_go) {
       const near = place.face > 0 ? 1 : 0;
       if (worn) { if (holder.parent !== head) head.add(holder); holder.position.set(0, 0, 0); holder.quaternion.identity(); }
@@ -402,7 +398,9 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       if (lets === 'throws') {
         const f = clamp((t - .41) / .09), { to } = act;
         aimed(act, place, row, motion, room);
-        if (to === null || place.x === 0) goal.y = -.36;
+        // Down by its feet on his side of it, never in its face.
+        goal.y = -.36;
+        if (to !== null && goesTo(row)) goal.x += .5 * to.tall * sign(place.x - to.across);
         holder.position.lerpVectors(thrown, goal, f);
         holder.position.y += .5 * 4 * f * (1 - f) * .4 + (o > 0 ? .16 * abs(sin(o * PI * 3)) * max(0, 1 - 1.6 * o) : 0);
         holder.rotation.z = -place.face * 2 * PI * f;

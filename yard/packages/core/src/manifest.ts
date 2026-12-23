@@ -50,6 +50,8 @@ export type Manifest = {
   readonly cover?: string;
   /** The content: the module that exports the game, and the name of the export that holds its `Game`. */
   readonly pack: { readonly module: string; readonly export: string };
+  /** "own": the game is not played by core's rules, so no tool that plays or reads a game on core takes it (`onCore`). */
+  readonly rules?: "own";
   /** The export of the pack's module that holds the story between cases, which the module's `toldOf` tells. */
   readonly story?: string;
   /** The game's documents. */
@@ -81,7 +83,7 @@ export type Manifest = {
 export type Part = "story" | "docs" | "art" | "client" | "wiki" | "trace";
 
 const PARTS: readonly Part[] = ["story", "docs", "art", "client", "wiki", "trace"];
-const KEYS = ["id", "title", "hook", "formerly", "cover", "pack", ...PARTS, "lanes", "inTuning"];
+const KEYS = ["id", "title", "hook", "formerly", "cover", "pack", "rules", ...PARTS, "lanes", "inTuning"];
 
 export class ManifestError extends Error {
   override name = "ManifestError";
@@ -118,6 +120,10 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
   const module = path(p["module"], "pack.module");
   if (!exists(module)) bad(`its pack module ${module} does not exist`);
   const out: { -readonly [K in keyof Manifest]: Manifest[K] } = { id, title, pack: { module, export: text(p["export"], "pack.export") }, root };
+  if (m["rules"] !== undefined) {
+    if (m["rules"] !== "own") bad('rules must be "own", or left out for a game on core');
+    out.rules = "own";
+  }
   if (m["hook"] !== undefined) out.hook = text(m["hook"], "hook");
   if (m["formerly"] !== undefined) {
     const f = m["formerly"];
@@ -160,6 +166,12 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
     out.inTuning = m["inTuning"] as boolean;
   }
   return out;
+}
+
+/** The manifest of a game on core; a ManifestError for one whose rules are its own, whose pack holds no core content. */
+export function onCore(m: Manifest, what = "this"): Manifest {
+  if (m.rules === "own") throw new ManifestError(`${m.id} is played by its own rules (yard/games/${m.id}/game.json: "rules": "own"), and ${what} reads games on core`);
+  return m;
 }
 
 /** The part a command needs, or a ManifestError that names it: "probe has no wiki: ...". */

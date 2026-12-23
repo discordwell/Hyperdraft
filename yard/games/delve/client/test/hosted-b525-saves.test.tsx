@@ -1,7 +1,7 @@
 // A run saved on the hosted build b5251c643 opens on every later build and plays on (ADDENDUM-15 item 0, 2026-12-20).
 // b5251c643 is The King Below's pin and is hosted (content 92474a15d956e4ff, its ring-and-a-half bad5f37673e16063). Its
 // content hash is this head's today, so its saves open here as they are; the stage is changing the content, and once the
-// hash moves a save made there opens only through `migrateSave` (engine.tsx RELEASED). Each fixture in
+// hash moves a save made there opens only through `migrateSave`. Each fixture in
 // fixtures/hosted-b5251c643 is that build's own save slot, made with that commit's code as fixtures/lane-a87f8dc1b was
 // (the shell's Store over its delve client, a page's memory storage and run log, a new run on Hard played by the sim's T2
 // bot, the slot copied out), under both variants: a fight mid-turn, the map, the Trader with her stock on the shelf, and
@@ -20,13 +20,12 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { makeBot } from "../../../../packages/sim/src/index.ts";
-import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { HERO, VALUE } from "../shape.tsx";
+import { playOn } from "./hosted.ts";
 
 const DIR = join(import.meta.dirname, "fixtures", "hosted-b5251c643");
 const SLOT = "yard.delve.save";
@@ -70,31 +69,6 @@ function pageHolding(text: string) {
 const valuesOf = (page: string, field: string): string[] => [...page.matchAll(new RegExp(`data-value-of="${field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>([^<]*)<`, "g"))].map((m) => m[1]!);
 
 const deckOf = (o: DelveObs): string[] => o.inner.run.deck.map((c) => `${c.card}@${c.tier}`).sort();
-
-/** Plays on with the sim's T2 player, each key pressed on the page, until a fight begun after the load has ended or the run is over. */
-function playOn(store: Store<Shape>, state: () => DelveState, name: string): { readonly ended: number; readonly over: boolean } {
-  const player = enginePlayer(engine, game, makeBot(game, { bot: "t2", t2: { beam: 10 } }));
-  let ended = 0;
-  let begun = 0;
-  for (let n = 0; n < 1500; ) {
-    const s = state();
-    if (s.inner.screen.screen === "over") return { ended, over: true };
-    for (const key of player.next(s)) {
-      const before = state().inner.screen.screen;
-      const r = store.press(key);
-      if (r !== null) throw new Error(`${name}: ${key} was refused after ${n} keys: ${r}`);
-      store.settleNow();
-      n++;
-      const after = state().inner.screen.screen;
-      if (after === before) continue;
-      expect(pageOf(store).length, `${name}: the page after ${key}`).toBeGreaterThan(0);
-      if (after === "encounter") begun++;
-      if (before === "encounter") ended++;
-      if (begun > 0 && before === "encounter") return { ended, over: after === "over" };
-    }
-  }
-  throw new Error(`${name}: no fight begun after the load ended in 1500 keys`);
-}
 
 describe("a run saved on the hosted build b5251c643 (ADDENDUM-15 item 0)", () => {
   it("holds that build's own saves under both variants: mid-fight, the map, the Trader with stock and after a buy", () => {
@@ -143,8 +117,7 @@ describe("a run saved on the hosted build b5251c643 (ADDENDUM-15 item 0)", () =>
       expect(o.inner.screen.view, `${f}: the page`).toBe(facts.screen);
       expect(o.row.length, `${f}: the row laid`).toBe(facts.laid);
       expect(store.getSnapshot().shell.undoDepth, `${f}: the undo history`).toBe(facts.undo);
-      const played = playOn(store, state, f);
-      expect(played.ended + (played.over ? 1 : 0), `${f}: a fight played after the load`).toBeGreaterThan(0);
+      playOn(store, state, f);
       expect(store.errors, `${f}: every replay ended on its step's view`).toEqual([]);
     });
 
@@ -162,18 +135,18 @@ describe("a run saved on the hosted build b5251c643 (ADDENDUM-15 item 0)", () =>
       expect(now.screen.stock).toEqual(stock);
       const o = store.obs()!;
       const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
-      expect(fence?.cards.map((c) => [c.card.card, c.price, c.sold === true])).toEqual(stock.cards.map((c) => [c.offer.card, c.price, c.sold === true]));
+      expect(fence?.cards.map((c) => [c.card.card, c.price, c.sold === true])).toEqual(stock.cards.map((c) => [c.offer.card, 0, c.sold === true]));
       expect(fence?.secondShelf?.map((c) => c.card.card)).toEqual(stock.secondShelf?.map((c) => c.offer.card));
       expect(fence?.relics.map((r) => r.relic)).toEqual(stock.relics.map((r) => r.relic));
       const page = pageOf(store);
       for (const c of stock.cards.filter((x) => x.sold === true)) expect(page, `${f}: ${c.offer.card} bought`).toMatch(/data-stock="sold"/);
-      // She sells from it: the cheapest card not yet bought, its gold paid.
-      const left = stock.cards.filter((c) => c.sold !== true && c.price <= now.run.gold).sort((a, b) => a.price - b.price)[0];
-      if (left !== undefined) {
-        const buy = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard" && l.action.action.card === left.offer.card)!;
-        expect(store.press(buy.key)).toBeNull();
-        store.settleNow();
-        expect(state().inner.run.gold).toBe(now.run.gold - left.price);
-      }
+      // She trades from it: a card of the pack given, one of hers had, the deck as big as it was.
+      const trade = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "tradeCard");
+      if (trade === undefined || trade.action.t !== "inner" || trade.action.action.t !== "tradeCard") return;
+      const { give, card } = trade.action.action;
+      expect(store.press(trade.key)).toBeNull();
+      store.settleNow();
+      const deck = state().inner.run.deck;
+      expect([give in deck, Object.values(deck).some((c) => c.card === card), Object.keys(deck).length]).toEqual([false, true, Object.keys(now.run.deck).length]);
     });
 });

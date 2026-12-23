@@ -36,6 +36,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from . import agents
+
 log = logging.getLogger(__name__)
 
 REPAIR_ROOT = Path("storage/repair")
@@ -70,8 +72,8 @@ def _track_task(task: asyncio.Task) -> None:
 
 
 def is_enabled() -> bool:
-    """Auto-repair defaults OFF. Production opts in via REPAIR_ENABLED=true."""
-    return os.environ.get("REPAIR_ENABLED", "").lower() in ("true", "1", "yes")
+    """Auto-repair starts an agent of the server's own, so it needs that allowed (agents.py) as well as REPAIR_ENABLED=true."""
+    return agents.allowed() and os.environ.get("REPAIR_ENABLED", "").lower() in ("true", "1", "yes")
 
 
 def active_repairs_snapshot() -> dict[str, dict[str, Any]]:

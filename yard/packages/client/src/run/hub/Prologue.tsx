@@ -8,9 +8,7 @@
 // The owner, 2026-12-20: the hook is told every run in one line, and 1931 is the only year spoken. Black carries it,
 // Augie's line beside his face (`noirStory.opening`), held as long as a panel with as many words.
 
-import { noirStory } from "@yard/content-noir";
-import { useEffect } from "react";
-import { resolveAsset } from "../../shared/assets/resolve.ts";
+import { noirStory, witnessOf } from "@yard/content-noir";
 import type { Passage } from "@yard/content-noir";
 import { ACT_CARD_MS } from "../../shared/timeline/durations.ts";
 import { ActCard } from "../ActCard.tsx";
@@ -37,7 +35,9 @@ export function Prologue(props: { readonly p: PrologueState }) {
   const store = useStore();
   const snap = useSnap();
   const p = props.p;
-  useHold(p.phase === "panel" ? panelMs(noirStory.intro[p.panel]) : p.phase === "black" ? panelMs(noirStory.opening) : PROLOGUE_MS[p.phase], () => store.advancePrologue(), p.phase === "panel" ? `panel${p.panel}` : p.phase);
+  // Whoever tells this run comes in under Augie's line with their own.
+  const teller = p.replay === true ? null : witnessOf(snap.obs?.run.tuning?.name);
+  useHold(p.phase === "panel" ? panelMs(noirStory.intro[p.panel]) : p.phase === "black" ? panelMs({ line: noirStory.opening.line, ...(teller === null ? {} : { then: { line: teller.says } }) }) : PROLOGUE_MS[p.phase], () => store.advancePrologue(), p.phase === "panel" ? `panel${p.panel}` : p.phase);
   const enc = snap.encounter;
   const opening = enc === null ? null : (store.game.content.cases[enc.case.id]?.opening ?? null);
   // The frozen fight's own speech bubble already says the opening line; the caption says it only when no bubble does
@@ -48,15 +48,6 @@ export function Prologue(props: { readonly p: PrologueState }) {
   const panel = p.phase === "panel" ? noirStory.intro[p.panel] : undefined;
   // Act 1's card, as the cards between acts stand (ActCard: the act's number alone).
   const act1 = p.phase === "act" ? store.game.content.acts[0] : undefined;
-  // The panels' paintings are fetched during the freeze and black, so the first panel opens painted: the words build's
-  // screen look (2026-12-09) saw an empty bordered frame before panel 1 painted.
-  useEffect(() => {
-    if (p.phase !== "freeze" && p.phase !== "black") return;
-    for (const x of noirStory.intro) {
-      const url = resolveAsset(x.panel, 1)?.url ?? null;
-      if (url !== null) new Image().src = url;
-    }
-  }, [p.phase]);
   return (
     <div className="prologue" data-region="prologue" data-phase={p.phase} data-panel={p.phase === "panel" ? p.panel : undefined} role="button" tabIndex={0} aria-label="Go on" onClick={() => store.advancePrologue()}>
       {p.phase === "freeze" && caption !== null && (
@@ -67,6 +58,7 @@ export function Prologue(props: { readonly p: PrologueState }) {
       {p.phase === "black" && (
         <div className="panel-lines" data-region="hook">
           <PanelSaid by={noirStory.opening.by} line={noirStory.opening.line} />
+          {teller !== null && <PanelSaid by={teller.face} line={teller.says} late />}
         </div>
       )}
       {act1 !== undefined && <ActCard card={{ act: act1.act }} />}
@@ -90,9 +82,9 @@ export function Prologue(props: { readonly p: PrologueState }) {
 }
 
 /** A line beside its speaker's face (VOICE.md rule 1): Augie's on black; Ida's on panels 2 to 4, Augie's in 1931 under hers on 4. */
-function PanelSaid(props: { readonly by: Passage["speaker"]; readonly line: string }) {
+function PanelSaid(props: { readonly by: Passage["speaker"]; readonly line: string; readonly late?: true }) {
   return (
-    <div className="panel-said" data-speech={props.by}>
+    <div className="panel-said" data-speech={props.by} data-late={props.late}>
       <Face art={speakerArt(props.by)} act={1} className="panel-face" />
       <p className="panel-line" data-words="story">
         {props.line}

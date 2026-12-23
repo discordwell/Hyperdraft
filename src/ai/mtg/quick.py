@@ -1,0 +1,93 @@
+"""A quick sensible player for both sides, to see how a position tends to end (``play_out``): a land, then the dearest
+thing it can cast that does something, the attack and the blocks of ``combat`` with little search. It copies nothing."""
+from __future__ import annotations
+
+import math
+import random
+from typing import Any
+
+from src.ai.core.port import Action, Decision
+from src.ai.mtg import combat
+from src.ai.mtg import port as P
+from src.ai.mtg import worth as W
+from src.ai.mtg.bot import Bot, _thing
+from src.engine.types import CardType, ZoneType
+
+TURNS = 8           # both sides' turns together, before it says how things stand
+SWING = 22.0        # ``worth`` that makes a win e times as likely as a loss, fitted on 80 of its own matches
+WORK = 40           # the attack search's budget
+_PASS = Action("pass", "Pass", "pass")
+
+
+def play_out(world: Any, seat: str, seed: int, turns: int = TURNS) -> float:
+    """1.0 when ``seat`` wins from here with this player on both sides, 0.0 when it loses, else a guess at its chance. The
+    world is used up."""
+    P.rush(world, "")       # nobody is asked: the driver answers every choice
+    players = {pid: Bot(pid, "regular", random.Random(seed)) for pid in world.state.players}
+    last = world.state.turn_number + turns
+    for _ in range(4000):
+        d = P.PORT.decision(world)
+        if d is None or world.state.turn_number > last:
+            break
+        if not P.PORT.apply(world, _move(world, d, players[d.seat])).ok:
+            P.PORT.apply(world, _PASS)
+    if world.is_game_over():
+        winner = world.get_winner()
+        return 0.5 if winner is None else float(winner == seat)
+    return 1.0 / (1.0 + math.exp(-W.value(world, W.Eye.of(world, seat), WORK) / SWING))
+
+
+def _move(world: Any, d: Decision, player: Bot) -> Action:
+    if d.kind == "main" and world.stack.is_empty():
+        return _cast(world, d.seat, player)
+    if d.kind in ("attack", "block"):
+        snapshot = combat.snapshot_of(world, d.seat if d.kind == "attack" else P._other(world, d.seat))
+        if d.kind == "attack":
+            pairs = combat.plan_attack(snapshot, W.SCORE, WORK).attacks
+            return Action("attack:" + ",".join(f"{a}>{t}" for a, t in pairs), "", "attack")
+        attacks = tuple((a.attacker_id, a.defending_player_id) for a in world.combat_manager.combat_state.attackers)
+        pairs = combat.plan_blocks(snapshot, attacks, W.SCORE).blocks
+        return Action("block:" + ",".join(f"{b}>{a}" for b, a in pairs), "", "block")
+    if d.kind == "mulligan":
+        return Action("keep", "Keep", "keep")
+    if d.kind in ("choice", "target"):
+        return P.PORT.legal(world, d)[0]
+    return _PASS
+
+
+def _cast(world: Any, seat: str, player: Bot) -> Action:
+    state = world.state
+    best, most = _PASS, 0.0
+    groups: dict[Any, list[Action]] = {}
+    for a in P.priority_actions(world, seat):
+        obj = state.objects.get(a.source or "")
+        if obj is None or a.id == "pass":
+            continue
+        if a.kind == "land":
+            return a
+        if a.kind != "cast" or player._keeps_for_later(world, a, obj):
+            continue
+        groups.setdefault((obj.name, P._decode(a.id)[2].get("ab", ""), a.x), []).append(a)
+    for group in groups.values():
+        a = player._aimed(world, group)[0]
+        gain = _gain(world, seat, a)
+        if gain > most:
+            best, most = a, gain
+    return best
+
+
+def _gain(world: Any, seat: str, a: Action) -> float:
+    """About what casting it brings, a dearer card before a cheaper."""
+    state = world.state
+    obj = state.objects[a.source]
+    size = W.mana_value(obj.characteristics.mana_cost) + (a.x or 0)
+    if W.note(obj.name).when == "kill" or (a.targets and CardType.CREATURE not in obj.characteristics.types):
+        hit = 0.0
+        for t in a.targets:
+            thing = state.objects.get(t)
+            if thing is None:
+                hit += 1.0 if t != seat and state.players[t].life <= 8 else 0.0
+            elif thing.zone == ZoneType.BATTLEFIELD:
+                hit += _thing(world, thing) * (1 if thing.controller != seat else -1)
+        return hit - 0.8 * W.in_hand(obj)
+    return 0.5 + size

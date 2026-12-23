@@ -1,8 +1,9 @@
 /**
  * PKMDiscardModal - Pokemon TCG discard pile viewer.
  *
- * Modal showing cards in both players' discard piles with tab switching,
- * card category filtering, and hover previews.
+ * Modal showing cards in both players' discard piles with tab switching and
+ * card category filtering: every card of the pile, a knocked-out Pokémon's
+ * lower stages included, each as its face (hover shows its rules text).
  */
 
 import { useState, useEffect } from 'react';
@@ -21,7 +22,6 @@ interface PKMDiscardModalProps {
   opponentGraveyard: CardData[];
   myName: string;
   opponentName: string;
-  onCardHover?: (card: CardData | null) => void;
 }
 
 function filterCards(cards: CardData[], filter: Filter): CardData[] {
@@ -49,7 +49,6 @@ export function PKMDiscardModal({
   opponentGraveyard,
   myName,
   opponentName,
-  onCardHover,
 }: PKMDiscardModalProps) {
   const [activeTab, setActiveTab] = useState<Tab>('mine');
   const [filter, setFilter] = useState<Filter>('all');
@@ -164,13 +163,7 @@ export function PKMDiscardModal({
             ) : (
               <div className="flex flex-wrap gap-3 justify-center">
                 {displayedCards.map((card) => (
-                  <div
-                    key={card.id}
-                    onMouseEnter={() => onCardHover?.(card)}
-                    onMouseLeave={() => onCardHover?.(null)}
-                  >
-                    <PKMCard card={card} />
-                  </div>
+                  <PKMCard key={card.id} card={card} />
                 ))}
               </div>
             )}

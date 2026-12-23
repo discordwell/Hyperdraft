@@ -127,7 +127,7 @@ describe("the face's dig is the fight's dig (LN446, LN457)", () => {
       const soft = faceSoft(o);
       if (soft !== null && took > 0) wrong.push(`${where}: the face says ${soft.name} is too soft, and it digs ${took}`);
       const digs = !(l.relics.includes(STAMP) && KINDS[l.row.at(-1)!].name === "Pick");
-      const alone = !l.row.slice(0, -1).some((k) => k === "gad" || k === "pick");
+      const alone = !l.row.slice(0, -1).some((k) => k === "gad" || k === "pick" || k === "claimcairn");
       if (soft === null && took === 0 && digs && alone) wrong.push(`${where}: it digs nothing on a seam with ore, and the face does not say it is too soft`);
     }
     expect(read).toBeGreaterThan(300);

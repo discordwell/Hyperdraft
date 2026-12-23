@@ -1,8 +1,8 @@
 // A run saved on a hosted head opens on every later head and plays on (ADDENDUM-15, 2026-12-20). Each PLAYABLE head is
-// hosted as soon as it is written; make-saves.test.tsx wrote its own saves, with its own code, into
-// fixtures/hosted-<commit>/, and the head listed its content hashes in engine.tsx RELEASED. This reads every such
-// folder on the pack as it is: while the head's content is that head's, a save opens as it is (the shell reads no
-// migration for a hash of its own, so the listing changes nothing); once the content moves, it opens through
+// hosted as soon as it is written; its own saves were written, with its own code, into
+// fixtures/hosted-<commit>/, until 2026-12-22: since then a run of any build goes on (engine.tsx `migrateSave`), and no
+// more folders are made. This reads every such folder on the pack as it is: while the head's content is that head's, a
+// save opens as it is (the shell asks no migration for a hash of its own); once the content moves, it opens through
 // `migrateSave`. hosted-heads-moved.test.tsx holds the second now, with the pack changed in the test.
 
 import { describe, expect, it, vi } from "vitest";
@@ -15,7 +15,7 @@ import { MOMENTS, fileOf, hostedFolders, opensAsLeft, playOn, savedIn, textIn, t
 
 const HOSTED = hostedFolders();
 
-it("reads the saves made at the hosted f3793bc54 among the folders make-saves.test.tsx wrote", () => {
+it("reads the saves made at the hosted f3793bc54 among the folders", () => {
   expect(HOSTED.map((h) => h.name)).toContain("hosted-f3793bc54");
 });
 
@@ -53,8 +53,7 @@ for (const h of HOSTED) {
       }
     });
 
-    // Listing the head's own hashes is harmless while its content is the head's: the shell opens a save of its own
-    // hash as stored, and never asks `migrateSave`.
+    // The shell opens a save of its own hash as stored, and never asks `migrateSave`.
     it.runIf(variants.every((v) => engine.contentHash(v) === h.made.hashes[v ?? "default"]))("opens each save as stored while the head's content is that head's, asking no migration", () => {
       const migrate = vi.spyOn(engine, "migrateSave");
       try {
@@ -74,8 +73,7 @@ for (const h of HOSTED) {
     for (const f of h.saves)
       it(`opens ${f} as the player left it and plays on`, () => {
         const { store, state } = opensAsLeft(h, f);
-        const played = playOn(store, state, f);
-        expect(played.ended + (played.over ? 1 : 0), `${f}: a fight played after the load`).toBeGreaterThan(0);
+        playOn(store, state, f);
         expect(store.errors, `${f}: every replay ended on its step's view`).toEqual([]);
       });
 

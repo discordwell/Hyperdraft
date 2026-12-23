@@ -1,10 +1,11 @@
 """Hearthstone Hunter Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_weapon, make_secret
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorResult, InterceptorAction, new_id
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, chosen, declare, target_in_play, with_subtype
 from src.cards.interceptor_helpers import (
     get_enemy_targets, get_enemy_minions, get_all_minions, get_enemy_hero_id,
-    get_friendly_minions, other_friendly_minions, make_static_pt_boost
+    other_friendly_minions, make_static_pt_boost
 )
 
 
@@ -46,13 +47,12 @@ def arcane_shot_effect(obj, state, targets):
     return []
 
 
-ARCANE_SHOT = make_spell(
+ARCANE_SHOT = declare(make_spell(
     name="Arcane Shot",
     mana_cost="{1}",
     text="Deal 2 damage.",
-    requires_target=True,
     spell_effect=arcane_shot_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 # 2. HUNTERS_MARK - 1 mana spell, Change a minion's Health to 1
@@ -76,13 +76,12 @@ def hunters_mark_effect(obj, state, targets):
     return []
 
 
-HUNTERS_MARK = make_spell(
+HUNTERS_MARK = declare(make_spell(
     name="Hunter's Mark",
     mana_cost="{1}",
     text="Change a minion's Health to 1.",
-    requires_target=True,
     spell_effect=hunters_mark_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 # 3. TIMBER_WOLF - 1/1 Beast, cost 1, Your other Beasts have +1 Attack
@@ -123,19 +122,18 @@ def kill_command_effect(obj, state, targets):
     return []
 
 
-KILL_COMMAND = make_spell(
+KILL_COMMAND = declare(make_spell(
     name="Kill Command",
     mana_cost="{3}",
     text="Deal 3 damage. If you have a Beast, deal 5 instead.",
-    requires_target=True,
     spell_effect=kill_command_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 # 6. ANIMAL_COMPANION - 3 mana spell, Summon a random Beast companion
 def animal_companion_effect(obj, state, targets):
     from src.cards.hearthstone.tokens import leokk_setup
-    choice = random.choice(['huffer', 'leokk', 'misha'])
+    choice = _get_rng(state).choice(['huffer', 'leokk', 'misha'])
     if choice == 'huffer':
         token = {'name': 'Huffer', 'power': 4, 'toughness': 2, 'types': {CardType.MINION}, 'subtypes': {'Beast'}, 'keywords': {'charge'}}
     elif choice == 'leokk':
@@ -155,32 +153,31 @@ ANIMAL_COMPANION = make_spell(
 
 # 7. HOUNDMASTER - 4/3, cost 4, Battlecry: Give a friendly Beast +2/+2 and Taunt
 def houndmaster_battlecry(obj, state):
-    friendly = get_friendly_minions(obj, state)
-    beasts = [mid for mid in friendly if mid != obj.id and 'Beast' in state.objects.get(mid, obj).characteristics.subtypes]
-    if beasts:
-        target = random.choice(beasts)
-        return [
-            Event(type=EventType.PT_MODIFICATION, payload={'object_id': target, 'power_mod': 2, 'toughness_mod': 2, 'duration': 'permanent'}, source=obj.id),
-            Event(type=EventType.KEYWORD_GRANT, payload={'object_id': target, 'keyword': 'taunt', 'duration': 'permanent'}, source=obj.id)
-        ]
-    return []
+    """Battlecry: Give the friendly Beast the move names +2/+2 and Taunt."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
+        return []
+    return [
+        Event(type=EventType.PT_MODIFICATION, payload={'object_id': target.id, 'power_mod': 2, 'toughness_mod': 2, 'duration': 'permanent'}, source=obj.id),
+        Event(type=EventType.KEYWORD_GRANT, payload={'object_id': target.id, 'keyword': 'taunt', 'duration': 'permanent'}, source=obj.id)
+    ]
 
 
-HOUNDMASTER = make_minion(
+HOUNDMASTER = declare(make_minion(
     name="Houndmaster",
     attack=4,
     health=3,
     mana_cost="{4}",
     text="Battlecry: Give a friendly Beast +2/+2 and Taunt.",
     battlecry=houndmaster_battlecry
-)
+), PlaySpec(target=TargetSpec(side="friendly", where=with_subtype("Beast"))))
 
 
 # 8. MULTI_SHOT - 4 mana spell, Deal 3 damage to 2 random enemy minions
 def multi_shot_effect(obj, state, targets):
     enemy_minions = get_enemy_minions(obj, state)
     if len(enemy_minions) >= 2:
-        targets = random.sample(enemy_minions, 2)
+        targets = _get_rng(state).sample(enemy_minions, 2)
         return [
             Event(type=EventType.DAMAGE, payload={'target': targets[0], 'amount': 3, 'source': obj.id, 'from_spell': True}, source=obj.id),
             Event(type=EventType.DAMAGE, payload={'target': targets[1], 'amount': 3, 'source': obj.id, 'from_spell': True}, source=obj.id)
@@ -341,13 +338,12 @@ def bestial_wrath_effect(obj, state, targets):
     return events
 
 
-BESTIAL_WRATH = make_spell(
+BESTIAL_WRATH = declare(make_spell(
     name="Bestial Wrath",
     mana_cost="{1}",
     text="Give a friendly Beast +2 Attack and Immune this turn.",
-    requires_target=True,
     spell_effect=bestial_wrath_effect
-)
+), PlaySpec(target=TargetSpec(side="friendly", where=with_subtype("Beast"))))
 
 
 # 2. EXPLOSIVE_TRAP - 2 mana Secret, When your hero is attacked, deal 2 damage to all enemies
@@ -377,10 +373,36 @@ EXPLOSIVE_TRAP = make_secret(
 
 
 # 3. FREEZING_TRAP - 2 mana Secret, When an enemy minion attacks, return it to its owner's hand. It costs (2) more.
+def _costs_2_more_in_hand(minion_id, trap, state):
+    """A one-use interceptor on the minion's next move: if it lands in the hand, it costs (2) more.
+
+    The cost is written after the move, since the move into the hand resets a
+    minion to its printed card. It goes with no object (the trap has left by
+    then), and a minion burned by a full hand gets no +2.
+    """
+    import re as _re
+
+    def filter_fn(event, s):
+        return event.type == EventType.ZONE_CHANGE and event.payload.get('object_id') == minion_id
+
+    def handler_fn(event, s):
+        minion = s.objects.get(minion_id)
+        if minion is not None and minion.zone == ZoneType.HAND:
+            printed = sum(int(n) for n in _re.findall(r'\{(\d+)\}', minion.characteristics.mana_cost or ""))
+            minion.characteristics.mana_cost = "{" + str(printed + 2) + "}"
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    interceptor = Interceptor(
+        id=new_id(), source=trap.id, controller=trap.controller,
+        priority=InterceptorPriority.REACT, filter=filter_fn, handler=handler_fn,
+        duration='forever', uses_remaining=1,
+    )
+    interceptor.timestamp = state.next_timestamp()
+    state.interceptors[interceptor.id] = interceptor
+
+
 def _freezing_trap_setup(obj, state):
     """Secret: When an enemy minion attacks, return it to its owner's hand. It costs (2) more."""
-    import re as _re
-    from src.engine.types import Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
 
     def filter_fn(event, s):
         if event.type != EventType.ATTACK_DECLARED:
@@ -397,12 +419,7 @@ def _freezing_trap_setup(obj, state):
         attacker = s.objects.get(attacker_id)
         events = []
         if attacker:
-            # Increase cost by 2 before returning
-            cost_str = attacker.characteristics.mana_cost or "{0}"
-            numbers = _re.findall(r'\{(\d+)\}', cost_str)
-            current_cost = sum(int(n) for n in numbers) if numbers else 0
-            new_cost = current_cost + 2
-            attacker.characteristics.mana_cost = "{" + str(new_cost) + "}"
+            _costs_2_more_in_hand(attacker_id, obj, s)
             events.append(Event(type=EventType.RETURN_TO_HAND, payload={'object_id': attacker_id}, source=obj.id))
         # Destroy the secret after triggering
         events.append(Event(
@@ -532,7 +549,7 @@ EAGLEHORN_BOW = make_weapon(
 def deadly_shot_effect(obj, state, targets):
     enemy_minions = get_enemy_minions(obj, state)
     if enemy_minions:
-        target = random.choice(enemy_minions)
+        target = _get_rng(state).choice(enemy_minions)
         return [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': target, 'reason': 'deadly_shot'}, source=obj.id)]
     return []
 
@@ -767,7 +784,7 @@ def _misdirection_effect(obj, state):
     if not possible_targets:
         return []
 
-    new_target = random.choice(possible_targets)
+    new_target = _get_rng(state).choice(possible_targets)
 
     # Deal the attacker's damage to the new target
     attacker = state.objects.get(attacker_id)
@@ -814,7 +831,7 @@ def explosive_shot_effect(obj, state, targets):
         enemy_minions = get_enemy_minions(obj, state)
         if not enemy_minions:
             return []
-        primary = random.choice(enemy_minions)
+        primary = _get_rng(state).choice(enemy_minions)
     events = [Event(type=EventType.DAMAGE, payload={'target': primary, 'amount': 5, 'source': obj.id, 'from_spell': True}, source=obj.id)]
     # Deal 2 damage to positionally adjacent minions
     adjacent = get_adjacent_enemy_minions(primary, state)

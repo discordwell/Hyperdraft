@@ -28,7 +28,7 @@ import { OTHER, dealtIn, fightOf, fightsFirst, firedKind, forgeChoice, kindOf, n
 
 const GREEDY = { bot: "greedy" } as const;
 const seat = () => runSeat(pack, GREEDY);
-const DEV0 = seedsOf("dev", 1)[0]!;
+const [DEV0, DEV1] = seedsOf("dev", 2) as [number, number];
 const count = (xs: readonly string[], x: string): number => xs.filter((y) => y === x).length;
 /** A new run of the cairn road's first deck: the starter and Drive Home, its first-morning seed (the starter holds no Drive Home since LN109). */
 const cairnRun = () => newRun(pack, { seed: seed(1), difficulty: "regular", deck: seedDeck("cairn", 1).map((c) => ({ card: kindId(c.key), upgraded: false, tier: c.tier })) }).run;
@@ -36,9 +36,10 @@ const cairnRun = () => newRun(pack, { seed: seed(1), difficulty: "regular", deck
 // ---- a played run -------------------------------------------------------------------------------------------------
 
 describe("a whole run, played", () => {
-  // One run of each road on dev seed 0 (about a quarter of a second each with the greedy player), played by the first test that reads them.
+  // One run of each road on dev seed 1, about a quarter of a second each with the greedy player, played by the first test
+  // that reads them. (On seed 0 the edge road's run ends before its forge raises an edge.)
   let played: Map<(typeof ROADS)[number], RunRecord> | null = null;
-  const runsOf = (): Map<(typeof ROADS)[number], RunRecord> => (played ??= new Map(ROADS.map((road) => [road, playRun(seat(), ROAD_PLANS[road], DEV0)] as const)));
+  const runsOf = (): Map<(typeof ROADS)[number], RunRecord> => (played ??= new Map(ROADS.map((road) => [road, playRun(seat(), ROAD_PLANS[road], DEV1)] as const)));
 
   it("ends: won with every boss felled, or lost or stalled at its last fight; every fight before the last won", () => {
     for (const [road, r] of runsOf()) {
@@ -77,7 +78,11 @@ describe("a whole run, played", () => {
   it("the smith's forge works two edges at most (mason-blow's smith); the cairn road's and the mason's forge raises a wall first", () => {
     const smith = runsOf().get("edge")!;
     const edges = ["pick", "mattock", "chisel", "sledge"];
-    for (const f of smith.fights) expect(f.deck.filter((c) => edges.includes(c.split("@")[0]!) && Number(c.split("@")[1]) > 1).length).toBeLessThanOrEqual(2);
+    // What the forge itself raised past the starter's tier: a stop on the way may raise a third, as it does in this run's
+    // second act, and the forge then raises that one again.
+    const worked = new Set(smith.raised.filter((c) => c.endsWith("@2")).map((c) => c.split("@")[0]!).filter((c) => edges.includes(c)));
+    expect(worked.size).toBeGreaterThan(0);
+    expect(worked.size).toBeLessThanOrEqual(2);
     expect(runsOf().get("cairn")!.raised[0]).toBe("wall@2");
     expect(runsOf().get("mason")!.raised[0]).toBe("fold@2");
   });
@@ -92,8 +97,10 @@ describe("a whole run, played", () => {
         expect(w.held, road).toBe(w.widths >= w.free && w.layable > w.laid);
         expect(w.walls, road).toBeLessThanOrEqual((w.stood["wall"] ?? 0) + (w.stood["fold"] ?? 0));
       }
-      // The first Work of a fight finds nothing standing: built things stand for their fight alone.
-      for (const f of r.fights) expect([f.works[0]!.stood, f.works[0]!.beside], `${road} ${f.fight}`).toEqual([{}, {}]);
+      // The first Work of a fight finds nothing standing: built things stand for their fight alone. The Ever-Lit Stone's
+      // light, once a run holds it, is beside the course from every fight's start.
+      const lit = r.fights.findIndex((f) => f.works[0]!.beside["lamp"] !== undefined);
+      r.fights.forEach((f, i) => expect([f.works[0]!.stood, f.works[0]!.beside], `${road} ${f.fight}`).toEqual([{}, lit >= 0 && i >= lit ? { lamp: 1 } : {}]));
       const shares = M.damageShares([r]);
       expect(shares.health, road).toBeGreaterThan(0);
       expect(shares.roads[road], road).toBeGreaterThan(0);
@@ -331,7 +338,7 @@ describe("LN100: the strong player's first Work of a run on Hard, the search gro
   // seeds where it does, found again 2026-12-22, when its lift began to climb: none for the first card to its right, a
   // tier for the second, two for the third. The A3 r1 fixer (2026-12-12):
   // the example is of the search's growth order, so its pack leaves out the noise's price at the leaf. With it, since the
-  // leaf prices the noise heard toward the next mark (mechanics/noise `towardNext`), a Lampstone takes block 1 on these
+  // leaf prices the noise heard toward the mark that wakes (mechanics/noise `towardWaking`), a Lampstone takes block 1 on these
   // seeds, the wolves shying from it: Read the Grain's lift of the Pick on the face digs one ore more, one noise more.
   const GRAIN_SEEDS = [1000003, 1000014, 1000033, 1000042];
   const GRAIN_PACK: Game = (() => {

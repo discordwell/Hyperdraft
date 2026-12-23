@@ -8,6 +8,13 @@
 # Git LFS using ``make seed-art`` (one-time or when art changes). The compose
 # file bind-mounts /opt/hyperdraft/assets/card_art and
 # /opt/hyperdraft/frontend/public/scp-art into the container.
+#
+# This ships the server and the card games. The roguelikes are not in the image:
+# they live in the host's published folder (${REMOTE_DIR}/storage/roguelike,
+# which the rsync below never touches) and scripts/roguelike/publish.sh puts
+# them there, one at a time, with no deploy. A deploy checks that every game
+# the site shows is in that folder before it replaces anything, and that each
+# is served after.
 
 set -euo pipefail
 
@@ -80,6 +87,22 @@ fi
 echo ">> [2/6] Ensuring ${SSH_HOST}:${REMOTE_DIR} exists..."
 "${SSH[@]}" "$SSH_HOST" "sudo mkdir -p $REMOTE_DIR && sudo chown \$(id -un):\$(id -gn) $REMOTE_DIR"
 
+# --- The published roguelikes stay up ---
+#
+# The new container serves the published folder and nothing else, so it must
+# hold every game the site shows now, at the same commit
+# (scripts/roguelike/published.py `ready`, run on the host). Before the one
+# switch to that folder it does not, and this stops with the old site up.
+PUBLISHED="${REMOTE_DIR}/storage/roguelike"
+echo ">> Checking the published roguelikes..."
+if ! ROGUELIKES="$("${SSH[@]}" "$SSH_HOST" "python3 - ready ${PUBLISHED} http://127.0.0.1:8030" < "${SCRIPT_DIR}/scripts/roguelike/published.py")"; then
+  echo "ERROR: this deploy would take a roguelike off the site or set it back (above). Nothing was changed: the site is up as it was."
+  echo "       Before the first deploy with a published folder, and after any deploy from a checkout older than it:"
+  echo "         scripts/roguelike/first-switch.sh"
+  exit 1
+fi
+echo "  live, and staying: ${ROGUELIKES}"
+
 # --- Step 3: rsync source (excludes art; bind-mounted into container) ---
 #
 # Exclusions mirror .dockerignore so the build context inside the container
@@ -99,7 +122,7 @@ if [ -n "${DEPLOY_REF}" ]; then
   fi
   STAGE="$(mktemp -d)"
   # art-runs/ (YARD's pictures, 3+ GB in Git LFS) is never shipped: the rsync
-  # below excludes it and the host seeds its one frozen folder itself (make
+  # below excludes it and publish.sh seeds what a game reads (make
   # seed-yard-art). Left in, git-lfs's smudge filter would write all of it
   # into the stage on every deploy.
   git -C "${SCRIPT_DIR}" archive "${DEPLOY_REF}" -- . ':(exclude)art-runs' | tar -x -C "${STAGE}"
@@ -112,11 +135,10 @@ if [ -n "${DEPLOY_REF}" ]; then
   echo "${EXPECT_SHA}" > "${STAGE}/DEPLOYED_SHA"   # traceability of what is live
   echo "  ✓ staged ${DEPLOY_REF} @ ${EXPECT_SHA:0:8} (guard passed)"
   SYNC_SRC="${STAGE}/"
-  # The roguelikes are built here, not on the host: its shared disk had no room
-  # for the build stage (2026-12-06). YARD_MUSIC=optional ships without a music
-  # bed that could not be downloaded.
-  echo ">> [3b/6] Building the roguelikes from ${DEPLOY_REF}..."
-  "${SCRIPT_DIR}/scripts/roguelike/build-yard.sh" "${DEPLOY_REF}" "${STAGE}/roguelike"
+  # The run log service is one file, bundled here because the image's Node
+  # cannot run TypeScript; kept until something it is made of changes.
+  echo ">> [3b/6] Bundling the roguelikes' run log service from ${DEPLOY_REF}..."
+  "${SCRIPT_DIR}/scripts/roguelike/build-runlog.sh" "${DEPLOY_REF}" "${STAGE}/roguelike/_runlog"
 else
   echo ">> [3/6] Syncing LIVE WORKING TREE (DEPLOY_REF unset) to ${SSH_HOST}:${REMOTE_DIR}..."
 fi
@@ -153,9 +175,8 @@ rsync -az --delete \
 #
 # The container's bind mounts will fail to find files if these directories
 # don't exist on the host. ``make seed-art`` is the one-time hydration step;
-# for card and SCP art we just warn here rather than refuse, so the operator
-# can deploy code-only changes even if art is mid-sync. A roguelike's pinned
-# art folder is refused while it is not whole (below).
+# we just warn here rather than refuse, so the operator can deploy code-only
+# changes even if art is mid-sync. A roguelike's art is publish.sh's to check.
 echo ">> [4/6] Verifying art hydration..."
 # art-runs is made here as the deploy user if missing, so Docker never creates the
 # mount point as root and `make seed-yard-art` can still write into it.
@@ -168,29 +189,6 @@ ART_STATUS="$("${SSH[@]}" "$SSH_HOST" "
 echo "${ART_STATUS}" | sed 's/^/  /'
 if printf '%s' "$ART_STATUS" | grep -q 'card_art=0\|scp_art=0'; then
   echo "  WARN: art directory empty or missing. Run 'make seed-art' to hydrate."
-fi
-# The roguelikes' art: compose mounts the host's art-runs read-only, and the
-# server serves each game the finals folder its release pin names
-# (scripts/roguelike/pinned-art.sh, the list `make seed-yard-art` seeds). Each
-# such folder must be whole on the host before the new site starts, or its
-# game would draw every picture in code (tests/test_pinned_art.py checks the
-# folder holds what the pinned build ships). Nothing has been replaced yet, so
-# stopping here leaves the old site up. YARD_ART=optional deploys anyway.
-YARD_ART_REF="${DEPLOY_REF:-HEAD}"
-YARD_ART_WANT=""
-for d in $(cd "${SCRIPT_DIR}" && scripts/roguelike/pinned-art.sh "${YARD_ART_REF}"); do
-  YARD_ART_WANT="${YARD_ART_WANT} ${d} $(git -C "${SCRIPT_DIR}" ls-tree -r --name-only "${YARD_ART_REF}" -- "${d}" | wc -l | tr -d ' ')"
-done
-YARD_ART_OK=1
-"${SSH[@]}" "$SSH_HOST" "sh -s -- ${REMOTE_DIR} ${YARD_ART_WANT}" < "${SCRIPT_DIR}/scripts/roguelike/check-art.sh" | sed 's/^/  /' || YARD_ART_OK=0
-if [ "${YARD_ART_OK}" != "1" ]; then
-  if [ "${YARD_ART:-required}" = "optional" ]; then
-    echo "  WARN: a roguelike's art is not whole on ${SSH_HOST} (above); YARD_ART=optional, so its game draws those pictures in code until 'make seed-yard-art'."
-  else
-    echo "ERROR: a roguelike's art is not whole on ${SSH_HOST} (above). Run 'make seed-yard-art YARD_ART_REF=${YARD_ART_REF}' and deploy again."
-    echo "       Nothing was restarted: the old site is still up."
-    exit 1
-  fi
 fi
 
 # --- Step 5: migrate off systemd (one-shot, idempotent), then docker compose ---
@@ -221,18 +219,17 @@ fi
 
 # --- The roguelike shelf: every game it lists is served whole, and runs are recorded ---
 #
-# /api/health says nothing about the games under /roguelike/<id>/: a build
-# missing from the image falls through to the SPA (a blank page), and the
-# music and art can be missing while the page loads. The games are the ones
-# the server lists at /roguelike/games.json (written by build-yard.sh from the
-# release pins). scripts/roguelike/check-shelf.py runs in the container: each
-# game served whole, a malformed run log chunk refused (400), and a check
-# run's chunk stored and read back from the runlog service's volume; its file
-# is deleted after. A game that is not served, or a run log route that does not
-# record, fails the deploy; missing music or art is reported.
+# /api/health says nothing about the games under /roguelike/<id>/: with the
+# published folder not mounted the site has none, and the music and art can be
+# missing while a page loads. scripts/roguelike/check-shelf.py runs in the
+# container: every game that was live before is listed and served whole, a
+# malformed run log chunk refused (400), and a check run's chunk stored and
+# read back from the runlog service's volume; its file is deleted after. A game
+# that is not served, or a run log route that does not record, fails the
+# deploy; missing music or art is reported.
 echo ">> Checking the roguelike shelf..."
 SHELF_OK=1
-REPORT="$("${SSH[@]}" "$SSH_HOST" "docker exec -i hyperdraft-hyperdraft-1 python3 -" < "${SCRIPT_DIR}/scripts/roguelike/check-shelf.py")" || SHELF_OK=0
+REPORT="$("${SSH[@]}" "$SSH_HOST" "docker exec -i hyperdraft-hyperdraft-1 python3 - http://127.0.0.1:8030 ${ROGUELIKES}" < "${SCRIPT_DIR}/scripts/roguelike/check-shelf.py")" || SHELF_OK=0
 printf '%s\n' "${REPORT}" | grep -v '^CHECK-RUN ' | sed 's/^/  /'
 CHECK_RUN="$(printf '%s\n' "${REPORT}" | sed -n 's/^CHECK-RUN \(r-deploy-check-[0-9]*\)$/\1/p')"
 if [ -n "${CHECK_RUN}" ]; then

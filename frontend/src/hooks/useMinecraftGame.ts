@@ -2,11 +2,87 @@ import { useCallback, useMemo } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
-import type { ActionType, CardData, PlayerData } from '../types';
+import { useRefusal } from '../components/draft/RefusalNote';
+import type { ActionType, CardData, GameState, PlayerData } from '../types';
+
+/**
+ * The fields of a Minecraft move request (`PlayerActionRequest`, the player id
+ * aside), as an offer's `request` holds them.
+ */
+export interface MinecraftRequest {
+  action_type: ActionType;
+  card_id?: string;
+  cell?: { x: number; y: number };
+  targets?: string[][];
+  source_id?: string;
+  biome_index?: number;
+  action_kind?: string;
+  target_column?: number;
+  attackers?: MinecraftAttack[];
+  blockers?: { attacker_id: string; blocker_id: string }[];
+}
+
+/**
+ * One move the server offers the seat that decides now
+ * (`src/engine/minecraft_legal_actions.py`): a play, a Worker's or the
+ * avatar's mine, an explore, an avatar attack on a column, one mob's attack
+ * on a column, one block pair, or end. `disabled_reason` is null for a move
+ * the engine takes, else the reason it refuses it; `request` is what to send.
+ */
+export interface MinecraftOffer {
+  id: string;
+  kind: 'play' | 'mine' | 'explore' | 'avatar_attack' | 'declare' | 'block' | 'end';
+  label: string;
+  disabled_reason: string | null;
+  request: MinecraftRequest;
+}
+
+/**
+ * What the server sends in `mode_state` (`src/server/modes/mc.py`
+ * client_fields): oil counters by seat and the count that loses, each mob's
+ * ATK now (what it deals in combat, attacking or blocking), each avatar's
+ * hit and armor, and `legal`, every move of the viewer's seat while it
+ * decides (empty otherwise). `oil_to_lose` is null when the state carries
+ * none.
+ */
+export interface MinecraftModeState {
+  oil: Record<string, number>;
+  oil_to_lose: number | null;
+  attack: Record<string, number>;
+  avatar: Record<string, { attack: number; armor: number }>;
+  legal: MinecraftOffer[];
+}
+
+/** `mode_state` narrowed, with empty maps and lists for any key the state lacks. */
+export function readMinecraftModeState(gameState: GameState | null): MinecraftModeState {
+  const sent = (gameState?.mode_state ?? {}) as Partial<MinecraftModeState>;
+  return {
+    oil: sent.oil ?? {},
+    oil_to_lose: sent.oil_to_lose ?? null,
+    attack: sent.attack ?? {},
+    avatar: sent.avatar ?? {},
+    legal: sent.legal ?? [],
+  };
+}
+
+/** The offers that play `cardId` from the hand. */
+export function playOffers(legal: MinecraftOffer[], cardId: string): MinecraftOffer[] {
+  return legal.filter((o) => o.kind === 'play' && o.request.card_id === cardId);
+}
+
+/** True when the offer is a move the engine takes now. */
+export const isEnabled = (offer: MinecraftOffer) => offer.disabled_reason === null;
+
+/** One attacker of a declaration and the column it attacks (0 to 2). */
+export interface MinecraftAttack {
+  attacker_id: string;
+  target_column: number;
+}
 
 export function useMinecraftGame() {
   const store = useGameStore();
   const { matchId, playerId, gameState, setGameState, setError } = store;
+  const { reason: refusal, submit, dismiss: dismissRefusal } = useRefusal();
 
   const { isConnected } = useSocket({
     matchId: matchId || undefined,
@@ -46,15 +122,22 @@ export function useMinecraftGame() {
       keep: opts.keep,
     };
     try {
-      const result = await matchAPI.submitAction(matchId, request);
-      if (result.success && result.new_state) setGameState(result.new_state);
-      else if (!result.success) setError(result.message);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
+      await submit(async () => {
+        const result = await matchAPI.submitAction(matchId, request);
+        if (result.success && result.new_state) setGameState(result.new_state);
+        return { ok: result.success, reason: result.message };
+      });
+    } catch {
+      // The refusal note already shows the error's message.
     }
-  }, [playerId, matchId, setGameState, setError]);
+  }, [playerId, matchId, setGameState, submit]);
 
-  const isMyTurn = useCallback(() => !!gameState && !!playerId && gameState.active_player === playerId, [gameState, playerId]);
+  const modeState = useMemo(() => readMinecraftModeState(gameState), [gameState]);
+
+  // Once the game is over it is nobody's turn, so nothing on the board acts.
+  const isMyTurn = useCallback(() => (
+    !!gameState && !!playerId && !gameState.is_game_over && gameState.active_player === playerId
+  ), [gameState, playerId]);
 
   const myPlayer = useMemo<PlayerData | null>(() => {
     if (!gameState || !playerId) return null;
@@ -79,42 +162,16 @@ export function useMinecraftGame() {
     (c) => c.controller !== playerId && c.types.includes('MC_MOB'),
   ), [gameState?.battlefield, playerId]);
 
-  const canPayCost = useCallback((cost: Record<string, number>) => {
-    const materials = myPlayer?.mc_materials || {};
-    return Object.entries(cost).every(([key, value]) => (materials[key] || 0) >= value);
-  }, [myPlayer]);
+  // What a card or a mob may do comes from the server's offers: the client
+  // keeps no copy of the rules.
+  const canPlayCard = useCallback((card: CardData) => (
+    isMyTurn() && playOffers(modeState.legal, card.id).some(isEnabled)
+  ), [isMyTurn, modeState.legal]);
 
-  const discountedCost = useCallback((card: CardData) => {
-    const cost = { ...(card.mc_cost || {}) };
-    if (
-      gameState?.minecraft_day_phase === 'day'
-      && (card.types.includes('MC_STRUCTURE') || card.types.includes('MC_BLOCK'))
-    ) {
-      for (const material of ['wood', 'stone']) {
-        if ((cost[material] || 0) > 0) {
-          cost[material] = Math.max(0, (cost[material] || 0) - 1);
-          if (cost[material] === 0) delete cost[material];
-          break;
-        }
-      }
-    }
-    return cost;
-  }, [gameState?.minecraft_day_phase]);
-
-  const canPay = useCallback((card: CardData) => (
-    canPayCost(card.mc_cost || {}) || canPayCost(discountedCost(card))
-  ), [canPayCost, discountedCost]);
-
-  const canPlayCard = useCallback((card: CardData) => isMyTurn() && canPay(card), [isMyTurn, canPay]);
-
-  const canUseMob = useCallback((card: CardData) => (
-    isMyTurn()
-    && card.controller === playerId
-    && card.types.includes('MC_MOB')
-    && !card.tapped
-    && !card.mc_exhausted
-    && !card.summoning_sickness
-  ), [isMyTurn, playerId]);
+  const canUseMob = useCallback((card: CardData) => isMyTurn() && modeState.legal.some((o) => isEnabled(o) && (
+    (o.kind === 'declare' && o.request.attackers?.[0]?.attacker_id === card.id)
+    || (o.kind === 'mine' && o.request.source_id === card.id)
+  )), [isMyTurn, modeState.legal]);
 
   const canBlockMob = useCallback((card: CardData) => (
     card.controller === playerId
@@ -123,12 +180,13 @@ export function useMinecraftGame() {
     && !card.mc_exhausted
   ), [playerId]);
 
+  // A card that names a target sends it with the play; no play sends a column.
   const playCard = useCallback((
     cardId: string,
     cell?: { x: number; y: number },
-    targetColumn?: number,
+    targetId?: string,
   ) => {
-    sendMCAction('MC_PLAY_CARD', { cardId, cell, targetColumn });
+    sendMCAction('MC_PLAY_CARD', { cardId, cell, targets: targetId ? [[targetId]] : undefined });
   }, [sendMCAction]);
 
   const mineWithWorker = useCallback((workerId: string, biomeIndex: number) => {
@@ -147,10 +205,9 @@ export function useMinecraftGame() {
     sendMCAction('MC_AVATAR_ACTION', { actionKind: 'attack', targetColumn });
   }, [sendMCAction]);
 
-  const attack = useCallback((attackerId: string, targetColumn: number) => {
-    sendMCAction('MC_DECLARE_ATTACKERS', {
-      attackers: [{ attacker_id: attackerId, target_column: targetColumn }],
-    });
+  // Every attacker goes in one declaration; they deal damage in this order.
+  const attack = useCallback((attacks: MinecraftAttack[]) => {
+    sendMCAction('MC_DECLARE_ATTACKERS', { attackers: attacks });
   }, [sendMCAction]);
 
   const declareBlockers = useCallback((blockers: { attacker_id: string; blocker_id: string }[]) => {
@@ -187,6 +244,9 @@ export function useMinecraftGame() {
     declareBlockers,
     endTurn,
     sendMulliganDecision,
+    modeState,
+    refusal,
+    dismissRefusal,
     setError,
     error: store.ui.error,
   };
