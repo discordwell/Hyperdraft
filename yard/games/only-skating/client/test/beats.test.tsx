@@ -11,6 +11,7 @@ import type { Beat, Log, MotionLevel } from "../../../../packages/shell/src/game
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { READ_MS } from "../../../../packages/shell/src/stage/timing.ts";
+import { melee } from "../../../../packages/shell/src/stage/beats.ts";
 import { ACT_LEAD, blowPause } from "../../../../packages/shell/src/stage/weight.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
@@ -22,12 +23,13 @@ import { heldOf } from "../../mechanics/line/fit.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
-import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
+import { AS, HANG_POSE, HOLD, PAID, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE } from "../shape.tsx";
 import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
 import { fallenAt } from "../slice.tsx";
+import { BOOT, LEAVES } from "../skin/below/names.ts";
 import { BOSS_GOES, inLine } from "../skin/plays.ts";
 import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
 import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
@@ -256,15 +258,29 @@ describe("a landing", () => {
   });
 
   // LN263, LN498: the 720 is spin's Ultimate, and the Carver's feat in Act 1 while his Bailiff stands.
-  it("of a 720 lands on a 720; letting the Carver's debt go, the gods' line holds", () => {
-    const s = spins(owingTheCarver(), 4);
+  it("of a 720 lands on a 720; letting the Carver's debt go, the turn goes on under the gods' line as his Bailiff walks off", () => {
+    const s = edit(game, spins(owingTheCarver(), 4), (es) => {
+      for (const e of es.enc.enemies) e.hp = 90;
+    });
     expect(lineIn(game, s).bar.spin).toBeGreaterThanOrEqual(4);
     const land = take(s, `endTurn:land:${read(game, s).enc.enemies[0]!.uid}`);
     const landed = landingCue(land.laid);
     expect(posesOf(landed).at(-1)!.pose).toMatch(/^slam-720\//);
     expect(landed.beats.at(-1)).toMatchObject({ beat: "attack", who: FIG.hero });
     const letGo = only(land.laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go");
-    expect(letGo.beats.at(-1)).toEqual({ beat: "hold", ms: HOLD.letGo, press: "ends" });
+    expect(letGo.beats).toEqual([{ beat: "hold", ms: PAID.after }]);
+    const goes = only(land.laid.filter((c) => beatsOf([c], "defeat").some((b) => b.by?.pose === LEAVES)), "Bailiffs walking off");
+    const next = land.laid.find((c) => c.at >= goes.at && c.beats.some((b) => b.beat === "attack"))!;
+    expect(next.at).toBeLessThan(goes.at + PAID.ms / 2);
+  });
+
+  it("that ends the fight on the feat itself keeps the page until the gods' line is read", () => {
+    const s = edit(game, spins(owingTheCarver(), 4), (es) => {
+      for (const e of es.enc.enemies) e.hp = 1;
+    });
+    const { laid } = take(s, `endTurn:land:${read(game, s).enc.enemies[0]!.uid}`);
+    const letGo = only(laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go"), cut = laid.find((c) => c.beats.some((b) => b.beat === "cut"))!;
+    expect(cut.at - letGo.at).toBeGreaterThanOrEqual(HOLD.letGo);
   });
 });
 
@@ -367,10 +383,40 @@ describe("a ride and their turn", () => {
     const one = plays(boots(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);
     const ride = take(one.state, "endTurn:ride");
     const by = only(ride.laid.filter((c) => isMech(c, LINE, LINE_EV.rode)), "rides");
-    expect(by.beats).toEqual([{ beat: "attack", who: FIG.foe(1), at: [FIG.hero], hits: 1, swing: "blow", weight: "small" }]);
+    expect(by.beats).toMatchObject([{ beat: "attack", who: FIG.foe(1), at: [FIG.hero], hits: 1, swing: "blow", weight: "small", with: BOOT }]);
     const hurt = ride.laid.find((c) => c.at >= by.at && c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;
     expect(hurt.at).toBe(by.at + by.dur);
     expect(take(one.state, "endTurn:ride", "off").laid.find((c) => isMech(c, LINE, LINE_EV.rode))!.beats).toEqual([{ beat: "hold", ms: READ_MS }]);
+  });
+
+  // The regressions (the polish of the whole run, 2026-12-23): he had set out before she had pushed off, and the same man
+  // came, went half back, and came again for his own blow.
+  it("has her push off alone before he sets out, and his own blow struck from where his boot left him", () => {
+    const { laid } = take(plays(boots(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]).state, "endTurn:ride");
+    const push = laid.find((c) => c.beats.some((b) => b.beat === "pose" && b.pose === "ride_on"))!;
+    const [boot, blow] = laid.filter((c) => beatsOf([c], "attack").some((b) => b.who === FIG.foe(1)));
+    expect(boot!.at - push.at).toBeGreaterThanOrEqual(200);
+    const [kicks] = beatsOf([boot!], "attack"), [strikes] = beatsOf([blow!], "attack");
+    expect(strikes).toMatchObject({ there: true });
+    expect(kicks!.holds).toBeGreaterThan(blow!.at + blow!.dur - (boot!.at + boot!.dur));
+  });
+
+  // Regression (seen on film, 2026-12-23): the Pay Wagon came off its track for its boot and parked on top of her.
+  it("has what never leaves its place strike her from there as she rides by", () => {
+    const alone = edit(game, wagonFight(), (es) => { es.enc.enemies = es.enc.enemies.filter((x) => (x.enemy as string) === "pay_wagon"); });
+    const boot = beatsOf(take(alone, "endTurn:ride").laid, "attack").find((b) => b.with === BOOT)!;
+    expect(boot.at).toEqual([FIG.hero]);
+    expect(melee(boot.swing)).toBe(false);
+  });
+
+  it("brings each of them after the one before without a wait for him to be home, and the last is home as her turn starts", () => {
+    // The first turn has one strike and two take aim; on the second all three come.
+    const { laid } = take(take(boots(), "endTurn:ride").state, "endTurn:ride");
+    const theirs = beatsOf(laid, "attack").filter((b) => b.who !== FIG.hero && b.with === undefined);
+    expect(theirs.length).toBeGreaterThan(1);
+    expect(theirs.slice(0, -1).every((b) => b.overlaps === true)).toBe(true);
+    const hers = laid.find((c) => c.beats.some((b) => b.beat === "turn" && b.who === FIG.hero))!, last = laid.findLast((c) => c.at < hers.at && c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;
+    expect(hers.at - last.at).toBeGreaterThanOrEqual(theirs.at(-1)!.home!);
   });
 
   // LN501: with no Grip, a turn of theirs that takes her health wipes her out; she comes off the board and the line is kept.
@@ -380,7 +426,9 @@ describe("a ride and their turn", () => {
     });
     const ride = take(one, "endTurn:ride");
     const wiped = only(ride.laid.filter((c) => isMech(c, LINE, LINE_EV.wipedOut)), "wipe-outs");
+    // The regression (the polish of the whole run, 2026-12-23): her health went down by what the fall took with no number on her.
     expect(wiped.beats).toMatchObject([
+      { beat: "hit", who: FIG.hero, amount: 4, blocked: false },
       { beat: "pose", who: FIG.hero, pose: WIPE_OUT_POSE, as: AS.wipeOut },
       { beat: "status", who: FIG.hero, glyph: "wipeout", delta: 1 },
     ]);
@@ -439,7 +487,8 @@ describe("a ride and their turn", () => {
     const ride = take(one.state, "endTurn:ride");
     const act = ride.laid.find((c) => c.cue.t === "block" && c.cue.block.block === "enemyAct" && c.beats.some((b) => b.beat === "attack" && b.who === FIG.foe(1)))!;
     expect(act.beats[0]).toEqual({ beat: "turn", who: FIG.foe(1) });
-    expect(act.dur).toBe(ACT_LEAD.medium);
+    const [swings] = beatsOf([act], "attack");
+    expect(act.dur).toBe(ACT_LEAD.medium + swings!.raises!);
     expect(beatsOf(ride.laid, "status").every((b) => b.delta > 0)).toBe(true);
   });
 
@@ -490,7 +539,8 @@ describe("the gods' moments", () => {
     const ride = take(one.state, "endTurn:ride", "off");
     expect(only(ride.laid.filter((c) => isMech(c, LINE, LINE_EV.rode)), "rides").beats).toEqual([{ beat: "hold", ms: READ_MS }]);
     expect(debtCue(DEBT_EV.bailiff, "off")).toEqual([{ beat: "hold", ms: READ_MS }]);
-    expect(debtCue(DEBT_EV.letGo, "off")).toEqual([{ beat: "hold", ms: HOLD.letGo, press: "ends" }]);
+    // Theirs over a debt let go stands until she acts, so nothing waits for it to be read.
+    expect(debtCue(DEBT_EV.letGo, "off")).toEqual([{ beat: "hold", ms: READ_MS }]);
   });
 });
 

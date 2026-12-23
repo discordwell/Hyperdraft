@@ -50,7 +50,7 @@ import { stands } from "../hand-moves.tsx";
 import { END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
 import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
 import { turnOf } from "../turn.tsx";
-import { blessingOfGod, handUid as uidInHand, lay, owing, tricksOf, uidOf } from "./pack.tsx";
+import { blessingOfGod, handUid as uidInHand, lay, owing, lineData, tricksOf, uidOf } from "./pack.tsx";
 
 const engine = client.engine;
 
@@ -83,9 +83,9 @@ const troopersFelled = (): GameState =>
   edit(game, troopersWithALine(), (es) => {
     es.enc.enemies[0]!.hp = 1;
   });
-/** The troopers with four spins on the bar: a landing of four of a kind, an Ultimate (LN509). */
+/** The troopers with four spins on the bar, of a trick that is worth points: a landing of four of a kind, an Ultimate (LN509). */
 const troopersFourSpins = (): GameState => {
-  const spin = tricksOf("spin")[0]!;
+  const spin = tricksOf("spin").find((k) => lineData(k)!.points[0] > 0)!;
   let s = troopers();
   for (let i = 0; i < 4 && read(game, s).enc.mech!["line"] !== undefined && (read(game, s).enc.mech!["line"] as { bar: { spin: number } }).bar.spin < 4; i++) s = lay(s, [spin, spin, spin, spin, spin], [spin]);
   return s;
