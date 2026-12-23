@@ -103,3 +103,4 @@ What is let go goes where it is seen to be let go (letter 41)
 - A mine that is laid stands as a mark on the space one chose, from the moment one points there until End turn, with an arrow from its bay to it (the lead, 2026-12-23, letter 44). The arrow is slanted: she sails on this turn, and the space is where it will lie then. `lies` of a bay says where (rules.mjs).
 - A thing in a bay that cannot go says "way blocked" unasked, for an order was spent on it. Every "in N" and "fires in N" counts End turns: 1 is this one.
 - A name at the rim stands beside the buttons, never below them in the middle of the board.
+- Who stops a blow for another (Guard Flight) is no arrow of harm: a white bar lies across the blow where it would land, a dotted line goes from the bar to the flight, and pointed at it says "stops 2". What is done to a bay of his is framed in white, what is done to hers in red.
