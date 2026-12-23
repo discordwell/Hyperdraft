@@ -14,6 +14,7 @@ import type { ActionKey, Rect, Size } from "../../../packages/shell/src/game.ts"
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { changes } from "./found.tsx";
 import { RUN } from "./skin.tsx";
 import { CARD_BUTTON, OfferedCard } from "./views.tsx";
 
@@ -61,6 +62,7 @@ const SLAB: CSSProperties = { position: "absolute", inset: 0, width: "100%", fon
 export function OfferedPair(props: { readonly pair: Paired; readonly o: Observation; readonly box: PairBox }) {
   const { pair, o, box } = props;
   const [lit, setLit] = useState(false);
+  const takes = [pair.face.card, pair.partner.face.card];
   // A finger's touch lights nothing: its press takes the pair, and a light would stay after it.
   const onPointer = (on: boolean) => (e: PointerEvent) => {
     if (e.pointerType === "mouse") setLit(on);
@@ -69,6 +71,7 @@ export function OfferedPair(props: { readonly pair: Paired; readonly o: Observat
   return (
     <div
       data-pair={pair.uid}
+      {...changes({ adds: takes })}
       role="group"
       aria-label={`${pair.face.name} and ${pair.partner.face.name}. ${pair.says}`}
       onPointerEnter={onPointer(true)}
@@ -88,10 +91,10 @@ export function OfferedPair(props: { readonly pair: Paired; readonly o: Observat
         </span>
       </ActionButton>
       <div style={at(box.front, { zIndex: 1 })}>
-        <OfferedCard face={pair.face} uid={pair.uid} k={pair.key} o={o} size={box.front} />
+        <OfferedCard takes={takes} face={pair.face} uid={pair.uid} k={pair.key} o={o} size={box.front} />
       </div>
       <div style={at(box.behind)}>
-        <OfferedCard face={pair.partner.face} uid={pair.partner.uid} k={pair.key} o={o} size={box.behind} />
+        <OfferedCard takes={takes} face={pair.partner.face} uid={pair.partner.uid} k={pair.key} o={o} size={box.behind} />
       </div>
     </div>
   );

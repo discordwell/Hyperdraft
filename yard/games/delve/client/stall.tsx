@@ -30,6 +30,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardText, tierName } from "../mechanics/course/words.ts";
+import type { Change } from "./event.ts";
 import { Card, OFFERS } from "./card.tsx";
 import { useDragged } from "./course.tsx";
 import { LiftedFromHand } from "./fight.tsx";
@@ -303,7 +304,7 @@ export function useTrading(props: Props, s: Stall, o: Observation, top: number) 
     line: inHand !== null && overOut && s.takeOut(inHand.uid) === null ? staysIn(s, inHand, o) : inHand === null && refused?.why != null ? refused.why : lineOf(s, inHand, p, o),
     open: p.key !== null,
     hers: (card: string) => ({ picked: inHand === null && p.hers?.slot.card.card === card, press: () => set(pressed(s, pick, { hers: card })) }),
-    mine: (uid: number) => ({ shakes: moves && refused?.uid === uid ? refused.n : 0, picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
+    mine: (uid: number) => ({ change: asking !== null && s.trade(uid, asking) !== null ? { adds: [asking], drops: [uid] } : undefined, shakes: moves && refused?.uid === uid ? refused.n : 0, picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
     pair:
       p.key === null || p.mine === null || p.hers === null ? null : (
         <TradePair give={p.mine} get={{ card: inMetal(p.hers.slot.card, p.mine.card.tier, o), uid: WARE_UID + p.hers.index }} gold={p.mine.worth?.gold ?? 0} actionKey={p.key} o={o} top={top} onBack={() => set(null)} />
@@ -443,7 +444,7 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   );
   return (
     <span className="col" style={{ alignItems: "center", gap: 4, width: size.w }} data-trade={c.slot.card.card} data-stock={c.slot.sold ? "sold" : undefined} data-lit={lit.as} onPointerEnter={() => props.ask(c.slot.sold ? null : c.slot.card.card)} onPointerLeave={() => props.ask(null)}>
-      <Peekable card={shown} uid={uid} o={props.o} w={size.w} h={size.h} face={layout}>
+      <Peekable change={c.slot.sold ? undefined : { adds: [shown.card], drops: held === null ? [] : [held.uid] }} card={shown} uid={uid} o={props.o} w={size.w} h={size.h} face={layout}>
         {c.slot.sold ? (
           <span {...tip} {...clear} role="img" aria-label={f.said.title} style={style}>
             {face}
@@ -532,7 +533,7 @@ export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; r
 }
 
 /** A card of the pack: dragged onto one of hers, or onto the take-out tile, or pressed to trade it. */
-function PackTile(props: { readonly c: PackCard; readonly o: Observation; readonly size: Size; readonly lit: boolean; readonly picked: boolean; readonly shakes: number; readonly came: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
+function PackTile(props: { readonly change?: Change | undefined; readonly c: PackCard; readonly o: Observation; readonly size: Size; readonly lit: boolean; readonly picked: boolean; readonly shakes: number; readonly came: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
   const { card, uid } = props.c;
   const f = faceOf(card, uid, props.o);
   const names = useSnap().shell.settings.labels;
@@ -540,7 +541,7 @@ function PackTile(props: { readonly c: PackCard; readonly o: Observation; readon
   const layout = SMALL_LAYOUT;
   return (
     <span data-pack-card={uid} {...(props.lit ? { "data-lit": "lit" } : {})} {...(props.came ? { "data-came": "" } : {})} style={{ position: "relative", display: "block", ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), ...shake(props.shakes), ...(props.came ? { outline: "3px solid var(--game-lit)" } : {}) }}>
-      <Peekable card={card} uid={uid} o={props.o} w={props.size.w} h={props.size.h} face={CARD}>
+      <Peekable change={props.change} card={card} uid={uid} o={props.o} w={props.size.w} h={props.size.h} face={CARD}>
         <UiButton control={TRADE.mine(uid)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} style={{ ...CARD_BUTTON, display: "block" }}>
           <SmallCard layout={layout} size={props.size}>
             <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={ZONE.hand} kindWord={false} onPointerDown={props.lift} />

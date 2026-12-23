@@ -6,8 +6,8 @@
 // words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
-import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
-import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, runEffect, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule, RunState } from "../../../../packages/core/src/index.ts";
+import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, runEffect, runStatics, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
@@ -51,6 +51,9 @@ const st = (s: Json): CourseState => s as unknown as CourseState;
  */
 export const DRAW_PER_FOUND = 4;
 
+/** A deck as the found cards are counted off it: each card's kind, by its uid. */
+type Deck = Readonly<Record<string, { readonly card: string; readonly lifetime?: string }>>;
+
 /**
  * A found card: one the run took on its way, a reward's kind (common, uncommon or rare), the first morning's and the
  * bench's Cairn among them. The starter's kinds (rarity starter, a second wall or Lampstone from the bench included) and
@@ -66,22 +69,37 @@ const isFound = (game: Game, card: string): boolean => {
  * `drawPerFound` of them (0: off). Read off the run's deck, which no fight changes, so it is the deck as the fight
  * opened. Two copies of one card are one; a found card's tier is no matter.
  */
-export function foundDraw(game: Game, deck: Readonly<Record<string, { readonly card: string; readonly lifetime?: string }>>, t: CourseTuning): number {
+export function foundDraw(game: Game, deck: Deck, t: CourseTuning): number {
   return t.drawPerFound <= 0 ? 0 : Math.floor(foundCount(game, deck) / t.drawPerFound);
 }
 
 /** The deck's different found cards (B12): a card made for one fight (a keepsake's Cairn, lifetime `encounter`) was not found on the way (P-keepsakes). */
-function foundCount(game: Game, deck: Readonly<Record<string, { readonly card: string; readonly lifetime?: string }>>): number {
+function foundCount(game: Game, deck: Deck): number {
   return new Set(Object.values(deck).filter((d) => d.lifetime !== "encounter").map((d) => d.card).filter((card) => isFound(game, card))).size;
 }
 
 /** A3 r2 (bold R12): the blocks the found cards add to the course as a fight opens, one for every `widthPerFound` (0: none). */
-export function foundWidth(game: Game, deck: Readonly<Record<string, { readonly card: string; readonly lifetime?: string }>>, t: CourseTuning): number {
+export function foundWidth(game: Game, deck: Deck, t: CourseTuning): number {
   return t.widthPerFound <= 0 ? 0 : Math.floor(foundCount(game, deck) / t.widthPerFound);
 }
 
 /** The course's length a fight opens with: the place's, at most the cap where there is one (cap 1, bold B8: 0 is no top). */
 const openLength = (t: CourseTuning, pi: number): number => (t.cap > 0 ? Math.min(t.cap, t.lengths[pi]!) : t.lengths[pi]!);
+
+/** What a turn draws before the keepsakes' points (rule course.draw), on a course `len` blocks long; `more`: what the chassis and the found cards add. */
+const turnDraw = (t: CourseTuning, len: number, more: number): number => (t.draw === "over" ? len + t.drawOver : t.drawFixed) + more;
+
+/**
+ * The found cards' draw as it stands between fights (2026-12-23): how many different ones the deck holds, for how many of
+ * them she draws a card more (`per`; 0: for none), and the cards each turn draws in the next fight, in act `act`, counted
+ * as the module's `draw` counts them there.
+ */
+export function handAhead(game: Game, run: Pick<RunState, "relics"> & { readonly act: number; readonly deck: Deck }): { readonly found: number; readonly per: number; readonly hand: number } {
+  const t = courseTuning(game);
+  const len = atPoint("fightStart", { held: run.relics, c: null, n: openLength(t, run.act - 1) + foundWidth(game, run.deck, t) });
+  const worn = runStatics(game, run, "drawPerTurn").reduce((n, s) => n + (s.when === undefined ? s.delta : 0), 0);
+  return { found: foundCount(game, run.deck), per: t.drawPerFound, hand: turnDraw(t, len, worn + foundDraw(game, run.deck, t)) };
+}
 
 /**
  * Rule course.forge's sentence (4.2; forge.ts `forgeMenu`, `forgePrice`): raises while the ore lasts (LN43), each as high
@@ -786,7 +804,7 @@ export const course: Mechanic = {
   draw: (es, s, chassis) => {
     const c = st(s);
     const t = courseTuning(es.game);
-    const n = (t.draw === "over" ? drawLength(c) + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw) + foundDraw(es.game, es.run.deck, t);
+    const n = turnDraw(t, drawLength(c), chassis - es.game.content.tuning.draw + foundDraw(es.game, es.run.deck, t));
     return drawnTo(es, atPoint("draw", { es, c, n: es.enc.turn === 1 ? atPoint("firstHand", { es, c, n }) : n }));
   },
   intentHidden: (es, s, enemy) => {
