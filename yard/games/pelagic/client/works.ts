@@ -7,7 +7,8 @@ import type { One } from "../audio/cues.ts";
 import { force } from "./blow.ts";
 
 /** Something small darts at it and hangs there by its teeth; one of her own arms; hot water, out of her own siphon or up from under it; the bed torn open; her ink. */
-export type Works = "bites" | "arm" | "jet" | "boils" | "quake" | "ink";
+export const WORKS = ["bites", "arm", "jet", "boils", "quake", "ink"] as const;
+export type Works = (typeof WORKS)[number];
 
 /** By the card, or the card kept, that does it. A card not named here is one of her arms. */
 const OF: Readonly<Record<string, Works>> = { nip: "bites", jet: "jet", scald_them: "boils", hot_plume: "boils", the_bloom: "boils", quake: "quake", black_water: "ink" };
