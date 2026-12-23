@@ -578,8 +578,11 @@ export class Stage {
     const grips = new Map(handsOn(v, id).map((a) => { const q = this.p(a.id); return [a.id, { x: q.x - from.x, y: q.y - from.y }] as const; })), side = this.p(to).x < from.x ? -1 : 1;
     this.flights.add(id, to, from, grips, this.now, Math.max(0.05, takes), side * (id[0] === "f" ? 0.6 : 2.2), harm); this.enters(to, from, null, Math.max(0, takes - 0.08));
   }
-  /** Beside the ring of a ship, low, where a word `wide` begins: to the right, or to the left where the page ends. */
-  private offRing(f: Foe, wide: number): Spot & { readonly left: boolean } { const p = this.p(f.id), r = this.radius(f.id) + 34 * this.z, x = 0.86 * r, y = p.y + 0.6 * r, left = p.x + x + wide > this.w - 12 * this.z; return { x: p.x + (left ? -x : x), y, left }; }
+  /** The middle of "next turn" for a hand that has to wait: over it, or beside the ring of the ship it holds, for under that nobody could read it, and lower down the grips stand (asked for so, 2026-12-23). To the right, or to the left where the page ends. */
+  private wait(v: Fight, a: Hand): Spot & { readonly half: number; readonly px: number } {
+    const { z } = this, f = foeOf(v, a.on), px = this.phone ? 12 : 18 * z, half = 2.6 * px; if (f === undefined) { const p = this.p(a.id); return { x: p.x, y: p.y - 44 * z, half, px }; }
+    const p = this.p(f.id), out = this.radius(f.id) + 26 * z + half; return { x: p.x + (p.x + out + half > this.w - 12 * z ? -out : out), y: p.y + 6 * z, half, px };
+  }
   /** What a hand was about to do has to wait until the next turn: whoever says so strikes that hand aside, and it goes home with what it has. */
   private putsOff({ arm, by, key }: Ev): void {
     const hand = arm ?? "", f = foeOf(this.view as Fight, by), what = moveOf(key ?? "")?.who ?? hand; if (f === undefined || this.o.calm || !this.pos.has(hand)) { this.poised = null; return; }
@@ -1143,7 +1146,7 @@ export class Stage {
     for (const q of v.things) if (q.home === null && !this.drags(q.id)) { const p = this.p(q.id); out.push({ ...p, r: 27 * z }, { x: p.x + 40 * z, y: p.y, r: 20 * z }); }
     for (const a of v.arms) if (!this.shares(v, a) && !this.drags(a.id)) out.push({ ...this.p(a.id), r: 27 * z });
     // "next turn" is read over a hand that has to wait.
-    for (const a of v.arms) if (a.waits != null) { const p = this.p(a.id); for (const x of [-30, 0, 30]) out.push({ x: p.x + x * z, y: p.y - 46 * z, r: 14 * z }); }
+    for (const a of v.arms) if (a.waits != null) { const { x, y, half, px } = this.wait(v, a); for (const q of [-0.7, 0, 0.7]) out.push({ x: x + q * half, y, r: 0.8 * px }); }
     v.wounds.forEach((w, i) => { if (w.n > 0) { const p = this.p(`w${i}`); out.push({ ...p, r: 27 * z }); } });
     out.push(...this.grown.values(), ...this.lost.values(), ...this.bled.values(), ...this.named, ...this.foot, ...this.later, ...[...this.signs.values(), ...(this.left?.at == null ? [] : [this.left.at])].flatMap((at) => this.boards(at)));
     return out;
@@ -2073,9 +2076,7 @@ export class Stage {
       // Another hand threw it away meanwhile: the line ran to the corner of the screen (2026-12-22).
       if (to.x < -900) { t.save(); write(t, "too late: it's gone", p.x, p.y - 44 * z, (this.phone ? 12 : 18 * z), C.lamp); t.restore(); continue; }
       t.save(); t.strokeStyle = C.lamp; t.globalAlpha = 0.75; t.lineWidth = 3 * z; t.setLineDash([3 * z, 11 * z]); t.lineCap = "round"; t.beginPath(); t.moveTo(p.x, p.y); t.quadraticCurveTo((p.x + to.x) / 2 + 40 * z, (p.y + to.y) / 2, to.x, to.y); t.stroke(); t.setLineDash([]);
-      // Off the ring of what it holds: under that nobody could read it (asked for so, 2026-12-23).
-      const held = foeOf(v, a.on), px = this.phone ? 12 : 18 * z, at = held === undefined ? null : this.offRing(held, 5 * px);
-      if (at === null) write(t, "next turn", p.x, p.y - 44 * z, px, C.lamp); else write(t, "next turn", at.x, at.y, px, C.lamp, at.left ? "right" : "left"); t.restore();
+      const at = this.wait(v, a); t.globalAlpha = 1; grounded(t, "next turn", at.x, at.y, at.px, C.lamp); t.restore();
     }
     const read = this.figures(v), aim = this.over();
     this.discs.length = 0;
