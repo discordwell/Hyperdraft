@@ -5,7 +5,7 @@ import * as rules from './rules.mjs'
 import { inLane, name } from './core.mjs'
 import { lessons, where } from './lessons.mjs'
 import { WORDS } from './words.mjs'
-import { future, leaves } from '../board/future.js'
+import { future, leaves, sides } from '../board/future.js'
 import { beaten, pages, sail, take } from '../board/voyage.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k)
@@ -294,4 +294,12 @@ test('a deck of every card, plain or drilled, can be played to the end, and ever
 test('no two cards of a hand have the same uid, whatever draws in the middle of a turn', () => { // 23 December: the Boat Yard drew one with the uid of a card that lay there, and a press on it laid a Petition into a gun
   const uids = (s) => assert.equal(new Set(s.hand.map((c) => c.uid)).size, s.hand.length, s.hand.map((c) => `${c.uid} ${c.id}`).join(', '))
   for (let seed = 1; seed < 25; seed++) play(seed, 'three', { deck: ['barge', 'barge', 'fighters', 'bombers', 'castoff', 'castoff*', 'spotter', 'empty', 'shell', 'shell', 'petition', 'petition'], parts: ['boatyard'], lights: 12, of: 12 }, uids)
+})
+test('under a side stands who falls to its shot, and nobody who only leaves later in the same turn', () => { // a player, 2026-12-23: "fire: wrecks Fire Boat" on a side of 1 against a 4
+  // Bombers take the one astern at this END, and then the Fire Boat is the last one alone and turns away
+  const s = board({ port: { 3: 'shell' }, foes: [foe(1, 'fireboat', 0, -4, 4, 2), foe(2, 'pilot', -5, 1, 3, 2, { bombers: 1, bombs: 'bombers', due: 1 })] }), { shot } = sides(rules, s).port
+  assert.equal(shot.hits[0].to, name(s.pieces[0])); assert.deepEqual(shot.gone, []); assert.ok(future(rules, rules.step(s, 'fire:port').state, 1).turns[0].gone.some((e) => e.id === name(s.pieces[0]) && e.why === 'left'))
+  let seen = 0
+  for (const lineup of ['three', 'behind']) for (let seed = 1; seed < 9; seed++) play(seed, lineup, 'boats', (q) => { for (const [side, { shot: one }] of Object.entries(rules.over(q) ? {} : sides(rules, q))) if (one) { const falls = rules.step(q, `fire:${side}`).events.filter((e) => e.t === 'gone' && !['left', 'home'].includes(e.why) && one.hits.some((h) => h.to === e.id)).map((e) => e.id); assert.deepEqual([...one.gone].sort(), falls.sort()); seen += falls.length } })
+  assert.ok(seen > 20, `${seen}`)
 })
