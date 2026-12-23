@@ -14,6 +14,7 @@ import type { Measure, Pt } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 import { sizeOf } from "./size.ts";
+import { rests } from "./sparks.ts";
 import type { G } from "./skin-paint.ts";
 import { LOSS, DOOM, WATER, dots, sting } from "./skin-paint.ts";
 import { atTheTop, byHunter, cellOf, falls, fishSize, kinSize, landsAt, trails } from "./stand.ts";
@@ -104,7 +105,7 @@ const BREATH = 19;
  * The breath a whale has left, as the line of bubbles behind it: as much of it as of the strength of its strikes. Where
  * there was more, the water still shows it.
  */
-function wake(g: G, a: Actor, m: Measure, clock: number): void {
+function wake(g: G, a: Actor, m: Measure, clock: number, gets: boolean): void {
   const n = a.count?.n ?? 0;
   const far = clamp(-n);
   const from = { x: a.x + a.w * lerp(0.4, -0.18, far), y: a.y + a.h * 0.1 };
@@ -118,7 +119,9 @@ function wake(g: G, a: Actor, m: Measure, clock: number): void {
     const x = from.x + long * u;
     const y = from.y + (i % 2 === 0 ? -1 : 1) * (5 + 5 * dice(i, 11)) + 2.4 * Math.sin(clock * 2.1 + i * 1.3);
     const has = clamp(left - i);
-    if (has < 0.98) ball(g, x, y, 2.2, 0.42 * (1 - has), false);
+    // Before the turn it runs again its breath comes back to it, from the last bubble to the first, and has not come yet.
+    const comes = gets ? clamp(Math.sin(clock * 2.6 + u * 5.2)) * (1 - has) : 0;
+    if (has < 0.98) ball(g, x, y, 2.2 + (7.6 - 5 * u) * comes, lerp(0.42, 0.85, comes) * (1 - has), comes > 0.5);
     // What it still has stands close behind it, the biggest first.
     ball(g, x, y, (10.5 - 5.5 * u) * smooth(0, 0.8, has) * lerp(1, 0.8, far), 0.96 * has, i % 3 !== 2);
   }
@@ -184,7 +187,7 @@ export function paintOwnUnder(g: G, s: Scene, act: Act): void {
     if (a !== undefined && falls(k) && !a.gone) plumb(g, { x: a.x, y: -8 }, { x: a.x, y: a.y - a.h * 0.5 }, clock, 0.85 * clamp(a.fade) * (1 - clamp(a.dead)), a.seed);
   }
   const H = b.hunter === null ? undefined : s.actor(b.hunter.fig);
-  if (H !== undefined && !H.gone && trails(b.hunter)) wake(g, H, m, clock);
+  if (H !== undefined && !H.gone && trails(b.hunter)) wake(g, H, m, clock, rests(b.hunter));
   crossing(g, s, act);
   // A bird of the flock is what each of its strikes is: it goes down the strike's own line, and back up it.
   if (!atTheTop(b.hunter) || s.calm) return;

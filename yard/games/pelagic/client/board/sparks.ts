@@ -73,6 +73,9 @@ export const races = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "
 /** Who of them has an arm on the food: each that gets some and holds nobody with its arms. */
 const grabbers = (b: Pick<Board, "kin" | "hunter">): readonly Kin[] => (races(b.hunter) ? b.kin.filter((k) => k.does === "eat" && k.ate > 0 && k.holds === null) : []);
 
+/** One that tires, on the turn before it is fresh again: it gets its breath back. */
+export const rests = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "tires" && h!.own!.will < h!.own!.wears - 0.4;
+
 /** One that nobody finds while so many of its kin shine before it; whether that is so now; and whether that kin shines. */
 export const behindLights = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "lights";
 const shines = (k: Pick<Kin, "art" | "dazzled">): boolean => subjectOf(k.art)?.id === "lightfish" && !k.dazzled;
