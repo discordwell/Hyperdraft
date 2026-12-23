@@ -13,8 +13,8 @@ import type { Beat, BedAt, PageKind } from "../../../packages/shell/src/game.ts"
 import type { Colour, FallEv, ToldOf, Was } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
 import { HEAVY } from "../client/blow.ts";
-import type { BedId, Hunted } from "./beds.ts";
-import { MEASURE, VOICES } from "./beds.ts";
+import type { BedId } from "./beds.ts";
+import { VOICES, isHunted } from "./beds.ts";
 
 export const RUNGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 export type Rung = (typeof RUNGS)[number];
@@ -369,7 +369,6 @@ export function bedFor(page: PageKind, at: Where): BedId {
   }
 }
 
-const isHunted = (id: BedId): id is Hunted => Object.hasOwn(MEASURE, id);
 /** The voices of a hunt's piece at this stage of the hunter: none as it circles, one as it hunts, both as it frenzies. */
 const voicesOf = (id: BedId, stage: 1 | 2 | 3): readonly BedId[] => (isHunted(id) ? VOICES.slice(0, stage - 1).map((v) => `${id}-${v}` as const) : []);
 

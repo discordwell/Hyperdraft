@@ -42,6 +42,8 @@ const shape = (t: number, dur: number, rise: number, fall: number): number => {
 
 export class Tape {
   readonly seconds: number;
+  /** How long it runs on past them for what still rings, s. */
+  readonly rings: number;
   readonly rng: Rng;
   private readonly n: number;
   private readonly l: Float32Array;
@@ -50,9 +52,10 @@ export class Tape {
   private readonly sr: Float32Array;
   private white = 0x9e3779b9;
 
-  constructor(name: string, seconds: number) {
+  constructor(name: string, seconds: number, rings = 0) {
     this.seconds = seconds;
-    this.n = Math.round(seconds * TAPE_RATE);
+    this.rings = rings;
+    this.n = Math.round((seconds + rings) * TAPE_RATE);
     this.rng = mulberry32(hashString(name));
     [this.l, this.r, this.sl, this.sr] = [0, 1, 2, 3].map(() => new Float32Array(this.n)) as [Float32Array, Float32Array, Float32Array, Float32Array];
     this.white ^= hashString(name);
@@ -203,7 +206,7 @@ export class Tape {
         const z = a * (y2 + y - x2);
         x2 = y;
         y2 = z;
-        out[i * 2 + c] = z * shape(i / TAPE_RATE, this.seconds, o.open, o.close);
+        out[i * 2 + c] = z * shape(i / TAPE_RATE, this.seconds + this.rings, o.open, o.close);
       }
     }
     return out;

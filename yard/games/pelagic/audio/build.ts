@@ -10,7 +10,7 @@ import { parseArgs, promisify } from "node:util";
 import { parseEbur } from "../../../packages/client/tools/audio/measure.ts";
 import { limit } from "../../../packages/client/tools/audio/music.ts";
 import type { Bed } from "./beds.ts";
-import { BEDS, LAP, TAPE_RATE } from "./beds.ts";
+import { BEDS, LAP, TAPE_RATE, isRound } from "./beds.ts";
 import { score } from "./scores.ts";
 import { Tape } from "./tape.ts";
 
@@ -29,7 +29,7 @@ function ffmpeg(args: readonly string[], x: Float32Array): string {
 
 const measure = (x: Float32Array) => parseEbur(ffmpeg(["-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], x));
 
-/** How long a voice is let ring past its round, s: the room is seven seconds long, and nearly gone by then. */
+/** How long a round is let ring past its end, s, dying away: what sounds then is heard over its beginning. */
 const RINGS = 6;
 
 /** A round that goes into itself: what was played past `seconds` laid over the start, and then `LAP` of the start again. */
@@ -46,10 +46,9 @@ function round(x: Float32Array, seconds: number): Float32Array {
 
 /** A bed's samples as they are encoded, two channels interleaved at TAPE_RATE. */
 export function play(b: Bed): Float32Array {
-  const voice = b.over !== undefined;
-  const tape = new Tape(b.id, b.seconds + (voice ? RINGS : 0));
+  const tape = new Tape(b.id, b.seconds, isRound(b) ? RINGS : 0);
   score(b, tape);
-  const x = voice ? round(tape.finish({ wet: 0.9, open: 0, close: 0.5 }), b.seconds) : tape.finish({ wet: 0.9, open: 0.25, close: 5 });
+  const x = isRound(b) ? round(tape.finish({ wet: 0.9, open: 0, close: RINGS }), b.seconds) : tape.finish({ wet: 0.9, open: 0.25, close: 5 });
   const gain = 10 ** ((b.lufs - measure(x).integrated) / 20);
   for (let i = 0; i < x.length; i++) x[i]! *= gain;
   limit(x, 2, CEILING);

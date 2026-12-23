@@ -8,7 +8,7 @@ import type { AudioBed, AudioMix, AudioSound, Beat, BedHand, EventOf, GameAudio,
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import { quiet } from "../../../packages/shell/src/art/coming.ts";
 import type { BedId } from "./beds.ts";
-import { BEDS, LAP, MEASURE, TAPE_RATE } from "./beds.ts";
+import { BEDS, LAP, TAPE_RATE, isRound } from "./beds.ts";
 import { conductor } from "./chain.ts";
 import type { Cue, PelagicSound, Where } from "./cues.ts";
 import { SOUNDS, bedsFor, bedsNext, busOf, cueOf, cueOfBeat } from "./cues.ts";
@@ -53,11 +53,11 @@ export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Record
   const files: Record<string, string[]> = {};
   for (const ext of [".webm", ".m4a"])
     for (const [path, url] of Object.entries(built)) if (path.endsWith(ext)) (files[path.slice(path.lastIndexOf("/") + 1, -ext.length)] ??= []).push(url);
-  const loops = new Map(BEDS.filter((b) => b.over !== undefined || Object.hasOwn(MEASURE, b.id)).map((b) => [b.id as string, b]));
+  const rounds = new Map(BEDS.filter(isRound).map((b) => [b.id as string, b]));
   return Object.fromEntries(
     Object.entries(files).map(([id, f]): [string, AudioBed] => {
-      const b = loops.get(id);
-      return [id, b === undefined ? { files: f } : { seconds: b.seconds, rate: TAPE_RATE, ...(b.over === undefined ? {} : { layerOf: b.over, tail: LAP }), draw: (ctx) => unpack(ctx, f) }];
+      const b = rounds.get(id);
+      return [id, b === undefined ? { files: f } : { seconds: b.seconds, tail: LAP, rate: TAPE_RATE, ...(b.over === undefined ? {} : { layerOf: b.over }), draw: (ctx) => unpack(ctx, f) }];
     }),
   );
 }

@@ -30,7 +30,10 @@ export const MEASURE: { readonly [K in Hunted]: Measure } = {
   "bottom-fight": { at: 1.4, bar: 240 / 52, bars: 4, rounds: 8 },
   carmine: { at: 1.4, bar: 240 / 66, bars: 4, rounds: 11 },
 };
-/** How far a voice's file runs on into its own beginning, s: it fades in over that and out over that, and the page lays the end over the beginning (the shell's `tail`), so that no seam is where a codec begins or ends. */
+export const isHunted = (id: BedId): id is Hunted => Object.hasOwn(MEASURE, id);
+/** A bed that goes into itself with no end and no beginning, kept whole by the page: a hunt's piece, and each voice on it. */
+export const isRound = (b: Bed): boolean => b.over !== undefined || isHunted(b.id);
+/** How far a round's file runs on into its own beginning, s: it fades in over that and out over that, and the page lays the end over the beginning (the shell's `tail`), so that no seam is where a codec begins or ends. */
 export const LAP = 0.05;
 
 const roundOf = (id: Hunted): number => MEASURE[id].bar * MEASURE[id].bars;
@@ -38,11 +41,11 @@ const HUNTED = Object.keys(MEASURE) as Hunted[];
 
 /** A bed as it is built: `lufs`, its integrated loudness. A boss stands a little over the water. */
 type Built = { readonly seconds: number; readonly lufs: number };
-/** A voice of a hunt's piece is one round of it long and has no beginning and no end: what rings on past the one is heard at the other. */
+/** A voice of a hunt's piece is one round of it long. */
 export type Bed = Built & ({ readonly id: Piece; readonly over?: undefined } | { readonly id: `${Hunted}-${Voice}`; readonly over: Hunted; readonly voice: Voice });
 
 /**
- * Each closes to nothing over some seconds, so that where its file comes round, whatever gap a browser leaves there, is a
+ * Each that is played from its file closes to nothing over some seconds, so that where its file comes round, whatever gap a browser leaves there, is a
  * breath and not a seam. It opens at once: the page's turn brings it up (mix.ts `riseMs`), and a slow opening under that
  * left a hole of 5 to 10 dB between the last page's music and its own (2026-12-23).
  */

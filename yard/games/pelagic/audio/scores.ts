@@ -38,15 +38,17 @@ const BOX = [[1, 1, 1], [2, 0.3, 0.6], [3.01, 0.13, 0.4], [5.2, 0.06, 0.2]] as c
 
 /** The water of a depth: its weight, two currents that never move together, and how far up the light in it goes. */
 function sea(t: Tape, o: { readonly weight: number; readonly current: number; readonly low: number; readonly light?: number }): void {
+  // One that goes round gives way to itself.
+  const lap = t.rings > 0 ? 2 : 0;
   for (const pan of [-0.85, 0.85]) {
     const w = t.wander(37);
     const c = t.wander(53);
     const g = t.wander(19);
-    t.water({ at: 0, dur: t.seconds, amp: o.weight, rise: 0.1, fall: 0.1, q: 0.6, centre: () => 88, swell: (s) => 0.55 + 0.45 * w(s), pan, send: 0 });
-    t.water({ at: 0, dur: t.seconds, amp: o.current, rise: 0.1, fall: 0.1, q: 0.75, centre: (s) => o.low * (0.7 + 1.1 * c(s)), swell: (s) => 0.3 + 0.7 * g(s) ** 1.5, pan, send: 0.25 });
+    t.water({ at: 0, dur: t.seconds + lap, amp: o.weight, rise: 0.1 + lap, fall: 0.1 + lap, q: 0.6, centre: () => 88, swell: (s) => 0.55 + 0.45 * w(s), pan, send: 0 });
+    t.water({ at: 0, dur: t.seconds + lap, amp: o.current, rise: 0.1 + lap, fall: 0.1 + lap, q: 0.75, centre: (s) => o.low * (0.7 + 1.1 * c(s)), swell: (s) => 0.3 + 0.7 * g(s) ** 1.5, pan, send: 0.25 });
     if (o.light !== undefined) {
       const h = t.wander(11);
-      t.water({ at: 0, dur: t.seconds, amp: o.light, rise: 0.1, fall: 0.1, q: 0.9, centre: (s) => 1100 + 1500 * h(s), swell: (s) => 0.15 + 0.85 * h(s) ** 2, pan: pan * 0.6, send: 0.3 });
+      t.water({ at: 0, dur: t.seconds + lap, amp: o.light, rise: 0.1 + lap, fall: 0.1 + lap, q: 0.9, centre: (s) => 1100 + 1500 * h(s), swell: (s) => 0.15 + 0.85 * h(s) ** 2, pan: pan * 0.6, send: 0.3 });
     }
   }
 }
@@ -168,7 +170,7 @@ function blueFight(t: Tape): void {
   crackle(t, 5, 0.03, t.seconds);
   const { at: first, bar } = MEASURE["blue-fight"];
   const beat1 = bar / 4;
-  const bars = Math.floor((t.seconds - 3) / bar);
+  const bars = Math.round(t.seconds / bar);
   const roots = [0, 0, -4, -2, 0, 0, 3, 1];
   const figures: readonly (readonly (number | null)[])[] = [[0, null, 7, 10, null, 7, 12, null], [0, null, 7, null, 10, null, 5, 7], [0, 7, null, 10, null, 12, null, 7], [0, null, null, 7, 10, null, 7, null]];
   for (let b = 0; b < bars; b++) {
@@ -193,7 +195,7 @@ function broadbill(t: Tape): void {
   sea(t, { weight: 0.0123, current: 0.0091, low: 380, light: 0.0032 });
   const { at: first, bar } = MEASURE.broadbill;
   const eighth = bar / 6;
-  const bars = Math.floor((t.seconds - 3.5) / bar);
+  const bars = Math.round(t.seconds / bar);
   const roots = [0, 0, -4, -2, 0, 3, 5, -5];
   for (let b = 0; b < bars; b++) {
     const at = first + b * bar;
@@ -228,7 +230,7 @@ function gloves(t: Tape): void {
   const { at: first, bar } = MEASURE.gloves;
   const beat1 = bar / 3;
   const B = (n: number): number => first + n * bar;
-  const bars = Math.floor((t.seconds - 5) / bar);
+  const bars = Math.round(t.seconds / bar);
   /** Where there is blood in the water, and where they have done with it. */
   const [red, done] = [36, 56];
   const roots = [0, 0, -4, -4, -2, -2, 0, 0, 3, 3, -4, -4, -7, -5, 0, 0];
@@ -333,7 +335,7 @@ function sparksFight(t: Tape): void {
   drone(t, 0.014, [-12, -5, 1]);
   const { at: first, bar } = MEASURE["sparks-fight"];
   const eighth = bar / 10;
-  const bars = Math.floor((t.seconds - 4) / bar);
+  const bars = Math.round(t.seconds / bar);
   const lines: readonly (readonly number[])[] = [[5, 8, 7, 6], [5, 8, 9, 7], [5, 7, 6, 8], [6, 9, 8, 7]];
   for (let b = 0; b < bars; b++) {
     const at = first + b * bar;
@@ -379,7 +381,7 @@ function glim(t: Tape): void {
   // Her light: a warm chord that sways, always there, and once it goes out.
   for (const [at, dur] of [[0, 34], [24, 36], [52, 32], [100, 34], [124, 32]] as const) for (const [st, a] of [[3, 1], [7, 0.8], [10, 0.7], [15, 0.4]] as const) t.tone({ at, dur, amp: 0.0102 * a, f: D(st), rise: dur * 0.35, fall: dur * 0.4, partials: SOFT, shake: { rate: 0.21, depth: 0.5 }, alive: 0.4, pan: 0.2 * (st % 2 === 0 ? 1 : -1), send: 0.5 });
   // The mouth round it, breathing in and out, a breath every four bars.
-  for (let b = 0; b * bar < t.seconds - 10; b += 4) {
+  for (let b = 0; b * bar < t.seconds; b += 4) {
     const near = b >= 28 && b < 42 ? 1.5 : 1;
     t.water({ at: B(b), dur: 4.6, amp: 0.028 * near, rise: 3.6, fall: 0.9, q: 1.6, centre: (s) => 170 + 75 * s, pan: -0.35, send: 0.5 });
     t.water({ at: B(b) + 5, dur: 5, amp: 0.024 * near, rise: 0.9, fall: 3.9, q: 1.3, centre: (s) => 470 - 66 * s, pan: 0.35, send: 0.5 });
@@ -405,7 +407,7 @@ function holdfast(t: Tape): void {
   const { at: first, bar } = MEASURE.holdfast;
   const beat1 = bar / 4;
   const B = (n: number): number => first + n * bar;
-  const bars = Math.floor((t.seconds - 6) / bar);
+  const bars = Math.round(t.seconds / bar);
   /** Where her arms are all round, she squeezes, and where she has let go of all but one. */
   const [shut, open] = [22, 31];
   // Eight arms, a voice each. One more comes in every few bars from a step below its note, and stays: what stands at the
@@ -503,7 +505,7 @@ function bottomFight(t: Tape): void {
   drone(t, 0.013, [-12, -5, -11]);
   const { at: first, bar } = MEASURE["bottom-fight"];
   const beat1 = bar / 4;
-  const bars = Math.floor((t.seconds - 4) / bar);
+  const bars = Math.round(t.seconds / bar);
   for (let b = 0; b < bars; b++) {
     const at = first + b * bar;
     const full = b >= 4 && b % 9 < 7;
@@ -529,7 +531,7 @@ function carmine(t: Tape): void {
   const { at: first, bar } = MEASURE.carmine;
   const beat1 = bar / 4;
   const B = (n: number): number => first + n * bar;
-  const bars = Math.floor((t.seconds - 5) / bar);
+  const bars = Math.round(t.seconds / bar);
   const round = (at: number): number => Math.sin((2 * Math.PI * at) / 14.6);
   for (let b = 0; b < bars; b++) {
     const at = B(b);
