@@ -25,7 +25,7 @@ import { byGroup, firstAct, learnt, tableOf } from "./table.ts";
 import { tryOut } from "./try.ts";
 
 /** One fight, as it went. */
-export type Fought = { readonly act: number; readonly rank: Rank; readonly group: string; readonly from: number; readonly to: number; readonly turns: number; readonly foes: number; readonly held: number; readonly thrown: number; readonly lights: number; readonly won: boolean; /** What she came with: each part as `id` or `id/way`, and who was aboard. */ readonly deck: readonly string[]; readonly people: readonly string[]; readonly day: number; /** Racks with nothing in them, and containers aboard. */ readonly empty: number; readonly containers: number };
+export type Fought = { readonly act: number; readonly rank: Rank; readonly group: string; readonly from: number; readonly to: number; readonly turns: number; readonly foes: number; readonly held: number; readonly thrown: number; readonly lights: number; readonly won: boolean; /** What she came with: each part as `id` or `id/way`, and who was aboard. */ readonly deck: readonly string[]; readonly people: readonly string[]; readonly day: number; /** Racks with nothing in them, and containers aboard. */ readonly empty: number; readonly containers: number; /** Containers aboard as it was over. */ readonly left: number };
 /** How an act went: the state it began with and the one it ended with. */
 export type ActLog = {
   readonly act: number;
@@ -128,7 +128,7 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
       fights.push({
         act: s.act, rank, group, from: entered.blood, to: n.blood, turns: n.tally.turns - entered.tally.turns, foes: book.groups[group]?.foes.length ?? 0, held: ask?.ask === "wrecks" ? ask.wrecks.length : 0,
         thrown: n.tally.thrown - entered.tally.thrown, lights: entered.lights, won: run.ended(n) !== "lost",
-        deck: entered.deck.map(named), people: entered.people.map((h) => h.id), day: entered.day, empty: freeRacks(entered), containers: entered.containers,
+        deck: entered.deck.map(named), people: entered.people.map((h) => h.id), day: entered.day, empty: freeRacks(entered), containers: entered.containers, left: n.containers,
       });
       entered = null;
     }
