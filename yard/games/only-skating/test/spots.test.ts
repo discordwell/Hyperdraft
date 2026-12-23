@@ -51,9 +51,10 @@ describe("a room's hardest blows", () => {
   it("fall in different turns, and a Greedygut ties his bib on in front of her before he bites", () => {
     expect(turns(spotFight("a2-larder"), 6)).toEqual([["Grab", "Grab"], ["Take a Bite", "Bib Up"], ["Bib Up", "Take a Bite"], ["Grab", "Bib Up"], ["Take a Bite", "Grab"], ["Bib Up", "Take a Bite"]]);
     expect(turns(spotFight("a2-gravy"), 3)).toEqual([["Grab", "Pass It On"], ["Bib Up", "Lash Out"], ["Take a Bite", "Pass It On"]]);
+    expect(turns(spotFight("a2-trench"), 3).map((x) => x[0])).toEqual(["Grab", "Bib Up", "Take a Bite"]);
   });
   it("don't leave the turns before them free: who steps in swings as he comes, and the sign says it from the first turn", () => {
-    for (const [key, swing] of [["a2-gravy", 13], ["a2-larder", 13], ["a2-bowl", 13]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
+    for (const [key, swing] of [["a2-gravy", 13], ["a2-larder", 13], ["a2-bowl", 13], ["a2-trench", 22]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
   });
 });
 
