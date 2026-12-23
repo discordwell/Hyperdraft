@@ -6,7 +6,7 @@ import { frame } from './frame.ts'
 import { restArt, restPieces, type Part } from './rest.ts'
 import { shopArt, shopPieces } from './shop.ts'
 import { bound, hoop } from './things.ts'
-import { treasureArt } from './treasure.ts'
+import { treasureArt, treasurePieces } from './treasure.ts'
 
 const acts: readonly Act[] = ['blue','sparks','bottom']
 type Size = { readonly w: number, readonly h: number }
@@ -43,11 +43,11 @@ let last: { readonly of: string, readonly html: string } | null = null
  * Lively, it goes as it is drawn; else slower and less far.
  */
 export function stopAlive(name: string, size: Size, level: 'light' | 'lively' = 'lively'): (Size & { readonly html: string }) | null {
-  const [, kind, act, full] = /^(shop|rest)-([123])(-full)?$/.exec(name) ?? []
+  const [, kind, act, full] = /^(shop|rest|treasure)-([123])(-full)?$/.exec(name) ?? []
   if (!kind) return null
   const f = kind === 'rest' ? frame : filled(size), of = `${name} ${f.w} ${f.h} ${level}`, depth = acts[Number(act)-1]!
   if (last?.of !== of) {
-    const all = kind === 'rest' ? restPieces(depth,full !== undefined) : shopPieces(depth,f.w,f.h)
+    const all = kind === 'rest' ? restPieces(depth,full !== undefined) : (kind === 'shop' ? shopPieces : treasurePieces)(depth,f.w,f.h)
     last = { of, html: living(name,level === 'light' ? calmer(all) : all,f.w,f.h) }
   }
   return { w: f.w, h: f.h, html: last.html }
