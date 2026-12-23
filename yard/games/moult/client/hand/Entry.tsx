@@ -235,13 +235,16 @@ ${WRITTEN}
 /* Its sign is painted or in ink as the card is. */
 .h-figure [data-sign][data-sign] { display: inline; transition: opacity ${PAINTS_MS}ms ease-out; }
 [data-paint="on"] .h-figure [data-sign="ink"], [data-paint="off"] .h-figure [data-sign="paint"] { opacity: 0; }
-/* It says more than this. */
 .h-mini { box-sizing: border-box; border: 1.5px solid ${INK.iron}; overflow: hidden; }
 .h-mini > span { position: absolute; inset: 0; }
 .h-mini > .h-ink { filter: url(#m-inked); }
 .h-mini > .h-ink [data-art] { background: none !important; }
 .h-foot { text-wrap: balance; font-family: var(--font-display); font-weight: 700; color: ${initial.attack}; }
 .h-foot[data-press] { color: ${INK.iron}; line-height: 1.1 !important; border-bottom: 2px solid ${fillet.gold}; right: auto !important; box-sizing: border-box; }
+/* The number that picks it, at the square's own lower corner, where nothing of any entry is written: over the entry it lay half under the picture's frame. */
+[data-hand-key] { left: 12px !important; top: -22px !important; width: 20px !important; height: 20px !important; font-size: 16.6px !important; background: ${INK.flake} !important; color: ${INK.iron} !important; border: 1.4px solid ${INK.iron} !important; }
+[data-hand-card]:has(.h-entry) [data-hand-key] { left: -12px !important; top: 24px !important; }
+[data-hand-card]:has([data-form="long"]) [data-hand-key] { top: 32px !important; }
 .h-cut { left: -9px; right: -9px; top: -8px; display: none; }
 /* Whatever is off its lines is cut out of the leaf: one that stands out of the row, and one on its way. */
 [data-cut] > .h-cut, [data-region="fx"] .h-cut { display: block; }
@@ -250,8 +253,7 @@ ${WRITTEN}
 [data-hand-card] { transition: opacity .1s; }
 /* While a card is read its slip says why it cannot be played, and no tip lies over it. */
 :root:has([data-slip="read"]) #yard-tip:not([data-pinned]) { display: none !important; }
-/* The keys' place is told by a gold line, and their numbers stand clear of the names. */
+/* The keys' place is told by a gold line. */
 [data-hand-card]:has(.h-entry) > button { outline: none !important; translate: none; }
 [data-hand-card]:has([data-fan]:focus-visible) .h-name { text-decoration: underline 3px ${fillet.gold}; text-underline-offset: 3px; }
-[data-hand-key] { left: 12px !important; top: -19px !important; width: 17px !important; height: 17px !important; font-size: 14px !important; background: none !important; color: ${INK.iron} !important; border: none !important; }
 `;
