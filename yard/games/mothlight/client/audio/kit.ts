@@ -210,8 +210,7 @@ export function bell(s: Synth, at: number, f: number, dur: number, peak = 1, dar
 }
 
 /** A string plucked: noise going round a tuned line that dulls it (Karplus and Strong), `bright` 0 to 1. */
-export function plucked(ctx: BaseAudioContext, rng: Rng, f: number, seconds: number, bright: number): AudioBuffer {
-  const rate = ctx.sampleRate;
+export function plucked(ctx: BaseAudioContext, rng: Rng, f: number, seconds: number, bright: number, rate = ctx.sampleRate): AudioBuffer {
   const n = Math.ceil(seconds * rate);
   const buf = ctx.createBuffer(1, n, rate);
   const d = buf.getChannelData(0);

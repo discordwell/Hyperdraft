@@ -11,6 +11,8 @@ import { Desk, bell, db, fx, glass, hz, into, plucked, room, slosh } from "./kit
 import type { Round, Synth } from "./kit.ts";
 import { bed } from "./sea.ts";
 
+/** Half the rate of the sea's: nothing in a tune lies over 5 kHz, and there are two of each to keep. */
+const RATE = 16_000;
 /** A slow beat, felt only in a hard fight. */
 const BEAT = 1.5;
 const BEATS = 64;
@@ -185,10 +187,10 @@ async function pulse(ctx: BaseAudioContext, act: 1 | 2 | 3): Promise<void> {
 
 // ---- The chord --------------------------------------------------------------------------------------------------------
 
-/** The rope for a sound of the table. */
+/** The rope for a sound of the table, at the tunes' own rate: a third of the work, and it goes through a low filter. */
 function rope(s: Synth, at: number, f: number, seconds: number, peak: number): void {
   const src = s.ctx.createBufferSource(), g = s.ctx.createGain();
-  src.buffer = soft(plucked(s.ctx, s.rng, f, seconds, 0.16), 0.006);
+  src.buffer = soft(plucked(s.ctx, s.rng, f, seconds, 0.16, RATE), 0.006);
   g.gain.value = peak;
   src.connect(s.filter("lowpass", 1300, 0.5)).connect(g).connect(s.out);
   src.start(at);
@@ -198,28 +200,26 @@ function rope(s: Synth, at: number, f: number, seconds: number, peak: number): v
 const chord = (level: number, seconds: number, dark: number, draw: (d: Synth) => void): AudioSound => fx("effects", 3700, level, 1, (s) => room(s, seconds, dark, -6, draw));
 
 export const CHORDS = {
-  "won.1": chord(2.5, 2.6, 2600, (d) => {
+  "won.1": chord(2.5, 2.2, 2600, (d) => {
     for (const [n, at, peak] of [["D2", 0, 0.6], ["A2", 0.05, 0.5], ["D3", 0.11, 0.42]] as const) rope(d, at, hz(n), 3, peak);
     for (const [n, at, peak] of [["A3", 0.17, 0.4], ["D4", 0.24, 0.42], ["A4", 0.32, 0.26], ["D5", 0.42, 0.2]] as const) glass(d, at, hz(n), 2.6, peak);
     for (const [n, at, peak] of [["D3", 0.02, 0.1], ["A3", 0.1, 0.1], ["D4", 0.18, 0.09]] as const) rim(d.ctx, d.out, hz(n), at, 3.4 - at, peak, 0.12);
     slosh(d, 0.05, 1, 800, 300, 0.12, 5);
   }),
-  "won.2": chord(2, 3.2, 1700, (d) => {
+  "won.2": chord(2, 2.6, 1700, (d) => {
     rope(d, 0, hz("D2"), 3, 0.5);
     bell(d, 0.03, hz("D3"), 3, 0.3, 5);
     for (const [n, at, peak] of [["A3", 0.06, 0.34], ["D4", 0.14, 0.4], ["A4", 0.24, 0.24], ["D5", 0.36, 0.14]] as const) rim(d.ctx, d.out, hz(n), at, 3.4 - at, peak, 0.14);
     for (const [n, at, peak] of [["D4", 0.05, 0.26], ["A4", 0.2, 0.2]] as const) glass(d, at, hz(n), 2.2, peak);
     slosh(d, 0, 1.2, 420, 900, 0.14, 7);
   }),
-  "won.3": chord(2.5, 3.6, 1900, (d) => {
+  "won.3": chord(2.5, 3, 1900, (d) => {
     for (const [n, at, peak] of [["D2", 0, 0.7], ["A2", 0.09, 0.42]] as const) rope(d, at, hz(n), 3.2, peak);
     for (const [n, at, peak] of [["D3", 0.05, 0.3], ["A3", 0.12, 0.3], ["D4", 0.3, 0.24]] as const) rim(d.ctx, d.out, hz(n), at, 3.4 - at, peak, 0.14);
     for (const [n, at, peak] of [["D4", 0.18, 0.34], ["A4", 0.36, 0.24], ["D5", 0.6, 0.18]] as const) glass(d, at, hz(n), 2.8, peak);
   }),
 } satisfies Record<string, AudioSound>;
 
-/** Half the rate of the sea's: nothing in a tune lies over 5 kHz, and there are two of each to keep. */
-const RATE = 16_000;
 type Drawn = Extract<AudioBed, { readonly seconds: number }>;
 const round = (act: 1 | 2 | 3, from: number): Drawn => ({ ...bed(TUNE, (ctx) => tune(ctx, act, from)), rate: RATE });
 const hard = (act: 1 | 2 | 3): Drawn => ({ ...bed(PULSE, (ctx) => pulse(ctx, act), `tune.${act}`), rate: RATE });
