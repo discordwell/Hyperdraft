@@ -418,14 +418,19 @@ function atShop(lit: number, relics: string[] = []): GameState {
   throw new Error("no chart has a shop");
 }
 
-it("a shop buys the light in the lantern once, at its price a light, and nothing keeps it lit", () => {
-  const sells = (state: GameState) => observe(game, state).legal.find(l => l.key === "mech:wick:sellLight")?.key;
+it("a shop buys one light after another at its price, says what the next fight then starts with, and nothing keeps the last one lit", () => {
+  const sells = (state: GameState) => { const { screen } = observe(game, state); return screen.view === "fence" ? screen.hub?.find(h => h.key === "mech:wick:sellLight") : undefined; };
   expect(sells(atShop(0))).toBeUndefined();
   for (const relics of [[], ["fee"]]) {
-    const before = atShop(6, relics), after = act(before, "mech:wick:sellLight");
-    expect([after.run.gold - before.run.gold, lanternOf(after.run).lit, after.screen.screen]).toEqual([6 * SALE.each, 0, "fence"]);
-    expect(sells(after)).toBeUndefined();
+    let state = atShop(6, relics); const seen = { act: 1, row: stopAt(state.run.map!)!.row + reachOf(6) };
+    for (let lit = 6; lit > 0; lit--) {
+      expect(sells(state)!.price).toBe(lit === 1 ? "your lantern goes out" : `your next fight starts with ${flameOf(lit - 1)} Flame, not ${flameOf(lit)}`);
+      const after = act(state, "mech:wick:sellLight");
+      expect([after.run.gold - state.run.gold, lanternOf(after.run).lit, after.screen.screen]).toEqual([SALE.each, lit - 1, "fence"]);
+      state = after;
+    }
+    expect(sells(state)).toBeUndefined();
     // What the light had shown of the way stays shown.
-    expect(roadOf(after.run).seen).toEqual({ act: 1, row: stopAt(before.run.map!)!.row + reachOf(6) });
+    expect(roadOf(state.run).seen).toEqual(seen);
   }
 });
