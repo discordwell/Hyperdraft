@@ -93,7 +93,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // In order: two, then a third (the probe pack's three at once cost a first turn laid bare up to 61 health of 70).
   // 2026-12-22 (the first turn): the second bites from turn 2. Both at once cost health in 5 first hands of 40 on Hard,
   // whatever was laid.
-  { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], turnOne: { 1: "waits" }, then: ["crawler"], sends: "crawler" },
+  // Nobody more on Hard (2026-12-23): with a third in on turn two the room took 31 of 70 from the strongest player in seven
+  // whole runs and ended one that came in with all 70. Most of it came from behind her walls, on the turns three struck.
+  { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], turnOne: { 1: "waits" }, then: ["crawler"], sends: "crawler", hard: [] },
   // In order: one comes down off the shelf, then the other (the two at once cost the strong player 24 health as a cold
   // open, 2 of 14 runs lost there, where as the probe pack's middle fight they cost 16).
   // Nobody more on Hard (2026-12-23): with a third Watch in on turn two, two of them struck together, 44 in one turn, and nine

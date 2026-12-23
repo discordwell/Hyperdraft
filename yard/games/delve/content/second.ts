@@ -3,8 +3,8 @@
 // or two by the strongest decks before he had struck. In an ordinary room it is one more of the foe at its front: the
 // strongest decks lost nothing in half of those rooms, since what stood there struck twice at most, into walls. An ordinary
 // room whose own second wave is there by a set turn keeps only that (as asked). The bosses have none, nor the
-// middle fights but Act 2's three, which name who comes (content/act2/fights.ts `hard`), nor Watch on the Shelf,
-// where two of his kind at once were too many. He is named from turn one, comes in after the Work, and stands all of turn two with his
+// middle fights but Act 2's three, which name who comes (content/act2/fights.ts `hard`), nor Watch on the Shelf and
+// Crawlers, where one more of the kind at once was too many. He is named from turn one, comes in after the Work, and stands all of turn two with his
 // move in sight. He is the fight's own: it ends once he has fallen too.
 
 import type { EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
