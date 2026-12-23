@@ -5,6 +5,7 @@ import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
 import type { Lesson } from './lesson';
 import type { Dies } from './kit/compare';
+import type { Way } from './kit/read';
 
 export type CardOf<B extends Board> = B['cards'][string];
 
@@ -128,6 +129,9 @@ export interface GameModule<B extends Board = Board> {
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
+  /** What a card's own face says where it is read, and is not told again beside it (`kit/Inspect.tsx`): held up large out of the hand (`hand`), as it
+   * lies among others in a pack, a choice or an open pile (`row`), or as it stands on the table. Its name, its text, both or neither. */
+  says?: (card: CardOf<B>, where: Way) => readonly ('name' | 'text')[];
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
   /** The words a card's text is read for, with what each means there, where that is not `terms`: in a game whose keywords
@@ -159,9 +163,9 @@ export interface GameModule<B extends Board = Board> {
   /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
    * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
   reads?: (step: Step<B>) => boolean;
-  /** How long what this step of theirs brought is still at it on the board (a creature is woven, a tower falls), as a part of the pace:
-   * your turn is not called before that. Default: only what it took of yours is looked at, for a moment. */
-  leaves?: (step: Step<B>, before: B) => number;
+  /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
+   * neither their `next` step begins before that nor is your turn called. Default: none. What dies or is taken off the table is waited for anyway. */
+  leaves?: (step: Step<B>, before: B, next: Step<B>) => number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
   Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
   /** The last page in the game's own stuff, over its own board, which stays lit. It comes when `ends` is over, together with the sound of the end.
