@@ -889,27 +889,28 @@ const LEAST = 11;
 /**
  * The sizes a landing button writes its numbers at, so that they stay inside it however many figures they have (`wide`:
  * the button's own width). `word`: there is room for "Land" beside what it deals. `before`: there is room for the foe's
- * health now, and not only what is left of it; on a desk that is said at its full size or not at all, as it stands right over it.
- * `over`: the sign lies over that health, and says it always, in the heart's place.
+ * health now, and not only what is left of it. `heart`: and for a heart before it, which goes first: "→ 0" beside a heart
+ * read as if his health were missing (2026-12-23, a player at Lord Alabaster). `over`: the sign lies over that health, and says it always.
  */
-export function landSizes(wide: number, deals: number, from: number, to: number, up: number | null, phone: boolean, also = 0, twice = false, over = false): { readonly deals: number; readonly word: boolean; readonly leaves: number; readonly before: boolean } {
+export function landSizes(wide: number, deals: number, from: number, to: number, up: number | null, phone: boolean, also = 0, twice = false, over = false): { readonly deals: number; readonly word: boolean; readonly leaves: number; readonly before: boolean; readonly heart: boolean } {
   const figures = (n: number): number => String(n).length * EM.digit;
   const room = wide - (phone ? 10 : 18);
   const flat = isFlat(wide, phone);
   const beside = (phone ? 12 : 16) * EM.land + (phone ? 4 : 7);
   const most = phone ? 11 : 16;
-  const marks = (over ? 0 : phone ? 13 : 19) + (up === null ? 0 : phone ? 13 : 20) + (also === 0 || flat ? 0 : phone ? 22 : 36);
+  const glyph = over ? 0 : phone ? 13 : 19;
+  const marks = (up === null ? 0 : phone ? 13 : 20) + (also === 0 || flat ? 0 : phone ? 22 : 36);
   const after = EM.arrow + figures(to) + (up === null ? 0 : figures(up) + (twice ? EM.arrow + EM.digit : 0));
   const em = [...dealt(deals, phone)].reduce((n, c) => n + (/[a-z]/i.test(c) ? EM.letter : EM.digit), 0);
-  const kept = flat ? FLAT_GAP + marks + after * LEAST : 0;
+  const kept = flat ? FLAT_GAP + glyph + marks + after * LEAST : 0;
   const written = (taken: number): number => Math.min(phone ? 15 : 26, Math.floor((room - kept - taken) / em));
   const word = written(beside) >= (phone ? LEAST : 17);
   const size = written(word ? beside : 0);
   const rest = flat ? room - FLAT_GAP - size * em - (word ? beside : 0) : room;
-  const fits = (wants: number): number => Math.min(most, Math.floor((rest - marks) / wants));
-  const both = fits(figures(from) + after);
-  const before = over || both >= (phone ? LEAST : most);
-  return { deals: size, word, leaves: Math.max(LEAST, before ? both : fits(after)), before };
+  const fits = (wants: number, heart: number): number => Math.min(most, Math.floor((rest - marks - heart) / wants));
+  const all = fits(figures(from) + after, glyph), bare = fits(figures(from) + after, 0);
+  const whole = !over && all >= most, before = over || whole || bare >= LEAST;
+  return { deals: size, word, leaves: Math.max(LEAST, whole ? all : before ? bare : fits(after, glyph)), before, heart: whole || !before };
 }
 
 /** The size of `LETS_OUT`, beside what the landing deals where the sign is flat, else in a row with whoever else goes. */
@@ -1085,7 +1086,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
               LETS_OUT
             ) : (
               <>
-                {!over && <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />}
+                {fits.heart && <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />}
                 {fits.before && props.foeHp} → <span key={`${row.leaves}${goes}`} {...(goes ? { "data-goes": "" } : {})} style={told(leavesAt(e, props.foeHp), row.leaves)}>{goes ? <Glyph name="falls" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} /> : sign(row.leaves)}</span>
                 {row.up !== null && (
                   <span data-up={upAt(e) ?? undefined} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 1 : 2, marginLeft: phone ? 2 : 4, ...told(upAt(e), row.up) }}>
@@ -1151,7 +1152,7 @@ export function LandComes(props: { readonly then: EndNumbers | null; readonly re
         }
         leaves={
           <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: size.leaves }}>
-            {props.over !== true && <Glyph name="health" size={phone ? 11 : 15} />}
+            {size.heart && <Glyph name="health" size={phone ? 11 : 15} />}
             {size.before && foeHp} → <span style={{ color: WOULD_INK }}>{then.goes === true ? <Glyph name="falls" size={phone ? 11 : 15} /> : sign(then.leaves)}</span>
             {then.up !== null && (
               <>

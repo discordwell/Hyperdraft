@@ -359,7 +359,8 @@ describe("the replay of their turn", () => {
       // On a narrow page the last boss stands near her, with no room for it between him and the page's edge: it hung over his head and his move (2026-12-23).
       const boss = layoutFor(box, encounterOf(engine.observe(lastBoss))!).foes;
       const by = boardAt(box.size.w, false, boss);
-      for (const f of boss) expect(by.x + by.w < f.intent.x - 60 || by.x > f.intent.x + 60, `${f.uid} at ${box.size.w}`).toBe(true);
+      // His row is four signs wide, near 200 px: the first of them lay under the sentence at 1728 (2026-12-23, a player on Hard).
+      for (const f of boss) expect(by.x + by.w < f.intent.x - 100 || by.x > f.intent.x + 100, `${f.uid} at ${box.size.w}`).toBe(true);
       expect(by.x).toBeGreaterThan(0);
       expect(by.x + by.w).toBeLessThanOrEqual(box.size.w);
     }
