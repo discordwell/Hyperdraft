@@ -140,7 +140,8 @@ function useShort(still: boolean): void {
       if (thing === null) return;
       const catches = document.querySelector('[data-region="run-bar"] [data-value-of="gold"]')?.parentElement;
       for (const el of [thing.querySelector("[data-price]"), catches]) el?.animate?.({ color: ["var(--game-hurt)", "var(--game-hurt)", getComputedStyle(el).color] }, { duration: 240, easing: "ease-out" });
-      if (still) return;
+      // Till his picture stands there is no mouth to shut, and the page answers as everywhere.
+      if (still || document.querySelector('[data-part="mouth"]') === null) return;
       answers(e);
       saysNo();
     };

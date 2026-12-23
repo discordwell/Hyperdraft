@@ -71,7 +71,7 @@ describe("marks", () => {
     expect(cost).toMatch(/<\/svg>1<\/span>/);
   });
 
-  it("prints each tier's pips and generic amount, and only the body or source in the band", () => {
+  it("prints each tier's pips and generic amount, a follower's body in the corner over its name, and a source alone in the band", () => {
     const seen = new Set<string>();
     for (const { id } of cards) for (const tier of [0, 1]) {
       const face = printedFaceOf(id, tier)!;
@@ -95,9 +95,12 @@ describe("marks", () => {
         expect(cost).toBe("");
         expect(paths(band)).toEqual(coloursOf(id).flatMap(key => paths(glyphs[key]!.svg)));
       } else if (head?.body) {
-        // A body is its power and toughness, "2/3", as on the board (body.tsx).
-        expect(band).toContain(`data-body="${head.body.power}/${head.body.toughness}"`);
-        expect(band).toContain(`${head.body.power} power, ${head.body.toughness} toughness`);
+        // A body is its power and toughness, "2/3", as on the board (body.tsx). A brief face has no corner, so its band has them.
+        for (const drawn of [render(slots.rarity!(face)), render(slots.band!(face, true)), render(slots.band!(face, false))]) {
+          expect(drawn).toContain(`data-body="${head.body.power}/${head.body.toughness}"`);
+          expect(drawn).toContain(`${head.body.power} power, ${head.body.toughness} toughness`);
+        }
+        expect(band).toBe("");
       } else expect(band).toBe("");
       const pearls = { starter: 1, common: 1, uncommon: 2, rare: 3, special: 3 }[face.rarity];
       expect(names(render(slots.rarity!(face)))).toEqual(Array(pearls).fill("rarity"));

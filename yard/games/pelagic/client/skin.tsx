@@ -65,12 +65,17 @@ function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"
     <span data-against={powerIs} style={tone(powerIs)}>{power}</span>/<span data-against={toughnessIs} style={tone(toughnessIs)}>{toughness}</span>
   </span>;
 }
+/**
+ * Whether the page is a phone's. A slot of a card's is not told its form, and a phone's faces are too narrow for a name
+ * with numbers at both its ends: Hoff Crab went from 13 px to 11 (2026-12-23), so there the numbers keep the strip at the foot.
+ */
+const onPhone = (): boolean => typeof document !== "undefined" && document.querySelector('[data-form="phone"]') !== null;
 /** How wide it stands on a desk's card, with the pearls beside it, in design px. */
 const bodyRoom = (b: { readonly power: number; readonly toughness: number }): number => 8 + 20 + 11 * (String(b.power).length + String(b.toughness).length);
 
 function rarity(face: CardFace) {
   const count = pearlCount(face.rarity);
-  const body = headOfFace(face)?.body;
+  const body = onPhone() ? null : headOfFace(face)?.body;
   return <>
     <span aria-label={face.rarity} style={{
       position: "absolute", right: 3, top: 2, background: p.ink, color: p.paper,
@@ -83,10 +88,10 @@ function rarity(face: CardFace) {
   </>;
 }
 
-/** `small` is not said of a whole face, whose top corner has the numbers already (`rarity`), and is of a brief one, which draws no corner. */
+/** `small` is not said of a whole face, whose top corner has the numbers already on a desk (`rarity`), and is of a brief one, which draws no corner. */
 function band(face: CardFace, small?: boolean) {
   const head = headOfFace(face);
-  if (head?.body && small === false) return <BodyNumbers n={{ power: head.body.power, toughness: head.body.toughness, powerIs: head.body.powerIs ?? "printed", toughnessIs: head.body.toughnessIs ?? "printed" }} size={18} />;
+  if (head?.body && (small === false || (small === undefined && onPhone()))) return <BodyNumbers n={{ power: head.body.power, toughness: head.body.toughness, powerIs: head.body.powerIs ?? "printed", toughnessIs: head.body.toughnessIs ?? "printed" }} size={18} />;
   if (head?.body) return small ? bodyTag(head.body, { borderRadius: "0 0 0 5px", padding: "2px 3px 2px 4px", fontSize: 12 }) : null;
   // A source's picture is its colour already.
   if (head?.kind !== "source" || small) return null;
@@ -129,7 +134,7 @@ const mat: Skin = {
     hers: DRAW.hero, hunt: DRAW.enemy,
   },
   // The rarity's pearls stand in the top right corner, 9 px wide, a follower's numbers beside them: the name keeps clear of them by that and no more.
-  card: { cost, rarity, rarityRoom: (face) => { const body = headOfFace(face)?.body; return body ? bodyRoom(body) : 8; }, band, frame: "game" },
+  card: { cost, rarity, rarityRoom: (face) => { const body = onPhone() ? null : headOfFace(face)?.body; return body ? bodyRoom(body) : 8; }, band, frame: "game" },
 };
 
 export const skins: SkinSet = { skins: [mat], pick: () => mat };
