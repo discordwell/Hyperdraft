@@ -449,3 +449,20 @@ test("a hand that was cut says that it is no use, and is not drawn as one that i
   for (const to of ["f1", "a0"]) expect(rules.refuses(f, "a0", to)?.text).toContain("is no use this turn.");
   expect(rules.tell(f, "a0")?.now).toContain("It is no use this turn.");
 });
+
+test("what the plate, the ring, the number or the rib already say of an order is not said again over it, and what they do not say is", () => {
+  // Over a ship stood "Holds: 3 of 6", and under it "0→3 of 6 to catch" (2026-12-23).
+  const shot = (rib: number) => [{ t: "shot" as const, n: 6, rib }];
+  const s = board({ hand: ["palm:3", "palm:9", "palm:9"], foes: [{ kind: "picket", hull: 30, pull: 6, acts: shot(2) }, { kind: "bailiff", hull: 30, pull: 9 }], wounds: { 1: 5 }, crates: 5, on: { a2: "f1" }, turn: 2 }), box = s.things.find((q) => q.home === 2 && keys(K, s).includes(`grab:a0:${q.id}`))?.id;
+  const load = board({ hand: ["sling", "palm"], foes: ["picket"], crates: 1, on: { a0: "c0" } }), loud = board({ hand: ["palm", "palm"], foes: ["seenAndNotHeard"], on: { a0: "f1" }, turn: 1 }), led = board({ hand: ["palm:9"], foes: [{ kind: "picket", hull: 30, pull: 6, acts: shot(2), caught: true }], on: { a0: "f1" }, turn: 2 });
+  const both = (b: State, key: string): [string, string] => { const f = b as unknown as Fight, it = rules.tries(f, key), end = rules.ends(it.state), m = moveOf(key) as Move; expect(keys(K, b), key).toContain(key); return [effect(m, f, it, end, rules), effect(m, f, it, end, rules, { brief: true })]; };
+  expect(both(s, "grab:a0:f2")).toEqual(["Holds: 3 of 9", ""]);
+  expect(both(s, "grab:a1:f2")).toEqual(["Catches it", ""]);
+  expect(both(s, "grab:a0:w1")).toEqual(["Holds: bleeds 2", ""]);
+  expect(both(s, "grab:a1:w1")).toEqual(["Holds it shut", ""]);
+  expect(both(s, `grab:a0:${box}`)[1]).toBe("");
+  expect(both(s, "move:a2:f2")).toEqual(["Frees the Raider. Catches this one.", "Frees the Raider."]);
+  expect(both(load, "throw:c0:f1")).toEqual([expect.stringMatching(/^Throw: 36 to \d+$/), "Throw"]);
+  expect(both(loud, "grab:a1:f1")).toEqual([expect.stringMatching(/^Holds: 6 of \d+\. Its blows grow to \d+\.$/), expect.stringMatching(/^Its blows grow to \d+\.$/)]);
+  expect(both(led, "put:f1:2")).toEqual(["Stands here", ""]);
+});

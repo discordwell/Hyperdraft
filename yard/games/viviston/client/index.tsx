@@ -23,6 +23,7 @@ import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, P
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND } from "./sound/index.ts";
+import { sound } from "./sound/mouth.ts";
 import { skins } from "./theme.ts";
 import { listen } from "./steps/open.ts";
 import { Title } from "./title.tsx";
@@ -49,7 +50,7 @@ function dress(): void {
   document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + MOVE_CSS }));
   listen();
   softly();
-  answers();
+  answers(sound);
   setTimeout(() => { fetchAhead(); spare(readAhead()); }, 1500);
 }
 const styled = (page: View<Shape>): View<Shape> => {
