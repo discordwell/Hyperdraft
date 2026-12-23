@@ -10,7 +10,7 @@ never right, and eight changes. `yard/games/only-skating/players/acts.ts` counts
 **Where the numbers are from.** 40 whole runs on Hard by the test player `careful` (seeds from 2000, 23 December 2026, before
 the first change below): 32 won. It looks a few turns ahead and never tires; it is no person. *Alone* is what a thing is
 worth by itself, in health a fight against an average thing of its sort, from 5,000 fights with random things added
-(`players/pairs.ts`). Eight lost runs are few: a difference between won and lost is a lead, not a proof.
+(`players/pairs.ts`). Lost runs are few: a difference between won and lost is a lead, not a proof.
 
 ## The count
 
@@ -40,9 +40,9 @@ two of five. From Act 1 to Act 3 what she has at work in a turn grows by a quart
 
 **What saves her their turns is felling them first.** In every act one landing is worth one room. Of a hundred moves shown in
 Act 3, 79 are never made because the foe is down, 2 are held, 16 are made and 4 cost her health. Whoever steps in next sits
-that turn out, so a room cleared each turn is a fight in which nobody moves. Late in a long fight it is the same: after the
-third turn of Act 3's bosses and hard fights 68 of 100 are felled first, her Block stops 13 more whole (she stands behind 45
-on average, a hit there is 29), and 28 of 37 such fights cost her nothing from then on.
+that turn out (1.9 of them a fight in Act 3), so a room cleared each turn is a fight in which nobody moves. Late in a long
+fight it is the same: after the third turn of Act 3's bosses and hard fights 68 of 100 are felled first, her Block stops 13
+more whole (she stands behind 45 on average, a hit there is 29), and 28 of 37 such fights cost her nothing from then on.
 
 **A boss that falls by turn 2 falls to cards drawn and to size, not to more cards played.** Bosses and hard fights won by turn 2:
 
@@ -56,15 +56,18 @@ on average, a hit there is 29), and 28 of 37 such fights cost her nothing from t
 The gift More is in 23 of Act 1's 65 quick ones and 1 of its 24 others. **So for Hard, rooms do what health does not**: a foe with
 more health is asked for one bigger landing, a second room for a second turn.
 
-**Won or lost: cards seen, then size; not energy.** In Act 3 a run that went on to win draws 8.4 cards a turn, one that lost 4.4
-(the winner's is the higher 91 times in 100); a landing deals 542 against 284 (78 in 100); the share played for nothing is the
-same. In Act 1 the acts at work are the same in both, and size is what differs (66 in 100).
+**Won or lost: size, then cards seen; not energy, and not the count of acts.** The 40 runs and 23 more with cards, parts
+and gifts taken at random (`blind`, the same play; 13 won): 45 won, 18 lost. How often the winner's number is the higher, in
+Act 1 and in Act 3: what a landing deals 70 and 76 times in 100, cards drawn 67 and 78, all at work in a turn 52 and 63, the
+share played for nothing 54 and 38. Hard is also softer than it is meant to be: `content/level.ts` asks for 45 to 60 of 100
+from `careful` and well under 35 from cards at random, and here, thinking longer, they win 32 of 40 and 13 of 23.
 
 **The three strongest by acts, and what keeps up**
 
 1. *Two more cards a turn* (Thin Soles, More): 2.0 acts a turn, all run; 46% of all cards drawn. Of the runs that began Act 3
-   with either, 22 of 22 won; of the others 10 of 14. Switch Up (2.6 a turn, one card in the deck) and the Sticker (2 energy a
-   turn for 25 coin a fight) keep up. Frenzy does not: it is an energy a turn, and energy is what is left over.
+   with either, 22 of 22 won, and of the others 10 of 14; in decks taken at random 5 of 9 and 8 of 10, so they are as good as
+   the deck they draw. Switch Up (2.6 a turn, one card in the deck) and the Sticker (2 energy a turn for 25 coin a fight)
+   keep up. Frenzy does not: it is an energy a turn, and energy is what is left over.
 2. *Twin Tail with cards that cost nothing*: 1.9 a turn. 33 of 168 cards cost nothing as dealt and 82 once fixed, so it doubles
    half of what she plays in a deck not built for it. The Stamp (1.4) and Finders Keepers (1.1, and growing) keep up, both from
    the undercity; Déjà Vu gives 0.6.
@@ -74,7 +77,7 @@ same. In Act 1 the acts at work are the same in both, and size is what differs (
 **Always right**
 
 - *Land.* She rides on 12, 7 and 6 turns of a hundred in Acts 1, 2 and 3, and the same player forbidden to ride at all
-  (`careful~lands`) won 12 of 17 of the same runs, for 13. The question the game asks every turn has one answer.
+  (`careful~lands`) won 19 of 24 of the same runs, for 20. The question the game asks every turn has one answer.
 - *Two more cards*, nearly wherever they are offered (Thin Soles 19 of 23, More 15 of 21).
 - *Déjà Vu* (17 of 17; alone +12, the best card), *Come At Me* (11 of 11, +8), *Long Rail* (10 of 10, +8).
 - *Take a card*: 661 of 719 rewards. Little in a run asks for fewer.
