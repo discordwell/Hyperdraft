@@ -84,6 +84,8 @@ export type Running = {
   readonly heat: number;
   /** The uid the fight goes by, so a new fight is told from the same one drawn again. */
   readonly fight: number;
+  /** The fight's turn: when it comes to an earlier one, the train rolls back to it. Absent on any other page. */
+  readonly turn?: number;
   /** The carriages on fire, the cows aboard and those in the cab (rail/parts.ts `Aboard`), in JSON, since the shell hands on words and numbers alone; absent for none. */
   readonly aboard?: string;
   /** Daisy's Block as the replay has it now: the plates on the engine's side (rail/plates.ts); absent for none. */
@@ -101,7 +103,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   if (input === null || o === null || o.fight === null || m.view?.inner.encounter == null) return null;
   const l = (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
   const marked = markedOf(l, o.fight.aimed);
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o) };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);

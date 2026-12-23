@@ -8,6 +8,7 @@ import type { CardFace } from "../src/game.ts";
 import type { DropTarget } from "../src/ui/drag.ts";
 import { DragStore, SLOP, dropUnder, refit } from "../src/ui/drag.ts";
 import { DragLayer, ghostTop } from "../src/ui/DragLayer.tsx";
+import { sendHome, undoneMs } from "../src/ui/hand/undone.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 const T: readonly DropTarget[] = [
@@ -66,6 +67,45 @@ describe("a drop", () => {
     expect(tag).not.toMatch(/opacity:0/);
     // From the middle of where it was let go (500, 440) to the middle of its place (150, 770), at half the size.
     expect(tag).toContain("--home-x:-350px;--home-y:330px;--home-size:0.5");
+  });
+
+  // Regression (as asked, 2026-12-23): UNDO had a card back in the hand in one frame, and nothing was heard.
+  it("a card an undo gives back goes home from where it lay, as large as it lay, and one that comes to no hand does not", async () => {
+    const at = (uid: string, zone: string, x: number, y: number, w: number, h: number) => ({
+      dataset: { cardUid: uid },
+      offsetWidth: w,
+      offsetHeight: h,
+      getAttribute: () => zone,
+      closest: () => null,
+      getBoundingClientRect: () => ({ left: x, top: y, right: x + w, bottom: y + h }),
+    });
+    class Drawn {}
+    const card = (...a: Parameters<typeof at>) => Object.assign(new Drawn(), at(...a));
+    let page = [card("5", "block:0", 100, 400, 60, 80), card("6", "block:1", 180, 400, 60, 80)];
+    vi.stubGlobal("Element", Drawn);
+    vi.stubGlobal("document", {
+      querySelector: () => null,
+      querySelectorAll: (what: string) => page.filter((c) => (what.includes(":not(") ? c.getAttribute() !== "hand" : what === `[data-card-uid="${c.dataset.cardUid}"]`)),
+    });
+    const d = new DragStore();
+    const drawn = () => void (page = [page[0]!, card("6", "hand", 500, 700, 120, 160)]);
+    sendHome(drawn, 20, d);
+    expect(d.getBack()).toMatchObject({ uid: 6, from: "hand", refused: false, ms: 20, begins: 0.5, home: { x: 500, y: 700, w: 120, h: 160 } });
+    // Its middle where the middle of the laid card was.
+    expect([d.getBack()!.x + 60, d.getBack()!.y + 80]).toEqual([210, 440]);
+    await new Promise((r) => setTimeout(r, 60));
+    expect(d.getBack()).toBeNull();
+    sendHome(() => {}, 20, d);
+    expect(d.getBack()).toBeNull();
+  });
+
+  it("goes home only in a game that asks for it, at the player's speed, and with motion off is heard alone", () => {
+    const on = { motion: "full", speed: "normal" } as const;
+    expect(undoneMs(undefined, on)).toBeNull();
+    expect(undoneMs(false, on)).toBeNull();
+    expect(undoneMs({ undone: 170 }, on)).toBe(170);
+    expect(undoneMs({ undone: 170 }, { ...on, speed: "instant" })).toBe(0);
+    expect(undoneMs({ undone: 170 }, { ...on, motion: "reduced" })).toBe(0);
   });
 
   // Regression (the X5 check, 2026-12-08): the drag layer took one size for every card, so a bench card two slots wide

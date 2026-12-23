@@ -3,7 +3,7 @@ import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
 import { enterKey } from './enter_key.ts';
 import { lidNow, type Lid } from './lid.ts';
-import { ruthAt } from './room-acts.ts';
+import { ruthAt, unfoldsAt } from './room-acts.ts';
 import { mouthOf } from './saying.ts';
 import { ROOM_OPENS, UNFOLDS } from '../room-door.ts';
 import type { Stance } from './foe-acts.ts';
@@ -81,14 +81,20 @@ const opens = (stands: Parameters<Build>[0]['stands'], shut: Stance, ms: number)
   };
 };
 
-const part: Build = ({ body, joint, move, turn, stands }) => {
+const part: Build = ({ body, joint, move, turn, stands, mood }) => {
   turn(.11);
-  // It unfolds out of the corner behind its place as the light of its room falls (../room-light.tsx), and only there.
-  const unfolds = opens(stands, 'folded', UNFOLDS);
+  // Not there at all while it is folded, then as far out as its move has it (room-acts.ts `unfolds`), and still so till it stands.
+  let out = 0;
+  const unfolds = (t: number) => {
+    if (mood.comes !== null) out = Math.min(1, mood.comes / UNFOLDS);
+    return unfoldsAt(mood.comes !== null || stands('folded', t) === 1 ? out : 1);
+  };
+  const rifts: Piece[] = [];
   const skin = porcelain();
   const echo = joint(body, 0, 0, -11);
   for (let i = 0; i < 5; i++) {
     const rift = joint(body, 0, 0, -5);
+    rifts.push(rift);
     rift.rotation.z = i * fifth + PI;
     shard(rift, violet, 0, [[-32,11],[0,37],[12,26],[16,32],[15,23],[32,11],[0,0]]);
     shard(rift, lilac, .2, [[-30,10],[0,35],[4,28],[8,28],[30,10],[0,0]]);
@@ -130,10 +136,12 @@ const part: Build = ({ body, joint, move, turn, stands }) => {
       return span(phalanx, pts[k]!, pts[k+1]!);
     });
     move((time, attack, hit) => {
-      finger.visible = hit < .32;
+      const there = unfolds(time).finger(i);
+      finger.visible = hit < .32 && there > 0;
+      finger.scale.setScalar(.2 + .8 * there);
       const beat = time * 2.4 - fifth * i, lift = Math.max(0, cos(beat)) ** 8;
       // The reach move sweeps from the spot. Close by contact even on the tallest rig's short lunge.
-      const grasp = Math.max(Math.min(1, attack / .57), 1 - unfolds(time));
+      const grasp = Math.max(Math.min(1, attack / .57), 1 - there);
       const curl = grasp ** 2.25, step = lift * (1 - grasp), reach = sin(grasp * PI);
       const open = 1 - curl;
       finger.rotation.z = -fifth * i + .15 * sin(i * 4) + .06 * sin(beat) + .24 * curl;
@@ -146,20 +154,20 @@ const part: Build = ({ body, joint, move, turn, stands }) => {
     });
   }
   move((t,a,h) => {
-    body.visible = h < .48;
+    const { core, echo: behind } = unfolds(t);
+    body.visible = h < .48 && core > 0;
     mouth.visible = h < .32;
+    for (const rift of rifts) rift.scale.setScalar(Math.max(.01, core));
+    echo.scale.setScalar(Math.max(.01, behind));
     gaze.position.x = -1.7 + 1.3 * Math.tanh(sin(t * 1.8) * 5) - .8 * a;
     gaze.scale.x = 1 + .17 * sin(4*t) + .6 * a;
     echo.rotation.z = .15 * sin(t) - .1;
     ghost.opacity = .16 + .035 * sin(2*t) + .09*a;
-    const out = unfolds(t), size = .16 + .84 * out;
-    body.scale.set(1.08 * size, size, size);
-    body.position.set(88 * (1 - out), 26 * (1 - out), 0);
-    body.rotation.z += 1.9 * (1 - out);
+    body.scale.x = 1.08;
     body.rotation.y -= a * .16;
     body.rotation.z += .05 * sin(t * 1.4) + .25 * a;
     mouth.rotation.z = .12 * sin(t);
-    mouth.scale.setScalar(1.09 + .09 * sin(a * PI) - .15 * a);
+    mouth.scale.setScalar(Math.max(.01, core) * (1.09 + .09 * sin(a * PI) - .15 * a));
   });
 };
 

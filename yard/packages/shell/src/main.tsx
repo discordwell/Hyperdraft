@@ -28,14 +28,18 @@ import { RunLogBox, browserTransport } from "./session/runlog.ts";
 import { browserStore, readSettings } from "./session/save.ts";
 import { BrowserClock } from "./stage/clock.ts";
 import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
+import { levelOf } from "./stage/level.ts";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
-import { drags } from "./ui/drag.ts";
+import { designPoint, drags } from "./ui/drag.ts";
 import { movesOf, watchHand } from "./ui/hand/moves.ts";
+import { sendHome, undoneMs } from "./ui/hand/undone.ts";
 import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
-import { focusQuietly } from "./ui/Tip.tsx";
+import { watchPressed } from "./ui/pressed.ts";
+import { OVER_FINGER, refusals, watchRefused } from "./ui/refused.ts";
+import { focusQuietly, tips } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
 import { wiki } from "./wiki/store.ts";
@@ -140,6 +144,11 @@ const store: Store<GameShape> = new Store<GameShape>({
   // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
   uncounted: hooks,
   letGo: drags.letGo,
+  undone: (draw) => {
+    const ms = clock.frozen() ? null : undoneMs(game.handMoves, store.getSnapshot().shell.settings);
+    if (ms === null) draw();
+    else sendHome(() => flushSync(draw), ms);
+  },
   ...(newest === null ? {} : { newest: newest.begin }),
 });
 const named = buildRead.then((there) => {
@@ -226,6 +235,16 @@ watchHand(root, {
 });
 watchNumbers(root, {
   counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt })),
+});
+watchPressed(() => store.atWork());
+watchRefused({
+  moves: () => !clock.frozen() && levelOf(store.getSnapshot().shell.settings.motion) !== "off",
+  // A finger's tap that has opened the thing's own words has said it there.
+  say: (why, at, finger) =>
+    void setTimeout(() => {
+      const p = designPoint(at.x, at.y);
+      if (!finger || tips.get()?.pinned !== true) refusals.say(why, { x: p.x, y: p.y - (finger ? OVER_FINGER : 0) });
+    }, 0),
 });
 // A run the page before this one left it to begin is this build's, and its record says so.
 const next = () => nextRun(tab, game.ns, Date.now());

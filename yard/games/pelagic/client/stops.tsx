@@ -22,6 +22,7 @@ import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
@@ -354,7 +355,7 @@ export function MoveOn(props: { readonly k: ActionKey; readonly word: string; re
 // ---- cards offered ----------------------------------------------------------------------------------------------------------
 
 /** A card offered on a page: its face, the key that takes it (null: it cannot be taken now), and anything under it. */
-export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly tip: { readonly title: string; readonly line: string } | null; readonly under?: ReactNode; /** It has been taken, and its place stands empty. */ readonly gone?: boolean; /** She has not the catch for it. */ readonly short?: boolean };
+export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly tip: { readonly title: string; readonly line: string } | null; readonly under?: ReactNode; /** It has been taken, and its place stands empty. */ readonly gone?: boolean; /** She has not the catch for it. */ readonly short?: boolean; /** And how much is missing, as it is said where it is pressed. */ readonly lacks?: string | null };
 
 /**
  * Cards offered, each the button that takes it, in rows that wrap: drawn as the hand draws them, with its wiki page on
@@ -388,7 +389,7 @@ function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly
   // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
   const tips = useForm() !== "phone";
   return (
-    <span className="col" data-offered="" {...(c.short === true ? { "data-short": "" } : {})} {...props.out} style={{ alignItems: "center", gap: 4, ...props.out?.style }}>
+    <span className="col" data-offered="" {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...props.out} style={{ alignItems: "center", gap: 4, ...props.out?.style }}>
       <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
         <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} />

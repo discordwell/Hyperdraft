@@ -24,6 +24,13 @@ export function surface(r: Raster, light: Lighting = 0) {
   const variants = surfaces.get(r) ?? new Map<Lighting, HTMLCanvasElement>();
   const existing = variants.get(light);
   if (existing) return existing;
+  const canvas = picture(r, light);
+  variants.set(light, canvas);
+  surfaces.set(r, variants);
+  return canvas;
+}
+/** The same painted anew and not kept; `foot`: over so many rows at its foot it thins out to nothing. */
+export function picture(r: Raster, light: Lighting = 0, foot = 0) {
   const canvas = document.createElement("canvas");
   canvas.width = r.w;
   canvas.height = r.h;
@@ -37,11 +44,10 @@ export function surface(r: Raster, light: Lighting = 0) {
     image.data[4*i] = color >>> 16;
     image.data[4*i+1] = (color >>> 8) & 255;
     image.data[4*i+2] = color & 255;
-    image.data[4*i+3] = 255;
+    const up = r.h-1-Math.floor(i/r.w);
+    image.data[4*i+3] = up >= foot ? 255 : Math.round(255*up/foot);
   });
   ctx.putImageData(image, 0, 0);
-  variants.set(light, canvas);
-  surfaces.set(r, variants);
   return canvas;
 }
 

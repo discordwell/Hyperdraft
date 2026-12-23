@@ -30,7 +30,7 @@ import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import type { Lesson, Step } from "./lesson.ts";
+import type { Lesson, Miss, Step } from "./lesson.ts";
 import type { Riding } from "./rail/parts.ts";
 import { game } from "../content/index.ts";
 import { drawnAs } from "../content/keys.ts";
@@ -374,7 +374,7 @@ export type Model = {
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
   /** The lesson of this run: absent on a page that is no run of the player's, and once a run was finished on this device unless he asked for it again. */
-  readonly lesson?: Lesson & { readonly step: Step | null };
+  readonly lesson?: Omit<Lesson, "missed"> & { readonly step: Step | null; /** What the turn just ended was ended without: AGAIN brings it back. Absent: nothing, or it cannot come back. */ readonly missed?: Miss };
   readonly shell: ShellState;
 };
 
