@@ -21,7 +21,7 @@ import type { CourseOp, TodayOp } from "../../mechanics/types.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { courseText } from "../../mechanics/course/words.ts";
-import { temperTiers } from "../../mechanics/course/standing.ts";
+import { temperStep, temperTiers } from "../../mechanics/course/standing.ts";
 import { rise } from "../../mechanics/course/ops/counts.ts";
 import { magnitudeAt, sizeAt } from "../../mechanics/course/tiers.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
@@ -1352,7 +1352,9 @@ describe("a card's line of glyphs, op by op", () => {
     expect(opLine(op(drive, "hitStanding"), 1, t)).toContain(`${stoneM}×1/2/4`);
     const f = op(fold, "foldMend");
     expect(opLine(f, 1, t)).toContain(`+${[1, 3, 6].map((k) => k * magnitudeAt(t, 1)).join("/")}`);
-    expect(opLine(op(temper, "edgeTier"), 1, t)).toContain(`+${[1, 2, 3].map((k) => temperTiers(t, k, false)).join("/")}`);
+    // 2026-12-23: Temper's first Work gives a tier and each later one its step for each edge; laid, its face says this Work's.
+    expect(opLine(op(temper, "edgeTier"), 1, t)).toContain(`+1, then +${temperStep(t, 1)}`);
+    expect(opLine(op(temper, "edgeTier"), 1, t, temperTiers(t, 2, false, 1))).toContain(`+${1 + 2 * t.temperPer}`);
     for (const d of [fold, temper]) for (const o of d.ops) expect(opLine(o, 1, t), o.op).not.toContain("×");
   });
 

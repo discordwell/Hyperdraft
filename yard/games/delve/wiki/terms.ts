@@ -629,7 +629,7 @@ export const terms: GameTerms = {
       short: "A card that stands and fires at every Work with no further act, with no top. It makes noise as it works.",
       page: [
         `The spikes are ${listed(SPIKES)}.`,
-        "A spike either adds to its own number each time it fires, or reads a count; never both, and neither has a top.",
+        "A spike either adds to its own number each time it fires, or reads a count; neither has a top.",
         "It rings each time it fires, but a Temper with no edge to lift is silent after the Work it was laid in. Its noise goes on to the act's count.",
       ],
       rules: ["course.spike", "noise.heard"],
@@ -640,7 +640,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["edges?"],
       short: "A tool that hits: any card whose words start with Edge. The cards that lift edges lift every such card.",
-      page: ["A card whose words start with Edge is an edge: a tool that hits.", "Temper, the Anvil and some other cards lift or repeat the edges to their right, and say so.", "Temper counts the edges to its right, one laid on the seam's face to dig among them.", "Draw the Edge makes the next card an edge for that Work alone, whatever it is."],
+      page: ["A card whose words start with Edge is an edge: a tool that hits.", "Temper, the Anvil and some other cards lift or repeat the edges to their right, and say so.", "Temper counts the edges to its right, one laid on the seam's face to dig among them, and lifts them more each Work it stands.", "Draw the Edge makes the next card an edge for that Work alone, whatever it is."],
       rules: ["course.temper-row", "course.count"],
     }),
     row({

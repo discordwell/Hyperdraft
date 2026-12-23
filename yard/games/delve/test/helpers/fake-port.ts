@@ -8,11 +8,11 @@ import { COURSE_TUNING as SHIPPED } from "../../mechanics/course/tuning.ts";
  * The course's tuning the unit tests run on: the shipped tuning with Temper counting only the edges raised past the
  * starter's metal (`temperBar` "raised", once called "worked") and Temper's step of 1 rising (`temperPer`,
  * `temperShape`: 1, 3, 6), the arm the unit tests' numbers were written on: their bluesilver edges count and their stone
- * edges do not, and the lift's arithmetic is the same under every bar. A4 r2 (LN456) ships the bar and the steps the
+ * edges do not, and the lift's arithmetic is the same under every bar. 2026-12-23: and at every Work alike (`temperGrows`). A4 r2 (LN456) ships the bar and the steps the
  * smith's measure chose (mechanics/course/tuning.ts); they are held by test/pool/edge.test.ts, the examples
  * (examples/spikes.ts) and the tests that play the pack (`game`).
  */
-export const COURSE_TUNING: CourseTuning = { ...SHIPPED, temperBar: "raised", temperPer: 1, temperShape: "rising" };
+export const COURSE_TUNING: CourseTuning = { ...SHIPPED, temperBar: "raised", temperPer: 1, temperShape: "rising", temperGrows: false };
 import { KINDS, kindId, type KindKey } from "../../mechanics/course/kinds.ts";
 import type { About, CourseCardData, CourseEvent, CourseState, CourseTuning, FoeRef, HandCard, InHand, LaidCard, Place, PoolPort, RowView, StatusUnit, StatusWord, Tier, WorkPort, WorkRules } from "../../mechanics/types.ts";
 import { placeIndex } from "../../mechanics/types.ts";

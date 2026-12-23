@@ -1250,7 +1250,7 @@ describe("the course's words: a card's text from its course data, and the course
     // cards they are, and stands on its block. A4 r2 (LN449, LN456): the edges it counts in the bar's own words (the
     // fixture's bar "raised"), never "worked".
     expect(course.cardText!(fixture, fixture.content.cards[kindId("temper")]!, 1)).toBe(
-      "Stays. Edges to its right gain a tier with one edge of bluesilver or better there, 3 with two. Noise 1 when laid or lifting. The forge can't raise it.",
+      "Stays. Edges to its right gain a tier with one edge of bluesilver or better there, 3 with two. Noise 1 laid or lifting. The forge can't raise it.",
     );
     expect(courseText(KINDS.prop.course, 1, t)).toBe("Once a fight. After this Work: +1 block, +1 card each turn. Guard 5.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Once a fight. Every night thing loses its next move and takes 10.");
@@ -1300,7 +1300,7 @@ describe("the course's words: a card's text from its course data, and the course
       // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.
       // 2026-12-22: ore shaken loose is no dig, and is still heard.
       muffle: "The next card gains a tier. Digs to the right make no noise.",
-      temper: "Stays. Edges to its right gain a tier with one edge of bluesilver or better there, 3 with two. Noise 1 when laid or lifting. The forge can't raise it.",
+      temper: "Stays. Edges to its right gain a tier with one edge of bluesilver or better there, 3 with two. Noise 1 laid or lifting. The forge can't raise it.",
       fold: "Wall 10, +5 each fire. Lies flat. Cards beside walls give 5, 15 with two others: left mends, right hits. Noise 1.",
       // A3 r2 (the true-text C3, C5): the ore hits are one hit a dig, and the loose ore says its noise.
       lode: "Hit every foe for 3, +3 each fire. Shake 1 ore loose. Each dig hits every foe for 3 an ore. The forge can't raise it.",
@@ -1412,10 +1412,11 @@ describe("the course's words: a card's text from its course data, and the course
     for (const id of ["course.spike", "course.count", "course.fold-strike", "course.temper-row", "course.first-hand", "course.forge"]) expect([id, text(id).length > 0]).toEqual([id, true]);
     expect(text("course.temper-row")).toMatch(/Temper stands on its block for the fight/);
     // A4 r2 (LN449, LN456): its steps are the shipped tuning's, by the edges there, and no word "worked".
-    const step = (k: number) => temperTiers(COURSE_TUNING, k, false);
-    const one = step(1) === 1 ? "a tier" : `${step(1)} tiers`;
-    const by = COURSE_TUNING.temperShape === "flat" ? `${one} higher for each edge there` : "higher by the edges there";
-    expect(text("course.temper-row")).toContain(`every edge to its right fires ${by}: ${one} with one edge, ${step(2)} with two, ${step(3)} with three.`);
+    // 2026-12-23 (`temperGrows`): a tier in its first Work, and the step once more in each after.
+    const at = (stood: number) => [1, 2, 3].map((k) => temperTiers(COURSE_TUNING, k, false, stood));
+    const [two, three] = [at(1), at(2)];
+    expect(text("course.temper-row")).toContain("In the Work it is laid it lifts every edge to its right a tier.");
+    expect(text("course.temper-row")).toContain(`Each Work it has stood adds ${COURSE_TUNING.temperPer} tiers for each edge there: in its second Work ${two[0]} tiers with one edge, ${two[1]} with two, ${two[2]} with three; in its third ${three[0]}, ${three[1]} and ${three[2]}.`);
     for (const r of course.rules) expect([r.id, /\bworked\b/i.test(r.text)]).toEqual([r.id, false]);
     expect(text("course.temper-row")).toMatch(/their lifts add up/);
     expect(text("course.temper-row")).not.toMatch(/one step fewer|lifts nothing/);

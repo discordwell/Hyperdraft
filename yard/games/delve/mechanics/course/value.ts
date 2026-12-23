@@ -703,7 +703,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
       let room = 0;
       for (const tp of tempers) {
         const right = temperRoom(tp, c, nextAlone(tp));
-        const lift = temperTiers(t, Math.min(right, inHand), false, tp.stood);
+        const lift = temperTiers(t, Math.min(right, inHand), false, tp.stood ?? 0);
         tiers = t.temperCopies === "add" ? tiers + lift : Math.max(tiers, lift);
         room = Math.max(room, right);
       }

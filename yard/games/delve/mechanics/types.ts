@@ -1275,10 +1275,10 @@ export type CourseTuning = {
   /** Temper's steps for k edges counted (A4 r2, LN456): "rising" k(k+1)/2, "flat" k (standing.ts `temperTiers`). */
   readonly temperShape: "rising" | "flat";
   /**
-   * What each Work a Temper has stood adds to its lift, while an edge is to its right (2026-12-23): "none"; "more" a tier;
-   * "times" its lift once more; "after" as "times", with nothing in the Work it is laid.
+   * 2026-12-23: Temper gives one tier in the Work it is laid, and its lift (`temperPer`, `temperShape`) once more for each
+   * Work it has stood. False: that lift at every Work alike (the rule before).
    */
-  readonly temperStood: "none" | "more" | "times" | "after" | "grows";
+  readonly temperGrows: boolean;
   /** Temper rings in each Work it raises an edge, beside the ring as it is set (as decided); false: only as set (arm quiet). */
   readonly temperRings: boolean;
   /**

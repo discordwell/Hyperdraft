@@ -16,7 +16,7 @@ import { FED_WORDS, countWords, isLight, timesWord } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { REACHED } from "./ops/family.ts";
 import { UNBATTERED } from "./ops/walls.ts";
-import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
+import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
 import { amountAt, digAt, idleAt, sizeAt } from "./tiers.ts";
@@ -172,16 +172,20 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // (client/index.tsx), and says its tiers for the edges to its right (standing.ts `temperTiers`). looker-rules R4:
       // the count has no top, so the words go on past three. That a second Temper's lift adds and that an edge dug on the
       // face counts are rule course.temper-row's. A4 r2 (2026-12-18; LN449, LN456): it counts the edges, not a mark.
-      const later = (k: number) => temperTiers(t, k, false);
+      // 2026-12-23 (`temperGrows`): a tier in its first Work, and its step once more in each after.
+      const later = (k: number) => temperStep(t, k);
+      const first = t.temperGrows ? "a tier, then " : "";
+      const more = (k: number) => (t.temperGrows ? `${later(k)} more` : tiers(later(k)));
+      const on = t.temperGrows ? " each Work" : "";
       // Pass It Down (deals.ts `passedDown`): the next card alone, by the edges it counts as.
-      if (op.at === "next") return `if the next card is an edge, it gains ${tiers(later(1))} per edge it counts as`;
+      if (op.at === "next") return `if the next card is an edge, it gains ${first}${more(1)} per edge it counts as${on}`;
       const counted = t.temperBar === "every" ? "edge" : t.temperBar === "place" ? "edge as hard as the seam" : `edge of ${TIER_NAMES[say.starter + 1] ?? "a metal past the starter's"} or better`;
       const where = say.beside ? ["you lay", "laid"] : ["to its right", "there"];
       // A4 r2 (2026-12-18; LN456): flat steps add the same for each edge, so the card says that one number.
       const line =
         t.temperShape === "flat"
-          ? `edges ${where[0]} gain ${tiers(later(1))} per ${counted} ${where[1]}`
-          : `edges ${where[0]} gain ${tiers(later(1))} with one ${counted} ${where[1]}, ${later(2)} with two`;
+          ? `edges ${where[0]} gain ${first}${more(1)} per ${counted}${t.temperGrows ? on : ` ${where[1]}`}`
+          : `edges ${where[0]} gain ${first}${more(1)}${on} with one ${counted} ${where[1]}, ${later(2)} with two`;
       // A1 r1 verifier finding 11: what it does in the Work it is laid in decides where it goes in the row, so an arm
       // that waits says so, short (rule course.temper-row); as decided it waits for nothing and says nothing more.
       const set = t.temperSet === "waits" ? "It lifts nothing in the Work you lay it" : t.temperSet === "fewer" ? "In the Work you lay it, it lifts one step less" : null;
@@ -311,7 +315,7 @@ function ringText(data: CourseCardData, t: CourseTuning, noise: NoiseWords): str
   if (data.spike.ring === "ore") return t.lodeHeard ? null : `Its loose ore makes ${ring} noise`;
   // T5 r9 looker-first-timer F5 (b): "and at each Work it lifts a card" read as a second effect; it is when it rings.
   // A3 r1 (LN159): "noise" is a keyword whose tooltip says what noise does, so the face says how much and when.
-  if (data.ops.some((o) => o.op === "edgeTier")) return t.temperRings ? `Noise ${ring} when laid or lifting` : `Noise ${ring} when laid`;
+  if (data.ops.some((o) => o.op === "edgeTier")) return t.temperRings ? `Noise ${ring} laid or lifting` : `Noise ${ring} when laid`;
   // T5 r9 looker-rules R7: a spike rings each time it fires, so a Swing Through before it rings it twice. A3 r1 (the
   // true-text judge's T1, LN159): "Noise N." is the keyword's form, and its tooltip says it is made at each fire.
   return `Noise ${ring}`;
