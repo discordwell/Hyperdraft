@@ -1,7 +1,9 @@
 /** The clock of a blow, one for both games of Magic: drawn back, there and held for a moment, and only then what comes of it. */
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePlay } from '../kit';
 import type { Beat } from '../types';
+import type { Table } from '../useTable';
+import type { Combat } from './shape';
 import type { Hit } from './strikes';
 
 /** The blow that ends the match: it is drawn back further, held longer, and shakes everything. */
@@ -23,13 +25,24 @@ export function clockOf(beatMs: number, beat: Beat | null): Clock {
   return { wind: all * 0.2, lands, felt, over: felt + Math.min(320, all * 0.46) };
 }
 
+/** Whether what a fight will come to is told: from the first moment where the person chooses in it, and then until its end. Where the
+ * blocks are not theirs to make and nobody asks them, who falls is seen when the blow meets them, and not before. */
+export function useForetold(fight: Combat | null): boolean {
+  const { yours, lookingBack, page } = usePlay().table, told = useRef(false);
+  if (fight?.stage !== 'blocked') return !(told.current = false);
+  return (told.current ||= yours || lookingBack || (fight.by === 'foe' && !page?.watch));
+}
+/** When in this beat a blow meets one who falls by it, in ms; null for everybody else. */
+export const metIn = ({ beat, beatMs }: Pick<Table, 'beat' | 'beatMs'>, id: string): number | null => (
+  beat?.kind === 'blow' && (beat.falls as string[] | undefined)?.includes(id) ? clockOf(beatMs, beat).lands : null);
+
 const NONE: readonly Hit[] = [];
 const Flying = createContext<readonly Hit[]>(NONE);
 const NOBODY: ReadonlySet<string> = new Set();
 const Fallen = createContext<ReadonlySet<string>>(NOBODY);
 
-/** Holds what a blow takes until the blow is felt. */
-export function InAir({ children }: { children: ReactNode }) {
+/** The last blow that was felt, whom all of them so far have struck, and who has died of it where the beats say so; asked once for a table (`InAir` hands it on). */
+export function useFelt(): { felt: Beat | null; struck: ReadonlySet<string>; fallen: ReadonlySet<string> } {
   const { beat, beats, beatMs } = usePlay().table, [felt, feel] = useState<Beat | null>(null);
   const blow = beat?.kind === 'blow' ? beat : null;
   useEffect(() => {
@@ -38,10 +51,15 @@ export function InAir({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blow]);
-  const fallen = useMemo(() => {
-    const ids = beats.flatMap((b) => (b.kind === 'blow' && !(b === blow && felt !== b) ? (b.falls as string[] | undefined) ?? [] : []));
-    return ids.length ? new Set(ids) : NOBODY;
+  return useMemo(() => {
+    const were = beats.filter((b) => b.kind === 'blow' && !(b === blow && felt !== b)), all = (ids: string[]) => (ids.length ? new Set(ids) : NOBODY);
+    return { felt, struck: all(were.flatMap((b) => (b.blows as Hit[]).map(([, to]) => to))), fallen: all(were.flatMap((b) => (b.falls as string[] | undefined) ?? [])) };
   }, [beats, blow, felt]);
+}
+
+/** Holds what a blow takes until the blow is felt. */
+export function InAir({ children }: { children: ReactNode }) {
+  const { beat } = usePlay().table, blow = beat?.kind === 'blow' ? beat : null, { felt, fallen } = useFelt();
   return <Flying.Provider value={blow && felt !== blow ? (blow.blows as Hit[]) : NONE}><Fallen.Provider value={fallen}>{children}</Fallen.Provider></Flying.Provider>;
 }
 

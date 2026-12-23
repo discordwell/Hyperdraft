@@ -14,7 +14,7 @@ import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { still } from '../kit/motion';
 import { Blows } from './Blows';
-import { InAir, clockOf, useFallen, useFlying } from './clock';
+import { InAir, clockOf, metIn, useFallen, useFlying, useForetold } from './clock';
 import { Face } from './face';
 import { fit } from './fit';
 import { covers, keeps } from './kept';
@@ -80,8 +80,8 @@ function useCovered(art: string | null) {
 
 /** A creature: its painting, its name, its words, and power and toughness as they are now. */
 function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; ghost?: boolean; doom?: boolean; maybe?: boolean; mark?: ReactNode; same?: boolean }) {
-  const { card: find, board, preview } = usePlay<MagicBoard>();
-  const down = useFallen().has(id), card = find(id), chosen = useChosen(id), falls = !down && (doom || (!ghost && preview?.fate(id)?.kind === 'dies'));
+  const { card: find, board, preview, table } = usePlay<MagicBoard>();
+  const down = useFallen().has(id), card = find(id), chosen = useChosen(id), falls = !down && (doom || (!ghost && preview?.fate(id)?.kind === 'dies')), met = down || falls ? null : metIn(table, id);
   const hurt = ((preview?.board as MagicBoard | undefined)?.cards[id]?.damage ?? 0) - (card?.damage ?? 0);
   const worn = board.you.others.concat(board.foe.others).filter((o) => board.cards[o]?.on === id);
   const [p, t] = card?.base ?? [], art = card ? drawn(card.art) : null, body = useCovered(art);
@@ -106,7 +106,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
         {!!card?.damage && <span className="mx-damage" title="Damage this turn"><Stat of={`${id}.damage`} good="down" floats={false} /></span>}
         {hurt > 0 && !falls && <span className="mx-damage mx-hurt">−{hurt}</span>}
       </span>
-      {falls && <Rip />}
+      {falls ? <Rip /> : met !== null && <Rip after={met} />}
       {maybe && <span className="mx-skull" title="It may fall"><Question /></span>}
       {chosen && <Chosen />}
       {mark}
@@ -619,12 +619,15 @@ function fallen(fight: Combat | null, beats: readonly Beat[], flying: readonly H
   return { ...fight, result: fight.result && { ...fight.result, comes: undefined }, lanes: fight.lanes.map((l) => ({ ...l, maybe: undefined, ...(spent.has(l.attacker) ? { through: 0, most: 0 } : {}) })) };
 }
 
+/** Who falls is not foreseen where nobody is asked (`useForetold`). */
+const untold = (told: boolean, fight: Combat | null): Combat | null => (told || !fight ? fight : { ...fight, lanes: fight.lanes.map((l) => ({ ...l, dies: false, kills: [], maybe: undefined })) });
+
 function Table({ board, table }: BoardProps<MagicBoard>) {
   const { name: dress, Ground, Tells } = useContext(Worn);
   const { preview, hold, card } = usePlay<MagicBoard>(), soon = useSoon() as unknown as Play;
   const page = table.page!;
-  const now = fightOf(board);
-  const fight = fallen(weighed(now, (preview?.board as MagicBoard | undefined)?.combat ?? null), table.beats, useFlying());
+  const now = fightOf(board), told = useForetold(now);
+  const fight = untold(told, fallen(weighed(now, (preview?.board as MagicBoard | undefined)?.combat ?? null), table.beats, useFlying()));
   const seen = usePlay<MagicBoard>(), rows = { you: rowOf(seen, 'you', now, fight), foe: rowOf(seen, 'foe', now, fight) }, aside = now && asideOf(seen, rows, now, fight!);
   const attacking = hold?.source && !hold.picked.length && has(board.cards[hold.source], 'Creature') ? hold.source : null;
   const leaving = useLeaving(), hidden = Math.max(0, board.foe.hand_size - board.foe.hand.length), unseen = leaving !== null && !board.foe.hand.includes(leaving);
