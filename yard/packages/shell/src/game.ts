@@ -1713,6 +1713,8 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * that takes no press now, or a card let go where it cannot go. What an action then does is heard by its cues.
    */
   touch?(what: Touch, on: Touched): SoundAsk | null;
+  /** A blow of the game's own, heard as a volume is let go in the settings. Absent: what `beat` names for one of 8. */
+  readonly blow?: SoundAsk;
   /**
    * The far sounds, which nobody asks for (an owl, a drip): one each `every` ms, from the one to the other, off the page's
    * kind, where the run stands and what the page shows of it; null for none there. It waits while a replay plays or anything else is heard, and there
