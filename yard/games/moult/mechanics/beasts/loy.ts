@@ -85,7 +85,7 @@ export const LOY: Table<LoyRule> = {
   // n: the shell he fell out of has still to come down; in: it is the King's, and he runs after that; done: the rest of the
   // blow that broke it is lost; flat: it broke while he was at it, so this is no turn of his in the open.
   runs: {
-    words: { name: "In the open", says: () => "Health Loy loses now is missing from the next shell, down to a quarter of it. Loy does not hit you, unless your cast lies there: then that is the next shell, and the boathook comes with it." },
+    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell, down to a quarter of it. Loy does not hit you, unless your cast lies there: then that is the next shell, and the boathook comes with it." },
     live: true,
     begins: comes,
     // A cast is the nearest, so near that the boathook comes the same turn: a small one left there each turn kept Loy from

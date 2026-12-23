@@ -25,6 +25,6 @@ export const blowCards: CardDef[] = [
   card("stool", "Straight Off the Stool", "common", 1, (up) => [hit(scale(own("before"), 13, -3), up ? scale(own("opens"), 1) : 1)], ["Deal =0 damage, 3 less for each card you have played this turn%0.", "Deal =0 damage, 3 less for each card you have played this turn%0. If it is the first, it lands twice."]),
   card("rap", "Rap Along the Seam", "common", 0, (up) => [hit(up ? scale(own("rapped"), 3) : 3), comesBack, does("dearer")], ["Deal #0 damage. This comes back to your hand and costs 1 more this turn.", "Deal #0 damage. This comes back to your hand. This turn it deals twice as much and costs 1 more."]),
   card("over", "Get It Over With", "rare", (up) => (up ? 0 : 1), () => [hit(8), does("over")], "Deal #0 damage. Every foe makes its move now, and has none when your turn ends."),
-  lasts("mend", "That Won't Mend", "rare", 1, () => [], (up) => [rule("unhealed"), ...(up ? [rule("worse")] : [])], ["Cracked no longer wears off a foe.", "Cracked no longer wears off a foe, and each one past the first adds a quarter to hits on it."]),
+  lasts("mend", "That Won't Mend", "rare", 1, () => [], (up) => [rule("unhealed"), ...(up ? [rule("worse")] : [])], ["Cracked stays on a foe.", "Cracked stays on a foe, and each one past the first adds a quarter to hits on it."]),
   card("slab", "Clear the Slab", "rare", 2, (up) => [does("slab", up ? 2 : 1)], ["Play every other card in your hand for nothing.", "Play every other card in your hand twice, for nothing."], some({ count: "inHand" }, "You have no other card.", 2)),
 ];
