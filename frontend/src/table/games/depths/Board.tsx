@@ -525,6 +525,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, finds, 
   const seen = mine ? preview?.change(`${id}.seen`)?.to : undefined; // what the move in the hand would make of it
   const sure = then ?? card.left ?? 0; // only what is worse than that is worth a word
   const perhaps = dearer(may, sure);
+  const becomes = preview && PLACES.test(preview.move.kind) ? preview.change(`${id}.power`)?.to : undefined; // at another depth, or beside another boat, it is as strong as that
   return (
     <Thing
       id={id} className="dp-boat" data-own-way="" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
@@ -542,7 +543,12 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, finds, 
             {perhaps && <><To /><Plate is="hull" maybe>{perhaps.left === 0 ? <Skull /> : perhaps.left ?? '?'}</Plate></>}
           </span>
         )}
-        {numbers && card.kind === 'boat' && <Plate is="power" foe={!mine} tube={card.loaded === false ? 'spent' : mine && canFire(card) ? 'fires' : card.waits ? 'waits' : undefined}>{may?.back ?? card.power ?? 0}</Plate>}
+        {numbers && card.kind === 'boat' && (
+          <span className="dp-power" role="img" aria-label={`Power ${card.power ?? 0}${typeof becomes === 'number' ? `, would be ${becomes}` : ''}`}>
+            <Plate is="power" foe={!mine} tube={card.loaded === false ? 'spent' : mine && canFire(card) ? 'fires' : card.waits ? 'waits' : undefined}>{may?.back ?? card.power ?? 0}</Plate>
+            {typeof becomes === 'number' && <><To /><Plate is="power" foe={!mine} then={becomes < (card.power ?? 0) ? 'less' : 'more'}>{becomes}</Plate></>}
+          </span>
+        )}
         {mine && (!lit || seen !== undefined) && <Eye shut={!(seen ?? card.seen)} then={seen !== undefined} />}
         {finds && <Eye then />}
         {dark && (spot ? <Eye then /> : <Look card={card} off={!look} />)}{/* to be found by what is held, and then it costs nothing */}
@@ -550,6 +556,9 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, finds, 
     </Thing>
   );
 }
+
+/** Moves that bring a boat to another depth, or another boat beside it: its power may hang on both. */
+const PLACES = /^(launch|dive|rise|play)$/;
 
 /** What it costs to see what lies there. */
 function Look({ card, off }: { card: Card; off: boolean }) {
@@ -564,7 +573,7 @@ function Look({ card, off }: { card: Card; off: boolean }) {
 /** The boat a card would be. */
 function Ghost({ held, m, stage }: { held: Held; m: Metrics; stage: React.RefObject<Stage> }) {
   const { hull, card, id, long } = held;
-  const then = usePlay<DepthsBoard>().preview?.board.cards[id];
+  const there = card.there?.[held.depth!]; // its power hangs on the depth, and the depths are compared here
   const w = long;
   const h = clamp(((long * hull.h) / hull.w) * 0.62, m.phone ? 34 : 52, m.pitch * 0.94);
   return (
@@ -574,8 +583,8 @@ function Ghost({ held, m, stage }: { held: Held; m: Metrics; stage: React.RefObj
     }}>
       <Thing id={id} ghost className="dp-boat dp-ghost" style={{ width: w, height: h }}>
         <span className="dp-tags">
-          <Plate is="hull">{card.hull ?? 0}</Plate>
-          {card.kind === 'boat' && <Plate is="power" tube={then?.loaded === false ? 'spent' : card.waits ? 'waits' : undefined}>{card.power ?? 0}</Plate>}
+          <Plate is="hull" max={card.hull}>{there?.left ?? card.hull ?? 0}</Plate>
+          {card.kind === 'boat' && <Plate is="power" tube={there?.loaded === false ? 'spent' : card.waits ? 'waits' : undefined}>{there?.power ?? card.power ?? 0}</Plate>}
         </span>
       </Thing>
     </Rider>
