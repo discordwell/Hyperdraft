@@ -8,7 +8,7 @@ export const HELD_CSS = `
 .hf-hold-seen > * { scale: var(--more, 1); } .hf-hold-hand > img:not([style]) { visibility: hidden; } .hf-hold-hand > img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; } .hf-hold-hand[data-off] { filter: brightness(calc(1 - .4 * var(--dims, 1))) saturate(calc(1 - .3 * var(--dims, 1))); } .hf-hold-hand[data-quiet] { filter: brightness(calc(1 - .2 * var(--dims, 1))) saturate(calc(1 - .15 * var(--dims, 1))); } .hf-hold-hand { transition: filter .2s; }
 .hf-hold { position: absolute; inset: calc(-1 * var(--bar)) 0 0 0; }
 .hf-hold .hf-wreck { display: contents; }
-.hf-hold .hf-thing-at { position: absolute; touch-action: none; }
+.hf-hold .hf-thing-at { position: absolute; touch-action: none; } /* Its words and its hands come together (asked for so, 2026-12-23). */ .hf-hold[data-coming] { opacity: 0; }
 .hf-hold .hf-choice { display: block; }
 .hf .hf-hold .hf-part { display: block; position: relative; width: 100%; height: 100%; padding: 0; text-align: center; color: var(--on); background: none; box-shadow: none; cursor: grab; }
 .hf .hf-hold .hf-part:focus-visible { outline: none; } /* what is pressed is in her hand, and its words stay where they are */ .hf .hf-hold :is(.hf-part, .hf-one):is(:active, [data-down]) { translate: none; scale: none; transform: none; filter: none; } .hf-part:focus-visible .hf-hold-told > b { text-decoration: underline; text-underline-offset: 4px; }

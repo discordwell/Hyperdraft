@@ -3,14 +3,14 @@ import type { Sees } from "../client/ship.ts";
 import type { AtWork, Kind, Look, Now } from "../look/gaze.ts";
 import { Gaze, atWork } from "../look/gaze.ts";
 
-const KINDS: readonly Kind[] = ["side", "watch", "watch", "watch", "watch", "arm", "arm"], SIDE = 0, WATCH = [1, 2, 3, 4], ARM = [5, 6] as const;
-const EYES = [{ x: 960, y: 700, wide: 60 }, { x: 350, y: 650, wide: 30 }, { x: 550, y: 650, wide: 30 }, { x: 750, y: 650, wide: 30 }, { x: 950, y: 650, wide: 30 }, { x: 300, y: 500, wide: 25 }, { x: 600, y: 500, wide: 25 }];
+const KINDS: readonly Kind[] = ["side", "watch", "watch", "watch", "watch"], SIDE = 0, WATCH = [1, 2, 3, 4];
+const EYES = [{ x: 960, y: 700, wide: 60 }, { x: 350, y: 650, wide: 30 }, { x: 550, y: 650, wide: 30 }, { x: 750, y: 650, wide: 30 }, { x: 950, y: 650, wide: 30 }];
 /** Lets so many seconds go by, 50 pictures in each, and gives what is seen in every one of them. */
 const goes = (gaze: Gaze, from: number, secs: number, what: Partial<Now> = {}): Look[][] => Array.from({ length: secs * 50 }, (_, i) => gaze.step({ t: from + i / 50, eyes: EYES, sees: null, pointer: null, ...what }).map((q) => ({ ...q })));
 /** How much is seen of each eye in the last second, a blink left out: one takes half a second. */
 const awake = (seen: readonly Look[][], which: readonly number[] = [SIDE, ...WATCH]): number[] => which.map((i) => Math.max(...seen.slice(-50).map((s) => s[i]!.open)));
 const fight = (ships: Sees["ships"] = []): Partial<Now> => ({ sees: { near: null, ships, all: null } });
-const arm = (id: string, x: number, more: Partial<AtWork> = {}): AtWork => ({ id, root: { x, y: 480 }, palm: { x: x - 200, y: 200 }, on: null, limp: 0, tired: 0, ...more });
+const arm = (id: string, x: number, more: Partial<AtWork> = {}): AtWork => ({ id, palm: { x: x - 200, y: 200 }, ...more });
 const rib = { x: 700, y: 900 };
 afterEach(() => { atWork.arms = []; });
 
@@ -51,12 +51,13 @@ describe("her eyes", () => {
   it("blink one at a time", () => {
     const seen = goes(new Gaze(KINDS, false), 1, 120, fight()); expect(Math.max(...seen.map((s) => s.slice(0, 5).filter((q) => q.open < 0.2).length))).toBe(1);
   });
-  it("of an arm look at what it holds, and are dark when it is gone or spent", () => {
-    const gaze = new Gaze(KINDS, false), box = { x: 900, y: 700, r: 20 }; atWork.arms = [arm("a", 310), arm("b", 590, { on: box })]; const both = goes(gaze, 1, 3); expect(both.at(-1)![ARM[0]]!.x).toBeLessThan(-0.3); expect(both.at(-1)![ARM[1]]!.x).toBeGreaterThan(0.3); expect(Math.min(...awake(both, ARM))).toBeGreaterThan(0.5);
-    // The eye of one that is gone does not take up the arm beside it.
-    atWork.arms = [arm("b", 590, { on: box })]; const gone = goes(gaze, 4, 4); expect(gone.at(-1)![ARM[0]]!.open).toBeLessThan(0.02); expect(awake(gone, [ARM[1]])[0]).toBeGreaterThan(0.5);
-    // Nor does one that stands at an empty root, however few arms there are.
-    const other = new Gaze(KINDS, false); expect(goes(other, 1, 3).at(-1)![ARM[0]]!.open).toBeLessThan(0.02);
-    atWork.arms = [arm("b", 590, { limp: 1 })]; expect(goes(gaze, 8, 4).at(-1)![ARM[1]]!.open).toBeLessThan(0.02);
+  it("look at a hand that works where they are the nearest to it, and else at what they watch", () => {
+    const gaze = new Gaze(KINDS, false), ships = fight([{ id: "a", at: { x: 350, y: 100 } }, { id: "b", at: { x: 950, y: 100 } }]); atWork.arms = [arm("a", 400)]; goes(gaze, 1, 4, ships);
+    let seen: readonly Look[] = []; for (let i = 0; i < 100; i++) { atWork.arms = [arm("a", 400, { palm: { x: 500 + 4 * i, y: 800 } })]; seen = gaze.step({ t: 5 + i / 50, eyes: EYES, sees: ships.sees ?? null, pointer: null }).map((q) => ({ ...q })); }
+    expect(seen[4]!.y).toBeGreaterThan(0.1); expect(seen[4]!.light).toBeGreaterThan(seen[1]!.light); expect(seen[1]!.y).toBeLessThan(-0.2);
+    expect(goes(gaze, 7, 4, ships).at(-1)![4]!.y).toBeLessThan(-0.2);
+  });
+  it("stay open whatever becomes of her arms", () => {
+    const gaze = new Gaze(KINDS, false); atWork.arms = [arm("a", 310)]; goes(gaze, 1, 2, fight()); atWork.arms = []; expect(Math.min(...awake(goes(gaze, 3, 4, fight())))).toBeGreaterThan(0.5);
   });
 });

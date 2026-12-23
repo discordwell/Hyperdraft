@@ -15,8 +15,8 @@ export type Root = Spot & { readonly wide: number };
 export type Roots = { readonly above: readonly Root[]; readonly below: readonly Root[] };
 /** One of her eyes: the outline of a dark pane of hers, point after point round it, some equal way apart. All else is read from that (`eyes.ts`). */
 export type Pane = readonly (readonly [number, number])[];
-/** The great one at the side of her head, the small ones all over her that keep watch, and those at the roots of her arms, each of which is its arm's (asked for so, 2026-12-23). None: they are painted, or she has none. */
-export type Panes = { readonly side: readonly Pane[]; readonly watch: readonly Pane[]; readonly arm: readonly Pane[] };
+/** The great one at the side of her head, and the small ones all over her (asked for so, 2026-12-23). None: they are painted, or she has none. */
+export type Panes = { readonly side: readonly Pane[]; readonly watch: readonly Pane[] };
 /** A painted body in numbers, as `body/make.py` writes them. `across`: how many containers stand beside one another in a storey. `back`: the line of her back, over a bay that is open there from wall to wall. `columns`: by rib, 0 at her bow: its two storeys, the strip where a blow opens her, and how far down her belly is. */
 export type Painted = {
   /** a file of `art/` */ readonly picture: string; /** the same with no opening in her: what the leaves of her hatches are cut from. Left out, she has none */ readonly shut?: string; readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];

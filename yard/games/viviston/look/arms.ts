@@ -1,6 +1,6 @@
 // Her arms, as cranes with human hands: one painted arm drawn along a line that bends at the elbow, and a painted hand at the end of it. At rest they lie folded along her back.
 import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
-import { skin } from '../painted/page.ts';
+import { skin } from '../painted/skin.ts';
 import { clamp, herBack, picture } from './art.ts';
 import { gripIn, gripOf, type Held, HOLDS } from './grips.ts';
 import { type Here, limbsOn, type Shade, wayOf } from './limb.ts';
@@ -49,7 +49,10 @@ const POINT = [322, 64] as const;
 const roundly = (a: Spot, e: Spot, b: Spot): number => { const x1 = e.x - a.x, y1 = e.y - a.y, x2 = b.x - e.x, y2 = b.y - e.y, turn = Math.abs(Math.atan2(x1 * y2 - y1 * x2, x1 * x2 + y1 * y2)); return Math.min(12, Math.max(1, Math.tan(Math.max(0.05, turn) / 2) ** -1.6)); };
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** All that an arm of hers is painted with, asked for at once. */
+export const brings = (): Promise<unknown> => Promise.all(['arm', 'thumb', 'hold-thumb', ...Object.keys(HANDS)].map(picture));
 export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> {
+  await brings();
   const arm = await picture('arm'), hands: Record<Hand, HTMLImageElement | HTMLCanvasElement> = { 'hand-grip': await picture('hand-grip'), 'hand-hold': await picture('hand-hold'), 'hand-open': await picture('hand-open'), 'hand-fist': await picture('hand-fist'), 'hand-flat': await picture('hand-flat') };
   const /* on a hull her whole hand is seen, thumb and all; round a container the thumb goes behind it (asked for so, 2026-12-23) */ before: Readonly<Record<Hand, HTMLImageElement | undefined>> = { 'hand-grip': await picture('thumb') }, thumbs: Readonly<Record<Hand, HTMLImageElement | undefined>> = { 'hand-hold': await picture('hold-thumb') }, limbs = limbsOn(arm, { mid: ARM.mid, half: ARM.wrist }), back = behind.getContext('2d')!, fore = front.getContext('2d')!, was = new Map<string, { side: number; aim: number; t: number; slid: number; flip: number }>(), webs = new Map<string, Spot & { readonly turn: number }>(), heels = new Map<string, Spot>(); let w = 0, h = 0, d = 1, drawn = '', held = false;
   const grips: Record<Hand, Grip> = { ...HANDS };
