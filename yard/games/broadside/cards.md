@@ -15,7 +15,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Guard Flight | 1 | 0 seldom | 4 | 1 | Goes with her, or with the ship of hers it is sent to, and stops the first hit on that one each turn, a ram not. Fuel 4. (+) Two (until 23 December it took out one torpedo or flight a turn, as Fighters do) |
 | Corvette | 1 | 1 plain | 3 | 2 | 2 to a foe beside it. It stands in the way of shots. (+) What it stands beside can hit nobody else, but for a great ship |
 | Pusher | 1 | 1 plain | 4 | 1 | Pushes the foe beside it two spaces straight away from itself, a great one (size 8 up) one space, and the great ship of a captain, if it was sent to that, one space as well: off its line, or onto what lies beside it. What it is pushed, a small foe cannot go this turn. (+) Or pulls a small one along |
-| Boarding Pod | 1 | 1 plain | 4 | 1 | Two turns beside a ship of size 6 or less, and it is taken. It holds the bay of a great ship shut as long as it lies there, and after two turns that bay is shut for the fight. (+) Then it blows up: 4 to the nearest of theirs |
+| Boarding Pod | 1 | 1 plain | 4 | 1 | Two turns beside a ship of size 6 or less, and it is taken: 10 steel after a won fight. It holds the bay of a great ship shut as long as it lies there, and after two turns that bay is shut for the fight. (+) Then it blows up: 4 to the nearest of theirs |
 | Frigate | 2 | 1 seldom | 2 | 4 | 3 to a foe beside it, and that foe cannot move, but for a great ship. (+) Is whole again every turn it was not hit |
 | Repair Ship | 1 | 1 seldom | 3 | 2 | Ships within two of it are whole again when the turn ends, burn no fuel, and Bombers have their bombs back: beside it they hit every turn and never come home. (+) Within four |
 | Destroyer | 2 | 1 old | 3 | 3 | 2 to a foe beside it. Every second turn a torpedo straight ahead. (+) Every turn |
@@ -67,7 +67,7 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Repair Crew | A bay that was hit can be used the same turn, and a ship sent home goes out again that turn, whole and loaded, for no order (since 23 December: with the bay alone it was taken 0 of 5 times) | A foundry costs more | 1 |
 | Gun Deck | Every loaded gun of hers goes off by itself, every turn, at the first foe within three spaces, and stays loaded. Fire is for whoever is further off, and empties a gun as always | Nothing | 1 |
 | Side Plates | Both her sides have 1 more armor, in short fights as well | Nothing | 1 |
-| Mine Rack | At the end of every third turn a mine is left right behind her | Nothing | 1 |
+| Mine Rack | Every second turn, from the first on, a Mine lies in her hand beside the five cards; what is not laid is gone (until 23 December every third turn a mine was left right behind her: of 174 four went off) | Nothing | 1 |
 | Standing Patrol | Fighters are out when a fight begins, every flight has 1 more fuel | Nothing | 1 |
 | Standing Escort | A Frigate is out beside her when a fight begins (a Corvette until 23 December: taken 1 of 8 times) | Nothing | 1 |
 | Deck Guard | Every small foe right beside her takes 1 a turn, and nobody holds a bay of hers shut | Nothing | 1 |

@@ -64,3 +64,23 @@ The order of a turn on the glass (letter 39)
 - `ways`: who comes out of a bay, who is out of fuel and the rubble go side by side, a way for each, 0.1 s apart where something is heard and 0.05 s where it only sails. They begin 0.25 s before a great ship lies still.
 - Contacts of small ones are 0.15 s apart, 0.3 s around the blow that costs the most hull and around whatever breaks something. Contact is 0.32 s after a work begins, 0.40 s after a strike, 0.46 s after a clear.
 - The great ships are as slow as they were: they are what the game is called after.
+
+What is let go goes where it is seen to be let go (letter 41)
+- A point of a great ship is the point of its hull that is drawn there (`bodyUnder` gives the space under it), and beside it the height of its deck. `onHim`: first third bow, last third with the engines stern, between them the nearer side; an end that cannot be reached leaves its outer rows to the bay there, and all else says why.
+- Her nose is the tube's, as wide as it is drawn, and so is all that lies before her bow.
+- Who is no place for what is carried says why (`refuses` of the rules), and the lit space behind them does not take it, unless its middle is nearer.
+- A torpedo in hand leaves from where she lies then: that place is dashed. Whom it hits is ringed; one that hits nobody has a thin way that goes out, without a point.
+- A number at her hull is hull. What a thing in a bay takes for her is said by its name: "Gun lost".
+- Two of hers whose pictures touch: whoever is in front is taken first, the next grab at the same spot takes the other one (`behind`).
+
+## Letter 42, 23 December (two strangers: small ships that would not go)
+- A flight is drawn over the middle of its space: its craft fly on a level of their own, and askew that was a sixth of a space too high (scene.js, depth). Measured on a full board: 0.16 over it before, 0.05 under it now.
+- A ship of hers is taken up where its picture is, with a rim of 15 pixels (16 for a finger). The pointer takes the one it is on, every time; only a finger, which lies on both, takes the other one at a second tap.
+- Dragged, it is where the pointer is. Let go it goes on from there, or it flies back and the No stands where it was let go.
+- Let go ON a small thing it does its work to that thing (table.js, onThing): the space from which it stops a torpedo is asked of `stops`, and "no room" is said only where there is none.
+- While one of hers is in the hand ONE sign stands: what it does, there where it will go. Beside it only what would then burn on her.
+- A card keeps its place until the turn is over; what comes home takes the first empty lift, or stands at the right end.
+- On the board a sign stands by itself only for hull and for loss (signs.js): red −N on her, pale −N on his, there where it will go; a cross on what will be gone, a plate too. One for one place, never on a ship. On a great ship that is lost lies the cross, and the numbers stay: they say where to help. All of it is read of the events of the turn, so the red ones add up to what End turn costs.
+- A foe of a small fight that takes less than its size in a turn loses nothing: there stands "3 of 5", and no −3.
+- Everything else stands where one points: at a number (a box says what brings it, and why a ram costs what it costs), at her, at him, at a ship, at a torpedo (it can still turn, or goes straight on). A finger taps. The rows at the left open while End turn is pointed at; on the phone they stand in her box.
+- The way of a torpedo is thin and has no point where it hits nobody as things stand, in a bay and on its way. The turn in which it leaves is not one of its three (rules.mjs, runOf). In the turn she swings its arrow stands where the bay will be.

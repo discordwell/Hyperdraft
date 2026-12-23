@@ -64,7 +64,7 @@ function squeezed(e, t, w, d, light) {
 /** its parts burn out one after another, outward from where it struck */
 function goes(e, t, d, light, at) {
   const colors = PLATES[e.p.side] ?? PLATES.you; e.out.forEach((o, j) => { const u = t - after(j, e.step); if (u < 0) return; const m = at(o.x, o.y, o.z), g = Math.max(0, 1 - u / 0.38) * (still ? 0.5 : 1); light.glow(m, 44 * k, INK.fire, g); thrown(m, d, 0.25, 9, 24, u, e.seed + 11 * j + 5, colors) })
-  e.breaks?.x.forEach((x, j) => { for (let i = -2; i <= 2; i++) thrown(at(x, 20, i * 20), d, 0.15, 9, 40, t - e.breaks.at, e.seed + 31 * j + 7 * i + 20, colors) })
+  e.breaks?.x.forEach((x, j) => { for (let i = -2; i <= 2; i++) thrown(at(x, 20, i * 20), d, 0.15, 9, 40, t - e.breaks.at[j], e.seed + 31 * j + 7 * i + 20, colors) })
 }
 /** what came out of a bay, by what lay in it: how many pieces, how long, how thick and how wide each is */
 const PIECES = { gun: [7, 13, 9, 2.6], torpedo: [5, 9, 10, 3.6], mine: [5, 5, 14, 4.5], out: [6, 9, 5, 6.5], home: [6, 9, 5, 6.5] }, OF = { you: { gun: [INK.herToo, INK.hersToo, INK.herSide], ship: [INK.hers, INK.hersToo, INK.hersSide] }, them: { gun: [INK.himToo, INK.him, INK.himEdge], ship: [INK.foe, INK.foeToo, INK.himEdge] } }

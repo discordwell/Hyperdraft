@@ -63,9 +63,8 @@ const SCORES = {
     (at, p) => [torch(at, p), ...lowered(at + 5, -p)], (at, p) => [torch(at, p), torch(at + 4.6, -p), ...(r() < 0.5 ? lowered(at + 9.8, p) : [])], (at, p) => [arc(at, p), arc(at + 1.7 + r(), p), ...(r() < 0.6 ? lowered(at + 3.4, -p) : [torch(at + 3.6, -p)])],
   ].map((works, i) => () => { const high = lot([1, 1.25, 1.5, 1.6667, 1.125]), side = lot([-0.55, 0.55, 0.2, -0.3]); return [...ground([1, 1.5, 1.25], 0.24, 700), ...along(0.4, [[7, 9.5], [12, 15], [6, 8.5]][i], (at) => works(at, side())), ...along(3, [4, 9], (at) => arc(at, 0.9 * (r() < 0.5 ? -1 : 1), 0.6)), ...along(1, [7, 11], (at, j) => tone(at, 12, 2 * high(), 0.62, 1100, { p: j % 2 ? 0.5 : -0.5 }))] }),
 }
-/** The two that end: it comes to rest, or it runs down. Once, and then there is nothing */
+/** What is heard of her own end: it runs down, once, and then there is nothing. After his there is no music at all, only her (the lead, 2026-12-23: "after it there is quiet, not music") */
 const ENDS = {
-  won: [tone(0.15, 9, 1, 1, 700, { up: 1.7, down: 6 }), tone(0.35, 8.5, 1.5, 0.7, 900, { up: 1.6, down: 6, p: -0.5 }), tone(0.6, 8, 2, 0.55, 1100, { up: 1.4, down: 6, p: 0.5 }), { what: 'pump', at: 0.1, k: 0.8, high: 0.9 }],
   lost: [tone(0, 7, 1, 0.9, 480, { up: 0.5, down: 6, sinks: 0.5 }), tone(0.8, 6, 1.0667, 0.4, 420, { up: 0.8, down: 5, sinks: 0.42 })],
 }
 /** How loud each of them is beside the others, so that none is louder than the next one */

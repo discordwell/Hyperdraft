@@ -189,7 +189,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Magazine | 2 more on every torpedo, and each turns once toward the other great ship | finished torpedo deck, act 3, hull margin a match: −1.6; two lying ready and 2 more, without the turn, −9.3; all three −1.8 (23 December) |
 | Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |
 | Repair Crew | returns a bay, and gives the order that sends a ship out again | 0.3 for the bay alone |
-| Mine Rack | gives a mine every third turn | 0.3 |
+| Mine Rack | gives a Mine in the hand every second turn | 0.0 (120 pairs in four decks, 0.7 either way), and no more with one every turn; left behind her every second turn 0.0 to 0.2 |
 | Side Plates, Deck Guard | deny: small hits, a boarded bay | 0.3, -0.1 |
 | Bulkheads | denies: whatever a turn brings past 4 hull | 0 at 5 hull (88 pairs, 0.5 either way); at 3, 1.5 in a mixed deck and 2.5 with guns (the players hand, 23 December); 4 since |
 | Long Tanks | saves the way there and the way home: two spaces a turn | 0.2 with one space |

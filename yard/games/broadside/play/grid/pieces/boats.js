@@ -28,7 +28,7 @@ const S = 50, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) =>
 const all = new Set(); let light, bits, marks, space, size = 1, clock = 0, shots = [], left = [], halves = [], pricks = [], greats = [], look = V()
 
 /** On a phone a cell is less than half as wide, so there they are drawn larger still, as far as a cell goes */
-export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); bits = chips(600); marks = bars(160); space.scene.add(bits, marks, light); blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }); claw.begin(space, { phone, still: calm, prick, plate, thrown: (g, ...a) => left.push(pieces({ it: { long: 20, ours: g.side === 'you', light }, k: 1.5, seed: clock }, ...a)) }) }
+export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); bits = chips(600); marks = bars(160); const keeps = body('corvette', boatOf('corvette'), true); keeps.visible = false; space.scene.add(bits, marks, light, keeps) /* nobody sees that one: with the last ship of a kind its shaders would go, and be built anew in the middle of a turn */; blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }); claw.begin(space, { phone, still: calm, prick, plate, thrown: (g, ...a) => left.push(pieces({ it: { long: 20, ours: g.side === 'you', light }, k: 1.5, seed: clock }, ...a)) }) }
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
   const p = new T.Group(), own = hullOf(kind, side), it = boatOf(own, side); p.sway = new T.Group(); p.add(p.sway); p.hull = body(own, it, true); p.sway.add(p.hull)
   if (it.turns) { p.turret = body(it.turns.of, it); p.turret.position.set(...it.turns.at); p.sway.add(p.turret) }
@@ -107,6 +107,15 @@ const DO = {
       if (w) for (p.hull.lost ??= 0; p.hull.lost < Math.min(n, Math.ceil((t - T1) / 0.07)); p.hull.lost++) one(p, p.hull.lost, ux, uz)
       put(p, { x, z, hide: over && !w && !hollow, roll: w ? 0 : 0.14 * Math.sin(t * 40) * (1 - k), dark: hollow || w ? 0 : t > 0.05 && Math.sin(t * 74) > -0.2 ? 1 : 0 }); if (hollow && over) p.scale.set(p.k * (1 - 0.25 * k), p.k * (1 - 0.8 * k), p.k * (1 - 0.94 * quick(k))) } }
   },
+  /** It is hers now: its plates turn from where the pod sits, its engines catch, and it goes round her and away behind her */
+  home(p, { by = [p.at0.x + S, p.at0.z] } = {}) {
+    const a = { ...p.at0 }, [bx, bz] = local(p, ...by), on = [clamp(bx / p.k, -p.it.long / 2, p.it.long / 2), clamp(bz / p.k, -p.it.wide / 2, p.it.wide / 2)], most = p.it.long / 2 + Math.hypot(...on) + 3, T0 = 0.12, T1 = 0.62, T2 = 0.85, she = greats.find((g) => g.kind === 'her')
+    const [u, v] = she ? local(she, a.x, a.z) : [0, 0], s = Math.sign(v) || 1, way = [[u, v]], out = (x, z) => way.push([x, s * z]); if (she) { if (Math.abs(v) < 100 && u > -170) out(Math.min(u - 40, 210), 118); if (u > -60) out(-120, 112); out(Math.min(u - 60, -300), 78); out(Math.min(u - 260, -640), 40) } else out(-500, 0)
+    const path = new T.CatmullRomCurve3(way.map(([x, z]) => (she ? she.localToWorld(V(x, 0, z)) : V(a.x + x, 0, a.z + z)).setY(0)), false, 'centripetal'), long = path.getLength(), T3 = clamp(long / 240, 1.8, 3.4); sound('prize', p); p.lives = p.shown = 0
+    return { len: T2 + T3, end: { sunk: true }, f: (t) => {
+      hers(p, most * smooth(T0, T1, t) + (t > T1 ? 1e3 : 0), on); const q = clamp((t - T2) / T3), e = q * q * (1.6 - 0.6 * q), c = path.getPointAt(e), d = path.getTangentAt(Math.min(1, e + 0.02)), h = wrap(Math.atan2(d.z, d.x) - a.turn), k = t < 0.55 ? 0 : t < T2 ? (Math.sin(t * 57) > -0.2 ? 0.45 : 0.05) : 1
+      put(p, { x: c.x, z: c.z, turn: a.turn + h * smooth(0, 0.3, q), roll: -h * 0.3 * bump(q / 0.35), run: k, dark: t < 0.2 && Math.sin(t * 60) > 0 ? 1 : 0, grow: 1 - smooth(0.86, 1, q) }) } }
+  },
   /** A great ship goes over it. It sees that and tries to get away; the great ship notices nothing. At the bow it breaks in two, and a half goes down each side; a flank only rolls it away */
   under(p) {
     const a = { ...p.at0 }, { still } = p.it; let h = null
@@ -172,6 +181,16 @@ const GUN = {
   torpedoBoat: { n: 2, from: [10, 1, 5.2], high: 0, w: 2 }, gunboat: { n: 2, high: 0, w: 2.4 }, chaser: { n: 2, from: [6, 1.8, 0.7], high: 0, w: 1.4 }, monitor: { n: 1, from: [14.6, 1.4, 0], high: 0, w: 5 }, breaker: { n: 2, from: [13, 3, 2], high: 0, w: 2.4 }, flight: { n: 5, from: [3, 4, 4], high: 0, w: 1.1 }, carrier: { n: 2, from: [0, 4, 3], high: 0, w: 1.6 }, screen: { n: 2, from: [6, 3, 5], high: 0, w: 1.6 }, minelayer: { n: 1, from: [12, 1, 0], high: 0, w: 1.6 }, boarder: { n: 2, from: [12, 1, 2], high: 0, w: 1.6 },
   fighters: { n: 4, from: [4, 5, 5], high: 0, w: 1.3 }, leadFlight: { n: 4, from: [4, 5, 5], high: 0, w: 1.5 }, guardFlight: { n: 5, from: [0, 5, 8], high: 0, w: 1.3 }, drones: { n: 4, from: [6, 4, 3], high: 0, w: 1.2 }, bombers: { n: 3, from: [4, 4, 6], high: 0, w: 3.4 }, corvette: { n: 2, from: [6, 1.6, 6.6], high: 0, w: 1.8 }, frigate: { n: 4, from: [14.4, 3.1, 3.2], high: 0, w: 2.6 }, destroyer: { n: 2, from: [6, 1, 5.8], high: 0, w: 1.8 },
 }
+/** HERS. A ship of his that was taken is hers from then on: her pale paint, her light in its engines. r: how far the paint has come from [x, z] on it, all of it when nobody says; for whoever shows one again after the fight it is the same call (the lead, 2026-12-23, of a stranger: "My pod took a Gunship, I cheered, and it stayed red") */
+export function hers(p, r = 1e3, [x, z] = [0, 0]) {
+  p.hull.dress({ uHers: [x, z, r] }); if (p.turret) p.turret.dress({ uHers: [x - p.it.turns.at[0], z - p.it.turns.at[2], r] }); p.arms?.dress({ uHers: [x, z, r] })
+  if (r > 0 && p.side !== 'you') { p.side = 'you'; p.it = { ...p.it, light: boatOf('corvette').light, ours: true } } return p
+}
+const prizes = new Set()
+/** They took it: one sees it become hers, and it goes home by itself, past her and out behind her. It is no piece of the board any more. by: where the pod sits */
+export function prize(p, by) { prizes.add(p); leave(p); p.act = null; p.queue = Promise.resolve(); return play(p, 'home', { by }).then(() => { if (prizes.delete(p)) drop(p) }) }
+/** another board */
+export const clears = () => { for (const p of prizes) drop(p); prizes.clear() }
 /** a claw comes, goes and breaks in ways of its own (claw.js) */
 const HOOK = { launch: claw.launch, spent: claw.spent, taken: (p, o) => claw.taken(p, o, DO.taken), under: (p, o) => claw.taken(p, { from: [p.at0.x + S, p.at0.z], ...o }, DO.taken) }
 export function play(p, motion, o = {}) { const how = (p.claw && HOOK[motion]) || DO[motion]; if (!how) return Promise.resolve(); p.waits = p.slow = false; return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...how(p, o), t0: null, done } })) }
