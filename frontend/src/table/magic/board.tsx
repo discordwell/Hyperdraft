@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { Here, type Play } from '../here';
 import type { Beat, Move, Who } from '../types';
 import type { BoardProps } from '../module';
-import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, unpack, usePlay, type Preview } from '../kit';
+import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, unpack, useArrival, usePlay, type Preview } from '../kit';
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { Blows } from './Blows';
@@ -18,7 +18,7 @@ import { Face } from './face';
 import { fit } from './fit';
 import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
-import { ranks } from './ranks';
+import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Signs } from './signs';
 import type { Hit } from './strikes';
 import { athome, COLOURS, drawn, fightOf, has, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
@@ -165,9 +165,8 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
   const { board, preview, table } = usePlay<MagicBoard>();
   const { Life, Portrait } = useContext(Worn);
   const side = board[who];
-  const after = fight?.result?.[who];
-  const [least, most] = fight?.result?.between?.[who] ?? [after, after];
-  const showAfter = least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !preview?.change(`${who}.life`);
+  const [least, most] = fight?.result?.between?.[who] ?? [fight?.result?.[who], fight?.result?.[who]];
+  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !preview?.change(`${who}.life`) ? { least, most } : null, 0), after = will ?? went;
   const waits = board.ask?.kind === 'mulligan' ? board.active === who : who === 'you' && table.yours; // before the first turn, who begins
   return (
     <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name}>
@@ -175,10 +174,10 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
       <span className="mx-who">{name}</span>
       <span className="mx-life">
         <Life
-          who={who} now={<Stat of={`${who}.life`} label="Life" late={table.beat?.kind === 'blow' ? Math.round(clockOf(table.beatMs, table.beat).felt) : undefined} />}
-          after={showAfter && (
-            <em data-way={least < side.life ? 'bad' : 'good'} data-dead={most <= 0 ? '' : undefined} title={least < most ? 'It depends on what is still to be chosen' : undefined}>
-              {least <= 0 ? <Skull /> : least}{most > Math.max(0, least) && <><i>–</i>{most}</>}
+          who={who} now={<Stat of={`${who}.life`} label="Life" held late={table.beat?.kind === 'blow' ? Math.round(clockOf(table.beatMs, table.beat).felt) : undefined} />}
+          after={after && (
+            <em data-way={after.least < side.life ? 'bad' : 'good'} data-dead={after.most <= 0 ? '' : undefined} data-went={will ? undefined : ''} title={after.least < after.most ? 'It depends on what is still to be chosen' : undefined}>
+              {after.least <= 0 ? <Skull /> : after.least}{after.most > Math.max(0, after.least) && <><i>–</i>{after.most}</>}
             </em>
           )}
         />
@@ -217,7 +216,7 @@ function Front({ fight, now }: { fight: Combat; now: Combat | null }) {
   const names = fight.lanes.map((l) => board.cards[l.attacker]?.name);
   const alike = fight.lanes.map((l, i) => ({ l, at: names.indexOf(names[i]) })).sort((a, b) => a.at - b.at).map(({ l }) => l); // six Thopters stand together
   return (
-    <div className="mx-lanes" style={ranks(alike.map((l) => Math.max(1, l.blockers.length)))}>
+    <div className="mx-lanes">
       {alike.map((l) => <LaneOf key={l.attacker} lane={l} by={fight.by} now={now} />)}
     </div>
   );
@@ -469,9 +468,12 @@ function Buttons() {
 /** What makes two tokens one and the same to look at. */
 const alike = (c: Card | undefined): string | null => (c?.token ? [c.name, c.power, c.toughness, c.tapped, c.sick, c.damage, JSON.stringify(c.counters), c.keywords].join('|') : null);
 
-function Half({ who, fight, held }: { who: Who; fight: Combat | null; held: string | null }) {
-  const { zone, board } = usePlay<MagicBoard>();
-  const now = fightOf(board);
+/** Who stands in a side's row, in order: creatures (tokens that are alike in a bunch), then what else stands there, then who comes with the fight. */
+interface Bunch { cards: { id: string; ghost: boolean }[]; what: 'creature' | 'other' }
+interface InRow { bunches: Bunch[]; comes: NonNullable<NonNullable<Combat['result']>['comes']>; wide: number[] }
+const WIDE = { creature: (n: number) => 0.7 + 0.3 * n, other: () => 0.7 };
+
+function rowOf({ zone, board }: Play<MagicBoard>, who: Who, now: Combat | null, fight: Combat | null): InRow {
   const comes = fight?.result?.comes?.filter((c) => c.by === who) ?? [];
   const home = athome(zone(`${who}.creatures`), now, fight);
   const others = athome(zone(`${who}.others`), now, fight).filter((c) => !board.cards[c.id]?.on);
@@ -479,25 +481,44 @@ function Half({ who, fight, held }: { who: Who; fight: Combat | null; held: stri
   const kinds = home.map((c) => alike(board.cards[c.id]));
   const place = (id: string) => { const i = seen.get(id)!; return kinds[i] === null ? i : kinds.indexOf(kinds[i]); };
   home.sort((a, b) => place(a.id) - place(b.id) || seen.get(a.id)! - seen.get(b.id)!);
-  const bunches: (typeof home)[] = [];
+  const bunches: Bunch[] = [];
   for (const c of home) {
     const last = bunches[bunches.length - 1], kind = alike(board.cards[c.id]);
-    if (last && kind !== null && last.length < 6 && alike(board.cards[last[0].id]) === kind) last.push(c); else bunches.push([c]);
+    if (last && kind !== null && last.cards.length < 6 && alike(board.cards[last.cards[0].id]) === kind) last.cards.push(c); else bunches.push({ cards: [c], what: 'creature' });
   }
-  const row = (
+  bunches.push(...others.map((c): Bunch => ({ cards: [c], what: 'other' })));
+  return { bunches, comes, wide: [...bunches.map((b) => WIDE[b.what](b.cards.length)), ...comes.map(() => 0.7)] };
+}
+
+const APART = 0.08; // between two of them, in widths of one
+/** Where everybody at home stands while there is a fight, and how much room that leaves the lanes. */
+function asideOf(play: Play<MagicBoard>, rows: Record<Who, InRow>, now: Combat, fight: Combat): { spots: Record<Who, Spot[]>; style: CSSProperties } {
+  const { board } = play, by = fight.by, wide = fight.lanes.map((l) => Math.max(1, l.blockers.length));
+  const out = new Set(now.lanes.flatMap((l) => [l.attacker, ...l.blockers]));
+  const row = (who: Who): Row => {
+    const all = [...board[who].creatures, ...board[who].others], n = Math.max(1, all.length);
+    return { all: all.length, out: all.flatMap((id, i) => (out.has(id) ? [i] : [])), stays: rows[who].wide.map((w, i) => ({ wide: w + APART, at: rows[who].bunches[i] ? Math.max(0, all.indexOf(rows[who].bunches[i].cards[0].id)) : n })) };
+  };
+  const [attack, guard] = [row(by), row(other(by))], small = window.innerWidth < 700, lanes = wide.reduce((a, b) => a + b, 0);
+  const one = standAside(attack, guard, 1), aside = lanes + 0.74 * (one.left + one.right) > (small ? 2.3 : 7.4) ? standAside(attack, guard, 2) : one;
+  return { spots: { [by]: aside.attack, [other(by)]: aside.guard } as Record<Who, Spot[]>, style: { ...ranks(wide), '--west': aside.left, '--east': aside.right, '--lines': aside === one ? 1 : 2 } as CSSProperties };
+}
+
+function Half({ who, fight, held, row, spots }: { who: Who; fight: Combat | null; held: string | null; row: InRow; spots: Spot[] | null }) {
+  const stands = (i: number) => (spots ? { 'data-side': spots[i].side, style: { '--off': spots[i].off, '--line': spots[i].line } as CSSProperties } : {});
+  const cards = (
     <>
-      {bunches.map((bunch) => (
-        <span key={bunch[0].id} className="mx-bunch">
-          {bunch.map((c, i) => <Creature key={c.id} id={c.id} ghost={c.ghost} same={i > 0} mark={who === 'foe' ? couldOf(fight, held, c.id) : undefined} />)}
+      {row.bunches.map(({ cards: [first, ...more], what }, i) => (what === 'creature' ? (
+        <span key={first.id} className="mx-bunch" {...stands(i)}>
+          {[first, ...more].map((c, nth) => <Creature key={c.id} id={c.id} ghost={c.ghost} same={nth > 0} mark={who === 'foe' ? couldOf(fight, held, c.id) : undefined} />)}
         </span>
-      ))}
-      {others.map((c) => <Standing key={c.id} {...c} />)}
-      {comes.map((c) => <span key={c.name} className="mx-comes" title={`${c.name} comes with this fight`}><Painting art={drawn(c.art)} width={120} /><b>+{c.n > 1 && `${c.n} `}{c.name}</b></span>)}
+      ) : <span key={first.id} className="mx-bunch" {...stands(i)}><Standing {...first} /></span>))}
+      {row.comes.map((c, i) => <span key={c.name} className="mx-comes" title={`${c.name} comes with this fight`} {...stands(row.bunches.length + i)}><Painting art={drawn(c.art)} width={120} /><b>+{c.n > 1 && `${c.n} `}{c.name}</b></span>)}
     </>
   );
-  const style = ranks([...bunches.map((b) => 0.7 + 0.3 * b.length), ...others.map(() => 0.7), ...comes.map(() => 0.7)]);
-  return who === 'you' ? <Place name="home" className="mx-row" data-who={who} style={style}>{row}</Place>
-    : <div className="mx-row" data-who={who} style={style}>{row}</div>;
+  const style = ranks(row.wide);
+  return who === 'you' ? <Place name="home" className="mx-row" data-who={who} style={style}>{cards}</Place>
+    : <div className="mx-row" data-who={who} style={style}>{cards}</div>;
 }
 
 /** The board of a match, in `dress`. */
@@ -509,17 +530,17 @@ function Felt({ board, table }: BoardProps<MagicBoard>) {
   useEffect(() => {
     if (!flying.length) before.current = board;
   }, [flying, board]);
-  const held = useMemo(() => (now === board ? play : { ...play, board: now, card: (id: string) => now.cards[id] ?? play.card(id) }), [play, now, board]);
+  const held = useMemo(() => (table.beat?.kind !== 'blow' ? play : { ...play, board: now, lands: play.lands && 0, card: (id: string) => now.cards[id] ?? play.card(id) }), [play, now, table.beat]);
   return <Here.Provider value={held as unknown as Play}><Table board={now} table={table} /></Here.Provider>;
 }
 
-/** Once the blows fall nothing is foretold: who is struck down falls then, and a life goes down blow by blow. */
+/** Once the blows fall, whoever has struck has nothing more that gets through. What was foreseen stays until each blow is felt. */
 function fallen(fight: Combat | null, beats: readonly Beat[], flying: readonly Hit[]): Combat | null {
   const blows = beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : []));
   if (!fight || !blows.length) return fight;
   const landed = blows.filter((h) => !flying.some(([by, to]) => by === h[0] && to === h[1]));
-  const down = new Set(landed.map(([, to]) => to)), spent = new Set(landed.map(([by]) => by));
-  return { ...fight, result: null, lanes: fight.lanes.map((l) => ({ ...l, dies: l.dies && down.has(l.attacker), kills: l.kills.filter((id) => down.has(id)), maybe: undefined, ...(spent.has(l.attacker) ? { through: 0, most: 0 } : {}) })) };
+  const spent = new Set(landed.map(([by]) => by));
+  return { ...fight, result: fight.result && { ...fight.result, comes: undefined }, lanes: fight.lanes.map((l) => ({ ...l, maybe: undefined, ...(spent.has(l.attacker) ? { through: 0, most: 0 } : {}) })) };
 }
 
 function Table({ board, table }: BoardProps<MagicBoard>) {
@@ -528,6 +549,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
   const page = table.page!;
   const now = fightOf(board);
   const fight = fallen(weighed(now, (preview?.board as MagicBoard | undefined)?.combat ?? null), table.beats, useFlying());
+  const seen = usePlay<MagicBoard>(), rows = { you: rowOf(seen, 'you', now, fight), foe: rowOf(seen, 'foe', now, fight) }, aside = now && asideOf(seen, rows, now, fight!);
   const attacking = hold?.source && !hold.picked.length && has(board.cards[hold.source], 'Creature') ? hold.source : null;
   const known = board.foe.hand.length;
   /** A deck named by its colours says them from the start; another shows them as its lands come. */
@@ -543,7 +565,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [comes]);
   return (
-    <div className="mx" data-dress={dress} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-lost={table.over && !table.lookingBack && table.over.won !== null ? (table.over.won ? 'foe' : 'you') : undefined}>
+    <div className="mx" data-dress={dress} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} style={aside?.style} data-lost={table.over && !table.lookingBack && table.over.won !== null ? (table.over.won ? 'foe' : 'you') : undefined}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
 
       <div className="mx-far" data-window="down">
@@ -558,11 +580,11 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
       </div>
 
       <Here.Provider value={soon}>
-        <Half who="foe" fight={fight} held={attacking} />
+        <Half who="foe" fight={fight} held={attacking} row={rows.foe} spots={aside && aside.spots.foe} />
         <Place name="front" className="mx-front">
           {now && <Front fight={fight!} now={now} />}
         </Place>
-        <Half who="you" fight={fight} held={null} />
+        <Half who="you" fight={fight} held={null} row={rows.you} spots={aside && aside.spots.you} />
       </Here.Provider>
 
       <div className="mx-near" data-window="up">

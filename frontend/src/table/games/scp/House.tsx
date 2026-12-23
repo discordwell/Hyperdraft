@@ -158,7 +158,7 @@ function Office({ who }: { who: 'you' | 'foe' }) {
     <div className="scp-office" data-done={open ? undefined : ''}>
       <Painting art="scp/core/red-team-the-veil.png" width={270} focus="50% 50%" />
       {who === 'foe' && (
-        <span className="scp-office-cards">
+        <span className="scp-office-cards" data-their-hand="">
           {side.hand.map((id) => <Thing key={id} id={id} className="scp-office-card"><Painting art={board.cards[id]?.art} width={80} /></Thing>)}
           {Array.from({ length: Math.max(0, side.hand_size - side.hand.length) }, (_, i) => <span key={i} className="scp-office-card"><Back side="guards" /></span>)}
         </span>
@@ -261,7 +261,7 @@ function Theirs({ s }: { s: Site }) {
   return (
     <div className="scp-theirs scp-chalk" data-thieves="" style={s.phone ? spot(236, 484, { width: unit(58) }) : spot(30, 806, { width: unit(130) })}>
       <span className="scp-money" data-say={SAYS.money('Their')}><Sign is="coin" /><Stat of="foe.money" label="Their money" /></span>
-      <span className="scp-hidden-hand" data-say={SAYS.thievesCards}><Sign is="card" /><Stat of="foe.hand_size" label="Cards in their hand" /></span>
+      <span className="scp-hidden-hand" data-their-hand="" data-say={SAYS.thievesCards}><Sign is="card" /><Stat of="foe.hand_size" label="Cards in their hand" /></span>
       {foe.hand.length > 0 && <span className="scp-seen-hand">{foe.hand.map((id) => <Thing key={id} id={id}><Painting art={board.cards[id]?.art} width={60} /></Thing>)}</span>}
       <span className="scp-matches-left" data-say={SAYS.actions('Their', foe.actions)} aria-label={`Their actions: ${foe.actions}`}>{Array.from({ length: Math.max(foe.actions, foe.actions_each) }, (_, i) => <i key={i} data-on={i < foe.actions ? '' : undefined} />)}</span>
     </div>
