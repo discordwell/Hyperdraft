@@ -4,7 +4,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Vector3 } from "three";
+import { Quaternion, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
@@ -92,6 +92,46 @@ describe("the bodies out of files", () => {
       // She is half as high as he is.
       expect(ends.y, id).toBeGreaterThan(0.15);
       expect(ends.y, id).toBeLessThan(0.75);
+    }
+  });
+
+  it("has the Attendant's scraper over the floor and his coat down to his feet in all he does, with motion and without", async () => {
+    const { falls, goes, strikes } = BODIES.attendant, figure = await read("attendant"), told = { struck: null, walked: null }, by = (["club", "polish", "rope"] as const);
+    // Where the ends of what he carries and of his coat are: the lowest, and how far the hem is from his nearer foot.
+    const seen = (cast: ReturnType<typeof stand>): { readonly low: number; readonly hem: number } => {
+      settle(cast.root);
+      const at = (name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3());
+      const low = Math.min(...meshesOf(cast.root).filter(isWeapon).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, new Vector3()).y)));
+      const hems = ["skirt1", "skirt-1"].map((name) => {
+        const bone = cast.root.getObjectByName(name)!, tip = new Vector3(...(bone.userData as { tip: [number, number, number] }).tip);
+        // Its far end, on the bone's own line: as long as from the hip to the hem.
+        return bone.localToWorld(tip.applyQuaternion(rest.get(name)!));
+      });
+      return { low, hem: Math.max(...hems.map((h) => Math.min(...["shoe1", "shoe-1"].map((s) => h.distanceTo(at(s)))))) };
+    };
+    const stands = (): ReturnType<typeof stand> => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
+    const rest = new Map(["skirt1", "skirt-1"].map((name) => {
+      const bone = figure.scene.getObjectByName(name)!;
+      return [name, bone.getWorldQuaternion(new Quaternion()).invert()] as const;
+    }));
+    // The clock runs, or stands at 0 as it does with motion off.
+    for (const runs of [1, 0]) {
+      for (const using of by) {
+        const cast = stands();
+        for (let ms = 0; ms <= 600; ms += 20) {
+          const at = Math.min(1, ms / 300), went = 0.3 * Math.max(0, at * 2 - 1) ** 2;
+          cast.root.position.x = -went;
+          cast.animate(1 + (runs * ms) / 1000 - (1 - runs), 0, 0, null, { ...told, swing: { at, left: 1 - Math.max(0, (ms - 400) / 200), by: "blow", with: using, held: Math.min(1, Math.max(0, (ms - 300) / 100)), went, gone: 0, rises: 0.2 } });
+          const { low, hem } = seen(cast);
+          expect(low, `${using} ${ms} ${runs}`).toBeGreaterThan(-0.04);
+          expect(hem, `${using} ${ms} ${runs}`).toBeLessThan(0.17);
+        }
+      }
+      const cast = stands();
+      for (let ms = 0; ms <= 900; ms += 20) {
+        cast.animate(1 + (runs * ms) / 1000 - (1 - runs), 0, 0, null, { ...told, felled: { ms, left: 1 } });
+        expect(seen(cast).hem, `falls ${ms} ${runs}`).toBeLessThan(0.17);
+      }
     }
   });
 
