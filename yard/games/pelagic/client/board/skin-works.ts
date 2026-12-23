@@ -207,6 +207,56 @@ function column(g: G, s: Scene, w: Work, L: Look): void {
   froth(g, (at) => along(way, at), tail * 0.8, way.len * Math.max(u ** 1.2, 0.2), wide * 2, Math.round(18 + 22 * k), s.clock, 1 - smooth(0.3, 0.5, t), w.seed);
 }
 
+/** As many as are drawn each by itself: of more, these stand for all. */
+const JETS = 6;
+/** How long the last of them sets out after the first, of its way. */
+const BEHIND = 0.34;
+/**
+ * What is Vented: each food glows where it lies, bursts, and goes up burning in a jet of its own, close behind the one
+ * before it, and all of them into one place.
+ */
+function vented(g: G, s: Scene, w: Work): void {
+  const { g: heats, u, t } = passed(s, w);
+  const food = w.food.slice(0, JETS);
+  const n = food.length;
+  const fades = 1 - smooth(0.14, 0.34, t);
+  const wide = (20 + 50 * force(w.n ?? 3 * w.food.length)) / Math.sqrt(n);
+  const to = { x: w.into.x + w.into.dx * 14, y: w.into.y + w.into.dy * 14 };
+  for (const [i, p] of food.entries()) {
+    const lag = n > 1 ? (BEHIND * i) / (n - 1) : 0;
+    const v = clamp((u - lag) / (1 - BEHIND));
+    const high = Math.max(60, p.y - to.y);
+    const fan = i - (n - 1) / 2;
+    const way = swimway(p, { x: p.x + (to.x - p.x) * 0.1 + fan * 26, y: p.y - high * 0.5 - 40 }, { x: lerp(p.x, to.x, 0.6) + fan * 12, y: to.y + high * 0.1 + fan * 15 }, to);
+    const head = way.len * (w.landed !== null ? 1 : v ** 1.5);
+    const tail = way.len * Math.max(smooth(0.42, 1.25, v), smooth(0, 0.24, t));
+    current(g, way, tail, head, wide * 0.5, wide, HOT, s.clock + i, { alpha: fades, pace: 460, blunt: t > -1 });
+    froth(g, (at) => along(way, at), tail, head, wide * 1.6, Math.round(4 + 12 / n), s.clock, fades, w.seed + i * 0.3);
+    if (w.landed !== null) continue;
+    // The food itself, white hot, and swelling till it bursts.
+    const at = v > 0 ? along(way, head) : p;
+    const r = v > 0 ? 9 : 11 * (1 + 0.55 * smooth(0, 1, heats + lag) + 0.08 * Math.sin(s.clock * 60 + i));
+    g.save();
+    g.globalAlpha = 0.75;
+    const heat = g.createRadialGradient(at.x, at.y, r * 0.5, at.x, at.y, r * 3);
+    heat.addColorStop(0, HOT.head);
+    heat.addColorStop(1, "rgba(255,150,70,0)");
+    g.fillStyle = heat;
+    g.fillRect(at.x - r * 3, at.y - r * 3, r * 6, r * 6);
+    g.globalAlpha = 1;
+    g.fillStyle = lerpHot(v > 0 ? 1 : smooth(0, 0.8, heats));
+    g.strokeStyle = C.ink;
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.arc(at.x, at.y, r, 0, TAU);
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+}
+/** From food to food that burns. */
+const lerpHot = (k: number): string => `rgb(255 ${Math.round(lerp(244, 214, k))} ${Math.round(lerp(214, 132, k))})`;
+
 // ---- over and under the animals ------------------------------------------------------------------------------------------
 
 export function paintWorksUnder(g: G, s: Scene, act: Act): void {
@@ -221,6 +271,7 @@ export function paintWorksOver(g: G, s: Scene, act: Act): void {
   for (const w of s.works.all) {
     if (ARMS.includes(w.how)) arm(g, s, act, w, true);
     else if (w.how === "jet") stream(g, s, w, HOT);
+    else if (w.how === "vents") vented(g, s, w);
     else if (w.how === "ink") {
       stream(g, s, w, INKY);
       const { t } = passed(s, w);

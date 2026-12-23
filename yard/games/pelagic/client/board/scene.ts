@@ -176,8 +176,8 @@ export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise";
 export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
 export type StopNow = Moving & { open: number; fish: number; way: Way | null; rest: Way | null };
-/** A mote of what happens; an `ember` goes where it is sent. */
-export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend" | "ember"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string; readonly to?: Pt };
+/** A mote of what happens. */
+export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string };
 /** A number that flies: what a blow takes, or what is gained. `count`: a long chain's, which goes on adding up. */
 export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** Whom a blow took it of, and where it makes room for those after it. */ readonly of?: FigureId; to?: Pt; /** It beat the hunter. */ last?: true };
 
@@ -185,7 +185,9 @@ export type Drop = { x: number; y: number; s: string; readonly good: boolean; ag
 export type Tally = "grow" | "hit" | "hurt" | "food";
 /** Something thrown across the water; a cloud of the ink's going out; what it left on a foe. */
 export type Shot = { readonly from: Pt; readonly to: Pt; readonly at: number; readonly secs: number; readonly w: number; readonly hers: boolean };
-export type CloudNow = { readonly at: number; readonly colour: Colour; readonly seed: number };
+export type CloudNow = { readonly at: number; readonly colour: Colour; readonly seed: number; /** Where what Drift gives draws together, and the ghost it draws together into. */ readonly into: (Pt & { readonly who: FigureId | null }) | null };
+/** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
+export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
 /** Something of the hunter's own that comes and goes, by what it is on: a line from its tail to one of hers, the foam in a place its ring has closed. */
 export type Own = Moving & { open: number };
 /** One still to come that is only a light yet, where it is as it draws nearer: `k` how near, 0 to 1. */
@@ -274,7 +276,7 @@ export class Scene {
   private shut = 0;
   private ring6: ReturnType<typeof ringOf> = { shut: [], next: null };
   /** Ink pooled behind her before it goes out. */
-  pool: { readonly at: number; readonly till: number } | null = null;
+  pool: { readonly at: number; readonly till: number; /** The colours in it, of the cards that go into it. */ readonly cols: readonly Colour[] } | null = null;
   /** What a kin did not stop of her fish's strikes, running on: when it set out, by the fish. */
   private readonly sent = new Map<number, { readonly at: number; readonly secs: number }>();
   private roomed = 0;
@@ -314,6 +316,8 @@ export class Scene {
   enterFrom: Pt | null = null;
   /** A source sets out for its place over the cup, which is the page's to show (live.ts `lays`). */
   lays: (to: string, secs: number) => void = () => {};
+  /** The cards in her arms go into her ink (`uid:colours`, by +), which is the page's to show too (live.ts `wrings`). */
+  wrings: (cards: string, secs: number) => void = () => {};
 
   constructor(board: Board, m: Measure, spots: Spots) {
     this.board = board;
@@ -510,24 +514,27 @@ export class Scene {
       if (own !== null && a.count === null) a.count = { v: {}, n: own.wears, then: own.will };
     }
     const six = placesOfSix(this.spots, b.fish);
-    // The guests first: a card let go on a host is the guest's, and it swims from there.
+    // The guests first: a card let go on a host is the guest's, and it swims from there. Regression (the film of 2026-12-23): a
+    // ghost has no card, and stood in its place from the moment the card was given to Maren that it came out of 0.7 s later.
     for (const f of b.fish) for (const g of f.riders) {
       if (g.pale || this.actors.has(g.fig)) continue;
       const host = this.actors.get(f.fig) ?? berth(six.get(f.id), m);
-      const a = add(g.fig, g.art, "hers", fishSize(g), host, this.enterFrom ?? { x: 120, y: m.H + 90 });
+      const from = g.view.card === null ? null : this.enterFrom;
+      const a = add(g.fig, g.art, "hers", fishSize(g), host, from ?? { x: 120, y: m.H + 90 });
       if (fresh) a.grip = 1;
-      if (this.enterFrom === null) wait(a);
-      this.enterFrom = null;
+      if (from === null) wait(a);
+      else this.enterFrom = null;
     }
     b.fish.forEach((f) => {
       const spot = berth(six.get(f.id), m);
       const isNew = !this.actors.has(f.fig);
-      const a = add(f.fig, f.art, "hers", fishSize(f), spot, this.enterFrom ?? { x: 120, y: m.H + 90 });
+      const from = f.view.card === null ? null : this.enterFrom;
+      const a = add(f.fig, f.art, "hers", fishSize(f), spot, from ?? { x: 120, y: m.H + 90 });
       if (isNew) {
         a.fresh = f.fresh ? 1 : 0;
         // The card's own fish swims from where it was let go; whoever comes of it waits till it is told.
-        if (this.enterFrom === null) wait(a);
-        this.enterFrom = null;
+        if (from === null) wait(a);
+        else this.enterFrom = null;
       }
     });
     b.kin.forEach((k) => {
@@ -824,7 +831,7 @@ export class Scene {
       const { kind, from } = readComes(b.to);
       return this.come(b.who, { art: kind === "" ? "" : figureOf(b.move === "arrive" ? "foe" : "follower", kind), from }, b.move === "arrive", secs);
     }
-    if (b.move === "works" || b.move === "meets") return works(this, b, secs);
+    if (b.move === "works" || b.move === "vent" || b.move === "meets") return works(this, b, secs);
     const a = this.actor(b.who);
     if (a === undefined) return;
     const at = b.to === undefined ? undefined : this.actor(b.to);
@@ -930,24 +937,6 @@ export class Scene {
       case "fell":
         this.felled(a, goesOf(this.board.hunter?.foe.enemy as string), secs);
         return;
-      case "vent": {
-        // Food goes up from the seabed, hot, and into the hunter.
-        const H = this.board.hunter === null ? undefined : this.actor(this.board.hunter.fig);
-        const going = this.loose().slice(-Math.max(1, n));
-        const lag = Math.min(0.05, 0.16 / going.length);
-        // It heats where it lies, then all of it goes, one close behind another, and the last is there as the hunter is hurt.
-        const wait = secs * 0.3;
-        if (!this.calm) this.mood.quake = Math.max(this.mood.quake, 0.2 + 0.08 * Math.min(5, n));
-        for (const [i, p] of going.entries()) this.after(this.calm ? 0 : wait * (0.3 + (0.7 * i) / going.length), () => {
-          p.gone = true;
-          this.burst(p.x, p.y, WATER.hot, 7, 190);
-          if (H === undefined || this.calm) return;
-          const at = bodyOf(this, H, 0.3);
-          const life = secs - wait * (0.3 + (0.7 * i) / going.length) - lag * (going.length - 1 - i) * 0.4;
-          this.bits.push({ kind: "ember", x: p.x, y: p.y, vx: 0, vy: 0, r: 17, life: Math.max(0.1, life), age: 0, to: { x: at.x, y: at.y + 16 * ((i % 3) - 1) } });
-        });
-        return;
-      }
       case "lays":
         if (this.calm || secs <= 0) return;
         if (this.enterFrom !== null) {
@@ -955,11 +944,6 @@ export class Scene {
           this.fizz(this.enterFrom.x, this.enterFrom.y, 9);
         }
         return this.lays(b.to ?? "", secs);
-      case "vented": {
-        this.hit(a, n, m.food, secs);
-        this.scalds(a);
-        return;
-      }
       case "shed":
         // It is food as the body reaches the bed.
         this.owed += n;
@@ -1077,8 +1061,9 @@ export class Scene {
         this.after(secs + 0.12, () => (a.play = null));
         return;
       case "ink":
-        // It gathers behind her before it goes out.
-        this.pool = { at: this.clock, till: this.clock + secs + 0.3 };
+        // It gathers behind her before it goes out, as her arms draw in the cards it is made of (ink.tsx).
+        this.pool = { at: this.clock, till: this.clock + secs + 0.3, cols: [...new Set((b.to ?? "").split("+").flatMap((x) => (x.split(":")[1] ?? "").split(",").filter((c) => c !== "")))] as Colour[] };
+        if (!this.calm && secs > 0 && (b.to ?? "") !== "") this.wrings(b.to!, secs);
         a.play = { coil: 1 };
         this.after(secs + 0.3, () => (a.play = null));
         return;
@@ -1087,7 +1072,11 @@ export class Scene {
         a.play = { strike: 1, coil: 0 };
         this.after(0.22, () => (a.play = null));
         if (this.calm) return;
-        this.clouds.push({ at: this.clock, colour, seed: this.made++ });
+        // What Drift gives draws together where its ghost will be.
+        const drawn = this.clouds.map((c) => c.into?.who);
+        const ghost = colour !== "drift" ? undefined : [...this.actors.values()].find((q) => q.out && inInk(q) && !drawn.includes(q.id));
+        const into = ghost === undefined ? { x: m.maren.x + 90, y: m.maren.y + 50, who: null } : { x: ghost.goal.x, y: ghost.goal.y, who: ghost.id };
+        this.clouds.push({ at: this.clock, colour, seed: this.made++, into: colour === "drift" ? into : null });
         // The flash runs off one that has no eyes for it.
         if (colour === "glow") for (const k of this.board.kin) if (k.blind && !this.past.dead.has(k.fig)) this.glows.push({ who: k.fig, kind: "off", at: this.clock + 0.14 });
         if (this.pool !== null) this.pool = { ...this.pool, till: this.clock + 0.3 };
@@ -2012,6 +2001,8 @@ export class Scene {
       if (kin && bites(a)) a.far = 1;
       Object.assign(a, { x: p.x, y: p.y, s: kin ? 1 : 0.4, fade: kin ? 1 : 0.2, tween: null });
       a.v = kin ? {} : { x: 260, y: -300 };
+      // A ghost is what the ink has drawn together into, where that is.
+      if (this.clouds.some((c) => c.into?.who === id)) Object.assign(a, { x: a.goal.x, y: a.goal.y, s: 0.5, fade: 0.4, v: {} });
       if (from !== undefined && from.id !== FIG.hero) from.swell = -0.12;
     }
     if (kin && !this.calm) this.glide(a, { x: a.goal.x, y: a.goal.y }, Math.max(0.3, secs * 1.6), (t) => 1 - (1 - t) ** 2);
@@ -2829,6 +2820,14 @@ export class Scene {
     return { x: a.x + a.f * off * a.w * c, y: a.y + a.f * off * a.w * s, rx: round ? 8 : 9, ry: round ? Math.min(24, a.h * 0.25) : Math.min(46, a.h * 0.5 + 3) };
   }
 
+  /** `n` food is burned, that which lies deepest first: where each lay. Of what is still on its way down with a body, where it would lie. */
+  burns(n: number): readonly Pt[] {
+    const all = this.loose().sort((a, z) => z.y - a.y).slice(0, n);
+    for (const p of all) p.gone = true;
+    const short = Math.min(n, 3) - all.length;
+    return [...all.map(({ x, y }) => ({ x, y })), ...Array.from({ length: Math.max(0, short) }, (_, i) => ({ x: this.m.food.x + 24 * (i - (short - 1) / 2), y: this.m.food.y }))];
+  }
+
   /** The food nobody has in its mouth. */
   private loose(): Pearl[] {
     return this.pearls.filter((p) => !p.gone && p.by === null);
@@ -3140,13 +3139,6 @@ export class Scene {
       x.y += x.vy * dt;
       x.vx *= 1 - Math.min(1, 2.4 * dt);
       if (x.kind === "bubble") x.x += Math.sin(x.age * 5 + x.r) * 9 * dt;
-      if (x.kind === "ember" && x.to !== undefined) {
-        // Faster and faster, and there as it goes out.
-        const e = (t: number): number => clamp(t / x.life) ** 1.7;
-        const go = clamp((e(x.age) - e(x.age - dt)) / Math.max(0.001, 1 - e(x.age - dt)));
-        x.x += (x.to.x - x.x) * go;
-        x.y += (x.to.y - x.y) * go;
-      }
     }
     this.shots = this.shots.filter((q) => this.clock < q.at + q.secs + 0.14);
     this.clouds = this.clouds.filter((q) => this.clock < q.at + 1.1);

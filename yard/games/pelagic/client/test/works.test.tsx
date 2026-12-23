@@ -12,7 +12,9 @@ import { cues } from "../beats.tsx";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
+import { boxesOf } from "../board/pins.ts";
 import { Scene } from "../board/scene.ts";
+import { restOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import type { FallView, Model, PgState, Shape } from "../shape.tsx";
 import { FIG, mechOf } from "../shape.tsx";
@@ -118,6 +120,45 @@ describe("a number", () => {
   });
 });
 
+describe("her ink", () => {
+  const ink = (colour: "glow" | "drift" | "heat", hand = ["nip"]): Told => played({ hand, health: 60 } as Setting, inkKey(hand.map((_, i) => ({ card: i + 1, colour }))));
+  type Own = { readonly beat: "own"; readonly move: string; readonly who: string; readonly to?: string; readonly n?: number };
+
+  // Regression (the film of 2026-12-23): what an ink was made of flew to the spent pile out of the hand, where it was no more.
+  it("is told the cards that go into it, and none of them leaves the hand by itself", () => {
+    const beats = laidOf(ink("heat")).laid.flatMap((c) => c.beats);
+    expect(beats.flatMap((b) => (b.beat === "own" && b.move === "ink" ? [b.to] : []))).toEqual(["1:heat"]);
+    expect(beats.filter((b) => b.beat === "card" || b.beat === "pose")).toEqual([]);
+  });
+
+  // Regression (the film of 2026-12-23): the kin that died of it fell first, one after another, and the hunter's number stood 500 ms before its health fell.
+  it("burns all at once, and what dies of it dies together", () => {
+    const t = ink("heat");
+    const all = stood(t);
+    const { laid } = laidOf(t);
+    const at = (is: (b: Own) => boolean): readonly number[] => laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && is(b as Own) ? [c.at] : [])));
+    const [burnt, died] = [at((b) => b.move === "scald"), at((b) => b.move === "die")];
+    // The hunter, and each of its kin, which all die of it.
+    expect(burnt.length).toBeGreaterThan(2);
+    expect([new Set(burnt).size, died.length, new Set(died).size]).toEqual([1, burnt.length - 1, 1]);
+    const was = all[0]!.board.hunter!.hp;
+    expect(all.find((x) => x.board.hunter!.hp < was)!.at).toBe(burnt[0]);
+  });
+
+  // Regression (the film of 2026-12-23): the ghost stood in its place from the moment the card was given to Maren.
+  it("draws together into its ghost, which is not there before", () => {
+    const t = ink("drift");
+    const ghost = FIG.follower(mechOf(engine.observe(t.after))!.fall.followers.at(-1)!.id);
+    const seen: boolean[] = [];
+    const { s } = tell(t, 1, (x) => {
+      const a = x.actor(ghost);
+      seen.push(a !== undefined && !a.out);
+    }, undefined, { x: 380, y: 190 })!;
+    expect([seen[0], seen.at(-1)]).toEqual([false, true]);
+    expect(s.actor(ghost)!.gone).toBe(false);
+  });
+});
+
 describe("what a card of hers throws", () => {
   const SHARK: Setting = { hand: ["nip", "jet", "scald-them", "nip"], health: 60 } as Setting;
 
@@ -148,6 +189,20 @@ describe("what a card of hers throws", () => {
       expect(Math.hypot(number.x - 1440, number.y - y), how).toBeLessThan(60);
       for (let i = 0; i < 140; i++) s.step(0.016);
     }
+  });
+
+  // Regression (the lead's film of 2026-12-23): the ring that marks what a held card may be let go on lay round the empty water 110 px over it.
+  it("is let go on what is seen of one that has dived", () => {
+    const m = modelOf(played(SHARK, 1, "hunter").before);
+    const b = boardOf(m)!;
+    const u = measureOf(layoutFor(m, DESK)!.stage, false);
+    const lit = (rests: boolean) => {
+      const under = { ...b, hunter: { ...b.hunter!, art: "snake_mackerel", rests } };
+      const { y, h } = boxesOf(under, u, restOf(under, u, new Map())).get(b.hunter!.fig)!;
+      return { top: y / u.k, foot: (y + h) / u.k };
+    };
+    expect(lit(true).foot).toBeCloseTo(u.H);
+    expect(lit(true).top).toBeGreaterThan(lit(false).foot);
   });
 
   const FISH: Setting = { hand: ["punch", "grab", "cannonball", "nip"], floor: ["grouper", "krill"], health: 60 } as Setting;
@@ -202,5 +257,37 @@ describe("what a card of hers throws", () => {
     s.play(meets, 0.2);
     for (let i = 0; i < 140; i++) s.step(0.016);
     expect(s.works.all).toEqual([]);
+  });
+});
+
+describe("what is Vented", () => {
+  const vents = (hand: string, food = 6) => played({ hand: [hand], food }, 1);
+  const landed = (t: Told): readonly number[] => laidOf(t).laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move === "meets" ? [c.at] : [])));
+
+  // Regression (the film of 2026-12-23): Boil Up took 1.8 seconds and Scald Them 2.6, each Vent waiting for the one before to be over.
+  it("is at the hunter soon after the card is let go, and the next sets out as that lands", () => {
+    const [first, second] = landed(vents("boil-up"));
+    expect(first).toBeLessThanOrEqual(COMES.vents + 140);
+    expect(second! - first!).toBeLessThanOrEqual(300);
+    const scald = stood(played({ hand: ["scald-them"], food: 6, kin: ["kin-squid-1", "kin-squid-1", "kin-squid-1"] }, 1)).filter((x) => mech(x, "vent")).map((x) => x.at);
+    expect(scald.length).toBeGreaterThan(2);
+    expect((scald.at(-1)! - scald[0]!) / (scald.length - 1)).toBeLessThanOrEqual(300);
+  });
+
+  it("hurts the kin in the same moment as the hunter", () => {
+    const all = landed(vents("hot-plume"));
+    expect(all.length).toBeGreaterThan(1);
+    expect(new Set(all).size).toBe(1);
+  });
+
+  it("takes as much food out of the fall as it burns, and leaves nothing in the water", () => {
+    for (const card of ["boil-up", "spout", "hot-plume"]) for (const speed of [1, 4]) {
+      let most = 0;
+      const { s } = tell(vents(card), speed, (x) => (most = Math.max(most, x.works.all.length)))!;
+      expect(most, `${card} at ${speed}`).toBeGreaterThan(0);
+      for (let i = 0; i < 160; i++) s.step(0.016);
+      expect(s.works.all, `${card} at ${speed}`).toEqual([]);
+      expect(s.pearls.filter((p) => !p.gone).length, `${card} at ${speed}`).toBe(s.board.food.now);
+    }
   });
 });

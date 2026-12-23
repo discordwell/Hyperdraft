@@ -38,6 +38,8 @@ export type Work = {
   hold: number;
   /** The one of hers that is hurled, and where her fist is in its back. */
   readonly ball: (Pt & { readonly id: FigureId }) | null;
+  /** Where each food lay that is Vented. */
+  readonly food: readonly Pt[];
   /** What her arm goes round, where it holds: half as high as it is there, and how far along it the arm goes. */
   readonly round: { readonly r: number; readonly dx: number; readonly dy: number } | null;
 };
@@ -46,9 +48,9 @@ export type WorksNow = { readonly all: Work[]; made: number };
 export const newWorks = (): WorksNow => ({ all: [], made: 0 });
 
 /** How long each is still seen once it has landed, in seconds. */
-const AFTER: Readonly<Record<Works, number>> = { bites: 1.05, arm: 0.5, jet: 0.42, boils: 0.6, quake: 0.7, ink: 0.9, hurls: 0.3, knocks: 0.5, holds: 0.62 };
+const AFTER: Readonly<Record<Works, number>> = { bites: 1.05, arm: 0.5, jet: 0.42, boils: 0.6, quake: 0.7, ink: 0.9, hurls: 0.3, knocks: 0.5, holds: 0.62, vents: 0.42 };
 /** What each leaves on a body; hot water and ink leave no teeth. */
-const LEAVES: Readonly<Record<Works, Strikes | null>> = { bites: "darts", arm: "throws", jet: null, boils: null, quake: null, ink: null, hurls: null, knocks: null, holds: null };
+const LEAVES: Readonly<Record<Works, Strikes | null>> = { bites: "darts", arm: "throws", jet: null, boils: null, quake: null, ink: null, hurls: null, knocks: null, holds: null, vents: null };
 
 /** Where a thing of hers comes out of her: an arm from under her head, water and ink from her siphon. */
 export const armRoot = (M: Actor): Pt => ({ x: M.x + M.w * 0.1, y: M.y + M.h * 0.06 });
@@ -58,7 +60,7 @@ export const siphon = (M: Actor): Pt => ({ x: M.x + M.w * 0.22, y: M.y + M.h * 0
 const RUN = { x: 300, y: 130 } as const;
 
 /** How far behind the front of a body each goes in. */
-const DEEP: Readonly<Record<Works, number>> = { bites: 0.15, arm: 0.26, jet: 0.26, boils: 0.44, quake: 0.44, ink: 0.26, hurls: 0.22, knocks: 0.84, holds: 0.2 };
+const DEEP: Readonly<Record<Works, number>> = { bites: 0.15, arm: 0.26, jet: 0.26, boils: 0.44, quake: 0.44, ink: 0.26, hurls: 0.22, knocks: 0.84, holds: 0.2, vents: 0.32 };
 /** How far along a body her arm goes round it, and how long it keeps hold of one that nothing strikes; how long after the strike it lets go, in seconds. */
 const ROUND = 0.42;
 const KEEPS = 1.5;
@@ -109,10 +111,14 @@ function begins(s: Scene, who: FigureId, to: string | undefined): void {
     const on = placeOf(s, a, how);
     const thrown = how === "hurls" ? s.actor(who) : undefined;
     const ball = thrown === undefined ? null : { id: who, x: thrown.x - thrown.w * 0.3, y: thrown.y };
-    s.works.all.push({ id: s.works.made++, how, to: id, at: s.clock, comes, gathers, from, seed: s.dice(), n: null, on, into: into(s, on(), how, ball ?? from), landed: null, hold: 0, ball, round: how === "holds" ? roundOf(s, a) : null });
+    s.works.all.push({ id: s.works.made++, how, to: id, at: s.clock, comes, gathers, from, seed: s.dice(), n: null, on, into: into(s, on(), how, ball ?? from), landed: null, hold: 0, ball, food: [], round: how === "holds" ? roundOf(s, a) : null });
     if (thrown !== undefined) hurls(s, s.works.all.at(-1)!, thrown);
   }
-  // She gathers herself, and lets it go.
+  throwsIt(s, M, how, comes, gathers);
+}
+
+/** Maren gathers herself, and lets it go. */
+function throwsIt(s: Scene, M: Actor, how: Works, comes: number, gathers: number): void {
   M.play = { coil: 1, strike: 0 };
   const reaches = ARMS.includes(how);
   const lets = reaches ? { x: M.goal.x + 26, y: M.goal.y - 6, rot: 0.08 } : how === "jet" || how === "ink" ? { x: M.goal.x - 34, y: M.goal.y - 4, rot: -0.1 } : null;
@@ -127,6 +133,23 @@ function begins(s: Scene, who: FigureId, to: string | undefined): void {
       if (M.play === now && s.works.made === n) M.play = null;
     });
   });
+}
+
+/** Food of the fall is burned: it heats where it lies, and goes up into the hunter, all of it there in `secs`. */
+function vents(s: Scene, who: FigureId, to: string | undefined, n: number, secs: number): void {
+  const id = readDoing(to).to[0]!;
+  const a = s.actor(id);
+  const food = s.burns(n);
+  if (a === undefined || s.calm) return;
+  const comes = secs > 0 ? secs : COMES.vents / 1000;
+  const gathers = comes * GATHERS.vents;
+  const from = { x: food.reduce((sum, p) => sum + p.x, 0) / food.length, y: food.reduce((sum, p) => sum + p.y, 0) / food.length };
+  const on = placeOf(s, a, "vents");
+  s.works.all.push({ id: s.works.made++, how: "vents", to: id, at: s.clock, comes, gathers, from, seed: s.dice(), n: null, on, into: into(s, on(), "vents", from), landed: null, hold: 0, ball: null, food, round: null });
+  s.mood.quake = Math.max(s.mood.quake, 0.2 + 0.08 * Math.min(5, n));
+  s.after(gathers, () => s.fizz(from.x, from.y, 5 + Math.min(9, 2 * n)));
+  const M = s.actor(FIG.hero);
+  if (who === FIG.hero && M !== undefined && (M.play === null || M.play.coil === undefined)) throwsIt(s, M, "vents", comes, gathers);
 }
 
 /** What her arm goes round. */
@@ -178,12 +201,13 @@ function gets(s: Scene, w: Work, n: number, secs: number): void {
   w.hold = (secs * holdMs(n)) / feltMs(n);
   if (a === undefined) return;
   lands(s, a, undefined, w.into, n, secs, undefined, LEAVES[w.how]);
-  if (w.how === "boils" || w.how === "jet") s.scalds(a);
+  if (w.how === "boils" || w.how === "jet" || w.how === "vents") s.scalds(a);
 }
 
-/** The beats of it: `works`, as it sets out, and `meets`, as it takes what it takes. */
+/** The beats of it: `works` or `vent`, as it sets out, and `meets`, as it takes what it takes. */
 export function works(s: Scene, b: Extract<Beat, { readonly beat: "own" }>, secs: number): void {
   if (b.move === "works") return begins(s, b.who, b.to);
+  if (b.move === "vent") return vents(s, b.who, b.to, b.n ?? 1, secs);
   if (b.move !== "meets") return;
   const n = b.n ?? 0;
   const { how } = readDoing(b.to);
