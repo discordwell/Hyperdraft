@@ -797,7 +797,7 @@ function measured(text: HTMLElement, share: (words: Settable) => WordedFit): Wor
 }
 
 /** The first thing a card does, its number the largest thing said on it; new since `was`, the number is marked as a new word is. */
-function FirstSaid(props: { readonly words: string; readonly was: string | undefined; readonly stopped: boolean; readonly tips: Tipped; readonly size: number }) {
+export function FirstSaid(props: { readonly words: string; readonly was: string | undefined; readonly stopped: boolean; readonly tips: Tipped; readonly size: number }) {
   const had = props.was?.match(/\d+/)?.[0];
   return (
     <span className="card-first" data-card-first="" data-stopped={props.stopped ? "" : undefined}>
@@ -813,7 +813,7 @@ function FirstSaid(props: { readonly words: string; readonly was: string | undef
 }
 
 /** A face's sentences under or after the first thing, the first `lines` of them drawn: one that goes on from it is told apart (`goesOn`), since it breaks there where it is too long. */
-function RestSaid(props: { readonly first: string; readonly rest: string; readonly lines: number; readonly was: string | undefined; readonly size: number; readonly tips: Tipped; readonly names: NamesOnFace }) {
+export function RestSaid(props: { readonly first: string; readonly rest: string; readonly lines: number; readonly was: string | undefined; readonly size: number; readonly tips: Tipped; readonly names: NamesOnFace }) {
   const { first, rest, lines, ...how } = props;
   if (rest === "") return null;
   return rest.split("\n").map((line, i) => (

@@ -11,7 +11,7 @@ import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { game } from "../../content/index.ts";
 import { cardData, cardWidth } from "../../mechanics/course/data.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
-import { cardText, levelName } from "../../mechanics/course/words.ts";
+import { cardText, faceWords, levelName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { HERO } from "../shape.tsx";
 import { hitRoom, tallOf } from "../table.tsx";
@@ -21,9 +21,9 @@ import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { overPlates } from "../fight.tsx";
-import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, capsW, nameLines, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_GAP, TAB_PAD_Y } from "../phone/fight.tsx";
+import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, capsW, nameLines, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_GAP, TAB_PAD_Y } from "../phone/fight.tsx";
+import { PICKED_TOP, SMALL, pickedAt, smallName } from "../phone/small.tsx";
 import { cutBy } from "../listed.tsx";
-import { heldX } from "../phone/hand.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, SHELF_CUT, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
@@ -236,17 +236,34 @@ describe("a raised card on a phone", () => {
 
 // ---- the hand --------------------------------------------------------------------------------------------------------
 
-describe("the card under a finger", () => {
-  // 2026-12-23, by finger: the words a hold opens lay on the right end of the face of the card it was on.
-  it("stands whole beside the words of its hold, whichever side they open on", () => {
-    const W = 148, wide = 844, words = 332;
-    for (const tab of [66, 194, 332, 425, 520, 610].map((x) => ({ x, w: 87 })))
-      for (const at of [tab.x + tab.w + 8, tab.x - 8 - words].filter((x) => x >= 8 && x + words <= wide - 8)) {
-        const x = heldX(tab, { x: at, w: words }, wide);
-        expect(x + W <= at || x >= at + words, `${tab.x} ${at}: ${x}`).toBe(true);
-        expect(x >= 6 && x + W <= wide - 6, `${tab.x} ${at}: ${x}`).toBe(true);
+/** Every card as its face says it, at the levels a forge gives it. */
+const SAID = CARDS.flatMap((c) => ((data) => (data === null ? [] : [1, 2, 3].map((tier) => (({ first, rest }) => ({ title: c.name, first, text: rest.join("\n") }))(faceWords(data, tier, courseTuning(played))))))(cardData(played, c.id)));
+
+// As asked, 2026-12-23: a card picked up shows its name and all its words, small, in one fixed place over her side of the
+// stage, never over a foe, a next move, a plate or a block; it grows upward, never the letters smaller.
+describe("the small card of a card picked up", () => {
+  it("stands over Wren, every card with its foot in the same place, whole on the page and clear of the foes, the plates and the blocks", () => {
+    expect(SAID.length).toBeGreaterThan(300);
+    const wider: string[] = [];
+    // The lowest page it was looked at on besides: its foot lay on her plate there.
+    for (const s of [...PHONE_SIZES, { w: 712, h: 300 }])
+      for (const n of [1, 2, 3, 4]) {
+        const l = phoneFightLayout({ size: s }, Array.from({ length: n }, (_, i) => i + 1), 0, 8, 0);
+        const hero = l.figures.find((f) => f.id === HERO)!, foes = Math.min(...l.figures.filter((f) => f.id !== HERO).map((f) => f.plate.x)), plates = Math.min(...l.figures.map((f) => f.plate.y));
+        for (const c of SAID) {
+          const r = pickedAt(l, c, foes), as = `${at(s)} ${n} foes, ${c.title}`;
+          expect([r.x, r.y + r.h], as).toEqual([hero.plate.x, plates - 4]);
+          expect(r.y, as).toBeGreaterThanOrEqual(PICKED_TOP);
+          expect(r.x + r.w, as).toBeLessThan(foes);
+          if (r.w > hero.plate.w) wider.push(`${c.title} ${at(s)}`);
+        }
       }
-    expect(heldX({ x: 300, w: 87 }, null, wide)).toBe(300 + 87 / 2 - W / 2);
+    // Only on the lowest pages is a card so long that it is wider than her plate.
+    expect([...new Set(wider)].filter((x) => !x.endsWith("750x340") && !x.endsWith("712x300"))).toEqual([]);
+  });
+
+  it("has every word of every name whole, at 12 px or more, there and over a finger", () => {
+    for (const w of [SMALL.held, HERO_PLATE_W]) for (const name of NAMES) expect(nameLines(name, w - 2 * (SMALL.frame + SMALL.pad.x), smallName(name, w)), `${name} at ${w}`).toBeLessThan(4);
   });
 });
 

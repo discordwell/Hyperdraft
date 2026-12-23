@@ -10,8 +10,9 @@
 //   the course along the floor: UNDO at the left edge, the things beside the course, the blocks, WORK at the far end;
 //   the hand under it, a row of tabs, each as wide as the blocks its card takes, its name whole on it, right of the
 //   piles' one control in the left corner.
-// A tap on a hand card raises it (`phoneCardSheet`): its whole face, its words and its raised face (the peek) stand over
-// the bar and the stage, and the course and the hand stay live under it, so the next tap lays it on a block.
+// A tap on a hand card picks it up: its name and all its words stand over Wren (small.tsx), the stage in sight, and the next
+// tap lays it on a block. A finger held on it opens its sheet (`phoneCardSheet`): its whole face, its words and the card a
+// level higher (the peek), over the bar and the stage.
 //
 // Pure: no React, no DOM. `phoneFightLayout` takes what `fightLayout` takes and returns the same shape with the phone's
 // own parts beside it, so the wiring branches at the top of `fightLayout` on `box.form`.
@@ -360,10 +361,10 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
  * Where a refused lay's words stand on a phone: over the stage, above the plates, centred on
  * the block, inside the page (fight.tsx `refusalBox` stands them over the forecast's marks on the desk). Two lines at 13
  * px. Regression (delve-merge, 2026-12-20; the second touch player at 932): they stood in the plates' row, and on the
- * blocks at the left hid Wren's plate, her health and what the course will leave her.
+ * blocks at the left hid Wren's plate, her health and what the course will leave her. `clear`: a card picked up, whose words they stand beside.
  */
-export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">, block: number, point?: { readonly x: number; readonly y: number }): Rect {
-  const w = Math.min(300, l.size.w - 2 * SIDE);
+export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">, block: number, point?: { readonly x: number; readonly y: number }, clear: Rect | null = null): Rect {
+  const left = clear === null ? SIDE : clear.x + clear.w + GAP, w = Math.min(300, l.size.w - SIDE - left);
   const mid = point?.x ?? l.course.x + block * (l.course.block + l.course.gap) + l.course.block / 2;
   const h = 2 * lineH(13) + 8;
   const plates = Math.min(l.course.y, ...l.figures.map((f) => f.plate.y));
@@ -372,7 +373,7 @@ export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">
   // over it.
   const above = point === undefined ? 0 : point.y - AWAY_OVER - h;
   const y = point === undefined ? plates - GAP - h : above >= TOP_Y + GAP ? above : Math.min(point.y + AWAY_OVER, l.size.h - FOOT - h);
-  return { x: Math.round(Math.max(SIDE, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(TOP_Y + GAP, y), w, h };
+  return { x: Math.round(Math.max(left, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(TOP_Y + GAP, y), w, h };
 }
 
 /** How far over the point a card was let go its words stand on a phone: a fingertip's room and the card's lift. */

@@ -62,7 +62,6 @@ import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, Offered
 import type { ForgeTile, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
-import { TAB_GHOST } from "./hand.tsx";
 import { BELT, FRAMED, insideFrame, wholeOf } from "../frame/asked.ts";
 import { Herself, NARROW, hersIn, narrowIn } from "../frame/herself.tsx";
 import { BAR_H, SIDE, TAP } from "./rect.tsx";
@@ -566,6 +565,9 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
 /** The caption of the two for gold on a phone, the desk's, over the first of them and no wider, since the shelf shows one of the two before the other. */
 export const OWN_CAPTION = "Only at a stall";
 
+/** The card lifted off a tab of the pack at the stall, drawn over the finger. */
+const LIFTED = { w: 88, h: 123 } as const;
+
 /**
  * The trader on a phone (stall.tsx has what is traded and why; ADDENDUM-12, LN538, LN541): the cart's shelf across the
  * room, its wares scrolling where they are wider, those traded for first; Wren's pack in the column, each kind of card with
@@ -584,7 +586,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const held = t.inHand;
   const came = useCame(s);
   // The card lifted is drawn over the finger, so the ware is seen under it.
-  const lift = useLift(props, s, o.inner, (at) => ({ x: at.x - TAB_GHOST.w / 2, y: at.y - TAB_GHOST.h - 30, ...TAB_GHOST }));
+  const lift = useLift(props, s, o.inner, (at) => ({ x: at.x - LIFTED.w / 2, y: at.y - LIFTED.h - 30, ...LIFTED }));
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
   const l = phoneTraderLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, line: t.line ?? "", leftover: s.rest.length });
   const shop = rectOf(l, "shop")!;

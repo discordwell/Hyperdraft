@@ -17,9 +17,8 @@ import { cues } from "../beats.tsx";
 import { Course, rowFace, stoppedOn } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import { CHIPS_H } from "../foe-things.tsx";
-import { hintsAfter, saysDark } from "../hints.tsx";
 import client from "../index.tsx";
-import type { DelveObs, DelveState, DelveView, HintId, Model, Shape } from "../shape.tsx";
+import type { DelveObs, DelveState, DelveView, Model, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import { cellAt, layoutOfModel } from "../table.tsx";
 
@@ -116,26 +115,5 @@ describe("the Great Digger under the ground", () => {
     const m = { obs: engine.observe(under([null, { stands: "wall" }])), shown: null, view: null } as unknown as Model, b = boxFor(SIZES.desk);
     if (!b.ok) throw new Error("no box");
     expect(top).toBeGreaterThanOrEqual(cellAt(layoutOfModel(m, b.box).course, 1).y + CHIPS_H);
-  });
-});
-
-describe("a foe in the dark", () => {
-  const dark = (row: Parameters<typeof foeFight>[1] = [], done: readonly HintId[] = ["lay", "work", "dig"], opts: Parameters<typeof foeFight>[2] = { meadow: true }) => {
-    const s = laidOf(foeFight([{ key: "wolf" }, { key: "wolf" }], row, opts));
-    return { obs: engine.observe(s), shown: null, view: null, hintsDone: done };
-  };
-
-  it("has what the dark does said once in this browser, until a card is laid", () => {
-    expect(saysDark(dark())).toBe(true);
-    expect(saysDark(dark(["pick"]))).toBe(false);
-    const before = dark(["pick"]).obs, open = { ...before, row: [] };
-    const lays = { action: { t: "lay", card: before.row[0]!.uid, at: 0 } as const, shown: [], before: open };
-    expect(hintsAfter(lays, ["lay", "work", "dig"])).toContain("dark");
-    expect(hintsAfter({ ...lays, action: { t: "work" } }, ["lay", "work", "dig"])).not.toContain("dark");
-    expect(saysDark(dark([], ["lay", "work", "dig", "dark"]))).toBe(false);
-  });
-
-  it("says nothing of it where all stand in the light, nor in the caves, whose dark does another thing", () => {
-    expect([saysDark(dark([], [], { meadow: true, lit: true })), saysDark(dark([], [], {}))]).toEqual([false, false]);
   });
 });

@@ -1189,14 +1189,13 @@ export const UNREAD_LINE = "You can't see what it will do from where you stand."
  * Shield-bearer whose rule says what Set the Shield does stood a closed eye alone, and "Next is Set the Shield. In the dark
  * you can't see what it does." The dark hides how hard it hits, and no more.
  */
-export const darkNextLine = (next: NextMove, past = false): string => `Next is ${next.name}.${next.hits ? ` In the dark you can't see how hard it hits${past ? ", and it hits past Guard" : ""}.` : ""}`;
+export const darkNextLine = (next: NextMove): string => `Next is ${next.name}.${next.hits ? " In the dark you can't see how hard it hits." : ""}`;
 
-/** What the "?" over a foe in the meadow's dark says, where its order tells no next move (the words as asked, 2026-12-23). */
-export const DARK_SAID = "In the dark you can't see a foe's next move, and it hits past Guard.";
-
-/** The head of a foe in the meadow's dark, whose "?" says what that dark does. */
-export const darkHead = (over: Intent | null, next: NextMove | undefined): Intent | null =>
-  over === null ? null : over.unread ? { ...over, says: DARK_SAID } : { ...over, chips: over.chips.map((c) => (c.glyph !== "unread" || next === undefined ? c : { ...c, tip: darkNextLine(next, true) })) };
+/** The head of a foe whose "?" says what the dark there does, in the words of its plate's own mark (`marksOf`). */
+export const darkHead = (over: Intent | null, marks: readonly Mark[]): Intent | null => {
+  const dark = marks.find((k) => k.glyph === "dark");
+  return over?.unread !== true || dark === undefined ? over : { ...over, says: dark.tip.line };
+};
 
 /** A hidden move the foes' order tells: its name, and whether it hits. */
 export type NextMove = { readonly name: string; readonly hits: boolean };
@@ -1325,21 +1324,26 @@ export const darkLine = (place: Place, more: number): string =>
  * Where an unlit foe stands, by place, and what that costs (synthesis 2.11; course/words.ts `DARK`). In words the game
  * has shown by then: no Guard before a card gives it, and a light ends Ravenous rather than putting a foe to sleep (T7 r4
  * fixer, 2026-12-09, looker-first-timer F5: "its hits get past your Guard" met a player with no Guard from turn 1, and
- * "puts it back to sleep" read as the eel sleeping).
+ * "puts it back to sleep" read as the eel sleeping). Two short sentences each, read at once (as asked, 2026-12-23).
  */
 const UNLIT: Readonly<Record<Place, { readonly title: string; readonly line: string }>> = {
-  fell: { title: "In the dark", line: "You can't see what it will do, and only a wall stops its hits, save one that reaches past walls. A light you set down lights it." },
-  salt: { title: "In the dark", line: "A night thing in the dark is Ravenous, so its hits deal more. A light you set down ends that." },
+  fell: { title: "In the dark", line: "You can't see its next move, and only a wall stops its hits. A light you set down lights it." },
+  salt: { title: "In the dark", line: "Night things hit harder in the dark. A light you set down ends that." },
   // The Old Country's foes stand in starlight too dim to read a move by (rule light.hall; the print's Noon Hall was a
   // glare): T7 r9 fight unit, 2026-12-11, ask T4-pack-names.
-  hall: { title: "In the dim starlight", line: "The starlight is too dim to see what it will do, until a light stands." },
+  hall: { title: "In the dim starlight", line: "You can't see its next move. A light you set down shows it." },
 };
+
+/** The meadow's, for a foe with a move that passes walls: its own sign names that move and says what meets it (`reachLine`). */
+const UNLIT_PAST = { ...UNLIT.fell, line: "You can't see its next move. A light you set down lights it." };
+/** With a light in the row, in the place of "A light you set down lights it.". */
+const LIGHT_COMES = "The light on your blocks lights it when it activates.";
 
 /** The same with a Hard Hat (2026-12-22): each hit from the dark deals less in every place, and Guard meets the meadow's. */
 const UNLIT_HAT: typeof UNLIT = {
-  fell: { title: UNLIT.fell.title, line: `You can't see what it will do. With your Hard Hat, its hits deal ${KEEP.hardhat.less} less and your Guard meets them. A light you set down lights it.` },
-  salt: { title: UNLIT.salt.title, line: `A night thing in the dark is Ravenous, so its hits deal more. With your Hard Hat, every hit from the dark deals ${KEEP.hardhat.less} less.` },
-  hall: { title: UNLIT.hall.title, line: `${UNLIT.hall.line} With your Hard Hat, its hits deal ${KEEP.hardhat.less} less until then.` },
+  fell: { title: UNLIT.fell.title, line: `You can't see its next move. Your Hard Hat takes ${KEEP.hardhat.less} off each of its hits, and your Guard meets them.` },
+  salt: { title: UNLIT.salt.title, line: `Night things hit harder in the dark. Your Hard Hat takes ${KEEP.hardhat.less} off every hit from the dark.` },
+  hall: { title: UNLIT.hall.title, line: `You can't see its next move until a light stands. Your Hard Hat takes ${KEEP.hardhat.less} off each of its hits until then.` },
 };
 
 /** What a night thing is, by place (synthesis 2.11). */
@@ -1378,12 +1382,12 @@ const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already,
  */
 export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH, ring = 0): Mark[] {
   if (f === undefined) return [];
-  const unlit = (hat ? UNLIT_HAT : UNLIT)[place];
+  const unlit = hat ? UNLIT_HAT[place] : place === "fell" && reach.moves.length > 0 && !reach.held ? UNLIT_PAST : UNLIT[place];
   const out: Mark[] = [];
   if (f.front) out.push({ glyph: "front", n: null, tip: { title: "The front foe", line: "Your hits strike it first, unless a card says otherwise." } });
   // A light laid in the row lights it when it fires, and the mark says so before Work (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F8: a dark foe's tag said nothing of the light reaching it).
-  const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line} The light on your blocks lights it when it activates.` } : unlit;
+  const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line.replace(/ A light you set down [^.]*\.$/, "")} ${LIGHT_COMES}` } : unlit;
   out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "fell" && !hat ? { does: DARK_DOES.fell.filter((g) => g !== "unread") } : {}), tip: lights });
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
