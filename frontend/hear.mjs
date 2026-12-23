@@ -65,12 +65,16 @@ await page.addScriptTag({ content: script });
 const draw = (kind, name, take) => page.evaluate(async ([kind, name, take]) => {
   const { own, drawVoice, drawRoom, loudness, TOP } = globalThis.sound;
   const it = (kind === 'voice' ? own.voices : own.rooms)[name];
-  const kept = OfflineAudioContext.prototype.startRendering;
-  let set = 0;
+  // The longest it holds the page's own thread at one go: from one rest to the next, and to the start of the drawing.
+  const start = OfflineAudioContext.prototype.startRendering, idle = window.requestIdleCallback;
   const before = performance.now();
+  let set = 0, since = before;
+  const held = () => { set = Math.max(set, performance.now() - since); };
+  window.requestIdleCallback = (go, how) => { held(); return idle(() => { since = performance.now(); go(); }, how); };
   OfflineAudioContext.prototype.startRendering = function () {
-    set = performance.now() - before; // until here on the page's own thread
-    return kept.call(this);
+    held();
+    window.requestIdleCallback = idle;
+    return start.call(this);
   };
   let drawn;
   try {
@@ -78,7 +82,8 @@ const draw = (kind, name, take) => page.evaluate(async ([kind, name, take]) => {
   } catch (why) {
     return { broken: String(why) };
   } finally {
-    OfflineAudioContext.prototype.startRendering = kept;
+    window.requestIdleCallback = idle;
+    OfflineAudioContext.prototype.startRendering = start;
   }
   const took = performance.now() - before;
   if (!drawn) return { silent: true };
@@ -228,7 +233,7 @@ const head = ['', 'ms', 'late', 'top at', 'peak', 'loud', 'level', 'laptop', 'cl
 const wide = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i]).length)));
 const line = (r) => r.map((cell, i) => (i ? String(cell).padStart(wide[i] ?? 0) : String(cell).padEnd(wide[0]))).join('  ');
 console.log([head, ...rows].map(line).join('\n'));
-console.log(`\nlate, top at: ms until it is heard and until it is loudest (that is what falls on a contact). peak dBFS, loud LUFS. laptop: what a small speaker takes off, dB.\nset/drawn: ms on the page's own thread / altogether; all of it ${Math.round(spent)} ms, the longest at one go ${Math.round(longest)}.`);
+console.log(`\nlate, top at: ms until it is heard and until it is loudest (that is what falls on a contact). peak dBFS, loud LUFS. laptop: what a small speaker takes off, dB.\nset/drawn: ms on the page's own thread at one go / altogether; all of it ${Math.round(spent)} ms, the longest at one go ${Math.round(longest)}.`);
 console.log(wrong.length ? `\nWrong:\n${wrong.map((w) => `  ${w}`).join('\n')}` : '\nNothing wrong that can be measured.');
 if (game !== 'common' && !only.length && missing.length) console.log(`\nNot its own, heard as the frame's: ${missing.join(', ')}.`);
 
