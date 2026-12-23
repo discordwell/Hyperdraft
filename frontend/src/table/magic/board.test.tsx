@@ -69,6 +69,20 @@ describe.each(['draft', 'mtg'])('%s, when you are struck', (game) => {
 describe('the draft', () => {
   const seer = () => document.querySelector<HTMLElement>('[data-thing=seer]')!;
 
+  it('who dies in a fight falls in its lane under the blow, and never stands whole again', async () => {
+    const lanes = [{ attacker: 'titan', at: 'p1', blockers: ['seer'], dies: false, kills: ['seer'], through: 0 }], cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) };
+    const before = board({ stack: [], ask: null, foe: side('p2', { creatures: ['titan'] }), cards, combat: { by: 'foe', stage: 'blocked', lanes, result: null, could: [] } });
+    await sit('draft', before, [], 'foe');
+    const seen: string[] = [], look = setInterval(() => {
+      const it = document.querySelector<HTMLElement>('.t-board [data-thing=seer]'), is = !it ? 'gone' : `${it.dataset.down === undefined ? 'whole' : 'down'} in its ${it.closest('.mx-lane') ? 'lane' : 'row'}`;
+      if (seen[seen.length - 1] !== is) seen.push(is);
+    }, 10);
+    now = { ...now, last: 1, steps: [{ n: 1, by: 'foe', kind: 'damage', label: 'Combat damage', source: null, targets: [], placement: null, undoes: null, beats: [{ kind: 'blow', what: 'titan', to: ['seer'], at: null, by: 'foe', amount: 6, note: null, blows: [['titan', 'seer', 6], ['seer', 'titan', 1]], falls: ['seer'] }], board: board({ stack: [], ask: null, foe: before.foe, cards, you: side('p1', { graveyard: ['seer'] }) }) }] };
+    await waitFor(() => expect(seen).toContain('gone'), { timeout: 6000 });
+    clearInterval(look);
+    expect(seen).toEqual(['whole in its lane', 'down in its lane', 'gone']);
+  });
+
   it('shows at your creature what their ability will do to it, for as long as you are asked', async () => {
     ahead = board({ stack: [], you: side('p1', { graveyard: ['seer'] }) });
     await sit('draft');
