@@ -81,7 +81,7 @@ const SPIKE_GROWS: ModuleExample = {
 // laid to its right does not yet, and counts at the next Work.
 const DRIVE_HOME: ModuleExample = {
   id: "drive-home",
-  title: "Drive Home hits once, and once more for each step of the Cairns standing as it fires: 2 hits with one, 4 with two",
+  title: "Drive Home hits once, and once more for each step of the Cairns standing as it fires: twice with one, 4 times with two",
   teaches: [],
   setup: {
     ...STILL,
@@ -103,7 +103,7 @@ const DRIVE_HOME: ModuleExample = {
 // 1, 3, 6), beside the Cairns the Works before arranged.
 const COUNT_RISES: ModuleExample = {
   id: "count-rises",
-  title: "Each Cairn adds more to Drive Home than the one before: 2 hits with one, 4 with two, 7 with three",
+  title: "Each Cairn adds more to Drive Home than the one before: twice with one, 4 times with two, 7 times with three",
   teaches: [],
   setup: {
     ...STILL,

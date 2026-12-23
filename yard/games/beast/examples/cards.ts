@@ -434,7 +434,7 @@ const hundredDays: ModuleExample = {
     // Loud 5 twice: each chair takes 8 of its 10, and the 4 they roll on bring the guard to 14 of 14 (foes/chair.ts).
     play("LightsOut1"),
     play("LightsOut2"),
-    // Up after they are in, so the guard has cut none.
+    // The guard is in there with them, so his hand is off the door.
     play("Bars1"),
     expect(shown("things.0.inCage", true), shown("things.1.inCage", true), shown("things.2.inCage", true)),
     expect(shown("push", 11), shown("bars", 6), shown("picks.lockOne", 3)),
@@ -452,16 +452,16 @@ const hundredDays: ModuleExample = {
 
 const hundredEmpty: ModuleExample = {
   id: "hundred-empty",
-  title: "With the cage empty, A Hundred Days cannot be played; once Jump Scare runs a guard in, it can, and it shuts that guard in alone",
+  title: "With the cage empty, A Hundred Days cannot be played; once Jump Scare runs the Drain Hands in, it can, and it shuts them in alone",
   teaches: [],
-  setup: room("guards", [card("Hundred", "hundred_days"), card("Jump", "jump_scare"), S(1), B(1), D(1), S(2), S(3), B(2), D(2), B(3)], { G1: 1, G2: 2 }),
+  setup: room("drain", [card("Hundred", "hundred_days"), card("Jump", "jump_scare"), S(1), B(1), D(1), S(2), S(3), B(2), D(2), B(3)], { H1: 1, H2: 2, M: 3 }),
   script: [
     expect(canPlay("Hundred", null, false), { check: "canPlay", card: "Hundred", is: false }),
-    // 12 and its Loud 3: G1 15 of 14, so it runs in.
-    play("Jump", "G1"),
+    // 12 and its Loud 3: H1 15 of 10, so it runs in.
+    play("Jump", "H1"),
     expect(shown("things.0.inCage", true), canPlay("Hundred", null, true)),
     play("Hundred"),
-    expect({ check: "enemies", are: ["G2"] }, shown("cells", 1), pile("exhausted", "Hundred")),
+    expect({ check: "enemies", are: ["H2", "M"] }, shown("cells", 1), pile("exhausted", "Hundred")),
   ],
 };
 
@@ -497,7 +497,7 @@ const hiderFound: ModuleExample = {
     play("Surprise1", "M1"),
     expect(left("C", 7), { check: "intent", actor: "C", is: "none" }),
     play("Selfie", "C"),
-    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Roll Back: winds up, and hits for 3 next turn" }),
+    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Turn to Face You: winds up, and hits for 3 next turn" }),
     play("Duck1"),
     end(),
     // A3 r1 (B6): Selfie's Starstruck lasts until the rack is caged, so its next move is a quarter softer.

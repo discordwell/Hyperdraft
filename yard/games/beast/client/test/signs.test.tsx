@@ -417,6 +417,25 @@ describe("SCP-079's full memory", () => {
   });
 });
 
+// SCP-106 (2026-12-23; mechanics/cage/foes/scp_106.ts): the hand shows the card he is behind and the one he goes to next
+// before the first card is let go, and a card held shows where it would send him, on a phone too.
+describe("SCP-106 behind a card", () => {
+  const f = foeFight(["scp_106"], ["duck", "surprise", "encore", "surprise", "duck"], { bars: 14, pile: ["duck", "duck"] });
+  const marks = (markup: string) => Object.fromEntries(["rot-here", "fingers-here", "rot-next", "rot-leaves", "rot-would", "fingers-would", "caught"].flatMap((k) => { const on = [...markup.matchAll(new RegExp(`data-${k}="([^"]*)"`, "g"))].map((x) => (x[1] === "" ? 0 : Number(x[1]))); return on.length === 0 ? [] : [[k, on]]; }));
+  const at = (i: number) => [f.hand[i] as unknown as number];
+
+  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("shows both cards, and where the card held would send him, on %s", (_, w, h) => {
+    const on = (g: FoeFight, held: number | null = null) => marks(page(g, held, w, h));
+    expect(on(f)).toEqual({ "rot-here": at(0), "fingers-here": at(0), "rot-next": at(1) });
+    expect(on(f, 4)).toEqual({ "rot-leaves": at(0), "rot-would": at(1), "fingers-would": at(1) });
+    const moved = playIn(f, 4);
+    // The card he is behind now frightens him, so it says how many times over.
+    expect(on(moved)).toEqual({ "rot-here": at(1), "fingers-here": at(1), "rot-next": at(2), caught: [0] });
+    // Caught, he is behind none of them until the next turn.
+    expect(on(playIn(moved, 1, 0))).toEqual({});
+  });
+});
+
 describe("the card Sticky Note keeps", () => {
   const opts = { bars: 8, trophies: ["sticky_note"] } as const;
   /** The cards that wear the note, by their place in the hand as it was given. */
@@ -725,6 +744,26 @@ describe("what rolls off an Office Chair", () => {
     const held = page(f, 0);
     expect([drawn(held, "data-rolls"), drawn(held, "data-rolls-to")]).toEqual([[{ v: String(rolled[0]!.n), then: true }], [{ v: String(f.things[1]), then: true }]]);
     expect(signMarks(turnOf(f.game, f.s), turnOf(f.game, f.s)!.previews[`play:${f.hand[0]}`]!, f.things[1]!, () => "", OVER_IT)).toEqual([]);
+  });
+});
+
+describe("the Night Guard at the cage's door (2026-12-23)", () => {
+  const ran = { key: "clerk", fright: 9 } as const;
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("has his hand on it while he is loose, and says before the card is let go that it shuts, or how many bars short it is and who walks out, on %s", (_, wide, high) => {
+    const at = (bars: number, held: number | null): string => page(foeFight([ran, "guard"], ["hello", "duck"], { bars }), held, wide, high);
+    const f = foeFight([ran, "guard"], ["hello", "duck"], { bars: 30 });
+    const [clerk, guard] = f.things;
+    expect(drawn(at(30, null), "data-his-door")).toEqual([{ v: String(guard), then: false }]);
+    expect([drawn(at(30, 1), "data-shuts-now"), drawn(at(30, 1), "data-shuts-short")]).toEqual([[], []]);
+    expect([drawn(at(30, 0), "data-shuts-now"), drawn(at(30, 0), "data-walks-out")]).toEqual([[{ v: "0", then: true }], []]);
+    const short = foeFight([ran, "guard"], ["hello", "duck"], { bars: 1 });
+    const out = playIn(short, 0).signs.filter((s) => s.kind === "walksOut");
+    expect(out.map((s) => s.on)).toEqual([{ thing: clerk }]);
+    expect([drawn(at(1, 0), "data-shuts-short"), drawn(at(1, 0), "data-walks-out")]).toEqual([[{ v: String(out[0]!.n), then: true }], [{ v: String(clerk), then: true }]]);
+  });
+
+  it("has nobody's hand on it with him in the cage", () => {
+    expect(drawn(page(foeFight([{ key: "guard", in: true }, "clerk"], ["duck"], { bars: 30 })), "data-his-door")).toEqual([]);
   });
 });
 

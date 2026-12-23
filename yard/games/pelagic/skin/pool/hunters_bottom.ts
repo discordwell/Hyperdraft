@@ -9,7 +9,7 @@ import type { Made } from './make.ts'
 const { sin, cos, PI, max, min, hypot, floor, sqrt, abs } = Math
 const { lerp, clamp, smoothstep: ease } = T.MathUtils
 /** A posture, and the count the hunt's rule goes by. Each hunter says what its own counts. */
-type Told = Motion & { readonly n?: number }
+type Told = Motion
 
 /** A shade between two of the palette's colours. */
 const blend = (a: string, b: string, t: number) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString()
@@ -227,7 +227,8 @@ function rattails({ body, moves }: Rig) {
   })
 }
 
-// The Deep-Sea Lizardfish. A bank of mud with two eyes and a row of teeth in it.
+// The Deep-Sea Lizardfish. A bank of mud with two eyes and a row of teeth in it. `n`: 1 while it is out of there, the whole
+// long pale fish of it, and 0 while the mud is over it.
 function mudLizardfish({ body, moves }: Rig) {
   const mud = '#a2939d', dark = '#83747f', pale = p.cream, web = '#93848f', floor = -34
   const bed = body.joint(0, floor)
@@ -265,8 +266,8 @@ function mudLizardfish({ body, moves }: Rig) {
     stare(ball, 0, 0, 0, 10.6, p.glow, .52)
     return ball
   })
-  moves.push(({ t, strike, coil, recoil, sink, leave }: Told) => {
-    const live = 1 - sink
+  moves.push(({ t, strike, coil, recoil, sink, leave, n = 0 }: Told) => {
+    const live = 1 - sink, out = clamp(n, 0, 1), swims = sin(t * 9) * out * live
     // It looks: a glance, a wait, a glance.
     const look = clamp(3 * sin(t * .9), -1, 1) * .6 + clamp(5 * sin(t * .37 + 1), -1, 1) * .4
     eyes.forEach((ball, i) => {
@@ -275,8 +276,9 @@ function mudLizardfish({ body, moves }: Rig) {
       ball.scale.setScalar((1 + .14 * coil + .1 * strike - .22 * recoil) * (1 - .4 * sink))
     })
     // Out in one straight line, a third of it, and the mud closes where it was.
-    fish.position.set(72 * strike - 13 * coil - 16 * recoil, floor + 17 - 4 * coil + 15 * strike + 19 * recoil + 26 * sink, 0)
-    fish.rotation.set(2.7 * ease(sink, 0, .8), 0, .03 + .04 * strike + .1 * recoil + .1 * sink)
+    fish.position.set((72 * strike - 13 * coil) * (1 - .7 * out) - 16 * recoil, lerp(floor + 17 - 4 * coil + 15 * strike, 2 * swims, out) + 19 * recoil + 26 * sink, 0)
+    fish.rotation.set(2.7 * ease(sink, 0, .8), .08 * swims, .03 + .04 * strike + .1 * recoil + .1 * sink + .04 * swims)
+    bed.visible = lumps.visible = out < .5
     head.rotation.z = .2 - .12 * coil + .16 * strike + .34 * recoil
     jaw.rotation.z = -.05 - .02 * coil - .74 * strike - .5 * recoil - .3 * sink
     bed.scale.set(1 + .05 * recoil, 1 - .62 * max(recoil, sink) + .04 * coil - .1 * strike, 1)
@@ -354,10 +356,11 @@ function waver({ body, moves }: Rig) {
     mop(arm, s, 48, 13, '#f3d978', '#fff1bd', 5, 13)
     return { arm, s }
   })
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 1 }: Told) => {
-    const live = 1 - sink, big = .64 + .27 * clamp(n, 0, 3), sway = sin(t * 1.7) * live * (1 - strike)
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 1, then = n }: Told) => {
+    // On the turn it waves they stand up and reach for the size they will be.
+    const live = 1 - sink, soon = clamp(then - n, 0, 1) * live, big = .64 + .27 * clamp(n, 0, 3) + .1 * soon * (.5 + .5 * sin(t * 3.4)), sway = sin(t * 1.7) * live * (1 - strike)
     for (const { arm, s } of arms) {
-      arm.rotation.z = -s * .22 + .26 * sway - s * .5 * coil - strike * (s > 0 ? 1.2 : 1.55) + s * 1.1 * recoil - s * .7 * sink
+      arm.rotation.z = -s * (.22 - .16 * soon) + (.26 + .16 * soon) * sway - s * .5 * coil - strike * (s > 0 ? 1.2 : 1.55) + s * 1.1 * recoil - s * .7 * sink
       arm.rotation.x = .1 + .4 * strike - .5 * recoil
       arm.scale.set(big * (1 + .06 * coil), big * (1 + .16 * coil + .1 * strike - .2 * recoil), big)
     }
@@ -548,7 +551,7 @@ function goosebeak({ body, moves }: Rig) {
     breaths.oval('#a9d8e6', spot(i) + .8, -.8, 9, 6.6, 6.6, 1.6, 0, 1)
     breaths.oval(p.foam, spot(i) - 3.4, 3.8, 11, 2.7, 2.3, 1, .5, 1)
   }
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = BREATHS }: Told) => {
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = BREATHS, then = n }: Told) => {
     dye()
     const live = 1 - sink, slow = sin(t * .7) * live
     // It draws its head back and up, and then all the weight of it comes forward behind an open mouth.
@@ -567,8 +570,10 @@ function goosebeak({ body, moves }: Rig) {
       const i = clamp(Math.round((first - x) / PITCH), 0, BREATHS - 1), left = clamp(n * (1 - ease(sink, 0, .4)) - i, 0, 1)
       // Gone, it is laid inside the body, where its ink does not show either.
       if (!left) return [-30, -72, -10]
-      const k = left * (1 + 1.6 * (1 - left)) * (1 + .04 * sin(t * 2 + i)), cx = spot(i)
-      return [cx + (x - cx) * k, y * k + 2 * sin(t * 1.2 - i * .8) * live + 6 * recoil * (i % 2 ? 1 : -1) + 24 * (1 - left), z * k]
+      // The one that goes as this turn ends has come loose of the row, and shakes.
+      const goes = clamp(i + 1 - then, 0, 1) * live
+      const k = left * (1 + 1.6 * (1 - left)) * (1 + .04 * sin(t * 2 + i) + goes * (.14 + .1 * sin(t * 6))), cx = spot(i) + 1.6 * goes * sin(t * 11)
+      return [cx + (x - cx) * k, y * k + 9 * goes + 2 * sin(t * 1.2 - i * .8) * live + 6 * recoil * (i % 2 ? 1 : -1) + 24 * (1 - left), z * k]
     })
     breaths.position.set(6 * strike - 5 * coil - 5 * recoil, 40 + 1.2 * breath, 6)
     body.rotation.set(.06 + 2.5 * ease(sink, .1, .9), -.1, .012 * slow + tip)
@@ -607,7 +612,7 @@ function phantomJelly({ body, moves }: Rig) {
     for (const s of [1, -1]) strip.tube(light, Array.from({ length: knots + 1 }, (_, k): Knot => { const u = k / knots; return [-u * long, s * ((wide - 1.6) * (1 - .34 * u * u) + frill(k)) * end(u), .8, 1.95, 2.2] }), 0, undefined, 1)
     return { lie: limber(strip, long, n), i, x: 54 - i * 36, n }
   })
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = RIBBONS }: Told) => {
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = RIBBONS, then = n }: Told) => {
     const live = 1 - sink, beat = sin(t * 1.05) * live
     // It opens and shuts as slowly as a door in a house where nobody lives.
     press((x, y, z) => {
@@ -617,7 +622,9 @@ function phantomJelly({ body, moves }: Rig) {
     })
     for (const { lie, i, x, n: steps } of ribbons) {
       const down = clamp(n - i, 0, 1), next = n < RIBBONS && floor(n) === i ? 1 : 0
-      const loose = clamp(max(.07, down) + next * .16 * coil, 0, 1), open = long * loose
+      // The one that comes down as this turn ends has begun to unroll, and hangs a little lower with every breath.
+      const soon = clamp(then - i, 0, 1) * (1 - down) * live
+      const loose = clamp(max(.07, down) + next * .16 * coil + soon * (.15 + .05 * sin(t * 1.6)), 0, 1), open = long * loose
       // One after another, each that is down swings in.
       const go = down * ease(strike, .1 + i * .16, .5 + i * .16)
       const way = (u: number) => -PI / 2 + (.2 * sin(t * 1.1 - u * 5 + i * .9) * live + .06 * (1.5 - i)) * ease(u, 0, .3) * down + go * (1.02 * ease(u, -.2, .5) + .5 * ease(u, .5, 1)) - coil * down * ((1.12 - .1 * i) * ease(u, -.1, .5) - (.5 - .3 * i) * ease(u, .5, 1)) + (recoil + sink) * (1.5 - i) * 1.1 * ease(u, .1, 1) + sink * (i % 2 ? 2.4 : -2.4) * ease(u, .5, 1)

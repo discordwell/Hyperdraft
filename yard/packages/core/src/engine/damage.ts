@@ -117,8 +117,8 @@ export function inFrontOf(es: EncSim, unit: UnitRef): UnitRef {
 }
 
 /** What a hit worked out at `amount` comes to on whom it meets: less where the fight has a rule for him (mechanic.ts `FoeRules.takes`), and only from you. */
-export function hitOn(es: EncSim, attacker: UnitRef | null, target: UnitRef, amount: number): number {
-  return attacker?.unit === "player" && target.unit === "enemy" ? mechFoeTakes(es, target.uid, amount) : amount;
+export function hitOn(es: EncSim, attacker: UnitRef | null, target: UnitRef, amount: number, source: EffectSource | null): number {
+  return attacker?.unit === "player" && target.unit === "enemy" ? mechFoeTakes(es, target.uid, amount, source) : amount;
 }
 
 /**
@@ -139,7 +139,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const yours = attacker?.unit === "player" && target.unit === "enemy";
   const e = enemyOrNull(es, target);
   const more = e !== null && attack ? mechHitBonus(es, e.uid, source) : 0;
-  const thrown = Math.min(most, hitOn(es, attacker, target, computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game))));
+  const thrown = Math.min(most, hitOn(es, attacker, target, computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)), source));
   const foe = e === null || thrown <= 0 ? null : { foe: e.uid, attack, source };
   const amount = foe === null ? thrown : runFoeHit(es, { ...foe, amount: thrown });
   const answer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
@@ -155,6 +155,8 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
+  // Counted only while an enemy makes its move (enemy-turn.ts), so a hit outside one leaves nothing on the fight.
+  if (e === null && attack && es.enc.tookFromYou !== undefined) es.enc.tookFromYou += lost;
   if (yours && source.src === "card") {
     const t = es.enc.turnState;
     t.dealt = (t.dealt ?? 0) + amount;

@@ -44,7 +44,7 @@ import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
 import { besideWide, signsDeep, sleeps } from "./one-hand.tsx";
 import type { Feet, RoomNow } from "./one-hand.tsx";
-import { DOORMAN_READY, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
@@ -440,6 +440,11 @@ export function sizeOf(enemy: string, g: Game = game): FigureSize {
   return enemy === "beast_a3_scp_3125" || enemy === "beast_a3_gate_two" ? { ...size, place: "alone" } : size;
 }
 
+/** The front loose Night Guard, whose hand is on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"), by uid; null with none. */
+export const atTheDoor = (cage: Pick<CageView, "things"> | null): number | null => cage?.things.find((x) => !x.inCage && x.foe?.ask === "guard")?.uid ?? null;
+/** How much nearer the cage he stands for it, in his own heights. */
+const DOOR_STEP = 0.4;
+
 /** How a row's room is shared (shares.ts), read here and by the phone's layout. */
 export { sharesOf };
 
@@ -452,6 +457,8 @@ export type LayoutInput = {
   readonly sizes: ReadonlyMap<number, FigureSize>;
   /** How each thing stands now; a thing left out is loose. */
   readonly stands: ReadonlyMap<number, ThingStand>;
+  /** The Night Guard whose hand is on the cage's door (`atTheDoor`): he stands nearer it where his is the first home. */
+  readonly atDoor?: number | null;
   /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
   readonly pairs?: CageView["pairs"];
   /** The room as one hand long, whose signs stand before its things (one-hand.tsx `signsDeep`); absent in any other. */
@@ -558,8 +565,10 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole, back - ceiling - INTENT_H - 12), size(uid).air, back);
     homes.push(boxOf(s, size(uid).reach), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;
-    stands.set(s.id, s);
-    things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose" });
+    const near = uid === i.atDoor && k === 0 ? s.height * DOOR_STEP : 0;
+    const stood: Stand = { ...s, feet: { ...s.feet, x: s.feet.x - near }, intent: { ...s.intent, x: s.intent.x - near } };
+    stands.set(s.id, stood);
+    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose" });
   });
   // A cell of more than one thing stands together where its things' homes are: across their homes where they stand side
   // by side, else at the first one's home, huddled as the cage huddles them and shrunk to fit (`cellGroups`).
@@ -724,7 +733,7 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     if (o === null || encounterOf(o) === null) return null;
     const roster = rosterOf(m);
     const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
-    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside };
+    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), cells: cellGroups(m), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside };
     if (box.form !== "phone") return layoutFrom(input);
     // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
     const laid = (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares)));
@@ -853,7 +862,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind));
         const was = dark.get(t.uid);
         const feet = local(s.feet);
         figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
@@ -879,7 +888,8 @@ function asleepInside(stored: NonNullable<CageView["stored"]>, cage: { readonly 
   // Inside the bars, clear of the gate that stands open at their right.
   const each = (cage.w * 0.66) / stored.who.length;
   const back = stored.who.map((enemy, k): StageFigure => ({ ...still, id: `asleep:${k}`, art: stanced(look.figureArt(enemy), stored.push > 0 ? "shoves" : "sleeps"), feet: { x: cage.x + cage.w * 0.1 + (k + 0.5) * each, y: ground - tall * 0.05 }, height: tall * 0.34 }));
-  return [...back, { ...still, id: "asleep:intern", art: ART.fallen("scientist"), feet: { x: cage.x + cage.w * 0.38, y: ground - tall * 0.04 }, height: tall * 0.17 }];
+  // Alone he lies as long as the cage, on a phone too, where everybody else is small.
+  return [...back, { ...still, id: "asleep:intern", art: ART.fallen("scientist"), feet: { x: cage.x + cage.w * 0.42, y: ground - tall * 0.04 }, height: stored.who.length === 0 ? cage.w * 0.2 : tall * 0.17 }];
 }
 
 /** How far a thing that comes nearer goes with each step, in its own heights. */
@@ -1226,7 +1236,10 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   stack: { glyph: "power", bare: true },
   haunt: { glyph: "power", bare: true },
   contagion: { glyph: "power", bare: true },
-  creepOnDoor: { glyph: "power", bare: true },
+  creepGrows: { glyph: "power", bare: true },
+  creepGrowsNow: { glyph: "power", bare: true },
+  // Not the power's mark again: beside its growth's, a narrow face would show two alike.
+  creepLeft: { glyph: "creeped", bare: true },
   doubleTick: { glyph: "power", bare: true },
   barsOnRun: { glyph: "power", bare: true },
   barsUp: { glyph: "power", bare: true },

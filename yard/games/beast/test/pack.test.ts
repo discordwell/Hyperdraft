@@ -11,6 +11,7 @@ import { actionNames, narrate, parseCommand, renderObservation } from "../../../
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, publicModel, rand, seedsOf } from "../../../packages/sim/src/index.ts";
 import { scaffoldIn } from "../../../harness/scaffold/mark.ts";
+import { story } from "../bible/story.ts";
 import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
 import { CORNERED, BAG, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
@@ -192,7 +193,7 @@ describe("the probe pack", () => {
   });
 
   it("offers three of Nan's ten things as the run's first choice, drawn by the run, after the first fight's own rewards, under its line (LN125, LN340, LN364; ask T5-nan-take, A3-nan-draw)", () => {
-    expect(game.content.firstChoice).toEqual({ at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS, sureRelics: NAN_SURE.map(trophyId) });
+    expect(game.content.firstChoice).toEqual({ at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS, sureRelics: NAN_SURE.map(trophyId), scene: "a1-home" });
     expect(NAN_DRAWS).toBe(3);
     // A run's first fight, won by the searching player, then its rewards in order until the opening choice comes up.
     const offers = DEV.map((sd) => firstChoiceOf(sd)).filter((o) => o !== null);
@@ -207,6 +208,20 @@ describe("the probe pack", () => {
     // A3 r2 regression (balance.pool-named-slot, LN340): the opening showed The Biscuit Tin, Old Boombox and Toolbox in
     // every run; drawn, two runs differ.
     expect(new Set(offers.map((o) => [...o.relics].sort().join(","))).size).toBeGreaterThan(1);
+  });
+
+  // Regression (a player, 2026-12-23): he took one of the three, and only then came the pictures that say who Nan is and end
+  // "I've kept these for sixty years. Take one."
+  it("has Nan met as she offers her three, and not again once one is taken", () => {
+    const meets = story.scenes.find((x) => x.key === "a1-home")!.lines!.map((l) => l.text);
+    const offers = DEV.map((sd) => firstChoiceOf(sd)).filter((o) => o !== null);
+    expect(offers.length).toBeGreaterThan(1);
+    for (const o of offers) {
+      const said = [...meets, game.words!.opening!].map((x) => o.text.indexOf(x));
+      expect(said).not.toContain(-1);
+      expect(said).toEqual([...said].sort((a, b) => a - b));
+      for (const line of meets) expect(o.taken).not.toContain(line);
+    }
   });
 
   it("puts in every opening one of four that each do something for the starting deck (2026-12-22)", () => {
@@ -446,8 +461,8 @@ describe("promise 14 on the probe pack", () => {
   });
 });
 
-/** The opening choice a run offers after its first fight: its relics and the reward page's text. Null if the first fight is lost. */
-function firstChoiceOf(runSeed: number): { readonly relics: readonly RelicId[]; readonly text: string } | null {
+/** The opening choice a run offers after its first fight: its relics, the reward page's text, and the page's once one is taken. Null if the first fight is lost. */
+function firstChoiceOf(runSeed: number): { readonly relics: readonly RelicId[]; readonly text: string; readonly taken: string } | null {
   let s = newRun(game, { seed: seed(runSeed), difficulty: "regular" });
   const bot = makeBot(game, { bot: "t2" });
   bot.reset();
@@ -456,7 +471,11 @@ function firstChoiceOf(runSeed: number): { readonly relics: readonly RelicId[]; 
   for (let i = 0; i < 5000 && s.screen.screen !== "over"; i++) {
     if (s.screen.screen === "reward") {
       const now = s.screen.queue[0];
-      if (now !== undefined && "opening" in now && now.opening === true && now.choice === "prizeRelic") return { relics: now.options, text: renderObservation(observe(game, s)) };
+      if (now !== undefined && "opening" in now && now.opening === true && now.choice === "prizeRelic") {
+        const took = step(game, s, legalActions(game, s).find((l) => l.action.t === "takeRelic")!.action);
+        if (!took.ok) throw new Error(`seed ${runSeed}: rejected: ${took.rejected.reason}`);
+        return { relics: now.options, text: renderObservation(observe(game, s)), taken: renderObservation(observe(game, took.state)) };
+      }
     }
     if (fought && s.screen.screen === "board") return null;
     const out = step(game, s, decide(game, s, bot, r).action);

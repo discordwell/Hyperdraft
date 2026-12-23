@@ -16,10 +16,18 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, listedOr, manyHits, numberWord, readMakes, removal, restHeals, share, waiting } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
+/** What a trophy waits for, by the one thing it acts on (mechanics/cage/offers.ts): everything that brings it by name where those are few, else what they do and some of them. */
+const BRINGS: Readonly<Record<(typeof waiting)[number]["mark"], (all: string, some: string) => string>> = {
+  "Special Guest": (all) => `${all}, which can make a thing a Special Guest`,
+  Jittery: (all) => `${all}, which can make a thing Jittery`,
+  "Creeped Out": (_all, some) => `a card or a trophy that makes things Creeped Out, such as ${some}`,
+  "Used up": (_all, some) => `a card that is used up or uses up others, such as ${some}`,
+  Hype: (_all, some) => `a card or a trophy that uses Hype, such as ${some}`,
+};
 const hypeOf = (k: "hype_man" | "turn_it_up"): number => cardSays(k, "hype");
 /** What three Loud 1 cards and one of the big noise's least have in common. */
 const big = cage.bigLoud;
@@ -353,4 +361,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["How much harder is Hard?", "What does Hard change?"],
     },
   ],
+  // 2026-12-22: these come only to a run that holds something they act on, and nothing on their pages said so.
+  ...Object.fromEntries(
+    waiting.map(({ key, id, name, mark, makers, some }) => [
+      `r:${id}`,
+      [
+        {
+          id: `${key.replaceAll("_", "-")}-comes`,
+          q: `When can I be offered ${name}?`,
+          a: `${name} is offered only once you have ${BRINGS[mark](listedOr(makers), listedOr(some))}.`,
+          also: [`Where do I get ${name}?`, `Why do I never see ${name}?`],
+        },
+      ],
+    ]),
+  ),
 };

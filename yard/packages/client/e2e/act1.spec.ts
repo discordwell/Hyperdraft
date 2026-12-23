@@ -158,7 +158,7 @@ async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, pla
   if (end.view === "over" && end.result === "lost") {
     await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
     await capture("room9");
-    await page.locator("[data-control=room9-next]").click();
+    await page.locator("[data-control=statement]").click();
   }
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   await capture("over");

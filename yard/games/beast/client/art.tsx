@@ -42,6 +42,7 @@ import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import { DOORMAN_DRAWN, doormanAtHisDoor, greyManLetOut } from "./skin/after_you.ts";
+import { type Him, afterYou, dayOne, gateShut, hisPage, morning, notGoing, roomLeftOpen, roomShut, spiderKept, stillWaiting } from "./skin/day_one.ts";
 import { greyManShutIn } from "./skin/shut_in.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
@@ -116,17 +117,36 @@ const PLATES: Readonly<Record<string, string>> = Object.fromEntries(
 export const PLATE = { w: 1672, h: 941 } as const;
 
 /**
- * The paintings made before their people were recast (as large as the plates, `PLATE`), by the key the story shows
- * each under: the same painting with those people drawn again on it, as the fights show them. Regression (2026-12-22):
- * the opening told of the Doorman and The Grey Man over a picture of the Porter and the Counting Man. `top`: where the
- * painting starts in a window too wide for the whole of it, which the page would trim at its head and its foot alike: at
- * his desk that cut the Doorman's cap off.
+ * The story's pictures drawn over a painting or a plate the style kept (as large as each other, `PLATE`), by the key the
+ * story shows each under. The opening's: the same painting with its people drawn again on it, as the fights show them.
+ * Regression (2026-12-22): it told of the Doorman and The Grey Man over a picture of the Porter and the Counting Man.
+ * The ending's (skin/day_one.ts): a picture for each of its moments. `top`: where the picture starts in a window too wide
+ * for the whole of it, which the page would trim at its head and its foot alike: at his desk that cut the Doorman's cap
+ * off.
  */
-const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: (painting: string, size: Size) => string; readonly top?: number } | undefined>> = {
+const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: (painting: string, size: Size, him: Him) => string; readonly top?: number } | undefined>> = {
   [ART.intro(2)]: { painting: "panel.intro_2", on: doormanAtHisDoor, top: 0 },
   [ART.intro(3)]: { painting: "panel.intro_3", on: greyManLetOut, top: 30 },
   [ART.close(1)]: { painting: "panel.act1_close", on: greyManShutIn },
+  "scene/a3-end-room-open": { painting: "bg.yard.gate", on: roomLeftOpen, top: 90 },
+  "scene/a3-end-room-shut": { painting: "bg.yard.gate", on: roomShut, top: 90 },
+  "scene/a3-end-kept": { painting: "bg.yard.gate", on: spiderKept, top: 90 },
+  "scene/a3-end-gate": { painting: "bg.yard.gate", on: gateShut, top: 86 },
+  "scene/a3-end-after-you": { painting: "panel.intro_2", on: afterYou, top: 0 },
+  "scene/a3-end-inside": { painting: "panel.intro_1", on: notGoing, top: 0 },
+  "scene/a3-end-waiting": { painting: "panel.intro_1", on: stillWaiting, top: 0 },
+  "scene/a3-end-page": { painting: "panel.intro_1", on: hisPage, top: 86 },
+  "scene/a3-end-morning": { painting: "panel.intro_1", on: morning, top: 0 },
 };
+
+/** Him as he is painted, for those pictures: `tall` is his body's, his feet's middle at (`x`, `foot`). */
+const himIn: Him = (pose, x, foot, tall, left = false) => {
+  const hero = MANIFEST?.characters?.[HERO_ART]?.height ?? 0;
+  return `<g data-who="player">${(hero > 0 ? painted(HERO_ART, pose, x, foot, tall / hero, left) : null) ?? ""}</g>`;
+};
+
+/** His cell on day one as markup in the plates' measure (`PLATE`), for the ending's last picture (back_in.tsx); null until its painting is kept. */
+export const dayOneCell = (): string | null => (FINALS["panel.intro_1"] === undefined ? null : dayOne(FINALS["panel.intro_1"], PLATE, himIn));
 
 /** The art run's id of a fallen person's figure, by role: `char.fallen_<role>.<pose>` (art/tables.ts `cast`). */
 const FALLEN_PREFIX = "fallen/";
@@ -500,8 +520,8 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   // height beside the Beast the art tables' (art/tables.ts `ACTS_THINGS`), its inks its 3D figure's, a heap on the 2D stage.
   ...actThings({
     beast_third_chair: [0.62, PALETTE.green, PALETTE.hedge, PALETTE.cream],
-    beast_shoes: [0.32, PALETTE.door, PALETTE.cream, PALETTE.teal],
-    beast_shoes_up: [0.32, PALETTE.door, PALETTE.cream, PALETTE.teal],
+    beast_shoes: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
+    beast_shoes_up: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
     beast_tapper: [0.7, PALETTE.wall, PALETTE.wallDark, PALETTE.cream],
     beast_gold: [0.45, PALETTE.cream, PALETTE.steel, PALETTE.lemon],
     beast_twin: [0.95, PALETTE.steel, PALETTE.door, PALETTE.paper],
@@ -788,11 +808,11 @@ const AFTER = /\.after$/;
  * The bible's scene a story picture's key draws: `scene/<key>` (a row's scene, content/map.ts), or an act's seam or the
  * ending by a panel's name (`panel/act2_close` is a2-close, `panel/act3_open` a3-open, `panel/day_one` a3-end), as the
  * acts may name them. Undefined: no scene (the intro's pictures, a key of no story). `scene/<key>.after` is the same
- * scene once its fight is over.
+ * scene once its fight is over, and `scene/a3-end-<what it shows>` one moment of the ending.
  */
 export function sceneOf(key: string): Scene | undefined {
   const seam = /^panel\/act(\d)_(open|close)$/.exec(key);
-  const id = seam !== null ? `a${seam[1]}-${seam[2]}` : key === "panel/day_one" || key === "panel/ending" ? "a3-end" : /^(scene|panel)\//.test(key) ? key.replace(/^(scene|panel)\//, "").replace(AFTER, "") : null;
+  const id = seam !== null ? `a${seam[1]}-${seam[2]}` : key === "panel/day_one" || key === "panel/ending" ? "a3-end" : /^(scene|panel)\//.test(key) ? key.replace(/^(scene|panel)\//, "").replace(AFTER, "").replace(/^(a3-end)-.*$/, "$1") : null;
   return id === null ? undefined : story.scenes.find((x) => x.key === id);
 }
 
@@ -981,7 +1001,7 @@ function panel(key: string): Drawn {
     return ({ w, h }) => {
       // A tenth over the window's shape, which the page tells only nearly.
       const tall = redrawn.top === undefined ? PLATE.h : Math.min(PLATE.h, Math.round(((PLATE.w * h) / w) * 1.1));
-      return svg({ w: PLATE.w, h: tall }, redrawn.on(painting, PLATE), `0 ${Math.min(redrawn.top ?? 0, PLATE.h - tall)} ${PLATE.w} ${tall}`);
+      return svg({ w: PLATE.w, h: tall }, redrawn.on(painting, PLATE, himIn), `0 ${Math.min(redrawn.top ?? 0, PLATE.h - tall)} ${PLATE.w} ${tall}`);
     };
   }
   const scene = sceneOf(key);

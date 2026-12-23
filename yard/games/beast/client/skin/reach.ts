@@ -7,7 +7,7 @@
  * mechanics/cage/foes/shoes.ts). In the air it is drawn by its art key with `_up` behind it (table.tsx `sceneWith`), and
  * the room over its head is kept for the whole fight, so its next move never moves and is never covered.
  */
-export const CAST_AIR: Readonly<Record<string, number>> = { "enemy/beast_shoes": 0.45 };
+export const CAST_AIR: Readonly<Record<string, number>> = { "enemy/beast_shoes": 0.52 };
 
 export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_clerk": 0.319,
@@ -15,8 +15,8 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_head": 0.643,
   "enemy/beast_a2_lab_rat": 0.988,
   "enemy/beast_a2_masked": 0.457,
-  "enemy/beast_a2_patient": 0.373,
-  "enemy/beast_a2_quiet": 0.396,
+  "enemy/beast_a2_patient": 0.242,
+  "enemy/beast_a2_quiet": 0.392,
   "enemy/beast_a2_scp_049": 0.357,
   "enemy/beast_a2_scp_106": 0.59,
   "enemy/beast_a2_scp_914": 0.462,
@@ -46,7 +46,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_scp_096": 0.244,
   "enemy/beast_scp_1048": 0.436,
   "enemy/beast_scp_173": 0.343,
-  "enemy/beast_shoes": 0.554,
+  "enemy/beast_shoes": 0.758,
   "enemy/beast_tapper": 0.322,
   "enemy/beast_third_chair": 0.354,
   "enemy/beast_twin": 0.345,

@@ -1,4 +1,4 @@
-// What a card reward offers: a card of the deck's colours likelier, one of three in Act 1 a card a build starts with,
+// What a card reward offers: a card in the colours she has taken likelier, one of three in Act 1 a card a build starts with,
 // and once she owns three cards of one build, another of it on every other page. All through core's own roll.
 
 import { describe, expect, it } from "vitest";
@@ -81,12 +81,21 @@ describe("once she owns three cards of one build", () => {
 });
 
 describe("how likely a card is", () => {
-  it("is three to two to one for the colours her sources give: all of them, some or none asked, none of them", () => {
-    const run = owning(2);
-    const of = (is: (colours: readonly string[]) => boolean) => Object.entries(DECK_CARDS).filter(([, c]) => c.rarity !== "starter" && is(c.data.colours)).map(([k]) => cardWeight(game, run, id(k)));
-    expect(new Set(of((c) => c.length > 0 && !c.includes("heat")))).toEqual(new Set([3]));
-    expect(new Set(of((c) => c.length === 0 || (c.length > 1 && c.includes("heat"))))).toEqual(new Set([2]));
-    expect(new Set(of((c) => c.join() === "heat"))).toEqual(new Set([1]));
+  const weights = (run: RunState, is: (colours: readonly string[]) => boolean) =>
+    new Set(Object.entries(DECK_CARDS).filter(([, c]) => c.rarity !== "starter" && is(c.data.colours)).map(([k]) => cardWeight(game, run, id(k))));
+
+  it("is three to two to one for the colours of the cards she has taken: all of them, some or none asked, none of them", () => {
+    const run = owning(2, ["giant_tube_worm"]);
+    expect(weights(run, (c) => c.join() === "heat")).toEqual(new Set([3]));
+    expect(weights(run, (c) => c.length === 0 || (c.length > 1 && c.includes("heat")))).toEqual(new Set([2]));
+    expect(weights(run, (c) => c.length > 0 && !c.includes("heat"))).toEqual(new Set([1]));
+  });
+
+  // The players' forced runs of 2026-12-22: Vent met its cards on 47 of 100 pages of Act 1 and Bones on 67, for the sources
+  // she starts with are Glow and Drift and a card of Heat alone weighed a third.
+  it("is the same for every colour before she has taken one, whatever sources she started with", () => {
+    for (const colour of ["glow", "drift", "heat"]) expect(weights(owning(1), (c) => c.join() === colour)).toEqual(new Set([3]));
+    expect(weights(owning(1, ["source-glow"]), (c) => c.join() === "heat")).toEqual(new Set([3]));
   });
 
   it("is six times as much for Bristlemouth once she owns one", () => {

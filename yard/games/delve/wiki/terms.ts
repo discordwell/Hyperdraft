@@ -312,7 +312,7 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   crook: { makes: [T.wall] },
   everlit: { makes: [T.light, T.noise] },
   splitting: { makes: [T.noise], reads: [T.cracks] },
-  echostone: { reads: [T.mark, T.tier] },
+  echostone: { makes: [T.arrival], reads: [T.mark, T.tier] },
   stamp: { reads: [T.dig, T.tier] },
   dovetail: { makes: [T.cairn], reads: [T.wall] },
   box: { reads: [T.rise, T.cracks, T.undermined, T.blinded] },
@@ -854,7 +854,7 @@ export const terms: GameTerms = {
       forms: ["ore"],
       short: "What you dig from the seam. It goes to your pack when the fight is won, and the forge spends it to raise your cards.",
       page: [
-        "Ore goes to the pack as the fight is won. A harder fight pays more, in its place's metal.",
+        "Ore goes to the pack as the fight is won. A Fight you choose on the map pays more, in its place's metal.",
         "After a fight won, dig on takes a little more, and what its noise wakes waits with the act's boss.",
         "The forge spends it to raise your cards.",
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
@@ -863,7 +863,7 @@ export const terms: GameTerms = {
         "Ore dug beyond the seam's own counts the ore dug past what the seam held, and the ore a card's words say counts as beyond it.",
         ...namedLine("ore", "ore"),
       ],
-      rules: ["course.face", "course.harder-pay", "course.dig-on", "course.forge"],
+      rules: ["course.face", "course.plain-pay", "course.dig-on", "course.forge"],
     }),
     row({
       id: T.forge,

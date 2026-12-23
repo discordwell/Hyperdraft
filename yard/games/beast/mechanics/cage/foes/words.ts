@@ -4,6 +4,9 @@
 import type { FoeSign, SignKind } from "../../types.ts";
 import { MEMORY } from "./scp_079.ts";
 
+/** The card of his hand a thing is behind, and the one it goes to next, null for none. */
+export type Behind = { readonly card: number; readonly name: string; readonly next: { readonly card: number; readonly name: string } | null };
+
 /** The cage's event that carries a sign. */
 export const SIGN = "sign";
 
@@ -12,7 +15,8 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   slips: ({ on }) => `${on} slips out between the bars as the door shuts.`,
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
   follows: ({ who }) => `${who} flies in right behind.`,
-  cutsBars: ({ who, n }) => `${who} cuts ${n} ${n === 1 ? "bar" : "bars"} off the cage.`,
+  shutsDoor: ({ who }) => `${who} shuts the cage's door.`,
+  walksOut: ({ who, on, n }) => `${who} shuts the door ${n} ${n === 1 ? "bar" : "bars"} short, and ${on} walks straight out.`,
   noBars: ({ who, n }) => `${who} lets no more bars go up, so the ${n} of your card ${n === 1 ? "doesn't" : "don't"}.`,
   stepsOut: ({ on }) => `${on} steps back out of the other doorway as the door shuts.`,
   walksIn: ({ who }) => `Not one sound this turn, so ${who} walks into the cage by itself.`,
@@ -37,6 +41,8 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   swells: ({ on, n }) => `${on} swells: it pushes ${n} harder this turn.`,
   copies: ({ who, n }) => `${who} copies your card, and pushes ${n} harder from now on.`,
   overflows: ({ on, n }) => `One card too many for ${on}'s memory: it takes ${n} more Fright.`,
+  comesUp: ({ who, on }) => `${who} comes up behind ${on}.`,
+  caught: ({ on, n }) => `Your card catches ${on} behind it: he takes ${n} more Fright.`,
   refines: ({ who, on }) => `${who} hands ${on} out upgraded, for this fight.`,
   doubles: ({ who, on, n }) => `${who} hands ${on} out as two, each Loud ${n} more, for this fight.`,
   wrecks: ({ who, on }) => `${who} grinds ${on} up. It's gone for this fight.`,
@@ -73,12 +79,18 @@ const memoryText = (x: Asking): readonly string[] =>
  */
 export const PLAIN = "In here only its nerve and its push count.";
 
-type Asking = { readonly plain?: true; readonly foe?: { readonly says: string; readonly misses?: true; readonly memory?: number }; readonly worn?: true; readonly inCage: boolean };
+/** The card a thing is behind, and the one it goes to next (cage/foes/scp_106.ts), by name. */
+const behindText = (x: Asking): readonly string[] => {
+  const at = x.foe?.behind;
+  return at === undefined ? [] : [`He is behind ${at.name} now${at.next === null ? "" : `, and ${at.next.name} is next`}.`];
+};
+
+type Asking = { readonly plain?: true; readonly foe?: { readonly says: string; readonly misses?: true; readonly memory?: number; readonly behind?: Behind }; readonly worn?: true; readonly inCage: boolean };
 
 /** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, what that does to his next card, and that it is worn out. */
 export const asksText = (x: Asking): readonly string[] => [
   ...(x.plain === true ? [PLAIN] : []),
-  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x)]),
+  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x), ...behindText(x)]),
   ...(x.worn === true ? [WORN] : []),
 ];
 

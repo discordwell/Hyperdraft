@@ -23,6 +23,7 @@ import { applyStatus, createCard, emitMech, gainPlace, loseHp, starterTier, toEx
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
 import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WallData, WorkPort, WorkRules } from "../types.ts";
 import { setOn } from "./age.ts";
+import { trodden } from "./foes/steps.ts";
 import { fedCount, isWall } from "./ops/counts.ts";
 import { countedEdges, edgeAt } from "./ops/edges.ts";
 import type { WorkCtx } from "./ops/family.ts";
@@ -283,7 +284,7 @@ export function atWorkStart(x: WorkCtx): void {
  */
 export function openFace(c: CourseState, r: WorkRules): number | null {
   const last = c.len - 1;
-  if (c.seam.ore <= 0 || last < 0) return null;
+  if (c.seam.ore <= 0 || last < 0 || trodden(c, last)) return null;
   const on = c.built.find((b) => b.at >= 0 && b.at <= last && last < b.at + b.width);
   if (on === undefined) return last;
   return atPoint("face", { held: heldInWork(r), c, n: 1, card: on.card, data: r.data(on.card) }) === 0 ? last : null;
@@ -406,12 +407,22 @@ const PICK = "delve_pick";
 const isPick = (card: string | undefined): boolean => card === PICK;
 
 /**
- * The tiers a card's face is read at above its own under the keepsakes held (L52, the A3 r2 fixer's F8: a face says what
- * the card does under them). A4 r2 (2026-12-18; LN449, LN456): Keld's Stamp's Picks, which fire a tier higher at every
- * Work (point `workStart`), say that tier's numbers.
+ * The tiers the keepsakes held fire a card at above its own wherever it is laid: point `workStart` asked about no block,
+ * so a face in the hand, an offer's and the forge's say the tier and the numbers the Work fires at. `now`: the fight and
+ * its course, for the keepsakes that read them (Echo Stone, Tinker's Box); with none, only what holds in every fight.
+ * What one block alone adds (Plumb Line, on block 1) is the preview's, on that block.
+ *
+ * Regression (a fresh player, 2026-12-22): this knew Keld's Stamp alone (L52, LN449), so under Night's Bargain a card in
+ * the hand said its old tier and numbers, and the same card laid said the next tier's (client/test/hand-is-laid.test.tsx).
  */
-export function faceTiers(held: readonly string[], card: string): number {
-  return held.includes(keepsakeId("stamp")) && isPick(card) ? KEEP.stamp.tiers : 0;
+export const faceTiers = (held: readonly string[], card: string, data: CourseCardData, now?: { readonly es: EncSim; readonly c: CourseState }): number =>
+  atPoint("workStart", { held, c: null, ...now, card, data, edge: data.kind === "edge", block: -1, n: 0 });
+
+/** What point `workStart` reads of the fight through the Work's port, for a dry run of the Work (work.ts `tierAt`). */
+export function startReads(es: EncSim, c: CourseState): Pick<WorkPort, "marks" | "foes" | "statuses"> {
+  const front = frontFoe(es, c);
+  const n = { marks: marksOf({ es, c, n: 0 }), statuses: frontStatuses({ es, c, n: 0 }) };
+  return { marks: () => n.marks, foes: () => (front === undefined ? [] : [front.uid]), statuses: () => n.statuses };
 }
 
 /** The cards the keepsakes make for a fight (S24): a Cairn, a Drystone Wall, a Lampstone; and Heavy Pack's Rubble. */
@@ -436,13 +447,16 @@ function marksOf(x: KeepsakeCtx): number {
   return s?.marks ?? 0;
 }
 
+/** The front foe of the fight: the first that does not hang. */
+const frontFoe = (es: EncSim, c: CourseState | null) => es.enc.enemies.find((e) => c?.foes?.[e.uid]?.hangs !== true);
+
 /** The different statuses on the front foe: through the Work's port, or the fight. */
 function frontStatuses(x: KeepsakeCtx): number {
   if (x.port !== undefined) {
     const front = (x.port.foesAsk?.line("front", -1, -1) ?? x.port.foes())[0];
     return front === undefined ? 0 : x.port.statuses(front);
   }
-  const front = x.es?.enc.enemies.find((e) => x.c?.foes?.[e.uid]?.hangs !== true);
+  const front = x.es === undefined ? undefined : frontFoe(x.es, x.c);
   return front === undefined ? 0 : Object.values(front.statuses as Readonly<Record<string, number>>).filter((s) => s > 0).length;
 }
 
@@ -627,7 +641,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   crook: "Each fight starts with a Drystone Wall on the first free block.",
   everlit: `Each fight starts with a Lampstone beside the course. It rings ${times(KEEP.everlit.rings)} at every Work.`,
   splitting: `As your turn starts, every foe with Cracks loses its Cracks in health. A Work that lays a Cracks card rings ${times(KEEP.splitting.rings)}.`,
-  echostone: `Every card fires ${tiers(KEEP.echostone.tiers)} higher for each time the dark has heard you this fight.`,
+  echostone: `Every card fires ${tiers(KEEP.echostone.tiers)} higher for each time the dark has heard you this fight. Each Work it hears wakes one thing more.`,
   stamp: `Your Picks fire ${tiers(KEEP.stamp.tiers)} higher and no longer dig.`,
   // 2026-12-22 (the cards round): it had Set the Foot count as two Cairns.
   dovetail: "Every wall counts as a Cairn too.",

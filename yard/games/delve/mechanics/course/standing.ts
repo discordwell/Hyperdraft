@@ -46,9 +46,12 @@ export function foldGives(op: FoldOp, c: CourseState, data: (card: string) => Co
  * the Fold's own steps stay as its face says them.
  */
 export function foldCounted(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData): number {
-  const folds = op.count === "wall" ? c.built.filter((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "foldMend")).length : 0;
-  return fedCount(c, data, op.count) - folds;
+  return fedCount(c, data, op.count) - (op.count === "wall" ? foldsStanding(c, data).length : 0);
 }
+
+/** The Folds standing on the course, by uid: walls no Fold counts, itself or another. */
+export const foldsStanding = (c: CourseState, data: (card: string) => CourseCardData): readonly number[] =>
+  c.built.filter((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "foldMend")).map((b) => b.uid);
 
 /**
  * Whether a laid card is an edge Temper counts (round 5; A4 r2, LN456): under `temperBar` "every" every edge; under
