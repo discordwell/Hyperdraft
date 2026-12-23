@@ -25,7 +25,7 @@ const SIZES: Readonly<Record<string, number>> = {
 };
 /** Those that reach far beyond the place they take: how much of their height they are given before their feet and behind them. */
 const REACH: Readonly<Record<string, readonly [number, number]>> = {
-  "long-legs": [0.62, 0.62], "death-watch": [0.75, 0.75], blackbeetle: [0.95, 0.95], "sabre-wasp": [0.6, 0.68], vinegaroon: [0.8, 0.7], "barber-surgeon": [0.42, 0.34], "kings-leg": [0.24, 0.24],
+  "long-legs": [0.62, 0.62], "death-watch": [0.75, 0.75], blackbeetle: [0.95, 0.95], "sabre-wasp": [0.6, 0.68], vinegaroon: [0.95, 0.93], "barber-surgeon": [0.42, 0.34], "kings-leg": [0.24, 0.24],
 };
 
 /** Px of a canvas for a hundredth of a figure's height: enough for the largest on a wide window. */
