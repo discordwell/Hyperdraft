@@ -61,7 +61,7 @@ function Told(props: { readonly box: Props["box"]; readonly picture: string | nu
   const drop = (e: SyntheticEvent): void => { e.preventDefault(); e.stopPropagation(); };
   // Without words the picture has the page to itself, and only the way on lies on it, in the corner.
   const bare = said.length === 0;
-  const at = { x: edge, y: edge, w: box.size.w - 2 * edge, h: box.size.h - 2 * edge - (phone ? (bare ? 50 : 92) : bare ? 76 : 236) * u };
+  const at = { x: edge, y: edge, w: box.size.w - 2 * edge, h: box.size.h - 2 * edge - (phone ? (bare ? 60 : 92) : bare ? 112 : 236) * u };
   // With somebody else in the picture each line stands under whoever says it: she is on the left of them. (The lead, 2026-12-23: "You" was read as the innkeeper's.)
   const two = withHer && !bare ? { left: hugged(at, SHAPES[picture ?? ""] ?? STAGE, 0).x } : undefined;
   return (

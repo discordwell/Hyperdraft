@@ -91,9 +91,9 @@ ${P} .m-numbers [data-blow] b { font-size: 34px; }
 ${P} .m-numbers small { display: none; }
 ${P} .m-end nav { left: 14px; bottom: 8px; gap: 8px; }
 ${P} .m-end nav .m-way, ${P} .m-end nav .m-way.m-main { min-height: 44px; font-size: 16px; padding: 4px 10px 7px; }
-${P} .m-end-deck { width: 412px; padding: 10px 8px 0; }
-${P} .m-end-deck header { height: 44px; gap: 10px; padding-right: 90px; }
-${P} .m-end-deck h2 { font-size: 20px; }
+${P} .m-end-deck { width: 412px; padding: 14px 14px 0 8px; gap: 8px; }
+${P} .m-end-deck h2 { font-size: 20px; line-height: 26px; }
+${P} .m-end-deck ul { column-gap: 14px; }
 /* Clear of the way to the Rules, which stands in the corner. */
 ${P} .m-end-deck > .m-kept { max-width: 310px; }
 

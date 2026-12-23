@@ -1,6 +1,7 @@
 // The pages between fights: words and cards on the vellum, a picture in its frame beside them, thin rules. Sizes are in
 // `--u` (page.tsx).
 
+import { MANNER } from "../book/manner.ts";
 import { INK } from "../skin.tsx";
 import { OYSTER_CSS } from "./oyster.tsx";
 import { PHONE_CSS } from "./phone.ts";
@@ -112,10 +113,12 @@ body:has(.m-told) [data-region="page-rules"], .m-told [data-control="rules"], [d
 [inert] .m-page button:not(:disabled) { opacity: 1; }
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
 .m-told .m-plate > div { max-width: 38em; display: grid; gap: calc(12 * var(--u)); font-size: max(15px, calc(30 * var(--u))); }
-.m-told .m-plate[data-two] > div { flex: 1; min-width: 0; max-width: none; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; }
+.m-told .m-plate[data-two] > div { flex: 1; min-width: 0; max-width: none; grid-template-columns: 1fr 1fr; align-items: start; }
 .m-told .m-plate[data-two] p[data-by="her"] { grid-column: 1; }
 .m-told .m-plate[data-two] p[data-by="them"] { grid-column: 2; }
 .m-told .m-plate[data-two] p[data-by="her"]:only-child { grid-column: 1 / -1; }
+/* The first said is read first, though it stand on the right: the answer begins a clear step lower, and comes a breath later. (The lead, 2026-12-23) */
+.m-told .m-plate[data-two] p { grid-row: 1; } .m-told .m-plate[data-two] p + p { margin-top: calc(74 * var(--u)); animation: m-words .25s 1s both; }
 .m-told p { line-height: 1.26; text-wrap: pretty; }
 .m-told p b { display: block; color: ${INK.lobster}; font-size: .8em; }
 .m-told nav { display: flex; flex: none; align-items: center; gap: calc(22 * var(--u)); margin-left: auto; }
@@ -129,6 +132,7 @@ body:has(.m-told) [data-region="page-rules"], .m-told [data-control="rules"], [d
 .m-dots i[data-on] { background: ${INK.iron}; }
 [data-form="phone"].m-told .m-plate { left: 20px; right: 14px; bottom: 8px; height: 88px; gap: 16px; }
 [data-form="phone"].m-told .m-plate[data-bare] { height: 46px; }
+[data-form="phone"].m-told .m-plate[data-two] p + p { margin-top: 34px; }
 [data-form="phone"] .m-told nav button, [data-form="phone"].m-told nav button { min-height: 44px; }
 `;
 
@@ -406,11 +410,15 @@ const DECK = `
 .m-end nav { position: absolute; z-index: 2; left: calc(56 * var(--u)); bottom: calc(34 * var(--u)); display: flex; align-items: stretch; justify-content: flex-start; gap: calc(20 * var(--u)); }
 .m-end nav .m-way { white-space: nowrap; font-size: max(17px, calc(28 * var(--u))); }
 .m-end nav .m-way.m-main { font-size: max(19px, calc(34 * var(--u))); }
-.m-end-deck { z-index: 2; position: absolute; right: 0; top: 0; bottom: 0; width: calc(660 * var(--u)); background: ${INK.chalk}; padding: calc(40 * var(--u)) calc(25 * var(--u)) 0; box-sizing: border-box; }
-.m-end-deck header { display: flex; align-items: center; gap: calc(24 * var(--u)); height: calc(72 * var(--u)); padding-right: calc(120 * var(--u)); }
+.m-end-deck { z-index: 2; position: absolute; right: 0; top: 0; bottom: 0; width: calc(660 * var(--u)); background: ${INK.chalk}; padding: calc(46 * var(--u)) calc(30 * var(--u)) calc(30 * var(--u)); box-sizing: border-box; display: flex; flex-direction: column; gap: calc(20 * var(--u)); }
 .m-end-deck h2 { font-size: calc(38 * var(--u)); white-space: nowrap; }
-.m-end-deck .m-kept { flex-wrap: wrap; row-gap: 6px; }
-.m-end-deck > .m-kept { padding-bottom: 6px; }
+.m-end-deck .m-kept { display: flex; flex: none; flex-wrap: wrap; row-gap: 6px; }
+/* The whole deck by name, down two columns; more than there is room for turns with the wheel or a finger. */
+.m-end-deck ul { list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: calc(26 * var(--u)); border-top: calc(2 * var(--u)) solid ${INK.iron}; }
+.m-end-deck li { display: flex; align-items: center; gap: calc(10 * var(--u)); height: max(24px, calc(38 * var(--u))); border-bottom: 1px solid ${INK.line}; font-size: max(15px, calc(21 * var(--u))); line-height: 1.1; white-space: nowrap; }
+.m-end-deck li i { flex: none; display: grid; place-items: center; width: max(18px, calc(27 * var(--u))); height: max(18px, calc(27 * var(--u))); background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-style: normal; font-weight: 600; }
+.m-end-deck li span { overflow: hidden; text-overflow: ellipsis; } .m-end-deck li b { margin-left: auto; font-weight: 600; }
+${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-kind="${k}"] { --kind: ${MANNER.book.initial[k]}; }`).join(" ")}
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
