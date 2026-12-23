@@ -12,13 +12,16 @@ import type { SkateObs } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import type { HandLies } from "./hand-on.ts";
 import type { HandPlace, HandRules } from "./hand-row.ts";
+import { wordless } from "./hand-row.ts";
 import type { LineView } from "./shape.tsx";
 import { pageRate } from "./pace.ts";
 
 /** How far a card picked up for its foe stands raised over the hand (packet section 6: "held, stands raised"). */
 export const RAISED = 14;
 /** How large one picked up is beside one only pointed at: a little less, as it stands higher. */
-const HELD_AT = 0.93;
+const HELD_AT = 0.92;
+/** How far under the others' feet one pointed at stands: it is upright, so the hand's foot has the room, and its head stays under the landing signs (line.tsx `landRect`). */
+const LOWER = 6;
 /** The lean of a card picked up, in degrees, and the most one leans into its speed. */
 const UP = 3;
 const LEAN = 8;
@@ -27,7 +30,7 @@ const LEAN = 8;
 export const OVER_THE_ROW = 60;
 
 /** How wide a card is laid out to be looked at: as in its place, or, where that shows no words, as wide as has them whole. */
-export const laidW = (p: HandPlace, r: HandRules): number => (p.narrow ? Math.round(r.large / r.grows) : p.w);
+export const laidW = (p: HandPlace, r: HandRules): number => (wordless(p) ? Math.round(r.large / r.grows) : p.w);
 
 /**
  * Where the hand's `i`th card stands and how large, in the row's own px: in its place, aside for the one looked at, or
@@ -36,7 +39,7 @@ export const laidW = (p: HandPlace, r: HandRules): number => (p.narrow ? Math.ro
 export function stands(props: { readonly lies: Pick<HandLies, "row" | "at" | "way">; readonly i: number; readonly h: number; readonly up: boolean; readonly away: boolean }): CSSProperties {
   const { lies: { row, at, way }, i, h, up } = props;
   const p = row.spots[i]!, large = i === at && way !== null, w = large ? laidW(p, row.rules) : p.w;
-  const move = [up ? `translateY(${-RAISED}px) rotate(${UP}deg)` : "", large ? `scale(${+((way.w / w) * (up ? HELD_AT : 1)).toFixed(4)})` : ""].filter((x) => x !== "").join(" ");
+  const move = [up ? `translateY(${-RAISED}px) rotate(${UP}deg)` : large ? `translateY(${LOWER}px)` : "", large ? `scale(${+((way.w / w) * (up ? HELD_AT : 1)).toFixed(4)})` : ""].filter((x) => x !== "").join(" ");
   return {
     position: "absolute",
     left: large ? way.x + (way.w - w) / 2 : p.x + (way?.by[i] ?? 0),

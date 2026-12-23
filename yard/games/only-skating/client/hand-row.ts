@@ -9,8 +9,11 @@
 import type { Aside, Row, Strip } from "../../../packages/shell/src/ui/hand/row.ts";
 import { goAside, inSight, placeAt, stays } from "../../../packages/shell/src/ui/hand/row.ts";
 
-/** A card's place: from where, how wide it is drawn, how much of that is in sight, from its left edge, and whether it shows no words. */
-export type HandPlace = Strip & { readonly inSight: number; readonly narrow: boolean };
+/**
+ * A card's place: from where, how wide it is drawn, how much of that is in sight, from its left edge, and whether it shows
+ * no words. `wide`: it is covered only while others stand close beside the one under the pointer, and still comes up as large as its width makes it.
+ */
+export type HandPlace = Strip & { readonly inSight: number; readonly narrow: boolean; readonly wide?: true };
 
 export type HandRules = {
   /** The widest a card stands, and the narrowest one is that has its words on it (a phone's never has: Infinity). */
@@ -50,11 +53,15 @@ export function handRowOf(uids: readonly number[], room: number, rules: HandRule
 export const onAt = (row: HandRow, x: number): number => placeAt(row.spots, x + (row.off ?? 0)) ?? -1;
 
 /** How wide a card is once it is looked at, where there is room. */
-const largeOf = (p: HandPlace, r: HandRules): number => (p.narrow ? r.large : Math.round(p.w * r.grows));
+const largeOf = (p: HandPlace, r: HandRules): number => (wordless(p) ? r.large : Math.round(p.w * r.grows));
+/** Whether it takes more than its width to show its words. */
+export const wordless = (p: HandPlace): boolean => p.narrow && p.wide !== true;
 
 /** The card at `at` come up large: where it stands and how wide, and how far each of the others goes aside for it. */
 export const madeWay = (row: HandRow, at: number): Aside | null => (row.spots[at] === undefined ? null : goAside(row.spots, at, largeOf(row.spots[at], row.rules), { left: 0, right: row.room }));
 
+/** How much wider than its place the shell makes a card that is covered in the row, at the least (`goAside`). */
+const AT_LEAST = 1.2;
 /** The least of a card in sight while the row lies round another, and how narrow one that comes may stand there till the pointer has gone. */
 const SIGHT_LEAST = 40;
 const COMES = [Number.POSITIVE_INFINITY, 96, 76, 58, 44] as const;
@@ -65,7 +72,7 @@ const COMES = [Number.POSITIVE_INFINITY, 96, 76, 58, 44] as const;
  */
 export function rowAfter(was: HandRow, uids: readonly number[], x: number): HandRow {
   const { room, rules } = was, now = handRowOf(uids, room, rules), [a, b] = now.spots;
-  const keeps = { room: { left: 0, right: room }, wide: Math.max(...was.spots.map((p) => largeOf(p, rules))), gives: a === undefined || b === undefined ? 1 : Math.min(1, SIGHT_LEAST / (b.x - a.x)) };
+  const keeps = { room: { left: 0, right: room }, wide: Math.max(...was.spots.map((p) => Math.max(largeOf(p, rules), p.w * AT_LEAST))), gives: a === undefined || b === undefined ? 1 : Math.min(1, SIGHT_LEAST / (b.x - a.x)) };
   const lies = COMES.map((most) => {
     const spots = now.spots.map((p, i) => (p.w <= most || was.uids.includes(uids[i]!) ? p : { ...p, w: most, inSight: Math.min(p.inSight, most), narrow: true }));
     return stays(was, { uids, spots }, x, keeps);
@@ -75,7 +82,9 @@ export function rowAfter(was: HandRow, uids: readonly number[], x: number): Hand
     const at = placeAt(was.spots, x + (was.off ?? 0)), i = at === null ? -1 : row.uids.indexOf(was.uids[at]!);
     return i < 0 ? 0 : Math.abs(row.spots[i]!.x - was.spots[at!]!.x);
   };
-  return { room, rules, ...lies.reduce((best, row) => (gave(row) < gave(best) ? row : best)) };
+  const best = lies.reduce((least, row) => (gave(row) < gave(least) ? row : least));
+  const wide = new Set(was.uids.filter((_, i) => was.spots[i] !== undefined && !wordless(was.spots[i])));
+  return { room, rules, ...best, spots: best.spots.map((p, i) => (p.narrow && wide.has(best.uids[i]!) ? { ...p, wide: true } : p)) };
 }
 
 /** How far inside a card the pointer counts as on it, where it came onto one that had gone aside. */

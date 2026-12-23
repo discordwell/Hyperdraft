@@ -482,8 +482,8 @@ const IN_PLAY_H = 30;
 /** Where a line is said with `n` Styles in play: under their row. */
 export const saidUnder = (r: Rect, n: number): Rect => (n === 0 ? r : { ...r, y: r.y + IN_PLAY_H + GAP });
 
-/** How the desk's hand lies in the layout's `hand` (hand-row.ts): laid for SLOTS at least, so it stands the same each turn. */
-export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, gap: SLOT.gap, lap: 24, grows: 1.2, large: 172, least: SLOTS };
+/** How the desk's hand lies in the layout's `hand` (hand-row.ts): laid for SLOTS at least, so it stands the same each turn; one looked at grows as high as the landing signs hang (line.tsx `landRect`). */
+export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, gap: SLOT.gap, lap: 24, grows: 1.1, large: 172, least: SLOTS };
 
 // ---- what the fight shows now -------------------------------------------------------------------------------------------
 

@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { dealt, landRect, landSizes } from "../line.tsx";
+import { lookedAtBox } from "./hand-boxes.ts";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import { layoutOf } from "../table.tsx";
 import { shopCard } from "../views.tsx";
@@ -53,6 +54,8 @@ describe("a landing's sign", () => {
           expect(r.y, `${n} at ${w}`).toBeGreaterThan(f.plate.y + 0.4 * f.plate.h);
           expect(r.y + r.h, `${n} at ${w}`).toBeLessThan(l.hand.y + 8);
           expect([r.x, r.w], `${n} at ${w}`).toEqual([f.plate.x, f.plate.w]);
+          // The card looked at stands whole under it; in a lower window five signs of three rows lie on a hair of its picture.
+          expect(lookedAtBox(l, 5, 2).y, `a raised card, ${n} at ${w}`).toBeGreaterThanOrEqual(r.y + r.h - (w === 1728 ? 1 : 6));
         }
       }
   });

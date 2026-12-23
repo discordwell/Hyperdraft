@@ -36,6 +36,6 @@ describe("the cart's shelves", () => {
 
 describe("a name in a hand too full for its words", () => {
   it("breaks between its two words", () => {
-    expect(["Boardslide", "Nosegrind", "Frontside 180", "Caveman", "Slide"].map((n) => halved(n).split(SOFT_HYPHEN))).toEqual([["Board", "slide"], ["Nose", "grind"], ["Front", "side 180"], ["Caveman"], ["Slide"]]);
+    expect(["Boardslide", "Nosegrind", "Frontside 180", "Stalefish", "Caveman", "Slide"].map((n) => halved(n).split(SOFT_HYPHEN))).toEqual([["Board", "slide"], ["Nose", "grind"], ["Front", "side 180"], ["Stale", "fish"], ["Caveman"], ["Slide"]]);
   });
 });

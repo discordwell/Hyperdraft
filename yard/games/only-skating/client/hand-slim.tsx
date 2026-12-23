@@ -31,7 +31,7 @@ const SIDE = 4;
 const LINES = 3;
 
 /** A name made of two words breaks between them, sooner than where the shell finds a syllable ("Noseg-rind", and "Boardslide" nowhere). */
-const HALVES = /(\p{L}{3,})(boat|bone|down|flip|grind|lash|mare|mill|plant|rail|ride|side|slide|spin|time)(?!\p{L})/giu;
+const HALVES = /(\p{L}{3,})(ball|boat|bone|down|fish|flip|less|grind|lash|mare|mill|plant|rail|ride|side|slide|spin|time)(?!\p{L})/giu;
 export const halved = (title: string): string => title.replace(HALVES, `$1${SOFT_HYPHEN}$2`);
 
 /** `counts`: how much of itself it counts for, where that is less than the whole (scuffed.tsx). */

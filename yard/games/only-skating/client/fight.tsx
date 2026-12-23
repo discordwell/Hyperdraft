@@ -53,7 +53,7 @@ import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { HandSlim } from "./hand-slim.tsx";
 import { HAND_PLACE, useHandOn } from "./hand-on.ts";
 import { SCUFFED } from "./scuffed.tsx";
-import { Again, againAt } from "./again.tsx";
+import { Again, againAt, besideStamp } from "./again.tsx";
 import type { Gets, LineChip } from "./line.tsx";
 import { Carried, HerLight, inTheAir, laidW, stands, teaches } from "./hand-moves.tsx";
 export { RAISED } from "./hand-moves.tsx";
@@ -387,9 +387,6 @@ function FigureAnchor(props: { readonly name: string; readonly line: string; rea
   const tip = useTip({ title: props.name, line: props.line }, { focusable: false, acts: false, ...(props.page === undefined ? {} : { page: props.page }) });
   return <span {...tip} data-figure-anchor={props.figure} role="img" aria-label={props.name} style={{ ...at(props.rect), position: "absolute", cursor: props.page === undefined ? "default" : "pointer" }} />;
 }
-
-/** How far over a used card's edge what she says of it stands: in the free strip between the hand and the kerb. */
-const AGAIN_H = 29;
 
 /**
  * Over a foe's head beside what he is about to do, while a card is looked at: that he would go down with it, or that a
@@ -883,7 +880,7 @@ export function Fight(props: Props) {
               <>
                 {slim ? <HandSlim {...card} inSight={p.inSight} counts={mech?.line.worn[String(h.uid)]} /> : <HandFace {...card} upright={large} counts={mech?.line.worn[String(h.uid)]} />}
                 {stamp !== null && (slim ? <HandStamp stamp={stamp} brief left={3} top={cardTop(SLOT_MOST.h, drawn.cost) + 4} /> : <HandStamp stamp={stamp} left={4} top={stampTop(SLOT_MOST.h, drawn.cost)} />)}
-                {again?.uid === h.uid && <Again says={again.says} send={send} style={{ left: 0, top: cardTop(SLOT_MOST.h, drawn.cost) - AGAIN_H, fontSize: 18 }} />}
+                {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(cardTop(SLOT_MOST.h, drawn.cost), slim ? p.inSight : card.w, 16)} />}
               </>
             );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
