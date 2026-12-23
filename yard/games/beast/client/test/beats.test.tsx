@@ -420,7 +420,7 @@ describe("beast's cue table on the cage", () => {
     };
     const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard(key), key).toEqual([`comes.${kind}`, "hit.beast", `lands.${kind}`]);
-    for (const key of ["bear", "grey", "director"]) expect(heard(key), key).toEqual(["thing.lunge", "hit.beast"]);
+    for (const key of ["bear", "director"]) expect(heard(key), key).toEqual(["thing.lunge", "hit.beast"]);
   });
 
   // Asked for 2026-12-23: "eyes shut, one tells who came"; of several the second and third 3 dB softer, and never more than three.

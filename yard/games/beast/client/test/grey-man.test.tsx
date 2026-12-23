@@ -29,7 +29,7 @@ type Told = { readonly at: number; readonly told: CageTold | null; readonly beat
 class Fight {
   s: BeastState;
   readonly him: number;
-  constructor(him: ThingPut, hand: readonly string[] = []) {
+  constructor(him: ThingPut, hand: Parameters<typeof foeFight>[1] = []) {
     const f = foeFight([him], hand, { hp: 200 });
     this.s = f.s as GameState as BeastState;
     this.him = f.things[0]!;
@@ -55,7 +55,8 @@ class Fight {
 }
 const isField = (x: Told) => x.event?.e === "mech" && x.event.ev === "field";
 const beatsIn = <K extends Beat["beat"]>(x: Told, kind: K) => x.beats.filter((b): b is Extract<Beat, { readonly beat: K }> => b.beat === kind);
-const hushed = (told: CageTold | null) => audioOf({}).hush!("fight", null, { told, obs: null, shown: null, view: null } as unknown as Model);
+const NORMAL = { settings: { speed: "normal", motion: "lively" } };
+const hushed = (told: CageTold | null) => audioOf({}).hush!("fight", null, { told, obs: null, shown: null, view: null, shell: NORMAL } as unknown as Model);
 
 describe("the Grey Man's field takes a card", () => {
   const second = (level: MotionLevel) => {
@@ -139,6 +140,7 @@ describe("his first blow", () => {
     expect(beatsIn(goes, "pose")).toMatchObject([{ pose: "laysHand", at: ["hero"] }]);
     expect(beatsIn(goes, "sound").map((b) => [b.sound, b.after ?? 0])).toEqual([["lamps.out", 0], ["lamps.contact", LAYS.on]]);
     expect(hit.at - goes.at).toBe(LAYS.hit);
+    expect(beatsIn(hit, "sound").map((b) => b.sound)).toContain("hit.beast");
     expect(beatsIn(hit, "hit").map((b) => b.amount)).toEqual([shown.enemies[0]!.intent!.parts.flatMap((p) => (p.part === "hit" ? [p.perHit * p.hits] : []))[0]]);
     expect(goes.told).toMatchObject({ lays: true, strikes: thingFigure(f.him) });
     // The hum stops with the lamps, and is back as it lands.
@@ -156,7 +158,9 @@ describe("his first blow", () => {
     const f = new Fight("grey");
     f.step("endTurn:");
     const poses = (laid: readonly Told[]) => laid.flatMap((x) => beatsIn(x, "pose")).map((b) => b.pose);
-    expect(poses(f.step("endTurn:"))).not.toContain("laysHand");
+    const next = f.step("endTurn:");
+    expect(poses(next)).not.toContain("laysHand");
+    expect(beatsIn(next.find(strikes)!, "sound").map((b) => b.sound)).toEqual(["thing.lunge"]);
     const off = new Fight("grey").step("endTurn:", "off");
     expect(poses(off)).not.toContain("laysHand");
     expect(off.find(strikes)?.told?.lays).toBeUndefined();
@@ -166,7 +170,7 @@ describe("his first blow", () => {
 describe("Wipe It Clean", () => {
   const box = boxFor({ w: 1728, h: 934 });
   if (!box.ok) throw new Error("no box");
-  const model = (s: BeastState, told: CageTold | null = null) => ({ obs: e.observe(s), shown: e.observe(s), view: e.present(s), told, legal: [], aim: null, rest: null, scene: 0, shell: { settings: { speed: "normal", motion: "lively" } } }) as unknown as Model;
+  const model = (s: BeastState, told: CageTold | null = null) => ({ obs: e.observe(s), shown: e.observe(s), view: e.present(s), told, legal: [], aim: null, rest: null, scene: 0, shell: NORMAL }) as unknown as Model;
   const look = (s: BeastState, told: CageTold | null = null) => sceneWith(DRESS)(model(s, told), box.box) as CagedScene;
   const his = (scene: CagedScene) => scene.figures.find((f) => f.art.startsWith("enemy/beast_grey"))!;
   const hush = (s: BeastState, told: CageTold | null = null) => audioOf({}).hush!("fight", null, model(s, told));
