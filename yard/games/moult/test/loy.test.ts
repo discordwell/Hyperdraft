@@ -251,6 +251,20 @@ it("a jar that breaks the last of them leaves him to her: the next card finds hi
   expect(ended(act(act(out, "endTurn"), "endTurn"))).toMatchObject({ over: true, dead: false, left: true });
 });
 
+it("the shell comes down for what its mark said", () => {
+  // "Break the shell and it comes down on you", and nowhere for how much: the one thing to be ready for in the last fight (2026-12-23).
+  for (const at of [0, 1, 2]) for (const might of [0, 6]) {
+    const state = facing(1), { loy } = (enc(state).mech as unknown as { moult: { beasts: { loy: { shells: string[]; at: number } } } }).moult.beasts, foe = enc(state).enemies[0]!;
+    Object.assign(foe, { enemy: loy.shells[at], block: 0, intent: { ...foe.intent, action: enemyDef(game.content, loy.shells[at] as never).pattern.actions[0]!.id } });
+    Object.assign(foe.statuses, { grit: might, shaken: 1 });
+    loy.at = at;
+    const told = signsOn(state)["down"]!, { screen } = observe(game, act(state, "play"));
+    if (screen.view !== "encounter") throw new Error("the fight is over");
+    expect(told.n).toBeGreaterThan(20);
+    expect(told.n, loy.shells[at]).toBe(screen.incoming.total);
+  }
+});
+
 describe("what comes next turn", () => {
   it("a shell she made him wait with is told as put off, for what it comes down for", () => {
     // Out of Number Nine he showed no blow, and then the shell fell, and the Wallfish struck the turn after (2026-12-23, by hand).

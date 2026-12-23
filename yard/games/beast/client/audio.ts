@@ -26,6 +26,7 @@ import { FEAR, FEAR_BED, isAfraid } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 import { standOf } from "./table.tsx";
+import { wonModel } from "./room-behind.tsx";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
@@ -106,6 +107,9 @@ const lastShut = (m: Model): boolean => {
   return was?.view === "encounter" && (m.view?.encounter?.caged?.length ?? 0) > (was.caged?.length ?? 0);
 };
 
+/** How far under its place the hall's hum is as he does what he does for a won fight, dB: the win is heard over it. */
+const HUM = 6;
+
 /** The bed of SCP-3125's field, under the last fight's while its part stands (2026-12-23). */
 export const FIELD = "field";
 /**
@@ -179,11 +183,15 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     // The room is still at the close of the last room's script: the beds are gone, in dB no one hears. And it is quiet from
     // the door that wins a fight until the page that pays, so the slam and the prices are heard alone (asked for so, 2026-12-23);
     // a boss's last door ends the fight's music (last-door.ts). The hum of the lamps stops with them (all-along.ts), and before
-    // the other bosses there is his tape alone (quiet.ts).
+    // the other bosses there is his tape alone (quiet.ts). As the lamps come up over what he does for a won fight, the hall's
+    // hum comes back, low; and the picture that stops then cuts it off, as a paused video does, until he goes on (as asked,
+    // 2026-12-23: "the hall's hum is cut off as a paused video is, and comes back as he goes on").
     hush: (page, _obs, m) => {
       if (m === null) return 0;
       if (closing(m) !== null || (page === "fight" && (unlit(m) || inQuiet(m)))) return 80;
-      return page === "fight" && lastShut(m) ? (lastDoor(m.won?.shown) === "boss" ? 80 : 20) : 0;
+      if (page === "reward") return wonModel(m) !== null ? 80 : 0;
+      if (page !== "fight" || !lastShut(m)) return 0;
+      return lastDoor(m.won?.shown) === "boss" ? 80 : m.told?.won === true ? HUM : 20;
     },
     model: (from, to) => {
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;

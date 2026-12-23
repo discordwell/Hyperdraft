@@ -26,7 +26,6 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { whenHeld } from "../../../packages/shell/src/ui/hold.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
-import { LoudOver } from "./fight.tsx";
 import type { BeastFace } from "./table.tsx";
 import { faceOf, loudNumber, readAgainst } from "./table.tsx";
 
@@ -234,16 +233,6 @@ export function closesOn(on: Listens, holds: () => readonly (Node | null)[], clo
 
 // ---- the face -------------------------------------------------------------------------------------------------------------
 
-/** The raised face as `faceOf` draws a card: its Loud chip off the title where the title leaves it no room (fight.tsx `LoudOver`). */
-function FaceDrawn(props: { readonly face: BeastFace; readonly w: number; readonly h: number; readonly zone: string }) {
-  const f = props.face;
-  return (
-    <LoudOver face={f} w={props.w} h={props.h}>
-      <Card face={f} w={props.w} h={props.h} zone={props.zone} kindWord={false} />
-    </LoudOver>
-  );
-}
-
 /**
  * The face drawn beside its card: the card made better, with its words a tooltip, a ring of the focus ink and the
  * raised mark on a chip that stands on its top edge, off its name (a first-time player, 2026-12-22), so it never reads as one more card offered or of the hand. A picture, never a
@@ -275,7 +264,7 @@ function FaceBeside(props: { readonly raised: Raised; readonly uid: number; read
       }}
       style={{ position: "absolute", width: props.w, height: props.h, zIndex: "calc(var(--z-dialog) + 1)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", outline: "var(--stroke) solid var(--focus)", outlineOffset: 3, ...props.style }}
     >
-      <FaceDrawn face={props.raised.face} w={props.w} h={props.h} zone="raised" />
+      <Card face={props.raised.face} w={props.w} h={props.h} zone="raised" />
       <span aria-hidden="true" style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...mark }}>
         <Glyph name="raised" size={14} />
       </span>
@@ -364,7 +353,7 @@ export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: n
   if (props.shown === true)
     return (
       <span data-raisable={String(props.uid)} data-raised-shown="" style={{ position: "relative", display: "block", width: props.w, height: props.h, flex: "none" }}>
-        <FaceDrawn face={raised.face} w={props.w} h={props.h} zone={props.zone ?? "raised"} />
+        <Card face={raised.face} w={props.w} h={props.h} zone={props.zone ?? "raised"} />
       </span>
     );
 

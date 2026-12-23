@@ -192,6 +192,9 @@ export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanva
   return paint.canvas;
 }
 
+/** How much wider than its painting the wall stands. */
+const SEEN_PAST = 1.25;
+
 function cyclorama(backdrop: string, title: boolean) {
   const texture = new THREE.CanvasTexture(paintedWall(backdrop, title ? "on air" : "place"));
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -356,9 +359,15 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   const clock = { value: 0 };
   const uniforms = { lightTint: { value: new THREE.Color(palette.light) }, signalTint: { value: new THREE.Color(palette.signal) }, clock };
   const plane = new THREE.PlaneGeometry();
-  const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: cyclorama(backdrop, title) }));
+  const painted = cyclorama(backdrop, title);
+  // A phone on its side sees past the wall's painted ends, where it goes on as their mirror. Regression (2026-12-23): it ended
+  // 16 px short of the window at both sides, in black.
+  painted.wrapS = THREE.MirroredRepeatWrapping;
+  painted.repeat.x = SEEN_PAST;
+  painted.offset.x = (1 - SEEN_PAST) / 2;
+  const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: painted }));
   wall.position.z = -5.8;
-  wall.scale.set(38.4, 10.8, 1);
+  wall.scale.set(38.4 * SEEN_PAST, 10.8, 1);
   const floor = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: { ...uniforms, reflection: { value: wall.material.map } }, vertexShader: vertex, fragmentShader: deck }));
   floor.rotation.x = -Math.PI / 2;
   // It goes on past the stage's foot, for a page that shows more of it (the shell's `StageScene.below`), and ends short of the lens.
