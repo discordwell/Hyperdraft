@@ -77,4 +77,6 @@ export const lowOf = (s: StageScene): boolean => (s as Partial<CourseScene>).low
 export const yardOf = (s: StageScene): boolean => (s as Partial<CourseScene>).yard === true;
 export const bossOf = (s: StageScene): BossSeen | null => (s as Partial<CourseScene>).boss ?? null;
 export const holeOf = (s: StageScene): HoleSeen | null => (s as Partial<CourseScene>).hole ?? null;
+/** The page's own picture over the tops of the blocks, where the stage's does not reach (course.tsx `data-row-dust`): it begins so many of the stage's cells over the row, and is so many high. */
+export const OVER_ROW = { up: 14, high: 26 } as const;
 export const rowOf = (s: StageScene): number => (s as Partial<CourseScene>).row ?? s.rect.h;

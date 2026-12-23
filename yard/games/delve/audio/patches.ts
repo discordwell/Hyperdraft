@@ -13,6 +13,7 @@ import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
 import { PATCHES as SHARED } from "../../../packages/client/tools/audio/patches.ts";
 import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
 import type { DelveSound } from "./cues.ts";
+import { strike } from "./miners.ts";
 
 const fx = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Patch => ({ ms, variants, level, draw });
 
@@ -698,6 +699,8 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     [[0, 1], [0.31, 0.6], [0.52, 0.42], [0.66, 0.25], [0.75, 0.15]].forEach(([at, peak], i) => knock(s, at!, f * (1 - i * 0.04), 0.13, peak! * 0.8));
     grit(s, 0.7, 0.45, 9, 500, 1300, [-30, -20], 0.8);
   }),
+  // One of the King's miners strikes the rock below, as under a fight (miners.ts), and the galleries give it back.
+  "far.knock": fx(1100, -14, (s) => strike(s, 0, { rock: s.vary(675, 0.1), side: 0, loud: 0.5, cut: 1700, echo: 0.5 })),
   // The hand is full: a dull refusal.
   "ui.full": fx(120, -2, (s) => {
     s.tone({ type: "triangle", freq: 220, to: 180, at: 0, dur: 0.07, attack: 0.001 });
