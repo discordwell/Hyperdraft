@@ -6,13 +6,21 @@ export type Pic = { readonly url: string; readonly w: number; readonly h: number
 export const PICTURES: Readonly<Record<string, Pic>> = {
   "cast/fallen": { url: new URL("../pictures/cast/fallen.webp", import.meta.url).href, w: 982, h: 616, foot: [0.592, 0.999], tall: 0.616 },
   "cast/stand": { url: new URL("../pictures/cast/stand.webp", import.meta.url).href, w: 685, h: 832, foot: [0.421, 0.999], tall: 0.861 },
+  "foe/annis/rest": { url: new URL("../pictures/foe/annis/rest.webp", import.meta.url).href, w: 567, h: 989, foot: [0.478, 0.999], tall: 1 },
+  "foe/antlion/rest": { url: new URL("../pictures/foe/antlion/rest.webp", import.meta.url).href, w: 1373, h: 903, foot: [0.499, 0.999], tall: 1 },
   "foe/bombardier/rest": { url: new URL("../pictures/foe/bombardier/rest.webp", import.meta.url).href, w: 1246, h: 602, foot: [0.564, 0.999], tall: 1 },
   "foe/corpse-carrier/rest": { url: new URL("../pictures/foe/corpse-carrier/rest.webp", import.meta.url).href, w: 1231, h: 817, foot: [0.497, 0.999], tall: 1 },
   "foe/grub/rest": { url: new URL("../pictures/foe/grub/rest.webp", import.meta.url).href, w: 437, h: 301, foot: [0.682, 0.999], tall: 1 },
+  "foe/ked/rest": { url: new URL("../pictures/foe/ked/rest.webp", import.meta.url).href, w: 737, h: 310, foot: [0.453, 0.999], tall: 1 },
+  "foe/pismire/rest": { url: new URL("../pictures/foe/pismire/rest.webp", import.meta.url).href, w: 772, h: 387, foot: [0.617, 0.999], tall: 1 },
   "foe/sexton-hen/rest": { url: new URL("../pictures/foe/sexton-hen/rest.webp", import.meta.url).href, w: 1296, h: 533, foot: [0.421, 0.999], tall: 1 },
   "foe/sexton/rest": { url: new URL("../pictures/foe/sexton/rest.webp", import.meta.url).href, w: 1249, h: 619, foot: [0.55, 0.999], tall: 1 },
+  "foe/slater/rest": { url: new URL("../pictures/foe/slater/rest.webp", import.meta.url).href, w: 2137, h: 692, foot: [0.382, 0.999], tall: 1 },
+  "foe/snail-hunter/rest": { url: new URL("../pictures/foe/snail-hunter/rest.webp", import.meta.url).href, w: 1582, h: 602, foot: [0.563, 0.999], tall: 1 },
+  "foe/squire/rest": { url: new URL("../pictures/foe/squire/rest.webp", import.meta.url).href, w: 702, h: 843, foot: [0.636, 0.999], tall: 1 },
   "foe/stag/rest": { url: new URL("../pictures/foe/stag/rest.webp", import.meta.url).href, w: 1299, h: 1002, foot: [0.559, 0.999], tall: 1 },
   "foe/trapjaw/rest": { url: new URL("../pictures/foe/trapjaw/rest.webp", import.meta.url).href, w: 1368, h: 688, foot: [0.569, 0.999], tall: 1 },
+  "foe/wallfish/rest": { url: new URL("../pictures/foe/wallfish/rest.webp", import.meta.url).href, w: 1715, h: 874, foot: [0.59, 0.999], tall: 1 },
   "foe/watchman/rest": { url: new URL("../pictures/foe/watchman/rest.webp", import.meta.url).href, w: 1236, h: 817, foot: [0.524, 0.999], tall: 1 },
   "ground/chalk-hole": { url: new URL("../pictures/ground/chalk-hole.webp", import.meta.url).href, w: 1536, h: 1024, foot: [0.5, 1], tall: 1 },
   "ground/fallen-oak": { url: new URL("../pictures/ground/fallen-oak.webp", import.meta.url).href, w: 1536, h: 1024, foot: [0.5, 1], tall: 1 },
@@ -38,4 +46,4 @@ export const PICTURES: Readonly<Record<string, Pic>> = {
 };
 
 /** How high each stands against her, hers 1. */
-export const TALL: Readonly<Record<string, number>> = {"hero":1,"cast":1,"watchman":0.95,"trapjaw":0.8,"corpse-carrier":0.95,"bombardier":0.7,"sexton":0.72,"sexton-hen":0.62,"grub":0.35,"ked":0.36,"pismire":0.45,"snail-hunter":0.7,"squire":0.98,"antlion":1.05,"slater":0.9,"annis":1.1,"stag":1.4,"wallfish":1.75,"hornet":1.25};
+export const TALL: Readonly<Record<string, number>> = {"hero":1,"cast":1,"watchman":0.95,"trapjaw":0.8,"corpse-carrier":0.95,"bombardier":0.7,"sexton":0.72,"sexton-hen":0.62,"grub":0.35,"ked":0.36,"pismire":0.45,"snail-hunter":0.7,"squire":0.98,"antlion":1.05,"slater":0.9,"annis":1.15,"stag":1.4,"wallfish":1.75,"hornet":1.25};

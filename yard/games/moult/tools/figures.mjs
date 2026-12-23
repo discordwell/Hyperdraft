@@ -20,7 +20,7 @@ const KEPT = join(HERE, "figures.json");
 const HIGH = 860;
 const QUALITY = 80;
 /** How high each stands against her, hers 1 (design: FOES-FOR-PICTURES). */
-export const TALL = { hero: 1, cast: 1, watchman: 0.95, trapjaw: 0.8, "corpse-carrier": 0.95, bombardier: 0.7, sexton: 0.72, "sexton-hen": 0.62, grub: 0.35, ked: 0.36, pismire: 0.45, "snail-hunter": 0.7, squire: 0.98, antlion: 1.05, slater: 0.9, annis: 1.1, stag: 1.4, wallfish: 1.75, hornet: 1.25 };
+export const TALL = { hero: 1, cast: 1, watchman: 0.95, trapjaw: 0.8, "corpse-carrier": 0.95, bombardier: 0.7, sexton: 0.72, "sexton-hen": 0.62, grub: 0.35, ked: 0.36, pismire: 0.45, "snail-hunter": 0.7, squire: 0.98, antlion: 1.05, slater: 0.9, annis: 1.15, stag: 1.4, wallfish: 1.75, hornet: 1.25 };
 
 /**
  * By picture: `by`, how much larger it is to be drawn than its px say against its sheet's; `foot`, where it stands, as
