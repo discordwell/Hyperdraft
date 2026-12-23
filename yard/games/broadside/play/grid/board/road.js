@@ -395,17 +395,17 @@ export function makeRoad(table, toy, words) {
   let holds = null
   const lets = () => { if (!holds) return; clearTimeout(holds.t); holds.card.classList.remove('up'); holds.card.parentElement.style.height = ''; holds = null }
   /** A finger that was let go where it lay leaves the card open, so one sees why nothing was chosen; the next press on it chooses it, and one anywhere else puts it back. (The lead, 2026-12-23, after a fight by finger.) */
-  let opened = false // this press has opened a card, and is no other press besides
+  let spoke = false // this press has opened a card, and is no other press besides
   sheet.addEventListener('pointerdown', (e) => {
-    const card = e.pointerType !== 'mouse' && e.target.closest('.card:has(.all):not(.spread *)'); opened = false; if (card && holds?.card === card) return; lets()
-    if (card) holds = { card, x: e.clientX, y: e.clientY, t: setTimeout(() => { opened = true; const at = card.parentElement; at.style.height = `${at.offsetHeight}px`; card.classList.add('up') }, HOLD) }
+    const card = e.pointerType !== 'mouse' && e.target.closest('.card:has(.all):not(.spread *)'); spoke = false; if (card && holds?.card === card) return; lets()
+    if (card) holds = { card, x: e.clientX, y: e.clientY, t: setTimeout(() => { spoke = true; const at = card.parentElement; at.style.height = `${at.offsetHeight}px`; card.classList.add('up') }, HOLD) }
   })
-  sheet.addEventListener('pointerup', (e) => { if (holds && !(opened ? Math.hypot(e.clientX - holds.x, e.clientY - holds.y) < 12 : holds.card.matches('.up'))) lets() }); sheet.addEventListener('pointercancel', lets)
+  sheet.addEventListener('pointerup', (e) => { if (holds && !(spoke ? Math.hypot(e.clientX - holds.x, e.clientY - holds.y) < 12 : holds.card.matches('.up'))) lets() }); sheet.addEventListener('pointercancel', lets)
   sheet.addEventListener('contextmenu', (e) => { if (holds) e.preventDefault() })
   for (const k of ['click', 'keydown']) addEventListener(k, (e) => (pressed = e), true)
   root.addEventListener('click', (e) => {
     if (sailing?.by === e) return
-    if (opened) { opened = false; e.stopPropagation(); return }
+    if (spoke) { spoke = false; e.stopPropagation(); return }
     if (sailing) { e.stopPropagation(); e.preventDefault(); return sailing.done() } // any press shows the end, and does nothing else
     if (phone && !sheet.hidden) beside(e.target.closest('[data-shows]')) // the first tap on a name shows it, and Go decides
     const at = phone && e.target.closest('[data-stop]')?.dataset.stop; if (at) { over = at; tip() } // a tap says what it is, and orders it where it can be ordered
