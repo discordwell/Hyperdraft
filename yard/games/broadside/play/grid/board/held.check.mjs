@@ -412,12 +412,15 @@ const CASES = {
   // (The harness plays runs in a browser, 23 December, and asks the page where a hand goes: `table.hand`, reach.js.)
   'an order of each kind is given by a hand that goes where the page says': async (page) => {
     await page.setViewportSize({ width: 1440, height: 900 }); const wrong = []
+    /** The hand until something is given: what then stands there, or null. */
+    const gives = async (key, now, was) => { for (let i = 0; i < 6; i++) { const does = await page.evaluate((k) => window.table.hand(k), key); if (!does) return null; const [from, to] = does.drag ?? [does.press]; await page.mouse.move(...from); await page.mouse.down(); if (to) await page.mouse.move(...to, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(60); const is = await page.evaluate(now); if (is !== was) return is } return null }
     for (const s of full.slice(0, 2)) for (const key of new Map(duel.legal(s).map((k) => [k.key.replace(/\d+/g, '#'), k.key])).values()) {
-      await page.evaluate((s) => window.table.begin(s), s); let now = null
-      for (let i = 0; i < 6 && !now; i++) { const does = await page.evaluate((k) => window.table.hand(k), key); if (!does) break; const [from, to] = does.drag ?? [does.press]; await page.mouse.move(...from); await page.mouse.down(); if (to) await page.mouse.move(...to, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(60); now = await page.evaluate((was) => { const is = JSON.stringify(window.table.state); return is === was ? null : is }, JSON.stringify(s)) }
-      if (!now && await page.evaluate((c) => { const sc = window.table.scene, [x, y] = c ? sc.px(sc.flat(c)) : [0, 0]; return x < 0 || y < 0 || x > innerWidth || y > innerHeight }, key.match(/:c(-?\d+),(-?\d+)$/)?.slice(1).map(Number))) continue // a space outside the picture is in nobody's reach
-      if (!now || (key !== 'end' && now !== JSON.stringify(duel.step(s, key).state))) wrong.push(`${key}: ${now ? 'another was given' : 'none was'}`)
+      await page.evaluate((s) => window.table.begin(s), s); const is = await gives(key, () => JSON.stringify(window.table.state), JSON.stringify(s))
+      if (!is && await page.evaluate((c) => { const sc = window.table.scene, [x, y] = c ? sc.px(sc.flat(c)) : [0, 0]; return x < 0 || y < 0 || x > innerWidth || y > innerHeight }, key.match(/:c(-?\d+),(-?\d+)$/)?.slice(1).map(Number))) continue // a space outside the picture is in nobody's reach
+      if (!is || (key !== 'end' && is !== JSON.stringify(duel.step(s, key).state))) wrong.push(`${key}: ${is ? 'another was given' : 'none was'}`)
     }
+    const road = () => JSON.stringify(window.table.road.state); await page.evaluate(() => { const r = window.table.road; r.state = r.rules.start(4, 'hard') }) // and the pages of a run: a stop on the map, a card at the berth, the map again
+    for (const what of ['next', 'card', 'after', 'sail']) { const [key, was, then] = await page.evaluate((what) => { const { rules: R, state: s } = window.table.road, key = R.legal(s).find((k) => k.key.startsWith(what))?.key; return [key, JSON.stringify(s), key && JSON.stringify(R.step(s, key).state)] }, what); if (!key || await gives(key, road, was) !== then) wrong.push(`${what} of the run: ${key}`) }
     return !wrong.length || wrong.join('; ')
   },
   // (The lead, 23 December, letter 44: the space three out that one had just chosen was bare until End turn.)
