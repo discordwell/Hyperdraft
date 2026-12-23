@@ -10,6 +10,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DesignBox, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
+import { lessonOf } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
@@ -53,8 +54,10 @@ import { SKIN_INKS, Waiting } from "./waiting.ts";
 import { IntroPanel } from "./Intro.tsx";
 import { WikiLayer } from "../wiki/Layer.tsx";
 import { wiki } from "../wiki/store.ts";
-import { LessonLayer } from "../wiki/Lesson.tsx";
+import { CoachedLayer } from "../wiki/Coached.tsx";
 import { TutorialLayer } from "../wiki/Tutorial.tsx";
+import { BoardsLayer } from "./Boards.tsx";
+import { LessonLayer } from "../lesson/lesson.tsx";
 
 // A right click during a drag is the drag's, and no hover opens an explanation over a card being dragged (ui/Tip.tsx).
 setDragging(() => drags.get() !== null);
@@ -195,6 +198,10 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   const { Stage } = useParts();
   // A stage that goes says nothing more of who stands where.
   useEffect(() => () => store.setPresent(null), [store]);
+  useLayoutEffect(() => {
+    store.scene = props.scene;
+    return () => void (store.scene = null);
+  }, [store, props.scene]);
   if (Stage === null) return null;
   const skin = store.skin;
   return (
@@ -492,8 +499,9 @@ export function App() {
   // controls alone.
   const under = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
   // The game's wiki open over all of it leaves every layer under it inert (wiki/Layer.tsx).
-  const lessonOver = s.lesson !== null && s.lesson.at >= (store.game.lesson?.steps.length ?? 0);
-  const inert = { page: under.page || lessonOver || wikiOpen, panel: under.panel || wikiOpen };
+  const coachedOver = s.coached !== null && s.coached.at >= (store.game.coached?.steps.length ?? 0);
+  const taughtBy = lessonOf(store.game);
+  const inert = { page: under.page || coachedOver || wikiOpen, panel: under.panel || wikiOpen };
   // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
   const layers: ReactNode = (
     <BoxContext.Provider value={f}>
@@ -536,7 +544,10 @@ export function App() {
       {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
       <TutorialLayer page={kind} covered={inert.page || waits} />
-      <LessonLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />
+      {/* The game's one first lesson, of the three kinds there are (game.ts `lessonOf`). */}
+      {taughtBy === "lesson" && <LessonLayer page={kind} covered={inert.page || waits} />}
+      {taughtBy === "boards" && <BoardsLayer covered={inert.page || waits} />}
+      {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer />
       {/* One tooltip layer over every page. */}
@@ -579,9 +590,9 @@ export function App() {
         if (!store.interceptsInput()) return;
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
-        // Nor are the game's wiki, the Rules control that opens it (one press away at any moment) and the first fight's
-        // guide: reading them during the foe's turn skips nothing.
-        if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide], [data-control=rules]") !== null) return;
+        // Nor are the game's wiki, the Rules control that opens it (one press away at any moment), the first fight's guide
+        // and the lesson: reading them during the foe's turn skips nothing.
+        if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide], [data-region=boards], [data-control=rules]") !== null) return;
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
           const thing = e.button === 0 ? replayThing(e.target) : null;

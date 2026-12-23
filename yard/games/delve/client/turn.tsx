@@ -410,17 +410,19 @@ function leftIfOf(game: Game, inner: GameState, row: readonly Laid[], spots: Rea
  * The cards of hers that would hold The King's blow off her, put on the block it comes up through (2026-12-23, as asked:
  * "with a card that stands picked up, the marked block shows that it would hold"), as the turn with each of them there says.
  */
-function holdersOf(game: Game, inner: GameState, row: readonly Laid[], hand: readonly number[], signs: Outcome["signs"], ground: Ground): readonly number[] {
-  const on = signs.find((s) => s.kind === "heaves")?.on;
-  if (on === undefined || !("block" in on)) return [];
-  return hand.filter((uid) => {
+function holdersOf(game: Game, inner: GameState, row: readonly Laid[], hand: readonly number[], signs: Outcome["signs"], ground: Ground): Readonly<Record<number, number>> {
+  const on = signs.find((s) => s.kind === "heaves")?.on, out: Record<number, number> = {};
+  if (on === undefined || !("block" in on)) return out;
+  for (const uid of hand) {
     const id = inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card, data = id === undefined ? null : cardData(game, id);
-    if (data === null || (data.kind !== "stands" && data.kind !== "spike" && data.wall === undefined)) return false;
+    if (data === null || (data.kind !== "stands" && data.kind !== "spike" && data.wall === undefined)) continue;
     const put = putOf(game, inner, row, uid, on.block, ground);
-    if (put === null) return false;
+    if (put === null) continue;
     const payload = payloadOf(put.row), after = preview(game, inner, payload)?.after;
-    return after !== undefined && foesTurn(game, inner, payload, after).signs.some((s) => s.kind === "holds" && s.by === uid);
-  });
+    const told = after === undefined ? [] : foesTurn(game, inner, payload, after).signs;
+    if (told.some((s) => s.kind === "holds" && s.by === uid)) out[uid] = told.find((s) => s.kind === "heaves")?.n ?? 0;
+  }
+  return out;
 }
 
 /** The empty blocks a laid card counts to its right (Leave a Gap), each with its uid, as the Work itself says them (`gapped`). */
@@ -541,7 +543,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         // count got back from the lift no longer names the cards).
         const lift = firedNow.has(uid) ? (c.built.find((b) => b.uid === uid)?.n ?? null) : null;
         const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal, op.at);
-        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid), ...(op.at === "next" ? { next: true as const } : {}) };
+        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid, c.built.find((b) => b.uid === uid)?.stood ?? 0), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid), ...(op.at === "next" ? { next: true as const } : {}) };
         break;
       }
     }
@@ -612,7 +614,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
     // looker-first-timer F1: a Work that left Wren to a hit that ended the run carried no mark), and so her health as her
     // next turn starts (ADDENDUM-13 item 1).
     after,
-    holders: ground === null ? [] : holdersOf(game, inner, row, hand, after.signs, ground),
+    holders: ground === null ? {} : holdersOf(game, inner, row, hand, after.signs, ground),
     work: { key: KEY.work, name: rowName(row, (uid) => cardName(game, inner, uid)) },
   };
 };

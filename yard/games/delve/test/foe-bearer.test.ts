@@ -1,5 +1,4 @@
-// The Shield-bearer (mechanics/course/foes/bearer.ts; 2026-12-22): "Set the Shield covers the half of your course that hurt
-// more, until he has moved again. Nothing under it does anything but dig." Each turn is played as it was shown
+// The Shield-bearer (mechanics/course/foes/bearer.ts, his line in `says`; 2026-12-22). Each turn is played as it was shown
 // (`asShown`), with his shield up on the right unless a test says otherwise.
 
 import { describe, expect, it } from "vitest";
@@ -122,7 +121,7 @@ describe("the Shield-bearer covers half the course", () => {
     expect([first.hits.length, first.lost, wall(first.next, f), under(first.next, f)]).toEqual([1, 11, 90, [1, 3]]);
     const second = asShown({ ...f, s: first.next, payload: "" });
     expect(second.hits.length, "Struck Lode strikes").toBeGreaterThan(0);
-    expect(wall(second.next, f), "the wall mends 5, and his Bash of 21 batters it").toBe(53);
+    expect(wall(second.next, f), "the wall mends 5, and the 11 of his Bash of 21 that comes from in front batters it (behindFrom 2)").toBe(73);
     const felled = fight(row, { foes: [{ key: "bearer", hp: 5 }, { key: "tender2" }] });
     const turn = asShown(felled);
     expect(turn.hits.map(([foe]) => foe), "the Pick on him, then Struck Lode on the Mender").toEqual(felled.foes);

@@ -95,8 +95,15 @@ function counted(es: EncSim, { gone, came }: DeckChange): boolean {
   return Math.abs(wonWorth(es) - wonWorth({ ...es, run, state: { ...es.state, run } })) > 1e-9;
 }
 
-/** What the modules make of a won fight; a core from before `mechWonValue` has one worth for both. */
-const wonWorth = (es: EncSim): number => mechWonValue?.(es) ?? mechValue?.(es) ?? 0;
+/**
+ * What the modules make of a fight won now: what they state for one (core `mechWonValue`), else their `value` read as if the
+ * fight had ended here. Read of the open fight, that `value` held what stands in it too: on 2026-12-23 the Beast's cage was
+ * worth 1645 open and 4.5 won, so the search held its open fight worth 1573 and its win 210, and ended turn after turn
+ * without a card, to the hundredth, where one card won.
+ */
+export function wonWorth(es: EncSim): number {
+  return mechWonValue?.(es) ?? mechValue?.(es.enc.outcome === "victory" ? es : { ...es, enc: { ...es.enc, outcome: "victory" } }) ?? 0;
+}
 
 const worthOf = (es: EncSim, change: DeckChange): number => actsToCome(es) * (wholeDeck(es, change) ?? byTheCard(es, change));
 

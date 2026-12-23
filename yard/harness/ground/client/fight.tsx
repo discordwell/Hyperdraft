@@ -40,7 +40,7 @@ export function FightPage(props: Props) {
   if (shown === null) return null;
   const f = shown.fight;
   // While a step plays, the floor shows its moments; once the player can act, the turn as it would end now.
-  const now = !m.shell.busy && m.legal.has(`${FIGHT}end`);
+  const now = !m.shell.busy && m.legal.size > 0;
   const then = now ? tried(f, held?.slice(FIGHT.length) ?? null) : null;
   const top = h - HAND.h - 36;
   const board: Rect = { x: 16, y: BAR_H + 12, w: w - 32, h: top - BAR_H - 24 };

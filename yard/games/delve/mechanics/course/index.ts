@@ -21,7 +21,7 @@ import { KIT } from "../../content/kit.ts";
 import { forgePrice, freeOf, oreOf, plainPay, plainPayWords, plainPays, withFree } from "./forge.ts";
 import { atPoint, faceTiers, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
-import { offersKeepsake } from "./offers.ts";
+import { keepsakeSuits, offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
@@ -35,7 +35,7 @@ import { passesOn, takesAdrift } from "./passon.ts";
 import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
-import { goesBeside, temperTiers } from "./standing.ts";
+import { goesBeside, temperStep, temperTiers } from "./standing.ts";
 import { strikeWall, strikeWalls, tellWalls } from "./struck.ts";
 import { reachesSeam, ridesDigs, sizeAt, standingTier } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
@@ -538,7 +538,7 @@ function spikeRule(): string {
   const spikes = KIND_DATA.filter((k) => k.d.kind === "spike");
   const named = (grows: boolean) => spikes.filter((k) => ((k.d.spike?.grows ?? 0) > 0) === grows).map((k) => k.name).sort();
   const as = (names: readonly string[]) => (names.length === 0 ? "" : `, as ${listOf(names)} ${names.length === 1 ? "does" : "do"}`);
-  return `A spike stands and fires at every Work with no further act. It adds to its own number each time it fires${as(named(true))}, or reads a count${as(named(false))}; never both, and neither has a top. It rings, and its noise goes on to the act's count.`;
+  return `A spike stands and fires at every Work with no further act. It adds to its own number each time it fires${as(named(true))}, or reads a count${as(named(false))}; neither has a top. It rings, and its noise goes on to the act's count.`;
 }
 
 /** Temper's two-copies sentence (cap 4, `temperCopies`). */
@@ -550,19 +550,25 @@ const STARTER_TIER = 1;
 /** Rule course.temper-row, by where Temper stands (B1), what it lifts in the Work it is set (`temperSet`) and its copies. */
 function temperRule(t: CourseTuning): string {
   const tiersWord = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
-  const steps = `${tiersWord(temperTiers(t, 1, false))} with one edge, ${temperTiers(t, 2, false)} with two, ${temperTiers(t, 3, false)} with three`;
+  const at = (stood: number): string => `${tiersWord(temperTiers(t, 1, false, stood))} with one edge, ${temperTiers(t, 2, false, stood)} with two, ${temperTiers(t, 3, false, stood)} with three`;
+  const steps = at(0);
   // A4 r2 (2026-12-18; LN445, LN449, LN456): Temper counts the edges themselves; no card marks one, so the rule names no
   // mark. Under a bar other than "every" it says which metals count (ops/edges.ts `edgeBarWords`).
   const bar = edgeBarWords(t, STARTER_TIER);
   const counted = `${bar === null ? "" : `${bar}. `}One laid on the seam's face to dig counts.`;
   const end = `${temperCopiesWords(t)} It rings as it is laid and in each Work it lifts an edge.`;
   if (TEMPER_BESIDE) {
-    const set = t.temperSet === "fewer" ? `In the Work it is laid it lifts only the edges to its right, one step fewer: ${temperTiers(t, 2, true)} for two, ${temperTiers(t, 3, true)} for three.` : t.temperSet === "waits" ? "In the Work it is laid it lifts nothing." : "In the Work it is laid it lifts only the edges to its right, as much as later.";
+    const set = t.temperSet === "fewer" ? `In the Work it is laid it lifts only the edges to its right, one step fewer: ${temperTiers(t, 2, true, 0)} for two, ${temperTiers(t, 3, true, 0)} for three.` : t.temperSet === "waits" ? "In the Work it is laid it lifts nothing." : "In the Work it is laid it lifts only the edges to its right, as much as later.";
     return `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts, every edge laid fires higher by the edges laid: ${steps}. ${counted} ${set} ${end}`;
   }
-  const set = t.temperSet === "fewer" ? ` In the Work it is laid it lifts them one step fewer: ${temperTiers(t, 2, true)} for two, ${temperTiers(t, 3, true)} for three.` : t.temperSet === "waits" ? " In the Work it is laid it lifts nothing." : "";
+  const set = t.temperSet === "fewer" ? ` In the Work it is laid it lifts them one step fewer: ${temperTiers(t, 2, true, 0)} for two, ${temperTiers(t, 3, true, 0)} for three.` : t.temperSet === "waits" ? " In the Work it is laid it lifts nothing." : "";
   // A4 r2 (LN456): flat steps say the one number for each edge, then the steps.
-  const by = t.temperShape === "flat" ? `${tiersWord(temperTiers(t, 1, false))} higher for each edge there` : "higher by the edges there";
+  const by = t.temperShape === "flat" ? `${tiersWord(temperStep(t, 1))} higher for each edge there` : "higher by the edges there";
+  // 2026-12-23 (`temperGrows`): least in the Work it is laid, and more in every one after.
+  if (t.temperGrows) {
+    const first = t.temperSet === "waits" ? "nothing" : `every edge to its right ${tiersWord(t.temperFirst)}${t.temperSet === "fewer" ? ", where two edges are there" : ""}`;
+    return `Temper stands on its block for the fight. In the Work it is laid it lifts ${first}. Each Work it has stood adds ${t.temperShape === "flat" ? `${tiersWord(temperStep(t, 1))} for each edge there` : "by the edges there"}: in its second Work ${at(1)}; in its third ${temperTiers(t, 1, false, 2)}, ${temperTiers(t, 2, false, 2)} and ${temperTiers(t, 3, false, 2)}. ${counted} ${end}`;
+  }
   return `Temper stands on its block for the fight. At every Work, every edge to its right fires ${by}: ${steps}. ${counted}${set} ${end}`;
 }
 
@@ -629,7 +635,7 @@ const RULES: readonly MechRule[] = [
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
   // A3 r1 S45: Keld's Heirloom's step and Keld's Commission's raises for nothing (forge.ts `raiseOf`).
-  { id: "course.forge-more", text: "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise Keld owes for nothing costs no ore, and is for a card below the metal of the act's own seams." },
+  { id: "course.forge-more", text: "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise the forge owes costs no ore, and is for a card below the metal of the act's own seams." },
   { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than the course has blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
   // A3 r1 (B12): the distinct-reward draw.
   { id: "course.found-draw", text: foundDrawRule() },
@@ -874,6 +880,7 @@ export const course: Mechanic = {
   },
   // 2026-12-22, from play: no keepsake is offered that can do nothing from here on (offers.ts).
   offersRelic: offersKeepsake,
+  relicSuits: keepsakeSuits,
   // Words alone, but for the King's mend: the rest is done by the foe's own rule (course/foes). 2026-12-22, as asked:
   // the bucket that stops it is said once, in his rule, where each of his moves said it and his page had it 18 times.
   enemyOp: {

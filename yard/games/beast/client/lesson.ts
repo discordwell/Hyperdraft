@@ -1,4 +1,4 @@
-// The lesson (packages/shell/src/game.ts `Lesson`; the coordinator, 2026-12-23): six steps on the fight page, before a first
+// The lesson (packages/shell/src/game.ts `Coached`; the coordinator, 2026-12-23): six steps on the fight page, before a first
 // run's first room. One small fight of two turns, dealt the same five starter cards each turn. In the first he is told
 // each thing as it matters; in the second he is told what to do and not how: Hello, Everybody! alone runs both in, and
 // his two Put Up Bars hold them, where a Surprise! before it makes them push more than his bars. Three Little Bears,
@@ -7,7 +7,7 @@
 
 import type { CardId, CaseDef, Game } from "../../../packages/core/src/index.ts";
 import { createLog, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
-import type { Lesson, TutorialSeen } from "../../../packages/shell/src/game.ts";
+import type { Coached, TutorialSeen } from "../../../packages/shell/src/game.ts";
 import { actOneThingId } from "../content/act1/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -81,7 +81,7 @@ const FILL = "Fill its bar: it runs into your cage.";
 /** The card he has picked up is of this kind. */
 const held = (s: Seen, k: KindKey): boolean => encounterOf(s.obs)?.hand.some((h) => h.uid === s.model.aim && isKind(h, k)) ?? false;
 
-export const lesson: Lesson<Shape> = {
+export const coached: Coached<Shape> = {
   end: lessonEnd,
   steps: [
     {

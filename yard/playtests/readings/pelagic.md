@@ -1,9 +1,10 @@
-# Pelagic: the build of 23 December 2026 with a rule for every hunt (628b47384, not hosted), read by 06:40
+# Pelagic: the build of 23 December 2026 with two new bosses and Act 2's hard hunts made lighter (fbd4bc0d8b, not hosted), read by 08:55 UTC
 
-- **It went from too easy to too hard in one step.** Our strongest test player won 15 of 30 runs going boldly over the map, so 33 to 67 in 100, where it won 28 of the same 30 on the build before. The player with a person's habits won 5 of 30 and had won 23.
-- **The careful road is no way round it.** The same strong player, resting where it is hurt and passing by most hard hunts, won 5 of 30, where it had won 20. It rests 109 times and practises 29, so it reaches the hard fights with a plain deck.
-- **Act 2's hunts do it.** A hard hunt takes 25 of 80 health and an ordinary one 10 to 16, where they took 5 and 2. Act 2 ended 16 of the 25 runs lost on the careful road and 18 of the 25 lost by habits.
-- **Two ordinary hunts kill most:** Shell and Legs takes 24 to 42 health and ended 10 of 32 meetings, Teeth That Don't Fit 24 to 30 and 10 of 51. Then Hagfish and Frozen Squid, 13 to 33.
-- **Auntie Glim is now lighter than the road to her.** She takes 6 to 8 health on two roads and 14 on the careful one, and ended 2 of 51. Carmine takes 22 of the bold player.
-- **What to change first:** about half of the new cost back out of Act 2's hard hunts and out of the two named above, and Auntie Glim up a step in the same build.
+- **A strong human should win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 16 of 30 runs, so 36 to 70 in 100. On the build before (628b47384) it won 15 of the same 30.
+- **A player with a person's habits wins more than before:** 11 of 30, so 22 to 54 in 100, where it had won 5.
+- **The careful road is still a trap:** 3 of 30 won, 5 before. It passes by the hard hunts and comes to Act 3 without what they pay.
+- **Act 2's hard hunts are now right.** They take 11 to 18 of 80 health where they took 25 to 35. Two ordinary hunts there are still dear: Cold Squid, 13 to 28 health, and Round Holes, 15 to 25.
+- **The wall has moved to Act 3.** Its hard hunts take 20 to 37 health and ended 12 of 63 meetings; Four Ribbons is the dearest, at 26 to 42. Carmine, the last boss, takes 22 of the bold player and ended 10 of 39 meetings on all three roads.
+- **The two new bosses cost what the old ones do.** In Act 1 Gloves takes 7 to 10 health and Broadbill 6 to 18. In Act 2 Mother Holdfast takes 21 to 23, Auntie Glim 13 to 15 on two roads and 36 on the careful one.
+- **What to change first:** a fifth off Act 3's hard hunts, Four Ribbons first, and Cold Squid and Round Holes a step down.
 - How: 90 runs on Hard from the same 30 starts, by players that see only what a player sees. The hosted build is older and much softer.
