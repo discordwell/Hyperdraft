@@ -20,6 +20,7 @@
       "yard/games/mothlight/game.json"
     ]
   },
-  "hook": "Light three beacons to guide the night ferry home. Chain your cards in the right order and save one energy to keep your wick lit.",
-  "client": "yard/games/mothlight/client/index.tsx"
+  "hook": "Guide the night ferry home. Save one energy to light the wick.",
+  "client": "yard/games/mothlight/client/index.tsx",
+  "wiki": "yard/games/mothlight/wiki/index.ts"
 }

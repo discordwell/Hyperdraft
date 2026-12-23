@@ -1,0 +1,403 @@
+import * as T from 'three';
+import { canvas, group, mesh, rgb, soot } from './materials.ts';
+import { random } from './palette.ts';
+import { symbols } from './flat.ts';
+import { gods } from '../../bible/story.ts';
+
+// Both opens use a 1500 by 850 spread. The spine is at 750 and the
+// facing sheets are sewn together. All marks bend with the paper.
+type Paper = CanvasRenderingContext2D;
+/** The zine's three spreads the pictures show: the Deep End's pool, the road to it, and the last page she draws herself. */
+type ZinePage = 'pool'|'road'|'last';
+const graphite='#11151d', chalk='#f8f1cc', lead='#adaeaa', pen='#7ae1c7';
+
+function stroke(c:Paper,d:string,ink:string,width=2) {
+  c.strokeStyle=ink;
+  c.lineWidth=width;
+  c.stroke(new Path2D(d));
+}
+function wash(c:Paper,d:string,ink:string) {
+  c.fillStyle=ink;
+  c.fill(new Path2D(d));
+}
+function ring(c:Paper,x:number,y:number,w:number,h:number,ink:string,width:number) {
+  c.beginPath();
+  c.ellipse(x,y,w,h,0,0,Math.PI*2);
+  c.strokeStyle=ink;
+  c.lineWidth=width;
+  c.stroke();
+}
+function spot(c:Paper,x:number,y:number,w:number,h:number,ink:string) {
+  c.beginPath();
+  c.ellipse(x,y,w,h,0,0,Math.PI*2);
+  c.fillStyle=ink;
+  c.fill();
+}
+
+// Pulpy fibre, thumb marks, dried rings and the narrow clean strip at
+// each fore edge. The black edge has eaten through several pages at once.
+function stock(c:Paper) {
+  const r=random(3509);
+  c.fillStyle='#575d65';
+  c.fillRect(0,0,1500,850);
+  for(let i=0;i<190;i++){
+    const x=r()*1500,y=r()*850,a=10+r()**2*180;
+    const bloom=c.createRadialGradient(x,y,0,x,y,a);
+    bloom.addColorStop(0,i%2?'#b5ab872a':'#10151d4a');
+    bloom.addColorStop(1,'#14182100');
+    c.fillStyle=bloom;
+    c.fillRect(x-a,y-a,a*2,a*2);
+  }
+  for(const [x,y,w] of [[124,671,130],[1373,430,104],[468,47,71],[991,844,221]] as const) {
+    for(let k=0;k<7;k++) ring(c,x+r()*9,y+r()*9,w,w*.92,'#1d171514',1+r()*11);
+    ring(c,x,y,w,w*.92,'#ddd3a444',2);
+  }
+  for(const [x,y,a,w] of [[0,0,0,1500],[1500,0,1.571,850],[1500,850,3.142,1500],[0,850,-1.571,850]] as const) {
+    c.save(); c.translate(x,y); c.rotate(a);
+    for(let j=0;j<4;j++){
+      let d='M-5 -5';
+      for(let i=-5;i<w+10;i+=2.7){
+        const b=4+9*j+r()**8*21+Math.sin(i*.037)*5+9*Math.sin(i*.152)**2;
+        d+='L'+i+' '+b;
+      }
+      wash(c,d+'V-5Z','#090b1165');
+    }
+    for(let j=0;j<1700;j++) spot(c,r()*w,8+109*r()**4,r()**5*3+.2,r()*2+.3,j%4?'#08080d6d':'#c9bc9c87');
+    for(let j=0;j<22;j++) {
+      const u=r()*w;
+      stroke(c,'M'+u+' 15l'+(100*r()-50)+' '+(22+r()**3*109),'#15131780',1+r()*3);
+    }
+    c.restore();
+  }
+  for(let i=0;i<8900;i++){
+    const x=r()*1500,y=r()*850;
+    c.fillStyle=i%3?'#100f1859':'#efe5cc52';
+    c.fillRect(x,y,1+r()**4*5,1+r()*1.7);
+  }
+}
+
+// The shop's shorthand. Runs of quick joined strokes, then a line ruled
+// under a figure, just far enough out of register to see the two hands.
+function notes(c:Paper,x:number,y:number,w:number,n:number,dy:number,ink:string) {
+  const r=random(1701+x+y);
+  for(let i=0;i<n;i++) {
+    const h=y+dy*i,u=x+r()*11, end=x+w*(.54+r()*.46);
+    let dx=u, d='M'+u+' '+h;
+    while(dx<end) {
+      const up=dy*(.18+r()**2*.67);
+      const a=dy*(.12+r()*.29);
+      d+='q'+a+' '+(-up)+' '+(a*.63)+' '+(2-r()*3.97)+'l'+(a*.63)+' -1';
+      dx+=a*1.26;
+      if(r()<.15) {dx+=dy*.46;d+='M'+dx+' '+(h+r()*4);}
+    }
+    stroke(c,d,ink,dy*.094);
+  }
+}
+
+function poolDrawing(c:Paper) {
+  const r=random(721);
+  notes(c,86,136,536,6,32,'#e7e1bbba');
+  notes(c,132,602,527,5,32,'#11151ce6');
+  notes(c,865,693,521,3,24,'#ece2bf9d');
+  // A plan, a ladder, two trial arcs and a broken pencilled section.
+  ring(c,343,436,193,94,graphite,9);
+  ring(c,344,437,178,80,lead,4);
+  ring(c,342,435,161,67,graphite,4);
+  for(let j=-3;j<=3;j++) stroke(c,'M'+(351+j*12)+' 320v61',graphite,3);
+  stroke(c,'M94 434H591M341 300V570M221 498Q319 304 499 444L477 414M499 444l-41 2',pen,5);
+  stroke(c,'M94 433Q228 564 457 480T640 382M456 480l-19 24',chalk,2.2);
+  const deep='M815 235Q861 211 918 204Q1162 149 1429 229C1436 462 1321 592 1134 600C916 609 825 487 815 235Z';
+  wash(c,deep,'#141b28');
+  c.save();
+  c.clip(new Path2D(deep));
+  for(let i=0;i<330;i++){
+    const x=800+r()*680,y=236+r()*416;
+    stroke(c,'M'+x+' '+y+'l'+(-11-r()*28)+' '+(28+r()*57),'#b3c4b92d',1+r()*3);
+  }
+  wash(c,'M835 547Q961 418 1126 439Q1353 453 1416 571V661H831Z','#909aab87');
+  for(let i=0;i<4;i++) {
+    stroke(c,'M808 '+(198+i*18)+'Q1114 '+(84+i*18)+' 1431 '+(198+i*18),i%2?graphite:lead,6);
+  }
+  stroke(c,'M814 246C876 487 992 465 1118 475S1371 510 1433 238','#e1dabc72',4);
+  c.restore();
+  stroke(c,deep,chalk,7);
+  stroke(c,'M789 208Q1104 98 1460 210M791 232H1461M797 213Q800 632 1141 620Q1440 614 1447 245',graphite,9);
+  for(let j=0;j<4;j++) stroke(c,'M808 '+(196-j*12)+'Q1111 '+(93-j*8)+' 1454 '+(204-j*12),j%2?lead:graphite,4);
+  for(let j=0;j<6;j++) {
+    const x=884+j*13;
+    stroke(c,'M'+x+' 151l-8 20 8 133',lead,3);
+  }
+  // The same number that survives on the far wall at the Deep End.
+  c.save();c.translate(989,282);c.rotate(-.077);
+  const digits='M-13 9L94 1Q42 76 22 180 M137 47C148-26 247-16 220 64C209 94 150 130 125 177L225 173 M331 8C272-20 252 159 298 175C377 201 386 8 331 8Z';
+  stroke(c,digits,'#05091a',39);
+  stroke(c,digits,chalk,26);
+  stroke(c,digits,'#fffdec',16);
+  c.translate(-7,-5); stroke(c,digits,'#f3ebc3c7',8);
+  c.restore();
+  stroke(c,'M799 257Q875 724 1283 551Q1386 498 1420 346l-40 54M1420 346l8 63',pen,8);
+  stroke(c,'M821 239Q882 738 1311 540',pen,3.2);
+  spot(c,1062,548,28,10,graphite);
+  for(let i=0;i<15;i++) stroke(c,'M'+(816+i*12)+' 571l-36 39','#16171ab2',3);
+}
+
+// Rapid nib lettering. Capitals for the warning, joined lower case for
+// the names. Each stroke uses the same slanted hand with a fresh baseline.
+const hand: Record<string,[number,string]> = {
+  D:[32,'M4 2Q1 19 3 47M0 6C34-14 45 34 2 46'],
+  O:[34,'M20 4C3-3 -7 47 12 46C33 46 39-6 15 3'],
+  N:[34,'M1 46L5 1L27 45L31-3'], "'":[10,'M7-3L3 10'],
+  T:[32,'M0 4L33 0M18 2L12 48'],
+  ' ':[22,''],
+  t:[18,'M10 7Q-3 61 19 38M0 21L21 18'],
+  h:[26,'M5 0L1 45Q10 18 17 23C25 28 9 54 28 39'],
+  e:[21,'M0 35C23 34 18 13 6 26Q-10 55 23 38'],
+  C:[33,'M29 12C33-10 3 4 2 33Q1 56 32 35'],
+  a:[23,'M17 26Q4 13 1 40Q3 55 18 26Q12 51 25 38'],
+  r:[21,'M3 23L1 45Q11 15 20 26'],
+  v:[22,'M1 24Q2 68 19 23Q18 35 26 26'],
+  S:[30,'M26 10C31-10 0 6 5 16S49 39 4 47L0 42'],
+  c:[20,'M15 30C18 11 -7 39 5 45Q12 48 22 37'],
+  b:[24,'M7 0L1 43C10 13 27 17 17 38Q13 46 3 45L25 39'],
+  K:[34,'M6 2L1 47M32-2L4 26L32 47'],
+  i:[12,'M4 25Q-3 53 14 39M6 12l2 -3'],
+  k:[25,'M8 0L1 46M22 23L4 35L23 44'],
+  u:[26,'M4 22Q-4 49 11 45Q21 41 23 22L20 43L27 45'], f:[17,'M19 4C8-7 7 14 6 60M-1 24L17 21']
+};
+function scrawl(c:Paper,word:string,x:number,y:number,h:number,a:number) {
+  const r=random(x), cap=word==="DON'T", w=cap?5.3:3.65;
+  c.save(); c.translate(x,y); c.rotate(a); c.scale(h/45,h/45);
+  c.transform(1,0,cap?-.22:-.15,1,0,0);
+  for(const ch of word) {
+    const [advance,d]=hand[ch]!;
+    if(d) {
+      c.save(); c.translate(0,r()*4); c.rotate((r()-.5)*.12);
+      stroke(c,d,'#060814e6',w+4);
+      stroke(c,d,cap?'#ffefca':'#ebe2bc',w);
+      c.translate(-.93,.87); stroke(c,d,'#fff8d4b3',1.42);
+      c.restore();
+    }
+    c.translate(advance+(cap?3:0),0);
+  }
+  c.restore();
+}
+
+function warning(c:Paper,kind:keyof typeof symbols,x:number,y:number,a:number) {
+  const r=random(x);
+  c.save(); c.translate(x,y); c.rotate(a);
+  const path=new Path2D(symbols[kind]);
+  for(let j=0;j<5;j++){
+    const u=r()*133-66;
+    stroke(c,'M'+u+' 31l'+(a*148)+' '+(58*r()+39),'#0d0b167a',r()*4);
+  }
+  for(let j=0;j<470;j++){
+    const t=r()*6.28,d=71+(r()-.35)*131;
+    const size=.34+r()**6*6;
+    spot(c,d*Math.sin(t),d*Math.cos(t),size,size*(.75+r()),'#090618b9');
+  }
+  c.save(); c.scale(7.4,7.4);
+  c.strokeStyle='#af76ff';
+  c.shadowColor='#9355e7';c.shadowBlur=26;
+  c.lineWidth=1.51;
+  c.stroke(path);
+  c.shadowBlur=0;
+  c.strokeStyle='#dab5ff';
+  c.lineWidth=.61;
+  c.stroke(path);
+  c.fillStyle='#06040d';
+  c.fill(path,'evenodd');
+  c.restore();
+  scrawl(c,"DON'T",-87,-14,52,-.17);
+  stroke(c,'M-103 47L95 9L-34 44','#eee1bfba',2.8);
+  c.restore();
+  scrawl(c,gods[kind].name,x+116,y+15,43,a-.04);
+}
+
+function spires(c:Paper) {
+  const r=random(212);
+  for(let i=0;i<16;i++){
+    const x=96+r()*217,h=319+r()*191;
+    stroke(c,'M'+x+' 585V'+h,'#20263373',2+r()*8);
+  }
+  for(const [x,y,h,w] of [[100,574,135,14],[157,563,181,18],[248,582,207,21],[294,559,115,17],[129,610,112,15],[203,600,287,25],[253,617,111,13]] as const) {
+    c.save(); c.translate(x,y); c.scale(w/23,h/227);
+    const d='M-24 0V-111L-17-128L-2-224L14-134L22-116V0Z';
+    wash(c,d,graphite);stroke(c,d,'#0f121b',6);
+    wash(c,'M0-224L18-109V-4H1Z','#495662');
+    stroke(c,'M-24-113H23M-22-106H23M-25-53H22M-23-29H21M-3-233V-130M-29-144L-27-11M23-143V-22',graphite,5);
+    for(let j=-1;j<=1;j++) {
+      stroke(c,'M'+j*11+' -59l1-39',lead,3);
+      for(const side of [-1,1]) stroke(c,'M'+(side*20)+' '+(-64+j*12)+'l'+side*29+' 34v26',graphite,4);
+    }
+    c.restore();
+  }
+  wash(c,'M62 562L157 573L259 549L336 592L259 643L138 614Z','#151922d4');
+  for(let i=0;i<60;i++){
+    const x=54+r()*235,y=568+r()*47;
+    stroke(c,'M'+x+' '+y+'l'+(12+r()*59)+' 21',i%7?'#11151bc7':'#989e9b84',2+r()*4);
+  }
+}
+
+function roadDrawing(c:Paper) {
+  const r=random(186);
+  // Ghost roads, demolished blocks, switchbacks and a field of craters
+  // under the one line Scuff is going to take.
+  for(let i=0;i<286;i++){
+    const x=10+r()*1480,y=r()*800;
+    stroke(c,'M'+x+' '+y+'l'+(18+r()*126)+' '+(i%2?-38:43),i%3?'#1219264d':'#c5c7b434',1+r()*2);
+  }
+  for(let i=0;i<105;i++){
+    const x=325+r()*821,y=244+r()*282;
+    if(i%4===0) ring(c,x,y,r()*23+12,r()*7+4,'#23263196',3);
+    else stroke(c,'M'+x+' '+y+'l19 -8 23 12 29 -11','#1e202ba1',1+r()*3);
+  }
+  notes(c,558,72,144,5,18,'#121824bf');
+  notes(c,797,694,195,4,20,'#191c24b6');
+  spires(c);
+  // Zig-zag firestep and the wire strung above it.
+  const trench='M498 256L551 281L575 254L647 293L673 259L786 315L818 286';
+  stroke(c,trench,graphite,27); stroke(c,trench,'#999789',9);
+  for(let j=0;j<35;j++){
+    const x=510+8*j,y=222+Math.sin(j*.53)*13+j*1.39;
+    stroke(c,'M'+x+' '+y+'l-21 -26m17 34l-5 21',graphite,2.5);
+    ring(c,x,y,12,8,graphite,1.9);
+  }
+  for(let i=0;i<12;i++) {
+    const x=557+r()*237, y=175+r()*44;
+    stroke(c,'M'+x+' '+y+'l-42 -44m37 48l-57 -42','#1d2029b6',2.5);
+  }
+  // Great iron ribs on the far side of the war.
+  c.save(); c.translate(949,385);
+  const dome='M-128 3Q-125-94-14-118Q116-108 125-3Q37 36-128 3Z';
+  wash(c,dome,'#191d29');
+  stroke(c,dome,graphite,7);
+  for(let i=-4;i<=4;i++){
+    stroke(c,'M-16 -115Q'+(i*31)+' -98 '+(i*28)+' '+(12-i*i*.84),'#8793a3',2.8);
+  }
+  for(let j=0;j<4;j++){
+    stroke(c,'M-130 '+(-16+j*10)+'q118 32 261 -4',j%2?graphite:lead,4);
+  }
+  stroke(c,'M-34-120H6M-15-150V-119M-141 25Q47 56 152 18',graphite,5);
+  c.restore();
+  // The pool seen from above, the scratched number on the other spread.
+  spot(c,1322,253,125,67,graphite);
+  for(let j=0;j<5;j++)ring(c,1320,247,125-12*j,60-j*9,j%2?'#586571':'#e2dbc0',j===0?6:3);
+  for(let i=0;i<6;i++)stroke(c,'M'+(1319+i*8)+' 175l-8 45',graphite,3);
+  const start='M216 598C295 539 363 566 337 495S283 402 403 390Q483 388 497 356';
+  const road=start+'C569 291 728 469 831 467S1097 466 1133 386S1101 287 1215 270';
+  stroke(c,road,graphite,32);
+  stroke(c,road,'#b9b7a5',19);
+  stroke(c,road,'#404650',11);
+  stroke(c,start,'#185047',20);
+  stroke(c,start,pen,9);
+  stroke(c,'M206 588C308 535 347 568 324 489S277 391 401 383Q462 387 491 348',pen,2.7);
+  for(const [x,y,a] of [[325,455,-2],[484,372,-.7],[732,443,.4],[1037,449,-.26],[1141,357,-1.47]] as const) {
+    c.save();c.translate(x,y);c.rotate(a);
+    stroke(c,'M-19 -19L6 0L-19 20',graphite,10);
+    stroke(c,'M-19 -19L6 0L-19 20',x<500?pen:chalk,4);
+    c.restore();
+  }
+  warning(c,'spin',191,167,-.076);
+  warning(c,'grind',897,137,.023);
+  warning(c,'flip',435,592,-.109);
+  warning(c,'hands',1108,565,.019);
+}
+
+/**
+ * The last page (story a4-page), blank until now: the Last Park seen from its lip in her own teal pen, her line round it,
+ * her name, and the room left under it for whoever goes next. Nothing on it is in the shop's grey lead: nobody was here first.
+ */
+function lastDrawing(c:Paper) {
+  const r=random(808);
+  // Three bowls that open into one, each lip drawn twice, the way a quick hand goes round a curve.
+  const lip='M214 262C330 168 548 176 664 214C742 238 806 236 878 206C1016 150 1258 168 1322 270C1378 366 1262 446 1120 452C1010 456 960 492 846 502C700 514 640 470 520 474C364 480 150 392 214 262Z';
+  wash(c,lip,'#0e1722c4');
+  c.save(); c.clip(new Path2D(lip));
+  for(let i=0;i<260;i++) {
+    const x=190+r()*1160,y=190+r()*330;
+    stroke(c,'M'+x+' '+y+'q'+(8+r()*24)+' '+(20+r()*30)+' '+(34+r()*44)+' '+(18+r()*20),'#7ae1c72b',1+r()*2);
+  }
+  for(const [x,y,w,h] of [[438,352,168,74],[766,382,128,58],[1118,330,172,80]] as const)
+    for(let k=0;k<4;k++) ring(c,x+r()*5,y+k*9,w-k*31,h-k*14,k===0?'#7ae1c7c9':'#7ae1c765',k===0?4:2.4);
+  c.restore();
+  stroke(c,lip,graphite,15); stroke(c,lip,pen,6.5);
+  stroke(c,'M206 268C322 160 552 166 668 206C746 230 804 226 874 198C1020 140 1268 160 1332 266','#7ae1c794',2.8);
+  // A flight of stairs with its rail, a ledge, a kicker: what she found under the sheet.
+  for(let i=0;i<6;i++) stroke(c,'M'+(1262+i*15)+' '+(446+i*15)+'l-92 26',pen,3.6);
+  stroke(c,'M1262 412L1366 512M1262 412v36M1366 512v38',pen,5);
+  stroke(c,'M150 440l126 44v30l-126 -44ZM276 484l44 -26l-124 -42l-46 24',pen,4.4);
+  stroke(c,'M560 566l92 -46v46Z',pen,4.4);
+  // Her line: in off the ledge, down through all three, up the rail and out past the edge of the paper.
+  const line='M96 402C188 372 256 246 372 306S470 446 596 392S706 296 808 372S962 446 1028 322S1212 216 1232 330S1218 452 1300 440S1398 350 1478 322';
+  stroke(c,line,graphite,17); stroke(c,line,chalk,8.5); stroke(c,line,'#fffdec',3.6);
+  for(const [x,y,a] of [[258,272,-.5],[676,336,-.55],[1010,360,-1],[1428,342,-.48]] as const) {
+    c.save();c.translate(x,y);c.rotate(a);
+    stroke(c,'M-17 -17L6 0L-17 18',graphite,11); stroke(c,'M-17 -17L6 0L-17 18',chalk,5);
+    c.restore();
+  }
+  scrawl(c,'Scuff',196,604,104,-.055);
+  stroke(c,'M188 716Q302 690 470 700',pen,5);
+  // The room under it: a short rule for the next name, with nothing on it.
+  stroke(c,'M866 716Q1040 700 1246 706','#7ae1c79c',4);
+}
+
+function print(page:ZinePage) {
+  const c=canvas(3000,1700),r=random(497);
+  c.scale(2,2); c.lineCap='round'; c.lineJoin='round';
+  stock(c);
+  ({road:roadDrawing,pool:poolDrawing,last:lastDrawing})[page](c);
+  c.save();
+  c.globalCompositeOperation='overlay';
+  const grain=soot().image;
+  for(const k of [712,324,199]){
+    c.globalAlpha=.62;
+    for(let y=0;y<850;y+=k)for(let x=0;x<1500;x+=k)c.drawImage(grain,x,y,k,k);
+  }
+  c.restore();
+  for(let j=0;j<4200;j++){
+    const x=r()*1500,y=r()*850;
+    stroke(c,'M'+x+' '+y+'l'+(1+r()**9*41)+' '+(r()**3*8-4),j%3?'#08091652':'#f1f3d85e',r()*1.55+.25);
+  }
+  // Cool spill from the shop window. The small cone under the hanging lamp
+  // just touches the far corner of the page.
+  const lamp=page==='road'?c.createRadialGradient(217,154,51,662,315,1063):c.createRadialGradient(946,258,81,885,346,837);
+  lamp.addColorStop(0,page==='road'?'#ffefc11f':'#ffefc131');
+  lamp.addColorStop(.54,'#3b5a8308');
+  lamp.addColorStop(.87,'#0a152451');
+  lamp.addColorStop(1,'#090e1aa2');
+  c.fillStyle=lamp;c.fillRect(0,0,1500,850);
+  const fold=c.createLinearGradient(0,0,1500,0);
+  for(const [u,ink] of [[0,'#000008cb'],[.032,'#15151c55'],[.09,'#35334300'],[.395,'#97abb411'],
+    [.47,'#1f17272e'],[.498,'#00000af2'],[.503,'#030414d9'],[.52,'#25233568'],[.55,'#dad6b914'],
+    [.93,'#1a1c2500'],[.98,'#0909175c'],[1,'#070710db']] as const) fold.addColorStop(u,ink);
+  c.fillStyle=fold;c.fillRect(0,0,1500,850);
+  for(const y of [89,381,721]) {
+    for(const d of [-1,1]) spot(c,750+12*d,y,7,5,'#080917');
+    stroke(c,'M738 '+y+'q14 12 24 0','#100d13',8);
+    stroke(c,'M738 '+y+'q14 8 24 0','#b5ab8f',3.1);
+  }
+  return new T.CanvasTexture(c.canvas);
+}
+
+export function booklet(p:T.Object3D,page:ZinePage,width:number) {
+  const book=group(p);
+  book.scale.setScalar(width/1500);
+  const randomEdge=random(424);
+  for(let layer=11;layer>=0;layer--) {
+    const sheet=new T.PlaneGeometry(1,1,126,32);
+    const pos=sheet.getAttribute('position'),uv=sheet.getAttribute('uv');
+    for(let i=0;i<pos.count;i++) {
+      const u=uv.getX(i)*2-1, b=uv.getY(i)*2-1;
+      const rise=Math.sin(Math.abs(u)**.54*2.92);
+      const lift=rise*(page==='pool'?76:24);
+      const fray=(randomEdge()**3-.23)*(layer?6:2);
+      const x=u*(750+1.34*layer)+fray+Math.sin(b*4.7+layer)*4;
+      const y=b*425+lift*.43-layer*3.22+fray+6*Math.sin(u*8+layer*.8);
+      pos.setXYZ(i,x,y,lift-layer*4+Math.cos(4*b)*3);
+    }
+    const mat=layer?new T.MeshBasicMaterial({color:rgb([0x1d1c23,0x746f65,0x34333a,0x4d514b][layer%4]!)}):
+      new T.MeshBasicMaterial({map:print(page)});
+    mesh(book,mat,sheet);
+  }
+  return book;
+}

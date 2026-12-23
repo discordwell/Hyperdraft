@@ -8,7 +8,7 @@ The rules live in `src/engine/finance_core.py`, the cards and decks in `src/card
 
 **Start.** 40 Capital each, five cards, and two more for whoever goes second. Before the first turn you may swap any of your cards, once.
 
-**Your turn.** Your Cash fills up: 1 on your first turn, then 1 more each turn, up to 5. You draw a card. Then play cards, borrow, repay and attack in any order. Cash you do not spend is gone.
+**Your turn.** Your Cash fills up: 2 on your first turn, then 1 more each turn, up to 5. You draw a card. Then play cards, borrow, repay and attack in any order. Cash you do not spend is gone.
 
 **Borrow.** Every Trader has Credit. Put Debt on it, up to that much, from the moment it comes. Each Debt gives you 1 Cash now and is +1 Attack on that Trader for as long as it lies there.
 

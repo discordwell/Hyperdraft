@@ -88,10 +88,10 @@ function stamps(laid: readonly Laid<Shape>[]): { readonly i: number; readonly ev
 const gangOf = (s: LtState): number => (s.inner.screen.screen === "encounter" ? (s.inner.screen.enc.enemies[0]!.uid as number) : 0);
 
 describe("the cue table on the train's whistle", () => {
-  it("fires car 1 before car 2: each car's card pose, then its shot at the foe it hits, its hit after it; a car that hits nothing holds", () => {
+  it("activates carriage 1 before carriage 2: each carriage's card pose, then its shot at the foe it hits, its hit after it; a carriage that hits nothing holds", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const gang = FIG.foe(gangOf(s));
-    const { laid } = steps(s, [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), `endTurn:${HB[0]}@1,${SHOVEL}@2`]);
+    const { laid } = steps(s, [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), "endTurn:"]);
     const pose1 = first(laid, posed(FIG.car(1), "headbutt"));
     const shot1 = first(laid, shoots(FIG.car(1)));
     const pose2 = first(laid, posed(FIG.car(2), "coal_shovel"));
@@ -103,7 +103,11 @@ describe("the cue table on the train's whistle", () => {
     const hit = first(laid, (b) => b.beat === "hit" && b.who === gang);
     expect(hit.i).toBeGreaterThan(shot1.i);
     expect(pose2.i).toBeGreaterThan(hit.i);
-    expect(laid[pose2.i]!.beats).toEqual([{ beat: "pose", who: FIG.car(2), pose: "coal_shovel" }, { beat: "hold", ms: 200 }]);
+    // The train's own motion hears the run begin at its first car, each car's turn, and the last one done.
+    const said = (i: number) => laid[i]!.beats.filter((b) => b.beat !== "pace");
+    expect(said(pose1.i).slice(0, 2)).toEqual([{ beat: "scenery", cue: "pass", n: 2 }, { beat: "scenery", cue: "car", who: FIG.car(1), n: 1 }]);
+    expect(laid.filter((c) => c.beats.some((b) => b.beat === "scenery" && b.cue === "ran")).map((c) => c.cue)[0]).toMatchObject({ t: "block", edge: "end", block: { block: "car", label: "2" } });
+    expect(said(pose2.i)).toMatchObject([{ beat: "scenery", cue: "car", who: FIG.car(2), n: 2 }, { beat: "pose", who: FIG.car(2), pose: "coal_shovel" }, { beat: "hold", ms: 200 }]);
     expect(laid[pose2.i]!.at).toBeGreaterThan(laid[shot1.i]!.at);
     // Heat and Drag stamp their vehicles as the step's own log tells them, each on its own cue, by its own number (the
     // architect's shape rule 1: the trunk's train module tells no Heat, the probes' stage tells each car's): Heat the
@@ -116,6 +120,21 @@ describe("the cue table on the train's whistle", () => {
     expect(laid[act]!.beats).toEqual([{ beat: "turn", who: gang }, { beat: "attack", who: gang, at: [FIG.hero], hits: 1, swing: "blow", weight: "medium" }]);
   });
 
+  // Regression (played, 2026-12-22): with a long train a turn took six to ten seconds, a fifth of them after a blow had
+  // landed or a number been read, before the next carriage went.
+  it("lets the next carriage go as the one before has shown its blow or its number", () => {
+    const s = fightStart(game, EXAMPLE.fight);
+    const lays = [[HB[0], 1], [BR[0], 2], [BR[1], 3]] as const;
+    const { laid } = steps(s, [...lays.map(([c, f]) => layKey({ card: c, flatcar: f })), "endTurn:"]);
+    const car = (edge: "start" | "end") => laid.filter((c) => c.cue.t === "block" && c.cue.block.block === "car" && c.cue.edge === edge).slice(0, lays.length);
+    const ends = car("end");
+    for (const [i, start] of car("start").entries()) {
+      const shown = laid.filter((c) => c.at >= start.at && c.at <= ends[i]!.at && c.beats.some((b) => b.beat === "hit" || b.beat === "guard"));
+      expect(shown, `carriage ${i + 1}`).toHaveLength(1);
+      expect(ends[i]!.at - (shown[0]!.at + shown[0]!.dur), `after carriage ${i + 1}`).toBeLessThanOrEqual(100);
+    }
+  });
+
   it("stamps the engine with each Heat the train tells and the caboose with each Drag, by its own number", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const at = { view: engine.present(s), obs: engine.observe(s), before: null };
@@ -124,20 +143,50 @@ describe("the cue table on the train's whistle", () => {
     expect(cues.beats(tell("drag", 2), at)).toEqual([{ beat: "status", who: FIG.caboose, glyph: "drag", delta: 2 }]);
   });
 
-  it("leaves a felled foe behind: it flees, at its weight, and the page cuts as the fight ends", () => {
+  // The design's words of 2026-12-22: "A second pass in a turn plays at twice the speed, a third at twice that, and a
+  // click ends it. Nothing the player must read is lost by it."
+  it("goes past twice as fast the second time a carriage activates in a turn and four times the third, a press ending it, and never hurries the blow that wins", () => {
+    const paces = (laid: readonly Laid<Shape>[]) => laid.filter((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "car").map((c) => c.beats.find((b) => b.beat === "pace"));
+    const opened = steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), "endTurn:"]);
+    expect(paces(opened.laid).length).toBeGreaterThan(1);
+    for (const p of paces(opened.laid)) expect(p).toEqual({ beat: "pace", rate: 1 });
+    const wide = stepLaid(opened.state, "endTurn::wo");
+    // Each carriage goes twice in place. The front one has activated once this turn already, the other sat the start out.
+    expect(paces(wide.laid).slice(0, 4)).toEqual([{ beat: "pace", rate: 2, press: "ends" }, { beat: "pace", rate: 4, press: "ends" }, { beat: "pace", rate: 1 }, { beat: "pace", rate: 2, press: "ends" }]);
+    // What comes after the pass, the foes' turn first, is at the player's own speed, whatever a press ended.
+    const last = wide.laid.findLastIndex((c) => c.beats.some((b) => b.beat === "pace" && b.press === "ends"));
+    const next = wide.laid.slice(last + 1).flatMap((c) => c.beats).find((b) => b.beat === "pace" || b.beat === "attack" || b.beat === "turn");
+    expect(next).toEqual({ beat: "pace", rate: 1 });
+
+    // The same pull at a foe with as much health as three of its blows.
+    const weak = structuredClone(opened.state);
+    const dealt = beats(wide.laid).flatMap((x) => (x.b.beat === "hit" && x.b.who !== FIG.hero ? [x.b.amount] : []));
+    const enc = weak.inner.screen.screen === "encounter" ? weak.inner.screen.enc : null;
+    enc!.enemies[0]!.hp = 1 + dealt[0]!;
+    enc!.enemies[0]!.block = 0;
+    const won = stepLaid(weak, "endTurn::wo");
+    expect(paces(won.laid).at(-1)).toEqual({ beat: "pace", rate: 1 });
+    // The page is held on the burning train before it turns.
+    const held = first(won.laid, (b) => b.beat === "scenery" && b.cue === "won");
+    expect(held.i).toBeGreaterThan(first(won.laid, (b) => b.beat === "defeat").i);
+    expect(first(won.laid, (b) => b.beat === "cut").i).toBeGreaterThan(held.i);
+    expect(held.b).toMatchObject({ ms: 900 });
+  });
+
+  it("leaves a felled foe behind, at its weight, and the page cuts as the fight ends", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const low = structuredClone(s);
     if (low.inner.screen.screen === "encounter") low.inner.screen.enc.enemies[0]!.hp = 1;
     const gang = FIG.foe(gangOf(s));
     const { laid } = stepLaid(low, `play:${HB[0]}:${gang}`);
     const fell = first(laid, (b) => b.beat === "defeat");
-    expect(fell.b).toEqual({ beat: "defeat", who: gang, how: "flee", weight: "medium" });
+    expect(fell.b).toEqual({ beat: "defeat", who: gang, how: "fall", weight: "medium" });
     expect(first(laid, (b) => b.beat === "cut").i).toBeGreaterThan(fell.i);
   });
 
-  it("couples each laid card from its flatcar onto its car, in flatcar order, before the first car fires", () => {
+  it("couples each laid card from its carriage onto its carriage, in carriage order, before the first carriage activates", () => {
     const s = fightStart(game, EXAMPLE.fight);
-    const { laid } = steps(s, [layKey({ card: SHOVEL, flatcar: 1 }), layKey({ card: HAMMER, flatcar: 2 }), `endTurn:${SHOVEL}@1,${HAMMER}@2`]);
+    const { laid } = steps(s, [layKey({ card: SHOVEL, flatcar: 1 }), layKey({ card: HAMMER, flatcar: 2 }), "endTurn:"]);
     const on1 = first(laid, (b) => b.beat === "card" && b.uid === SHOVEL && b.from === ZONE.lay(1) && b.to === ZONE.car(1));
     const on2 = first(laid, (b) => b.beat === "card" && b.uid === HAMMER && b.from === ZONE.lay(2) && b.to === ZONE.car(2));
     const fire1 = first(laid, posed(FIG.car(1), "coal_shovel"));
@@ -148,7 +197,7 @@ describe("the cue table on the train's whistle", () => {
     expect(first(laid, shoots(FIG.car(2))).i).toBeGreaterThan(fire1.i);
   });
 
-  it("flies a marked card from the hand onto its flatcar, and back on a lift", () => {
+  it("flies a marked card from the hand onto its carriage, and back on a lift", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const marked = stepLaid(s, layKey({ card: HAMMER, flatcar: 3 }));
     expect(beats(marked.laid).map((x) => x.b)).toEqual([{ beat: "card", uid: HAMMER, from: ZONE.hand, to: ZONE.lay(3) }]);
@@ -161,28 +210,42 @@ describe("the cue table on the train's whistle", () => {
     const gang = FIG.foe(gangOf(s));
     const { laid } = stepLaid(s, `play:${HB[0]}:${gang}`);
     const start = laid.find((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "play")!;
-    expect(start.beats).toEqual([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
+    expect(start.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
   });
 });
 
 describe("the cue table on the foes' turn", () => {
-  it("aims a foe's hit that knocks the rear car loose at that car, the car struck and its card gone to the discard pile; the next hit, with no car left, at Daisy", () => {
-    // The heelers snap at Daisy on turn 1 and nip the rear car on turn 2: a Brace laid on flatcar 1 is the rear car.
-    const s = fightStart(game, "a1_heelers" as FightKey);
-    const t2 = steps(s, [layKey({ card: BR[0], flatcar: 1 }), `endTurn:${BR[0]}@1`]).state;
-    expect(engine.present(t2).cars).toEqual({ "1": BR[0] });
-    const { laid, state } = stepLaid(t2, "endTurn:");
+  it("aims a foe's hit that knocks the back carriage loose at that carriage, the carriage struck and its card gone to the discard pile; the next hit, with no carriage left, at Daisy", () => {
+    // From turn 3 on one heeler snaps at Daisy and the other nips the rear car: a Brace laid on flatcar 1 is the rear car.
+    const s = steps(fightStart(game, "a1_heelers" as FightKey), ["endTurn:", "endTurn:"]).state;
+    const inHand = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as unknown as number) : [];
+    const brace = BR.find((uid) => inHand.includes(uid))!;
+    const on = steps(s, [layKey({ card: brace, flatcar: 1 })]).state;
+    const { laid, state } = stepLaid(on, "endTurn:");
     expect(engine.present(state).cars).toEqual({});
-    const acts = laid.filter((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
+    const actsOf = (l: typeof laid) => l.filter((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
+    const swingOf = (c: (typeof laid)[number]) => c.beats.find((b): b is Extract<Beat, { beat: "attack" }> => b.beat === "attack")!;
+    const acts = actsOf(laid);
     expect(acts).toHaveLength(2);
-    const [nip, next] = acts.map((c) => c.beats.find((b): b is Extract<Beat, { beat: "attack" }> => b.beat === "attack")!);
-    expect(nip).toMatchObject({ at: [FIG.car(1)], hits: 1, swing: "bite", weight: "medium" });
-    expect(next).toMatchObject({ at: [FIG.hero], swing: "bite" });
-    expect(acts[0]!.beats[0]).toMatchObject({ beat: "turn" });
+    const nip = acts.find((c) => (swingOf(c).at as readonly string[]).includes(FIG.car(1)))!;
+    expect(swingOf(nip)).toMatchObject({ at: [FIG.car(1)], hits: 1, swing: "bite", weight: "medium" });
+    expect(acts.filter((c) => c !== nip).map((c) => swingOf(c).at)).toEqual([[FIG.hero]]);
+    expect(nip.beats[0]).toMatchObject({ beat: "turn" });
+    // The turn after, the other one goes for the rear car, and there is none.
+    expect(actsOf(stepLaid(state, "endTurn:").laid).map((c) => swingOf(c).at)).toEqual([[FIG.hero], [FIG.hero]]);
     const struck = first(laid, (b) => b.beat === "hit" && b.who === FIG.car(1));
-    const gone = first(laid, (b) => b.beat === "card" && b.uid === BR[0] && b.from === ZONE.car(1) && b.to === ZONE.discard);
-    expect(struck.i).toBeGreaterThan(laid.indexOf(acts[0]!));
+    const gone = first(laid, (b) => b.beat === "card" && b.uid === brace && b.from === ZONE.car(1) && b.to === ZONE.discard);
+    expect(struck.i).toBeGreaterThan(laid.indexOf(nip));
     expect(gone.i).toBeGreaterThanOrEqual(struck.i);
-    expect(struck.i).toBeLessThan(laid.indexOf(acts[1]!));
+    const after = acts[acts.indexOf(nip) + 1];
+    if (after !== undefined) expect(struck.i).toBeLessThan(laid.indexOf(after));
+  });
+});
+
+describe("a foe's coming on", () => {
+  // Regression (played, 2026-12-21): the Yard Bull slid in from the right, through the whole train, to his gate ahead of it.
+  it("is from the end of the line it stands at: ahead from the left, beside or aboard from behind", () => {
+    const from = (def: string) => (cues.beats({ t: "event", event: { e: "arrived", enemy: 1, def, hp: 10 } } as unknown as Cue<LtEvent>, {} as never) as readonly Beat[]).map((b) => (b.beat === "arrive" ? b.from : b.beat));
+    expect(["yard_bull", "rail_gang", "tie_burner", "heeler", "rustler", "devil"].map((d) => [d, ...from(d)])).toEqual([["yard_bull", "left"], ["rail_gang", "left"], ["tie_burner", "left"], ["heeler", "right"], ["rustler", "right"], ["devil", "right"]]);
   });
 });

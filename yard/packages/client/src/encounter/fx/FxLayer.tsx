@@ -38,7 +38,7 @@ function FlyingCard(props: { readonly it: Extract<Item, { kind: "card" }>; reado
   const k = r.w / Math.max(1, base.w);
   return (
     <div data-fx="card" data-fx-uid={it.uid} style={{ ...style, width: base.w, height: base.h, transform: `scale(${k}) rotate(${p.rot ?? 0}deg)`, transformOrigin: "0 0" }}>
-      <Card face={face} act={props.act} w={base.w} h={base.h} />
+      <Card face={face} act={props.act} w={base.w} h={base.h} trueSize />
       {burnt > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 6, background: "var(--ink)" }} />}
     </div>
   );
@@ -78,6 +78,10 @@ export function FxLayer(props: { readonly act: number }) {
               </span>
             </div>
           );
+        }
+        if (it.kind === "light") {
+          const out = 10 * (1 - ease(f));
+          return <div key={it.id} data-fx="light" style={{ position: "absolute", left: it.at.x - out, top: it.at.y - out, width: it.at.w + 2 * out, height: it.at.h + 2 * out, border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "0 0 18px 4px var(--spot)", opacity: 1 - f * f }} />;
         }
         const dy = it.dir === "down" ? -46 + 40 * ease(f) : -36 * ease(f);
         return (

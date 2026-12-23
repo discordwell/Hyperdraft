@@ -3,8 +3,8 @@
 // from these records. A run can also be steered: a kind of action always or never taken (audit-players way B),
 // or a guide of values the tool found, which replaces the reference's own draft.
 
-import type { Action, Difficulty, Game, GameState, Observation } from "@yard/core";
-import { UNKNOWN_STOP, legalAction, mapView, newRun, observe, seed as toSeed, step } from "@yard/core";
+import type { Action, CardOffer, Difficulty, Game, GameState, Observation } from "@yard/core";
+import { UNKNOWN_STOP, cardsTaken, legalAction, mapView, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
 import { STALL_TURNS, botOptions, endAtCap, flat, hpAfterFight, makeBot, publicModel, runChoice } from "@yard/sim";
 import { loadGame } from "./game.ts";
@@ -66,7 +66,7 @@ export type DecisionRecord = {
   readonly kinds: readonly string[];
   readonly chosen: string;
   readonly offered: readonly string[];
-  readonly took: string | null;
+  readonly took: readonly string[];
   readonly hp: number;
   readonly day: number;
 };
@@ -143,20 +143,29 @@ export function kindOf(game: Game, state: GameState, action: Action): { kind: st
   return { kind, item };
 }
 
+/** The content ids an action is about: `kindOf`'s own, and for a card offered with a partner (core `RewardOffer`), both cards. */
+export function itemsOf(game: Game, state: GameState, action: Action): readonly string[] {
+  const { item } = kindOf(game, state, action);
+  if (item === null) return [];
+  const choice = action.t === "takeCard" && state.screen.screen === "reward" ? state.screen.queue[0] : undefined;
+  const offer = choice?.choice === "card" ? choice.options.find((o) => o.card === item) : undefined;
+  return offer === undefined ? [item] : cardsTaken<CardOffer>(offer).map((c) => c.card);
+}
+
 function copiesOf(state: GameState, card: string): number {
   return Object.values(state.run.deck).filter((c) => c.card === card).length;
 }
 
 /** The guide's choice among the legal actions, or null to leave the choice to the reference. */
 function guided(game: Game, state: GameState, obs: Observation, guide: Guide): string | null {
-  const scored = obs.legal.map((l) => ({ l, ...kindOf(game, state, l.action) }));
+  const scored = obs.legal.map((l) => ({ l, ...kindOf(game, state, l.action), items: itemsOf(game, state, l.action) }));
   const kinds = new Set(scored.map((s) => s.kind));
   if (obs.screen.view === "reward") {
     const table = obs.screen.choice.choice === "card" ? guide.cards : guide.relics;
-    const takes = scored.filter((s) => s.item !== null && table[s.item] !== undefined);
+    const takes = scored.filter((s) => s.item !== null && s.items.every((i) => table[i] !== undefined));
     if (takes.length === 0 || takes.length < scored.filter((s) => s.item !== null).length) return null;
     const best = takes
-      .map((s) => ({ s, v: obs.screen.view === "reward" && obs.screen.choice.choice === "card" && copiesOf(state, s.item!) >= guide.maxCopies ? -Infinity : table[s.item!]! }))
+      .map((s) => ({ s, v: obs.screen.view === "reward" && obs.screen.choice.choice === "card" && s.items.some((i) => copiesOf(state, i) >= guide.maxCopies) ? -Infinity : s.items.reduce((n, i) => n + table[i]!, 0) }))
       .sort((a, b) => b.v - a.v)[0]!;
     const skip = scored.find((s) => s.item === null);
     if (skip !== undefined && best.v < guide.skipBelow) return skip.l.key;
@@ -197,7 +206,7 @@ function forced(game: Game, state: GameState, ranked: readonly { readonly key: s
 export function recordRun(game: Game, bot: Bot, spec: BotSpec, job: Pick<HarvestJob, "difficulty" | "act" | "force" | "guide" | "uses">, s: number): RunRecord {
   let state = newRun(game, { seed: toSeed(s), difficulty: job.difficulty });
   bot.reset();
-  const o = botOptions(spec);
+  const o = botOptions(spec, game);
   const fights: FightRecord[] = [];
   const decisions: DecisionRecord[] = [];
   type Open = { case: string; tier: string; act: number; day: number; hpStart: number; build: Build; uses: Record<string, Uses>; cardOf: Map<number, string> };
@@ -232,8 +241,8 @@ export function recordRun(game: Game, bot: Bot, spec: BotSpec, job: Pick<Harvest
       const f = forced(game, state, ranked, g ?? key, job.force);
       key = f ?? g ?? key;
       const all = obs.legal.map((l) => kindOf(game, state, l.action));
-      const chosen = kindOf(game, state, legalAction(game, state, key)!.action);
-      decisions.push({ view: obs.screen.view, kinds: [...new Set(all.map((a) => a.kind))], chosen: chosen.kind, offered: all.flatMap((a) => (a.item === null ? [] : [a.item])), took: chosen.item, hp: state.run.hp, day: state.run.day });
+      const took = legalAction(game, state, key)!.action;
+      decisions.push({ view: obs.screen.view, kinds: [...new Set(all.map((a) => a.kind))], chosen: kindOf(game, state, took).kind, offered: obs.legal.flatMap((l) => itemsOf(game, state, l.action)), took: itemsOf(game, state, took), hp: state.run.hp, day: state.run.day });
     }
     const legal = legalAction(game, state, key);
     if (legal === null) throw new Error(`harvest: chose ${key}, which is not legal`);

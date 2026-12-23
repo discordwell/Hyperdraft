@@ -15,13 +15,14 @@ import type { Snapshot } from "../../shared/app/store.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
-import { COVERS, KEEP_CLEAR, coveredShare, placeNote, union } from "./note-place.ts";
-import { demoOwed, notesWanted } from "./teaching.ts";
+import { COVERS, FACES, KEEP_CLEAR, coveredShare, faceOf, placeNote, union } from "./note-place.ts";
+import type { Tuning } from "@yard/core";
+import { HUNCH_SHOWN, WINDOW_SHOWN, demoOwed, notesWanted } from "./teaching.ts";
 
 export type Note = {
   readonly id: string;
-  /** One plain sentence, in the game's own words (VOICE.md rule 7). */
-  readonly line: string;
+  /** One plain sentence, in the game's own words (VOICE.md rule 7); one with a rule's number in it reads the rule. */
+  readonly line: string | ((t: Tuning) => string);
   readonly on: (s: Snapshot) => boolean;
   /** The thing it points at: the first element matching, its closest button if it is inside one. */
   readonly at: string;
@@ -30,6 +31,9 @@ export type Note = {
 const onHub = (at: Snapshot["hub"]["at"]) => (s: Snapshot) => s.screen === "board" && s.hub.at === at && !s.resting;
 // A fight's notes wait for the first fight's showing (encounter/Demo.tsx), and then say what it showed.
 const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwed(s);
+
+const afterShowing = (id: string) => (s: Snapshot) => inFight(s) && s.profile.taught.includes(id);
+const count = (n: number): string => ["no", "one", "two", "three", "four", "five"][n] ?? String(n);
 
 /** §8's table, in the order a run meets them. */
 export const NOTES: readonly Note[] = [
@@ -45,10 +49,10 @@ export const NOTES: readonly Note[] = [
   { id: "soured", line: "This lead went sour. It's harder now and pays no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
   { id: "red-string", line: "Both pins lead to the same case, so you can only follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
   // The last act's kit (Her Mark 4c, K4): the first piece a profile sees land on the run bar, on whatever screen it lands.
-  { id: "kit", line: "You'll need these in the last case, and you can carry four.", on: (s) => !s.busy && !demoOwed(s) && ((s.shown ?? s.obs)?.run.kit?.length ?? 0) > 0, at: "[data-region=kit] [data-kit-piece]" },
+  { id: "kit", line: "These help in the last case, and you can carry four.", on: (s) => !s.busy && !demoOwed(s) && ((s.shown ?? s.obs)?.run.kit?.length ?? 0) > 0, at: "[data-region=kit] [data-kit-piece]" },
   // At an open day off: the office's cot and lamp, or the map's SHOP. It looked for `data-action-key`, which no day off's
   // sign carries, so it never showed (the words build's lookers, 2026-12-09).
-  { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: "button[data-thing][data-ask-off]:not([data-closed]), [data-dayoff]:not([data-closed]) > button[data-ask-off]" },
+  { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: '[data-region="office"] button[data-ask-off]:not([data-closed]), [data-dayoff]:not([data-closed]) > button[data-ask-off]' },
   { id: "step", line: "Fill the steps to close the case.", on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
   { id: "spend", line: "Drag a card here to spend it instead of playing it.", on: inFight, at: '[data-region="clip"]' },
   // At the waiting figure, never a bystander: "[data-stander]" alone found the landlady in Dot's Room, who stands nearer
@@ -56,7 +60,10 @@ export const NOTES: readonly Note[] = [
   // Roof's at Section Four, where nobody comes in (the Her Mark 4b look, for the maintainer).
   { id: "wave", line: "Another one comes in next turn.", on: inFight, at: '[data-wave-tail], [data-stander="waiting"]' },
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
-  { id: "optional", line: "This one is optional. It pays if you fill it.", on: inFight, at: '[data-optional="true"]' },
+  { id: "optional", line: "Extra pay, if you fill it. Press it and it goes first.", on: inFight, at: '[data-optional="true"]' },
+  // Each after its showing (encounter/Lessons.tsx), and says what it showed.
+  { id: "hunch", line: ({ hunch }) => `Spend ${count(hunch.threshold)} different symbols in one turn and you get a Hunch: ${count(hunch.wilds)} ${hunch.wilds === 1 ? "wild, which fits" : "wilds, which fit"} any step.`, on: afterShowing(HUNCH_SHOWN), at: '[data-region="clip"]' },
+  { id: "window", line: "Your window is the cards you have seen on top of your draw pile.", on: afterShowing(WINDOW_SHOWN), at: '[data-region="window"], [data-pile="draw"]' },
 ];
 
 /** How long a note stands if the player does not act on its thing (§8). */
@@ -75,7 +82,10 @@ function find(sel: string): HTMLElement | null {
 /** The margin a note keeps from the window's edges. */
 const EDGE = 12;
 
-type Placed = { readonly n: Note; readonly el: HTMLElement; readonly note: Box; readonly from: Point; readonly to: Point };
+/** A note of more letters than this takes two lines on a phone (style.ts). */
+const LONG_NOTE = 36;
+
+type Placed = { readonly n: Note; readonly line: string; readonly el: HTMLElement; readonly note: Box; readonly from: Point; readonly to: Point };
 
 const same = (a: Placed, b: Placed) =>
   a.n.id === b.n.id && a.el === b.el && [a.note.x - b.note.x, a.note.y - b.note.y, a.note.w - b.note.w, a.from.x - b.from.x, a.from.y - b.from.y, a.to.x - b.to.x, a.to.y - b.to.y].every((d) => Math.abs(d) < 0.5);
@@ -86,7 +96,10 @@ export function Margin() {
   const [placed, setPlaced] = useState<Placed | null>(null);
   // The note's own size, measured once it is drawn, so it is placed whole.
   const box = useRef<HTMLDivElement>(null);
-  const off = snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.drawer !== null || !notesWanted();
+  // Between two acts the whole page is a picture's, a heal's or an act card's (App.tsx): a note is about what is under it.
+  // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
+  const away = snap.seam !== null || snap.cutscene !== null;
+  const off = away || snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.drawer !== null || !notesWanted();
   const taught = snap.profile.taught;
   useLayoutEffect(() => {
     if (off) {
@@ -102,7 +115,8 @@ export function Margin() {
       const r = e.getBoundingClientRect();
       return { x: (r.left - base.left) / scale, y: (r.top - base.top) / scale, w: r.width / scale, h: r.height / scale };
     };
-    const shown = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0;
+    // A label that waits for the pointer is not there to point at: on a phone the arrow stopped at the map's, short of the map.
+    const shown = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
     for (const n of NOTES) {
       if (taught.includes(n.id) || !n.on(snap)) continue;
       const el = find(n.at);
@@ -113,9 +127,12 @@ export function Margin() {
       const covers = [...document.querySelectorAll(COVERS)].filter((e) => apart(e) && shown(e)).map(boxOf);
       if (coveredShare(thing, covers) > 0.5) continue;
       const keep = [...document.querySelectorAll(KEEP_CLEAR)].filter((e) => apart(e) && shown(e)).map(boxOf);
-      const size = { w: box.current?.offsetWidth || n.line.length * 8 + 24, h: box.current?.offsetHeight || 30 };
-      const at = placeNote(thing, size, [...keep, ...covers], { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE });
-      const next: Placed = { n, el, ...at };
+      const line = typeof n.line === "string" ? n.line : n.line(store.game.content.tuning);
+      const size = { w: box.current?.offsetWidth || line.length * 8 + 24, h: box.current?.offsetHeight || 30 };
+      const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e)));
+      const at = placeNote(thing, size, keep, { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE }, [...covers, ...faces]);
+      if (at === null) continue;
+      const next: Placed = { n, line, el, ...at };
       setPlaced((was) => (was !== null && same(was, next) ? was : next));
       return;
     }
@@ -141,8 +158,8 @@ export function Margin() {
   const head = (turn: number) => `L ${to.x - 10 * (ux * Math.cos(turn) - uy * Math.sin(turn))} ${to.y - 10 * (uy * Math.cos(turn) + ux * Math.sin(turn))}`;
   return (
     <>
-      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} style={{ left: placed.note.x, top: placed.note.y }}>
-        {placed.n.line}
+      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
+        {placed.line}
       </div>
       <svg className="margin-arrow" style={{ left: 0, top: 0, width: 1, height: 1 }} aria-hidden="true">
         <path d={`M${from.x} ${from.y} Q ${bow.x} ${bow.y} ${to.x} ${to.y} ${head(0.5)} M ${to.x} ${to.y} ${head(-0.5)}`} />

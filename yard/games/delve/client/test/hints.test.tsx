@@ -1,29 +1,30 @@
 // The first-time hints (the G2 fight unit, 2026-12-12; hints.tsx; screens.json, First-time hints: "Hints inside the
 // first night's fight and the first dig. Each goes when done"). Each hint is one plain sentence, shows at its moment
-// only (lay and Work in the run's first fight, the dig at the first chance to dig), goes once its action is done, is no
-// control, stands clear of every card, block and control at every size of the grid, and keeps the fight's page inside
-// the owner's word budget. Run from yard/:
+// only (lay and Work in the run's first fight, the dig at the first chance to dig), goes once its action is done, and
+// keeps the fight's page inside the owner's word budget. The shell's guide draws them (client/wiki.tsx `tutorial`), and
+// where it stands is the shell's to hold (delve-wiki, 2026-12-21). Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/hints.test.tsx
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameShape, Log, Rect } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, Log, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { SIZE_GRID, TARGETS } from "../../../../harness/targets.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import { HINTS, HintMark, digWords, firstFightOf, hintNow, hintRoom, hintsAfter } from "../hints.tsx";
+import { HINTS, digWords, firstFightOf, hintNow, hintsAfter } from "../hints.tsx";
 import client from "../index.tsx";
 import type { DelveEvent, DelveState, HintId, Model, Shape } from "../shape.tsx";
 import { HINT_IDS, KEY } from "../shape.tsx";
-import { cellAt, fightLayout, handSlots } from "../table.tsx";
+import { tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
 
 /** The design box of each window size of the grid. */
@@ -32,8 +33,6 @@ const boxes = SIZE_GRID.map(([w, h]) => {
   if (!b.ok) throw new Error(`${w}x${h} has no box`);
   return { name: `${w}x${h}`, w, h, box: b.box };
 });
-
-const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 function storeOn(s: DelveState, replayer: typeof fakeReplayer | typeof createReplayer = fakeReplayer): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer });
@@ -46,6 +45,18 @@ function pageOf(store: Store<Shape>, w = 1440, h = 900): string {
   const b = boxFor({ w, h });
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+/**
+ * The step the shell's guide shows on a store's page from its first step, by id, or null (client/wiki.tsx `tutorial`;
+ * the shell's wiki/Tutorial.tsx `stepAt`): the page draws no hint of its own since the guide took them (delve-wiki,
+ * 2026-12-21).
+ */
+function guideOf(store: Store<Shape>): string | null {
+  const snap = store.getSnapshot();
+  const seen: TutorialSeen<Shape> = { model: snap.model, obs: snap.obs, page: "fight", step: store.lastStep(), input: "mouse", again: false };
+  const step = tutorial[stepAt(tutorial, 0, seen)];
+  return step === undefined || (step.when !== undefined && !step.when(seen)) ? null : step.id;
 }
 
 /** A model of a state at rest, with the hints done given. */
@@ -75,7 +86,7 @@ function wordsAtRest(markup: string): string[] {
       continue;
     }
     if (VOID.has(tag!.toLowerCase()) || self === "/") continue;
-    skip.push(/\sdata-words=/.test(attrs!) || /role="tooltip"/.test(attrs!) || tag === "svg" || tag === "title");
+    skip.push(/\sdata-words=/.test(attrs!) || /role="tooltip"/.test(attrs!) || tag === "svg" || tag === "title" || tag === "style");
   }
   return out;
 }
@@ -172,21 +183,17 @@ describe("a hint goes once its action is done", () => {
 
   it("in a played first fight: the lay hint, then Work's, then neither", () => {
     const store = storeOn(firstFight(1), createReplayer);
-    expect(pageOf(store)).toContain('data-hint="lay"');
+    expect(guideOf(store)).toBe("lay");
     const press = (key: string) => {
       expect(store.press(key)).toBeNull();
       store.settleNow();
     };
     press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
-    const laid = pageOf(store);
-    expect(laid).not.toContain('data-hint="lay"');
-    expect(laid).toContain('data-hint="work"');
+    expect(guideOf(store)).toBe("work");
     press(KEY.work);
     const m = store.getSnapshot().model as unknown as Model;
     expect(m.hintsDone).toEqual(expect.arrayContaining(["lay", "work"]));
-    const after = pageOf(store);
-    expect(after).not.toContain('data-hint="lay"');
-    expect(after).not.toContain('data-hint="work"');
+    expect(["lay", "work"]).not.toContain(guideOf(store));
   });
 });
 
@@ -210,7 +217,7 @@ describe("a hint done stays done over a reload", () => {
     const skip = store.obs()!.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard");
     if (skip !== undefined) press(skip.key);
     expect(store.obs()!.inner.screen.view).toBe("encounter");
-    expect(pageOf(store)).toContain('data-hint="lay"');
+    expect(guideOf(store)).toBe("lay");
     press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
     expect((store.getSnapshot().model as unknown as Model).hintsDone).toEqual(["lay"]);
     const again = fresh();
@@ -223,7 +230,7 @@ describe("a hint done stays done over a reload", () => {
     expect(again.press(lift.key)).toBeNull();
     again.settleNow();
     expect(again.obs()!.row).toEqual([]);
-    expect(pageOf(again)).not.toContain('data-hint="lay"');
+    expect(guideOf(again)).not.toBe("lay");
   });
 });
 
@@ -248,7 +255,7 @@ describe("a hint done stays done on the device", () => {
     };
     const first = fresh();
     toFirstFight(first, 1);
-    expect(pageOf(first)).toContain('data-hint="lay"');
+    expect(guideOf(first)).toBe("lay");
     expect(first.press(first.obs()!.legal.find((l) => l.action.t === "lay")!.key)).toBeNull();
     first.settleNow();
     expect((first.getSnapshot().model as unknown as Model).hintsDone).toEqual(["lay"]);
@@ -256,44 +263,7 @@ describe("a hint done stays done on the device", () => {
     const next = fresh();
     toFirstFight(next, 2);
     expect((next.getSnapshot().model as unknown as Model).hintsDone).toEqual(["lay"]);
-    expect(pageOf(next)).not.toContain('data-hint="lay"');
-  });
-});
-
-describe("where a hint stands", () => {
-  for (const { name, box } of boxes)
-    it(`stands right of Work, inside the window and clear of every block, card, plate and control at ${name}`, () => {
-      for (const len of [4, 5, 6]) {
-        const l = fightLayout(box, [1, 2, 3], 1, len);
-        const room = hintRoom(l);
-        // The first fight's course is 4 or 5 blocks: a hint has room there at every size.
-        if (len <= 5) expect(room, `${len} blocks`).not.toBeNull();
-        if (room === null) continue;
-        expect(room.x >= 0 && room.y >= 0 && room.x + room.w <= box.size.w && room.y + room.h <= box.size.h, `${len} blocks: ${JSON.stringify(room)}`).toBe(true);
-        const parts: [string, Rect][] = [
-          ...Array.from({ length: len }, (_, at): [string, Rect] => [`block ${at + 1}`, cellAt(l.course, at)]),
-          ["work", l.work],
-          ["beside", l.beside],
-          ["hand", l.hand],
-          ...handSlots(l, 10).map((r, i): [string, Rect] => [`card ${i + 1}`, { ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }]),
-          ...l.figures.map((f): [string, Rect] => [`plate of ${f.id}`, f.plate]),
-          ["draw", l.piles.draw],
-          ["discard", l.piles.discard],
-          ["exhausted", l.piles.exhausted],
-          ["undo", l.undo],
-          ["rim", l.rim],
-        ];
-        for (const [what, r] of parts) expect(meet(room, r), `${len} blocks: the hint over ${what}`).toBe(false);
-      }
-    });
-
-  it("is no control and takes no press", () => {
-    const store = storeOn(firstFight(1));
-    const mark = createElement(HintMark, { hint: { id: "lay", ...HINTS.lay }, at: { x: 0, y: 0, w: 300, h: 120 } });
-    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, mark));
-    expect(markup).toContain('data-hint="lay"');
-    expect(markup).toContain("pointer-events:none");
-    for (const control of ["<button", "tabindex", "data-action-key", "data-control", 'role="button"']) expect(markup, control).not.toContain(control);
+    expect(guideOf(next)).not.toBe("lay");
   });
 });
 
@@ -305,9 +275,9 @@ describe("the fight's words at rest with a hint", () => {
         const store = storeOn(firstFight(1));
         store.setSettings({ labels });
         const page = pageOf(store, w, h);
-        expect(page).toContain('data-hint="lay"');
-        const words = wordsAtRest(page);
-        expect(words.join(" ")).toContain(HINTS.lay.words.slice(0, -1));
+        // The guide's line stands over the page (the shell's App draws it): its words count with the page's.
+        expect(guideOf(store)).toBe("lay");
+        const words = [...wordsAtRest(page), ...HINTS.lay.words.split(/\s+/)];
         expect(words.length, words.join(" ")).toBeLessThanOrEqual(budget);
       }
     });

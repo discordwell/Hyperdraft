@@ -1,6 +1,6 @@
 // R4's every-elite policy (story v2 BUILD R4; Her Mark stage 4, wave c): a policy that follows each elite lead (its red
 // pencil, rule 112) the first day it can, so a run closes every elite it is offered and its kit takes every elite's piece
-// (rule 191). It plays as another bot in every other choice. R4's property plays it beside the expert, mid and the
+// (rule 191). It plays as another bot in every other choice. R4's property plays it beside the expert and the
 // deferrer: every kit at the last boss holds the book and 2 or 3 other pieces.
 
 import type { ActionKey, Observation } from "@yard/core";

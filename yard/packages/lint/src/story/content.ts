@@ -125,7 +125,8 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
   const slotOf = new Map<string, { slot: Slot; day: number; group?: string }>();
   const followed = new Set(Object.values(c.cases).flatMap((x) => x.followUps.flatMap(leadCases)));
   for (const a of c.acts) {
-    for (const id of a.coldOpens) slotOf.set(id, { slot: "cold-open", day: 1, group: `a${a.act}.cold-open` });
+    // An act that opens on its board brings its first case on a lead (rule 107): a case of the pool, not a forced one.
+    if (a.opensOn === undefined) for (const id of a.coldOpens) slotOf.set(id, { slot: "cold-open", day: 1, group: `a${a.act}.cold-open` });
     for (const v of [...a.boss.variants.map((x) => x.case), a.boss.fallback]) slotOf.set(v, { slot: "boss", day: 12, group: `a${a.act}.boss` });
     // Rule 107: the act's late case, on the act's last day but one.
     if (a.lateCase !== undefined) slotOf.set(a.lateCase, { slot: "late", day: c.economy.daysPerAct - 1 });
@@ -250,12 +251,12 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
   // seams were reported without them (her-mark-4a.md).
   const seams = c.acts.slice(1).map((a, i) => {
     const prev = c.acts[i]!;
-    const safe = extras.safe?.[a.act];
+    const safe = extras.safe?.[a.act] ?? (a.opensOn === undefined ? undefined : "the act's board");
     const steps: SeamStep[] = [
       { kind: "boss-close", scene: prev.boss.fallback },
       { kind: "rewards" },
       ...(has(`a${prev.act}.closing`) ? [{ kind: "closing" as const, scene: `a${prev.act}.closing` }] : []),
-      { kind: "heal", regular: c.economy.bossHealMissing.regular / 10000, hard: c.economy.bossHealMissing.hard / 10000 },
+      { kind: "heal", regular: (a.healsIn ?? c.economy.bossHealMissing).regular / 10000, hard: (a.healsIn ?? c.economy.bossHealMissing).hard / 10000 },
       { kind: "act-card", words: a.card?.line ?? a.name },
       ...(has(`a${a.act}.opening`) ? [{ kind: "opening" as const, scene: `a${a.act}.opening` }] : []),
       ...(safe === undefined ? [] : [{ kind: "safe" as const, place: safe }]),

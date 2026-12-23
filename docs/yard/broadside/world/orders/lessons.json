@@ -1,0 +1,194 @@
+{
+  "about": "She starts able to go ahead and to turn once, slowly. Every other manoeuvre is a lesson passed in a run. `does`: what no other order can. `how`: how a thing her size does it. `costs`: never a number, and each a different kind. `boards`: the lesson as squares, a turn at a time; she is three squares wide and seven long there, `at` is her middle, `turn` is degrees to the right from straight up the page.",
+  "taught": [
+    {
+      "id": "threePoint", "name": "Three-Point Turn", "plate": "Turn around", "to": "tugs", "turns": 2,
+      "does": "She faces the other way without leaving the street. Whoever was behind her is in front, and her two sides have changed places.",
+      "how": "Eight tugs. Four lean on her bow, four lean on her stern, and they push opposite ways.",
+      "costs": { "kind": "speed", "says": "Her speed. The tugs won't touch her until she has stopped, and afterward she starts again from nothing." },
+      "why": "For a whole turn she stands across the road, with her full length to everybody on it. Nobody hides like that.",
+      "pell": "Now turn us around in the road. Don't worry about the curb. It's gone.",
+      "gloria": "It's called a three-point turn, darling. I counted eleven.",
+      "given": ["Tugs here! All eight! Which end's the front?", "Half of us push, and half of us push the other way!"],
+      "begun": [{ "who": "wheel", "says": "We're right across the road. I can hear honking from both ends." }, "Push! Not you. You push too, but the other way!"],
+      "done": ["There! Good as new! It's the same ship, isn't it?", { "who": "wheel", "says": "We've turned right around, and nobody down here moved." }],
+      "board": {
+        "frames": [
+          { "at": [6, 6], "turn": 0, "says": "She has stopped. Eight tugs." },
+          { "at": [6, 6], "turn": 90, "says": "Across the whole road. What stood in the corner has moved.", "tugs": true },
+          { "at": [6, 6], "turn": 180, "says": "The other way around, in the squares she started from.", "tugs": true }
+        ],
+        "things": [
+          { "is": "ship", "at": [[8, 4], [10, 2], [10, 2]], "ends": "shoved" },
+          { "is": "ship", "at": [[4, 9], [2, 10], [2, 10]], "ends": "shoved" },
+          { "is": "ship", "at": [[6, 12], [6, 12], [6, 11]], "ends": "ahead" }
+        ]
+      }
+    },
+    {
+      "id": "reversing", "name": "Reversing", "plate": "Back up", "to": "engine", "turns": 3,
+      "does": "She goes back over squares she has already crossed, a square a turn, with her bow still pointing at them. What is behind her is pushed along.",
+      "how": "Eleven hundred valves turned the other way. She beeps, and it can be heard in the next town.",
+      "costs": { "kind": "card", "says": "A card. Nobody can see behind her, so one card of your hand goes to the back and looks out, every turn she backs up." },
+      "why": "Backing away from them is safe and it eats the hand she would have hurt them with.",
+      "pell": "Look over your shoulder. It's half a mile, so take your time.",
+      "gloria": "Backward, darling? I don't keep anything back there.",
+      "given": ["Backward? There's a handle for that. Somebody find the handle.", "Backward. Cover your ears. She beeps."],
+      "begun": [{ "who": "decks", "says": "All decks. We are going backward. It isn't an accident." }, "She's going back. She's never seen this side of it."],
+      "done": ["That's back far enough. The beeping stops by itself, mostly.", { "who": "wheel", "says": "Is this the same street the other way around?" }],
+      "board": {
+        "frames": [
+          { "at": [6, 5], "turn": 0, "says": "Somebody is right behind her." },
+          { "at": [6, 6], "turn": 0, "says": "One square back. So is he." },
+          { "at": [6, 7], "turn": 0, "says": "Her bow still points at the one ahead." },
+          { "at": [6, 8], "turn": 0, "says": "Three turns, three squares, three cards." }
+        ],
+        "things": [
+          { "is": "ship", "at": [[6, 9], [6, 10], [6, 11], [6, 12]], "ends": "shoved" },
+          { "is": "ship", "at": [[6, 0], [6, 0], [6, 0], [6, 0]], "ends": "ahead" }
+        ]
+      }
+    },
+    {
+      "id": "parking", "name": "Parallel Parking", "plate": "Over to the {side}", "to": "engine", "turns": 1,
+      "does": "She goes straight sideways, two squares, without turning. A whole row the length of her moves over with her.",
+      "how": "Thrusters. Forty little doors open down one side and blow steam at the street until she leaves it.",
+      "costs": { "kind": "side", "says": "A side. The one that pushes can't fire this turn, because the steam comes out where the guns do." },
+      "why": "The side that still fires is the one she moves toward. She can step up to them, not away.",
+      "pell": "Just slide in there. I'll get out and look. No, I won't.",
+      "gloria": "That's a lovely space, darling. It's mine.",
+      "given": ["Sideways? Open the little doors. All of them!", "Over to the {side}. Everybody blow!"],
+      "begun": [{ "who": "shutters", "says": "There's steam in all our shutters. Mr. Finch has lost his hat." }, "Forty doors, all blowing. The street doesn't like it."],
+      "done": [{ "who": "wheel", "says": "We went sideways. This time it was on purpose." }, "She's over. Mind the gap. There isn't one."],
+      "board": {
+        "frames": [
+          { "at": [8, 6], "turn": 0, "says": "Two parked ships, and a driver beyond them." },
+          { "at": [6, 6], "turn": 0, "says": "Two squares over. The parked ones are his now.", "steam": "right" }
+        ],
+        "things": [
+          { "is": "ship", "at": [[6, 4], [4, 4]], "ends": "shoved" },
+          { "is": "ship", "at": [[5, 8], [4, 8]], "ends": "shoved" },
+          { "is": "ship", "at": [[3, 6], [3, 6]], "ends": "ahead" }
+        ]
+      }
+    },
+    {
+      "id": "emergencyStop", "name": "Emergency Stop", "plate": "Stop now", "to": "decks", "turns": 0,
+      "does": "She stops this turn. It is the only order aboard that doesn't wait. Whoever aimed at where she would be hits the street, and whoever was close behind her finds out.",
+      "how": "Every brake, every anchor, and eleven hundred people holding a valve shut. What isn't bolted down goes to the front.",
+      "costs": { "kind": "loaded", "says": "What you have loaded. Every shell rolls out of its gun and down to the bow, and both sides start again." },
+      "why": "It dodges once. After it she has no speed and nothing in her guns, and they are still there.",
+      "pell": "When I tap the dashboard, stop. That was the tap.",
+      "gloria": "I didn't say stop, darling. I was only thinking it.",
+      "given": ["All decks. Now, please.", { "who": "engine", "says": "Hold it shut! Hold it shut! Hello! Hold it shut!" }],
+      "begun": [{ "who": "engine", "says": "She's stopped. She's as surprised as you are." }],
+      "done": ["All decks. Everything is at the front now. Please come and find yours.", { "who": "side", "says": "Our shells have gone down to the front. We'll go and get them." }],
+      "board": {
+        "frames": [
+          { "at": [6, 9], "turn": 0, "says": "They aim at where she will be." },
+          { "at": [6, 8], "turn": 0, "says": "She isn't there. He is, though.", "shells": true }
+        ],
+        "things": [
+          { "is": "aim", "at": [[5, 2], [5, 2]] }, { "is": "aim", "at": [[6, 2], [6, 2]] }, { "is": "aim", "at": [[7, 2], [7, 2]] },
+          { "is": "aim", "at": [[5, 3], [5, 3]] }, { "is": "aim", "at": [[6, 3], [6, 3]] }, { "is": "aim", "at": [[7, 3], [7, 3]] },
+          { "is": "ship", "at": [[2, 1], [2, 1]], "ends": "ahead" },
+          { "is": "ship", "at": [[6, 13], [6, 12]], "ends": "crashed" }
+        ]
+      }
+    },
+    {
+      "id": "handbrake", "name": "Handbrake Turn", "plate": "Let go the anchor", "to": "wheel", "turns": 1,
+      "does": "A quarter turn in a single turn, at full speed, and her stern sweeps the corner clean. No other order turns her in one, and no other makes a weapon of her back end.",
+      "how": "The anchor is let go at the bow. It holds, she doesn't, and she swings around it.",
+      "costs": { "kind": "part", "says": "A part's place. The anchor takes a cell where a gun could be, and it stays in the street until she comes back over it." },
+      "why": "Once, and then the anchor is somewhere else. To do it again she has to go back to where they are.",
+      "pell": "This one isn't on the test. I've just always wanted to.",
+      "gloria": "I only know one other person who does that, and I failed her.",
+      "given": [{ "who": "moose", "says": "Let go the anchor? While we're moving? Yes!" }, "The anchor? Everybody hold on to Ruth."],
+      "begun": ["Something's got hold of the front. The back's still going."],
+      "done": ["We went around a corner! All at once! Do it again!", { "who": "decks", "says": "All decks. Everything that was on the left is on the wall." }],
+      "board": {
+        "frames": [
+          { "at": [5, 9], "turn": 0, "says": "Full ahead, and a corner full of people." },
+          { "at": [8, 6], "turn": -90, "about": [5, 6], "says": "The anchor holds her bow, and the rest of her comes around.", "anchor": [5, 6] }
+        ],
+        "things": [
+          { "is": "ship", "at": [[9, 9], [12, 10]], "ends": "swept" },
+          { "is": "ship", "at": [[8, 11], [10, 13]], "ends": "swept" },
+          { "is": "ship", "at": [[2, 6], [2, 6]], "ends": "ahead" }
+        ]
+      }
+    }
+  ],
+  "found": [
+    {
+      "id": "merging", "name": "Merging", "plate": "Go in there", "to": "shutters", "turns": 2, "from": "The Freeway, where Jo shows you how it is done.",
+      "does": "She goes in where there is no room. It is the only way into squares that are taken without a crash: both neighbors move over, and stay beside her.",
+      "how": "A turn signal the size of a house. After that she keeps coming, and they find the room.",
+      "costs": { "kind": "surprise", "says": "The surprise. The signal goes on a turn before, and everybody plans for where it points." },
+      "why": "It ends between two of them, with both sides to fire and both sides to be hit.",
+      "pell": "Signal, then go. They'll find the room. People do.",
+      "gloria": "You signaled! It's very sweet. Nobody ever has.",
+      "given": ["The signal's on. It takes both of us to push it down."],
+      "begun": [{ "who": "side", "says": "They're moving over. Thank you! Thank you! Not you, sir!" }],
+      "done": [{ "who": "side", "says": "We're in. Both sides got a wave. One was a wave." }],
+      "board": {
+        "frames": [
+          { "at": [6, 9], "turn": 0, "says": "One square between them. She needs three." },
+          { "at": [6, 7], "turn": 0, "says": "The signal is on. Everybody has seen it.", "signal": true },
+          { "at": [6, 4], "turn": 0, "says": "In. They found the room." }
+        ],
+        "things": [
+          { "is": "long", "at": [[5, 3], [5, 3], [4, 3]], "ends": "shoved" },
+          { "is": "long", "at": [[7, 3], [7, 3], [8, 3]], "ends": "shoved" }
+        ]
+      }
+    },
+    {
+      "id": "yielding", "name": "Yielding", "plate": "After you", "to": "decks", "turns": 1, "from": "The Tugboats, if you waited for them.",
+      "does": "Everybody else goes first this turn, and she goes last. It is the only order that changes who goes when.",
+      "how": "Somebody walks to the bow with two flags. It takes a while, and everybody waits to see what the flags will say.",
+      "costs": { "kind": "turn", "says": "The first word. Whatever is aimed at her lands before anything she does." },
+      "why": "She sees everything, and she takes everything. It is for the turn when knowing is worth more than being missed.",
+      "pell": "Let them all go first. It's polite, and then we know where they are.",
+      "gloria": "After you? After whom, darling?",
+      "given": ["All decks. We're letting them go first. Please wave."],
+      "begun": [{ "who": "wheel", "says": "What are they doing? Is it nice?" }],
+      "done": [{ "who": "engine", "says": "Have they gone? Eleven hundred people would like to know." }],
+      "board": {
+        "frames": [
+          { "at": [6, 9], "turn": 0, "says": "Two of them, both about to cross." },
+          { "at": [6, 9], "turn": 0, "says": "They go. She waits.", "flags": true },
+          { "at": [6, 7], "turn": 0, "says": "Now she goes, and both are beside her guns." }
+        ],
+        "things": [
+          { "is": "ship", "n": 1, "at": [[1, 5], [4, 5], [4, 5]], "ends": "ahead" },
+          { "is": "ship", "n": 2, "at": [[12, 7], [8, 7], [8, 7]], "ends": "ahead" }
+        ]
+      }
+    },
+    {
+      "id": "skidding", "name": "Skidding", "plate": "Soap", "to": "engine", "turns": 2, "from": "The Carwash.",
+      "does": "She faces one way and goes another. It is the only time her full side points up the road she is going down.",
+      "how": "Everything the carwash had, let out in front of her. She goes in straight and comes out sideways, still going.",
+      "costs": { "kind": "wheel", "says": "The wheel. No order to it or to the engine does anything until she has stopped sliding." },
+      "why": "Where she will be is plain to everybody for two whole turns. It only pays if they are still there when she arrives.",
+      "pell": "Steer into it. I don't know what that means. Nobody does.",
+      "gloria": "You're facing the wrong way and going the right way. Do pick one.",
+      "given": ["Soap? On the road? How much? All of it?"],
+      "begun": [{ "who": "wheel", "says": "The wheel's stopped doing anything. We're still holding it." }],
+      "done": ["She's got hold of the road again. She liked that. Don't."],
+      "board": {
+        "frames": [
+          { "at": [6, 9], "turn": 0, "says": "Two of them, straight ahead." },
+          { "at": [6, 7], "turn": 90, "says": "Her bow has turned. The rest of her hasn't heard.", "soap": true },
+          { "at": [6, 5], "turn": 90, "says": "Still going up the street, with her whole left side first.", "soap": true }
+        ],
+        "things": [
+          { "is": "ship", "at": [[4, 1], [4, 1], [4, 1]], "ends": "ahead" },
+          { "is": "ship", "at": [[8, 1], [8, 1], [8, 1]], "ends": "ahead" }
+        ]
+      }
+    }
+  ]
+}

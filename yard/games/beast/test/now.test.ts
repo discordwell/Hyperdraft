@@ -1,0 +1,152 @@
+// The number a count makes now, on a card's face (the cards round, 2026-12-22; mechanics/cage/now.ts): what the card in
+// the hand says is what playing it then gives, for every card of the pack at both faces; it says no number off the hand,
+// or where the count adds none to the amount printed.
+
+import { describe, expect, it } from "vitest";
+import type { CardDef, CardUid, EnemyUid, GameState, Op } from "../../../packages/core/src/index.ts";
+import { cardTextAt, observe, partsNow } from "../../../packages/core/src/index.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
+import type { AmountNow } from "../mechanics/cage/now.ts";
+import { cagePort } from "../mechanics/cage/port.ts";
+import { applyCardEv, frightOf, kitOf } from "../mechanics/cage/rules.ts";
+import { ruleCtx } from "../mechanics/cage/data.ts";
+import { cageAmounts } from "../mechanics/cage/words.ts";
+import { famOf } from "../mechanics/cage/ops/index.ts";
+import { turn } from "../mechanics/cage/ops/turn.ts";
+import type { CageCardEv, CageState, TrophyKey } from "../mechanics/types.ts";
+import { CAGE } from "../mechanics/types.ts";
+import { edit, fightOf, fixture, inHand, play, putIn, read, thingAt, toHand } from "./helpers/cage-fixture.ts";
+import type { Entry } from "./helpers/cage-fixture.ts";
+
+/** A fight with these cards in the hand, its cage as `set` makes it. */
+function opening(key: string, deck: readonly Entry[], set: Parameters<typeof edit>[1] = () => undefined, trophies: readonly TrophyKey[] = []): GameState {
+  return edit(fightOf(key, deck, { trophies }), (es, c) => {
+    for (const uid of Object.keys(es.run.deck).map(Number) as CardUid[]) toHand(es, uid);
+    set(es, c);
+  });
+}
+
+/** A hand card's words as every screen reads them. */
+function face(s: GameState, k: KindKey): string {
+  const enc = observe(fixture, s).screen;
+  if (enc.view !== "encounter") throw new Error("no fight");
+  return enc.hand.find((c) => c.uid === inHand(s, k)[0])!.text;
+}
+
+describe("the number a count makes now is on the card's face", () => {
+  it("Thumbnail Face says the Block its Hype gives now, and playing it gives that", () => {
+    const s = opening("eyes_alone", ["thumbnail"], (_es, c) => void (c.hype = 6));
+    expect(face(s, "thumbnail")).toContain("Gain 1 Block for each Hype (6 now).");
+    const after = play(s, inHand(s, "thumbnail")[0]!, thingAt(s, 0) as EnemyUid).state;
+    expect(read(after).enc.player.block).toBe(6);
+  });
+
+  it("a count of none says 0 where nothing else is printed, and nothing beside a floor", () => {
+    expect(face(opening("eyes_alone", ["thumbnail"]), "thumbnail")).toContain("Gain 1 Block for each Hype (0 now).");
+    expect(face(opening("eyes_alone", ["unboxing"]), "unboxing")).not.toContain("now)");
+    expect(face(opening("eyes_alone", ["unboxing"], (_es, c) => void (c.hype = 2)), "unboxing")).toMatch(/for each Hype \(\d+ now\)\./);
+  });
+
+  // 2026-12-22: Double or Nothing's twice is in the number, and in what the card gives, from 10 Hype on.
+  it("under Double or Nothing, Go Viral says and gives twice the Hype from 10 on, and its own under 10", () => {
+    for (const [has, gives] of [[9, 9], [10, 20]] as const) {
+      const s = opening("eyes_alone", ["go_viral"], (_es, c) => void (c.hype = has), ["double"]);
+      expect(face(s, "go_viral")).toContain(`Double your Hype (${gives} now).`);
+      const after = play(s, inHand(s, "go_viral")[0]!).state;
+      expect((read(after).enc.mech![CAGE] as unknown as CageState).hype).toBe(has + gives);
+    }
+  });
+
+  it("off the hand it says its rule alone: the deck's page and a card as printed", () => {
+    const s = opening("eyes_alone", ["thumbnail"], (_es, c) => void (c.hype = 6));
+    const deck = observe(fixture, s).run.deck.find((c) => c.card === kindId("thumbnail"))!;
+    expect(deck.text).not.toContain("now)");
+    expect(cardTextAt({ game: fixture, combat: null }, fixture.content.cards[kindId("thumbnail")]!, 0)).not.toContain("now)");
+  });
+});
+
+/** A room where every count stands: a caged thing past its nerve, two loose, Hype, bars, noise, Block, a card used up, two drawn, the third turn with two cards played and four quiet ones, Creeped Out, a cell of A Hundred Days's. */
+function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
+  return opening(
+    "mixed",
+    [entry, ...Array.from({ length: 30 }, () => "surprise" as const)],
+    (es, c) => {
+      const p = es.enc.piles;
+      while (p.hand.length > 6) p.unseen.push(p.hand.pop()!.uid);
+      p.exhausted.push(p.unseen.pop()!, p.unseen.pop()!);
+      famOf(c, "giveaway").heard = 2;
+      putIn(es, c, es.enc.enemies[2]!.uid, 9);
+      c.hype = 7;
+      c.bars = 11;
+      c.noise = 8;
+      c.drawn = 2;
+      // 2026-12-22: a loud card before it (Encore).
+      c.loudest = 6;
+      Object.assign(famOf(c, "turn"), { turn: 3, plays: 2, quiet: 4 });
+      es.enc.player.block = 9;
+      // A card came before it this turn: its number is its own work, and Creeped Out has landed.
+      es.enc.turnState.played = 1;
+      for (const th of es.enc.enemies.slice(0, 2)) famOf(c, "dread").creep[`${th.uid}`] = { "-1": 4 };
+      c.cells.push({ heads: 1, kinds: ["x"], classes: ["safe"], row: 1, hundred: true });
+    },
+    trophies,
+  );
+}
+
+const cageOf = (es: ReturnType<typeof read>): CageState => es.enc.mech![CAGE] as unknown as CageState;
+
+const faceOps = (def: CardDef, tier: number): readonly Op[] => (def.type === "junk" ? [] : (tier > 0 ? def.upgraded : def.base).effect);
+
+/** What a clause of a hand card gives, its operations played on the fight as its floor starts: how far each thing it can change moved. */
+function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number[] {
+  const es = partsNow(read(s), uid)(a.floor ?? a.op);
+  const effect = es.game.content.cards[s.run.deck[uid]!.card]!;
+  if (effect.type === "junk") throw new Error("junk");
+  const ops = (s.run.deck[uid]!.tier > 0 ? effect.upgraded : effect.base).effect;
+  const target = aimed ? (es.enc.enemies[0]!.uid as number) : null;
+  const port = cagePort(es, uid);
+  const c = cageOf(es);
+  const ctx = ruleCtx(es);
+  const now = () => [port.health(), c.bars, c.hype, es.enc.player.block, es.enc.piles.hand.length, frightOf(c, port.things()[0]!), famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`]?.["-1"] ?? 0, Object.values(famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`] ?? {}).reduce((x, y) => x + y, 0)];
+  // Read with no target, the parts before it made no guest of the thing it is aimed at.
+  for (const op of ops) if (aimed && op.op === "mech" && op.ev === "guest") applyCardEv(c, port, "guest", op.n as number, target, ctx);
+  const before = now();
+  for (const i of [a.floor, a.op]) {
+    if (i === null) continue;
+    const op = ops[i]!;
+    if (op.op === "block") es.enc.player.block += op.amount as number;
+    else if (op.op === "mech") applyCardEv(c, port, op.ev as CageCardEv, op.n as number, target, ctx);
+  }
+  // What the clause pays after the card, a calm's cards and bars, is paid as the card is done.
+  if (c.calming !== undefined) applyCardEv(c, port, "loud", 0, null, ctx);
+  // And what waits for the turn's end (Wait For It), as it ends.
+  turn.at.turnEnd!({ s: c, port, ctx, kit: kitOf(c, port, ctx), payload: "press" });
+  return now().map((x, i) => Math.abs(x - before[i]!));
+}
+
+describe("every card's number is what playing it gives", () => {
+  const said = new Set<string>();
+  for (const trophies of [[], ["second_camera", "clearance"], ["confetti"], ["clicker"]] as readonly (readonly TrophyKey[])[])
+    for (const k of KIND_KEYS)
+      for (const tier of [0, 1]) {
+        const s = rich([k, tier], trophies);
+        const uid = inHand(s, k)[0]!;
+        const def = fixture.content.cards[kindId(k)]!;
+        const amounts = cageAmounts(read(s), uid);
+        for (const a of amounts) {
+          said.add(k);
+          it(`${def.name}${tier > 0 ? "+" : ""}${trophies.length > 0 ? ` under ${trophies.join(" and ")}` : ""}: ${a.n}`, () => {
+            // Lean on It's two counts are said together: "(3 and 3 now)".
+            expect(face(s, k)).toMatch(new RegExp(`\\((\\d+ and )?${a.n}( and \\d+)? now\\)`));
+            // Stage Dive's number is what it would do to a thing that can take it: its nerve is the most the target takes.
+            const target = read(s).enc.enemies[0]!;
+            const capped = def.type === "attack" && faceOps(def, tier).some((o) => o.op === "mech" && o.ev === "stopAtNerve");
+            expect(given(s, uid, a, def.type === "attack")).toContain(capped ? Math.min(a.n, target.hp) : a.n);
+          });
+        }
+      }
+  it("the cards that read Hype, noise, heads, panic, bars, used-up cards, Creeped Out, this turn and this hand all say one", () => {
+    expect([...said]).toEqual(expect.arrayContaining(["found_you", "previously_on", "lean_on_it", "wait_for_it", "cold_spot", "unboxing", "air_horn", "wall_of_sound", "head_count", "reaction_shot", "go_viral", "turn_it_up"]));
+  });
+});
