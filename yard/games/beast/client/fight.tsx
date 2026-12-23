@@ -324,7 +324,7 @@ export function Held(props: { readonly o: Observation }) {
   const n = Math.min(shown, relics.length);
   const rest = relics.slice(n);
   return (
-    <span ref={ref} data-region="relics" className="row" style={{ gap: TROPHY_GAP, alignItems: "center", flexWrap: "nowrap", flex: "none" }}>
+    <span ref={ref} data-region="relics" className="row" style={{ gap: TROPHY_GAP, alignItems: "center", flexWrap: "nowrap", flex: "none", pointerEvents: "auto" }}>
       {relics.slice(0, n).map((r) => (
         <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
       ))}

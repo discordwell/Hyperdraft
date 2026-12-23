@@ -134,7 +134,7 @@ describe("what an end of the turn costs", () => {
     // A line for each.
     expect(costTip(burst).line).toMatch(/^The cage bursts and one gets out\.\nThen they hit you for \d+/);
     const [shut] = pressed(given(moths, { caged: [0], bars: 60 })) as [EndOffer];
-    expect(costTip(shut).line).toMatch(/^The door shuts on one\.\nThen they hit you for \d+/);
+    expect(costTip(shut).line).toMatch(/^The door shuts on one\.\nThen the rest hit you for \d+/);
     // With nothing in the cage there is no door to tell of.
     expect(costTip(pressed(given(moths, {}))[0]!).line).toMatch(/^When the turn ends, they hit you for \d+/);
   });
