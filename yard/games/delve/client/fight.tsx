@@ -1623,7 +1623,7 @@ export function Fight(props: Props) {
         </div>
         </>
       )}
-      <UndoButton style={{ ...at(l.undo) }} />
+      <UndoButton style={{ ...at(l.undo), fontSize: "var(--fs-xs)" }} />
       {others.length > 0 && (
         <div className="row" style={{ position: "absolute", right: 16, top: l.bandTop - 56, gap: 8, zIndex: "var(--z-live)" }}>
           {others.map((x) => (

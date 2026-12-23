@@ -1220,6 +1220,13 @@ describe("Names", () => {
     expect(chipNamePx(0.65)).toBeGreaterThanOrEqual(NAMED_PX);
   });
 
+  // The shell's own size for the button, 13, came under it with a merge (2026-12-23): "nothing one has to read stands under 16 px at 1728 wide".
+  it("writes UNDO at the desk's least reading size, whatever size the shell's button has", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.loadFixture(frame("salt-row"));
+    expect(tagsWith(renderStore(store), { "data-control": "undo" })[0]).toContain("font-size:var(--fs-xs)");
+  });
+
   // T7 r3 fixer, 2026-12-09: a status chip's name (the shell's chip prints it under the chip in the ink of what holds
   // it) stood in the page's pale ink on the plate's pale paper, unreadable, while the marks' names took the plate's ink.
   it("prints a status chip's name in a foe's plate in the plate's ink", () => {
