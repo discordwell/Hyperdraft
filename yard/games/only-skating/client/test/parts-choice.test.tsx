@@ -86,6 +86,6 @@ describe("a part offered", () => {
     expect(count(html, /data-offer="/g)).toBe(3);
     const fits = [...html.matchAll(/data-fit="(\d+)\/(\d+)"/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
     expect(fits.length).toBeGreaterThan(0);
-    expect(fits.some(([lit, of]) => lit >= 3 && lit * 4 >= of) || /Now: /.test(html)).toBe(true);
+    expect(fits.some(([lit, of]) => lit >= 3 && lit * 4 >= of) || /data-now="/.test(html)).toBe(true);
   });
 });
