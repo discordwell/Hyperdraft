@@ -40,7 +40,7 @@ import { Heap } from "./coal.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
 import { CONTROL, FALLS_HOME_MS, WIDE_STOP_MS } from "./shape.tsx";
-import { LEVER_HEARD } from "./touch.ts";
+import { LEVER_HEARD, takesNone } from "./touch.ts";
 import { LEVER_GRIP } from "./words.tsx";
 
 /** The notches, in the order the arm meets them. */
@@ -691,7 +691,7 @@ export function Lever(props: LeverProps) {
     } else if (!by.lost) fall();
     by.lost = at === null;
     const why = at === null || at.barred === null ? null : notches[at.barred].why;
-    if (why !== null && !by.barred) sayTouch("refused", { kind: "control", id: LEVER_HEARD.tooth });
+    if (why !== null && !by.barred) takesNone();
     by.barred = why !== null;
     setStopped((was) => (why === null ? null : was?.why === why && was.held ? was : { why, held: true }));
     const n = at?.notch ?? null;
