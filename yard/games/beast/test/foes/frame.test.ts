@@ -239,7 +239,7 @@ describe("judged at the door", () => {
 
   it("its Creeped Out is halved and what it gathered is gone", () => {
     table["eyes"] = { ...slips(), enters: (x) => void (x.me.gathered = 5) };
-    const f = foeFight([{ key: "eyes", in: true }, "monitor"], [], { bars: 40, before: (_es, c) => void (c.fam = { ...c.fam, dread: { creep: { [thingAt0]: { none: 5 } }, haunt: [], contagion: [], onDoor: [], doubleTick: [] } }) });
+    const f = foeFight([{ key: "eyes", in: true }, "monitor"], [], { bars: 40, before: (_es, c) => void (c.fam = { ...c.fam, dread: { creep: { [thingAt0]: { none: 5 } }, haunt: [], contagion: [], doubleTick: [] } }) });
     expect(lineOf(f, 0).push).toBe(16);
     const after = press(f).after;
     expect(lineOf(after, 0).push).toBe(11);
