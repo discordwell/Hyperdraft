@@ -70,6 +70,14 @@ What the module says:
 
 On an element: `data-small` holds a large thing up with its picture all the same (a shadow that will be somebody), `data-small="no"` never; `data-says="name"` is `says` for this one; `data-asks` on a question of yours keeps the strip off it.
 
+**A sign that is no card** (an icon, a number, a pile, a place, a button without words) is explained on the same strip by whoever rests a mouse or a finger on where it is drawn. A game has three things to say, on the element that draws it:
+
+- `data-say` (or `title`): what it means, in one or two plain sentences with its number in it. Every word of `terms` in it is explained in turn. No hover handlers and no `note` for that: `note` is only for why something cannot be done.
+- `aria-label`: what it is called, with its number ("Their deck: 23"); it is the strip's heading. A bare number is no name.
+- `data-own-touch` beside `data-say`: a sign on a card that is told of by itself. Every other sign on a card belongs to that card, whose `about().now` says it.
+
+On a phone a card taken up out of the hand covers none of these signs, no number of yours (`stat:you.…`), no button and no place it can go to: it rises less there, or stands aside (`upFrom` in `kit/clear.ts`).
+
 ## Panels
 
 What opens over the board (an open pile, a choice, what happened, the menu, the first pages, any `<Sheet>`) is made of the same stuff as the strip a card's words are on. All have the class **`t-stuff`**: your `games/<id>/read.css` says there what it is, its ground, edge, corners, its `font` and the colour of its letters; `.t-read-words` adds only its room, and **`.t-stuff.t-large`** what is larger on something as large as a table (a plank, a lead bar, a screw). `--rim` is the room at the edge of a small one, and `--key`, `--key-ink`, `--key-edge`, `--key-round` are what can be pressed on it: a slab, a strip of tape, a pane. `--mine` and `--theirs` are the marks of the two sides in what happened, if the theme's are lost on your ground; `--rim-phone` is the edge of a large one on a phone.
@@ -174,7 +182,7 @@ A click goes on at once. Do not draw the words on your `large` face as well. In 
 ## Rules
 
 - Never call the server or invent a move: use `play.make(move)` with a move from `table.moves`.
-- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`). With `data-leap={60}` it jumps there, 60 pixels high, instead of sliding. A number whose blow takes a while to get there says so in ms with `data-late` on its `stat:` element: the change flies off it then. What a person drags goes back where the board marks an area with `data-hand` (their own half of the floor, say).
+- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`). With `data-leap={60}` it jumps there, 60 pixels high, instead of sliding. A number whose blow takes a while to get there says so in ms with `data-late` on its `stat:` element: the change flies off it then. One that goes back to what it was by itself (a bonus of the turn has run out) has `data-fades` on it in the moment it changes: no number flies, and nobody seems hit. What a person drags goes back where the board marks an area with `data-hand` (their own half of the floor, say).
 - While something is aimed at a thing, `play.zone` gives no ghosts, so that nothing slides away under the pointer; only a unit put down first stands where it was put. A card that will die has its skull and no forecast numbers.
 - State is on the element for your CSS: `data-can="use|spot|held|no"`, `data-aimed`, `data-held`, `data-fate="dies|perhaps|moves"`, `data-ghost`, `data-acting` (the opponent is using it), `data-struck`.
 - `table.lookingBack` is true when an old step is on the screen, `table.coming` is the opponent's step being announced.

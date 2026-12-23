@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Controls, MoveButton, Painting, Stat, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Blow, Burst } from './Blow';
-import { Back, focusOf, personOf, whoIs } from './Face';
+import { Back, By, personOf, whoIs } from './Face';
 import { Suspects, Takes } from './Suspects';
 import type { Glow } from './glow';
 import { POWER } from './lamps';
@@ -49,7 +49,8 @@ function Figure({ id, move, i }: { id: string; move: Move | undefined; i: number
   const taken = play.table.beats.some((b) => b.kind === 'lost' && b.targets?.includes(id)); // led off, and not here for the rest of the step
   return (
     <div
-      className="scp-figure" data-look={id} data-own-touch="" data-main={i ? undefined : ''} data-can={move ? '' : undefined} data-breaking={breaking ? '' : undefined} data-taken={taken ? '' : undefined}
+      className="scp-figure" data-look={id} data-main={i ? undefined : ''} data-can={move ? '' : undefined} data-breaking={breaking ? '' : undefined} data-taken={taken ? '' : undefined}
+      onPointerOver={(e) => e.currentTarget.toggleAttribute('data-own-touch', e.pointerType !== 'mouse')} // a finger takes them by the hand; under a mouse they are read like anything else
       onPointerDown={move ? take : undefined} style={{ '--i': i, ...(at && { '--dx': `${at.x - at.from.x}px`, '--dy': `${at.y - at.from.y}px`, transition: 'none', pointerEvents: 'none', zIndex: 9 }) } as CSSProperties}
     >
       <img src={src} alt={card.name} draggable={false} />
@@ -61,8 +62,6 @@ function Figure({ id, move, i }: { id: string; move: Move | undefined; i: number
 
 const price = (n: number | null): ReactNode => (n === null ? null : n === 0 ? <span className="scp-price">free</span> : <span className="scp-price">−{n}<Sign is="coin" /></span>);
 
-/** Who does it, or with what: the painting, small. */
-const By = ({ card }: { card: Card | undefined }) => (card ? <Painting className="scp-by" art={card.art} width={60} focus={focusOf(card)} alt={card.name} /> : null);
 /** What it takes to walk past, as the move's own words have it: cards burnt, or whoever or whatever did it is gone. */
 const fee = (label: string): ReactNode => {
   const burns = /burning (\d+)/.exec(label);
@@ -75,7 +74,7 @@ function Way({ move, door }: { move: Move; door: Card | undefined }) {
   const face = () => {
     switch (move.kind) {
       case 'break': return <><Sign is="crowbar" />Break it{by ? <><By card={by} />{move.why_not ? <span className="scp-price scp-price-hot">−{n}<Sign is="coin" /></span> : price(n)}</> : <span className="scp-price"><Sign is="crew" not /></span>}</>;
-      case 'way': return <><Sign is="walk" />Walk past<By card={by} />{fee(move.label)}</>;
+      case 'way': return <><Sign is="walk" />Walk past{by && <By card={by} />}{fee(move.label)}</>;
       case 'take': return <><Sign is="walk" />Walk on<span className="scp-price scp-price-hot">{door?.door === 'shot' ? <>−{n}<Sign is="burn" />{dies && <em>you lose</em>}</> : <>+{n}<Sign is="heat" /></>}</span></>;
       case 'back': return <><Sign is="back" />Turn back</>;
       case 'open': return <><Sign is="ajar" />{board.run?.office ? 'Take one' : 'Open it'}</>;
@@ -116,7 +115,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
     if (!table.lookingBack) say('steps', { pan: -0.35 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
-  const pressed = useWaits(scene, s.u, last);
+  const pressed = useWaits(scene, s.u, last, shut);
   const walksOn = beat?.kind === 'take', shot = door?.door === 'shot';
   useEffect(() => {
     if (!walksOn) return;

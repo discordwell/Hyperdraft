@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from pathlib import Path
 
 from test_cat_house import PLACE, Table, fight
 
 from src.ai.cat_house.port import PORT, covered
-from src.cards.cats.house import BREED_SHORT, CATS, DECKS, HEADS
+from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.wiki import cats as wiki
 from src.wiki.checks import proof_faults
@@ -104,6 +105,16 @@ def test_heads_as_the_wiki_tells_it():
     assert not any(h.key in CATS for h in HEADS.values())
 
 
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign on a card is one the page can paint and the wiki explains."""
+    names = lambda says: set(re.findall(r"\{(\w+)", says))
+    used = set().union(*(names(says) for says in (*(c.power.says for c in CATS.values()), *(t for h in HEADS.values() for t in (h.says, h.theirs)))))
+    told = set().union(*map(names, next(s for s in wiki.build().manual if s.id == "signs").paragraphs))
+    painted = set(re.findall(r"^  (\w+): \(g", (SCREEN / "paint/marks.ts").read_text(encoding="utf-8"), re.M))
+    assert used == told and used <= painted
+    assert all(c.power.says.startswith("{") and "{" not in c.power.text for c in CATS.values())
+
+
 def test_the_wiki_shows_every_cat_and_each_section_is_played():
     page = wiki.build()
     assert proof_faults(page) == []
@@ -113,4 +124,4 @@ def test_the_wiki_shows_every_cat_and_each_section_is_played():
 def test_the_introduction_shows_the_numbers_of_the_rules():
     assert json.loads((SCREEN / "rules.json").read_text(encoding="utf-8")) == {
         "rounds": E.ROUNDS, "hand": E.HAND, "couch": E.Head.couch_gives, "sunbeam": E.SUN_POINTS, "bowl": E.BOWL_POINTS,
-        "holds": E.BOWL_HOLDS, "sick": E.SICK_POINTS, "leads": E.SLEEK_LEADS, "kinds": BREED_SHORT}
+        "holds": E.BOWL_HOLDS, "sick": E.SICK_POINTS, "leads": E.SLEEK_LEADS, "words": {g.term: g.sentence for g in wiki.build().glossary}}
