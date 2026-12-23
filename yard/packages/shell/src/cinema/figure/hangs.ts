@@ -5,6 +5,8 @@
 import * as THREE from "three";
 import type { Hangs } from "./joints.ts";
 
+/** How much of the way he goes a coat that lies on his legs is left behind by, of what a thing that hangs free is. */
+const LEFT = 0.3;
 /** Reckoned in steps of so many seconds; and after a gap longer than this it is found hanging still. */
 const STEP = 1 / 120, GAP = 0.2;
 
@@ -26,7 +28,10 @@ type Hung = {
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 
-/** `model`: the figure as its file has it, standing; `turned`: the node that turns it about its upright. */
+/**
+ * `model`: the figure as its file has it, standing; `turned`: the node that turns it about its upright. Answers with what
+ * swings it, by a clock that runs, s: where that stands at 0 (motion off, a page held still) it hangs still.
+ */
 export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Readonly<Record<string, Hangs>>): ((time: number, floor: number) => void) | null {
   const things = Object.entries(all).flatMap(([name, by]): readonly Hung[] => {
     const bone = model.getObjectByName(name), tip = (bone?.userData as { readonly tip?: readonly [number, number, number] } | undefined)?.tip;
@@ -38,24 +43,25 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
   });
   if (things.length === 0) return null;
   let last = Number.NaN;
-  const at = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), above = new THREE.Quaternion(), hangs = new THREE.Quaternion(), turn = new THREE.Quaternion(), figure = new THREE.Quaternion(), lies = new THREE.Quaternion(), size = new THREE.Vector3();
+  const at = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), above = new THREE.Quaternion(), hangs = new THREE.Quaternion(), turn = new THREE.Quaternion(), figure = new THREE.Quaternion(), lies = new THREE.Quaternion(), rest = new THREE.Vector3(), size = new THREE.Vector3();
   return (time, floor) => {
     model.updateWorldMatrix(true, true);
-    const gone = time - last, still = !(gone >= 0 && gone <= GAP);
+    const gone = time - last, still = time === 0 || !(gone >= 0 && gone <= GAP);
     last = time;
     for (const it of things) {
       const { bone, by, out, goes, was } = it;
       bone.getWorldPosition(at);
       bone.parent!.getWorldQuaternion(above);
       if (it.leg !== null) {
-        // It hangs with him as he is turned and leans, and lies on the leg under it: on the knee, where that stands out further to the front than the foot.
+        // It hangs with him as he is turned and leans, and lies on the leg under it: on the knee, where that stands out further to the front than the foot does either way.
         figure.copy(model.getWorldQuaternion(hangs));
         it.leg.hip.getWorldPosition(to);
         it.leg.ankle.getWorldPosition(from).sub(to).normalize();
         it.leg.knee.getWorldPosition(way).sub(to).normalize();
         to.set(0, 0, 1).applyQuaternion(figure);
-        if (way.dot(to) > from.dot(to)) from.lerp(way, 0.75).normalize();
-        hangs.multiply(it.upright).premultiply(turn.identity().slerp(lies.setFromUnitVectors(way.copy(it.leg.rest).applyQuaternion(figure), from), by.leg!));
+        rest.copy(it.leg.rest).applyQuaternion(figure);
+        if (way.dot(to) - rest.dot(to) > Math.abs(from.dot(to) - rest.dot(to))) from.lerp(way, 0.75).normalize();
+        hangs.multiply(it.upright).premultiply(turn.identity().slerp(lies.setFromUnitVectors(rest, from), by.leg!));
       } else if (it.thigh === null) {
         // Straight down, whatever it hangs on is turned to, its face where his is.
         hangs.copy(turned.getWorldQuaternion(hangs)).multiply(it.upright);
@@ -71,7 +77,7 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
         // Its end is where it was, and the joint has gone on from there.
         const steps = Math.max(1, Math.ceil(gone / STEP)), h = gone / steps;
         for (let k = 0; k < steps && gone > 0; k++) {
-          from.subVectors(at, was).divideScalar(steps);
+          from.subVectors(at, was).multiplyScalar(it.leg === null ? 1 : LEFT).divideScalar(steps);
           goes.addScaledVector(to, by.stiff * h).addScaledVector(out, -by.stiff * h).multiplyScalar(Math.exp(-by.slow * h));
           out.addScaledVector(goes, h).sub(from);
           // No further from the joint than it is long, and it goes no faster than that has it.

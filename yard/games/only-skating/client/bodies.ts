@@ -52,7 +52,7 @@ export const BODIES = {
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
   bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
-  attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape" } },
+  attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
 } as const satisfies Readonly<Record<string, Body>>;
 export type BodyId = keyof typeof BODIES;
 
@@ -68,6 +68,8 @@ export type Wears = {
   /** The parts of the file he goes without, and what his coat is dyed: he has to be told from the others in the same body. */
   readonly without?: readonly string[];
   readonly coat?: number;
+  /** Dust on it: its colour, and how much of the cloth it covers, 0 to 1. */
+  readonly dust?: { readonly color: number; readonly much: number };
   /** What he does otherwise than others in it. */
   readonly strikes?: Partial<Strikes>;
 };
@@ -91,8 +93,9 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   bailiff_flip: bailiff("flip"),
   rails_bailiff: bailiff(null),
   attendant,
-  crater_attendant: attendant,
-  deep_attendant: attendant,
+  // Out in the Crater all day, and brushed for the galleries.
+  crater_attendant: { ...attendant, dust: { color: 0xb3a48f, much: 0.3 } },
+  deep_attendant: { ...attendant, coat: 0x8a8f9c },
 };
 
 /** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */

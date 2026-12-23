@@ -12,6 +12,7 @@ import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
 import type { Blow, BlowBy } from "./blows.ts";
 import { BLOWS } from "./blows.ts";
+import type { Dust } from "./copy.ts";
 import { copyOf } from "./copy.ts";
 import type { Fall, Fallen, Falls } from "./falls.ts";
 import { FALLS } from "./falls.ts";
@@ -38,6 +39,8 @@ export type Stands = {
   /** What the file's colours are multiplied by, and what those of his clothes are in place of that. */
   readonly tint?: number | undefined;
   readonly coat?: number | undefined;
+  /** What lies on them. */
+  readonly dust?: Dust | undefined;
   /** Told as a foot of his comes down, and whether he is on his way home. */
   readonly foot?: ((home: boolean) => void) | undefined;
   /** How it strikes (blows.ts), by what it strikes with where the stage names that, else by how (game.ts `Swing`). What stands in neither is `blow`. Absent: by the clip `attack` of its file. */

@@ -22,23 +22,49 @@ function facesTheEye(shader: { fragmentShader: string }): void {
 
 /** What of a figure is no cloth of his: skin, and what he carries. */
 const BARE = /^(head|hand|fist|weapon)/i;
+/** The same by the joints it hangs on, in a file that has all of him in one mesh; and what hangs on him. */
+const BARE_JOINT = /^(crown|fist|weapon|hang)/;
 
-/** `tint`: what its colours are multiplied by, and `coat`: what those of its clothes are in place of that; `without`: the meshes left out of it. */
-export function copyOf(figure: Figure, { tint, coat = tint, without = [] }: { readonly tint?: number | undefined; readonly coat?: number | undefined; readonly without?: readonly string[] | undefined } = {}): THREE.Group {
+/** Dust on his clothes: its colour, and how much of them it covers, 0 to 1. */
+export type Dust = { readonly color: number; readonly much: number };
+
+/** How much of each corner of such a mesh is cloth, for all who share it; null for a mesh with none of him bare on it. */
+function clothOf(mesh: THREE.Mesh): boolean {
+  if (!(mesh instanceof THREE.SkinnedMesh)) return false;
+  const shape = mesh.geometry as THREE.BufferGeometry;
+  if (shape.getAttribute("cloth") !== undefined) return true;
+  const bare = mesh.skeleton.bones.map((bone) => BARE_JOINT.test(bone.name)), { skinIndex, skinWeight } = shape.attributes;
+  if (!mesh.skeleton.bones.some((bone) => bone.name === "crown")) return false;
+  const cloth = Float32Array.from({ length: skinIndex!.count }, (_, i) => 1 - [0, 1, 2, 3].reduce((sum, k) => sum + (bare[skinIndex!.getComponent(i, k)] ? skinWeight!.getComponent(i, k) : 0), 0));
+  shape.setAttribute("cloth", new THREE.BufferAttribute(cloth, 1));
+  return true;
+}
+/** Dyes the cloth of a mesh that has skin on it too (`clothOf`), and lays dust on it. */
+const dyed = (coat: number | undefined, dust: Dust | undefined) => (shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, { value: unknown }> }): void => {
+  shader.uniforms["coatDye"] = { value: new THREE.Color(coat ?? 0xffffff) };
+  shader.uniforms["coatDust"] = { value: new THREE.Vector4(...new THREE.Color(dust?.color ?? 0).toArray(), dust?.much ?? 0) };
+  shader.vertexShader = `attribute float cloth; varying float vCloth;\n${shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvCloth = cloth;")}`;
+  shader.fragmentShader = `uniform vec3 coatDye; uniform vec4 coatDust; varying float vCloth;\n${shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tdiffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * coatDye, coatDust.rgb, coatDust.a), vCloth);")}`;
+  facesTheEye(shader);
+};
+
+/** `tint`: what its colours are multiplied by, and `coat`: what those of its clothes are in place of that; `dust`: what lies on them; `without`: the meshes left out of it. */
+export function copyOf(figure: Figure, { tint, coat, dust, without = [] }: { readonly tint?: number | undefined; readonly coat?: number | undefined; readonly dust?: Dust | undefined; readonly without?: readonly string[] | undefined } = {}): THREE.Group {
   const model = clone(figure.scene) as THREE.Group, own = new Map<string, THREE.Material>();
   for (const mesh of meshesOf(model)) if (without.includes(mesh.name)) mesh.removeFromParent();
-  const mine = (m: THREE.Material, by: number | undefined): THREE.Material => {
-    const which = `${m.uuid} ${by}`, known = own.get(which);
+  const mine = (m: THREE.Material, by: number | undefined, cloth: boolean): THREE.Material => {
+    const which = `${m.uuid} ${by} ${cloth}`, known = own.get(which);
     if (known !== undefined) return known;
     const it = m.clone();
     if (by !== undefined && "color" in it && it.color instanceof THREE.Color) it.color.multiply(new THREE.Color(by));
-    it.onBeforeCompile = facesTheEye;
+    it.onBeforeCompile = cloth ? dyed(coat, dust) : facesTheEye;
+    if (cloth) it.customProgramCacheKey = () => "dyed cloth";
     own.set(which, it);
     return it;
   };
   for (const mesh of meshesOf(model)) {
-    const by = BARE.test(mesh.name) ? tint : coat;
-    mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => mine(m, by)) : mine(mesh.material, by);
+    const bare = BARE.test(mesh.name), cloth = !bare && (coat !== undefined || dust !== undefined) && clothOf(mesh), by = bare || cloth ? tint : (coat ?? tint);
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => mine(m, by, cloth)) : mine(mesh.material, by, cloth);
   }
   for (const shared of new Set([...meshesOf(model).map((m) => m.geometry), ...[...own.values()].flatMap((m) => Object.values(m).filter((v): v is THREE.Texture => v instanceof THREE.Texture))])) join(shared);
   return model;
