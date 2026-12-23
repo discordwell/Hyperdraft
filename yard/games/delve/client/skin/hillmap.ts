@@ -283,7 +283,8 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
   seats.forEach((s, i) => {
     if (!dug(i)) return;
     lives("breath", { x: s.x - 2 * B, y: s.y - 2 * B, w: s.w + 4 * B, h: s.h + 4 * B });
-    lives("dust", s);
+    // Dust is in the air where she stands and where she came from; its pictures for a whole act's rooms would fill the memory.
+    if (i === hill.at || hill.ways.some((o) => o.from === i && o.to === hill.at && o.state === "dug")) lives("dust", s);
     // It drips where the roof is lowest, at the side she did not stand on.
     if (i !== hill.at) lives("drip", { x: s.x + Math.round(s.w * (0.72 + (noise(i, act) % 20) / 100)), y: s.y + 2, w: 1, h: s.h - 3 }, false);
   });

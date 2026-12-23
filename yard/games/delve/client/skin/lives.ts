@@ -167,7 +167,7 @@ function breath(world: Raster, box: Lives, seed: number): Thing {
   return { ...at, at: (step) => { const by = Math.round(BREATH.most*Math.sin(2*Math.PI*(step+seed%997)/BREATH.every)); return by === 0 ? null : shown(by); } };
 }
 
-/** All the dust of a shaft has gone round once after so many steps; one mote for so many of its cells, `least` to `most`; and so many steps a few crumbs of its rim take to its foot, once in that time. */
+/** All the dust of a shaft has gone round once after so many steps, a picture for each two of them; one mote for so many of its cells, `least` to `most`; and so many steps a few crumbs of its rim take to its foot, once in that time. */
 const DUST = { again: 192, cells: 220, least: 2, most: 12, crumbs: 4 } as const;
 /** Dust in an open shaft or room: motes that sink through its light, and once in a while a few crumbs off its rim. */
 function dust(world: Raster, box: Lives, seed: number): Thing {
@@ -190,7 +190,7 @@ function dust(world: Raster, box: Lives, seed: number): Thing {
     }
     return r;
   });
-  return { ...at, at: (step) => shown((step+seed)%DUST.again) };
+  return { ...at, at: (step) => shown(((step+seed)%DUST.again) & ~1) };
 }
 
 /** A drop gathers at the roof this long, in steps, and falls ever faster by so much. */

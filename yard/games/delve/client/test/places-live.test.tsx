@@ -57,6 +57,14 @@ describe.each([[0, "mole"], [1, "beetle"], [2, "beetle"]] as const)("the map of 
     }
   });
 
+  // 5.6 million cells lay in the memory at an act's end while every room had its dust (found 2026-12-23).
+  it("keeps few pictures of it all, with every room of the act dug too", () => {
+    const rooms = o.rooms.map((r) => ({ ...r, state: "dug" as const })), all = whole(hillMap({ ...o, rooms, ways: o.ways.map((q) => ({ ...q, state: "dug" as const })), at: 4 }));
+    const kept = new Set<Raster>();
+    for (let step = 0; step < seconds(60); step++) for (const { r } of aliveIn(all).at(step)) if (r.h !== 14) kept.add(r);
+    expect([...kept].reduce((n, r) => n + r.w * r.h, 0)).toBeLessThan(1_800_000);
+  });
+
   it("moves softly: never more than a tenth of it from one step to the next, and never all still for a second", () => {
     let still = 0;
     for (let step = 1; step < seconds(30); step++) {
