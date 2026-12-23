@@ -103,6 +103,10 @@ const GLYPH = 2.3, HIGH = 1.28, plateWide = (n?: string) => GLYPH + (n ? wideOf(
 /** What the number beside a workshop hangs on, as its sign, and in words for who points at it. */
 export type Ahead = 'open' | 'back' | 'end';
 export const aheadOf = (sign: Ahead, n: unknown): string => `[${sign}] ${SAID.ahead[sign].replace('{left}', n === 0 ? 'comes down' : `is down to ${n}`)}`;
+/** The number in a ring while an attack stands, in words: of the workshop, or of one that fights. */
+export const standsOf = (what: 'workshop' | 'robot', left?: unknown, hits?: unknown): string => SAID.ahead.stands.replace('{what}', [`this ${what}`, [
+  hits !== undefined && `hits for ${hits}`, left !== undefined && (left !== 0 ? `is down to ${left}` : what === 'robot' ? 'breaks' : 'comes down'),
+].filter(Boolean).join(' and ')].join(' '));
 export const Hangs = ({ on, n }: { on: Ahead; n: unknown }): ReactNode => <span className="clk-if" role="img" aria-label={aheadOf(on, n).replace(/^\S+ /, '')}><Plate sign={on} /></span>;
 
 /** The hall's sign while they attack: the shield of who blocks, asked. */

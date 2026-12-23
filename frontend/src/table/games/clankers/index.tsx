@@ -3,7 +3,7 @@ import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
-import { aheadOf, drawn, signed, uses } from './does';
+import { aheadOf, drawn, signed, standsOf, uses } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
 import { foresee } from './foresee';
@@ -50,13 +50,17 @@ function tell(step: Step<Clankers>, before: Clankers) {
 /** What the fight as it stands, or their answer to it, would leave of a workshop: the number in the ring beside it, and on what it hangs. */
 function ahead(board: Clankers, who: Who): string | undefined {
   const seen = foresee(board, null), on = seen.if[who];
-  return on && aheadOf(on, seen.shop[who]);
+  return on ? aheadOf(on, seen.shop[who]) : seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) : undefined;
 }
 
-/** What its picture shows in signs of its own: the lock on a robot, and that a photograph on the wall is of a program that was run. */
+/** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, and that a photograph on the wall is of a program that was run. */
 function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   if (card.held_by) return `[locked] ${card.held_by} is on it: it can neither attack nor block.`;
   if (card.stays_exhausted_next_turn) return `[locked] It stays exhausted in ${card.side === 'you' ? 'your' : 'their'} next turn too.`;
+  if (card.parts && board.attack) {
+    const { body, power } = foresee(board, null);
+    if (body.has(id) || power.has(id)) return standsOf('robot', body.get(id), power.get(id));
+  }
   if (card.kind !== 'program') return undefined;
   for (const [who, whose] of [['you', 'you have'], ['foe', 'they have']] as const) {
     const { programs_run: run } = board[who];
@@ -89,7 +93,7 @@ export default defineGame<Clankers>({
   about: (card, id, board) => ({
     ...signed(card),
     now: card.kind === 'core' ? ahead(board, id === board.you.core ? 'you' : 'foe') : nowOf(card, id, board),
-    terms: card.side && card.ready === false ? ['exhausted'] : undefined, // its blade is grey
+    terms: card.side && card.ready === false && !card.sent ? ['exhausted'] : undefined, // its blade is grey
     made: card.parts?.length ? <Rows robot={card as Robot} /> : undefined,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,

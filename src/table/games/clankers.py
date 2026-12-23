@@ -28,7 +28,8 @@ PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sur
 #: What a number of a workshop that lies ahead hangs on, in the words of the page (`said.json`) and of who asks in text.
 AHEAD = {"open": "If nobody blocks, this workshop {left}.",
          "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
-         "end": "At the end of this turn, with all that fires then, this workshop {left}."}
+         "end": "At the end of this turn, with all that fires then, this workshop {left}.",
+         "stands": "As the attack stands, {what}."}
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 

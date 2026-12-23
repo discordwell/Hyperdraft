@@ -2,7 +2,7 @@
 
 `build()` reads the core (`src/engine/clankers_core.py`) and the cards the decks are made of. Every number comes through a
 `{NAME}` slot out of `constants()`. The words are also what the board says when one points at them:
-`python -m src.wiki.clankers` writes them to the page's `said.json`.
+`python -m src.wiki.clankers` prints them for the page's `said.json`.
 """
 from __future__ import annotations
 

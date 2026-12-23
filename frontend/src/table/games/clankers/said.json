@@ -10,7 +10,8 @@
  "ahead": {
   "open": "If nobody blocks, this workshop {left}.",
   "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
-  "end": "At the end of this turn, with all that fires then, this workshop {left}."
+  "end": "At the end of this turn, with all that fires then, this workshop {left}.",
+  "stands": "As the attack stands, {what}."
  },
  "compute": {
   "you": "What everything costs. You get it new each turn, and what you do not spend is gone.",

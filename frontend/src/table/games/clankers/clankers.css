@@ -268,6 +268,7 @@
 .clk-plate[data-order] > b { font-size: 1.6em; justify-content: center; }
 .clk-plate[data-order] > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: center; text-wrap: balance; }
 .clk-plate[data-asks] span { font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
+.clk-guards .clk-does { margin: 0; font-size: 1.15em; filter: none; } /* who blocks, asked */
 .clk-plate[data-asks] span > b { display: block; margin-bottom: .3em; font: 700 1.5em/1.08 var(--t-display); }
 .clk-hours { position: relative; display: block; } .clk-hours > svg { position: absolute; inset: -.3em; width: 3em; height: 3em; }
 .clk-clock { z-index: 1880; display: grid; justify-items: center; gap: .2em; translate: -50% -50%; }
