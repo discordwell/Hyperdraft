@@ -25,6 +25,7 @@
     "test/steps.test.ts",
     "test/voice.test.ts",
     "test/pages.test.ts",
+    "test/lesson.test.ts",
     "players/retell.ts"
   ]
 }

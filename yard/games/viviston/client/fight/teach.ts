@@ -17,6 +17,11 @@ export function learnt(what: string): void {
   try { localStorage.setItem(KEY, JSON.stringify([...seen])); } catch { /* It is said again another day. */ }
 }
 
+/** While the lesson leads (client/lesson), no line stands on the board but its own, nothing it does not speak of is counted there, and the board shows each movement it asks for. */
+let hushed = false;
+export const hush = (on: boolean): void => { hushed = on; };
+export const leads = (): boolean => hushed;
+
 export type Line = { readonly what: string; readonly at: string; readonly text: string };
 /** Lines that ask for something to be done: they may stand a second turn. All others are read in one. */
 const ASKS: ReadonlySet<string> = new Set(["wound", "wound2", "wound3", "cable", "shell", "drifts", "half", "fling", "holds", "cover", "cover2", "cover3", "front"]);
@@ -50,7 +55,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   if (f.things.some((x) => x.kind === "wreck" && held(x.id))) learnt("drifts");
   if (f.things.some((x) => typeof x.land === "number" && held(x.id))) learnt("shell");
   if (rules.ends(f).events.some((e) => e.t === "block" && e.id?.[0] === "c")) for (const what of COVER) learnt(what);
-  if (dragging !== null) return null;
+  if (dragging !== null || hushed) return null;
   // What it had taken lies there again, for this turn: said before all else, and where it came from (2026-12-22; the words were asked for so by the lead).
   const back = (x: Foe): Thing | undefined => f.things.find((q) => q.id === dropped.get(x.id)), gave = f.foes.find((x) => rules.caught(f, x) && back(x) !== undefined), it = gave === undefined ? undefined : back(gave);
   say("dropped", gave, `${gave !== undefined && rules.goesOn(gave.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now."} It dropped our ${it?.kind === "crate" ? "container" : it?.kind}.`);
