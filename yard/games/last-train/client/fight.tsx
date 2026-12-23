@@ -845,6 +845,11 @@ export function Fight(props: Props) {
     const e = foes.get(uid), at = l.foes.find((f) => f.uid === uid);
     return e === undefined || at === undefined ? null : ((again !== null ? intentOf(again, false) : bareOf(e, at.place).intent)?.chips ?? []);
   });
+  /** Where those stand at the carriages' feet, for a phone's words to keep clear of. */
+  const struckOn = l.cars.flatMap((c, i): readonly Rect[] => {
+    const n = struckAt.filter((x) => x.flatcar === i + 1).length;
+    return n === 0 ? [] : [chipsAt({ x: c.box.x + c.box.w / 2, y: c.box.y + c.box.h }, n, PHONE.tap)];
+  });
   const loses = new Set(turn?.acts.flatMap((a) => a.loses) ?? []);
   const plateOf = (e: EnemyView, place: FoePlace) => {
     const p = bareOf(e, place), uid = e.uid as unknown as number;
@@ -1039,7 +1044,7 @@ export function Fight(props: Props) {
             <span {...{ [NUMBERS_OF]: plate.figure }} aria-hidden="true" style={{ ...at(numbersOn(f.box)), pointerEvents: "none" }} />
             {never && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}
             {comes !== null && !m.shell.busy && stands(f.uid) && <Becomes comes={comes} rect={f.box} />}
-            {!beaten && !never && <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={pointOf(f)} u={phone === null ? 1 : PHONE.u} then={then} now={again !== null} words={phone === null ? null : (w, h) => wordsBy(phone, f.uid, struck.w, w, h)} />}
+            {!beaten && !never && <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={pointOf(f)} u={phone === null ? 1 : PHONE.u} then={then} now={again !== null} words={phone === null ? null : (w, h) => wordsBy(phone, f.uid, struck.w, w, h, struckOn)} />}
             {!beaten && (eyed || sighted === f.uid) && several && stands(f.uid) && <Sight fell={sighted !== fight?.aim} plate={plateAt} x={sightX(plateAt, [...meant.values(), ...l.foes.flatMap((x) => (x.uid === f.uid || !stands(x.uid) || !onPlate(x) ? [] : (badgeRect(x.plate, badgeOf(fight?.foes[String(foes.get(x.uid)?.enemy)])?.signs.length ?? 0) ?? [])))], onPlate(f) ? badgeWide(badge?.signs.length ?? 0) : 0)} line={SIGHT_LINE[phone === null ? "mouse" : "touch"]} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
             {!beaten && badge !== null && stands(f.uid) && <FoeBadge plate={plateAt} badge={badge} page={foePage(String(e.enemy))} press={phone === null ? SIGHT : PHONE.tap} {...(onPlate(f) ? {} : { over: f.intent, tail: f.place.at === "ahead" ? "left" : "right", worded: e.justIn || then !== null })} />}
             {!m.shell.busy && <BurntAfter uid={f.uid} plate={plateAt} a={turn} u={phone === null ? 1 : PHONE.u} />}
