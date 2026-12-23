@@ -50,9 +50,10 @@ function sawn(triangle: Triangle, along: THREE.Vector3, from: number, to: number
 
 /** The three ways the sides of a box look, whichever way it is held: where most of its surface looks, and most of what is square to that. */
 function squareOf(all: readonly Triangle[]): readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3] {
-  const sides = all.map(([a, b, c]) => b.at.clone().sub(a.at).cross(c.at.clone().sub(a.at))).filter((n) => n.lengthSq() > 0).map((n) => ({ much: n.length(), way: n.normalize() }));
+  // Its largest faces say it; the rest is rivets.
+  const sides = all.map(([a, b, c]) => b.at.clone().sub(a.at).cross(c.at.clone().sub(a.at))).map((n) => ({ much: n.length(), way: n.normalize() })).toSorted((a, b) => b.much - a.much).slice(0, 300);
   const most = (of: typeof sides): THREE.Vector3 => {
-    const tried = of.toSorted((a, b) => b.much - a.much).slice(0, 40).map(({ way }) => ({ way, much: of.reduce((sum, o) => sum + (Math.abs(o.way.dot(way)) > 0.95 ? o.much : 0), 0) }));
+    const tried = of.slice(0, 40).map(({ way }) => ({ way, much: of.reduce((sum, o) => sum + (Math.abs(o.way.dot(way)) > 0.95 ? o.much : 0), 0) }));
     return tried.reduce((a, b) => (b.much > a.much ? b : a)).way.clone();
   };
   const first = most(sides), second = most(sides.filter(({ way }) => Math.abs(way.dot(first)) < 0.2)).projectOnPlane(first).normalize();
