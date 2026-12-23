@@ -286,9 +286,10 @@ function captain(t, him, turn) {
 }
 /** What stands between a great ship and whatever comes: one plate for each point of armor, along the side it lies on, and none behind. Bright are those that stop something this turn, and only what is lost has a color.
  */
-/** What is on its way to her and what of hers can still stop it: `stops` of the rules, read once for a state, in a quiet moment or when it is asked for. */
+/** What is on its way to her and what of hers can still stop it: `stops` of the rules, read once for a state, bit by bit in a quiet moment, and what is left of it at once when it is asked for. */
 let come = null
-const comes = (t) => (t.guided || t.busy ? [] : come?.state === t.state ? come.all : (come = { state: t.state, all: rules.stops(t.state) }).all)
+const reads = (t) => { if (come?.state !== t.state) come = { state: t.state, it: rules.stopping(t.state), all: null }; if (!come.all) { const r = come.it.next(); if (r.done) come.all = r.value } return come.all }
+const comes = (t) => { if (t.guided || t.busy) return []; while (!reads(t)); return come.all }
 const mine = (d, uid) => d.ship === uid || d.card === uid
 /** What would be left of each with the ship or the card that is held or pointed at, in the bay under the pointer or in its best. */
 const remains = (t) => { const uid = t.held ?? t.near ?? t.focus, out = new Map(); if (uid) for (const q of comes(t)) { const d = q.by.find((d) => mine(d, uid) && (!t.over?.startsWith('card:') || d.keys[0] === t.over)); if (d) out.set(q.id, d.left) } return out }
@@ -578,13 +579,16 @@ function sheds(t, d) {
 const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
 /** Whatever fight stood there stands there again. */
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state, was = t.road?.on, out = () => { seen(true); const last = t.scene.shot(); if (!t.road?.back(was, true)) { t.begin(stood); if (first) t.menu() } if (!t.road?.on || t.road.state.place === 'fight') t.melts(last) /* onto the map the eye goes up from her (the list of 23 December, 9) */ }; if (first) return show(t, out); if (was && t.road.state.place !== 'fight') t.passes(); else t.melts(t.scene.shot()); show(t, out) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
-/** The captain thinks a few milliseconds at a time, so that the turn that is being seen does not stand still. Who he is and how far he looks stands in the state: his own (captains.mjs), and one turn on Regular. */
-const thinks = (s) => new Promise((done) => {
-  const it = captaining(rules.veiled(rules.turned(s)))
-  const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { console.warn('the captain gave no orders this turn', e); done('his:') } }
+/** What takes long is thought out a few milliseconds at a time, so that the picture does not stand still meanwhile. on(): whether anybody still waits for it; if not, it ends with nothing. */
+const slowly = (it, on = () => true) => new Promise((done, fails) => {
+  const more = () => { const stop = performance.now() + 7; try { while (on()) { const r = it.next(); if (r.done) return done(r.value); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } done() } catch (e) { fails(e) } }
   more()
 })
-const { host } = window, form = (id) => { const c = CARDS[id]; return !c || c.order ? 'plate' : c.torp || /^(mine|decoy)/.test(id) ? 'tube' : c.ship ? 'ship' : 'mount' } /* what a lift of the hand looks like: ../board/lift.js */, options = { host, form, meets: straight, sign, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, taps, flank, told, flies, near, takes, finds, undone, quiet, rests: (t) => { if (t.busy) return; apart(t); comes(t); if (live?.state !== t.state && !t.guided && !rules.over(t.state)) { live = { state: t.state, all: rules.saves(t.state) }; if (live.all.length) t.costs() } }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
+/** The captain's orders. Who he is and how far he looks stands in the state: his own (captains.mjs), and one turn on Regular. */
+const thinks = (s) => slowly(captaining(rules.veiled(rules.turned(s)))).then((keys) => `his:${keys.join(';')}`, (e) => { console.warn('the captain gave no orders this turn', e); return 'his:' })
+/** In a quiet moment: what could still stop what comes, and what would still save her. */
+function* weighing(t) { while (!reads(t)) yield; return yield* rules.saving(t.state) }
+const { host } = window, form = (id) => { const c = CARDS[id]; return !c || c.order ? 'plate' : c.torp || /^(mine|decoy)/.test(id) ? 'tube' : c.ship ? 'ship' : 'mount' } /* what a lift of the hand looks like: ../board/lift.js */, options = { host, form, meets: straight, sign, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, taps, flank, told, flies, near, takes, finds, undone, quiet, rests: (t) => { if (t.busy) return; apart(t); if (t.guided || live?.state === t.state) return; const now = live = { state: t.state, all: [] }; void slowly(weighing(t), () => live === now && t.state === now.state && !t.busy).then((all) => { if (all?.length) { now.all = all; t.costs() } else if (!all && live === now) live = null }) }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 /** The ship of the run that waits behind Continue, for the first page: what is left of her, and her parts where they sit. (The list of 23 December, 10.) */

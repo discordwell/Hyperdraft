@@ -350,6 +350,13 @@ const CASES = {
     const n = await page.evaluate(async () => { const C = window.table.scene.cards, bare = () => !C.stand('frigate', 120, 60).getContext('2d').getImageData(0, 0, 120, 60).data.some((v) => v); let on = true, tries = 0, empty = 0; const other = C.stand('gun', 120, 60, {}, true).then(() => { on = false }); while (on && tries < 200) { await new Promise((go) => setTimeout(go)); tries++; if (bare()) empty++ } await other; return [tries, empty] })
     return (n[0] > 0 && !n[1]) || `${n[1]} of ${n[0]} were empty`
   },
+  // (A profile of the turn, 23 December: the shaders were made under the first page, but what is seen first in a turn, a plate torn off a hull, was first asked there whether it is sound, and the picture waited up to half a second for the answer.)
+  'a turn asks nothing of a shader that was made before it': async (page) => {
+    await page.addInitScript(() => { const P = WebGL2RenderingContext.prototype, { linkProgram, getProgramInfoLog } = P, made = window.made = new Set(); window.asked = 0; P.linkProgram = function (p) { if (!window.turns) made.add(p); return linkProgram.call(this, p) }; P.getProgramInfoLog = function (p) { if (window.turns && made.has(p)) window.asked++; return getProgramInfoLog.call(this, p) } })
+    await page.reload(); await page.waitForFunction(() => window.table?.state); await page.evaluate((s) => new Promise((go) => window.table.front(s, go)), struck); await page.waitForTimeout(1500)
+    await page.evaluate((s) => { window.table.goes(); window.table.begin(s) }, struck); await stands(page); const made = await page.evaluate(() => { window.turns = true; return window.made.size })
+    await page.evaluate(() => document.querySelector('.tb-end').click()); await page.waitForFunction(() => window.table.busy); await page.waitForFunction(() => !window.table.busy); const n = await page.evaluate(() => window.asked); return made < 20 ? `only ${made} were made` : !n || `${n} of ${made} were asked in it`
+  },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
   },

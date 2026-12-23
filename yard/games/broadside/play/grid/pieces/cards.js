@@ -7,6 +7,7 @@ import { U } from '../her/look.js'
 import { body, boatOf, SUN } from './hulls.js'
 import { Light } from './light.js'
 import { INK } from './palette.js'
+import { compiled } from './space.js'
 import { metal, PICTURES, STANDS, things } from './things.js'
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -28,7 +29,7 @@ export function makeCards({ R }) {
     await beside(all); for (const m of many) m.dispose()
   }
   /** What this needs of the graphics card is made while the page goes on. */
-  async function beside(all) { const { scene, cam } = set, rt = new T.WebGLRenderTarget(4, 4, { samples: 4 }), on = R.getRenderTarget(); scene.add(all); R.setRenderTarget(rt); const made = R.compileAsync(scene, cam); R.setRenderTarget(on); all.removeFromParent(); await made; rt.dispose() }
+  async function beside(all) { const { scene, cam } = set, rt = new T.WebGLRenderTarget(4, 4, { samples: 4 }), on = R.getRenderTarget(); scene.add(all); R.setRenderTarget(rt); const made = compiled(R, scene, cam); R.setRenderTarget(on); all.removeFromParent(); await made; rt.dispose() }
   const picture = (pic, w, h, ROOM, bare = false, later = false) => { // bare: nothing behind it, whatever the page has there is seen
     if (!pic) return null; const { scene, sun, light, cam } = set ??= stage(), [round, up, f] = pic, all = new T.Group(), a = things(all, light), { gone, far } = a, after = []; f(a)
     const shot = () => {
