@@ -2,45 +2,55 @@
 // with its border, the field where a sky would be, and the ground. The figures stand in front of all of it (stage/).
 
 import { useEffect, useSyncExternalStore } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { StageProps, Theatre as ShellTheatre } from "../../../../packages/shell/src/game.ts";
 import { Theatre } from "../stage/Theatre.tsx";
 import { Border } from "./Border.tsx";
+import { INK } from "../inks.ts";
 import { chips, mendGold } from "./chips.ts";
+import { Field } from "./Field.tsx";
+import type { FieldOf } from "./Field.tsx";
 import { MANNER } from "./manner.ts";
 import { GROUNDS } from "./pictures.ts";
 import { BORDER } from "./sheet.ts";
 
-/** Where the miniature stands on the leaf: from its sides, from the head, and under the figures' feet to its inner edge. */
-export const LEAF = { side: 20, top: 2, under: 18 } as const;
+/** Where the miniature stands on the leaf: from its sides, from the head, and under the figures' feet to its inner edge; and how large its border is painted. */
+export const LEAF = { left: 20, right: 20, top: 2, under: 18, k: 1 } as const;
+/** On a phone the captions, Shell and limbs have a column of the vellum beside it. */
+const LEAF_PHONE = { left: 150, right: 8, top: 0, under: 2, k: 0.42 } as const;
 
-export type Field = "gold" | "blue" | "dark";
 /** What a ground stands on: the wood on gold, Hasp on deep blue, the King's house on dark. */
-export const fieldOf = (ground: string | null): Field => (ground === null ? "gold" : /\bhasp-/.test(ground) ? "blue" : /\bking-/.test(ground) ? "dark" : "gold");
+export const fieldOf = (ground: string | null): FieldOf => (ground === null ? "gold" : /\bhasp-/.test(ground) ? "blue" : /\bking-/.test(ground) ? "dark" : "gold");
 
-export function Miniature(props: { readonly ground: string | null; readonly field: Field; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** What lies on the field, behind the ground. */ readonly children?: ReactNode }) {
+/** The lines ruled for the words, px of the page: one every so many, and where the first of them stands under figures whose feet are at `feet`. */
+export const RULED = { every: 26, thick: 1, colour: INK.line, alpha: 0.26 } as const;
+export const ruledAt = (feet: number): number => feet + LEAF.under + BORDER + 12 + RULED.every;
+
+export function Miniature(props: { readonly ground: string | null; readonly field: FieldOf; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** How large its border is painted. */ readonly k?: number; /** A frieze: its ground is painted small and goes on along it. */ readonly along?: boolean; /** What lies on the field, behind the ground. */ readonly children?: ReactNode }) {
   const url = props.ground === null ? undefined : GROUNDS[props.ground];
   return (
-    <div className="b-miniature" style={{ left: props.x, top: props.y, width: props.w, height: props.h }}>
-      <div className="b-field" data-field={props.field} />
+    <div className="b-miniature" style={{ left: props.x, top: props.y, width: props.w, height: props.h, ...(props.k === undefined || props.k === 1 ? {} : { "--in": `${(BORDER * props.k - 1.5).toFixed(1)}px` } as CSSProperties) }}>
+      <Field of={props.field} />
       {props.children}
-      {url === undefined ? <div className="b-floor" data-field={props.field} /> : <img className="b-ground" src={url} alt="" draggable={false} />}
-      <Border />
+      {url === undefined ? <div className="b-floor" data-field={props.field} /> : props.along === true ? <div className="b-ground" style={{ background: `url("${url}") 40% 100% / auto 178% repeat-x` }} /> : <img className="b-ground" src={url} alt="" draggable={false} />}
+      <Border k={props.k ?? 1} />
     </div>
   );
 }
 
 function Leaf(props: { readonly scene: StageProps["scene"] }) {
   const { rect, backdrop, figures } = props.scene, feet = figures.find((f) => f.id === "player")?.feet.y ?? rect.h * 0.62;
-  const foot = feet + LEAF.under + BORDER, off = useSyncExternalStore(chips.subscribe, chips.now);
+  const phone = rect.w < 1000, on = phone ? LEAF_PHONE : LEAF, foot = feet + on.under + BORDER * on.k, off = useSyncExternalStore(chips.subscribe, chips.now);
   useEffect(() => mendGold, []);
   return (
     <div className="b-leaf" aria-hidden="true" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
-      <div className="b-ruled" style={{ left: 256, right: 250, top: foot + 12, bottom: 12 }} />
-      <div className="b-pricks" style={{ left: 7, top: foot + 24, bottom: 12 }} />
-      <div className="b-pricks" style={{ right: 7, top: foot + 24, bottom: 12 }} />
-      <Miniature ground={backdrop} field={fieldOf(backdrop)} x={LEAF.side} y={LEAF.top} w={rect.w - 2 * LEAF.side} h={foot - LEAF.top}>
-        {off.length > 0 && <svg className="b-chips" style={{ left: -LEAF.side, top: -LEAF.top }}>{off.map((c, i) => <path key={i} d={c.d} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})`} />)}</svg>}
+      {!phone && <>
+        <div className="b-ruled" style={{ left: 256, right: 250, top: ruledAt(feet) - RULED.every, bottom: 12 }} />
+        <div className="b-pricks" style={{ left: 7, top: foot + 24, bottom: 12 }} />
+        <div className="b-pricks" style={{ right: 7, top: foot + 24, bottom: 12 }} />
+      </>}
+      <Miniature ground={backdrop} field={fieldOf(backdrop)} x={on.left} y={on.top} w={rect.w - on.left - on.right} h={foot - on.top} k={on.k}>
+        {off.length > 0 && <svg className="b-chips" style={{ left: -on.left, top: -on.top }}>{off.map((c, i) => <path key={i} d={c.d} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})`} />)}</svg>}
       </Miniature>
     </div>
   );

@@ -1,7 +1,7 @@
-// The act's map: chalk tracks going up through the wood, every stop on them, and the boss at the top from the first step.
+// The act's map: a tree, every stop a roundel in its boughs, and the boss in its crown from the first step (tree.tsx).
 // Beside it, how many of each kind of stop the roads ahead hold. Pointing at a stop shows the roads through it and counts
 // those; a press on one further on marks it, and the counts keep to the roads through every mark. On a phone held
-// sideways the wood is walked from left to right.
+// sideways the tree lies on its side.
 
 import type { CSSProperties, PointerEvent } from "react";
 import { useMemo, useState } from "react";
@@ -11,22 +11,32 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { PLACES } from "../../content/tracks.ts";
 import { promised } from "../../mechanics/things.ts";
 import type { Props } from "./page.tsx";
-import { Ground, Page, Said, figureOf, inAct, onPhone, pageObs, pictureOf, roomOf, unitOf } from "./page.tsx";
+import { Border } from "../book/Border.tsx";
+import { Field } from "../book/Field.tsx";
+import { LEAVES } from "../stage/leaves.ts";
+import { Page, Said, figureOf, inAct, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 import type { Span } from "./routes.ts";
+import type { Bough, Point } from "./tree.tsx";
+import { Boughs } from "./tree.tsx";
 import { countsFrom, farFrom, reach, through, waysOf } from "./routes.ts";
 
-type Point = { readonly x: number; readonly y: number };
 type Room = { readonly w: number; readonly h: number; readonly u: number; readonly phone: boolean };
 
+const inBook = (foe: string): boolean => `foe/${foe.replaceAll("_", "-")}/rest` in LEAVES;
 /** The kinds, in the order the counts stand. */
 const KINDS = ["fight", "hard", "event", "shop", "rest", "chest"] as const;
 
-/** Where each stop stands: its row up the page and its place across it, a little out of line, as a track goes round a tree. */
+/** How far down the page the crown's lower edge is, and how much of it the stem and its mound take; and the stem's place across it. */
+const CROWN = 172, STEM = 152;
+const middleOf = (room: Room): number => room.w / 2 + 182 * room.u;
+
+/** Where each stop stands: its row up the page and its place across it, a little out of line, as boughs are. */
 export function spotsOf(map: Pick<MapView, "stops" | "rows">, room: Room): ReadonlyMap<string, Point> {
   const { w, h, u, phone } = room;
   const seed = hashId(map.stops.map((s) => s.id + s.kind).join());
@@ -37,15 +47,15 @@ export function spotsOf(map: Pick<MapView, "stops" | "rows">, room: Room): Reado
     const sway = Math.sin(s.row * 0.8 + (seed % 7));
     const place = s.col - (PLACES - 1) / 2;
     if (phone) {
-      const step = (w - 50 - 128) / (map.rows - 1);
-      if (s.kind === LAST_STOP) return [s.id, { x: w - 74, y: h / 2 }];
+      const step = (w - 40 - 160) / (map.rows - 1);
+      if (s.kind === LAST_STOP) return [s.id, { x: w - 70, y: h / 2 }];
       return [s.id, { x: 40 + s.row * step, y: h / 2 + place * ((h - 56) / (PLACES - 1)) + off * 4 }];
     }
-    const foot = h - 40 * u;
-    const step = (foot - 206 * u) / (map.rows - 1);
-    const mid = w / 2 + 152 * u;
-    if (s.kind === LAST_STOP) return [s.id, { x: mid, y: 158 * u }];
-    return [s.id, { x: mid + place * 114 * u + sway * 18 * u + off * 22 * u, y: foot - s.row * step + slip * 5 * u }];
+    const foot = h - STEM * u;
+    const step = (foot - CROWN * u) / map.rows;
+    const mid = middleOf(room);
+    if (s.kind === LAST_STOP) return [s.id, { x: mid, y: CROWN * u }];
+    return [s.id, { x: mid + place * 126 * u + sway * 18 * u + off * 24 * u, y: foot - s.row * step + slip * 5 * u }];
   }));
   return phone ? spots : apart(map, spots, 60 * u);
 }
@@ -65,16 +75,6 @@ function apart(map: Pick<MapView, "stops">, spots: ReadonlyMap<string, Point>, l
       at.set(b, { ...q, x: q.x + by });
     }
   return at;
-}
-
-/** A track between two stops, bent once. */
-function track(a: Point, b: Point, seed: string): string {
-  const bend = ((hashId(seed) % 100) / 100 - 0.5) * 0.24;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const m = { x: a.x + dx / 2 - dy * bend, y: a.y + dy / 2 + dx * bend };
-  const f = (n: number): string => n.toFixed(1);
-  return `M${f(a.x)} ${f(a.y)}Q${f(m.x)} ${f(m.y)} ${f(b.x)} ${f(b.y)}`;
 }
 
 /** The marks a player has put on a map, for as long as the page is open: by the map they are on. */
@@ -104,7 +104,8 @@ export function Chart({ map, act, relics, open, room, note }: ChartProps) {
   const wordOf = (id: string): string => stopWord(map, id);
   const kept = marks.filter((x) => ahead.has(x));
   const planned = kept.length === 0 ? ahead : through(ways, kept, ahead);
-  const pointed = over !== null && planned.has(over) ? over : null;
+  const last = map.stops.at(-1)!;
+  const pointed = over !== null && over !== last.id && planned.has(over) ? over : null;
   const lit = pointed === null ? planned : through(ways, [pointed], planned);
   const counts = countsFrom(map, ways, pointed === null ? from : [pointed], lit);
   const plain = lit.size === ahead.size;
@@ -116,32 +117,30 @@ export function Chart({ map, act, relics, open, room, note }: ChartProps) {
   const point = (e: PointerEvent): void => {
     if (e.pointerType === "mouse") setOver((e.target as Element).closest<HTMLElement>("[data-stop]")?.dataset["stop"] ?? null);
   };
-  const last = map.stops.at(-1)!;
   const taken = map.stops.filter((s) => s.been === "taken").map((s) => s.id);
   const go = (id: string): void => {
     const key = open[id];
     if (key !== undefined) store.send({ kind: "act", key });
     else if (ahead.has(id) && id !== last.id) mark(id);
   };
+  const met = map.stops.filter((s) => s.kind === "hard" && s.been === "taken" && s.name !== undefined).map((s) => s.name!);
   const roads = map.stops.filter((s) => open[s.id] !== undefined).map((s) => s.id);
   const { u, phone } = room;
   // Beside the stop it was at; as an act begins, what she was healed between the two stands beside the first row.
   const noted = spots.get(map.at ?? map.stops.filter((s) => s.row === 0).at(-1)!.id)!;
+  const boughs = map.paths.map(([a, b]): Bough => {
+    const been = taken.includes(a) && taken[taken.indexOf(a) + 1] === b, here = a === map.at || ahead.has(a);
+    const on = ahead.has(b) && here && lit.has(b) && (lit.has(a) || a === map.at);
+    return { id: `${a}>${b}`, from: spots.get(a)!, to: spots.get(b)!, as: been ? "been" : on ? (plain ? "ahead" : "lit") : "off", up: map.stops.find((s) => s.id === b)!.row / map.rows };
+  });
+  const foot = { x: middleOf(room), y: room.h - 38 * u };
+  const bears = map.stops.filter((s) => s.row === 0).map((s): Bough => ({ id: `root>${s.id}`, from: { x: foot.x, y: foot.y - 44 * u }, to: spots.get(s.id)!, as: taken[0] === s.id ? "been" : !ahead.has(s.id) || !lit.has(s.id) ? "off" : plain ? "ahead" : "lit", up: 0 }));
   return (
     <div className="m-map" data-region="map" data-form={phone ? "phone" : "desk"} style={{ width: room.w, height: room.h, ["--u" as string]: `${u}px` }} onPointerMove={point} onPointerLeave={() => setOver(null)}>
-      <svg width={room.w} height={room.h} fill="none" strokeLinecap="round" aria-hidden="true">
-        {(["edge", "chalk"] as const).map((of) =>
-          map.paths.map(([a, b]) => {
-            const been = taken.includes(a) && taken[taken.indexOf(a) + 1] === b;
-            const here = a === map.at || ahead.has(a);
-            const on = ahead.has(b) && here && lit.has(b) && (lit.has(a) || a === map.at);
-            return <path key={`${of}${a}${b}`} {...(of === "chalk" ? { "data-path": `${a}>${b}` } : {})} className={`m-track-${of}`} data-as={been ? "been" : on ? (plain ? "ahead" : "lit") : "off"} d={track(spots.get(a)!, spots.get(b)!, a + b)} />;
-          }),
-        )}
-      </svg>
+      <Boughs boughs={boughs} u={u} w={room.w} h={room.h} clear={(phone ? 19 : 27) * u} lying={phone} {...(phone ? {} : { root: { foot, bears } })} />
       <Boss stop={last} at={spots.get(last.id)!} act={act} open={open[last.id] !== undefined} onGo={() => go(last.id)} actionKey={open[last.id]} />
       {map.stops.filter((s) => s !== last).map((s) => (
-        <Stop key={s.id} stop={s} relics={relics} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), roads, (ways.on.get(s.id) ?? []).map(wordOf))} onGo={go} />
+        <Stop key={s.id} stop={s} relics={relics} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), roads, (ways.on.get(s.id) ?? []).map(wordOf))} act={act} met={met} on={(ways.on.get(s.id) ?? []).map(wordOf)} onGo={go} />
       ))}
       {note !== undefined && <b className="m-note" role="status" style={{ left: noted.x, top: noted.y }}>{note}</b>}
       <aside className="m-ahead">
@@ -193,8 +192,27 @@ const NUMBER = ["", "one", "two", "three", "four", "five", "six", "seven", "eigh
 
 const said = (s: string): string => (s === "" ? "" : `${s[0]!.toUpperCase()}${s.slice(1)}.`);
 
-/** What pointing at a stop says. */
-function wordsOf(s: MapStopView, word: string, relics: ChartProps["relics"]): { readonly title: string; readonly line: string } {
+/** Everything about one stop that helps to choose a road: what it is and pays, who may be there, and what comes after it. */
+function wordsOf(s: MapStopView, word: string, relics: ChartProps["relics"], act: number, met: readonly string[], on: readonly string[]): TipWords {
+  const { title, line } = paysOf(s, word, relics), after = [...new Set(on)];
+  const all = s.kind !== "hard" || s.name !== undefined ? [] : Object.values(game.content.cases).filter((c) => c.act === act && c.tier === "elite");
+  const fresh = all.filter((c) => !met.includes(c.name)), who = fresh.length > 0 ? fresh : all;
+  if (who.length === 0 && after.length === 0) return { title, line };
+  return { title, line, extra: { key: `${s.id}:${who.length}:${after.join()}`, wide: 380, node: (
+    <div className="m-tells">
+      {who.length > 0 && <dl>{who.map((c) => { const t = foeOf(c)?.traits?.[0]; return <div key={c.id}><dt>{c.name}</dt>{t !== undefined && <dd>{firstOf(t.says)}</dd>}</div>; })}</dl>}
+      {after.length > 0 && s.been === undefined && <p>Then {after.map(aOf).join(" or ")}.</p>}
+    </div>
+  ) } };
+}
+const aOf = (word: string): string => (/^The |^[A-Z].* [A-Z]/.test(word) ? theOf(word) : `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word.toLowerCase()}`);
+type Case = (typeof game.content.cases)[keyof typeof game.content.cases];
+const foeOf = (c: Case | undefined) => (c?.enemies[0] === undefined ? undefined : game.content.enemies[c.enemies[0].enemy]);
+/** The first of its sentences: what kind of thing it does. */
+const firstOf = (says: string): string => says.match(/^.*?\.(?= |$)/)?.[0] ?? says;
+
+/** What a stop is, and what it pays. */
+function paysOf(s: MapStopView, word: string, relics: ChartProps["relics"]): { readonly title: string; readonly line: string } {
   const hers = promised(game, { relics }, s.kind, s.says);
   if (s.kind === "hard") return { title: s.name ?? word, line: `Worse than a fight. ${hers ?? `Pays ${s.says}.`}` };
   if (s.kind === "fight") return { title: s.name ?? word, line: hers ?? `Pays ${s.says}.` };
@@ -205,12 +223,11 @@ function wordsOf(s: MapStopView, word: string, relics: ChartProps["relics"]): { 
   return { title: word, line: said(s.says) };
 }
 
-type StopProps = { readonly stop: MapStopView; readonly relics: ChartProps["relics"]; readonly word: string; readonly at: Point; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly marked: boolean; readonly off: boolean; readonly plan: boolean; readonly says: string; readonly onGo: (id: string) => void };
+type StopProps = { readonly stop: MapStopView; readonly relics: ChartProps["relics"]; readonly word: string; readonly at: Point; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly marked: boolean; readonly off: boolean; readonly plan: boolean; readonly says: string; /** The act's number, the hard fights behind her, and what the stops after this one are. */ readonly act: number; readonly met: readonly string[]; readonly on: readonly string[]; readonly onGo: (id: string) => void };
 
-function Stop({ stop: s, relics, word, at, actionKey, here, marked: mark, off, plan, says, onGo }: StopProps) {
+function Stop({ stop: s, relics, word, at, actionKey, here, marked: mark, off, plan, says, act, met, on, onGo }: StopProps) {
   const store = useStore();
-  const { title, line } = wordsOf(s, word, relics);
-  const tip = useTip({ title, line });
+  const tip = useTip(wordsOf(s, word, relics, act, met, on));
   const open = actionKey !== undefined;
   const attrs = {
     "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), "data-off": off ? "" : undefined, "data-mark": mark ? "" : undefined,
@@ -228,17 +245,19 @@ function Stop({ stop: s, relics, word, at, actionKey, here, marked: mark, off, p
   );
 }
 
-/** The boss, drawn as his outline until she stands before him, and his name. */
+/** The boss in the crown of the tree, on gold; and his name. One the book has no picture of yet stands there in ink. */
 function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly act: number; readonly open: boolean; readonly actionKey: ActionKey | undefined; readonly onGo: () => void }) {
   const store = useStore();
-  const { stop: s, open } = props;
+  const { stop: s, open, act } = props;
   const name = s.name ?? "Boss";
-  const tip = useTip({ title: name, line: props.act === 3 ? "Your old squire, who took your shell and your name eleven years ago. The last fight of the run." : "The last of this act. Win and you are healed, and take one of three relics." });
-  const foe = Object.values(game.content.cases).find((c) => c.name === s.name && c.act === props.act)?.enemies[0]?.enemy as string | undefined;
-  const pic = useMemo(() => (foe === undefined ? undefined : figureOf(foe)), [foe]);
+  const foe = foeOf(Object.values(game.content.cases).find((c) => c.name === s.name && c.act === act)), first = foe?.traits?.[0];
+  const pays = act === 3 ? "Your old squire, who took your shell and your name eleven years ago. The last fight of the run." : "The last of this act. Win and you are healed, and take one of three relics.";
+  const tip = useTip({ title: name, line: pays, ...(first === undefined ? {} : { extra: { key: first.id, wide: 380, node: <div className="m-tells"><dl><div><dt>{first.name}</dt><dd>{first.says}</dd></div></dl></div> } }) });
+  const id = foe?.id as string | undefined, pic = useMemo(() => (id === undefined ? undefined : figureOf(id)), [id]);
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": open ? "next" : (s.been ?? "ahead"), style: { left: props.at.x, top: props.at.y } };
   const body = <>
-    {pic === undefined ? <Glyph name="last" size={96} /> : <img src={pic} alt="" draggable={false} />}
+    <span className="m-crown b-miniature"><Field of={act === 1 ? "gold" : act === 2 ? "blue" : "dark"} small /><Border k={0.62} /></span>
+    {pic === undefined ? <Glyph name="last" size={96} /> : id !== undefined && inBook(id) ? <img src={pic} alt="" draggable={false} /> : <span className="m-shape" data-on={act === 1 ? "gold" : "deep"} style={{ maskImage: `url("${pic}")` }} />}
     <b>{name}</b>
   </>;
   if (props.actionKey === undefined) return <span {...tip} {...attrs} className="m-boss" role="img" aria-label={name}>{body}</span>;
@@ -259,7 +278,7 @@ export function RunMapPage(props: Props & { readonly open: Readonly<Record<strin
   const o = pageObs(props.model);
   const map = o?.run.map;
   return (
-    <Page {...props} region="run" picture={map === undefined ? undefined : inAct("map", props.model)} quiet>
+    <Page {...props} region="run">
       {map !== undefined && <Chart map={map} act={o!.run.act} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} note={props.model.rest === null ? undefined : `+${props.model.rest.heal} health`} />}
     </Page>
   );
@@ -272,6 +291,5 @@ export function MapSheet(props: Props) {
   const room = roomFor(props.box);
   // What the sheet's own head leaves it.
   const h = onPhone(props.box) ? props.box.size.h - 46 : room.h - 60;
-  const picture = inAct("map", props.model).find((k) => pictureOf(k) !== undefined);
-  return <div style={{ position: "relative", height: h }}>{picture !== undefined && <Ground of={picture} quiet />}<Chart map={o.run.map} act={o.run.act} relics={o.run.relics.map((r) => r.relic)} open={{}} room={{ ...room, h }} /></div>;
+  return <div style={{ position: "relative", height: h }}><Chart map={o.run.map} act={o.run.act} relics={o.run.relics.map((r) => r.relic)} open={{}} room={{ ...room, h }} /></div>;
 }

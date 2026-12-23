@@ -16,11 +16,11 @@ import type { Model, Tried } from "./engine.tsx";
 import { cardFace, upgradesOf } from "./pack.tsx";
 import { Face } from "./pages/face.tsx";
 import type { Stands } from "./pages/figures.tsx";
-import { Figures, painted, person } from "./pages/figures.tsx";
+import { painted, person } from "./pages/figures.tsx";
 import { useTipOn } from "./pages/meaning.tsx";
 import type { Props } from "./pages/page.tsx";
 import { PLATES } from "./pages/pictures.ts";
-import { Heading, Page, Way, onPhone, unitOf } from "./pages/page.tsx";
+import { Beside, actNow, Heading, Page, Way, onPhone, unitOf } from "./pages/page.tsx";
 
 /** The event the page stands at, or null on any other page. */
 export const eventOf = (m: Pick<Model, "obs" | "shown">): EventAt | null => ((m.shown ?? m.obs) as Tried | null)?.event ?? null;
@@ -84,10 +84,6 @@ function Choice(props: { readonly choice: ChoiceAt; readonly scale: number; read
 /** Who stands there: whoever she meets, and herself where that is nobody. Loy speaks from the steps in what he took. Nobody where the painter put them in the picture of the place. */
 export const figureIn = (at: Pick<EventAt, "id" | "who">): readonly Stands[] => PLATES[`event/${at.id}`] !== undefined ? [] : [...(at.id === "steps" ? person("loy-as-her") : []), ...(at.who === null ? [] : person(at.who)), ...painted("her", "hero/idle")].slice(0, 1);
 
-/** Where an event of the town is, whose place has no picture of its own; the rest are on their act's own ground. */
-const PLACES: Readonly<Record<string, string>> = { yard: "hasp-street", locks: "hasp-street", acres: "hasp-street", left: "hasp-street", butter: "hasp-kitchen", fourth: "hasp-kitchen", steps: "hasp-front" };
-export const placeOf = (id: string): readonly string[] => [`event/${id}`, ...(PLACES[id] === undefined ? [] : [`ground/${PLACES[id]}`])];
-
 /** Whoever she meets, by name and trade, the trade left out where the event is called by it. */
 export function whoLine(at: Pick<EventAt, "name" | "who">): ReactNode {
   const who = at.who === null ? null : PEOPLE[at.who];
@@ -99,8 +95,8 @@ export function Event(props: Props) {
   if (at === null) return null;
   const phone = onPhone(props.box), u = unitOf(props.box), scale = phone ? 0.5 : 0.6 * u;
   return (
-    <Page {...props} region="event" picture={placeOf(at.id)} className="m-event">
-      <Figures of={figureIn(at)} room={phone ? { w: 190, h: 310 } : { w: 540 * u, h: 850 * u }} />
+    <Page {...props} region="event" className="m-event">
+      <Beside box={props.box} act={actNow(props.model)} picture={`event/${at.id}`} figures={figureIn(at)} from={1196} fromPhone={592} />
       <Heading line={<>{whoLine(at)}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
       <div data-region="choices">
         {at.choices.map((c) => <Choice key={c.label} choice={c} scale={scale} phone={phone} />)}

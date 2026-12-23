@@ -1,6 +1,6 @@
-// The story as it is told: one picture the size of the window, and its line or two, where it has any, on a strip low over its
-// foot. The opening is told so, and what comes between the acts and at the end of a run.
-// Where a picture is not painted yet, whoever is in it stands on the ground it happens on.
+// The story as it is told: a leaf with one picture over the most of it, and its line or two under the picture. The opening
+// is told so, and what comes between the acts and at the end of a run. Where a picture is not painted yet, whoever is in it
+// stands on the ground it happens on.
 
 import type { ReactNode, SyntheticEvent } from "react";
 import { useEffect, useRef } from "react";
@@ -9,12 +9,11 @@ import { introLine } from "../../../../packages/shell/src/game.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import type { PersonId } from "../../content/people.ts";
 import { PEOPLE } from "../../content/people.ts";
-import { PICTURES } from "../stage/pictures.ts";
+import { fieldOf } from "../book/Leaf.tsx";
 import type { Props } from "./page.tsx";
 import type { Stands } from "./figures.tsx";
-import { Figures, beast, painted, person } from "./figures.tsx";
-import { onPhone, sized, unitOf } from "./page.tsx";
-import { PLATES } from "./pictures.ts";
+import { beast, painted, person } from "./figures.tsx";
+import { Picture, onPhone, sized, unitOf } from "./page.tsx";
 
 /** How long a picture has been up before a press goes on from it, in ms. A stranger's second press on Start took the opening's first picture away before it was read; a key held down went through all four. */
 const STANDS_MS = 450;
@@ -32,13 +31,6 @@ const PLACES: readonly (readonly [picture: string, ground: string])[] = [
   ["hasp", "hasp-front"], ["yard", "hasp-street"], ["left", "hasp-kitchen"], ["loy", "hasp-street"], ["gone-off", "hasp-street"], ["letters", "hasp-street"],
   ["acres", "king-back"], ["door", "king-door"], ["minds", "king-door"], ["king", "king-door"],
 ];
-/** What a picture of the King's stands on until it is painted: him, from the road, with his door in him. */
-const KING = "scene/open-4";
-const plateOf = (picture: string | null): string | undefined => {
-  if (picture === null) return undefined;
-  const place = PLACES.find(([begins]) => picture.startsWith(`scene/${begins}`))?.[1];
-  return PLATES[picture] ?? (place?.startsWith("king") === true && PICTURES[`ground/${place}`] === undefined ? PLATES[KING] : undefined);
-};
 /** Who is in a picture whose words do not say it, or that has none: he stands there in what he bought. */
 const CAST: Readonly<Record<string, readonly Who[]>> = {
   "open-1": ["cast", "soft"], "open-2": ["loy"], "open-3": ["her", "loy-as-her"], "open-4": ["her"],
@@ -49,21 +41,17 @@ const NAMED = new Map<string, Who>([...Object.entries(PEOPLE).map(([id, p]) => [
 /** Who says a line: one with no name over it is hers. */
 const speaker = (by: string | null): Who => (by === null ? "her" : (NAMED.get(by) ?? "her"));
 
-function staged(picture: string, lines: readonly IntroLine[]): { readonly ground: string | undefined; readonly figures: readonly Stands[] } {
-  const name = picture.replace(/^scene\//, "");
-  const place = PLACES.find(([begins]) => name.startsWith(begins))?.[1];
+function staged(picture: string, lines: readonly IntroLine[]): { readonly ground: string | null; readonly figures: readonly Stands[] } {
+  const name = picture.replace(/^scene\//, ""), place = PLACES.find(([begins]) => name.startsWith(begins))?.[1];
   const who = CAST[name] ?? [...new Set(lines.map(introLine).map((l) => speaker(l.by)))];
   // She looks to the right and they to the left, so she stands to the left of them.
-  const order = [...who].sort((a, b) => Number(b in FIGURE) - Number(a in FIGURE));
-  const standing = order.flatMap(figure);
-  return { ground: place === undefined ? undefined : PICTURES[`ground/${place}`]?.url, figures: standing.length > 0 ? standing : figure("her") };
+  const standing = [...who].sort((a, b) => Number(b in FIGURE) - Number(a in FIGURE)).flatMap(figure);
+  return { ground: place === undefined ? null : `ground/${place}`, figures: standing.length > 0 ? standing : figure("her") };
 }
 
 function Told(props: { readonly box: Props["box"]; readonly picture: string | null; readonly lines: readonly IntroLine[]; readonly children: ReactNode }) {
   const { box, picture, lines } = props;
-  const plate = plateOf(picture);
-  const { ground, figures } = plate !== undefined ? { ground: plate, figures: [] } : staged(picture ?? "", lines);
-  const u = unitOf(box), phone = onPhone(box);
+  const { ground, figures } = staged(picture ?? "", lines), phone = onPhone(box), u = phone ? 1 : unitOf(box), edge = (phone ? 8 : 26) * u;
   const said = lines.map(introLine);
   // Her own lines have no name over them, unless somebody else speaks beside her.
   const both = said.some((l) => l.by !== null);
@@ -75,9 +63,8 @@ function Told(props: { readonly box: Props["box"]; readonly picture: string | nu
   return (
     <div className="m-page m-told" onClickCapture={(e) => { if (performance.now() - came.current < STANDS_MS) drop(e); }} onKeyDownCapture={(e) => { if (e.repeat) drop(e); }} data-form={box.form} style={sized(box)}>
       <style>{WORDS_CSS}</style>
-      {ground !== undefined && <img key={picture} className="m-ground" data-of={plate === undefined ? undefined : (picture ?? undefined)} src={ground} alt="" draggable={false} />}
-      <Figures of={figures} room={phone ? { w: bare ? box.size.w - 60 : 366, h: box.size.h - 26 } : { w: box.size.w - (bare ? 400 : 770) * u, h: box.size.h - 84 * u }} />
-      <div className="m-plate" data-region="scene" data-low={plate === undefined && !bare ? undefined : ""} style={bare ? { left: "auto", right: phone ? 16 : 56 * u, width: "auto", padding: phone ? "6px 12px" : `${8 * u}px ${20 * u}px` } : {}}>
+      <Picture key={picture} picture={picture ?? undefined} figures={figures} field={fieldOf(ground)} ground={ground} at={{ x: edge, y: edge, w: box.size.w - 2 * edge, h: box.size.h - 2 * edge - (phone ? (bare ? 50 : 92) : bare ? 76 : 236) * u }} k={phone ? 0.5 : 1} clear={(phone ? 16 : 90) * u} />
+      <div className="m-plate" data-region="scene" data-bare={bare ? "" : undefined}>
         {!bare && <div key={`${picture} ${said[0]!.text}`}>{said.map((l, i) => (
           <p key={i} data-words="story">{both && <b>{l.by ?? "You"}</b>}{l.text}</p>
         ))}</div>}

@@ -18,7 +18,7 @@ import { useTipOn } from "./meaning.tsx";
 import type { Paid } from "./more.ts";
 import { moreOf } from "./more.ts";
 import type { Props } from "./page.tsx";
-import { Heading, Page, Way, inAct, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Beside, FRIEZE, Heading, Page, Way, inAct, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 
 export function Reward(props: Props) {
   const { model, box } = props;
@@ -37,7 +37,8 @@ export function Reward(props: Props) {
   const chest = last?.kind === "chest";
   const { fought } = moreOf(o);
   return (
-    <Page {...props} region="reward" picture={[...(chest || fought === null ? [] : [groundOf({ enemies: [], case: { id: fought } } as never)]), ...inAct(chest ? "chest" : "reward", model)]} className="m-offer">
+    <Page {...props} region="reward" ground={chest || fought === null ? undefined : groundOf({ enemies: [], case: { id: fought } } as never)} className="m-offer">
+      {relics.length > 0 && cards.length === 0 && <Beside box={box} act={o?.run.act ?? 1} picture={inAct("chest", model)} from={boss ? 1728 : 836} fromPhone={boss ? null : 480} />}
       <div className="m-top">
         <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? (boss ? "Take one of these off it" : "Take one") : "Take it with you"}</Heading>
         <PaidOut paid={moreOf(o).paid} />
@@ -45,7 +46,7 @@ export function Reward(props: Props) {
       {cards.length > 0 && (
         <Deal
           zone="reward"
-          fit={fitCards(cards.length, { w: room.w - (phone ? 60 : 160 * u), h: room.h - (phone ? 84 : 292 * u) }, phone ? 16 : 52 * u, 1.92 * (phone ? 1 : u), phone ? 0.7 : 0.9)}
+          fit={fitCards(cards.length, { w: room.w - (phone ? 60 : 160 * u), h: room.h - (phone ? 84 : (chest || fought === null ? 230 : 262 + FRIEZE) * u) }, phone ? 16 : 52 * u, 1.92 * (phone ? 1 : u), phone ? 0.7 : 0.9)}
           {...(phone ? { laid: 172 } : {})}
           cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))}
         />

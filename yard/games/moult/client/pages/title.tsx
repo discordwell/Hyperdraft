@@ -14,14 +14,16 @@ import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Props } from "./page.tsx";
-import { Her, sized } from "./page.tsx";
-import { PLATES } from "./pictures.ts";
+import { painted } from "./figures.tsx";
+import { Picture, onPhone, sized, unitOf } from "./page.tsx";
 
 function Front(props: { readonly box: Props["box"]; readonly region: string; readonly small?: boolean; readonly children: ReactNode }) {
-  const { title } = useStore().game.words;
+  const { title } = useStore().game.words, { box } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box);
+  // The start page has the shell's way to the rules in its corner.
+  const x = (phone ? 0.52 * box.size.w : 850 * u), top = (phone ? (props.small === true ? 50 : 8) : props.small === true ? 62 : 26) * u, at = { x, y: top, w: box.size.w - x - (phone ? 8 : 26) * u, h: box.size.h - top - (phone ? 8 : 26) * u };
   return (
     <div className="m-page m-front" data-form={props.box.form} data-region={props.region} data-small={props.small === true ? "" : undefined} style={sized(props.box)}>
-      {PLATES["page/title"] === undefined ? <Her /> : <img className="m-portrait" src={PLATES["page/title"]} alt="" draggable={false} />}
+      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={at} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} />
       <h1 className="m-name" aria-label={title}>
         <span className="m-name-cast" aria-hidden="true">{title}</span>
         <span className="m-name-new" aria-hidden="true">{title}</span>

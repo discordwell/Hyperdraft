@@ -11,12 +11,11 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { game } from "../../content/index.ts";
 import type { CameAt, Told } from "../../mechanics/road.ts";
 import type { Model, Tried } from "../engine.tsx";
-import { GLYPH, Thing, figureIn, placeOf, whoLine } from "../event.tsx";
+import { GLYPH, Thing, figureIn, whoLine } from "../event.tsx";
 import { cardFace, upgradesOf } from "../pack.tsx";
 import { Face } from "./face.tsx";
-import { Figures } from "./figures.tsx";
 import type { Props } from "./page.tsx";
-import { Heading, Page, onPhone, pageObs, unitOf } from "./page.tsx";
+import { Beside, actNow, Heading, Page, onPhone, pageObs, unitOf } from "./page.tsx";
 
 /** What the choice just made did, while its page is open. */
 export const cameOf = (m: Model): CameAt | null => (m.came === null ? null : ((pageObs(m) as Tried | null)?.came ?? null));
@@ -88,8 +87,8 @@ export function After(props: Props) {
   const who = whoLine(at);
   const did = (xs: readonly Told[], paid: boolean): ReactNode => xs.map((x) => <Did key={x.done} of={x} paid={paid} purse={purse} scale={scale} phone={phone} />);
   return (
-    <Page {...props} region="came" picture={placeOf(at.id)} className="m-event m-came">
-      <Figures of={figureIn(at)} room={phone ? { w: 190, h: 310 } : { w: 540 * u, h: 850 * u }} />
+    <Page {...props} region="came" className="m-event m-came">
+      <Beside box={props.box} act={actNow(props.model)} picture={`event/${at.id}`} figures={figureIn(at)} from={1196} fromPhone={592} />
       <Heading line={who === null && at.after === null ? undefined : <>{who}{at.after !== null && <span data-words="story">{at.after}</span>}</>}>{at.name}</Heading>
       <section className="m-done" data-still={still ? "" : undefined}>
         <b>{at.label}</b>

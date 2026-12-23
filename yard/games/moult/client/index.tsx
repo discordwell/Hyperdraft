@@ -23,7 +23,6 @@ import { audio, heard } from "./audio.ts";
 import { GIVE } from "./stage/Give.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";
-import { installPictures } from "./book/pictures.ts";
 import { installLook } from "./look.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -36,7 +35,6 @@ import { tileOf, views } from "./views.tsx";
 import { cardFace, terms, upgradesOf } from "./pack.tsx";
 import { faceOf } from "./table.tsx";
 
-installPictures();
 installLook();
 installArrows();
 

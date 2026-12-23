@@ -1,27 +1,31 @@
 // Whoever stands on a page: beasts and her as the fight's painter left them (stage/pictures.ts), people as theirs did,
-// all at one measure, her own height standing, with their feet on one line and one hard shadow each.
+// all at one measure, her own height standing, with their feet on one line.
 
 import { useViewport } from "../../../../packages/shell/src/app/viewport.ts";
 import { standIn, tallOf } from "../stage/outline.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import type { PersonId } from "../../content/people.ts";
-import { PLATES } from "./pictures.ts";
+import { LEAVES } from "../stage/leaves.ts";
+import { PAINTED, PLATES } from "./pictures.ts";
 
 /** `tall`: against her height. `wide`: against its own height; a person's is a guess, their picture says it as it comes. */
-export type Stands = { readonly of: string; readonly url: string; readonly tall: number; readonly wide: number };
+export type Stands = { readonly of: string; readonly url: string; readonly tall: number; readonly wide: number; /** Not painted yet: its bare drawing, which stands on vellum and never on a field. */ readonly drawn: boolean };
 
 /** A figure of the fight by its art key, or nothing where it is not painted. */
 export function painted(of: string, key: string): readonly Stands[] {
+  // The stage has her great arm apart from her, on its pin; a page has her whole.
+  if (key === "hero/idle" && PLATES[HER] !== undefined) return [{ of, url: PLATES[HER]!, tall: 1, wide: 0.88, drawn: false }];
   const pic = PICTURES[key];
-  return pic === undefined ? [] : [{ of, url: pic.url, tall: pic.tall, wide: pic.w / pic.h }];
+  return pic === undefined ? [] : [{ of, url: pic.url, tall: pic.tall, wide: pic.w / pic.h, drawn: !(key in LEAVES) }];
 }
+const HER = "page/her";
 
 /** How tall each of them is beside her, and how wide to their height. */
 const PEOPLE_ARE: Readonly<Partial<Record<PersonId, readonly [tall: number, wide: number]>>> = { loy: [0.98, 0.27], pask: [0.96, 0.52], cheale: [0.95, 0.51], lugg: [0.97, 0.64], walkelin: [1.04, 0.42] };
 export function person(id: string): readonly Stands[] {
   const url = PLATES[`person/${id}`];
   const [tall, wide] = PEOPLE_ARE[id as PersonId] ?? [0.97, 0.5];
-  return url === undefined ? [] : [{ of: `person-${id}`, url, tall, wide }];
+  return url === undefined ? [] : [{ of: `person-${id}`, url, tall, wide, drawn: !PAINTED.has(`person/${id}`) }];
 }
 
 /** A beast, painted or in outline. */
@@ -29,7 +33,7 @@ export function beast(foe: string): Stands {
   const key = `foe/${foe.replaceAll("_", "-")}/rest`, [pic] = painted("foe", key);
   if (pic !== undefined) return { ...pic, tall: pic.tall * tallOf(foe) };
   const { canvas, w, h } = standIn(key);
-  return { of: "foe", url: canvas.toDataURL(), tall: tallOf(foe), wide: w / h };
+  return { of: "foe", url: canvas.toDataURL(), tall: tallOf(foe), wide: w / h, drawn: true };
 }
 
 /** She stands there, on a page of a phone held upright, over the words at its foot. */
@@ -47,7 +51,6 @@ export function Figures(props: { readonly of: readonly Stands[]; readonly room: 
     <div className={`m-standing ${props.className ?? ""}`} aria-hidden="true" style={{ width: room.w, height: room.h }}>
       {of.map((f) => (
         <span key={f.of} className="m-figure" data-of={f.of} style={{ height: f.tall * one }}>
-          <img className="m-shade" src={f.url} alt="" draggable={false} />
           <img src={f.url} alt="" draggable={false} />
         </span>
       ))}

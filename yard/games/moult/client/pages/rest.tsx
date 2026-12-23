@@ -10,7 +10,7 @@ import { faceOf } from "../table.tsx";
 import { Pick, laidFor } from "./face.tsx";
 import type { Props } from "./page.tsx";
 import { Figures, painted } from "./figures.tsx";
-import { Heading, Page, Way, inAct, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Beside, Heading, Page, Way, inAct, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 import { PLATES } from "./pictures.ts";
 import { Spread } from "./spread.tsx";
 
@@ -25,8 +25,8 @@ export function Rest(props: Props) {
   const upgrades = upgradesAtRest(game, { relics: o.run.relics.map((r) => r.relic) });
   const does = (what: string): ActionKey | null => keyOf(props.model.legal, (a) => a.t === "offDuty" && a.what === what);
   return (
-    <Page {...props} region="rest" picture={inAct("rest", props.model)} className="m-rest">
-      {PLATES[`page/rest-${o.run.act}`] === undefined && <Figures of={painted("her", "hero/rest")} room={onPhone(props.box) ? { w: 330, h: 310 } : { w: 900 * unitOf(props.box), h: 800 * unitOf(props.box) }} />}
+    <Page {...props} region="rest" className="m-rest">
+      <Beside box={props.box} act={o.run.act} picture={inAct("rest", props.model)} figures={painted("her", "hero/rest")} from={600} fromPhone={256} />
       <Heading>Rest</Heading>
       <div className="m-doings">
         <Doing k={does("rest")} on="rest" glyph="health" name="Sleep" big={heals === 0 ? "Not hurt" : `+${heals}`} says={heals === 0 ? "You have all your health." : `${hp} to ${hp + heals} of ${maxHp} health.`} />
@@ -70,7 +70,7 @@ export function Study(props: Props) {
   const phone = onPhone(box);
   const room = roomOf(box);
   return (
-    <Page {...props} region="study" picture={inAct("study", props.model)} className="m-offer">
+    <Page {...props} region="study" className="m-offer">
       <div className="m-top">
         <Heading>{left === 1 ? "Upgrade a card" : `Upgrade ${left} cards`}</Heading>
         <div className="m-foot">{finish !== null && <Way k={finish} on={back === true ? "back" : "done"}>{back === true ? "Back" : "Done"}</Way>}</div>

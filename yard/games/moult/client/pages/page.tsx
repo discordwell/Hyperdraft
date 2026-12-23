@@ -9,10 +9,17 @@ import type { ActionKey, Legal, ViewProps } from "../../../../packages/shell/src
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import type { Model, Shape } from "../engine.tsx";
 import { standIn } from "../stage/outline.ts";
+import { Border } from "../book/Border.tsx";
+import { Field } from "../book/Field.tsx";
+import type { FieldOf } from "../book/Field.tsx";
+import { GROUNDS } from "../book/pictures.ts";
+import { Miniature, fieldOf } from "../book/Leaf.tsx";
 import { PICTURES } from "../stage/pictures.ts";
 import { BAR_H } from "../table.tsx";
 import { Bar } from "./bar.tsx";
-import { PLATES } from "./pictures.ts";
+import type { Stands } from "./figures.tsx";
+import { Figures } from "./figures.tsx";
+import { PAINTED, PLATES } from "./pictures.ts";
 
 export type Props = ViewProps<Shape>;
 type Box = Props["box"];
@@ -38,48 +45,67 @@ export function figureOf(foe: string): string {
   return (PICTURES[`${id}/rest`] ?? PICTURES[id])?.url ?? standIn(`${id}/rest`).canvas.toDataURL();
 }
 
-/** She stands there, on her own hard shadow. */
-export function Her() {
-  const her = PICTURES["hero/idle"]?.url;
-  if (her === undefined) return null;
+/** Words for a control that shows a picture alone: they are on the page to be read out, and not to be seen. */
+export const Said = (props: { readonly children: ReactNode }): ReactNode => <span className="m-said">{props.children}</span>;
+
+export const actNow = (m: Model): number => pageObs(m)?.run.act ?? 1;
+/** A page's picture in this act. */
+export const inAct = (page: string, m: Model): string => `page/${page}-${actNow(m)}`;
+/** A picture a page has, by its key. */
+export const pictureOf = (key: string): string | undefined => PLATES[key];
+
+type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+type Shows = { readonly picture?: string | undefined; readonly figures?: readonly Stands[]; readonly field: FieldOf; /** What they stand on, where a painter has made it. */ readonly ground?: string | null };
+/**
+ * A picture in its frame: a painted one, or whoever is there, on a field; what is not painted yet as its bare drawing on
+ * the vellum, and the frame then only ruled. `k`: how large the frame is painted.
+ */
+export function Picture(props: Shows & { readonly at: Rect; readonly k: number; /** The room left over their heads and beside them. */ readonly clear: number }) {
+  const { picture, figures = [], at, k, field, ground = null } = props;
+  const url = picture === undefined ? undefined : pictureOf(picture), drawings = figures.filter((f) => f.drawn), drawn = url !== undefined ? !PAINTED.has(picture!) : drawings.length > 0;
+  const there = drawn ? drawings : figures, floor = ground === null ? undefined : GROUNDS[ground];
+  if (url === undefined && there.length === 0) return null;
   return (
-    <div className="m-her" aria-hidden="true">
-      <img className="m-shade" src={her} alt="" draggable={false} />
-      <img src={her} alt="" draggable={false} />
+    <div className="b-miniature m-beside" data-drawn={drawn ? "" : undefined} aria-hidden="true" style={{ left: at.x, top: at.y, width: at.w, height: at.h, ["--in" as string]: `${24 * k - 1}px` }}>
+      {!drawn && <Field of={field} />}
+      {url !== undefined ? <img className="m-picture" data-of={picture} src={url} alt="" draggable={false} /> : drawn ? null : floor === undefined ? <div className="b-floor" data-field={field} /> : <img className="b-ground" src={floor} alt="" draggable={false} />}
+      {url === undefined && <div className="m-there"><Figures of={there} room={{ w: at.w - 60 * k - props.clear, h: at.h - 34 * k - props.clear }} /></div>}
+      <Border k={k} drawn={drawn} />
     </div>
   );
 }
 
-/** Words for a control that shows a picture alone: they are on the page to be read out, and not to be seen. */
-export const Said = (props: { readonly children: ReactNode }): ReactNode => <span className="m-said">{props.children}</span>;
+/** The picture of a page of the road, beside its words. `from`: where it begins, in `--u`; on a phone in px, and `null` for not at all. */
+export function Beside(props: Pick<Shows, "picture" | "figures"> & { readonly box: Box; readonly act: number; readonly from: number; readonly fromPhone: number | null }) {
+  const { box, act } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box), from = phone ? props.fromPhone : props.from, room = roomOf(box);
+  if (from === null) return null;
+  const x = from * u, y = (phone ? 6 : 22) * u;
+  return <Picture picture={props.picture} figures={props.figures ?? []} field={fieldIn(act)} at={{ x, y, w: box.size.w - x - (phone ? 8 : 26) * u, h: room.h - y - (phone ? 8 : 26) * u }} k={phone ? 0.5 : 0.8} clear={(phone ? 10 : 50) * u} />;
+}
+/** What an act's miniatures are painted on. */
+export const fieldIn = (act: number): FieldOf => (act === 1 ? "gold" : act === 2 ? "blue" : "dark");
 
-/** Where a page of an act happens that has no picture of its own yet: one of the fights' grounds, or the act's own; paper where that is not painted either. */
-const GROUNDS: Readonly<Record<number, Readonly<Record<string, string>> & { readonly own: string }>> = {
-  1: { own: "hanger-wood" },
-  2: { own: "hasp-stair", map: "hasp-street", shop: "hasp-street", chest: "hasp-kitchen" },
-  3: { own: "king-stairs", rest: "king-back", study: "king-back", chest: "king-back" },
-};
-const actOf = (m: Model): number => pageObs(m)?.run.act ?? 1;
-/** A page's picture in this act, else the ground it happens on. */
-export const inAct = (page: string, m: Model): readonly string[] => {
-  const of = GROUNDS[actOf(m)] ?? GROUNDS[1]!;
-  return [`page/${page}-${actOf(m)}`, `ground/${of[page] ?? of.own}`];
-};
-/** A picture a page can stand on, by its key: one painted for the pages, or the ground of a fight. */
-export const pictureOf = (key: string): string | undefined => PLATES[key] ?? PICTURES[key]?.url;
+/** The fight's own miniature, low over the page that follows it: she goes on. */
+function Frieze(props: { readonly ground: string; readonly box: Box }) {
+  const u = unitOf(props.box), h = FRIEZE * u, her = pictureOf("page/her");
+  return (
+    <div className="m-frieze" aria-hidden="true" style={{ height: h }}>
+      <Miniature ground={props.ground} field={fieldOf(props.ground)} x={20 * u} y={2} w={props.box.size.w - 40 * u} h={h - 2} k={0.8} along />
+      {her !== undefined && <img src={her} alt="" draggable={false} />}
+    </div>
+  );
+}
+/** How high it stands, in `--u`. */
+export const FRIEZE = 178;
 
-/** The picture a page stands on, over all of the window. */
-export const Ground = (props: { readonly of: string; readonly quiet?: boolean }): ReactNode => <img className="m-ground" data-of={props.of} data-quiet={props.quiet === true && props.of.startsWith("ground/") ? "" : undefined} src={pictureOf(props.of)} alt="" draggable={false} />;
-
-/** A page under the bar. `picture`: what it stands on, the first of them that is painted; until one is, the act's own ground. `quiet`: a fight's ground is made pale, for what is drawn over it to be read. */
-export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly picture?: string | readonly string[] | undefined; readonly quiet?: boolean; readonly className?: string; readonly children: ReactNode }) {
+/** A page under the bar. `ground`: the ground of the fight it follows, as a frieze along its head. */
+export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly className?: string; readonly children: ReactNode }) {
   const room = roomOf(props.box);
-  const own = props.picture === undefined ? undefined : [props.picture, inAct("own", props.model)].flat().find((k) => pictureOf(k) !== undefined);
   return (
     <div className="m-page" data-form={props.box.form} style={sized(props.box)}>
-      {own !== undefined && <Ground of={own} quiet={props.quiet === true} />}
       <Bar box={props.box} model={props.model} send={props.send} map={props.region === "run"} />
       <main data-region={props.region} className={props.className} style={{ position: "absolute", left: 0, right: 0, top: room.top, bottom: 0 }}>
+        {props.ground !== undefined && !onPhone(props.box) && <Frieze ground={props.ground} box={props.box} />}
         {props.children}
       </main>
     </div>

@@ -37,8 +37,8 @@ export function bookCss(b: Book): string {
     ...(Object.keys(behind) as Rarity[]).map((r) => `.card.card.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background: ${at(b.vellum)}; }`),
   ]).join("\n");
 
-  const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-end-deck, .m-out, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"], .m-page:has(> .m-ground[data-quiet])';
-  const SLIP = ".m-page:has(> .m-ground) .m-head, .m-page:has(> .m-ground) .m-paid, .m-tile, .m-tile:hover, .m-plate, .m-choice, .m-choice:hover, .m-done, .m-shop > .m-head, .m-end-how, .m-numbers, button.m-tile.m-tile:disabled";
+  const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-end-deck, .m-out, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
+  const SLIP = ".m-tile, .m-tile:hover, .m-choice, .m-choice:hover, .m-done, button.m-tile.m-tile:disabled";
   return `
 ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; }
 .b-leaf { position: absolute; background: ${at(b.vellum)}; overflow: hidden; }
@@ -47,17 +47,27 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 .b-ruled::before { left: 0; } .b-ruled::after { right: 0; }
 .b-pricks { position: absolute; width: 3px; background: radial-gradient(circle at 50% 50%, ${ink} 0 1.1px, transparent 1.5px) 0 0 / 3px 26px; opacity: .6; }
 .b-miniature { position: absolute; }
-.b-miniature > * { position: absolute; inset: ${BORDER - 2}px; }
+.b-miniature { --in: ${BORDER - 2}px; }
+.b-miniature > * { position: absolute; inset: var(--in); }
 .b-field[data-field="gold"] { background: ${at(b.sheets)}, ${at(b.gold)}; } .b-field[data-field="blue"] { background: ${at(b.blue)}; } .b-field[data-field="dark"] { background: ${at(b.dark)}; }
+.b-field { overflow: hidden; }
+.b-field > i { position: absolute; width: 224px; height: 120px; background: url("${b.worn.url}") 0 0 / ${b.worn.px}px 120px no-repeat; opacity: .8; }
+.b-field > [data-worn="1"] { left: 32%; top: -66px; } .b-field > [data-worn="2"] { left: -118px; top: 24%; background-position: -224px 0; } .b-field > [data-worn="3"] { right: -122px; top: 13%; background-position: -448px 0; }
+/* The lit patch goes one way and the tooling in it as far the other, so that the scrolls stand still under the light. */
+.b-gleam { position: absolute; left: 0; top: 0; width: 760px; height: 620px; overflow: hidden; opacity: 0; will-change: transform, opacity; mask-image: radial-gradient(closest-side, #000 0, rgb(0 0 0 / .62) 38%, transparent 100%); transition: transform 1.1s cubic-bezier(.2, .55, .3, 1), opacity .7s; background: radial-gradient(closest-side, rgb(255 240 190 / .5), transparent); }
+.b-gleam > div { position: absolute; left: -2400px; top: -1200px; width: 5200px; height: 3000px; background: url("${b.gleam.url}") 2400px 1200px / ${b.gleam.px}px; will-change: transform; transition: transform 1.1s cubic-bezier(.2, .55, .3, 1); }
+.b-gleam[data-lit="pointer"] { opacity: .8; }
+.b-gleam[data-lit="blow"], .b-gleam[data-lit="blow"] > div { transition-duration: .16s; } .b-gleam[data-lit="blow"] { opacity: 1; }
 /* What they stand on where no ground is painted yet. */
 .b-floor { top: auto !important; height: 74px; border-top: 2px solid ${ink}; }
 ${(["gold", "blue", "dark"] as const).map((f) => { const [under, sprig] = { gold: ["#7f8347", "#4f5a2a"], blue: [b.initial.junk, gold], dark: ["#54484a", low] }[f] as [string, string]; return `.b-floor[data-field="${f}"] { background: ${url(`<svg xmlns="http://www.w3.org/2000/svg" width="92" height="56" viewBox="0 0 92 56"><g fill="none" stroke="${sprig}" stroke-width="2.6" stroke-linecap="round"><path id="a" d="M23 24V8M23 24C21 18 17 15 13 15M23 24C25 18 29 15 33 15M19 25h8"/><path d="M69 52V36M69 52C67 46 63 43 59 43M69 52C71 46 75 43 79 43M65 53h8"/></g></svg>`)} 0 6px / 92px 56px, ${under}; }`; }).join("\n")}
-.b-ground { width: calc(100% - ${2 * BORDER - 4}px); height: calc(100% - ${2 * BORDER - 4}px); object-fit: cover; object-position: 50% 100%; }
+.b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 50% 100%; }
 .b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
 
 ${SLIP} { background: ${INK.flake} ${at(b.vellum)} !important; box-shadow: none !important; border-image: ${line}; outline: none; }
 button { border-radius: 0; box-shadow: none !important; }
+.m-counter > button:first-child { border-image: ${line} !important; }
 button[data-control="end-turn"], button[data-control="moult"], button[data-control="undo"], button[data-control="give"] { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; text-transform: lowercase; }
 button[data-control="undo"] { background: ${b.initial.junk}; }
 button[data-control="end-turn"]:hover:not(:disabled), button[data-control="moult"]:hover:not(:disabled), button[data-control="undo"]:hover:not(:disabled) { border-image: ${panelOver}; }
@@ -66,7 +76,7 @@ button[data-control="undo"] > span { display: block; }
 button[data-control="moult"]:disabled { background: none; color: ${ink}; border-image: ${line}; opacity: 1; }
 button[data-control="moult"] { text-transform: none; }
 
-.tip { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink} !important; border: none !important; border-radius: 0; box-shadow: none; border-image: ${line}; }
+.tip { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink} !important; border: none !important; border-radius: 0; box-shadow: none !important; border-image: ${line} !important; }
 .keycap { border-radius: 0; background: ${INK.hollow}; color: ${ink}; box-shadow: none; }
 
 /* The head of the leaf. */
@@ -75,6 +85,8 @@ button[data-control="moult"] { text-transform: none; }
 [data-region="run-bar"] button:hover, .m-opens[aria-pressed="true"] { box-shadow: inset 0 -3px 0 ${gold} !important; }
 [data-held] { border: none !important; border-radius: 0 !important; overflow: visible !important; }
 
+/* A page's name begins with a painted letter. */
+.m-page h1::first-letter { background: ${b.initial.skill}; color: ${lit}; padding: .02em .13em .06em; margin-right: .08em; box-shadow: inset 0 0 0 .035em ${ink}, inset 0 0 0 .075em ${gold}; }
 /* A card is a small leaf: its cost a painted initial, its miniature in a frame, and as much gold as it is rare. */
 .card.card.card { --head: none; --from: 0px; }
 .card.card.card::before, .card.card.card > div::before { display: none; }

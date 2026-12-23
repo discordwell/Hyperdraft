@@ -12,17 +12,17 @@ import { EndLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { howFar } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { Blow, Tally } from "../../mechanics/tally.ts";
-import { PICTURES } from "../stage/pictures.ts";
+import { fieldOf } from "../book/Leaf.tsx";
 import { groundOf } from "../stage/scene.ts";
 import { Cards } from "./deck.tsx";
 import { featsOf } from "./feats.ts";
 import type { Stands } from "./figures.tsx";
-import { Figures, beast, painted } from "./figures.tsx";
+import { beast, painted } from "./figures.tsx";
 import type { Last } from "./more.ts";
 import { moreOf } from "./more.ts";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
-import { onPhone, pageObs, sized, unitOf } from "./page.tsx";
+import { Picture, onPhone, pageObs, sized, unitOf } from "./page.tsx";
 import type { Shown } from "./scene.tsx";
 import { Scene } from "./scene.tsx";
 
@@ -45,15 +45,15 @@ export function Ending(props: Props) {
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   const deck = (o?.run.deck ?? []) as unknown as Parameters<typeof Cards>[0]["cards"];
   const relics = o?.run.relics ?? [];
+  const ground = groundOf({ enemies: (last?.foes ?? []).map((enemy) => ({ enemy })) } as never);
   return (
     <div className="m-page m-end" data-region="ending" data-form={props.box.form} style={sized(props.box)}>
-      <img className="m-ground" src={PICTURES[groundOf({ enemies: (last?.foes ?? []).map((enemy) => ({ enemy })) } as never)]?.url} alt="" draggable={false} />
+      <Picture figures={standing(won, last?.by?.foe ?? null, tally?.cast ?? null)} field={fieldOf(ground)} ground={ground} at={phone ? { x: 8, y: 6, w: 410, h: 180 } : { x: 26 * u, y: 22 * u, w: 1016 * u, h: 500 * u }} k={phone ? 0.4 : 0.8} clear={(phone ? 8 : 40) * (phone ? 1 : u)} />
       <section className="m-end-how">
         <h1>{won ? "Won" : "Dead"}</h1>
         <p className="m-where">{lineOf(won, last, o === null ? "" : howFar(o, { one: "stop", many: "stops" }))}</p>
         <EndLine />
       </section>
-      <Figures of={standing(won, last?.by?.foe ?? null, tally?.cast ?? null)} room={phone ? { w: 400, h: 150 } : { w: 1010 * u, h: 500 * u }} />
       {tally !== null && <Numbers tally={tally} feats={featsOf(props.model)} />}
       <nav className="m-foot">
         <AgainButton label="New run" difficulty={difficulty} send={props.send} className="m-way m-main" />

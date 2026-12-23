@@ -21,7 +21,7 @@ import { Out } from "./out.tsx";
 import { moreOf } from "./more.ts";
 import type { Props } from "./page.tsx";
 import { Figures, person } from "./figures.tsx";
-import { Heading, Page, Way, inAct, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
+import { Beside, Heading, Page, Way, inAct, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
 import { PLATES } from "./pictures.ts";
 
 /**
@@ -63,8 +63,8 @@ export function Shop(props: Props) {
   return (
     <>
       <div inert={open} style={{ display: "contents" }}>
-        <Page {...props} region="fence" picture={inAct("shop", props.model)} className="m-shop">
-          {PLATES[`page/shop-${o.run.act}`] === undefined && <Figures of={person("pask")} room={phone ? { w: 0, h: 0 } : { w: 540 * u, h: 850 * u }} />}
+        <Page {...props} region="fence" className="m-shop">
+          <Beside box={box} act={o.run.act} picture={inAct("shop", props.model)} figures={person("pask")} from={1166} fromPhone={null} />
           <Heading>{DEALER.name}</Heading>
           <div className="m-wares">
           <Deal

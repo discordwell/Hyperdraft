@@ -6,7 +6,6 @@ import { INK } from "../skin.tsx";
 const P = '[data-form="phone"]';
 
 export const PHONE_CSS = `
-${P} .m-ground[data-of="page/rest-1"] { object-position: 50% 31%; }
 ${P} .m-head h1 { font-size: 24px; }
 ${P} .m-strip { gap: 8px; }
 ${P} .m-waits { gap: 4px; }
@@ -66,7 +65,6 @@ ${P} .m-term[data-of="thing"] { grid-template-columns: 34px 1fr; }
 ${P} .m-term[data-of="thing"] > :first-child { width: 34px !important; height: 34px !important; }
 ${P} .m-event > .m-foot { align-self: end; }
 ${P} .m-event .m-foot .m-way { min-height: 44px; }
-${P} .m-event .m-standing { right: 0; bottom: 4px; }
 ${P} .m-done { grid-column: 1 / 3; width: 560px; padding: 8px 16px 12px; gap: 9px 14px; }
 ${P} .m-done > b { font-size: 18px; padding-bottom: 6px; }
 ${P} .m-did { gap: 4px; font-size: 15px; }
@@ -80,10 +78,9 @@ ${P} .m-did[data-of="thing"] { max-width: 300px; }
 ${P} .m-did-faces { gap: 8px 16px; }
 ${P} .m-did-better { gap: 7px; }
 
-${P} .m-end-how { left: 14px; top: 10px; max-width: 400px; padding: 6px 14px 9px; }
+${P} .m-end-how { left: 14px; top: 190px; width: 404px; column-gap: 14px; }
 ${P} .m-end-how h1 { font-size: 30px; }
 ${P} .m-where { margin-top: 0; }
-${P} .m-end .m-standing { left: 14px; bottom: 124px; }
 ${P} .m-numbers { left: 14px; bottom: 62px; width: 404px; grid-template-columns: repeat(4, auto) 1fr; }
 ${P} .m-numbers > div { padding: 3px 8px 5px; }
 ${P} .m-numbers b { font-size: 24px; }
