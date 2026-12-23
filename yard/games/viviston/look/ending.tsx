@@ -101,7 +101,7 @@ function Held({ float, pile, stand, props }: { readonly float: Float; readonly p
   const seen = edgeOf(im, hand.pinch.y + 95).map((dot) => onPage(pose, dot)), [xs, ys] = [seen.map((q) => q.x), seen.map((q) => q.y)], left = Math.min(...xs), top = Math.min(...ys), name = `${faceOf(card).name}${n > 1 ? ` ×${n}` : ''}`;
   // It stands close over what is under it, and not over the tip of a blade beside it.
   const phone = isPhone(props.box), mid = xs.reduce((a, b) => a + b, 0) / xs.length, half = name.length * (phone ? 3.2 : 4.5) + 4, over = Math.min(...seen.filter((q) => Math.abs(q.x - mid) < half).map((q) => q.y));
-  return <span className="lk-held" style={{ left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }}><Tile card={card} send={props.send}><i /></Tile><b style={{ left: mid - left, top: over - top - (phone ? 2 : 5) }}>{name}</b></span>;
+  return <span className="lk-loose" style={{ left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }}><Tile card={card} send={props.send}><i /></Tile><b style={{ left: mid - left, top: over - top - (phone ? 2 : 5) }}>{name}</b></span>;
 }
 /** The outline of the hand and its thing, down to this row of the picture. */
 const edges = new Map<string, readonly { readonly x: number; readonly y: number }[]>();
