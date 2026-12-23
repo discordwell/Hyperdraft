@@ -1,7 +1,7 @@
 import { calmer, image, living } from '../alive.ts'
 import { coats } from '../profile.ts'
-import type { Act } from '../palette.ts'
-import { inked } from '../scenes/kit.ts'
+import { sequence, type Act } from '../palette.ts'
+import { blob, coat, inked, shape, stroke, type At } from '../scenes/kit.ts'
 import { asSheIs } from '../unknowns/kit.ts'
 import { frame } from './frame.ts'
 import { restArt, restPieces, type Part } from './rest.ts'
@@ -68,4 +68,17 @@ export function stonesArt(act: number, n: number, every: number, row = 0): strin
   const one = (x: number, size: number, y: number, seed: number) => `<g transform="translate(${x} ${y}) scale(1 .6)">${stones([[0,0],[1,0]],1,size,[lies[depth][seed%3]!],seed)}</g>`
   const all = () => Array.from({ length: n+1 },(_,i) => one(out+i*every,Math.min(78,every*.48),34,3+i+17*row)).join('') + Array.from({ length: n },(_,i) => one(out+(i+.5)*every,Math.min(122,every*.76),30,20+i+31*row)).join('')
   return image(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${STONES_HIGH}" width="${w}" height="${STONES_HIGH}">${coats(inked(depth,all))}</svg>`)
+}
+
+/** The broad stones a card's words are written on, back and belly of their top, and their side. Light, for they are read. */
+const slabs = { blue: ['#eef2d2','#cfdda6','#7f9a5f'], sparks: ['#efe9fa','#cdc1e6','#7f70ad'], bottom: ['#f4eef1','#d6cbd6','#8d8199'] } as const
+/** A broad flat stone, `w` by `h`, that one lies on with its card's words beside it (client/slab.tsx), as a picture's address. No two of one page have the same edge (`seed`). */
+export function slabArt(act: number, w: number, h: number, seed: number): string {
+  const depth = acts[act-1] ?? 'blue', [back,belly,side] = slabs[depth], r = sequence(seed), pad = 4, deep = 7
+  const [a,b] = [w/2-pad,(h-deep)/2-pad]
+  // An oval that has almost become a rectangle, so that the words have its corners.
+  const edge = (y: number) => blob(all.map(([u,v]): At => [Math.round(w/2+u),Math.round(pad+b+v+y)]))
+  const all = Array.from({ length: 22 },(_,i): At => { const t = i*Math.PI/11+.07, [c,s] = [Math.cos(t),Math.sin(t)], q = 1.02-.045*r(); return [a*q*Math.sign(c)*Math.abs(c)**.3,b*q*Math.sign(s)*Math.abs(s)**.34] })
+  const art = () => shape(edge(deep),side,4) + shape(edge(0),coat(back,belly),4) + stroke(`M${Math.round(w*.1)} ${pad+9}Q${Math.round(w*.3)} ${pad+5} ${Math.round(w*.5)} ${pad+8}`,'#fff',4,.7)
+  return image(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none" stroke-linejoin="round">${coats(inked(depth,art))}</svg>`)
 }

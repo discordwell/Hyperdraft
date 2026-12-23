@@ -65,6 +65,9 @@ function cost(face: CardFace, at?: SlotAt) {
 }
 
 const digitsOf = (b: { readonly power: number; readonly toughness: number }): number => String(b.power).length + String(b.toughness).length;
+/** What a card costs and a follower's numbers, as its face has them, for a card that is written on something else (slab.tsx). */
+export const costOf = (face: CardFace) => cost(face);
+export const numbersOf = (face: CardFace) => { const body = headOfFace(face)?.body; return body ? bodyTag(body, { borderRadius: 5, padding: "3px 5px", fontSize: 16 }) : null; };
 /** A follower's power and toughness on its card, as dark as its cost and at the card's other end: a phone's cards and a desk's have them alike. */
 function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"], undefined | null>, style: CSSProperties) {
   const { power, toughness, powerIs = "printed", toughnessIs = "printed" } = body;
