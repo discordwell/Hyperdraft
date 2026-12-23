@@ -21,6 +21,7 @@ test(`the chart keeps every rule of the table on ${SEEDS} seeds`, () => {
       assert.ok(next.some((l) => c.rows[r + 1][l].kind !== 'hard'), `${at}: a hard fight is the only way on`)
       if (lane) assert.ok(!(on(c, r, lane).includes(lane - 1) && on(c, r, lane - 1).includes(lane)), `${at}: two ways cross`)
     }))
+    const mends = (r, l, n) => on(c, r, l).some((m) => T.BACK.at.includes(c.rows[r + 1][m].kind) || (n > 1 && r + 2 < R.rows && mends(r + 1, m, n - 1))); c.rows.slice(0, -1).forEach((row, r) => row.forEach((_, l) => assert.ok(mends(r, l, T.BACK.within), `${at}: from stop ${r + 1} nothing mends her soon`)))
     for (const way of ways(c)) {
       let run = 0; const alone = way.slice(0, -1).map((lane, r) => on(c, r, lane).length === 1); assert.ok(alone.filter(Boolean).length <= T.ALONE.most && !alone.some((one, r) => one && alone[r + 1]), `${at}: orders with one answer ${alone}`)
       way.forEach((lane, r) => {
@@ -41,5 +42,5 @@ test('every signal has a choice that costs nothing, stands in an act, and nothin
     assert.ok(all.some(([, costs]) => !Object.keys(costs).length), `${id}: nothing is free`)
     for (const c of all) { const { costs, gives } = T.told(c, ['a', 'b', 'c']); assert.ok(c[0] && !/undefined|NaN/.test(costs + gives), `${id}: ${costs}, ${gives}`) }
   }
-  for (const act of T.ACTS.keys()) assert.ok(Object.values(T.SIGNALS).filter((s) => s.acts.includes(act)).length >= 3, `act ${act + 1}`)
+  assert.ok(T.ACTS[0].hardFrom > 2, 'no run begins with a hard fight at its first two stops'); for (const act of T.ACTS.keys()) assert.ok(Object.values(T.SIGNALS).filter((s) => s.acts.includes(act)).length >= 3, `act ${act + 1}`)
 })
