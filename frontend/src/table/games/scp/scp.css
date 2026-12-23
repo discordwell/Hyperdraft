@@ -9,7 +9,7 @@
 .t-table:has(.scp-scene:not([data-gone])) .t-strip { color: #ece6d4; }
 .t-table:has(.scp-scene:not([data-gone])) :is(.t-strip-turn, .t-strip-decks) { color: #b9b3a2; }
 .t-choice-one .scp-card { width: calc(var(--t-card-w) * 1.12); }
-.t-inspect-face .scp-card, .t-announce-face .scp-card { width: 100%; }
+.t-inspect-face .scp-card, .t-announce-face .scp-card, .t-goes-on .scp-card { width: 100%; }
 .scp i { font-style: normal; }
 .scp-light { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .scp-house { transition: opacity .35s .06s; } /* the numbers come with the light, or without it after a second and a half */
@@ -258,8 +258,9 @@
 .scp-hall { position: absolute; inset: 0; z-index: 11; opacity: 0; visibility: hidden; transition: opacity .28s, visibility 0s .28s; background: linear-gradient(#6d6f69, #63665f 52%, #3f5f57 52.4%, #35534c 88%, #7b7d76 88.4%, #565852); }
 .scp-hall[data-on] { opacity: 1; visibility: visible; transition: opacity .28s .1s, visibility 0s; }
 .scp-light:not([data-lit]) { opacity: 0; }
-.scp-scene { position: absolute; inset: 0; z-index: 12; overflow: clip; animation: scp-in .28s .12s both; transition: opacity .28s; }
-.scp-scene[data-gone] { opacity: 0; pointer-events: none; }
+.scp-scene { position: absolute; inset: 0; z-index: 12; overflow: clip; animation: scp-in .28s .12s backwards; transition: opacity .28s; }
+.scp-scene[data-gone] { opacity: 0; pointer-events: none; } /* no `both` above: a filled animation would keep the fade out from being seen */
+.scp-scene[data-gone] .scp-people { translate: -8% 0; transition: translate .28s cubic-bezier(.5, 0, .9, .6); }
 .scp-stage { position: absolute; left: 50%; bottom: 0; width: calc(1728 * var(--u)); height: calc(894 * var(--u)); translate: -50% 0; }
 .scp-doorway { isolation: isolate; overflow: clip; background: #0a0507; animation: scp-step .34s cubic-bezier(.2, .7, .3, 1); }
 .scp-doorway::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 calc(18 * var(--u)) calc(30 * var(--u)) calc(-8 * var(--u)) rgb(0 0 0 / .8), inset 0 0 calc(22 * var(--u)) rgb(0 0 0 / .5); }

@@ -157,7 +157,7 @@ function Office({ who }: { who: 'you' | 'foe' }) {
     <div className="scp-office" data-done={open ? undefined : ''}>
       <Painting art="scp/core/red-team-the-veil.png" width={270} focus="50% 50%" />
       {who === 'foe' && (
-        <span className="scp-office-cards">
+        <span className="scp-office-cards" data-their-hand="">
           {side.hand.map((id) => <Thing key={id} id={id} className="scp-office-card"><Painting art={board.cards[id]?.art} width={80} /></Thing>)}
           {Array.from({ length: Math.max(0, side.hand_size - side.hand.length) }, (_, i) => <span key={i} className="scp-office-card"><Back side="guards" /></span>)}
         </span>

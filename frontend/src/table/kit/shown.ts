@@ -6,7 +6,6 @@ import type { Play } from '../here';
 import { still } from './motion';
 import { thing } from './acting';
 
-const TURNS = 0.42; // of the way it shows its back
 const DEEP = 'perspective(900px)';
 const SWAYS_MS = 3600;
 
@@ -42,26 +41,30 @@ export function comesUp({ box, face, back }: { box: HTMLElement; face: HTMLEleme
   const runs = (el: Element, frames: Keyframe[], more: KeyframeAnimationOptions) => { const a = el.animate(frames, more); all.push(a); return a; };
   // About the middle of its face, which its words below it move away from the middle of the box.
   const b = box.getBoundingClientRect(), about = `${r.left + r.width / 2 - b.left}px ${r.top + r.height / 2 - b.top}px`;
-  runs(box, [
+  const comes = runs(box, [
     { transformOrigin: about, transform: `translate(${dx}px, ${dy}px) scale(${grown}) rotate(${leans}deg)`, opacity: from.hidden ? 0 : 1, easing: 'cubic-bezier(.3, .1, .3, 1)' },
     { transformOrigin: about, opacity: 1, offset: 0.12 },
     { transformOrigin: about, transform: `translate(${dx * 0.05}px, ${dy * 0.05 - 10}px) scale(1.05) rotate(${leans * 0.1}deg)`, opacity: 1, offset: 0.78, easing: 'ease-in-out' },
     { transformOrigin: about, transform: 'none', opacity: 1 },
   ], { duration: ms });
-  if (from.hidden && back) {
-    // Both turn as one, the back on top until they stand on edge: a face that began on edge would be painted too late.
-    const turns = [{ transform: `${DEEP} rotateY(0deg)`, easing: 'cubic-bezier(.4, 0, .9, .6)' }, { transform: `${DEEP} rotateY(90deg)`, offset: TURNS, easing: 'step-end' },
-      { transform: `${DEEP} rotateY(-90deg)`, offset: TURNS + 0.001, easing: 'cubic-bezier(.2, .7, .3, 1)' }, { transform: `${DEEP} rotateY(0deg)` }];
-    back.hidden = false;
-    runs(face, turns, { duration: ms });
-    runs(back, turns, { duration: ms });
-    runs(back, [{ opacity: 1, easing: 'step-end' }, { opacity: 0, offset: TURNS }, { opacity: 0 }], { duration: ms, fill: 'forwards' }).onfinish = () => { back.hidden = true; };
-  }
   if (words) runs(words, [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: ms });
+  if (from.hidden && back) {
+    // One card with two sides, so that the two can never be seen apart: its back lies behind it, and it comes turned round.
+    back.hidden = false;
+    face.style.transformStyle = 'preserve-3d';
+    runs(face, [{ transform: `${DEEP} rotateY(180deg)` }, { transform: `${DEEP} rotateY(180deg)`, offset: 0.12, easing: 'cubic-bezier(.45, 0, .3, 1)' }, { transform: `${DEEP} rotateY(0deg)`, offset: 0.85 }, { transform: `${DEEP} rotateY(0deg)` }], { duration: ms });
+  }
+  const flat = () => {
+    if (back) back.hidden = true;
+    face.style.transformStyle = '';
+  };
   const way = dx < 0 ? 1 : -1, leaning = (y: number, x: number) => ({ transform: `${DEEP} rotateY(${y * way}deg) rotateX(${x}deg)`, easing: 'ease-in-out' });
-  runs(face, [leaning(0, 0), leaning(7, -2.5), leaning(-6, 2), leaning(0, 0)], { duration: SWAYS_MS, delay: ms, iterations: Infinity });
+  comes.onfinish = () => {
+    flat();
+    runs(face, [leaning(0, 0), leaning(7, -2.5), leaning(-6, 2), leaning(0, 0)], { duration: SWAYS_MS, iterations: Infinity });
+  };
   return () => {
     for (const a of all) a.cancel();
-    if (back) back.hidden = true;
+    flat();
   };
 }

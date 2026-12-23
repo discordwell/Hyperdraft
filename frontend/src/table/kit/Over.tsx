@@ -263,8 +263,10 @@ export function Announce() {
     <>
       {held && (
         <div ref={box} className="t-announce-card" key={`${coming.n} ${held.id}`} data-card={held.id}>
-          <div ref={card} className="t-announce-face">{face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}</div>
-          {face && <div ref={back} className="t-announce-back" hidden aria-hidden><CardBack /></div>}
+          <div ref={card} className="t-announce-face">
+            {face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}
+            {face && <div ref={back} className="t-announce-back" hidden aria-hidden><Face id={held.id} card={undefined} size="large" /></div>}
+          </div>
           {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} draw={game.signs} /></p>}
         </div>
       )}
