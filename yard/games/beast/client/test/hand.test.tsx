@@ -29,7 +29,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { ZONE } from "../shape.tsx";
-import { PICK_LIFT, Peek, handTipAnchor, keepPlaces, liftOf, peekOf, placesKey } from "../fight.tsx";
+import { PICK_LIFT, Peek, besideLoud, handTipAnchor, keepPlaces, liftOf, nextPlace, peekOf, placesKey, turnOver } from "../fight.tsx";
 import { placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { SLOT, framedOf, layoutFrom, revealed } from "../table.tsx";
 
@@ -59,7 +59,7 @@ function markupOf(s: GameState, w: number, h: number): string {
 
 /**
  * The most cards a hand of this game is drawn with, read here: he draws five a turn, a card that draws mostly replaces
- * itself, and those that add read a count of a few (synthesis 2.2: Head Count, Check the Locks, Previously On), so a hand
+ * itself, and those that add read a count of a few (synthesis 2.2: Head Count, Check the Locks), so a hand
  * stays well under it; the frames draw nine. The template reads the content's `economy.handCap`, which this game sets at
  * 40 as "a cap no hand reaches" (content/index.ts), and no row holds forty: 16 is the most the row holds with every
  * spine's glyph in sight at 1024 by 768.
@@ -89,22 +89,21 @@ describe("a hand of the most cards the game holds", () => {
     }
   });
 
-  it("keeps a spine's name where the fan leaves a name's room in sight, and leaves it to the peek past seven", () => {
-    const named = (n: number): { readonly spines: number; readonly named: number } => {
-      const m = markupOf(withHand(n, DECK), 1024, 768);
-      // A spine's face draws its glyph down its edge; its name, where the fan names it, stands under it.
+  // Regression (seen on the pages, 2026-12-22): past seven cards every card but the last lost its name, whatever room it
+  // had, so at 1728 by 934 a hand of nine was eight blank faces.
+  it("names every card where the row leaves a name's room in sight, however many it holds", () => {
+    const named = (n: number, w: number, h: number): { readonly spines: number; readonly named: number } => {
+      const m = markupOf(withHand(n, DECK), w, h);
+      // A spine's face draws its glyph down its edge; its name, where its strip has the room, stands under it.
       const spines = (m.match(/data-card-spine=""/g) ?? []).length;
       const names = (m.match(/data-spine-name=""/g) ?? []).length;
       return { spines, named: names };
     };
-    // Seven or fewer (`HAND_WHOLE_MOST`): each spine whose room holds its name keeps it.
-    const seven = named(7);
+    for (const [w, h] of [[1728, 934], [1440, 900], [2560, 1440]] as const) for (const n of [8, 9, 10]) expect(named(n, w, h).spines, `${n} cards at ${w}x${h}`).toBe(0);
+    // The narrowest page fans seven, and names each spine whose room holds its name.
+    const seven = named(7, 1024, 768);
     expect(seven.spines).toBeGreaterThan(0);
     expect(seven.named).toBeGreaterThan(0);
-    // Past seven the names would pass the fight's word budget (L108): the peek shows them.
-    const nine = named(9);
-    expect(nine.spines).toBeGreaterThan(0);
-    expect(nine.named).toBe(0);
     // Each card is named once: a whole card by its face, a spine by its own marks, never by the shell's face as well.
     const m = markupOf(withHand(7, DECK), 1024, 768);
     const faces = (m.match(/data-card-name="true"/g) ?? []).length - (m.match(/visibility:hidden"><span data-card-name="true"/g) ?? []).length;
@@ -197,7 +196,7 @@ describe("the peek over the hand", () => {
     // keep their places.
     const tops = (m: string): number[] => {
       const zone = m.slice(m.indexOf(`data-zone="${ZONE.hand}"`));
-      return [...zone.matchAll(/<div style="position:absolute;left:[\d.-]+(?:px)?;top:([\d.-]+)(?:px)?;width:[\d.]+px;height:[\d.]+px;z-index:(\d+)"/g)].slice(0, 9).map((x) => Number(x[1]));
+      return [...zone.matchAll(/<div style="position:absolute;left:[\d.-]+(?:px)?;top:([\d.-]+)(?:px)?;width:[\d.]+px;height:[\d.]+px;z-index:(\d+)[;"]/g)].slice(0, 9).map((x) => Number(x[1]));
     };
     const [was, now] = [tops(before), tops(markup)];
     expect(now.length).toBe(9);
@@ -231,6 +230,18 @@ describe("the peek over the hand", () => {
 // hand's places were kept by the room and turn alone, so `pick-hundred` (three cards in the moths' room on turn 1) kept
 // the seven slots an earlier frame of that room and turn had laid: drawn as a fan at 1024 and 1280, A Hundred Days
 // picked under its own peek. A new session (a run, a save, a frame) lays its hand afresh; an undo keeps the places.
+// Regression (2026-12-22): at 1280 the Loud chip lay over the edge of Thumbnail Face's sign and of Speaker Stack's.
+describe("a card's sign under its Loud chip", () => {
+  it("stands clear of the chip and inside its picture, and in its middle where there is room for both", () => {
+    for (const [picture, sign, chip] of [[110, 35, 61], [110, 48, 59], [155, 48, 104], [90, 40, 44]] as const) {
+      const right = (picture + sign) / 2 - besideLoud(picture, sign, chip);
+      expect(right, `${picture} wide`).toBeLessThan(chip);
+      expect(right - sign, `${picture} wide`).toBeGreaterThan(0);
+    }
+    expect(besideLoud(155, 40, 106)).toBe(0);
+  });
+});
+
 describe("the hand's places", () => {
   it("are laid afresh in a new session on the same room and turn, and kept through the session", () => {
     const seven = keepPlaces(null, placesKey(1, "beast_moths", 1), [1, 2, 3, 4, 5, 6, 7]);
@@ -240,5 +251,33 @@ describe("the hand's places", () => {
     const same = keepPlaces(seven, placesKey(1, "beast_moths", 1), [5, 1, 6]);
     expect(same.at.get(1)).toBe(0);
     expect(same.at.get(6)).toBe(5);
+  });
+
+  it("of a hand of one card are two by turns: the next card turns over beside the one played, never under a second click", () => {
+    const first = turnOver(null, "t1", [1]);
+    expect([first.at.get(1), nextPlace(first)]).toEqual([0, 1]);
+    // The card played is on its way, and the page draws the hand without it first.
+    const away = turnOver(first, "t1", []);
+    expect(nextPlace(away)).toBe(1);
+    const second = turnOver(away, "t1", [2]);
+    expect([second.at.get(2), nextPlace(second)]).toEqual([1, 0]);
+    expect(turnOver(turnOver(second, "t1", [2]), "t1", [3]).at.get(3)).toBe(0);
+    expect(turnOver(second, "t2", [4]).at.get(4)).toBe(0);
+  });
+
+  // Regression (a first-time player, shot-0250, 2026-12-22): Packed House's draw went to the row's end, behind a hole two
+  // cards wide.
+  it("let a card drawn in the turn fill a place left earlier, and never the one the card just played left", () => {
+    const key = placesKey(1, "beast_rats", 1);
+    let at = keepPlaces(null, key, [1, 2, 3, 4, 5]);
+    at = keepPlaces(at, key, [1, 2, 4, 5], 3);
+    at = keepPlaces(at, key, [1, 2, 5], 4);
+    at = keepPlaces(at, key, [1, 2, 5, 9], 4);
+    expect([1, 2, 9, 5].map((uid) => at.at.get(uid))).toEqual([0, 1, 2, 4]);
+    // With that one place alone empty, the next goes to the end, not under the pointer.
+    at = keepPlaces(at, key, [1, 2, 5, 9, 10], 4);
+    expect(at.at.get(10)).toBe(5);
+    // The one played before it, taken back into the hand, finds its place taken and stands at the first that is free.
+    expect(keepPlaces(at, key, [1, 2, 5, 9, 10, 3], null).at.get(3)).toBe(3);
   });
 });

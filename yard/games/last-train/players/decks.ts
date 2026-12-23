@@ -9,7 +9,7 @@
 import type { Game, GameState, LegalAction, Observation } from "../../../packages/core/src/index.ts";
 import { legalAction, step } from "../../../packages/core/src/index.ts";
 import type { Bot, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
-import type { CardKey, FittingKey } from "../content/keys.ts";
+import type { BerthOn, CardKey } from "../content/keys.ts";
 import { STARTER } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { parsePayload, payloadOf } from "../mechanics/train/payload.ts";
@@ -76,11 +76,11 @@ export const pairOf = (name: DeckName): string => `cards-${DECKS[name].length}`;
 // ---- payback's examples (LN280's first number) ------------------------------------------------------------------------
 
 /**
- * The example cards and what each stands beside (modes.mjs CONTEXT, fitted to three Berths): the cars it needs to show
+ * The example cards and what each stands beside (modes.mjs CONTEXT, fitted to a card on each of the Berth's three carriages): the cars it needs to show
  * its worth, on flatcars 1 to 3 from the start, and the flatcar it is laid on. The owner's eight, the starter's two, and
  * the jade cars fork dining-car reads beside Dining Car.
  */
-export const PAYBACK: Readonly<Partial<Record<CardKey, { readonly berths: Readonly<Partial<Record<FittingKey, CardKey>>>; readonly slot: number }>>> = {
+export const PAYBACK: Readonly<Partial<Record<CardKey, { readonly berths: Readonly<Partial<Record<BerthOn, CardKey>>>; readonly slot: number }>>> = {
   headbutt: { berths: {}, slot: 1 },
   brace: { berths: {}, slot: 1 },
   coal_shovel: { berths: { berth_2: "steam_hammer" }, slot: 1 },
@@ -127,7 +127,7 @@ export class TrainOnly implements Bot {
     if (obs.screen.pending !== null) return decision(obs.legal[0]!);
     const state = model.sample(0);
     const lays = this.lays(obs, state);
-    const end = legalAction(this.game, state, `endTurn:${payloadOf({ lays, highball: false })}`);
+    const end = legalAction(this.game, state, `endTurn:${payloadOf({ lays, lever: "end" })}`);
     const { hand, energy } = obs.screen;
     const reserve = lays.reduce((n, l) => n + Math.max(1, hand.find((h) => (h.uid as number) === l.card)?.cost ?? 1), 0);
     const guard = [...hand]
@@ -148,14 +148,14 @@ export class TrainOnly implements Bot {
     const attacks = obs.screen.hand.filter((h) => KINDS[h.card as CardKey]?.attack === true);
     const lays = attacks.slice(0, free.length).map((h, i) => ({ card: h.uid as number, flatcar: free[i]! }));
     // As many as the end takes: the last dropped until the energy pays for the rest.
-    while (lays.length > 0 && legalAction(this.game, state, `endTurn:${payloadOf({ lays, highball: false })}`) === null) lays.pop();
+    while (lays.length > 0 && legalAction(this.game, state, `endTurn:${payloadOf({ lays, lever: "end" })}`) === null) lays.pop();
     return lays;
   }
 }
 
 /**
  * The highball player (fork hopper; the T3 referee's finding 7): the reference player, made to highball each turn it
- * can pay for: its end of the turn with the highball added where the energy left pays for it, and a play that would
+ * can pay for: its plain end of the turn with the highball added where the energy left pays for it, and a play that would
  * leave too little for the highball given up for the highball now. T5 r1 fixer: made to highball only with what the
  * reference player left, it highballed on no turn of a traced Ash fight, as the reference player spends every energy.
  */
@@ -177,7 +177,7 @@ export class Highballer implements Bot {
     const d = this.inner.decide(obs, model);
     if (obs.screen.view !== "encounter" || obs.screen.pending !== null) return d;
     const state = model.sample(0);
-    const highball = (s: GameState, lays: readonly { readonly card: number; readonly flatcar: number }[]): LegalAction | null => legalAction(this.game, s, `endTurn:${payloadOf({ lays, highball: true })}`);
+    const highball = (s: GameState, lays: readonly { readonly card: number; readonly flatcar: number }[]): LegalAction | null => legalAction(this.game, s, `endTurn:${payloadOf({ lays, lever: "highball" })}`);
     if (!d.key.startsWith("endTurn:")) {
       const cars = state.screen.screen === "encounter" ? Object.keys((state.screen.enc.mech?.[TRAIN] as unknown as TrainState | undefined)?.cars ?? {}).length : 0;
       const now = cars === 0 ? null : highball(state, []);
@@ -187,7 +187,7 @@ export class Highballer implements Bot {
       return after.ok && after.state.screen.screen === "encounter" && highball(after.state, []) === null ? { ...d, key: now.key } : d;
     }
     const w = parsePayload(d.key.slice("endTurn:".length));
-    if (w === null || w.highball) return d;
+    if (w === null || w.lever !== "end") return d;
     const hb = highball(state, w.lays);
     return hb === null ? d : { ...d, key: hb.key };
   }

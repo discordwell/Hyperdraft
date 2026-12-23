@@ -8,9 +8,46 @@ import { bubblePlace, speakerHead, tailWedge } from "../../src/encounter/LineBub
 import { encounterModel } from "../../src/encounter/model.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
-import { triangleMeetsRect } from "../../src/shared/layout/screens.ts";
+import { frameOf, triangleMeetsRect } from "../../src/shared/layout/screens.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, frameAt } from "./helpers.ts";
+
+const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+// A bubble never lies over the case band, in any fight at any size. Regression (2026-12-22): at the Women at the Gate and
+// in Sorkin's vault the line stood on the marks of the steps, for want of a clear place higher up. Nor over the odd
+// rule's line (2026-12-22): on a phone "Shh. They've only just gone off." hid half of what the Quiet House asks.
+describe("a line of speech, the case band and the odd rule's line", () => {
+  it.each([
+    [1728, 934],
+    [1024, 768],
+    [844, 390],
+  ] as const)("never meet at %i by %i, whoever says it, in any case", async (fw, fh) => {
+    await assets();
+    const met: string[] = [];
+    for (const id of Object.keys(noir.content.cases)) {
+      const t = testStore();
+      t.store.load(firstTurnSession(noir, id));
+      t.clock.advance(400);
+      const f = frameOf({ w: fw, h: fh });
+      if (!f.ok) throw new Error("no frame");
+      const m = encounterModel(t.store.getSnapshot(), f.frame, noir.content);
+      const line = m?.enc.stage.line;
+      if (m == null || line == null) continue;
+      const u = m.layout.u;
+      // The band as wide as the picture, its tabs hanging a line under it: the most any case can draw.
+      const wall: Rect = { x: m.layout.band.x, y: m.layout.band.y, w: m.layout.band.w, h: m.layout.band.h + 10 * u };
+      const [w, h] = [300 * u, 62 * u];
+      // The odd rule's line as Says.tsx stands it, two lines of it.
+      const l = m.layout;
+      const foot = l.playerPlate.y - 6 * u;
+      const says = (m.enc.mech?.["case"] as { readonly says?: unknown } | undefined)?.says == null ? [] : [{ x: l.hand.x, y: foot - 72 * u, w: l.backdrop.x + l.backdrop.w - l.hand.x, h: 72 * u }];
+      const p = bubblePlace(m, line, w, h, m.enc.scene.intent !== null, [], [wall, ...says]);
+      if ([wall, ...says].some((r) => overlaps({ x: p.x, y: p.y, w, h }, r))) met.push(id);
+    }
+    expect(met).toEqual([]);
+  });
+});
 
 describe("a line's tail", () => {
   it("runs through no chip row standing between the bubble and the speaker's face", async () => {
@@ -34,7 +71,6 @@ describe("a line's tail", () => {
     expect(inside).toEqual([]);
     // And the bubble covers neither the chip nor his face.
     const r = { x: p.x, y: p.y, w, h };
-    const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
     expect(overlaps(r, tell)).toBe(false);
   });
 
@@ -54,9 +90,13 @@ describe("a line's tail", () => {
     // The rail's label and a card under it, where the page stands them: under the band at the picture's left edge.
     const rail: Rect = { x: 16 * u, y: free.y - 4 * u, w: 200 * u, h: 90 * u };
     const p = bubblePlace(m, voice, w, h, false, [rail]);
-    const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
     expect(overlaps({ x: p.x, y: p.y, w, h }, rail)).toBe(false);
     expect([p.y, p.tail]).toEqual([free.y, null]);
+    // Nell's words, once she has walked out of the Incline (2026-12-23): on a phone they lay on Ashworth's intent, pushed
+    // there by a place kept for the room's chip, which hung elsewhere. A row of intents with no gap wide enough hides least.
+    const intents: Rect[] = [0.5, 0.75].map((x) => ({ x: x * m.layout.backdrop.w, y: free.y, w: 60 * u, h: 40 * u }));
+    const clear = bubblePlace(m, voice, w, h, true, intents);
+    expect(intents.some((i) => overlaps({ x: clear.x, y: clear.y, w, h }, i))).toBe(false);
   });
 
   // The maintainer, 2026-12-05: Big Sal's office, Talk terms staged before any play, the tail of Sal's line ran through

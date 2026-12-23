@@ -181,5 +181,371 @@
   "at": "2026-12-15T02:24:19.762Z",
   "game": "only-skating",
   "sig": "6e8616416d7823b4b4336aa0798ebdc87ee29fca919002e39ff31f30a1558e74"
+ },
+ {
+  "question": "words",
+  "reader": "claude-opus",
+  "version": "677d17a228",
+  "kind": "model",
+  "run": "9461ef64cec9ed81",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Grim darkness. Far future. Skating city.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning partly: Someone called Augie, likely talking to Scuff or to the player, repeats the opening title's idea that this grim future city is a place for skating.; a person would say: Leave it out, or have Augie say it plainly, like \"So this is the far future, and it's a city for skating.\""
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 63 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; its meaning is lost; a person would say: One bark at a time, from one speaker, e.g. \"This nave has been acquired, miss. Would you step off the marble, please?\""
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 6736.560749857143,
+   "input": 3079.8571428571427,
+   "output": 427.2857142857143
+  },
+  "at": "2026-12-20T23:17:49.211Z",
+  "game": "only-skating",
+  "sig": "239fef555c30b8363ae229df4e511eb0cf40c2528f83dd011c5628b3e9ab2b41"
+ },
+ {
+  "question": "words",
+  "reader": "codex",
+  "version": "2b54d02759",
+  "kind": "model",
+  "run": "9461ef64cec9ed81",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Grim darkness. Far future. Skating city.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning partly: Augie is saying that people skate in this grim city in the far future, and I can’t tell who Augie is talking to.; a person would say: People still skate around here."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 63 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; \"the Colonel\", \"this tower\" is not yet known; a person would say: Start at the top of the tower and ring every bell as you skate down the ramp."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 18069.62804742857,
+   "input": 12390.285714285714,
+   "output": 1023.7142857142857
+  },
+  "at": "2026-12-20T23:18:21.406Z",
+  "game": "only-skating",
+  "sig": "9f65e947a7b9cc20f087b8d27cc45c02e6e35edae48ba1795d25678c7c663319"
+ },
+ {
+  "question": "words",
+  "reader": "claude-sonnet",
+  "version": "9b9e38a4d3",
+  "kind": "model",
+  "run": "9461ef64cec9ed81",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Grim darkness. Far future. Skating city.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning clear: Augie sums up the setting in three clipped labels: a dark, far-future city that is all about skating. It repeats the earlier lines to the player.; a person would say: Grim darkness, far future, and a city full of skaters? Fine by me."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 63 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; \"Augie\", \"the Colonel\", \"ramp of old bells\", \"her off the poster\" is not yet known; a person would say: Stop her! Get her bag, lads. Miss, this church is ours now, so please step off the marble. Stop, in the Colonel's name! Give us those wheels."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 4989.185184428573,
+   "input": 3084.1428571428573,
+   "output": 313.14285714285717
+  },
+  "at": "2026-12-20T23:18:28.055Z",
+  "game": "only-skating",
+  "sig": "fb679fb6ae058fc497fed270155c5058221ce0cf3252d191b17b134ab9063019"
+ },
+ {
+  "question": "words",
+  "reader": "claude-opus",
+  "version": "677d17a228",
+  "kind": "model",
+  "run": "b6244057c8ea499f",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Grim darkness. Far future. Skating city.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning partly: Someone called Augie is repeating the opening tagline in three short pieces, maybe to Scuff or to the player, to say this grim future city is a place for skating. I can't tell who Augie is or who they're talking to.; a person would say: Leave it out, or have Augie say something like \"Yeah, the far future's grim, sure, but this city's still got great places to skate.\""
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 65 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; \"augie\", \"the city\" is not yet known; a person would say: Choose one of these and let it stand alone. For example: \"This nave has been acquired, miss. Would you step off the marble, please?\""
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 17768.325756142858,
+   "input": 3079,
+   "output": 443.85714285714283
+  },
+  "at": "2026-12-21T19:11:07.360Z",
+  "game": "only-skating",
+  "sig": "a87851830f4ce57e62e6e72d652219d051b23d6ca38b64c2670a2ec77ad01758"
+ },
+ {
+  "question": "words",
+  "reader": "codex",
+  "version": "2b54d02759",
+  "kind": "model",
+  "run": "b6244057c8ea499f",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Grim darkness. Far future. Skating city.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning partly: Augie is describing a grim city in the far future where Scuff skates, but I can’t tell who Augie is talking to.; a person would say: People still skate in this grim city of the far future."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 65 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; a person would say: The nave’s been taken, miss, so please step off the marble."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 25115.159851142853,
+   "input": 12388.42857142857,
+   "output": 1098.142857142857
+  },
+  "at": "2026-12-21T19:11:52.721Z",
+  "game": "only-skating",
+  "sig": "ee7943710af773e4d9e5dd39f1df6647a0e9996dbf35916ddeec1cdd89016713"
+ },
+ {
+  "question": "words",
+  "reader": "claude-sonnet",
+  "version": "9b9e38a4d3",
+  "kind": "model",
+  "run": "b6244057c8ea499f",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Grim darkness. Far future. Skating city.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning clear: Augie sums up the setting in three clipped phrases: a grim, dark, far-future city that is for skating. It repeats the earlier intro lines.; a person would say: Grim darkness, far future, and a city full of skaters. Not bad."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 65 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; a person would say: This church is requisitioned, miss. Please step off the marble. Men, watch what happens to anyone who runs. Ride the old bells down the tower stairs and don't stop. My men haven't been paid."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 10969.096059428575,
+   "input": 3083.1428571428573,
+   "output": 308
+  },
+  "at": "2026-12-21T19:12:04.260Z",
+  "game": "only-skating",
+  "sig": "ae1e42a21a3b012b9d6ef47f0981cbd932e2af1d48ba7b9f6ba1158523b871b7"
  }
 ]

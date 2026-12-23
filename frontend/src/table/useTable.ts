@@ -55,6 +55,8 @@ export interface Table<B extends Board = Board> {
   over: Page<B>['over'];
   /** Resolves once the server has answered, however long the line is down: to the reason the move was not made, or null when it was. */
   act: (move: Move | string) => Promise<string | null>;
+  /** `act`, one after another, for as long as each can still be made: what they answer may be over before the last of them. */
+  line: (moves: readonly string[]) => Promise<string | null>;
   /** What a move would do. Kept until the match moves on; `reason: "late"` is no answer. */
   look: (move: Move | string) => Promise<Preview<B>>;
   undo: { can: boolean; why: string | null; take: () => Promise<string | null> };
@@ -242,6 +244,19 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     }
   }, [take, failed]);
 
+  const line = useCallback(async (ids: readonly string[]) => {
+    let open: readonly Move[] | null = null;
+    for (const move of ids) {
+      if (open && !(open as readonly Move[]).some((m) => m.id === move && m.why_not === null)) break;
+      const why = await send((n) => table.move<B>(id, move, n).then((answer) => {
+        open = answer.turn === 'you' ? answer.moves : [];
+        return answer;
+      }));
+      if (why || left.current) return why;
+    }
+    return null;
+  }, [id, send]);
+
   const idOf = (move: Move | string) => (typeof move === 'string' ? move : move.id);
   const at = back ?? Math.min(shown, last);
   const step = steps[at] ?? null;
@@ -276,6 +291,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves: yours ? page!.moves : [],
     refused, over: caughtUp ? page?.over ?? null : null,
     act: (move) => send((n) => table.move<B>(id, idOf(move), n)),
+    line,
     look: (move) => {
       const key = idOf(move);
       const known = looks.current.get(key);
@@ -306,5 +322,5 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     skip: () => show(held.current.length - 1),
     revisit: setBack,
     gone, offline,
-  }), [page, steps, step, board, coming, beats, beatMs, shows, told, begun, back, paused, shown, show, caughtUp, yours, busy, watch, refused, gone, offline, id, send]);
+  }), [page, steps, step, board, coming, beats, beatMs, shows, told, begun, back, paused, shown, show, caughtUp, yours, busy, watch, refused, gone, offline, id, send, line]);
 }

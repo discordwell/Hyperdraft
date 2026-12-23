@@ -44,6 +44,7 @@ def _forget(c):
         one = rng(c.g).choice(hand)
         put_card(c.g, one, "grave")
         note(c.g, "discard", 1 - c.ctl, one)
+        c.g.peeks[c.ctl] += 1   # picked by chance out of a hidden hand
 
 
 rule("Hypnotic Specter", Trigger("hits player", lambda g, me, e: e["id"] == me.id, _forget))

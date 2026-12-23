@@ -1,7 +1,7 @@
 {
   "id": "four-dollars",
-  "title": "Her Mark",
-  "hook": "Harrow, 1931. You’re a hard-drinking private eye with a missing girl to find. Play your cards to crack skulls or pitch them to crack the case.",
+  "title": "Harrow, 1931",
+  "hook": "You’re a hard-drinking private eye with a missing girl to find. Play your cards to crack skulls or pitch them to crack the case.",
   "cover": "yard/games/four-dollars/cover.webp",
   "pack": { "module": "yard/packages/content-noir/src/index.ts", "export": "noir" },
   "story": "noirStory",

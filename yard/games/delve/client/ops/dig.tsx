@@ -3,19 +3,25 @@
 // card does to the seam, as a digger's "{seam}N" does (table.tsx `faceLine`), and "→" the next block, as the course's
 // own lines draw it.
 
-import { digAt } from "../../mechanics/course/tiers.ts";
+import { digAt, sizeAt } from "../../mechanics/course/tiers.ts";
 import type { Lines } from "./line.tsx";
-import { g } from "./line.tsx";
+import { REACH, g } from "./line.tsx";
 
-export const DIG_LINES: Lines<"faceAt" | "digAll" | "seamAdd" | "oreExtra" | "oreTwice"> = {
+export const DIG_LINES: Lines<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "seamAdd" | "digMore" | "oreExtra" | "oreAgain"> = {
   // Follow the Vein: the next card digs as if on the face.
-  faceAt: () => `${g("seam")}→`,
+  faceAt: (op) => `${g("seam")}${REACH[op.at]}`,
+  // Brace: Guard more if the next card digs.
+  guardIfDigs: (op, tier, t) => `${g("seam")}${REACH[op.at]}${g("guard")}+${sizeAt(t, op.size, tier)}`,
   // Hammer and Gad: the seam's every ore.
   digAll: () => `${g("seam")}all`,
-  // Dowsing: the seam gains d x D ore.
+  // The seam gains d x D ore.
   seamAdd: (op, tier, t) => `+${op.d * digAt(t, tier)}${g("seam")}`,
+  // Claim Cairn: it digs d x D ore wherever it stands.
+  digSeam: (op, tier, t) => `${g("seam")}${op.d * digAt(t, tier)}`,
+  // Prospector's Lamp: every dig takes d x D more.
+  digMore: (op, tier, t) => `${g("seam")}+${op.d * digAt(t, tier)}`,
   // Ore Cart: each seam ore dug puts n more in the pack.
   oreExtra: (op) => `${g("seam")}${g("ore")}+${op.n}`,
-  // Mother Lode: each seam ore dug counts twice.
-  oreTwice: () => `${g("seam")}${g("ore")}×2`,
+  // Mother Lode: each seam ore dug counts n times more.
+  oreAgain: (op) => `${g("seam")}${g("ore")}×${1 + op.n}`,
 };

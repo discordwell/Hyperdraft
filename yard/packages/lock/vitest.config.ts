@@ -5,9 +5,11 @@
 
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import { tmpTest } from "../tmp/src/vitest.ts";
 
 export default defineConfig({
   test: {
+    ...tmpTest,
     root: fileURLToPath(new URL(".", import.meta.url)),
     include: ["test/*.test.ts"],
     exclude: process.env["YARD_LOCK_SOAK"] === "1" ? ["**/node_modules/**"] : ["**/*.soak.test.ts", "**/node_modules/**"],

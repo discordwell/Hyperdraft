@@ -14,8 +14,10 @@ import { writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ShellHooks, StageProbe } from "../../src/page.ts";
+import { pressable } from "./finger.ts";
 
-type Win = { __yard: ShellHooks };
+/** `__acted`: what is recorded has been done, so stillness from here is the end of it (`frames`). */
+type Win = { __yard: ShellHooks; __acted?: boolean };
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -50,13 +52,25 @@ async function open(page: Page, url: string): Promise<void> {
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
 }
 
-/** Reads every animation frame in the page from now until it has been still for `quiet` ms (or `max` ms), while `during` runs. */
-async function frames(page: Page, during: () => Promise<unknown>, o: { readonly quiet: number; readonly max: number }): Promise<Frame[]> {
+/**
+ * Reads every animation frame in the page from now, while `during` runs, until it has then been still for `quiet` ms (or
+ * `max` ms). Stillness counts from the end of `during`. Regression (2026-12-22): on a slow machine a click takes longer
+ * than the quiet to land, so the record was over before anything had moved.
+ *
+ * `held`: the page's clock is held (`frozen=1`), and each frame read is that many ms of it after the last, so what is
+ * read is the same however slowly the machine draws. Regression (2026-12-22): a machine with no graphics card drew the 3D
+ * stage in 200 to 900 ms a frame, and saw each card's flight once, half way.
+ */
+async function frames(page: Page, during: () => Promise<unknown>, o: { readonly quiet: number; readonly max: number; readonly held?: number }): Promise<Frame[]> {
+  await pressable(page);
+  await page.evaluate(() => void ((window as unknown as Win).__acted = false));
   const taken = page.evaluate(
-    ({ quiet, max }) =>
+    ({ quiet, max, held }) =>
       new Promise<Frame[]>((done) => {
         const out: Frame[] = [];
         const t0 = performance.now();
+        let told = 0;
+        const sinceStart = (): number => (held === undefined ? performance.now() - t0 : told);
         let stillSince: number | null = null;
         const seen = (el: Element): boolean => {
           const s = getComputedStyle(el);
@@ -82,7 +96,7 @@ async function frames(page: Page, during: () => Promise<unknown>, o: { readonly 
           const under = stage?.querySelector("[data-stage=under]") ?? null;
           const probe = y.stage();
           out.push({
-            t: performance.now() - t0,
+            t: sinceStart(),
             kind: document.body.getAttribute("data-page-kind"),
             stage: stage !== null,
             backdrop: stage !== null && (under !== null || stage.querySelector("[data-stage=fallback]") !== null || (probe !== null && probe.renders > 0)),
@@ -93,17 +107,22 @@ async function frames(page: Page, during: () => Promise<unknown>, o: { readonly 
             flying,
             pops,
           });
-          const now = performance.now() - t0;
-          const quietNow = y.idle() && (probe === null || !probe.moving) && flying.length === 0 && pops.length === 0;
+          const now = sinceStart();
+          const quietNow = (window as unknown as Win).__acted === true && y.idle() && (probe === null || !probe.moving) && flying.length === 0 && pops.length === 0;
           stillSince = quietNow ? (stillSince ?? now) : null;
           if ((stillSince !== null && now - stillSince > quiet) || now > max) done(out);
-          else requestAnimationFrame(tick);
+          else if (held === undefined) requestAnimationFrame(tick);
+          else {
+            told += held;
+            void y.clock.advance(held).then(tick);
+          }
         };
         requestAnimationFrame(tick);
       }),
     o,
   );
   await during();
+  await page.evaluate(() => void ((window as unknown as Win).__acted = true));
   return taken;
 }
 
@@ -111,6 +130,7 @@ async function frames(page: Page, during: () => Promise<unknown>, o: { readonly 
 async function click(page: Page, key: string): Promise<void> {
   const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), key);
   if (g === null || g.kind !== "click") throw new Error(`${key} is not a click`);
+  await pressable(page);
   await page.locator(g.at).first().click();
 }
 
@@ -182,9 +202,9 @@ for (const size of SIZES)
     });
 
 test("the first turn's cards flow: drawn from the pile to the hand, discarded to the pile, and a blow's number pops", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   for (const level of ["light", "off"] as const) {
-    await open(page, `index.html?hooks=1&motion=${level}`);
+    await open(page, `index.html?hooks=1&motion=${level}&frozen=1`);
     // A fight's frame, and its action that ends the turn: the one whose control moves the game on.
     const end = await frameOf(page, "fight", () =>
       page.evaluate(() => {
@@ -195,7 +215,7 @@ test("the first turn's cards flow: drawn from the pile to the hand, discarded to
             .map((l) => l.key)
             .find((k) => {
               const g = y.gesture(k);
-              return g !== null && g.kind === "click" && document.querySelector(g.at)?.closest("[data-move-on]") !== null;
+              return g !== null && g.kind === "click" && (document.querySelector(g.at)?.closest("[data-move-on]") ?? null) !== null;
             }) ?? null
         );
       }),
@@ -212,7 +232,7 @@ test("the first turn's cards flow: drawn from the pile to the hand, discarded to
       };
       return { draw: r('[data-zone="draw"]'), discard: r('[data-zone="discard"]'), hand: r('[data-zone="hand"]') };
     });
-    const seen = await frames(page, () => click(page, end), { quiet: 400, max: 15_000 });
+    const seen = await frames(page, () => click(page, end), { quiet: 400, max: 15_000, held: 25 });
     writeFileSync(test.info().outputPath(`flow-${level}.json`), JSON.stringify({ zones, seen }, null, 1));
     const flights = new Map<string, Frame["flying"][number][]>();
     for (const f of seen) for (const c of f.flying) flights.set(c.uid, [...(flights.get(c.uid) ?? []), c]);

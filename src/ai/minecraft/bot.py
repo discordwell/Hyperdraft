@@ -23,7 +23,7 @@ from functools import lru_cache
 from typing import Any, Callable, Optional
 
 from src.ai.core.port import Action, Decision
-from src.ai.minecraft.port import SEATS, SHOWS, act_id
+from src.ai.minecraft.port import SEATS, act_id, turns_up
 from src.ai.minecraft.win import far, seen, winning, wins_by
 from src.engine import minecraft_core as C
 from src.engine.minecraft_core import BLOCK, FOLK, MONSTER, World
@@ -60,6 +60,8 @@ SPECIAL = {
     "Zombie Child": -0.94,
 }
 
+HELD = {"Lost Soul": 0.7}  # what a card is worth in hand for the turn it is needed, beside its price
+
 
 @lru_cache(None)
 def _worth(spec: C.Card) -> float:
@@ -92,7 +94,7 @@ def trips(lack: tuple, depth: tuple) -> int:
 def _soon(spec: C.Card, have: tuple, depth: tuple) -> float:
     """What a card in hand is worth: its price, and less with every trip until it can be paid."""
     price = sum(MAT[i] * n for i, n in enumerate(spec.cost))
-    return W[SOON[trips(tuple(max(0, n - h) for n, h in zip(spec.cost, have)), depth)]] * price
+    return W[SOON[trips(tuple(max(0, n - h) for n, h in zip(spec.cost, have)), depth)]] * price + HELD.get(spec.name, 0.0)
 
 
 def retune() -> None:
@@ -611,11 +613,11 @@ class Bot:
 
 def known_part(world: World, line: list[tuple]) -> list[tuple[tuple, tuple]]:
     """The planned acts up to and with the first that turns something up, each with the key it is meant for."""
-    w, out = world.copy(), []
+    w, seat, out = world.copy(), C.to_move(world), []
     for act in line:
         out.append((key(w), act))
         w.log = []
         C.apply(w, act)
-        if act[0] == "end" or any(e["is"] in SHOWS for e in w.log):
+        if act[0] == "end" or any(turns_up(w, seat, e) for e in w.log):
             break
     return out

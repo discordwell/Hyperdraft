@@ -1,0 +1,72 @@
+// What the board Wheels lent her does in the fight, beside the line, where the Last Park's crowd holds its own sign
+// (crowd.tsx): Hold It, that this line has to be ridden on first, and what a ride makes of it; No., his sign with the kind
+// that counts for nothing here, and the one he will say it to next; Encore, what the next landing counts; All the Skin, what
+// a trick costs; The Same Ten, what one is worth more by for being done; One-Trick Pony, whether the turn's one is still to come. And a landing
+// Hold It does not take yet, at a foe's feet. Every word and number is the line's view of the board.
+
+import type { CSSProperties, ReactNode } from "react";
+import type { Rect } from "../../../packages/shell/src/game.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { NO_SKIN, ONE_A_TURN, RIDE_FIRST } from "../mechanics/line/boards.ts";
+import type { BoardView, LineView } from "../mechanics/types.ts";
+import { KIND_NAME, LINE_LOOK } from "./line.tsx";
+import { kindGlyph } from "./shape.tsx";
+
+type Says = { readonly key: string; readonly lit: boolean; readonly title: string; readonly line: string; readonly shows: ReactNode };
+
+function signOf(b: BoardView, empty: boolean, p: boolean): Says | null {
+  const size = p ? 18 : 28;
+  if (b.on === "hold-it") {
+    const waits = b.held && !empty;
+    return { key: `hold:${waits}`, lit: waits, title: waits ? RIDE_FIRST : "Hold It", line: `Your line lands once you have ridden on it. Every ride makes it ${b.times} times what it was.`, shows: <><Glyph name="ride" size={size} />{waits ? RIDE_FIRST : `×${b.times} a ride`}</> };
+  }
+  if (b.on === "encore") return { key: `encore:${b.times}`, lit: b.times > 1, title: `Encore: ×${b.times}`, line: `Your next landing counts ×${b.times}, and each one after it double the one before.`, shows: <>Encore <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>×{b.times}</b></> };
+  if (b.on === "all-the-skin") return { key: `skin:${b.out}`, lit: b.out, title: b.out ? NO_SKIN : `A trick costs ${b.takes} health`, line: b.out ? "No trick can take the last of it. Any other card still plays." : "Whatever it does. One that happens again costs no more.", shows: b.out ? <>No skin left</> : <><b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>{`\u2212${b.takes}`}</b> a trick</> };
+  if (b.on === "the-same-ten") return { key: "ten", lit: false, title: `${b.better} better each time`, line: "A trick you do is worth more the next time, for the rest of the run. Its card says how much.", shows: <>A trick done <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>+{b.better}</b></> };
+  if (b.on === "one-trick-pony") return { key: `pony:${b.done}`, lit: !b.done, title: b.done ? ONE_A_TURN : `Your trick happens ${b.times} times`, line: b.done ? "You have done this turn's. Any other card still plays." : "Whichever you play first this turn, for its price once. Then no other.", shows: b.done ? <>No more tricks</> : <>One trick <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>×{b.times}</b></> };
+  if (b.refused === null && b.next === null) return null;
+  const no = b.refused === null ? null : KIND_NAME[b.refused].many;
+  const next = b.next === null ? null : KIND_NAME[b.next].many;
+  return {
+    key: `no:${b.refused}:${b.next}`,
+    lit: false,
+    title: no === null ? "No." : `No. ${no.charAt(0).toUpperCase()}${no.slice(1)}`,
+    line: `${no === null ? "" : `Your ${no} count for nothing in this fight. `}${next === null ? "" : `You have done ${next} most here: they count for nothing in the next.`}`.trim(),
+    shows: (
+      <>
+        {b.refused !== null && <Glyph name={`no-${b.refused}`} size={p ? 24 : 40} />}
+        {b.next !== null && <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-sm)", opacity: 0.8 }}>next <Glyph name={kindGlyph(b.next)} size={p ? 15 : 20} /></span>}
+      </>
+    ),
+  };
+}
+
+/** The board's sign; nothing on her own board, nor on one with nothing to say yet. */
+export function BoardSign(props: { readonly line: LineView; readonly style: CSSProperties; readonly phone?: boolean }) {
+  const { board, cards } = props.line;
+  const p = props.phone === true;
+  const says = board === null ? null : signOf(board, cards.length === 0, p);
+  const tip = useTip(says === null ? { title: "", line: "" } : { title: says.title, line: says.line });
+  if (says === null) return null;
+  return (
+    <div {...tip} role="img" aria-label={`${says.title}. ${says.line}`} data-board-sign={board!.on} style={{ position: "absolute", zIndex: "var(--z-live)", ...props.style }}>
+      <style>{"@keyframes board-sign { 40% { transform: scale(1.13) rotate(-2deg); } }"}</style>
+      <div key={says.key} className="display" style={{ ...LINE_LOOK, display: "flex", alignItems: "center", gap: p ? 5 : 8, padding: p ? "2px 7px" : "5px 12px", borderRadius: 6, whiteSpace: "nowrap", lineHeight: 1, fontSize: p ? "var(--fs-sm)" : "var(--fs-lg)", borderColor: says.lit ? "var(--hot)" : undefined, animation: "board-sign 320ms ease-out" }}>
+        {says.shows}
+      </div>
+    </div>
+  );
+}
+
+/** Where a landing would stand, on a line that has still to be ridden on. */
+export function NotYet(props: { readonly rect: Rect; readonly phone?: boolean }) {
+  const p = props.phone === true;
+  const tip = useTip({ title: RIDE_FIRST, line: "This board takes no landing before that." }, { focusable: false });
+  return (
+    <div {...tip} data-not-yet="" style={{ ...at(props.rect), ...LINE_LOOK, boxSizing: "border-box", display: "grid", placeItems: "center", textAlign: "center", padding: p ? 2 : 6, borderRadius: 10, borderStyle: "dashed", opacity: 0.85, fontSize: p ? 11 : "var(--fs-sm)", lineHeight: 1.05, zIndex: "var(--z-live)" }}>
+      {RIDE_FIRST}
+    </div>
+  );
+}
