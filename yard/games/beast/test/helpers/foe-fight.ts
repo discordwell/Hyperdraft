@@ -42,6 +42,8 @@ export type FoeFightOpts = {
   readonly trophies?: readonly TrophyKey[];
   readonly hp?: number;
   readonly game?: Game;
+  /** The room it is in, by its piece's key, for a rule one room has and another has not; Act 2's lab when not given. */
+  readonly room?: string;
   /** Changes the fight before the things take up their rules. */
   readonly before?: (es: EncSim, c: CageState) => void;
 };
@@ -71,13 +73,17 @@ export function ownMoves(e: EnemyState): void {
   e.intent = { action: [...opener, ...then.order][0]!, hesitate: false };
 }
 
+/** A room of the Yard where the Hall Moth slips a door, and one where SCP-1048 does (content/act3 `hardDoor`). */
+export const MOTH_SLIPS = "a3_pole";
+export const BEARS_LET_OUT = "a3_extra_dog";
+
 /** The fight on his first turn, his hand dealt, with nothing played yet. */
 export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], opts: FoeFightOpts = {}): FoeFight {
   const game = opts.game ?? pack;
   const pile = opts.pile ?? Array.from({ length: 10 }, (): Entry => "duck");
   const deck = [...hand, ...pile].map((e) => (typeof e === "string" ? ([e, 0] as const) : e)).map(([k, tier]: readonly [KindKey, number]) => ({ card: kindId(k), upgraded: tier > 0, tier }));
   const relics = (opts.trophies ?? []).map((k) => relicId(trophyId(k)));
-  const s0 = encounterState(game, { caseId: pieceCaseId({ key: "a2_lab" }), difficulty: opts.hard === true ? "hard" : "regular", soured: false, deck, relics, flags: [], hp: opts.hp ?? 70 }, 1);
+  const s0 = encounterState(game, { caseId: pieceCaseId({ key: opts.room ?? "a2_lab" }), difficulty: opts.hard === true ? "hard" : "regular", soured: false, deck, relics, flags: [], hp: opts.hp ?? 70 }, 1);
   const cards = (Object.keys(s0.run.deck).map(Number) as CardUid[]).sort((a, b) => a - b);
   const s = edit(
     s0,

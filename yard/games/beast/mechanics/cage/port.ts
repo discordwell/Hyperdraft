@@ -69,12 +69,15 @@ function sizedNow(es: EncSim, e: EnemyState, as: FoeAttack): { readonly amount: 
  * draws it), and `more` harder for what it will have counted by then: 0 for a move that does not hit, and for a move it
  * loses. Prize Nobody Asked For+ turns it into Fright.
  */
-function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined, more = 0): number {
+function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined, more = 0, ahead = 0): number {
   let sum = 0;
   for (const op of action?.effect ?? []) {
     if (op.op !== "attack" || typeof op.amount !== "number") continue;
-    const { amount, times } = sizedNow(es, e, { amount: op.amount, times: typeof op.times === "number" ? op.times : 1, flags: op.flags ?? [] });
-    sum += computeHit(amount + more, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)) * times;
+    const as = { amount: op.amount, times: typeof op.times === "number" ? op.times : 1, flags: op.flags ?? [] };
+    const { amount, times } = sizedNow(es, e, as);
+    // What Hard adds is in the size already where it is on this turn, and on turn one is not yet.
+    const then = hardBlowOn(es, e.enemy, as, ahead) - hardBlowOn(es, e.enemy, as);
+    sum += computeHit(amount + more + then, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)) * times;
   }
   return sum;
 }
@@ -91,7 +94,7 @@ export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): nu
   const d = thingDataOf(es.game, e.enemy);
   const keys = d?.ring === undefined ? 0 : ringAhead(d.ring, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate, turns);
   const counts = (d?.counts ?? 0) * turns + keys;
-  return comesTo(es, e, turns, counts) || n + stacksOf(e, CORNERED) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts;
+  return comesTo(es, e, turns, counts) || n + stacksOf(e, CORNERED) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + hardBlowOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
 }
 
 /** What the move a thing loses this turn would have hit him for as the fight stands; 0 for a move that does not hit. */
@@ -107,7 +110,7 @@ function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number
   const cursor = structuredClone(e.cursor);
   let id: ActionId | null = null;
   for (let t = 1; t <= turns; t++) id = nextAction(es, { actor: "enemy", uid: e.uid }, pattern, cursor, es.enc.turn + t);
-  return blowOf(es, e, pattern.actions.find((a) => a.id === id), more);
+  return blowOf(es, e, pattern.actions.find((a) => a.id === id), more, turns);
 }
 
 /** How much harder a thing of this push pushes on Hard in this fight: nothing at the front gate, in a room one hand long, or for one that pushes nothing. */
@@ -118,17 +121,39 @@ export function hardPushIn(game: Game, c: Pick<CaseDef, "id" | "act">, push: num
   return gate === undefined && oneHand === undefined ? more : 0;
 }
 
+/**
+ * How much harder each hit of a thing's move of `times` hits lands on Hard on turn `turn` of a fight: the room's more
+ * (`CaseData.blow`), shared out over them. Nothing on turn one, and at the front gate for the Doorman alone, so that
+ * SCP-3125's part and its script stay as they are.
+ */
+export function hardBlowIn(game: Game, c: Pick<CaseDef, "id" | "enemies">, enemy: string, times: number, turn: number): number {
+  const { gate, blow = 0 } = caseDataOf(game, c.id);
+  if (blow === 0 || turn < 2) return 0;
+  if (gate !== undefined && enemy !== gate.risen && !c.enemies.some((x) => x.enemy === enemy)) return 0;
+  return Math.ceil(blow / times);
+}
+
+/** The same of a thing in this fight, `ahead` turns from now; an attack that hits for nothing stays nothing. */
+export function hardBlowOn(es: EncSim, enemy: string, as: FoeAttack, ahead = 0): number {
+  if (es.run.difficulty !== "hard" || as.amount <= 0 || as.times <= 0) return 0;
+  return hardBlowIn(es.game, caseDef(es.game.content, es.enc.caseId), enemy, as.times, es.enc.turn + ahead);
+}
+
 /** A thing's own push in this fight: its data's, and what Hard adds. */
 function pushOn(es: EncSim, push: number): number {
   const own = Math.round((push * cageTuning(es.game).pushBps) / 10000);
   return es.run.difficulty === "hard" ? own + hardPushIn(es.game, caseDef(es.game.content, es.enc.caseId), push) : own;
 }
 
-/** What a thing's first move hits for, before anything adds to it. */
-function firstBlow(game: Game, { enemy, opensWith }: Pick<EnemySlot, "enemy" | "opensWith">): number {
-  const { pattern } = enemyDef(game.content, enemy);
+/** What a thing's first move hits for as the next turn starts, before anything but Hard adds to it. */
+function firstBlow(es: EncSim, { enemy, opensWith }: Pick<EnemySlot, "enemy" | "opensWith">): number {
+  const { pattern } = enemyDef(es.game.content, enemy);
   const first = opensWith?.[0] ?? pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
-  const hits = (pattern.actions.find((a) => a.id === first)?.effect ?? []).flatMap((op) => (op.op === "attack" && typeof op.amount === "number" ? [op.amount * (typeof op.times === "number" ? op.times : 1)] : []));
+  const hits = (pattern.actions.find((a) => a.id === first)?.effect ?? []).flatMap((op) => {
+    if (op.op !== "attack" || typeof op.amount !== "number") return [];
+    const as = { amount: op.amount, times: typeof op.times === "number" ? op.times : 1, flags: op.flags ?? [] };
+    return [(as.amount + hardBlowOn(es, enemy, as, 1)) * as.times];
+  });
   return hits.reduce((n, x) => n + x, 0);
 }
 
@@ -136,7 +161,7 @@ function firstBlow(game: Game, { enemy, opensWith }: Pick<EnemySlot, "enemy" | "
 export function comingBlows(es: EncSim): readonly { readonly enemy: string; readonly hit: number }[] {
   const next = toldWave(es.enc);
   if (next === null) return [];
-  return waveSlots(es, next).map((slot) => ({ enemy: slot.enemy, hit: firstBlow(es.game, slot) }));
+  return waveSlots(es, next).map((slot) => ({ enemy: slot.enemy, hit: firstBlow(es, slot) }));
 }
 
 /** A thing on the board as the rules read it (types.ts `ThingView`): its nerve and what is left of it, its data, its shown hit. */

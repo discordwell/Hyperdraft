@@ -1102,7 +1102,7 @@ export const terms: GameTerms = {
       forms: ["Regular and Hard", "Regular", "Hard(?! (?:fights?|rooms?|Hat|to)\\b)"],
       short: "The two settings of a run. You choose one as the run starts.",
       page: [
-        `On Hard, bosses and other big things have ${hardNerve} more nerve.`,
+        `On Hard, bosses and other big things have at least ${hardNerve} more nerve.`,
         `On Hard, your deck starts with ${hardCard}, a card that can't be played.`,
         `On Hard, you heal ${bossHeals("hard")} your missing health after an act's boss, not all of it.`,
         ...hardMore.map((l) => `On Hard, ${l[0]!.toLowerCase()}${l.slice(1)}`),
