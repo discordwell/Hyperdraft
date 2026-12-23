@@ -11,7 +11,7 @@ import { cardId, caseId, leadId, stepKey, wayId } from "@yard/core";
 import { DRIFTER, MOTORMAN, SUPER, TUESDAY } from "../act1/people.ts";
 import { LAUNDRY_DRIVER, MARKED_MAN } from "../act2/people.ts";
 import { SNEAKY_PETE } from "../act1/cards.ts";
-import { LAST_WAVE_TURN, action, allEnemies, apply, chosen, cycle, damage, defeat, face, fleeCast, inOrder, later, player, says, step, summon, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, allEnemies, apply, chosen, cycle, damage, defeat, face, fleeCast, inOrder, later, player, says, self, step, summon, symbols, together, wave } from "../dsl.ts";
 import { SEWER_RAT } from "../act1/enemies.ts";
 import { LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
 import { CART_PASSENGER, CHORISTER, GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, PALE_CRAWLER, USHER } from "./enemies.ts";
@@ -163,7 +163,7 @@ export const deadCart: CaseDef = {
   waves: [tenantOut, wave([cast(USHER, "the undertaker"), leagueFirst], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
   scene: { name: "Pier Nine", pattern: null },
   beats: inOrder(
-    step("which_body", "Find her husband", [symbols(4, "lens", "book")], { at: 0.28, pose: "look" }),
+    step("which_body", "Find her husband", [symbols(5, "lens", "book")], { at: 0.28, pose: "look" }),
     step("the_widows_man", "Get her husband back", [defeat({ cast: CARTER }), symbols(4, "lips", "book")], { at: 0.34, pose: "lips", names: { cast: CARTER } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
@@ -190,11 +190,11 @@ export const jungleCoffee3: CaseDef = {
   find: { kind: "chalk", name: "Tuesday's chalk", picture: "piece/tuesday_chalk" },
 };
 
-/** His hat, chalked: on one of them it draws the others, pitched it is any symbol, and still in your hand it draws them all. */
+/** His hat, chalked: on one of them it draws the others, and still in your hand it draws them all. It is no use to the case. */
 const CHALKED_HAT = cardId("chalked_hat");
-const hat = face(1, [{ op: "mech", id: "case", ev: "hat", n: 1, target: chosen }], [], [apply("grit", 2, allEnemies)]);
+const hat = face(1, [{ op: "mech", id: "case", ev: "hat", n: 1, target: chosen }], [], [apply("shaken", 2, self), apply("grit", 2, allEnemies)]);
 export const act3StreetCards: readonly CardDef[] = [
-  { id: CHALKED_HAT, name: "The Chalked Hat", rarity: "special", archetype: "neutral", type: "skill", symbols: ["wild"], oneForm: true, base: hat, upgraded: hat },
+  { id: CHALKED_HAT, name: "The Chalked Hat", rarity: "special", archetype: "neutral", type: "skill", symbols: [], oneForm: true, base: hat, upgraded: hat },
 ];
 
 /**
