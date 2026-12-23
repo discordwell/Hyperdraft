@@ -19,6 +19,15 @@ const SIZES = [{ w: 1728, h: 897 }, { w: 844, h: 342 }];
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: { now: () => 0, loop: () => undefined, frozen: () => true }, storage: null, replayer: createReplayer }) as unknown as Store<GameShape>;
 const at = (art: string, level: MotionLevel, lit = true) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Place, { art, w: 1728, h: 897, level, lit })));
 
+/** Where a drawing's tags do not close one another, or null. */
+function torn(body: string): string | null {
+  const open: string[] = [];
+  for (const [tag, end, name, alone] of body.matchAll(/<(\/?)([a-zA-Z]+)[^>]*?(\/?)>/g)) {
+    if (end !== "") { if (open.pop() !== name) return tag; } else if (alone === "") open.push(name!);
+  }
+  return open[0] ?? null;
+}
+
 describe("a place", () => {
   it.each(PLACES)("%s moves, less with less motion, and stands still with none", (name) => {
     expect(at(`stop/${name}`, "lively")).toContain("animation:");
@@ -29,6 +38,11 @@ describe("a place", () => {
 
   it.each(PLACES)("%s is drawn at both sizes, with no number gone wrong", (name) => {
     for (const size of SIZES) for (const art of [stopAlive(name, size, "light")!.html, stopArt(name)!(size).body]) expect(/NaN|undefined|Infinity/.exec(art)?.[0], `${name} ${size.w}`).toBeUndefined();
+  });
+
+  // The Bottom's den, still, had a part of a drawing without its beginning, and a browser shows none of such a picture (2026-12-23).
+  it("is a whole drawing when it stands still", () => {
+    for (const name of [...PLACES, ...["", "-full", "-sleep", "-practise", "-asleep"].flatMap((part) => [1, 2, 3].map((act) => `rest-${act}${part}`))]) for (const size of SIZES) expect(torn(stopArt(name)!(size).body), `${name} ${size.w}`).toBeNull();
   });
 
   it("has what the pages take out of it", () => {

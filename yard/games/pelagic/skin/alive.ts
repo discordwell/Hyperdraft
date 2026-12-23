@@ -69,11 +69,27 @@ export function calmer<P extends Piece | Own>(pieces: readonly P[], slower = 1.2
     : { ...p, ...(p.ways ? { ways: p.ways.map(way) } : {}), ...(p.one ? { one: { ...p.one, ms: p.one.ms*slower, from: p.one.from*slower, blinks: p.one.blinks*slower } } : {}), ...(p.of ? { of: { ...p.of, pieces: calmer(p.of.pieces,slower,less) } } : {}) })
 }
 
+/** What a drawing refers to: from `<defs>` to the end of it, one inside another counted, or a gradient or a clip that stands alone. */
+function referred(art: string, each: (def: string) => string): string {
+  let out = '', from = 0
+  for (const start = /<(radialGradient|linearGradient|clipPath|defs)\b/g; ;) {
+    start.lastIndex = from
+    const m = start.exec(art)
+    if (!m) return out+art.slice(from)
+    let end = m.index, open = 0
+    for (const tag of art.slice(m.index).matchAll(new RegExp(`<(/?)${m[1]}\\b[^>]*>`,'g'))) {
+      open += tag[1] ? -1 : 1
+      end = m.index+tag.index+tag[0].length
+      if (open === 0) break
+    }
+    out += art.slice(from,m.index)+each(art.slice(m.index,end))
+    from = end
+  }
+}
 /** The pieces laid one over another, still. Each brings what it refers to; the whole drawing has it once. */
 export function flat(pieces: readonly (Piece | Own)[]): string {
   const had = new Set<string>()
-  return pieces.map(p => 'own' in p ? `<g transform="${putAt(p)}">${flat(p.pieces)}</g>` : p.only ? '' : p.art).join('')
-    .replace(/<(radialGradient|linearGradient|clipPath|defs)\b.*?<\/\1>/gs, def => had.has(def) ? '' : (had.add(def), def))
+  return referred(pieces.map(p => 'own' in p ? `<g transform="${putAt(p)}">${flat(p.pieces)}</g>` : p.only ? '' : p.art).join(''),def => had.has(def) ? '' : (had.add(def), def))
 }
 const putAt = ({ x, y, k, angle, flip }: Own) => `translate(${x} ${y}) rotate(${angle}) scale(${flip ? -k : k} ${k})`
 
