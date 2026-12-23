@@ -1,6 +1,7 @@
 // The enemy ships: the painted ones where the window can draw them; null, and the board draws its plain black shapes.
 
-import { broken, wanted, withCorvettes } from "../../look/index.ts";
+import { broken, withCorvettes } from "../../look/index.ts";
+import { wanted } from "../../look/wanted.ts";
 import { takeHulls } from "../../ship-painted/ahead.ts";
 import { hullPicture } from "../../ship-painted/hulls.ts";
 import type { Hulls } from "./hulls-types.ts";

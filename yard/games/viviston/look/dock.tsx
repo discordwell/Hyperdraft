@@ -18,12 +18,13 @@ import { boxPaint, paintNumber } from '../client/racks.ts';
 import { Said } from '../client/steps/said.tsx';
 import { PORT, WHY } from '../client/words.ts';
 import { hash, url } from './art.ts';
+import { clear } from './dock-lay.ts';
 import type { Errand } from './errands.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
 import type { Skin } from './skins.tsx';
 import { SKINS } from './skins.tsx';
-import { lies } from './stand.ts';
+import type { Stand } from '../client/her-layer.tsx';
 import { Asks, Collar, Comes, Drop, Grows, Knife, PartHeld, Spine, pictureOf } from './station.tsx';
 
 type Port = PageOf<'port'>;
@@ -127,7 +128,7 @@ function usePull(crew: RefObject<Crew | null>, obs: Observation | null, page: Po
   return lifted;
 }
 /** Her arms on this page, and the containers that are paid and that no hand has taken yet. */
-function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: ReturnType<typeof lies>) {
+function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand) {
   const host = useRef<HTMLDivElement>(null), crew = useRef<Crew | null>(null), due = useRef<(() => Errand)[]>([]), [owed, setOwed] = useState(0), arms = obs?.arms.length ?? 0;
   useEffect(() => { if (host.current === null) return; const mine = (crew.current = new Crew(host.current, whale.arms, { calm: calm(), pace })); return () => { mine.dispose(); crew.current = null; }; }, []);
   useEffect(() => crew.current?.lies(arms, box, stand), [arms, box, stand.x, stand.y, stand.w]);
@@ -160,31 +161,35 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Retur
 
 /** Where in its room the wrist of a hand is. */
 const WRIST = 0.45;
-/** How high a hand stands with what it holds, at the most and at the least; how far under the bar her arms begin; and the letters. */
-const DESK = { most: 268, least: 188, arms: 402, letters: 17.4, name: 22, gap: 14, side: 16, lower: 42 } as const, PHONE = { high: 90, hand: 64, letters: [11.5, 10.8, 10.2], room: 236, name: 13.5, gap: 10, side: 8 } as const;
-/** All that stands under a hand but its sentence: the station, the name; and the line that says a way. */
-const UNDER = 58, WAY = 19;
-const deep = (o: Offer, w: number, size: number): number => (o.can.why === 'done' ? 0 : (o.way == null ? 0 : WAY) + o.says.reduce((n, p) => n + rowsOf(p, w - 2, size), 0) * size * 1.22);
+/** The letters, and what is free between the hands. How high they stand: `dock-lay.ts`. */
+const DESK = { letters: 17.4, names: [22, 20.6, 19.4, 18.2], gap: 14, side: 16 } as const, PHONE = { high: 90, hand: 64, letters: [11.5, 10.8, 10.2], room: 236, name: 13.5, gap: 10, side: 8 } as const;
+/** How high the line is that says a way. */
+const WAY = 19;
+/** What was bought keeps its room: nothing moves when it goes. */
+const deep = (o: Offer, w: number, size: number, name: number): number => (o.way == null ? 0 : WAY) + (rowsOf(o.name, w, name * NAMED) - 1) * name * 1.1 + o.says.reduce((n, p) => n + rowsOf(p, w - 2, size), 0) * size * 1.22;
+/** How much wider the letters of a name are than those of a sentence. */
+const NAMED = 1.1;
 /** On a phone the words of each stand beside its hand, and every row is as high as the longest of them: in the largest letters in which both rows have room. */
 function beside(rows: readonly (readonly Offer[])[], wide: number): { readonly letters: number; readonly highs: readonly number[] } {
-  const w = wide - PHONE.hand - 8, at = (letters: number): readonly number[] => rows.map((row) => Math.max(PHONE.high, ...row.map((o) => (o.can.why === 'done' ? 0 : PHONE.name * rowsOf(o.name, w, PHONE.name * 1.08) + (o.way == null ? 0 : 13) + 20 + o.says.reduce((n, p) => n + rowsOf(p, w, letters), 0) * letters * 1.14))));
+  const w = wide - PHONE.hand - 8, at = (letters: number): readonly number[] => rows.map((row) => Math.max(PHONE.high, ...row.map((o) => (PHONE.name * rowsOf(o.name, w, PHONE.name * 1.08) + (o.way == null ? 0 : 13) + 20 + o.says.reduce((n, p) => n + rowsOf(p, w, letters), 0) * letters * 1.14))));
   const letters = PHONE.letters.find((x) => at(x).reduce((a, b) => a + b, 0) <= PHONE.room) ?? PHONE.letters.at(-1)!; return { letters, highs: at(letters) };
 }
 export function DockPage(props: Props) {
   const { box, model, send } = props, { obs } = model;
   const page = obs !== null && 'at' in obs.page && obs.page.at === 'port' ? obs.page : null;
-  const phone = isPhone(box), { w, h } = box.size, { name, gap, side } = phone ? PHONE : DESK;
+  const phone = isPhone(box), { w, h } = box.size, { gap, side } = phone ? PHONE : DESK;
   // She lies a little lower than in a fight, so that the hands of the station have room; on a phone smaller too, between Undo and Undock (asked for so, 2026-12-23).
-  const fights = lies(box), stand = phone ? { x: w * 0.5, y: h * 0.80, w: w * 0.4 } : { ...fights, y: fights.y + DESK.lower }, { layer, owed, lifted } = useCrew(props, page, stand);
-  const tip = useTip({ title: PORT.home.name, line: PORT.home.next(page?.home.next ?? 1) });
-  if (obs === null || page === null) return null;
-  const all = [...page.deals.map((d) => offered(d, obs, send, phone)), home(page, obs, tip)];
+  const tip = useTip({ title: PORT.home.name, line: PORT.home.next(page?.home.next ?? 1) }), all = obs === null || page === null ? [] : [...page.deals.map((d) => offered(d, obs, send, phone)), home(page, obs, tip)];
   // They stand evenly (asked for so, 2026-12-23); on a phone the second row goes on in the places of the first.
   const across = phone && all.length > 4 ? Math.ceil(all.length / 2) : all.length, rows = across < all.length ? [all.slice(0, across), all.slice(across)] : [all];
   const wide = Math.min(phone ? 300 : 260, (w - 2 * side - gap * (across - 1)) / across), first = phone ? side : (w - across * wide - (across - 1) * gap) / 2;
+  // A name is never wider than its place: all are smaller then, and one that is wider still has two lines.
+  const name = phone ? PHONE.name : (DESK.names.find((x) => all.every((o) => rowsOf(o.name, wide, x * NAMED) === 1)) ?? DESK.names.at(-1)!), room = clear(box, Math.max(0, ...all.map((o) => deep(o, wide, DESK.letters, name))));
+  const stand = phone ? { x: w * 0.5, y: h * 0.80, w: w * 0.4 } : room.stand, { layer, owed, lifted } = useCrew(props, page, stand);
+  if (obs === null || page === null) return null;
   // At every dock others stand first.
   const people = Math.floor(hash(`${obs.act}:${obs.chart.at}`) * SKINS.length);
-  const { letters, highs } = phone ? beside(rows, wide) : { letters: DESK.letters, highs: [Math.round(Math.max(DESK.least, Math.min(DESK.most, DESK.arms - UNDER - Math.max(...all.map((o) => deep(o, wide, DESK.letters))))))] };
+  const { letters, highs } = phone ? beside(rows, wide) : { letters: DESK.letters, highs: [room.high] };
   return (
     <Page {...props} at="port" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} hidden={lifted === null ? [] : [lifted]} {...(lifted === null ? {} : { without: 'touch' })} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="lk-unseen">{PORT.title}</h1>
