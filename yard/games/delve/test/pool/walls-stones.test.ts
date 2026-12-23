@@ -148,7 +148,7 @@ describe("the faces at stone", () => {
     ["staggered", "Each wall after the first gains the health of the one before it, and 5 more."],
     ["buttress", "Stays. Each hit on a wall to its right hits back for 10."],
     ["gatepost", "Stays. Walls to its right gain 2 health each Work. No hit batters them or reaches past them."],
-    ["getbehind", "Guard 5. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe."],
+    ["getbehind", "Guard 5. Until your next turn every hit meets your walls first, even one past walls or from behind. The Guard left then hits the front foe."],
     ["rebuild", "Stays. Throw the wall just left at the front foe. Fallen walls and Cairns return next turn, a tier higher."],
     ["niche", "Walls beside it hold a light while they stand, and gain 5 health per light."],
     ["digin", "Guard 2, then your Guard doubles."],
@@ -160,9 +160,9 @@ describe("the faces at stone", () => {
   });
 
   it("Dovetail Gauge says a wall is a Cairn on the wall's own face", () => {
-    expect(pack.content.relics[keepsakeId("dovetail") as never]!.says).toBe("Every wall counts as a Cairn too.");
-    expect(words("wall", 1, ["dovetail"])).toBe("Wall 10, +5 each fire. Cairn.");
-    expect(words("throughstone", 1, ["dovetail"])).toBe(words("throughstone"));
+    expect(pack.content.relics[keepsakeId("dovetail") as never]!.says).toBe("Your walls are built with half again the health. Each counts as a Cairn too.");
+    expect(words("wall", 1, ["dovetail"])).toBe("Wall 15, +5 each fire. Cairn.");
+    expect(words("throughstone", 1, ["dovetail"])).toBe(words("throughstone").replace("Wall 10", "Wall 15"));
   });
 });
 
@@ -630,7 +630,11 @@ describe("Dovetail Gauge", () => {
     const b = press([], { ...held, standing });
     expect(courseCounts().find((c) => c.id === "cairns")!.read(read(b.worked, pack), courseIn(b.worked, pack) as never)).toBe(3);
     const gloved = press([["pick", 0]], { game: pack, held: ["dovetail", "masongloves"], standing: walls });
-    expect(gloved.hurt[0]).toBe(M(1) + 2);
+    expect(gloved.hurt[0]).toBe(M(1) + 1 + 2);
+  });
+  it("a wall is built with half again its health, and one its card's fire mends gains as much as before", () => {
+    const b = press([["wall", 0]], held), bare = press([["wall", 0]], { game: pack });
+    expect([bare.health(0), b.health(0)]).toEqual([2 * M(1), 3 * M(1)]);
   });
   it("Landslide throws no wall that is no Cairn by its own words, and a Rocking Stone hits for the walls too", () => {
     const b = press([["landslide", 0]], { ...held, standing: [wall(4), ["throughstone", 5, { health: 10 }]] });

@@ -73,21 +73,21 @@ test("what a turn moves on the page that comes leaves the page that goes alone, 
     const root = document.documentElement;
     const frame = () => new Promise((then) => requestAnimationFrame(then));
     const sheet = document.head.appendChild(document.createElement("style"));
-    sheet.textContent = '@keyframes comes { from { translate: 0 24px } } html[data-turn-from="title"][data-turn-comes] [data-region="app"] { animation: comes 300ms both }';
+    sheet.textContent = '@keyframes comes { from { translate: 0 24px } } html[data-turn-from="title"] [data-region="app"] { animation: comes 300ms both }';
     const comes = () => document.getAnimations().filter((a) => (a as CSSAnimation).animationName === "comes");
     const kind = () => document.body.getAttribute("data-page-kind");
     document.querySelector<HTMLElement>('[data-control="new-run"]')!.click();
-    const goes = { turn: root.dataset["turnFrom"], kind: kind(), comes: comes().length };
+    const goes = { from: root.dataset["goesFrom"], to: root.dataset["goesTo"], turn: root.dataset["turnFrom"] ?? null, kind: kind(), comes: comes().length };
     // Held until the page is on the glass, and its rule gone before it is let go.
     while (comes()[0]?.playState !== "paused") await frame();
-    const held = { kind: kind(), comes: comes().length };
+    const held = { goes: root.dataset["goesFrom"] ?? null, turn: root.dataset["turnFrom"], kind: kind(), comes: comes().length };
     sheet.remove();
     const gone = comes().length;
     for (let i = 0; i < 4; i++) await frame();
     return { goes, held, gone, after: comes().length };
   });
-  expect(saw.goes, "the page that goes is not moved").toEqual({ turn: "title", kind: "title", comes: 0 });
-  expect(saw.held, "the page that comes is").toEqual({ kind: "newRun", comes: 1 });
+  expect(saw.goes, "the page that goes is not moved").toEqual({ from: "title", to: "newRun", turn: null, kind: "title", comes: 0 });
+  expect(saw.held, "the page that comes is").toEqual({ goes: null, turn: "title", kind: "newRun", comes: 1 });
   expect(saw.gone, "its rule taken away").toBe(0);
   expect(saw.after, "and it does not begin again").toBe(0);
 });
