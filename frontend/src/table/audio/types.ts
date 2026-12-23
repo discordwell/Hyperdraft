@@ -6,8 +6,9 @@ import type { Synth } from './synth';
 export interface Voice {
   /** How long is drawn, its ring included. */
   ms: number;
-  /** dB under the loudest blow, by measured loudness and not by what `draw` happens to give: 0 the loudest, -8 a card laid
-   * down, -20 what the pointer does. Draw at any loudness. */
+  /** How far under the loudest blow, by measured loudness and not by what `draw` happens to give: 0 the loudest, -3 a common
+   * blow, -8 a card laid down, -20 what the pointer does. Draw at any loudness; a sharp first moment is rounded off, so that it
+   * does not hold the rest down. One step is 1.4 dB (`player.ts`, which has the one number for all of it). */
   level: number;
   /** Takes, each with its own seed, so that what is heard often is never twice the same. */
   variants?: 1 | 2 | 3;
@@ -21,13 +22,13 @@ export interface Room {
   seconds: number;
   /** Drawn this much longer; what rings past the end is laid over the beginning. `air` and `hum` cross over in it. Default 3. */
   tail?: number;
-  /** As a voice's, on the same scale: a room stands at -14 (one hears where one is) to -20 (hardly there). */
+  /** A room stands at -14 (one hears where one is; 20 dB under a common blow) to -20 (hardly there, 3 dB less). */
   level: number;
   /** In two channels: `s.from(pan, …)` puts things to the left and right. */
   draw(s: Synth): void;
 }
 
-/** `after`: seconds from now; `gain`: dB more or less than its level (a big blow, a small one); `pan`: -1 left, 1 right. */
+/** `after`: seconds from now; `gain`: dB more or less than its level asks (a big blow, a small one); `pan`: -1 left, 1 right. */
 export interface Cue {
   voice: string;
   after?: number;

@@ -5,6 +5,7 @@ import { Controls, Hand, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { Blow, Sky } from './Blow';
 import { Chain, Question, Tray, useAnswers } from './Asked';
+import { Dealt } from './Dealt';
 import { Face } from './Face';
 import { Field, useFight } from './Field';
 import { Fight } from './Fight';
@@ -76,6 +77,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <div className="yg-grit" data-of="chips" aria-hidden />
       <Shards />
       <Thrown />
+      <Dealt />
     </div>
   );
 }
