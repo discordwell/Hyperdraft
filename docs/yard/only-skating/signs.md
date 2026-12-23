@@ -77,7 +77,7 @@ and 18, and 18 and 14 for the marks.
 - **In the colour of a loss** where the number is a bad one: the next trick wakes a Crawler, the next is a fist.
 - **Done**: the pay flies off its stamp to where it goes, and the sign goes with it. A trick that can be done again stays.
 - **No longer to be done**: the sign goes. Where a price of the place outlives its trick (`still`), the thing stays with
-  that price alone.
+  that price alone. The kinds that count here stay in either case, for the whole fight.
 - **The kinds this place favours go into the sign**, at its end, each with what it gives: a grind the shield and +3, a hand
   trick the hit that closes in and −1 (for each Grip), a flip one more kept at the turn's end, a spin +⅓ in place of +¼.
   It counts in eight fights with a rule of their own (The Pay Wagon; Old No; Suet the Cook; The Teeming, Grown; The
@@ -90,7 +90,7 @@ and 18, and 18 and 14 for the marks.
 **Pointed at, or held with a finger,** the sentence unfolds again where it stood, as large as at the start. Under it, small:
 the rule to the letter, how far it is ("Now: two left"), what it pays in words, and each word they use explained in turn
 (`rule`, `note`, `payWords`, the terms). That is all that was on the board, in one place. The ring on the thing does the
-same. A finger's hold needs 44 px, so on a phone the sign's press area reaches 6 px over and under it.
+same. A finger's hold needs 44 px, so on a phone the sign's press area reaches up to the page's edge and 9 px under it.
 
 ## The marks
 
@@ -217,8 +217,9 @@ Measured in all 57 fights as they open, each written out as a still page in the 
 "Nothing" is not her head, no foe's head, no sign over a foe and nobody who is next in. One fight wants a size of its own:
 in the Last Park at 1024 a man stands close to her, and the sentence takes three lines of 22 px, no wider than 330 with its
 thing. Its sign has all four kinds in it, and may not be wider than that either. (The signs here were measured without the
-kinds: each adds about 70 on a desk and 50 on a phone, in the eight fights where it counts.) What a still page doesn't show is the drawn stage behind it and the fold itself, so whoever builds it looks at both
-in play.
+kinds: each adds about 70 on a desk and 50 on a phone, in the eight fights where it counts.)
+
+What a still page doesn't show is the drawn stage behind it and the fold itself, so whoever builds it looks at both in play.
 
 ## Every other word on a page
 
