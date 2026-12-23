@@ -30,7 +30,7 @@ import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BERTH_LATER, BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { Lines, OPEN_REMOVAL, OfferedCard, Paid, PaidFittings, Plain, Price, FittingFor, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, copyOf, foundAt, offerUnder, panelKey, payWords, wonSaid, TrainAtRest, fittingsOf, saidAt, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
+import { Lines, OfferedCard, Paid, PaidFittings, Plain, berthOf, foundAt, offerUnder, panelKey, payWords, wonSaid, TrainAtRest, fittingsOf, saidAt, trainBuilt } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName } from "../said.ts";
 import type { Shape, Won } from "../shape.tsx";
@@ -40,7 +40,7 @@ import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, dif
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
-import { BUTTON_PAD, ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phonePrizeWay, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
+import { BUTTON_PAD, ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phonePrizeWay, phoneRewardLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
 import { FindPlace, findLayout, findUnder } from "../find.tsx";
 import { offerOf, useComes } from "../going.ts";
 import { landLay, lostDim } from "../land.tsx";
@@ -154,9 +154,6 @@ const FINGER: CSSProperties = { minWidth: TAP, minHeight: TAP, justifyContent: "
  * the tag stood at the card's middle, and a tap there opened the kind's tooltip in place of taking the card.
  */
 const kindSays = (kind: string): string => (KINDS[kind] === undefined ? "" : `${kind[0]!.toUpperCase()}${kind.slice(1)}: ${KINDS[kind]} `);
-
-/** A pile's copies under its top a finger's width apart, each pressed by its own strip (pages.tsx `Pile`). */
-const PILE_STEP_PHONE = TAP;
 
 /** The most of his last runs the title's board marks on a phone, a finger wide each. */
 const MARKS = 5;
@@ -407,127 +404,6 @@ export function PhoneReward(props: Props) {
         </Way>
       )}
       <TrainBar model={m} send={send} up={up} />
-    </>
-  );
-}
-
-// ---- the shop ----------------------------------------------------------------------------------------------------------
-
-/** What she asks for one thing on the crate, under it, `h` tall (phone/pages.tsx `phoneShopLayout`). */
-function CratePrice(props: { readonly n: number; readonly h: number; readonly on: ActionKey | null }) {
-  const small = props.h < TAP;
-  return (
-    <span style={{ height: props.h, minWidth: TAP, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <Price n={props.n} on={props.on === null ? [] : [props.on]} tip={{ title: `Costs ${props.n}`, line: "What she asks for it." }} still={small} dim={props.on === null} style={small ? { lineHeight: 1 } : FINGER} />
-    </span>
-  );
-}
-
-/** The width a fitting of the crate is drawn at on a phone: the shell's offer row, its picture beside its words. */
-const CRATE_RELIC_W = 240;
-
-/** The removal's control in the column. */
-const REMOVE_PHONE: CSSProperties = { minWidth: 0, padding: "0 4px", fontSize: 13, gap: 4, textAlign: "center" };
-
-/** The Cash Cow's shop on a phone: the crate in a row that scrolls sideways; her picture, the removal and LEAVE in the column. */
-export function PhoneShop(props: Props) {
-  const m = props.model;
-  const o = pageObs(m)?.inner;
-  if (o === undefined || o.screen.view !== "fence") return <TrainBar model={m} send={props.send} />;
-  const s = o.screen;
-  const key = (t: string, test: (a: Record<string, unknown>) => boolean): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && test(l.action.action as unknown as Record<string, unknown>))?.key ?? null;
-  const leave = key("leaveFence", () => true);
-  const removal = removalOf(m);
-  const sells = sellsOf(m);
-  // The removal keeps its place while the scrip does not reach it, as on a desk.
-  const L = phoneShopLayout(props.box.size, { cards: s.cards.length, relics: s.relics.length, removal: !s.removalUsed, sells: sells.length > 0 });
-  const f = L.frame;
-  const named = (n: string) => L.parts.find((p) => p.name === n)?.r;
-  return (
-    <WithRemoval {...props} top={BAR_H}>
-      <div data-region="shop" style={{ ...at(f.content), ...SCROLLS_DOWN }}>
-          <Along past={s.cards.length + s.relics.length - L.parts.filter((p) => p.name.startsWith("price")).length} style={{ alignItems: "flex-start" }}>
-            {s.cards.map((c, i) => {
-              const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
-              return (
-                <div key={`${c.card.card}-${i}`} data-zone={ZONE.shop} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none" }}>
-                  {c.sold ? <SoldSlot w={L.face.w} h={L.face.h} /> : <OfferedCard face={c.card} uid={2000 + i} actionKey={k} zone={ZONE.shop} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Buy ${c.card.name} for ${c.price}`, line: `${kindSays(c.card.type)}It goes into your deck.` }} why={{ title: `${c.card.name} costs ${c.price}`, line: `You have ${o.run.gold}.` }} />}
-                  {!c.sold && (
-                    <CratePrice n={c.price} h={L.priceH} on={k} />
-                  )}
-                </div>
-              );
-            })}
-            {s.relics.map((r) => {
-              const k = r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic);
-              return (
-                <div key={r.relic} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none", width: CRATE_RELIC_W }}>
-                  {r.sold ? <SoldSlot w={CRATE_RELIC_W} h={L.face.h} /> : <FittingFor r={r} actionKey={k} gold={o.run.gold} style={{ width: CRATE_RELIC_W, minHeight: L.face.h }} />}
-                  {!r.sold && (
-                    <CratePrice n={r.price} h={L.priceH} on={k} />
-                  )}
-                </div>
-              );
-            })}
-          </Along>
-      </div>
-      {L.trader !== null && (
-        <Abs r={L.trader}>
-          <TraderPicture />
-        </Abs>
-      )}
-      {removal !== null ? <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} style={{ ...at(named("remove a card")!), ...REMOVE_PHONE }} /> : !s.removalUsed && <RemovalDim price={s.removalPrice} gold={o.run.gold} style={{ ...at(named("remove a card")!), ...REMOVE_PHONE }} />}
-      {sells.length > 0 && <SellCard onOpen={() => props.send(OPEN_SALE)} style={{ ...at(named("sell a card")!), ...REMOVE_PHONE }} />}
-      {leave !== null && (
-        <Way r={named("leave")!} actionKey={leave} tip={{ title: "Leave", line: `${W.leaveShop[0]!.toUpperCase()}${W.leaveShop.slice(1)}, and roll on.` }} moveOn="leave">
-          LEAVE
-        </Way>
-      )}
-      <TrainBar model={m} send={props.send} />
-    </WithRemoval>
-  );
-}
-
-// ---- the engine shed ---------------------------------------------------------------------------------------------------
-
-/** The engine shed on a phone: each card as it is beside its copies worked on, down a column that scrolls; DONE in the corner. */
-export function PhoneShed(props: Props) {
-  const m = props.model;
-  const lt = pageObs(m);
-  const o = lt?.inner;
-  if (o === undefined || o.screen.view !== "study") return <TrainBar model={m} send={props.send} />;
-  if (takesOut(m)) return <><TakenOut {...props} top={BAR_H} /><TrainBar model={m} send={props.send} /></>;
-  const ups = o.screen.upgrades;
-  const key = (uid: number): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "upgrade" && (l.action.action.card as unknown as number) === uid)?.key ?? null;
-  const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;
-  const now = (uid: number) => o.run.deck.find((d) => (d.uid as unknown as number) === uid);
-  const groups = pilesOf(ups, (c) => {
-    const uid = c.uid as unknown as number;
-    return copyOf(now(uid) ?? c, berthOfCard(lt ?? null, uid));
-  });
-  const L = phoneShedLayout(props.box.size);
-  const f = L.frame;
-  const named = (n: string) => L.parts.find((p) => p.name === n)!.r;
-  return (
-    <>
-      <div data-region="shed" style={{ ...at(f.content), ...SCROLLS_DOWN }}>
-        <div data-zone={ZONE.shed} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-          {groups.map((g) => {
-            return <ShedPair key={g.id} copies={g.copies.map((c) => ({ up: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number) }))} now={now} berth={berthOfCard(lt ?? null, g.copies[0]!.uid as unknown as number)} face={L.face} arrow={24} step={PILE_STEP_PHONE} />;
-          })}
-        </div>
-      </div>
-      <Abs r={named("heading")}>
-        <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.32 }}>
-          {shedHead(o)}
-        </h2>
-      </Abs>
-      {done !== null && (
-        <Way r={named("done")} actionKey={done} tip={shedOut(o).tip} moveOn="done">
-          {shedOut(o).word}
-        </Way>
-      )}
-      <TrainBar model={m} send={props.send} />
     </>
   );
 }

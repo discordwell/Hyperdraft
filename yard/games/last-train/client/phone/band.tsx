@@ -25,7 +25,7 @@ import { ComesTable, comesFit } from "../ahead.tsx";
 import type { NotchFace } from "../lever.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
 import { Standing } from "../staged.tsx";
-import { BILL_IS_ON } from "../stop.tsx";
+import { BILL_IS_ON } from "../marks.tsx";
 import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";

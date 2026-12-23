@@ -14,6 +14,8 @@ const SETTLE = { ms: 1500, car: 90 } as const;
 const HOLD_MS = 900;
 const RUN_UP = 260;
 const RUN_DOWN = 700;
+/** To come to a halt beside what she stops at, and to gather way again. */
+const HALT = { stops: 900, starts: 1300 } as const;
 /** Without a word that the cars have fired, a run ends this long after its last one. */
 const LAST_CAR = 1600;
 /** The pace it starts back at as a turn comes again: some 470 px of rail in 420 ms, and then it runs on. */
@@ -34,6 +36,7 @@ export class Travel {
   private since = 0;
   private until = Number.POSITIVE_INFINITY;
   private height = 0;
+  private halted = false;
   private readonly past: { readonly at: number; readonly rush: number }[] = [];
 
   load(cars: number): void {
@@ -75,6 +78,15 @@ export class Travel {
     this.until = Number.POSITIVE_INFINITY;
   }
 
+  /** She stands, or goes on: what a page she stops at says of her. */
+  stand(still: boolean, now: boolean): void {
+    if (still === this.halted) return;
+    this.halted = still;
+    this.stop();
+    this.turn("cruise");
+    if (now) this.pace = this.from = still ? 0 : 1;
+  }
+
   /** A fight opens at speed, and settles as the camera comes to rest. */
   open(pace: number): void {
     this.pace = pace;
@@ -95,8 +107,9 @@ export class Travel {
     this.clock += dt;
     if (this.clock >= this.until) this.stop();
     const u = (ms: number): number => Math.min(1, (this.clock - this.since) / ms);
-    const goal = this.doing === "hard" ? HARD : this.doing === "run" ? RUN : 1;
-    const ms = this.doing === "hard" ? this.gathers : this.doing === "run" ? RUN_UP : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
+    const rest = this.halted ? 0 : 1;
+    const goal = this.doing === "hard" ? HARD : this.doing === "run" ? RUN : rest;
+    const ms = this.doing === "hard" ? this.gathers : this.doing === "run" ? RUN_UP : this.halted ? HALT.stops : this.from < 1 ? HALT.starts : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
     const k = u(ms);
     // Gathering starts slow and bites; settling lets go at once and trails off.
     const e = this.doing === "cruise" ? 1 - (1 - k) ** 2.2 : k * k * (3 - 2 * k);

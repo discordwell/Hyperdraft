@@ -26,6 +26,7 @@ import { aboardOf } from "./rail/parts.ts";
 import { startPage, startRail, startTrain } from "./start.tsx";
 import { titleLayout } from "./title.tsx";
 import { landLay, landModel } from "./land.tsx";
+import { nearOf, shedLay } from "./near.ts";
 import { offerUnder } from "./pages.tsx";
 import { phoneTrainLayout } from "./phone/fight.tsx";
 
@@ -86,6 +87,8 @@ export type Running = {
   readonly fight: number;
   /** The fight's turn: when it comes to an earlier one, the train rolls back to it. Absent on any other page. */
   readonly turn?: number;
+  /** She stands: the train slows to a halt on this page, and gathers way again on the next. */
+  readonly stands?: 1;
   /** The carriages on fire, the cows aboard and those in the cab (rail/parts.ts `Aboard`), in JSON, since the shell hands on words and numbers alone; absent for none. */
   readonly aboard?: string;
 };
@@ -207,6 +210,31 @@ export function landScene(m: Model, box: DesignBox, under: number): StageScene |
   };
 }
 
+/**
+ * Over a page whose things lie on a flatcar close by (near.ts): her own train standing on the far rail with all that rides
+ * on it, as long as the page has room for. In the engine shed the land alone: she is inside.
+ */
+export function nearScene(m: Model, box: DesignBox): StageScene | null {
+  const o = pageObs(m);
+  if (o === null) return null;
+  const near = nearOf(box);
+  if (inShed(o)) {
+    const { rail } = shedLay(box);
+    const land = runningScene(box, "run", actOf(o), { cars: [], rail, engine: near.train.engine, x: 0 });
+    return { ...land, figures: [], scenery: { ...land.scenery, stands: 1 } };
+  }
+  const run = trainNow(o);
+  const hi = box.size.w + (box.bleed?.right ?? 0) - STRIP.edge;
+  const engine = Math.min(near.train.engine, (hi - near.train.x) / trainUnits(run.cars).units);
+  const at = { cars: run.cars, rail: near.rail, engine, x: near.train.x };
+  const scene = runningScene(box, "run", actOf(o), at);
+  const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
+  return { ...scene, figures: [...aboard, ...scene.figures, ...bills], scenery: { ...scene.scenery, stands: 1 } };
+}
+
+/** Whether the page is the engine shed itself: work a stop on the line gives on her cards is done beside the train. */
+export const inShed = (o: LtObs): boolean => o.inner.screen.view === "study" && o.inner.screen.does === undefined;
+
 /** A start's own pages (start.tsx): its train on its act's line, all of it in the window. */
 function startScene(o: LtObs, m: Model, box: DesignBox): StageScene {
   const { w, h } = box.size;
@@ -232,5 +260,6 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
     const land = landScene(m, box, 0);
     return land === null ? null : { ...land, figures: land.figures.filter((f) => !m.land!.view.inner.encounter?.enemies.some((e) => FIG.foe(e.uid as number) === f.id)) };
   }
+  if (page === "service" && o !== null && (o.inner.screen.view === "fence" || o.inner.screen.view === "study")) return nearScene(m, box);
   return o === null ? null : stripScene(o, box, box.form !== "phone" && (page === "run" || page === "rest") ? stripOf(m, box) : 0, m.obs !== o ? m.obs : null);
 }

@@ -84,3 +84,76 @@ export function newIn(before: string, after: string): readonly NowRun[] {
   });
   return runs;
 }
+
+/** A piece of a text as an upgrade changes it: what stays, or what it was with what stands there now (either may be empty: words added, or words gone). */
+export type Change = { readonly text: string } | { readonly was: string; readonly now: string };
+
+/** A word, and the stop or the comma after it as a word of its own that stands close to it. */
+type Token = { readonly text: string; readonly close: boolean };
+const tokensOf = (text: string): readonly Token[] =>
+  text.split(/\s+/).filter((w) => w !== "").flatMap((w) => {
+    const m = /^(.*[^.,;:!?])([.,;:!?]+)$/.exec(w);
+    return m === null ? [{ text: w, close: false }] : [{ text: m[1]!, close: false }, { text: m[2]!, close: true }];
+  });
+/** One word in one and in many: "a card" made "2 cards" is another count of the same word. */
+const inNumber = (a: string, b: string): boolean => a === b || `${a}s` === b || `${b}s` === a || `${a}es` === b || `${b}es` === a;
+const said = (tokens: readonly Token[]): string => tokens.reduce((t, x) => (t === "" || x.close ? t + x.text : `${t} ${x.text}`), "");
+const onlyStops = (tokens: readonly Token[]): boolean => tokens.every((t) => t.close);
+
+/** The words struck and the words that come at one place: a word that only has another number is that word with its number changed, the rest is one change. */
+function changesAt(gone: readonly Token[], come: readonly Token[], put: (close: boolean, pieces: readonly Change[]) => void): void {
+  let was = gone;
+  let now: Token[] = [];
+  const phrase = (old: readonly Token[]): void => {
+    if (old.length === 0 && now.length === 0) return;
+    // A comma in the place of an "and" changes nothing that is read.
+    if (onlyStops(now) && now.length > 0) put(true, [{ text: said(now) }]);
+    else if (now.length > 0 || !onlyStops(old)) put((now[0] ?? old[0])!.close, [{ was: onlyStops(old) ? "" : said(old), now: said(now) }]);
+    now = [];
+  };
+  for (const t of come) {
+    const at = was.findIndex((w) => /\d/.test(t.text) && renumbered(w.text, t.text) !== null);
+    if (at < 0) {
+      now.push(t);
+      continue;
+    }
+    phrase(was.slice(0, at));
+    const [a, b] = [piecesOf(was[at]!.text), piecesOf(t.text)];
+    put(t.close, b.map((text, i) => (text === a[i] ? { text } : { was: a[i]!, now: text })));
+    was = was.slice(at + 1);
+  }
+  phrase(was);
+}
+
+/**
+ * A text and what an upgrade makes of it, written once: runs of pieces with no space between them, the words that stay and
+ * each change in its place (`CardFace.was.inPlace`). A sentence more than half of which is another is no change of the old
+ * one's: it is written as it now is, its new words marked.
+ */
+export function changeIn(before: string, after: string): readonly (readonly Change[])[] {
+  const [a, b] = [tokensOf(before), tokensOf(after)];
+  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) lcs[i]![j] = inNumber(a[i]!.text, b[j]!.text) ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+  const out: Change[][] = [];
+  const put = (close: boolean, pieces: readonly Change[]): void => {
+    const last = out[out.length - 1];
+    if (close && last !== undefined) last.push(...pieces);
+    else out.push([...pieces]);
+  };
+  let [i, j] = [0, 0];
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && inNumber(a[i]!.text, b[j]!.text)) {
+      put(b[j]!.close, [{ text: b[j]!.text }]);
+      i++;
+      j++;
+      continue;
+    }
+    const [from, come] = [i, j];
+    while ((i < a.length || j < b.length) && !(i < a.length && j < b.length && inNumber(a[i]!.text, b[j]!.text))) {
+      if (i < a.length && (j >= b.length || lcs[i + 1]![j]! >= lcs[i]![j + 1]!)) i++;
+      else j++;
+    }
+    changesAt(a.slice(from, i), b.slice(come, j), put);
+  }
+  return out;
+}

@@ -1,0 +1,253 @@
+// The Cash Cow's shop: her flatcar run up beside the train, what she sells on its deck, and she herself behind it. A card
+// or a fitting is its own control, its price on the deck's edge, lemon while it can be paid; one that is gone leaves SOLD
+// on its place. On the car's side are the two ways to thin the deck, which clear the car for it (bench.tsx), and LEAVE.
+// One page for a desk and a phone: near.ts lays it out for either.
+
+import { useRef } from "react";
+import type { CardFaceView } from "../../../packages/core/src/index.ts";
+import { wordsOf } from "../../../packages/core/src/index.ts";
+import type { ActionKey, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
+import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { game } from "../content/index.ts";
+import { SHE_BUYS } from "../mechanics/road/shop.ts";
+import { TrainBar } from "./chart.tsx";
+import { GOES, paceOf } from "./going.ts";
+import { Tag, PriceTag, press } from "./kit.tsx";
+import { kindsOf } from "./bench.tsx";
+import { PLATE, benchLay, shopLay } from "./near.ts";
+import { NearCar, Rolls, Trader, WARE, comeTo, placed, useArrives } from "./near.tsx";
+import { RemovalBench, SaleBench, removalOf, sellsOf } from "./outs.tsx";
+import type { Model, Shape } from "./shape.tsx";
+import { ZONE, faceOf, pageObs } from "./shape.tsx";
+import { KINDS } from "./words.tsx";
+
+type Props = ViewProps<Shape>;
+
+const W = wordsOf(game);
+const RELIC = W.relic ?? "relic";
+
+/** The deck opened at the shop, and shut with nothing taken and nothing paid (LN539). */
+export const OPEN_REMOVAL = { kind: "local", msg: { t: "removing", open: true } } as const;
+export const OPEN_SALE = { kind: "local", msg: { t: "removing", open: "sell" } } as const;
+export const SHUT_REMOVAL = { kind: "local", msg: { t: "removing", open: false } } as const;
+
+/** The name of the control that opens the deck to sell from, as `TAKE_OUT.open` is the removal's. */
+export const SELL_OPEN = "sell-open";
+
+/** What a price is, said of the action that pays it. */
+const costs = (n: number, on: readonly string[]) => (on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n, on }));
+
+export function Shop(props: Props) {
+  const m = props.model;
+  const o = pageObs(m)?.inner;
+  const page = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useArrives(page, m, "shop", comeTo(m) && m.before!.inner.screen.view !== "fence");
+  if (o === undefined || o.screen.view !== "fence") return <TrainBar model={m} send={props.send} />;
+  const s = o.screen;
+  const { gold } = o.run;
+  const key = (t: string, test: (a: Record<string, unknown>) => boolean): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && test(l.action.action as unknown as Record<string, unknown>))?.key ?? null;
+  const L = shopLay(props.box, s.cards.length, s.relics);
+  const removal = removalOf(m);
+  const sells = sellsOf(m);
+  const open = m.removing === true && removal !== null ? "out" : m.removing === "sell" && sells.length > 0 ? "sale" : null;
+  const leave = key("leaveFence", () => true);
+  const px = (n: number) => Math.round(n * L.s);
+  const off = (away: boolean) => {
+    const ms = GOES.falls * paceOf(m.shell);
+    return { translate: away ? "104vw 0" : "0 0", visibility: away ? "hidden" : "visible", transition: `translate ${ms}ms cubic-bezier(.5, 0, .3, 1), visibility 0s ${away ? ms : 0}ms` } as const;
+  };
+  // Over one row of cards the Cash Cow looks on; two rows would leave her legs alone in sight.
+  const covered = open !== null && benchLay(props.box, open === "out" ? kindsOf(pageObs(m)!, o.run.deck.map((c) => c.uid as unknown as number)).length : sells.length, "shop").rows > 1;
+  const at = L.rolls === null ? { x: 0, y: 0 } : { x: 0, y: L.rolls.y };
+  const cards = s.cards.map((c, i) => {
+    const r = L.cards[i]!;
+    const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
+    return <CardWare key={`${c.card.card}-${i}`} face={c.card} uid={2000 + i} r={{ ...r, y: r.y - at.y }} tag={L.prices[i]!.y - r.y} price={c.price} gold={gold} actionKey={k} sold={c.sold} phone={L.phone} />;
+  });
+  return (
+    <>
+      <div ref={page} data-region="shop" style={{ position: "absolute", inset: 0 }}>
+        <div data-rolls="" style={{ position: "absolute", inset: 0 }}>
+          {!L.phone && (
+            <div style={{ position: "absolute", inset: 0, pointerEvents: "none", ...off(covered) }}>
+              <Trader r={L.trader} model={m} />
+            </div>
+          )}
+          <NearCar r={L.car} />
+          {/* What she sells goes off to the right while the car is her deck's, and comes back as it was; so does she, where a phone has her before the car. */}
+          <div inert={open !== null} data-goods="" style={{ position: "absolute", inset: 0, ...off(open !== null) }}>
+            {L.phone && L.trader.y > L.deck && <Trader r={L.trader} model={m} />}
+            {L.rolls === null ? (
+              <div data-zone={ZONE.shop}>{cards}</div>
+            ) : (
+              <Rolls r={L.rolls} along zone={ZONE.shop} list={list} length={L.cards.at(-1)!.x + L.cards.at(-1)!.w + 8}>
+                {cards}
+              </Rolls>
+            )}
+            {s.relics.map((r, i) => {
+              const f = L.fittings[i]!;
+              return <FittingWare key={r.relic} relic={r} r={f.r} picture={f.picture} plate={f.plate} tag={{ x: f.price.x - f.r.x, y: f.price.y - f.r.y }} price={r.price} gold={gold} actionKey={r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic)} sold={r.sold} px={f.px} phone={L.phone} s={L.s} />;
+            })}
+            {removal !== null ? (
+              <Opens r={L.remove} px={L.phone ? 17 : px(28)} control={TAKE_OUT.open} words={{ title: `Remove a card: ${removal.price}`, line: "Open your deck and pick a card: she takes it off your hands for good." }} onOpen={() => props.send(OPEN_REMOVAL)}>
+                <span>REMOVE A CARD</span>
+                <PriceTag n={removal.price} can style={{ height: "1.4em", fontSize: L.phone ? 15 : px(23), padding: "0 .5em" }} {...costs(removal.price, removal.keys)} />
+              </Opens>
+            ) : (
+              <Shut r={L.remove} px={L.phone ? 17 : px(28)} short={s.removalUsed ? null : shortOf(s.removalPrice, gold)} words={s.removalUsed ? { title: "Card removed", line: "She takes one off your hands a visit." } : { title: `Removing a card costs ${s.removalPrice}`, line: gold < s.removalPrice ? `You have ${gold}.` : "Nothing in your deck can go." }}>
+                <span>{s.removalUsed ? "CARD REMOVED" : "REMOVE A CARD"}</span>
+                {!s.removalUsed && <PriceTag n={s.removalPrice} can={false} style={{ height: "1.4em", fontSize: L.phone ? 15 : px(23), padding: "0 .5em" }} />}
+              </Shut>
+            )}
+            {sells.length > 0 ? (
+              <Opens r={L.sell} px={L.phone ? 17 : px(28)} control={SELL_OPEN} words={{ title: "Sell a card", line: `${SHE_BUYS} Pick one to see what she pays.` }} onOpen={() => props.send(OPEN_SALE)}>
+                <span>SELL A CARD</span>
+              </Opens>
+            ) : (
+              <Shut r={L.sell} px={L.phone ? 17 : px(28)} short={null} words={{ title: holdsHers(o.run.deck) ? "Card sold" : "No card to sell", line: SHE_BUYS }}>
+                <span>{holdsHers(o.run.deck) ? "CARD SOLD" : "SELL A CARD"}</span>
+              </Shut>
+            )}
+            {leave !== null && (
+              <Leaves actionKey={leave} r={L.leave} px={L.phone ? 20 : px(30)} />
+            )}
+          </div>
+          {open === "out" && <RemovalBench {...props} removal={removal!} onBack={() => props.send(SHUT_REMOVAL)} />}
+          {open === "sale" && <SaleBench {...props} sells={sells} onBack={() => props.send(SHUT_REMOVAL)} />}
+        </div>
+      </div>
+      <TrainBar model={m} send={props.send} />
+    </>
+  );
+}
+
+/** Whether the deck holds a card she would buy: with none on offer then, she has bought one here. */
+const holdsHers = (deck: readonly { readonly rarity: string }[]): boolean => deck.some((c) => c.rarity !== "starter" && c.rarity !== "special");
+
+function Leaves(props: { readonly actionKey: ActionKey; readonly r: Rect; readonly px: number }) {
+  const tip = useTip({ title: "Leave", line: `${W.leaveShop[0]!.toUpperCase()}${W.leaveShop.slice(1)}, and roll on.` });
+  return (
+    <ActionButton actionKey={props.actionKey} tip={tip} moveOn="leave" attrs={press("choice")} style={{ ...placed(props.r), padding: 0, minWidth: 0, minHeight: 0, fontSize: props.px }}>
+      LEAVE
+    </ActionButton>
+  );
+}
+
+/** One of the two controls that open her deck on the car. */
+function Opens(props: { readonly r: Rect; readonly px: number; readonly control: string; readonly words: TipWords; readonly onOpen: () => void; readonly children: React.ReactNode }) {
+  return (
+    <TipButton words={props.words} data-control={props.control} onClick={props.onOpen} style={{ ...placed(props.r), ...SIDE_WORDS, fontSize: props.px }}>
+      {props.children}
+    </TipButton>
+  );
+}
+const SIDE_WORDS = { padding: 0, minWidth: 0, minHeight: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: ".5em", whiteSpace: "nowrap" } as const;
+
+/**
+ * The same control while it opens nothing: its money short, or done once already. It keeps its place, and says why.
+ * Regressions (players' looks, 2026-12-22 and 2026-12-23): it went once the money ran short and the page under it jumped
+ * up; an empty dashed line stood where a card had been taken.
+ */
+function Shut(props: { readonly r: Rect; readonly px: number; readonly short: string | null; readonly words: TipWords; readonly children: React.ReactNode }) {
+  const tip = useTip(props.words);
+  return (
+    <button type="button" aria-disabled="true" {...tip} {...whyNot(props.short)} {...press("back")} aria-label={props.words.title} style={{ ...placed(props.r), ...SIDE_WORDS, fontSize: props.px, color: "var(--game-ink-bone-dim)" }}>
+      {props.children}
+    </button>
+  );
+}
+
+/** What a phone's card says of its kind in its tooltip, where the face draws no kind tag for a tap to land on. */
+export const kindSays = (kind: string): string => (KINDS[kind] === undefined ? "" : `${kind[0]!.toUpperCase()}${kind.slice(1)}: ${KINDS[kind]} `);
+
+/** SOLD on the deck's edge, where the price of what stood there was. */
+function Sold(props: { readonly name: string; readonly x: number; readonly y: number }) {
+  const tip = useTip({ title: "Sold", line: `${props.name}: bought already.` });
+  return (
+    <Tag can={false} {...tip} role="img" aria-label={`Sold: ${props.name}`} style={{ position: "absolute", left: props.x, top: props.y, translate: "-50% 0" }}>
+      SOLD
+    </Tag>
+  );
+}
+
+/** A card on her deck: the whole of it, down to its price, is what buys it. */
+function CardWare(props: { readonly face: CardFaceView; readonly uid: number; readonly r: Rect; readonly tag: number; readonly price: number; readonly gold: number; readonly actionKey: ActionKey | null; readonly sold: boolean; readonly phone: boolean }) {
+  const { face, r, price, gold } = props;
+  const can = props.actionKey !== null;
+  const buy = useTip({ title: `Buy ${face.name} for ${price}`, line: `${props.phone ? kindSays(face.type) : ""}It goes into your deck.` });
+  const short = useTip({ title: `${face.name} costs ${price}`, line: `You have ${gold}.` });
+  if (props.sold) return <Sold name={face.name} x={r.x + r.w / 2} y={r.y + props.tag} />;
+  const inside = (
+    <>
+      <span data-forward="" style={{ width: r.w, height: r.h, ["--rises" as string]: props.phone ? "-4px" : "-18px" }}>
+        <Card face={faceOf(face, props.uid)} w={r.w} h={r.h} zone={ZONE.shop} tips kindWord={false} pick />
+      </span>
+      <PriceTag n={price} can={can} {...costs(price, can ? [props.actionKey!] : [])} style={{ position: "absolute", left: "50%", top: props.tag, translate: "-50% 0" }} />
+    </>
+  );
+  const at = { ...WARE, left: r.x, top: r.y, width: r.w, height: props.tag + (props.phone ? 24 : 36) };
+  if (!can)
+    return (
+      <span {...short} {...whyNot(shortOf(price, gold))} role="img" aria-label={`${face.name} costs ${price}`} style={at}>
+        {inside}
+      </span>
+    );
+  return (
+    <ActionButton actionKey={props.actionKey} tip={buy} attrs={{ "data-ware": "" }} style={at}>
+      {inside}
+    </ActionButton>
+  );
+}
+
+/** A fitting: the thing itself on the deck, its price on the edge, and its plate under that, read before it is bought. On a phone the three stand in one row. */
+function FittingWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly r: Rect; readonly picture: Rect; readonly plate: Rect; readonly tag: { readonly x: number; readonly y: number }; readonly price: number; readonly gold: number; readonly actionKey: ActionKey | null; readonly sold: boolean; readonly px: { readonly name: number; readonly words: number }; readonly phone: boolean; readonly s: number }) {
+  const { relic, r, picture, plate, price, gold, phone, s, px } = props;
+  const can = props.actionKey !== null;
+  const page = { page: `r:${relic.relic}` };
+  const buy = useTip({ title: `Buy ${relic.name} for ${price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }, page);
+  const short = useTip({ title: `${relic.name} costs ${price}`, line: `You have ${gold}.` }, page);
+  if (props.sold) return <Sold name={relic.name} x={r.x + props.tag.x} y={r.y + props.tag.y} />;
+  const inside = (
+    <>
+      {!phone && <FittingPicture relic={relic.relic} r={picture} />}
+      <span data-fitting-plate="" style={{ ...placed(plate), ...ON_PLATE, ...(phone ? { padding: `${PLATE.phone.top}px ${PLATE.phone.right}px 0 ${PLATE.phone.left}px` } : { padding: `${Math.round(PLATE.desk.top * s)}px ${Math.max(3, Math.round(16 * s - 6))}px 0`, borderWidth: PLATE.desk.border }) }}>
+        <span className="display" style={{ display: "block", fontSize: px.name, lineHeight: 1.05, marginBottom: phone ? 1 : 4 }}>
+          {relic.name}
+        </span>
+        <span data-words="rules" style={{ display: "block", fontSize: px.words, lineHeight: PLATE.line }}>
+          <RulesText text={relic.text} size={14} tips={!phone} />
+        </span>
+      </span>
+      {phone && <FittingPicture relic={relic.relic} r={picture} />}
+      <PriceTag n={price} can={can} {...costs(price, can ? [props.actionKey!] : [])} style={{ position: "absolute", left: props.tag.x, top: props.tag.y, translate: "-50% 0", ...(phone ? { height: 22, padding: "0 6px", fontSize: 14 } : {}) }} />
+    </>
+  );
+  if (!can)
+    return (
+      <span {...short} {...whyNot(shortOf(price, gold))} data-offer={`relic/${relic.relic}`} role="img" aria-label={`${relic.name} costs ${price}`} style={{ ...WARE, ...placed(r) }}>
+        {inside}
+      </span>
+    );
+  return (
+    <ActionButton actionKey={props.actionKey} tip={buy} attrs={{ "data-ware": "fitting", "data-offer": `relic/${relic.relic}` }} style={{ ...WARE, ...placed(r) }}>
+      {inside}
+    </ActionButton>
+  );
+}
+const ON_PLATE = { boxSizing: "border-box", overflow: "hidden", background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "2px solid var(--game-ink-plum-deep)", borderRadius: 6, whiteSpace: "normal", fontFamily: "var(--font-body)", letterSpacing: "normal", wordSpacing: "normal", textTransform: "none" } as const;
+
+const FittingPicture = (props: { readonly relic: string; readonly r: Rect }) => (
+  <span data-forward="" aria-hidden="true" style={{ position: "absolute", left: props.r.x, top: props.r.y, width: props.r.w, height: props.r.h, ["--rises" as string]: "-10px" }}>
+    <Art artKey={`relic/${props.relic}`} w={Math.round(props.r.w)} h={Math.round(props.r.h)} fit="contain" style={{ objectPosition: "50% 100%" }} />
+  </span>
+);
+
+

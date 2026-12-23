@@ -61,7 +61,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(new-run|choose-run|continue|done-choosing)$|^(offDuty|mech:train:(road|buck|berth)):?/, GOES_ON],
 ];
 /** An offered card is pressed as a card: what is done with it goes by where it lies. One laid on a carriage is taken off it, and heard as it goes. */
-const OFFERED: Readonly<Record<string, Ask>> = { [ZONE.reward]: CLIPS, [ZONE.shop]: ask("hand.pay"), [ZONE.shed]: ask("hand.better"), [ZONE.shedNow]: ask("hand.better") };
+const OFFERED: Readonly<Record<string, Ask>> = { [ZONE.reward]: CLIPS, [ZONE.shop]: ask("hand.pay"), [ZONE.shed]: ask("hand.better") };
 const LAID = /^lay:/;
 
 function pressed(on: Touched): Ask | null {
@@ -88,7 +88,7 @@ const MOVED: Readonly<Record<string, Ask>> = {
 export const pullsByKey = (): void => sayTouch("back", { kind: "control", id: LEVER_HEARD.keyed });
 
 /** Cards that lie by the dozen, the whole deck of them: the pointer goes over them in silence. */
-const MANY: ReadonlySet<string | undefined> = new Set([ZONE.deck, ZONE.remove, ZONE.shed, ZONE.shedNow]);
+const MANY: ReadonlySet<string | undefined> = new Set([ZONE.deck, ZONE.remove, ZONE.shed]);
 const PICKS = /^(pick-out|upgrade):/;
 
 /** Beside each sound's three takes: the same press comes round the same only after fifteen. */

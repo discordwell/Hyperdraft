@@ -118,6 +118,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       view = v;
       running = s.scenery as unknown as Running;
       travel.load(running.flatcars + 1);
+      travel.stand(running.stands === 1, now);
       const engine = s.figures.find((f) => f.id === FIG.engine);
       trip.aim({ rail: running.rail, scale: running.engine / FULL_ENGINE }, engineAt, engine === undefined ? null : { y: engine.feet.y, height: engine.height }, now);
       if (first) heat = running.heat;

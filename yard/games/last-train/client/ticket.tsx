@@ -230,7 +230,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
         </span>
         {rows === null ? (
           <div ref={text} className="card-text" data-words="rules" data-fit-text={now.words} style={{ position: "relative", flex: "none", fontSize: now.words }}>
-            {parts === null ? <div data-side="one">{face.text.trim() !== "" && <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} />}</div> : <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} />}
+            {parts === null ? <div data-side="one">{face.text.trim() !== "" && <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={face.was?.inPlace === true} />}</div> : <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={face.was?.inPlace === true} />}
           </div>
         ) : (
           <div ref={text} className="card-text" style={{ position: "relative", flex: "none", width: Math.min(w, props.inSight) }}>

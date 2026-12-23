@@ -1,8 +1,9 @@
 // What is won, bought, given up or changed between fights is seen to go where it goes. A card taken flies into the deck in
 // the bar, and the deck's count takes it in as it lands; a fitting flies to its place in the bar's row; money comes from
 // where it was won to the money in the bar, which counts up, and leaves it as it is paid; a card given up falls off the
-// page; one that is upgraded turns into the better one first; a rider picked up leaps onto the train above her; what is owed
-// from here on goes to its place on the chart. The rest of a page falls away or closes on her engine.
+// page; one that is made better has its bolts turned and its old words taken off first; a rider picked up leaps onto the
+// train above her; what is owed from here on goes to its place on the chart. The rest of a page falls away, closes on her
+// engine, or rolls off behind her as she pulls out.
 //
 // The page that comes is there from the first frame, takes every press, and is what a reader reads: what moves is a copy,
 // which takes no press and says nothing, and a number on its way is drawn over a label that has the true one already.
@@ -38,7 +39,7 @@ export const GOES = {
   flies: 420,
   /** Before a card on offer goes, the conductor's punch clips it. */
   clips: 90,
-  /** Before that the page left stands still: while a card is worked on till it is the better one, and while one given up falls off it. */
+  /** Before that the page left stands still: while the bolts of a card made better are turned and its old words come off, and while one given up falls off it. */
   turns: 360,
   drops: 230,
   /** A rider picked up trots to the train, leaps aboard, and what she stands on dips. */
@@ -294,11 +295,11 @@ type Lifted = {
   readonly to: LtObs;
   readonly was: Observation;
   readonly gave: Gave;
-  readonly things: readonly { readonly box: HTMLElement; readonly at: Placed; readonly goes: "deck" | "off" | { readonly fitting: string } | { readonly onto: Placed } }[];
+  readonly things: readonly { readonly box: HTMLElement; readonly at: Placed; readonly goes: "deck" | "better" | "off" | { readonly fitting: string } }[];
   /** What of the page set off, where the shell keeps a picture of the page. */
   readonly sets: HTMLElement | null;
   /** The page left, and how it goes. */
-  readonly page: { readonly copy: HTMLElement; readonly how: "falls" | "closes" | "clears" } | null;
+  readonly page: { readonly copy: HTMLElement; readonly how: "falls" | "closes" | "clears" | "rolls" } | null;
   /** Where the press was, for what comes from nowhere else on the page. */
   readonly from: Spot | null;
   /** Who was picked up, and what is owed that was not. */
@@ -377,7 +378,6 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
   if (app === null || a === null || b === null || root === null) return null;
   const gave = gaveBy(a.inner, b.inner);
   const first = (...by: readonly string[]): HTMLElement | null => by.map((s) => app.querySelector<HTMLElement>(s)).find((x) => x !== null) ?? null;
-  const drawn = (zone: string, uid: number): string => `[data-card-zone="${zone}"][data-card-uid="${uid}"]`;
   const things: Lifted["things"][number][] = [];
   const took: HTMLElement[] = [];
   const add = (el: HTMLElement | null, goes: Lifted["things"][number]["goes"]): void => {
@@ -389,14 +389,7 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
   for (const f of gave.fittings) add(first(`[data-action-key$=":${f}"] [data-art="relic/${f}"]`), { fitting: f });
   // A card given up is the one picked, standing large beside the deck, where the page has it so.
   for (const u of gave.lost) add(first(`[data-take-out-large] [data-card-uid="${u}"]`, `[data-action-key] [data-card-uid="${u}"]`, `[data-card-uid="${u}"]`), "off");
-  // The copies of a card stand in one pile, the last of them with its whole face, beside the one better card the work makes of any of them.
-  for (const u of gave.better) {
-    const pair = first(drawn(ZONE.shedNow, u), drawn(ZONE.shed, u))?.closest("[data-shed-copies]");
-    const to = pair?.querySelector<HTMLElement>(`[data-card-zone="${ZONE.shed}"]`) ?? null;
-    if (to === null) continue;
-    add(to, "deck");
-    add([...pair!.querySelectorAll<HTMLElement>(`[data-card-zone="${ZONE.shedNow}"]`)].at(-1) ?? null, { onto: standsAt(to, app) });
-  }
+  for (const u of gave.better) add(first(`[data-card-zone="${ZONE.shed}"][data-card-uid="${u}"]`), "better");
   const p = lastPress();
   const at = app.getBoundingClientRect();
   const k = app.offsetWidth === 0 ? 1 : at.width / app.offsetWidth;
@@ -412,7 +405,9 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
   const rider = came === undefined ? null : boards(app, came, rode!, rides!);
   if (rider !== null) took.push(app.querySelector<HTMLElement>(`[data-rider="${rider.key}"] [data-stood="${rider.key}"]`)!);
   if (onLand || picked || (comes === "chart" && (left === "reward" || left === "stop"))) {
-    const how = left === "reward" ? "falls" : picked ? "clears" : "closes";
+    const { view } = a.inner.screen;
+    // Where she stood beside what lay on a flatcar (near.tsx), it stays behind; the scenes of the stops close.
+    const how = left === "reward" ? "falls" : picked ? "clears" : view === "fence" || view === "study" ? "rolls" : "closes";
     for (const el of took) el.dataset["took"] = "";
     const copy = document.createElement("div");
     copy.setAttribute("aria-hidden", "true");
@@ -482,23 +477,19 @@ function send(l: Lifted, bar: HTMLElement, m: Model, box: DesignBox, pace: numbe
   owedAt(l.owes, app, pace, stays);
   for (const t of l.things) {
     app.append(t.box);
-    if (t.goes === "deck") {
+    if (t.goes === "deck" || t.goes === "better") {
+      if (t.goes === "better") boltsTurn(t.box, turns);
       if (deck !== null) {
         const flies = fly(t.box, t.at, standsAt(deck.closest("button, [role=img]") ?? deck, app), 26, GOES.flies * pace, lies);
         moves.push(flies);
         gone(t.box, flies);
         gives(deck, 160 * pace, lies + GOES.flies * pace);
         if (turns === 0 && lies > 0) clipped(t.box, t.at, lies);
-        // Its bolts are turned: two pulls of the ratchet, and home.
-        if (turns > 0) moves.push(t.box.animate([{ rotate: "0deg", scale: 1 }, { rotate: "-2.4deg", offset: 0.4 }, { rotate: "-2.4deg", offset: 0.55 }, { rotate: "-4deg", scale: 1.03, offset: 0.86 }, { rotate: "0deg", scale: 1 }], { duration: turns, composite: "accumulate" }));
+        // It gives a little under each pull of the ratchet.
+        if (turns > 0) moves.push(t.box.animate([{ rotate: "0deg", scale: 1 }, { rotate: "-1.6deg", offset: 0.4 }, { rotate: "-1.6deg", offset: 0.55 }, { rotate: "-2.6deg", scale: 1.03, offset: 0.86 }, { rotate: "0deg", scale: 1 }], { duration: turns, composite: "accumulate" }));
       } else t.box.remove();
     } else if (t.goes === "off") {
       gone(t.box, t.box.animate([{ translate: "0 0", rotate: "0deg", easing: "cubic-bezier(.5, 0, .9, .6)" }, { translate: `0 ${app.offsetHeight - t.at.y + t.at.h}px`, rotate: "7deg" }], { duration: 380 * pace, fill: "both" }));
-    } else if ("onto" in t.goes) {
-      const { x, y } = t.goes.onto;
-      const onto = t.box.animate([{ translate: "0 0", opacity: 1 }, { opacity: 1, offset: 0.7 }, { translate: `${x - t.at.x}px ${y - t.at.y}px`, opacity: 0 }], { duration: turns, easing: "cubic-bezier(.5, 0, .3, 1)", fill: "both" });
-      moves.push(onto);
-      gone(t.box, onto);
     } else {
       const place = bar.querySelector<HTMLElement>(`[data-art="relic/${t.goes.fitting}"]`);
       if (place === null) t.box.remove();
@@ -518,6 +509,31 @@ function send(l: Lifted, bar: HTMLElement, m: Model, box: DesignBox, pace: numbe
     const t = from == null ? null : token(VALUE.gold, app, standsAt(from, app), GLYPH);
     if (t !== null) gone(t.box, t.box.animate([{ translate: "0 0", scale: 1, opacity: 1 }, { opacity: 1, offset: 0.8 }, { translate: `${l.from.x - t.at.x}px ${l.from.y - t.at.y}px`, scale: 1.8, opacity: 0 }], { duration: GOES.pays * pace, easing: "cubic-bezier(.4, 0, .7, .6)", fill: "both" }));
   }
+}
+
+/** The words of a card with nothing left of what they were: its changes are written in their places on the page that made them (shell `CardFace.was`). */
+function newWords(face: Element): void {
+  for (const x of face.querySelectorAll(".card-was, .card-to")) x.remove();
+}
+
+/** The four bolts at the card's corners turn a quarter, and the plate with its old words comes off: the new ones are under it. */
+function boltsTurn(box: HTMLElement, ms: number): void {
+  for (const b of box.querySelectorAll<SVGElement>("[data-bolt]")) {
+    const [x, y, turn] = (b.getAttribute("transform") ?? "").match(/-?[\d.]+/g)?.map(Number) ?? [];
+    if (turn === undefined) continue;
+    const at = (deg: number) => ({ transform: `translate(${x}px, ${y}px) rotate(${deg}deg)` });
+    b.animate([at(turn), { ...at(turn + 40), offset: 0.4 }, { ...at(turn + 40), offset: 0.55 }, { ...at(turn + 90), offset: 0.86 }, at(turn + 90)], { duration: ms, fill: "both" });
+  }
+  const words = box.querySelector<HTMLElement>(".card-text");
+  if (words === null) return;
+  const plate = words.cloneNode(true) as HTMLElement;
+  newWords(box);
+  Object.assign(plate.style, { position: "absolute", left: `${words.offsetLeft}px`, top: `${words.offsetTop}px`, width: `${words.offsetWidth}px`, height: `${words.offsetHeight}px`, margin: "0", boxSizing: "border-box", background: "var(--card)", outline: "2px solid var(--game-ink-plum-deep)", borderRadius: "3px", transformOrigin: "0 0" });
+  const card = words.offsetParent ?? words.parentElement!;
+  // Off by its own weight, over the edge of the card.
+  if (card instanceof HTMLElement) card.style.overflow = "visible";
+  card.append(plate);
+  gone(plate, plate.animate([{ translate: "0 0", rotate: "0deg", opacity: 1 }, { translate: "0 0", rotate: "0deg", opacity: 1, offset: 0.4, easing: "cubic-bezier(.5, 0, .9, .6)" }, { opacity: 1, offset: 0.8 }, { translate: "6px 90px", rotate: "9deg", opacity: 0 }], { duration: ms * 1.3, fill: "both" }));
 }
 
 /**
@@ -631,7 +647,7 @@ function holds(copy: HTMLElement, moves: readonly Animation[], stays: number): v
       lets();
       swallowReleaseClick();
       const left = stays - Number(moves[0]?.currentTime ?? stays);
-      if (left > 0) for (const a of moves) if (a.currentTime !== null) a.currentTime = Number(a.currentTime) + left;
+      if (left > 0) for (const a of opening === null ? moves : [...moves, opening]) if (a.currentTime !== null) a.currentTime = Number(a.currentTime) + left;
     },
     { once: true },
   );
@@ -642,7 +658,7 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   const { copy, how } = page;
   leaving?.remove();
   leaving = copy;
-  if (how !== "falls") {
+  if (how === "closes" || how === "clears") {
     app.append(copy);
     copy.style.zIndex = "calc(var(--z-flight) - 1)";
     if (how === "clears") {
@@ -660,6 +676,15 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   let under: Element = bar;
   while (under.parentElement !== null && under.parentElement !== app) under = under.parentElement;
   app.insertBefore(copy, under.parentElement === app ? under : null);
+  if (how === "rolls") {
+    // She pulls out: what stood on rails stays behind at the pace it had, the shed's wall stands, the page's own words are gone at once. The chart opens over it (`useOpens`), and waits for it as well.
+    const rolls = { duration: GOES.opens * pace, delay: stays, easing: "cubic-bezier(.6, 0, .8, .5)", fill: "both" } as const;
+    const goes = [...copy.querySelectorAll<HTMLElement>("[data-rolls], [data-lies]")].filter((x) => x.parentElement?.closest("[data-rolls]") === null).map((x) => x.animate([{ translate: "0 0" }, { translate: "-108vw 0" }], rolls));
+    for (const x of copy.querySelectorAll<HTMLElement>("[data-head]")) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, fill: "both" });
+    const stands = copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: GOES.opens * pace, delay: stays });
+    gone(copy, stands);
+    return [stands, ...goes];
+  }
   copy.querySelectorAll<HTMLElement>("[data-falls]").forEach((x, i) => x.animate([{ translate: "0 0" }, { translate: x.dataset["falls"] === "along" ? "100vw 0" : `0 ${app.offsetHeight * 0.75}px` }], { duration: GOES.falls * pace, delay: 24 * i * pace, easing: "cubic-bezier(.5, 0, .9, .6)", fill: "both" }));
   gone(copy, copy.animate([{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: GOES.falls * pace, fill: "both" }));
   return [];
@@ -883,6 +908,11 @@ export function dragsTakeNothing(offer: EventTarget, on: EventTarget = window): 
   };
 }
 
+/** The pages the chart opens over: what a fight paid, on its land, and what lay on a flatcar beside her. */
+const UNDER_CHART: ReadonlySet<string> = new Set(["reward", "fence", "study"]);
+/** The chart on its way over the page left, for a press that lets that go at once (`holds`). */
+let opening: Animation | null = null;
+
 /**
  * The chart opens over the land from the page's foot, its edge under the train that rolls up to her strip; what stands on
  * it does not move. A phone's chart has no strip, so the land stands under it until it is covered (scene.tsx `stageScene`).
@@ -895,9 +925,15 @@ export function useOpens(chart: RefObject<HTMLElement | null>, m: Model): void {
     const covered = (): void => {
       if (m.land !== undefined) send({ kind: "local", msg: { t: "covered" } });
     };
-    if (el === null || pace === 0 || m.before?.inner.screen.view !== "reward" || m.before === pageObs(m)) return covered();
-    const opens = el.animate([{ clipPath: "inset(100% -200px 0 -200px)" }, { clipPath: "inset(0 -200px 0 -200px)" }], { duration: GOES.opens * pace, easing: "cubic-bezier(.45, 0, .25, 1)" });
-    opens.onfinish = covered;
+    if (el === null || pace === 0 || m.before === undefined || !UNDER_CHART.has(m.before.inner.screen.view) || m.before === pageObs(m)) return covered();
+    // While a card is worked on, the page it lies on is the one to see.
+    const works = gaveBy(m.before.inner, pageObs(m)!.inner).better.length > 0 ? GOES.turns * pace : 0;
+    const opens = el.animate([{ clipPath: "inset(100% -200px 0 -200px)" }, { clipPath: "inset(0 -200px 0 -200px)" }], { duration: GOES.opens * pace, delay: works, easing: "cubic-bezier(.45, 0, .25, 1)", fill: "backwards" });
+    opening = opens;
+    opens.onfinish = () => {
+      if (opening === opens) opening = null;
+      covered();
+    };
     return () => opens.cancel();
   }, []);
 }
