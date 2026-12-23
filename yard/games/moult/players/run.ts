@@ -1,6 +1,6 @@
 // Whole runs on Hard by the players of this folder, and what is written down of each.
 
-import { actionKey, caseDef, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { actionKey, caseDef, createLog, giveRelic, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import type { Action, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -10,6 +10,7 @@ import { viewOf } from "../mechanics/moult.ts";
 import { fumble } from "./blind.ts";
 import type { Taste } from "./choose.ts";
 import { PLAIN, blind, keen, knows } from "./choose.ts";
+import { GIVEN } from "./dial.ts";
 import { WAYS } from "./measured.ts";
 import type { Way } from "./measured.ts";
 import type { Mind } from "./think.ts";
@@ -118,6 +119,8 @@ export function run(name: string, n: number, g: Game = game, make: () => Pilot =
     fights.push({ id: at.id, tier: caseDef(g.content, at.id as never).tier, act: at.act, row: at.row, from: at.from, to, turns: at.turn, moults: at.moults, deck: Object.keys(state.run.deck).length, soft: at.soft, full: at.full, high: at.high });
     at = null;
   };
+  const gifts = (): void => { for (const id of GIVEN.get(state.run.act) ?? []) if (!(state.run.relics as readonly string[]).includes(id)) giveRelic({ game: g, state, log: createLog(false) }, id as never); };
+  gifts();
   for (let guard = 0; state.screen.screen !== "over"; guard++) {
     if (guard > 6000) { stuck = "6000 steps"; break; }
     const obs = observe(g, state);
@@ -148,8 +151,10 @@ export function run(name: string, n: number, g: Game = game, make: () => Pilot =
     const coming = enc?.incoming.total ?? 0;
     const next = step(g, state, a);
     if (!next.ok) throw new Error(`${name} ${n}: ${key}`);
-    if (next.state.run.act > state.run.act) ends.push(bag());
+    const on = next.state.run.act > state.run.act;
+    if (on) ends.push(bag());
     state = next.state;
+    if (on) gifts();
     if (state.run.act > to) break;
     if (before !== null && at !== null && state.screen.screen === "encounter") {
       const now = (state.screen.enc.mech as Record<string, unknown>)[MOULT] as MoultView & { moults: number; shedLast: number };

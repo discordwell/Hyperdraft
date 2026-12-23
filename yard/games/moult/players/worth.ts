@@ -6,6 +6,7 @@
 import type { Amount, CardDef, CardInstance, Count, Effect, EncSim, EnemyState, Game, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { enemyDef, opsIn } from "../../../packages/core/src/index.ts";
 import type { BeastData } from "../mechanics/beasts.ts";
+import { stillToCome } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Fight } from "../mechanics/moult.ts";
 import { TUNING, holdsRule, moultCost } from "../mechanics/moult.ts";
@@ -169,7 +170,28 @@ export function deckRates(es: EncSim): Rates {
 }
 
 type Own = { made: Record<string, number>; n: number; in: boolean; done: boolean; more: number };
-type Kept = Fight & { beasts?: { foes: Record<string, Own> } };
+type Kept = Fight & { beasts?: { foes: Record<string, Own>; glued: readonly unknown[] } };
+
+type Known = { readonly r: Record<string, number>; readonly mine: Own | undefined; readonly turn: number; /** A move that stands outside its round, as it would land now. */ readonly of: (move: string) => number };
+/** What a rule does to her a turn that the foe's round of moves does not say. */
+const BEYOND: Readonly<Record<string, (k: Known) => number>> = {
+  pit: ({ mine }) => 6 + (mine?.n ?? 0) * 3 + (mine?.more ?? 0),
+  throws: () => 4,
+  buries: () => 1,
+  lid: ({ mine }) => (mine?.done === true ? 0 : 1),
+  // The Hasp: the Men cut whoever is Soft, and from their turn on anybody; the Earwig has to be hit to be won against, and then it turns.
+  waits: ({ r, turn, of }) => (turn >= r["until"]! ? 1 : 0.5) * of("opens"),
+  broods: ({ of }) => (of("pincers") + of("nips")) / 2,
+  // The King: what is loaded is fired in the end; a louse not hit is stronger each turn; what has fastened stays.
+  loads: ({ r }) => r["n"]!,
+  barbers: ({ of }) => 0.4 * of("razor"),
+  drinks: ({ r }) => 1.2 * r["might"]!,
+  begs: ({ r, mine }) => (mine?.in === true ? r["n"]! + r["more"]! * ((mine.made["sucks"] ?? 0) + 1.5) : 0),
+  roots: ({ r, mine }) => (mine?.in === true ? r["n"]! + r["more"]! * ((mine.made["feeds"] ?? 0) + 1.5) : 0),
+  sours: ({ r }) => 0.6 * r["n"]!,
+};
+/** What stands there and need not be felled: it goes when the others have. */
+const PROPS: ReadonlySet<string> = new Set(["suit", "empty", "scratches"]);
 
 const orders = new WeakMap<object, { readonly id: string; readonly hits: readonly { readonly n: number; readonly times: number }[] }[]>();
 /** What it does to her in a turn, over the round of its moves, as it has grown so far. */
@@ -191,12 +213,13 @@ export function threat(es: EncSim, e: EnemyState, s: Kept): number {
   let sum = 0;
   for (const m of order) for (const h of m.hits) sum += (h.n + grit + (data?.grows[m.id] ?? 0) * ((mine?.made[m.id] ?? 0) + 0.7)) * h.times;
   let mean = sum / order.length;
+  const of = (move: string): number => {
+    const a = def.pattern.actions.find((x) => x.id === move);
+    return a === undefined ? 0 : opsIn(a.effect).reduce((n, op) => (op.op === "attack" ? n + (num(op.amount).n + grit + (data?.grows[move] ?? 0) * (mine?.made[move] ?? 0)) * num(op.times).n : n), 0);
+  };
   for (const r of data?.rules ?? []) {
-    if (r.is === "pit") mean += 6 + (mine?.n ?? 0) * 3 + (mine?.more ?? 0);
-    if (r.is === "throws") mean += 4;
+    mean += BEYOND[r.is]?.({ r: r as unknown as Record<string, number>, mine, turn: es.enc.turn, of }) ?? 0;
     if (r.is === "dresses" && mine?.in === true) mean = Math.max(mean, 15);
-    if (r.is === "buries") mean += 1;
-    if (r.is === "lid" && mine?.done !== true) mean += 1;
   }
   return mean;
 }
@@ -214,6 +237,9 @@ function toFell(es: EncSim, e: EnemyState, s: Kept, hit: number): number {
   const leak = (e.statuses as { bleeding: number }).bleeding;
   return Math.max(1, hp - 0.8 * Math.min(e.hp, (leak * (leak + 1)) / 2));
 }
+
+/** What a turn of her deck comes to on so many cards drawn: on four she still plays her three best, on two whatever they are. */
+const PACE = [0.25, 0.35, 0.6, 0.8, 0.94, 1] as const;
 
 /** How a fight still to go adds up: the turns it takes, the health it costs. */
 export type Ahead = { readonly turns: number; readonly loss: number };
@@ -236,27 +262,33 @@ export function lookAhead(es: EncSim): Ahead {
   if (slips || holdsRule(es, "noShell")) r.b = 0;
   const small = holdsRule(es, "most"), numb = holdsRule(es, "barely");
   const hit = r.d / Math.max(1, r.h);
+  const mine = s.beasts;
   const boss = es.enc.tier === "boss";
   const casts = castWorth(es);
-  const foes = es.enc.enemies.map((e) => {
-    let t = threat(es, e, s);
-    if (small) t = Math.min(t, 7);
-    if (numb) t = Math.max(0.1 * t, t - 1.3 * st.grit);
+  const felt = (t: number): number => { const n = small ? Math.min(t, 7) : t; return numb ? Math.max(0.1 * n, n - 1.3 * st.grit) : n; };
+  const foes = es.enc.enemies.filter((e) => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => PROPS.has(r.is)) !== true).map((e) => {
     const x = e.statuses as unknown as { exposed: number; shaken: number };
-    return { t, hp: toFell(es, e, s, hit + st.grit), x };
+    return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x };
   });
-  const mine = s.beasts;
+  // What they are still to be once broken: without it a shell broken looks like a new foe called up, and nobody breaks one.
+  for (const c of boss || es.enc.tier === "elite" ? stillToCome(es) : []) {
+    const as = { ...es.enc.enemies[0]!, uid: -1, enemy: c.enemy, hp: c.hp, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 } } as unknown as EnemyState;
+    foes.push({ t: felt(threat(es, as, s)), hp: Math.max(1, c.hp), x: { exposed: 0, shaken: 0 } });
+  }
   // The first of them to die is buried and three grubs come up: they are on the way while everybody stands, so that a kill does not look like what brings them.
   const digs = (e: EnemyState): boolean => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => r.is === "buries") === true;
   const adults = es.enc.enemies.filter((e) => e.enemy !== ("grub" as never));
   if (mine !== undefined && es.enc.enemies.some((e) => digs(e) && (mine.foes[e.uid]?.in === true || (mine.foes[e.uid]?.done !== true && adults.length > 1)))) for (let k = 0; k < 3; k++) foes.push({ t: 4, hp: 11, x: { exposed: 0, shaken: 0 } });
   foes.sort((a, b) => b.t / b.hp - a.t / a.hp);
 
-  /** The fight from here with this much Might and Shell, `late` turns spent on it first. */
-  const from = (might: number, shell: number, late: number): Ahead => {
+  // A limb lost and a card glued are each a card not drawn, until she climbs out: soon with Shell on, later without.
+  const drawn = Math.max(0, 5 - Math.max(0, s.lost - s.spared) - (mine?.glued.length ?? 0)), thins = PACE[drawn]!, lasts = p.block >= TUNING.per ? 1.5 : 3;
+  /** The fight from here with this much Might and Shell, `late` turns spent on it first, her hand as thin as it is or whole again. */
+  const from = (might: number, shell: number, late: number, pace: number): Ahead => {
     let deals = Math.max(3, r.d + might * r.h);
     if (grown > 0) deals += 0.5 * grown * r.h * Math.min(8, foes.reduce((n, f) => n + f.hp, 0) / deals);
-    let turns = late, loss = 0;
+    const all0 = foes.reduce((n, f) => n + f.hp, 0) / deals;
+    let turns = late + Math.min(all0 * (1 / pace - 1), lasts * (1 - pace)), loss = 0;
     for (const f of foes) {
       turns += Math.max(0, f.hp - 0.33 * deals * Math.min(f.x.exposed, f.hp / deals)) / deals;
       loss += f.t * Math.max(0, turns - 0.35) - 0.33 * f.t * Math.min(f.x.shaken, turns);
@@ -267,13 +299,12 @@ export function lookAhead(es: EncSim): Ahead {
     if (st.shaken > 0) turns += 0.33 * Math.min(st.shaken, turns);
     if (st.exposed > 0) loss += 0.5 * all * Math.min(Math.max(0, st.exposed - 1), turns);
     loss += (st.bleeding * (st.bleeding + 1)) / 2;
-    const stops = 0.85 * Math.min(shell, loss) + 0.75 * (s.stand?.hp ?? 0) + (turns > 0.6 ? (p.block >= TUNING.per ? 0.5 : 0.2) * Math.min(24, s.eyes) + 7 * (s.eyesHalf ?? []).length + 9 * (s.decoys ?? []).length : 0) + (s.stand !== null ? 4 * (s.roped ?? 0) : 0) + Math.min(s.slip, turns * foes.length) * 0.7 * Math.min(12, all / Math.max(1, foes.length)) + 0.85 * r.b * Math.max(0, turns - 0.3) + casts * Math.min(1, turns / 2);
-    const short = Math.max(0, s.lost - s.spared);
-    return { turns, loss: loss - stops + 2.6 * short * Math.min(1.5, turns) };
+    const stops = 0.85 * Math.min(shell, loss) + 0.75 * (s.stand?.hp ?? 0) + (turns > 0.6 ? (p.block >= TUNING.per ? 0.5 : 0.2) * Math.min(24, s.eyes) + 7 * (s.eyesHalf ?? []).length + 9 * (s.decoys ?? []).length : 0) + (s.stand !== null ? 4 * (s.roped ?? 0) : 0) + Math.min(s.slip, turns * foes.length) * 0.7 * Math.min(12, all / Math.max(1, foes.length)) + 0.85 * r.b * Math.max(0, turns - 0.3 - (1 - pace) * Math.min(turns, lasts)) + casts * Math.min(1, turns / 2);
+    return { turns, loss: loss - stops };
   };
-  const now = from(st.grit, p.block, 0);
+  const now = from(st.grit, p.block, 0, thins);
   if (p.block < TUNING.per || shut) return now;
-  const out = from(st.grit + Math.floor(p.block / TUNING.per), 0, 0.33 * moultCost(es));
+  const out = from(st.grit + Math.floor(p.block / TUNING.per), 0, 0.33 * moultCost(es), 1);
   return out.loss < now.loss ? out : now;
 }
 
