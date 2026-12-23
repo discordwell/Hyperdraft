@@ -5,14 +5,17 @@ import { describe, expect, it } from "vitest";
 import type { StripTook } from "../src/ui/ScrollMore.tsx";
 import { PHONE_STRIP, footGiven, stripStands } from "../src/ui/ScrollMore.tsx";
 
-/** A list 300 px tall in its drawer whose one control stands at `top`, 44 px tall; `holds`: what the list scrolls over. */
-function drawer(top: number, holds: number) {
+/**
+ * A list 300 px tall in its drawer whose controls stand at `tops`, 44 px tall; `holds`: what the list scrolls over; `k`:
+ * how large the page is drawn on its window.
+ */
+function drawer(tops: readonly number[], holds: number, k = 1) {
   const room = 300;
-  const rect = (y: number, h: number) => ({ top: y, bottom: y + h, height: h }) as DOMRect;
+  const rect = (y: number, h: number) => ({ top: k * y, bottom: k * (y + h), height: k * h }) as DOMRect;
   /** The list as it lies with the strip drawn or not, and `given` px of room over it. */
   const laid = (strip: boolean, given: number) => {
     const h = room - (strip ? PHONE_STRIP + given : 0);
-    return { h, el: { getBoundingClientRect: () => rect(0, h), querySelectorAll: () => [{ getBoundingClientRect: () => rect(top, 44) }] } as unknown as HTMLElement };
+    return { h, el: { offsetHeight: h, getBoundingClientRect: () => rect(0, h), querySelectorAll: () => tops.map((top) => ({ getBoundingClientRect: () => rect(top, 44) })) } as unknown as HTMLElement };
   };
   /** The rooms given, render after render, as the component reads them: the strip is drawn while the list overflows. */
   return (renders: number): number[] => {
@@ -33,13 +36,24 @@ function drawer(top: number, holds: number) {
 describe("the room a drawer's list gives up at its foot", () => {
   // Regression (delve-wiki, 2026-12-21): the deck's drawer in a fight went blank at 932x430 with Names on.
   it("is none where the list draws no strip, whatever control crosses its foot", () => {
-    for (const top of [260, 270, 280, 290, 299]) expect(drawer(top, 300)(12), `a control at ${top}`).toEqual(Array(12).fill(0));
+    for (const top of [260, 270, 280, 290, 299]) expect(drawer([top], 300)(12), `a control at ${top}`).toEqual(Array(12).fill(0));
   });
   it("settles where the list overflows, on the room that leaves no control cut", () => {
-    const rooms = drawer(240, 600)(12);
+    const rooms = drawer([240], 600)(12);
     // The strip leaves 300 - PHONE_STRIP: the control at 240 shows less than a tap over it, so the foot goes up to it.
     expect(rooms.at(-1)).toBe(300 - PHONE_STRIP - 240);
     expect(new Set(rooms.slice(3)).size).toBe(1);
+  });
+  // Regression (Last Train's settings at 667 by 375, 2026-12-23): on a phone smaller than the page's own box, which draws it
+  // smaller, the room went round until React stopped the page (error 185, a blank page).
+  it("is the same room on a window that draws the page smaller or larger", () => {
+    for (const k of [0.75, 0.8, 0.937, 1.04, 1.3])
+      for (let top = 190; top < 300; top++) {
+        const tops = [top - 60, top, top + 9, top + 52];
+        const rooms = drawer(tops, 600, k)(12);
+        expect(new Set(rooms.slice(3)).size, `controls from ${top}, drawn at ${k}: ${rooms.join(" ")}`).toBe(1);
+        expect(rooms.at(-1), `controls from ${top}, drawn at ${k}`).toBe(drawer(tops, 600)(12).at(-1));
+      }
   });
 });
 

@@ -710,6 +710,8 @@ export function leverPlace(size: { readonly w: number; readonly h: number }): Le
  */
 export const endColumn = (size: { readonly w: number; readonly h: number }): number => Math.ceil(size.w - leverRect(leverPlace(size)).x);
 
+/** UNDO's size on a desk: its word, 33 px wide, with 4 clear on either side of it inside the plate's edge. */
+export const UNDO = { w: 46, h: 40, edge: 2.5 } as const;
 /** Where UNDO's corner stands on a desk: over the lever's shoulder, in the corner its rim leaves. */
 export const undoPlace = (p: LeverPlace): Point => ({ x: p.hub.x - LEVER.left * p.k, y: p.hub.y - 178 * p.k });
 

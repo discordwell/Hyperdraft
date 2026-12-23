@@ -118,6 +118,8 @@ ${PLAIN}${SHADE} { --ground: ${DEEP}; color: ${BONE}; }
 /* One that holds a sentence to read (a fitting she sells) stands upright, its words in the words' own letters. */
 ${PLAIN}:has([data-words="rules"]) { --lean: 0deg; }
 ${PLAIN} [data-words="rules"] { font-family: var(--font-body); font-weight: ${WORDS_HEAVY.plain}; text-transform: none; word-spacing: normal; }
+/* A word at the plate's foot, under its picture, goes with the lean: 9 px down is 1.75 across. It ran over the edge. */
+${PLAIN}[data-control="undo"] > span { translate: -1.75px 0; }
 /* Pointed at, it comes up toward the pointer and its ground lights. How it goes down under a press is the shell's (theme/css.ts): it stands on its own place again for it. */
 @media (hover: hover) {
   ${PLAIN}:hover:not(:disabled) { outline: none; }
