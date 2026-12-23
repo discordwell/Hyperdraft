@@ -845,6 +845,18 @@ describe("a foe's marks, intent and statuses", () => {
     expect(intentOf(bite(null), false)!.chips.map((c) => [c.glyph, c.n])).toEqual([["hit", 8]]);
   });
 
+  // Regression (an audit of the page's signs, 2026-12-23): on the Flooded Stair a Hod-carrier beside a Lake Eel wore "Guard 0"
+  // over his head, given "to the foe beside it", where Shore Up is for each Stair Watch and none is there.
+  it("shows a move that only guards a kind of foe as nothing while none of them is here, and says who gets it while one is", () => {
+    const shoresUp = (beside: "eel" | "watch") => {
+      const f = foeFight([{ key: "hod", move: "Shore Up" }, { key: beside }], []);
+      const v = observe(f.game, f.s).screen as Extract<Observation["screen"], { view: "encounter" }>;
+      return intentOf(v.enemies[0]!.intent!, false)!.chips;
+    };
+    expect(shoresUp("eel")).toEqual([{ glyph: "void", n: null, times: 1, tip: "No Stair Watch is here for Shore Up, so it does nothing." }]);
+    expect(shoresUp("watch")).toEqual([{ glyph: "guard", n: 10, times: 1, tip: "Shore Up: it gives 10 Guard to each Stair Watch." }]);
+  });
+
   it("words a status's chip by the game's note on it, never its id (M26)", () => {
     const chips = statusChips({ rise: 2 } as unknown as Statuses);
     // The note under the title that names it: its own words as a sentence, not "Rise: ..." again (T7 r2 fixer,
