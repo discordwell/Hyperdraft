@@ -10,6 +10,7 @@ import type { Metal } from "./metal.ts";
 /** How things stand at one moment of a blow. */
 export type Pose = {
   /** How far the ship has come in: 0 its own place, 1 where it strikes from; less than 0: it draws back. */ readonly near: number;
+  /** How far it has turned its bow to where it goes, 0 to 1, if not as far as it has come. */ readonly leans?: number;
   /** How far the ship is along her from where it strikes, in points. */ readonly aside?: number;
   /** How far the weapon is raised or has swung, in radians. */ readonly turn?: number;
   /** How far it stands open, or is lifted, 1 to 0; `late`: its other half. */ readonly open?: number; readonly late?: number;
@@ -33,6 +34,7 @@ export type Blow = {
   /** `ship`: the ship itself is the weapon, and only one that cannot move sends something out. `flies`: it leaves the ship and creeps in by itself. */ readonly by?: "ship" | "flies";
   /** It lies so as it strikes, in radians from how it hangs, whatever its way is. */ readonly lies?: number;
   /** So many seconds longer than any other it comes, the first time in a turn; and how it strikes again in the same turn. */ readonly longer?: number; readonly again?: Way;
+  /** Until it strikes it hangs a little higher than the others and does not drift. */ readonly still?: true;
   /** As a boss it comes out of the picture along its keel: so many times as far from the right as from above. */ readonly slant?: number;
   /** Its mark beside the number: outlines in a square of 24 round the middle. */ readonly mark: readonly Shape[];
 };

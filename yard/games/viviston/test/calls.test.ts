@@ -1,0 +1,40 @@
+// The signals that are played by hand: their scene lies whole in every window.
+// 2026-12-23: the places were laid in the pixels of one page. At 1440 by 900 two of three answers of "A Missile in Our Side" stood 208 px beyond the right edge, and at 1280 by 692 six of the seven signals had an answer that could not be pressed.
+
+import { describe, expect, test, vi } from "vitest";
+import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import { boxOf } from "../../../packages/shell/src/layout/screens.ts";
+import { faceOf, named } from "../client/face.ts";
+import { rowsOf } from "../client/fit.ts";
+import { signalWords } from "../client/say.ts";
+import { CALLS } from "../look/calls/index.ts";
+import { fitted } from "../look/calls/call.ts";
+import { quick, begin } from "./quick.ts";
+
+vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS, body: { high: 0.37, rise: () => 0 } }));
+
+const WINDOWS = [[1280, 692], [1366, 768], [1440, 900], [1728, 934], [1920, 1080], [2560, 1300], [844, 390], /* and the edges of what is drawn at all */ [1024, 768], [1024, 640], [3440, 1300], [932, 430], [740, 330]] as const;
+type Rect = { readonly what: string; readonly x: number; readonly y: number; readonly right: number; readonly foot: number };
+
+/** What is said and what can be pressed on this signal's page, in the window's pixels. */
+function placesOf(id: string, box: DesignBox): readonly Rect[] {
+  const phone = box.form === "phone", lay = CALLS[id]![phone ? "phone" : "desk"], { box: on, k } = fitted(box, lay), start = begin(5), page = quick.observe({ ...start, place: { at: "signal", id }, shown: { ...start.shown, signals: [id] } }).page;
+  if (!("at" in page) || page.at !== "signal") throw new Error(`no page of ${id}`);
+  const small = phone ? 11.5 : Math.max(18.2, 14 / k), large = phone ? 13.5 : 23, line = phone ? 1.16 : 1.25;
+  const seen = (what: string, x: number, y: number, w: number, h: number): Rect => ({ what: `${id} ${what}`, x: on.offset.x + x * on.scale, y: on.offset.y + y * on.scale, right: on.offset.x + (x + w) * on.scale, foot: on.offset.y + (y + h) * on.scale });
+  return page.choices.flatMap((c) => {
+    const { at: [x, y, w], thing } = lay.answers[c.id]!, { card } = named(c.gives), rows = (text: string, wide = w): number => (text === "" ? 0 : rowsOf(text, wide, small));
+    const high = Math.ceil(rowsOf(signalWords(id).choice(c.id), w, large)) * large * 1.12 + (rows(c.price) + rows(c.gain) + (card === undefined ? 0 : rows(faceOf(card).text, w - (phone ? 22 : 42)))) * small * line;
+    const words = seen(`${c.id}: its words`, x, y, w, high); if (thing === undefined) return [words];
+    const [l, t, wide, tall, deg] = thing, turn = (deg * Math.PI) / 180, [a, b] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))], [ow, oh] = [wide * a + tall * b, wide * b + tall * a];
+    return [words, seen(`${c.id}: the thing`, l + (wide - ow) / 2, t + (tall - oh) / 2, ow, oh)];
+  });
+}
+
+describe("a signal played by hand", () => {
+  for (const [w, h] of WINDOWS) test(`lies whole in a window of ${w} by ${h}`, () => {
+    const got = boxOf({ w, h }, ["desk", "phone"], undefined, true); if (!got.ok) throw new Error(got.reason);
+    const out = Object.keys(CALLS).flatMap((id) => placesOf(id, got.box)).filter((r) => !(r.x >= 0 && r.y >= 0 && r.right <= w && r.foot <= h));
+    expect(out).toEqual([]);
+  });
+});
