@@ -328,8 +328,8 @@ const heart = (s: Sea, at: number, peak: number): void => {
 const ONE: { readonly [K in One]: Patch } = {
   // ---- her turn
   "turn.start": fx(620, -9, (s) => { s.rush(0, 0.42, 350, 1100, 0.45, 0.5); s.drop(0.05, D4, 0.2, 0.8, 1.1); s.drop(0.17, up(D4, 7), 0.24, 0.8, 1.1); }, 2),
-  // The light goes: a fifth falls to its root and the water closes in.
-  "turn.hunt": fx(900, -7, (s) => { s.rush(0, 0.7, 620, 150, 0.6, 0.35); s.tone({ type: "triangle", freq: up(D3, 7), to: D3, at: 0, dur: 0.42, peak: 0.6, attack: 0.02 }); s.tone({ type: "triangle", freq: D3, to: D2 * 1.01, at: 0.16, dur: 0.55, peak: 0.8, attack: 0.04 }); }, 2),
+  // The light goes: a fifth falls to its root and the water closes in. It begins a moment in: the press of END TURN lands first.
+  "turn.hunt": fx(900, -7, (s) => { s.rush(0, 0.7, 620, 150, 0.6, 0.35); s.tone({ type: "triangle", freq: up(D3, 7), to: D3, at: 0.07, dur: 0.42, peak: 0.6, attack: 0.02 }); s.tone({ type: "triangle", freq: D3, to: D2 * 1.01, at: 0.23, dur: 0.55, peak: 0.8, attack: 0.04 }); }, 2),
   "card.play": fx(280, -9, (s) => { s.rush(0, 0.12, 900, 2300, 0.7, 0.4); s.boom(0.015, 150, 0.11, 0.6); s.drop(0.05, 440, 0.07, 0.5); }),
   // A stone set down in silt, and what it gives opening.
   lay: fx(820, -8, (s) => { s.shell(0, 196, 0.16, 0.9); s.boom(0, 95, 0.16, 0.5); s.grains({ at: 0.02, span: 0.22, count: 22, dur: [0.006, 0.02], freq: [500, 1800], q: 1.2, db: [-22, -12] }); for (const [f, a] of [[D3, 0.5], [up(D3, 7), 0.42], [D4, 0.3]] as const) s.chain(s.osc("triangle", f, 0.04, 0.62), s.swell(0.04, 0.2, 0.08, 0.34, a)); }),
