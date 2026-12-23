@@ -14,10 +14,7 @@ import { fileURLToPath } from "node:url";
 import { actionKey, caseDef, cloneState, favorId, indexById, legalAction, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
 import type { Action, Game, GameState, Json, RelicDef } from "../../../packages/core/src/index.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
-import { does, on, rule } from "../content/cards/kit.ts";
 import { game as real } from "../content/index.ts";
-import { relic } from "../content/relics.ts";
-import { thingDoes } from "../mechanics/things.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { WAYS } from "./measured.ts";
 import type { Pilot } from "./run.ts";
@@ -26,9 +23,6 @@ import { KNOWS, QUICK, think } from "./think.ts";
 
 /** Relics that are only thought of, to be weighed before they are put in: `--things try_a,try_b`. */
 const TRIES: RelicDef[] = [
-  relic("try_broom", "", "rare", "", [on("moulted", [does("stand", 1)])]),
-  relic("try_horn", "", "boss", "", [rule("freeMoult")]),
-  relic("try_couple", "", "uncommon", "", [on("moulted", [thingDoes("aniseed", 3)])]),
 ];
 const game: Game = { ...real, content: { ...real.content, relics: { ...real.content.relics, ...indexById(TRIES) } } };
 
@@ -37,7 +31,7 @@ const flag = (name: string, or: string): string => { const i = argv.indexOf(`--$
 
 type Before = { readonly state: GameState; readonly go: Action; readonly pilot: string; readonly id: string; readonly tier: string };
 type Out = { readonly hp: number; readonly turns: number; readonly gold: number; readonly mech: Json | null };
-type Row = { readonly thing: string; readonly pilot: string; readonly seed: number; readonly id: string; readonly tier: string; readonly d: number; readonly turns: number; readonly gold: number; readonly same: boolean; readonly died: number };
+type Row = { readonly thing: string; readonly pilot: string; readonly seed: number; readonly id: string; readonly tier: string; readonly act: number; readonly d: number; readonly turns: number; readonly gold: number; readonly same: boolean; readonly died: number };
 
 const still = (n: number): number => 0 % n;
 /** The road and the cards of one way, the fights by a player that thinks one turn ahead (`knows`: two, and eight times as slow). */
@@ -139,7 +133,7 @@ if (mode === "play" && flag("part", "") === "") {
           const bare = thing === "funnel" ? play(b, deal, "a jar") : plain;
           // Everybody has the Wedge: it is measured by taking it away.
           const by = thing === "wedge" ? -1 : 1;
-          const row: Row = { thing, pilot: name, seed: n, id: b.id, tier: b.tier, d: by * (has.hp - bare.hp), turns: by * (has.turns - bare.turns), gold: by * (has.gold - bare.gold), same: has.hp === bare.hp && has.turns === bare.turns && has.gold === bare.gold, died: by * ((has.hp < 0 ? 1 : 0) - (bare.hp < 0 ? 1 : 0)) };
+          const row: Row = { thing, pilot: name, seed: n, id: b.id, tier: b.tier, act: b.state.run.act, d: by * (has.hp - bare.hp), turns: by * (has.turns - bare.turns), gold: by * (has.gold - bare.gold), same: has.hp === bare.hp && has.turns === bare.turns && has.gold === bare.gold, died: by * ((has.hp < 0 ? 1 : 0) - (bare.hp < 0 ? 1 : 0)) };
           process.stdout.write(`${JSON.stringify(row)}\n`);
         } catch (e) { process.stdout.write(`${JSON.stringify({ thing, broke: String((e as Error).stack).slice(0, 500) })}\n`); }
       }

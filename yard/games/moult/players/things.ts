@@ -4,7 +4,7 @@
 //   node games/moult/players/things.ts [stone oil jar_guts ...] [--quiet]
 //
 // A fight here is a hand, foes that stand still in their order, and a list of moves: "play plate", "play cut", "moult",
-// "end", "jar guts", "kill" (what is left falls). A target is the first foe, or "play cut 2" for the second.
+// "end", "jar guts", "kill" (the first of them falls). A target is the first foe, or "play cut 2" for the second.
 
 import { fileURLToPath } from "node:url";
 import { createLog, indexById, legalActions, newRun, observe, relicId, favorId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
@@ -41,7 +41,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   aniseed: { at: "t_idle", hand: "cut", does: ["moult", "play cut", "end"] },
   silk: { at: "t_two", hand: "cut cut", does: ["moult", "play cut", "end"] },
   splint: { hand: "arm arm cut", does: ["play arm", "play arm", "moult"] },
-  couple: { at: "t_two", hand: "show joint+", does: ["play show", "play joint 2"] },
+  couple: { at: "t_two", hand: "crusher cut", does: ["play cut", "kill"] },
   shoehorn: { hand: "arm split spall", does: ["moult", "play spall", "end", "play arm", "moult", "play split"] },
   apron: { hand: "cut", does: ["moult", "end", "play plate", "moult"] },
   cover: { hand: "plate plate plate", does: ["play plate", "play plate", "kill", "next"] },
@@ -177,7 +177,7 @@ export function play(scene: Scene, relics: readonly string[], favors: readonly s
       const foe = fight?.enemies[Number(nth ?? 1) - 1]?.uid ?? null;
       told = act((l) => l.action.t === "play" && state.run.deck[l.action.card]?.card === card && (l.action.target === null || l.action.target === foe));
     } else if (verb === "kill") {
-      for (const e of fight?.enemies ?? []) e.hp = 1;
+      for (const [i, e] of (fight?.enemies ?? []).entries()) e.hp = i === 0 ? 1 : 20;
       if (fight !== null) for (const h of fight.piles.hand) state.run.deck[h.uid] = { ...state.run.deck[h.uid]!, card: "cut" as CardId };
       if (fight !== null) fight.player.energy = Math.max(1, fight.player.energy);
       told = act((l) => l.action.t === "play");
