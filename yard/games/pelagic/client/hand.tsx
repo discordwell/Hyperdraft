@@ -29,7 +29,7 @@ import { packOf } from "./gestures.tsx";
 import { inkPlaces } from "./ink.tsx";
 import { meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
-import { armsOut, colourAt, giveInk, inkKey, keyNow, namesOf, playsOf } from "./play.ts";
+import { armsOut, colourAt, giveInk, inkOf, keyNow, namesOf, playsOf } from "./play.ts";
 import type { FightLayout, Model, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
@@ -49,7 +49,7 @@ export function useCardHeld(m: Model): CardHeld | null {
     if (now === null || t === null || fall === undefined || view === undefined) return null;
     const plays = playsOf(view, (key) => m.legal.some((l) => l.key === key) || ahead(t, { t: "key", key }) !== null, now.marked);
     const colour = colourAt(now.over);
-    const key = colour === undefined ? keyNow(plays, now) : armsOut(fall, m.local.arms.length) === 1 ? inkKey(giveInk(view, m.local.arms, colour)) : null;
+    const key = colour === undefined ? keyNow(plays, now) : armsOut(fall, m.local.arms.length) > 0 ? inkOf(fall, giveInk(view, m.local.arms, colour)) : null;
     return { now, view, plays, key };
   })();
   const key = held?.key ?? null;
@@ -99,7 +99,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     if (t === null || view === null) return { ...card, over: () => <Shade /> };
     const mine = held?.now.uid === h.uid ? held : null;
     // Ink, and the pool for a source, are places of the card once it is held: at rest it has its plain play alone, which Enter makes.
-    const ink = !inks || (mine === null && h.playable) ? [] : mine === null || view.clouds.length > 0 ? [DROP.maren] : COLOURS.map(DROP.pearl);
+    const ink = !inks || (mine === null && h.playable) ? [] : mine === null || view.clouds.length > 0 ? [DROP.maren] : [DROP.maren, ...COLOURS.map(DROP.pearl)];
     if (!h.playable) {
       // None on a Silt she can ink with, which is there for that alone, nor on one the card that is up can name.
       const plain = (ink.length > 0 && view.kind === null) || (held !== null && [...held.plays.at.keys(), ...(held.plays.any?.of ?? [])].includes(DROP.card(h.uid)));
@@ -143,7 +143,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
       name: drop,
       says: colour === null ? "Maren" : `Maren, as ${COLOUR_WORD[colour]}`,
       rect: { x: stage.x + rect.x * u.k, y: stage.y + rect.y * u.k, w: rect.w * u.k, h: rect.h * u.k },
-      line: `Give ${view?.name ?? "it"} to Maren as ink. ${does(colour === null ? (view?.clouds ?? []) : [colour])}`,
+      line: `Give ${view?.name ?? "it"} to Maren as ink. ${colour === null && view?.clouds.length === 0 ? "Pick what it does." : does(colour === null ? (view?.clouds ?? []) : [colour])}`,
       exact: true,
       ...(out > 0 ? {} : { shut: fall.ink.done ? "She has inked this turn" : `This ink takes ${fall.ink.takes} cards` }),
     };

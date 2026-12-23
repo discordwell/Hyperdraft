@@ -1,10 +1,11 @@
 // The ink by hand (the contract's 3.4): Maren herself takes cards. With a card held she is a place of the hand's to let it
 // go (hand.tsx `placesOf`); what stands in her arms waits there until the last she needs, and comes back by a press or a
-// drag. A card of no colour is let go over one of three: what each colour does. Her arms, and what an ink would do and does,
-// are painted by the stage (board/ink/painter.ts); here are where she takes cards, those in her arms, and what is told of them.
+// drag. A card of no colour is let go over one of three, what each colour does; let go on her anywhere else it stands in her
+// arm with the three over it, till one is pressed, and until the ink is made another may be. Her arms, and what an ink would
+// do and does, are painted by the stage (board/ink/painter.ts); here are where she takes cards, those in her arms, and what is told of them.
 
 import type { PointerEvent } from "react";
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { CardFace, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -15,13 +16,16 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
 import type { FallView, HandView } from "../mechanics/fall/observe.ts";
-import { InkPainter, armSlot, orbsAt } from "./board/ink/painter.ts";
+import { COLOUR_WORD } from "../mechanics/types.ts";
+import type { Colour } from "../mechanics/types.ts";
+import type { Given } from "./board/ink/painter.ts";
+import { COLOURS, InkPainter, armSlot, choosing, gemsAt, orbsAt } from "./board/ink/painter.ts";
 import { slotsAt } from "./board/ink/skin-arms.ts";
 import type { Wrung } from "./board/live.ts";
 import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { termShort } from "./foes.ts";
-import { armsOut, colourAt } from "./play.ts";
+import { armsOut, colourAt, inkOf } from "./play.ts";
 import type { InkCard } from "./shape.tsx";
 import { DROP, THING, ZONE } from "./shape.tsx";
 
@@ -38,18 +42,19 @@ function armsRect(u: Measure, takes: number): Rect {
   return { x: l, y: top, w: z.x + z.w * 0.62 - l, h: u.maren.y - 140 - top };
 }
 
-/** Where a card is let go to be ink, in the stage's units: her body and all she holds up; for a card of no colour, the same in three, each under what it would do. */
+/** Where a card is let go to be ink, in the stage's units: her body and all she holds up; for a card of no colour, over that, each of the three things it would do. */
 export function inkPlaces(u: Measure, takes: number, wild: boolean, takesNone = false): readonly { readonly drop: string; readonly rect: Rect }[] {
   const body: Rect = { x: u.maren.x - 158, y: u.maren.y - 150, w: 330, h: 278 };
   // Once she takes none, only what is let go on herself is told so: the water over her is water.
   if (takesNone) return [{ drop: DROP.maren, rect: { x: body.x + 24, y: body.y + 24, w: body.w - 48, h: body.h - 48 } }];
   const arms = armsRect(u, takes);
   const [l, r, foot] = [Math.min(arms.x, body.x), Math.max(arms.x + arms.w, body.x + body.w), body.y + body.h];
-  if (!wild) return [{ drop: DROP.maren, rect: { x: l, y: arms.y, w: r - l, h: foot - arms.y } }];
+  const her = { drop: DROP.maren, rect: { x: l, y: arms.y, w: r - l, h: foot - arms.y } };
+  if (!wild) return [her];
   const orbs = orbsAt(armSlot(takes, u, 0), u);
   const mid = (i: number): number => (orbs[i]!.x + orbs[i + 1]!.x) / 2;
   const cuts = [Math.min(l, orbs[0]!.x - orbs[0]!.r), mid(0), mid(1), Math.max(r, orbs[2]!.x + orbs[2]!.r + 6)];
-  return orbs.map((o, i) => ({ drop: DROP.pearl(o.c), rect: { x: cuts[i]!, y: 0, w: cuts[i + 1]! - cuts[i]!, h: foot } }));
+  return [her, ...orbs.map((o, i) => ({ drop: DROP.pearl(o.c), rect: { x: cuts[i]!, y: 0, w: cuts[i + 1]! - cuts[i]!, h: o.y + 1.8 * o.r } }))];
 }
 
 type Props = {
@@ -64,6 +69,10 @@ type Props = {
   readonly held: { readonly view: HandView; readonly over: string | null } | null;
   /** A card in an arm goes back to the hand. */
   readonly onBack: (uid: number) => void;
+  /** What a card in an arm that has no colour of its own does in the ink, picked or picked again. */
+  readonly onColour: (uid: number, colour: Colour) => void;
+  /** Whether her ink is pointed at. */
+  readonly onLook: (on: boolean) => void;
   /** By how much every time here is multiplied (offered.tsx `paceOf`). */
   readonly pace: number;
 };
@@ -108,13 +117,73 @@ function InkCardGoes(props: { readonly it: Wrung; readonly face: CardFace; reado
   );
 }
 
+/** One of the three things a card of no colour does, over the card that stands in her arm: pressed, it is that. */
+function Gem(props: { readonly card: number; readonly colour: Colour; readonly does: string; readonly on: boolean; readonly rect: Rect; readonly onLook: (on: boolean) => void; readonly onPick: () => void }) {
+  const { colour, does } = props;
+  const tip = useTip({ title: COLOUR_WORD[colour], line: `${does[0]!.toUpperCase()}${does.slice(1)}.` }, { page: THING.term(TERM[colour]) });
+  return (
+    <span data-tip-clear="" onPointerEnter={() => props.onLook(true)} onPointerLeave={() => props.onLook(false)} onFocus={() => props.onLook(true)} onBlur={() => props.onLook(false)} style={{ ...at(props.rect), zIndex: 6 }}>
+      <UiButton tip={tip} control={`${DROP.pearl(colour)}:${props.card}`} label={`${COLOUR_WORD[colour]}: ${does}`} attrs={{ "aria-pressed": `${props.on}` }} onClick={props.onPick} style={{ width: "100%", height: "100%", padding: 0, border: "none", borderRadius: "50%", background: "transparent", minWidth: 0, minHeight: 0 }}>{null}</UiButton>
+    </span>
+  );
+}
+
+/** How large the drop is that says what a card of the hand goes into the ink as, and how far over the card it stands, in px. */
+const BEAD = { desk: { r: 15, over: 7 }, phone: { r: 11, over: 4 } } as const;
+/**
+ * What each card of the hand would do in the ink, over it, while her ink wants one or is pointed at: the picture her arm shows once
+ * the card is held, of all three where it has no colour (a stranger's run, 2026-12-23: "How do I tell the ink colour of a card in my hand?").
+ */
+export function InkBeads(props: { readonly cards: readonly { readonly uid: number; readonly clouds: readonly Colour[]; readonly rect: Rect }[]; readonly phone: boolean }) {
+  const { cards } = props;
+  const { r, over } = BEAD[props.phone ? "phone" : "desk"];
+  const el = useRef<HTMLCanvasElement>(null);
+  const [l, t] = [Math.min(...cards.map((c) => c.rect.x)), Math.min(...cards.map((c) => c.rect.y)) - over - r * 1.6];
+  const [w, h] = [Math.max(...cards.map((c) => c.rect.x + c.rect.w)) - l, Math.max(...cards.map((c) => c.rect.y)) - over + r * 1.6 - t];
+  const latest = useRef(cards);
+  latest.current = cards;
+  useEffect(() => {
+    const c = el.current;
+    const g = c?.getContext("2d") ?? null;
+    if (c === null || g === null) return;
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    c.width = Math.round(w * ratio);
+    c.height = Math.round(h * ratio);
+    let on = 0;
+    const draw = (): void => {
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      g.clearRect(0, 0, w, h);
+      for (const { clouds, rect } of latest.current) {
+        const all = clouds.length === 0 ? COLOURS : clouds;
+        const q = all.length === 1 ? r : r * 0.86;
+        all.forEach((x, i) => inkPainter.bead(g, x, { x: rect.x + rect.w / 2 - l + (i - (all.length - 1) / 2) * q * 1.8, y: rect.y - over - t }, q));
+      }
+      on = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(on);
+  }, [w, h, l, t, r, over]);
+  return <canvas ref={el} data-ink-beads={cards.length} aria-hidden="true" style={{ position: "absolute", left: l, top: t, width: w, height: h, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }} />;
+}
+
 export function Ink(props: Props) {
   const { fall, stage, u, phone, arms, held } = props;
   const out = armsOut(fall, arms.length);
   const { takes, done } = fall.ink;
   const cards = `${takes} ${takes === 1 ? "card" : "cards"}`;
   const tip = useTip({ title: "Ink", line: done ? "She has inked this turn. Her arms are up again on your next." : out === 0 && arms.length === 0 ? `This ink takes ${cards}, more than you hold.` : `${termShort(TERM.ink)} This one takes ${cards}.` }, { page: THING.term(TERM.ink) });
-  const cloudsOf = (c: InkCard) => (c.colour !== undefined ? [c.colour] : (fall.hand.find((h) => h.card === c.card)?.clouds ?? []));
+  const given = arms.map((c): Given => {
+    const own = fall.hand.find((h) => h.card === c.card)?.clouds ?? [];
+    return { card: c.card, wild: own.length === 0, picked: c.colour ?? null, as: own.length > 0 ? own : c.colour === undefined ? COLOURS : [c.colour] };
+  });
+  /** The choice the pointer is on: the numbers on the water say what the ink would do with it. */
+  const [look, setLook] = useState<{ readonly card: number; readonly colour: Colour } | null>(null);
+  const looks = look === null || held !== null || !props.planning ? null : inkOf(fall, arms.map((c) => (c.card === look.card ? { ...c, colour: look.colour } : c)));
+  useLayoutEffect(() => {
+    if (looks === null) return;
+    live.hold({ t: "key", key: looks });
+    return () => live.hold(null);
+  }, [looks]);
   const front = useRef<HTMLCanvasElement>(null);
   const wrung = useSyncExternalStore(live.subscribe, live.wrung, live.wrung);
   /** What each card looked like while it was in her arms or held over her: it has left the hand by the time it goes into the ink. */
@@ -132,11 +201,12 @@ export function Ink(props: Props) {
   }, []);
   useLayoutEffect(() => {
     const over = held === null ? undefined : colourAt(held.over);
-    const as = held === null ? [] : held.view.clouds.length > 0 ? held.view.clouds : over == null ? [] : [over];
+    const as = held === null || over === undefined ? [] : held.view.clouds.length > 0 ? held.view.clouds : over === null ? COLOURS : [over];
     inkPainter.told = {
       takes,
       asleep: done || (out === 0 && arms.length === 0) || !props.planning,
-      arms: arms.map((c) => ({ card: c.card, as: cloudsOf(c) })),
+      arms: given,
+      look,
       held: held === null ? null : { card: held.view.card, clouds: held.view.clouds, over: over !== undefined, as },
     };
   });
@@ -195,7 +265,7 @@ export function Ink(props: Props) {
   };
   return (
     <>
-      {props.planning && <div {...tip} data-region="ink" data-ink={done ? "done" : out === 0 && arms.length === 0 ? "few" : "open"} role="img" aria-label={done ? "Ink: she has inked this turn" : `Ink: Maren takes ${cards}`} style={{ ...at(scaled(u, stage, armsRect(u, takes))), pointerEvents: held === null ? "auto" : "none" }} />}
+      {props.planning && <div {...tip} data-region="ink" data-ink={done ? "done" : out === 0 && arms.length === 0 ? "few" : "open"} role="img" aria-label={done ? "Ink: she has inked this turn" : `Ink: Maren takes ${cards}`} onPointerMove={(e) => (tip.onPointerMove(e), props.onLook(true))} onPointerLeave={(e) => (tip.onPointerLeave(e), e.pointerType === "mouse" && props.onLook(false))} style={{ ...at(scaled(u, stage, armsRect(u, takes))), pointerEvents: held === null ? "auto" : "none" }} />}
       {props.planning && arms.map((c, i) => {
         const s = armSlot(takes, u, i);
         const face = props.faceOf(c.card);
@@ -208,6 +278,9 @@ export function Ink(props: Props) {
           </div>
         );
       })}
+      {props.planning && held === null && choosing(given).map((c) => gemsAt(takes, u, arms.findIndex((x) => x.card === c.card), c.picked === null).map((q) => (
+        <Gem key={`${c.card}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} on={c.picked === q.c} rect={scaled(u, stage, { x: q.x - q.r * 1.12, y: q.y - q.r * 1.2, w: q.r * 2.24, h: q.r * 2.4 })} onLook={(on) => setLook(on ? { card: c.card, colour: q.c } : null)} onPick={() => (setLook(null), props.onColour(c.card, q.c))} />
+      )))}
       {wrung.map((it) => {
         const face = faces.current.get(it.card);
         return face === undefined ? null : <InkCardGoes key={it.id} it={it} face={face} stage={stage} u={u} phone={phone} pace={props.pace} />;
