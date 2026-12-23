@@ -178,6 +178,8 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
 @keyframes t-thud { from { opacity: 1; transform: scale(.7, .6); } to { opacity: 0; transform: scale(1.25, 1.15); } }
 @keyframes t-pop { from { scale: .5; } }
 @keyframes t-float { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.25); } 32% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-54px); } }
+.t-announce-back { position: absolute; left: 0; top: 0; }
+.t-announce-back > * { width: 100% !important; height: 100% !important; aspect-ratio: auto !important; margin: 0; } /* it covers its face to the edge */
 @keyframes t-announce { from { opacity: 0; transform: translateY(-40px) scale(.7); } }
 @keyframes t-banner { 0% { opacity: 0; transform: translateY(-38px) scale(.94); animation-timing-function: cubic-bezier(.15, .8, .3, 1); } 24% { opacity: 1; transform: none; } 72% { opacity: 1; transform: translateY(3px); animation-timing-function: ease-in; } 100% { opacity: 0; transform: translateY(34px) scale(.97); } } /* the way the light goes: to you */
 @media (prefers-reduced-motion: reduce) {

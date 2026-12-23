@@ -91,7 +91,7 @@ function TheirHand({ side }: { side: Side }) {
   const n = side.hand_size;
   const hidden = Math.max(0, Math.min(12, n) - side.hand.length);
   return (
-    <div className="pk-their-hand" ref={bind('pk:hand:foe')} title={`They hold ${n} cards`}>
+    <div className="pk-their-hand" data-their-hand="" ref={bind('pk:hand:foe')} title={`They hold ${n} cards`}>
       {Array.from({ length: hidden }, (_, i) => <span key={i}><Back /></span>)}
       {side.hand.map((id) => <Thing key={id} id={id}>{card(id) ? <Scan card={card(id)!} width={80} /> : <Back />}</Thing>)}
       <b>{n}</b>

@@ -158,7 +158,7 @@ export function TheirHand() {
   const n = foe.hand_size;
   return (
     <div className="fi-their" title={`${n} cards in their hand`}>
-      <div className="fi-bunch" aria-label={`${n} cards in their hand`}>
+      <div className="fi-bunch" data-their-hand="" aria-label={`${n} cards in their hand`}>
         {Array.from({ length: n }, (_, i) => {
           const at = i - (n - 1) / 2;
           return <span key={i} style={{ '--at': at, '--up': Math.abs(at) } as CSSProperties}><i /><Fitted name="balloon" /></span>;

@@ -151,7 +151,7 @@ export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Lay
     <div className="hs-piles" data-who={who} style={at(layout.piles[who])}>
       {deck}
       {who === 'foe' && (
-        <div className="hs-backs" aria-label={`${side.hand_size} cards in their hand`} title={`${side.hand_size} cards in their hand`} style={{ '--n': side.hand_size } as React.CSSProperties}>
+        <div className="hs-backs" data-their-hand="" aria-label={`${side.hand_size} cards in their hand`} title={`${side.hand_size} cards in their hand`} style={{ '--n': side.hand_size } as React.CSSProperties}>
           {Array.from({ length: hidden }, (_, i) => <span key={i} className="hs-behind"><Back edge="cool" /></span>)}
           {side.hand.map((id) => <Thing key={id} id={id} className="hs-behind">{known(card(id)) ? <Held id={id} card={card(id)!} edge="cool" /> : <Back />}</Thing>)}
         </div>
