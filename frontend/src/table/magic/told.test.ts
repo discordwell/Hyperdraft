@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { insideOf } from '../Log';
 import type { GameModule } from '../module';
 import type { Page, Step } from '../types';
-import { magic } from './rules';
+import { magic, outOf } from './rules';
 import type { MagicBoard } from './shape';
 
 const side = (creatures: string[], more = {}) => ({ creatures, others: [], hand: [], lands: [], graveyard: [], exile: [], life: 20, ...more });
@@ -29,4 +29,13 @@ it('nobody has a turn yet while the hands are drawn and paid for: the strip asks
 it('a creature let go on one of theirs means that one with what it asks; let go on your own ground it means nobody', () => {
   const b = { ...board(['cub']), you: side(['elf']), ask: { kind: 'target', source: 'regent' } } as unknown as MagicBoard;
   expect([magic.asking!(b, 'cub'), magic.asking!(b, 'elf')]).toEqual(['regent', null]);
+});
+
+// The critic, 2026-12-23: what was brought back or made was simply there.
+it('what nobody played comes from where it was: its pile, who made it, or the library', () => {
+  const before = { ...board(['elf'], { graveyard: ['cub'], hand_size: 2 }), you: side([], { hand_size: 2 }) }, cards = { ...before.cards, wolf: { name: 'Wolf', token: true }, bat: { name: 'Bat' }, wood: { name: 'Forest', types: ['Land'] } };
+  const now = { ...before, cards, foe: side(['elf', 'cub', 'wolf', 'bat'], { hand_size: 2, lands: ['wood'] }) } as unknown as MagicBoard, from = (id: string, source: string | null = 'elf') => outOf(id, { source }, before as unknown as MagicBoard, now);
+  expect([from('cub'), from('wolf'), from('bat'), from('wood')]).toEqual(['zone:foe.graveyard', 'thing:elf', 'zone:foe.library', null]);
+  expect(from('wolf', null)).toBeNull(); // nobody says who made it
+  expect(outOf('bat', { source: 'elf' }, { ...before, foe: { ...before.foe, hand_size: 3 } } as unknown as MagicBoard, now)).toBeNull(); // it was in their hand
 });

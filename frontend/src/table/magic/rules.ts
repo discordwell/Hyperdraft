@@ -53,6 +53,16 @@ const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of l
 /** What a land says of its mana and of how it comes in: nobody has to stop for that when the other side lays one. */
 const ONLY_MANA = /^$|^\{T\}: Add [^.]*\.( Activate only if [^.]*\.)?$|enters tapped|^When this land enters, surveil 1\.$/;
 
+/** What nobody has played comes from where it was: a card out of its pile, a token out of who made it, and one that nobody has seen until now off its library. */
+export function outOf(id: string, step: Pick<Step<MagicBoard>, 'source'>, before: MagicBoard, now: MagicBoard): string | null {
+  const card = now.cards[id];
+  if (!card || has(card, 'Land')) return null; // a land is a window, and opens
+  for (const who of ['you', 'foe'] as const) for (const pile of ['graveyard', 'exile'] as const) if (before[who][pile].includes(id)) return `zone:${who}.${pile}`;
+  const by = now.stack.find((it) => it.card === id)?.by ?? (now.you.creatures.includes(id) || now.you.others.includes(id) ? 'you' : 'foe');
+  if (card.token) return step.source && step.source !== id ? `thing:${step.source}` : null;
+  return id in before.cards || now[by].hand_size < before[by].hand_size ? null : `zone:${by}.library`;
+}
+
 export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
   terms: TERMS,
   signs: withSigns,

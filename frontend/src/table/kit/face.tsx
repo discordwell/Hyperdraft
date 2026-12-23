@@ -109,6 +109,6 @@ export function CardFace({ name, art, width = 160, focus, cost, left, right, tex
 }
 
 /** The back of a card nobody may see. */
-export function CardBack({ className = '', children }: { className?: string; children?: ReactNode }) {
-  return <div className={`t-face t-back ${className}`}><div className="t-face-in">{children}</div></div>;
+export function CardBack({ className = '', leaves, children }: { className?: string; /** It is held up just now, and comes from here (`comesFrom`). */ leaves?: boolean; children?: ReactNode }) {
+  return <div className={`t-face t-back ${className}`} data-leaves={leaves ? '' : undefined}><div className="t-face-in">{children}</div></div>;
 }
