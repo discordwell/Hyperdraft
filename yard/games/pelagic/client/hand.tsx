@@ -165,6 +165,9 @@ function Shade(props: { readonly ink?: boolean }) {
   return <span data-shade={props.ink === true ? "ink" : ""} style={{ position: "absolute", inset: 0, borderRadius: 9, background: "var(--ink)", opacity: props.ink === true ? 0.2 : 0.42 }} />;
 }
 
+/** The rings come in under this name; without its keyframes (naming.tsx, none with motion off) they stand there at once. */
+export const RING_COMES = "pg-ring";
+
 /**
  * How the hand lights the places of the card held: a creature by a ring round it, a card by its own corners, the one the
  * card is over in lime. The open water has an edge, but while Maren would take the card; she, her pearls and the two ways in
@@ -174,7 +177,7 @@ export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): 
   if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, boxShadow: colourAt(card?.now.over ?? null) === undefined ? "inset 0 0 0 4px var(--game-glow), inset 0 0 70px var(--game-lit)" : "none" };
   if (colourAt(place) !== undefined || place.startsWith("way:")) return { borderStyle: "none", background: "none" };
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
-  return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : PLATE.open, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none", animation: "pg-ring var(--pg-ring) ease-out" };
+  return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : PLATE.open, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none", animation: `${RING_COMES} var(--pg-ring) ease-out` };
 };
 
 /** A held card over what it may name: small, and over the pointer, so that no number of its own lies on the numbers it would make (the player of 2026-12-22: "4/4" through "4/4"). Over a way in, clear of its cost too. */
