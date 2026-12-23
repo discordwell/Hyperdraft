@@ -67,6 +67,8 @@ export type Arms = {
   draw(arms: readonly Reach[], now: number, calm: boolean, /** The shields of the ships and hers, over them all. */ shields?: readonly Shield[]): void;
   /** The middle of an arm so many pixels above its wrist, as it was drawn last; null for one that was not. */
   along?(id: string, far: number): Spot | null;
+  /** False until its pictures are there and it can draw. Without it, it always can. */
+  there?(): boolean;
   /** Where what hangs from a hand (`hull` "box") hangs, the middle of its upper edge, as it was drawn last, and how far that is turned; null for a hand that has nothing so. */
   web?(id: string): (Spot & { readonly turn: number }) | null;
   /** The canvas's place in CSS pixels, and pixels for each. */

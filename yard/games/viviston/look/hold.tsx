@@ -121,8 +121,8 @@ export function HeldPage(props: Props) {
   const place = (t: Sized): CSSProperties => ({ left: t.x - t.w / 2, top: t.y - t.h / 2, width: t.w, height: t.h });
   const off = (t: HandSpot): object => (now !== null && now.id !== t.id ? { "data-off": "" } : {});
   return (
-    <Page {...props} at="wrecks" stand={standsOf(box)} rest={h * 0.42} {...(lifted === null ? {} : { without: "touch" as const })}>
-      <Hands things={[...up, ...waiting].map(inHand)} arms={obs.arms.length} box={box} root={root} near={near} lifted={now?.id ?? null} at={at} leaves={leaves} />
+    <Page {...props} at="wrecks" stand={standsOf(box)} rest={h * 0.42} without="touch">
+      <Hands things={[...up, ...waiting].map(inHand)} arms={obs.arms.length} box={box} root={root} near={/* what is dealt with is pointed at no more */ up.some((t) => t.id === near) ? near : null} lifted={now?.id ?? null} at={at} leaves={leaves} />
       <div ref={root} className="hf-hold" {...(now === null ? {} : { "data-lifted": "" })} onClickCapture={(e) => { /* The second press of a double one would fall on the next wreck. */ if (e.detail > 1) { e.preventDefault(); e.stopPropagation(); return; } const key = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-action-key]")?.dataset["actionKey"] : undefined; if (key !== undefined) took.current = { key }; }}>
         <section className="hf-wreck">
           {up.map((t) => (
@@ -193,7 +193,8 @@ function rackAt(n: number, all: number): Place | null {
  * something is pulled all of them do; while it is only pointed at, the one a press would send it to.
  */
 function Goals({ now, looked, goal, can, box, obs, says }: { readonly now: HandSpot | null; /** The pointer rests on it. */ readonly looked: HandSpot | null; readonly goal: Goal | null; readonly can: (g: Goal, t: HandSpot) => boolean; readonly box: Props["box"]; readonly obs: { readonly containers: number; readonly racks: { readonly all: number } }; readonly says: Readonly<Record<Goal, ReactNode>> }) {
-  const els = useRef<Partial<Record<Goal, HTMLElement | null>>>({});
+  const els = useRef<Partial<Record<Goal, HTMLElement | null>>>({}), pulls = useRef(false);
+  pulls.current = now !== null;
   const { will, maybe } = usePoint();
   const hint: Goal | null = now !== null ? null : maybe?.is === "card" ? "ribs" : will?.blood !== undefined ? "mouth" : will?.containers !== undefined ? "racks" : null;
   // All three alike, and the one that it is over more than the others.
@@ -215,7 +216,7 @@ function Goals({ now, looked, goal, can, box, obs, says }: { readonly now: HandS
       const goals = goalsOf(bow, stern), k = box.scale;
       for (const g of ["ribs", "mouth", "racks"] as const) {
         const el = els.current[g], { x, y, h } = goals[g];
-        if (el != null) el.style.transform = `translate(${((x - box.offset.x) / k).toFixed(1)}px, ${((y + h * 0.62 - box.offset.y) / k).toFixed(1)}px)`;
+        if (el != null) el.style.transform = `translate(${((x - box.offset.x) / k).toFixed(1)}px, ${((y + h * (pulls.current ? 0.62 : /* what it can grow into is told of below her */ 0.2) - box.offset.y) / k).toFixed(1)}px)`;
       }
     };
     draw();

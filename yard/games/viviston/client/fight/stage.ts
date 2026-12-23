@@ -150,8 +150,14 @@ const off = (p: Spot, a: Spot, b: Spot): number => {
 /** Where the i-th of n hands stands round what they hold: an angle, spread out under it. */
 /** Whose shield it is. Whoever is nobody's rides with the Melk. */
 const peopleOf = (kind: string): People => knownOf(kind) ?? "melk";
+/** Between where the palms of resting hands lie on her back, in dots of the page as it is drawn: before that there is no room for the arm, behind it her head slopes down. */
+const BACKS = { from: 560, to: 1352 };
 /** How far from its palm an arm leaves her back that works there. */
 const NEAR = 205;
+/** How far from one another two ships are, from middle to middle, when one of them is held over a rib. */
+const ASIDE = 330;
+/** How far along her an arm may reach from where it leaves her. */
+const FARTHEST = 430;
 /** So much larger is what bleeds next turn when it is half of what she has or more. */
 const GRAVE = 26 / 21;
 /** Seconds a turn may wait to begin its playing. */
@@ -417,7 +423,7 @@ export class Stage {
   private inRow(f: Foe): boolean { return !DRAWN.has(f.kind) && !f.kind.startsWith("turret") && !moved(f); }
   /** How far to the left of this ship what is said of it begins, or null. Where nothing is said on its ring it is nearer: it was as near to the ship beside it. */
   private leftOf(f: Foe): number | null {
-    const out = this.inRow(f) ? this.roomy() : null, v = this.view as Fight;
+    const out = this.inRow(f) ? this.roomy() : /* over a rib it has the room for that on trial, and its hull is free of it (asked for so, 2026-12-23) */ this.trial && moved(f) && !DRAWN.has(f.kind) && !this.drags(f.id) ? 132 : null, v = this.view as Fight;
     return out === null ? null : (this.trial || (this.o.rules.reach(v, f) === null && this.o.rules.pull(v, f) !== null) ? out : 128) + (f.hull > 99 ? 14 : 0);
   }
   /** How far to the right of this ship its fires may be seen: to the numbers of the next one in the row. */
@@ -473,8 +479,18 @@ export class Stage {
   private keel(f: Foe): Spot { const r = this.radius(f.id), b = this.bow(f), l = Math.hypot(b.x, b.y), far = Math.min((this.o.her.rests === true ? 1.9 : 1.05) * r, l); return l < 0.6 * r ? { x: -0.86 * r, y: 0.36 * r } : { x: (b.x / l) * far, y: (b.y / l) * far }; }
   /** How large the number of a hand on a ship is. */
   private figure(size: number): number { return Math.max(1.12 * size, 24 * this.z, this.phone ? 15 : 0); }
-  /** How this hand holds the ship it is on. */
-  private grip(v: Fight, a: Hand, i = handsOn(v, a.on as string).indexOf(a)): Grasp | null { const f = this.grasped(a.on); if (f === undefined) return null; const size = this.palm(a.id); if (this.o.her.rests !== true) return grasp(i, this.keel(f), size, this.figure(size)); /* on trial the second takes the stern, so that the bow is seen, and each reaches straight up over the hull */ const g = grasp(i === 1 || i === 2 ? 3 - i : i, this.keel(f), size, this.figure(size)); const from = Math.PI / 2 + (g.turn - Math.PI / 2) * 0.25; return { ...g, palm: g.palm * 0.72, number: g.number * 0.86, turn: from }; }
+  /** How this hand holds the ship it is on. The hands lie along the hull in the order they are in, and each has the next of the places from left to right: in any other order two of them changed places without end, and lay on one another in the middle (asked for so, 2026-12-23). */
+  private grip(v: Fight, a: Hand): Grasp | null {
+    const f = this.grasped(a.on); if (f === undefined) return null;
+    const size = this.palm(a.id), all = this.abreast(v, f.id), g = all.map((_, i) => this.holds(i, f, size)).sort((p, q) => p.at.x - q.at.x)[all.indexOf(a)] as Grasp;
+    /* on trial each reaches straight up over the hull */ return this.trial ? { ...g, palm: g.palm * 0.72, number: g.number * 0.86, turn: Math.PI / 2 + (g.turn - Math.PI / 2) * 0.25 } : g;
+  }
+  /** The i-th place for a hand on this ship. On trial the second is the stern, so that the bow is seen. */
+  private holds(i: number, f: Foe, size: number): Grasp { return grasp(this.trial && (i === 1 || i === 2) ? 3 - i : i, this.keel(f), size, this.figure(size)); }
+  /** How far the hands lie from one another when there are so many, and how wide a name is then. On trial all of them lie on her back, also six and seven (asked for so, 2026-12-23). */
+  private pitch(hands: number): ReturnType<typeof pitch> { return pitch(this.trial ? Math.min(this.w, ((this.along().to - this.along().from) / Math.max(1, hands - 1)) * (hands / 0.66)) : this.w, this.z, hands, this.phone); }
+  /** Between where palms may rest on her back in this window. */
+  private along(): { readonly from: number; readonly to: number } { const o = (this.w - 1728 * this.k) / 2; return { from: o + BACKS.from * this.k, to: o + BACKS.to * this.k }; }
   /** The look on trial, with room for it. */
   private get trial(): boolean { return this.o.her.rests === true && !this.phone; }
   /** Where the palm of a hand is that works close over her back, before a rib or on a wound; null: it is at something further off. */
@@ -503,7 +519,10 @@ export class Stage {
     // Pulled down to let go, or over something it goes to instead, it is the hand alone that comes: what it held, and whoever else holds that, stay where they are. The whole knot came down, and it looked like throwing the ship away (asked for so by the lead, 2026-12-22).
     // Whoever is held in front of a rib, or is about to be, has the room there, with its count over it and the other's name between them: a ship that stands off gives way to the side.
     const aim = this.grab === null ? null : this.over(), into = aim?.verb === "put" ? Number(aim.to?.slice(1)) : -1, lift = this.lift = this.grab === null ? null : aim?.verb === "drop" || aim?.verb === "move" ? (this.grab.hand ?? this.grab.id) : this.grab.id;
-    for (const f of off) if (!moved(f) && f.kind !== "station" && f.kind !== "everythingInItsPlace" && f.id !== lift) {
+    // On trial one that is held over a rib has that part of the row for itself, with its number and its ring: the others lay over both (asked for so, 2026-12-23).
+    const before = this.trial ? v.foes.flatMap((g) => (moved(g) && g.id !== lift ? [this.frontOf(g.rib as number).x] : g.id === aim?.who && into >= 0 ? [this.frontOf(into).x] : [])) : [];
+    if (before.length > 0) { const rest = off.filter((f) => !moved(f) && f.id !== lift && !(f.id === aim?.who && into >= 0)); givesWay(rest.map((f) => at.get(f.id)!.x), before, { from: this.w * 0.18 + 90 * this.k, to: this.w * 0.88 - 90 * this.k, step: ASIDE * this.k, clear: ASIDE * this.k }).forEach((x, i) => at.set(rest[i]!.id, { x, y: at.get(rest[i]!.id)!.y })); }
+    else for (const f of off) if (!moved(f) && f.kind !== "station" && f.kind !== "everythingInItsPlace" && f.id !== lift) {
       const p = at.get(f.id) as Spot, r = this.bulk(f) + 18 * this.z;
       let { x: to } = p;
       for (let rib = 0; rib < RIBS; rib++) {
@@ -543,13 +562,13 @@ export class Stage {
     for (let r = 0; r < RIBS; r++) { const p = this.rib(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
     // Her hands: the empty ones hang under her, the others are at what they hold.
     // The first of them has its fingertips clear of the lines over her blood.
-    const across = (seat: number, among: number): number => { const { step } = pitch(this.w, this.z, among, this.phone), mid = this.w * (this.phone ? 0.47 : this.o.her.rests === true ? 0.51 : 0.48), first = mid - ((among - 1) / 2) * step; return (this.phone ? first : Math.max(first, 352 * this.z)) + seat * step; }, low = this.h - (this.phone ? 74 : 210 * this.k);
-    const row = this.seats.lay(v.arms.map((a) => a.id), v.turn, (seat, among) => across(seat, among) + pitch(this.w, this.z, among, this.phone).name / 2 < this.pile(true).x - 40 * this.z, (seat, among) => across(seat, among) + pitch(this.w, this.z, among, this.phone).name / 2 < this.ends());
+    const across = (seat: number, among: number): number => { const { step } = this.pitch(among), mid = this.w * (this.phone ? 0.47 : this.o.her.rests === true ? 0.51 : 0.48), first = mid - ((among - 1) / 2) * step; if (this.trial) { const { from, to } = this.along(); return (from + to) / 2 + (seat - (among - 1) / 2) * step; } return (this.phone ? first : Math.max(first, 352 * this.z)) + seat * step; }, low = this.h - (this.phone ? 74 : 210 * this.k);
+    const row = this.seats.lay(v.arms.map((a) => a.id), v.turn, this.trial ? (seat, among) => across(seat, among) <= this.along().to : (seat, among) => across(seat, among) + this.pitch(among).name / 2 < this.pile(true).x - 40 * this.z, (seat, among) => across(seat, among) + this.pitch(among).name / 2 < this.ends());
     for (const a of v.arms) at.set(`slot${a.id}`, { x: across(row.seat(a.id), row.among), y: low });
     // A resting hand never lies where another is at work: it moves along her back to a free place.
     if (this.trial) {
-      const work = v.arms.flatMap((a) => { const x = a.on === null || this.drags(a.id) || this.drags(a.on) ? null : this.works(v, a, at); return x === null ? [] : [x]; }), rest = v.arms.filter((a) => a.on === null).map((a) => ({ id: a.id, x: across(row.seat(a.id), row.among) })).sort((a, b) => a.x - b.x), { step, name } = pitch(this.w, this.z, row.among, false);
-      const to = Math.min(this.pile(true).x - 40 * this.z, this.ends()) - name / 2; givesWay(rest.map((q) => q.x), work, { from: Math.min(352 * this.z, rest[0]?.x ?? Infinity), to: Math.max(to, rest.at(-1)?.x ?? 0), step, clear: 132 * this.k }).forEach((x, i) => at.set(`slot${rest[i]!.id}`, { x, y: low }));
+      const work = v.arms.flatMap((a) => { const x = a.on === null || this.drags(a.id) || this.drags(a.on) ? null : this.works(v, a, at); return x === null ? [] : [x]; }).concat(/* nor under a ship that is held over a rib: their names lay on it */ v.foes.flatMap((f) => (moved(f) && !this.drags(f.id) ? [this.frontOf(f.rib as number).x] : []))), rest = v.arms.filter((a) => a.on === null).map((a) => ({ id: a.id, x: across(row.seat(a.id), row.among) })).sort((a, b) => a.x - b.x), { step } = this.pitch(row.among);
+      givesWay(rest.map((q) => q.x), work, { ...this.along(), step, clear: 132 * this.k }).forEach((x, i) => at.set(`slot${rest[i]!.id}`, { x, y: low }));
     }
     // A ship that clings to a hand is where that hand hangs.
     const cling = (f: Foe, p: Spot): void => void at.set(f.id, { x: p.x + 30 * this.z, y: p.y - 92 * this.z });
@@ -588,7 +607,7 @@ export class Stage {
         if (m?.verb === "sit") return void at.set(a.id, { x: this.mouse.x, y: this.mouse.y - 104 * this.z });
         if (p === undefined || m === null) return void at.set(a.id, bring(meets, meets === null ? 0 : this.reachOf(a.id, meets) - this.radius(meets)));
         const ship = a.on === m.to ? undefined : this.grasped(m.to);
-        if (ship !== undefined) { const bow = this.keel(ship), size = sized(this.palm(a.id), bow), g = grasp(handsOn(v, ship.id).length, bow, size, this.figure(size)); return void at.set(a.id, { x: p.x + g.at.x + g.number * Math.cos(g.turn), y: p.y + g.at.y + g.number * Math.sin(g.turn) }); }
+        if (ship !== undefined) { const g = this.holds(handsOn(v, ship.id).length, ship, sized(this.palm(a.id), this.keel(ship))); return void at.set(a.id, { x: p.x + g.at.x + g.number * Math.cos(g.turn), y: p.y + g.at.y + g.number * Math.sin(g.turn) }); }
         const r = this.reachOf(a.id, m.to as string), dx = this.mouse.x - p.x, dy = Math.max(r * 0.5, this.mouse.y - p.y + r * 0.7), far = Math.hypot(dx, dy) || 1;
         // Between the hands that hold there already, not on one of them.
         const n = handsOn(v, m.to as string).filter((q) => q !== a).length, held = Array.from({ length: n }, (_, i) => around(i, n)), to = Math.atan2(dy, dx), open = v.wounds.flatMap((w, i) => (w.n > 0 && m.to !== `w${i}` ? [this.rib(i)] : []));
@@ -606,7 +625,7 @@ export class Stage {
       const p = at.get(a.on);
       if (p === undefined) return void at.set(a.id, slot);
       const hung = i === 0 ? this.hung(v, a.on) : null; if (hung !== null) { /* the palm over its upper edge, the fingers before it */ const s = (1.12 * this.palm(a.id)) / 300; return void at.set(a.id, { x: p.x - hung.way * 180 * s, y: p.y - hung.high / 2 - 230 * s }); }
-      const g = this.grip(v, a, i), by = g === null && this.trial && isWound(a.on) ? this.overWound(a.id, i) : null, r = by?.r ?? g?.number ?? this.reachOf(a.id, a.on), turn = by?.turn ?? g?.turn ?? (/* what lies before a rib and what bleeds there is reached from her back, from above */ this.trial && (isWound(a.on) || (thingOf(v, a.on)?.rib ?? null) !== null) ? -1 : 1) * around(i, all.length), open = v.wounds.flatMap((w, rib) => (w.n > 0 && a.on !== `w${rib}` ? [this.rib(rib)] : [])), others = v.arms.flatMap((q) => (q !== a && q.on !== null && !this.drags(q.id) ? at.get(q.id) ?? [] : [])), hulls = v.foes.flatMap((f) => { const o = at.get(f.id), now = this.p(f.id); return f.id === a.on || o === undefined ? [] : this.numbers(f).map((m) => ({ x: o.x + m.x - now.x, y: o.y + m.y - now.y })); });
+      const g = this.grip(v, a), by = g === null && this.trial && isWound(a.on) ? this.overWound(a.id, i) : null, r = by?.r ?? g?.number ?? this.reachOf(a.id, a.on), turn = by?.turn ?? g?.turn ?? (/* what lies before a rib and what bleeds there is reached from her back, from above */ this.trial && (isWound(a.on) || (thingOf(v, a.on)?.rib ?? null) !== null) ? -1 : 1) * around(i, all.length), open = v.wounds.flatMap((w, rib) => (w.n > 0 && a.on !== `w${rib}` ? [this.rib(rib)] : [])), others = v.arms.flatMap((q) => (q !== a && q.on !== null && !this.drags(q.id) ? at.get(q.id) ?? [] : [])), hulls = v.foes.flatMap((f) => { const o = at.get(f.id), now = this.p(f.id); return f.id === a.on || o === undefined ? [] : this.numbers(f).map((m) => ({ x: o.x + m.x - now.x, y: o.y + m.y - now.y })); });
       // Round what it holds, off the numbers of the wounds beside it, of the ships beside it and of the hands on those.
       at.set(a.id, clearest((g === null ? [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2] : [0, 0.25, -0.25, 0.5, -0.5]).map((q) => ({ x: p.x + (g?.at.x ?? 0) + r * Math.cos(turn + q), y: p.y + (g?.at.y ?? 0) + r * Math.sin(turn + q) })), [...open, ...others, ...hulls], (g === null ? 46 : 32) * this.z));
     };
@@ -628,11 +647,12 @@ export class Stage {
   /** Until when a hand that strikes stays shut: also a part of its way home. */
   private readonly fists = new Map<string, number>();
   /** Of the playing turn: what is thrown sets out, with the hands on it, and hits in `takes` seconds. */
-  flings(id: string, to: string, takes: number, harm: number): void {
-    const v = this.view as Fight, { x, y } = this.p(id), from = { x, y }; this.poised = null; if (x < -900 || this.p(to).x < -900) return;
+  /** `kept`: whoever it is thrown at has a net out and keeps it. */
+  flings(id: string, to: string, takes: number, harm: number, kept = false): void {
+    const v = this.view as Fight, by = kept ? foeOf(v, to) : undefined, net = by === undefined || !this.painted(by.kind) ? null : (): Spot => { const p = this.p(to), b = this.bow(by); return { x: p.x + b.x, y: p.y + b.y }; }, { x, y } = this.p(id), from = { x, y }; this.poised = null; if (x < -900 || this.p(to).x < -900) return;
     const grips = new Map(handsOn(v, id).map((a) => { const q = this.p(a.id); return [a.id, { x: q.x - from.x, y: q.y - from.y }] as const; })), side = this.p(to).x < from.x ? -1 : 1;
     if (id[0] === "a") this.fists.set(id, this.now + takes + 0.45);
-    this.flights.add(id, to, from, grips, this.now, Math.max(0.05, takes), side * (id[0] === "f" ? 0.6 : 2.2), harm); this.enters(to, from, null, Math.max(0, takes - 0.08));
+    this.flights.add(id, to, from, grips, this.now, Math.max(0.05, takes), side * (id[0] === "f" ? 0.6 : 2.2), harm, net); this.enters(to, from, null, Math.max(0, takes - 0.08));
   }
   /** The middle of "next turn" for a hand that has to wait: over it, or beside the ring of the ship it holds, for under that nobody could read it, and lower down the grips stand (asked for so, 2026-12-23). To the right, or to the left where the page ends. */
   private wait(v: Fight, a: Hand): Spot & { readonly half: number; readonly px: number } {
@@ -656,8 +676,10 @@ export class Stage {
   /** A hand has let go so as to throw: it is open at once. */
   opens(hand: string): void { this.shut.set(hand, Math.min(0.2, this.shut.get(hand) ?? 0)); }
   /** What is thrown has hit: whoever is hit gives way and tips over, and what breaks off flies on past it. */
-  private lands({ id, to, way, harm }: Hit): void {
+  private lands({ id, to, way, harm, kept }: Hit): void {
     const v = this.view as Fight, z = this.z, q = this.pos.get(to), f = foeOf(v, to), p = this.p(id), ship = foeOf(v, id) !== undefined, r = 0.6 * this.radius(id), x = p.x + way.x * r, y = p.y + way.y * r, seed = this.now * 7 + x, thing = thingOf(v, id);
+    // A net gives, and nothing breaks.
+    if (kept) { if (q !== undefined && !this.o.calm) { q.vx += way.x * 900 * z; q.vy += way.y * 900 * z; } this.jolt(0.15); return; }
     const { stop, shove, back, tips, plates, sparks } = forceOf(harm), metal = f === undefined ? null : metalOf(f.kind); this.add({ k: "bits", x, y, n: sparks, color: "#f8f4ec", from: this.now, life: 0.7, seed });
     if (thing?.kind === "crate") this.add({ k: "chips", x, y, way: { x: -way.x, y: -way.y }, n: 12, size: 9, color: this.paint(id) ?? "#a05a3c", from: this.now, life: 1.3, seed });
     this.shake(to, 0.4 + 0.6 * Math.min(1, harm / 8)); if (this.o.calm) return;
@@ -716,12 +738,14 @@ export class Stage {
   /** A ship that goes for a hand of hers. */
   private cutsAt(f: Foe, hand: string): Aim { const a = handOf(this.view as Fight, hand); return this.strikesAt(f, this.wrist(hand), false, a !== undefined && holds(a, f.id)); }
   private readonly hauls = new Hauls();
+  /** Whether a ship of this kind is painted striking and taking, so that nothing of that is drawn over it. */
+  private painted(kind: string): boolean { return (this.hulls?.way?.(kind) ?? null) !== null; }
   /** A ship with what it takes things with; `what`: a thing or a hand of hers. */
   private taker(f: Foe, what: string | null): Taker | null {
     const tool = takesOf(f.kind), v = this.view as Fight, q = what === null ? f.has?.at(-1) : thingOf(v, what), a = handOf(v, what), had = f.memo?.["card"]; if (tool === null) return null;
     // A hand that is with them is the picture of its card, as it was round its wrist.
     const slot = a !== undefined ? this.o.rules.slot(a) : typeof had === "string" && had !== "" ? this.o.rules.slot({ card: had, way: f.memo?.["way"] || null } as unknown as Hand) : null;
-    return { id: f.id, tool, what, painted: (this.hulls?.way?.(f.kind) ?? null) !== null, keeps: TOOLS[tool].keeps === true || NO_HOLD.includes(f.kind), gripped: handsOn(v, f.id).length > 0, bow: this.bow(f), size: Math.max(0.8, Math.min(1.2, this.radius(f.id) / (92 * this.z))), belly: f.acts.some((b) => b.t === "shot"), load: q !== undefined ? (g, stowed) => { g.scale(1 - 0.4 * stowed, 1 - 0.4 * stowed); this.pictured(g, q); } : slot !== null ? (g, stowed) => { g.globalAlpha *= stowed; this.disc(g, slot, 24 * this.z); } : null };
+    return { id: f.id, tool, what, painted: this.painted(f.kind), keeps: TOOLS[tool].keeps === true || NO_HOLD.includes(f.kind), gripped: handsOn(v, f.id).length > 0, bow: this.bow(f), size: Math.max(0.8, Math.min(1.2, this.radius(f.id) / (92 * this.z))), belly: f.acts.some((b) => b.t === "shot"), load: q !== undefined ? (g, stowed) => { g.scale(1 - 0.4 * stowed, 1 - 0.4 * stowed); this.pictured(g, q); } : slot !== null ? (g, stowed) => { g.globalAlpha *= stowed; this.disc(g, slot, 24 * this.z); } : null };
   }
   /** Those that have their tool out at the bow: whoever takes something this turn, whoever still has it hanging there, and the net, which is for whatever we throw. */
   private takers(v: Fight): readonly Taker[] {
@@ -738,9 +762,11 @@ export class Stage {
     const z = this.z, im = q.kind === "wreck" && this.hulls !== null ? piece(q.of ?? "picket", q.id) : null;
     if (q.kind === "crate") box(g, this.paint(q.id), q.home !== null ? 50 * this.k : this.crate()); else if (q.kind === "shell") missile(g, 96 * z, false, 0, this.iron()); else if (q.kind === "plate") plate(g, 50 * z); else if (im !== null) g.drawImage(im, -66 * z, -54 * z, 132 * z, 108 * z); else wreck(g, q.of ?? "pike", 54 * z);
   }
-  /** Of the playing turn: a ship takes that thing, or that hand, in `lead` seconds. Whether that is seen. */
-  takes(id: string, what: string, lead: number): boolean {
-    const f = this.view === null ? undefined : foeOf(this.view, id), by = f === undefined ? null : this.taker(f, what); if (by === null) return false; const at = this.p(what), to = what[0] === "a" ? this.wrist(what) : at;
+  /** What a painted ship has of ours to be seen on it. */
+  private carries(f: Foe): NonNullable<Hull["load"]> | null { const q = f.has?.at(-1); return q === undefined || !this.painted(f.kind) ? null : { wreck: q.kind === "wreck" ? (q.of ?? null) : null, draw: (g) => { this.pictured(g, q); } }; }
+  /** Of the playing turn: a ship takes that thing, or that hand, in `lead` seconds; `thrown`: it comes by itself. Whether that is seen. */
+  takes(id: string, what: string, lead: number, thrown = false): boolean {
+    const f = this.view === null ? undefined : foeOf(this.view, id), by = f === undefined ? null : this.taker(f, what); if (by === null) return false; if (thrown && by.painted) return true; const at = this.p(what), to = what[0] === "a" ? this.wrist(what) : at;
     this.hauls.add(by, to, { x: to.x - at.x, y: to.y - at.y }, this.now, lead, this.o.calm); return true;
   }
   /** Whoever strikes this turn or the next, with where to: they hold their weapons ready, for all to see. */
@@ -1288,7 +1314,7 @@ export class Stage {
   private gap(t: CanvasRenderingContext2D, v: Fight): void {
     const it = this.short, z = this.z;
     if (it === null || it.turn !== v.turn || this.busy) return;
-    const slots = v.arms.flatMap((a) => this.home.get(`slot${a.id}`) ?? []), { step, name } = pitch(this.w, z, Math.max(5, this.seats.among), this.phone), y = slots[0]?.y ?? this.h - 210 * this.k;
+    const slots = v.arms.flatMap((a) => this.home.get(`slot${a.id}`) ?? []), { step, name } = this.pitch(Math.max(5, this.seats.among)), y = slots[0]?.y ?? this.h - 210 * this.k;
     const last = Math.max(this.w * 0.48 - step, ...slots.map((q) => q.x)), first = Math.min(this.w * 0.48 + step, ...slots.map((q) => q.x)), pile = this.pile(true), blood = this.phone ? 112 : 200 * z;
     // A place at the end of the row, if one is free there. Else the words stand over the hands still to come, and never on her blood or on Undo.
     const free = last + step * 1.5 < pile.x ? last + step : first - step - name / 2 > blood ? first - step : null, px = fine(this.phone, z), wide = free === null ? 200 * z : name;
@@ -1524,7 +1550,7 @@ export class Stage {
             if (!acts && !waits && now !== undefined && (come === null || !does(f, a, come, held))) return;
             // One mark for each shot nobody knows the place of, side by side.
             const blind = f.acts.filter((q) => q.rib === null && q.n !== undefined), x = from.x + (blind.indexOf(a) - (blind.length - 1) / 2) * 62 * z, y = from.y + r + 44 * z;
-            this.afar.add(id); numbers.push({ id, text: `${n}?`, was: a.n, at: { x, y }, to: { x, y: y + 9 }, color: "#ffc9bd", alpha: now === undefined || (!waits && !acts) ? 0.32 : 1 });
+            this.afar.add(id); numbers.push({ id, text: `${n}?`, was: a.n, at: { x, y }, to: { x, y: y + 9 }, color: "#ffc9bd", alpha: (now === undefined || (!waits && !acts) ? 0.32 : 1) * (1 - (this.astray.get(f.id)?.how ?? 0)) });
             return;
           }
           const gun = DRAWN.has(f.kind) && f.kind !== "station" ? null : (this.hulls?.gun(f.id) ?? null);
@@ -1593,7 +1619,7 @@ export class Stage {
     for (let r = 0; r < RIBS; r++) this.wound(t, v, r, end?.events ?? null, about !== null && !about.has(`w${r}`) ? 0.4 : 1);
     weapons();
     this.quills.draw(t, this.now, z, (id) => { const f = foeOf(v, id), p = this.p(id); if (f === undefined) return null; const b = this.bow(f); return { x: p.x + b.x * 0.35, y: p.y + b.y * 0.35 }; }, (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
-    this.hauls.loose(new Set(v.arms.flatMap((a) => (a.stuck == null ? [] : [a.id])))); for (const a of v.arms) { const f = foeOf(v, a.stuck); if (f !== undefined && /* one that is painted holds it itself */ (this.hulls?.way?.(f.kind) ?? null) === null) this.hauls.tie(g, t, a.id, this.wrist(a.id), this.p(f.id), this.now, z, metalOf(f.kind)); }
+    this.hauls.loose(new Set(v.arms.flatMap((a) => (a.stuck == null ? [] : [a.id])))); for (const a of v.arms) { const f = foeOf(v, a.stuck); if (f !== undefined && /* one that is painted holds it itself */ !this.painted(f.kind)) this.hauls.tie(g, t, a.id, this.wrist(a.id), this.p(f.id), this.now, z, metalOf(f.kind)); }
     this.prey(t, v);
     this.hands(v, end?.events ?? null, about);
     this.places(t, focus, true);
@@ -1778,10 +1804,10 @@ export class Stage {
   private ships(v: Fight, foes: readonly Foe[], lands: ReadonlyMap<string, Spot>, about: ReadonlySet<string> | null): void {
     if (this.hulls === null) return;
     const { rules, calm } = this.o, z = this.z, list: Hull[] = [], felt = this.felt(v);
-    const common = (id: string) => { const p = this.p(id), q = this.pos.get(id); return { at: { x: p.x, y: p.y }, lean: Math.max(-0.35, Math.min(0.35, (q?.vx ?? 0) * 0.0009)) + (this.astray.get(id)?.lean ?? 0) + this.tips.lean(id, this.now), shake: calm ? 0 : (q?.shake ?? 0), lit: (this.onto === id && !this.beyond(v, id)) || this.grab?.id === id ? 1 : 0, hands: handsOn(v, id).map((a, i) => { const g = this.grip(v, a, i); return g === null ? this.p(a.id) : { x: p.x + g.at.x, y: p.y + g.at.y }; }) }; };
+    const common = (id: string) => { const p = this.p(id), q = this.pos.get(id); return { at: { x: p.x, y: p.y }, lean: Math.max(-0.35, Math.min(0.35, (q?.vx ?? 0) * 0.0009)) + (this.astray.get(id)?.lean ?? 0) + this.tips.lean(id, this.now), shake: calm ? 0 : (q?.shake ?? 0), lit: (this.onto === id && !this.beyond(v, id)) || this.grab?.id === id ? 1 : 0, hands: handsOn(v, id).map((a) => { const g = this.grip(v, a); return g === null ? this.p(a.id) : { x: p.x + g.at.x, y: p.y + g.at.y }; }) }; };
     for (const f of foes) {
       const c = common(f.id), r = this.radius(f.id), pull = rules.pull(v, f), i = f.acts.findIndex((a) => typeof a.rib === "number" && a.n !== undefined && (a.in ?? 0) <= 0), caught = rules.caught(felt, f), pressed = this.clasps.pull(f.id, this.now);
-      list.push({ ...c, ...(f.kind === "cable" ? { rope: { from: v.foes.find((q) => q.kind === "properDistance")?.id ?? null, to: this.hook(f.id), left: f.hull, of: f.max } } : {}), ...shows(f, v), blow: this.strikes.doing(f.id, this.now), takes: this.hauls.doing(f.id, this.now, (id) => this.p(id), this.astray, z), has: (f.has?.length ?? 0) > 0 || v.arms.some((a) => a.stuck === f.id), id: f.id, kind: f.kind, wreck: false, r, squeezed: pressed, shake: Math.max(c.shake, 0.6 * pressed), number: this.mark(f), free: this.free(f, foes), hurt: Math.min(1, 1 - Math.max(0, f.hull) / Math.max(1, f.max) + 0.3 * this.clasps.dents(f.id, this.now)), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(felt, f.id) / pull + 0.3 * Math.max(0, pressed)), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(this.aim(f, f.acts[i]!) as number)), alpha: about !== null && !about.has(f.id) ? 0.45 : 1, ...(f.kind === "everythingInItsPlace" ? longship(f, v.foes.filter((w) => w.kind === "station"), { z, p: (id) => this.p(id), r: (id) => this.radius(id) }) : {}) });
+      list.push({ ...c, ...(f.kind === "cable" ? { rope: { from: v.foes.find((q) => q.kind === "properDistance")?.id ?? null, to: this.hook(f.id), left: f.hull, of: f.max } } : {}), ...shows(f, v), blow: this.strikes.doing(f.id, this.now), takes: this.hauls.doing(f.id, this.now, (id) => this.p(id), this.astray, z), has: (f.has?.length ?? 0) > 0 || v.arms.some((a) => a.stuck === f.id), load: this.carries(f), id: f.id, kind: f.kind, wreck: false, r, squeezed: pressed, shake: Math.max(c.shake, 0.6 * pressed), number: this.mark(f), free: this.free(f, foes), hurt: Math.min(1, 1 - Math.max(0, f.hull) / Math.max(1, f.max) + 0.3 * this.clasps.dents(f.id, this.now)), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(felt, f.id) / pull + 0.3 * Math.max(0, pressed)), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(this.aim(f, f.acts[i]!) as number)), alpha: about !== null && !about.has(f.id) ? 0.45 : 1, ...(f.kind === "everythingInItsPlace" ? longship(f, v.foes.filter((w) => w.kind === "station"), { z, p: (id) => this.p(id), r: (id) => this.radius(id) }) : {}) });
     }
     for (const q of v.things) if (q.kind === "wreck") {
       const c = common(q.id), held = c.hands.length > 0, fades = !held && q.left !== null && q.land == null ? [0.55, 0.75, 0.95][Math.min(2, q.left)]! : 1;
@@ -1980,7 +2006,7 @@ export class Stage {
   }
   /** The names of the arms that are not plain, each under its place, as marks: what a drag says hid two of them on a phone, once any hand could sit in every arm (2026-12-23). */
   private armNames(v: Fight): Mark[] {
-    const wide = pitch(this.w, this.z, this.seats.among, this.phone).name, r = this.phone ? 7 : 11 * this.z;
+    const wide = this.pitch(this.seats.among).name, r = this.phone ? 7 : 11 * this.z;
     return v.arms.flatMap((a) => { const slot = this.home.get(`slot${a.id}`); if (slot === undefined || this.o.rules.arm(v, a) === null) return []; const y = a.on === null || this.grab?.id === a.id ? slot.y + (this.phone ? 46 : 112 * this.k) : (this.label(a, slot).sits?.y ?? slot.y); return [-0.35, 0, 0.35].map((q) => ({ x: slot.x + q * wide, y, r })); });
   }
   /** At the pointer, while something is dragged: what letting go here will do, or why nothing will come of it. */
@@ -2110,13 +2136,19 @@ export class Stage {
   private fits(text: string, px: number, room: number): number { const { t } = this; t.save(); t.font = font(px, "sans"); const wide = t.measureText(text).width; t.restore(); return Math.max(0.68 * px, Math.min(px, (px * room) / Math.max(1, wide))); }
   /** The words under an empty hand: whole, or none where the window is too small for them. Two equal hands have the same, wherever they are (asked for so by the lead, 2026-12-23). */
   private worded(v: Fight, a: Hand): { readonly lines: readonly string[]; readonly px: number } | null {
-    const { t, z } = this, px = under(z), lines = even(t, this.o.rules.short(a), pitch(this.w, z, this.seats.among, this.phone).words, px * z);
+    const { t, z } = this, px = under(z), lines = even(t, this.o.rules.short(a), this.pitch(this.seats.among).words, px * z);
     return lines.length > UNDER ? null : { lines, px };
+  }
+  /** How plainly a word or a number of a hand is seen: none stands on a ship that strikes, and none at all while the Ambush is out (asked for so, 2026-12-23). */
+  private readonly bared = new Map<string, number>();
+  private bares(id: string, at: Spot, but: string | null): number {
+    const to = this.hulls?.hides?.(at, but) === true ? 0 : 1, was = this.bared.get(id) ?? 1, now = this.o.calm || Math.abs(to - was) < 0.01 ? to : was + (to - was) * (1 - Math.exp(-this.passed * 18));
+    if (now === 1) this.bared.delete(id); else this.bared.set(id, now); return now;
   }
   private isPointedAt(a: Hand): boolean { return this.hot === a.id || this.onto === a.id || this.grab?.id === a.id; }
   /** A hand's name in its place: its lines, the middle of the last one, and where it begins. */
   private label(a: Hand, slot: Spot) {
-    const { t, z } = this, text = this.o.rules.name(a), room = pitch(this.w, z, this.seats.among, this.phone), name = this.phone ? named(t, text, room.name, NAMES_PHONE, 1) : named(t, text, room.name, NAMES, z);
+    const { t, z } = this, text = this.o.rules.name(a), room = this.pitch(this.seats.among), name = this.phone ? named(t, text, room.name, NAMES_PHONE, 1) : named(t, text, room.name, NAMES, z);
     const more = (name.lines.length - 1) * name.px, lies = this.trial ? this.o.her.under(slot.x) : null;
     // Where her hands lie on her back, the name stands over the hand, and its words come when it is pointed at (asked for so, 2026-12-23).
     const said = lies !== null && this.isPointedAt(a) ? (this.worded(this.view as Fight, a)?.lines.length ?? 0) * 1.1 * under(z) * z + 6 * z : 0, held = lies === null ? [] : (this.view as Fight).arms.flatMap((q) => (q.on === null ? [] : [this.p(q.id)])), at = lies === null ? slot : clearest([[0, -88], [84, -70], [-20, -122], [60, -122]].map(([x = 0, y = 0]) => ({ x: slot.x + x * this.k, y: lies.y + y * this.k })), /* and off the numbers of the hands that hold something */ held.flatMap((q) => [q, { x: q.x - 40 * z, y: q.y }, { x: q.x + 40 * z, y: q.y }]), 40 * z), y = lies !== null ? at.y - said : slot.y + (this.phone ? 52 : 122 * this.k) + more * 0.5;
@@ -2131,7 +2163,7 @@ export class Stage {
       this.shut.set(a.id, next);
       // It leaves her above its own place, and stays there whatever it reaches for; never through a wound.
       const fore = this.rib(0), aft = this.rib(4), rib = this.rib(2), aim = this.trial ? slot.x - 172 * this.k : Math.max(aft.x - 60 * this.k, Math.min(fore.x + 60 * this.k, slot.x * 0.9 + rib.x * 0.1));
-      const work = this.trial && !dragged ? this.works(v, a) : null, first = this.trial ? (this.o.her.under(-1e5)?.x ?? 0) : 0, open = this.trial ? -1 : v.wounds.findIndex((w, i) => w.n > 0 && Math.abs(this.rib(i).x - aim) < 72 * this.k), clear = /* one that works at her back comes from close by, and not from its own place across all that lies between (asked for so, 2026-12-23) */ work !== null ? work + (work - NEAR * this.k < first - 30 * this.k ? NEAR : -NEAR) * this.k : open < 0 ? aim : this.rib(open).x + (aim < this.rib(open).x ? -72 : 72) * this.k;
+      const beside = a.on === null ? 0 : 64 * this.k * Math.max(0, handsOn(v, a.on).indexOf(a)), work = this.trial && !dragged ? this.works(v, a) : null, first = this.trial ? (this.o.her.under(-1e5)?.x ?? 0) : 0, open = this.trial ? -1 : v.wounds.findIndex((w, i) => w.n > 0 && Math.abs(this.rib(i).x - aim) < 72 * this.k), clear = /* one that works at her back comes from close by, and not from its own place across all that lies between (asked for so, 2026-12-23) */ work !== null ? work + (work - NEAR * this.k < first - 30 * this.k ? NEAR : -NEAR) * this.k : /* and one that reaches far along her comes from nearer by: from its own place it lay across her whole back and over the others (asked for so, 2026-12-23) */ this.trial && up ? Math.max(p.x - FARTHEST * this.k + beside, Math.min(p.x + FARTHEST * this.k - beside, aim)) : open < 0 ? aim : this.rib(open).x + (aim < this.rib(open).x ? -72 : 72) * this.k;
       const was = this.bound.get(a.id) ?? clear, near = calm ? clear : was + (clear - was) * 0.25, low = aft.y + ((near - aft.x) / (fore.x - aft.x || 1)) * (fore.y - aft.y);
       const side = this.o.her.under(near), sits = rules.arm(v, a), on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on), is: isWound(a.on) ? "wound" as const : foeOf(v, a.on) !== undefined ? "ship" as const : "thing" as const };
       this.bound.set(a.id, near); this.roots.set(a.id, side?.x ?? near);
@@ -2167,14 +2199,16 @@ export class Stage {
       const p = this.p(a.id), slot = this.home.get(`slot${a.id}`) as Spot, s = this.palm(a.id);
       // Never pale because something else is pointed at: that reads as a hand that is out of use (asked for so by the lead, 2026-12-22).
       t.save(); t.globalAlpha = (benched(a) ? 0.45 : a.waits != null ? 0.6 : 1) * this.come(a.id) * (row === null || this.finale === null ? 1 : noted(Math.max(0, row.findIndex((q) => q.id === a.id)), this.now - this.finale));
-      const along = this.grab !== null && !this.drags(a.id) && a.on !== null && this.drags(a.on) && [...this.incoming.values()].some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 44 * z);
+      const full = t.globalAlpha, along = this.grab !== null && !this.drags(a.id) && a.on !== null && this.drags(a.on) && [...this.incoming.values()].some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 44 * z);
       // The hands that come along with what is dragged pass under the numbers that stay where they were.
       // A hand that is spent lies pale and says nothing more, where others reach over it (asked for so, 2026-12-23).
       const spent = this.trial && benched(a);
+      t.globalAlpha = full * this.bares(`${a.id}#`, p, a.on);
       if (!spent && !this.shares(v, a) && !along && !(this.finger && this.load !== null && this.drags(a.id))) { const at = this.drags(a.id) ? this.apart(p, read) : p; if (this.drags(a.id)) this.own = { ...at, r: 24 * z }; this.worth(t, v, a, aim, at, this.grasped(a.on) === undefined ? s * 1.12 : this.figure(s)); if (this.rest !== null && slips.has(a.id) && !this.rest.events.some((e) => e.t === "slip" && e.arm === a.id)) { const px = this.phone ? 12 : 17 * z, y = at.y + 1.05 * s; this.changed(rules.power(v, a), 1, () => plated(t, "slips", at.x, y, px, WARN, "center", "sans"), () => write(t, "slips", at.x, y, px, WARN, "center", "sans")); } }
       // Whose arm it is stands by its place under her also while its hand is away (asked for so by the lead, 2026-12-22).
       const its = a.on === null && this.grab?.id !== a.id ? null : rules.arm(v, a);
-      if (its !== null) write(t, its.name, slot.x, slot.y + (this.phone ? 46 : 112 * this.k), this.fits(its.name, fine(this.phone, z), pitch(this.w, z, this.seats.among, this.phone).name), C.lagoon, "center", "sans");
+      t.globalAlpha = full * this.bares(a.id, a.on === null && this.grab?.id !== a.id && !spent ? this.label(a, slot) : slot, a.on);
+      if (its !== null) write(t, its.name, slot.x, slot.y + (this.phone ? 46 : 112 * this.k), this.fits(its.name, fine(this.phone, z), this.pitch(this.seats.among).name), C.lagoon, "center", "sans");
       if (a.on === null && this.grab?.id !== a.id && !spent) {
         const { name, more, x: mid, y, sits: where } = this.label(a, slot), words = this.phone || (this.o.her.rests === true ? !this.isPointedAt(a) : this.seats.among >= CROWD) ? null : this.worded(v, a);
         if (where !== null) write(t, where.name, mid, where.y, where.px, C.lagoon, "center", "sans");

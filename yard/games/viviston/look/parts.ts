@@ -11,6 +11,9 @@ const PICTURE: Readonly<Record<string, string>> = {
 };
 /** Those that are painted, in dots of the picture. `wrist`: where its forearm goes over into the arm, and `half` as wide as it is there; `pinch`: the middle of the thing. */
 const PAINTED: Readonly<Record<string, Painted>> = {
+  'perch': { w: 369, h: 620, wrist: { x: 197, y: 577 }, half: 82, pinch: { x: 150, y: 83 } },
+  'override': { w: 331, h: 620, wrist: { x: 203, y: 577 }, half: 77, pinch: { x: 165, y: 171 } },
+  'flaying-edge': { w: 360, h: 620, wrist: { x: 157, y: 577 }, half: 71, pinch: { x: 125, y: 143 } },
   'hook': { w: 249, h: 620, wrist: { x: 172, y: 577 }, half: 53, pinch: { x: 131, y: 146 } },
   'magnet': { w: 333, h: 620, wrist: { x: 219, y: 577 }, half: 83, pinch: { x: 152, y: 160 } },
   'ram-plate': { w: 366, h: 620, wrist: { x: 221, y: 577 }, half: 70, pinch: { x: 181, y: 206 } },
