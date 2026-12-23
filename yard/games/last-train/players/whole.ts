@@ -3,17 +3,18 @@
 // game's numbers is read against.
 //
 //   node games/last-train/players/whole.ts [--runs 40] [--from 0] [--bot greedy|t2] [--tuning core-ash] [--regular] [--threads 7]
-//        [--with 'tuning.mech.train.highball=1'] [--foes 2e:hp=120,hits=130] [--out rows.jsonl] [--cards] [--fights]
+//        [--with 'tuning.mech.train.highball=1'] [--foes 2e:hp=120,hits=130] [--out rows.jsonl] [--shy] [--sign fire,rest] [--cards] [--fights]
 //   node games/last-train/players/whole.ts --read rows.jsonl [--read more.jsonl] [--cards] [--fights]
 //
 // One row a run goes to --out, and --read prints the same of rows already played. --cards and --fights add a line for each.
+// --shy goes round Act 1's hard fights where there is a way, and --sign takes those of the Devil's offers.
 // --foes plays an act's foes at a share of their numbers (scaled.ts). The nth run is the same start under every tuning.
 
 import { appendFileSync, readFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { Game, GameState, Json } from "../../../packages/core/src/index.ts";
+import type { Action, Game, GameState, Json } from "../../../packages/core/src/index.ts";
 import { deckCards, legalAction, newRun, observe, seed, step, withNamedTuning } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import type { CardKey, FightKey } from "../content/keys.ts";
@@ -37,7 +38,7 @@ const { values: o } = parseArgs({
   args: isMainThread ? process.argv.slice(2) : (workerData as { argv: string[] }).argv,
   options: {
     runs: { type: "string", default: "40" }, from: { type: "string", default: "0" }, bot: { type: "string", default: "greedy" }, tuning: { type: "string", default: "as-decided" }, regular: { type: "boolean", default: false },
-    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, sign: { type: "string", default: "" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
+    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, sign: { type: "string", default: "" }, shy: { type: "boolean", default: false }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
   },
 });
 
@@ -45,6 +46,17 @@ const held = (s: GameState): string[] => deckCards(s.run).map((c) => `${c.card a
 
 /** The Devil's offers the player takes whenever they are made, whatever they are worth to it. */
 const signs = new Set(o.sign.split(",").map((k) => `road:${k}`));
+
+/** The ways on without Act 1's hard fights, where there is another: how a player goes who will not risk one early. */
+function shyOf<L extends { readonly action: Action }>(game: Game, s: GameState, legal: readonly L[]): readonly L[] {
+  const hard = (l: L): boolean => {
+    const to = l.action.t === "travel" ? l.action.stop : null;
+    const does = game.content.map?.kinds[s.run.map?.stops.find((x) => x.id === to)?.kind ?? ""]?.does;
+    return does?.does === "fight" && does.tier === "elite";
+  };
+  const ways = legal.filter((l) => !hard(l));
+  return s.run.act === 1 && ways.some((l) => l.action.t === "travel") ? ways : legal;
+}
 
 function playNth(game: Game, n: number): Row {
   const bot = makeBot(game, { bot: o.bot as "greedy" | "t2" });
@@ -65,7 +77,7 @@ function playNth(game: Game, n: number): Row {
     } else {
       const obs = observe(game, s);
       const signed = obs.legal.find((l) => l.action.t === "mech" && signs.has(l.action.payload));
-      const { key } = signed ?? bot.decide(obs, publicModel(game, s));
+      const { key } = signed ?? bot.decide(o.shy ? { ...obs, legal: shyOf(game, s, obs.legal) } : obs, publicModel(game, s));
       const { action } = legalAction(game, s, key)!;
       const offered = obs.legal.flatMap((l) => (l.action.t === "takeCard" ? [l.action.card as string] : []));
       if (offered.length > 0) offers.push({ offered, taken: action.t === "takeCard" ? (action.card as string) : null });
