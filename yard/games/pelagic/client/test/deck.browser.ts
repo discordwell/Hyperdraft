@@ -184,6 +184,13 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
     }
     await took(key, "take a card");
     await see(`taken-${rewards}`);
+    const [asked] = obs().deck!.asks;
+    if (asked !== undefined) {
+      await press("[data-one] button");
+      await page.waitForFunction(() => document.querySelector('[data-control="put-back"]') !== null);
+      const sent = Number((await page.locator('[data-control="put-back"]').first().getAttribute("data-action-key"))!.split(":").at(-1));
+      await took(setting("home", sent), "stays home");
+    }
     const [out] = home();
     console.log("took", v.choice.options[0]!.name, "and home went", home().map(nameOf));
     if (rewards === 1 && out !== undefined) {

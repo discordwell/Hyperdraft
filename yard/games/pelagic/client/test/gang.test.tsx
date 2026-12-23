@@ -58,10 +58,11 @@ const row = (markup: string, which: "home" | "down"): number[] => {
 };
 const homeOf = (o: PgObs): number[] => o.deck!.cards.filter((c) => c.home).map((c) => c.uid);
 
-/** A run's first card taken: one card of hers stays home, and the act's least goes down. */
+/** A run's first card taken, and one of those she is asked about sent home for it (stays.tsx): the act's least goes down. */
 function taken(): Store<Shape> {
   const store = storeAt(offered(fresh(game), ["lanternfish"], ["glass-shrimp"]));
   act(store, `takeCard:${id("lanternfish")}`);
+  act(store, moveKey(obsOf(store).deck!.asks[0]!.uid, "home"));
   return store;
 }
 
@@ -99,15 +100,15 @@ describe("the deck's page", () => {
 });
 
 describe("the word under the bar", () => {
-  it("names the card that stays home for the one taken, over a pass, until she changes the deck by hand", () => {
+  it("names the card she sent home for the one taken, over a pass, until she puts it back", () => {
     const store = taken();
     const [home] = homeOf(obsOf(store));
-    const went = () => store.getSnapshot().model.local.went;
-    expect(went()).toEqual({ out: [home], back: [], grew: [] });
+    const sent = () => obsOf(store).deck!.sent;
+    expect(sent()).toEqual([home]);
     act(store, "skipCard");
-    expect(went()).toEqual({ out: [home], back: [], grew: [] });
+    expect(sent()).toEqual([home]);
     act(store, moveKey(home!, "down"));
-    expect(went()).toBeNull();
+    expect(sent()).toEqual([]);
   });
 });
 
@@ -122,7 +123,7 @@ describe("a card that grows for the run", () => {
     if (strike?.key != null) act(store, strike.key);
     act(store, obsOf(store).turn!.end.key!);
     expect(obsOf(store).screen.view).toBe("reward");
-    expect(store.getSnapshot().model.local.went).toEqual({ out: [], back: [], grew: [shark.card] });
+    expect(store.getSnapshot().model.local.went).toEqual({ back: [], grew: [shark.card] });
     const card = obsOf(store).run.deck.find((c) => (c.uid as number) === shark.card)!;
     expect(faceOf(card, shark.card!).head!.body).toMatchObject({ power: 5, toughness: 7, powerIs: "more", toughnessIs: "more" });
   });

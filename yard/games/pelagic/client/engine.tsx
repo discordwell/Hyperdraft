@@ -79,8 +79,7 @@ export function safely(d: FallPayload | null, inner: GameState): FallPayload | n
 }
 
 /** A state of the pack's as this engine holds it: every follower waiting, no spend step. */
-/** Every run on the page is played by hand: she is asked who stays home for a card she takes (mechanics/fall/home.ts). */
-const held = (inner: GameState): PgState => ({ inner: { ...inner, run: byHand(inner.run) }, draft: redraft(null, inner), spending: false });
+const held = (inner: GameState): PgState => ({ inner, draft: redraft(null, inner), spending: false });
 
 // ---- the legal actions ---------------------------------------------------------------------------------------------
 
@@ -154,9 +153,12 @@ function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
   }
 }
 
-/** A step of the pack's: its state, the draft carried on (`redraft`), no spend step. */
+/**
+ * A step of the pack's: its state, the draft carried on (`redraft`), no spend step. Every run on the page is played by
+ * hand, one an earlier build began too: she is asked who stays home for a card she takes (mechanics/fall/home.ts).
+ */
 function packStep(s: PgState, a: Action): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
-  const { r, step: by } = lookedOn(() => step(played(s.inner), s.inner, a));
+  const { r, step: by } = lookedOn(() => step(played(s.inner), { ...s.inner, run: byHand(s.inner.run) }, a));
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
   const draft = redraft(carried, r.state);

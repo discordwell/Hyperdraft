@@ -54,6 +54,9 @@ export const DECK_WORDS = {
   stays: (names: readonly string[]) => `${listed(names)} ${names.length === 1 ? "stays" : "stay"} home`,
   back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back.`,
   grew: (name: string, body: string) => `${name} grew: it is ${body} now.`,
+  /** Asked as a card is taken (stays.tsx), and one kind of those who may, `n` of them going down. */
+  who: "Who stays home?",
+  kind: (name: string, n: number) => (n === 1 ? name : `${name} ×${n}`),
   putBack: "PUT BACK",
   putBackTip: (name: string) => ({ title: `Take ${name} down`, line: "It goes down with the rest." }),
 } as const;
@@ -523,18 +526,17 @@ export function StaysHome(props: { readonly uid: number }) {
 const atHome = (o: PgObs): readonly number[] => (o.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : []));
 
 /**
- * Who went home, who came back by themselves and who grew for the run in a step (`Local.went`), told until she travels on
- * or changes the deck by hand; a later step that moves none leaves the note as it was.
+ * Who came back by themselves and who grew for the run in a step (`Local.went`), told until she travels on or changes the
+ * deck by hand; a later step that moves none leaves the note as it was.
  */
 export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" | "before" | "after">): Went | null {
   const act = c.action.t === "pack" ? c.action.action.t : null;
   if (act === "setting" || c.after.screen.view === "encounter") return null;
-  const [before, after] = [atHome(c.before), atHome(c.after)];
-  const out = after.filter((uid) => !before.includes(uid));
-  const back = before.filter((uid) => !after.includes(uid) && c.after.deck?.cards.some((x) => x.uid === uid) === true);
+  const after = atHome(c.after);
+  const back = atHome(c.before).filter((uid) => !after.includes(uid) && c.after.deck?.cards.some((x) => x.uid === uid) === true);
   const had = new Map((c.before.deck?.cards ?? []).map((x) => [x.uid, x.grown]));
   const grew = (c.after.deck?.cards ?? []).filter((x) => x.grown > (had.get(x.uid) ?? 0)).map((x) => x.uid);
-  return out.length + back.length + grew.length > 0 ? { out, back, grew } : act === "travel" ? null : was;
+  return back.length + grew.length > 0 ? { back, grew } : act === "travel" ? null : was;
 }
 
 /** Where the note stands on a desk: by her cards, at the foot of the line (line.tsx). */
@@ -547,10 +549,11 @@ const ON_ITS_WAY = 820;
  * and at a stop over LEAVE.
  */
 export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) {
-  const went = props.m.local.went;
   const o = pageObs(props.m);
   useDeckCss();
-  if (went === null || o === null || o.deck === null || o.screen.view === "encounter") return null;
+  // While she is asked who stays home, whoever may stands here (stays.tsx).
+  if (o === null || o.deck === null || o.screen.view === "encounter" || o.deck.asks.length > 0) return null;
+  const went = { back: [], grew: [], ...props.m.local.went, out: o.deck.sent };
   const phone = props.box.form === "phone";
   const mine = (uids: readonly number[]): CardView[] => uids.flatMap((uid) => o.run.deck.find((c) => c.uid === uid) ?? []);
   const [out, back, grew] = [mine(went.out), mine(went.back), mine(went.grew)];
