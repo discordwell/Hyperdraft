@@ -105,7 +105,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     case "arrived":
       return comers[0] === e ? comers.map((x) => ({ beat: "arrive", who: enemyId(x.enemy), from: "right" })) : [];
     case "defeated":
-      return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at) }];
+      // The theatre has a foe go down with its blow itself (fell.ts), and a keeper after it.
+      return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at), late: true }];
     case "cardMoved": {
       if (e.to === "taken" && e.by !== undefined && cue.t === "event") {
         // All it swallows at once goes down together.
