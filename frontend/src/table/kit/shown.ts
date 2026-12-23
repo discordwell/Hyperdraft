@@ -57,30 +57,35 @@ function stirs(as: Drifts, { x, y }: Point): { frames: Keyframe[]; more: Keyfram
   }
 }
 
-/** Brings the card up from there within `ms`; it is on its way already as it comes, so that it never stands. `back` is what it shows until it turns over. */
-export function comesUp({ box, face, back }: Parts, from: From, ms: number, { way, ms: lasts, as }: Goes): Up {
+/** Brings the card up from there within `ms`; it is on its way already as it comes, so that it never stands. `back` is what it shows until it turns over.
+ * `from` null: how it comes up is in its game's own CSS, and only what follows is ours. */
+export function comesUp({ box, face, back }: Parts, from: From | null, ms: number, { way, ms: lasts, as }: Goes): Up {
   const none: Up = { holds: () => undefined, again: (stand) => void stand(), ends: () => undefined };
   if (still() || typeof box.animate !== 'function') return none;
-  box.style.animation = 'none'; // the frame's own way in, where nothing can be moved like this
+  if (from) box.style.animation = 'none'; // the frame's own way in, where nothing can be moved like this
   const r = face.getBoundingClientRect(), words = box.querySelector('.t-announce-words'), all: Animation[] = [];
   if (!r.width) return none;
-  const grown = Math.max(0.08, Math.min(1.1, from.w / r.width)), dx = from.x - r.left - r.width / 2 - way.from.x * grown, dy = from.y - r.top - r.height / 2 - way.from.y * grown, leans = Math.max(-9, Math.min(9, -dx / 60));
   const runs = (el: Element, frames: Keyframe[], more: KeyframeAnimationOptions) => { const a = el.animate(frames, more); all.push(a); return a; };
-  // About the middle of its face, which its words below it move away from the middle of the box.
-  const b = box.getBoundingClientRect(), about = `${r.left + r.width / 2 - b.left}px ${r.top + r.height / 2 - b.top}px`;
-  const comes = runs(box, [
-    { transformOrigin: about, transform: `translate(${dx}px, ${dy}px) scale(${grown}) rotate(${leans}deg)`, opacity: from.hidden ? 0 : 1, easing: 'cubic-bezier(.25, .3, .2, 1)' },
-    { transformOrigin: about, opacity: 1, offset: 0.12 },
-    { transformOrigin: about, transform: 'none', opacity: 1 },
-  ], { duration: ms });
+  const frames = (): Keyframe[] => {
+    if (!from) return [{}, {}];
+    const grown = Math.max(0.08, Math.min(1.1, from.w / r.width)), dx = from.x - r.left - r.width / 2 - way.from.x * grown, dy = from.y - r.top - r.height / 2 - way.from.y * grown, leans = Math.max(-9, Math.min(9, -dx / 60));
+    // About the middle of its face, which its words below it move away from the middle of the box.
+    const b = box.getBoundingClientRect(), about = `${r.left + r.width / 2 - b.left}px ${r.top + r.height / 2 - b.top}px`;
+    return [
+      { transformOrigin: about, transform: `translate(${dx}px, ${dy}px) scale(${grown}) rotate(${leans}deg)`, opacity: from.hidden ? 0 : 1, easing: 'cubic-bezier(.25, .3, .2, 1)' },
+      { transformOrigin: about, opacity: 1, offset: 0.12 },
+      { transformOrigin: about, transform: 'none', opacity: 1 },
+    ];
+  };
+  const comes = runs(box, frames(), { duration: ms });
   let goes: Animation | null = null;
   const leads = ({ from: a, to }: Way, at = 0) => {
     goes = runs(box, [{ transform: `translate(${a.x}px, ${a.y}px)` }, { transform: `translate(${to.x}px, ${to.y}px)` }], { duration: lasts, fill: 'both', composite: 'add' });
     goes.currentTime = at;
   };
   leads(way);
-  if (words) runs(words, [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: ms });
-  if (from.hidden && back) {
+  if (words && from) runs(words, [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: ms });
+  if (from?.hidden && back) {
     // One card with two sides, so that the two can never be seen apart: its back lies behind it, and it comes turned round.
     back.hidden = false;
     face.style.transformStyle = 'preserve-3d';

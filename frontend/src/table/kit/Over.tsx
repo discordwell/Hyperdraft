@@ -272,17 +272,17 @@ export function Announce() {
     const stand = (): Way => {
       const rects = about.map((e) => e.getBoundingClientRect()).filter((r) => r.width), home = standClear(held, rects), wide = face.offsetWidth;
       last = `${held.offsetWidth} ${held.scrollHeight}`;
-      return wayOf(home, goalOf(play, coming, shows.id, rects), rects, roomFor(held, home.height), goesFar(wide, table.upMs));
+      const goal = goalOf(play, coming, shows.id, rects), room = roomFor(held, home.height), is = wayOf(home, goal, rects, room, goesFar(wide, table.upMs)); // DEBUG
+      const r4 = (b: Box) => [b.left, b.top, b.width, b.height].map(Math.round).join(' '); // DEBUG
+      (window as unknown as { __ways: string[] }).__ways = [...((window as unknown as { __ways?: string[] }).__ways ?? []), `${Math.round(performance.now())} ${coming.n} ${coming.kind} ${shows.id} home ${r4(home)} goal ${Math.round(goal.x)} ${Math.round(goal.y)} room ${r4(room)} up ${Math.round(table.upMs)} px ${Math.round(goesFar(wide, table.upMs))} way ${[is.from.x, is.from.y, is.to.x, is.to.y].map(Math.round).join(' ')} about ${rects.map(r4).join(' / ')}`]; // DEBUG
+      return is;
     };
     const way = stand();
-    if (!el('zone:board')?.querySelector('[data-own-shown]')) {
-      const from = comesFrom(play, shows.id, coming.by === 'you' ? 'you' : 'foe', face.offsetWidth);
-      up.current = comesUp({ box: held, face, back: back.current }, from, Math.min(WAY_MS, table.pace * (shows.fresh ? 0.28 : 0.18)), { way, ms: table.upMs + LATE_MS, as: game.drifts ?? 'slides' });
-    }
+    const from = el('zone:board')?.querySelector('[data-own-shown]') ? null : comesFrom(play, shows.id, coming.by === 'you' ? 'you' : 'foe', face.offsetWidth);
+    up.current = comesUp({ box: held, face, back: back.current }, from, Math.min(WAY_MS, table.pace * (shows.fresh ? 0.28 : 0.18)), { way, ms: table.upMs + LATE_MS, as: game.drifts ?? 'slides' });
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { // it grows once its picture is there
       if (last === `${held.offsetWidth} ${held.scrollHeight}`) return;
-      if (up.current) up.current.again(stand);
-      else stand();
+      up.current?.again(stand);
     });
     watch?.observe(held);
     return () => {
