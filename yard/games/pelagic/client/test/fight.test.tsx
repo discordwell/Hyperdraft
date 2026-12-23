@@ -41,7 +41,7 @@ import client from "../index.tsx";
 import type { Model, PgObs, Shape } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
 import { foeIntent, foesInOrder, isHunter, layoutFor } from "../table.tsx";
-import { afterInks } from "./held.ts";
+import { afterInks, overLimit } from "./held.ts";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 
 type State = Shape["state"];
@@ -117,24 +117,6 @@ function holding(s: State, card: string): { readonly s: State; readonly uid: num
   at.tier = 0;
   inner.screen.enc.mech.fall.mana = { glow: 9, drift: 9, heat: 9, any: 9 };
   return { s: { ...s, inner: inner as unknown as State["inner"] }, uid };
-}
-
-/** The fight with copies of its hand's first card dealt in past the hand's limit: END TURN opens the spend step. */
-function overLimit(s: State): State {
-  const inner = structuredClone(s.inner) as unknown as {
-    run: { deck: Record<string, { uid: number }> };
-    screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] } } };
-  };
-  const limit = mechOf(engine.observe(s))!.fall.handLimit;
-  const hand = inner.screen.enc.piles.hand;
-  const first = inner.run.deck[String(hand[0]!.uid)]!;
-  let uid = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
-  while (hand.length <= limit + 1) {
-    inner.run.deck[String(uid)] = { ...structuredClone(first), uid };
-    hand.push({ uid, paired: false });
-    uid++;
-  }
-  return { ...s, inner: inner as unknown as State["inner"] };
 }
 
 /** The fight with its followers no longer new and food in the fall: an Eat is an order a follower may take. */
@@ -220,7 +202,7 @@ describe("the fight page", () => {
     { name: "a follower joined", s: joined },
     { name: "food in the fall", s: fed(joined) },
   ];
-  const over = overLimit(start);
+  const over = overLimit(engine, start);
   const spending = stepped(over, KEY.spendOpen);
   const spendStates = [{ name: "the hand past its limit", s: over }, { name: "the spend step", s: spending }];
 
@@ -331,7 +313,7 @@ describe("the fight page", () => {
     inner.screen.enc.mech.fall.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
     const inks = drawn({ ...start, inner: structuredClone(inner) as unknown as State["inner"] }, boxOf(1440, 900, "desk"));
     expect(tagsAt(inks.html, '[data-fan="hand"]').filter((t) => t.includes('aria-disabled="true"'))).toEqual([]);
-    expect(inks.html).toContain("Maren can take it as ink.");
+    expect(inks.html).toContain("It can still go to Maren");
     inner.screen.enc.mech.fall.ledger.turn.inked = 1;
     const broke = { ...start, inner: inner as unknown as State["inner"] };
     const { html, m, obs } = drawn(broke, boxOf(1440, 900, "desk"));
@@ -472,7 +454,7 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
 
   it("stands the spend step's prompt and its BACK over the hand's top edge, beside one another, at every size of both forms (L100)", () => {
     // Regression (looker-screen): the prompt stood under Maren's plate ("SP", "RDS"). The hand draws it over everything.
-    const spending = stepped(overLimit(firstFight()), KEY.spendOpen);
+    const spending = stepped(overLimit(engine, firstFight()), KEY.spendOpen);
     for (const { form, sizes } of FORMS)
       for (const [w, h] of sizes) {
         const box = boxOf(w, h, form);
@@ -483,8 +465,11 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
         const at = `${form} ${w}x${h}`;
         expect(html, at).toMatch(/data-region="choice"[^>]*><span[^>]*>SPEND \d+ CARDS?</);
         expect(asked.top! + asked.height!, at).toBeLessThanOrEqual(l.hand.y);
+        // Nor on the food in the fall, whose number it hid.
+        const u = measureOf(l.stage, form === "phone");
+        expect(asked.left!, at).toBeGreaterThan(l.stage.x + u.food.x * u.k + 24);
         expect(back.top! + back["min-height"]!, at).toBeLessThanOrEqual(l.hand.y);
-        expect(back.left!, at).toBeGreaterThan(l.hand.x + l.hand.w / 2 + 90);
+        expect(back.left!, at).toBeGreaterThanOrEqual(asked.left! + asked.width!);
         expect(back.left! + back["min-width"]!, at).toBeLessThan(l.hand.x + l.hand.w);
       }
   });
@@ -508,7 +493,7 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
 
 describe("what the page says of a card it will not play, and of the page's own words (Pelagic's screen, 2026-12-22)", () => {
   const start = firstFight();
-  const spending = stepped(overLimit(start), KEY.spendOpen);
+  const spending = stepped(overLimit(engine, start), KEY.spendOpen);
   it("shades every hand card no play takes, and no other", () => {
     // Regression: a card with no mana for it looked like one that could be played, and refused in silence.
     let shaded = 0;

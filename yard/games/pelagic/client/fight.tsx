@@ -17,7 +17,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
+import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { NarrowFace } from "../../../packages/shell/src/ui/hand/NarrowFace.tsx";
@@ -41,10 +41,10 @@ import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand } from "./cards.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { packOf } from "./gestures.tsx";
-import { Backs, HandLook, PhoneLook, RING, cardsOf, placesOf, sentence, shutBy, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, HandLook, PhoneLook, RING, cardsOf, placesOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
-import { colourAt, giveInk, inkKey, keyNow, waysOf } from "./play.ts";
+import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
@@ -404,27 +404,15 @@ export function Fight(props: Props) {
   /** The play she holds tells nothing, so it does nothing (test/ahead.test.ts holds the two to be one). */
   const idle = after !== null && after.told.length === 0 && after.unknown.draws === 0;
   const plays = card !== null && cardOfHand(card.now.uid)?.playable === true ? card : null;
-  /** The card picked up that no play takes now. */
-  const dead = t === null || m.local.hand === null || cardOfHand(m.local.hand)?.playable !== false ? null : cardOfHand(m.local.hand);
   /** The spent pile's cards that the held card can take. */
   const spentCards = plays === null ? [] : plays.view.aims.cards.filter((uid) => cardOfHand(uid) === null).flatMap((uid) => { const c = o.run.deck.find((x) => (x.uid as number) === uid); return c === undefined ? [] : [{ uid, face: c }]; });
   const spentIn = spentRow(l.hand, l.bandTop, phone ? { w: 78, h: 110 } : z.card, spentCards.length, lifeEnds(l.stage, u));
   const sources = sourcesAt(l.sources, fall.sources.length + (fall.stones.colours ?? []).length, phone ? 16 : 28, phone);
-  /** What the hand leaves to the page (hand.tsx `cardsOf`): a card given to Maren, a play whose key the legal list leaves out, and a place that takes no card, where it stays up. */
+  /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
     const colour = colourAt(drop);
-    if (t === null || view === null) return;
-    const why = shutBy(view, fall, m.local.arms.length, drop);
-    if (why !== null) {
-      const r = designRect(document.querySelector(`[data-drop="${drop}"]`));
-      live.say(why, "page", { x: r.x + r.w / 2, y: r.y });
-      return void send({ kind: "local", msg: { t: "hand", card: uid } });
-    }
-    if (colour === undefined) {
-      const key = card === null ? null : keyNow(card.plays, { ...card.now, over: drop });
-      return void (key !== null && send({ kind: "act", key }));
-    }
+    if (t === null || view === null || colour === undefined) return;
     const arms = giveInk(view, m.local.arms, colour);
     if (arms.length < fall.ink.takes) return void send({ kind: "local", msg: { t: "arms", arms } });
     // An ink that is no play of the newest state's was made already, while its step still plays here.
@@ -444,6 +432,8 @@ export function Fight(props: Props) {
   const chosen = (uid: number): ActionKey | null => m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === uid; })?.key ?? null;
   const cards = cardsOf({ row, viewOf, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null });
   const last = slots[row.length - 1];
+  /** Where what is asked of the hand stands: over it, beside the food in the fall and not on it. */
+  const ask = { x: l.stage.x + u.food.x * u.k + 32, y: l.hand.y - 40, w: 210 };
   const roomEnd = (slots.at(-1)?.x ?? 0) + (slots.at(-1)?.w ?? 0);
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
   const end = board.playing ? null : (legalKey(t?.end.key) ?? endTurnKey(m.legal));
@@ -480,22 +470,9 @@ export function Fight(props: Props) {
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
       <RunBar m={m} box={box} send={send} {...(phone ? { middle: piles } : {})} />
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }} />
-      {/* The hand takes no press on the water for a card no play takes: here it says why, and is put back. Regression (the
-          player of 2026-12-22): a Nip she could not pay for, pressed on a foe, opened the foe's page of the rules. */}
-      {dead !== null && (
-        <div
-          data-region="water-refuses"
-          onClick={(e) => {
-            const p = designPoint(e.clientX, e.clientY);
-            live.say(sentence(dead.why), "page", { x: p.x, y: p.y - 40 });
-            send({ kind: "local", msg: { t: "drop" } });
-          }}
-          style={at(l.stage)}
-        />
-      )}
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
       {/* While a look waits, its panel stands over the water: what lies under it takes no press (inert) until she picks. */}
-      <div inert={looking || dead !== null} style={{ display: "contents" }}>
+      <div inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         {!phone && floorMarks(cornerSize, corner)}
@@ -505,7 +482,7 @@ export function Fight(props: Props) {
       {l.math !== null && <MathToggle rect={l.math} />}
       {fall.stones.wait && !board.playing && <StonesChoice n={fall.stones.n} rect={phone ? { x: l.stage.x + l.stage.w * 0.61, y: l.bandTop, w: 0, h: 0 } : { ...l.sources, y: Math.min(l.sources.y, l.bandTop) }} phone={phone} onDone={(key) => send({ kind: "act", key })} />}
       {spending && (
-        <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ position: "absolute", left: l.hand.x + l.hand.w / 2 + 120, top: l.hand.y - 26 - tap / 2, minHeight: tap, minWidth: tap }}>
+        <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ position: "absolute", left: ask.x + ask.w + 8, top: ask.y + 14 - tap / 2, minHeight: tap, minWidth: tap }}>
           BACK
         </ActionButton>
       )}
@@ -560,6 +537,7 @@ export function Fight(props: Props) {
           spent: spentCards.map((c, i) => ({ uid: c.uid, name: c.face.name, rect: spentAt(spentIn, i) })),
         })}
         ring={RING}
+        askAt={ask}
         {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
         draw={(c, s, on) => {
           const own = { face: c.face, w: s.w, h: s.h, zone: ZONE.hand, playable: on.playable, selected: on.up || t?.spend?.marked.includes(c.uid) === true, says: c.says };

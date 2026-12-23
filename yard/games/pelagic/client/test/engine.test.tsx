@@ -29,6 +29,7 @@ import type { OrderChoice, PgObs, PgState, Shape } from "../shape.tsx";
 import { KEY, readKey } from "../shape.tsx";
 import { orderOf, outcomeOf, quiet, redraft, sameOrder, winsOf } from "../turn.tsx";
 import { theHunter } from "../../mechanics/fall/floor.ts";
+import { overLimit } from "./held.ts";
 import { seedTaking } from "./runs.ts";
 
 const GAME = { id: "pelagic", engine, ns: namespaceOf("pelagic") };
@@ -40,19 +41,6 @@ function go(s: PgState, key: string): { readonly state: PgState; readonly log: L
   const r = engine.step(s, key as ActionKey);
   if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
   return { state: r.state, log: r.log };
-}
-
-/** The state with its hand two cards past its limit, dealt from the draw pile or copied from the hand. */
-function overLimit(s: PgState): PgState {
-  const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { uid: number }> }; screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] } } } };
-  const { hand } = inner.screen.enc.piles;
-  const first = Object.values(inner.run.deck)[0]!;
-  let uid = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
-  while (hand.length < 10) {
-    inner.run.deck[String(uid)] = { ...structuredClone(first), uid };
-    hand.push({ uid: uid++, paired: false });
-  }
-  return { ...s, inner: inner as unknown as PgState["inner"] };
 }
 
 const keysOf = (s: PgState): string[] => engine.legal(engine.observe(s)).map((l) => l.key);
@@ -194,7 +182,7 @@ describe("the legal actions", () => {
     // Regression (Pelagic's screen, 2026-12-22): with YOU WIN on the page, END TURN answered SPEND 2 CARDS.
     const wins = { yes: 0, no: 0 };
     for (const s of turns) {
-      const over = overLimit(s);
+      const over = overLimit(engine, s);
       const t = engine.observe(over).turn;
       if (t === null || t.spend === null || t.spend.open) continue;
       const won = winsOf(t.outcome, theHunter(quiet(over.inner)));

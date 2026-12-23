@@ -19,6 +19,8 @@ const has = (id: string, kw: string): boolean => cardOf(game, id as CardId)?.fac
 export const GUESTS: readonly string[] = Object.keys(game.content.cards).filter((id) => has(id, "guest"));
 /** Every card of the pack that is let go on something, or in more ways than one: it asks for something to name, may come young, or is a guest. */
 export const ASKING: readonly string[] = Object.keys(game.content.cards).filter((id) => cardOf(game, id as CardId)?.faces.some((f) => f.ask !== undefined) === true || has(id, "young") || has(id, "guest"));
+/** One card of each kind with nothing to name and one way in. */
+export const PLAIN: readonly string[] = [...new Map(Object.keys(game.content.cards).filter((id) => !ASKING.includes(id)).map((id) => [cardOf(game, id as CardId)?.kind, id])).values()];
 
 /** A turn with fish, kin, sources and a spent pile, the fullest that the greedy player comes to in a short while. */
 export function busyTurn(e: Engine): PgState {
@@ -54,6 +56,19 @@ export function holding(s: PgState, card: string, tier = 0): { readonly s: PgSta
   if (spent !== undefined) Object.assign(spent, { card: "wreckfish", tier: 0 });
   inner.screen.enc.mech.fall.mana = { glow: 9, drift: 9, heat: 9, any: 9 };
   return { s: { ...s, inner: inner as unknown as PgState["inner"] }, uid };
+}
+
+/** The turn with copies of its hand's first card dealt in, to two past the hand's limit: END TURN asks which are spent. */
+export function overLimit(e: Engine, s: PgState): PgState {
+  const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { uid: number }> }; screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] } } } };
+  const { hand } = inner.screen.enc.piles;
+  const first = inner.run.deck[String(hand[0]!.uid)]!;
+  let uid = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
+  for (const { handLimit } = fallView(e, s); hand.length < handLimit + 2; uid++) {
+    inner.run.deck[String(uid)] = { ...structuredClone(first), uid };
+    hand.push({ uid, paired: false });
+  }
+  return { ...s, inner: inner as unknown as PgState["inner"] };
 }
 
 /** The plays to try of a card, by client/play.ts: at one of what it can name, at two where it takes any number, at two foes, aboard two of hers, with none where it need not name one, and young. */

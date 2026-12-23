@@ -33,6 +33,7 @@ import { KEY, mechOf, readKey } from "../shape.tsx";
 import { keptAfter } from "../slice.tsx";
 import { NO_DRAFT, ahead, orderOf } from "../turn.tsx";
 import { layoutFor } from "../table.tsx";
+import { overLimit } from "./held.ts";
 import { dice, loose, looseKeys } from "./loose.ts";
 import { KEPT_WORDS, undoFace, undoWords } from "../undo.tsx";
 
@@ -78,27 +79,13 @@ function kindOf(s: PgState, r: { readonly state: PgState; readonly action: Shape
   return f1.sources.length > f0.sources.length ? "source laid" : f1.followers.length > f0.followers.length ? "follower played" : "trick played";
 }
 
-/** A turn with the hand over its limit (cards of its first card's kind added to it): the spend step opens at END TURN. */
-function overLimit(s: PgState): PgState {
-  const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { uid: number }> }; screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] }; mech: { fall: { handLimit?: number } } } } };
-  const hand = inner.screen.enc.piles.hand;
-  const first = inner.run.deck[String(hand[0]!.uid)]!;
-  let uid = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
-  while (hand.length <= 12) {
-    inner.run.deck[String(uid)] = { ...structuredClone(first), uid };
-    hand.push({ uid, paired: false });
-    uid++;
-  }
-  return { ...s, inner: inner as unknown as PgState["inner"] };
-}
-
 describe("UNDO takes back", () => {
   it("every step of a turn that shows nothing hidden, one press each: each kind played", () => {
     const met = new Map<string, number>();
     const kept = new Map<string, number>();
     // Every twelfth position of the sim's runs, a few looks at the deck, and one of them with the hand over its limit and the spend step opened.
     const at = [...fights.filter((_, i) => i % 12 === 0), ...fights.filter((x) => x.key.startsWith("scryPlace:")).slice(0, 4)].map((x) => x.state);
-    const crowded = overLimit(at.find((s) => engine.observe(s).turn !== null)!);
+    const crowded = overLimit(engine, at.find((s) => engine.observe(s).turn !== null)!);
     const spending = engine.step(crowded, engine.observe(crowded).turn!.end.key);
     if (!spending.ok) throw new Error("the spend step would not open");
     const listed = [...at, crowded, spending.state].flatMap((s) => (s.inner.screen.screen !== "encounter" ? [] : engine.legal(engine.observe(s)).map((l) => ({ s, l }))));
@@ -198,7 +185,7 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
   it("goes past the spend step's BACK, to the step made before", () => {
     // Regression: BACK was a step of its own, so UNDO opened the spend step again.
     const [a] = ids as [number, number];
-    const over = overLimit(two);
+    const over = overLimit(engine, two);
     const p = session(over);
     const [first] = (engine.observe(over).screen as unknown as { hand: { uid: number }[] }).hand;
     take(p, change(a), KEY.spendOpen, KEY.spend(first!.uid), KEY.spendBack);
@@ -208,7 +195,7 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
   });
 
   it("in the spend step takes back one mark a press, then goes back to the turn", () => {
-    const over = overLimit(two);
+    const over = overLimit(engine, two);
     const p = session(over);
     const hand = (engine.observe(over).screen as unknown as { hand: { uid: number }[] }).hand;
     take(p, KEY.spendOpen, KEY.spend(hand[0]!.uid), KEY.spend(hand[1]!.uid));

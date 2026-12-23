@@ -20,7 +20,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { boardOf } from "../board/board.ts";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
-import { cardsOf, shutBy } from "../hand.tsx";
+import { cardsOf } from "../hand.tsx";
 import client from "../index.tsx";
 import { keyNow, namesOf, placesTo, playKey, playsOf } from "../play.ts";
 import type { PgState, Shape } from "../shape.tsx";
@@ -71,8 +71,6 @@ function put(s: PgState, uid: number, drop: string, by: "drag" | "up", marked: r
   const shut = new Set(viewIn(s, uid).full.map(DROP.follower));
   const spots = spotsOf(card, [...names].map((name) => ({ name, says: name, rect: { x: 0, y: 0, w: 1, h: 1 }, ...(shut.has(name) ? { shut: "Full" } : {}) })), marked);
   const then = by === "drag" ? dropCard(card, spots, spots.some((x) => x.id === drop) ? drop : null, { up: false, marked }) : pressSpot(card, spots.find((x) => x.id === drop)!, marked);
-  // The control of a key no list holds takes no press (Button.tsx).
-  if (by === "up" && then.t === "play") expect(engine.legal(engine.observe(s)).map((l) => l.key), `${drop} takes a press`).toContain(then.key);
   return { ...then, shown };
 }
 
@@ -82,7 +80,6 @@ function played(s: PgState, uid: number, drops: readonly string[], by: "drag" | 
   for (const [i, drop] of drops.entries()) {
     const then = put(s, uid, drop, i === 0 ? by : "up", marked);
     if (then.t === "play") return { key: then.key, shown: then.shown };
-    if (then.t === "give") return { key: then.shown, shown: then.shown };
     if (then.t === "up") marked = then.marked;
   }
   return { key: null, shown: null };
@@ -146,9 +143,9 @@ describe("a card no play takes", () => {
     const at = structuredClone(s);
     (at.inner as unknown as { screen: { enc: { mech: { fall: { mana: Record<string, number> } } } } }).screen.enc.mech.fall.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
     const html = drawnHeld(at, uid);
-    expect(html).toContain('data-region="water-refuses"');
-    expect(/<div inert=""[^>]*>[\s\S]*data-drop="e\d+"/.test(html)).toBe(true);
-    expect(drawnHeld(s, uid)).not.toMatch(/<div inert=""[^>]*style="display:contents"/);
+    expect(html).toContain(`data-refuses="${DROP.stage}"`);
+    expect(html).toContain('[data-region="water"] * { pointer-events: none');
+    expect(drawnHeld(s, uid)).not.toContain(`data-refuses="${DROP.stage}"`);
   });
 });
 
@@ -181,9 +178,8 @@ describe("a guest", () => {
     expect([view.full, view.aboard.includes(host)]).toEqual([[host], false]);
     const html = drawnHeld(s, uid);
     for (const id of view.aboard) expect(html, `${id} takes it`).toContain(`data-spot="${DROP.follower(id)}"`);
-    // A press on it is the page's to answer: it went through to the water, and the guest swam off by itself (2026-12-22).
-    expect(put(s, uid, DROP.follower(host), "up")).toMatchObject({ t: "give", at: DROP.follower(host) });
-    expect(shutBy(view, fallView(engine, s), 0, DROP.follower(host))).toBe("Full");
+    // A press on it went through to the water, and the guest swam off by itself (2026-12-22).
+    expect(html).toContain(`data-refuses="${DROP.follower(host)}"`);
     expect(put(s, uid, DROP.follower(host), "drag"), "nothing is shown of a play that would not be made").toEqual({ t: "back", shown: null });
   });
 

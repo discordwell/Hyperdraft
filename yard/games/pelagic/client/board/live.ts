@@ -65,7 +65,7 @@ export const REFUSED: Readonly<Record<Exclude<Refusal, Does> | "taken", string>>
 };
 
 /** The engine's own reason, as a sentence. */
-const sentence = (why: string | null | undefined): string => {
+export const sentence = (why: string | null | undefined): string => {
   const x = why ?? "It cannot do that now";
   return `${x.charAt(0).toUpperCase()}${x.slice(1)}`.replace(/\.$/, "");
 };
