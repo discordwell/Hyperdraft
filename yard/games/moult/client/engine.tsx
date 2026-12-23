@@ -123,16 +123,20 @@ export type Count = { readonly id: string; readonly name: string; readonly says:
  */
 export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null };
 
-/** The fight as it would stand if she moulted now, played on a copy: every foe's new intent and what is then coming. Null when she cannot, or when it would show a card not yet hers to know. */
+/**
+ * The fight as it would stand if she moulted now, played on a copy: every foe's new intent, what is then coming, and what
+ * the cards she holds then say. A card that it would draw is not hers to know yet, and is not in it. Null when she cannot.
+ */
 function climbOf(state: GameState): EncounterView | null {
   if (state.screen.screen !== "encounter") return null;
   const g = played(state);
   const l = legalAction(g, state, MOULT_KEY);
   if (l === null) return null;
   const r = step(g, state, l.action);
-  if (!r.ok || walk(r.events, drew)) return null;
-  const after = observe(g, r.state).screen;
-  return after.view === "encounter" ? after : null;
+  if (!r.ok) return null;
+  const now = observe(g, state).screen, after = observe(g, r.state).screen;
+  if (now.view !== "encounter" || after.view !== "encounter") return null;
+  return { ...after, hand: after.hand.filter((c) => now.hand.some((h) => h.uid === c.uid)) };
 }
 
 function countsOf(state: GameState): readonly Count[] {

@@ -35,7 +35,7 @@ const DARK: Ink = [0.075, 0.095, 0.11, 1];
 const PALE: Ink = [0.985, 0.97, 0.92, 1];
 const BONE: Ink = [0.9, 0.85, 0.72, 1];
 const DUST: Ink = [0.83, 0.78, 0.68, 0.9];
-const WET: Ink = [0.9, 0.94, 0.93, 0.92];
+const WET: Ink = [0.88, 0.92, 0.91, 0.62];
 const BLUE: Ink = [0.29, 0.38, 0.5, 1];
 const SAND: Ink = [0.8, 0.7, 0.5, 1];
 const STEAM: Ink = [0.93, 0.9, 0.78, 0.85];
@@ -113,11 +113,17 @@ function mark(b: Burst, u: number, out: Sink): void {
       return;
     }
     case "bite": {
-      const k = clamp(u / 210), gap = r * 0.62 * (1 - ease.out(clamp(u / 45)));
+      // Two jaws shut across it from above and below, and the nip where they meet.
+      const shut = ease.in(clamp(u / 45)), k = clamp((u - 60) / 140);
       if (k >= 1) return;
       for (const up of [-1, 1]) {
-        blade(out, DARK, x - r * 0.6, y + up * (gap + 3 + 9 * k), x + r * 0.6, y + up * (gap + 3 + 9 * k), 24 * (1 - k), 0.5, -up * r * 0.42);
-        for (let i = -1; i <= 1; i++) blade(out, PALE, x + i * r * 0.25, y + up * (gap + r * 0.3), x + i * r * 0.21, y + up * (gap - 2), 9 * (1 - k), 0.25);
+        const hx = x - d * r * 0.5, hy = y + up * r * (0.95 - 0.25 * shut), tx = x + d * r * 0.3, ty = y + up * r * (0.75 - 0.72 * shut);
+        blade(out, DARK, hx, hy, tx, ty, r * 0.3 * (1 - k), 0.35, up * d * r * 0.34);
+        blade(out, PALE, hx + d * r * 0.1, hy, tx, ty, r * 0.1 * (1 - k), 0.35, up * d * r * 0.34);
+      }
+      for (let i = 0; shut >= 1 && i < 5; i++) {
+        const a = -1.1 + i * 0.55 + 0.2 * rnd(), near = r * (0.2 + 0.5 * ease.out(k));
+        blade(out, DARK, x + d * (r * 0.3 + Math.cos(a) * near), y + Math.sin(a) * near, x + d * (r * 0.3 + Math.cos(a) * (near + r * 0.3 * (1 - k))), y + Math.sin(a) * (near + r * 0.3 * (1 - k)), 9 * (1 - k), 0.3);
       }
       return;
     }
@@ -221,9 +227,9 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       return true;
     }
     case "drops": {
-      const n = Math.round(10 + 14 * b.force);
+      const n = Math.round(2 + 18 * b.force);
       for (let i = 0; i < n; i++) {
-        const vx = (d * 0.25 + (rnd() - 0.5) * 0.9) * (0.4 + b.force), vy = 0.15 + 0.85 * rnd() * b.force, sx = b.x + (rnd() - 0.5) * b.size * 0.4, sy = b.y + (rnd() - 0.5) * b.size * 0.6, r = 3 + 6 * rnd() * rnd();
+        const vx = (d * 0.25 + (rnd() - 0.5) * 0.9) * (0.4 + b.force), vy = 0.15 + 0.85 * rnd() * b.force, sx = b.x + (rnd() - 0.5) * b.size * 0.4, sy = b.y + (rnd() - 0.5) * b.size * 0.6, r = 2.2 + 4.2 * rnd() * rnd();
         const land = floor - 8 + 30 * rnd(), g = 0.0031, tl = (vy + Math.sqrt(vy * vy + 2 * g * Math.max(0, land - sy))) / g;
         if (u < tl) {
           const v = vy - g * u, x = sx + vx * u, y = sy - vy * u + 0.5 * g * u * u, l = Math.hypot(vx, v) || 1, e = r * (1.6 + 2.2 * l);

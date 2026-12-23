@@ -24,7 +24,7 @@ export const TALL = { hero: 1, cast: 1, watchman: 0.95, trapjaw: 0.8, "corpse-ca
 
 /**
  * By picture: `by`, how much larger it is to be drawn than its px say against its sheet's; `foot`, where it stands, as
- * shares of the cut picture's width and height; `low`, how far under the ground line its lowest part goes, a share of its height.
+ * shares of the cut picture's width and height. By the painter's own name: `as`, the name it has here; `skip`, not taken.
  */
 const MEND = existsSync(join(HERE, "mend.json")) ? JSON.parse(readFileSync(join(HERE, "mend.json"), "utf8")) : {};
 
@@ -41,7 +41,8 @@ function found() {
       else if (/\.(webp|png)$/.test(f)) {
         const name = relative(root, at).replace(/\.\w+$/, "");
         if (!/^(hero|foe|cast|ground)\//.test(name)) continue;
-        out.push({ name: /^foe\/[^/]+$/.test(name) ? `${name}/rest` : name, file: at });
+        if (MEND[name]?.skip === true) continue;
+        out.push({ name: MEND[name]?.as ?? (/^foe\/[^/]+$/.test(name) ? `${name}/rest` : name), file: at });
       }
     }
   };

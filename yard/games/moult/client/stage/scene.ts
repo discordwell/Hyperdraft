@@ -48,7 +48,7 @@ export function sceneOf(m: Model, box: DesignBox, framed: { readonly window: Lay
     figures: l.figures.map((f): StageFigure => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
       const mood: Record<string, number> = e === undefined
-        ? { fight, soft: shell === 0 && v !== null && v.turn > 0 ? 1 : 0, moults: she?.moults ?? 0, cast: she?.cast ?? 0, stand: she?.stand?.hp ?? 0 }
+        ? { fight, full: shell / Math.max(1, she?.holds ?? 30), soft: shell === 0 && v !== null && v.turn > 0 ? 1 : 0, moults: she?.moults ?? 0, cast: she?.cast ?? 0, stand: she?.stand?.hp ?? 0 }
         : { pose: numbered(waits(e)), next: numbered(e.intent === null ? "-" : `${e.uid}:${e.intent.action as string}`) };
       return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: f.id === HERO ? "right" : "left", feet: { x: f.feet.x - l.stage.x, y: f.feet.y - l.stage.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood };
     }),

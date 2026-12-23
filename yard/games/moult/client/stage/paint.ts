@@ -66,7 +66,7 @@ void main() {
 const FIGURE = `#version 300 es
 precision highp float;
 in vec2 vUv; in float vUp; in vec2 vBody;
-uniform sampler2D uTex; uniform vec4 uTone; uniform vec3 uRing; uniform float uSmear; uniform float uWide; uniform vec4 uStain;
+uniform sampler2D uTex; uniform vec4 uTone; uniform vec3 uRing; uniform float uSmear; uniform float uWide; uniform vec4 uStain; uniform float uWorn;
 out vec4 o;
 void main() {
   if (vUp < 0.0 && uTone.w > 0.5) discard;
@@ -82,13 +82,17 @@ void main() {
     float d = length(vec2(vBody.x * 1.25, (vBody.y - uRing.y) * 0.95)) + 0.028 * abs(fract(a * 2.2) - 0.5) + 0.02 * sin(vBody.y * 46.0);
     float e = d - uRing.x;
     if (uRing.z < 1.5 ? e > 0.0 : e < 0.0) discard;
-    if (uRing.z < 1.5) c.rgb = mix(c.rgb, vec3(0.97, 0.95, 0.88) * c.a, smoothstep(-0.035, 0.0, e));
+    if (uRing.z < 1.5) c.rgb = mix(c.rgb, vec3(0.88, 0.8, 0.58) * c.a, smoothstep(-0.02, 0.0, e) * 0.85);
   }
   if (c.a < 0.004) discard;
+  // Her blue goes chalky as her Shell goes: what is not blue is left as it is.
+  float blue = clamp((c.b - c.r) * 5.0 + 0.25 * c.a, 0.0, 1.0) * uWorn;
+  c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.32, 0.5, 0.18))) * vec3(1.12, 1.1, 1.04) + 0.17 * c.a, blue * 0.72);
   // A colour that climbs her from the feet, a joint at a time.
   float st = uStain.w * step(vBody.y, uStain.w * 1.1) * 0.85;
   c.rgb = mix(c.rgb, uStain.rgb * dot(c.rgb, vec3(0.6, 0.8, 0.5)), min(st, 0.85));
-  c.rgb = mix(c.rgb, vec3(0.99, 0.975, 0.93) * c.a, uTone.x);
+  // Struck: overlit, with its own marks still in it.
+  c.rgb = min(c.rgb * (1.0 + 1.5 * uTone.x) + 0.3 * uTone.x * c.a, vec3(c.a));
   c.rgb *= mix(vec3(1.0), vec3(0.5, 0.55, 0.6), uTone.y);
   o = c * uTone.z;
 }`;
@@ -408,6 +412,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       g.bindTexture(g.TEXTURE_2D, tex.t);
       g.uniform4f(kit.figure.u("uTone"), l.flash, l.dark, 1, l.s.sink > 0 ? 1 : 0);
       g.uniform3f(kit.figure.u("uRing"), l.ring?.r ?? 0, 0.52, l.ring === undefined ? 0 : l.ring.inside ? 1 : 2);
+      g.uniform1f(kit.figure.u("uWorn"), l.worn ?? 0);
       g.uniform1f(kit.figure.u("uWide"), (def.tall * def.w * l.tall) / def.h);
       mesh(kit.figure, l, t);
     }

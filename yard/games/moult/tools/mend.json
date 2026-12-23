@@ -1,0 +1,9 @@
+{
+ "hero/soft": { "skip": true },
+ "hero/soft-a": { "as": "hero/soft" },
+ "hero/soft-b": { "skip": true },
+ "hero/soft-c": { "as": "hero/soft-slip" },
+ "hero/soft-d": { "skip": true },
+ "hero/out": { "by": 1.19, "foot": [0.69, 0.985] },
+ "cast/stand": { "by": 0.89 }
+}

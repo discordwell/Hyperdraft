@@ -123,7 +123,8 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "block":
       if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }];
       // The last of it knocked off: she is bare from here, or its own is broken.
-      return e.after > 0 || !within.some((b) => b.block === "enemyTurn" || b.block === "play") ? [] : [own(e.unit.unit === "player" ? "bare" : "broken", whoOf(e.unit))];
+      // What she climbs out of goes with the moult, which has a picture of its own.
+      return e.after > 0 || !within.some((b) => b.block === "enemyTurn" || b.block === "play") || (e.unit.unit === "player" && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "moult"))) ? [] : [own(e.unit.unit === "player" ? "bare" : "broken", whoOf(e.unit))];
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":

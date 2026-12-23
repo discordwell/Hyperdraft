@@ -13,6 +13,8 @@ import { RULES } from "../../mechanics/moult.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
 import type { Shape } from "../engine.tsx";
 import { MOULT_KEY } from "./keys.ts";
+import { at } from "../../../../packages/shell/src/ui/place.ts";
+import type { Layout } from "../table.tsx";
 
 /** The two numbers of a turn, her Shell and her energy, are the largest on the page and the same size. */
 export const BIG = 42;
@@ -88,14 +90,16 @@ function Limbs(props: { readonly v: MoultView }) {
   );
 }
 
-function Cast(props: { readonly v: MoultView }) {
+/** The shell she shed, its number under its own feet as a health box is: what is in it while it lies, what it has left while it stands. */
+export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"] }) {
   const { cast, stand } = props.v;
   const tip = useTip({ title: stand === null ? `The cast: ${cast} Shell in it` : `The cast stands: ${stand.hp} of ${stand.of}`, line: said("moult.cast") });
   if (cast === 0 && stand === null) return null;
+  const r = stand === null ? props.at.lies : props.at.stands;
   return (
-    <span {...tip} data-cast={stand?.hp ?? cast} className="display" role="img" aria-label={stand === null ? `Cast ${cast}` : `Cast standing ${stand.hp}`} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>
-      Cast {stand === null ? cast : `${stand.hp}/${stand.of}`}
-      {stand !== null && cast > 0 ? <span style={{ opacity: 0.7 }}>, {cast} lying</span> : null}
+    <span {...tip} data-region="cast" className="plate" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, zIndex: "var(--z-live)" }}>
+      <Glyph name={stand === null ? "cast" : "stand"} size={22} />
+      <span className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>{stand === null ? cast : stand.hp}</span>
     </span>
   );
 }
@@ -107,12 +111,13 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
   const shown = props.peek?.shell ?? shell;
   const tip = useTip({ title: `Shell ${shell} of ${v.holds}`, line: said("moult.shell") });
   return (
-    <span {...tip} data-region="shell" role="img" aria-label={`Shell ${shell} of ${v.holds}`} style={{ display: "flex", flexDirection: "column", gap: 3, ...props.style }}>
+    <span {...tip} data-region="shell" data-tip-clear="" role="img" aria-label={`Shell ${shell} of ${v.holds}`} style={{ display: "flex", flexDirection: "column", gap: 3, ...props.style }}>
       <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
         <span style={{ fontSize: "var(--fs-lg)" }}>{v.soft && shell === 0 ? "Soft" : "Shell"}</span>
         <span className="display" style={{ fontSize: BIG, lineHeight: 0.9, whiteSpace: "nowrap" }}>
-          <span data-value-of={props.field}>{shell}</span>
-          <span style={{ opacity: 0.65, fontSize: "var(--fs-lg)" }}> of {holds}</span>
+          {props.peek === null ? null : <span style={{ opacity: 0.65, fontSize: "var(--fs-lg)" }}><span data-value-of={props.field}>{shell}</span> &rarr; </span>}
+          <span {...(props.peek === null ? { "data-value-of": props.field } : { style: { color: "var(--focus)" } })}>{shown}</span>
+          <span style={{ opacity: holds > v.holds ? 1 : 0.65, fontSize: "var(--fs-lg)", ...(holds > v.holds ? { color: "var(--focus)" } : {}) }}> of {holds}</span>
         </span>
       </span>
       <span aria-hidden="true" style={{ position: "relative", height: 10, borderRadius: 3, overflow: "hidden", border: "var(--stroke-hair) solid var(--line)", backgroundImage: `repeating-linear-gradient(90deg, transparent 0 calc(${(100 * 5) / Math.max(5, holds)}% - 1px), var(--line) calc(${(100 * 5) / Math.max(5, holds)}% - 1px) ${(100 * 5) / Math.max(5, holds)}%)` }}>
@@ -129,10 +134,7 @@ export function Shelled(props: Parameters<typeof MoultControl>[0] & { readonly s
   return (
     <div data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 8, padding: 8 }}>
       <ShellGauge view={v} shell={props.shell} field={props.field} peek={peek} />
-      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <Limbs v={v} />
-        <Cast v={v} />
-      </span>
+      <Limbs v={v} />
       <MoultControl view={v} enc={props.enc} then={props.then} legal={props.legal} onPeek={props.onPeek} phone={props.phone} />
     </div>
   );

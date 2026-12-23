@@ -15,9 +15,8 @@ export const PLACES = 3;
 
 /** The three places in a column `rack`, from the page's top left. */
 export function rackPlaces(rack: Rect): readonly Rect[] {
-  const gap = 7;
-  const h = (rack.h - gap * (PLACES - 1)) / PLACES;
-  return Array.from({ length: PLACES }, (_, i) => ({ x: rack.x, y: Math.round(rack.y + i * (h + gap)), w: rack.w, h: Math.floor(h) }));
+  const gap = 5, h = (rack.h - gap * (PLACES + 1)) / PLACES;
+  return Array.from({ length: PLACES }, (_, i) => ({ x: rack.x + gap, y: Math.round(rack.y + gap + i * (h + gap)), w: rack.w - gap * 2, h: Math.floor(h) }));
 }
 
 /** A place as a spot of the hand's row, which stands at `row`. */
@@ -53,7 +52,7 @@ export function JarFace(props: { readonly card: HandCard; readonly id: string; r
   return (
     <span
       data-jar={props.id}
-      style={{ position: "absolute", inset: 0, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: wide ? "flex-start" : "center", gap: 6, padding: wide ? "0 6px 0 7px" : 0, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", outline: props.up ? "3px solid var(--focus)" : "none", boxShadow: "3px 3px 0 rgba(0,0,0,.45)", opacity: props.can ? 1 : 0.6, transform: props.up ? "translate(5px, 0)" : "none" }}
+      style={{ position: "absolute", inset: 0, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: wide ? "flex-start" : "center", gap: 6, padding: wide ? "0 6px 0 7px" : 0, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", outline: props.up ? "3px solid var(--focus)" : "none", opacity: props.can ? 1 : 0.6, transform: props.up ? "translate(5px, 0)" : "none" }}
     >
       <Vessel id={props.id} size={Math.min(30, spot.h - 16)} />
       {wide && <span className="display" style={{ fontSize: 15, lineHeight: 1.02, textAlign: "left", overflowWrap: "anywhere" }}>{props.card.face.title}</span>}
@@ -61,13 +60,15 @@ export function JarFace(props: { readonly card: HandCard; readonly id: string; r
   );
 }
 
-/** The places with nothing in them. */
-export function EmptyPlaces(props: { readonly places: readonly Rect[]; readonly full: number }) {
+/** The three places, as one plate: those with nothing in them are only marked on it. */
+export function EmptyPlaces(props: { readonly rack: Rect; readonly places: readonly Rect[]; readonly full: number }) {
   const tip = useTip({ title: `Jars, ${props.full} of ${PLACES}`, line: "Bought on the road or found after a fight. One is used on your turn, for nothing, and is gone." });
   return (
-    <span {...tip} data-region="rack" role="img" aria-label={`Jars, ${props.full} of ${PLACES}`}>
+    <span {...tip} data-region="rack" role="img" aria-label={`Jars, ${props.full} of ${PLACES}`} className="plate" style={{ ...at(props.rack), boxSizing: "border-box", padding: 0 }}>
       {props.places.slice(props.full).map((p) => (
-        <span key={p.y} style={{ ...at(p), boxSizing: "border-box", border: "2px dashed color-mix(in srgb, var(--paper) 60%, transparent)", background: "color-mix(in srgb, var(--ink) 42%, transparent)" }} />
+        <span key={p.y} style={{ ...at({ x: p.x - props.rack.x, y: p.y - props.rack.y, w: p.w, h: p.h }), display: "grid", placeItems: "center", opacity: 0.16 }}>
+          <Vessel id="" size={26} />
+        </span>
       ))}
     </span>
   );

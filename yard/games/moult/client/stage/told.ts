@@ -51,7 +51,7 @@ export const MOULT = {
 } as const;
 export type Moulting = (typeof MOULT)["first" | "again"];
 /** How much bigger than her first shell she is after so many moults: an eighth at the first, a little more with each. */
-export const grown = (moults: number): number => (moults <= 0 ? 1 : Math.min(1.26, 1.125 + 0.028 * (moults - 1)));
+export const grown = (moults: number): number => (moults <= 0 ? 1 : Math.min(1.27, 1.16 + 0.028 * (moults - 1)));
 
 /** Words for what a figure stands in, carried to the stage as numbers (game.ts `StageFigure.mood`). */
 const words: string[] = [""];
@@ -60,3 +60,6 @@ export function numbered(word: string): number {
   return at >= 0 ? at : words.push(word) - 1;
 }
 export const wordAt = (n: number | undefined): string => words[n ?? 0] ?? "";
+
+/** Where her cast stays, from her own place, a share of her height: behind her while it lies unused, before her when it is stood up. */
+export const CAST_AT = { lies: -0.5, stands: 0.42 } as const;

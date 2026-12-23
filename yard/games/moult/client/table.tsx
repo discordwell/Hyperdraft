@@ -14,6 +14,7 @@ import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
+import { CAST_AT } from "./stage/told.ts";
 import { PICTURES } from "./stage/pictures.ts";
 
 export const HERO: FigureId = "player";
@@ -37,17 +38,24 @@ export type Layout = {
   readonly shell: Rect;
   /** The three places for jars, one over the other: at the hand's left. */
   readonly rack: Rect;
+  /** Her energy and her piles, in the corner under it. */
+  readonly counters: Rect;
+  /** Under the feet of the shell she shed, where it lies and where it stands before her. */
+  readonly cast: { readonly lies: Rect; readonly stands: Rect };
 };
 
 /** Where the band's piles end and the jars begin, how wide a jar is, and where the hand begins after them. */
-const RACK_X = 112;
+const RACK_X = 110;
 const RACK_W = 132;
 export const HAND_X = RACK_X + RACK_W + 14;
 /** The band's right column (UNDO and END TURN, fight.tsx), from the right edge. */
 export const END_COLUMN = 256;
 
 /** A card's size in the hand, and the least width its rules are read at; narrower, it is its name and its marks. */
-export const HAND_LAY: HandLay = { h: 186, w: 156, whole: 140 };
+export const HAND_LAY: HandLay = { h: 232, w: 190, whole: 144 };
+/** The hand's band, and what stands at its foot beside the cards (the counters, the jars, END TURN). */
+const BAND_H = HAND_LAY.h + 14;
+const SIDE_H = 190;
 
 /** What a card gives, as its words say it, for a hand too large for the words. Each status is found by the game's name for it. */
 const MARKS: readonly MarkRule[] = [
@@ -93,8 +101,8 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
-  const bandTop = win.y + win.h - 214;
-  const ground = bandTop - 84;
+  const bandTop = win.y + win.h - BAND_H;
+  const ground = bandTop - 82;
   const she = Math.round(win.h * HERO_TALL);
   const place = (id: FigureId, x: number, height: number, plateW: number, deep = 0): Placed => ({
     id,
@@ -103,6 +111,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     plate: { x: Math.round(x - plateW / 2), y: ground + 10, w: Math.round(plateW), h: 74 },
     intent: { x: Math.round(x), y: Math.max(win.y + 44, ground + deep - height - 12) },
   });
+  const at = (x: number): Rect => ({ x: Math.round(x - 46), y: ground + 10, w: 92, h: 40 });
   const from = win.x + w * 0.43, room = win.x + w - EDGE - from;
   // Everyone the fight began with has a place, and keeps it; more come in between, and the fallen give theirs up only for want of room.
   const start = began(enc.case.id as string), alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
@@ -130,9 +139,11 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     window: win,
     stage: { x: win.x, y: win.y, w, h: win.h },
     bandTop,
-    hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
-    rack: { x: win.x + RACK_X, y: bandTop + 18, w: RACK_W, h: 186 },
+    hand: { x: win.x + HAND_X, y: bandTop + 6, w: w - HAND_X - END_COLUMN, h: HAND_LAY.h },
+    counters: { x: win.x + 12, y: win.y + win.h - SIDE_H - 10, w: 92, h: SIDE_H },
+    rack: { x: win.x + RACK_X, y: win.y + win.h - SIDE_H - 10, w: RACK_W, h: SIDE_H },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
+    cast: { lies: at(win.x + w * 0.255 + she * CAST_AT.lies), stands: at(win.x + w * 0.255 + she * CAST_AT.stands) },
     shell: { x: win.x + 16, y: ground - 78, w: Math.min(200, w * 0.24 - PLATE_W / 2 - 24), h: 160 },
     figures: [place(HERO, win.x + w * 0.255, she, PLATE_W), ...foes.map((e) => placed.get(e.uid as unknown as number)!)],
   };
