@@ -5,19 +5,20 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CardOffer } from "../rules/types.ts";
 import { partPicture } from "./art.ts";
+import { Piece } from "./craft.tsx";
 import type { PartFace } from "./face.ts";
 import { faceOf } from "./face.ts";
 import { aside, letters, lies } from "./fit.ts";
 import { Hand, Mark } from "./marks.tsx";
-import { whose } from "./whose.ts";
+import { madeBy, whose } from "./whose.ts";
 
 /** A card's height for its width. */
 export const TALL = 1.42;
 
 /** A part's picture, whole in a place of `w` by `h`, or in all the room it is left. */
 export function Organ({ card, w, h }: { readonly card: Pick<CardOffer, "id" | "way">; readonly w?: number; readonly h?: number }) {
-  const pic = partPicture(card);
-  return <span className="hf-organ" data-way={card.way ?? undefined} data-ground={pic?.ground} style={w === undefined || h === undefined ? undefined : { width: w, height: h, padding: pic?.ground === false ? Math.min(w, h) * 0.04 : 0 }}>{pic !== null && <img src={pic.url} alt="" draggable={false} />}</span>;
+  const pic = partPicture(card), people = madeBy(card.id);
+  return <span className="hf-organ" data-way={card.way ?? undefined} data-ground={pic?.ground} style={w === undefined || h === undefined ? undefined : { width: w, height: h, padding: pic?.ground === false ? Math.min(w, h) * 0.04 : 0 }}>{pic !== null ? <img src={pic.url} alt="" draggable={false} /> : people !== null && <Piece people={people} />}</span>;
 }
 
 /** What a part does, its changed words marked. */

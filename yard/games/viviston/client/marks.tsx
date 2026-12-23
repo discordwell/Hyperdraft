@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { StopKind } from "../rules/types.ts";
-import { hullPicture } from "../ship-painted/hulls.ts";
 import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
 import { HEADS } from "./heads.ts";
@@ -69,34 +68,6 @@ export const Mark = ({ name, size = 20 }: { readonly name: MarkName; readonly si
  * and a ship across it.
  */
 export const STOP_MARK: Readonly<Record<StopKind, MarkName>> = { gate: "gate", fight: "fight", hard: "hard", port: "port", quiet: "quiet", lifeboat: "lifeboat", graveyard: "graveyard", signal: "signal", boss: "boss" };
-
-// ---------------------------------------------------------------------------
-// The Orders' ships.
-
-/** A ship as she is seen from far off: her outline and no more. */
-export const FoeShape = ({ id, w = 90 }: { readonly id: string; readonly w?: number }) => {
-  const url = painted(`foe/${id}`);
-  return <span className="hf-foe hf-foe-shape" style={{ width: w, height: w * 0.56, maskImage: url === null ? "linear-gradient(transparent, transparent)" : `url("${url}")` }} />;
-};
-/** The same from near by, painted. */
-export const FoePicture = ({ id, w }: { readonly id: string; readonly w: number }) => {
-  const url = painted(`foe/${id}`);
-  return url === null ? <FoeShape id={id} w={w} /> : <img className="hf-foe" src={url} alt="" style={{ width: w, height: w * 0.7, objectFit: "contain" }} />;
-};
-const broken = new Map<string, Promise<string>>();
-/** What is left of her: the piece that was in the hands when the fight ended, `n` the wreck's number there. */
-export function WreckShape({ id, n, w, h }: { readonly id: string; readonly n: number; readonly w: number; readonly h: number }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    const key = `${id}:${n}`;
-    const it = broken.get(key) ?? hullPicture({ kind: id, id: `f${n}`, wreck: true, hurt: 1 }, w * 2, h * 2);
-    broken.set(key, it);
-    it.then((u) => live && setUrl(u), () => undefined);
-    return () => { live = false; };
-  }, [id, n]);
-  return <span className="hf-foe" style={{ display: "block", width: w, height: h, ...(url === null ? {} : { background: `url("${url}") center / contain no-repeat` }) }} />;
-}
 
 // ---------------------------------------------------------------------------
 // People: the whole of them, or small, their face cut out of it. Whoever is not painted yet is a dark pod with the name on it

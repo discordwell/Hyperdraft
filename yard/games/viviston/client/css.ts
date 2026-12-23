@@ -23,7 +23,7 @@ export const CSS = `
 :is([data-place="signal"], [data-place="seam"], [data-place="end"], [data-place="arrived"], [data-place="dark"]) .hf-shade { background: linear-gradient(180deg, transparent 12%, ${T("night", 78)} 44%, ${T("night", 86)}); }
 :is([data-place="quiet"], [data-place="graveyard"], [data-place="her"]) .hf-sky { opacity: .55; }
 [data-place="dark"] .hf-sky { filter: brightness(.7); }
-.hf-place .star { fill: #dfe6ea; } .hf-place image.hulk { filter: brightness(.34) saturate(.6); } .hf-place .call { fill: var(--game-chalk); animation: hf-call 4s steps(1) infinite; } .hf-place .call.halo { fill: url(#hf-halo); } @keyframes hf-call { 0%, 12%, 24%, 60% { opacity: .2; } 6%, 18%, 30% { opacity: 1; } }
+.hf-place .star { fill: #dfe6ea; } .hf-place .hulk { filter: brightness(.62); } .hf-place .call { fill: var(--game-chalk); animation: hf-call 4s steps(1) infinite; } .hf-place .call.halo { fill: url(#hf-halo); } @keyframes hf-call { 0%, 12%, 24%, 60% { opacity: .2; } 6%, 18%, 30% { opacity: 1; } }
 
 .hf { position: absolute; inset: 0 auto auto 0; font-family: var(--font-body); font-size: 15px; line-height: 1.34; color: var(--game-bone); user-select: none; -webkit-user-select: none; }
 .hf h1, .hf h2, .hf h3 { margin: 0; font-family: var(--font-display); font-weight: 600; text-transform: none; letter-spacing: 0; line-height: 1.08; }
