@@ -20,7 +20,7 @@ export const CAPTAINS = [[
     ...comes(4, like('ram', { ram: 20, pull: 5, wish: { meet: 10, facing: 24 } })), // his sentence is a promise: once past her he went on before her with his back to her until the clock ended it (a stranger, 23 December: "he turned aside on the third turn and ran")
     does: 'He comes straight at you, to ram, and comes round again.',
     asks: 'Get out of the way late, so that he goes past and shows his back; then he comes round. Or hit his bow every turn as he comes: it wears, and then your hits go through.',
-    deck: [...n(3, 'corvette', 'gun'), ...n(2, 'grapple', 'fighters', 'boat')], // no Ahead and no Tug, and less set on the ram: with the Ram's bow whole he cost 3.5 of 12 where he cost 1.8 (23 December)
+    deck: [...n(3, 'gun'), ...n(2, 'corvette2', 'grapple', 'fighters', 'boat'), 'corvette'], // no Ahead and no Tug, and less set on the ram: with the Ram's bow whole he cost 3.5 of 12 where he cost 1.8 (23 December). Two of his Corvettes are bettered since a Grapple holds from the next turn only (letter 40 of the lead: what he loses by it he gets back in something else): 3.7 before, 2.1 with that, 2.8 with them, 40 matches each
     again: { now: 'Now a Throttle makes him faster.', parts: ['ram', 'telegraph'], deck: [...n(2, 'grapple', 'tug', 'gun2', 'fighters'), ...n(1, 'corvette', 'corvette2', 'ahead2', 'boat')] } },
   { id: 'fuse', name: 'Long Fuse', hull: 9, parts: ['magazine'], temper: like('salvo', { nerve: 0.3, wish: { beyond: 16 } }), far: 2, at: [8, -8, 0], rubble: [...rock(1, -5), ...rock(11, -5)],
     ...comes(5, like('salvo', { near: 5, pull: 3, care: 7, bite: 13, salvo: 10, alone: 2, ram: 30, wish: { meet: 14 } })),
@@ -32,7 +32,7 @@ export const CAPTAINS = [[
     ...comes(5, like('wall', { near: 4, pull: 5, care: 7, bite: 12, guns: 4, ram: 30, wish: { along: 24, closed: 8, meet: 14 } })),
     does: 'He begins beside you and goes your way. When you are close, his guns go off every turn.',
     asks: 'He begins beside you and goes your way. Never lie beside three loaded guns, and never let him cross behind you. Lie beside him while they are empty; a small ship right before a gun of his takes the shot.',
-    deck: [...n(4, 'gun'), ...n(2, 'close', 'corvette', 'torpedo'), ...n(1, 'grapple', 'corvette2')],
+    deck: [...n(4, 'gun'), ...n(2, 'close', 'corvette'), ...n(1, 'torpedo', 'tug', 'grapple', 'corvette2')], // a Pusher for a Torpedo since a Grapple holds from the next turn only (letter 40 of the lead, 23 December): 3.3 of 12 before, 2.3 with that, 2.6 with it, and the clock ends none of 40 where it ended six
     again: { now: 'Now he has Side Plates and begins nearer.', parts: ['gundeck', 'plates'], at: [0, 7, 0] /* his guns go off at five from middle to middle, and from ten away he never came there; at six they go off in turn one at whoever does nothing */, deck: [...n(2, 'gun', 'gun2', 'close', 'corvette2'), ...n(1, 'grapple', 'grapple2', 'torpedo')] } },
   { id: 'interceptor', name: 'Interceptor', hull: 10, parts: ['patrol'], temper: like('hunter', { wish: { home: 24 } }), far: 2, at: [20, -9, 2], rubble: [...rock(7, -5), ...rock(12, 2)],
     ...comes(5, like('hunter', { near: 4, pull: 3, care: 7, bite: 14, hunt: 1, ships: 1, nerve: 0.6 })),
@@ -51,7 +51,7 @@ export const CAPTAINS = [[
     does: 'He comes bow on, and turns a long side to you when his bow is worn.',
     asks: 'He comes bow on, and once his bow is worn he turns a long side to you. Behind Seal the Bays his bow does not wear and nothing leaves his bays, often two or three turns running: save what is strong for a turn in which they are open.',
     again: { now: 'Now he has Bulkheads: no single turn costs him much.', parts: ['plates', 'bulkheads'], deck: [...n(2, 'gun', 'grapple', 'corvette'), ...n(1, 'seal', 'seal2', 'close', 'close2', 'corvette2', 'torpedo2', 'fighters')] },
-    deck: [...n(2, 'seal', 'close', 'gun', 'grapple'), ...n(3, 'corvette'), ...n(1, 'torpedo', 'fighters')] /* three Seal the Bays among twelve, and he was sealed in every turn */ },
+    deck: [...n(2, 'seal', 'close', 'gun', 'grapple', 'corvette2'), ...n(1, 'corvette', 'torpedo', 'fighters')] /* three Seal the Bays among twelve, and he was sealed in every turn. Two of his Corvettes are bettered since a Grapple holds from the next turn only (letter 40 of the lead, 23 December): 2.7 of 12 before, 1.8 with that, 2.6 with them */ },
   { id: 'ambush', name: 'Ambush', hull: 5, parts: ['rack'], temper: { near: 8, pull: 0.6, ships: 1.4, stern: 14, ram: 10, nerve: 0.3, wish: { cover: 24, mined: 8 } }, ...comes(5, like('ram', { near: 4, pull: 4, care: 6, bite: 12, ram: 30, wish: { meet: 14, facing: 8 } }), 8), far: 2, at: [11, -9, 1], rubble: [...rock(4, -5), ...rock(8, -5), ...rock(12, -5)], // he went along beside her behind his rubble and got away in 13 of 14 matches
     does: 'He waits behind rubble with mines before it, and comes out as you go by.',
     asks: 'He waits behind rubble with mines before it, and comes out as you go by. Keep straight on: he has to come out to you.',
@@ -112,8 +112,8 @@ export const CAPTAINS = [[
     does: 'He goes past you once, close and fast, and his guns go off as he does.',
     asks: 'He goes past you once, close and fast, and his guns go off as he does. Hit him as he goes by: he does not come back.',
     deck: [...n(3, 'torpedo2', 'corvette2', 'guard2'), ...n(2, 'gun2'), ...n(1, 'destroyer', 'ahead2', 'slow2')] },
-  { id: 'closing', name: 'Closing In', hull: 9, parts: ['bowTugs', 'rack', 'rail', 'deck2'], temper: like('hunter', { near: 4, pull: 3, hunt: 2, ships: 1.4, guns: 2, stern: 14, wish: { along: 18, mined: 8, closed: 6 } }), far: 3, at: [17, -11, 2], mass: [8, -6], brings: ['frigate2', 'frigate2'], foes: [[0, 'minelayer', 12, 4, 2]],
-    ...comes(5, like('hunter', { near: 4, pull: 5, hunt: 2, ships: 1.4, guns: 2, stern: 14, wish: { along: 18, mined: 8, closed: 6 } })), // nobody who is as fast never lets her get away: from turn five he is faster. 3.5 of 12 with the Frigates and the Minelayer, 2.1 before (23 December)
+  { id: 'closing', name: 'Closing In', hull: 9, parts: ['bowTugs', 'rack', 'rail', 'deck2'], temper: like('hunter', { near: 4, pull: 3, hunt: 2, ships: 1.4, guns: 2, stern: 14, wish: { along: 18, mined: 8, closed: 6 } }), far: 3, at: [17, -11, 2], mass: [8, -6], brings: ['frigate2', 'frigate2', 'corvette2'], foes: [[0, 'minelayer', 12, 4, 2]],
+    ...comes(5, like('hunter', { near: 4, pull: 5, hunt: 2, ships: 1.4, guns: 2, stern: 14, wish: { along: 18, mined: 8, closed: 6 } })), // nobody who is as fast never lets her get away: from turn five he is faster. 3.5 of 12 with the Frigates and the Minelayer, 2.1 before (23 December). A Corvette+ is out with them since his Grapples hold from the next turn only (letter 40 of the lead, 23 December): 2.9 before, 2.2 with that, 2.8 with it, on the decks of the later runs; on decks without a Magazine and half as many better cards he costs 7
     does: 'He never lets you get further away, and takes your ways one after the other: a Minelayer and his Frigates are out as he begins.',
     asks: 'He never lets you get further away, and a Minelayer and his Frigates, out as he begins, take your ways one after the other: break out while there is one left.',
     deck: [...n(3, 'corvette2', 'mine2', 'frigate2'), ...n(2, 'grapple2', 'bombers2'), ...n(1, 'boat2', 'torpedo2')] },

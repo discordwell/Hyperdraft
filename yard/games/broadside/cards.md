@@ -19,9 +19,10 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Frigate | 2 | 1 seldom | 2 | 4 | 3 to a foe beside it, and that foe cannot move, but for a great ship. (+) Is whole again every turn it was not hit |
 | Repair Ship | 1 | 1 seldom | 3 | 2 | Ships within two of it are whole again when the turn ends, burn no fuel, and Bombers have their bombs back: beside it they hit every turn and never come home. (+) Within four |
 | Destroyer | 2 | 1 old | 3 | 3 | 1 to a foe beside it (2 until 23 December: it fought like a Frigate and sent torpedoes besides, and was right in every deck). Every second turn a torpedo straight ahead. (+) Every turn |
-| Minelayer | 1 | 2 seldom | 3 | 1 | Leaves a mine where it was each time it is sent to a new place. (+) One on each side of it |
 
 **Out of the pool since 23 December: the Decoy.** Two of them in a deck of the middle of act 2, against two blank cards, hull margin a match in acts 1, 2 and 3, 48 to 56 matches each: blank 9.5, 2.6, −6.6. A Decoy that his guns go off at and hers fire past: 6.1, 1.8, −5.2. One that his ship swings toward as well: 6.9, 3.0, −6.2. An old run may still hold one, and it does what it did.
+
+**Out of the pool, the shops and what a captain leaves since 23 December: the Minelayer** (1 order, goes 3, hull 1: leaves a mine where it was each time it is sent to a new place; (+) one on each side of it). In 3000 matches it was worth nothing in any deck, and the Mine that is laid three spaces out does its work. Ambush, Mine Belt and Closing In keep theirs, and an old run may still hold one.
 
 ## Ordnance
 
@@ -41,7 +42,7 @@ Torpedoes of one side fly past one another. A torpedo hits everything else it me
 
 | Card | Costs | Kind, how rare | What it does |
 |---|---|---|---|
-| Grapple | 1 | 1 plain | Whoever is within four of her cannot move for two turns. At a great ship it hangs as a small thing of its own (hull 1): that ship does not go on, a swing it has ordered waits, and one hit on the Grapple lets it go the same turn. His does it to her. (+) And whoever is held is drawn one space nearer each turn |
+| Grapple | 1 | 1 plain | It closes this turn, and whoever is within four of her then cannot move for the next two turns (letter 40 of the lead, 23 December: what is laid this turn can still reach it before a ram). At a great ship it hangs as a small thing of its own (hull 1): that ship does not go on, a swing it has ordered waits, and one hit on the Grapple lets it go the same turn. His does it to her. (+) And whoever is held is drawn one space nearer each turn |
 | Scramble | 0 | 0 plain | Two flights from your deck come into your hand. (+) They cost nothing this turn |
 | Recall | 0 | 0 seldom | Every flight comes aboard now, from anywhere, and is in your hand |
 | Again | 2 | 0 old | Every ship that is out works twice this turn, and none rests after it (one ship alone does it for an order, and rests the next turn) |
