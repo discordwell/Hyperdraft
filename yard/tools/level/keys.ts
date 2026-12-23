@@ -3,6 +3,8 @@
 //   node tools/level/keys.ts FROM N        prints a line a run: its seed, how it ended, its keys
 // TRACE=1 says on the error output where each run is as it goes. DEAL=dot plays them the way that witness tells it. REGULAR=1 plays on Regular.
 // LIGHT=1 looks ahead in the fights alone and takes the board as it comes: a tenth of the time, to lay one telling beside another.
+// QUICK=1 is LIGHT with a narrower look, a minute a run: enough to count over forty (tools/acts). HABITS=1 lives between the
+// fights as a person tends to, whichever of the three he fights as.
 
 import type { Observation } from "../../packages/core/src/index.ts";
 import { legalAction, newRun, observe, seed, step, withNamedTuning } from "../../packages/core/src/index.ts";
@@ -32,7 +34,10 @@ function mindful(obs: Observation, key: string): string {
 }
 
 const LIGHT = ["--bot", "t2", "--max-steps", "50000"];
-const bot = makeBot(game, parseFlags(process.env["LIGHT"] === "1" ? LIGHT : CAREFUL).spec);
+const QUICK = "--bot t2 --beam 5 --max-nodes 40 --samples 1 --habit-samples 1 --probes 1 --distinct 1 --max-steps 50000".split(" ");
+const on = (flag: string): boolean => process.env[flag] === "1";
+const row = `${on("QUICK") ? "quick" : on("LIGHT") ? "light" : "careful"}${on("HABITS") ? "-habits" : ""}`;
+const bot = makeBot(game, parseFlags([...(on("QUICK") ? QUICK : on("LIGHT") ? LIGHT : CAREFUL), ...(on("HABITS") ? ["--habits", "full"] : [])]).spec);
 
 for (const s of seedsOf("dev", n, from)) {
   let state = newRun(pack, { seed: seed(s), difficulty, ...tuning });
@@ -50,5 +55,5 @@ for (const s of seedsOf("dev", n, from)) {
   }
   const { act, day, hp, maxHp, gold, relics, closed, byFists, deck } = state.run;
   const won = state.screen.screen === "over" && state.screen.result === "won";
-  console.log(JSON.stringify({ deal, s, seed: seed(s), won, act, day, hp, maxHp, gold, relics: relics.length, cases: closed.length, byFists: byFists ?? 0, cards: Object.keys(deck).length, minutes: Math.round((Date.now() - t0) / 6000) / 10, last: state.run.lastEncounter?.case ?? null, coldOpen: state.run.coldOpen, keys }));
+  console.log(JSON.stringify({ row, deal, s, seed: seed(s), won, act, day, hp, maxHp, gold, relics: relics.length, cases: closed.length, byFists: byFists ?? 0, cards: Object.keys(deck).length, minutes: Math.round((Date.now() - t0) / 6000) / 10, last: state.run.lastEncounter?.case ?? null, coldOpen: state.run.coldOpen, keys }));
 }
