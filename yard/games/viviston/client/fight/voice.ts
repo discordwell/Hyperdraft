@@ -69,7 +69,8 @@ export function voice(): Voice {
       // A tired hand is asked for more; a ship that is pressed is only being read.
       case "refused": return id[0] === "a" ? sound.no() : undefined;
       case "grab": case "pass": return holds(id);
-      case "squeeze": return sound.squeeze(n, whose(id));
+      // Each hand by itself; where there are several each is a step higher than the one before.
+      case "grips": return n > 0 ? sound.squeeze(n, { ...whose(id), ...(e.at === undefined ? {} : { step: e.at }) }) : undefined;
       case "caught": return sound.caught(whose(id));
       case "strike": return sound.arm({ gain: 3 });
       case "slip": return sound.letGo();
