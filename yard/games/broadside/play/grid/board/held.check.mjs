@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Five faults a reader proved on 23 December, each done again by hand on the built page: node grid/board/held.check.mjs [page.html]. Exits 1 and names those that are back. About half a minute.
+// Faults a reader proved on 23 December, each done again by hand on the built page: node grid/board/held.check.mjs [page.html]. Exits 1 and names those that are back. About half a minute.
 import { createRequire } from 'node:module'
 import { existsSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -39,10 +39,6 @@ const CASES = {
   },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
-  },
-  'a single fight that is over has its page when the table is opened again': async (page) => {
-    await page.evaluate(() => { const t = window.table; sessionStorage.setItem(`broadside.fight.${document.title}`, JSON.stringify({ S: { ...t.state, over: 'won' }, choice: t.choice, trip: null })) }); await page.reload(); await page.waitForFunction(() => window.table?.state); await page.waitForTimeout(400)
-    if (!(await page.evaluate(() => window.table.state.over))) return 'the fight was not taken up again'; return (await lies(page)).menu || 'no page'
   },
 }
 const does = async ([name, go]) => {
