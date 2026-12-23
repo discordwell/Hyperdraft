@@ -84,7 +84,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
     const def = PICTURES[l.pic] ?? standIn(l.pic), s = l.s, high = def.tall * l.tall, wide = (high * def.w) / def.h;
     if (shadow) g.transform(1, 0, -0.62, 0.17, l.x + (s.x * l.face) * l.tall, l.y - Math.max(0, s.y) * l.tall * 0.17 + 0);
     else g.translate(l.x + s.x * l.face * l.tall, l.y - (s.y - s.sink) * l.tall);
-    const mid = s.about * high * 0.5;
+    const mid = s.about * high * 0.5 * s.sy;
     g.translate(0, -mid);
     g.rotate(s.rot * l.face);
     g.translate(0, mid);

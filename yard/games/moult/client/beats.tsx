@@ -13,7 +13,7 @@ import type { Beat, Block, Cue, CueTable, FigureId, Weight } from "../../../pack
 import type { Shape } from "./engine.tsx";
 import type { Blow } from "./stage/blows.ts";
 import { lead } from "./stage/blows.ts";
-import { MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
+import { LAST, MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { CAST } from "./stage/company.ts";
@@ -115,6 +115,12 @@ function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly B
   }
 }
 
+/** Whether this hit is the one it falls to: nothing hits it again before it goes down. */
+function kills(e: GameEvent, uid: number, within: Within): boolean {
+  const all = within[0] === undefined ? [] : flat(within[0]), next = all.slice(all.indexOf(e) + 1).find((x) => (x.e === "hit" && x.target.unit === "enemy" && x.target.uid === uid) || (x.e === "defeated" && x.enemy === uid));
+  return next?.e === "defeated" && next.how === "killed";
+}
+
 function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
   switch (e.e) {
     case "hit": {
@@ -122,7 +128,10 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       const through = reached(e), blow = blowOf(within, at), force = blow?.force ?? 0;
       // What her cast had all of is said there.
       if (e.target.unit === "player" && through <= 0 && (e.taken ?? 0) >= e.amount && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "castHit" && (x.about as { readonly foe?: number } | undefined)?.foe === undefined))) return [];
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: force >= 0.7 ? "heavy" : force >= 0.35 ? "medium" : null, ...(force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) }];
+      const hit: Beat = { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: force >= 0.7 ? "heavy" : force >= 0.35 ? "medium" : null, ...(force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) };
+      if (e.target.unit !== "enemy" || at.level === "off" || !kills(e, e.target.uid, within)) return [hit];
+      const held = LAST[weightAt(enemyId(e.target.uid), at) ?? "medium"] ?? 0;
+      return held === 0 ? [hit] : [hit, own("last", enemyId(e.target.uid), held + 200, { n: held })];
     }
     case "block":
       if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }];

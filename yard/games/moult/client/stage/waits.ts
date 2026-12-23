@@ -15,7 +15,6 @@ export function waitingOn(v: MoultView, enc: Pick<EncounterView, "nextTurn">): S
   if (v.owed > 0) out.push(chip("wOwed", v.owed, "It can wait", `${v.owed} damage waits till the end of your next turn. A moult gets you out of it.`));
   if (v.chin) out.push(chip("wChin", 1, "Chin out", "This turn your Shell stops nothing.", true));
   if (v.tight > 0) out.push(chip("wTight", v.tight, "Too tight", `Each attack costs you ${v.tight} health until you moult.`));
-  if (v.strapped) out.push(chip("wStrap", 1, "Strapped in", "You cannot moult until your shell is full.", true));
   if (v.eyes > 0) out.push(chip("wEyes", v.eyes, "Put by for the next moult", `Straight after your next moult you gain ${v.eyes} Shell.`));
   if (v.next.happens > 1) out.push(chip("wAgain", v.next.happens, "And again", `Your next attack this turn happens ${v.next.happens} times.`));
   if (v.next.hits > 1) out.push(chip("wTwice", v.next.hits, "More hits", `Your next attack hits ${v.next.hits} times.`));

@@ -14,6 +14,7 @@ import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../.
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import { MOULT } from "../mechanics/kinds.ts";
+import { TUNING } from "../mechanics/moult.ts";
 import type { EventAt } from "../mechanics/road.ts";
 import { eventAt } from "../mechanics/road.ts";
 import { MOULT_KEY } from "./stage/keys.ts";
@@ -119,9 +120,10 @@ export type Count = { readonly id: string; readonly name: string; readonly says:
 /**
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
  * the health of every foe, by action key and foe. `counts`: every count the game's modules declare. `climb`: the fight
- * after a moult now.
+ * after a moult now. `otherwise`: the fight as it would stand if she had no Shell on, or, where she has none,
+ * had some, and the foes whose move would then be another.
  */
-export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null };
+export type Tried = Observation & { readonly otherwise?: Otherwise | null; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null };
 
 /**
  * The fight as it would stand if she moulted now, played on a copy: every foe's new intent, what is then coming, and what
@@ -137,6 +139,23 @@ function climbOf(state: GameState): EncounterView | null {
   const now = observe(g, state).screen, after = observe(g, r.state).screen;
   if (now.view !== "encounter" || after.view !== "encounter") return null;
   return { ...after, hand: after.hand.filter((c) => now.hand.some((h) => h.uid === c.uid)) };
+}
+
+export type Otherwise = { readonly enc: EncounterView; readonly foes: readonly number[] };
+/** The moves that would change if she ended her turn the other way, Soft or in Shell: read off a copy where she stands so. */
+function otherwiseOf(state: GameState): Otherwise | null {
+  if (state.screen.screen !== "encounter") return null;
+  const g = played(state), was = observe(g, state).screen;
+  if (was.view !== "encounter" || was.enemies.every((e) => e.intent === null)) return null;
+  const copy = structuredClone(state), es = encSim({ game: g, state: copy, log: createLog(false) });
+  // Nothing of hers answers it: only who stands how is asked.
+  es.enc.piles.habits = [];
+  es.enc.player.block = es.enc.player.block > 0 ? 0 : TUNING.wears;
+  for (const m of modulesOf(g)) m.hooks.blockGained?.(es, mechState(es, m), 0);
+  const now = observe(g, copy).screen;
+  if (now.view !== "encounter") return null;
+  const foes = was.enemies.filter((e) => { const other = now.enemies.find((x) => x.uid === e.uid)?.intent ?? null; return other !== null && e.intent !== null && other.name !== e.intent.name; }).map((e) => e.uid as number);
+  return foes.length === 0 ? null : { enc: now, foes };
 }
 
 function countsOf(state: GameState): readonly Count[] {
@@ -175,7 +194,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), climb: climbOf(state), event: eventAt(played(state), state) }) as Observation,
+  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), climb: climbOf(state), otherwise: otherwiseOf(state), event: eventAt(played(state), state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.
@@ -198,7 +217,7 @@ export const engine: Engine<Shape> = {
   shown: (log, before, after) => playerEvents(asBlocks(log), before, after),
   // A control's words are a player's, never the typed command's ids and arrows (protocol `spokenName`; WORDS.md rule 7).
   name: (obs, key) => spokenName(obs, key as string),
-  // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
+  // The log a player reads says when a turn starts with a rule, not its number.
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t) || isMoult(action),
   undoable: (action, log) => (UNDOABLE.has(action.t) || isMoult(action)) && !walk(asBlocks(log), (e) => reveals(e, isMoult(action))),

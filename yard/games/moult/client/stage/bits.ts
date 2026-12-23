@@ -7,7 +7,7 @@ import type { Mark } from "./blows.ts";
 import { clamp, dice, ease, part } from "./shape.ts";
 
 export type Burst = {
-  readonly kind: "mark" | "chips" | "drops" | "dust" | "seat" | "limb" | "claw" | "sand" | "spray" | "dart" | "crack";
+  readonly kind: "mark" | "chips" | "drops" | "dust" | "seat" | "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "crack";
   readonly t: number; readonly x: number; readonly y: number;
   readonly dir: number; readonly force: number; readonly size: number; readonly seed: number;
   readonly mark?: Mark;
@@ -87,10 +87,10 @@ function mark(b: Burst, u: number, out: Sink): void {
         blob(out, PALE, x, y, big * 0.4, big * 0.4);
         for (const q of p) out.poly(q, PALE);
       }
-      const k = clamp(u / 300);
+      const k = clamp(u / 210);
       if (k >= 1) return;
       for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2 + 0.5 * rnd(), way = 1 + 0.5 * Math.cos(a) * d, near = r * (0.42 + 0.75 * ease.out(k)) * way, l = r * (0.55 + 0.6 * rnd()) * (1 - ease.in(k)) * way;
+        const a = (i / 9) * Math.PI * 2 + 0.5 * rnd(), way = 1 + 0.5 * Math.cos(a) * d, near = r * (0.42 + 0.6 * ease.out(k)) * way, l = r * (0.4 + 0.45 * rnd()) * (1 - ease.in(k)) * way;
         blade(out, DARK, x + Math.cos(a) * near, y + Math.sin(a) * near * 0.86, x + Math.cos(a) * (near + l), y + Math.sin(a) * (near + l) * 0.86, 15 * (0.6 + b.force) * (1 - k), 0.22);
       }
       return;
@@ -225,6 +225,25 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       for (const [px, py] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const) p.push(x + px * w * c - py * h * s, y + (px * w * s + py * h * c) * (down ? 0.75 : 1));
       out.piece(src.of, p, [u0, v0, u1, v0, u1, v1, u0, v1], 1);
       return true;
+    }
+    case "jar": {
+      // It turns over as it goes, breaks where it lands, and what was in it goes on.
+      const go = b.to;
+      if (go === undefined) return false;
+      if (u < go.ms) {
+        const k = u / go.ms, x = b.x + (go.x - b.x) * k, y = b.y + (go.y - b.y) * k - 120 * 4 * k * (1 - k), a = d * u * 0.02, c = Math.cos(a), s = Math.sin(a), w = b.size * 0.032, h = b.size * 0.046;
+        const box = (x0: number, y0: number, x1: number, y1: number, ink: Ink): void => out.poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].flatMap(([p, q]) => [x + p! * c - q! * s, y + p! * s + q! * c]), ink);
+        box(-w, -h * 0.55, w, h, DARK);
+        box(-w * 0.62, -h, w * 0.62, -h * 0.5, BONE);
+        box(-w * 0.62, -h * 0.1, w * 0.62, h * 0.55, PALE);
+        return true;
+      }
+      const k = clamp((u - go.ms) / 420);
+      for (let i = 0; i < 12; i++) {
+        const a = rnd() * Math.PI * 2, far = b.size * 0.2 * (0.4 + rnd()) * ease.out(k);
+        blob(out, thin(i % 3 === 0 ? DARK : STEAM, 1 - k), go.x + Math.cos(a) * far, go.y + Math.sin(a) * far + 70 * k * k, 7 * (1 - 0.5 * k), 6 * (1 - 0.5 * k), a, 5);
+      }
+      return k < 1;
     }
     case "crack": {
       // Down her back from the neck, a joint at a time, and dark inside.

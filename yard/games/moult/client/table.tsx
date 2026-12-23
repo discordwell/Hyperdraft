@@ -24,7 +24,7 @@ export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
 
 /** The figures' feet, height and the plates' places, in the design box. */
-export type Placed = { readonly id: FigureId; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point };
+export type Placed = { readonly id: FigureId; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point; /** How far it reaches before its feet and behind them. */ readonly before: number; readonly behind: number };
 
 export type Layout = {
   readonly bar: Rect;
@@ -116,7 +116,9 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const bandTop = win.y + win.h - BAND_H;
   const ground = bandTop - 82;
   const she = Math.round(win.h * HERO_TALL);
-  const place = (id: FigureId, x: number, height: number, plateW: number, deep = 0): Placed => ({
+  const place = (id: FigureId, x: number, height: number, plateW: number, deep = 0, wide: readonly [number, number] = [plateW / 2, plateW / 2]): Placed => ({
+    before: wide[0],
+    behind: wide[1],
     id,
     feet: { x: Math.round(x), y: ground + deep },
     height: Math.round(height),
@@ -143,7 +145,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
     const slot = slots[i]!, feet = x + (slot - e.wide * k) / 2 + e.before * k;
-    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0));
+    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0, [e.before * k, (e.wide - e.before) * k]));
     x += slot + GAP;
   });
   return {
@@ -302,6 +304,14 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
   if (i === null || hit === undefined || hit.n === null || hits.length > 1 || enc === null || enc.incoming.unknown.length > 0) return i;
   const she = viewOf(enc), total = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, 0);
   if (total === hit.n * hit.times || she === null || she.front !== null || she.turned.includes(e.uid) || (Array.isArray(she.shut) && she.shut.some((x) => x.foe === e.uid))) return i;
+  // Hits that will find nobody: she slips them, or an empty shell takes them. The rest land whole.
+  const away = Math.min(hit.times, she.slip + she.decoys), each = [hit.n, Math.floor(hit.n / 2)];
+  for (let m = 1; m <= away; m++) {
+    const lands = hit.times - m, per = each.find((n) => n * lands === total);
+    if (per === undefined) continue;
+    const now = { ...hit, n: lands === 0 ? null : per, times: Math.max(1, lands), tip: `${hit.tip} ${lands === 0 ? "It will miss." : `${m} of them will miss.`}` };
+    return { ...i, chips: i.chips.map((c) => (c === hit ? now : c)) };
+  }
   const even = total % hit.times === 0;
   const now = { ...hit, n: even ? total / hit.times : total, times: even ? hit.times : 1, tip: `${hit.tip} ${total} of it would land now, before Shell.` };
   return { ...i, chips: i.chips.map((c) => (c === hit ? now : c)) };

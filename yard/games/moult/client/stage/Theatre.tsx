@@ -66,7 +66,7 @@ function Stage(props: StageProps) {
       const feet = p.scene.figures.find((f) => f.id === "player")?.feet.y ?? h * 0.8;
       const moving = company.moving(now);
       const seen = company.at(p.frozen && p.holding?.() !== true && !moving ? 0 : now);
-      paint.draw(seen, groundAt(p.scene.backdrop, w, feet), now);
+      paint.draw(seen, groundAt(p.scene.backdrop, w, feet), seen.t);
       drawn = clock.now();
       facts = {
         t: now, acting: company.acting() === null ? null : [company.acting()!], moving, renders: ++renders,
@@ -129,7 +129,7 @@ function Stage(props: StageProps) {
       if (company.moving(time.now()) || facts.moving || (!p.frozen && !company.still && clock.now() - drawn >= IDLE_MS)) end.ask();
       return active;
     });
-    if (typeof window !== "undefined" && new URLSearchParams(location.search).has("hooks")) (window as unknown as { __moultStage?: unknown }).__moultStage = { work: () => paint.work() };
+    if (typeof window !== "undefined" && new URLSearchParams(location.search).has("hooks")) (window as unknown as { __moultStage?: unknown }).__moultStage = { work: () => paint.work(), told: () => company.told(), now: () => time.now() };
     return () => {
       active = false;
       graphics?.stop();

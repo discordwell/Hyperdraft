@@ -2,13 +2,13 @@
 // (views.tsx): the run bar, a plate under each figure with its statuses, each enemy's intent over its head, the energy,
 // the piles, END TURN, and the hand along the bottom. The hand is the shell's (ui/hand/Hand.tsx): this page says which
 // cards it holds and where each can go (`waysOf`, the table's `places`), and the shell does the rest, the look at a card,
-// the drag, the press, the keys and a pick from the hand. Words at rest are few (the owner, BRIEF 5.4): numbers and
+// the drag, the press, the keys and a pick from the hand. Words at rest are few: numbers and
 // glyphs, their words in tooltips. A game with dress (dress.tsx) stands the fight in its window, dresses the bar, says
 // its line over the stage and draws END TURN beside its own drawing.
 
 import { useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -39,7 +39,7 @@ import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
 import { EmptyPlaces, JarFace, JarSays, jarCard, rackPlaces, spotIn } from "./stage/Rack.tsx";
-import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, handSpots, heroPlate, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
+import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, handSpots, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -49,6 +49,9 @@ export const waysOf = (legal: readonly Legal<Shape>[], uid: number): readonly Wa
 
 /** Where a card played at a foe goes: its figure down to its plate. */
 const foeRect = (f: Placed): Rect => ({ x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y });
+
+/** All of a beast, from over its head to its feet: its words open beside it, never on it. */
+const bodyRect = (f: Placed): Rect => ({ x: f.feet.x - f.before, y: f.feet.y - f.height, w: f.before + f.behind, h: f.height });
 
 /**
  * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the energy the page counts, on each of
@@ -101,6 +104,28 @@ function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonl
 function FigureTip(props: { readonly name: string; readonly line: string; readonly rect: Rect }) {
   const tip = useTip({ title: props.name, line: props.line });
   return <span {...tip} aria-hidden="true" style={at(props.rect)} />;
+}
+
+/** The word under a blow that will find nobody, in place of its number. */
+const Misses = () => <span className="display" style={{ background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, padding: "1px 7px", fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>misses</span>;
+const missing = (i: Intent | null): boolean => i !== null && i.chips.some((c) => c.glyph === "hit" && c.n === null);
+
+/** The blow it makes if she ends the turn the other way: small and pale beside the one that is coming. */
+function OtherBlow(props: { readonly intent: Intent; readonly soft: boolean }) {
+  const { intent: i, soft } = props;
+  const tip = useTip({ title: soft ? "If you end the turn Soft" : "If you end the turn in Shell", line: i.chips.map((c) => c.tip).join(" ") });
+  return (
+    <span {...tip} data-region="other-blow" role="img" aria-label={`${soft ? "Soft" : "In Shell"}: ${i.chips.map((c) => c.tip).join(" ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 6px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, opacity: 0.62, fontSize: "var(--fs-lg)", lineHeight: 1 }}>
+      <Glyph name={soft ? "soft" : "guard"} size={18} />
+      {i.chips.map((c, k) => (
+        <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+          <Glyph name={c.glyph} size={16} />
+          {c.n !== null && <span>{c.times > 1 && <span style={{ fontSize: "0.75em" }}>{c.times}×</span>}{c.n}</span>}
+          {c.glyph === "hit" && c.n === null && <span>misses</span>}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /** How many bodies it still has on its back, on its back. */
@@ -246,21 +271,32 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         variant={o.run.tuning?.name ?? null}
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={box.form === "phone"} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
-      <Plate plate={{ ...heroPlate(o, then ?? enc, then === null ? v : null, hp, choice === null && end !== null), ...(shell === null ? {} : { block: 0 }) }} name="Dame Gunnora Tull" rect={hero.plate} />
+      <Plate plate={{ ...heroPlate(o, then ?? enc, then === null ? v : null, hp, choice === null && end !== null), ...(shell === null ? {} : { block: 0 }) }} name="Dame Gunnora Tull" rect={hero.plate} clear />
       {shell !== null && <Shelled view={shell} enc={enc} then={climb} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const next = then?.enemies.find((x) => x.uid === e.uid) ?? e;
         const turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
+        // A foe with two blows shows both: the one that comes as things stand, and small beside it the other. They change places as she does.
+        const either = (o as Tried).otherwise ?? null, two = either !== null && either.foes.includes(e.uid) && !enc.intentsHidden;
+        const flips = two && then !== null && next !== e && next.intent?.name !== e.intent?.name;
+        const across = !two ? null : flips ? landing(intentOf(e.intent, false), e, enc) : ((x) => (x === undefined ? null : landing(intentOf(x.intent, false), x, either.enc)))(either.enc.enemies.find((x) => x.uid === e.uid));
+        const bare = flips || (then !== null && two) ? true : (v?.block ?? enc.block) === 0;
         const left = (e.traits ?? []).find((t) => t.id === "bodiesLeft")?.n;
-        const plate = enemyPlate(turned ? next : e, v, enc.intentsHidden, (o as Tried).counts, then ?? enc);
+        const plate = enemyPlate(turned || flips ? next : e, v, enc.intentsHidden, (o as Tried).counts, then ?? enc);
         return (
           <div key={e.uid}>
-            <FigureTip name={e.name} line={[...traitChips(e).map((t) => `${t.title}: ${t.tip}`), plate.tip ?? ""].join(" ")} rect={foeRect(f)} />
-            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", transformOrigin: "50% 100%", ...(turned ? { scale: "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)" } : {}) }} />
+            <FigureTip name={e.name} line={[...traitChips(e).map((t) => `${t.title}: ${t.tip}`), plate.tip ?? ""].join(" ")} rect={bodyRect(f)} />
+            <div data-tip-clear="" style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", display: "flex", alignItems: "center", gap: 4 }}>
+              {two && <span role="img" aria-label={bare ? "Soft" : "In Shell"} style={{ display: "inline-grid", placeItems: "center", width: 34, height: 34, borderRadius: 6, background: "var(--chip)", color: "var(--on-chip)" }}><Glyph name={bare ? "soft" : "guard"} size={28} /></span>}
+              <IntentRow figure={plate.figure} intent={plate.intent} u={two ? 1.3 : 1} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)" } : {}) }} />
+              {missing(plate.intent) && <Misses />}
+              {/* Beside it, and out of the row, so that the blow that comes stands over its beast. */}
+              {across !== null && <span style={{ position: "absolute", left: "calc(100% + 10px)", bottom: 0, whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} /></span>}
+            </div>
             {left !== undefined && left > 0 && <OnBack n={left} f={f} />}
-            <Plate plate={plate} name={e.name} rect={f.plate} />
+            <Plate plate={plate} name={e.name} rect={f.plate} clear />
             {heldWays.map((w) => {
               const after = tries?.[w.key as string]?.[e.uid];
               return after === undefined || after === e.hp || (w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} hp={plate.hp} after={after} x={f.feet.x} y={f.plate.y - 44} />;
@@ -305,6 +341,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </div>
       </div>
+      {/* A tooltip stands off the hand wherever it can. */}
+      <span data-tip-spare="" aria-hidden="true" style={{ ...at({ ...l.hand, h: l.hand.h }), pointerEvents: "none" }} />
       {/* Every card is told to the hand as a narrow one, so that pointing at it brings it up whole and large (`look`). */}
       <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />
       <Hand

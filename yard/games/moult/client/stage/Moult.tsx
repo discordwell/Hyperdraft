@@ -9,7 +9,7 @@ import type { Legal } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { RULES } from "../../mechanics/moult.ts";
+import { RULES, TUNING } from "../../mechanics/moult.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
 import type { Shape } from "../engine.tsx";
 import { castNow } from "./castnow.ts";
@@ -26,7 +26,7 @@ const said = (id: string): string => RULES.find((r) => r.id === id)?.text ?? "";
 export function climbWords(v: MoultView, now: EncounterView, then: EncounterView | null): string {
   if (v.moult.why !== null) return v.moult.why;
   const after = v.moult.after > 0 ? `, ${v.moult.after} Shell back at once` : "";
-  const gives = `${v.shell} Shell off, ${v.moult.might} Might${after}. Her shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
+  const gives = `${v.shell} Shell off, ${v.moult.might} Might (1 for every ${TUNING.per})${after}. Her shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
   if (then === null) return gives;
   const turned = then.enemies.filter((e) => v.moult.smells.includes(e.uid));
   const smell = turned.map((e) => `${e.name} smells it: ${(e.intent?.text ?? "it goes for her").replace(/\.$/, "")}.`).join(" ");
@@ -99,7 +99,7 @@ export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["c
   if (cast === 0 && stand === null) return null;
   const r = stand === null ? props.at.lies : props.at.stands;
   return (
-    <span {...tip} data-region="cast" data-numbers-of="cast" className="plate" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, zIndex: "var(--z-live)" }}>
+    <span {...tip} data-region="cast" data-tip-clear="" data-numbers-of="cast" className="plate" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, zIndex: "var(--z-live)" }}>
       <Glyph name={stand === null ? "cast" : "stand"} size={22} />
       <span className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>{stand === null ? cast : Math.max(0, stand.hp - lost)}</span>
     </span>

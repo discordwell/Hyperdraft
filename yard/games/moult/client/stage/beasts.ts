@@ -38,6 +38,10 @@ export type Fall = {
   /** When it meets the ground, a share of `ms`: the table feels it. */
   readonly lands: number; readonly force: number;
   readonly how?: "sinks" | "sits" | "drops";
+  /** What it does before it comes down: a great one reels. */
+  readonly reels?: Bent;
+  /** It stays as it came down, and does not lie flat. */
+  readonly stays?: true;
 };
 export type Beast = {
   /** Its breath: how long one takes, and how much of it there is. */
@@ -101,7 +105,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   },
   // A low rush and a sideways wrench of the head.
   sexton: {
-    ...PLAIN, breath: [3300, 0.013], heavy: 0.95, hurt: { x: -0.12, rear: -0.1, sy: 0.94 }, falls: { ...over, to: { rot: -1.7, about: 1, y: -0.1 } },
+    ...PLAIN, breath: [3300, 0.013], heavy: 0.95, hurt: { x: -0.12, y: 0.025, rot: -0.13, rear: 0.07 }, falls: { ...over, to: { rot: -1.7, about: 1, y: -0.1 } },
     moves: {
       bite: bite({ go: 120, draw: { x: -0.08, sy: 0.9, rear: -0.04 }, hit: { reach: 0.08, rear: 0.09, rot: 0.03 }, poses: ["rest", "bite"], at: 0.3 }),
       digs: quiet({ wind: 420, stay: 200, draw: { sink: 0.1, rear: -0.1, rot: 0.07, shake: 0.01 }, hit: { sink: 0.14, rear: -0.1, rot: 0.08 }, poses: ["rest", "dig"], sounds: ["digs", null] }),
@@ -164,7 +168,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   },
   // Sets her feet first, like somebody splitting logs.
   annis: {
-    ...PLAIN, breath: [3800, 0.012], heavy: 0.6, hurt: { x: -0.06, bend: -0.06, rot: -0.05 }, falls: { ms: 1000, to: { sy: 0.8 }, pose: "done", lands: 0.6, force: 0.35, how: "sits" },
+    ...PLAIN, breath: [3800, 0.012], heavy: 0.6, hurt: { x: -0.06, bend: -0.06, rot: -0.05 }, falls: { ms: 1500, reels: { x: -0.12, lean: -0.16, rot: -0.06, sy: 0.98 }, to: { x: -0.06, sy: 0.72, bend: 0.2, lean: 0.12 }, pose: "done", lands: 0.6, force: 0.7, how: "sits", stays: true },
     moves: {
       crusher: rush({ wind: 300, wait: 160, go: 90, stop: 130, draw: { lean: -0.14, sy: 0.95 }, hit: { lean: 0.22, sy: 0.95 }, poses: ["windup", "crush"], mark: "crush", force: 0.7, sounds: ["crusher.opens", "blow.crusher"] }),
       wedge: point({ wind: 240, wait: 120, go: 80, draw: { lean: -0.08 }, hit: { lean: 0.14, reach: 0.08 }, poses: ["windup", "cut"], force: 0.5, sounds: [null, "wedge"] }),
@@ -179,7 +183,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   // Slow, square, everything from the back legs; hit, he does not move, and a chip flies off.
   stag: {
     ...PLAIN, breath: [5200, 0.012], heavy: 0.18, hurt: { rear: 0.02, shake: 0.004 }, sheds: "chips",
-    falls: { ms: 1900, to: { rear: -0.2, sy: 0.94 }, pose: "dead", lands: 0.55, force: 0.8, how: "sinks" }, holds: { throws: "low" },
+    falls: { ms: 2100, reels: { rear: 0.34, rot: -0.1, x: -0.08, shake: 0.006 }, to: { rot: -2.62, about: 1, y: -0.06, sy: 0.94 }, pose: "dead", lands: 0.6, force: 1, how: "sinks" }, holds: { throws: "low" },
     moves: {
       shoulders: rush({ wind: 380, wait: 120, go: 230, stop: 150, stay: 90, back: 560, step: 1.05, draw: { x: -0.07, sy: 0.96, rear: -0.03 }, hit: { x: 0.02, rot: 0.05, rear: -0.06 }, poses: ["rest", "rest"], force: 0.85 }),
       under: quiet({ wind: 640, stay: 300, draw: { rear: -0.24, x: 0.05 }, hit: { rear: -0.28, x: 0.12, sy: 0.96 }, poses: ["rest", "low"] }),
@@ -190,7 +194,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   },
   // The whole front comes down like wet sailcloth; the dart is out and back before the horns have moved.
   wallfish: {
-    ...PLAIN, breath: [6200, 0.016], heavy: 0.15, hurt: { reach: -0.05, sy: 0.985 }, falls: { ms: 2200, to: { rot: -0.34, about: 1 }, pose: "shut", lands: 0.7, force: 0.9 }, holds: { dart: "dart", shut: "shut" },
+    ...PLAIN, breath: [6200, 0.016], heavy: 0.15, hurt: { reach: -0.05, sy: 0.985 }, falls: { ms: 2300, reels: { rot: 0.16, rear: 0.2, reach: -0.06 }, to: { rot: -1.35, about: 1, y: -0.12, sy: 0.96 }, pose: "dead", lands: 0.62, force: 1, how: "sinks", stays: true }, holds: { dart: "dart", shut: "shut" },
     moves: {
       rasps: rush({ wind: 520, wait: 120, go: 220, stop: 120, stay: 300, back: 640, step: 0.95, draw: { rear: 0.16 }, hit: { rear: -0.1, reach: 0.12 }, poses: ["rear", "rest"], mark: "rake", force: 0.6, sounds: [null, "rasp"] }),
       draws: quiet({ wind: 640, draw: { reach: -0.08, rear: 0.06 }, hit: { reach: -0.1, rear: 0.07 }, poses: ["rest", "rest"] }),
@@ -203,7 +207,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   },
   // Swings in sideways, works at a joint with its head, and backs off carrying something; hit, it drops a yard and climbs again.
   hornet: {
-    ...PLAIN, breath: [1100, 0.004], hangs: 0.16, heavy: 0.6, hurt: { y: -0.12, rot: -0.12 }, falls: { ms: 1700, to: { y: -0.16, rot: -0.9, about: 1 }, pose: "dead", lands: 0.42, force: 0.5, how: "drops" }, holds: { sting: "sting" },
+    ...PLAIN, breath: [1100, 0.004], hangs: 0.16, heavy: 0.6, hurt: { y: -0.12, rot: -0.12 }, falls: { ms: 1900, reels: { y: 0.24, rot: 0.3, shake: 0.03 }, to: { y: 0, rot: -2.95, about: 1 }, pose: "dead", lands: 0.6, force: 0.8, how: "drops", stays: true }, holds: { sting: "sting" },
     moves: {
       bites: bite({ wind: 220, wait: 40, go: 170, stop: 60, stay: 90, back: 460, leap: 0.12, draw: { y: 0.12, x: -0.12, rot: -0.1 }, hit: { rot: 0.14 }, poses: ["rest", "bite"], at: 0.7, force: 0.35 }),
       worries: bite({ wind: 180, wait: 20, go: 150, stop: 50, stay: 70, back: 460, leap: 0.12, draw: { y: 0.1, x: -0.1, rot: -0.1 }, hit: { rot: 0.16 }, poses: ["rest", "bite"], at: 0.7, force: 0.35 }),

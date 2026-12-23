@@ -50,6 +50,10 @@ export const MOULT = {
   again: { splits: 120, out: 170, round: 380, home: 560, holds: 380 },
 } as const;
 export type Moulting = (typeof MOULT)["first" | "again"];
+/** How long everything stands still on the blow a boss falls to, or a hard beast, ms at normal speed. */
+export const LAST: Readonly<Partial<Record<string, number>>> = { boss: 700, heavy: 340 };
+/** How long she stands there after the last of them is down, before the page goes on: by who it was. A press goes on at once. */
+export const QUIET: Readonly<Record<string, number>> = { boss: 1500, heavy: 750, medium: 320 };
 /** How much bigger than her first shell she is after so many moults: an eighth at the first, a little more with each. */
 export const grown = (moults: number): number => (moults <= 0 ? 1 : Math.min(1.27, 1.16 + 0.028 * (moults - 1)));
 
