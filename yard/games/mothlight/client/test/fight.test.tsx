@@ -293,7 +293,7 @@ it("tells of a card held over the Whale, and over its Heart, what it then does: 
 it("brings in at one go all who come in together, with what they bring", () => {
   const outside = withEnergy(room(Array.from({ length: 12 }, () => "stream"), { room: "3_whale", lit: 0, hp: 900, foes: [] }), 30);
   (outside.screen as Extract<GameState["screen"], { screen: "encounter" }>).enc.enemies[0]!.hp = 1;
-  const result = client.engine.step(outside, client.engine.observe(outside).legal.find((l) => l.key.endsWith(":e1"))!.key as ActionKey);
+  const result = client.engine.step(outside, client.engine.observe(outside).legal.find((l) => l.key.endsWith(":e1"))!.key as unknown as ActionKey);
   if (!result.ok) throw new Error(result.reason);
   const at = { before: client.engine.observe(outside), obs: client.engine.observe(result.state), view: { encounter: null }, level: "full" } as unknown as Parameters<typeof cues.beats>[1];
   const told = cuesOf(result.log).map((cue) => ({ cue, beats: cues.beats(cue, at) }));
