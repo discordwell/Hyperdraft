@@ -1,14 +1,14 @@
 {
- "commit": "0122b058c1b6c2155f1418bc5cb9faede96a71a3",
+ "commit": "5292a05efcc1f8fe5858bc36004fa5fe438ebf76",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T00:16:46Z",
+ "moved": "2026-12-23T00:52:39Z",
  "news": {
-  "said": "The first act bites with tricks",
-  "at": "2026-12-23T00:16:46Z"
+  "said": "Win on Hard: a new witness",
+  "at": "2026-12-23T00:52:39Z"
  }
 }
