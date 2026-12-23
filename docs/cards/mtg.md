@@ -31,9 +31,9 @@ You can take a move back until something hidden has been shown or the other side
 | Golgari Midrange | one good creature a turn, a kill spell for theirs, Unholy Annex drawing | being raced in the air |
 | Simic Ouroboroid | mana creatures, then Ouroboroid with four friends beside it | losing the mana creatures early |
 | Mono-Green Landfall | a land every turn and two from the fetches, with a landfall card in play | a hand of lands and nothing to feed |
-| Izzet Lessons | fire for each of their first creatures, then Nova Hellkite and Quantum Riddler | big creatures it cannot burn |
+| Izzet Lessons | a small creature early, fire for theirs, then Nova Hellkite and Quantum Riddler | big creatures it cannot burn |
 | Dimir Excruciator | kill everything, a Qarsi Revenant in the air, then the demon: six cards left in each library | drawing too much once it has landed |
-| Azorius Control | a Pinnacle Starcage or a sweeper on turn three or four, mana open on your turn, a dragon at the end | two threats in one turn |
+| Azorius Control | mana open on your turn, a sweeper for three creatures, a dragon at the end | two threats in one turn |
 | Jeskai Control | an answer each turn, a sweeper on turn four, until Jeskai Revelation | burn, and creatures that come back |
 
 ## What the board shows

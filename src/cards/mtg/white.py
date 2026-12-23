@@ -2,14 +2,12 @@
 
 from src.cards.card_factories import make_instant, make_sorcery
 from src.cards.interceptor_helpers import (
-    exile_until_this_leaves, legal_target_ids, make_etb_trigger, map_token, mana_value, topmost_spell, treasure_token,
-    what_it_exiled_returns,
+    exile_until_this_leaves, legal_target_ids, make_etb_trigger, map_token, topmost_spell, treasure_token,
 )
 from src.engine import (
     CardType, Color, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
-    InterceptorResult, make_artifact, make_creature, make_enchantment, new_id, ZoneType,
+    InterceptorResult, make_creature, make_enchantment, new_id, ZoneType,
 )
-from src.engine.activated import register_activated_ability
 from src.engine.bending import make_waterbend_activated_ability
 from src.engine.queries import get_types, is_creature
 from src.engine.targeting import TargetFilter, TargetRequirement
@@ -144,48 +142,6 @@ GET_LOST = make_instant(
         }),
         count=1, label="target creature, enchantment, or planeswalker",
     )],
-)
-
-
-def pinnacle_starcage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Enters: exile every artifact and creature with mana value 2 or less until this leaves. {6}{W}{W}: what it exiled
-    goes to the graveyard, a 2/2 Robot for each, and this is sacrificed."""
-    def enters(event: Event, st: GameState) -> list[Event]:
-        if obj.zone != ZoneType.BATTLEFIELD:
-            return []       # it left before this resolved: nothing is exiled
-        small = [o.id for o in st.objects.values()
-                 if o.zone == ZoneType.BATTLEFIELD and mana_value(o) <= 2
-                 and {CardType.ARTIFACT, CardType.CREATURE} & get_types(o, st)]
-        obj.state.exiled_with_source = small
-        return [Event(type=EventType.ZONE_CHANGE, source=obj.id,
-                      payload={'object_id': oid, 'from_zone_type': ZoneType.BATTLEFIELD, 'to_zone_type': ZoneType.EXILE})
-                for oid in small]
-
-    def robots(o: GameObject, st: GameState, targets) -> list[Event]:
-        held, o.state.exiled_with_source = [oid for oid in o.state.exiled_with_source
-                                            if oid in st.objects and st.objects[oid].zone == ZoneType.EXILE], []
-        for oid in held:
-            st._game.emit(Event(type=EventType.ZONE_CHANGE, source=o.id, payload={
-                'object_id': oid, 'from_zone_type': ZoneType.EXILE, 'to_zone_type': ZoneType.GRAVEYARD}))
-        made = sum(st.objects[oid].zone == ZoneType.GRAVEYARD for oid in held)
-        return [*(Event(type=EventType.CREATE_TOKEN, source=o.id, controller=o.controller, payload={
-                    'controller': o.controller, 'name': 'Robot', 'power': 2, 'toughness': 2, 'colors': set(),
-                    'types': {CardType.ARTIFACT, CardType.CREATURE}, 'subtypes': {'Robot'}, 'is_token': True}) for _ in range(made)),
-                Event(type=EventType.SACRIFICE, payload={'object_id': o.id, 'player': o.controller}, source=o.id)]
-
-    register_activated_ability(
-        obj, cost="{6}{W}{W}", effect_fn=robots,
-        description="{6}{W}{W}: Put each card exiled with this artifact into its owner's graveyard, then create a 2/2 colorless Robot artifact creature token for each card put into a graveyard this way. Sacrifice this artifact.")
-    return [make_etb_trigger(obj, enters), what_it_exiled_returns(obj)]
-
-
-PINNACLE_STARCAGE = make_artifact(
-    name="Pinnacle Starcage",
-    mana_cost="{1}{W}{W}",
-    colors={Color.WHITE},
-    text="When this artifact enters, exile all artifacts and creatures with mana value 2 or less until this artifact leaves the battlefield.\n{6}{W}{W}: Put each card exiled with this artifact into its owner's graveyard, then create a 2/2 colorless Robot artifact creature token for each card put into a graveyard this way. Sacrifice this artifact.",
-    rarity="rare",
-    setup_interceptors=pinnacle_starcage_setup,
 )
 
 

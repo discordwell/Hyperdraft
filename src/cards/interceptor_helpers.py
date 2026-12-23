@@ -6494,12 +6494,6 @@ def exile_until_this_leaves(obj: GameObject, prompt: str, requirement,
             handler=exile_chosen, heuristic_pick=[best.id] if best else ([] if optional else [legal[0].id]),
         )
 
-    return [aimed(make_etb_trigger(obj, enters)), what_it_exiled_returns(obj)]
-
-
-def what_it_exiled_returns(obj: GameObject) -> Interceptor:
-    """The end of "exile ... until this leaves the battlefield": as ``obj`` leaves, the cards in its
-    ``exiled_with_source`` that are still in exile return under their owners' control."""
     def leaves(event: Event, st: GameState) -> list[Event]:
         held, obj.state.exiled_with_source = list(obj.state.exiled_with_source), []
         events = []
@@ -6513,7 +6507,7 @@ def what_it_exiled_returns(obj: GameObject) -> Interceptor:
                                     source=obj.id))
         return events
 
-    return make_leaves_battlefield_trigger(obj, leaves, left_battlefield)
+    return [aimed(make_etb_trigger(obj, enters)), make_leaves_battlefield_trigger(obj, leaves, left_battlefield)]
 
 
 def discard_a_card(player_id: str, state: GameState, source_id: str, prompt: str) -> list[Event]:

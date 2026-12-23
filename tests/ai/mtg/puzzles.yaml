@@ -452,7 +452,7 @@ positions:
     source: {note: reader, line: 48, quote: "Tap out on your own turn only for Day of Judgment, Marang or Ugin."}
     seat: p2
     decision: main
-    why: "Riddler for five taps you out into a hasty Hellkite or Tersa. Hold No More Lies and Get Lost mana instead."
+    why: "Riddler for five taps you out into a hasty Hellkite or Tersa. Hold No More Lies and Iceberg mana instead."
     setup:
       seed: 48
       turn: 10
@@ -468,7 +468,7 @@ positions:
           deck: azorius_simulacrum_netdeck
           life: 16
           battlefield: [Island, Island, Plains, Hallowed Fountain, Meticulous Archive]
-          hand: [{card: Quantum Riddler, label: riddler}, No More Lies, Get Lost]
+          hand: [{card: Quantum Riddler, label: riddler}, No More Lies, "Aang's Iceberg"]
           lands_played: 1
     avoid:
       - {kind: cast_spell, source: riddler, ability: null}
@@ -479,7 +479,7 @@ positions:
     source: {note: reader, line: 49, quote: "Against red, play basics first and pay 2 life for a shockland only to cast something that turn."}
     seat: p2
     decision: main
-    why: "Get Lost on their turn needs two open lands. The Island gives them free; the Fountain costs 2 life and adds Lynx damage."
+    why: "You want three open mana for Iceberg on their turn. The Island gives it free; the Fountain costs 2 life and adds Lynx damage."
     setup:
       seed: 49
       turn: 6
@@ -493,7 +493,7 @@ positions:
         p2:
           deck: azorius_simulacrum_netdeck
           battlefield: [Plains, Island]
-          hand: [{card: Island, label: island}, {card: Hallowed Fountain, label: fountain}, Get Lost]
+          hand: [{card: Island, label: island}, {card: Hallowed Fountain, label: fountain}, "Aang's Iceberg"]
     expect:
       - {kind: play_land, source: island}
     avoid:
@@ -705,12 +705,12 @@ positions:
       - {kind: choose, selected: [claw]}
     tags: [removal, counter]
 
-  - id: mtg-removal-in-their-end-step
+  - id: mtg-iceberg-in-their-end-step
     class: play_well
     source: {note: reader, line: 44, quote: "Cast it in their end step or in response to an attack."}
     seat: p2
     decision: respond
-    why: "Get Lost is an instant. Cast in their end step it destroys the Lynx, and you untap with all your mana for your own turn."
+    why: "Iceberg has flash. Cast in their end step it exiles the Lynx, and you untap with all your mana for your own turn."
     setup:
       seed: 44
       turn: 9
@@ -726,10 +726,10 @@ positions:
           deck: azorius_simulacrum_netdeck
           life: 13
           battlefield: [Plains, Island, Hallowed Fountain]
-          hand: [{card: Get Lost, label: lost}]
+          hand: [{card: "Aang's Iceberg", label: iceberg}]
     expect:
-      - {kind: cast_spell, source: lost}
-    tags: [instant, removal]
+      - {kind: cast_spell, source: iceberg}
+    tags: [flash, removal]
 
   - id: mtg-hellkite-warps-in
     class: play_well
