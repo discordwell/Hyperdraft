@@ -135,6 +135,17 @@ const figOf = (tag: string, attr: string): string => new RegExp(`${attr}="([^"]*
 /** Where a foe's intent's foot stands on a phone page, and its centre. */
 const headFoot = (markup: string, fig: string): { readonly x: number; readonly foot: number } => (({ x, y }) => ({ x, foot: y }))(boxOf(tagsWith(markup, { "data-head-of": fig })[0]!));
 
+/** A button's markup without the lines that read a tapped word first (named.tsx `readsFirst`). */
+const pressing = (button: string): string => {
+  const from = button.search(/<span[^>]*data-reads-first/);
+  if (from < 0) return button;
+  let depth = 0;
+  for (const m of button.slice(from).matchAll(/<span\b|<\/span>/g)) if ((depth += m[0] === "</span>" ? -1 : 1) === 0) return pressing(button.slice(0, from) + button.slice(from + m.index + 7));
+  throw new Error("an unclosed line");
+};
+/** Every button of a page's markup. */
+const buttonsOf = (markup: string): readonly string[] => markup.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+
 /** The inner markup of the div whose opening tag starts at `from`. */
 const innerDiv = (markup: string, from: number): string => {
   const start = markup.indexOf(">", from) + 1;
@@ -666,24 +677,24 @@ describe("what the second touch player left open (delve-merge)", () => {
   });
 
   it("has no marked word on any event's page that presses its choice, in every act it comes in, with gold and without", () => {
-    /** A button's markup without the lines that read a tapped word first. */
-    const rest = (button: string): string => {
-      const from = button.search(/<span[^>]*data-reads-first/);
-      if (from < 0) return button;
-      let depth = 0;
-      for (const m of button.slice(from).matchAll(/<span\b|<\/span>/g)) if ((depth += m[0] === "</span>" ? -1 : 1) === 0) return rest(button.slice(0, from) + button.slice(from + m.index + 7));
-      throw new Error("an unclosed line");
-    };
     const words = new Map<string, number>();
     for (const ev of EVENTS)
       for (const act of ev.acts)
         for (const gold of [0, 200]) {
-          const buttons = onPhone(eventAt(ev.id, { act, gold }), PHONE_SIZES[0]!, "touch").markup.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
-          expect(buttons.map(rest).filter((b) => b.includes("data-names-card") || b.includes("data-keyword")), `${ev.id}, act ${act}, ${gold} gold`).toEqual([]);
+          const buttons = buttonsOf(onPhone(eventAt(ev.id, { act, gold }), PHONE_SIZES[0]!, "touch").markup);
+          expect(buttons.map(pressing).filter((b) => b.includes("data-names-card") || b.includes("data-keyword")), `${ev.id}, act ${act}, ${gold} gold`).toEqual([]);
           words.set(ev.id, (words.get(ev.id) ?? 0) + buttons.join("").split('class="kw"').length - 1);
         }
     // Each event with choices to read has a marked word in them, so the page was drawn and looked at.
     expect(EVENTS.filter((e) => e.choices.length > 0 && words.get(e.id) === 0).map((e) => e.id)).toEqual([]);
+  });
+
+  // Regression (the stall by finger, 2026-12-23): a tap on a marked word of a keepsake for sale bought it.
+  it("has no marked word on any page of the game that presses the action whose button it stands in", () => {
+    frame("fight");
+    const pressed = staged!.flatMap((f) => (f.save === null ? [] : buttonsOf(onPhone(frame(f.id), PHONE_SIZES[0]!, "touch").markup).filter((b) => / data-action-key="/.test(b) && / data-(?:keyword|names-card)=/.test(pressing(b))).map((b) => `${f.id}: ${/ data-action-key="([^"]*)"/.exec(b)![1]}`)));
+    expect(pressed).toEqual([]);
+    expect(buttonsOf(onPhone(frame("trader"), PHONE_SIZES[0]!, "touch").markup).filter((b) => b.includes("data-keepsake-ware") && b.includes("data-reads-first")).length).toBeGreaterThan(0);
   });
 
   // Fault (5d): at 800 and 750 the opening's two lines took the whole column, the forge drew nothing, and its line of

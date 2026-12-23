@@ -538,12 +538,13 @@ const shift = (r: Rect, room: Rect): Rect => ({ x: r.x - room.x, y: r.y - room.y
 /**
  * A keepsake for sale, on a phone (the lane's `KeepsakeWare`): the whole of it the button that buys it, its picture,
  * and its name and what it does at 12 px in it at rest (a finger has no hover to read a tooltip by); its price under it.
+ * A tap on a marked word of it reads and buys nothing (named.tsx `readsFirst`).
  * Out of the gold's reach, dimmed, its price in the removal's rose; bought, its place stands empty.
  */
 function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; readonly k: ActionKey | null; readonly gold: number; readonly r: Rect; readonly price: Rect }) {
   const r = props.relic;
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
-  const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
+  const words = { title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) }, tip = useTip(words);
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
   const ink = wareInk(stock === "short" ? "short" : "open");
   return (
@@ -557,7 +558,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
               <Art artKey={keepsakeArt(r.relic)} w={KEEPSAKE_PIC} h={KEEPSAKE_PIC} fit="contain" />
             </span>
             <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%" }}>
-              <span className="display" style={{ fontWeight: 700 }}>{r.name}</span> <span data-words="rules">
+              <span className="display" style={{ fontWeight: 700 }}>{r.name}</span> <span data-words="rules" {...readsFirst(words)}>
                 <Named text={r.text} />
               </span>
             </span>
