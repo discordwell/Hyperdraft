@@ -16,7 +16,7 @@ import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
-import { workRules } from "../../mechanics/course/data.ts";
+import { cardWidth, workRules } from "../../mechanics/course/data.ts";
 import { forecastWork } from "../../mechanics/course/forecast.ts";
 import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
@@ -427,7 +427,8 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
       const s = fightWith(2, [light, "pick", "pick", "brace", "chisel"]);
       const face = engine.observe(s).turn!.course.blocks.find((b) => b.face)!.at;
       const uid = uidsOf(s, light)[0]!;
-      const laid = layRow(s, [[uid, face]]);
+      // Its last block on the face: Light the Room takes two (2026-12-23).
+      const laid = layRow(s, [[uid, face + 1 - cardWidth(game.content.cards[kindId(light)]!, KINDS[light].course, rules.t)]]);
       const holds = courseAfter(laid).built.find((b) => b.at >= 0 && b.at <= face && face < b.at + b.width)?.uid ?? null;
       expect(engine.observe(laid).turn!.after.onFace, light).toBe(holds);
       // A Lampstone goes beside the course after its Work (standing.ts `goesBeside`); a Cairn keeps its block and covers

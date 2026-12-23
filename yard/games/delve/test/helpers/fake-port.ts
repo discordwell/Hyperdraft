@@ -219,7 +219,7 @@ export const ROOTS = 4;
 /** A card of kind `key` laid with its first block at `at` (from 0), at `tier` (stone unless said); a spike keeps `spikeWidth` blocks. */
 export function lay(uid: number, key: KindKey, at: number, tier = STONE, t: CourseTuning = COURSE_TUNING): LaidCard {
   const course: CourseCardData = KINDS[key].course;
-  return { uid, at, card: kindId(key), width: course.kind === "spike" ? t.spikeWidth : KINDS[key].width, tier, data: course };
+  return { uid, at, card: kindId(key), width: course.kind === "spike" ? Math.max(KINDS[key].width, t.spikeWidth) : KINDS[key].width, tier, data: course };
 }
 
 /** A card of kind `key` in the hand, as the row sees it. */

@@ -17,7 +17,7 @@ import { NAME_INK, NAME_LINE, nameSteps } from "../../../../packages/shell/src/u
 import { rarityCornerRoom } from "../../../../packages/shell/src/ui/card/rarity.tsx";
 import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import { cardData } from "../../mechanics/course/data.ts";
+import { cardData, cardWidth } from "../../mechanics/course/data.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
@@ -84,7 +84,7 @@ const PRINTED = KEYS.flatMap((k) =>
   TIERS.map((tier) => {
     const def = game.content.cards[kindId(k)]!;
     const data = cardData(game, def.id)!;
-    return { k, tier, title: def.name, rarity: def.rarity, text: faceLine(data, tier, def.type === "junk" ? 1 : data.kind === "spike" ? t.spikeWidth : def.base.cost, t) };
+    return { k, tier, title: def.name, rarity: def.rarity, text: faceLine(data, tier, cardWidth(def, data, t), t) };
   }),
 );
 
