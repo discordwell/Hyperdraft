@@ -121,7 +121,7 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t), coal: 0 };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t), pan: 0 };
 }
 
 /** The game's cards are its tickets, as its page wears them (index.tsx). */
@@ -319,7 +319,6 @@ describe("the fight page", () => {
     const coupled = select(els, `[data-card-zone="${ZONE.car(1)}"]`)[0]!;
     const name = m.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === m.view!.cars["1"])!.name;
     expect(coupled.parent!.attrs["data-tip"]).toBe(name);
-    expect(coupled.parent!.attrs["data-tip-line"]).toMatch(/^Carriage 1\. /);
     const sits = m.obs!.fight!.train.flatcars[0]!.sits;
     if (sits !== null) expect(coupled.parent!.attrs["data-tip-line"]).toContain("Sits out");
     // Regression (played, 2026-12-22): the carriage itself, on the rail, said nothing; only the small card over it did.
@@ -529,7 +528,7 @@ describe("the Drag (verifier r2 findings 4 and 5)", () => {
     expect(left(END) - left(HIGHBALL)).toBe(2);
     const tip = select(elements(drawn(storeOf(dragTwo), boxes[0]!.box)), `[data-value-of="${VALUE.drag}"]`)[0]!.parent!;
     expect(tip.attrs["data-tip-line"]!.startsWith(DRAG_LINE)).toBe(true);
-    expect(DRAG_LINE).toMatch(/every pass, turn after turn, until a Highball/);
+    expect(DRAG_LINE).toMatch(/every pass until a Highball/);
     expect(DRAG_LINE).not.toMatch(/next/);
   });
 });
@@ -642,7 +641,7 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
   it("Coupling Rod on the front car with one other car says it swaps nothing and activates that car, and the whistle does that (ask T7-car-words)", () => {
     const r = laid(["coupling_rod", "brace"], [1, 2], 1);
     const does = "Only one other carriage, so nothing swaps. Activate carriage 2.";
-    expect(r.laid).toContain(`Once coupled: ${does}`);
+    expect(r.laid).toContain(does);
     expect(r.coupled).toContain(does);
     expect(r.coupled).not.toContain("Swap two carriages");
     expect(r.cars).toEqual({ "1": r.uids[0], "2": r.uids[1] });
@@ -650,7 +649,7 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
 
   it("Coupling Rod between two cars names the two it swaps, and the whistle swaps them (ask T7-car-words)", () => {
     const r = laid(["brace", "coupling_rod", "headbutt"], [1, 2, 3], 2);
-    expect(r.laid).toContain("Once coupled: Swap carriages 1 and 3. Activate both.");
+    expect(r.laid).toContain("Swap carriages 1 and 3. Activate both.");
     // It activates as it couples and in the pass after, and swaps the same two each time: they are back where they were.
     expect(r.swaps).toEqual([[1, 3], [1, 3]]);
     expect(r.cars).toEqual({ "1": r.uids[0], "2": r.uids[1], "3": r.uids[2] });

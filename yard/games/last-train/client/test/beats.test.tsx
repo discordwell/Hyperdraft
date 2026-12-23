@@ -17,8 +17,8 @@ import { ROOMS } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
-import type { TrainRun } from "../../mechanics/types.ts";
-import { TRAIN } from "../../mechanics/types.ts";
+import type { AshState, TrainRun } from "../../mechanics/types.ts";
+import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { audio } from "../audio.ts";
 import { heardIn } from "../heard.ts";
 import { cues } from "../beats.tsx";
@@ -92,23 +92,58 @@ function stamps(laid: readonly Laid<Shape>[]): { readonly i: number; readonly ev
 
 const gangOf = (s: LtState): number => (s.inner.screen.screen === "encounter" ? (s.inner.screen.enc.enemies[0]!.uid as number) : 0);
 
-describe("the coal a highball throws", () => {
-  // Regression (a player's run, 2026-12-23): nothing was seen of it as it went, and the next hand was full of Cinders.
-  it("flies as many lumps as the turn owes, once the pass is over and before a foe acts, and the turn hardly waits for it", () => {
+describe("the Cinders of the ash pan", () => {
+  // Regression (a player's run, 2026-12-23): nothing was seen of them as they went, and a hand was full of Cinders.
+  it("fall in as many as the lever says, once the pass is over and before a foe acts, and the turn hardly waits for them", () => {
     const s = steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), "endTurn:"]).state;
     const key = engine.observe(s).legal.map((l) => l.key as string).find((k) => k.startsWith("endTurn:") && k.endsWith(":hb"))!;
     const { laid } = stepLaid(s, key);
     const coal = laid.findIndex((c) => c.beats.some((b) => b.beat === "status" && b.glyph === "cinder"));
     const o = engine.observe(s), n = o.fight!.pulls.highball.cinders;
     expect(laid[coal]!.beats).toContainEqual(expect.objectContaining({ beat: "status", who: FIG.engine, delta: n }));
-    // The draw pile counts them from then on, though the rules lay them there as the next turn starts.
-    const draw = (cues: number): number => presentedHand({ obs: o, shown: o, view: laid.slice(0, cues).reduce((v, c) => (c.cue.t === "event" ? engine.fold(v, c.cue.event) : v), engine.present(s)) })!.draw!;
-    expect(draw(coal + 1) - draw(coal)).toBe(n);
+    // The pan counts them from then on, and the draw pile never does.
+    const view = (cues: number) => laid.slice(0, cues).reduce((v, c) => (c.cue.t === "event" ? engine.fold(v, c.cue.event) : v), engine.present(s));
+    const draw = (cues: number): number => presentedHand({ obs: o, shown: o, view: view(cues) })!.draw!;
+    expect([view(coal).pan, view(coal + 1).pan, draw(coal + 1) - draw(coal)]).toEqual([0, n, 0]);
     const act = laid.findIndex((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
     const pass = laid.findLastIndex((c, i) => i < act && c.cue.t === "block" && c.cue.block.block === "car");
     expect(pass).toBeLessThan(coal);
     expect(coal).toBeLessThan(act);
     expect(laid[coal + 1]!.at - laid[coal]!.at).toBeLessThanOrEqual(80);
+  });
+
+  /** The fight with so many Cinders in the pan, and what else is changed in it. */
+  const panned = (s: LtState, pan: number, change: (enc: Extract<GameState["screen"], { screen: "encounter" }>["enc"]) => void = () => undefined): LtState => {
+    const out = structuredClone(s);
+    if (out.inner.screen.screen !== "encounter") throw new Error("no fight");
+    (out.inner.screen.enc.mech![ASH] as unknown as AshState).pan = pan;
+    change(out.inner.screen.enc);
+    return out;
+  };
+
+  it("go back into the draw pile as the discard pile is shuffled, and no card flies from the deck for one", () => {
+    const s = panned(fightStart(game, EXAMPLE.fight), 3, ({ piles }) => {
+      piles.discard.push(...piles.window.splice(0), ...piles.unseen.splice(0));
+    });
+    const { state, laid } = stepLaid(s, "endTurn:");
+    const end = laid.reduce((v, c) => (c.cue.t === "event" ? engine.fold(v, c.cue.event) : v), engine.present(s));
+    expect([end.pan, engine.present(state).pan, engine.observe(state).fight!.ash!.pan]).toEqual([0, 0, 0]);
+    expect(beats(laid).filter(({ b }) => b.beat === "card" && b.from === ZONE.deck)).toEqual([]);
+  });
+
+  it("are thrown at a foe with the Slingshot on the train: a step with a name, which hits it and is taken back like a play", () => {
+    const own = fightStart(game, EXAMPLE.fight);
+    own.inner.run.deck[SHOVEL as CardUid] = { ...own.inner.run.deck[SHOVEL as CardUid]!, card: card("slingshot") };
+    const s = panned(steps(own, [layKey({ card: SHOVEL, flatcar: 1 }), "endTurn:"]).state, 2);
+    const foe = gangOf(s);
+    const key = `mech:${TRAIN}:cinder:${foe}`;
+    expect(engine.observe(s).legal.map((l) => l.key as string)).toContain(key);
+    expect(engine.name(engine.observe(s), key as ActionKey)).toMatch(/^Throw a Cinder from your ash pan at /);
+    const { state, laid } = stepLaid(s, key);
+    expect(first(laid, (b) => b.beat === "hit" && b.who === FIG.foe(foe)).b).toMatchObject({ blocked: false });
+    expect(engine.present(state).pan).toBe(1);
+    const r = engine.step(s, key as ActionKey);
+    expect(r.ok && engine.undoable!({ t: "inner", action: { t: "mech", id: TRAIN, payload: `cinder:${foe}` } } as never, r.log)).toBe(true);
   });
 });
 

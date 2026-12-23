@@ -75,7 +75,7 @@ export async function signsOf(state: GameState): Promise<Signs> {
     beside: (foe) => tags.filter((x) => attr(x, "data-status-of") === figure(foe)).map((tag) => ({ glyph: attr(tag, "data-status")!, n: Number(/\d+/.exec(attr(tag, "aria-label") ?? "")?.[0] ?? Number.NaN) })),
     left: (foe) => {
       const tag = tags.find((x) => attr(x, "data-after-of") === figure(foe));
-      return tag === undefined ? null : { n: Number(attr(tag, "data-after")), skull: / data-falls="|data-chip-glyph="falls"/.test(over(foe)) };
+      return tag === undefined ? null : { n: Number(attr(tag, "data-after")), skull: / data-falls="|data-chip-glyph="then-falls"/.test(over(foe)) };
     },
   };
 }

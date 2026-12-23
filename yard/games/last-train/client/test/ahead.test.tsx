@@ -22,7 +22,7 @@ import { foeDataOf } from "../../mechanics/train/data.ts";
 import { TRAIN_TUNING } from "../../mechanics/train/tuning.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
-import { ComesTable, SIGHT, comesPlace, countAfter, goneRoom, meantAt, shownAhead, sightOn, sightWay, workLine } from "../ahead.tsx";
+import { ComesTable, SIGHT, comesPlace, countAfter, meantAt, shownAhead, sightOn, sightWay, workLine } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
@@ -254,7 +254,7 @@ describe("the turn the page shows", () => {
     expect(chip.tip).toContain(`Carriage 1 takes ${TRAIN_TUNING.wreck} damage of it and isn't destroyed yet.`);
     // On the page the number stands on that carriage, once.
     const signs = page(storeOf(s)).flatMap((e) => (e.attrs["data-chip-n"] === String(TRAIN_TUNING.wreck) ? [e.attrs["data-chip-glyph"]] : []));
-    expect(signs).toEqual(["hit"]);
+    expect(signs).toEqual(["car-hit"]);
   });
 
   // Regression (played, 2026-12-22): "no. 3 6", carriage 3 taking 6 of a hit, read as 36.
@@ -293,7 +293,7 @@ describe("the turn the page shows", () => {
     expect(over).toEqual([]);
   });
 
-  it("stands what a foe means to do, four things of it, clear of every other plate, and a carriage's THIS TURN short of one", () => {
+  it("stands what a foe means to do, four things of it, clear of every other plate", () => {
     const four = [{ glyph: "hit", n: 11, times: 1 }, { glyph: "burn", n: 1, times: 1 }, { glyph: "daze", n: 1, times: 1 }, { glyph: "block", n: 8, times: 1 }] as unknown as Parameters<typeof meantAt>[1];
     for (const flatcars of [3, 5, 6]) {
       const l = trainLayout(box, { flatcars, cars: {}, foes: [{ uid: 1, kind: "tie_burner", place: { at: "ahead" } }, { uid: 2, kind: "coyote", place: { at: "aboard", flatcar: 2 } }] }, aspectOf);
@@ -302,10 +302,6 @@ describe("the turn the page shows", () => {
       const drawnAt = { x: at.x - 90, y: at.y - 28, w: 180, h: 28 };
       expect(plates.filter((p) => meets(drawnAt, p)), `${flatcars} carriages`).toEqual([]);
       expect(drawnAt.x >= 0 && drawnAt.x + drawnAt.w <= l.stage.w, `${flatcars} carriages`).toBe(true);
-      const { chip, drop } = l.cars[1]!;
-      const from = chip.x + 16;
-      expect(goneRoom(chip, drop.w, [{ x: from + 70, y: chip.y, w: 120, h: chip.h }])).toBe(66);
-      expect(goneRoom(chip, drop.w, [])).toBe(chip.w / 2 + drop.w / 2 - 16);
     }
   });
 
@@ -374,7 +370,7 @@ describe("the turn the page shows", () => {
     const then = client.engine.observe(press(s, "endTurn:")).inner.run.hp;
     expect(then).toBeGreaterThan(1);
     expect(plate.after).toEqual({ hp: then, mark: then === 25 ? "0, " : "0, 25, " });
-    expect(plate.tip).toContain(`This turn her health reaches 0, and Fourth Stomach makes it 25. After this turn: ${then}.`);
+    expect(plate.tip).toBe(`Health 1 of 80, and ${then} after this turn. On the way it reaches 0, and Fourth Stomach makes it 25.`);
   });
 
   it("says what the turn leaves with a card played from the moment it is played", () => {
@@ -403,6 +399,6 @@ describe("what one carriage does, in its tooltip", () => {
   const work = (when: "laid" | "pass", ...deals: number[]) => ({ card: 3, flatcar: 1, when, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block: 0, draws: 0, energy: 0 });
   // Regression (played, 2026-12-22): an alight carriage's two activations read "Next turn's pass: 3 … Next turn's pass: 4 …".
   it("says a pass it activates twice in once, both activations in it", () => {
-    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe(" As you end the turn: 2 to Heeler. Next turn's pass: 3 to Heeler, then 4 to Heeler.");
+    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe("\nAs you end the turn: 2 to Heeler. Next turn's pass: 3 to Heeler, then 4 to Heeler.");
   });
 });

@@ -14,6 +14,7 @@ import { game as pack } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { CINDER, FIGHT_KEYS, card, fight } from "../../content/keys.ts";
 import { relicOf } from "../../content/relics.ts";
+import { ashIn } from "../../mechanics/ash/pan.ts";
 import type { CardRow } from "../../mechanics/train/cards.ts";
 import { cardOf } from "../../mechanics/train/cards.ts";
 import { playAhead, turnAhead } from "../../mechanics/train/forecast.ts";
@@ -21,8 +22,8 @@ import { parsePayload } from "../../mechanics/train/payload.ts";
 import type { Said } from "../../mechanics/train/shape.ts";
 import { rulesProblem, sideProblem } from "../../mechanics/train/shape.ts";
 import { trainValue } from "../../mechanics/train/value.ts";
-import type { Act, ActKind, ByTier, Count, Hears, Rule, StandingName, Tally, Who, WhoName } from "../../mechanics/types.ts";
-import { HOLDS_ACTS, PAINTS, TRAIN, at } from "../../mechanics/types.ts";
+import type { Act, ActKind, AshState, ByTier, Count, Hears, Rule, StandingName, Tally, Who, WhoName } from "../../mechanics/types.ts";
+import { ASH, HOLDS_ACTS, PAINTS, TRAIN, at } from "../../mechanics/types.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
 import { done, encOf, flat, hold, holdFire, holdNow, keeps } from "./ahead.ts";
 
@@ -184,6 +185,8 @@ export type AnyTrain = {
   readonly cars: readonly AnyCar[];
   readonly boarder: number | null;
   readonly cinders: number;
+  /** The Cinders in the ash pan. */
+  readonly pan: number;
   readonly heat: number;
   readonly drag: number;
   readonly energy: number;
@@ -206,6 +209,7 @@ export function anyTrain(seed: number): AnyTrain {
     fittings: Array.from({ length: roll(3) }, () => anySide(roll, "bolted", 2) as readonly Rule[]),
     cars, boarder: cars.length > 0 && roll(5) === 0 ? one(roll, cars).flatcar : null,
     cinders: roll(3) === 0 ? some(roll, 3) : 0, heat: roll(3) === 0 ? 0 : roll(14), drag: roll(4) === 0 ? some(roll, 2) : 0, energy: 2 + roll(4), block: roll(3) === 0 ? roll(15) : 0,
+    pan: roll(2) === 0 ? some(roll, 6) : 0,
     moves: null,
   };
 }
@@ -241,6 +245,7 @@ function stand(game: Game, t: AnyTrain): GameState {
     if (c.cows > 0) train.cows[String(uid)] = c.cows;
   }
   for (let k = 0; k < t.cinders && piles.hand.length < 10; k++) piles.hand.push({ uid: createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state)), paired: false });
+  ashIn(es)!.pan = t.pan;
   train.heat = t.heat;
   train.drag = t.drag;
   es.enc.player.energy = t.energy;
@@ -292,7 +297,7 @@ function wrongWith(s: GameState): string | null {
   if ([...t.order].sort((a, b) => a - b).join() !== [...cars].sort((a, b) => a - b).join()) return "the order coupled is not the train's";
   for (const [what, of] of Object.entries({ alight: t.alight, cows: t.cows })) if (Object.entries(of).some(([uid, v]) => !cars.includes(Number(uid)) || !(v > 0))) return `${what} on no carriage`;
   if (Object.keys(t.boarders).some((f) => t.cars[f] === undefined)) return "a foe stands on an empty place";
-  for (const [what, v] of Object.entries({ heat: t.heat, drag: t.drag, cab: t.cab, block: enc.player.block, energy: enc.player.energy, money: s.run.gold, health: s.run.hp, flatcars: t.flatcars })) if (!Number.isInteger(v) || v < 0) return `${what} is ${v}`;
+  for (const [what, v] of Object.entries({ heat: t.heat, drag: t.drag, cab: t.cab, block: enc.player.block, energy: enc.player.energy, money: s.run.gold, health: s.run.hp, flatcars: t.flatcars, pan: (enc.mech![ASH] as unknown as AshState).pan })) if (!Number.isInteger(v) || v < 0) return `${what} is ${v}`;
   return null;
 }
 
@@ -324,7 +329,7 @@ function move(game: Game, s: GameState, key: string): { readonly s: GameState; r
     holdFire(game, "", said, s, d);
     return { s: d.state, sure };
   }
-  const said = l.action.t === "play" ? playAhead(game, s, key, "") : null;
+  const said = l.action.t === "play" || key.startsWith(`mech:${TRAIN}:cinder:`) ? playAhead(game, s, key, "") : null;
   const r = step(game, s, l.action);
   if (!r.ok) return null;
   told(r.events);
@@ -431,7 +436,7 @@ function* smaller(t: AnyTrain): Generator<AnyTrain> {
   const without = <T>(xs: readonly T[], i: number): readonly T[] => xs.filter((_, k) => k !== i);
   for (let i = 0; i < moves.length; i++) yield { ...t, moves: without(moves, i) };
   for (let i = 0; i < t.fittings.length; i++) yield { ...t, fittings: without(t.fittings, i) };
-  for (const f of ["cinders", "heat", "drag", "block"] as const) if (t[f] !== 0) yield { ...t, [f]: 0 };
+  for (const f of ["cinders", "pan", "heat", "drag", "block"] as const) if (t[f] !== 0) yield { ...t, [f]: 0 };
   if (t.boarder !== null) yield { ...t, boarder: null };
   const card = (i: number, c: Partial<AnyCard>): AnyTrain => ({ ...t, cards: t.cards.map((x, k) => (k === i ? { ...x, ...c } : x)) });
   for (const [i, c] of t.cards.entries())

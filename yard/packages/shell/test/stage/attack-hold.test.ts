@@ -72,6 +72,20 @@ describe("a picture of the blow as it lands (`bursts`)", () => {
     expect(to).toBeLessThanOrEqual(124);
     expect(far).toBeGreaterThan(10);
   });
+
+  it("bursts at the striker's own weapon's end where its star is painted there (`star`), and on the victim where not", () => {
+    for (const star of [true, false]) {
+      const m = mount([{ id: "e1", art: "duelist" }], { env: tableEnv(fixtureTable({ looks: { duelist: { hit: "flash", defeat: "ink", bursts: 120, ...(star ? { star } : {}) } } })) });
+      m.run(3000);
+      m.play(act("e1", "hero", { amount: 6 }));
+      let landed: { readonly by?: string; readonly painted?: true } | undefined;
+      while (m.replayer.busy()) {
+        m.run(8);
+        landed ??= (m.driver.director.fx.find((f) => f.kind === "impact") as typeof landed);
+      }
+      expect([landed?.by, landed?.painted]).toEqual(star ? ["e1", true] : [undefined, undefined]);
+    }
+  });
 });
 
 describe("an attack the game moves itself (`own`)", () => {

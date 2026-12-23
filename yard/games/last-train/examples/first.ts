@@ -95,17 +95,17 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
             ...acts("Shovel", 1, 0, [heat("Shovel", 1, 3)]),
             ...acts("Shovel", 1, 0, [heat("Shovel", 1, 3)], 1),
             ...acts("Butt", 2, 2),
+            "highball:2",
             // 18 Heat left.
             "boiler:3",
             "burnUp:0@0/Shovel",
             "burned:1/Ash",
             "held:1",
-            "highball:2",
             // The Drovers go for your middle carriage, and the Headbutt's is the only one now. The next turn's pass finds no carriage.
             "loose:0@1/Butt",
             "run:0",
           ),
-          { check: "events", id: "ash", are: ["burned:1/Ash", "thrown:1", "landed:1"] },
+          { check: "events", id: "ash", are: ["dropped:2", "burned:1/Ash"] },
           hpOf("Drovers", DROVERS - 2 - 2 - T.burnUp),
         ],
       },
@@ -212,11 +212,11 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
       end("{Mail}@1,{Blowdown}@2"),
       {
         expect: [
-          events(couples("Mail", 1), couples("Blowdown", 2), ...acts("Mail", 1), ...acts("Blowdown", 2), "throw:1", "later:1", "laterEnergy:1", ...acts("Mail", 1), ...acts("Blowdown", 2), "run:2"),
-          // The turn's five cards are the Cinder and Spare1 to Spare4; the one kept is Spare5, and the turn's own pass draws Spare6.
-          { check: "canPlay", card: "Spare5", is: true },
+          events(couples("Mail", 1), couples("Blowdown", 2), ...acts("Mail", 1), ...acts("Blowdown", 2), "later:1", "laterEnergy:1", ...acts("Mail", 1), ...acts("Blowdown", 2), "run:2"),
+          // The turn's five cards are Spare1 to Spare5; the one kept is Spare6, and the turn's own pass draws Spare7.
           { check: "canPlay", card: "Spare6", is: true },
-          { check: "pile", pile: "draw", is: ["Spare7", "Spare8", "Spare9"] },
+          { check: "canPlay", card: "Spare7", is: true },
+          { check: "pile", pile: "draw", is: ["Spare8", "Spare9"] },
           // The turn's 3 energy, the one kept, and the one its pass gives.
           { check: "energy", is: 5 },
         ],

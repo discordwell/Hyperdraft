@@ -34,18 +34,20 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * painted inside it, as the Company Town's have an ox each, has half as much again as its radius, which lays the glint that goes round
  * on its rim. `round`: its pictures in the game face right, where all others face left. `strikes`: it runs before the
  * train and strikes behind itself, so its blow's picture goes that way and not the way it runs. `burst`: its attack is painted as it lands, the burst
- * in it. `rope`: it throws the loop it swings over its head (ropes.ts). `foot`: the middle of its foot in that picture, a share of the picture's width, where the burst or the weapon comes
+ * in it. `star`: a star, at its far end, where the weapon lands or what it throws leaves it: the stage draws none of its own over it. `rope`: it throws the loop it swings over its head (ropes.ts). `foot`: the middle of its foot in that picture, a share of the picture's width, where the burst or the weapon comes
  * down to the ground and would be read as its foot: he stood up to 190 px further back in his blow than before and after it
  * (measured off the finals, by what both pictures have the same near the ground). `throws`: what a machine strikes with, which crosses to the train while it stays on its rail; a bolt where it does not
  * say. The other parts are art/take-in.ts's alone, which takes what is of one picture away with that picture.
  */
 export type Rig = "engine" | "town" | "model" | "horse";
-type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly rope?: boolean; readonly foot?: number; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
+type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly star?: boolean; readonly rope?: boolean; readonly foot?: number; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
 const foeOf = (art: string): Foe | undefined => (FOES as Readonly<Record<string, unknown>>)[art.replace(/^enemy\//, "")] as Foe | undefined;
 export const gaitOf = (art: string): Gait | null => foeOf(art)?.gait ?? null;
 export const throwsOf = (art: string): "hook" | Missile => foeOf(art)?.throws ?? "iron";
 /** Whether a foe's attack picture is of the blow as it lands, not of a blow held up. */
 export const isBurst = (art: string): boolean => foeOf(art)?.burst === true;
+/** Whether that picture has its star painted. */
+export const starred = (art: string): boolean => foeOf(art)?.star === true;
 /** Whether a foe strikes with the rope it swings. */
 export const ropes = (art: string): boolean => foeOf(art)?.rope === true;
 /** Where in the picture of its blow a foe's foot is, as a share of the picture's width, for one whose picture does not show it. */

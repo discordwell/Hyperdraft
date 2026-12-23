@@ -81,7 +81,7 @@ function playPlan(es: EncSim, plan: Plan, counter: SearchCounter): number {
  * target standing, and in a game whose modules list moves of their own, their word on it.
  */
 function holds(es: EncSim, play: Action): boolean {
-  if (listsMoves(es.game)) return canMake(es, play);
+  if (listsMoves(es.game) || play.t === "mech") return canMake(es, play);
   if (play.t !== "play") return true;
   return (es.enc.piles.hand.some((h) => h.uid === play.card) || favorOf(es, play.card) !== null) && (play.target === null || es.enc.enemies.some((e) => e.uid === play.target));
 }
