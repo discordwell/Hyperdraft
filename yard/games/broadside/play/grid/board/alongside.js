@@ -88,7 +88,7 @@ export function alongside({ ship, scene }, { him = null, hulks = [], foundry = f
     /** This one is taken, or hangs again. hides: her own hull has it then, as it stands on her in a fight. now: it is there at once. */
     takes(i, on, { to = row[i].to, hides = false, now = false } = {}) { const it = row[i]; it.on = on; if (on) { it.to = to; it.hides = hides } if (now || calm) it.q = on && it.has ? 1 : 0 },
     /** This one is seen, or lies deeper in and nobody knows of it; from there the claw fetches it. now: it hangs there at once. */
-    finds(i, on, now = false) { const it = row[i]; if (on && it.deep && !now) heard('beam', 1, FETCHES); it.deep = !on; if (!on || now || calm) it.out = on ? 1 : 0 },
+    finds(i, on, now = false) { const it = row[i]; if (on && it.deep && !now) heard('fetches', eye.at(it.at, HIGH, OUT)[0] / W * 2 - 1, FETCHES); it.deep = !on; if (!on || now || calm) it.out = on ? 1 : 0 },
     /** Pale on her: [{ id, bay }] of what would come there. */
     shows(list = []) { const key = JSON.stringify(list); if (key === shown) return; shown = key; ghost?.leave(); ghost = null; if (list.length) all.add(ghost = pale(list)) },
     /** The pointer is on this one, or on none. */

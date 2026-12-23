@@ -211,7 +211,7 @@ const atFire = (t) => t.over === 'fire' || t.focus === 'fire'
 /** Her guns that go off, each with its line to the one it hits, and turned toward it: while Fire is pointed at, and as long as it is ordered. How far each comes, and those that have nobody, only while one points. His the same way: he needs no order for it that one could see, so whoever of his will hit somebody looks there. */
 function rounds(t, now, turn) {
   const hers = now.me.fires ? volley(turn, 'me') : [], his = now.him ? volley(turn, 'him') : []
-  lines(t, hers, false, atFire(t)); lines(t, his, true, t.focus === 'him' || t.focus?.startsWith('him:')); t.scene.aims('me', aims(t, t.seen.me, hers)); if (now.him) t.scene.aims('him', aims(t, t.seen.him, his)); if (atFire(t)) stopped(t, now, turn)
+  lines(t, hers, false, atFire(t)); lines(t, his, true, t.focus === 'him' || t.focus?.startsWith('him:')); t.scene.aims('me', aims(t, t.seen.me, hers), t.seen.me.fires); if (now.him) t.scene.aims('him', aims(t, t.seen.him, his)); if (atFire(t)) stopped(t, now, turn)
 }
 /** This gun has nobody to fire at: the spaces it looks over, and the rubble that ends them. */
 function stopped(t, { me, rubble }, turn) {
