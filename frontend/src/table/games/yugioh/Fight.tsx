@@ -2,7 +2,7 @@
 import { useRef, type CSSProperties } from 'react';
 import { usePlay } from '../../kit';
 import { beside, flat } from './layout';
-import { reach, useBlock, useFight } from './Field';
+import { reach, useBack, useBlock, useFight } from './Field';
 import { Sign } from './signs';
 import { useCourt } from './Slab';
 import { clockOf } from './strike';
@@ -16,7 +16,7 @@ export function useClash(): Clash | null {
 }
 
 export function Fight() {
-  const court = useCourt(), { board, table, aimed } = usePlay<DuelBoard>(), fight = useFight(), clash = useClash(), blockOf = useBlock();
+  const court = useCourt(), { board, table, aimed } = usePlay<DuelBoard>(), fight = useFight(), clash = useClash(), blockOf = useBlock(), back = useBack();
   const from = fight && blockOf(fight.a), to = fight?.t ? blockOf(fight.t) : null;
   if (!fight || !clash || !from) return null;
   const side: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe';
@@ -33,7 +33,7 @@ export function Fight() {
     </span>
   );
   return (
-    <div className="yg-fight" key={`${fight.a}${fight.t}`} data-by={side} data-seen={aimed ? '' : undefined} style={{ left: x, top: y, '--meets': `${clockOf(table.beatMs, beat ?? {}).meets}ms` } as CSSProperties}>
+    <div className="yg-fight" key={`${fight.a}${fight.t}`} data-by={side} data-seen={aimed ? '' : undefined} style={{ left: x, top: y, '--meets': `${clockOf(table.beatMs, beat ?? {}).meets}ms`, '--back': `${side === 'you' ? back : -back}px` } as CSSProperties}>
       {side === 'you' ? <>{their}{own}</> : <>{own}{their}</>}
     </div>
   );

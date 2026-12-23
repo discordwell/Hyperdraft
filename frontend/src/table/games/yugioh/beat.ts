@@ -28,6 +28,8 @@ const STRIKES = 0.56, BREAKS = 0.6, OWN = 0.15, SHOWN = 1.9;
 const WORKS = 0.45;
 /** The blow that ends the match has longer for both. */
 const LAST = 1.65;
+/** While they make up their minds about your attack: long enough for the first of a turn to be waited for, whether they can answer or not (wait.ts). */
+const HANGS = 1.35, HANGS_AGAIN = 1;
 /** One that runs into a life itself is told until the two meet, and the life goes down there and then (`clockOf`). */
 const RAMS = 0.4, RAMS_LAST = 0.64, AFTER_LAST = 1.5;
 
@@ -124,14 +126,15 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       const c = b.what === 'clash' ? b : all.find((o) => o.what === 'clash' && o.card === id);
       const falls = (card: string | null | undefined) => !!card && all.slice(at).some((o) => o.what === 'destroy' && o.card === card);
       const by = b.what === 'attack' ? who : board.moment?.by ?? board.active, next = all[at + 1]?.what;
+      const asked = b.what === 'attack' && step.by === 'you' && !next && after.moment?.asked === 'foe' ? 'foe' : null;
       // You have aimed it yourself: it strikes at once. The one that falls does so as the blow meets it.
       const last = b.what === 'clash' && all.slice(at).some((o) => o.what === 'hurt' && board[o.who ?? 'you'].life <= o.n!);
       const rams = b.what === 'clash' && !b.target && next === 'hurt';
-      const lasts = rams ? (last ? RAMS_LAST : RAMS) : b.what === 'attack' ? (step.by === 'you' && (next === 'clash' || next === 'up') ? OWN : 1) : (next === 'destroy' ? STRIKES : 1) * (last ? LAST : 1);
+      const lasts = rams ? (last ? RAMS_LAST : RAMS) : b.what === 'attack' ? (step.by === 'you' && (next === 'clash' || next === 'up') ? OWN : asked && board.phase === 'main' ? HANGS : HANGS_AGAIN) : (next === 'destroy' ? STRIKES : 1) * (last ? LAST : 1);
       return show({
         chain: [],
         moment: {
-          asked: null, kind: 'attack', by, cards: [id], target: b.target ?? null,
+          asked, kind: 'attack', by, cards: [id], target: b.target ?? null,
           clash: c ? { attack: c.attack!, against: b.target && b.what === 'attack' && board.cards[b.target]?.hidden ? null : c.against!, attacker_falls: falls(id), target_falls: falls(b.target), to_attacker: c.to_attacker, to_target: c.to_target }
             : after.moment?.clash ?? board.clashes[id!]?.[b.target ?? 'face'],
         },
