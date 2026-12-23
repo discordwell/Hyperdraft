@@ -476,7 +476,8 @@ describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
       expect(faces.length, `${w}x${h}`).toBe(keys.length);
       for (const f of faces) expect({ w: Number(f[1]), h: Number(f[2]) }, `${w}x${h}`).toEqual(BERTH_FACE);
       // Regression (a player's look, 2026-12-23): the row named no Berth, nor said that it could wait.
-      expect(bare(html)).toMatch(/First-Class Berth: pick a card to ride in every fight.*You can do this later/);
+      expect(bare(html)).toMatch(/First-Class Berth: pick a card to ride in every fight/);
+      expect(html).toMatch(/data-tip="First-Class Berth"[^>]*data-tip-line="[^"]*You can do this later/);
       for (const k of keys) expect(html, k).toMatch(new RegExp(`data-tip="Pick ${nameIn(withBerth, k).replace(/[+]/g, "\\+")}"[^>]*data-tip-line="It starts every fight from now on coupled`));
     }
   });

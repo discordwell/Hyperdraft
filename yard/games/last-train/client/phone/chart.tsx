@@ -15,7 +15,7 @@ import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import type { BerthItem } from "../chart.tsx";
-import { BERTH_LATER, BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, CAB_WALL, OWES_SAID, Owes, berthFitting, berthTitle, mapOf, runParts, sheetOf } from "../chart.tsx";
+import { BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, CAB_WALL, OWES_SAID, Owes, berthTitle, mapOf, runParts, sheetOf } from "../chart.tsx";
 import { useOpens } from "../going.ts";
 import { BILL } from "../road.tsx";
 import type { Model } from "../shape.tsx";
@@ -92,15 +92,13 @@ const COLUMN_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", m
 
 /** The Berth's choice in the column: its heading, and each card it can take, whole, one under another; then the carriages the one picked may ride, over it. */
 function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly o: Observation }) {
-  const f = berthFitting(props.o);
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <BerthHead title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
+      <BerthHead berth={props.berth} o={props.o} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
         <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>
           <Words text={berthTitle(props.berth, props.o)} />
         </span>
       </BerthHead>
-      {!props.berth.some((b) => b.flatcar !== null) && <span style={{ fontSize: 12, lineHeight: 1.2 }}>{BERTH_LATER}</span>}
       <div data-zone="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP }}>
         <BerthTrain berth={props.berth} o={props.o} wrap />
         <BerthAnother berth={props.berth} style={COLUMN_BUTTON} />

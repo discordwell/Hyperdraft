@@ -308,7 +308,7 @@ export function lostLine(l: Lost, card: string, onHook = true): { readonly title
   // Regression (a player's run, 2026-12-23): Dead Man's Switch, played, destroyed her back carriage, and its mark said a hit got past her Block.
   const [did, where] = l.by === null && l.how === "loose" ? (["one of your own cards destroyed it", ""] as const) : LOST_SAYS[l.how];
   // Regression (a player's run on Hard, 2026-12-23): Salvage Hook had put Double-Header in the hand, and its carriage's mark sent her to the discard pile for it.
-  const then = l.back === true ? `${card} came back to your hand.` : l.how !== "hook" ? `${card} went to your discard pile.` : onHook ? `${card} rides with the hook until it falls.` : `The hook fell, and ${card} dropped into your discard pile.`;
+  const then = l.back === true ? `${card} came back to your hand.` : l.how !== "hook" ? `${card} went to your discard pile.` : onHook ? `${card} rides with that foe until it falls.` : `That foe fell, and ${card} dropped into your discard pile.`;
   return { title: `Carriage ${l.flatcar}: destroyed`, line: `${who === "" ? did.charAt(0).toUpperCase() + did.slice(1) : `${who} ${did} it`}${where}. ${then}` };
 }
 

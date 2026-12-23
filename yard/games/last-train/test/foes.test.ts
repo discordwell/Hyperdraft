@@ -335,7 +335,7 @@ describe("the foes' words on the train", () => {
     expect(enemyOpText("drag", 2)).toBe("adds 2 Drag to your train");
     expect(enemyOpText("board:rear", 0)).toBe("climbs aboard your back carriage, or the carriage nearest it");
     expect(enemyOpText("board:third", 0)).toBe("climbs aboard your third carriage, or the carriage nearest it");
-    expect(enemyOpText("hook", 0)).toBe(`takes your back carriage off the train and holds it until it falls, and the foe it works for gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage held`);
+    expect(enemyOpText("hook", 0)).toBe("takes your back carriage off the train and holds it until it falls");
     for (const ev of ["drag", "board:rear", "board:front", "board:third", "hook", "pull", "town", "light:front", "light:hardest"]) expect([ev, enemyOpText(ev, 2)]).toEqual([ev, expect.not.stringMatching(/^(lays|boards|hooks)\b|on the hook/)]);
   });
 });
@@ -686,6 +686,8 @@ describe("a foe whose hook keeps carriages for another (Her Hook)", () => {
 
   it("says so on its badge, by the other's name", () => {
     expect(foeTraitsSay({ at: "alongside", keeps: "widow" }, () => "the Widow")).toEqual([`It holds each carriage it takes until it falls, and the Widow has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.`]);
+    // Regression (the Vultures' own hook, 2026-12-23): "the foe it works for" was said of a bird that works for itself.
+    expect(foeTraitsSay({ at: "alongside", keeps: "vulture" }, () => "a Vulture")[0]).toContain("every Vulture has");
   });
 });
 

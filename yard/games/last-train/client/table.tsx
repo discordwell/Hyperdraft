@@ -318,6 +318,8 @@ export function holdsFor(kind: string): Holds | null {
   if (foeRole(kind) === "hook") return HANGMANS;
   const { keeps } = (foeTable[kind]?.mech?.[TRAIN] as FoeData | undefined) ?? {};
   const said = (k: string): string => (foeTable[k]?.name ?? k).replace(/^The /, "the ");
+  // Birds of one kind each hold for all of them.
+  if (keeps === kind) return { by: `this ${said(kind)}`, gains: `every ${said(kind)}`, kind };
   return keeps === undefined ? null : { by: said(kind), gains: said(keeps), kind: keeps };
 }
 export const hookLine = (h: Holds): string => `${HOOK_TAKES}. ${cap(h.gains)} hits ${HOOK_STEP} harder for it, until ${h.by} falls`;
@@ -332,7 +334,7 @@ export function hookedBy(train: { readonly hook: readonly string[]; readonly hol
 
 /** What the cards on the hook do, said where the hook car shows them (fight.tsx `HookLoad`). */
 export function hookedLine(names: readonly string[], h: Holds = HANGMANS): { readonly title: string; readonly line: string } {
-  return { title: `Taken by the hook: ${names.join(", ")}`, line: `${cap(h.gains)} hits ${HOOK_STEP} harder for each. Beat ${h.by}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
+  return { title: `Hooked: ${names.join(", ")}`, line: `${cap(h.gains)} hits ${HOOK_STEP} harder for each. Beat ${h.by}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
 }
 
 /**
@@ -528,7 +530,7 @@ const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.
 export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null, holds: Holds | null = HANGMANS): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
-  const hooked = String(e.enemy) === holds?.kind && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} its hook took.` : "";
+  const hooked = String(e.enemy) === holds?.kind && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} hooked off your train.` : "";
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
   const after = foeAfter(turn, uid, e.hp);

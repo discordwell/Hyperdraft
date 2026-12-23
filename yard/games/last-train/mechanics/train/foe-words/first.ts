@@ -128,9 +128,9 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
   },
   hook: {
     does: hook,
-    // T5 r1 finding 7: three seats learned the hook's price from "Strength +4" after it was paid.
-    // It names neither foe: the Hangman Express has a Hook Car, and his widow two hooks of her own (`keeps`).
-    says: () => `takes your back carriage off the train and holds it until it falls, and the foe it works for gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage held`,
+    // Who has Strength for it, the foe's own page and the fight say by name: the Hangman Express for his Hook Car, his widow
+    // for her two hooks, and every Vulture for each of them (`keeps`).
+    says: () => "takes your back carriage off the train and holds it until it falls",
     names: (ctx) => foesCar(ctx, "rear", null),
   },
   pull: {
