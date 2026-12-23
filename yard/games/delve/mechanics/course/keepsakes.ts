@@ -688,7 +688,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   // 2026-12-22 (the cards round): it had Set the Foot count as two Cairns.
   dovetail: `Your walls have ${halves(KEEP.dovetail.healthHalves)} the health. Each is also a Cairn.`,
   box: `Every card gains ${levels(KEEP.box.tiers)} for each different status on the front foe.`,
-  masongloves: `Your hits do ${KEEP.masongloves.hits} more, and ${KEEP.masongloves.rise} more again per Cairn.`,
+  masongloves: `Your hits do ${KEEP.masongloves.hits} more. Each Cairn standing adds ${KEEP.masongloves.rise} more.`,
   oldapron: `The forge can raise a card past the metal of the ore you pay, at ${halves(2 * KEEP.oldapron.times)} the price.`,
   heavypack: `Draw ${said(KEEP.heavypack.cards)} cards more each turn. After each fight you win, ${KEEP.heavypack.rubble === 1 ? "a Rubble joins" : `${said(KEEP.heavypack.rubble)} Rubbles join`} your deck.`,
   masonplumb: `Cards beside a wall gain ${levels(KEEP.masonplumb.tiers)}. Raise the Fold grows one wall sooner and makes ${KEEP.masonplumb.rings} noise more.`,
