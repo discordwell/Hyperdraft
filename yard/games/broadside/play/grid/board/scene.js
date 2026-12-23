@@ -373,6 +373,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     lift, cast: ship.cast, opens: (cells, under = []) => { const l = cells.map(flat); ship.opens(l, S, under.map(flat)) }, jolt, falls, heaps, mass, sound: (name, later) => sound(name, on.get('me'), later), field, open, hold, lean, dies, get aside() { return aside }, deck, resize, settle, arm, parts, seat: ship.seat, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     mood: (id, o) => { const p = on.get(id); if (p?.boat) boats.mood(p, o) }, // what of it changes besides its place: ../pieces/models.js, NAMES
+    great: (id) => ship.has(on.get(id)?.kind), // is it drawn as a great ship? For shadow/open.check.mjs
     arrived, cellUnder, cellOf: (id) => { const p = on.get(id); return p ? cellAt([p.at0.x, p.at0.z]) : null }, where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },
     info: () => R.info.render, TAU, get still() { return guest ? !!guest.still : !goes && eye.k === 1 && !waits.size && !blows.busy() && !ridges.busy() }, // the picture has come to where it is going, and nobody waits for the clock
