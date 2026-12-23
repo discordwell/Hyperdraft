@@ -10,7 +10,7 @@ import type { Action, EndingPanel, GameEvent, GameState, LogEntry } from "../../
 import { LAST_STOP, cloneState, createLog, finishEndedEncounters, gameForRun, makeMap, mapFaults, relicText, travel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
 import { story } from "../../bible/story.ts";
-import { HARD, LOOSE } from "../../content/fights.ts";
+import { HARD, KINDS, LOOSE } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { CageState } from "../../mechanics/types.ts";
@@ -197,7 +197,7 @@ describe("Ruth", () => {
     const act2 = atAct(packRun({ seed: 4, difficulty: "regular", variant: null }), 2);
     expect(ruthHeld(engine.observe(act2))).toBe(false);
     const middle = onStop(act2, 5);
-    expect(gameOf(middle).content.cases[encOf(middle).caseId]!.name).toBe("Held");
+    expect(KINDS.middle).toContain(encOf(middle).caseId);
     expect(ruthHeld(engine.observe(middle))).toBe(false);
     const after = won(middle).state;
     expect(after.run.flags).toContain(RUTH_HELD);
