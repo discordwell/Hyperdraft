@@ -216,8 +216,8 @@ describe("the fight's layout on a phone", () => {
 
   it("gives the line its row of counts whole inside the narrowest phone box", () => {
     const l = phoneLayoutOf(phoneBox(FORMS.phone.narrow.w, FORMS.phone.narrow.h), fights[0]!.foes, "holy-ground");
-    // The spot, the four kinds, Grip and the closing-in hit, and the points.
-    expect(l.line.w).toBeGreaterThanOrEqual(LINE_CELL.spot + 6 * LINE_CELL.count + LINE_CELL.points);
+    // The four kinds, Grip and the closing-in hit, and the points.
+    expect(l.line.w).toBeGreaterThanOrEqual(6 * LINE_CELL.count + LINE_CELL.points);
     expect(l.line.x + l.line.w).toBeLessThanOrEqual(FORMS.phone.narrow.w);
   });
 
@@ -447,7 +447,8 @@ describe("the stage on a phone", () => {
         const box = phoneBox(w, h);
         const scene = client.views.stage(m, box)!;
         const l: FightLayout = phoneLayoutFor(m, box)!;
-        expect(l, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc!)));
+        // What a debt asks stands over the intent of the man who holds it; it moves nobody.
+        expect({ ...l, foes: l.foes.map(({ asks: _, ...f }) => f) }, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc!)));
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
         for (const fig of scene.figures) {
           const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;

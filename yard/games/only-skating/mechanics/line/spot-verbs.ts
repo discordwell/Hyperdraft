@@ -7,7 +7,7 @@ import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsStanding, debtsOwed } from "../state.ts";
-import type { ActMark, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import type { ActMark, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { numberWord } from "./say.ts";
@@ -48,11 +48,28 @@ export type Rises = { readonly yet: readonly number[]; readonly whole: number; r
 export type BadNews = { readonly bad: string };
 export const bad = (says: string): BadNews => ({ bad: says });
 
+/** Two marks many rows have: he does not hit her, and the fight is over. */
+export const SPARES: SpotMark = { does: "spares" };
+export const OVER: SpotMark = { does: "over" };
+/** What it costs her, always with its minus; and what it hits them for. */
+export const costs = (n: number): SpotMark => ({ does: "costs", n: `\u2212${n}` });
+export const strikes = (n: number): SpotMark => ({ does: "strikes", n: `${n}` });
+/** Nobody else comes in. */
+export const NOBODY: SpotMark = { does: "nobody" };
+/** A place's sign: the number that counts, or null where its thing says it alone, and what it does. */
+export const figure = (n: string | number | null, marks: readonly SpotMark[] = [], more: Omit<SpotFigure, "n" | "marks"> = {}): SpotFigure => ({ ...(n === null ? {} : { n: `${n}` }), marks, ...more });
+
 export type SpotRow = {
   readonly says: Says;
   readonly rule: Says;
   readonly name: string;
   readonly thing: string;
+  /**
+   * What the place's small sign shows beside its thing: the number that counts and what the rule does, each number as it is
+   * now, from the same state as the rule. `at` is null on the map and in the wiki, where nobody is in the fight yet: what it
+   * opens with.
+   */
+  readonly sign: (hard: boolean, at: SpotAt | null) => SpotFigure;
   readonly pays: readonly SpotPay[];
   /** What it would pay her as the fight stands, where that hangs on what she owes: the board's; `pays` is the map's, where nobody knows yet. */
   readonly paysNow?: (at: SpotAt) => readonly SpotPay[];

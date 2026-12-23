@@ -18,7 +18,7 @@ import { KIND_WORD, numberWord } from "./say.ts";
 import { timesOf } from "./bar.ts";
 import { timesNow } from "./landing.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { PLACE, bad, isHard, kindOf, moved, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs } from "./spot-verbs.ts";
+import { PLACE, bad, costs, figure, isHard, kindOf, moved, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs } from "./spot-verbs.ts";
 
 /** The stone hand has five fingers. */
 const FINGERS = 5;
@@ -87,6 +87,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     rule: "He opens with a sign against the kind of trick your deck has most of. As each of your turns starts he puts up one more, against the kind you did most in your last that has none yet: four at the most. A trick with a sign against it hits you. While one of them stands he gets back up with half his health, every time he falls. A landing on a sign goes on through it, so one that takes the last of them down and then him keeps him down.",
     name: "One more sign",
     thing: "signs",
+    sign: (_, at) => figure(at === null ? 1 : banned(at).length, [{ does: "up" }]),
     pays: [],
     place: true,
     allFight: true,
@@ -122,6 +123,11 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `The place does this by itself, all fight. The pit hears every trick, and each sixth one in a turn wakes a Crawler down there. As your turn ends each of those bites you for ${noise(h)} and climbs up, as long as there are fewer than ${numberWord(ON_THE_BEAM)} on the beam. Block stops the bites. A landing that wins the fight comes before them.`,
     name: "The pit",
     thing: "eyes",
+    sign: (h, at) => {
+      const n = at?.now.n ?? 0;
+      const left = LOUD - (n % LOUD);
+      return figure(left, [{ does: "comes" }, costs(Math.max(1, woken(n)) * noise(h))], { bad: left === 1 });
+    },
     pays: [],
     place: true,
     hard: true,
@@ -148,6 +154,11 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `The place does this by itself, all fight. The stone hand shuts a finger for each trick on your bar, and every five make a fist. As your turn ends, landed or ridden, the fists come down on you, and each hits you for ${fist(h)}. Block stops all of them but the second, which goes through it. A landing that wins the fight comes before them. Four knights come, one after another. The second hits you as he steps in. The third steps in behind his sword, and no landing reaches him until he has struck. The last takes the Block you have left, and wears it.`,
     name: "The fists",
     thing: "hand",
+    sign: (h, at) => {
+      const n = at?.now.n ?? 0;
+      const left = FINGERS - (n % FINGERS);
+      return figure(left, [costs(Math.max(1, fists(n)) * fist(h))], { bad: left === 1 });
+    },
     pays: [],
     place: true,
     hard: true,
@@ -190,6 +201,11 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `The place does this by itself, all fight. When you land, you lose ${stares(h)} health for each whole ×${EACH} your line is multiplied by, and Block doesn't stop it. Under ×${EACH} the cloth stays on the mirror and a landing costs nothing. Nor does the one that wins the fight.`,
     name: "The mirror",
     thing: "cloth",
+    sign: (h, at) => {
+      const times = at === null ? 1 : timesOn(at);
+      const n = over(times);
+      return figure(`\u00d7${Math.floor(times * 10) / 10}/${(n + 1) * EACH}`, [costs(Math.max(1, n) * stares(h))], { bad: n > 0 });
+    },
     pays: [],
     place: true,
     hard: true,
