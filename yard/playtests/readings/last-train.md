@@ -1,11 +1,10 @@
-# Last Train: the build of 22 December 2026, 13:02 (79cd9ddc2), read by 13:46
+# Last Train: the grown game that is live since 01:06 on 23 December 2026 (15a980d6e), read by 01:50
 
-- The build 22f16ea82, hosted after this one, is not read: there was time for 43 runs only, too few to say anything of it. So this page stays.
-- **On Hard the strongest test player won 1 of 12 runs, so 1 to 35 in 100.** Three long runs were not finished, and long ones are won more often. The lost ones ended in Act 1 (6) and Act 3 (5).
-- The player with a person's habits won none of 13, so 0 to 23 in 100. The lost ones ended in Act 1 (6), Act 2 (3) and Act 3 (4).
-- **The Hangman Express, Act 1's boss, is still the wall:** it ended 8 of the 21 runs that met it, and took 38 of 80 health. Those that won it came with about 67 health, those it ended with about 46.
-- **A deck held to Ash won 7 of 15,** so 25 to 70 in 100, on seeds of its own; five long runs of it are still being played. With a free choice the player finds no such deck, so what it takes by itself is worse than one kind held to.
-- **The Company Town, Act 2's boss, is mended:** it ended 2 of 12, for 27 health.
-- In Act 3 the Drovers are the hardest thing: they ended 4 of the 6 runs that met them, which came with 42 of 80 health.
-- How: 40 runs on Hard by test players that see only what a player sees. Few, because one takes about ten minutes; the other kinds of deck were not forced on this build.
-- The build 07235b78b, hosted at 14:05, has the same rules, so this page stands for it: only what is seen or heard changed.
+- **A strong human should win about two runs in three on Hard.** Our strongest test player, which chooses its cards by trial fights, won 19 of 29 runs, so 47 to 80 in 100. The player with a person's habits won 9 of 30, so 17 to 48 in 100.
+- **Act 1 is where a run is lost.** With habits 15 of the 21 lost runs end there; of the 15 that got out of it 9 won.
+- **It is Act 1's hard fights that cost, because they are long.** With habits a hard fight costs 29 of 80 health in Act 1, 18 in Act 2 and 17 in Act 3, and takes seven turns where the later ones take under five. Right of Whey takes 36, The Ramrod 29 in eight turns, The Brand Inspector 22.
+- **The Hangman Express, Act 1's boss, costs 25** and ended 4 of the 19 runs with habits that met it, which came with 44 health on average. The strongest player comes with 65 and always won.
+- **The later bosses are soft:** The Company Town takes 9 health of the player with habits, The Devil Himself 16.
+- **One fault: at Act 3's last auction both players may sell the whole deck,** because the game's own prices tell them that money is worth more than cards there. Three of the strongest player's ten lost runs ended so, with 2 to 4 cards left, and two of the other's. A person would not do it, so the game is a little softer than these numbers.
+- **What to change first:** a third off what Act 1's hard fights and The Hangman Express take, from their health; then Acts 2 and 3 can bite more.
+- How: 59 runs on Hard, the same starts for two test players that see only what a player sees. The nine kinds of deck were not played on this build. The next build is being tuned.
