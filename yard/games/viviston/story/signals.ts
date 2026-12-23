@@ -46,7 +46,7 @@ export const SIGNALS = {
     choices: [
       { id: "own", label: "Pay Maud what the arm costs", price: [{ v: "pay", n: 2 }], gain: [{ v: "promise", id: "maudBack" }] },
       { id: "look", label: "Let her search us and treat our wounds", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 16 }] },
-      { id: "wilf", label: "Sell her an arm; Wilf goes home too", without: "Sell her one of our arms", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }, { v: "promise", id: "wilfWrites" }] },
+      { id: "wilf", label: "Sell her one of our arms", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }, { v: "promise", id: "wilfWrites" }] },
     ],
   },
   usher: {
