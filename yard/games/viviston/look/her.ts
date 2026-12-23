@@ -23,6 +23,8 @@ import { type Cargo, cargoOn } from './cargo.ts';
 
 /** At the foot of a rib a blow ends so far over her strip, and the number of its wound stands so far below the middle of that: one under the other, clear of the pieces to both sides (asked for so, 2026-12-23). */
 const ENDS = 22, BLEEDS = 10;
+/** So far apart, in dots of her picture, two arms stand on one post. */
+const SHARE = 34;
 /** Beside a wall stand the posts of the cubicles: on so much of them a number may stand too. */
 const RIM = 6;
 /** Seconds until the picture of a part that joins her is where it stands. */
@@ -289,7 +291,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** `arm:2/5`: where the third of five arms leaves her over her back, and `under:2/5` where it does so under her. */
   /** Where she is open her arms stand on the posts between her bays, as cranes do; else they are spread evenly (asked for so, 2026-12-23). */
   const posts = F.bays?.roots.above ?? [];
-  const footOf = (i: number, many: number, low_ = false): Place => { if (!low_ && open && !early && many <= posts.length) return { ...posts[Math.floor(((i + 0.5) * posts.length) / many)]!, r: 26 }; const x = footAt(i, many, low_ ? 'under' : 'back') * F.w; return { x, y: low_ ? (low[Math.round(x)] ?? F.h) : line(Math.round(x)) ?? back(x / F.w)[1], r: 26 }; };
+  const footOf = (i: number, many: number, low_ = false): Place => { if (!low_ && open && !early && posts.length > 0) { const on = (n: number): number => Math.min(posts.length - 1, Math.floor(((n + 0.5) * posts.length) / many)), with_ = Array.from({ length: many }, (_, n) => n).filter((n) => on(n) === on(i)), { x, y } = posts[on(i)]!; /* more of them than posts: two stand on one, side by side */ return { x: x + (Math.max(0, with_.indexOf(Math.floor(i))) - (with_.length - 1) / 2) * SHARE, y, r: 26 }; } const x = footAt(i, many, low_ ? 'under' : 'back') * F.w; return { x, y: low_ ? (low[Math.round(x)] ?? F.h) : line(Math.round(x)) ?? back(x / F.w)[1], r: 26 }; };
   const stem = (id: string): Place => { const [what, at] = id.split(':') as [string, string], [i, many] = at.split('/').map(Number) as [number, number]; return footOf(i, many, what === 'under'); };
   /** Her great eye, where she has panes. */
   const pane = (): Place | undefined => { const all = F.eyes?.side[0]; if (all === undefined) return undefined; const xs = all.map(([x]) => x), ys = all.map(([, y]) => y), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; return { x: (l + r) / 2, y: (t + b) / 2, r: Math.max(r - l, b - t) / 2 }; };

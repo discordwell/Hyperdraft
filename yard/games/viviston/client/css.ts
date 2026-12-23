@@ -119,8 +119,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-dims { display: grid; line-height: 1.12; } .hf-dims small { font-family: var(--font-body); font-weight: 400; font-size: .68em; }
 .hf .hf-undo { position: absolute; z-index: 6; left: 38px; bottom: 20px; display: grid; grid-template-columns: 18px 1fr; justify-content: start; justify-items: start; gap: 4px 9px; background: none; box-shadow: none; color: var(--on); padding: 4px 14px 6px; }
 .hf .hf-undo:hover:not(:disabled) { background: ${T("chalk", 16)}; }
-.hf .hf-undo:disabled { opacity: 1; } .hf-undo:disabled > :is(svg, b) { opacity: .72; }
-.hf-undo small { grid-column: 1 / 3; font-family: var(--font-body); font-weight: 400; font-size: max(var(--least), 13.5px); line-height: 1.2; max-width: 7.4em; text-align: left; }
+.hf .hf-undo:disabled { opacity: 1; } .hf-undo:disabled > :is(svg, b) { opacity: .42; }
 .hf button:disabled.hf-go, .hf button:disabled.hf-plain { opacity: .5; box-shadow: none; }
 /* What cannot be pressed is of duller paper, and its words are still read, for they say why (asked for so by the lead, 2026-12-23). */
 .hf button:disabled.hf-plain { opacity: 1; color: #40303a; background: #a59f94; } .hf button:disabled.hf-plain :is(.hf-good, small) { color: #40303a; }
@@ -268,7 +267,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf[data-form="phone"] { font-size: 12px; }
 /* A finger has 44 px to press, however small the picture is (asked for so, 2026-12-23). */
 :where(.hf[data-form="phone"] :is(.hf-go, .hf-plain)) { position: relative; } .hf[data-form="phone"] :is(.hf-go, .hf-plain)::after { content: ""; position: absolute; inset: calc(50% - 22px) 0; }
-.hf[data-form="phone"] .hf-bar { gap: 9px; padding: 0 8px; } .hf[data-form="phone"] .hf-bar b { font-size: 15px; } .hf[data-form="phone"] .hf-blood { width: auto; } .hf[data-form="phone"] .hf-blood .hf-vessel { flex: none; width: 44px; } .hf[data-form="phone"] .hf-blood small { display: none; }
+.hf[data-form="phone"] .hf-bar { gap: 9px; padding: 0 8px; } .hf[data-form="phone"] .hf-bar b { font-size: 15px; } .hf[data-form="phone"] .hf-blood { width: auto; } .hf[data-form="phone"] .hf-blood .hf-vessel { flex: none; width: 44px; } .hf[data-form="phone"] .hf-blood small { display: none; } /* with both of them about to change the faces came over the words beside them (asked for so, 2026-12-23) */ .hf[data-form="phone"] .hf-bar:has(.hf-racks [data-turns]):has(.hf-blood [data-turns]) .hf-vessel { width: 20px; }
 .hf[data-form="phone"] .hf-rack { width: 15.5px; height: 14px; } .hf[data-form="phone"] .hf-racks { gap: 1px !important; } .hf[data-form="phone"] .hf-bud { width: 10px; height: 9px; } .hf[data-form="phone"] .hf-windows { grid-template-columns: repeat(10, 4px) 5px; gap: 1.5px 2px; } .hf[data-form="phone"] .hf-windows i { height: 4px; }
 .hf[data-form="phone"] .hf-more { font-size: 12px; } .hf[data-form="phone"] .hf-day { font-size: 12px; } .hf[data-form="phone"] .hf-open { width: 44px; min-width: 44px !important; height: 44px; padding: 0 0 4px; align-self: flex-start; } .hf[data-form="phone"] .hf-bar .hf-open + .hf-open { margin-left: -9px; } .hf[data-form="phone"] .hf-bar > .hf-open:last-child { margin-right: -6px; }
 .hf[data-form="phone"] .hf-head { top: 0; height: 24px; flex-direction: row; justify-content: center; align-items: baseline; gap: 12px; } .hf[data-form="phone"] .hf-head h1 { font-size: 18px; } .hf[data-form="phone"] .hf-head p { font-size: 12px; }

@@ -2,7 +2,7 @@
 import re, sys
 import numpy as np
 from PIL import Image
-L = sys.argv[1]; STEP, MANY = 40, 11; out = []
+L = sys.argv[1]; STEP, MANY = 40, 22; out = []
 for n, x, y in re.findall(r"^  '([a-z-]+)': \{ w: \d+, h: \d+, .*?wrist: \{ x: (\d+), y: (\d+) \}", open(f'{L}/parts.ts').read(), re.M):
     al = np.asarray(Image.open(f"{L}/art/{n if n.startswith('arm-') else 'part-' + n}.webp").convert('RGBA'))[..., 3] > 60; x, y = int(x), int(y); sides = ([], [])
     for i in range(MANY):
