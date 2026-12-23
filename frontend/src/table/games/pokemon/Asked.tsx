@@ -1,5 +1,5 @@
 /** The question before you: its words over the hand, its answers where they lie. Cards out of a deck or a discard pile are spread out to be read. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MoveButton, Thing, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Tray } from './lay';
@@ -13,8 +13,12 @@ const GROUPS: [string, (c: Card) => boolean][] = [
   ['Energy', (c) => c.kind === 'Energy'],
 ];
 
-function Spread({ ask, stop }: { ask: Question; stop?: Move }) {
-  const { card, marked, sent, make } = usePlay<PokemonBoard>();
+function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
+  const { card, marked: now, sent, make } = usePlay<PokemonBoard>();
+  const kept = useRef({ marked: now, stop: may });
+  if (!sent) kept.current = { marked: now, stop: may };
+  const { marked, stop } = kept.current; // your choice stands until it is answered
+  const chosen = (id: string) => sent && !!marked && (marked.source === id || marked.targets.includes(id));
   const [aside, setAside] = useState(false);
   const ids = useMemo(() => [...new Set([...ask.picked, ...ask.options, ...ask.looked_at])], [ask]);
   useEffect(() => setAside(false), [ask.source, ask.where]);
@@ -25,7 +29,7 @@ function Spread({ ask, stop }: { ask: Question; stop?: Move }) {
       <div className="pk-spread-head">
         <span><small>{from}</small><strong>{ask.words}</strong></span>
         <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
-        {stop && <MoveButton move={stop}>{ask.may_stop}</MoveButton>}
+        {stop && (sent ? <button type="button" className="t-button" disabled>{ask.may_stop}</button> : <MoveButton move={stop}>{ask.may_stop}</MoveButton>)}
         {marked && marked !== stop && <button type="button" className="t-button t-main" disabled={sent} onClick={() => make(marked)}>{pickWord(marked)}</button>}
       </div>
       {!aside && (
@@ -33,7 +37,7 @@ function Spread({ ask, stop }: { ask: Question; stop?: Move }) {
           {groups.map(([name, g]) => (
             <div key={name} className="pk-spread-group">
               {g.map((id) => (
-                <Thing key={id} id={id} className="pk-spread-card" data-picked={ask.picked.includes(id) ? '' : undefined} data-no={ask.options.includes(id) || ask.picked.includes(id) ? undefined : ''}>
+                <Thing key={id} id={id} className="pk-spread-card" data-chosen={chosen(id) ? '' : undefined} data-picked={ask.picked.includes(id) ? '' : undefined} data-no={ask.options.includes(id) || ask.picked.includes(id) ? undefined : ''}>
                   <Scan card={card(id)!} width={200} />
                   {(card(id)!.copies_here ?? 1) > 1 && <b className="pk-heap">×{card(id)!.copies_here}</b>}
                 </Thing>
