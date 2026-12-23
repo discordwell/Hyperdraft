@@ -587,6 +587,8 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     const { s, uids } = opening("three", [["slam", 0], ["put_up_bars", 0]], (es, c) => {
       inCage([0, 0], [1, 0])(es, c);
       c.bars = 20;
+      // Nerve enough to be loose still when the card after the door is played.
+      Object.assign(es.enc.enemies[2]!, { hp: 60, maxHp: 60 });
     }, { trophies: ["ring_light", "chalk"] });
     const left = thingAt(s, 2);
     const after = play(s, uids[0]!).state;
