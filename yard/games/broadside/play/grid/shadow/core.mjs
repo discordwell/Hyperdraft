@@ -199,7 +199,7 @@ export function hitHer(s, x, y, way, n, by, through = false) {
   e.dmg = loses(s, !c || has(s, 'bunkers') ? n : through ? Math.max(0, n - c.hull) : 0) // through: what is left of it goes on into her
   if (c) {
     e.card = c.card; e.stopped = n
-    c.hull -= n; e.lost = c.hull <= 0; say(e); if (e.lost) { s.bays[b] = null; if (c.what === 'out') { s.gone.push(c.card); if (CARDS[c.card].great) s.dead.push(c.card) } else if (!c.part) s.pile.push(c.card) }
+    if (!has(s, 'crew')) c.hull -= n; e.lost = c.hull <= 0; say(e); if (e.lost) { s.bays[b] = null; if (c.what === 'out') { s.gone.push(c.card); if (CARDS[c.card].great) s.dead.push(c.card) } else if (!c.part) s.pile.push(c.card) }
   } else say(e)
   if (across && !has(s, 'crew') && s.shuts[b] !== 'taken') { s.shuts[b] = 'hit'; say({ t: 'shut', bay: b, why: 'hit' }) }
   if (s.lights <= 0 && !s.him) s.over = 'lost'

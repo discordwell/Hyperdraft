@@ -581,6 +581,15 @@ test('Bulkheads: no turn takes more than so much hull, by whatever comes in it, 
   const hers = end(['bulkheads'], [], true), bare = end([], [], true), had = hers.v.me.hull; assert.equal(had - hers.t.lights, most); assert.ok(had - bare.t.lights > most); assert.equal(hers.v.me.most, most)
 })
 
+test('with a Repair Crew a hit shuts no bay and breaks nothing that lies in it, his as hers', () => { // letter 42 of the lead, 2026-12-23
+  for (const his of [false, true]) for (const parts of [[], ['crew']]) {
+    const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'], parts: [] })), hit = his ? s.him : s; Object.assign(s, { rubble: [], waits: 0, torps: [], ships: [] }); s.him.ships = []; for (const q of [s, s.him]) Object.assign(q, { hand: [], parts: [], bays: Array(6).fill(null) })
+    hit.parts = parts; hit.bays = Array(6).fill(null).map(() => ({ card: 'gun', what: 'gun', hull: 1 }))
+    const strike = () => { const [x, y] = cell(s, 0, 2); s.torps.push({ id: s.next++, kind: 'torpedo', x, y, face: (s.face + 3) % 4, mine: 0, card: 'torpedo', n: 9, run: 3, turns: 0, hull: 1 }) }; if (his) them(s, strike); else strike()
+    const t = press(s, 'end'), q = his ? t.him : t, there = q.bays.slice(3).filter(Boolean).length, shut = q.shut.slice(3).filter(Boolean).length; assert.deepEqual([there, shut], parts.length ? [3, 0] : [2, 1], `${his ? 'his' : 'hers'} ${parts}`); assert.equal(q.lights, hit.lights)
+  }
+})
+
 test('with a Repair Crew a ship sent home goes out again the same turn for no order, whole and loaded, his as hers', () => { // the lead, 2026-12-23: that gives going home its reason
   const spent = (parts, his) => {
     const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'], parts })), own = his ? s.him : s; Object.assign(s, { rubble: [], waits: his ? 1 : 0 }); s.him.parts = parts
