@@ -1,5 +1,5 @@
-// The Doorman's look into the bag on the pages (bag.tsx, 2026-12-22): he says it himself on the run's first card and first
-// map, and after them the deck's count and every place a card is taken or lost say it in figures, on the desk and a phone.
+// The Doorman's look into the bag on the pages (bag.tsx, 2026-12-22): the deck's count and every place a card is taken or
+// lost say it in figures, on the desk and a phone, and his rule is under the pointer on them alone.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -88,12 +88,15 @@ describe("the bag's figures", () => {
 });
 
 describe.each(["desk", "phone"] as const)("the bag on a %s", (size) => {
-  it("is said in a sentence on the run's first card, before any is taken, and on its first map, and not after", () => {
-    expect(pageOf(at.first!, size).text).toContain(`${SAID} 10 → 11 of 25 free`);
-    // The desk's plan drops its key and its note while a scene plays over it, so the scene is gone through first.
+  // Regression (2026-12-23): it stood written out on the run's first card and its first map, beside the deck's own count
+  // (the owner: "an icon with numbers is all you need", with its words under the pointer).
+  it("is in no sentence on the run's first card, its first map or later, and under the pointer on the deck's count on each", () => {
+    // The desk's plan drops its key while a scene plays over it, so the scene is gone through first.
     const past = (store: Store<Shape>): void => void Array.from({ length: 12 }, () => store.send({ kind: "local", msg: { t: "scene" } } as never));
-    expect(pageOf(at.map!, size, past).text).toContain(SAID);
-    expect(pageOf(at.later!, size).text).not.toContain("lets 25 cards in free");
+    for (const { markup, text } of [pageOf(at.first!, size), pageOf(at.map!, size, past), pageOf(at.later!, size)]) {
+      expect(text).not.toContain("Doorman, your last fight");
+      expect(markup.replaceAll("&#x27;", "'")).toContain(`data-tip-line="Every card you own. ${SAID}"`);
+    }
   });
 
   it("stands beside the cards won and the cards for sale, and in the deck's count", () => {

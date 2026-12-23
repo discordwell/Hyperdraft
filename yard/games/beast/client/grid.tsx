@@ -47,7 +47,7 @@ import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { art, look } from "./art.tsx";
-import { WALK_PAST, behindCount, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
+import { WALK_PAST, behindCount, behindHisDoors, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, studyCount } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
@@ -266,7 +266,7 @@ export function BehindItem(props: { readonly o: Observation | null }) {
   const g = gameAt(props.o);
   const n = behindCount(g, props.o);
   if (n === null) return null;
-  return <BarItem glyph={MARKS.left} n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={behindTip(n, moreAhead(g, props.o))} />;
+  return <BarItem glyph={MARKS.left} n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={behindTip(n, moreAhead(g, props.o), behindHisDoors(g, props.o))} />;
 }
 
 // ---- the plan of the floor --------------------------------------------------------------------------------------------
@@ -1255,26 +1255,16 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   );
 }
 
-/** What waits with the Doorman (behind.ts `doorsNote`), written on a card under the plan's key, or across a phone's row over the plan. */
-export function DoorsNote(props: { readonly note: string; readonly style?: CSSProperties }) {
-  return (
-    <div data-region="doors-note" role="note" style={{ boxSizing: "border-box", padding: "12px 14px", background: INK.sheet, color: INK.pencil, border: `1px solid ${INK.faded}`, boxShadow: `2px 3px 0 ${INK.faded}`, ...props.style }}>
-      {/* Plain, as his doors are not the cage's door the rule words mean; a name never breaks at its hyphen. */}
-      <span>{props.note.replace(/-/g, "-\u2060")}</span>
-    </div>
-  );
-}
-
 /**
  * The plan of the floor (packet section 4), at `w` by `h`: the sheet, its corridors and rooms, his face pinned where he
  * is, what the route left behind, and the key beside it where there is room. `open`: the rooms he may enter now, each by
  * the legal action that takes it; empty, the plan is looked at (the drawer) and nothing on it is taken. `game`: the game
  * the plan's act is read from (its place, the run's acts, the boss's page); absent, the one `planOf` read the plan with.
- * `note`: what waits with the Doorman (behind.ts `doorsNote`), under the key. `over`: what the page says or asks over the
- * plan for a moment (`OverPlan`). `legend` false: neither card beside the sheet is drawn, and their room stays theirs, so
- * the sheet never moves as they come.
+ * `over`: what the page says or asks over the
+ * plan for a moment (`OverPlan`). `legend` false: the key beside the sheet is not drawn, and its room stays its own, so
+ * the sheet never moves as it comes.
  */
-export function SitePlan(props: { readonly note?: string | null; readonly over?: ReactNode; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; /** The room he is on his way to as the step to it is told (plan-walk.tsx). */ readonly walks?: string | null; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
+export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; /** The room he is on his way to as the step to it is told (plan-walk.tsx). */ readonly walks?: string | null; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
   const { map } = props;
   const g = props.game ?? planGame(map);
   const keyW = 196;
@@ -1321,7 +1311,6 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
       {withKey && (
         <div className="col" style={{ width: keyW, flex: "none", gap, alignItems: "stretch" }}>
           {cards && <Key map={map} glyphs={glyphs} w={keyW} game={g} />}
-          {cards && props.note != null && <DoorsNote note={props.note} />}
         </div>
       )}
       <div ref={plan} data-region="map" onPointerOver={pointed} onPointerLeave={() => setOver(null)} onFocus={pointed} onBlur={() => setOver(null)} style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>

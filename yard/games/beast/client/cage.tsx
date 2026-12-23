@@ -619,7 +619,7 @@ function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean
     return { mark: "exact", title: "Exact break", line: `It breaks at exactly ${pv.fright} Fright and runs into your cage with no extra push.` };
   }
   // It goes in on another's heels, short of its own nerve (Hall Moth, 2026-12-22).
-  if (runsIn && pv.fright < x.nerve) return { mark: "runs", title: "Runs in too", line: `It goes into your cage right behind another, with no extra push, and pushes on the bars with ${pv.push}.` };
+  if (runsIn && pv.fright < x.nerve) return { mark: "runs", title: "Runs in too", line: `It follows anything that runs in, however little Fright it has. It brings no extra push, and pushes on the bars with ${pv.push}.` };
   if (added > 0) {
     const where = runsIn ? "It runs into your cage" : x.inCage ? "It's already in your cage" : "It waits outside your cage";
     return { mark: "panic", added, title: `${added} more push`, line: `${where}. It breaks at ${x.nerve}, so at ${pv.fright} Fright it ${runsIn || x.inCage ? "pushes" : "will push"} ${pv.panic} harder: ${pv.push} on the bars.` };

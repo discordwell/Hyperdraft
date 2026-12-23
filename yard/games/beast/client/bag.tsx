@@ -1,6 +1,6 @@
 // The Doorman's look into the bag, on every page a card is taken or lost on (2026-12-22; the rule: mechanics/cage/bag.ts,
-// its one number bag-words.ts `FREE_CARDS`). The first reward and the first map say it in a sentence; from then
-// on it is a figure: the deck's count of the free ones, and what one card more or less makes of his hits.
+// its one number bag-words.ts `FREE_CARDS`): the deck's count of the free ones, and what one card more or less makes of
+// his hits. The rule in words is under the pointer alone (the owner, 2026-12-23: "an icon with numbers is all you need").
 
 import type { CSSProperties } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
@@ -8,7 +8,6 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { bagOver, freeCards } from "../mechanics/cage/bag.ts";
 import { gameAt } from "./acts.ts";
-import { doorsNote } from "./behind.ts";
 
 type RunSeen = Pick<Observation, "run">;
 
@@ -40,26 +39,11 @@ export function bagTip(b: Bag): { readonly title: string; readonly line: string 
   return { title: b.over === 0 ? `Your deck: ${b.cards} of ${b.free} free` : `Your deck: ${b.cards} cards, ${b.free} free`, line: `The Doorman, your last fight, lets ${b.free} cards in free. ${now}` };
 }
 
-/** Whether the run is at its first stop still: its first card and its first map, where the rule is written out. */
-const firstStop = (o: RunSeen): boolean => o.run.act === 1 && o.run.map !== undefined && (o.run.map.stops.find((s) => s.id === o.run.map?.at)?.row ?? 0) === 0;
-
-/** The rule written out, on the pages of the run's first stop; null after them. */
-export function bagSaid(o: RunSeen | null, g: Game = gameAt(o)): string | null {
-  const b = bagOf(o, g);
-  return o === null || b === null || !firstStop(o) ? null : bagTip({ ...b, over: 0 }).line;
-}
-
-/** Whether the page of a won fight writes the bag's line beside its cards: at the first stop, and once one more makes his hits harder. The bar's count says the rest. */
+/** Whether the page of a won fight writes the bag's step beside its cards: once one more makes his hits harder. The bar's count says the rest. */
 export const bagMatters = (o: RunSeen | null): boolean => {
   const b = bagOf(o);
-  return bagSaid(o) !== null || (b !== null && b.cards >= b.free);
+  return b !== null && b.cards >= b.free;
 };
-
-/** What the plan's page writes beside the plan: the bag's rule on the first map, then what waits behind his doors. */
-export function planNote(o: Observation | null, open: readonly string[]): string | null {
-  const says = o === null ? [] : [bagSaid(o), doorsNote(gameAt(o), o, open)].filter((x) => x !== null);
-  return says.length === 0 ? null : says.join(" ");
-}
 
 /** What the deck's bar item counts: his count of it between fights, the cards alone in one. */
 export function deckCount(o: RunSeen, fight = false): string {
@@ -78,17 +62,16 @@ export function deckSays(o: RunSeen, fight = false): { readonly count: string; r
   return { count: deckCount(o, fight), tip, label: b === null ? `Deck: ${n} cards` : `Deck: ${b.over === 0 ? `${n} of ${b.free} free` : `${n} cards, ${b.over} over`}` };
 }
 
-/** The words of a `BagLine`, for the phone's layouts too, which keep them their room: at the first stop, the rule before them. */
-export function bagWords(o: RunSeen | null, by: number, said = false): string | null {
+/** The words of a `BagLine`, for the phone's layouts too, which keep them their room. */
+export function bagWords(o: RunSeen | null, by: number): string | null {
   const b = bagOf(o);
-  const says = said ? bagSaid(o) : null;
-  return b === null ? null : `${says === null ? "" : `${says} `}${bagStepLong(b, by)}`;
+  return b === null ? null : bagStepLong(b, by);
 }
 
-/** What a card taken, bought or taken out does to the bag, written once beside the cards; `said`: with the rule at the first stop. */
-export function BagLine(props: { readonly o: RunSeen; readonly by: number; readonly said?: boolean; readonly style?: CSSProperties }) {
+/** What a card taken, bought or taken out does to the bag, written once beside the cards. The rule itself is under the pointer (`bagTip`). */
+export function BagLine(props: { readonly o: RunSeen; readonly by: number; readonly style?: CSSProperties }) {
   const b = bagOf(props.o);
-  const words = bagWords(props.o, props.by, props.said);
+  const words = bagWords(props.o, props.by);
   const tip = useTip(b === null ? { title: "", line: "" } : bagTip(b), { focusable: false });
   if (words === null) return null;
   return (

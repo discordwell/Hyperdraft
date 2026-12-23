@@ -20,7 +20,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { bagWords } from "../bag.tsx";
+import { bagMatters, bagWords } from "../bag.tsx";
 import { PILE_OPENS } from "../fight.tsx";
 import { layerOf } from "../grid.tsx";
 import { Book, bookPageWords } from "../history.tsx";
@@ -200,7 +200,7 @@ describe("the run's pages on a phone", () => {
         cards: parts.cards.length,
         paid: o.paid !== undefined,
         ways: parts.plain.length,
-        bag: bagWords(o, 1, true),
+        bag: bagMatters(o) ? bagWords(o, 1) : null,
       });
       for (const t of faces) {
         expect(boxOf(t).w, at(s)).toBe(l.face.w);

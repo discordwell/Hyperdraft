@@ -139,20 +139,6 @@ export function behindHisDoors(g: Game, o: Pick<Observation, "run"> | null): rea
   return o === null || gate === undefined ? [] : byFlags(g, gate, new Set<string>(o.run.flags));
 }
 
-/**
- * What the plan's page writes beside the plan, seen without pointing at anything (the Hard tuning, 2026-12-22): what
- * walking past a Hard room does, while one is `open`, and who is behind the Doorman's doors already. Null with nothing to
- * say. Until then only hovers said either, and a run met its queue at the last fight.
- */
-export function doorsNote(g: Game, o: Observation | null, open: readonly string[]): string | null {
-  const names = behindHisDoors(g, o);
-  const kinds = leavingKinds(g);
-  const hard = o?.run.map?.stops.find((s) => open.includes(s.id) && kinds.has(s.kind));
-  const word = hard === undefined ? null : (g.content.map?.kinds[hard.kind]?.word ?? hard.kind);
-  if (word === null) return names.length === 0 ? null : `Behind the Doorman's doors, ${WORN}: ${listOf(names)}.`;
-  return `Walk past the ${word}, and it ${CLIMBS}.${names.length === 0 ? "" : ` Behind his doors, ${WORN}: ${listOf(names)}.`}`;
-}
-
 /** The run's map with what its route left behind said on its stops (page.ts `MapStopFacts.left`, `.waits`). */
 export function mapWithBehind(g: Game, map: MapFacts, o: Observation | null): MapFacts {
   const b = behindOf(g, o);
@@ -195,7 +181,7 @@ export function moreAhead(g: Game, o: Pick<Observation, "screen" | "run"> | null
 /**
  * The run bar's tip on the hard rooms walked past: what got out of them waits further on while the run has a fight to
  * come (`moreAhead`), and is only said to have got out after that. Regression (the looker-screen, T7 r4, 2026-12-12): the
- * won ending's bar still said it "is waiting further on".
+ * won ending's bar still said it "is waiting further on". `names`: who is behind his doors already (`behindHisDoors`).
  */
 /** The kinds of stop whose fights leave something behind when walked past (content `MapRules.passed`): beast's Hard rooms. */
 export function leavingKinds(g: Game): ReadonlySet<string> {
@@ -238,7 +224,7 @@ export function walksPastLine(n: number, word: string): string {
   return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} ${CLIMBS}.`;
 }
 
-export function behindTip(n: number, ahead: boolean): { readonly title: string; readonly line: string } {
+export function behindTip(n: number, ahead: boolean, names: readonly string[] = []): { readonly title: string; readonly line: string } {
   const what = `What was in ${n === 1 ? "it" : "them"} got out`;
-  return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and ${CLIMBS}.` : `${what}.` };
+  return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and ${CLIMBS}${names.length === 0 ? "" : `, ${WORN}: ${listOf(names)}`}.` : `${what}.` };
 }

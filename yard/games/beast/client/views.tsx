@@ -74,7 +74,7 @@ import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
 import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
-import { BagLine, bagMatters, bagWords, deckSays, planNote } from "./bag.tsx";
+import { BagLine, bagMatters, bagWords, deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { HEAD, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
@@ -441,7 +441,7 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
   const act = o?.run.act ?? 1;
   const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
   // His block stands beside the plan on the run page, where the plan's rooms are the page's controls.
-  return <SitePlan over={props.over} note={planNote(o, Object.keys(open))} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
+  return <SitePlan over={props.over} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
 }
 
 // ---- a stop of one thing or another -------------------------------------------------------------------------------------
@@ -913,7 +913,7 @@ function Reward(props: Dressed) {
           <div style={{ position: "absolute", right: PAD, bottom: PAD }}>
             <Plain legal={parts.plain} offered={parts.trophies.length} next={NEXT_BUTTON} />
           </div>
-          {o !== null && parts.cards.length > 0 && bagMatters(o) && <BagLine o={o} by={1} said style={{ ...ON_PICTURE, position: "absolute", left: line, bottom: PAD, maxWidth: win.w - line - 220, minHeight: 36, padding: "4px 14px" }} />}
+          {o !== null && parts.cards.length > 0 && bagMatters(o) && <BagLine o={o} by={1} style={{ ...ON_PICTURE, position: "absolute", left: line, bottom: PAD, maxWidth: win.w - line - 220, minHeight: 36, padding: "4px 14px" }} />}
         </>
         );
       }}
