@@ -57,16 +57,16 @@ function drifting(t, cells, [dx, dy]) {
   for (const c of cells) { const [x, z] = flat(c); for (const [a, b] of face) if (!all.has(String([c[0] + a, c[1] + b]))) low.line(a ? [[x + a * S / 2, z - S / 2], [x + a * S / 2, z + S / 2]] : [[x - S / 2, z + b * S / 2], [x + S / 2, z + b * S / 2]], 1.6, THEN, 0.8, { y: 1, dash: 7 })
     if (!all.has(String([c[0] + dx, c[1] + dy]))) low.tip([x + dx * S * 0.72, z + dy * S * 0.72], t.scene.face(face.findIndex(([a, b]) => a === dx && b === dy)), 13, THEN, 0.9) }
 }
-/** The mass of act 3 and the spaces from which it pulls: their rim, and nothing in them, for ships go there. */
-function pulls(t, m) {
-  const { low, flat, S } = t.scene, all = new Set([...m.pulls, ...m.cells].map(String))
-  for (const c of m.pulls) { const [x, z] = flat(c); for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (!all.has(String([c[0] + a, c[1] + b]))) low.line(a ? [[x + a * S / 2, z - S / 2], [x + a * S / 2, z + S / 2]] : [[x - S / 2, z + b * S / 2], [x + S / 2, z + b * S / 2]], 1.6, THEN, 0.75, { y: 1 }) }
-}
 /** Where she lies when she has swung, as a drawn hull: a player reads a ship sooner than an area. (The lead, 2026-12-23.) k: how much of it there is: all while the order is pointed at. */
 function hull(t, g, k) {
   const { low, flat } = t.scene, at = (list) => list.map(([a, o]) => flat(from(g, a, o))), form = at([[-3.45, -0.95], [-3.2, -1.3], [1.7, -1.3], [3.5, -0.16], [3.5, 0.16], [1.7, 1.3], [-3.2, 1.3], [-3.45, 0.95]])
   low.poly(form, EDGE, 0.2 * k, 1.3); low.line([...form, form[0]], 2.6, EDGE, k, { y: 1.5 }); low.line(at([[-3, 0], [3.1, 0]]), 1.3, EDGE, 0.55 * k, { y: 1.5 })
   for (const o of [-1, 1]) for (const a of [-2.3, -0.3, 1.5]) low.line(at([[a - 0.6, o * 1.3], [a - 0.6, o * 0.72], [a + 0.4, o * 0.72], [a + 0.4, o * 1.3]]), 1.5, EDGE, 0.75 * k, { y: 1.5 })
+}
+/** The mass of act 3 and the spaces from which it pulls: their rim, and nothing in them, for ships go there. */
+function pulls(t, m) {
+  const { low, flat, S } = t.scene, all = new Set([...m.pulls, ...m.cells].map(String))
+  for (const c of m.pulls) { const [x, z] = flat(c); for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (!all.has(String([c[0] + a, c[1] + b]))) low.line(a ? [[x + a * S / 2, z - S / 2], [x + a * S / 2, z + S / 2]] : [[x - S / 2, z + b * S / 2], [x + S / 2, z + b * S / 2]], 1.6, THEN, 0.75, { y: 1 }) }
 }
 function ice(t, rubble, me) {
   const { low } = t.scene; t.scene.mass(t.seen.mass?.at ?? null); if (t.seen.mass) pulls(t, t.seen.mass)
