@@ -20,6 +20,9 @@ import { makeShots } from './shots.ts';
 
 export { step, type Step };
 
+/** Where her board is as she holds it up against a blow (tricks.ts `guards`), before her middle and up from it, in her heights. */
+const HER_BOARD = [.3, -.02] as const;
+
 function fightCast(key: string, mode: Step, rank: number) {
   const rig = makeCast(key, rank, mode);
   // The rig starts in its resting pose. Measure the actual vertices once,
@@ -36,7 +39,7 @@ function fightCast(key: string, mode: Step, rank: number) {
     const muzzle = rig.root.getObjectByName('muzzle'), way = wayOf(key);
     const whole = 'plays' in rig ? { ...rig, animate: way ? byItself(rig.animate) : rig.animate } : { ...rig, ...sinking(rig, way ? onLegs(way, rig.pose) : rig.animate) };
     const body: Omit<Cast, 'root'> = key.includes('bailiff') ? { ...whole, ...leaving(whole, root) } : whole;
-    return { ...body, root, ...(muzzle ? { muzzle } : {}), ...(way ? goes(way, root, body.animate) : {}) };
+    return { ...body, root, trails: false as const, ...(muzzle ? { muzzle } : {}), ...(way ? goes(way, root, body.animate) : {}) };
   }
   // The golden hand stands in her units on her own ground, and comes and goes with her.
   const golden = goldenHand(), ground = new Group();
@@ -48,7 +51,7 @@ function fightCast(key: string, mode: Step, rank: number) {
     rig.root.position.z = ground.position.z = five ? 2.2 : 0;
     golden.show(five, at, time);
   };
-  return { ...rig, root, plays, ...skating(rig, scale, front) };
+  return { ...rig, root, plays, ...skating(rig, scale, front), ward: HER_BOARD };
 }
 
 /** How a Bailiff who is paid goes: the share of it he takes to turn his back, the steps he walks off in, how far that is in his heights, and how he rocks over each foot. */
@@ -177,7 +180,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,
-    makeShots, clears: true, trails: 'hero', ward: [.3, -.02],
+    makeShots, clears: true,
     float: 0, turn: -.23, titleX: .42, titleHeight: 2.59, titleY: -.21
   };
 }

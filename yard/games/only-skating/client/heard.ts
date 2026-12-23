@@ -21,7 +21,7 @@ import { PACE } from "./pace.ts";
 import { HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
-import { DIE, LEAVES } from "./skin/below/names.ts";
+import { BOOT, DIE, LEAVES } from "./skin/below/names.ts";
 import { THROWN } from "./blows.ts";
 import { crowdSound, debtSound } from "./sounds.ts";
 
@@ -215,8 +215,8 @@ function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly A
   const size = SIZE[b.weight];
   // One who does not strike only moves.
   if (b.hits === 0) return [{ sound: `foe.comes.${size}`, gain: -3 }];
-  // His boots as he sets out, and none where he stands beside her since the blow before.
-  return [...(b.there === true ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [swingAsk(size)])];
+  // His boots as he sets out, and none where he stands beside her since the blow before, or never leaves his place for it.
+  return [...(b.there === true || (b.with === BOOT && b.swing === "sweep") ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [swingAsk(size)])];
 }
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
