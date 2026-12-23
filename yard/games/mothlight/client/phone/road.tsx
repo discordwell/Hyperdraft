@@ -23,7 +23,7 @@ import { Deal, DealCard, OnButton, fitCards, keyOf, roomOf } from "../pages/offe
 import { FACE } from "../pages/face.ts";
 import { pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
-import { bedShown, restSaid, useCove } from "../road/cove.tsx";
+import { BED, bedShown, restSaid, useCove } from "../road/cove.tsx";
 import { Line, answerKey, nameOfAnswer } from "../road/dark.tsx";
 import { Money, Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";
@@ -189,8 +189,9 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
 function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
   // A night spends the cove at once and is never taken back, so it is picked first; the upgrades have a way back of their own.
   const [picked, setPicked] = useState<string | null>(null), ground = useCove(props.act);
+  // The bed is for sale: a smaller board with a price (road/cove.tsx), whose place stays empty once it was slept in.
   const stay = (n: number, control: string, key: ActionKey | null, name: string, does: string, sums: readonly Sum[], deed: string) => (
-    <div>
+    <div data-for-sale={control === "bed" ? "" : undefined}>
       {picked === control && key !== null && <ActionButton actionKey={key} control={control} moveOn={control} className="go" attrs={{ "data-at-once": "" }}>{deed}</ActionButton>}
       <button type="button" className="ph-answer planked" data-control={`pick-${control}`} data-opens={key ?? undefined} aria-pressed={picked === control} data-picked={picked === control ? "" : undefined} disabled={key === null} {...whyNot(key === null ? does : null)} aria-label={`${name}. ${does}`} onClick={() => setPicked(picked === control ? null : control)}>
         <Plank n={n} off={key === null} loose k={0.55} from={[0.5, 0]} />
@@ -203,7 +204,7 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
     <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide open={ground.open} {...(ground.picture === undefined ? {} : { ground: <Ground box={props.box} of={ground.picture} goes={ground.goes} {...(ground.open ? {} : { shade: ground.shade })} /> })}
       foot={
         <div className="ph-three">
-          {stay(3, "bed", props.bed.key, "A warm bed", props.bed.does, props.bed.sums, "Sleep here")}
+          {props.bed.slept ? <div /> : stay(3, "bed", props.bed.key, BED, `${props.bed.does}.`, [["gold", `${props.bed.gold}`], ["health", `+${props.bed.heals}`]], "Sleep here")}
           {stay(4, "rest", props.rest, "Rest", restSaid(props), [["health", `+${props.heals}`]], "Rest here")}
           <div>
             <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer planked">
