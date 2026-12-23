@@ -138,33 +138,33 @@ export type Place = { readonly bank: Rect; readonly open: boolean; readonly ask:
 
 /**
  * At the page's foot. On the map from its left edge, where her cards are, and on a phone all the way across, where the map
- * ends above it (`footTaken`). At a stop beside her plate, and on a phone right of Maren and round LEAVE, which stays free.
+ * ends above it (`footTaken`). `n`: how many stand on it. At a stop beside her plate, and on a phone right of Maren and round LEAVE, which stays free.
  */
-export function placeOfRow(box: DesignBox, view: string): Place {
+export function placeOfRow(box: DesignBox, view: string, n: number): Place {
   const { w, h } = box.size;
   const lay = layOf(box);
   const map = view === "board";
   if (box.form === "phone") {
     const high = lay.high + (map ? 0 : PHONE.tap - 1);
     const x = map ? PHONE.edge + 8 : 176;
-    const every = Math.min(lay.every, Math.floor((w - PHONE.edge - x - lay.ask) / 4));
+    const every = Math.min(lay.every, Math.floor((w - PHONE.edge - x - lay.ask) / Math.max(4, n)));
     const y = h - high + (map ? 7 : 4);
     return { bank: map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: w * 0.68, y: 24 } };
   }
   const x = byHerCards(view).left + (map ? 14 : 34);
   // Left of the boss, and at a stop of LEAVE; a low window's last row and its last button end just over it.
-  const every = Math.min(lay.every, Math.floor(((map ? w * 0.72 : w - 190) - x - lay.ask) / 4));
+  const every = Math.min(lay.every, Math.floor(((map ? w * 0.72 : w - 190) - x - lay.ask) / Math.max(4, n)));
   const high = h < 860 ? lay.high - 8 : lay.high;
   const from = map ? 0 : x - 60;
   const y = h - high + 14 - (lay.high - high);
-  return { bank: { x: from, y: h - high, w: x + lay.ask + 4 * every + 72 - from, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: LINE_W / 2, y: h - 34 } };
+  return { bank: { x: from, y: h - high, w: x + lay.ask + n * every + 72 - from, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: LINE_W / 2, y: h - 34 } };
 }
 
 /** How much of the page's foot the bank takes, hers or the note's (deck.tsx): on a phone the map ends above it. */
 export function footTaken(m: Model, box: DesignBox): number {
   const o = pageObs(m);
   if (o === null || o.screen.view === "encounter") return 0;
-  if (kindsAsked(o).length > 0) return placeOfRow(box, o.screen.view).bank.h;
+  if (kindsAsked(o).length > 0) return placeOfRow(box, o.screen.view, kindsAsked(o).length).bank.h;
   return wentOf(m) === null ? 0 : NOTE_HIGH[box.form === "phone" ? "phone" : "desk"];
 }
 
@@ -175,10 +175,16 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
   const { speed, motion } = m.shell.settings;
   const factor = levelOf(motion) === "off" ? 0 : speedFactor[speed];
   const asked = kindsAsked(o);
+  // The most that stood on the bank since it came up: it does not shrink under them.
+  const most = useRef(0);
   const leaves = useLeaves(asked, o?.deck?.sent ?? [], (MOVES.off + 60) * factor);
-  if (o === null || o.screen.view === "encounter" || (asked.length === 0 && leaves.all.length === 0)) return null;
+  if (o === null || o.screen.view === "encounter" || (asked.length === 0 && leaves.all.length === 0)) {
+    most.current = 0;
+    return null;
+  }
   const lay = layOf(box);
-  const at = placeOfRow(box, o.screen.view);
+  most.current = Math.max(most.current, asked.length);
+  const at = placeOfRow(box, o.screen.view, most.current);
   const { bank, row, every } = at;
   const times = (late: number, ms: number): Readonly<Record<string, string>> => ({ "--late": `${Math.round(late * factor)}ms`, "--ms": `${Math.round(ms * factor)}ms` });
   /** The way from the `i`th's place to her cards, where it comes from and goes back to. */
@@ -194,7 +200,7 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
       {!over && (
         <span aria-hidden="true" className="stays-word" style={{ position: "absolute", left: at.ask.x - bank.x, top: at.ask.y - bank.y, height: lay.one.h + 22, width: lay.ask, display: "flex", alignItems: "center", fontSize: lay.head, ...way(0, MOVES.first, MOVES.comes) }}>{DECK_WORDS.who}</span>
       )}
-      <div style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: 4 * every, height: lay.one.h + 26, pointerEvents: "auto" }}>
+      <div style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: most.current * every, height: lay.one.h + 26, pointerEvents: "auto" }}>
         {asked.map((kind, i) => <One key={kind.card.card} kind={kind} i={i} lay={lay} every={every} phone={phone} style={way(i, MOVES.first + i * MOVES.each, MOVES.comes)} />)}
         {leaves.all.map((x) => (
           <span key={`${leaves.n}:${x.i}`} data-one="" aria-hidden="true" style={{ left: x.i * every + (every - lay.one.w) / 2, zIndex: 1, pointerEvents: "none", ...way(x.i, x.to === "home" ? 0 : 40 * x.i, x.to === "home" ? MOVES.off : MOVES.back) }}>
