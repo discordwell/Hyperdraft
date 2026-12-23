@@ -140,7 +140,8 @@ describe("beast's dress is never a control", () => {
     expect(tokens(foot.replace(/<[^>]+>/g, " "))).toEqual([]);
   });
   // As asked, 2026-12-23: three numbers less to read while he fights. They keep their room, so nothing beside them moves.
-  it("draws none of its counts while they wait, and keeps their room", () => {
+  it("draws none of its counts while they wait, and keeps their room", async () => {
+    const client = (await import("../index.tsx")).default;
     const { items } = countsWait(DRESS).bar({ ...o, inCells: 2 } as Observation);
     expect(items.map((it) => [it.glyph, it.waits])).toEqual([["watching", true], ["liked", true], ["subscribed", true]]);
     for (const item of items) {

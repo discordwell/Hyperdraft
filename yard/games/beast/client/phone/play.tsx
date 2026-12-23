@@ -152,6 +152,7 @@ export type PhoneFightBits = {
   readonly choice: HandChoice | null;
   readonly done: ActionKey | null;
   readonly enemyOf: (uid: number) => string;
+  readonly inCage: number;
   /** Its door would burst it, as the turn stands or with the card held played; and it has, in the turn's end that is playing. */
   readonly tight: boolean;
   readonly burst: boolean;
