@@ -7,8 +7,12 @@
 import type { PlaceArt } from "./index.ts";
 import { moss } from "./moss.ts";
 import { shaft } from "./shaft.ts";
+import { shelf } from "./shelf.ts";
+import { sunk } from "./sunk.ts";
 
 export const STAIR: Readonly<Record<string, PlaceArt>> = {
+  delve_fight_8: sunk,
   delve_fight_10: shaft,
+  delve_fight_11: shelf,
   delve_a2_moss: moss,
 };
