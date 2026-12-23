@@ -19,7 +19,7 @@ const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
  */
 const TIMEOUT = Math.max(600_000, ENCOUNTERS * 400);
 
-/** The energy the last turn start set, before its draw: the `energy` event directly inside its `turnStart` block, or null when it set none (the energy already stood there). */
+/** The energy the last turn start set, before its draw: the `energy` event directly inside its `turnStart` block and ahead of any relic's or Habit's own (Rap Sheet's), or null when it set none (the energy already stood there, or the case keeps it). */
 function energySet(blocks: readonly EventBlock[]): number | null {
   let found: number | null = null;
   const walk = (entries: readonly LogEntry[]) => {
@@ -27,9 +27,10 @@ function energySet(blocks: readonly EventBlock[]): number | null {
       if (!("block" in x)) continue;
       if (x.block === "turnStart") {
         found = null;
-        for (const c of x.children) if (!("block" in c) && c.e === "energy") {
-          found = c.after;
-          break;
+        for (const c of x.children) {
+          if ("block" in c) continue;
+          if (c.e === "energy") found = c.after;
+          if (c.e === "energy" || c.e === "triggered") break;
         }
       }
       walk(x.children);

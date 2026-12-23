@@ -47,6 +47,10 @@ import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeAct
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
+
+/** What a won fight pays, heard one after the other behind the win, in ms: they were all heard at once (2026-12-23). */
+const PAYS = { till: 260, coins: 520 } as const;
+
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
 type Mech = Of<"mech">;
@@ -460,11 +464,23 @@ const rollsIn = (cue: EventCue): readonly FoeSign[] => {
 };
 const rolledAsHit = (cue: EventCue, chair: number): boolean => flat(frightBlock(cue.within)!).some((e) => isLanding(e) && landedOn(e) === chair);
 
+/** Whether his act for a play's card takes him to a thing. */
+function goesOut(play: Block<BeastEvent>, at: At): boolean {
+  const face = faceOf(play, at), act = face === null ? null : actNamed(artSlug(face.card));
+  return act !== null && goesTo(act);
+}
+
+/**
+ * What of a play lands as he does: the first of it where the card takes him to a thing, else his own first blow.
+ * Regression (2026-12-23): Surprise! on an Office Chair that rolled what was spare on to the next was a volley, and he
+ * went to it and scared it without a sound.
+ */
+const hisOf = (play: Block<BeastEvent>, groups: readonly Group[], at: At): Group | undefined => (goesOut(play, at) ? groups[0] : groups.find((g) => g.kind === "blow"));
+
 /** The thing he stands at as a play's volley leaves his mouth: the last his own blow landed on, or the one he went to; null at his place, or in no play of his. */
 function criesAt(play: Block<BeastEvent> | null, groups: readonly Group[], at: At): number | null {
   if (play === null || play.block !== "play") return null;
-  const face = faceOf(play, at), act = face === null ? null : actNamed(artSlug(face.card));
-  return act === null || !goesTo(act) ? null : (groups.findLast((g) => g.kind === "blow")?.landings.at(-1)?.uid ?? aimOf(play, at));
+  return !goesOut(play, at) ? null : (groups.findLast((g) => g.kind === "blow")?.landings.at(-1)?.uid ?? aimOf(play, at));
 }
 
 /**
@@ -489,10 +505,11 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const first = (uid: number): boolean => groups.find((x) => x.landings.some((l) => l.uid === uid)) === g;
   const rolls = rollsIn(cue).filter((s) => g.landings.some((l) => l.uid === s.foe) && first(s.foe)).flatMap((s) => ruleBeats(s, [], at));
   const heard = g.kind === "blow" || at.level === "off" ? [] : carries(g.landings.map((l) => l.uid), criesAt(block, groups, at));
-  const pops = [...g.landings.flatMap((l, i) => (g.kind === "blow" ? popOf(l, at, steppedFor(block, l.uid), null, blowForce(l.amount)) : popOf(l, at, null, heard[i]))), ...rolls];
+  const his = block?.block === "play" && g === hisOf(block, groups, at);
+  const pops = [...g.landings.flatMap((l, i) => (g.kind === "blow" ? popOf(l, at, steppedFor(block, l.uid), null, blowForce(l.amount)) : popOf(l, at, null, heard[i], his && i === 0 ? blowForce(l.amount) : 0))), ...rolls];
   // He sounds his horn in its face, not as he sets out for it (2026-12-23).
-  const honks: readonly Beat[] = block?.block === "play" && g === groups.find((x) => x.kind === "blow") ? [{ beat: "sound", sound: "beast.honk" }] : [];
-  return g.kind === "blow" ? [...pops, ...honks] : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops];
+  const honks: readonly Beat[] = his ? [{ beat: "sound", sound: "beast.honk" }] : [];
+  return g.kind === "blow" ? [...pops, ...honks] : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops, ...honks];
 }
 
 // ---- doors and bursts (2.5, 2.6) -----------------------------------------------------------------------------------
@@ -727,9 +744,10 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   earplugs: () => [],
   megaphoneHit: () => [],
   spareKey: () => [],
-  paid: () => [],
-  paidMixed: () => [],
-  paidRungs: () => [],
+  // The till, once the win is heard (`PAYS`).
+  paid: () => [{ beat: "sound", sound: "cash.register", after: PAYS.till }],
+  paidMixed: () => [{ beat: "sound", sound: "cash.double", after: PAYS.till }],
+  paidRungs: () => [{ beat: "sound", sound: "cash.register", after: PAYS.till }],
   idle: () => [],
 };
 
@@ -867,7 +885,7 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
   return [
     { beat: "pose", who: HERO, pose: face === null || act === null ? "play" : waits ? staying(artSlug(face.card)) : artSlug(face.card), as: "play", ...(act === null || scare !== null ? {} : { ms: ACT_MS }), ...(goes === null ? {} : { at: [thingFigure(goes)] }) },
     ...(uid === null ? [] : [{ beat: "card", uid, from: ZONE.hand, to: ZONE.played } as const]),
-    ...(scare === null ? [] : [scare]),
+    ...(scare === null ? (goes === null ? [] : [{ beat: "sound", sound: "beast.leaps" } as const]) : [scare]),
     ...(act === null ? [] : [hold(ACT_LEAD, at)]),
   ];
 }
@@ -908,6 +926,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return cardBeats(e, cue, at);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
+    // Prize money that comes in: with what a won fight pays, behind the till.
+    case "gold":
+      return e.delta > 0 ? [{ beat: "sound", sound: "coins.in", ...(cue.within.some((b) => b.block === "encounterEnd") ? { after: PAYS.coins } : {}) }] : [];
     case "encounterStarted":
     case "encounterEnded":
     case "day":

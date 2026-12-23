@@ -17,7 +17,7 @@ import type { SignKind } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
-import { CAGE_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SIGN_SOUND, SOUNDS, beatSoundOf, bedFor, slam, soundOf, touchSound } from "./cues.ts";
+import { CAGE_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -170,6 +170,7 @@ describe("the cue table", () => {
     }
     for (const { sound } of slam(1)) played.add(sound);
     for (const sound of Object.values(SIGN_SOUND)) played.add(sound);
+    for (const { sound } of Object.values(TURN_SOUND)) played.add(sound);
     for (const b of [attack(HERO), attack("e1")]) {
       const s = beat(b);
       if (s !== null) played.add(s);
@@ -177,8 +178,8 @@ describe("the cue table", () => {
     for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
     // These are the page's own (client/audio.ts `modelSound`).
     for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits"] as const) played.add(s);
-    // His horn is on the contact of his scare (client/beats.tsx).
-    played.add("beast.honk");
+    // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
+    for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
 
@@ -252,6 +253,7 @@ describe("the mechanic's own sounds", () => {
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.up", "status.cornered", "status.counted", "fright.land"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
+    "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "day.chalk", "door.locked"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
     test(`each sound of ${group} differs from its neighbours by ear`, async () => {

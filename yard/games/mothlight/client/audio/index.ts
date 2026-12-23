@@ -7,10 +7,10 @@ import { weightOf } from "../table.tsx";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
 
-/** How far on a fight with a keeper is: 1 with more than half its health, 2 from there down; of two, both together. */
+/** How far on a fight with a keeper is: 1 with more than half its health, 2 from there down. Of several, the largest: the Whale's Heart, not a Rib; the two brothers of the choir, who are alike, both together. */
 function keeperPart(obs: MothObs): number | null {
-  const keepers = obs.screen.view === "encounter" ? obs.screen.enemies.filter((e) => weightOf(e.enemy) === "boss") : [];
-  return keepers.length === 0 ? null : keepers.reduce((n, e) => n + e.hp * 2 - e.maxHp, 0) > 0 ? 1 : 2;
+  const keepers = obs.screen.view === "encounter" ? obs.screen.enemies.filter((e) => weightOf(e.enemy) === "boss") : [], most = Math.max(...keepers.map((e) => e.maxHp));
+  return keepers.length === 0 ? null : keepers.reduce((n, e) => (e.maxHp === most ? n + e.hp * 2 - e.maxHp : n), 0) > 0 ? 1 : 2;
 }
 
 const actOf = (act: number | null) => (act === 2 ? 2 : act === 3 ? 3 : 1);
