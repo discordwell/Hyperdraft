@@ -642,7 +642,7 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
   useLayoutEffect(() => {
     if (stage) stage.pace = table.pace;
     if (beat?.kind === 'home') stage?.leaves(beat.targets![0], 'up');
-    const goes = stage?.show(view, card.current, beat?.kind === 'come' ? table.beatMs : undefined);
+    const goes = stage?.show(view, card.current, beat?.kind === 'come' ? table.beatMs : undefined, /^(come|light)$/.test(beat?.kind ?? '') ? beat!.source ?? undefined : undefined);
     const was = stood.current?.places === places ? stood.current.at : null;
     const at = new Map<string, { x: number; y: number }>();
     stood.current = { places, at };
