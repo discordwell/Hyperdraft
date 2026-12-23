@@ -218,7 +218,7 @@ function tookIn(events: readonly LogEntry[]): Took {
 }
 
 type Heeds = { readonly foe: number; readonly says: string };
-const HEEDS: Readonly<Record<string, string>> = { squirts: "Your Shell will not count double", shuts: "It shuts, and no blow comes", blowStops: "The blow stops here" }, STAYS_OPEN = "It stays open";
+const HEEDS: Readonly<Record<string, string>> = { squirts: "Your Shell will not count double", shuts: "It shuts, and no blow comes", looksAway: "Its next run is not doubled", blowStops: "The blow stops here" }, STAYS_OPEN = "It stays open";
 
 /** What struck her as she fell in the middle of her turn, by the foe whose rule it was: the fight that keeps count is gone with her. */
 function lastHits(events: readonly LogEntry[]): Readonly<Record<number, number>> {
