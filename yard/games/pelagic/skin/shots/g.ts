@@ -1,4 +1,4 @@
-import { along, animal, at, band, beams, blob, burst, coat, cord, eye, falling, food, freckles, glow, inked, lilac, line, oval, p, path, ring, scene, shape, stroke, type At, type Scenes } from '../scenes/kit.ts'
+import { along, animal, at, beams, burst, coat, cord, eye, falling, food, freckles, glow, inked, lilac, line, oval, p, path, ring, scene, shape, stroke, type At, type Scenes } from '../scenes/kit.ts'
 import { lidded, trunk } from './kit.ts'
 
 const { round, sin, cos, PI } = Math
@@ -82,13 +82,13 @@ const belly = (w: number) => shape('M0 -400Q150 -330 330 -200Q620 -140 780 60Q64
   stroke('M-130 -110Q-94 -176 -44 -122M130 -110Q94 -176 44 -122',line(),w*1.9) + shape('M-160 -44Q0 0 160 -44Q120 86 0 90Q-120 86 -160 -44Z',coat(p.wine),w) + path('M-128 -26Q0 6 128 -26L112 12Q0 36 -112 12Z',p.foam) +
   stroke([0,1,2,3].map(i => `M${-200+i*18} ${84+i*42}q-40 20 -56 46M${200-i*18} ${84+i*42}q40 20 56 46`).join(''),p.rose,w)
 
-const thorns = (all: readonly (readonly [x: number, h: number])[], y: (x: number) => number) => all.map(([x,h]) => at(x,round(y(x)),shape(`M-46 40Q-20 ${-h*.4} 0 ${-h}Q20 ${-h*.4} 46 40Z`,coat(p.pink,'#a0628c')),(x-800)*.02)).join('')
+const thorns = (all: readonly (readonly [x: number, h: number])[], y: (x: number) => number) => all.map(([x,h]) => at(x,round(y(x)),shape(`M-46 40Q-20 ${round(-h*.4)} 0 ${-h}Q20 ${round(-h*.4)} 46 40Z`,coat(p.pink,'#a0628c')),(x-800)*.02)).join('')
 
-/** The cucumber's hood, a web between ribs, from the front end of it at 0,0. */
+/** The cucumber's hood, a web between ribs, spread round its mouth at 0,0. */
 function hood() {
-  const n = 10, on = (i: number, k: number) => { const a = (-158+218*i/(n-1))*PI/180; return `${round(440*k*cos(a))} ${round(440*k*sin(a))}` }
+  const n = 12, on = (i: number, k: number) => { const a = (-186+212*i/(n-1))*PI/180; return `${round(540*k*cos(a))} ${round((sin(a) < 0 ? 330 : 400)*k*sin(a))}` }
   return shape(`M0 0L${list(n).map(i => on(i,1)+(i < n-1 ? `Q${on(i+.5,.86)} ` : '')).join('')}Z`,coat(p.red,'#ff9a8a')) + stroke(list(n).map(i => `M0 0L${on(i,.97)}`).join(''),'#ff9d9d',16) +
-    shape(list(n).map(i => { const [x,y] = on(i,1).split(' '); return ring(+x!,+y!,24) }).join(''),p.pink,9)
+    shape(list(n).map(i => { const [x,y] = on(i,1).split(' '); return ring(+x!,+y!,26) }).join(''),p.pink,9)
 }
 
 export const shots: Scenes = {
@@ -98,12 +98,16 @@ export const shots: Scenes = {
     shape('M1660 60Q1420 70 1340 250Q1330 320 1390 340L1660 420L1390 500Q1340 530 1360 580Q1440 720 1660 740Z',coat('#4c6475','#b8cbd2')) + path('M1390 340L1420 410L1450 358L1490 430L1520 380L1560 446L1660 420L1560 400L1530 456L1490 410L1460 474L1430 430L1390 500L1660 440V400Z',p.foam,line(),8) + oval(1484,220,62,62,line()) + oval(1484,220,50,50,p.foam) + oval(1460,224,22,22,p.pupil),'#ffffff'),
   // From the heart of the ball: a gap opens, an eye looks in, and the gap is closing.
   herring_ball: () => scene(['#c9efd0','#7fc7a4','#3f8f7c'],path('M200 100H1400V700H200Z','#8fa6b6') + path('M200 100H1400V260Q800 130 200 350Z','#5d7387') + lidded(800,410,158,[-.04,.04],'#4a6072',.24,9,p.heat) + stroke('M1170 330Q1130 420 1170 520M1240 330Q1200 420 1236 530',line(),16) +
-    faint(path('M0 0H1600V800H0ZM330 400Q560 200 800 192T1280 400Q1040 610 800 620T330 400Z','#143a30'),1).replace('/>',' fill-rule="evenodd"/>') + `<defs><g id="h">${herring()}</g></defs>` + round_(15,540,262,1.1,-8) + round_(15,740,410,1.6,-14,.2) + round_(12,990,560,2.3,-20,.1)),
-  // It gets up from the dead: one hole in the row of those who stay sitting.
-  swimming_cucumber: () => scene(['#5a4590','#4a3674','#1f1738'],inked('sparks',() => glow(960,320,760,440,'#ff9aa0',.7) + path('M0 640Q800 590 1600 640V800H0Z','#33264f') +
-    [[110,676],[260,668],[1190,664],[1330,668],[1480,676]].map(([x,y]) => shape(ring(x!,y!,56,26),coat('#7d6a90'),8)).join('') + oval(420,672,66,24,'#140d28') + stroke('M340 664Q360 640 420 640T500 664','#7d6a90',14) + stroke('M452 610L500 560M400 600L420 540',p.foam,14,.6) +
-    `<g transform="translate(950 326) rotate(-40) scale(.9)">` + hood() + shape('M60 -150Q-240 -230 -430 -140Q-590 -70 -590 10Q-560 110 -390 150Q-160 190 60 140Z',coat('#e8606c','#ffc0b0')) + glow(-250,0,300,150,'#ffd9b0',.7) + stroke('M10 -62Q-360 -140 -462 -18Q-470 88 -300 82Q-120 78 -40 30',line(),42,.85) +
-    list(7).map(i => cord(`M${-420+i*70} ${140+(i%3)*8}l-14 54`,p.pink,20)).join('') + list(10).map(i => shape(ring(round(66+62*cos(i*.628)),round(134*sin(i*.628)),44),coat(p.cream),9)).join('') + shape(ring(70,0,40,92),coat(p.wine)) + '</g>'),lilac),
+    path('M0 0H1600V800H0ZM330 400Q560 200 800 192T1280 400Q1040 610 800 620T330 400Z','#143a30').replace('/>',' fill-rule="evenodd"/>') + `<defs><g id="h">${herring()}</g></defs>` + round_(15,540,262,1.1,-8) + round_(15,740,410,1.6,-14,.2) + round_(12,990,560,2.3,-20,.1)),
+  // It gets up from the dead: far down in the row of those who stay sitting, one place is empty.
+  swimming_cucumber: () => scene(['#6a52a4','#4a3674','#1a1230'],inked('sparks',() => {
+    const points: readonly At[] = [[450,612],[560,560],[730,470],[930,330]], body = trunk(points,[44,118,168,170],5), rim = (t: number, k: number) => { const q = body.on(t,k); return `${q.x} ${q.y}` }
+    return glow(900,320,900,480,'#ff9aa0',.75) + path('M0 656Q800 610 1600 656V800H0Z','#2c2046') +
+      [[90,690,50],[196,682,48],[296,676,46],[1010,668,44],[1120,672,46],[1236,678,48],[1360,684,50],[1490,692,52]].map(([x,y,r]) => shape(ring(x!,y!,r!,r!*.5),coat('#8a77a0'),8)).join('') + oval(420,676,62,24,'#0d081c') + stroke('M352 672Q360 652 420 652T488 672','#8a77a0',12) + stroke('M340 630L310 596M384 616L372 574',p.foam,14,.7) +
+      `<g transform="translate(930 330)">` + hood() + '</g>' + list(6).map(i => { const q = body.on(.2+i*.13,1); return cord(`M${q.x} ${q.y}l${round(12+i*3)} ${round(34+i*6)}`,p.pink,16+i*2) }).join('') +
+      shape(body.all,coat('#e2525f','#ffb0a8')) + glow(690,470,230,150,'#ffc9a8',.7) + stroke(`M${rim(.95,-.5)}Q${rim(.6,-.72)} ${rim(.27,-.46)}Q${rim(.07,0)} ${rim(.27,.46)}Q${rim(.5,.66)} ${rim(.7,.3)}`,line(),38,.85) +
+      at(930,330,list(11).map(i => shape(ring(round(104*cos(i*.571)),round(166*sin(i*.571)),46),coat(p.cream),10)).join('') + shape(ring(0,0,68,124),coat(p.wine)) + oval(10,6,40,84,'#2c0f36'),-36)
+  }),lilac),
   // On its toes, with ten arms: three crumbs came by, and it keeps one.
   feather_star: () => scene(['#0f0a24','#221940','#3b2d63'],inked('sparks',() => beams(1000,600,4) + glow(800,500,820,460,'#8f80d8',.6) + kept('q',quill([[0,0],[26,-120],[-6,-260],[20,-400],[90,-500]],72,6)) + kept('c',quill([[0,0],[90,-150],[230,-330],[400,-360],[450,-240],[370,-160],[300,-200]],52,5)) +
     fan('q',[[-86,1.1,p.opal],[-68,1.07,p.cream],[-50,1.02,p.opal],[-33,.98,p.cream],[-16,.96,p.opal],[2,.95,p.cream],[86,1.1,p.cream],[68,1.05,p.opal]],800,570,13) + drawn('c',13,p.cream,'translate(800 570)') +
@@ -111,19 +115,20 @@ export const shots: Scenes = {
     shape('M560 840Q580 690 800 676Q1020 690 1040 840Z',coat('#5d4a80','#2f2350')) + kept('t','M790 590Q700 590 690 690M800 600Q756 640 750 706M800 600Q812 650 806 716M800 600Q850 640 862 706M810 590Q900 590 912 690') + drawn('t',20,p.cream) + shape(ring(800,570,76,54),coat(p.pink))),lilac),
   // A hundred fingers for one crumb.
   basket_star: () => scene(['#7a5fa3','#b79bd0','#ecd3e0'],inked('sparks',() => glow(1060,380,900,560,'#fff6dc') + (() => {
-    const wide = [64,44,30,20,12], colors = ['#7d4676','#935885','#b987a0',p.cream,p.cream], [x,y] = [1080,400]
+    const wide = [64,44,30,19,17], colors = ['#7d4676','#935885','#b987a0',p.cream,p.cream], x = 1080, y = 400
     const d = forks([[330,330,-1.5,170],[290,400,2.9,170],[330,480,1.7,170]],5)
-    // Two arms go round what has come, and every twig of theirs bends to it.
-    const round_it: readonly (readonly At[])[] = [[[420,340],[600,170],[860,90],[1120,60],[1330,130],[1430,270]],[[420,470],[600,630],[850,710],[1110,740],[1320,680],[1430,540]]]
-    for (const [k,arm] of round_it.entries()) {
-      const all = along(arm,4), cut = (i: number) => laid(all.slice(i,i+11).map((q): At => [q.x,q.y]),1)
-      d[0] += cut(0); d[1] += cut(10)
-      for (const i of [5,8,11,14,17,20]) {
-        const q = all[i]!, dx = x-q.x, dy = y-q.y, far = Math.hypot(dx,dy), side = (i%2 ? 1 : -1)*(k ? 1 : -1), go = 1-(118+i%3*26)/far, mx = q.x+dx*go*.5+dy*.16*side, my = q.y+dy*go*.5-dx*.16*side
-        d[2] += `M${round(q.x)} ${round(q.y)}Q${round(q.x+dx*go*.2+dy*.12*side)} ${round(q.y+dy*go*.2-dx*.12*side)} ${round(mx)} ${round(my)}`
-        d[3] += `M${round(q.x)} ${round(q.y)}q${round(-dx*.1)} ${round(-dy*.16)} ${round(-dx*.1+70*side)} ${round(-dy*.32)}M${round(mx)} ${round(my)}Q${round(q.x+dx*go*.8+dy*.14*side)} ${round(q.y+dy*go*.8-dx*.14*side)} ${round(q.x+dx*go)} ${round(q.y+dy*go)}`
-        d[4] += `M${round(mx)} ${round(my)}q${round(-dy*.26*side)} ${round(dx*.26*side)} ${round(dx*go*.34-dy*.3*side)} ${round(dy*go*.34+dx*.3*side)}`
-      }
+    // Two arms go round what has come, and all their twigs close on it with one turn, as a hand does.
+    const above = along([[420,340],[600,170],[860,80],[1120,40],[1350,110],[1480,280]],8), below = along([[420,470],[600,640],[850,730],[1110,760],[1350,690],[1480,520]],8)
+    for (const arm of [above,below]) {
+      const part = (from: number, to: number) => laid(arm.slice(from,to).filter((_,i) => i%2 === 0).map((q): At => [q.x,q.y]),1)
+      d[0] += part(0,24); d[1] += part(22,41)
+    }
+    for (const turn of [-144,-112,-80,-48,-16,16,48,80,112,144]) {
+      const a = turn*PI/180, start = (turn < 0 ? above : below).reduce((m,q) => { const off = (r: typeof q) => Math.abs(Math.atan2(r.y-y,r.x-x)-a); return off(q) < off(m) ? q : m })
+      const far = Math.hypot(start.x-x,start.y-y), on = (r: number, t: number) => `${round(x+r*cos(a+t))} ${round(y+r*sin(a+t))}`, mid = 150+(far-150)*.5
+      d[2] += `M${round(start.x)} ${round(start.y)}Q${on(mid+(far-mid)*.4,.02)} ${on(mid,.16)}`
+      d[3] += `M${on(mid,.16)}Q${on(150,.22)} ${on(128,-.16)}`
+      d[4] += `M${on(mid,.16)}Q${on(mid-10,.4)} ${on(mid-70,.5)}M${round(start.x)} ${round(start.y)}Q${on(far+60,.02)} ${on(far+110,.16)}`
     }
     return d.map((q,i) => kept('o'+i,q)).join('') + d.map((_,i) => `<use href="#o${i}" stroke="${line()}" stroke-width="${wide[i]!+22}"/>`).join('') + d.map((_,i) => `<use href="#o${i}" stroke="${colors[i]}" stroke-width="${wide[i]}"/>`).join('')
   })() + shape(ring(360,405,128,116),coat(p.rose,'#5c2f58')) + stroke('M360 405V330M360 405L290 380M360 405L430 380M360 405L316 470M360 405L404 470',p.cream,16) + glow(1080,400,200,200,'#ffd84a') + food(1080,400,84,'#ffd86a')),lilac),
