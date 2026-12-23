@@ -65,24 +65,26 @@ function lightly(s: Synth, draw: (s: Synth) => void): void {
 
 const HOMES = { boot: heel, lens, lips, key: lock, book, wild: (s: Synth) => match(s, 0, 1, 0.12) } as const;
 
-const home = (draw: (s: Synth) => void) => fx(230, -10, draw, 4);
-const away = (draw: (s: Synth) => void) => fx(170, -20, (s) => lightly(s, draw));
+/** One is as loud as the next to an ear, which hears a heel as softer than a nail on glass at the same height (listen.ts). */
+const LOUD: Readonly<Record<keyof typeof HOMES, number>> = { boot: -6, lens: -11.5, lips: -13, key: -9, book: -6.5, wild: -12.5 };
+const home = (sym: keyof typeof HOMES) => fx(230, LOUD[sym], HOMES[sym], 4);
+const away = (sym: keyof typeof HOMES) => fx(170, LOUD[sym] - 9, (s) => lightly(s, HOMES[sym]));
 
 export const CASE = {
   // A symbol going home into its step.
-  "sym.boot": home(HOMES.boot),
-  "sym.lens": home(HOMES.lens),
-  "sym.lips": home(HOMES.lips),
-  "sym.key": home(HOMES.key),
-  "sym.book": home(HOMES.book),
-  "sym.wild": home(HOMES.wild),
+  "sym.boot": home("boot"),
+  "sym.lens": home("lens"),
+  "sym.lips": home("lips"),
+  "sym.key": home("key"),
+  "sym.book": home("book"),
+  "sym.wild": home("wild"),
   // And leaving its card for it.
-  "away.boot": away(HOMES.boot),
-  "away.lens": away(HOMES.lens),
-  "away.lips": away(HOMES.lips),
-  "away.key": away(HOMES.key),
-  "away.book": away(HOMES.book),
-  "away.wild": away(HOMES.wild),
+  "away.boot": away("boot"),
+  "away.lens": away("lens"),
+  "away.lips": away("lips"),
+  "away.key": away("key"),
+  "away.book": away("book"),
+  "away.wild": away("wild"),
   // The step's own answer under each, a note higher every time (`step` of a Sound).
   "case.note": fx(620, -14, (s) => {
     vibe(s, 0, 220, 0.55, 0.9);
@@ -97,14 +99,14 @@ export const CASE = {
     vibe(hall, 0.05, 329.6, 0.75, 0.3);
   }),
   // Three stamps' worth: a hall with nobody in it, a breath let out, and the band's last chord, one bar after another.
-  "case.closed": fx(3600, -1, (s) => {
+  "case.closed": fx(3600, -3, (s) => {
     const hall = room(s, { long: 1.9, wet: 0.5, bright: 1900, near: 0.018 });
     const hard = pressed(at(hall, 2.1), 3);
     stamp(hard, 0, 1.45);
     push(s, 0, 92, 38, 0.3, 1.3);
     breath(s, 0.34, 0.75, 1050, 520, 0.4);
     bass(hall, 0.42, 55, 2.6, 0.36);
-    for (const [i, f] of [220, 329.6, 392, 493.9, 523.3].entries()) vibe(hall, 0.44 + i * 0.062, f, 2.5, 0.27 - i * 0.022);
+    for (const [i, f] of [220, 329.6, 392, 493.9, 523.3].entries()) vibe(hall, 0.44 + i * 0.062, f, 2.5, 0.22 - i * 0.018);
   }, 1),
   // A hunch: a match struck in a dark room, and what it shows.
   "case.hunch": fx(1100, -8, (s) => {

@@ -11,7 +11,7 @@ const SLIDER = "input[type=range]";
 const PRESSED = "button, [role=button], [role=tab], a[href], summary, label, select, input:not([type=range])";
 
 /** A pointer run along a row of things ticks at most this often, and a slider sounds at most this often, ms. */
-const OVER_GAP = 45, SLIDE_GAP = 130;
+const OVER_GAP = 60, SLIDE_GAP = 130;
 
 type Ask = (h: Heard) => void;
 
@@ -50,7 +50,8 @@ export function installHand(store: Store, doc: Document, ask: Ask): () => void {
       const t = thing(e);
       if (t?.el === over) return;
       over = t?.el ?? null;
-      if (t === null || e.timeStamp - overAt < OVER_GAP) return;
+      // Nor while a fight plays itself out: then it is the fight's turn to speak.
+      if (t === null || e.timeStamp - overAt < OVER_GAP || store.timeline.busy()) return;
       overAt = e.timeStamp;
       // A finger drawn along a hand of cards: each a little higher than the one to its left.
       ask({ sound: t.over, ...(t.over === "card.over" ? { detune: Math.round(240 * (e.clientX / Math.max(1, doc.documentElement.clientWidth) - 0.5)) } : {}) });
