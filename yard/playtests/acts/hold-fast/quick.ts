@@ -13,7 +13,7 @@
 // half says what it is worth, so that the best of many does not look better than it is.
 
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
-import { type Build, flag, load, nameOf, type Who } from "./build.ts";
+import { type Build, flag, load, type Who } from "./build.ts";
 import { columns, f1, half, mean, pm, share } from "./count.ts";
 import { fight, whoOf } from "./fight.ts";
 import { Watch, without } from "./ledger.ts";
@@ -94,7 +94,7 @@ export function sees(b: Build, play: Play, find: typeof quickLines = quickLines,
     const own = play(k, s, d), seen = b.engine.guess(k, s, Math.floor(d() * 1e9));
     const lines = find(b, k, seen);
     if (lines.length === 0) return own;
-    const { can, step, forecast } = b.engine, { value, quick } = b.players;
+    const { step, forecast } = b.engine, { value, quick } = b.players;
     const full = lines.map((l) => { const x = press(b, k, seen, l), keys = x.over === null ? [...l, ...quick(k, x, d)] : l; return { keys, v: value(k, forecast(k, press(b, k, seen, keys)).state) }; }).sort((p, q) => q.v - p.v).slice(0, 4);
     const deals = Array.from({ length: on.deals }, () => b.engine.guess(k, s, Math.floor(d() * 1e9)));
     const worth = (keys: readonly string[]): number => deals.reduce((n, from) => {
@@ -103,7 +103,6 @@ export function sees(b: Build, play: Play, find: typeof quickLines = quickLines,
       if (x.over === null) x = press(b, k, x, quick(k, x, d));
       return n + value(k, x.over === null ? forecast(k, x).state : x);
     }, 0);
-    void can;
     let top: readonly string[] = own, most = worth(own);
     for (const l of full) { const v = worth(l.keys); if (v > most) [top, most] = [l.keys, v]; }
     return top;
@@ -193,7 +192,6 @@ if (process.argv.includes("--read")) {
     rows.push(there ? [x.name, ...out, ...left, f1(mean(line))] : [`${x.name}: not there in this build`]);
   }
   console.log(columns(rows));
-  void nameOf;
 } else if (import.meta.main) {
   const b = await load(process.argv[2] as string), who = flag("who", "TWO"), out = flag("out", "."), until = Date.now() + Number(flag("seconds", "600")) * 1000, n = Number(flag("deals", "8"));
   const [part = 0, of = 1] = flag("part", "0/1").split("/").map(Number), fights = sample(read<FightRow>(flag("fights", "."), "fights", flag("from", "TWO-looks-quick-release")).filter((f) => flag("line", "quick") === "break" || f.setup.deck.some((c: any) => c.id === "sling" && c.way === "metal")), Number(flag("n", "200")));

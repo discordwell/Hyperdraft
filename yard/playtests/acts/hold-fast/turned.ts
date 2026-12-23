@@ -7,7 +7,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { type Build, flag, load, pilotOf, type Taste, type Who } from "./build.ts";
-import { columns, mean, pm, share, sign } from "./count.ts";
+import { columns, pm, share, sign } from "./count.ts";
 
 type Choose = (s: any) => string;
 type Turned = { readonly said: string; readonly by: (b: Build, own: Choose) => Choose };
@@ -54,7 +54,6 @@ if (process.argv.includes("--read")) {
     return [TURNED[arm]?.said ?? arm, share(pairs.filter(([p]) => p.won).length, pairs.length), share(pairs.filter(([, q]) => q.won).length, pairs.length), pm(pairs.map(([p, q]) => 100 * (Number(q.won) - Number(p.won))), 0), `${a} : ${b}, ${sign(a, b).toFixed(2)}`, pm(pairs.map(([p, q]) => q.fights - p.fights)), pm(pairs.map(([p, q]) => q.blood / Math.max(1, q.fights) - p.blood / Math.max(1, p.fights)), 2)];
   });
   console.log(columns([[`${who}, the other answer`, "won as it chooses", "won with the other", "runs in 100 more", "only as it chooses : only the other, chance", "fights won more", "blood a fight more"], ...lines]));
-  void mean;
 } else if (import.meta.main) {
   const b = await load(process.argv[2] as string), who = flag("who", "QUICK") as Who, taste = flag("taste", "looks") as Taste, dir = flag("out", "."), arms = flag("arms", Object.keys(TURNED).join(",")).split(",");
   const [a = 1001, z = 1100] = flag("seeds", "1001-1100").split("-").map(Number), [part = 0, of = 1] = flag("part", "0/1").split("/").map(Number), until = Date.now() + Number(flag("seconds", "600")) * 1000;

@@ -3,9 +3,10 @@
 //   node acts.ts COMMIT|YARD [--minutes 10] [--workers 2] [--before COMMIT|YARD] [--out DIR]
 //
 // A commit is laid by build.ts; where there is no git, name the folder of a laid build. Every step has its share of the minutes
-// and stops when they are over (the proof, the positions made by hand and the tables come on top, about three more): the tables say how much was counted. The rows stay in DIR (runs.ts, turned.ts, ... read them),
-// and the command goes on from them when it is given the same DIR again. It ends with 1 only when the counting itself is not
-// true on this build (proof.ts); what the tables say is advice.
+// and stops when they are over: the tables say how much was counted. The proof, the positions made by hand and the tables come
+// on top, about three minutes more. The rows stay in DIR (runs.ts, turned.ts, ... read them), and the command goes on from them
+// when it is given the same DIR again. It ends with 1 only when the counting itself is not true on this build (proof.ts) or a
+// step could not be played; what the tables say is advice.
 
 import { spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
