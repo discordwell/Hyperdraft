@@ -51,6 +51,8 @@ export type Numbers = {
     readonly blood: Range;
     /** Blood given for each container. */
     readonly each: number;
+    /** Containers more that sending a part home costs, for each that has gone home already. */
+    readonly home: number;
   };
   readonly graveyard: {
     readonly parts: number;

@@ -336,6 +336,34 @@ describe("the stops", () => {
     expect(quick.legal(gone).map((a) => a.key)).not.toContain("home");
   });
 
+  test("the first part goes home from a dock for nothing, each after it for one container more, and the dock says so before", () => {
+    const here = { ...find(isAt("port")), containers: 6 };
+    const dock = (s: RunState, containers = s.containers): RunState => ({ ...s, containers, place: { at: "port", deals: [], home: true } });
+    const home = (s: RunState): Extract<Page, { at: "port" }>["home"] => { const page = pageOf(s); return "at" in page && page.at === "port" ? page.home : expect.fail("no port"); };
+    let s = dock(here);
+    for (const price of [0, 1, 2, 3]) {
+      expect(home(s)).toEqual({ open: true, why: null, price, next: price + 1 });
+      const which = press(s, "home"), page = pageOf(which);
+      expect("ask" in page && page.ask === "home" && page.price).toBe(price);
+      expect([which.containers, press(which, "back").containers]).toEqual([s.containers, s.containers]);
+      const gone = press(which, `home:${s.deck[0]?.uid}`);
+      expect([gone.containers, gone.tally.paid - s.tally.paid, gone.deck.length]).toEqual([s.containers - price, price, s.deck.length - 1]);
+      expect(home(gone)).toMatchObject({ open: false, why: "done" });
+      s = dock(gone);
+    }
+    expect(home(dock(s, 3))).toMatchObject({ open: false, why: "containers", price: 4 });
+    expect(quick.legal(dock(s, 3)).map((a) => a.key)).not.toContain("home");
+    expect(quick.legal(dock(s, 4)).map((a) => a.key)).toContain("home");
+  });
+
+  test("whoever goes home at a signal costs nothing there, and the next one at a dock costs more for it", () => {
+    const s: RunState = { ...find(isAt("signal")), containers: 2, place: { at: "signal", id: "sister" } };
+    const sent = press(s, "choose:wilf", `home:${s.deck[0]?.uid}`);
+    expect([sent.containers, sent.tally.paid]).toEqual([3, s.tally.paid]);
+    const page = pageOf({ ...sent, place: { at: "port", deals: [], home: true } });
+    expect("at" in page && page.at === "port" && page.home.price).toBe(s.tally.home + 1);
+  });
+
   test("no trader is met in two ports", () => {
     for (const seed of seeds(12)) {
       const who: string[] = [];

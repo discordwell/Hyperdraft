@@ -156,14 +156,14 @@ export const FURTHER = {
   can: ["Can grow further into", "or into"],
   pays: (d: number, price: number): string => [d > 0 ? `It takes ${days(d)}` : "", price > 0 ? `${d > 0 ? "and costs" : "It costs"} ${boxes(price)}` : ""].filter((x) => x !== "").join(" ") + (d > 0 || price > 0 ? "." : ""),
 } as const;
-export const HOME = { title: "Which part goes home?", frees: "Only a part that joined on the way leaves a rack free.", bye: "Goes home" } as const;
+export const HOME = { title: "Which part goes home?", pays: (n: number): string => (n === 0 ? "" : `It costs ${boxes(n)}. `), frees: "Only a part that joined on the way leaves a rack free.", bye: "Goes home" } as const;
 export const PORT = {
   title: "A dock", leave: "Undock",
   // It stands under the trader's name and has no verb: some of them are one ("The Nerve Surgeon") and some are many ("The Volunteers").
   wants: (n: number, for_: DealKind): string => `${boxes(n)} for ${{ part: "a part", person: "a passage", surgery: "an operation", blood: "blood" }[for_]}`,
   /** What came of a deal that is done. */
   done: "Paid.",
-  home: { title: "A part goes home", wants: "for nothing", done: "Done.", name: "One part leaves for good", line: "If it had a rack, that is free again. Only one can go.", gone: { name: "One part went home", line: "No other can go from here." } },
+  home: { title: "A part goes home", wants: (n: number): string => (n === 0 ? "for nothing" : `for ${boxes(n)}`), done: "Done.", name: "One part leaves for good", line: (next: number): string => `If it had a rack, that is free again. The next to go costs ${boxes(next)}.`, gone: { name: "One part went home", line: "No other can go from here." } },
   surgery: "One part grows further", surgeryIs: "You choose which, and which of its two ways.", surgeryGone: "One part grew further",
   blood: (n: number): string => (n > 0 ? `+${n} blood` : "Blood"), bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`, bloodFull: (n: number): string => `Up to ${n}. We lack none.`, bloodGone: "None left.",
 } as const;
