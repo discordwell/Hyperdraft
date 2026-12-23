@@ -57,6 +57,11 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   // How pale it has gone: one that will die (the fight's stage).
   const pale = { value: 0 }
   model.material.uniforms['pale'] = pale
+  // How far it has turned to glass, and how dark it is inside that: a skin with another in it (the Pram Bug's Barrels).
+  const [glass, gloom] = [{ value: 0 }, { value: 0 }]
+  Object.assign(model.material.uniforms, { glass, gloom })
+  const cases = new Set<T.Material>()
+  model.root.traverse(node => { if (node instanceof T.Mesh && node.material !== model.material && node.parent instanceof T.Mesh) { cases.add(node.material); node.renderOrder = 9 } })
   model.material.vertexShader = wetVertex
   model.material.fragmentShader = wetFragment
   // The shell sets the outer group's rise every frame. Centre the rig inside it.
@@ -69,9 +74,18 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   return {
     root, animate: model.animate,
     // The fight holds a posture of its own making, and tints the whole animal by it.
-    hold(m: Motion, light: number, ghost: number) {
+    hold(m: Motion, light: number, ghost: number, clear = 0, dark = 0) {
       model.hold(m)
-      color.setRGB(light, light, light)
+      glass.value = clear
+      gloom.value = dark
+      // Clear, it is laid over the water after what is solid of it, and its case last, so that only its edge shows through.
+      for (const mat of [model.material, ...cases]) if (mat.transparent !== clear > .01) {
+        mat.transparent = clear > .01
+        mat.needsUpdate = true
+      }
+      // One that has gone red with what it ate (cephalopods.ts) is so all over.
+      const flush = Number(model.body.userData['flush'] ?? 0)
+      color.setRGB(light * (1 - .12 * flush), light * (1 - .7 * flush), light * (1 - .62 * flush))
       pale.value = ghost
     }
   }
@@ -97,14 +111,21 @@ const wetVertex = `
   }`
 const wetFragment = `
   uniform float time;
-  uniform float pale;
+  uniform float pale, glass, gloom;
   uniform vec3 light;
   varying vec4 dye;
   varying vec3 pos, N;
+  vec4 clear(vec3 c, vec3 n){
+    float rim = pow(1.-abs(n.z), 1.6);
+    float shine = pow(max(0.,dot(n,normalize(vec3(-.3,.7,.62)))), 30.);
+    vec3 skin = mix(mix(vec3(.62,.93,.86), vec3(.14,.11,.23), gloom*(1.-rim)), vec3(.95,1.,.94), clamp(rim*.6+shine,0.,1.))*light;
+    float through = clamp(mix(.16,.74,gloom)+.62*rim+.8*shine, 0., .96);
+    return vec4(mix(c,skin,glass), mix(1.,through,glass));
+  }
   vec3 wan(vec3 c){ return mix(c*light, vec3(.90,.92,.83)*(.62+.38*dot(c,vec3(.3,.5,.2))), pale); }
   void main(){
     vec3 c = dye.rgb;
-    if (dye.a>.5 && dye.a<1.5) { gl_FragColor = vec4(wan(c),1.); return; }
+    if (dye.a>.5 && dye.a<1.5) { gl_FragColor = clear(wan(c),normalize(N)); return; }
     if (dye.a>2.5 && dye.a<4.5) {
       vec2 p = (pos.xy+pos.z*vec2(.42,-.31))*.14;
       vec2 t = fract(p)-.5+.22*sin(floor(p.yx)*3.7+floor(p)*.7);
@@ -122,5 +143,5 @@ const wetFragment = `
     c = mix(c,vec3(.92,.96,.81),rim*rim*.81);
     if (dye.a>1.5 && dye.a<2.5)
       c = mix(vec3(.87,.81,.85),c,.74+.26*cos(time*5.+pos.x*.32));
-    gl_FragColor = vec4(wan(c),1.);
+    gl_FragColor = clear(wan(c),n);
   }`

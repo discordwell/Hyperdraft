@@ -123,8 +123,9 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
           {/* What a press takes back, by its card's or its fish's own name (the owner's page, 2026-12-21); its tooltip says it whole. */}
           {face !== null && (
             <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 2, maxWidth: props.rect.w - (phone ? 6 : 3) }}>
-              {/* One line on a desk: "Swimming Cucumber" on two lay on the button's edge (the player of 2026-12-22). */}
-              <span style={{ fontSize: phone || face.who.length > 14 ? 11 : 12, lineHeight: 1.05, textAlign: "center", textTransform: "none", letterSpacing: 0, whiteSpace: phone ? "normal" : "nowrap" }}>{face.who}</span>
+              {/* One line on a desk: "Swimming Cucumber" on two lay on the button's edge (the player of 2026-12-22). A name
+                  longer than the button, "The One That Hasn't Eaten", takes two of its small lines and stays inside. */}
+              <span style={{ fontSize: phone || face.who.length > 14 ? 11 : 12, lineHeight: 1.05, textAlign: "center", textTransform: "none", letterSpacing: 0, whiteSpace: phone || face.who.length > 18 ? "normal" : "nowrap" }}>{face.who}</span>
               {face.did !== null && <Glyph name={face.did} size={phone || face.who.length > 14 ? 12 : 14} style={{ flex: "none" }} />}
             </span>
           )}

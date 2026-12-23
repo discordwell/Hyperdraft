@@ -1,6 +1,6 @@
 // Pelagic's pages (packages/shell/src/game.ts `Views`): where the run is (`route`), the run page between fights, the
 // ending either way, the map's drawer, and the picture an act begins on, over its first page. The fight is fight.tsx's;
-// the reward, the Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, shop.tsx); the Gang page,
+// the reward, the Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, rest.tsx, shop.tsx); the Gang page,
 // its drawer is gang.tsx's; the bar is bar.tsx's.
 //
 // The run page is the slope drawn as a thing of the sea (B5.27): the act's map going down toward the whale, over the
@@ -32,8 +32,9 @@ import { Fight, fightKeys, sceneOf } from "./later.tsx";
 import { Lines, ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
+import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
-import { Rest, Reward, Treasure, Unknown, isWide } from "./stops.tsx";
+import { Reward, Treasure, Unknown, isWide } from "./stops.tsx";
 import { Title } from "./title.tsx";
 
 type Props = ViewProps<Shape>;
@@ -176,6 +177,7 @@ function Run(props: Dressed) {
           </div>
         )}
       </div>
+      <Slept m={props.model} o={o} box={props.box} />
     </>
   );
 }

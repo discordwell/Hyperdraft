@@ -74,7 +74,7 @@ export function shade(id: Animal, act: Act, x: number, y: number, width: number,
 /** Where each of Maren's arms leaves her body, and how thick it is there (cephalopods.ts `maren`). Her fifth is a stump on the Bottom. */
 const root: readonly Knot[] = [[-8,0,-5,6],[-6,-5,1,8],[-3,-4,-8,6],[10,-3,-7,7],[14,-1,-1,6],[11,-4,6,7],[9,-3,11,7],[0,-3,11,8]]
 /** An arm laid by hand: the points of the picture it goes through, each with its half width there, and whether it lies before her body. */
-type Laid = { readonly to: readonly (readonly [x: number, y: number, r?: number])[], readonly front?: boolean }
+export type Laid = { readonly to: readonly (readonly [x: number, y: number, r?: number])[], readonly front?: boolean }
 /** Maren `width` across as she is at rest, her body in the same place whatever her arms do; with `ink`, her outline alone in that colour. */
 export function octopus(act: Act, x: number, y: number, width: number, { arms = {}, flip = false, angle = 0, ink, ...held }: { arms?: Readonly<Record<number,Laid>>, ink?: string } & Stand & Partial<Motion> = {}) {
   const rest = profile('maren',act), k = width/rest.w, a = angle*PI/180, side = flip ? -1 : 1

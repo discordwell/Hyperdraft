@@ -877,7 +877,7 @@ function cameUp(m: Model, kind: string): boolean {
   return (m.view?.inner.encounter?.enemies ?? []).some((e) => !were.has(e.uid) && (now.get(e.uid) ?? kind) === kind);
 }
 
-const TIMES = ["", "Once", "Twice"];
+const TIMES = ["", "Once", "Twice", "Three times"];
 /** So many times more the dark must hear her. */
 const more = (n: number): string => `${TIMES[n] ?? `${n} times`} more, and it wakes`;
 const weight = (a: NonNullable<NoiseView["next"]>): string => `with ${a.hp} health${a.rise > 0 ? ` and each hit ${a.rise} harder` : ""}`;

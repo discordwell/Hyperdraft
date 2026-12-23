@@ -15,7 +15,7 @@ import { act3Jobs } from "./jobs.ts";
 import { act3Leads } from "./leads.ts";
 import { act3People } from "./people.ts";
 import { act3SpineCases } from "./spine.ts";
-import { act3StayedLeads, act3StreetCases, act3StreetLeads } from "./street.ts";
+import { act3StayedLeads, act3StreetCards, act3StreetCases, act3StreetLeads } from "./street.ts";
 
 export const act3: ActPack = {
   act: act3Def,
@@ -25,7 +25,7 @@ export const act3: ActPack = {
   people: [...act3People, ...fightsPack.people],
   flags: [...act3Flags, ...fightsPack.flags],
   jobs: act3Jobs,
-  cards: fightsPack.cards,
+  cards: [...act3StreetCards, ...fightsPack.cards],
   relics: [...fightsPack.relics, ...callerRelics],
   callers: act3Callers,
   hooks: {

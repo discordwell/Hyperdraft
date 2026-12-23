@@ -54,6 +54,9 @@ export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
 export const DEAL_RULE = ["Take one and it works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he fights for you."] as const;
 
+/** Said beside the gods' words while more blessings are shown than she has places for: the one she leaves goes as she takes the other. */
+export const ONE_OF_THEM = "Take one. That's all for this act.";
+
 /** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds."; or that it can't be paid while his Bailiff is out. */
 export const owedWords = (g: Pick<Gods, "owed">): string => g.owed.map((d) => (d.bailiff === "out" ? outWords(d.god) : `${capital(godName(d.god))}: ${lower(d.asks)}`)).join(" ");
 
@@ -119,14 +122,20 @@ export function Offer(props: OfferProps & { readonly say?: string | null; readon
   const r = props.rect;
   const row = r.w >= ROW_FROM;
   const drawn = row && (r.w - (walk === null ? 0 : WALK_W + 2 * GAP)) / Math.max(1, blessings.length) - GAP >= DRAWN_FROM;
+  const oneOf = blessings.length > 1 && props.gods.places.filter((x) => x.act === props.act && x.blessing === null).length === 1;
   const box: CSSProperties = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", gap: 10, justifyContent: row ? "flex-end" : "flex-start" };
   return (
     <div data-region="offer" style={box}>
       {props.say !== undefined && props.say !== null && (
-        <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: row ? 28 : 4 }}>
           <GodsSay line={props.say} />
+          {oneOf && (
+            <span data-one-of="" style={{ fontSize: row ? "var(--fs-md)" : "var(--fs-sm)" }}>
+              {ONE_OF_THEM}
+            </span>
+          )}
           {drawn && props.gods.places.every((x) => x.blessing === null) && (
-            <div data-deal-rule="" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
+            <div data-deal-rule="" style={{ fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)", fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
               <div>{DEAL_RULE[0]}</div>
               <div>{DEAL_RULE[1]}</div>
             </div>

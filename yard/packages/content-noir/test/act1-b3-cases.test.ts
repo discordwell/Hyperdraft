@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { caseId, contentHash, createLog, initialRun, observe, SCHEMA, seed, spendAction, startEncounter } from "@yard/core";
+import { caseId, contentHash, createLog, initialRun, observe, progressSteps, SCHEMA, seed, spendAction, startEncounter } from "@yard/core";
 import { act, edit, enc, end, flatEvents, play, start, noir } from "./verify/helpers.ts";
 
 const screen = (s: GameState): EncounterView => {
@@ -283,13 +283,13 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
   });
 
   it("Coffee in the Jungle: Old Tuesday's line from his fire; after asking him, the camera turns round to the lean-tos and he is out of the picture", () => {
-    // Sweet Talk [lips], Case File [book], Shot of Rye [lips], Case File [book]: the 4 of lips or book (tune-attrition, 2026-12-05).
+    // Sweet Talk [lips], Case File [book], Shot of Rye [lips] and Case File [book]: the last 4 of the 5 of lips or book.
     let s = start(noir, { case: "coffee_in_the_jungle_act1", deck: ["sweet_talk", "case_file", "shot_of_rye", "case_file", ...ducks(12)] });
     expect(screen(s).stage.line).toMatchObject({ name: "Old Tuesday", says: "That's him, Sloane. He won't listen to me, but he might listen to you." });
     expect(people(s)).toEqual([["Old Tuesday", 0.07]]);
-    expect(onBoard(s)).toEqual(["the new man", "the road kid", "the new man's partner", "the bindle stiff"]);
+    expect(onBoard(s)).toEqual(["the_new_man", "the_road_kid", "the_new_mans_partner", "the_bindle_stiff"]);
     expect(augie(s)).toMatchObject({ at: 0.16, pose: "lips" });
-    s = spendAll(s, [1, 2, 3, 4]);
+    s = spendAll(edit(s, (c) => { progressSteps(enc(c).progress)[0]!.placed = 1; }), [1, 2, 3, 4]);
     expect(open(s)).toEqual(["Off his bindle"]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/coffee_in_the_jungle_act1", mirror: true });
     expect(people(s)).toEqual([]);
