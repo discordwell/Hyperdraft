@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { cardId, legalActions, modulesOf, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { viewOf } from "../mechanics/moult.ts";
 import { promised } from "../mechanics/things.ts";
 
 const press = (state: GameState, is: (key: string) => boolean): GameState => {
@@ -103,4 +104,33 @@ it("with the Rasp a card says it gives no Shell, and one that gives nothing else
   const hand = state.screen.enc.piles.hand.map((h) => ({ card: state.run.deck[h.uid]!.card as string, can: legalActions(game, state).some((l) => l.key.startsWith(`play:${h.uid}`)) }));
   expect(hand.some((h) => h.card === "plate")).toBe(true);
   expect(hand.filter((h) => h.card === "plate" || h.card === "cut").every((h) => h.can === (h.card === "cut"))).toBe(true);
+});
+
+/** The first fight, with these relics on and these cards in her hand, `shell` on her. */
+function fighting(relics: readonly string[], hand: readonly string[], shell: number): GameState {
+  let state = newRun(game, { seed: seed(1), difficulty: "hard", deck: [...hand, "cut", "cut", "cut", "cut", "cut"].map((c) => ({ card: cardId(c), upgraded: false })) });
+  state.run.relics.push(...relics.map((r) => relicId(r)));
+  state = press(state, (k) => k.startsWith("travel:"));
+  if (state.screen.screen !== "encounter") throw new Error("no fight there");
+  const { piles, player } = state.screen.enc, uids = Object.values(state.run.deck).filter((c) => !("favor" in game.content.cards[c.card]!)).map((c) => c.uid).sort((a, b) => a - b);
+  piles.hand = uids.slice(0, hand.length).map((uid) => ({ uid, paired: false }));
+  piles.unseen = uids.slice(hand.length);
+  player.block = shell;
+  return state;
+}
+const handOf = (state: GameState): string[] => (state.screen.screen === "encounter" ? state.screen.enc.piles.hand.map((h) => state.run.deck[h.uid]!.card as string) : []);
+
+// The Belt Hook said "the leftmost card", Grit in the Joint lay leftmost, and the Crusher stayed (a player, 2026-12-23).
+it("the Belt Hook keeps the card that costs the most, wherever it lies", () => {
+  const after = press(fighting(["hook"], ["grit_in", "cut", "crusher", "plate"], 15), (k) => k.startsWith("endTurn"));
+  expect(handOf(after)[0]).toBe("crusher");
+  expect(handOf(after)).not.toContain("grit_in");
+});
+
+// One Plate made a blow of 5 a blow of 10, and nothing had said that the hurdle halved it (a player, 2026-12-23).
+it("the view says that a blow is halved while she is Soft, and no longer once she is not", () => {
+  const bare = fighting([], ["plate"], 0);
+  const halved = (state: GameState): boolean => viewOf(observe(game, state).screen as never)!.halved;
+  expect(halved(bare)).toBe(true);
+  expect(halved(press(bare, (k) => k.startsWith("play:")))).toBe(false);
 });

@@ -13,15 +13,18 @@ import { actionKey, indexById, legalAction, newRun, observe, relicId, seed, step
 import type { Game, GameState, RelicDef } from "../../../packages/core/src/index.ts";
 import { leans } from "../content/cards/index.ts";
 import type { Way } from "../content/cards/index.ts";
+import { rule } from "../content/cards/kit.ts";
 import { game as real } from "../content/index.ts";
-import { relic } from "../content/relics.ts";
+import { asks, relic } from "../content/relics.ts";
 import { thing } from "../mechanics/things.ts";
 import type { Pilot } from "./run.ts";
 import { PILOTS } from "./run.ts";
 
 /** Relics that are only thought of, to be weighed before they are put in: `--things try_a,try_b`. */
 const TRIES: RelicDef[] = [
-  relic("try_nip", "Nippers, no energy less", "boss", "", [thing("nippers")]),
+  relic("try_belt0", "Belt, no price", "boss", "", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }]),
+  relic("try_belt1", "Belt, a card fewer", "boss", "", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, thing("fewer", 1)]),
+  relic("try_belt3", "Belt, a full shell less", "boss", "", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, rule("holds", -10)]),
 ];
 const game: Game = { ...real, content: { ...real.content, relics: { ...real.content.relics, ...indexById(TRIES) } } };
 
@@ -121,15 +124,17 @@ if (mode === "play" || mode === "save") {
     const all = mine.reduce((a, l) => a + l.by, 0) / Math.max(1, mine.length);
     return [thing, { all, in: (way: string) => { const those = mine.filter((l) => l.way === way); return (those.reduce((a, l) => a + l.by, 0) + 6 * all) / (those.length + 6); } }] as const;
   }));
+  // Every three this act's boss can lay out for each of these runs: one of its own, two of any boss's, one of them for her way.
   const offered = new Map<string, number>(), taken = new Map<string, number>();
-  for (const l of none.values()) {
-    const three = l.offered.filter((o) => gains.has(o));
-    if (three.length < 2) continue;
-    for (const o of three) offered.set(o, (offered.get(o) ?? 0) + 1);
-    const best = three.reduce((a, b) => (gains.get(b)!.in(l.way) > gains.get(a)!.in(l.way) ? b : a));
+  const known = ALL.filter((r) => gains.has(r) && !r.startsWith("try_")), own = known.filter((r) => real.content.relics[relicId(r)]!.place !== undefined), any = known.filter((r) => !own.includes(r));
+  for (const { way } of none.values()) for (const o of own) for (const [i, a] of any.entries()) for (const b of any.slice(i + 1)) {
+    const three = [o, a, b];
+    if (![a, b].some((r) => asks[relicId(r)]?.ways?.includes(way as Way) === true)) continue;
+    for (const x of three) offered.set(x, (offered.get(x) ?? 0) + 1);
+    const best = three.reduce((x, y) => (gains.get(y)!.in(way) > gains.get(x)!.in(way) ? y : x));
     taken.set(best, (taken.get(best) ?? 0) + 1);
   }
-  console.log(["thing", "runs", "won", "without", "rows further", "taken/offered", "broke", "won with/without by way"].join("\t"));
-  for (const r of rows) console.log([r.thing, r.n, r.won, r.without, r.rows.toFixed(1), `${taken.get(r.thing) ?? 0}/${offered.get(r.thing) ?? 0}`, r.broke, r.ways].join("\t"));
+  console.log(["thing", "runs", "won", "without", "rows further", "taken of 100 offered", "broke", "won with/without by way"].join("\t"));
+  for (const r of rows) console.log([r.thing, r.n, r.won, r.without, r.rows.toFixed(1), offered.has(r.thing) ? Math.round((100 * (taken.get(r.thing) ?? 0)) / offered.get(r.thing)!) : "-", r.broke, r.ways].join("\t"));
   if (argv.includes("--table")) for (const r of rows) console.log(`  ${r.thing}: [${r.rows.toFixed(1)}, { ${[...new Set(lines.map((l) => l.way))].filter((w) => w !== "none").map((w) => `${w}: ${gains.get(r.thing)!.in(w).toFixed(1)}`).join(", ")} }],`);
 }
