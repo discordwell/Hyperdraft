@@ -10,7 +10,7 @@ const LONG = 12, STAYS = 20 // turns: what is not over by then costs what it has
 export function* guessing(toy, run, id, times = toy.CAPTAIN_OF?.[id] ? 5 : 3) {
   const play = player('looks', HURRY), sum = { hull: 0, ships: 0, lost: 0 }
   for (let i = 0; i < times; i++) {
-    let f = toy.start((run.seed * 131 + run.act * 17 + run.at * 7 + 977 * (i + 1)) >>> 0, id, run.hard, { deck: run.deck, parts: run.parts, lights: run.hull, of: run.of, act: run.act, at: run.at + 1, taken: [], next: run.next ?? [] })
+    let f = toy.start((run.seed * 131 + run.act * 17 + run.at * 7 + 977 * (i + 1)) >>> 0, id, run.hard, { deck: run.deck, parts: run.parts, lights: run.hull, of: run.of, act: run.act, at: run.at + 1, taken: [], next: run.next ?? [], left: run.left })
     for (let n = 0; n < (f.captain ? STAYS : LONG) && !toy.over(f); n++) { if (f.captain) { f = yield* turning(toy, f, MATCH); continue } for (const k of [...play(f), 'end']) if (!toy.over(f)) f = toy.step(f, k).state; yield null }
     const lost = toy.over(f) === 'lost'; sum.lost += lost; sum.hull += lost ? run.hull : Math.max(0, run.hull - f.lights); sum.ships += f.gone.length
   }
