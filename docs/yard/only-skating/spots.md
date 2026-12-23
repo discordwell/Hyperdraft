@@ -740,6 +740,8 @@ in the drain says nothing about them:
 - **Counted:** 16 hands in 100 have six on turn 1, and all of them land it. For the rest it is a ride.
 - **Changed:** it was six or more, and nine of twelve decks had it for nothing with their biggest line. A long hand has
   to stop now, and a short one has to ride.
+- **Rows:** 3 without, 4 with. Six exactly in four of twelve; in seven of a player who goes for it, for 4. Dearest: 29 of 40
+  health, where it was 18.
 
 ### 4. More Attendants (`a3-seen`, rail; comes back after the Plaza)
 > **Hit a man and leave him up: he can't hit back, nor be hit next turn.**
