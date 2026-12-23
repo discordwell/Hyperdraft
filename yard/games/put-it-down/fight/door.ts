@@ -101,7 +101,7 @@ export const readKey = (key: string): { readonly end: End; readonly to: number }
 };
 
 export const door: FightDoor<Fight> = {
-  start({ seed, foes, deck, health: left, healthMax, rules }) {
+  start({ seed, foes, deck, health: left, healthMax, rules, own }) {
     const dice = newDice(seed);
     // What strength is left they share, he the odd one.
     const reach: [number, number] = [Math.min(TOP, Math.ceil(left / 2)), Math.min(TOP, Math.floor(left / 2))];
@@ -112,6 +112,8 @@ export const door: FightDoor<Fight> = {
     };
     const first = die(dice, "sides")() < 0.5 ? 1 : 0;
     foes.forEach((id, i) => add(f, id, id === "lift" ? 1 : (((first + i) % 2) as End), Math.round(KINDS[id]!.want * rules.foeHits)));
+    // After noon everybody is home: one more of them on every floor.
+    if ((own as { readonly late?: boolean } | undefined)?.late === true) add(f, some(die(dice, "late"), ["boy", "aunt", "sitter"], 1)[0]!, first === 0 ? 1 : 0, Math.round(16 * rules.foeHits));
     begin(f);
     return f;
   },

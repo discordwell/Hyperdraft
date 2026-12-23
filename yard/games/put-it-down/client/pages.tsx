@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { useRef } from "react";
 import type { MapFacts } from "../../../packages/shell/src/game.ts";
 import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
-import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -33,9 +32,7 @@ const placeOf = <K extends string>(m: Model, at: K): At<K> | null => ((p) => (p 
 const askOf = <K extends string>(m: Model, ask: K): Ask<K> | null => ((p) => (p !== undefined && "ask" in p && p.ask === ask ? (p as Ask<K>) : null))(m.obs?.page);
 
 // ---------------------------------------------------------------------------
-// Before a run, and the map.
-
-export const TitlePage = ({ box: { size } }: Props) => <><Behind picture="bg/title" w={size.w} h={size.h} /><Title /></>;
+// The map.
 
 /** The act's map as the shell draws it, and what a harness reads of it. */
 export function mapOf(m: Model): MapFacts | undefined {

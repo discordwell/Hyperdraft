@@ -18,9 +18,10 @@ import { FIGHT, engine } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { lesson } from "./lesson.ts";
-import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapOf, pileOf } from "./pages.tsx";
+import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapOf, pileOf } from "./pages.tsx";
 import { faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
+import { TitlePage } from "./title.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 const id = env["VITE_YARD_GAME"] ?? "ground";
