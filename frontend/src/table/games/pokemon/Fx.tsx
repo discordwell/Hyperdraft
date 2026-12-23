@@ -1,5 +1,5 @@
 /** What happens inside a move, one thing after another: a coin, a blow, a Knock Out, a Prize card taken, the cards the other side shows. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { pic, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { COMMON_MS, ENDS_MS, TURNED_MS, growthOf, usedAsItCame } from './arrive';
@@ -116,6 +116,12 @@ function useSpot(key: string | undefined): { x: number; y: number; w: number; h:
   return spot;
 }
 
+/** How fast the light of a strike dies away: after 200 ms next to nothing is left. */
+const FADES_MS = 75;
+/** The light a blow of a type throws on a card: mostly the colour of its sign. */
+const LIT: Partial<Record<Type, string>> = { Darkness: '#8a4dff', Colorless: '#ffe9c0', Metal: '#cfe2f5', Fighting: '#ff8a3c' };
+const lightOf = (type: Type = 'Colorless') => LIT[type] ?? COLOURS[type];
+
 /** An attack on its way: the Pokémon's card does what the attack is, and the rest of it is drawn over the table. It hits when `ms` is over. */
 function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number }) {
   const { el, board } = usePlay<PokemonBoard>();
@@ -145,21 +151,43 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
     c.canvas.width = stage.w * fine;
     c.canvas.height = stage.h * fine;
     Object.assign(c.canvas.style, { left: `${stage.x}px`, top: `${stage.y}px`, width: `${stage.w}px`, height: `${stage.h}px` });
-    let frame = 0;
-    const began = performance.now();
+    // What was light a moment ago still hangs in the air, large and soft: a quarter of the size is enough for it.
+    const after = document.createElement('canvas'), late = after.getContext('2d')!, colour = strike.runs || strike === HAUNT ? undefined : strike.lit ?? lightOf(beat.type);
+    after.width = Math.ceil(c.canvas.width / 4);
+    after.height = Math.ceil(c.canvas.height / 4);
+    const court = colour ? c.canvas.closest<HTMLElement>('.pk') : null;
+    if (court) court.dataset.struck = '';
+    const lights = setTimeout(() => { delete court?.dataset.struck; }, ms * 1.25 + hold);
+    let frame = 0, seen = performance.now();
+    const began = seen;
     const next = (now: number) => {
       const gone = Math.max(0, now - began);
       const t = (gone < ms ? gone : Math.max(ms, gone - hold)) / ms;
       c.setTransform(fine, 0, 0, fine, -stage.x * fine, -stage.y * fine);
       c.clearRect(stage.x, stage.y, stage.w, stage.h);
       if (t >= END) return;
-      draw(strike, c, a, all, (beat.n ?? 0) / (beat.weak ? 2 : 1), t);
+      draw(strike, c, a, all, (beat.n ?? 0) / (beat.weak ? 2 : 1), t, colour);
+      const stays = Math.exp(-Math.max(1, now - seen) / FADES_MS);
+      seen = now;
+      late.globalCompositeOperation = 'destination-in';
+      late.fillStyle = `rgb(0 0 0 / ${stays})`;
+      late.fillRect(0, 0, after.width, after.height);
+      late.globalCompositeOperation = 'lighter';
+      late.globalAlpha = 1 - stays;
+      late.drawImage(c.canvas, 0, 0, after.width, after.height);
+      late.globalAlpha = 1;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'destination-over'; // under what is there now
+      c.drawImage(after, 0, 0, c.canvas.width, c.canvas.height);
+      c.globalCompositeOperation = 'source-over';
       frame = requestAnimationFrame(next);
     };
     frame = requestAnimationFrame(next);
     return () => {
       cancelAnimationFrame(frame);
       stop.forEach(clearTimeout);
+      clearTimeout(lights);
+      delete court?.dataset.struck;
       over();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -189,7 +217,8 @@ function Blow({ beat }: { beat: PkBeat }) {
     ], { duration: all, easing: 'ease-in-out' });
     if (hard > 0.42) {
       const jolt = 11 * hard;
-      on.closest('.pk')?.querySelector<HTMLElement>('.pk-field')?.animate(
+      // Each by itself and not the court as one: that would put the two that fight under the dark that lies round them.
+      for (const part of on.closest('.pk')?.querySelector('.pk-field')?.children ?? []) part.animate(
         [{ translate: '0 0' }, { translate: `${away * jolt}px ${jolt * 0.4}px` }, { translate: `${-away * jolt * 0.6}px ${-jolt * 0.3}px` }, { translate: `${away * jolt * 0.3}px 0` }, { translate: '0 0' }],
         { duration: 300, delay: hold, easing: 'ease-out' });
     }
@@ -219,6 +248,7 @@ function Guarded({ at, type, side }: { at: { x: number; y: number; w: number; h:
 }
 
 function Burst({ at, type, words, note, hard = 0.4, late = 0 }: { at: { x: number; y: number; w: number }; type: Type; words: string; note?: string; hard?: number; late?: number }) {
+  const own = `pk${useId().replace(/\W/g, '')}`;
   const parts = useMemo(() => Array.from({ length: 14 }, (_, i) => {
     const a = (i / 14) * Math.PI * 2 + (i % 3) * 0.2;
     const far = 0.55 + ((i * 37) % 10) / 16;
@@ -226,7 +256,16 @@ function Burst({ at, type, words, note, hard = 0.4, late = 0 }: { at: { x: numbe
   }), []);
   return (
     <div className="pk-burst" style={{ left: at.x, top: at.y, '--w': `${at.w}px`, '--big': 0.62 + 0.72 * hard, '--bead': COLOURS[type], animationDelay: `${late}s`, '--late': `${late}s` } as CSSProperties}>
-      <svg viewBox="-100 -100 200 200" className="pk-star"><path d={star(12, 96, 54)} fill="var(--bead)" /><path d={star(12, 70, 36)} fill="#fff" /></svg>
+      <svg viewBox="-100 -100 200 200" className="pk-star">
+        <defs>
+          {([['far', 0.95, lightOf(type)], ['near', 1, '#fff']] as const).map(([name, solid, colour]) => (
+            <radialGradient key={name} id={`${own}${name}`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={name === 'far' ? 98 : 74}>
+              <stop offset=".45" stopColor={colour} stopOpacity={solid} /><stop offset="1" stopColor={colour} stopOpacity="0" />
+            </radialGradient>
+          ))}
+        </defs>
+        <path d={star(12, 98, 50)} fill={`url(#${own}far)`} /><path d={star(12, 74, 34)} fill={`url(#${own}near)`} />
+      </svg>
       {parts.map((p, i) => <i key={i} style={{ '--dx': p.dx, '--dy': p.dy, '--s': p.s, '--r': `${p.r}deg` } as CSSProperties}><Glyph type={type} /></i>)}
       <b>{words}{note && <em>{note}</em>}</b>
     </div>

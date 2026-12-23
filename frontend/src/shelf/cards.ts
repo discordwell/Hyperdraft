@@ -36,7 +36,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'A blow says what it took, where it hit', at: '2026-12-23T13:16:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'An evolution glows, opens and stands there large', at: '2026-12-23T14:05:00Z' } },
+    news: { said: 'An evolution opens large, and attacks are real light', at: '2026-12-23T14:20:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'The Warden roars; a kill has its moment', at: '2026-12-23T12:01:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
