@@ -82,6 +82,30 @@ export function onceHere(url: string, then: () => void): void {
   wanting.set(url, all.add(then));
 }
 
+/** How long what a page stands without waits for its turn (`inTurn`), in ms, before it is asked for out of it: its turn may never come (a player's data saver, a line that was down as it did). */
+export const TURN_MS = 20_000;
+
+/** Calls `then` for a picture that a page stands without and its drawing fetches for itself: once it is here (`onceHere`), so that nothing the page needs shares the line with it, or after `TURN_MS`. The call this returns gives it up. */
+export function inTurn(url: string, then: () => void): () => void {
+  let open = !hasCome(url);
+  if (!open) {
+    then();
+    return () => {};
+  }
+  const go = (): void => {
+    if (!open) return;
+    open = false;
+    clearTimeout(late);
+    then();
+  };
+  const late = setTimeout(go, TURN_MS);
+  onceHere(url, go);
+  return () => {
+    open = false;
+    clearTimeout(late);
+  };
+}
+
 /** Says a picture asked for did not come: one that was here before is here no more. */
 export function hasGone(url: string): void {
   landed.delete(url);

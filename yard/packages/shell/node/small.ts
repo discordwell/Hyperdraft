@@ -17,9 +17,8 @@ import { pool, run, sizeOf } from "./pictures.ts";
 /** `from`: the folder of the game's finals, from the list's own. `first`: which names are on the first sheet. `also`: files of a folder under it. */
 type List = { readonly from: string; readonly first: RegExp; readonly also?: readonly string[] };
 
-/** How tall a copy is, by how its painting's name begins, in the first sheet and in the rest; none is wider than twice that. */
-const TALL: readonly (readonly [begins: string, first: number, rest: number])[] = [["char.car_", 24, 20], ["char.", 32, 24], ["card.", 28, 20], ["panel.", 36, 28], ["bg.", 36, 28], ["page/", 36, 28], ["", 20, 16]];
-const tallOf = (name: string, which: 0 | 1): number => TALL.find(([begins]) => name.startsWith(begins))![which === 0 ? 1 : 2];
+/** How tall a copy is at most, by how its painting's name begins, in the first sheet and in the rest, and how many times wider than that it may be (a strip of land is long and low). */
+const TALL: readonly (readonly [begins: string, first: number, rest: number, wide: number])[] = [["char.car_", 24, 20, 2], ["char.", 32, 24, 2], ["card.", 28, 20, 2], ["panel.", 36, 28, 2], ["bg.", 36, 28, 2], ["page/", 36, 28, 2], ["land/", 24, 20, 5], ["", 20, 16, 2]];
 /** A sheet's width, and the WebP quality of its colours. */
 const WIDE = 512;
 const COLOURS = 30;
@@ -47,10 +46,12 @@ export function packed<T extends { readonly name: string; readonly w: number; re
 /** Even numbers only: a WebP holds colours for two by two pixels, and no copy lends its neighbour any. */
 const even = (n: number): number => Math.max(2, 2 * Math.round(n / 2));
 
-async function copyOf(name: string, file: string, tall: number): Promise<Copy | null> {
+async function copyOf(name: string, file: string, which: 0 | 1): Promise<Copy | null> {
   const size = sizeOf(file);
   if (size === null) return null;
-  const share = Math.min(tall / size.h, (2 * tall) / size.w);
+  const row = TALL.find(([begins]) => name.startsWith(begins))!;
+  const tall = row[1 + which] as number;
+  const share = Math.min(tall / size.h, (row[3] * tall) / size.w);
   const [w, h] = [even(size.w * share), even(size.h * share)];
   const px = await run("ffmpeg", ["-v", "error", "-i", file, "-vf", `scale=${w}:${h}:flags=area,format=rgba,lutrgb=a='round(val*${EDGE}/255)*255/${EDGE}'`, "-f", "rawvideo", "-pix_fmt", "rgba", "-"]);
   return { name, w, h, px };
@@ -78,7 +79,7 @@ export async function smallSheets(list: string, cache: string): Promise<readonly
     const slot = pool(availableParallelism());
     const of = async (which: 0 | 1): Promise<{ readonly file: string; readonly of: string } | null> => {
       const some = names.filter((n) => l.first.test(n) === (which === 0));
-      const copies = (await Promise.all(some.map((n) => slot(() => copyOf(n, join(from, `${n}.webp`), tallOf(n, which)))))).filter((c) => c !== null);
+      const copies = (await Promise.all(some.map((n) => slot(() => copyOf(n, join(from, `${n}.webp`), which))))).filter((c) => c !== null);
       const file = `small-${which + 1}.webp`;
       return copies.length === 0 ? null : { file, of: await sheetOf(copies, join(dir, file)) };
     };

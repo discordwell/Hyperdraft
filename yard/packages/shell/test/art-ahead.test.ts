@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fetching } from "../src/art/ahead.ts";
 import { AGAIN_MS } from "../src/art/again.ts";
 import { Ahead, comesNext, plainOrder } from "../src/art/ahead.ts";
-import { LOOK_MS, QUIET_LOOKS, askFor, awaited, forgetComing, hasCome, hasLanded, quiet } from "../src/art/coming.ts";
+import { LOOK_MS, QUIET_LOOKS, TURN_MS, askFor, awaited, forgetComing, hasCome, hasLanded, inTurn, quiet } from "../src/art/coming.ts";
 import type { CardFace, GameClient, GameShape } from "../src/game.ts";
 import { loadFigures } from "../src/stage/actors.ts";
 
@@ -219,6 +219,35 @@ describe("the figures the next pages may stand", () => {
     expect([asked, awaited()]).toEqual([[], []]);
     hasLanded("ram.idle.webp");
     expect(asked).toEqual(["ram.idle.webp"]);
+  });
+});
+
+// Regression (a film at 80 KB a second, 2026-12-23): 600 KB of the land behind a train, asked for as the page came, shared the
+// line with the painting of the stop just gone to, and that page opened without it.
+describe("a picture the page stands without", () => {
+  beforeEach(() => vi.stubGlobal("Image", class {}));
+
+  it("is fetched for itself only once it is here, and the page never waits for it", () => {
+    const then = vi.fn();
+    inTurn("land", then);
+    expect(then).not.toHaveBeenCalled();
+    expect(awaited()).toEqual([]);
+    hasLanded("land");
+    expect(then).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(TURN_MS);
+    expect(then).toHaveBeenCalledTimes(1);
+    inTurn("land", then);
+    expect(then).toHaveBeenCalledTimes(2);
+  });
+
+  it("is fetched out of its turn when that does not come, and not at all once it is given up", () => {
+    const [then, not] = [vi.fn(), vi.fn()];
+    inTurn("land", then);
+    inTurn("land", not)();
+    vi.advanceTimersByTime(TURN_MS);
+    hasLanded("land");
+    expect(then).toHaveBeenCalledTimes(1);
+    expect(not).not.toHaveBeenCalled();
   });
 });
 
