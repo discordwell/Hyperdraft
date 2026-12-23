@@ -2,7 +2,7 @@
 // Every card and part is hers too, with the same numbers: what one takes after a match comes out of `deck`, and a part off `parts`. So each deck holds something worth taking, and it is what beat her there.
 // name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). brings: ships of his that are out from the start, by their cards, besides what his parts bring. loaded: guns that lie loaded from the start on the side he shows her. stays: he holds the end of an act and does not get away; last: his temper from the twelfth turn on. then: { from, near, temper }: from that turn on, or as soon as she is that near, this is his temper. chase: from that turn on he makes one space more than she does. rubble, drift: the rubble he fights in and which way it moves, mass: the middle of the dark mass, ground.mjs.
 // No Destroyer+ in any deck here: a torpedo every turn takes half her hull in two, and no answer to it is in her pool before act 3 (the players hand and the lead, 23 December 2026).
-// temper: the weights of ../players/tempers.mjs, one of the five there and what is different in him. does: what he does, in one sentence, for the map (../board/road.js; the lead, 23 December 2026). asks: what he asks of whoever meets him, in a sentence for a reader (../../../wiki/pages.ts). No number of a part or a card in either: the part says its own when one points at it (the lead, 23 December 2026: two hints had gone stale).
+// temper: the weights of ../players/tempers.mjs, one of the five there and what is different in him. does: what he does, in one sentence, for the map (../board/road.js; the lead, 23 December 2026). It is a promise: whatever it says he does has to be so in two turns of three (letter 29). asks: what he asks of whoever meets him, in a sentence for a reader (../../../wiki/pages.ts). No number of a part or a card in either: the part says its own when one points at it (the lead, 23 December 2026: two hints had gone stale).
 import { TEMPERS } from '../players/tempers.mjs'
 import { rock } from './ground.mjs'
 import { HULL } from './tuning.mjs'
@@ -24,26 +24,26 @@ export const CAPTAINS = [[
     again: { now: 'Now a Throttle makes him faster.', parts: ['ram', 'telegraph'], deck: [...n(2, 'grapple', 'tug', 'gun2', 'fighters'), ...n(1, 'corvette', 'corvette2', 'ahead2', 'boat')] } },
   { id: 'fuse', name: 'Long Fuse', hull: 9, parts: ['magazine'], temper: like('salvo', { nerve: 0.3, wish: { beyond: 16 } }), far: 2, at: [8, -8, 0], rubble: [...rock(1, -5), ...rock(11, -5)],
     ...comes(5, like('salvo', { near: 5, pull: 3, care: 7, bite: 13, salvo: 10, alone: 2, ram: 30, wish: { meet: 14 } })),
-    does: 'He stays far off and sends torpedoes, the slow ones first.',
+    does: 'He sends torpedoes from the start, the slow ones first, and after a few turns he comes for you.',
     asks: 'Keep flights at home for his torpedoes: they can turn toward you. One a turn leaves his bow, straight ahead: do not stay before it.',
     deck: [...n(3, 'torpedo'), ...n(2, 'slow', 'gun', 'corvette'), ...n(1, 'corvette2', 'frigate')],
     again: { now: 'Now he has Bow Thrusters: once a match his bow swings at once.', parts: ['magazine', 'bowTugs'], deck: [...n(2, 'torpedo2', 'slow2', 'gun', 'corvette'), ...n(1, 'torpedo', 'corvette2', 'frigate')] } }, // no Torpedo+ and no Spread since a Magazine lets his turn (23 December, the rules hand: 3.4 of 12 with the first deck, 9 hull); with two strong torpedoes of each kind he was lost to by half of those who met him first
   { id: 'fullside', name: 'Full Side', hull: 11, parts: ['gundeck'], temper: like('wall', { near: 5, pull: 3, nerve: 0.3, wish: { along: 14, closed: 10 } }), far: 2, at: [0, 10, 0], rubble: [...rock(8, 5), ...rock(13, -4)],
     ...comes(5, like('wall', { near: 4, pull: 5, care: 7, bite: 12, guns: 4, ram: 30, wish: { along: 24, closed: 8, meet: 14 } })),
-    does: 'He goes along beside you. When you are close, his guns go off every turn.',
+    does: 'He begins beside you and goes your way. When you are close, his guns go off every turn.',
     asks: 'He begins beside you and goes your way. Never lie beside three loaded guns, and never let him cross behind you. Lie beside him while they are empty; a small ship right before a gun of his takes the shot.',
     deck: [...n(4, 'gun'), ...n(2, 'close', 'corvette', 'torpedo'), ...n(1, 'grapple', 'corvette2')],
     again: { now: 'Now he has Side Plates and begins nearer.', parts: ['gundeck', 'plates'], at: [0, 7, 0] /* his guns go off at five from middle to middle, and from ten away he never came there; at six they go off in turn one at whoever does nothing */, deck: [...n(2, 'gun', 'gun2', 'close', 'corvette2'), ...n(1, 'grapple', 'grapple2', 'torpedo')] } },
   { id: 'interceptor', name: 'Interceptor', hull: 10, parts: ['patrol'], temper: like('hunter', { wish: { home: 24 } }), far: 2, at: [20, -9, 2], rubble: [...rock(7, -5), ...rock(12, 2)],
     ...comes(5, like('hunter', { near: 4, pull: 3, care: 7, bite: 14, hunt: 1, ships: 1, nerve: 0.6 })),
-    does: 'His flights stay home until a Torpedo of yours runs.',
-    asks: 'His flights stay home until a Torpedo of yours runs. What goes out one by one is lost: send all of it at once, or use guns.',
+    does: 'He fights with flights: at your small ships first, and then at you.',
+    asks: 'He fights with flights: at your small ships first, and then at you. What goes out one by one is lost: send all of it at once, or use guns.',
     deck: [...n(3, 'fighters'), ...n(2, 'corvette', 'guard', 'lead', 'torpedo'), 'drones'],
     again: { now: 'Now his flights have Long Tanks and go further.', parts: ['patrol', 'bunkers'], deck: [...n(2, 'fighters2', 'guard', 'torpedo'), ...n(1, 'fighters', 'corvette', 'corvette2', 'lead', 'lead2', 'drones')] } },
   { id: 'heldfire', name: 'Held Fire', hull: 6, parts: ['telegraph'], temper: like('wall', { near: 8, pull: 0.6, guns: 4, stern: 12, bow: 0, wish: { slow: 12, beyond: 8, closed: 8 } }), far: 2, at: [14, 5, 3], rubble: [...rock(8, 5), ...rock(11, -7)],
     ...comes(5, like('wall', { near: 4, pull: 4, care: 7, bite: 12, guns: 5, stern: 14, bow: 0, ram: 30, wish: { closed: 10, along: 16, meet: 14 } })),
-    does: 'He goes slowly across your way, holds his fire for a turn, and then fires far, two turns running.',
-    asks: 'He goes slowly across your way and shows a full side. Hold Fire is seen a turn before. Then his guns reach far and fire two turns running: be before or behind him by then.',
+    does: 'He crosses your way, holds his fire for a turn, and then fires far, two turns running.',
+    asks: 'He crosses your way and shows a full side. Hold Fire is seen a turn before. Then his guns reach far and fire two turns running: be before or behind him by then.',
     deck: [...n(4, 'gun'), ...n(2, 'hold2', 'corvette'), ...n(1, 'boat', 'grapple', 'corvette2', 'frigate')],
     again: { now: 'Now his loaded guns go off every turn when you are close.', parts: ['telegraph', 'gundeck'], at: [11, 4, 3], deck: [...n(2, 'gun', 'gun2', 'hold2', 'corvette2'), ...n(1, 'corvette', 'boat', 'grapple', 'frigate2')] } },
   { id: 'sealed', name: 'Sealed', hull: 6, parts: ['plates'], temper: like('wall', { near: 4, pull: 4, care: 9, guns: 2, stern: 14, bow: 0, nerve: 0.3, wish: { closed: 14, along: 10, fresh: 30 } }), far: 2, at: [18, 0, 2], rubble: [...rock(9, -6), ...rock(9, 5)],
@@ -81,13 +81,13 @@ export const CAPTAINS = [[
     does: 'He lies down beside you, and a bay he takes is his for the match.',
     asks: 'He lies down beside you, and a bay he takes is his for the match. Keep something beside every bay he can get to.',
     deck: [...n(3, 'boat'), ...n(2, 'boat2', 'grapple', 'fighters2', 'corvette2'), ...n(1, 'drones2', 'grapple2', 'aboard', 'gun')] },
-  { id: 'inout', name: 'In and Out', hull: 7, parts: ['catapult', 'rail'], temper: like('hangar', { near: 12, pull: 2, hunt: 1.4 }), far: 3, at: [16, 13, 2], rubble: [...rock(12, -4), ...rock(5, -8), ...rock(9, 4)], drift: 'starboard',
-    does: 'His Flights are home every second turn, and out again in the same breath.',
-    asks: 'His Flights are home every second turn and out again in the same breath. Hit his bays: a bay that was hit takes nobody in and sends nobody out for a turn.',
+  { id: 'inout', name: 'In and Out', hull: 7, parts: ['catapult', 'rail', 'crew'] /* a Repair Crew does what he is called after: who comes home goes out again that turn. 2.5 of 12 with it, 1.6 without on the same decks (23 December) */, temper: like('hangar', { near: 12, pull: 2, hunt: 1.4 }), far: 3, at: [16, 13, 2], rubble: [...rock(12, -4), ...rock(5, -8), ...rock(9, 4)], drift: 'starboard',
+    does: 'His flights come home and go out again in the same turn.',
+    asks: 'His flights come home and go out again in the same turn, so do not wait until they are empty. Strike them while they are out, or go for him.',
     deck: [...n(3, 'fighters', 'bombers'), ...n(2, 'aboard'), ...n(1, 'fighters2', 'bombers2', 'lead2', 'scramble2', 'again', 'corvette')] },
   { id: 'spearhead', name: 'Spearhead', hull: 7, parts: ['ram'], temper: like('ram', { near: 5, ram: 24, ships: 1.5, care: 9, wish: { facing: 8, spear: 10 } }), far: 3, at: [24, 1, 2], rubble: [...rock(15, 1), ...rock(9, 5), ...rock(4, 8)], drift: 'port',
-    does: 'A Frigate and a Destroyer go before his bow, and nothing guards his back.',
-    asks: 'A Frigate and a Destroyer go before his bow, and nothing guards his back: get behind him.',
+    does: 'He comes bow on to ram, with Frigates and a Destroyer, and nothing guards his back.',
+    asks: 'He comes bow on to ram, with Frigates and a Destroyer, and nothing guards his back: get behind him.',
     deck: [...n(2, 'frigate', 'corvette', 'tender', 'ahead2', 'torpedo'), ...n(1, 'destroyer', 'grapple', 'tug2')] },
   { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'bowTugs'], temper: like('salvo', { salvo: 10, alone: -7 }), ...comes(7, like('salvo', { salvo: 10, alone: -7, near: 5, pull: 4, care: 7, bite: 12 })) /* he comes for whoever waits (the lead, 23 December: 13 turns for a careful player, "he needs something that makes waiting cost"): with a Throttle he slowed down again and stayed away. The same 3.9 of 12, 7 turns for 8, and of 88 matches 11 went to turn twelve where 18 did */, far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(9, -9), ...rock(13, -4)], drift: 'starboard', stays: 1, last: LAST, foes: [[0, 'torpedoBoat', 5, 8], [0, 'torpedoBoat', 10, 8]],
     does: 'He sends all of it in one turn from one side, and two Launchers send from the other. Wait, and he comes for you.',
