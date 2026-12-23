@@ -566,7 +566,7 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly kept
           </div>
           <ScrollMore list={list} name="night-list" bare />
         </div>
-        <div data-night-pane={String(at.card.uid)} className="col" style={{ width: pane, flex: "none", alignItems: "center", justifyContent: "center", gap: 26 }}>
+        <div data-night-pane={String(at.card.uid)} className="col" style={{ width: pane, flex: "none", alignItems: "center", gap: 14, paddingTop: 6 }}>
           <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2, textAlign: "center" }}>
             {LIST_LINE}
           </h2>
