@@ -646,7 +646,7 @@ describe("a fight that a stop starts or puts on the line", () => {
     expect(after.run.day).toBe(row + 3);
   });
 
-  it("the tab: what she earns pays it first, and what is left at the end of the act is a fight where the last Water was", () => {
+  it("the tab: what she earns pays it first, and what is left at the end of the act is a fight where the last station was", () => {
     const s = standing("unknown", { act: 2, stands: "a2-store", money: 0 });
     const opened = choose(s, "tab").state;
     const on = take(opened, legalKeys(opened)[0]!).state;

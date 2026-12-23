@@ -15,7 +15,7 @@
 // one a picture carries: its `when` says what the picture shows.
 //
 // A scene's `day` is its row on the chart of the line (6.2): 0 where the act's line comes in, 1 the first switch, 6
-// the junction every line crosses, 10 the last junction, 11 the water towers, 12 the end of the line. A pool scene's
+// the junction every line crosses, 10 the last junction, 11 the station, 12 the end of the line. A pool scene's
 // row is the lowest it can stand on. A run can deal it on any later row before the boss, after that row's scene, so a
 // piece says nothing that a later row makes untrue (LN275; `test/story.test.ts`, "the rows a run deals"). Who is away
 // for a while, and between which scenes, is the cast's `away`. A piece's kind on the chart, and for a fight the mark
@@ -478,7 +478,7 @@ export const story: Bible = {
     { path: "chart/key/pick-up", text: "Pick-up", story: false },
     { path: "chart/key/unknown", text: "Unknown", story: false },
     { path: "chart/key/wreck", text: "Wreck", story: false },
-    { path: "chart/key/water", text: "Water", story: false },
+    { path: "chart/key/water", text: "Station", story: false },
     { path: "chart/key/shop", text: "Shop", story: false },
     // LN276 (T2 referee finding 4): his hands call the Devil the Boss, the cattle trade's word for the owner and an old
     // call for a cow (`a1-sorry`), so the chart names its last stop by the line's end, and the boss there by name.

@@ -106,7 +106,7 @@ export const plan: Plan = {
   // Section 7: four systems that multiply.
   growth: [
     "the deck: cards taken, bought and removed, each a better carriage than a starter",
-    "tiers: Water raises a card a tier, both faces",
+    "tiers: a station raises a card a tier, both faces",
     "the train's length: one carriage a Pick-up, three to eight",
     "fittings: bolted on the locomotive, the caboose or a carriage",
   ],

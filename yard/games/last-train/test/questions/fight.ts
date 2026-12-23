@@ -1271,7 +1271,7 @@ export const PROOFS: Proofs = {
   },
   "water-heal": {
     says: "fact",
-    shows: `Water heals a third of 80 on Regular and on Hard. A fight heals its number. Act 1's boss heals the rest on Regular and ${eco.bossHealMissing.hard / 100}% of it on Hard, where a fight heals less.`,
+    shows: `A station heals a third of 80 on Regular and on Hard. A fight heals its number. Act 1's boss heals the rest on Regular and ${eco.bossHealMissing.hard / 100}% of it on Hard, where a fight heals less.`,
     run: () => {
       const third = Math.floor(HP / 3);
       const healed = { regular: 0, hard: 0 };
@@ -1294,7 +1294,7 @@ export const PROOFS: Proofs = {
   },
   "water-better": {
     says: "fact",
-    shows: "At Water the engine shed makes one Headbutt better and ends the stop with no health healed. The Headbutt is still better in the next fight.",
+    shows: "At a station the engine shed makes one Headbutt better and ends the stop with no health healed. The Headbutt is still better in the next fight.",
     run: () => {
       const at = stopAt(afterFight(20), "water");
       expect([legal(at, "offDuty:rest"), legal(at, "offDuty:study")]).toEqual([true, true]);

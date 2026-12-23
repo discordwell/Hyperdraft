@@ -66,7 +66,7 @@ const pays = (tier: "normal" | "elite" | "boss"): string => {
 /** The foes met before the last act that stand at a place on the line and hold no part in a boss's fight. */
 const foesAt = (place: FoeData["at"]): string => listed(Object.values(FOES).filter((f) => f.act < 3 && f.data.at === place && f.data.role === undefined).map((f) => f.name));
 const town = FOES.company_town.data.town!;
-/** What a rest at Water heals, as a share of full health: a third. */
+/** What a rest at a station heals, as a share of full health: a third. */
 const REST = Math.round(10000 / eco.restHeal) === 3 ? "a third" : `${Math.round(eco.restHeal / 100)}%`;
 const mended = (bps: number): string => (bps >= 10000 ? "all the health you have lost" : `${bps / 100}% of the health you have lost`);
 
@@ -465,7 +465,7 @@ export const terms: GameTerms = {
       page: [
         `You start a run with ${STARTS_WITH}.`,
         `After a fight you can take one of ${numberWord(eco.offerSize ?? 0)} cards. The shop sells more.`,
-        "The shop takes a card out for a price, and buys one at half its price, but none you started with. The engine shed at Water upgrades one.",
+        "The shop takes a card out for a price, and buys one at half its price, but none you started with. The engine shed at a station upgrades one.",
         "A Cinder is yours only until the fight ends.",
       ],
       rules: [],
@@ -505,7 +505,7 @@ export const terms: GameTerms = {
       short: "A better version of the card, marked +. Its Play and Couple lines do more, or it costs less.",
       page: [
         "A card can be upgraded once. It stays so for the rest of the run.",
-        "The engine shed at Water upgrades a card, and so do some of the people you meet by the line. Some cards are upgraded already when you are offered them.",
+        "The engine shed at a station upgrades a card, and so do some of the people you meet by the line. Some cards are upgraded already when you are offered them.",
         `A carriage that works as if upgraded does what its upgraded card would. ${card("tune_up")} makes one do so, and its card goes back to what it was when the fight ends.`,
       ],
       rules: [],
@@ -834,9 +834,9 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.water,
-      name: "Water",
+      name: "Station",
       kind: "term",
-      forms: ["Water(?: tower)?", "water tower", "[Ee]ngine shed"],
+      forms: ["[Ss]tations?", "[Ww]ater tower", "[Ee]ngine shed"],
       short: `A stop where you heal ${REST} of your full health, or upgrade a card. You choose one of the two.`,
       page: [`Take on water, and you heal ${REST} of your full health.`, "Or have the engine shed upgrade a card, for the rest of the run.", "There is always one just before an act's boss."],
       rules: [],
@@ -954,7 +954,7 @@ export const terms: GameTerms = {
       short: "Yours lasts the whole run, and the run ends when it reaches 0. A foe falls when its own does.",
       page: [
         `You start a run with ${eco.maxHp}. A new fight doesn't fill it up.`,
-        `You heal ${eco.healAfterCase.regular} after a fight, ${REST} of your full health at Water, and ${mended(eco.bossHealMissing.regular)} after a boss.`,
+        `You heal ${eco.healAfterCase.regular} after a fight, ${REST} of your full health at a station, and ${mended(eco.bossHealMissing.regular)} after a boss.`,
         `Block takes a hit first. If the hit lands on a carriage, the carriage takes up to ${t.hold} of what is left, and you take the rest.`,
         `Each Cinder you still hold as your turn ends costs you ${ash.burn}.`,
       ],
