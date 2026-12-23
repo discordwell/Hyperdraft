@@ -15,7 +15,7 @@ import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { BAR_H } from "./bar.tsx";
+import { Tail, useKerbH } from "./kerb.tsx";
 import { PAGE_CARD } from "./page-card.ts";
 import { PageCard } from "./pick.tsx";
 
@@ -65,7 +65,7 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
   const phone = useForm() === "phone";
   const at = phone ? HAND : DESK;
   const { up, onBack } = props;
-  const top = phone ? PHONE.bar : BAR_H;
+  const foot = useKerbH();
   const pad = phone ? PHONE.edge : 32;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -82,7 +82,7 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
     if (document.activeElement?.matches(":focus-visible") === true || document.activeElement === document.body) box.current?.querySelector<HTMLElement>(`[data-control="${CLOSER.take}"]`)?.focus({ preventScroll: true });
   }, []);
   const back = useTip({ title: "Back", line: "Nothing is spent." });
-  const h = props.room.h - top - 2 * pad;
+  const h = props.room.h - foot - 2 * pad;
   return (
     <div
       ref={box}
@@ -92,7 +92,7 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
       onClick={(e) => {
         if (e.target === e.currentTarget) onBack();
       }}
-      style={{ position: "absolute", left: 0, right: 0, bottom: 0, top, zIndex: 3, display: "flex", alignItems: "center", justifyContent: "center", gap: at.gap, padding: pad, boxSizing: "border-box", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", color: "var(--on-back)", ...LETTER }}
+      style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: foot, zIndex: 3, display: "flex", alignItems: "center", justifyContent: "center", gap: at.gap, padding: pad, boxSizing: "border-box", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", color: "var(--on-back)", ...LETTER }}
     >
       {"cards" in up.show ? <Cards cards={up.show.cards} room={{ w: props.room.w - 2 * pad - at.side - at.gap, h: Math.min(at.card, h) }} zone={props.zone} arrow={phone ? 18 : 34} /> : <Thing {...up.show} w={at.thing} phone={phone} {...(up.look === undefined ? {} : { look: up.look })} />}
       <div className="col" style={{ flex: `0 0 ${at.side}px`, alignItems: "stretch", justifyContent: "center", gap: phone ? 10 : 16 }}>
@@ -105,10 +105,13 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
         <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={onBack} style={{ minHeight: phone ? 52 : 64, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(up.key === null ? {} : { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" }) }}>
           {up.take}
         </ActionButton>
-        <UiButton control={WAY_BACK} tip={back} onClick={onBack} style={{ textTransform: "none", minHeight: PHONE.tap }}>
+      </div>
+      {/* The way back lies over the page's own way on, where every way is (kerb.tsx). */}
+      <Tail at={{ bottom: (phone ? 2 : 6) - foot }}>
+        <UiButton control={WAY_BACK} tip={back} onClick={onBack}>
           Back
         </UiButton>
-      </div>
+      </Tail>
     </div>
   );
 }

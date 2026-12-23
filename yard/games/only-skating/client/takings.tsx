@@ -122,12 +122,12 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     const over = layer.current;
     const from = document.querySelector('[data-region="won"] [role="img"]');
     const purse = over?.closest('[data-region="run-bar"]')?.querySelector(`[${ATTR.valueOf}="gold"]`)?.parentElement;
-    const picture = purse?.querySelector("svg");
+    const picture = purse?.querySelector<HTMLElement | SVGElement>("svg, img");
     if (paid === 0 || over == null || from === null || purse == null || picture == null) return setWaits(false);
     const a = designRect(from), b = designRect(picture), home = designRect(over);
     const n = Math.min(COINS.most, paid);
     const flying = Array.from({ length: n }, (_, i) => {
-      const coin = picture.cloneNode(true) as SVGElement;
+      const coin = picture.cloneNode(true) as HTMLElement | SVGElement;
       Object.assign(coin.style, { position: "absolute", left: `${a.x - home.x}px`, top: `${a.y - home.y + a.h / 2 - b.h / 2}px`, width: `${b.w}px`, height: `${b.h}px` });
       over.append(coin);
       const [x, y] = [b.x - a.x, b.y + b.h / 2 - a.y - a.h / 2];

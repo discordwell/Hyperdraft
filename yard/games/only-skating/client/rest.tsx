@@ -11,6 +11,7 @@ import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { CloseUp } from "./closer.tsx";
 import { WithCloser } from "./closer.tsx";
 import type { Placed, Room } from "./placed.tsx";
@@ -75,9 +76,9 @@ const LAMP = 42;
 const WORD = { under: 64, least: 30 } as const;
 
 /** The Rest as she finds it. `band` is what the page keeps at its foot (the gods' offer), `centre` where the lamp hangs: a phone's page has the offer beside it. */
-export function RestPlace(props: { readonly things: readonly RestThing[]; readonly pump: boolean; readonly room: Room; /** The run bar's height, over it. */ readonly top: number; readonly band?: number; readonly column?: Pick<Rect, "x" | "w">; readonly children?: ReactNode }) {
-  const { things, pump, top, band = 0 } = props;
-  const room = { w: props.room.w, h: props.room.h - top }, col = props.column ?? { x: 0, w: room.w }, centre = col.x + col.w / 2;
+export function RestPlace(props: { readonly things: readonly RestThing[]; readonly pump: boolean; readonly room: Room; /** The kerb's height, under it. */ readonly foot: number; readonly band?: number; readonly column?: Pick<Rect, "x" | "w">; readonly children?: ReactNode }) {
+  const { things, pump, band = 0 } = props, phone = useForm() === "phone";
+  const room = { w: props.room.w, h: props.room.h - props.foot }, col = props.column ?? { x: 0, w: room.w }, centre = col.x + col.w / 2;
   const frame = pump ? PUMP : REST, k0 = Math.max(room.w / frame.w, room.h / frame.h);
   const under = Math.max(WORD.least, Math.round(WORD.under * k0));
   const at = placeIn(frame, room, pump ? 0 : under + band, centre, true);
@@ -97,9 +98,9 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
     <WithCloser
       room={props.room}
       zone="rest"
-      find={(key) => restClose(things, key, top < 45 ? 260 : 130)}
+      find={(key) => restClose(things, key, phone ? 130 : 260)}
       page={(look) => (
-        <div data-region="rest" style={{ position: "absolute", left: 0, top, width: room.w, height: room.h, overflow: "hidden" }}>
+        <div data-region="rest" style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h, overflow: "hidden" }}>
           <div data-region="rest-picture">
             <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{!pump && <PageLife on="rest" />}</PlacePicture>
           </div>
