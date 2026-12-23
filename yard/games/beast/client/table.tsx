@@ -971,7 +971,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
         const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...inLine(t.nth ?? 0), ...(m.told?.gate === "in" && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
         const was = dark.get(t.uid);
         const feet = local(s.feet);
-        figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
+        // The room is set up round it in the light, so it does not walk in.
+        if (m.told?.gate === "in") figures.push({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "bystander", dark: false });
+        else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }
     // The side door: shut in front of whoever waits at it, and open behind whoever has stepped in.

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
 import { lidNow, type Lid } from './lid.ts';
-import { LIGHT_FALLS, ROOM_OPENS } from '../room-door.ts';
+import { ROOM_OPENS, UNFOLDS } from '../room-door.ts';
 import type { Stance } from './foe-acts.ts';
 
 const { sin, cos, PI } = Math;
@@ -77,8 +77,8 @@ const opens = (stands: Parameters<Build>[0]['stands'], shut: Stance, ms: number)
 
 const part: Build = ({ body, joint, move, turn, stands }) => {
   turn(.11);
-  // It unfolds out of itself as the light of its room falls (../room-light.tsx), and only there.
-  const unfolds = opens(stands, 'folded', LIGHT_FALLS);
+  // It unfolds out of the corner behind its place as the light of its room falls (../room-light.tsx), and only there.
+  const unfolds = opens(stands, 'folded', UNFOLDS);
   const skin = porcelain();
   const echo = joint(body, 0, 0, -11);
   for (let i = 0; i < 5; i++) {
@@ -148,6 +148,7 @@ const part: Build = ({ body, joint, move, turn, stands }) => {
     ghost.opacity = .16 + .035 * sin(2*t) + .09*a;
     const out = unfolds(t), size = .16 + .84 * out;
     body.scale.set(1.08 * size, size, size);
+    body.position.set(88 * (1 - out), 26 * (1 - out), 0);
     body.rotation.z += 1.9 * (1 - out);
     body.rotation.y -= a * .16;
     body.rotation.z += .05 * sin(t * 1.4) + .25 * a;

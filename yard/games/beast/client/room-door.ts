@@ -18,6 +18,8 @@ export const ROOM_OPENS = 1100;
 export const INTO_THE_LIGHT = 850;
 export const LIGHT_FULL = 160;
 export const LIGHT_FALLS = 560;
+/** SCP-3125 comes out of its corner and unfolds as long as this, from the moment the light begins to fall. */
+export const UNFOLDS = 950;
 
 /** In the Beast's heights: how tall it is drawn, far off by the fence; and how far up the floor of the room (`top` to `ground`) it stands. */
 const AT = { tall: 0.62, up: 0.24, clear: 0.03 };

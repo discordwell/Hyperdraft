@@ -47,7 +47,7 @@ export function RoomLight(props: { readonly m: Pick<Model, "obs" | "shown" | "vi
     return run(store.clock, (now) => {
       const ms = now / pace;
       if (part === "grows") show(1.3 * ease(ms, FROM, INTO_THE_LIGHT - 40) ** 2, 1);
-      else show(1, 1 - ease(ms, 0, LIGHT_FALLS));
+      else show(1, 1 - ease(ms, 0, 0.8 * LIGHT_FALLS));
       return ms < (part === "grows" ? INTO_THE_LIGHT : LIGHT_FALLS);
     });
   }, [store, moves, part]);

@@ -51,6 +51,7 @@ const EVENTS: readonly GameEvent[] = [
   ev({ e: "arrived", enemy: 3, def: thingId("moth"), hp: 8, cast: null, from: AT_THE_DOOR.at }),
   ev({ e: "arrived", enemy: 4, def: "beast_a3_gate_two", hp: 90, cast: null, from: null }),
   ev({ e: "arrived", enemy: 5, def: "beast_a3_door", hp: 5, cast: null, from: null }),
+  ev({ e: "arrived", enemy: 6, def: "beast_a3_scp_3125", hp: 138, cast: null, from: null }),
   ev({ e: "defeated", enemy: 1, how: "killed", caged: true }),
   ev({ e: "encounterEnded", result: "victory", way: null, turn: 3 }),
   ev({ e: "runEnded", result: "won" }),
@@ -186,6 +187,8 @@ describe("the cue table", () => {
     for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits"] as const) played.add(s);
     // In SCP-3125's room what goes is heard as it goes (client/beats.tsx).
     for (const s of ["star.shuts", "spider.gone"] as const) played.add(s);
+    // What the Doorman says in his open cell is heard as it comes up (client/beats.tsx).
+    played.add("line.door");
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
     for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
     for (const s of Object.values(SCRIPT_SOUND)) played.add(s);
@@ -245,8 +248,10 @@ describe("the mechanic's own sounds", () => {
     // One boss an act since A4 joined the three acts (ask A4-audio-bosses). A4 r3: Act 1's is the Grey Man (LN701), and
     // Act 3's gate holds the Doorman in his two forms (LN696) and SCP-3125's part after him (LN697).
     expect([...PACK_BOSSES]).toEqual([thingId("grey"), "beast_a2_director", "beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_scp_3125"]);
-    // His second form does not come in: he unlocks the cell he was shut in.
-    for (const boss of PACK_BOSSES) expect(soundOf(ev({ e: "arrived", enemy: 2, def: boss, hp: 68, cast: null, from: null })), boss).toBe(boss === "beast_a3_gate_two" ? "gate.unlocks" : "thing.arrive.boss");
+    // His second form does not come in: he unlocks the cell he was shut in. And the Beast goes in to SCP-3125, whose own
+    // sound is on the beat it unfolds on (client/beats.tsx).
+    const ownWay: Readonly<Record<string, BeastSound>> = { beast_a3_gate_two: "gate.unlocks", beast_a3_scp_3125: "room.takes" };
+    for (const boss of PACK_BOSSES) expect(soundOf(ev({ e: "arrived", enemy: 2, def: boss, hp: 68, cast: null, from: null })), boss).toBe(ownWay[boss] ?? "thing.arrive.boss");
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }))).toBe("thing.arrive.boss");
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }))).toBe("thing.arrive");
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }), new Set(["another"]))).toBe("thing.arrive.boss");
