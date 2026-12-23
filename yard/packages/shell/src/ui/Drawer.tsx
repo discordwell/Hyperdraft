@@ -1,6 +1,6 @@
 // A drawer over the right of the page (SPEC §7.10): it keeps the page behind it and takes focus while open (its layer
 // gives it back to its opener: app/App.tsx `DrawerLayer`). What it holds scrolls under its title, with a cue while more is below.
-// Esc closes it (the store's cancel).
+// Esc closes it (the store's cancel), and so does a press on the page beside it.
 
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
@@ -49,34 +49,41 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
     ref.current?.focus();
   }, []);
   return (
-    <div
-      ref={ref}
-      tabIndex={-1}
-      role="dialog"
-      aria-label={props.title}
-      data-region={`drawer-${props.kind}`}
-      className="ink"
-      data-sheet={phone ? "" : undefined}
-      style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: props.wide === true && !phone ? `${100 * WIDE.across}%` : drawerWidth(phone), zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", padding: phone ? "8px 12px 0" : 12, display: "flex", flexDirection: "column", ...(phone ? { boxShadow: "-8px 0 24px var(--shadow)" } : {}) }}
-    >
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
-        <h2 style={phone ? { fontSize: "var(--fs-lg)" } : undefined}>{props.title}</h2>
-        {/* A drawer covers the run bar's end: its Rules control stands by the drawer's close (RunBar.tsx `RulesControl`). */}
-        {store.game.words.terms === undefined || props.rules === false ? (
-          <CloseButton />
-        ) : (
-          <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "stretch" }}>
-            <RulesControl />
+    <>
+      {/* Beside the drawer, over the whole of the page it keeps: a press there closes it as its mark does, by a finger or a
+          mouse, and presses nothing under it. 2026-12-23, as asked. Regression (a run played by finger, 2026-12-23): on a
+          phone the page stands in sight beside the sheet, a tap there did nothing, and the mark is in the far corner.
+          A drawer in which something may stand half done is not to be drawn by this one: none is today. */}
+      <div aria-hidden="true" data-drawer-beside="" onClick={closes(() => store.openDrawer(null))} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />
+      <div
+        ref={ref}
+        tabIndex={-1}
+        role="dialog"
+        aria-label={props.title}
+        data-region={`drawer-${props.kind}`}
+        className="ink"
+        data-sheet={phone ? "" : undefined}
+        style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: props.wide === true && !phone ? `${100 * WIDE.across}%` : drawerWidth(phone), zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", padding: phone ? "8px 12px 0" : 12, display: "flex", flexDirection: "column", ...(phone ? { boxShadow: "-8px 0 24px var(--shadow)" } : {}) }}
+      >
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
+          <h2 style={phone ? { fontSize: "var(--fs-lg)" } : undefined}>{props.title}</h2>
+          {/* A drawer covers the run bar's end: its Rules control stands by the drawer's close (RunBar.tsx `RulesControl`). */}
+          {store.game.words.terms === undefined || props.rules === false ? (
             <CloseButton />
-          </div>
-        )}
+          ) : (
+            <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "stretch" }}>
+              <RulesControl />
+              <CloseButton />
+            </div>
+          )}
+        </div>
+        {/* What it holds scrolls under its title, and says so while more is below (ScrollMore): a long drawer, the
+            settings with a game's sound among them, stood past the window's foot with nothing showing it went on. */}
+        <div ref={body} style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+          {props.children}
+        </div>
+        <ScrollMore list={body} name={`drawer-${props.kind}`} foot />
       </div>
-      {/* What it holds scrolls under its title, and says so while more is below (ScrollMore): a long drawer, the
-          settings with a game's sound among them, stood past the window's foot with nothing showing it went on. */}
-      <div ref={body} style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-        {props.children}
-      </div>
-      <ScrollMore list={body} name={`drawer-${props.kind}`} foot />
-    </div>
+    </>
   );
 }
