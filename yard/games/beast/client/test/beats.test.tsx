@@ -299,13 +299,13 @@ describe("beast's cue table on the cage", () => {
     const gone = (enemy: number) => ({ e: "defeated", enemy, how: "fled" }) as unknown as BeastEvent;
     const laid = layOut(view, [block("endTurn", gone(3), gone(2), gone(1), gone(4))], room, room);
     const goes = all(laid, "defeat");
-    expect(goes.slice(0, 3).map((x) => x.b)).toEqual([3, 2, 1].map((uid) => expect.objectContaining({ who: thingFigure(uid), by: expect.objectContaining({ pose: "goesOut" }) })));
+    expect(goes.map((x) => x.b)).toEqual([3, 2, 1].map((uid) => expect.objectContaining({ who: thingFigure(uid), by: expect.objectContaining({ pose: "goesOut" }) })));
     const rates = all(laid, "sound").filter((x) => x.b.sound === "spider.gone").map((x) => x.b.rate!);
     expect(rates).toHaveLength(3);
     expect([...rates].sort((a, b) => a - b)).toEqual(rates);
     expect(new Set(rates).size).toBe(3);
-    // Ruth goes with the room, once the last has been gone for a moment.
-    expect(goes[3]!.b.who).toBe(thingFigure(4));
+    // Ruth sits there until the page turns: she slid off to the right with her desk.
+    expect(goes).toHaveLength(3);
     expect(all(laid, "hold").some((x) => x.b.ms >= 1000)).toBe(true);
   });
 

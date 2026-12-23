@@ -985,6 +985,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (cell !== null) return cell.first ? cellBeats(cell.caught, at, cell.locked) : [];
       if (e.enemy === starOf(at)?.uid) return [{ beat: "sound", sound: "star.shuts" }, { beat: "defeat", who: thingFigure(e.enemy as number), how: "flee", weight: "medium", by: roomMove("closesUp") }];
       if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.spider) return fallsApart(e.enemy as number, cue, at);
+      // Ruth sits there until the page turns: she and her desk slid off to the right before the ending.
+      if (standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.terminal) return [];
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":
