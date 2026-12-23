@@ -370,13 +370,12 @@ function Ready(props: { readonly ready: NonNullable<LeadView["ready"]>; readonly
   const size = props.phone ? 15 : 20;
   return (
     <div className="lead-ready" data-region="lead-ready">
-      {!props.phone && <span>Today</span>}
       <Fact size={size} sym="hat" n={people} tip={{ page: "t:elite", title: people === 1 ? "One of them" : `${people} of them`, line: "How many are in there if you go today." }} data={{ "ready-people": people }} />
       <Fact size={size} sym="fist" n={blow} tip={{ page: "t:elite", title: `First blows: ${blow}`, line: "What their first turn does to you if you go today and stand still for it." }} data={{ "ready-blow": blow }} />
       <Fact size={size} sym="heart" n={who.health} tone="hot" tip={{ page: "t:elite", title: `${who.name}: ${who.health} health`, line: "What he has if you go today." }} data={{ "ready-health": who.health }} />
       {who.tomorrow !== who.health && (
         <>
-          <span aria-hidden={props.phone}>{props.phone ? "→" : "Tomorrow"}</span>
+          <span aria-hidden="true">→</span>
           <Fact size={size} sym="heart" n={who.tomorrow} tone="hot" tip={{ page: "t:elite", title: `Tomorrow: ${who.tomorrow}`, line: "He gets readier every day you leave him." }} data={{ "ready-tomorrow": who.tomorrow }} />
         </>
       )}
