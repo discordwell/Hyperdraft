@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import type { BoardProps } from '../../module';
 import { say } from '../../audio';
+import { read, write } from '../../memory';
 import { Here, type Play } from '../../here';
 import { Choice, Controls, Place, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
@@ -59,6 +60,22 @@ function Lines({ pairs, under }: { pairs: { from: string; to: string; kind: stri
 }
 
 /** Nobody is seen to have less than no Health: by how much it was too much flies off it. */
+const ATTACKED = 'hyperdraft:finance:attacked';
+/** How one blocks is said at the first attack somebody meets, and never again (the lesson does not come to it): after that the line at
+ *  the top says "They attack", and whoever can step in is lit. */
+export function HowToBlock() {
+  const { board, table, hold } = usePlay<FinanceBoard>(), asked = board.phase === 'block' && table.yours;
+  const [met, setMet] = useState(() => read(ATTACKED, false)), was = useRef(asked);
+  useEffect(() => {
+    if (was.current && !asked) {
+      write(ATTACKED, true);
+      setMet(true);
+    }
+    was.current = asked;
+  }, [asked]);
+  return asked && !met && !hold && !Object.keys(board.attack?.blocks ?? {}).length ? <p className="fi-say">Drag a Trader onto an attacker to block it.</p> : null;
+}
+
 const aliveOf = new WeakMap<FinanceBoard, FinanceBoard>();
 function alive(board: FinanceBoard): FinanceBoard {
   const had = aliveOf.get(board);
@@ -196,7 +213,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Lines pairs={pairs} />
       {rows.map(({ zone, who }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={places.get(c.id)!} lay={lay} stood={stood} z={places.get(c.id)!.fights ? 13 : (who === 'you' ? 12 : 4) + (i % 2)} />))}
       {lit && <span className="fi-half-word" style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
-      {board.phase === 'block' && table.yours && !play.hold && !Object.keys(attack?.blocks ?? {}).length && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it, one to each.</p>}
+      <HowToBlock />
       <div className="fi-ledge" />
       <Till pumping={!!air} />
       {!deal && <Grave />}
