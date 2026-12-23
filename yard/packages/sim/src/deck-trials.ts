@@ -41,16 +41,16 @@ export type DeckTrialsNumbers = {
    * rounds; the foes; and the trials' share of the work of the run's own fights.
    */
   readonly swap: { readonly spread: number; readonly kinds: number; readonly look: number; readonly most: number; readonly tried: number; readonly least: number; readonly rounds: number; readonly weigh: Readonly<Record<Tier, number>>; readonly share: number };
-  /** Pairs with a card at home: the most tried at one reward (0 for none), and how many of them fight on after their first round. */
-  readonly pairs: { readonly most: number; readonly kept: number };
+  /** Pairs with a card at home: the most tried at one reward (0 for none), and how many of them fight on after their first round, and their share of the work of the run's own fights. */
+  readonly pairs: { readonly most: number; readonly kept: number; readonly share: number };
 };
 
 export const DECK_TRIALS: DeckTrialsNumbers = {
   reward: TRIAL_DRAFT,
   again: 2,
   pay: { fights: 6, coin: 1 / 400 },
-  swap: { spread: 0.06, kinds: 6, look: 4, most: 2, tried: 2, least: 4, rounds: 16, weigh: { normal: 0.5, elite: 1, boss: 2 }, share: 1 },
-  pairs: { most: 24, kept: 3 },
+  swap: { spread: 0.06, kinds: 6, look: 4, most: 2, tried: 2, least: 4, rounds: 16, weigh: { normal: 0.5, elite: 1, boss: 2 }, share: 0.5 },
+  pairs: { most: 24, kept: 3, share: 0.5 },
 };
 
 /** What one question's trials came to, for a tool that wants to see it. */
@@ -84,6 +84,16 @@ const NOTHING: Owed = { keys: [], owns: "" };
 /** The cards the run owns, at home and in the deck. */
 const owned = (run: RunState): string => Object.values(run.deck).map((c) => `${c.uid}${c.card}`).join();
 
+type Asked = "reward" | "pairs" | "swap";
+/** The work of the run's own fights and of each question's trials, in search steps. */
+type Work = Readonly<Record<"fights" | Asked, number>>;
+const NO_WORK: Work = { fights: 0, reward: 0, pairs: 0, swap: 0 };
+
+const same = (a: ReadonlySet<CardUid>, b: ReadonlySet<CardUid>): boolean => a.size === b.size && [...a].every((c) => b.has(c));
+
+/** So many standard errors behind is plainly behind. */
+const PLAIN = 1.96;
+
 /** The same deck with nothing fought. */
 const afresh = <R extends Rival>(r: R): R => ({ ...r, scores: [] });
 
@@ -109,7 +119,7 @@ export class DeckTrialsBot implements Bot {
   private worths: Worths;
   private act: ActNo | null = null;
   /** The work of the run's own fights and of its trials, in search steps. */
-  private work = { fights: 0, reward: 0, swap: 0 };
+  private work = NO_WORK;
   private fights = 0;
   private fighting = false;
   private owed: Owed = NOTHING;
@@ -131,14 +141,14 @@ export class DeckTrialsBot implements Bot {
     this.contests.reset();
     this.worths = new Worths(this.n.swap.spread);
     this.act = null;
-    this.work = { fights: 0, reward: 0, swap: 0 };
+    this.work = NO_WORK;
     this.fights = 0;
     this.fighting = false;
     this.owed = NOTHING;
     this.lookedAt = -1;
   }
 
-  get worked(): { readonly fights: number; readonly reward: number; readonly swap: number } {
+  get worked(): Work {
     return this.work;
   }
 
@@ -154,7 +164,7 @@ export class DeckTrialsBot implements Bot {
     this.act = obs.run.act;
     this.fighting = fighting;
     if (fighting) {
-      this.work.fights += own.steps + LOOK;
+      this.work = { ...this.work, fights: this.work.fights + own.steps + LOOK };
       return own;
     }
     const state = model.sample(0);
@@ -210,37 +220,47 @@ export class DeckTrialsBot implements Bot {
         name: `${t.key}${forWorst ? " for the worst" : ""}${beside === null ? "" : ` beside ${beside}`}`,
         stands: (r) => dealtAs(game, at(r), passed(r)),
         // Two cards that came in together say nothing of either.
-        ...(beside === null ? { change: (r: Round) => changeOf(game, at(r), passed(r)) } : {}),
+        ...(beside === null || t.take === null ? { change: (r: Round) => changeOf(game, at(r), passed(r)) } : {}),
       };
     };
 
     let from = 0;
     /** The best of the passed deck and these, after so many rounds; null for the pass, or where no fight could be fought. */
-    const best = (about: DeckTried["about"], of: readonly Answer[], rounds: { readonly least: number; readonly most: number }, work: number): { readonly lead: Answer | null; readonly rounds: number } => {
+    const best = (about: DeckTried["about"], of: readonly Answer[], rounds: { readonly least: number; readonly most: number; readonly behind?: number }, work: number): { readonly lead: Answer | null; readonly left: readonly Rival[]; readonly rounds: number } => {
       pass.scores.length = 0;
-      const c = this.ask(about, [pass, ...of], { ...n, ...rounds, key, from, now, foes, work }, "reward");
+      const c = this.ask(about, [pass, ...of], { ...n, ...rounds, key, from, now, foes, work }, about === "pairs" ? "pairs" : "reward");
       from += rounds.most;
-      const lead = c.rounds.length === 0 ? null : this.liked(c.left, pass, obs);
-      return { lead, rounds: c.rounds.length };
+      return { lead: c.rounds.length === 0 ? null : this.liked(c.left, pass, obs), left: c.left, rounds: c.rounds.length };
+    };
+    /** `won`, where it leads these again on fresh rolls. */
+    const twice = (about: DeckTried["about"], won: Answer, others: readonly Answer[], fought: number): Answer | null => {
+      if (again === 0) return won;
+      const a = afresh(won);
+      const rounds = Math.max(again, fought);
+      return best(about, [...others, a], { least: rounds, most: rounds }, 0).lead === a ? a : null;
     };
 
-    let first = best("reward", takes.flatMap((t) => [answer(t, false, null), ...(known ? [answer(t, true, null)] : [])]), n, this.may("reward", n.share));
-    if (first.rounds === 0) return null;
-    if (pairs.most > 0 && home.length > 0 && free.length > 0 && !(first.lead !== null && this.plainly(first.lead, pass))) {
+    const singly = takes.map((t) => answer(t, false, null));
+    // Where the game itself sends home the one the trials like least, it is one deck and not two.
+    const worst = !known ? [] : takes.filter((t) => {
+      const real = after(game, state, t.take);
+      return !same(atHome(game, real.run), atHome(game, this.forWorst(real, new Set(home), free, null).run));
+    });
+    const alone = best("reward", [...singly, ...worst.map((t) => answer(t, true, null))], n, this.may("reward", n.share));
+    if (alone.rounds === 0) return null;
+    let lead = alone.lead === null ? null : twice("again", alone.lead, [], alone.rounds);
+
+    if (home.length > 0 && free.length > 0 && !(lead !== null && this.plainly(lead, pass)) && this.may("pairs", pairs.share) > 0) {
       // Each card at home is tried in beside no new one as well: what that alone does is not the new card's.
       const beside = this.bestFirst(state, home).slice(0, Math.floor(pairs.most / (takes.length + 1)));
       const tried = beside.flatMap((h) => [none, ...takes].map((t) => answer(t, true, h)));
       best("pairs", tried, { least: 1, most: 1 }, 0);
-      const kept = tried.filter((a) => a.take !== null && a.scores.length > 0).sort((a, b) => b.scores[0]! - a.scores[0]!).slice(0, pairs.kept);
-      // A card that has won its place alone keeps it against all but a pair.
-      const paired = kept.length === 0 ? first : best("pairs", [...new Set(kept.map((a) => a.beside))].map((h) => answer(none, true, h)).concat(first.lead === null ? [] : [afresh(first.lead)], kept.map(afresh)), n, this.may("reward", n.share));
-      if (first.lead === null || (paired.lead?.take && paired.lead.beside !== null)) first = paired;
-    }
-    let { lead } = first;
-    if (lead !== null && again > 0) {
-      const rounds = Math.max(again, first.rounds);
-      const alone = lead.take === null || lead.beside === null ? [] : [answer(none, true, lead.beside)];
-      lead = best("again", [...alone, afresh(lead)], { least: rounds, most: rounds }, 0).lead;
+      const kept = tried.filter((a) => a.take !== null && a.scores.length > 0).sort((a, b) => b.scores[0]! - a.scores[0]!).slice(0, pairs.kept).map(afresh);
+      const others = (hs: readonly (CardUid | null)[]): Answer[] => [...new Set(hs)].map((h) => answer(none, true, h)).concat(lead === null ? [] : [afresh(lead)]);
+      const against = others(kept.map((a) => a.beside));
+      // The best of so many is ahead by luck alone more often than not: all the others have to be plainly behind.
+      const pair = best("pairs", [...against, ...kept], { ...n, behind: PLAIN }, this.may("pairs", pairs.share));
+      if (pair.lead !== null && kept.includes(pair.lead) && ![pass, ...against].some((r) => pair.left.includes(r))) lead = twice("pairs", pair.lead, others([pair.lead.beside]), pair.rounds) ?? lead;
     }
     if (lead === null) return { key: skip.key, owed: NOTHING };
     // The same deck in the run itself, where there is one of the card and none that may still be found.
@@ -265,7 +285,7 @@ export class DeckTrialsBot implements Bot {
 
   private plainly(a: Rival, b: Rival): boolean {
     const d = this.contests.ahead(a, b);
-    return d.mean > 1.96 * d.se;
+    return d.mean > PLAIN * d.se;
   }
 
   /** What a pass pays, as a card's worth in one fight. */
@@ -314,14 +334,14 @@ export class DeckTrialsBot implements Bot {
     let deck = state;
     const keys: ActionKey[] = [];
     /** Whether the deck as it is or one of `others` does best over so many rounds; null for as it is. */
-    const best = <R extends Rival>(about: DeckTried["about"], others: readonly R[], least: number, most: number): { readonly lead: R | null; readonly rounds: number } => {
+    const best = <R extends Rival>(about: DeckTried["about"], others: readonly R[], least: number, most: number): { readonly lead: R | null; readonly plain: boolean; readonly rounds: number } => {
       const as = deck;
       const stay: Rival = { name: "stay", pays: 0, scores: [], stands: () => dealtAs(game, as, as) };
       const foes = this.foesHere(deck).filter((f) => swap.weigh[f.tier] > 0);
-      const c = this.ask(about, [stay, ...others], { key, from, now, foes, least, most, behind: about === "look" ? Infinity : reward.behind, weigh: swap.weigh, more: [0], work: this.may("swap", swap.share) }, "swap");
+      const c = this.ask(about, [stay, ...others], { key, from, now, foes, least, most, behind: about === "look" ? Infinity : PLAIN, weigh: swap.weigh, more: [0], work: this.may("swap", swap.share) }, "swap");
       from += most;
       const lead = c.rounds.length === 0 ? stay : leader(c.left);
-      return { lead: others.find((r) => r === lead) ?? null, rounds: c.rounds.length };
+      return { lead: others.find((r) => r === lead) ?? null, plain: !c.left.includes(stay), rounds: c.rounds.length };
     };
     const rival = (name: string, at: GameState): Rival => {
       const as = deck;
@@ -349,10 +369,9 @@ export class DeckTrialsBot implements Bot {
         }),
       );
       if (swaps.length === 0) break;
-      const first = best("swap", swaps, swap.least, swap.rounds);
-      const rounds = Math.max(again, first.rounds);
-      const { lead } = first.lead === null || again === 0 ? first : best("again", [afresh(first.lead)], rounds, rounds);
-      if (lead === null) break;
+      const { lead, plain, rounds } = best("swap", swaps, swap.least, swap.rounds);
+      // The game's own line-up is seldom bad: a swap has to be plainly ahead of it.
+      if (lead === null || !plain || (again > 0 && best("again", [afresh(lead)], rounds, rounds).lead === null)) break;
       keys.push(...lead.made.keys);
       deck = lead.made.state;
     }
@@ -362,9 +381,9 @@ export class DeckTrialsBot implements Bot {
   // -------------------------------------------------------------------------
 
   /** A contest, what it says of its cards kept, and its work put down to `on`. */
-  private ask(about: DeckTried["about"], rivals: readonly Rival[], terms: Terms, on: "reward" | "swap"): Fought<Rival> {
+  private ask(about: DeckTried["about"], rivals: readonly Rival[], terms: Terms, on: Asked): Fought<Rival> {
     const c = this.contests.fight(rivals, terms);
-    this.work[on] += c.work;
+    this.work = { ...this.work, [on]: this.work[on] + c.work };
     const [first, ...others] = rivals;
     const [round] = c.rounds;
     if (round !== undefined) {
@@ -385,7 +404,7 @@ export class DeckTrialsBot implements Bot {
   }
 
   /** The work a question may take: its share of the run's own fights so far, and of a few still to come. */
-  private may(of: "reward" | "swap", share: number): number {
+  private may(of: Asked, share: number): number {
     return share * this.work.fights * (1 + this.n.reward.ahead / Math.max(1, this.fights)) - this.work[of];
   }
 }

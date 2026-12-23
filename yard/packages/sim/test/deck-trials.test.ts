@@ -12,7 +12,7 @@ import { DECK_TRIALS, DeckTrialsBot } from "../src/deck-trials.ts";
 import { AXE, CLUB, GUARD, KEY, LOCK, STONE, STRIKE, inDeck, offering, oftenPlayed, shelfGame } from "./shelf-game.ts";
 
 const greedy = (g: Game): Bot => makeBot(g, { bot: "greedy" });
-const MANY: DeckTrialsNumbers = { ...DECK_TRIALS, reward: { ...DECK_TRIALS.reward, least: 5, most: 8 }, again: 5, swap: { ...DECK_TRIALS.swap, look: 5, least: 5, rounds: 8, share: 99 } };
+const MANY: DeckTrialsNumbers = { ...DECK_TRIALS, reward: { ...DECK_TRIALS.reward, least: 5, most: 10, share: 99 }, again: 5, pairs: { ...DECK_TRIALS.pairs, share: 99 }, swap: { ...DECK_TRIALS.swap, look: 5, least: 5, rounds: 10, share: 99 } };
 
 const isReward = (s: GameState): boolean => s.screen.screen === "reward" && s.screen.queue[0]?.choice === "card";
 
