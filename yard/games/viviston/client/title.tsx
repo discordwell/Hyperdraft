@@ -10,9 +10,10 @@ import { expectOf } from "../../../packages/shell/src/session/session.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { STARTER_BODY } from "./start.ts";
+import { startBody } from "./start.ts";
 import type { Shape } from "./engine.ts";
-import { engine } from "./engine.ts";
+import { USUAL, engine, nameOf } from "./engine.ts";
+import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { Her, within } from "./her-layer.tsx";
 import { Mark } from "./marks.tsx";
@@ -47,8 +48,10 @@ export function Title({ box, model, send }: Props) {
   }, [held, store]);
   // A run that is over is kept, but there is nothing in it to go on with: not on the page it ended on, and not when the game is opened again.
   const over = kept !== null && "at" in kept.page && kept.page.at === "end", saved = held && !over, waits = over ? null : kept;
-  const body = useMemo(() => (waits === null ? STARTER_BODY : bodyOf(waits)), [waits]);
-  const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
+  // The page may stand at the address of another way to set out (content/starts.ts).
+  const way = store.pageVariantName() ?? USUAL, other = book.starts[way]?.parts;
+  const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
+  const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: way });
   const press = (difficulty: Difficulty): void => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
     <div className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
@@ -56,7 +59,7 @@ export function Title({ box, model, send }: Props) {
       <Her {...body} size={box} view={phone ? within(box, 104, h - 58, 0.7) : within(box, 222, h - 104)} />
       <div className="hf-title">
         <Name />
-        <p className="hf-hook">{TITLE_WORDS.hook}</p>
+        <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
         {sure !== null ? (
           <div className="hf-ways">
             <p data-ask="true">{TITLE_WORDS.sure}</p>

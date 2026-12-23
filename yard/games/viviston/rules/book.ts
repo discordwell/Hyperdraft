@@ -78,6 +78,8 @@ export type Book = {
   readonly traders: Readonly<Record<string, Trader>>;
   /** The deck a run starts with, card ids. */
   readonly starter: readonly string[];
+  /** Other ways to set out, by name: what she has beside the starter. */
+  readonly starts: Readonly<Record<string, { readonly title: string; readonly parts: readonly string[] }>>;
   readonly numbers: Numbers;
   readonly door: FightDoor;
 };
