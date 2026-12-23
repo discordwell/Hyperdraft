@@ -211,8 +211,6 @@ class Live {
       s.lays = (to, secs) => this.lays(to, secs);
       s.settle();
       if (!atOnce && diving()) s.dive();
-      if (!atOnce && this.was !== null) s.ebb(this.was);
-      this.was = null;
     } else {
       if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
       else s.m = m;
@@ -223,6 +221,9 @@ class Live {
     }
     if (!atOnce && (board.hunter?.boss === true ? this.awaited : diving())) s.meets();
     if (board.hunter !== null) this.awaited = false;
+    // After those that swim in: the rest come from where they were.
+    if (!atOnce && this.was !== null) s.ebb(this.was);
+    this.was = null;
     this.looks();
     s.may = may;
     if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) {
