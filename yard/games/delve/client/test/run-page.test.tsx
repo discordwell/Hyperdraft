@@ -25,7 +25,7 @@ import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
 import { DIG_ON_KEY } from "../digon.tsx";
 import { waitingAt } from "../../mechanics/course/hard-rooms.ts";
-import { HARDER, MARK_H, layerOf, mapGlyphs, paysAhead, stopPays, stopsOpen } from "../grid.tsx";
+import { HARDER, layerOf, mapGlyphs, markH, paysAhead, stopPays, stopsOpen } from "../grid.tsx";
 import { deskPlaces, hillOf, roomStates } from "../hillmap.tsx";
 import { RUN } from "../skin.tsx";
 import { PLACE } from "../skin/cut.ts";
@@ -262,16 +262,18 @@ describe("the run page: the act's map", () => {
     for (const s of [...boards, harderNow]) {
       const map = obsOf(s).inner.run.map!;
       for (const [w, h] of SIZE_GRID) {
-        const page = render(s, w, h);
+        const page = render(s, w, h), b = boxFor({ w, h });
+        if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+        const high = markH(deskPlaces(map, mapBox({ w: b.box.size.w, h: b.box.size.h - BAR })).size);
         const stops = tagsWithAttr(page, "data-stop").map((t) => ({ id: /data-stop="([^"]+)"/.exec(t)![1]!, x: px(t, "left"), y: px(t, "top"), size: px(t, "width") }));
         for (const stop of paysAhead(map)) {
           const own = stops.find((x) => x.id === stop.id)!;
           const mark = tagsWithAttr(page, "data-pays-of").find((t) => t.includes(`data-pays-of="${stop.id}"`))!;
           const top = px(mark, "top");
           const cx = own.x + own.size / 2;
-          expect(px(mark, "height"), `${w}x${h} ${stop.id}`).toBe(MARK_H);
+          expect(px(mark, "height"), `${w}x${h} ${stop.id}`).toBe(high);
           for (const o of stops.filter((x) => x.id !== stop.id && x.y > own.y && x.x < cx + 50 && x.x + x.size > cx - 50))
-            expect(top + MARK_H, `${w}x${h}: ${stop.id}'s mark over ${o.id}`).toBeLessThanOrEqual(o.y);
+            expect(top + high, `${w}x${h}: ${stop.id}'s mark over ${o.id}`).toBeLessThanOrEqual(o.y);
         }
       }
     }

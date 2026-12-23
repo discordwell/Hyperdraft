@@ -104,14 +104,14 @@ const payMarked = (stop: MapFacts["stops"][number]): boolean => stop.been === un
 /** The stops of the map that wear what they pay: every harder fight and every plain one still ahead (not taken or walked past). */
 export const paysAhead = (map: MapFacts): MapFacts["stops"] => map.stops.filter(payMarked);
 
-/** A tag hung from a stop: a word, or a pay's glyph and its word. */
-export function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>>; readonly metal?: number | undefined }) {
+/** A tag hung from a stop: a word, or a pay's glyph and its word; `big` where the page has the room. */
+export function Tag(props: { readonly big?: boolean; readonly glyph?: GlyphName; readonly ring: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>>; readonly metal?: number | undefined }) {
   // Ore's glyph takes its metal's ink, as the bar's does (T7 r11 fixer, 2026-12-11, looker-first-timer F4).
   const ink = props.metal === undefined ? undefined : metalInk(props.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (
-    <span className="small" {...props.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", background: "var(--paper)", color: "var(--on-paper)", border: `var(--stroke-hair) solid ${props.ring}`, borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1.2, ...fill }}>
-      {props.glyph !== undefined && <Glyph name={props.glyph} size={14} />}
+    <span className="small" {...props.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: props.big ? "2px 7px" : "1px 5px", ...(props.big ? { fontSize: 15 } : {}), background: "var(--paper)", color: "var(--on-paper)", border: `var(--stroke-hair) solid ${props.ring}`, borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1.2, ...fill }}>
+      {props.glyph !== undefined && <Glyph name={props.glyph} size={props.big ? 18 : 14} />}
       {props.children}
     </span>
   );
@@ -126,30 +126,30 @@ export function wayWords(stop: MapFacts["stops"][number], word: string, who?: st
 }
 
 /** The tag of a harder fight: the word the map marks its way with. */
-export const HarderTag = () => (
-  <Tag ring="var(--hot)" attrs={{ "data-harder": "" }}>
+export const HarderTag = (props: { readonly big?: boolean }) => (
+  <Tag big={props.big ?? false} ring="var(--hot)" attrs={{ "data-harder": "" }}>
     {HARDER}
   </Tag>
 );
 
 /** The tag of the ore a plain fight pays: its glyph in its metal's ink and a number. */
-export const OreTag = (props: { readonly pay: StopPay }) => (
-  <Tag glyph="ore" ring="var(--hot)" metal={props.pay.metal} attrs={{ "data-pay": String(props.pay.n) }}>
+export const OreTag = (props: { readonly pay: StopPay; readonly big?: boolean }) => (
+  <Tag big={props.big ?? false} glyph="ore" ring="var(--hot)" metal={props.pay.metal} attrs={{ "data-pay": String(props.pay.n) }}>
     {`+${props.pay.n}`}
   </Tag>
 );
 
 /** What a stop ahead pays, each a tag: "Harder" and its keepsake, or a plain fight's ore. */
-function PayTags(props: { readonly stop: MapFacts["stops"][number] }) {
-  const { stop } = props;
+function PayTags(props: { readonly stop: MapFacts["stops"][number]; readonly big?: boolean }) {
+  const { stop, big = false } = props;
   return (
     <>
-      {HARDER_KINDS.has(stop.kind) && <HarderTag />}
+      {HARDER_KINDS.has(stop.kind) && <HarderTag big={big} />}
       {/* A space before each, so the way's words read "Harder +1", never "Harder+1" (a reader of its text joins them). */}
       {HARDER_KINDS.has(stop.kind) && stop.pays?.relic === true && (
         <>
           {" "}
-          <Tag glyph="relic" ring="var(--hot)" attrs={{ "data-pay-keepsake": "" }}>
+          <Tag big={big} glyph="relic" ring="var(--hot)" attrs={{ "data-pay-keepsake": "" }}>
             +1
           </Tag>
         </>
@@ -157,7 +157,7 @@ function PayTags(props: { readonly stop: MapFacts["stops"][number] }) {
       {stopPays(stop).map((p) => (
         <Fragment key={p.says}>
           {" "}
-          <OreTag pay={p} />
+          <OreTag pay={p} big={big} />
         </Fragment>
       ))}
     </>
@@ -169,23 +169,24 @@ function PayTags(props: { readonly stop: MapFacts["stops"][number] }) {
  * its ring). Regression (G2 r1 p1, looker-screen 1): "Harder" stood over its "+3" in a column, two lines, and at 1024 by
  * 768 and 1280 by 720 the "+3" ran 3.6 to 3.8 px into the stop of the row below, so on the run page the rest under a
  * harder fight read as the stop that paid the ore. Side by side, the mark is one line, which the gap between two rows
- * holds at every size of the grid (test/run-page.test.tsx).
+ * holds at every size of the grid (test/run-page.test.tsx). On a map whose signs are large it is a step larger, to be read
+ * at 1728 by 934 (2026-12-23, as asked).
  */
-export const MARK_H = 22;
+export const markH = (signs: number): number => (signs >= 56 ? 28 : 22);
 
 /** Where a mark's top stands under its stop's centre, for a stop drawn at `size`. */
 export const markTop = (y: number, size: number): number => y + size * 0.56 - 2;
 
 /** What a stop pays, side by side under its sign, in a hard room from the sign's left edge on, clear of who waits there; its sentence a tooltip, as the stop's own says it. */
-function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly x: number; readonly y: number; readonly size: number; readonly faint: boolean }) {
+function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly x: number; readonly y: number; readonly size: number; readonly high: number; readonly faint: boolean }) {
   const tip = useTip(wayWords(props.stop, props.word, props.who), { focusable: false }), hard = HARDER_KINDS.has(props.stop.kind);
   return (
     <span
       {...tip}
       data-pays-of={props.stop.id}
-      style={{ position: "absolute", left: hard ? props.x - props.size / 2 : props.x, top: markTop(props.y, props.size), height: MARK_H, ...(hard ? {} : { transform: "translateX(-50%)" }), display: "flex", flexDirection: "row", alignItems: "center", gap: 3, whiteSpace: "nowrap", zIndex: 1, ...(props.faint ? { opacity: 0.45 } : {}) }}
+      style={{ position: "absolute", left: hard ? props.x - props.size / 2 : props.x, top: markTop(props.y, props.size), height: props.high, ...(hard ? {} : { transform: "translateX(-50%)" }), display: "flex", flexDirection: "row", alignItems: "center", gap: 3, whiteSpace: "nowrap", zIndex: 1, ...(props.faint ? { opacity: 0.45 } : {}) }}
     >
-      <PayTags stop={props.stop} />
+      <PayTags stop={props.stop} big={props.high > 22} />
     </span>
   );
 }
@@ -271,7 +272,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
       {paysAhead(map).map((s) => {
         const c = signs.get(s.id);
         if (c === undefined) return null;
-        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={props.heads?.[s.id]?.name} x={c.x} y={c.y} size={props.open[s.id] === undefined ? size : size * 1.12} faint={states.get(s.id) === "passed"} />;
+        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={props.heads?.[s.id]?.name} x={c.x} y={c.y} size={props.open[s.id] === undefined ? size : size * 1.12} high={markH(size)} faint={states.get(s.id) === "passed"} />;
       })}
     </div>
   );
