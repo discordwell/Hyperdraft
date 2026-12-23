@@ -30,10 +30,10 @@ line for the lead to read.
 - **Every made thing in that paragraph is told by its parts and by what it must not be taken for,** never by a word that already has a
   picture (ship, deck, station, castle): "a closed steel hull with no top and no bottom, no deck, no mast, engines at the back". "Warships" in open
   space came back as grey ships at sea, six times of six.
-- **What is this, and where is it?** Somebody who has been told nothing is asked that of the paragraph, which is cheap and proves
-  nothing, and then of each picture, before he sees it. What they take for something else is mended in words and painted again: his
-  page holds only the others. Ask the same two of the first built fight and of the first map. What had to be invented goes under his page
-  as questions (`--ask`), three at most: he may have been there.
+- **What is this, and where is it?** Somebody who has been told nothing is asked that of the paragraph (with `--once`, of one finished
+  order), which is cheap and proves nothing, and then of each picture, before he sees it. What they take for something else is mended in
+  words and painted again: his page holds only the others. Ask the same two of the first built fight and of the first map. What had to be
+  invented goes under his page as questions (`--ask`), three at most: he may have been there.
 - **A world we choose ourselves** is never dreams or light, nor another worn theme (`BRIEF.md` 5.104), nor what a fresh agent says first: ask a
   few, and cross out what they agree on.
 - **Until he has touched the heart, build only what any fight would keep:** the run, the map, the pages. Not thirty cards.
