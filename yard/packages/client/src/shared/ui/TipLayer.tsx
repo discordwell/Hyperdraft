@@ -98,6 +98,17 @@ export function placeByRow(card: Box, row: Row, sized: (maxWidth: number) => Siz
 }
 
 /**
+ * Where the explanation of a word on a card of a list stands: over none of the list, in the large card's place beside it
+ * (`beside`, run/CardRoom.tsx), under that card (`large`), or over it where there is more room.
+ */
+export function placeInRoom(beside: Box, large: Box, tip: Size, room: Size): At {
+  const under = large.y + large.h + GAP;
+  const x = Math.max(GAP, Math.min(room.w - tip.w - GAP, beside.x + (beside.w - tip.w) / 2));
+  const y = beside.y + beside.h - large.y - large.h >= large.y - beside.y ? under : large.y - GAP - tip.h;
+  return { x, y: Math.max(GAP, Math.min(room.h - tip.h - GAP, y)) };
+}
+
+/**
  * Where an explanation opened inside another stands: beside the one it opened from (`prev`), level with the word that
  * opened it (`word`), so neither covers the other where the box allows: right, then left, then below, then above. Where
  * every side covers one before it (`clear`), the first that leaves the word in sight.
@@ -427,6 +438,13 @@ export function TipLayer(props: { readonly height: number }) {
           };
           const p = placeByRow(rel((held.querySelector(".enc-lift") ?? held).getBoundingClientRect()), row, sized, room);
           out.push({ id: o.id, box: { ...p, w: el.offsetWidth, h: el.offsetHeight } });
+          continue;
+        }
+        const list = root.el.closest?.("[data-card-list]")?.parentElement;
+        const beside = list?.querySelector("[data-region=beside]") ?? null;
+        const large = beside?.querySelector("[data-shows]") ?? null;
+        if (beside !== null && large !== null) {
+          out.push({ id: o.id, box: { ...placeInRoom(rel(beside.getBoundingClientRect()), rel(large.getBoundingClientRect()), size, room), ...size } });
           continue;
         }
         out.push({ id: o.id, box: { ...placeTip(rel(over.getBoundingClientRect()), size, room, { below: root.words.below, beside: root.words.card !== undefined && root.el.closest?.(IN_HAND) != null }), ...size } });

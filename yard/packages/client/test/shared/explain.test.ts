@@ -10,7 +10,7 @@ import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS } from "../../../shell/src/ui/e
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Held, Press, TipWords } from "../../src/shared/ui/Tip.tsx";
 import { TIP_HAND_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
-import { TipLayer, placeBeside, placeByRow, placeTip } from "../../src/shared/ui/TipLayer.tsx";
+import { TipLayer, placeBeside, placeByRow, placeInRoom, placeTip } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
 import { printedCard } from "../../src/shared/wiki/pages.ts";
 import { assets, s1 } from "../encounter/helpers.ts";
@@ -293,6 +293,12 @@ describe("where an explanation stands", () => {
     const faced = { ...full, foes: [{ x: 1200, y: 100, w: 120, h: 400 }, { x: 900, y: 200, w: 120, h: 420 }] };
     expect(at(2, faced)).toEqual(at(2, full));
     expect(at(7, faced)).toEqual({ x: 900 - 8 - 280, y: 640 - 8 - 180 });
+  });
+
+  it("stands a list card's word in the large card's place beside the list, under that card or over it", () => {
+    const beside = { x: 700, y: 60, w: 300, h: 540 };
+    expect(placeInRoom(beside, { x: 720, y: 150, w: 260, h: 340 }, { w: 280, h: 90 }, room)).toEqual({ x: 710, y: 498 });
+    expect(placeInRoom(beside, { x: 720, y: 220, w: 260, h: 340 }, { w: 280, h: 90 }, room)).toEqual({ x: 710, y: 122 });
   });
 
   it("opened from a word, covers neither the word nor the one before it", () => {
