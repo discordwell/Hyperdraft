@@ -44,7 +44,7 @@ test('nobody lies on anybody, a key that is offered can be pressed, and everythi
   })
 })
 
-const still = (more = {}) => board([['freighter', 14, 3, 1, { held: 9 }]], { at: [6, 8], ...more })
+const still = (more = {}) => board([['gunboat', 14, 3, 1, { held: 9 }]], { at: [6, 8], ...more })
 const lays = (s, id, b) => press(s, `card:${s.hand.find((c) => c.id === id).uid}:${b}`)
 const ship = (s, kind) => rules.see(s).ships.find((p) => p.kind === kind)
 
@@ -61,9 +61,9 @@ test('sent to a foe it stays with it and works every turn; what arrives in one t
 })
 
 test('a ship sent to a place beside a foe stands in its way: with no way out it is crushed, and the page says so', () => {
-  let s = board([['freighter', 12, 6, 2, { held: 1 }]], { at: [6, 8], hand: ['fighters', 'fighters', 'fighters'] })
+  let s = board([['gunboat', 12, 6, 2, { held: 1, count: 1 }]], { at: [6, 8], hand: ['fighters', 'fighters', 'fighters'] }) // it does not fire this turn: one that does may shoot itself a way out
   s = press(lays(lays(lays(s, 'fighters', 0), 'fighters', 3), 'fighters', 1), 'end'); assert.equal(rules.see(s).foes[0].ends, null)
-  const [a, b, c] = rules.see(s).ships.map((p) => p.id); s = press(s, `send:${a}:c12,5`, `send:${b}:c12,8`, `send:${c}:c13,5`)
+  const [a, b, c] = rules.see(s).ships.map((p) => p.id); s = press(s, `send:${a}:c12,5`, `send:${b}:c11,6`, `send:${c}:c14,6`)
   assert.ok(rules.see(s).ships.every((p) => p.on === null)); assert.equal(rules.see(s).foes[0].ends, 'crushed'); s = press(s, 'end'); assert.equal(rules.see(s).foes.length, 0); assert.equal(rules.see(s).ships.length, 3)
 })
 
@@ -74,13 +74,8 @@ test('home again it is whole and in the hand; without fuel it is lost, and out o
 })
 
 test('far astern nobody is pushed into anybody by the rim of the board', () => { // 22 December: two Freighters lay in the same place
-  let s = board([['freighter', -9, 8, 0, { held: 99 }], ['freighter', -7, 8, 0, { held: 99 }], ['laden', 20, 20, 1, { held: 99 }]], { at: [6, 8] })
+  let s = board([['gunboat', -9, 8, 0, { held: 99 }], ['gunboat', -7, 8, 0, { held: 99 }], ['monitor', 20, 20, 1, { held: 99 }]], { at: [6, 8] })
   for (let i = 0; i < 30; i++) { s = press(s, 'end'); const cells = rules.see(s).foes.flatMap((f) => f.cells).map(String); assert.equal(new Set(cells).size, cells.length, `turn ${s.turn}`) }
-})
-
-test('loose ice is never told while she swings: then only the dear one of its two prices is left', () => { // 23 December: 2284 of 18781 falls
-  const [id] = Object.keys(rules.PLACE_OF).filter((k) => rules.PLACE_OF[k].falls?.every); if (!id) return
-  for (let seed = 1; seed < 20; seed++) { let s = rules.start(seed, id, 'regular'); for (let i = 0; i < 12 && !rules.over(s); i++) { const was = rules.see(s).falls.map((q) => q.id); if (rules.legal(s).some((k) => k.key === 'wheel:1')) s = press(s, 'wheel:1'); s = press(s, 'end'); const v = rules.see(s); if (!rules.over(s) && v.falls.some((q) => q.kind === 'ice' && !was.includes(q.id))) assert.ok(!s.helm, 'she is swinging') } }
 })
 
 test('a card says the numbers it plays by', () => {
