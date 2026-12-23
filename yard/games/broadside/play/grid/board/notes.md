@@ -119,7 +119,7 @@ What is let go goes where it is seen to be let go (letter 41)
 
 ## Signs, 23 December (the owner: "an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki")
 - On every page: a sign and its number. No sentence stands beside it, however short. The words are in its box: under the pointer, at the keyboard's focus, under a finger that rests on it for a third of a second. In words stay names, the one sentence of a card, what is told of a captain while he is pointed at, Undo, the odd rule of a match at its start, the lesson, and the title of what happens at a signal.
-- One table has all of them (icons.js), the drawings are in drawn.js, and one place opens the box (explains.js). A thing never has two signs, and a sign never means two things. A word in a box that is itself in the table is explained under it.
+- One table has all of them (icons.js), the drawings are in drawn.js, and one place opens the box (explains.js). A thing never has two signs, and a sign never means two things. A box holds a sentence or two and no more paragraphs (the lead, 2026-12-23): a word that is a sign is explained where that sign stands, and under a box stands at most one word that has none, such as Bay.
 - `data-icon` has a box of its own. `data-on` lies on a thing of the board or of the map and is told in the box of that thing, so that nothing covers a ship.
 - The slanted notch of the turn line before a number means "in so many turns", 1 is this one. Without it a number is what it takes or gives.
 - Steel is one slab, as large as one compartment of her hull: one steel is one hull. "Plates" are only ever her armor. (The lead, 2026-12-23.)

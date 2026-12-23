@@ -340,7 +340,7 @@ export function makeRoad(table, toy, words) {
   const won = () => {
     const { steel, mended, lost, jammed, away, his, prizes = [] } = s.here.won, end = beaten(), names = (ids) => ids.map((id) => card(id).name).join(', ')
     return [esc(end.kind === 'end' ? `${ACTS[end.act].name} lies behind her` : beat()), [icon('steel', plus(steel), { says: prizes.length ? `${TAKEN.steel * prizes.length} of it for ${prizes.map(called).join(', ')}, which she has taken.` : 'Cut out of the wrecks.' }), mended && icon('mend', plus(mended)), away && his?.[0] && icon('hull', `${his[0]}/${his[1]}`, { his: true, says: 'So much hull he has left.' }),
-      lost.length && icon('lost', lost.length, { harm: true, name: 'Lost for good', says: `${names(lost)}. A foundry can build ${lost.length === 1 ? 'it' : 'them'} again.` }), jammed && icon('jammed', plus(jammed), { harm: true, more: 'That fight left her half her hull or less, and that has jammed a hold.' }) /* and not "she is down to": the end of an act mends her, and it stood beside 12 of 12 hull (act 1 by hand, 2026-12-23) */].filter(Boolean).join('')]
+      lost.length && icon('lost', lost.length, { harm: true, name: 'Lost for good', says: `${names(lost)}. A foundry can build ${lost.length === 1 ? 'it' : 'them'} again.` }), jammed && icon('jammed', plus(jammed), { harm: true, more: 'That fight left her half her hull or less.' /* and not "she is down to half her hull" beside 12 of 12: the end of an act has mended her (act 1 by hand, 2026-12-23) */ })].filter(Boolean).join('')]
   }
   /** The same in one line under the strip. */
   const brought = () => {
