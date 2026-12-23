@@ -77,15 +77,9 @@
   gap: 18px;
 }
 
-.shelf-older { margin: 4px 0 0; }
-.shelf-older a,
-.shelf-list a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
-.shelf-older a { font: 400 15px/2.4 var(--font-sans); }
-.shelf-older a:hover,
-.shelf-list a:hover { color: var(--ink); }
-
-.shelf-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.shelf-list a { font: 400 26px/1.7 var(--font-serif); }
+.shelf-also { margin: 4px 0 0; color: var(--ink-2); font: 400 15px/2.4 var(--font-sans); }
+.shelf-also a { margin-left: 4px; color: inherit; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
+.shelf-also a:hover { color: var(--ink); }
 
 .shelf-box {
   display: grid;
