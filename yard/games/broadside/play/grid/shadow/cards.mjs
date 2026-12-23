@@ -53,7 +53,7 @@ up('tender', { mends: 4 })
 up('decoy', { hull: 3 })
 up('destroyer', { sends: 1 })
 up('layer', { lays: 3 })
-up('torpedo', { through: 1 }) // whatever it breaks, it runs on over (the lead, 2026-12-23: that it turned once was worth nothing, taken 4 of 81 times)
+up('torpedo', { turns: 1 }) // turns: once, toward the other great ship when that brings it there (ships.mjs, heading); in a fight without one, to a foe it comes level with (core.mjs, level). (Until 23 December only the second, in a match too, and nobody took it; for a day it ran on over what it broke, taken 1 of 33 times)
 up('slow', { turns: 1 })
 up('mine', { holds: 2 })
 up('spread', { both: 1 }) // from every free bay of both sides
@@ -78,9 +78,9 @@ export const PARTS = {
   bunkers: { go: 1 }, // go: every ship goes so much further. A hit on a loaded bay costs her hull as well as what lies in it
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
   ram: { hits: 7, less: 2 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. less: so much armor her bow is short of, in a match
-  magazine: { hits: 2, seeks: 1 }, // hits: on every torpedo of hers. seeks: each turns toward the other great ship, once (ships.mjs, heading)
-  bowTugs: { cost: 2 }, // once a fight the wheel answers this turn, for so many orders
-  telegraph: { slow: 1, fast: 4 },
+  magazine: { hits: 2, turns: 1 }, // on every torpedo of hers: so much more to a hit, and so many turns more (as Torpedo+, and with it two)
+  bowTugs: { cost: 1 }, // once a fight the wheel answers this turn, for so many orders
+  telegraph: { slow: 1, fast: 4 }, // once a turn a space more or less, for no order
   crew: {}, // a bay that was hit can be used the same turn
   // Six more, so that each captain has one that is like him (the lead, 2026-12-23: twelve or more over three acts). What they bring out or lay ready is no card of her deck.
   gundeck: { reach: 3 }, // reach: every loaded gun of hers goes off by itself at whoever is so near, and stays loaded; Fire is for whoever is further off. (Until 23 December a gun lay in both middle bays every turn. What works every turn without an order decides a match: in act 3 a deck of guns costs 6.3 a match with this and 9.5 with that, the players hand)
