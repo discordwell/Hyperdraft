@@ -11,12 +11,11 @@ const number = (still: boolean): Item => ({ kind: "pop", id: "n1", of: "hit", wh
 
 /** The layer with a number on `e1`, who is drawn where the test says as the time goes on. */
 async function layer(still = false, x = 100) {
-  const home = 100;
-  let version = 0, tell = () => {}, at: { x: number; y: number; home: number } | null = { x, y: 400, home };
+  let version = 0, tell = () => {}, at: { x: number; y: number; w: number } | null = { x, y: 400, w: 80 };
   const fx = { subscribe: (fn: () => void) => ((tell = fn), () => {}), getVersion: () => version, active: () => [number(still)], factor: () => 1, timeOf: () => version } as unknown as Effects;
   const page = await mounted(createElement(FxLayer, { fx, glyphs: {}, numbers: { Draw: () => null }, drawnAt: (who) => (who === "e1" ? at : null) }));
   const moved = () => String(page.styleOf("data-fx", "pop")["translate"] ?? "").split(" ").map((s) => Math.round(Number.parseFloat(s) || 0));
-  return { moved, goes: (x: number, y: number) => page.after(() => { at = { x, y, home }; version++; tell(); }), away: () => page.after(() => { at = null; version++; tell(); }) };
+  return { moved, goes: (x: number, y: number) => page.after(() => { at = { x, y, w: 80 }; version++; tell(); }), away: () => page.after(() => { at = null; version++; tell(); }) };
 }
 
 it("goes along with whom it is on, by as much as they went but for the jolt of the blow, and back with them", async () => {
@@ -32,11 +31,12 @@ it("goes along with whom it is on, by as much as they went but for the jolt of t
   expect(n.moved()).toEqual([0, 0]);
 });
 
-it("is on whom it is about where they are drawn as it lands, away from where the page has them stand by then", async () => {
+it("stays by the plate it was laid by, where whom it is about is somewhere else", async () => {
   const n = await layer(false, 500);
-  expect(n.moved()).toEqual([380, 0]);
   await n.goes(100, 400);
-  expect(n.moved()).toEqual([0, 0]);
+  expect(n.moved()).toEqual([0]);
+  await n.goes(700, 400);
+  expect(n.moved()).toEqual([0]);
 });
 
 it("stays where he was last once he is drawn no more, and at motion off where it fell", async () => {
