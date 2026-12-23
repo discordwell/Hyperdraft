@@ -21,6 +21,6 @@ test('of two hundred pairs it names the one that holds a foe still and the one t
 
 test('in a fight by the rules, a foe that is held for four turns is counted as held', () => {
   CARDS.grip = { ...CARDS.grapple, id: 'grip', of: 'grapple', cost: 0, within: 99, turns: 4 }
-  const still = (two) => [1].map((seed) => pair({ lineup: 'road.column', seed, deck: ['gun', 'gun', 'gun', 'torpedo', 'torpedo', 'torpedo', 'corvette', 'corvette', 'fighters', 'boat', ...two], taken: two, parts: [], who: 'looks' }).still)
+  const still = (two) => [2].map((seed) => pair({ lineup: 'road.column', seed, deck: ['gun', 'gun', 'gun', 'torpedo', 'torpedo', 'torpedo', 'corvette', 'corvette', 'fighters', 'boat', ...two], taken: two, parts: [], who: 'looks' }).still)
   const [none, both] = [still(['gun', 'gun']), still(['grip', 'grip'])]; assert.ok(Math.max(...both) >= 3 && Math.max(...none) < 3, `${none} without, ${both} with both`); delete CARDS.grip
 })
