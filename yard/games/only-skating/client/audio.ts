@@ -129,5 +129,6 @@ export const audio: GameAudio<Shape> = {
   over: overTurned,
   model: changed,
   touch: handled,
+  blow: { sound: "land.hit.2" },
   early: true,
 };

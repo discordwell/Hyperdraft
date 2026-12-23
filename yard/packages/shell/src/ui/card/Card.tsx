@@ -8,7 +8,7 @@
 // The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
-import { Fragment, memo, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace, CardMark, CardSlots } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
@@ -769,31 +769,7 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
   };
 }
 
-/** Whether two things a card is drawn from say the same: a page makes its faces anew each time it is drawn. */
-function alike(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null || Array.isArray(a) !== Array.isArray(b)) return false;
-  // An element of React's is what it is; what it was made of is not looked into.
-  if ("$$typeof" in a) return false;
-  const [p, q] = [a as Readonly<Record<string, unknown>>, b as Readonly<Record<string, unknown>>];
-  const keys = Object.keys(p);
-  return keys.length === Object.keys(q).length && keys.every((k) => Object.hasOwn(q, k) && alike(p[k], q[k]));
-}
-
-/** Drawn again only where what it is drawn from has changed. */
-const Kept = memo(CardNow, alike);
-
-/**
- * A card, drawn again where its face changed or the picture its face names has come. Regression (2026-12-23, the first
- * card of Delve's lesson): a face names its picture by a key, which stays the same while the picture is made, so a card
- * shown before its picture stood without it until something else on it changed.
- */
 export function Card(props: CardProps) {
-  const { art } = useStore().game, key = props.face.art;
-  return <Kept {...props} pictured={key === null ? null : art.picture(key)} />;
-}
-
-function CardNow(props: CardProps & { /** The address of its face's picture, null while there is none. */ readonly pictured: string | null }) {
   const f = props.face;
   const store = useStore();
   const flying = useFlying(f.uid);
