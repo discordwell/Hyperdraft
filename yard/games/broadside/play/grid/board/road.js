@@ -156,7 +156,10 @@ export function makeRoad(table, toy, words) {
     const has = sits.flatMap((id, bay) => (id ? [{ id, bay }] : [])); W?.wears(has, s.hull, s.of)
     const box = sheet.querySelector('.berths .hers'), w = box?.clientWidth, h = box?.clientHeight; if (!w) return
     const key = [w, h, ...sits].join(), k = (box.currentCSSZoom ?? 1) * devicePixelRatio; const cv = hulls.get(key) ?? table.scene.cards.above(has, Math.round(w * k), Math.round(h * k), phone); if (hulls.size > 40) hulls.clear(); if (!cv.none) hulls.set(key, cv)
-    box.replaceChildren(cv); for (const e of box.parentElement.querySelectorAll('[data-bay]')) { const [x, y] = cv.bays[e.dataset.bay]; e.style.left = `${box.offsetLeft + x * w}px`; e.style.top = `${box.offsetTop + y * h}px` }
+    const all = box.parentElement, apart = Math.abs(cv.bays[1][0] - cv.bays[0][0]) * w
+    box.replaceChildren(cv); for (const e of all.querySelectorAll('[data-bay]')) { const [x, y] = cv.bays[e.dataset.bay]; e.style.left = `${box.offsetLeft + x * w}px`; e.style.top = `${box.offsetTop + y * h}px`; e.style.width = `${Math.min(all.clientWidth * 0.24, apart - 2)}px` } // no bay lies on the next one
+    // where Go has much to say she is small, and the names of her parts lay over each other: then they are told at the bay that is pointed at, as everywhere (found in the film of a reward, 2026-12-23)
+    all.classList.remove('tight'); const names = [...all.querySelectorAll('button b')].map((e) => e.getBoundingClientRect()); all.classList.toggle('tight', names.some((a, i) => names.slice(i + 1).some((b) => a.left < b.right + 3 && b.left < a.right + 3 && a.top < b.bottom && b.top < a.bottom)))
   }
 
   // ------------------------------------------------ what lies at this stop
