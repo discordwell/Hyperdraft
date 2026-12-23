@@ -138,7 +138,7 @@ function BandOffer(props: Props & { readonly o: SkateObs | null; /** The page ha
 export function WalkTail(props: { readonly offer: Parameters<typeof offerParts>[0] }) {
   const { walk } = offerParts(props.offer);
   return walk === null ? null : (
-    <Tail>
+    <Tail small>
       <WalkOn k={walk} row={false} />
     </Tail>
   );

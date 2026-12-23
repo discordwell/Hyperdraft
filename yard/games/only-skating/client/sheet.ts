@@ -134,6 +134,8 @@ ${RUN} > .small { order: 7; }
 [data-form="phone"] ${RUN} > [data-control="rules"] { display: none; }
 ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 26px 12px 34px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 42px; line-height: 1; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
 [data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 26px; }
+[data-region="tail"][data-small] > button { padding: 0 16px 7px 22px; font-size: 24px; }
+[data-form="phone"] [data-region="tail"][data-small] > button { padding: 0 12px 5px 18px; font-size: 18px; }
 @keyframes skate-peels { 0%, 42% { opacity: 0.5; } 100% { opacity: 0; } }
 [data-region="fight"] .plate { border-color: transparent; background: none; }
 [data-region="fight"] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }

@@ -679,7 +679,9 @@ function ZineStop(props: {
   const size = props.size;
   const hole = isHole(s) && s.been === undefined;
   const far = ahead && !props.near && !props.planned && !hole;
-  const ring = props.here || props.lit ? INK.pen : hole ? SIGN_RED : INK.key;
+  /** The way down glows once she stands before it: till then nothing on the page is lit but what she may press to go. */
+  const glows = hole && props.near;
+  const ring = props.here || props.lit ? INK.pen : glows ? SIGN_RED : INK.key;
   const look: CSSProperties = {
     position: "absolute",
     left: props.x - size / 2,
@@ -697,7 +699,7 @@ function ZineStop(props: {
     color: INK.onPaper,
     border: `${props.here || props.lit ? 4 : 3}px solid ${ring}`,
     // A hard fight's second ring; a stop marked on the way she plans, her pen round it.
-    boxShadow: [props.hard ? `inset 0 0 0 3px ${INK.paper}, inset 0 0 0 5px ${INK.key}` : "", props.planned ? `0 0 0 4px ${INK.pen}` : "", hole ? `0 0 ${Math.round(size * 0.5)}px ${Math.round(size * 0.12)}px ${SIGN_RED}` : ""].filter((x) => x !== "").join(", ") || undefined,
+    boxShadow: [props.hard ? `inset 0 0 0 3px ${INK.paper}, inset 0 0 0 5px ${INK.key}` : "", props.planned ? `0 0 0 4px ${INK.pen}` : "", glows ? `0 0 ${Math.round(size * 0.5)}px ${Math.round(size * 0.12)}px ${SIGN_RED}` : ""].filter((x) => x !== "").join(", ") || undefined,
     overflow: "visible",
     ...(props.finger === "up" && (open || ahead) ? { transform: "scale(1.14)", filter: "drop-shadow(0 6px 8px rgba(0, 0, 0, .7))" } : {}),
   };

@@ -238,19 +238,12 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
   );
 }
 
-/** The way past the parts, its tail and its word: under half their size elsewhere, so what she can take is the large thing on the page. */
-const PAST = {
-  desk: { tail: { height: 58, minWidth: 0 }, word: { fontSize: 24, padding: "0 16px 7px 22px" } },
-  phone: { tail: { height: PHONE.tap, minWidth: 0 }, word: { fontSize: 18, padding: "0 12px 5px 18px" } },
-} as const;
-
 /** The way on past the parts, taking none. */
 function WayOut(props: { readonly leave: ActionKey | null }) {
   const tip = useTip({ title: "Walk on", line: "Take none of them." });
-  const { tail, word } = PAST[useForm() === "phone" ? "phone" : "desk"];
   return (
-    <Tail at={tail}>
-      <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave" style={word}>
+    <Tail small>
+      <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave">
         Walk on
       </ActionButton>
     </Tail>
