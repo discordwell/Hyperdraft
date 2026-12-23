@@ -97,8 +97,7 @@ const act1: Scene[] = [
     ],
   },
   // Act 1's cold opens: a run sees one. Each is the first night's fight, at your own door.
-  // A4 r1 (2026-12-18, the act-one author; ask G2-piece-lines): every Act 1 fight's opening is said over its stage
-  // (content/act1/index.ts reads it here), so each is 12 words or fewer (core content.ts `Line`, lint 20).
+  // 2026-12-23, as asked: no fight says its opening or its close (content/told.ts). They stand here as its reasons.
   { key: "a1.open.wolves", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Wolves at the Door", fight: true,
     opening: n(`Wolves come down off ${MOUNTAIN}, straight for your door.`), close: n("The last of them runs back up the mountain.") },
   { key: "a1.open.rocks", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Walking Rocks", fight: true,
@@ -186,12 +185,12 @@ const act1: Scene[] = [
   { key: "a1.diggers", act: 1, day: 7, slot: "follow-up", follows: "a1.burrow", title: "The Burrow's End", fight: true, names: HOUSE,
     opening: n("Diggers as big as carts are tunnelling toward your house."), close: n("They pile up in the tunnel, and the rest turn back.") },
   elite("a1.ring", 1, 6, "The Stone Ring", n(`Rocks stand in a ring on ${MOUNTAIN}, all facing in.`), n("The ring is broken, and the mountain is quieter.")),
-  fight("a1.diggings", 1, 7, "Marl's Old Diggings", n("Something is chewing the timber props in Marl's old tunnels."), n("His marks on the wall point deeper."),
+  fight("a1.diggings", 1, 7, "The Old Diggings", n("Something is chewing the timber props in Marl's old tunnels."), n("His marks on the wall point deeper."),
     { names: { people: ["surveyor"] }, optional: { name: "Read his marks", pays: [{ kind: "tip" }] } }),
   // 5.3 (LN53): the dark's answer where a player sees it work before he needs it.
   find("a1.seam", 1, 8, "A Lampstone Seam", n("Lampstone glows in a seam, and two rocks sit frozen half out of the wall beside it."), n("You chip the lampstone out, and the rocks don't move."),
     { optional: { name: "Take the whole seam", pays: [{ kind: "card" }] } }),
-  fight("a1.mule", 1, 9, "Tansy's Mule", n("Tansy's mule ran off down your tunnel, and something has it cornered."), say("trader", "That mule owes you. So do I."),
+  fight("a1.mule", 1, 9, "A Side Tunnel", n("Tansy's mule ran off down your tunnel, and something has it cornered."), say("trader", "That mule owes you. So do I."),
     { names: { people: ["trader"] }, optional: { name: "Lead it home", pays: [{ kind: "gold", amount: 20 }] } }),
 ];
 

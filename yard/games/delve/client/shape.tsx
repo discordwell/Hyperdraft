@@ -903,7 +903,7 @@ export const FRAME = {
   bossKeepsakes: "boss-keepsakes",
   /** An event once its choice is taken: what it did, and Go on (A4 r3; screens.json Treasure, where the prize stop was). */
   cache: "cache",
-  /** A pool piece's fight under its opening line (facts.tsx `PIECE`; screens.json Event). */
+  /** A pool piece's fight as it opens (facts.tsx `PIECE`; screens.json Event). */
   piece: "piece-opening",
   /** Every raise the forge holds, those the ore does not reach greyed with what is missing (screens.json Crafting table). */
   forgeAll: "forge-all",

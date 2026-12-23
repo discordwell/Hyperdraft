@@ -27,7 +27,7 @@ import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
-import { Descent, RewardRoom, minePhoneStyle, mineStyle } from "./skin/theatre.tsx";
+import { Descent, RewardRoom, Ruin, minePhoneStyle, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -45,7 +45,6 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
 import { Named, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
-import { MOUNTAIN } from "../bible/story.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
@@ -999,10 +998,8 @@ function Reward(props: Props) {
   const top = kind === "fight" ? forgeStart(h - BAR, over, o.kit !== undefined) : null;
   const heading = rewardHeading(kind, o.inner);
   const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - BAR - PAD - FORGE_HEAD - (top ?? PAD + over));
-  return (
-    <Page {...props} region="reward" body={{ isolation: "isolate", ...(top === null ? { paddingTop: PAD + (forged ? grid.grew : 0) } : { paddingBottom: h - BAR - top + 16 }) }}>
-      <RewardRoom open={room} />
-      {kind === "fight" && <RoomOpens />}
+  const lead = (
+    <>
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
       {/* Every tooltip stands clear of it. Regression (a fresh player, 2026-12-22): "Take Bag of Wedges" lay over the gold, the ore and half of Dig on. */}
       <span className="row" data-tip-clear="" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: wonH }}>
@@ -1022,14 +1019,26 @@ function Reward(props: Props) {
         {o.face !== undefined ? <DigOnButton face={o.face} k={dig} h={DIG_ON_H} room={room !== null} /> : kind === "fight" && o.atBoss !== undefined && <WaitsAhead at={o.atBoss} h={WON_H} />}
       </span>
       {next !== null && <NextFight next={next} />}
+    </>
+  );
+  return (
+    <Page {...props} region="reward" body={{ isolation: "isolate", ...(top === null ? { paddingTop: PAD + (forged ? grid.grew : 0) } : { paddingBottom: h - BAR - top + 16 }), ...(kind === "opening" ? { justifyContent: "flex-start" } : {}) }}>
+      {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
+      {kind === "opening" ? <Ruin /> : <RewardRoom open={room} />}
+      {kind === "fight" && <RoomOpens />}
+      {kind === "fight" && lead}
       {o.kit !== undefined && <KitTaken flag={o.kit} />}
+      {/* On a slab: the morning sky behind them is too light to read them on. */}
       {kind === "opening" && (
-        <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
-          <span data-words="story">{OPENING_STORY}</span>
-          <br />
-          <span data-words="rules">
-            <Words text={OPENING_RULE} />
-          </span>
+        <div className="col" style={{ ...ON_SLAB, alignItems: "center", gap: 8, padding: "10px 28px 14px" }}>
+          {lead}
+          <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
+            <span data-words="story">{OPENING_STORY}</span>
+            <br />
+            <span data-words="rules">
+              <Words text={OPENING_RULE} />
+            </span>
+          </div>
         </div>
       )}
       {cards.length > 0 && kind === "fight" && (
@@ -1344,10 +1353,6 @@ export function SmallCard(props: { readonly layout: { readonly w: number; readon
 export const HOSTS = {
   // A4 r4 fixer (2026-12-20; L102): her keepsakes are on her counter beside her cards (economy `fence.relics`).
   trader: { name: "Tansy", line: "She trades a card of yours for one of hers. For gold she sells keepsakes and two cards of her own, and takes a card out of your deck." },
-  // A4 r3 (2026-12-19; LN469): her bench is an event now, and what she makes there costs.
-  smith: { name: "Keld", line: "She makes things from stone and metal, and what she makes costs." },
-  // ADDENDUM-18 (2026-12-20; LN671): the mountain by its name (bible/story.ts `MOUNTAIN`); a tooltip stands alone.
-  surveyor: { name: "Marl", line: `He maps the ground under ${MOUNTAIN}, and leaves his marks for whoever comes after.` },
 } as const;
 export type Host = keyof typeof HOSTS;
 
@@ -1544,8 +1549,8 @@ export function GoneCard(props: { readonly card: CardView; readonly o: Observati
 const EVENT_ART = { w: 312, h: 156 } as const;
 
 /**
- * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): its name, who keeps
- * it and its picture, its way in, and its choices, each a button with what it costs and what it gives, a gamble's every
+ * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): its name, its
+ * picture, a sentence of what is there where the picture does not show it, and its choices, each a button with what it costs and what it gives, a gamble's every
  * way with its odds. A choice the run cannot pay stands greyed, with why. Once one is taken: what it did, and Go on.
  */
 function EventPage(props: Props) {
@@ -1557,7 +1562,7 @@ function EventPage(props: Props) {
   if (ev.dig !== undefined)
     return (
       <Page {...props} region="event">
-        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} story={openingLine(ev)} />
+        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} />
       </Page>
     );
   const mech = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [{ key: l.key, payload: l.action.action.payload }] : []));
@@ -1572,16 +1577,17 @@ function EventPage(props: Props) {
           {ev.name}
         </h2>
         <div className="row" style={{ justifyContent: "center", gap: 14 }}>
-          {ev.host !== null && <HostBust who={ev.host} size={EVENT_ART.h} />}
           <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ width: EVENT_ART.w, height: EVENT_ART.h, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
             <Art artKey={`event/${ev.id}`} w={EVENT_ART.w} h={EVENT_ART.h} fit="cover" />
           </span>
         </div>
         {ev.chose === null ? (
           <>
-            <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-              <Named text={openingLine(ev)} story />
-            </p>
+            {ev.opening !== null && (
+              <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+                <Named text={ev.opening} story />
+              </p>
+            )}
             <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
               {ev.choices.map((c) => (
                 <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
@@ -1590,11 +1596,12 @@ function EventPage(props: Props) {
           </>
         ) : (
           <>
-            {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line,
-                so the page holds its budget of words (the graphics loop's frame cache: 39 words over 30 with both). */}
-            <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-              <Named text={ev.said ?? ""} story />
-            </p>
+            {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line. */}
+            {ev.said !== null && (
+              <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+                <Named text={ev.said} story />
+              </p>
+            )}
             <Given gave={ev.gave} healed={props.model.healed ?? 0} o={o} />
             <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
               Go on
@@ -1606,9 +1613,6 @@ function EventPage(props: Props) {
     </Page>
   );
 }
-
-/** An event's way in, as the narrator says it, or its keeper. */
-export const openingLine = (ev: Pick<EventView, "opening" | "host">): string => (ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`);
 
 /** What an event's choice does, in a sentence: its price and what it gives, or the gamble it is. */
 export function choiceLine(c: EventChoiceView): string {

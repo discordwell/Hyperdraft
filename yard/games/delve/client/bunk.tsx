@@ -255,7 +255,7 @@ export function NightPick(props: { readonly pick: RaisedCard; readonly picked: b
           </SmallCard>
         </UiButton>
       </Peekable>
-      <Alike n={pick.alike} hangs />
+      <Alike n={pick.alike} />
     </span>
   );
 }
@@ -286,7 +286,7 @@ export function NightKept(props: { readonly kept: KeptCard; readonly o: DelveObs
           </span>
         </span>
       </Peekable>
-      <Alike n={alike} hangs />
+      <Alike n={alike} />
     </span>
   );
 }

@@ -14,7 +14,7 @@ import { drawFigure, flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
 import { FightStage } from "./stage.ts";
-import { chamber, entrance, herPlace, homeyard, titleHero } from "./world.ts";
+import { chamber, entrance, herPlace, homeyard, ruin, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 
 /**
@@ -36,8 +36,8 @@ function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number, fo
   }
 }
 
-/** The scenes painted whole behind a page: the title's mine entrance, the reward room, Tansy's door, and the house at night. */
-type Scene = "title" | "reward" | "trader" | "rest";
+/** The scenes painted whole behind a page: the title's mine entrance, the ruin a run begins in, the reward room, Tansy's door, and the house at night. */
+type Scene = "title" | "ruin" | "reward" | "trader" | "rest";
 
 /**
  * A scene as wide as its page's shape; `clear`, the share of the width a page's own things take, for the trader's, and the
@@ -45,6 +45,7 @@ type Scene = "title" | "reward" | "trader" | "rest";
  */
 function sceneRaster(scene: Scene, w: number, h: number, clear: number, right: number, place: Place) {
   if (scene === "title") return entrance(w, h);
+  if (scene === "ruin") return ruin(w, h);
   if (scene === "reward") return chamber(w, h);
   if (scene === "rest") return homeyard(place, w, h, Math.floor(w*clear), Math.floor(w*right));
   return herPlace(place, w, h, Math.max(0, Math.floor(w*(1-clear)/2)));
@@ -90,6 +91,11 @@ export function Descent() {
 /** A scene under a page's own things, in none of their room. */
 function Behind({ scene, ...rest }: { readonly scene: Scene; readonly clear?: number; readonly right?: number; readonly place?: Place }) {
   return <div data-behind="" data-place={rest.place} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={scene} {...rest} /></div>;
+}
+
+/** Where a run begins and she finds her first pair of cards: Keld's cottage, laid flat, with one huge footprint across it. Nobody says whose (2026-12-23). */
+export function Ruin() {
+  return <Behind scene="ruin" />;
 }
 
 /** The face that stands open in the room after a fight, as the page has it, and where in the room it is. */
