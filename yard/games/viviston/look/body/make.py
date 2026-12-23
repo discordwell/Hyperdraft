@@ -1,12 +1,12 @@
-# Another body for her, in one go: python look/body/make.py <numbers.json> <frame.png> [<what lies over it.png> ...]
-# Out of her painted frame and the numbers that came with it: `look/art/bays-frame.webp` and `look/body/table.ts`. Nothing else in the game knows a number of her.
+# Another body for her, in one go: python look/body/make.py <name> <frame.png> [<what lies over it.png> ...]
+# Out of her painted frame and the numbers that came with it, `look/body/<name>.json`: `look/art/bays-<name>.webp` and `look/body/<name>.ts`. Nothing else in the game knows a number of her.
 # The frame has clear holes, or is painted on pure green. The numbers are in points of the frame, a rectangle by its left, top, right and bottom, in any order:
 #   places  ten rectangles, two to a column: what stands in her. Open at the top or closed, that is read from the frame
 #   across  how many containers stand beside one another in a place, two high
 #   roots   above and below: [x, y, how broad she is there], where an arm leaves her
 #   wounds  five rectangles, one to a column: where a blow opens her
 #   hatch   a rectangle
-#   eyes    { side, brow, arm }: the outlines of her panes, [[x, y], ...] each: the great one, those at her brow, and those that belong to arms (`bench/trace.py` finds them).
+#   eyes    { side, watch, arm }: the outlines of her panes, [[x, y], ...] each: the great one, the small ones that keep watch, and those at the roots of arms (`bench/trace.py` finds them).
 #           Whatever is painted in such a pane is taken out of it: what looks out there is drawn (`eyes.ts`). Eyes that are to stay as they are painted are left out
 #   tones   may be left out: her hide where an arm leaves her, and her skin, 0 to 1 each; then they are read where her roots and her strips are
 import json, sys
@@ -50,14 +50,14 @@ def simple(points, off):
     return [points[0], points[-1]] if far[i] <= off else simple(points[:i + 1], off)[:-1] + simple(points[i:], off)
 
 def main():
-    given = json.loads(Path(sys.argv[1]).read_text()); frame = keyed(sys.argv[2])
+    body = sys.argv[1]; given = json.loads((LOOK / 'body' / f'{body}.json').read_text()); frame = keyed(sys.argv[2])
     for path in sys.argv[3:]: frame = laid(frame, Image.open(path))
     l, t, r, b = frame.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox(); s = WIDE / (r - l); high = round((b - t) * s)
     picture = frame.crop((l, t, r, b)).convert('RGBa').resize((WIDE, high), Image.LANCZOS).convert('RGBA'); solid = np.asarray(picture)[..., 3] > 127
     X, Y = lambda x: round((x - l) * s), lambda y: round((y - t) * s)
     def room(q): x0, y0, x1, y1 = X(q[0]), Y(q[1]), X(q[2]), Y(q[3]); return {'x': (x0 + x1) / 2, 'y': (y0 + y1) / 2, 'wide': x1 - x0, 'high': y1 - y0}
     root = lambda q: {'x': X(q[0]), 'y': Y(q[1]), 'wide': round(q[2] * s)}
-    panes = {k: [[(round((x - l) * s, 1), round((y - t) * s, 1)) for x, y in q] for q in given.get('eyes', {}).get(k, [])] for k in ('side', 'brow', 'arm')}
+    panes = {k: [[(round((x - l) * s, 1), round((y - t) * s, 1)) for x, y in q] for q in given.get('eyes', {}).get(k, [])] for k in ('side', 'watch', 'arm')}
     picture = glazed(picture, [q for k in panes for q in panes[k]])
     places, wounds = sorted(map(room, given['places']), key=lambda p: -p['x']), sorted(map(room, given['wounds']), key=lambda p: -p['x'])
     if len(places) != 10 or len(wounds) != 5: sys.exit(f'ten places and five wounds are needed, here are {len(places)} and {len(wounds)}')
@@ -83,11 +83,11 @@ def main():
     for name, all_, inward in (('above', above, 7), ('below', below, -7)):
         for q in all_:
             if not solid[min(high - 1, q['y'] + inward), q['x']]: print(f"root {name} at {q['x']}, {q['y']}: she is not there")
-    picture.save(LOOK / 'art' / 'bays-frame.webp', quality=88, method=6, alpha_quality=95)
+    picture.save(LOOK / 'art' / f'bays-{body}.webp', quality=88, method=6, alpha_quality=95)
     say = lambda v: '[' + ', '.join(map(say, v)) + ']' if isinstance(v, (list, tuple)) else '{ ' + ', '.join(f'{k}: {say(q)}' for k, q in v.items()) + ' }' if isinstance(v, dict) else f"'{v}'" if isinstance(v, str) else f'{v:g}'
     row = lambda name, all_: f'  {name}: [],\n' if not all_ else f'  {name}: [\n' + ''.join(f'    {say(q)},\n' for q in all_) + '  ],\n'
-    (LOOK / 'body' / 'table.ts').write_text("// Written by make.py out of her painted frame and its numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Painted = {\n"
-        + f"  w: {WIDE}, h: {high}, across: {given['across']},\n  back: {say(back)},\n" + row('columns', columns) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
+    (LOOK / 'body' / f'{body}.ts').write_text("// Written by make.py out of her painted frame and its numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Painted = {\n"
+        + f"  picture: 'bays-{body}', w: {WIDE}, h: {high}, across: {given['across']},\n  back: {say(back)},\n" + row('columns', columns) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
         + f"  hatch: {say(room(given['hatch']))},\n" + '  eyes: {\n  ' + ''.join(row(k, panes[k]).replace('\n  ', '\n    ') for k in panes).rstrip(' ') + '  },\n' + f"  tones: {say(tones)},\n}};\n")
     print(f'{WIDE} by {high} dots, {len(above)} roots above and {len(below)} below')
 

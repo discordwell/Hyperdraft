@@ -6,8 +6,8 @@ import type { Reach, Spot } from '../client/fight/arms-types.ts';
 export type AtWork = Pick<Reach, 'id' | 'root' | 'palm' | 'on' | 'limp' | 'tired'>;
 export const atWork: { arms: readonly AtWork[] } = { arms: [] };
 
-/** The great one at the side of her head, one of those at her brow, or one that belongs to an arm (asked for so, 2026-12-23). */
-export type Kind = 'side' | 'brow' | 'arm';
+/** The great one at the side of her head, which sees what one points at and the hand that works; one of the small ones all over her, which keep watch over the ships; or one at the root of an arm, which is that arm's (asked for so, 2026-12-23). */
+export type Kind = 'side' | 'watch' | 'arm';
 /** One of her eyes as it is now: where its iris stands behind its pane, -1 to 1 each way; how much is seen of it, 0 a dark pane to 1; and the light on it, more when it looks at what matters: the ship that strikes next, the hand that works (asked for so, 2026-12-23). */
 export type Look = { readonly x: number; readonly y: number; readonly open: number; readonly light: number };
 /** What is told with each picture. `eyes`: the middle of each pane in the window, and how wide it is there. */
@@ -31,6 +31,10 @@ const STIRS = 0.8;
 const QUIET = 0.78;
 /** How much is seen of an eye that gets tired, and of one that hurts. */
 const TIRES = 0.6, NARROW = 0.42;
+/** So many of those that have no ship to watch look at what goes on, the nearest to it: the others are not stirred by it. */
+const TURN = 3;
+/** A root is an arm's when that stands so near to it, in widths of the pane there. */
+const AT_ROOT = 5;
 /** A hand works when its palm goes faster than so many widths of an eye in a second, and for so long after. */
 const FAST = 1.5, RESTS = 0.5;
 
@@ -49,7 +53,7 @@ export class Gaze {
 
   struck(t: number, at: Spot, harm: number, eyes: readonly Spot[]): void {
     if (harm <= 0 || this.still) return; this.hurt = t; this.stirred = t; if (harm < HEAVY) return;
-    const near = this.all.map((e, i) => ({ e, i })).filter(({ i }) => this.kinds[i] !== 'arm' && eyes[i] !== undefined).sort((a, b) => far(eyes[a.i]!, at) - far(eyes[b.i]!, at))[0]; if (near !== undefined) near.e.shut = t;
+    const [near] = this.nearest(at, eyes, (i) => this.kinds[i] !== 'arm'); if (near !== undefined) this.all[near]!.shut = t;
   }
   /** `late`: she had died before this page. */
   dies(t: number, late: boolean): void { this.died = t - (late ? LAST - 4 : 0); }
@@ -64,18 +68,18 @@ export class Gaze {
     if (pointer !== null && (this.lay === null || far(pointer, this.lay) > STIRS * eyes[0]!.wide)) { this.wakes(t, pointer, eyes); this.lay = pointer; this.stirred = this.pointed = t; }
     if (sees?.ships !== undefined || near !== null || all !== null || hand !== null) this.stirred = t;
     this.shares(t, ships, eyes);
-    const quiet = t - this.stirred;
+    const quiet = t - this.stirred, news = near ?? pointer, turn = new Set(news === null ? [] : this.nearest(news, eyes, (i) => kinds[i] === 'watch' && this.watched[i] == null).slice(0, TURN));
     // Never two at the same time, and seldom (asked for so, 2026-12-23).
     if (!still && this.died === null && t > this.blinksAt) { const awake = this.all.flatMap((e, i) => (e.open > 0.5 ? [i] : [])); this.blinksAt = t + 4 + 6 * this.chance(); if (awake.length > 0) this.blinks = { eye: awake[Math.floor(this.chance() * awake.length)]!, at: t }; }
     this.all.forEach((e, i) => {
-      const at = eyes[i]!, kind = kinds[i]!, own = kind === 'arm' ? hands[i] ?? null : null, ship = ships[this.watched[i] ?? -1], matters = this.died === null && (all !== null || (kind === 'side' && near === null && hand !== null) || (kind === 'arm' && hand !== null && this.own[i] === this.works?.id) || (kind === 'brow' && this.watched[i] === 0 && ship?.onto != null));
+      const at = eyes[i]!, kind = kinds[i]!, own = kind === 'arm' ? hands[i] ?? null : null, ship = ships[this.watched[i] ?? -1], matters = this.died === null && (all !== null || (kind === 'side' && near === null && hand !== null) || (kind === 'arm' && hand !== null && this.own[i] === this.works?.id) || (kind === 'watch' && this.watched[i] === 0 && ship?.onto != null));
       const look = (to: Spot, rate: number): void => { e.aim = to; e.rate = rate; e.shown = t; }, /* what it was shown last keeps it until the pointer is news again */ idly = (): void => { if (pointer !== null && this.pointed > e.shown && (still || t - e.looked > e.lag + 0.5)) { e.looked = t; e.aim = pointer; e.rate = LAZY; } };
       if (this.died === null) {
         if (all !== null) look(all, AT_ONCE);
         else if (kind === 'arm') { if (own !== null) look(own, AT_ONCE); }
         else if (kind === 'side') { if (near !== null) look(near, AT_ONCE); else if (hand !== null) look(hand, AT_ONCE); else idly(); }
         else if (ship !== undefined) { const since = t - this.watches - i * 0.12; look(!still && ship.onto != null && since > ON_SHIP && since < ON_SHIP + ON_RIB ? ship.onto : ship.at, WATCHES); }
-        else if (near !== null) look(near, WATCHES); else idly();
+        else if (turn.has(i)) { if (near !== null) look(near, WATCHES); else idly(); }
       }
       if (e.aim !== null) { const d = far(e.aim, at) || 1, much = d / (d + 3 * at.wide), goes = still ? 1 : ease(e.rate, dt); e.x += (((e.aim.x - at.x) / d) * much - e.x) * goes; e.y += (((e.aim.y - at.y) / d) * much - e.y) * goes; }
       const tires = this.sleeps(i, TIRED, NEXT * kinds.length), narrow = !still && t - this.hurt < HURTS, hit = !still && t - e.shut < SHUTS;
@@ -87,28 +91,28 @@ export class Gaze {
     const open = age < goes ? 1 - age / goes : Math.max(0, age - goes - stays) / comes;
     return this.all.map((e, i) => (i === b.eye ? { ...e, open: e.open * open } : e));
   }
-  /** Seconds until this one goes dark: those of the arms first, then those at her brow, and the great one last. */
-  private sleeps(i: number, first: number, over: number): number { const turn = (k: Kind): number => ['arm', 'brow', 'side'].indexOf(k), order = this.kinds.map((k, n) => ({ k, n })).sort((a, b) => turn(a.k) - turn(b.k) || a.n - b.n).findIndex((q) => q.n === i); return first + (over * order) / Math.max(1, this.kinds.length - 1); }
+  /** Seconds until this one goes dark: those of the arms first, then those that keep watch, and the great one last. */
+  private sleeps(i: number, first: number, over: number): number { const turn = (k: Kind): number => ['arm', 'watch', 'side'].indexOf(k), order = this.kinds.map((k, n) => ({ k, n })).sort((a, b) => turn(a.k) - turn(b.k) || a.n - b.n).findIndex((q) => q.n === i); return first + (over * order) / Math.max(1, this.kinds.length - 1); }
   /** The nearest one wakes at once, and the others after it. */
   private wakes(t: number, at: Spot, eyes: readonly Spot[]): void { if (this.still) return; eyes.map((q, i) => ({ i, d: far(q, at) })).sort((a, b) => a.d - b.d).forEach(({ i }, n) => { if (this.all[i] !== undefined && this.all[i]!.open < 0.3) this.all[i]!.wakes = t + Math.min(1.6, 0.32 * n); }); }
-  /** Those at her brow share the ships: the one that strikes next is always looked at, each other one by another eye, and what is left of the eyes is on that first one too. Two never cross. */
+  /** Each ship is watched by the one nearest to it that has no other yet; the ship that strikes next chooses first (asked for so, 2026-12-23). */
   private shares(t: number, ships: NonNullable<Sees['ships']>, eyes: readonly Spot[]): void {
-    const key = ships.map((s) => s.id).join(); if (key === this.watch) return; this.watch = key; this.watches = t;
-    const brow = this.kinds.flatMap((k, i) => (k === 'brow' ? [i] : [])).sort((a, b) => eyes[a]!.x - eyes[b]!.x), mine: (number | null)[] = this.kinds.map(() => null);
-    if (ships.length > 0) brow.map((_, n) => (n < ships.length ? n : 0)).sort((a, b) => ships[a]!.at.x - ships[b]!.at.x).forEach((ship, n) => { mine[brow[n]!] = ship; }); this.watched = mine;
+    const key = ships.map((s) => s.id).join(); if (key === this.watch) return; this.watch = key; this.watches = t; const mine: (number | null)[] = this.kinds.map(() => null);
+    ships.forEach((ship, n) => { const [i] = this.nearest(ship.at, eyes, (q) => this.kinds[q] === 'watch' && mine[q] === null); if (i !== undefined) mine[i] = n; }); this.watched = mine;
   }
+  private nearest(at: Spot, eyes: readonly Spot[], which: (i: number) => boolean): readonly number[] { return this.kinds.flatMap((_, i) => (which(i) && eyes[i] !== undefined ? [i] : [])).sort((a, b) => far(eyes[a]!, at) - far(eyes[b]!, at)); }
   /** The palm of the hand that is on its way somewhere; null: they all rest. */
   private working(t: number, dt: number, wide: number): Spot | null {
     let most = FAST * wide; for (const a of atWork.arms) { const was = this.palms.get(a.id), fast = was === undefined || dt <= 0 ? 0 : far(a.palm, was) / dt; if (fast > most) { most = fast; this.works = { id: a.id, at: t }; } }
     this.palms = new Map(atWork.arms.map((a) => [a.id, a.palm])); const w = this.works; return w === null || t - w.at > RESTS ? null : (atWork.arms.find((a) => a.id === w.id)?.palm ?? null);
   }
-  /** What each eye of an arm looks at: what that arm holds, or its palm; null when the arm is gone or spent. To which arm it belongs is settled when an arm comes, and stays so: each arm has the eye nearest to its foot, and the eyes between two have the nearer one. */
-  private hands(eyes: readonly Spot[]): readonly (Spot | null)[] {
+  /** What each eye of an arm looks at: what that arm holds, or its palm; null when the arm is gone or spent. To which arm it belongs is settled when an arm comes, and stays so: each arm has the eye nearest to its foot, and one that is left has the arm that stands near it, if one does: at a root out of which no arm grows it is dark. */
+  private hands(eyes: Now['eyes']): readonly (Spot | null)[] {
     const { arms } = atWork, mine = this.kinds.flatMap((k, i) => (k === 'arm' ? [i] : []));
     if (arms.length === 0) { this.known.clear(); this.own = []; }
     else if (arms.some((a) => !this.known.has(a.id))) {
       this.known = new Set(arms.map((a) => a.id)); const own: (string | null)[] = this.kinds.map(() => null), had = new Set<string>(), pairs = mine.flatMap((i) => arms.map((a) => ({ i, id: a.id, d: far(eyes[i]!, a.root) }))).sort((a, b) => a.d - b.d);
-      for (const { i, id } of pairs) if (own[i] === null && !had.has(id)) { own[i] = id; had.add(id); } for (const { i, id } of pairs) own[i] ??= id; this.own = own;
+      for (const { i, id } of pairs) if (own[i] === null && !had.has(id)) { own[i] = id; had.add(id); } for (const { i, id, d } of pairs) if (d < AT_ROOT * eyes[i]!.wide) own[i] ??= id; this.own = own;
     }
     return this.kinds.map((_, i) => { const a = arms.find((q) => q.id === this.own[i]); return a === undefined || a.limp > 0.5 || a.tired > 0.95 ? null : (a.on ?? a.palm); });
   }
