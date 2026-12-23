@@ -269,7 +269,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     // Between fights.
     ...(t.collection
       ? [
-          rule("deck", `Your deck is the cards you choose from those you own, at least ${listed(t.least, "and")} beside its sources in the three Acts. You can change it between fights.`),
+          rule("deck", `Your deck is the cards you choose from those you own, at least ${listed(t.least, "and")} beside its sources in the three Acts. A card you take goes into it, and between fights you can leave others at home.`),
           rule("pass", `Pass a page of cards, and you heal ${t.pass.heal} and get ${t.pass.catch} catch.`),
         ]
       : []),

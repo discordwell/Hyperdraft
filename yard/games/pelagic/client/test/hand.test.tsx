@@ -108,6 +108,9 @@ describe("a hand of the most cards the game holds", () => {
           const at = `${c.name} on a ${form} at ${w}x${h}`;
           expect(cards[i], at).toContain(`data-art="card/${c.card}"`);
           expect(cards[i], at).not.toContain("visibility:hidden");
+          // Regression (2026-12-23): from ten cards on, each was asked for tall and drawn so, its fish squeezed to half their width.
+          const asked = /<img src="([^"]+)"/.exec(cards[i]!)?.[1] ?? "", [pw, ph] = [/width="(\d+)" height="(\d+)"/.exec(decodeURIComponent(asked))].flatMap((x) => [Number(x?.[1]), Number(x?.[2])]);
+          expect(Math.abs(pw! / ph! - 2), at).toBeLessThan(0.05);
           const body = headOf(c.card, c.tier)?.body;
           if (body != null) {
             expect(cards[i], at).toMatch(new RegExp(`data-body="${body.power}/${body.toughness}"|>${body.power}/${body.toughness}<`));

@@ -1,12 +1,17 @@
 // The cards that stay at home. She owns every card she takes (core's `run.deck`); those listed in `FallRun.home` are in no
-// fight. A card taken goes into the deck, and of those she started with the one she has cast least comes out for it. What she
-// chose herself never leaves unless she says so, and the deck has no most. It never holds fewer than the act's least beside
-// its sources. All of it only where a card can be left at home (`FallTuning.collection`).
+// fight. A card taken goes into the deck, and whoever plays says who of those she started with stays home for it, or that
+// all of them come (2026-12-23, the owner: nothing is chosen for the player). What she chose herself is not asked for, and
+// the deck has no most. It never holds fewer than the act's least beside its sources. All of it only where a card can be
+// left at home (`FallTuning.collection`).
+//
+// A run that nobody plays by hand is not asked (`FallRun.asks` is absent): it follows the advice (`advised`) as a card is
+// taken, so the players and the searches of packages/sim need no word of it.
 //
 // `FallRun.cast` has a row for every such card from the moment it is placed, so one without a row has just been taken.
 
 import type { CardInstance, Game, RunState, SettingOffer, Sim } from "../../../../packages/core/src/index.ts";
 import { cardDef, deckCards, emitMech, gainedOnTheWay } from "../../../../packages/core/src/index.ts";
+import { fallRunOf } from "../state.ts";
 import type { FallRun } from "../types.ts";
 import { FALL } from "../types.ts";
 import { sourcesLine } from "./button.ts";
@@ -44,11 +49,28 @@ const costOf = (game: Game, c: CardInstance): number => {
 export const firstRows = (game: Game, run: RunState): Record<string, number> => Object.fromEntries(owned(run).filter((c) => counts(game, c)).map((c) => [c.uid, 0]));
 
 /**
- * The run's state with every card in its place: a card just taken goes in, and where the deck then holds more than the
- * least, one that is not `hers` goes home for it: the one cast least. Of those cast alike, one that has the most of its like
- * beside it (a third Rockfish before the first Nip), then the cheapest, then the oldest. With none of those left the deck is
- * one card more. A deck below the least, as an act begins or a card is given up, is filled from home: hers first, then the
- * most cast, then the newest.
+ * Who may stay at home for a card she has taken: of those she started with, the ones that go down and are not `hers`, the
+ * one the advice names first. It names the one cast least; of those cast alike, one that has the most of its like beside it
+ * (a third Rockfish before the first Nip), then the cheapest, then the oldest. Nobody, where the deck holds no more than the
+ * act's least.
+ */
+function mayStay(game: Game, run: RunState, r: FallRun): CardInstance[] {
+  const down = owned(run).filter((c) => counts(game, c) && !r.home.includes(c.uid));
+  if (down.length <= leastIn(game, run.act)) return [];
+  const like = (c: CardInstance): number => down.filter((x) => x.card === c.card && x.tier === c.tier).length;
+  return down.filter((c) => !hers(r, c)).sort((a, b) => castOf(r, a) - castOf(r, b) || like(b) - like(a) || costOf(game, a) - costOf(game, b) || a.uid - b.uid);
+}
+
+/** The cards of which one is asked for now: none once one went home for each card taken, or she has travelled on. */
+const askedFor = (game: Game, run: RunState, r: FallRun): readonly CardInstance[] => (r.asks !== undefined && r.asks.sent.length < r.asks.taken ? mayStay(game, run, r) : []);
+
+/** Whom the advice would leave at home, where she is asked; null where she is not. For a player that has no view of its own. */
+export const advised = (game: Game, run: RunState, r: FallRun): number | null => askedFor(game, run, r)[0]?.uid ?? null;
+
+/**
+ * The run's state with every card in its place. A card just taken goes in, and she is asked who stays home for it; a run
+ * that is not asked follows the advice. A deck below the least, as an act begins or a card is given up, is filled from home:
+ * hers first, then the most cast, then the newest.
  */
 export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   const all = owned(run);
@@ -56,20 +78,14 @@ export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   const taken = mine.filter((c) => r.cast[c.uid] === undefined);
   const cast = Object.fromEntries(all.filter((c) => r.cast[c.uid] !== undefined || taken.includes(c)).map((c) => [c.uid, castOf(r, c)]));
   if (!fallTuning(game).collection) return { ...r, home: [], cast };
-  const home = new Set(r.home.filter((uid) => all.some((c) => c.uid === uid)));
-  const least = leastIn(game, run.act);
-  const down = (): CardInstance[] => mine.filter((c) => !home.has(c.uid));
+  let at: FallRun = { ...r, home: r.home.filter((uid) => all.some((c) => c.uid === uid)), cast };
+  if (at.asks !== undefined) at = { ...at, asks: { ...at.asks, taken: at.asks.taken + taken.length } };
+  else for (const _ of taken) at = { ...at, home: [...at.home, ...mayStay(game, run, at).slice(0, 1).map((c) => c.uid as number)] };
   const own = (c: CardInstance): number => Number(hers(r, c));
-  for (const one of taken) {
-    const like = (c: CardInstance): number => down().filter((x) => x.card === c.card && x.tier === c.tier).length;
-    const out = down()
-      .filter((c) => c.uid < one.uid && !hers(r, c))
-      .sort((a, b) => castOf(r, a) - castOf(r, b) || like(b) - like(a) || costOf(game, a) - costOf(game, b) || a.uid - b.uid)[0];
-    if (out !== undefined && down().length > least) home.add(out.uid);
-  }
-  const back = mine.filter((c) => home.has(c.uid)).sort((a, b) => own(b) - own(a) || castOf(r, b) - castOf(r, a) || b.uid - a.uid);
-  while (down().length < least && back.length > 0) home.delete(back.shift()!.uid);
-  return { ...r, home: [...home].sort((a, b) => a - b), cast };
+  const back = mine.filter((c) => at.home.includes(c.uid)).sort((a, b) => own(b) - own(a) || castOf(r, b) - castOf(r, a) || b.uid - a.uid);
+  const short = Math.max(0, leastIn(game, run.act) - (mine.length - back.length));
+  const down = back.slice(0, short).map((c) => c.uid as number);
+  return { ...at, home: at.home.filter((uid) => !down.includes(uid)).sort((a, b) => a - b) };
 }
 
 const nameOf = (game: Game, c: CardInstance): string => `${cardDef(game.content, c.card).name}${c.tier > 0 ? "+" : ""}`;
@@ -77,7 +93,7 @@ const nameOf = (game: Game, c: CardInstance): string => `${cardDef(game.content,
 const HOME = "home";
 const DOWN = "down";
 
-/** Says who went home and who came back since `before`: she took a card, and another left the deck for it. */
+/** Says who went home and who came back since `before`: the advice followed, or a deck filled up. */
 export function tellHome(sim: Sim, before: FallRun, after: FallRun): void {
   for (const c of owned(sim.state.run)) {
     const [was, is] = [before.home.includes(c.uid), after.home.includes(c.uid)];
@@ -91,9 +107,12 @@ export function tellHome(sim: Sim, before: FallRun, after: FallRun): void {
  */
 export type Stands = "counts" | "free" | "follows" | "always";
 export type DeckCard = { readonly uid: number; readonly stands: Stands; readonly home: boolean; readonly cast: number; readonly grown: number };
+/** One kind of those she is asked about: `n` of them go down, and a press sends `uid` home. */
+export type Asked = { readonly uid: number; readonly n: number };
 /**
  * Her cards for the deck's page: who stays home, how often each was cast and what each has grown for the fights to come, the act's least beside how many go down that
  * it counts, and the deck's sources in words. `practice`: what the shop asks for the next one, and `dearer` for the one after it.
+ * `asks`: one of each kind that may stay home for a card just taken, in the order she came by them; empty where she is not asked. `sent`: who did.
  */
 export type DeckView = {
   readonly least: number;
@@ -102,6 +121,8 @@ export type DeckView = {
   readonly sources: string;
   readonly practice: number;
   readonly dearer: number;
+  readonly asks: readonly Asked[];
+  readonly sent: readonly number[];
 };
 
 export function deckView(game: Game, run: RunState, r: FallRun): DeckView {
@@ -113,7 +134,9 @@ export function deckView(game: Game, run: RunState, r: FallRun): DeckView {
     cast: castOf(r, c),
     grown: (r.grown?.[String(c.uid)] ?? 0) + (r.next?.[String(c.uid)] ?? 0),
   }));
-  return { least: leastIn(game, run.act), down: cards.filter((c) => c.stands === "counts" && !c.home).length, cards, sources: sourcesLine(game, all.filter((c) => !r.home.includes(c.uid))), practice: practicePrice(game, r), dearer: practicePrice(game, r) + fallTuning(game).practice.more };
+  const asked = askedFor(game, run, r);
+  const asks = all.filter((c) => asked.find((x) => x.card === c.card) === c).map((c): Asked => ({ uid: c.uid, n: asked.filter((x) => x.card === c.card).length }));
+  return { asks, sent: r.asks?.sent ?? [], least: leastIn(game, run.act), down: cards.filter((c) => c.stands === "counts" && !c.home).length, cards, sources: sourcesLine(game, all.filter((c) => !r.home.includes(c.uid))), practice: practicePrice(game, r), dearer: practicePrice(game, r) + fallTuning(game).practice.more };
 }
 
 /** What the next practice at the shop costs. */
@@ -132,12 +155,23 @@ export function homeMenu(game: Game, run: RunState, r: FallRun): SettingOffer[] 
   });
 }
 
-/** The run's state after one of `homeMenu`'s. */
+/** The run's state after one of `homeMenu`'s. One sent home while she is asked stays for a card taken, and taking that back leaves her asked again. */
 export function setHome(r: FallRun, payload: string): FallRun {
-  const [what, uid] = payload.split(":");
-  const rest = r.home.filter((x) => x !== Number(uid));
-  const kept = (r.kept ?? []).filter((x) => x !== Number(uid));
-  if (what === DOWN) return { ...r, home: rest, kept: [...kept, Number(uid)] };
-  if (what === HOME) return { ...r, home: [...rest, Number(uid)].sort((a, b) => a - b), kept };
+  const [what, at] = payload.split(":");
+  const uid = Number(at);
+  const home = r.home.filter((x) => x !== uid);
+  const kept = (r.kept ?? []).filter((x) => x !== uid);
+  const { asks } = r;
+  if (what === DOWN) return asks?.sent.includes(uid) === true ? { ...r, home, asks: { ...asks, sent: asks.sent.filter((x) => x !== uid) } } : { ...r, home, kept: [...kept, uid] };
+  if (what === HOME) return { ...r, home: [...home, uid].sort((a, b) => a - b), kept, ...(asks !== undefined && asks.sent.length < asks.taken ? { asks: { ...asks, sent: [...asks.sent, uid] } } : {}) };
   throw new Error(`${payload} is not a card to leave at home or to put back`);
 }
+
+const UNASKED = { taken: 0, sent: [] } as const;
+/** The run, played by hand from here on: she is asked who stays home. */
+export const byHand = (run: RunState): RunState => {
+  const r = fallRunOf(run);
+  return r.asks !== undefined ? run : { ...run, mech: { ...run.mech, [FALL]: { ...r, asks: UNASKED } } };
+};
+/** As she travels on: whoever was asked about comes along. */
+export const goneOn = (r: FallRun): FallRun => (r.asks === undefined ? r : { ...r, asks: UNASKED });

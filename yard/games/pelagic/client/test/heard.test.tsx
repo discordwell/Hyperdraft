@@ -12,8 +12,7 @@ import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
-import { KEY } from "../shape.tsx";
-import { moveKey } from "../deck.tsx";
+import { KEY, moveKey } from "../shape.tsx";
 
 const audio = client.audio as GameAudio<Shape>;
 
