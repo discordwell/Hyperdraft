@@ -113,7 +113,7 @@ function ofBeat({ beat, before, after, usual }: Moment<CatsBoard>): Cue[] {
   const { kind, side } = (beat ?? {}) as Partial<CatBeat>, cues: Cue[] = [], pan = side && PAN[side];
   if (kind === 'sick') cues.push({ voice: 'sick', pan }, { voice: 'splat', after: 0.72, pan });
   else if (kind === 'well') cues.push({ voice: 'well', pan });
-  else if (kind === 'leaves') cues.push({ voice: 'scurry', pan });
+  else if (kind === 'leaves' || kind === 'visits') cues.push({ voice: 'scurry', pan, gain: kind === 'visits' ? -3 : 0 });
   else if (usual.some((c) => c.voice === 'draw')) cues.push({ voice: 'draw' });
   if (kind !== 'sick' && kind !== 'counts') cues.push(...points(before, after, (still() ? 0 : landsMs(beat as CatBeat | null, before.trick, roomNow()) / 1000) || 0.12));
   if (after.turn > before.turn && after.phase !== 'over') cues.push({ voice: 'round', after: 0.1 });
