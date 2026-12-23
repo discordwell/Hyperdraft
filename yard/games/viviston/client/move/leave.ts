@@ -1,13 +1,13 @@
-// From page to page: what was written on the last one goes as the next one comes, and so do the chart, the sky and the
-// light of the place. She stays, and the bar over her. Nothing waits for it: the new page is there at once, and whatever
-// still goes lies over it unseen by the pointer.
+// From page to page: what was written on the last one is gone before the words of the next one come; the chart, the sky
+// and the light of the place go as those of the next come. She stays, and the bar over her. Nothing waits for it: the new
+// page is there at once and can be pressed, and whatever still goes lies over it unseen by the pointer.
 
 import { under } from "../her-layer.tsx";
-import { pace } from "./pace.ts";
+import { TURN, pace } from "./pace.ts";
 import { pressed } from "./press.ts";
 
-/** How long the words of a page take to go, its chart and its light, and its sky; ms as drawn. */
-const GOES = { page: 170, sheet: 380, water: 700 } as const;
+/** How long a page's chart takes to go with its light, and its sky; ms as drawn. */
+const GOES = { sheet: 380, water: 700 } as const;
 
 /** What React has taken away is put back by its picture alone, and fades. */
 function fade(el: HTMLElement, into: HTMLElement, ms: number): void {
@@ -51,7 +51,7 @@ export const leaving = (page: HTMLElement | null): (() => void) | undefined => {
       holder.append(page);
       // Two at once is enough: whoever goes on faster sees the last one.
       layer().replaceChildren();
-      fade(holder, layer(), GOES.page * k);
+      fade(holder, layer(), TURN.goes * k);
     });
   };
 };
