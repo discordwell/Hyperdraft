@@ -31,7 +31,7 @@ import { KIT, KIT_DOES } from "../../content/kit.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG } from "../facts.tsx";
-import { HERE_ART, mapKeyHeight } from "../grid.tsx";
+import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
 import { choicesAt, nightsAt, openNight, phoneBack, pickNight, spentWords } from "../bunk.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
