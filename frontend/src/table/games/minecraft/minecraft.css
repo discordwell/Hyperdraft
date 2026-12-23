@@ -191,7 +191,7 @@
 .t-table:has(.mc) .t-held { transition: opacity .1s; }
 .t-table:has(.mc) .t-held[data-aimed] { opacity: .38; }
 
-.t-table:has(.mc:not([data-phone])) .t-announce-card { left: auto; right: 7vw; top: 47%; width: 210px; }
+.t-table:has(.mc:not([data-phone])) .t-announce-card { left: auto; right: 7vw; top: 47%; width: 210px; translate: 0 -54%; }
 
 /* ---- what letting go does */
 .mc-says { position: absolute; z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; animation: t-in .1s; }

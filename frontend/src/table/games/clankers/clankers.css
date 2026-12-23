@@ -305,10 +305,10 @@
 
 /* What they play the crane brings, and its order hangs on the chain: there is no second one held up beside it. Only what stands in the hall and is used is held up, against the wall over your half. */
 .t-table:has(.clk[data-own-shown]) :is(.t-announce-card, .t-line) { display: none; }
-@media (min-width: 701px) { .t-table[data-game=clankers] .t-announce-card { left: calc(50vw + 84px); top: 52px; width: 212px; translate: none; } }
+@media (min-width: 701px) { .t-table[data-game=clankers] .t-announce-card { left: calc(50vw + 84px); top: 52px; width: 212px; } }
 @media (max-width: 700px) {
-  .t-table[data-game=clankers] .t-announce-card { left: auto; right: 10px; top: 50px; width: 118px; translate: none; }
-  .t-table[data-game=clankers] .t-announce-card .t-announce-words { margin: 6px 0 0 -72px; padding: 7px 10px 8px; font-size: 14px; line-height: 1.25; }
+  .t-table[data-game=clankers] .t-announce-card { display: block; left: auto; right: 10px; top: 50px; width: 118px; translate: none; } .t-table[data-game=clankers] .t-announce-face { width: auto; }
+  .t-table[data-game=clankers] .t-announce-card .t-announce-words { max-width: none; margin: 6px 0 0 -72px; padding: 7px 10px 8px; font-size: 14px; line-height: 1.25; }
 }
 
 /* ---- the introduction and the door */

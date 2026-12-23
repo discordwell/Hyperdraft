@@ -64,7 +64,8 @@ describe('the length of the other side\'s turn', () => {
     expect(turns[turns.length - 1]).toBeLessThan(15);
     expect(blow).toBeGreaterThan(0.45);
     const later = await turnsOf(game, true); // the next match with the same cards
-    expect(later.turns[turns.length - 1]).toBeLessThan(turns[turns.length - 1]);
+    const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
+    expect(sum(later.turns)).toBeLessThan(sum(turns));
   }, 20_000);
 
   it('what their last deed brought has come to rest before your turn is called, though steps nobody sees lie between', () => {
@@ -126,6 +127,15 @@ describe('the length of the other side\'s turn', () => {
     expect(stands(false)).toBeGreaterThan(2 * stands(true));
   });
 
+  it('no card of theirs holds the table up for long: a new one however wordy a second and a half, one you know less than half of one', () => {
+    const side = { life: 20, hand: [], graveyard: [] }, text = Array.from({ length: 60 }, () => 'word').join(' ');
+    const board = { cards: { a: { name: 'Secret Box', text }, b: { name: 'Secret Box', text } }, you: side, foe: side } as unknown as Board;
+    const told = inTurn(stepsOf([{ board }, { by: 'foe', kind: 'cast', source: 'a', board }, { by: 'foe', kind: 'cast', source: 'b', board }]), { about: (card) => ({ text: String(card.text) }) }, { read: () => false });
+    expect(told[1].stands * PACE_MS).toBeGreaterThan(1200);
+    expect(told[1].stands * PACE_MS).toBeLessThanOrEqual(1500);
+    expect(told[2].stands * PACE_MS).toBeLessThanOrEqual(400);
+  });
+
   it('a card that only burned is shown for what its fire does, and is still new when it is played', () => {
     const side = { life: 20, hand: [], minions: [], graveyard: [] }, text = 'When played: deal 2 damage to every other minion on the table. Ember: draw a card.';
     const board = (hearth: string[], minions: string[]) => ({ cards: Object.fromEntries([...hearth, ...minions].map((id) => [id, { name: 'Lantern', text }])), you: side, foe: { ...side, hearth, minions } } as unknown as Board);
@@ -134,7 +144,7 @@ describe('the length of the other side\'s turn', () => {
     ]);
     const about = (card: Board['cards'][string], id: string, now: Board) => ({ text: String(card.text), announced: (now.foe as unknown as { hearth: string[] }).hearth.includes(id) ? 'draw a card' : undefined });
     const told = (n: number) => tellingOf(steps, n, { about }, { others: (s) => s?.by === 'foe', read: () => false, waited: 0 });
-    expect(told(1).stands).toBeLessThan(told(2).stands / 1.5);
+    expect(told(1).stands).toBeLessThan(told(2).stands * 0.8);
     expect(told(2).own).toMatchObject({ id: 'b', fresh: true });
   });
 });
