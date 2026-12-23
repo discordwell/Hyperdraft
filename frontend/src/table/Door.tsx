@@ -6,7 +6,8 @@ import { DRAFT, playOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { keepPicked, lastPicked, leftMatches } from './memory';
+import { dealLesson } from './lesson';
+import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { LEVEL_WORDS, type Deck, type GameOnTable, type Level, type Who } from './types';
@@ -63,7 +64,14 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       if (across) setOther(across);
     }
   };
+  const { lesson } = game;
+  const [isNew] = useState(() => lessonAt(game.id) === undefined && !introSeen(game.id) && !lastPicked(game.id)); // a level chosen here is kept at once
+  const learn = () => open('lesson', () => dealLesson(game.id, lesson!, level));
   const play = () => {
+    if (lesson && isNew && guest === null && you === served.first.you && foe === served.first.foe) { // the first match, as it lies there: it is its own lesson
+      learn();
+      return;
+    }
     keepPicked(game.id, { you, foe, level });
     open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined })).id) }));
   };
@@ -118,6 +126,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         {guest !== 'foe' && (
           <label className="t-watch"><input type="checkbox" checked={guest === 'you'} onChange={(e) => setGuest(e.target.checked ? 'you' : null)} /> My AI plays, I watch</label>
         )}
+        {lesson && <button type="button" className="t-learn" disabled={busy !== null} onClick={learn}>{lessonAt(game.id) === undefined ? 'First lesson' : 'The first lesson again'}</button>}
         <button type="button" className="t-button t-main t-start" disabled={busy !== null} onClick={play}>Play</button>
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}

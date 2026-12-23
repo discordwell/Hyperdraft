@@ -6,9 +6,11 @@ import { table as server, type TableError } from './api';
 import { End } from './End';
 import { backWords, CallBack, Connect, drafterWords, guestWords, quietWords, Said } from './Guest';
 import { Intro } from './Intro';
+import { LessonSlip, Taught } from './Lesson';
+import { dealLesson } from './lesson';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
-import { PACES, codeOf, forget, introSeen, isLeft, keepPicked, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
+import { PACES, codeOf, endLesson, forget, introSeen, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
@@ -94,6 +96,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const go = useNavigate();
   const page = table.page!;
   const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) ? null : 'intro'));
+  const [lesson, setLesson] = useState(() => (game.lesson && !page.watch && lessonAt(game.id) === page.id ? game.lesson : null));
   const [ended, setEnded] = useState<'no' | 'told' | 'aside'>('no');
   const { busy, failed, open } = useOpening();
   const tell = useMemo(() => teller(game, page), [game, page]);
@@ -114,6 +117,14 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
     markIntro(game.id);
     setPanel(null);
   }, [game.id]);
+
+  const endOfLesson = useCallback(() => {
+    endLesson(game.id);
+    setLesson(null);
+  }, [game.id]);
+  /** Somebody who has seen neither may have the lesson in place of the pages. */
+  const teach = game.lesson && !page.watch && !page.guest && lessonAt(game.id) === undefined && !introSeen(game.id)
+    ? () => open('lesson', () => dealLesson(game.id, game.lesson!, page.level)) : undefined;
 
   const rematch = () => open('again', async () => ({ to: await server.again(page.id) }));
 
@@ -143,7 +154,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           )}
           {panel === 'call' && callOf(page) && <CallBack name={page.guest!.name!} words={callOf(page)!} onClose={() => setPanel(null)} />}
           {empty && <Connect words={guestWords(page.guest!.code!)} onLeave={() => go(doorOf(game.id))} />}
-          {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} />}
+          {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} onLesson={teach} />}
           {ended === 'told' && over && (
             <End
               table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
@@ -157,17 +168,20 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
         </>
       )}
       strip={(
-        <Strip
-          table={table} game={game} tell={tell} panel={panel} setPanel={setPanel}
-          onEnd={ended === 'aside' ? () => {
-            table.revisit(null);
-            setPanel(null);
-            setEnded('told');
-          } : undefined}
-        />
+        <>
+          <Strip
+            table={table} game={game} tell={tell} panel={panel} setPanel={setPanel}
+            onEnd={ended === 'aside' ? () => {
+              table.revisit(null);
+              setPanel(null);
+              setEnded('told');
+            } : undefined}
+          />
+          {lesson && <LessonSlip lesson={lesson} onOver={endOfLesson} />}
+        </>
       )}
     >
-      <Board board={table.board!} table={table} />
+      <Taught lesson={lesson}><Board board={table.board!} table={table} /></Taught>
     </PlayProvider>
   );
 }
