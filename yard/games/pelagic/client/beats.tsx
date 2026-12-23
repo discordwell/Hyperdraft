@@ -714,7 +714,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
   if (b.block === "enemyTurn") start.push(own(lv, "hunt", FIG.hero));
   // An act's end: a foe that struck goes home; one that ate has acted.
   if (act && actor !== null) {
-    if (start.some((x) => x.beat === "own" && x.move === "wind")) end.push(own(lv, "home", FIG.foe(actor)));
+    // Regression (2026-12-23): one that ate first drew back later than as its act starts, and hung out before Maren till her next turn.
+    if ([start, ...plan.values()].some((q) => q.some((x) => x.beat === "own" && x.move === "wind"))) end.push(own(lv, "home", FIG.foe(actor)));
     else if (kids.some((x) => isEv(x, FALL_EV.huntEats))) end.push(own(lv, "over", FIG.foe(actor)));
   }
   return { start, at: last(plan), end };

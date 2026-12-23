@@ -151,6 +151,19 @@ describe("a turn's end", () => {
     expect(after).toBeGreaterThan(5);
   });
 
+  it("has whoever of the hunt's struck go home as it has done, whatever it did before", () => {
+    let struck = 0;
+    for (const st of ends) {
+      const moves = own(st);
+      for (const who of new Set(moves.flatMap((x) => (x.b.move === "wind" ? [x.b.who] : [])))) {
+        struck++;
+        const last = moves.findLast((x) => x.b.move === "wind" && x.b.who === who)!;
+        expect(moves.some((x) => x.b.move === "home" && x.b.who === who && x.i > last.i), `${st.key}: ${who} goes home`).toBe(true);
+      }
+    }
+    expect(struck).toBeGreaterThan(20);
+  });
+
   it("runs each strike of the hunt's down its own lane before whoever stands in it takes it, and lands nothing a guard or the ink stopped on Maren", () => {
     let guards = 0;
     let reached = 0;
