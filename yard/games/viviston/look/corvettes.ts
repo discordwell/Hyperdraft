@@ -12,7 +12,7 @@ const SHIPS: readonly Ship[] = [
 ];
 const KINDS: ReadonlySet<string> = new Set(['picket', 'greaser', 'bailiff', 'tagalong', 'bumboat', 'wrecker', 'limpet', 'fireship', 'clerk', 'ram', 'lighter', 'seenAndNotHeard', 'handsToYourself', 'usualChannels']);
 /** The pictures of the ship that will be met as the `n`th of its fight, one over the other, for where it is shown small; null for one that is no corvette. */
-export const smallCorvette = (kind: string, n: number): readonly string[] | null => { const s = SHIPS[n % SHIPS.length]!; return KINDS.has(kind) ? [url(s.jaw), url(s.body)] : null; };
+export const smallCorvette = (kind: string, n: number): readonly string[] | null => { const s = SHIPS[n % SHIPS.length]!; return KINDS.has(kind) ? [s.jaw, s.beak, s.body].map(url) : null; };
 /** How long the longest of them is, bow to stern, for half the room it has: far off, and in her hand, where it is as long as her arm. */
 const FAR = 4.7, HELD = 6.4;
 /** How the bow hangs by itself, how far the jaw opens. */
