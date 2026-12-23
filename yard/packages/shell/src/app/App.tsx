@@ -193,7 +193,7 @@ export function Page(props: { readonly box: DesignBox }) {
 }
 
 /** The stage behind the fight, when the game's model stands one (`views.stage`) and the boot handed the stage in. */
-function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene; readonly inert: boolean; readonly under: boolean; readonly frame: WindowAt | null }) {
+function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene; readonly inert: boolean; readonly under: boolean; readonly clears: boolean; readonly frame: WindowAt | null }) {
   const store = useStore();
   const snap = useSnap();
   const { Stage } = useParts();
@@ -227,6 +227,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         frozen={store.clock.frozen()}
         holding={() => store.holding}
         under={props.under}
+        clears={props.clears}
         onApi={(api) => {
           store.stageApi = api;
         }}
@@ -249,7 +250,8 @@ function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) 
   const store = useStore();
   const snap = useSnap();
   const send = useMemo(() => sendOf(store), [store]);
-  if (props.name === SETTINGS_DRAWER) return <Settings />;
+  const Own = store.game.views.settings;
+  if (props.name === SETTINGS_DRAWER) return Own === undefined ? <Settings /> : <Own box={props.box} model={snap.model} send={send} />;
   if (props.name === CREDITS_DRAWER) return <Credits />;
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
@@ -451,7 +453,7 @@ export function App() {
   const kind = pageKindOf(s, route);
   const over = s.screen === "game" ? views.over(snap.model) : null;
   const Over = over?.view;
-  const intro = s.screen === "game" && s.intro ? (store.game.words.intro ?? null) : null;
+  const intro = s.intro ? store.intro : null;
   const motionOn = s.settings.speed !== "instant" && s.settings.motion !== "reduced" && !(s.settings.motion === "system" && systemReduced());
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, motionOn);
@@ -513,7 +515,9 @@ export function App() {
   const staged = store.game.stage.pages ?? FIGHT_ALONE;
   const on = stagePage(kind, intro !== null, staged);
   // A stage that stood on the page before stays where it is.
-  const scene = staged.includes(on) && (first || on !== kind) ? views.stage(snap.model, f, on) : null;
+  const drawn = staged.includes(on) && (first || on !== kind) ? views.stage(snap.model, f, on) : null;
+  // As the first lesson's things leave, the player's own stands there alone.
+  const scene = drawn === null || !store.clears() ? drawn : { ...drawn, figures: drawn.figures.filter((f) => f.kind === "down" || (f.kind === "fighter" && f.faces === "right")) };
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
   const frame: WindowAt | null = s.screen === "game" && store.game.frame !== undefined ? { rect: store.game.frame.window(f), radius: store.game.frame.radius } : null;
   const send = sendOf(store);
@@ -539,7 +543,7 @@ export function App() {
       ) : (
         <>
           {frame !== null && <FramePage at={frame} />}
-          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={before} frame={frame} />}
+          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
           <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
             <PresenceContext.Provider value={present}>

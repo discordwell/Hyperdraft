@@ -1,4 +1,4 @@
-// What she takes is seen to go where it is kept: a card to the deck, a jar to its place, a relic to the others, gold to the
+// What she takes is seen to go where it is kept: a card to the deck, a jar to its place, a relic to the others, pearls to the
 // purse. The run has it already; the replay holds the page for TAKES_MS (beats.tsx) while a copy of the thing goes over
 // the page to the bar, and as it lands the bar's number follows.
 
@@ -10,7 +10,8 @@ import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import type { Model } from "../engine.tsx";
-import { COIN, COUNTS, TAKES_MS } from "./times.ts";
+import { SIGNS } from "../signs/signs.ts";
+import { JAR, PEARL, TAKES_MS, pearlsSeen } from "./times.ts";
 
 /** What a duration is multiplied by: 1 at normal speed, less at Fast, 0 where nothing moves. */
 export function usePace(): number {
@@ -21,7 +22,7 @@ export function usePace(): number {
 /** What stands on the page as `data-goes`, and the part of the bar it goes to. */
 type Going = { readonly what: string; readonly to: string };
 /** The parts of the bar, by what is kept there. */
-export const BAR = { jars: '[data-region="jars"] .m-thing[data-empty]', strip: ".m-strip", deck: '[data-control="deck"]', purse: '[data-region="run-bar"] [data-value-of="gold"]', health: '[data-region="run-bar"] [data-value-of^="hp"]' } as const;
+export const BAR = { jars: '[data-region="jars"] .m-thing[data-empty]', strip: ".m-next", deck: '[data-control="deck"]', purse: '[data-region="run-bar"] [data-value-of="gold"]', health: '[data-region="run-bar"] [data-value-of^="hp"]' } as const;
 
 /** What the run has now that the page does not show yet. */
 function going(was: Observation, is: Observation): readonly Going[] {
@@ -78,7 +79,7 @@ export function useGoes(page: RefObject<HTMLElement | null>, m: Model): boolean 
 }
 
 /** A number on its way to what it is now, from what it was, or from `first` as the page opens; it sets out after `wait` ms, and later after `then`. */
-export function useCounted(n: number, first = n, wait = 0, then = 0, ms: number = COIN.counts): number {
+export function useCounted(n: number, first = n, wait = 0, then = 0, ms: number = PEARL.counts): number {
   const pace = usePace(), [now, setNow] = useState(pace === 0 ? n : first), shows = useRef(now), opened = useRef(false);
   useEffect(() => {
     const from = shows.current, set = (x: number): void => { shows.current = x; setNow(x); }, late = opened.current ? then : wait;
@@ -95,61 +96,21 @@ export function useCounted(n: number, first = n, wait = 0, then = 0, ms: number 
   return now;
 }
 
-/** Once, as `on` comes true, the numbers in `row` (each a `b`) are written one after another, each counted up to; the last of them lands. A press or a key, and they all stand there; it does what else it does. */
-export function useCounts(row: RefObject<HTMLElement | null>, on: boolean): void {
-  const pace = usePace(), done = useRef(false);
-  useLayoutEffect(() => {
-    if (!on || done.current) return;
-    const cells = pace === 0 ? [] : [...row.current!.querySelectorAll<HTMLElement>("b")];
-    if (cells.length === 0) return void (done.current = true);
-    const ends = cells.map((b) => Number(b.textContent)), wide = cells.map((b) => b.offsetWidth), t0 = performance.now() + COUNTS.after * pace, last = cells.length - 1;
-    let k = -1, shows = 0, at = 0;
-    const waits = (i: number, yes: boolean): void => void cells[i]!.parentElement!.toggleAttribute("data-waits", yes);
-    const write = (i: number, n: number): void => { if (n !== shows) cells[i]!.textContent = String((shows = n)); };
-    // What is not counted yet keeps its room, so that nothing beside it moves.
-    cells.forEach((b, i) => { b.style.minWidth = `${wide[i]}px`; waits(i, true); });
-    const stop = new AbortController(), end = (): void => {
-      if (done.current) return;
-      done.current = true;
-      stop.abort();
-      cancelAnimationFrame(at);
-      cells.forEach((b, i) => { b.textContent = String(ends[i]); b.style.minWidth = ""; waits(i, false); });
-    };
-    at = requestAnimationFrame(function go(t) {
-      const step = (t - t0) / (COUNTS.each * pace);
-      while (k < Math.min(last, Math.floor(step))) {
-        if (k >= 0) write(k, ends[k]!);
-        k++;
-        shows = -1;
-        waits(k, false);
-        sayTouch("back", { kind: "control", id: k === last ? "counts-last" : "counts" });
-      }
-      if (k >= 0) write(k, Math.round(ends[k]! * Math.min(1, step - k)));
-      if (step < last + 1) at = requestAnimationFrame(go);
-      else {
-        end();
-        lands(cells[last]!, COUNTS.lands * pace, 1.14);
-      }
-    });
-    window.addEventListener("pointerdown", end, { capture: true, signal: stop.signal });
-    window.addEventListener("keydown", (e) => { if (!e.repeat) end(); }, { capture: true, signal: stop.signal });
-    return end;
-  }, [on, pace]);
-}
-
-/** Gold a won fight paid rises from what lies there, or where nothing does from its number, and goes to the purse, a coin for every few. */
-export function useCoins(page: RefObject<HTMLElement | null>, gold: number): void {
+/** The pearls a won fight paid rise from what lies there, or where nothing does from their number, and go to the purse one by one. */
+export function usePearls(page: RefObject<HTMLElement | null>, pearls: number): void {
   const pace = usePace();
   useLayoutEffect(() => {
-    const on = page.current, purse = on?.querySelector(BAR.purse), coin = on?.querySelector('[data-region="paid"] [data-glyph="gold"], [data-region="paid"] svg'), fell = on?.querySelector("[data-fell]");
-    if (on == null || purse == null || coin == null || gold <= 0 || pace === 0) return;
-    const n = Math.min(COIN.most, Math.max(1, Math.round(gold / 6))), flights = Array.from({ length: n }, (_, i) => {
-      const { copy, by: [x, y] } = lift(on, coin, purse), a = coin.getBoundingClientRect(), f = fell?.getBoundingClientRect(), k = on.getBoundingClientRect().width / on.offsetWidth || 1;
+    const on = page.current, purse = on?.querySelector(BAR.purse), pearl = on?.querySelector('[data-region="paid"] [data-glyph="gold"], [data-region="paid"] svg'), fell = on?.querySelector("[data-fell]");
+    if (on == null || purse == null || pearl == null || pearls <= 0 || pace === 0) return;
+    const flights = Array.from({ length: pearlsSeen(pearls) }, (_, i) => {
+      const { copy, by: [x, y] } = lift(on, pearl, purse), flying = copy.querySelector("[data-sign=\"paint\"]"), a = pearl.getBoundingClientRect(), f = fell?.getBoundingClientRect(), k = on.getBoundingClientRect().width / on.offsetWidth || 1;
+      // The pearl alone: its oyster stays where the number is.
+      if (flying !== null) flying.innerHTML = SIGNS["pearl"]!;
       // Out of what lies there, a little apart from one another.
       const [fx, fy] = f === undefined ? [0, 0] : [(f.left + f.width * (0.42 + 0.04 * ((i * 7) % 5)) - a.left - a.width / 2) / k, (f.top + f.height * (0.72 - 0.06 * (i % 3)) - a.top - a.height / 2) / k];
       const flight = copy.animate(
         [{ transform: `translate(${fx}px, ${fy}px) scale(.8)`, opacity: 0 }, { transform: `translate(${fx}px, ${fy - 40}px) scale(1.4)`, opacity: 1, offset: 0.4, easing: "cubic-bezier(.45, 0, .8, .7)" }, { transform: `translate(${x - 16}px, ${y}px) scale(.7)`, opacity: 1 }],
-        { duration: COIN.goes * pace, delay: (COIN.after + COIN.apart * i) * pace, fill: "both" },
+        { duration: PEARL.goes * pace, delay: (PEARL.after + PEARL.apart * i) * pace, fill: "both" },
       );
       flight.onfinish = () => {
         copy.remove();
@@ -158,5 +119,38 @@ export function useCoins(page: RefObject<HTMLElement | null>, gold: number): voi
       return () => { flight.cancel(); copy.remove(); };
     });
     return () => flights.forEach((end) => end());
+  }, []);
+}
+
+/** The jars a won fight left go from where the page names them to their places on the bar, which stand empty until then. */
+export function useJars(page: RefObject<HTMLElement | null>, n: number): void {
+  const pace = usePace();
+  useLayoutEffect(() => {
+    const on = page.current;
+    if (on === null || n === 0 || pace === 0) return;
+    const named = [...on.querySelectorAll<HTMLElement>('[data-region="paid"] .m-jar')], places = [...on.querySelectorAll<HTMLElement>('[data-region="jars"] > .m-thing:not([data-empty])')].slice(-n);
+    const ends = places.flatMap((place, i) => {
+      const jar = named[i];
+      if (jar === undefined) return [];
+      place.toggleAttribute("data-waits", true);
+      let end = (): void => void place.toggleAttribute("data-waits", false);
+      // Its copy is made as it rises: by then its picture has come.
+      const rises = setTimeout(() => {
+        const { copy, by: [x, y], small } = lift(on, jar, place), up = `translate(0, ${-0.3 * copy.offsetHeight}px) scale(1.5)`;
+        const flight = copy.animate(
+          [{ transform: "none", easing: "ease-out" }, { transform: up, offset: 0.3 }, { transform: up, offset: 0.45, easing: "cubic-bezier(.5, 0, .7, .7)" }, { transform: `translate(${x}px, ${y}px) scale(${small})` }],
+          { duration: JAR.goes * pace, fill: "forwards" },
+        );
+        const waits = end;
+        end = () => { flight.cancel(); copy.remove(); waits(); };
+        flight.onfinish = () => {
+          end();
+          lands(place, JAR.lands * pace, 1.5);
+          sayTouch("back", { kind: "control", id: "jar-lands" });
+        };
+      }, (JAR.after + JAR.apart * i) * pace);
+      return [() => { clearTimeout(rises); end(); }];
+    });
+    return () => ends.forEach((end) => end());
   }, []);
 }

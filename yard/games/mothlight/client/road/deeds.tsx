@@ -1,6 +1,6 @@
 // An answer to the dark water, seen before the chart comes (deed.ts has its order and its times): a heart drops into the
 // water, coins sink, a card burns or goes under; then a flame hops into Pip's lantern, a card goes to the deck, a relic
-// to its row, gold to the purse. It is drawn in a layer over the page, so that what flies gets to the run bar; the layer
+// to its row, gold to the purse. It is drawn in a layer over the page, so that what flies gets to the boat and the line; the layer
 // is gone with the replay, which a press ends at once. What is left of it, a light more or a light less, stays in the
 // picture until the picture goes.
 
@@ -12,7 +12,7 @@ import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Shape } from "../engine.tsx";
 import { HERO, faceOf } from "../table.tsx";
-import { bump, pickedAt } from "../taken.ts";
+import { HOOK, bump, lastRelic, pickedAt } from "../taken.ts";
 import { middle } from "../turning.ts";
 import { GLYPH } from "./dark.tsx";
 import type { Deed, PartKind } from "./deed.ts";
@@ -203,7 +203,9 @@ class Scene {
   }
 }
 
-const DECK = '[data-value-of="deck"]', PURSE = '[data-value-of="gold"]', LANTERN = '[data-value-of="lantern"]', RELICS = '[data-region="run-bar"] [data-region="relics"]', MAP = '[data-control="map"]';
+const DECK = '[data-value-of="deck"]', PURSE = '[data-value-of="gold"]', LANTERN = '[data-value-of="lantern"]', MAP = '[data-control="map"]';
+/** The most buttons seen on their way at once; up to here each is one. */
+const LOTS = 12;
 const HEALTH = `[data-value-of="${valueField.hp(HERO)}"]`;
 
 function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
@@ -256,8 +258,8 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
         const purse = z.find(PURSE), out = part.n < 0;
         z.answers(purse, t);
         if (!out) z.answers(purse, t + 200);
-        for (let j = 0; j < 6; j++) {
-          const p = z.piece("coin", out ? pip : from, (22 + (j % 2) * 4) * s), aside = (((j * 37) % 11) - 5) * 5 * s;
+        for (let j = 0; j < Math.min(LOTS, Math.abs(part.n)); j++) {
+          const p = z.piece("button", out ? pip : from, (22 + (j % 2) * 4) * s), aside = (((j * 37) % 11) - 5) * 5 * s;
           const at = out ? t - 370 + j * 26 : t - 430 + j * 40, ms = out ? 340 : 430;
           if (out) z.throw(p, { from: pip, to: { x: gives.x + aside * 1.4, y: gives.y + (j % 3) * 5 * s }, up: (56 + (j % 3) * 20) * s, at, ms, turn: 200 });
           else sent(z, p, { x: from.x + aside, y: from.y - (j % 3) * 9 * s }, z.place(purse), 1.15, 0.6, at, ms, 40);
@@ -335,12 +337,12 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
         const p = z.drawn(i)[0], row = z.shown(part.kind === "card" ? '[data-given] .card, .ph-dark-gives .card' : '[data-given] [data-art^="relic/"]');
         if (p === undefined) break;
         const own = part.kind === "card" ? CARD.w : RELIC, r = row === null ? null : z.box(row);
-        const to = part.kind === "card" ? z.find(DECK) : z.find(RELICS, DECK), a = r === null ? over(from, 40) : { x: r.x + r.w / 2, y: r.y + r.h / 2 }, big = r === null ? 0.7 * s : r.w / own;
+        const to = part.kind === "card" ? z.find(DECK) : z.find(HOOK, DECK), a = r === null ? over(from, 40) : { x: r.x + r.w / 2, y: r.y + r.h / 2 }, big = r === null ? 0.7 * s : r.w / own;
         // It stands where it was offered until it goes, but where a phone's choice of a card to burn lay over it.
         const seen = r !== null && (row!.closest(".ph-dark-gives") === null || !deed.parts.some(q => q.kind === "burn"));
         if (seen) z.play(p.outer, [{ opacity: 1 }, { opacity: 1 }], 0, 1);
         sent(z, p, a, z.place(to), big, part.kind === "card" ? 0.12 : 0.3, t - 460, 460, 6, seen);
-        z.answers(to, t);
+        if (part.kind === "card") z.answers(to, t); else z.then(t + 40, () => bump(lastRelic() ?? to, z.pace));
         z.sinks(p, t, 0, 60);
         z.bloom(a, 300 * s, t - 480, 420, 0.5);
         break;

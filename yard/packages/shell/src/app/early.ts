@@ -89,6 +89,8 @@ export const KEPT_PRESS = "data-kept-press";
 export const ANSWERS = "data-answers";
 /** On the root while the page is this file's: the script takes it off as it takes the page over. */
 export const STANDING = "data-early-title";
+/** On a copy of a sheet of the game's own that these pages need, with the name the game gives its sheet: it goes as the script takes them over, and the game's own is there by then. */
+export const SHEET = "data-early-sheet";
 /** On the link that stands in the page for its script's own tag (node/early.ts): the script is fetched as before, and `startScript` starts it. */
 export const LATER = "data-early-script";
 
@@ -194,8 +196,8 @@ export function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Ke
 /** Addresses the title is not told for: a page under test, one that names its skin or its variant, and one that opens a start and never shows the title. */
 const NAMED = ["hooks", "skin", "variant", "start"] as const;
 
-/** What this file leaves on the page for the script: the title's small copies by their pictures' whole addresses, and the presses that bring its page where he is on this file's. */
-type Leaves = { yardEarly?: { readonly stills: Readonly<Record<string, string>>; readonly presses: () => readonly string[] } };
+/** What this file leaves on the page for the script: the title's small copies by their pictures' whole addresses, the presses that bring its page where he is on this file's, and how far that page's moves have got. */
+type Leaves = { yardEarly?: { readonly stills: Readonly<Record<string, string>>; readonly presses: () => readonly string[]; readonly moves: () => ReadonlyMap<string, number> } };
 export const leftStills = (): Readonly<Record<string, string>> => (globalThis as Leaves).yardEarly?.stills ?? {};
 
 const NEW_RUN = '[data-control="new-run"]';
@@ -208,6 +210,14 @@ const HARD = '[data-setting="difficulty-hard"]';
 function nameOf(el: Element | null): string | null {
   const [control, setting] = [el?.getAttribute("data-control"), el?.getAttribute("data-setting")];
   return control != null ? `[data-control="${control}"]` : setting != null ? `[data-setting="${setting}"]` : null;
+}
+
+/** What moves on the page by a sheet's own @keyframes, by their name. */
+const moving = (): readonly (readonly [string, CSSAnimation])[] => (document.getAnimations?.() ?? []).flatMap((a) => ("animationName" in a ? [[a.animationName as string, a as CSSAnimation] as const] : []));
+
+/** Has the page's moves go on from where those of that name had got: it was drawn anew, and looks the same. */
+function goOnMoving(from: ReadonlyMap<string, number>): void {
+  for (const [name, a] of moving()) if (from.has(name)) a.currentTime = from.get(name)!;
 }
 
 /** The button the keyboard is on, in the root. */
@@ -230,7 +240,14 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   let pressed: string | null = next === null ? null : START;
   let ask: ReturnType<typeof askedNow> = null;
   const presses = () => [...(hard === null ? [] : [NEW_RUN, ...(hard === ask!().hard ? [] : [hard ? HARD : REGULAR])]), ...(pressed === null ? [] : [pressed])];
-  (globalThis as Leaves).yardEarly = { stills: Object.fromEntries(Object.entries(t.stills).map(([url, n]) => [new URL(url, document.baseURI).href, t.drawings[n]!])), presses };
+  /** What began to move as the page was drawn, when that was, and which page. */
+  let moved: { readonly names: readonly string[]; readonly at: number; readonly page: "title" | "new-run" | null } = { names: [], at: 0, page: null };
+  const moves = () => {
+    const now = new Map(moving().map(([name, a]) => [name, Number(a.currentTime)]));
+    // One that is over is not among them, and is not to begin again.
+    return new Map(moved.names.map((name) => [name, now.get(name) ?? performance.now() - moved.at]));
+  };
+  (globalThis as Leaves).yardEarly = { stills: Object.fromEntries(Object.entries(t.stills).map(([url, n]) => [new URL(url, document.baseURI).href, t.drawings[n]!])), presses, moves };
   let storage: KeyValueStore | null = null;
   let kept: Kept | null = null;
   try {
@@ -238,9 +255,12 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   } catch {
     // A browser that keeps nothing: the title of someone new.
   }
+  let goesOn: string | null = null;
   try {
     kept = keptNow(t, storage);
     ask = kept === null ? null : askedNow(t, storage, kept);
+    const slot = storage === null ? null : slotOf(t, storage);
+    goesOn = slot?.kind === "ok" ? (slot.envelope.at ?? null) : null;
   } catch {
     return;
   }
@@ -259,11 +279,20 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     const fit = boxOf({ w, h }, t.forms, insets, t.fills);
     const page = fit.ok ? earlyMarkup(t, hard === null ? known : ask!(hard), fit.box) : null;
     const on = focused(root);
+    const is = hard === null ? "title" : "new-run", again = moved.page === is ? { at: moved.at, moves: moves() } : null;
     root.innerHTML = page === null ? loading : `<div ${EARLY}="" aria-busy="true">${page}${t.busy}</div>`;
     const turns = !fit.ok || ask === null || pageFor(t, ask(), fit.box.form ?? "desk") === undefined ? [] : [NEW_RUN, BACK, REGULAR, HARD];
     for (const name of turns) button(name)?.setAttribute(ANSWERS, "");
     mark();
+    // Drawn for a run at its start: the save says where his stands.
+    const place = goesOn === null ? null : root.querySelector<HTMLElement>(`[${EARLY}] [data-region="goes-on"]`);
+    if (place !== null) {
+      place.textContent = goesOn;
+      place.style.visibility = "visible";
+    }
     button(on)?.focus({ preventScroll: true });
+    if (again !== null) goOnMoving(again.moves);
+    moved = { names: moving().map(([name]) => name).concat(again === null ? [] : [...again.moves.keys()]), at: again?.at ?? performance.now(), page: is };
   };
   /** The last press that turned the page: its second, made where it was, was meant for what stood there before (ui/click.ts `swallowAgain`). */
   let turned: PressAt | null = null;
@@ -289,7 +318,6 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   draw();
 }
 
-/** What he did before the script stood: the presses it makes for him, in order, and the button the keyboard is on. */
 /** How long the script waits for a browser that names no first picture, ms. */
 const PICTURE_MS = 500;
 
@@ -318,22 +346,27 @@ export function startScript(root: HTMLElement): void {
   setTimeout(begin, PICTURE_MS);
 }
 
-export type Left = { readonly presses: readonly string[]; readonly on: string | null };
+/** What he did before the script stood: the presses it makes for him, in order, and the button the keyboard is on. */
+export type Left = { readonly presses: readonly string[]; readonly on: string | null; readonly moves: ReadonlyMap<string, number> };
 
 /** The script takes the page over: nothing of this file draws in it from now on. */
 export function takeEarly(root: HTMLElement): Left {
-  const left = { presses: root.hasAttribute(STANDING) ? ((globalThis as Leaves).yardEarly?.presses() ?? []) : [], on: focused(root) };
+  const early = root.hasAttribute(STANDING) ? (globalThis as Leaves).yardEarly : undefined;
+  const left = { presses: early?.presses() ?? [], on: focused(root), moves: early?.moves() ?? new Map<string, number>() };
   root.removeAttribute(STANDING);
+  for (const sheet of document.querySelectorAll(`style[${SHEET}]`)) sheet.remove();
   return left;
 }
 
 /**
  * The page is the script's: his presses are made on it, each on the page the one before brought (`flush` draws what a
- * press changed before it returns), then the keyboard goes back to where it was.
+ * press changed before it returns), then the keyboard goes back to where it was, and every move of the page to where it had
+ * got.
  */
 export function doLeft(root: HTMLElement, left: Left, flush: (press: () => void) => void, focus: (el: HTMLElement) => void): void {
   const at = (name: string) => root.querySelector<HTMLElement>(name);
   for (const name of left.presses) flush(() => at(name)?.click());
   const on = left.on === null ? null : at(left.on);
   if (on !== null) focus(on);
+  goOnMoving(left.moves);
 }

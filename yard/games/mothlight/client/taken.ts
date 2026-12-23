@@ -1,6 +1,6 @@
 // What is bought, found or given away on a page with a picture of its own is seen to go: a card flies into the deck, a
 // relic among the relics, and a card given to the fire goes into it. It was gone between one frame and the next (filmed
-// 2026-12-23). A number of the run bar that takes something in answers it.
+// 2026-12-23). What takes something in answers it.
 
 import { sew } from "./sewn.ts";
 import type { Sum } from "./sums.ts";
@@ -15,9 +15,13 @@ const FIRE = ".road-flare";
 
 /** A number that has taken something in swells, and is as it was. */
 export function bump(at: Element | null, pace: number): void {
-  const item = at?.closest("button, [role=img], [data-region]") ?? at;
+  const item = at?.closest(".held-relic, button, [role=img], [data-region]") ?? at;
   if (pace > 0 && item instanceof HTMLElement && typeof item.animate === "function") item.animate([{ scale: 1 }, { scale: 1.28, offset: 0.35 }, { scale: 1 }], { duration: BUMP_MS * pace, easing: "ease-out" });
 }
+
+/** Where the next relic will hang, and the last one that does. */
+export const HOOK = '[data-region="run-bar"] [data-hook="next"]';
+export const lastRelic = (): Element | null => document.querySelector('[data-region="run-bar"] [data-region="relics"]')?.lastElementChild ?? null;
 
 /** What of `pressed` goes, once its action is done: the card on it, or the relic. */
 const thingOf = (pressed: Element): HTMLElement | null => {
@@ -40,7 +44,7 @@ export function takeAway(pressed: Element, page: HTMLElement, pace: number, over
   if (pace === 0 || thing === null || home === null || typeof thing.animate !== "function") return;
   // A phone's card is read over the page that burns it.
   const burns = (page.contains(pressed) ? pressed.closest('[data-zone="burn"]') : page.querySelector('[data-zone="burn"]')) !== null, card = thing.matches(".card");
-  const at = burns ? page.querySelector(FIRE) : document.querySelector(card ? '[data-value-of="deck"]' : '[data-region="run-bar"] [data-region="relics"], [data-value-of="deck"]');
+  const at = burns ? page.querySelector(FIRE) : document.querySelector(card ? '[data-value-of="deck"]' : `${HOOK}, [data-value-of="deck"]`);
   const k = home.offsetWidth === 0 ? 1 : home.getBoundingClientRect().width / home.offsetWidth, r = thing.getBoundingClientRect(), from = middle(thing, home);
   const w = r.width / k, h = r.height / k, big = thing.offsetWidth === 0 ? 1 : w / thing.offsetWidth;
   const copy = copyOf(thing), held = document.createElement("div");
@@ -53,7 +57,7 @@ export function takeAway(pressed: Element, page: HTMLElement, pace: number, over
   const to = at === null ? { x: from.x, y: from.y - 40 } : middle(at, home), sewn = over?.sews === true && sew(held, pace).length > 0;
   const sum = card ? "deck" : "relics", lands = sewn ? () => {} : holds(sum, saidOf(sum));
   const way = fly(held, to.x - from.x, to.y - from.y, GOES_MS * pace, burns ? 0.3 : 0.1, sewn ? TURNS.sews * pace : 0);
-  void way.finished.then(() => { held.remove(); lands(); if (!burns) bump(at, pace); else if (at !== null) flare(at.isConnected ? at : document.querySelector(FIRE), pace); }, () => { held.remove(); lands(); });
+  void way.finished.then(() => { held.remove(); lands(); if (!burns) bump(card ? at : lastRelic() ?? at, pace); else if (at !== null) flare(at.isConnected ? at : document.querySelector(FIRE), pace); }, () => { held.remove(); lands(); });
 }
 
 /** The fire takes what it was given. */
@@ -61,35 +65,38 @@ function flare(at: Element | null, pace: number): void {
   if (at instanceof HTMLElement && typeof at.animate === "function") at.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.15, offset: 0.25 }, { opacity: 0, scale: 1.4 }], { duration: 520 * pace, easing: "ease-out" });
 }
 
-/** How many of a thing pour, one after another, in ms at the plain speed, and how long each is on its way. */
+/** How many pour of what has no number to see, one after another, in ms at the plain speed, and how long each is on its way. */
 const POURS = 6, NEXT_MS = 70, POUR_MS = 520;
 
 /**
- * What a fight paid goes to its number on the run bar, `value`: a few small ones leave `from`, and the number counts them
- * as they come, from what it `was` up by `n`, and answers the first and the last.
+ * What a fight paid goes to its number in the boat, `value`: a few small ones leave `from`, or, where it shows each
+ * (`data-one`), every one of them from where it lies. The number counts them as they come, from what it `was` up by `n`,
+ * and answers the first and the last.
  */
 export function pour(from: HTMLElement, value: string, paid: { readonly of: Sum; readonly was: number; readonly n: number }, pace: number, after: number): void {
   const page = from.closest<HTMLElement>(".shore"), home = page?.parentElement, at = document.querySelector(`[data-value-of="${value}"]`);
   if (pace === 0 || home == null || at === null || typeof from.animate !== "function") return;
-  const to = middle(at, home), lands = holds(paid.of, paid.was), upTo = (i: number): number => Math.round((paid.n * i) / POURS);
+  const each = [...from.querySelectorAll<HTMLElement>("[data-one]")], many = each.length || POURS;
+  const to = middle(at, home), lands = holds(paid.of, paid.was), upTo = (i: number): number => Math.round((paid.n * i) / many);
   // The row slides in: what leaves it leaves the place it comes to.
   const row = from.closest(".paid-row"), slid = row === null ? 0 : Number.parseFloat(getComputedStyle(row).translate) || 0, a = middle(from, home), size = from.offsetWidth * 0.5;
-  for (let i = 0; i < POURS; i++) {
-    const one = copyOf(from), x = a.x - slid + (((i * 37) % 11) - 5) * size * 0.06, y = a.y + (((i * 53) % 9) - 4) * size * 0.06;
+  for (let i = 0; i < many; i++) {
+    const own = each[i], src = own ?? from, m = own === undefined ? { x: a.x + (((i * 37) % 11) - 5) * size * 0.06, y: a.y + (((i * 53) % 9) - 4) * size * 0.06 } : middle(own, home);
+    const one = copyOf(src), x = m.x - slid, y = m.y, big = own === undefined ? 1 : 1.7;
     one.setAttribute("aria-hidden", "true");
-    Object.assign(one.style, { position: "absolute", left: `${x - from.offsetWidth / 2}px`, top: `${y - from.offsetHeight / 2}px`, width: `${from.offsetWidth}px`, height: `${from.offsetHeight}px`, zIndex: "4", pointerEvents: "none", margin: "0" });
+    Object.assign(one.style, { position: "absolute", left: `${x - src.offsetWidth / 2}px`, top: `${y - src.offsetHeight / 2}px`, width: `${src.offsetWidth}px`, height: `${src.offsetHeight}px`, zIndex: "4", pointerEvents: "none", margin: "0" });
     home.append(one);
     const bend = 40 + ((i * 29) % 7) * 12;
     const way = one.animate(
       [
-        { translate: "0 0", scale: 0.4, opacity: 0, easing: "ease-out" },
-        { translate: `${((i % 3) - 1) * bend * 0.4}px ${-bend}px`, scale: 0.52, opacity: 1, offset: 0.3, easing: "cubic-bezier(0.5, 0, 0.8, 0.5)" },
-        { translate: `${to.x - x}px ${to.y - y}px`, scale: 0.26, opacity: 1, offset: 0.96 },
+        { translate: "0 0", scale: 0.4 * big, opacity: 0, easing: "ease-out" },
+        { translate: `${((i % 3) - 1) * bend * 0.4}px ${-bend}px`, scale: 0.52 * big, opacity: 1, offset: 0.3, easing: "cubic-bezier(0.5, 0, 0.8, 0.5)" },
+        { translate: `${to.x - x}px ${to.y - y}px`, scale: 0.26 * big, opacity: 1, offset: 0.96 },
         { translate: `${to.x - x}px ${to.y - y}px`, scale: 0.1, opacity: 0 },
       ],
       { duration: POUR_MS * pace, delay: (after + NEXT_MS * i) * pace, fill: "both" },
     );
-    const come = (): void => { one.remove(); if (i === POURS - 1) lands(); else lands(upTo(i + 1) - upTo(i)); };
-    void way.finished.then(() => { come(); if (i === 0 || i === POURS - 1) bump(at, pace); }, come);
+    const come = (): void => { one.remove(); if (i === many - 1) lands(); else lands(upTo(i + 1) - upTo(i)); };
+    void way.finished.then(() => { come(); if (i === 0 || i === many - 1) bump(at, pace); }, come);
   }
 }

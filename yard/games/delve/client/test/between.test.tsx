@@ -383,7 +383,8 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
 
   // Regression (a fresh player, 2026-12-23): "Its place on the page moves (605 / 627 / 663 from the top) with what stands
   // above it: my press on the old place did nothing twice."
-  it("stands in one place on every page after a fight, whatever is over it and however many rows it has", () => {
+  // Since 2026-12-23 its tiles lie on the ledge at the room's foot, only while there is ore for one (slabs.tsx).
+  it("stands in one place on every page after a fight, whatever is over it, and higher only where its rows need it", () => {
     const many = (s: DelveState): DelveState => {
       const one = Object.values(s.inner.run.deck)[0]!;
       const kinds = Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => c.id).slice(0, 13);
@@ -395,11 +396,14 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720], [1024, 768]] as const) {
       const tops = pages.map((s) => forgeTopOf(pageOf(storeOf(s), boxOf(w, h))));
       expect(tops[0], `${w} by ${h}`).toBeGreaterThan(0);
-      expect(new Set(tops).size, `${w} by ${h}: ${tops.join()}`).toBe(1);
-      // The row over it as well: "You won the fight." went down as the cards came after a keepsake (seen in a film, 2026-12-23).
-      const rows = pages.map((s) => tagsWithAttr(pageOf(storeOf(s), boxOf(w, h)), "data-region").find((t) => t.includes('"reward"'))!);
-      expect(rows.every((t) => t.includes("justify-content:flex-start")), `${w} by ${h}`).toBe(true);
-      expect(new Set(rows.map((t) => px(t, "padding-top"))).size, `${w} by ${h}`).toBe(1);
+      expect(tops[2], `${w} by ${h}: ${tops.join()}`).toBe(tops[0]);
+      expect(tops[1], `${w} by ${h}: ${tops.join()}`).toBeLessThanOrEqual(tops[0]!);
+      expect(tops[3], `${w} by ${h}: ${tops.join()}`).toBeNaN();
+      // The hole she digs on in and the way out as well: something went down as the cards came after a keepsake (seen in a film, 2026-12-23).
+      for (const what of ["data-pit", "data-way-on"]) {
+        const at = pages.flatMap((s) => tagsWithAttr(pageOf(storeOf(s), boxOf(w, h)), what).map((t) => `${px(t, "left")} ${px(t, "top")}`));
+        expect(new Set(at).size, `${what}, ${w} by ${h}: ${at.join()}`).toBe(1);
+      }
     }
   });
 
@@ -421,7 +425,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
 
   // Regression (a fresh player, 2026-12-23): after a fight, with sixteen kinds to raise, the fourth row was cut under its
   // picture, with no name and no price, and nothing said that the list scrolls.
-  it("stands every row of up to twenty kinds whole on the page after a fight, its tiles lower where the rows need it", () => {
+  it("stands every row of up to twenty kinds whole on the page after a fight, its tiles higher where the rows need it", () => {
     const kinds = Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => c.id);
     const page = (n: number, box: typeof BOX) => {
       const s = frame("reward-raised");
@@ -995,7 +999,9 @@ describe("a keepsake offered", () => {
             : v.short === "Every card you have is one you started with." ? c.pays.some((x) => x.k === "picked") && Object.values(inner.run.deck).every((d) => game.content.cards[d.card]!.rarity === "starter")
             : v.short === "Nothing is left to find." ? held && parts.some((x) => x.k === "keepsake")
             : false;
-          if (!so) wrong.push(at);
+          // Said where it is pressed: what the purse lacks for the price, else the same words.
+          const dear = v.short.endsWith("gold.") ? c.pays.find((x) => x.k === "gold")! : null;
+          if (!so || v.lacks !== (dear === null ? v.short : `${-dear.n - gold} short`)) wrong.push(`${at} / ${v.lacks}`);
         });
       }
     expect(greyed).toBeGreaterThan(2);

@@ -9,8 +9,8 @@
 // Round 1's engine (the pen, tag beast-v0.5) kept a door of its own beside the pack's state, under schema SCHEMA * 100 +
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
-import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import type { Action, Difficulty, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, RunSetup, View } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -26,11 +26,13 @@ import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf } from "./acts.ts";
 import { GATE_STARTS } from "./gate.ts";
-import type { BeastObs, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
+import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { turnFrom } from "./turn.tsx";
 
 /** The template's tests import these two from here. */
 export type { Model, Shape } from "./shape.tsx";
+
+const runOf = (setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }, profile: Profile): RunSetup => ({ seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
 
 const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventBlock[];
 
@@ -230,6 +232,21 @@ export function goesOn(state: GameState): GameState | null {
   return continueRetired(game, { ...state, screen: { ...s, enc: { ...s.enc, mech: { ...s.enc.mech, [CAGE]: filled } } } });
 }
 
+/** The page's observation of a state; `ahead` as `turnFrom` takes it. */
+function observed(state: BeastState, ahead = true): BeastObs {
+  const g = played(state);
+  const o = observe(g, state);
+  const block = blockOf(state);
+  const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
+  const owed = (dares?.owed ?? []).slice();
+  const page: BeastObs = { ...o, turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
+  seen.set(page, state);
+  return page;
+}
+
+/** A state's counts as the page gives them, for a check that steps through many: nothing of what each play would do from there. */
+export const counted = (state: BeastState): BeastObs => observed(state, false);
+
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
@@ -237,18 +254,14 @@ export const engine: Engine<Shape> = {
   deals: dealTable(game),
   starts: GATE_STARTS,
   migrateSave: (state) => goesOn(state as GameState),
-  newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
-  variantOf: (state) => state.run.tuning ?? null,
-  observe: (state): BeastObs => {
-    const g = played(state);
-    const o = observe(g, state);
-    const block = blockOf(state);
-    const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
-    const owed = (dares?.owed ?? []).slice();
-    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
-    seen.set(page, state);
-    return page;
+  newRun: (setup, profile) => newRun(game, runOf(setup, profile)),
+  begins: (setup, profile) => {
+    const { before, log } = runBegins(game, runOf(setup, profile));
+    return { before, log: log as unknown as Log<GameEvent> };
   },
+  variantOf: (state) => state.run.tuning ?? null,
+  observe: (state) => observed(state),
+  counted,
   // Every action the pack offers, both ends of the turn among them: `endTurn:press` always in a fight's turn, and
   // `endTurn:hold` while the cage is short (synthesis 2.6), each drawn as its own control (fight.tsx, cage.tsx `Ends`).
   // Regression (unit-1-engine, T7 r10, 2026-12-15): the template's filter kept only the end with payload "", which the

@@ -74,17 +74,19 @@ const set: SpotSet = {
       for (const [w, a, t] of [[372, 0, 26], [330, 26, 24]] as const) { box(big, P.aged, 0, a+t/2, 0, w, t, 210-a); box(big, P.alabaster, 0, a+t-2, 1, w+4, 5, 212-a); }
       plinth(big, 0, h, 0, 282, h-50, P.aged, P.alabaster, false);
       ropes(big, [[-112, h, 74], [112, h, 74], [112, h, -74], [-112, h, -74]], 92, P.lip, 30, true);
-      written(big, 128, 46, [0, h-64, 88], card(128, 46, 'ON ITS WAY', '#a08650', '#241d12'));
+      // Its card has come before it, and leans on the step.
+      const said = new T.Group(); said.position.set(118, 50, 112); said.rotation.set(-.16, 0, -.03); big.add(said); box(said, P.brass, 0, 0, -3, 134, 52, 4); written(said, 128, 46, [0, 0, 0], card(128, 46, 'ON ITS WAY', '#a08650', '#241d12'));
       hanger(big, 0, 520, 0, 92, 200, P.shadow);
       shine(big, 440, 372, [0, h+176, 20], [1, .95, .8], CONE(.12, .72, .34), clock);
     } else {
       // A long way down the hall, under the one lamp: her bag.
       const z = -7, spot = k.pin(.418, footAt(floor, z), z);
-      off = k.pin(.418, footAt(floor, z), z);
-      plinth(spot, 0, 58, 0, 112, 58, P.stone, P.pewter, false); hanger(spot, 0, 300, 0, 54, 260, P.shadow);
-      shine(spot, 330, 300, [0, 152, 30], [1, .86, .58], CONE(.1, .6, .62), clock); shine(spot, 420, 60, [0, 6, 34], [1, .8, .5], 's=.42*max(0.,1.-dot(q,q));', clock);
-      // It stands in front of its light, so that it keeps its own colour.
-      const HIDE = plain(0x3a2218), FLAP = plain(0x692f20); bag = k.part(off, 0, 58, 46);
+      // The bag hangs near, on the point of the picture where its plinth stands: at the plinth's own depth the hall's floor hides it as it comes to him.
+      off = k.pin(.418, footAt(floor, z), 3.5);
+      plinth(spot, 0, 58, 40, 250, 58, plain(0x23262f), plain(0x5d5a56), false); hanger(spot, 0, 340, 0, 66, 260, P.shadow);
+      shine(spot, 420, 340, [0, 172, 30], [1, .86, .58], CONE(.1, .6, .62), clock); shine(spot, 420, 60, [0, 6, 34], [1, .8, .5], 's=.42*max(0.,1.-dot(q,q));', clock);
+      // Both stand in front of their light, so that they keep their own colour so far down the hall.
+      const HIDE = plain(0x3a2218), FLAP = plain(0x692f20); bag = k.part(off, 0, 58, 64); bag.scale.setScalar(1.75);
       plate(bag, plain(0x9c5030), [[-52, 0], [-60, 14], [-57, 52], [-42, 66], [42, 66], [57, 52], [60, 14], [52, 0]], -26, 34, 2);
       plate(bag, FLAP, [[-59, 34], [-57, 54], [-42, 69], [42, 69], [57, 54], [59, 34], [42, 25], [-42, 25]], 10, 4, 1); cord(bag, HIDE, [[-24, 66, 2], [-22, 92, 2], [0, 103, 2], [22, 92, 2], [24, 66, 2]], 4.4, false);
       for (const s of [-1, 1]) { box(bag, HIDE, s*27, 38, 17, 9, 58, 3); box(bag, plain(0xe0b458), s*27, 19, 20, 15, 12, 3); box(bag, HIDE, s*27, 19, 22, 7, 5, 2); }
@@ -121,8 +123,8 @@ const set: SpotSet = {
         // The last of them (`where`) has it down off its plinth and into his hand, stands there with it, and is off with it, back the way he came.
         bag(t, where) {
           const g = bag!, to = where ?? { x: .85, y: .66 }, got = Math.min(1, t/.5), e = got*got*(3-2*got), goes = Math.max(0, (t-.76)/.24), z = -7, from = { x: .418, y: footAt(floor, z) };
-          k.move(off!, { x: from.x+(to.x-.035-from.x)*e+(1.1-to.x)*goes*goes, y: from.y+(to.y-.02-from.y)*e-.06*Math.sin(Math.PI*got) });
-          g.scale.setScalar(1+2.2*e); g.position.y = 58*(1-e); g.rotation.z = .22*Math.sin(t*30)*(goes>0 ? 1 : 1-got); g.visible = t<1;
+          k.move(off!, { x: from.x+(to.x-.065-from.x)*e+(1.1-to.x)*goes*goes, y: from.y+(to.y-.06-from.y)*e-.06*Math.sin(Math.PI*got) });
+          g.scale.setScalar(1.75-.85*e); g.position.y = 58*(1-e); g.rotation.z = .22*Math.sin(t*30)*(goes>0 ? 1 : 1-got); g.visible = t<1;
         },
       } : { case: drop },
       idle(time) { clock.value = time; },

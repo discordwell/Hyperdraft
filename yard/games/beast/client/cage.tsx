@@ -21,12 +21,13 @@
 // warning, nowhere large.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { foePage, thingPage } from "./wiki.tsx";
 import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -58,7 +59,8 @@ import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS, ENDS_UNDER, countedWhy, endDisc, endTurnColumn, statusLine } from "./table.tsx";
-import { filled, rising, useRises, useMoves } from "./door.tsx";
+import { FORFEIT } from "./beats.tsx";
+import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
 import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
@@ -255,6 +257,9 @@ export function shortLine(cage: CagePlateProps["cage"]): string {
 }
 
 /** The cage as the door at this turn's end will judge it, where that is not as it stands (`DoorForecast.then`); after the card held, where one is. */
+/** How many bars the card held would put up, in its own play. */
+export const barsMore = (cage: Parameters<typeof barsDrawn>[0], pv: PlayPreview | null): number => (pv === null ? 0 : Math.max(0, barsDrawn(pv) - barsDrawn(cage)));
+
 const thenOf = (cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): DoorForecast["then"] => (pv?.door ?? cage.door).then;
 
 /**
@@ -305,6 +310,7 @@ export function CagePlate(props: CagePlateProps) {
   const arrived = useArrived(HERO);
   const c = props.cage;
   const pv = props.preview;
+  const stands = useStanding(barsDrawn(c));
   const short = c.door.short;
   const doorThen = pv === null ? null : pv.door;
   const shortThen = doorThen === null ? null : doorThen.short;
@@ -320,7 +326,7 @@ export function CagePlate(props: CagePlateProps) {
       {...CLEAR}
       style={{ ...at(props.box, { height: undefined, minHeight: props.box.h, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 5px", padding: "2px 4px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: Math.min(props.box.h / 2, 18), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
     >
-      <Count glyph="bars" n={barsDrawn(c)} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), thenOf(c, pv)?.bars ?? (pv === null ? null : barsDrawn(pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
+      <Count glyph="bars" n={stands} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), thenOf(c, pv)?.bars ?? (pv === null ? null : barsDrawn(pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
       <span aria-hidden="true" className="display" style={{ fontSize: 18, opacity: 0.6 }}>
         /
       </span>
@@ -750,10 +756,10 @@ const nameOf = (s: SignChip): string => s.tip.title.replace(/:? \d+$/, "");
 /** The signs a plate folds, a row each: its picture, its number and its first sentence. */
 export function FoldedRows(props: { readonly signs: readonly SignChip[] }) {
   return (
-    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "auto auto 1fr", columnGap: 6, rowGap: 4, alignItems: "baseline", fontSize: 14, lineHeight: 1.3 }}>
+    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "auto auto 1fr", columnGap: 6, rowGap: 4, alignItems: "baseline", fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
       {props.signs.map((s) => (
         <li key={s.key} data-folded-row={s.key} style={{ display: "contents" }}>
-          <span style={{ alignSelf: "start" }}><Glyph name={s.glyph} size={18} /></span>
+          <span style={{ alignSelf: "start" }}><Glyph name={s.glyph} style={{ width: "1.3em", height: "1.3em" }} /></span>
           <b className="display">{s.n}</b>
           <span><b>{nameOf(s)}</b>. {firstSentence(s.does ?? s.tip.line)}</span>
         </li>
@@ -1043,7 +1049,8 @@ export const pricedEnd = (o: EndOffer): boolean => o.costs > 0 || mayBeMore(o);
 function doorSaid(o: EndOffer): string {
   if (o.does === "burst") return `The bars are short, so the cage bursts and ${numberWord(o.out.length)} ${o.out.length === 1 ? "gets" : "get"} out.`;
   if (o.does !== "shut") return "";
-  return o.caught.length === 0 ? "The door shuts on nobody." : `The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.`;
+  const slips = o.slips === 0 ? "" : ` ${o.slips === 1 ? "One slips" : `${numberWord(o.slips).replace(/^./, (c) => c.toUpperCase())} slip`} out of it.`;
+  return o.caught.length === 0 ? `The door shuts on nobody.${slips}` : `The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.${slips}`;
 }
 
 /**
@@ -1585,6 +1592,64 @@ export function judgedSoFar(open: DareView["open"], told: readonly DareTold[]): 
   });
 }
 
+const FORFEIT_CSS = `@keyframes beast-dare-snaps { 0%, 100% { transform: none; } 20% { transform: translateX(-3px) rotate(-3deg); } 60% { transform: translateX(3px) rotate(3deg); } }
+@keyframes beast-dare-left { 45% { transform: none; opacity: 1; } 100% { transform: translate(-9px, 26px) rotate(-24deg); opacity: 0; } }
+@keyframes beast-dare-right { 45% { transform: none; opacity: 1; } 100% { transform: translate(9px, 30px) rotate(28deg); opacity: 0; } }
+@keyframes beast-forfeit-goes { 0%, 14% { transform: scale(.5); opacity: 0; } 25% { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.8,.6); } 56% { transform: translate(var(--to-x), var(--to-y)) scale(1.7); opacity: 1; } 62%, 86% { transform: translate(var(--to-x), var(--to-y)) scale(1.5); opacity: 1; } 100% { transform: translate(var(--to-x), var(--to-y)) scale(1.5); opacity: 0; } }`;
+/** How long a move of the page's own takes, at the speed the replay plays at. */
+const usePaced = (ms: number): string => `${Math.round(ms * speedFactor[useSnap().shell.settings.speed])}ms`;
+
+/** The sign of a dare whose forfeit lands: it snaps in two and falls, and is gone. */
+function Breaks(props: { readonly how: "now" | "gone" | null; readonly children: ReactNode }) {
+  const moves = useMoves();
+  const ms = usePaced(FORFEIT.breaks), falls = usePaced(FORFEIT.breaks * 2);
+  if (props.how === null) return props.children;
+  // It keeps its place, so the chips beside it stand still.
+  if (props.how === "gone" || !moves) return <span data-dare-broken="" style={{ display: "inline-flex", visibility: "hidden" }}>{props.children}</span>;
+  const half = (name: string, cut: string): CSSProperties => ({ display: "inline-flex", clipPath: cut, animation: `beast-dare-${name} ${falls} ease-in both` });
+  return (
+    <span data-dare-broken="now" aria-hidden="true" style={{ position: "relative", display: "inline-flex", animation: `beast-dare-snaps ${ms} linear` }}>
+      <style>{FORFEIT_CSS}</style>
+      <span style={half("left", "polygon(-9% -30%, 58% -30%, 44% 48%, 55% 52%, 42% 130%, -9% 130%)")}>{props.children}</span>
+      <span style={{ ...half("right", "polygon(58% -30%, 109% -30%, 109% 130%, 42% 130%, 55% 52%, 44% 48%)"), position: "absolute", inset: 0 }}>{props.children}</span>
+    </span>
+  );
+}
+
+/**
+ * The loss of a lost dare on its way to him: from the sign that breaks, or on a fight's first turn from the note that says
+ * whose it was (fight.tsx `ForfeitNote`), to `to`, where it stands while his health falls. Nothing with motion off: the number pops on him.
+ */
+export function ForfeitFlies(props: { readonly landed: readonly number[]; readonly to: { readonly x: number; readonly y: number } }) {
+  const { landed, to } = props;
+  const moves = useMoves();
+  const here = useRef<HTMLSpanElement>(null);
+  const [from, setFrom] = useState<{ readonly x: number; readonly y: number } | null>(null);
+  const time = usePaced(FORFEIT.breaks + FORFEIT.flies + FORFEIT.stands);
+  const n = landed.at(-1);
+  useLayoutEffect(() => {
+    const own = here.current?.getBoundingClientRect();
+    const sign = (document.querySelector("[data-dare-broken=now]") ?? document.querySelector("[data-forfeit-landed]"))?.getBoundingClientRect();
+    if (own === undefined || own.width === 0 || sign === undefined) return setFrom(null);
+    const k = 100 / own.width;
+    setFrom({ x: (sign.x + sign.width / 2 - own.x) * k, y: (sign.y + sign.height / 2 - own.y) * k });
+  }, [landed.length]);
+  if (n === undefined || !moves) return null;
+  return (
+    <>
+      <style>{FORFEIT_CSS}</style>
+      <span ref={here} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: 100, height: 1, visibility: "hidden", pointerEvents: "none" }} />
+      {from !== null && (
+        <span key={landed.length} data-forfeit-goes={String(n)} aria-hidden="true" style={{ position: "absolute", left: from.x, top: from.y, zIndex: "var(--z-live)", pointerEvents: "none", "--to-x": `${to.x - from.x}px`, "--to-y": `${to.y - from.y}px`, animation: `beast-forfeit-goes ${time} linear both` } as CSSProperties}>
+          <span className="display" style={{ ...DARE_CHIP, ...WARN, transform: "translate(-50%, -50%)", border: "1.5px solid var(--chip-frame)", fontSize: 18 }}>
+            <Glyph name="forfeit" size={18} />−{n}
+          </span>
+        </span>
+      )}
+    </>
+  );
+}
+
 /**
  * His open dares and the forfeits due, as chips by his plate (2.9: "an open dare is a chip with its bet and its
  * forfeit"): the head count it bets on (the exact break's mark for one on a clean cage), its forfeit and its pay; a met one in his chalk, a lost one a warning; each
@@ -1596,13 +1661,20 @@ export function DareChips(props: DareChipsProps) {
   if (v.open.length + v.due.length + props.owed.length === 0 && v.ahead === undefined) return null;
   const told = props.told ?? [];
   const open = judgedSoFar(v.open, told);
+  // The forfeits land in the order they were booked: those due before, then those of the dares lost since (mechanics/dare `settle`).
+  const bills = [...v.due.map((_, i) => `d${i}`), ...open.flatMap((d, i) => (d.now === "lost" ? [`o${i}`] : []))];
+  const landed = props.landed ?? 0;
+  const breaks = (key: string): "now" | "gone" | null => {
+    const k = bills.indexOf(key);
+    return k < 0 || k >= landed ? null : k === landed - 1 ? "now" : "gone";
+  };
   return (
     <div data-region="dares" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "flex-start", alignContent: "flex-start", gap: 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {open.map((d, i) => (
-        <DareChip key={`o${i}`} i={i} d={d} mat={v.mat} told={i < told.length} />
+        <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} mat={v.mat} told={i < told.length} /></Breaks>
       ))}
       {v.due.map((n, i) => (
-        <ForfeitChip key={`d${i}`} n={n} owed={false} mat={v.mat} />
+        <Breaks key={`d${i}`} how={breaks(`d${i}`)}><ForfeitChip n={n} owed={false} mat={v.mat} /></Breaks>
       ))}
       {props.owed.map((n, i) => (
         <ForfeitChip key={`w${i}`} n={n} owed mat={v.mat} />

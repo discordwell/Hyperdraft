@@ -1,10 +1,10 @@
-# Everybody Back In: Hard after the step back of 23 December 2026 (4b9e7d8de), read by 11:50 UTC
+# Everybody Back In: Hard with three rooms softened, 23 December 2026 (c828f5880; the build that is out plays the same), read by 13:42 UTC
 
-- **Hard is easy again for a strong human: about five runs in six.** Our strongest test player won 25 of 30 runs, so 66 to 93 in 100, and 24 of 29 when it looks one turn further ahead. On the same 30 starts it won 14 on the build before (30a82b6ff) and 22 on the one before that.
-- **A player with a person's habits wins more than one run in two:** 19 of 30, so 46 to 78 in 100, where it won 4 of 29.
-- **Act 2 opens gently and Act 3's ordinary rooms ask little.** Lab Rats takes 5 health where it took 19, now that nobody guards it. Act 2's ordinary rooms take 8 (11 before), Act 3's 7 (12 before) and ended 1 run in 152 meetings.
-- **The bosses no longer end runs.** O-5 takes 11 health and ended none of 27; The Front Gate takes 19 and ended 1 of 26. The hard rooms of Act 3 take 16 and ended none of 32.
-- **One to One is still the room nearest to a wall:** 24 health, 25 for the player with habits, who lost 3 of 13 there. The Meeting (20) and The Loading Dock (14 to 20) are the other dear ones.
-- **The six trophies made better are worth having.** Runs with Velvet Rope won 24 of 27, Hard Hat 23 of 24, Laugh Track 16 of 19 and Mixed Bag 12 of 13, where all runs together won 60 of 81. Donation Box (12 of 19) is still the weak one.
-- **What to change first:** Act 3. Its ordinary rooms and its boss can take back about half of what they lost; Lab Rats and the other opening rooms of Act 2 can stay soft for the middling player.
-- How: 89 runs on Hard from the same 30 starts by three test players that see only what a player sees. The room and trophy counts are from the first 81.
+- **A strong human should win about three runs in ten on Hard.** Our strongest test player won 9 of 30, so 17 to 48 in 100, as on the build before (c4d4d9b1b). That is the aim.
+- **A player with a person's habits wins about one run in five:** 6 of 30, so 10 to 37 in 100. Fifteen of its 24 lost runs end in Act 2, and it walks into every one of those last fights with 38 health or less.
+- **Hard wears a player down and does not strike down:** not one of the 45 lost runs ended on a single blow from over half its health. What costs a run can be seen coming.
+- **The Front Gate is the wall at the end:** it takes 36 health in 8 turns from the strongest and ended 4 of 13 runs, and 4 of 10 with a person's habits.
+- **Office Security is the foe behind Act 2:** it struck the last blow in 6 of the 10 runs the strongest lost there, 7 to 18 health at a time.
+- **The three softened rooms:** Over the Fence takes 22 health where it took 31, Overtime 23 (25), Lab Four 26 (27). Lab Four still ended 2 of 7 runs.
+- **What to change first:** nothing has to. For one step more, take 2 off Office Security's blow, the one most of the strongest's lost runs in Act 2 ended on.
+- How: 60 runs on Hard from the same 30 starts, 30 by each of two test players that see only what a player sees.

@@ -183,34 +183,26 @@ export function pinSpots(points: readonly { readonly x: number; readonly y: numb
   return untangle(separate(points, [...fixed, ...names], wide, tall, PIN_BOX.top, 60, bounds), fixed, wide, tall, PIN_BOX.top, bounds, names);
 }
 
-/** The run bar's height over a place's picture. */
-const BAR = 36;
-
 /**
- * A picture of aspect `w` by `h` fitted whole inside a box (`contain`), centred across; down the box, under the run bar
- * where there is room for it and centred in what is left (a 4:3 screen's spare height split above and below).
+ * A picture of aspect `w` by `h` fitted whole inside a box (`contain`), in its middle.
  */
 export function containIn(box: { readonly w: number; readonly h: number }, w: number, h: number): Rect {
   const k = Math.min(box.w / w, box.h / h);
   const pw = w * k;
   const ph = h * k;
   const spare = box.h - ph;
-  return { x: (box.w - pw) / 2, y: Math.min(spare, BAR + Math.max(0, spare - BAR) / 2), w: pw, h: ph };
+  return { x: (box.w - pw) / 2, y: spare / 2, w: pw, h: ph };
 }
-
-/** The most a picture filling a wide box hides of its top, in design pixels: the sky over Harrow, the office's bare wall. */
-const TOP_CUT = 36;
 
 /**
  * Where a place's picture stands on its page: whole (`containIn`), but on a box wider than the picture's own shape it
- * fills the box from edge to edge at that shape, a little of its top cut and the rest from its foot. Nothing is stretched,
+ * fills the box from edge to edge at that shape, from its top edge down, what is over cut from its foot. Nothing is stretched,
  * so whatever is measured on the picture keeps its place on it.
  */
 export function placeRect(frame: Frame, w: number, h: number): Rect {
   const box = frame.size;
   if (spare(frame) === 0 || box.w / box.h <= w / h) return containIn(box, w, h);
-  const ph = (box.w * h) / w;
-  return { x: 0, y: -Math.min(TOP_CUT, ph - box.h), w: box.w, h: ph };
+  return { x: 0, y: 0, w: box.w, h: (box.w * h) / w };
 }
 
 /** A point of the picture in the box's pixels. */

@@ -105,6 +105,12 @@ export type Engine<G extends GameShape> = {
   readonly deals?: DealTable<G> | undefined;
   newRun(setup: RunSetup, profile: ProfileOf<G>): StateOf<G>;
   /**
+   * For a game whose run begins in a fight: how it comes to that, from the same setup and profile: its state before, and the
+   * log of all that opens. The page plays it where the run waited under the first lesson (app/store.ts `endCoached`), so its
+   * foes and cards come in as in any later fight. Absent: they stand there.
+   */
+  begins?(setup: RunSetup, profile: ProfileOf<G>): { readonly before: StateOf<G>; readonly log: Log<EventOf<G>> };
+  /**
    * What the game opens by itself, by name (the page's address, `?start=<name>`, or a control the game's title draws):
    * each its whole state for a seed. It is no run of the player's: nothing of it is saved, counted or recorded, and the
    * run in the slot waits as it was left.
@@ -113,6 +119,11 @@ export type Engine<G extends GameShape> = {
   /** The variant a state plays, or null for the default. */
   variantOf(state: StateOf<G>): string | null;
   observe(state: StateOf<G>): ObsOf<G>;
+  /**
+   * `observe` without what each action would do from there, where that is a good part of its work: for a check that steps
+   * through many states and reads what `facts` give of each (the sweep). Absent, it reads `observe`.
+   */
+  counted?(state: StateOf<G>): ObsOf<G>;
   legal(obs: ObsOf<G>): readonly Legal<G>[];
   /** One action by its key, read again against the state: the new state and the step's whole log, or why not. */
   step(state: StateOf<G>, key: ActionKey): Stepped<G> | Refused;

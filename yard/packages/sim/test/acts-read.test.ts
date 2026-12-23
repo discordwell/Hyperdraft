@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 import type { ActsFight } from "../bin/acts-fights.ts";
 import type { TurnRow } from "../src/acts.ts";
 import { boardsOf, gainOf } from "../src/acts-gain.ts";
+import { page } from "../src/acts-page.ts";
 import type { ActsRow } from "../src/acts-read.ts";
-import { gap, oneWay, strata, things } from "../src/acts-read.ts";
+import { gap, give, oneWay, strata, things } from "../src/acts-read.ts";
 
 const turn = (o: { readonly day?: number; readonly turn: number; readonly did: string[]; readonly foes: number; readonly dead?: number } & Partial<Pick<TurnRow, "by" | "could" | "aside" | "buttons">>): TurnRow => {
   const { day = 1, turn: n, did, foes, dead = 0, ...rest } = o;
@@ -79,4 +80,17 @@ describe("a thing taken away", () => {
     expect(list.map((b) => b.case)).toEqual(["1normal", "2normal", "3normal", "1elite", "2elite", "3elite", "1normal", "2normal", "3normal", "1boss", "2boss", "3boss"]);
     expect(boardsOf(usual, cases, 40).slice(0, 12)).toEqual(list);
   });
+});
+
+it("the page says how many starts the two players have in common", () => {
+  const from = (...seeds: number[]): ActsRow[] => seeds.map((seed) => ({ ...run({ turns: [turn({ turn: 1, did: ["cut"], foes: 1 })] }), seed, difficulty: "hard", player: "p" }));
+  const said = (best: ActsRow[], simple: ActsRow[]): string => page({ title: "Ox", commit: "0".repeat(40), best, simple, names: new Map(), gains: [], seconds: 0 });
+  expect(said(from(1, 2, 3), from(2, 3, 4, 5))).toContain("Starts: 3 and 4, 2 of them the same.");
+  expect(said(from(1, 2), from(3, 4))).toContain("They have no start in common");
+});
+
+it("gives a mean of few fights the wide interval of few", () => {
+  // Three values with a standard error of 1/√3: Student's 4.3 of them, where many would have 1.96.
+  expect(give([1, 2, 3])).toBeCloseTo(4.3 / Math.sqrt(3), 6);
+  expect(give(Array.from({ length: 400 }, (_, i) => i % 2))).toBeCloseTo(0.049, 3);
 });

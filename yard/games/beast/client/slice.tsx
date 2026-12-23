@@ -14,8 +14,8 @@ import type { GameEvent, View } from "../../../packages/core/src/index.ts";
 import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { BOSSES_LATER } from "./acts.ts";
-import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
-import { seamAt, seamOf } from "./seam.ts";
+import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScenes, writeHistory } from "./history.tsx";
+import { playing, seamAt, seamOf, unseen } from "./seam.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { HERO, isMade } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
@@ -51,9 +51,10 @@ const JUDGED: Readonly<Record<string, DareTold["now"] | undefined>> = { won: "wo
  * observation takes over on settle.
  */
 export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats" | "at">>): CageTold | null {
+  for (const b of d.beats ?? []) if (b.beat === "arrive" && b.by?.pose === "allAlong") return { ...(told ?? { ran: [], burst: false }), lamps: "out", lampsAt: d.at ?? 0 };
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
-  // The replay waits as a fight ends only for a boss's cell to be carried off (beats.tsx `carriedOff`).
-  if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), carried: true };
+  // The replay waits as a fight ends only for how it is won (beats.tsx `wonBeats`).
+  if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), won: true };
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
   if (e.e === "mech" && e.by === CAGE && e.ev === "script") {
@@ -64,15 +65,24 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (told?.script !== undefined && told.script.over !== true && (d.at ?? 0) > told.script.at) return toldAfter({ ...told, script: { ...told.script, over: true } }, d);
   const next = told?.gate === undefined ? undefined : AFTER[told.gate];
   if (told !== null && next !== undefined && (d.at ?? 0) > (told.gateAt ?? 0)) return toldAfter({ ...told, gate: next, gateAt: d.at ?? 0 }, d);
+  if (told?.lamps !== undefined && (d.at ?? 0) > (told.lampsAt ?? 0)) {
+    const { lamps, lampsAt, ...was } = told;
+    return toldAfter(was, d);
+  }
   if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
     const { strikes, ...was } = told;
     return { ...was, struck: [...(was.struck ?? []), strikes] };
+  }
+  if (e.e === "mech" && e.by === DARE && e.ev === "forfeit") {
+    const was = told ?? { ran: [], burst: false };
+    return { ...was, forfeits: [...(was.forfeits ?? []), e.n] };
   }
   const dare = e.e === "mech" && e.by === DARE ? JUDGED[e.ev] : undefined;
   if (e.e === "mech" && dare !== undefined) {
     const was = told ?? { ran: [], burst: false };
     return { ...was, dares: [...(was.dares ?? []), { now: dare, n: e.n }] };
   }
+  if (e.e === "cardUpgraded" && d.cue.within.some((b) => b.block === "play")) return { ...(told ?? { ran: [], burst: false }), better: e.card as unknown as number };
   if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.unlocked) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
   if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.scp3125) return { ...(told ?? { ran: [], burst: false }), gate: "goes" };
   if (e.e !== "mech" || e.by !== CAGE) return told;
@@ -211,6 +221,8 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: null };
       case "heard":
         return { ...local, heard: { n: (local.heard?.n ?? 0) + 1, what: msg.what, ...(msg.step === undefined ? {} : { step: msg.step }) } };
+      case "lit":
+        return local.told?.lamps === undefined ? local : { ...local, told: { ...local.told, lamps: "lit" } };
       case "closes":
         return local.told?.script === undefined ? local : { ...local, told: { ...local.told, script: { ...local.told.script, part: msg.part } } };
       case "over":
@@ -219,8 +231,13 @@ export const slice: Slice<Shape> = {
         return { ...local, rest: { heal: msg.heal, by: "rest" } };
       case "restSeen":
         return { ...local, rest: null };
-      case "scene":
-        return { ...local, scene: msg.to ?? local.scene + 1 };
+      case "scene": {
+        const scene = msg.to ?? local.scene + 1;
+        const was = local.history ?? NO_HISTORY;
+        const plays = playing(local.seam ?? null, obs, was.scenes);
+        const history = scene < plays.pictures ? was : withScenes(was, plays.ids);
+        return { ...local, scene, ...(history === was ? {} : { history }) };
+      }
       case "raised":
         return { ...local, raised: !(local.raised ?? false) };
       case "video":
@@ -241,7 +258,7 @@ export const slice: Slice<Shape> = {
   // once the run ends, the device's history move on with the step (history.tsx). The deck's toggle stays as it was.
   onStep: (step, local) => {
     const healed = healedOf(step);
-    const seam = seamOf(step.shown);
+    const seam = unseen(seamOf(step.shown), local.history?.scenes);
     const plans = plansAfter(local.plans ?? [], step);
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
