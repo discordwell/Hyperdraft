@@ -102,7 +102,7 @@ A burned card is out of the fight, and it raises every card that counts what has
 | Card | Cost | Rarity | Text | Upgraded | Job | Also | Rules |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Kindling** `kindling` | 0 | common | Burn a card. Draw 3 cards. Burns. | Burn up to 3 cards. Draw 3 cards. Burns. | Two cards burned for no energy | the Wings | 5 |
-| **Moult** `moult` | 1 | common | Burn a card to gain 3 Block, 2 more for each card burned this fight. | Burn up to 3 cards to gain 3 Block, 2 more for each card burned this fight. | Block that grows with the pile | the Wall | 5 |
+| **Moult** `moult` | 1 | common | Burn a card to gain 5 Block, 1 more for each card burned this fight. | Burn up to 3 cards to gain 5 Block, 1 more for each card burned this fight. | Block that grows with the pile | the Wall | 5 |
 | **Live Ember** `ember` | 1 | common | Deal 11 damage, 4 more for each card burned this fight. | You may burn a card. Deal 11 damage, 4 more for each card burned this fight. | Payoff: one great blow |  |  |
 | **Paper Boat** `boat` | 1 | common | Gain 10 Block. When this burns, draw 2 cards. | Gain 10 Block. When this burns, draw 2 cards and gain 6 Block. | Fuel that pays in cards | the Wall | 5 |
 | **Driftwood** `driftwood` | 1 | common | Deal 14 damage. When this burns, gain 1 energy and deal 10 damage to every foe. | Deal 14 damage. When this burns, gain 2 energy and deal 14 damage to every foe. | Fuel that pays in energy |  | 5 |

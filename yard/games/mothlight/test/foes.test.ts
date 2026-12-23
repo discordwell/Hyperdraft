@@ -523,6 +523,15 @@ describe("what it takes from you", () => {
     });
   });
 
+  // Regression (a test player, 2026-12-23): one Chorister alone struck for 4 and 5 by turns, and was let sing for a hundred turns.
+  it("a Chorister left alone sings louder each time round", () => {
+    let s = fight("2_pool", FILL, { hp: 300, foes: [40, 1, 1], lit: 1 });
+    s = structuredClone(s);
+    (s.screen as unknown as { enc: { enemies: Stood[] } }).enc.enemies.splice(1);
+    const two = (state: GameState) => play(play(state, "endTurn:"), "endTurn:"), blows = [s, two(s), two(two(s))].map((at) => foes(at)[0]!.statuses["grit"] ?? 0);
+    expect(blows).toEqual([0, 1, 2]);
+  });
+
   it("the Blue Chime rings: every foe gains Flame as your second turn starts, and as each after it does", () => {
     const s = fight("2_pier", FILL, { hp: 300, lit: 1 }), grit = (state: GameState) => foes(state).map((e) => e.statuses["grit"] ?? 0);
     const two = play(s, "endTurn:");

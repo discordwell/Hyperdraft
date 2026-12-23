@@ -9,7 +9,7 @@ export const ashCards: CardDef[] = [
   card("kindling", "Kindling", "common", 0, (up) => [up ? does("burnUpTo", 3) : does("burn"), draw(3)],
     ["Burn a card. Draw $1.",
     "Burn up to #0 cards. Draw $1."], { burns: true }),
-  card("moult", "Moult", "common", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), when(atLeast(own("burnt"), 1), block(scale(burned, 3, 2)))],
+  card("moult", "Moult", "common", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), when(atLeast(own("burnt"), 1), block(scale(burned, 5, 1)))],
     ["Burn a card to gain $1.0.",
     "Burn up to #0 cards to gain $1.0."]),
   card("ember", "Live Ember", "common", 1, (up) => [...(up ? [does("burnUpTo")] : []), hit(scale(burned, 11, 4))],

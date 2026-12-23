@@ -117,7 +117,8 @@ const choir = {
   beadle: foe(2, "beadle", "Beadle", "regular", 80, [{ is: "counts", every: 5, hit: 6 }], ["Tut", on("shaken", 1), hit(6)], ["Rap", hit(10)]),
   gargoyle: foe(2, "stone", "Gargoyle", "regular", 78, [{ is: "hide", n: 4 }], ["Grind", hit(14)], ["Perch", block(9), hit(6)]),
   effigy: foe(2, "effigy", "Effigy", "regular", 105, [{ is: "asleep" }], ["Topple", hit(18)], ["Grope", hit(8, 2)]),
-  chorister: foe(2, "chorister", "Chorister", "regular", 38, [{ is: "shoal", n: 2 }], ["Sing", hit(4)], ["Descant", hit(3), on("exposed", 1)]),
+  // Louder each time round: with the Great Bell to come at once after the last of them, one alone was let sing for a hundred turns (a test player, 2026-12-23).
+  chorister: foe(2, "chorister", "Chorister", "regular", 38, [{ is: "shoal", n: 2 }], ["Sing", hit(4)], ["Descant", hit(3), on("exposed", 1), flame(1)]),
   ray: foe(2, "ray", "Organ Ray", "elite", 165, [{ is: "tolls", n: 2 }], ["Undertow", hit(11), on("shaken")], ["Breach", hit(12)], ["Bass note", on("exposed"), block(12)]),
   pane: foe(2, "pane", "Pane", "regular", 75, [], ["Shard", hit(13)], ["Glint", hit(9), on("bleeding")]),
   precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(9)], ["Beat time", hit(20)]),
