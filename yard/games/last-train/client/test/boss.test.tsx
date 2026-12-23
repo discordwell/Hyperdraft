@@ -18,12 +18,13 @@ import { fightStart } from "../../players/record.ts";
 import { comingOf } from "../arrival.ts";
 import { client } from "../index.tsx";
 import { Arrival } from "../rail/arrival.ts";
-import { valueAt } from "../rail/falls.ts";
+import { COMES, FALLS, valueAt } from "../rail/falls.ts";
 import type { SmokeAtlas } from "../rail/smoke-atlas.ts";
 import { Travel } from "../rail/travel.ts";
 import { openingStands } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
+import { SIZES } from "../sizes.tsx";
 
 class RunningClock extends ManualClock {
   override frozen(): boolean {
@@ -92,6 +93,19 @@ describe("an act's boss goes", () => {
     expect(crane).toBeGreaterThan(500);
     expect(crane + turns).toBeGreaterThanOrEqual(1200);
     expect(crane + turns).toBeLessThan(1500);
+  });
+});
+
+describe("a fall's cuts", () => {
+  // Regression (2026-12-23): the Hangman, his crane and the Company Town were painted anew, and would have come apart where the
+  // old pictures had their stack, their hat and their houses.
+  it("are places in the picture that is there: one of another shape is cut anew, by eye", () => {
+    for (const way of [...Object.values(FALLS), ...Object.values(COMES)]) {
+      const at = SIZES[`${way.art.replace("enemy/", "char.")}.${way.pose}`];
+      expect(at, `${way.art} has no ${way.pose} picture`).toBeDefined();
+      const [l, t, r, b] = at!.box;
+      expect((r - l) / (b - t), `${way.art}'s ${way.pose} picture`).toBeCloseTo(way.shape, 2);
+    }
   });
 });
 

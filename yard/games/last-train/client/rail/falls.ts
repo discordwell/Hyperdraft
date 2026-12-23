@@ -4,7 +4,7 @@
 // The Devil's horse runs out from under him, and he gets up where he fell; at the last his knees give, he falls on his
 // face, and the green goes out of the sky from the horizon up. The land takes whatever lies on it, and her train runs on.
 //
-// A fall is drawn from the picture the figure is struck in, cut into parts, each moved by a table of its own. The tables
+// A fall is drawn from a picture of the figure, struck or at rest, cut into parts, each moved by a table of its own. The tables
 // go by the stage's time from the fall's own cue, so Fast has every part of it, sooner. Turns are in degrees, clockwise;
 // lengths in shares of the picture's longer side.
 
@@ -66,6 +66,8 @@ type Burst = { readonly on: string; readonly at: Place; readonly t: number; read
 type Way = {
   readonly art: string;
   readonly pose: string;
+  /** How many times as wide as high the painted part of that picture is: its cuts are places in it, so a new picture is cut anew. */
+  readonly shape: number;
   /** When it has gone down, and a replay skipped to its end goes on from there; 0 for one who does not stay down. */
   readonly lies: number;
   /** Back to front. */
@@ -90,77 +92,94 @@ const px = (w: number, h: number, ...at: readonly number[]): readonly number[] =
 
 const HANGMAN: Way = {
   art: "enemy/hangman",
-  pose: "hit",
+  pose: "idle",
+  shape: 3.02,
   lies: 1200,
   parts: [
     {
       name: "engine",
-      about: [0.65, 0.94],
-      turn: [[0, 0], [60, 0.5], [130, -0.5], [200, 0.8], [290, 3.4, "out"], [467, -9.5, "in"], [560, -7], [680, -9], [890, -8.4], [960, -6.6, "out"], [1200, -8.6, "in"]],
-      y: [[200, 0], [330, -0.03, "out"], [467, 0, "in"], [890, 0.014], [960, 0.006, "out"], [1200, 0.036, "in"]],
+      about: [0.65, 0.97],
+      turn: [[0, 0], [60, 0.4], [130, -0.4], [200, 0.6], [290, 6, "out"], [467, -4.4, "in"], [560, -2.6], [680, -4.2], [890, -3.7], [960, -2.2, "out"], [1200, -4.2, "in"]],
+      y: [[200, 0], [330, -0.02, "out"], [467, 0, "in"], [890, 0.01], [960, 0.004, "out"], [1200, 0.022, "in"]],
       tall: [[890, 1], [960, 1.03, "out"], [1200, 0.93, "in"]],
       left: [200, 1100],
     },
-    { name: "smoke", on: "engine", cut: px(1000, 461, 185, -8, 410, -8, 410, 60, 235, 72, 208, 84, 196, 90, 186, 60), about: [0.2, 0.18], x: [[0, 0], [420, 0.1]], y: [[0, 0], [420, -0.07, "out"]], size: [[60, 1], [420, 0]], until: 420 },
-    { name: "stack", on: "engine", cut: px(1000, 461, 145, 70, 186, 60, 196, 90, 208, 84, 240, 72, 256, 72, 256, 112, 226, 206, 176, 206, 158, 112, 145, 110), about: [0.2, 0.3], x: [[890, 0], [1420, 0.2]], y: [[890, 0], [1090, -0.2, "out"], [1420, 0.17, "in"]], turn: [[890, 0], [1420, 235]] },
-    { name: "hat", on: "engine", cut: px(1000, 461, 458, 12, 572, 12, 606, 119, 582, 122, 536, 108, 500, 98, 462, 95), about: [0.53, 0.15], x: [[467, 0], [1080, 0.17]], y: [[467, 0], [700, -0.15, "out"], [1080, 0.2, "in"]], turn: [[467, 0], [1080, 200]] },
+    { name: "stack", on: "engine", cut: [0.118, -0.02, 0.23, -0.02, 0.23, 0.14, 0.2, 0.3, 0.202, 0.425, 0.152, 0.425, 0.155, 0.3, 0.139, 0.2, 0.118, 0.14], about: [0.177, 0.22], x: [[890, 0], [1420, 0.14]], y: [[890, 0], [1090, -0.15, "out"], [1420, 0.12, "in"]], turn: [[890, 0], [1420, 235]] },
+    { name: "hat", on: "engine", cut: [0.45, -0.02, 0.545, -0.02, 0.534, 0.138, 0.53, 0.153, 0.522, 0.167, 0.51, 0.168, 0.5, 0.178, 0.49, 0.189, 0.48, 0.199, 0.474, 0.207, 0.465, 0.214, 0.45, 0.21], about: [0.492, 0.12], x: [[467, 0], [1080, 0.12]], y: [[467, 0], [700, -0.11, "out"], [1080, 0.14, "in"]], turn: [[467, 0], [1080, 200]] },
     {
       name: "tender",
-      cut: [0.758, 0.575, 0.79, 0.54, 1.02, 0.54, 1.02, 1.02, 0.7505, 1.02, 0.7505, 0.765, 0.758, 0.765],
-      about: [0.94, 0.97],
-      turn: [[0, 0], [100, -0.6], [200, 0], [540, 1], [720, 19, "out"], [890, 26, "out"], [1090, 14, "in"], [1140, 17, "out"], [1200, 15, "in"]],
-      x: [[467, 0], [890, -0.135, "in"], [1200, -0.12]],
-      y: [[540, 0], [890, -0.045, "out"], [1090, 0.012, "in"]],
+      cut: [0.7545, 0.48, 0.79, 0.38, 1.02, 0.38, 1.02, 1.02, 0.7545, 1.02],
+      about: [0.958, 0.98],
+      turn: [[0, 0], [100, -0.6], [200, 0], [540, 1], [720, 16, "out"], [890, 22, "out"], [1090, 13, "in"], [1140, 16, "out"], [1200, 14, "in"]],
+      x: [[467, 0], [890, -0.1, "in"], [1200, -0.09]],
+      y: [[540, 0], [890, -0.032, "out"], [1090, 0.008, "in"]],
       left: [200, 1100],
     },
   ],
-  earth: { on: "engine", at: [0.09, 0.86], from: 450, to: 1130 },
-  bursts: [{ on: "engine", at: [0.24, 0.5], t: 890, ms: 430, r: 0.16 }],
-  hiss: { on: "engine", at: [0.2, 0.46], t: 1080, ms: 1300, r: 0.045 },
+  earth: { on: "engine", at: [0.09, 0.93], from: 450, to: 1130 },
+  bursts: [{ on: "engine", at: [0.2, 0.5], t: 890, ms: 430, r: 0.115 }],
+  hiss: { on: "engine", at: [0.177, 0.43], t: 1080, ms: 1300, r: 0.032 },
   jolts: [467, 890],
 };
 
 /** His crane, whose cue comes as his tender has stopped before it. */
 const CRANE: Way = {
   art: "enemy/hook_car",
-  pose: "hit",
+  pose: "idle",
+  shape: 1.938,
   lies: 820,
-  into: { art: HANGMAN.art, on: "tender", at: [0.97, 0.8], by: 180 },
+  into: { art: HANGMAN.art, on: "tender", at: [0.98, 0.8], by: 180 },
   parts: [
-    { name: "flat", about: [0.8, 0.98], turn: [[180, 0], [340, 11, "out"], [600, 3, "in"], [660, 5, "out"], [740, 3.5, "in"]], x: [[180, 0], [270, 0.035, "out"], [600, 0.045]], left: [180, 460] },
-    { name: "crane", cut: [-0.01, -0.01, 1.01, -0.01, 1.01, 0.7, 0.945, 0.735, 0.945, 0.822, 0.563, 0.822, 0.563, 0.7, -0.01, 0.7], about: [0.93, 0.82], turn: [[0, 0], [180, 3], [280, -7, "out"], [650, 74, "in"], [720, 66, "out"], [820, 76, "in"]], x: [[180, 0], [270, 0.035, "out"], [650, 0.08]], y: [[290, 0], [650, 0.12, "in"]], left: [180, 460] },
+    {
+      name: "flat",
+      mended: [{ shape: [0.52, 0.742, 0.925, 0.742, 0.962, 0.786, 0.52, 0.786], ink: DRAW.steel }],
+      about: [0.865, 0.98],
+      turn: [[180, 0], [340, 7.5, "out"], [600, 2, "in"], [660, 3.4, "out"], [740, 2.4, "in"]],
+      x: [[180, 0], [270, 0.024, "out"], [600, 0.03]],
+      left: [180, 460],
+    },
+    {
+      name: "crane",
+      cut: [-0.01, -0.01, 1.01, -0.01, 1.01, 0.69, 0.921, 0.69, 0.921, 0.764, 0.822, 0.764, 0.822, 0.773, 0.754, 0.773, 0.754, 0.764, 0.535, 0.764, 0.535, 0.737, -0.01, 0.737],
+      about: [0.92, 0.765],
+      turn: [[0, 0], [180, 2], [280, -5, "out"], [650, 41, "in"], [720, 34, "out"], [820, 42, "in"]],
+      x: [[180, 0], [270, 0.024, "out"], [650, 0.075]],
+      y: [[290, 0], [650, 0.108, "in"]],
+      left: [180, 460],
+    },
   ],
   bursts: [
-    { on: "flat", at: [0, 0.8], t: 180, ms: 200, r: 0.06 },
-    { on: "crane", at: [0.86, 0.5], t: 650, ms: 260, r: 0.07 },
+    { on: "flat", at: [0, 0.82], t: 180, ms: 200, r: 0.041 },
+    { on: "crane", at: [0.93, 0.76], t: 650, ms: 260, r: 0.05 },
   ],
   jolts: [180, 650],
 };
 
-/** The Company Town: the row of its houses stands on a frame of iron. */
+/** The Company Town: the row of its houses stands on a frame of iron, two of them against the rims of its wheels. */
 const TOWN: Way = {
   art: "enemy/company_town",
-  pose: "hit",
+  pose: "idle",
+  shape: 1.762,
   lies: 1600,
   parts: [
     {
       name: "frame",
-      about: [0.76, 0.99],
-      turn: [[0, 0], [70, 0.6], [140, -0.6], [200, 0], [540, 1.5], [800, -0.8], [1030, -10, "in"], [1120, -7, "out"], [1240, -9.5, "in"]],
+      about: [0.78, 0.99],
+      turn: [[0, 0], [70, 0.6], [140, -0.6], [200, 0], [540, 1.5], [800, -0.8], [1030, -5, "in"], [1120, -3, "out"], [1240, -4.6, "in"]],
       y: [[200, 0], [900, 0], [1030, -0.01], [1240, 0.01]],
       left: [900, 1600],
     },
-    { name: "third", cut: px(1000, 647, 642, -8, 1010, -8, 1010, 352, 886, 364, 850, 345, 824, 334, 790, 324, 762, 321, 734, 324, 700, 334, 665, 352, 640, 370, 616, 364, 627, 345, 632, 216, 642, 200), about: [0.86, 0.55], turn: [[200, 0], [540, 41, "in"], [610, 33, "out"], [720, 38, "in"]], x: [[200, 0], [540, 0.11]], y: [[270, 0], [540, 0.245, "in"], [610, 0.225, "out"], [720, 0.25, "in"]], left: [480, 640] },
-    { name: "second", cut: px(1000, 647, 350, -8, 642, -8, 642, 200, 632, 216, 627, 345, 613, 366, 360, 341, 372, 325, 378, 186, 350, 150), about: [0.58, 0.55], turn: [[470, 0], [560, -4, "out"], [800, 29, "in"], [870, 20, "out"], [980, 25, "in"]], x: [[470, 0], [800, 0.1]], y: [[540, 0], [800, 0.255, "in"], [870, 0.235, "out"], [980, 0.26, "in"]], left: [740, 900] },
-    { name: "first", cut: px(1000, 647, -8, -8, 350, -8, 350, 150, 378, 186, 372, 325, 360, 341, 106, 317, 100, 290, -8, 290), about: [0.13, 0.5], turn: [[700, 0], [1030, -9, "in"], [1240, -47, "in"], [1310, -38, "out"], [1420, -43, "in"]], x: [[1000, 0], [1240, -0.1]], y: [[900, 0], [1030, 0.03], [1240, 0.285, "in"], [1310, 0.27, "out"], [1420, 0.295, "in"]], left: [1180, 1500] },
+    { name: "third", cut: [0.615, -0.02, 1.02, -0.02, 1.02, 0.44, 0.95, 0.44, 0.95, 0.413, 0.857, 0.413, 0.83, 0.394, 0.805, 0.384, 0.78, 0.381, 0.755, 0.384, 0.73, 0.394, 0.703, 0.413, 0.631, 0.413, 0.63, 0.25, 0.615, 0.225], about: [0.893, 0.413], turn: [[200, 0], [540, 46, "in"], [610, 38, "out"], [720, 43, "in"]], x: [[200, 0], [540, 0.1]], y: [[270, 0], [540, 0.287, "in"], [610, 0.265, "out"], [720, 0.29, "in"]], left: [480, 640] },
+    { name: "second", cut: [0.386, -0.02, 0.615, -0.02, 0.615, 0.225, 0.63, 0.25, 0.631, 0.413, 0.37, 0.413, 0.371, 0.25, 0.386, 0.222], about: [0.63, 0.413], turn: [[470, 0], [560, -4, "out"], [800, 34, "in"], [870, 25, "out"], [980, 30, "in"]], x: [[470, 0], [800, 0.09]], y: [[540, 0], [800, 0.297, "in"], [870, 0.277, "out"], [980, 0.302, "in"]], left: [740, 900] },
+    { name: "first", cut: [-0.02, -0.02, 0.386, -0.02, 0.386, 0.222, 0.371, 0.25, 0.37, 0.413, 0.295, 0.413, 0.268, 0.394, 0.243, 0.384, 0.218, 0.381, 0.193, 0.384, 0.168, 0.394, 0.141, 0.413, 0.05, 0.413, 0.05, 0.44, -0.02, 0.44], about: [0.107, 0.413], turn: [[700, 0], [1030, -5, "in"], [1240, -42, "in"], [1310, -33, "out"], [1420, -38, "in"]], x: [[1000, 0], [1240, -0.09]], y: [[900, 0], [1030, 0.055], [1240, 0.284, "in"], [1310, 0.268, "out"], [1420, 0.294, "in"]], left: [1180, 1500] },
   ],
-  earth: { on: "frame", at: [0.12, 0.97], from: 1020, to: 1560 },
+  earth: { on: "frame", at: [0.15, 0.96], from: 1020, to: 1560 },
   bursts: [
-    { on: "third", at: [0.82, 0.5], t: 540, ms: 300, r: 0.09 },
-    { on: "second", at: [0.5, 0.52], t: 800, ms: 300, r: 0.09 },
-    { on: "frame", at: [0.45, 0.62], t: 1240, ms: 430, r: 0.17 },
+    { on: "third", at: [0.93, 0.4], t: 540, ms: 300, r: 0.08 },
+    { on: "second", at: [0.6, 0.4], t: 800, ms: 300, r: 0.08 },
+    { on: "frame", at: [0.5, 0.56], t: 1240, ms: 430, r: 0.15 },
   ],
-  hiss: { on: "frame", at: [0.5, 0.6], t: 1430, ms: 1100, r: 0.045 },
+  hiss: { on: "frame", at: [0.5, 0.5], t: 1430, ms: 1100, r: 0.04 },
   jolts: [540, 800, 1240],
 };
 
@@ -168,6 +187,7 @@ const TOWN: Way = {
 const HORSE: Way = {
   art: "enemy/devil",
   pose: "hit",
+  shape: 1.227,
   lies: 0,
   parts: [
     {
@@ -190,6 +210,7 @@ const HORSE: Way = {
 const THROWN: Way = {
   art: "enemy/devil_aboard",
   pose: "hit",
+  shape: 0.66,
   lies: 0,
   stands: UP_AGAIN_MS,
   parts: [
@@ -202,6 +223,7 @@ const THROWN: Way = {
 const LAST: Way = {
   art: "enemy/devil_aboard",
   pose: "hit",
+  shape: 0.66,
   lies: 760,
   parts: [
     { name: "legs", cut: box(-0.02, 0.745, 1.02, 1.02), about: [0.55, 1], tall: [[0, 1], [300, 0.42, "in"], [700, 0.3, "in"]], x: [[300, 0], [700, -0.12]], left: [480, 900] },
@@ -213,8 +235,8 @@ const LAST: Way = {
 };
 
 /** The ways by what tells them (beats.tsx): whose they are, and by his fall or his coming. */
-const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [HORSE.art]: HORSE, [LAST.art]: LAST };
-const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
+export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [HORSE.art]: HORSE, [LAST.art]: LAST };
+export const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
 /** Whoever has a way of his own is cut up before it is wanted. */
 const waysOf = (art: string): readonly Way[] => [FALLS[art], COMES[art], ...(art === HORSE.art ? [LAST, THROWN] : [])].filter((w): w is Way => w !== undefined);
 
