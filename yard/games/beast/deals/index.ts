@@ -13,6 +13,7 @@ import { BACK_TO_FRONT_EARMUFFS } from "./back-to-front-earmuffs.ts";
 import { ENORMOUS_TROUSERS } from "./enormous-trousers.ts";
 import { ONE_MORE_CRISP } from "./one-more-crisp.ts";
 import { SAME_AGAIN_PORRIDGE } from "./same-again-porridge.ts";
+import { SHUSH_STORAGE } from "./shush-storage.ts";
 
 export const DEALS: Readonly<Record<string, DealFile>> = {
   "enormous-trousers": ENORMOUS_TROUSERS,
@@ -20,4 +21,5 @@ export const DEALS: Readonly<Record<string, DealFile>> = {
   "back-to-front-earmuffs": BACK_TO_FRONT_EARMUFFS,
   "one-more-crisp": ONE_MORE_CRISP,
   "a-cell-for-two": A_CELL_FOR_TWO,
+  "shush-storage": SHUSH_STORAGE,
 };

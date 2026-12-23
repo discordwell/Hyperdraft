@@ -6,6 +6,9 @@ import type { CaseId, GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, finishEncounter, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { CASES, ONE_HAND } from "../content/fights.ts";
+import { caseDataOf } from "../mechanics/cage/data.ts";
+import { saysOf } from "../mechanics/cage/foes/index.ts";
+import { PLAIN, asksText } from "../mechanics/cage/foes/words.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import type { CageState } from "../mechanics/types.ts";
@@ -176,7 +179,8 @@ describe("a room one hand long", () => {
       let s = enter(id, seed);
       for (const inside of [0, 1, 2]) {
         const room = cageOf(s).oneHand!;
-        for (const { uid, wins, costs: said } of room.more) {
+        for (const { uid, wins, doors } of room.more) {
+          const said = doors[0]!.costs;
           const shut = cloneState(s);
           stateOf(shut).inCage.push(uid);
           const { door, oneHand } = cageOf(shut);
@@ -191,6 +195,45 @@ describe("a room one hand long", () => {
       }
     }
     expect([...costs].sort()).toEqual(["health", "nothing"]);
+  });
+
+  // Regression (a player, 2026-12-22, in Lost Property): the Rat Swarm pushes 2 harder for each card played, and its sign
+  // gave the door as it would shut before the first of the cards it takes to frighten it.
+  it("gives a thing's door by the cards he has played by then, where they make it push harder", () => {
+    const id = EMPTY.find((c) => game.content.cases[c]!.enemies.some((e) => (e.enemy as string).endsWith("rats")))!;
+    const ratsIn = (s: GameState) => cageOf(s).oneHand!.more.find((x) => cageOf(s).things.find((t) => t.uid === x.uid)!.name === "Rat Swarm");
+    const s = enter(id);
+    const { doors } = ratsIn(s)!;
+    expect(doors).toHaveLength(encSim({ game, state: s, log: createLog(false) }).enc.piles.hand.length + 1);
+    expect(doors.map((d) => d.push - doors[0]!.push)).toEqual(doors.map((_, n) => 2 * n));
+    expect([doors[0]!.costs, doors.at(-1)!.costs === 0]).toEqual([0, false]);
+    // One card on, its door is the second of those, but for what the card itself does.
+    const pushed = observe(game, s).legal.flatMap((l) => {
+      const r = l.action.t === "play" ? step(game, s, l.action) : null;
+      const then = r?.ok === true && r.state.screen.screen === "encounter" && r.state.screen.enc.pending === null ? ratsIn(r.state) : undefined;
+      return then === undefined ? [] : [then.doors[0]!.push];
+    });
+    expect(new Set(pushed)).toEqual(new Set([doors[1]!.push]));
+    // Where no card makes anything push harder there is one door.
+    for (const c of EMPTY) for (const x of cageOf(enter(c)).oneHand!.more) expect(x.doors.length === 1, c).toBe(cageOf(enter(c)).things.find((t) => t.uid === x.uid)?.foe?.ask !== "rats");
+  });
+
+  // Regression (a player, 2026-12-22, in Room for One More): the Office Chair looked as it does anywhere, and they planned
+  // their hand on its rolling the Fright on, which it does not do there.
+  it("says first of each thing that asks nothing in here, though it does elsewhere, that only nerve and push count", () => {
+    let still = 0;
+    for (const id of ROOMS) {
+      const plain = caseDataOf(game, id).plain ?? [];
+      const { things } = cageOf(enter(id));
+      game.content.cases[id]!.enemies.forEach((e, i) => {
+        const says = saysOf(e.enemy, true);
+        const line = asksText(things[i]!)[0];
+        if (says === null) expect(line, id).toBeUndefined();
+        else expect(line === PLAIN, `${id} ${e.enemy}`).toBe(plain.includes(e.enemy));
+        still += line === PLAIN ? 1 : 0;
+      });
+    }
+    expect(still).toBeGreaterThan(0);
   });
 
   it("is over with its one hand though the cage burst: what got out hits once, what slept does not", () => {

@@ -107,6 +107,9 @@ export function saysNow(s: CageState, th: Pick<ThingView, "uid" | "enemy" | "mov
   return foe === undefined ? null : [foe.says(hard), ...(today === null ? [] : [today])].join(" ");
 }
 
+/** Whether a kind that asks a question anywhere else asks none in this room (`CaseData.plain`). */
+export const asksNothingIn = (enemy: string, ctx: Pick<RuleCtx, "plain">): boolean => FOES[keyOf(enemy)] !== undefined && ctx.plain?.includes(enemy) === true;
+
 /** What a kind asks of the bars at a door, or null. */
 export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[keyOf(enemy)]?.bars?.(hard) ?? null;
 
