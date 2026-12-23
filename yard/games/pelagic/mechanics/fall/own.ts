@@ -315,7 +315,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   smallest: {
-    later: (own) => `When he falls he eats his pack and rises. Then he strikes three times a turn, light and heavy by turns, and eats ${numberWord(own.risen)} and one more for each he ate.`,
+    later: (own) => `When he falls he eats his pack, rises, and still strikes that turn. After that he strikes three times a turn and eats ${numberWord(own.risen)}, and one more for each of the pack he ate.`,
     // Any guard stops a heavy strike of his, and only a thick one a light one, so which comes next is told a turn ahead.
     now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. Next turn his strikes are ${strikeNext(at, (f) => f === "heavy") > 0 ? "heavy" : "light"}.` : null),
     figure: ({ s, own }) => (s.risen ? own.risen + (s.flags[PACK] ?? 0) : 0),
