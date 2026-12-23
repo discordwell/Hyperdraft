@@ -15,7 +15,7 @@ import { TIMES as TOO_MANY_TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { TIMES as CAUGHT_TIMES } from "../mechanics/cage/foes/scp_106.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
-import { ZONE, dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
+import { ZONE, dueOf, handUp, lostBy, worksOf, thingFigure } from "./shape.tsx";
 import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { rod } from "./skin/cage.ts";
@@ -725,7 +725,7 @@ export function Signs(props: SignsProps) {
       {hushes.map((x) => <Hush key={String(x.inCage)} who={x.name} inside={x.inCage} eats={ate(x.uid)} cage={props.cage} stage={props.stage} mouth={props.mouth} u={u} />)}
       {bend !== null && <Bends hand={props.hand} aimed={bend[0].box} big={bend[1].box} stage={props.stage} u={u} />}
       {leanN > 0 && <Leans n={leanN} who={(leaning.length > 0 ? leaning : wouldLean).map((t) => t.x.name)} faint={leaning.length === 0} cage={props.cage} u={u} />}
-      {props.things.map((t) => (t.x.foe?.ask === "scp_106" ? <Sunk key={`sunk-${t.x.uid}`} who={t.x.name} uid={t.x.uid} holds={t.x.foe.holds ?? []} told={props.told} small={props.small} figure={t.box} u={u} /> : null))}
+      {props.things.map((t) => (t.x.foe?.ask === "scp_106" ? <Sunk key={`sunk-${t.x.uid}`} who={t.x.name} uid={t.x.uid} holds={t.x.foe.holds ?? []} told={props.told} small={props.small} of={thingFigure(t.x.uid)} figure={t.box} stage={props.stage} head={t.head} u={u} /> : null))}
       {loose.map((t) => {
         const cards = t.x.foe?.ask === "scp_106" ? [] : (t.x.foe?.holds ?? []).flatMap((c) => props.small(c) ?? []);
         return cards.length === 0 ? null : <Net key={`net-${t.x.uid}`} who={t.x.name} cards={cards} by={t.box} stage={props.stage} u={u} />;

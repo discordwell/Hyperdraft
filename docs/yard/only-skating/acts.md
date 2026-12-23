@@ -59,8 +59,8 @@ more health is asked for one bigger landing, a second room for a second turn.
 **Won or lost: size, then cards seen; not energy, and not the count of acts.** The 40 runs and 23 more with cards, parts
 and gifts taken at random (`blind`, the same play; 13 won): 45 won, 18 lost. How often the winner's number is the higher, in
 Act 1 and in Act 3: what a landing deals 70 and 76 times in 100, cards drawn 67 and 78, all at work in a turn 52 and 63, the
-share played for nothing 54 and 38. Hard is also softer than it is meant to be: `content/level.ts` asks for 45 to 60 of 100
-from `careful` and well under 35 from cards at random, and here, thinking longer, they win 32 of 40 and 13 of 23.
+share played for nothing 54 and 38. Hard was also softer than it is meant to be, and has been set again since
+([level.md](level.md)): here, thinking longer, they win 32 of 40 and 13 of 23.
 
 **The three strongest by acts, and what keeps up**
 
@@ -341,7 +341,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Razor Tail | gives | an energy for each plain card, once a fight | Your plain cards cost 0 and Snap. | a place | boss; Act 1, a boss |
 | The Strongbox | size only |  |  | a place | boss; Act 1, its boss |
 | Wood Chipper | gives | 3 plays a fight, card and energy; a card of the deck | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | a place | rare; Act 1, the first stash |
-| The Provost's Whistle | denies | every foe's turn at her first ride, and at a line's second | The first time you ride on in a fight, and when a line rides on a second time, every foe loses its turn. | a place | common; Act 1, one hard fight's own |
+| The Provost's Whistle | denies | every foe's turn at a line's second ride | When a line rides on a second time, every foe loses its turn. | a place | common; Act 1, one hard fight's own |
 | Shopping Cart | size only |  |  | a place | uncommon; Act 1, a shop |
 | Bail Money | denies | one turn, the one she would die on | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you. | a place | uncommon; Act 1, a shop |
 | Stencil | size only |  |  | a place | common; Act 1, a shop |

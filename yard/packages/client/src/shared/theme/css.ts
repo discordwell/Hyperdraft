@@ -2,6 +2,7 @@
 // rules every screen shares. Components use var(--...) only; the act's spot
 // switches on the root's data-act attribute.
 
+import { PAPERS } from "./papers.ts";
 import type { Skin, SpotAct } from "./skin.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
 import { TOUCH_CSS } from "./touch.ts";
@@ -116,6 +117,7 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--stage-shadow-alpha": String(skin.stage.shadowAlpha),
     "--stage-rim": skin.stage.rim,
     "--panel": skin.stage.panel,
+    ...Object.fromEntries(Object.entries(PAPERS).map(([k, v]) => [`--${k}`, v])),
     "--font-display": skin.font.display,
     "--font-body": skin.font.body,
     "--font-type": skin.font.type,
@@ -223,6 +225,16 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 /* The dark is black (hub look, defect 14: it was the skin's navy ink): the ink taken down to near-black. */
 .dark { isolation: isolate; }
 .dark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
+/* The clerk's no (ui/No.tsx): the stamp comes down, lifts, and has left nothing but its frame. */
+.no-layer { position: absolute; inset: 0; z-index: calc(var(--z-tip) + 1); pointer-events: none; }
+.no { position: absolute; width: 0; height: 0; rotate: -5deg; }
+.no > span { position: absolute; box-sizing: border-box; left: -52px; top: -22px; width: 104px; height: 44px; border-radius: 5px; }
+.no-frame { border: 3px solid color-mix(in srgb, var(--paper) 80%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 70%, transparent), inset 0 0 0 2px color-mix(in srgb, var(--ink) 70%, transparent); animation: no-frame var(--no) linear both; }
+.no-stamp { background: radial-gradient(circle at 47% 40%, #b07a4c 0 3px, #6f4024 11px, #35190c 15px, transparent 16px), radial-gradient(circle at 52% 60%, #1c0d06 0 16px, transparent 22px), linear-gradient(#7d4e30, #55301c 65%, #331b0f); border: 2px solid var(--ink); box-shadow: 0 6px 10px color-mix(in srgb, var(--ink) 60%, transparent); animation: no-stamp calc(var(--no) * 0.42) both; }
+.no[data-still] .no-frame { animation: no-stands var(--no) steps(1) both; }
+@keyframes no-frame { 0%, 12% { opacity: 0; } 13%, 62% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes no-stamp { 0% { translate: 0 -46px; scale: 1.7; opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } 10% { opacity: 1; } 31%, 55% { translate: 0 0; scale: 1; opacity: 1; } 100% { translate: 0 -38px; scale: 1.5; opacity: 0; } }
+@keyframes no-stands { from, to { opacity: 1; } }
 .lamp-up { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); pointer-events: none; animation: lamp-up calc(240ms * var(--pace)) linear forwards; }
 @keyframes lamp-up { from { opacity: var(--from, 1); } to { opacity: 0; } }
 .spot { color: var(--spot-on-ink); }
@@ -232,7 +244,8 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 /* The owner's list, 2026-12-23: "Nothing under 16", at 1728 wide. A card's own small words are set for the size it is seen at. */
 @media (min-width: 1600px) {
   [data-form="desk"], [data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { --fs-2xs: 16px; --fs-xs: 16px; --fs-sm: 16px; --fs-md: 16px; }
-  [data-form="desk"] :is(.lead-job, .lead-ready, .lead-shut, .by-day, .pay-says, .pay-way, .pay-more, .called-rule, .pin-job, .day-strip span) { font-size: 16px; }
+  [data-form="desk"] :is(.lead-job, .lead-ready, .lead-shut, .by-day, .pay-says, .pay-way, .pay-more, .called-rule, .pin-job, .day-strip span, [data-region="run-bar"]) { font-size: 16px; }
+  [data-form="desk"] :is(.name-under, .pin-tag .fact-n) { font-size: 16px !important; }
 }
 [data-form="desk"] :is(.enc-card, .face[data-card]) { --fs-2xs: ${skin.fontSize["2xs"]}px; --fs-xs: ${skin.fontSize.xs}px; --fs-sm: ${skin.fontSize.sm}px; --fs-md: ${skin.fontSize.md}px; }
 @media (min-width: 1600px) {

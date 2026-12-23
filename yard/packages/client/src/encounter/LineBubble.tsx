@@ -99,7 +99,8 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   const l = m.layout;
   const u = l.u;
   const head = speakerHead(m, line);
-  const ceiling = bottom(l.runBar) + 4 * u;
+  // Beside the tabs it may stand as high as the file.
+  const ceiling = (l.phone === true || head === null || head.x + w / 2 > l.runBar.x ? bottom(l.runBar) : 0) + 6 * u;
   if (head === null) {
     // Under the band as it is drawn, which a step of many tiles makes taller than the layout's.
     const foot = Math.max(l.band.y + l.band.h, ...walls.filter((b) => b.y < l.band.y + l.band.h && b.x < 12 * u + w).map(bottom)) + 6 * u;
