@@ -1,6 +1,7 @@
 // The words of the plan page, and the sentences it makes of a plan's offers. A game's own words (its things, its stops,
 // its lines) come from the plan.
 
+import { COUNTED } from "./met.ts";
 import type { Draw, Foe, Foes, Kind, Luck, Offer, RunPlan } from "./plan.ts";
 
 export const PLAN_WORDS = {
@@ -9,9 +10,12 @@ export const PLAN_WORDS = {
   way: "The map",
   gives: "What each stop gives",
   shut: "Surprises",
-  free: "Yours to take",
-  seen: "Seen",
+  ...COUNTED,
   sale: "For sale only",
+  any: "At least one of them",
+  sources: "How often one of them has it",
+  /** On a thing's own page: over its chance by the end of each act, and under it, by whether it is only ever sold. */
+  own: { often: "How often you meet it", comes: "How it comes to you", free: "Yours to take by the end of the act, going the usual way.", sale: "Seen for sale by the end of the act, going the usual way.", yours: "to see it along your own.", none: "No stop offers it.", story: "The story brings it." },
   taken: "Every chance takes for granted that you take something wherever you may, this one the moment it is there, and buy nothing.",
   hard: "The numbers are those of Regular.",
   who: { names: "Who may stand there", foes: (health: string) => `Who may stand there, and their ${health}` },

@@ -26,7 +26,10 @@ const HEARD = 9;
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 const people: readonly EnemyDef[] = [
-  { id: STRAND, name: "Lt. Strand", named: true, acts: [3], role: "caller", hp: 260, triggers: [], pattern: always("the_cuffs", "The Cuffs", [{ op: "cuff", heals: A_NIGHTS_SLEEP }]) },
+  { id: STRAND, name: "Lt. Strand", named: true, acts: [3], role: "caller", hp: 260, triggers: [],
+    // What putting him down costs is said on him: it starts with the case after this one (act.ts `joins`).
+    traits: [{ id: "a_policeman", name: "A policeman", says: "Put him down, and a Flatfoot joins every ordinary case after this one." }],
+    pattern: always("the_cuffs", "The Cuffs", [{ op: "cuff", heals: A_NIGHTS_SLEEP }]) },
   { id: GUEST, name: "Masked Guest", acts: [3], role: "minion", hp: 46, triggers: [], pattern: cycle([], [action("reaches_past_him", "Reaches Past Him", [attack(12)], "reach")]) },
 ];
 

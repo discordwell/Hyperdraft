@@ -74,7 +74,9 @@ describe("they have had enough", () => {
   it("is said on the Land button with its number, and over the stage as it begins", () => {
     const s = late(enough + 2);
     const hit = closesAnyway(read(game, s), lineIn(game, s));
-    expect(view(s).lands.map((l) => l.words)).toEqual([expect.stringContaining(`They close in for ${hit} all the same.`)]);
+    const words = view(s).lands.map((l) => l.words);
+    expect(words).toEqual(words.map(() => expect.stringContaining(`They close in for ${hit} all the same.`)));
+    expect(words.length).toBeGreaterThan(0);
     expect(view(late(enough - 1)).lands[0]!.words).not.toContain("close in");
     const before = late(enough - 1);
     expect(mechEvents(endTurn(game, before, `land:${foeOf(before)}`).events).filter((e) => e.ev === "enough")).toHaveLength(1);

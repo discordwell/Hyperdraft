@@ -166,7 +166,7 @@ export type GameEvent =
   // The run
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }
-  | { readonly e: "relic"; readonly relic: RelicId }
+  | { readonly e: "relic"; readonly relic: RelicId; /** Drawn as the case closed, not named and not chosen (rule 43). */ readonly drawn?: true }
   /** A relic that was good for so many fights has been through the last of them, and is gone (content `RelicDef.fights`). */
   | { readonly e: "relicWorn"; readonly relic: RelicId }
   /** Rules 190-192: a piece went into the kit (as a case closed, as the act started, or as its boss case started); `replaced`, the piece it put out (rule 191), or null. */

@@ -9,6 +9,16 @@ import { GRAIN, pack, traced, unpackLoops } from "../../src/stage/outline.ts";
 
 const area = (l: Loop): number => l.reduce((s, [x, y], i) => s + x * l[(i + 1) % l.length]![1] - l[(i + 1) % l.length]![0] * y, 0) / 2;
 
+/** How much of the picture the triangles of a mesh cover whose middle is where `here` says. */
+function covered(mesh: { readonly at: Float32Array; readonly index: Uint16Array }, here: (middle: readonly [number, number]) => boolean): number {
+  let all = 0;
+  for (let i = 0; i < mesh.index.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => [mesh.at[mesh.index[i + k]! * 3]!, mesh.at[mesh.index[i + k]! * 3 + 1]!] as const) as [readonly [number, number], readonly [number, number], readonly [number, number]];
+    if (here([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3])) all += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2;
+  }
+  return all;
+}
+
 it("is the line round what a mesh covers, and the gap in it the other way round", () => {
   // A square frame of 400, its opening 200 wide, as two rings of corners.
   const ring = (a: number, b: number) => [[a, a], [b, a], [b, b], [a, b]] as const;
@@ -38,7 +48,11 @@ it("is there for every body somebody stands in, as tall and as wide as he is", a
     const points = unpackLoops(outlines[f]!).flat();
     for (const k of [0, 1] as const) {
       const his = Array.from({ length: mesh.at.length / 3 }, (_, i) => mesh.at[i * 3 + k]!);
-      for (const end of [Math.min, Math.max]) expect(Math.abs(points.reduce((m, p) => end(m, p[k]), points[0]![k]) - his.reduce((m, v) => end(m, v))), `${f} ${k}`).toBeLessThan(3 * GRAIN);
+      const [least, most] = [Math.min(...points.map((p) => p[k])), Math.max(...points.map((p) => p[k]))];
+      // No wider than he is, and all of him in it but a thing as thin as the straw in a man's mouth, which no line goes round.
+      expect(Math.min(...his) - least, `${f} ${k}`).toBeLessThan(3 * GRAIN);
+      expect(most - Math.max(...his), `${f} ${k}`).toBeLessThan(3 * GRAIN);
+      expect(covered(mesh, (v) => v[k] < least - 3 * GRAIN || v[k] > most + 3 * GRAIN) / covered(mesh, () => true), `${f} ${k}`).toBeLessThan(0.005);
     }
   }
-}, 60_000);
+});

@@ -34,7 +34,7 @@ export const powderShed: Fight = {
   kase: {
     id: THE_POWDER_SHED, name: "The Powder Shed", act: 2, tier: "normal", street: false,
     mech: says(`Lit Stick: 1 energy, ${BLAST} to one man. In your hand when the turn ends, it's ${BLAST} to you.`, "Don't hold a Lit Stick"),
-    place: { plate: "bg/case/pour_night", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_powder_shed", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: RUSK }, says: "Catch." },
     people: [],
     enemies: [slot(RUSK), slot(SANDHOG), slot(TORPEDO)],

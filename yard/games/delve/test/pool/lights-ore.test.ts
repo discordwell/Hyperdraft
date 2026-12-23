@@ -165,16 +165,18 @@ describe("Burst the Vein: after this Work, it shakes one ore loose, and every fo
 });
 
 // Its price (2026-12-22): a fresh player won Act 1 on Hard by it alone, every fight over by the second turn, and kept all the
-// ore for the forge. A blast or ore for the forge, a turn at a time.
-describe("Burst the Vein's price: the ore of its Work goes up in its blast, and none of it is hers", () => {
+// ore for the forge. With all of its Work's ore gone, a deck built round it lost the road: half goes.
+describe("Burst the Vein's price: half the ore of its Work, rounded up, goes up in its blast, and the rest is hers", () => {
   const won = (f: Fight): number => oreWonOf(f.course);
-  it("keeps nothing of its own Work's ore, and all that was dug before it and after it", () => {
+  const half = (ore: number): readonly [hers: number, gone: number] => [Math.floor(ore / 2), Math.ceil(ore / 2)];
+  it("keeps half its own Work's ore, and all that was dug before it and after it", () => {
     const f = fight(["burst", "pick"], { seam: RICH }).work("1@3"), kept = won(f);
     expect(kept).toBeGreaterThan(0);
     f.work("0@0 1@3");
-    expect([won(f), f.course.burnt]).toEqual([kept, f.course.dug - kept + 1]);
+    const [hers, gone] = half(f.course.dug - kept + 1);
+    expect([won(f), f.course.burnt]).toEqual([kept + hers, gone]);
     expect(f.events(0)).toContain("burnt");
-    expect(f.work("1@3").course.dug - f.course.burnt! + f.course.loose).toBe(2 * kept);
+    expect(won(f.work("1@3"))).toBe(2 * kept + hers);
   });
   it("leaves her the ore beyond the seam's own that an earlier Work shook loose, which it counts", () => {
     const f = fight(["burst", "shake"]).work("1@1");
@@ -185,11 +187,11 @@ describe("Burst the Vein's price: the ore of its Work goes up in its blast, and 
   it("two in a Work both hit for all of it, and it goes up once", () => {
     const f = fight(["burst", "burst", "pick"], { seam: RICH }).work("0@0 1@1 2@3");
     expect(f.hurt()).toBe(2 * blast(f.course.dug + 2));
-    expect([won(f), f.course.burnt]).toEqual([0, f.course.dug + 2]);
+    expect([won(f), f.course.burnt]).toEqual(half(f.course.dug + 2));
   });
   it("what Mother Lode counts over again was never ore, so the purse loses only what was dug, and Struck Lode stands on", () => {
     const f = fight(["burst", "pick", "motherlode", "lode"], { seam: RICH }).work("2@0 0@1 3@2 1@3");
-    expect(won(f)).toBe(0);
+    expect([won(f), f.course.burnt]).toEqual(half(f.course.dug + 2));
     expect(f.course.built.map((b) => b.at)).toEqual([0, 2]);
   });
 });

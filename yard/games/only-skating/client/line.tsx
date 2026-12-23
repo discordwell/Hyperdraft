@@ -194,15 +194,16 @@ function Count(props: { readonly glyph: GlyphName; readonly n: number | string; 
 
 /**
  * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
- * them, so she knows it before she spends a huge one on what stands now.
+ * them, so she knows it before she spends a huge one on what stands now. `short`, on a phone: how many, and who they are a
+ * tap away; three names lay across what each foe is about to do.
  */
-export function NextIn(props: { readonly next: LineView["next"]; readonly style: CSSProperties }) {
+export function NextIn(props: { readonly next: LineView["next"]; readonly style: CSSProperties; readonly short?: true }) {
   const who = props.next.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
   const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: "Clear the room and they step in. Nothing of a landing carries on to them, and they do nothing the turn they come." }));
   if (props.next.length === 0) return null;
   return (
     <span {...tip} {...attrs} data-next-in="" className="display" style={{ position: "absolute", padding: "4px 8px", background: "var(--ink)", color: "var(--paper)", fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...props.style }}>
-      Next in: {who}
+      Next in: {props.short === true ? props.next.reduce((n, x) => n + x.n, 0) : who}
     </span>
   );
 }
@@ -319,11 +320,14 @@ function Times(props: { readonly line: LineView }) {
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
 export type Stamp = { readonly glyph: GlyphName; readonly says: string | null };
 
-/** Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. */
-export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number }) {
+/**
+ * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: its
+ * number alone, beside the cost, where a covered card on a phone shows no name and has what it does down its whole height.
+ */
+export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
   return (
     <span data-stale="" aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
-      <Glyph name={props.stamp.glyph} size={18} />
+      {(props.brief !== true || props.stamp.says === null) && <Glyph name={props.stamp.glyph} size={18} />}
       {props.stamp.says}
     </span>
   );
@@ -585,6 +589,30 @@ export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
 export const LAND_W = 148;
 export const LAND_H = 54;
 
+/** The widths of what a landing button says, in em of the plain face the narrow one falls back to. */
+const EM = { digit: 0.57, arrow: 1.6, land: 2.8 } as const;
+/** The smallest a landing's numbers are written, in px: under it the word beside them goes, and the health it starts from is left to the foe's plate. */
+const LEAST = 11;
+
+/**
+ * The sizes a landing button writes its numbers at, so that they stay inside it however many figures they have (`wide`:
+ * the button's own width). `word`: there is room for "Land" beside what it deals. `before`: the second row has room for
+ * the foe's health now, and not only what is left of it.
+ */
+export function landSizes(wide: number, deals: number, from: number, to: number, up: number | null, phone: boolean): { readonly deals: number; readonly word: boolean; readonly leaves: number; readonly before: boolean } {
+  const figures = (n: number): number => String(n).length * EM.digit;
+  const room = wide - (phone ? 10 : 18);
+  const beside = (phone ? 12 : 16) * EM.land + (phone ? 4 : 7);
+  const written = (taken: number): number => Math.min(phone ? 15 : 26, Math.floor((room - taken) / figures(deals)));
+  const word = written(beside) >= LEAST;
+  const most = phone ? 11 : 16;
+  const marks = (phone ? 13 : 19) + (up === null ? 0 : phone ? 13 : 20);
+  const fits = (em: number): number => Math.min(most, Math.floor((room - marks) / em));
+  const after = EM.arrow + figures(to) + (up === null ? 0 : figures(up));
+  const both = fits(figures(from) + after);
+  return { deals: written(word ? beside : 0), word, leaves: both >= LEAST ? both : Math.max(LEAST, fits(after)), before: both >= LEAST };
+}
+
 /** Where a foe's landing button stands: under its feet as far as its plate leaves room, within the plate's width. */
 export function landRect(f: Pick<FightLayout["foes"][number], "land" | "plate">, w: number = LAND_W, h: number = LAND_H): Rect {
   const wide = Math.min(w, f.plate.w);
@@ -607,29 +635,31 @@ export function LandMark(props: { readonly end: End; readonly rect: Rect; readon
   const phone = props.phone === true;
   const lit = props.ready === true || props.ringed === true;
   const crack = phone ? LETS_GO_PHONE : 22;
+  const size = landSizes(props.rect.w, deals, props.foeHp, leavesAt(e, props.foeHp), upAt(e), phone);
   return (
     <ActionButton
       actionKey={e.key}
       tip={tip}
-      attrs={{ "data-land": FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.ready === true ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
+      // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
+      attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.ready === true ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
       style={{ ...at(props.rect), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.ready === true ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
     >
       {props.ready === true && <style>{PULSE}</style>}
       {phone && e.ultimates.length > 0 && <UltimateWord phone />}
       <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: phone ? 4 : 7, fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1 }}>
-        {LAND}
-        <span data-value-of={e.foe === null ? undefined : VALUE.lands(e.foe)} style={{ fontSize: phone ? 15 : "var(--fs-xl)", lineHeight: 1 }}>
+        {size.word && LAND}
+        <span data-value-of={e.foe === null ? undefined : VALUE.lands(e.foe)} style={{ fontSize: size.deals, lineHeight: 1 }}>
           {deals}
         </span>
       </span>
       {/* On Velvet at 1 no health moves: what the landing does is let the Receiver out of her. */}
-      <span className="display" data-leaves={leavesAt(e, props.foeHp)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1, whiteSpace: "nowrap" }}>
+      <span className="display" data-leaves={leavesAt(e, props.foeHp)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: e.brings ? (phone ? PHONE.text : "var(--fs-md)") : size.leaves, lineHeight: 1, whiteSpace: "nowrap" }}>
         {e.brings ? (
           "Lets it out"
         ) : (
           <>
             <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />
-            {props.foeHp} → {leavesAt(e, props.foeHp)}
+            {size.before && props.foeHp} → {leavesAt(e, props.foeHp)}
             {upAt(e) !== null && (
               <span data-up={upAt(e)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 1 : 2, marginLeft: phone ? 2 : 4 }}>
                 <Glyph name="gets_up" size={phone ? 10 : 14} />

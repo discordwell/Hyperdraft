@@ -79,3 +79,15 @@ describe("a relic offered and left", () => {
     expect(offers.flat().some((r) => left.includes(r))).toBe(true);
   });
 });
+
+describe("the things of a stop", () => {
+  const held = (): GameState => ({ ...cloneState(newRun(game, { seed: seed(2), difficulty: "regular" })), screen: { screen: "reward", queue: [{ choice: "thing", options: [{ gives: "gold", n: 50 }] }], later: [], followUps: [], bossClosed: false } });
+
+  it("can be left, taking none", () => {
+    const s = held();
+    expect(legalActions(game, s).map((l) => l.action.t)).toEqual(["takeThing", "leaveRelic"]);
+    const r = step(game, s, { t: "leaveRelic" });
+    expect(r.ok && r.state.screen.screen).not.toBe("reward");
+    expect(r.ok && r.state.run.gold).toBe(s.run.gold);
+  });
+});

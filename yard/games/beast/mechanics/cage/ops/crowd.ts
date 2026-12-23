@@ -37,7 +37,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
 import { cageOps, thingDataOf } from "../data.ts";
 import { cagePort } from "../port.ts";
-import { frightOf, pushOf } from "../rules.ts";
+import { countHeads, frightOf, pushOf } from "../rules.ts";
 import { cageTuning } from "../tuning.ts";
 import type { CardFight } from "../value.ts";
 import { BAR, FOE_HP, moneyWorth } from "../value.ts";
@@ -137,11 +137,8 @@ function closeChain(s: CageState): void {
 /** A thing as it stands now (its Fright since the view was read), or undefined where it left the board. */
 const viewNow = (kit: WordAct["kit"], th: ThingView): ThingView | undefined => [...kit.loose(), ...kit.caged()].find((t) => t.uid === th.uid);
 
-/** The heads in the cage, said idle on an empty cage (a reader that reads nothing says so; T5 r8). */
-function headsRead(w: WordAct): number {
-  if (w.s.inCage.length === 0) w.kit.idle("emptyCage");
-  return w.kit.heads();
-}
+/** The heads in the cage as this card counts them (rules.ts `countHeads`). */
+const headsRead = (w: WordAct): number => countHeads(w.s, w.port, w.ctx);
 
 /**
  * A thing's Fright down the row from it, `step` 1 to its right and -1 to its left (board order): each link frightens the

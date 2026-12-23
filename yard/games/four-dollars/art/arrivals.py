@@ -1,7 +1,7 @@
 """The pixel half of arrivals.ts: opens raw paintings, finds faces, cuts busts, reads where the light comes from.
 
-  arrivals.py open  JOBS.json DWPOSE.onnx   each {key, file, turned, figure, raw, matte, face, wipe}: writes the PNG (and a figure's clean
-                                            cut-out) the finishing tool reads, prints what is seen in it (arrivals.ts Seen)
+  arrivals.py open  JOBS.json DWPOSE.onnx   each {key, file, turned, cut, raw, matte, face, wipe}: writes the PNG (and the clean
+                                            cut-out of a figure or a thing) the finishing tool reads, prints what is seen in it (arrivals.ts Seen)
   arrivals.py faces CUTS.json               each {from, face, to}: a bust, head and shoulders, cut from a standing figure
   arrivals.py rooms JOBS.json               each {from, size, to}: a room at its size, as heavy as the folder's others
   arrivals.py stood JOBS.json DWPOSE.onnx   each {key, painting, reading, face}: where the light falls from in a finished figure,
@@ -82,7 +82,7 @@ def open_(jobs, weights):
         im = Image.open(j["file"])
         if j["turned"]:
             im = ImageOps.mirror(im)
-        if not j["figure"]:
+        if not j["cut"]:
             im.convert("RGB").save(j["raw"], compress_level=1)
             said.append({"key": j["key"], "pieces": 0, "dropped": 0, "touches": [], "looks": None, "face": None, "big": None, "across": None})
             continue
@@ -96,7 +96,7 @@ def open_(jobs, weights):
         im.save(j["raw"], compress_level=1)
         im.save(j["matte"], compress_level=1)
         way = face = big = None
-        if not j["key"].startswith("bust."):
+        if j["key"].startswith(("char.", "person.")):
             net = net or ort.InferenceSession(weights, providers=["CPUExecutionProvider"])
             way, face, big = look(net, im)
         if j["face"] is not None:
@@ -170,12 +170,12 @@ def rooms(jobs):
 
 
 def sheet(files, to):
-    kinds = {"rooms": [f for f in files if "/bg." in f], "faces": [f for f in files if "/bust." in f], "people": [f for f in files if "/char." in f or "/person." in f]}
+    kinds = {"rooms": [f for f in files if "/bg." in f], "faces": [f for f in files if "/bust." in f], "people": [f for f in files if "/char." in f or "/person." in f], "cards": [f for f in files if "/card." in f], "things": [f for f in files if "/relic." in f]}
     for name, some in kinds.items():
         if not some:
             continue
         ims = [Image.open(f).convert("RGBA") for f in some]
-        h = {"rooms": 360, "faces": 240, "people": 460}[name]
+        h = {"rooms": 360, "faces": 240, "people": 460, "cards": 300, "things": 230}[name]
         ims = [i.resize((max(1, round(i.width * h / i.height)), h)) for i in ims]
         rows, row, w = [], [], 0
         for i in ims:
