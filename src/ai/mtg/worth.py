@@ -251,6 +251,8 @@ def gift(obj: Any, state: Any) -> float:
     return ATTACKS_FOR.get(obj.name, 0.0)
 
 
+REFILLS = {"Elixir": 10}        # with so few cards left in its owner's library it is held no longer ..
+WAITS_TOO_LONG = 9.0            # .. for what this takes from it: four cards can go in one attack
 DRAWS_EACH_TURN = {"Doomsday Excruciator", "Unholy Annex"}
 SHUT = 1.0              # a door of a room still to be opened
 
@@ -425,6 +427,8 @@ def _standing(game: Any, seat: str) -> dict[str, float]:
             worth[pid] += note(obj.name).stays or 0.0
         elif not is_creature(obj, state):
             worth[pid] += in_play(obj)
+            if len(state.zones[f"library_{pid}"].objects) <= REFILLS.get(obj.name, -1) and not obj.state.tapped:
+                worth[pid] -= WAITS_TOO_LONG
     empty = running_out(state)
     for pid in worth:
         if pid != state.active_player:
