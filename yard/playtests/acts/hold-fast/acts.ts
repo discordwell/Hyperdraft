@@ -4,8 +4,8 @@
 //
 // A commit is laid by build.ts; where there is no git, name the folder of a laid build. Every step has its share of the minutes
 // and begins nothing new when they are over: the tables say how much was counted. The proof, the positions made by hand and the tables come
-// on top, about three minutes more. The rows stay in DIR (runs.ts, turned.ts, ... read them), and the command goes on from them
-// when it is given the same DIR again. It ends with 1 only when the counting itself is not true on this build (proof.ts) or a
+// on top, about three minutes more. The rows stay in DIR (runs.ts, turned.ts, ... read them), a new folder unless one is named, and the
+// command goes on from them when it is given the same DIR again, with as many workers as one likes. It ends with 1 only when the counting itself is not true on this build (proof.ts) or a
 // step could not be played; what the tables say is advice.
 
 import { spawn } from "node:child_process";
@@ -20,7 +20,7 @@ if (what === undefined || what.startsWith("--")) {
   process.exit(2);
 }
 const began = Date.now(), yard = lay(what), name = basename(yard) === "yard" ? basename(dirname(yard)) : basename(yard), workers = Number(flag("workers", "2")), all = Number(flag("minutes", "10")) * 60;
-const dir = flag("out", join(tmpdir(), `acts-hold-fast-${name}`)), rows = join(dir, "rows"), file = join(dir, "tables.txt"), before = flag("before", "");
+const dir = flag("out", join(tmpdir(), `acts-hold-fast-${name}-${new Date(began).toISOString().slice(0, 19).replaceAll(":", "")}-${process.pid}`)), rows = join(dir, "rows"), file = join(dir, "tables.txt"), before = flag("before", "");
 mkdirSync(rows, { recursive: true });
 writeFileSync(file, "");
 const say = (text: string): void => { console.log(text); appendFileSync(file, `${text}\n`); };
@@ -59,11 +59,11 @@ await tell("1. TURN BY TURN, the strongest that plays whole runs and the game's 
 await play("gap.ts", 0.03, ...fights, "--n", "300", "--out", at("gap"));
 await tell("How much of the gap between them is acts: the same fights", "gap.ts", "--read", at("gap"), "FAIR");
 
-await tell("2. FOR EACH THING. What each came to in the whole runs, the first twenty-five", "things.ts", yard, "--held", at("runs"));
+await tell("2. FOR EACH THING. What each came to in the fights of whole runs, the first twenty-five", "things.ts", yard, "--held", at("runs"));
 await play("without.ts", 0.18, ...fights, "--things", "top:8", "--n", "90", "--out", at("without"));
 await play("offers.ts", 0.08, "--seeds", "5001-7000", "--out", at("offers"));
 if (before !== "") await play("without.ts", 0.1, "YARD2", ...fights, "--things", "top:8", "--n", "90", "--out", at("before"));
-await tell("The first eight of them, in the same fights with each and without it", "things.ts", yard, at("without"), "--offers", at("offers"), "--least", "3", ...(before === "" ? [] : ["--before", at("before")]));
+await tell("The first eight of them, in the same fights with each and without it. A part is among the first three hands drawn here, so it comes to more than in whole runs", "things.ts", yard, at("without"), "--offers", at("offers"), "--least", "3", ...(before === "" ? [] : ["--before", at("before")]));
 
 await play("runs.ts", 0.04, "--who", "QUICK", "--arm", "quick-release", "--seeds", "1001-1200", "--out", at("runs"));
 await play("quick.ts", 0.08, ...fights, "--from", "QUICK-looks-quick-release", "--n", "300", "--out", at("quick"));

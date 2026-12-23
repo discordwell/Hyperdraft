@@ -2,7 +2,7 @@
 // its own players, by import. Nothing of it is copied, and nothing in it is changed.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -31,7 +31,11 @@ export function lay(what: string, under = join(homedir(), ".yard", "hf")): strin
   // Laid aside first, so that nobody finds half a build.
   const aside = mkdtempSync(join(under, "laying-"));
   execFileSync("tar", ["-x", "-C", aside], { input: execFileSync("git", ["-C", top, "archive", commit, ...has], { maxBuffer: 1 << 30 }) });
-  renameSync(aside, to);
+  try { renameSync(aside, to); } catch (x) {
+    // Another command has laid it in the meantime.
+    rmSync(aside, { recursive: true });
+    if (!existsSync(join(to, "yard", "games", "viviston"))) throw x;
+  }
   return join(to, "yard");
 }
 export async function load(yard: string): Promise<Build> {

@@ -5,8 +5,7 @@
 
 import { columns, share } from "./count.ts";
 import { flag } from "./build.ts";
-import type { FightRow, RunRow } from "./runs.ts";
-import { read } from "./turns.ts";
+import { fightsOf, runsOf } from "./turns.ts";
 
 export type Line = { readonly where: string; readonly what: string; readonly open: number; readonly took: number };
 /** A choice without what it was made of: a part in general, a stop of a kind. */
@@ -14,14 +13,14 @@ const kindly = (k: string): string => (/^(graft|take|home|over|pick|way|buy:part
 export function lines(dir: string, who: string, fine = false): Line[] {
   const at = new Map<string, { open: number; took: number }>();
   const add = (key: string, took: boolean): void => { const x = at.get(key) ?? { open: 0, took: 0 }; x.open++; if (took) x.took++; at.set(key, x); };
-  for (const r of read<RunRow>(dir, "runs", who)) for (const c of r.choices) {
+  for (const r of runsOf(dir, who)) for (const c of r.choices) {
     if (c.open.length < 2) continue;
     const open = new Set(c.open.map((k) => (fine ? k : kindly(k))));
     // One kind of thing and nothing else open is no choice of a kind.
     if (open.size < 2) continue;
     for (const k of open) add(`${c.at}|${k}`, k === (fine ? c.took : kindly(c.took)));
   }
-  for (const f of read<FightRow>(dir, "fights", who)) for (const [k, x] of Object.entries(f.kinds)) {
+  for (const f of fightsOf(dir, who)) for (const [k, x] of Object.entries(f.kinds)) {
     const had = at.get(`a turn of a fight|${k}`) ?? { open: 0, took: 0 };
     at.set(`a turn of a fight|${k}`, { open: had.open + x.open, took: had.took + x.took });
   }

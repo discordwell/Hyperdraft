@@ -8,18 +8,18 @@
 import { flag, load, nameOf, type Who } from "./build.ts";
 import { fight } from "./fight.ts";
 import type { FightRow } from "./runs.ts";
-import { read } from "./turns.ts";
+import { fightsOf } from "./turns.ts";
 import { blanked, diceFor, laid, sample } from "./without.ts";
 
 const b = await load(process.argv[2] as string), known = blanked(b), thing = flag("thing", ""), who = flag("who", "TWO") as Who, i = Number(flag("i", "0"));
-const f = sample(read<FightRow>(flag("fights", "."), "fights", flag("from", "TWO-looks")), Number(flag("n", "60")))[i] as FightRow;
+const f = sample(fightsOf(flag("fights", "."), flag("from", "TWO-looks")), Number(flag("n", "60")))[i] as FightRow;
 const told = new Map<number, { board: string; keys: string[] }>();
 const face = (a: any): string => `${nameOf(b, a.way ? `${a.card}/${a.way}` : a.card)}(${a.id}${a.on ? ` on ${a.on}` : ""}, ${a.grip})`;
 const board = (s: any): string => {
   const g = new b.engine.Fight(known, s);
   return `blood ${s.blood}; ${s.foes.map((x: any) => `${x.id} hull ${x.hull} pull ${g.pullOf(x)}${g.caught(x) ? " caught" : ""}: ${x.acts.map((a: any) => `${a.t}${a.n ?? ""}${(a.in ?? 0) > 0 ? ` in ${a.in}` : ""}`).join(", ")}`).join(" | ")}\n    hands ${s.arms.map(face).join(", ")}`;
 };
-const r = fight(b, laid(b, f.setup, thing), who, { known, dice: diceFor(b, known, f.setup, 1 + 1000 * i), hears: (s, key) => {
+const r = fight(b, laid(b, f.setup, thing), who, { known, dice: diceFor(b, known, f), hears: (s, key) => {
   const t = told.get(s.turn) ?? { board: board(s), keys: [] };
   t.keys.push(key);
   told.set(s.turn, t);

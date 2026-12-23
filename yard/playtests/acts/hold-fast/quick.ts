@@ -12,13 +12,13 @@
 // on, by QUICK, to the end of the fight, on the same deals of what is hidden: one half of the deals chooses the line, the other
 // half says what it is worth, so that the best of many does not look better than it is.
 
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync } from "node:fs";
 import { type Build, flag, load, type Who } from "./build.ts";
 import { columns, f1, half, mean, pm, share } from "./count.ts";
 import { fight, whoOf } from "./fight.ts";
 import { Watch, without } from "./ledger.ts";
-import type { FightRow } from "./runs.ts";
-import { read } from "./turns.ts";
+import { add, fightOf, type Named, playedIn, rowsIn } from "./rows.ts";
+import { fightsOf } from "./turns.ts";
 import { sample } from "./without.ts";
 
 export type Play = (k: any, s: any, d: () => number) => readonly string[];
@@ -109,8 +109,10 @@ export function sees(b: Build, play: Play, find: typeof quickLines = quickLines,
   };
 }
 
+/** The same fight by the player and by the one that sees the line. */
+type Pair = Named & { readonly act: number; readonly own: Ended; readonly sees: Ended };
 type Ended = { readonly won: boolean; readonly to: number; readonly turns: number; readonly theirs: number };
-type Row = { readonly seed: number; readonly nth: number; readonly act: number; readonly tier: string; readonly turn: number; readonly hand: boolean; readonly lines: number; readonly played: boolean; readonly own: number; readonly best: number; readonly ownTurns: number; readonly bestTurns: number; readonly sure: boolean; readonly moved: boolean; readonly line: readonly string[]; /** Where it was played: what the best turn without those words comes to, less what this one does. */ readonly saved: { readonly turns: number; readonly acts: number; readonly theirs: number; readonly blood: number } | null };
+type Row = Named & { readonly act: number; readonly tier: string; readonly turn: number; readonly hand: boolean; readonly lines: number; readonly played: boolean; readonly own: number; readonly best: number; readonly ownTurns: number; readonly bestTurns: number; readonly sure: boolean; readonly moved: boolean; readonly line: readonly string[]; /** Where it was played: what the best turn without those words comes to, less what this one does. */ readonly saved: { readonly turns: number; readonly acts: number; readonly theirs: number; readonly blood: number } | null };
 function savedBy(b: Build, k: any, s: any, own: readonly string[], play: Play, d: () => number, n: number): Row["saved"] {
   const other = play(without(k, "sling/metal"), s, d), deals = Array.from({ length: n }, (_, i) => 5000 + i * 77);
   const [x, y] = [own, other].map((keys) => deals.map((deal) => counted(b, k, s, keys, deal))) as [ReturnType<typeof counted>[], ReturnType<typeof counted>[]];
@@ -158,9 +160,9 @@ if (process.argv.includes("--read")) {
   const dir = process.argv[3] as string, whos = [...new Set(readdirSync(dir).filter((f) => f.startsWith("quick-")).map((f) => f.split(".")[0]?.slice(6) as string))];
   const out: string[][] = [["at the start of a turn", "turns", "Quick Release in hand", "the line is there", "played then", "not played: turns", "better by, blood", "surely better", "lost by that, blood a fight", "played: better than the best line by", "each play saves: turns", "their acts", "her acts", "blood"]];
   for (const who of whos) {
-    const all = readdirSync(dir).filter((f) => f.startsWith(`quick-${who}.`)).flatMap((f) => readFileSync(`${dir}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Row));
+    const all = rowsIn<Row>(dir, `quick-${who}`, (r) => `${fightOf(r)}/${r.turn}`);
     const line = (name: string, of: readonly Row[]): void => {
-      const fights = new Set(of.map((r) => `${r.seed}/${r.nth}`)).size, open = of.filter((r) => r.lines > 0), not = open.filter((r) => !r.played), did = open.filter((r) => r.played), sure = not.filter((r) => r.sure);
+      const fights = new Set(of.map(fightOf)).size, open = of.filter((r) => r.lines > 0), not = open.filter((r) => !r.played), did = open.filter((r) => r.played), sure = not.filter((r) => r.sure);
       out.push([name, `${of.length} in ${fights}`, share(of.filter((r) => r.hand).length, of.length), share(open.length, of.length), share(did.length, open.length), `${not.length}`, pm(not.map((r) => r.best - r.own)), `${sure.length}, by ${f1(mean(sure.map((r) => r.best - r.own)))}`, f1(sure.reduce((n, r) => n + r.best - r.own, 0) / fights), pm(did.map((r) => r.own - r.best)), ...(["turns", "theirs", "acts", "blood"] as const).map((of) => pm(did.flatMap((r) => (r.saved ? [r.saved[of]] : []))))]);
     };
     line(who, all);
@@ -168,7 +170,7 @@ if (process.argv.includes("--read")) {
   }
   console.log(columns(out));
 } else if (process.argv.includes("--read-pairs")) {
-  const dir = process.argv[3] as string, all = readdirSync(dir).filter((f) => f.startsWith("pairs.")).flatMap((f) => readFileSync(`${dir}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { act: number; own: Ended; sees: Ended }));
+  const all = rowsIn<Pair>(process.argv[3] as string, "pairs", fightOf);
   const line = (name: string, of: typeof all): string[] => [name, `${of.length}`, share(of.filter((r) => r.own.won).length, of.length), share(of.filter((r) => r.sees.won).length, of.length), pm(of.map((r) => r.own.turns - r.sees.turns), 2), pm(of.map((r) => r.own.theirs - r.sees.theirs), 2), pm(of.map((r) => r.sees.to - r.own.to), 2)];
   console.log(columns([["the same fights", "fights", "won by TWO", "won by TWO that sees it", "turns fewer", "their acts fewer", "blood saved"], line("all", all), ...[1, 2, 3].map((act) => line(`act ${act}`, all.filter((r) => r.act === act)))]));
 } else if (import.meta.main && process.argv.includes("--made")) {
@@ -194,19 +196,19 @@ if (process.argv.includes("--read")) {
   console.log(columns(rows));
 } else if (import.meta.main) {
   const b = await load(process.argv[2] as string), who = flag("who", "TWO"), out = flag("out", "."), until = Date.now() + Number(flag("seconds", "600")) * 1000, n = Number(flag("deals", "8"));
-  const [part = 0, of = 1] = flag("part", "0/1").split("/").map(Number), fights = sample(read<FightRow>(flag("fights", "."), "fights", flag("from", "TWO-looks-quick-release")).filter((f) => flag("line", "quick") === "break" || f.setup.deck.some((c: any) => c.id === "sling" && c.way === "metal")), Number(flag("n", "200")));
+  const [part = 0, of = 1] = flag("part", "0/1").split("/").map(Number), fights = sample(fightsOf(flag("fights", "."), flag("from", "TWO-looks-quick-release")).filter((f) => flag("line", "quick") === "break" || f.setup.deck.some((c: any) => c.id === "sling" && c.way === "metal")), Number(flag("n", "200")));
   mkdirSync(out, { recursive: true });
   if (process.argv.includes("--pairs")) {
-    const find = flag("line", "quick") === "break" ? breakLines : quickLines;
+    const find = flag("line", "quick") === "break" ? breakLines : quickLines, there = playedIn<Pair>(out, "pairs", fightOf);
     const two: Play = b.players.PLAYERS.TWO, end = (r: ReturnType<typeof fight>): Ended => ({ won: r.won, to: r.to, turns: r.turns, theirs: r.theirs });
-    for (const [i, f] of fights.entries()) if (i % of === part && Date.now() < until) appendFileSync(`${out}/pairs.${part}.jsonl`, `${JSON.stringify({ act: f.act, seed: f.seed, nth: f.nth, own: end(fight(b, f.setup, "TWO")), sees: end(fight(b, f.setup, "TWO", { play: sees(b, two, find) })) })}\n`);
+    for (const [i, f] of fights.entries()) if (i % of === part && !there.has(fightOf(f)) && Date.now() < until) add(`${out}/pairs.${part}.jsonl`, [{ seed: f.seed, nth: f.nth, act: f.act, own: end(fight(b, f.setup, "TWO")), sees: end(fight(b, f.setup, "TWO", { play: sees(b, two, find) })) } satisfies Pair]);
     process.exit();
   }
-  const file = `${out}/quick-${who}.${part}.jsonl`, had = new Set((existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : []).map((l) => { const r = JSON.parse(l) as Row; return `${r.seed}/${r.nth}`; }));
+  const file = `${out}/quick-${who}.${part}.jsonl`, there = playedIn<Row>(out, `quick-${who}`, fightOf);
   // One fight looked at like this takes minutes on a busy machine: when the time is over it ends where it is, and its turns so far count.
   const OVER = new Error("the time is over");
   for (const [i, f] of fights.entries()) {
-    if (i % of !== part || had.has(`${f.seed}/${f.nth}`) || Date.now() > until) continue;
+    if (i % of !== part || there.has(fightOf(f)) || Date.now() > until) continue;
     const base: Play = who === "sees" ? sees(b, b.players.PLAYERS.TWO) : whoOf(b, who as Who), rows: Row[] = [];
     let last = 0;
     try { fight(b, f.setup, "TWO", { play: (k, s, d) => {
@@ -219,6 +221,6 @@ if (process.argv.includes("--read")) {
       rows.push({ seed: f.seed, nth: f.nth, act: f.act, tier: f.tier, turn: s.turn, hand, ...r });
       return own;
     } }); } catch (x) { if (x !== OVER) throw x; }
-    appendFileSync(file, rows.map((r) => `${JSON.stringify(r)}\n`).join(""));
+    add(file, rows);
   }
 }

@@ -5,9 +5,10 @@
 //
 // One row a run in DIR/turned-WHO.<part>.jsonl. The reading compares every arm with `base`, start by start.
 
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { type Build, flag, load, pilotOf, type Taste, type Who } from "./build.ts";
-import { columns, pm, share, sign } from "./count.ts";
+import { apartPaired, columns, pm, share, sign } from "./count.ts";
+import { add, playedIn, rowsIn } from "./rows.ts";
 
 type Choose = (s: any) => string;
 type Turned = { readonly said: string; readonly by: (b: Build, own: Choose) => Choose };
@@ -43,25 +44,29 @@ export const TURNED: Readonly<Record<string, Turned>> = {
 };
 export type Ran = { readonly arm: string; readonly seed: number; readonly won: boolean; readonly act: number; readonly fights: number; readonly blood: number; readonly turns: number; readonly quick: number };
 
+const keyOf = (r: Pick<Ran, "arm" | "seed">): string => `${r.arm} ${r.seed}`;
+/** Each arm beside the same starts as the player chooses. */
+export function sheet(dirs: string, who: string): string {
+  const all = rowsIn<Ran>(dirs, `turned-${who}`, keyOf), base = new Map(all.filter((r) => r.arm === "base").map((r) => [r.seed, r]));
+  const lines = [...new Set(all.map((r) => r.arm))].filter((a) => a !== "base").map((arm) => {
+    const pairs = all.filter((r) => r.arm === arm && base.has(r.seed)).map((r) => [base.get(r.seed) as Ran, r] as const), of = (own: boolean, other: boolean): number => pairs.filter(([p, q]) => p.won === own && q.won === other).length;
+    const both = of(true, true), a = of(true, false), b = of(false, true), none = of(false, false);
+    return [TURNED[arm]?.said ?? arm, share(both + a, pairs.length), share(both + b, pairs.length), apartPaired(both, a, b, none), `${a} : ${b}, ${sign(a, b).toFixed(2)}`, pm(pairs.map(([p, q]) => q.fights - p.fights)), pm(pairs.map(([p, q]) => q.blood / Math.max(1, q.fights) - p.blood / Math.max(1, p.fights)), 2)];
+  });
+  return columns([[`${who}, the other answer`, "won as it chooses", "won with the other", "runs in 100 more", "only as it chooses : only the other, chance", "fights won more", "blood a fight more"], ...lines]);
+}
+
 if (process.argv.includes("--read")) {
   const [, , , dir = ".", who = "QUICK"] = process.argv;
-  const rows = dir.split(",").flatMap((d) => readdirSync(d).filter((f) => f.startsWith(`turned-${who}.`)).flatMap((f) => readFileSync(`${d}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Ran)));
-  // A run is the same however often it is played: two commands on one folder may have played it twice.
-  const all = [...new Map(rows.map((r) => [`${r.arm} ${r.seed}`, r])).values()];
-  const base = new Map(all.filter((r) => r.arm === "base").map((r) => [r.seed, r]));
-  const lines = [...new Set(all.map((r) => r.arm))].filter((a) => a !== "base").map((arm) => {
-    const pairs = all.filter((r) => r.arm === arm && base.has(r.seed)).map((r) => [base.get(r.seed) as Ran, r] as const), a = pairs.filter(([p, q]) => p.won && !q.won).length, b = pairs.filter(([p, q]) => !p.won && q.won).length;
-    return [TURNED[arm]?.said ?? arm, share(pairs.filter(([p]) => p.won).length, pairs.length), share(pairs.filter(([, q]) => q.won).length, pairs.length), pm(pairs.map(([p, q]) => 100 * (Number(q.won) - Number(p.won))), 0), `${a} : ${b}, ${sign(a, b).toFixed(2)}`, pm(pairs.map(([p, q]) => q.fights - p.fights)), pm(pairs.map(([p, q]) => q.blood / Math.max(1, q.fights) - p.blood / Math.max(1, p.fights)), 2)];
-  });
-  console.log(columns([[`${who}, the other answer`, "won as it chooses", "won with the other", "runs in 100 more", "only as it chooses : only the other, chance", "fights won more", "blood a fight more"], ...lines]));
+  console.log(sheet(dir, who));
 } else if (import.meta.main) {
   const b = await load(process.argv[2] as string), who = flag("who", "QUICK") as Who, taste = flag("taste", "looks") as Taste, dir = flag("out", "."), arms = flag("arms", Object.keys(TURNED).join(",")).split(",");
   const [a = 1001, z = 1100] = flag("seeds", "1001-1100").split("-").map(Number), [part = 0, of = 1] = flag("part", "0/1").split("/").map(Number), until = Date.now() + Number(flag("seconds", "600")) * 1000;
   mkdirSync(dir, { recursive: true });
-  const file = `${dir}/turned-${who}.${part}.jsonl`, had = new Set((existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : []).map((l) => { const r = JSON.parse(l) as Ran; return `${r.arm} ${r.seed}`; }));
+  const file = `${dir}/turned-${who}.${part}.jsonl`, there = playedIn<Ran>(dir, `turned-${who}`, keyOf);
   for (let seed = a + part; seed <= z; seed += of) for (const arm of arms) {
-    if (had.has(`${arm} ${seed}`) || Date.now() > until) continue;
+    if (there.has(keyOf({ arm, seed })) || Date.now() > until) continue;
     const p = b.runs.play(seed, "hard", (TURNED[arm] as Turned).by(b, pilotOf(b, who, taste, seed))), won = p.fights.filter((f: any) => f.won);
-    appendFileSync(file, `${JSON.stringify({ arm, seed, won: p.won, act: p.act, fights: won.length, blood: p.fights.reduce((n: number, f: any) => n + f.from - f.to, 0), turns: p.fights.reduce((n: number, f: any) => n + f.turns, 0), quick: p.end.deck.filter((c: any) => c.id === "sling" && c.way === "metal").length } satisfies Ran)}\n`);
+    add(file, [{ arm, seed, won: p.won, act: p.act, fights: won.length, blood: p.fights.reduce((n: number, f: any) => n + f.from - f.to, 0), turns: p.fights.reduce((n: number, f: any) => n + f.turns, 0), quick: p.end.deck.filter((c: any) => c.id === "sling" && c.way === "metal").length } satisfies Ran]);
   }
 }

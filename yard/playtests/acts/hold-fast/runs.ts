@@ -2,14 +2,15 @@
 //
 //   node runs.ts YARD --who TWO --taste looks --seeds 1001-1100 [--arm quick-release] [--part 0/6] [--seconds 600] --out DIR
 //
-// `--arm` turns one choice round (turned.ts) and adds its name to <who>. Three files in DIR, a line at a time, so that a stopped command loses nothing and goes on where it was:
+// `--arm` turns one choice round (turned.ts) and adds its name to <who>. Three files in DIR (rows.ts), written as each run ends, so that a stopped command goes on where it was:
 //   turns-<who>.jsonl   one row a turn (ledger.ts, TurnRow) with the fight it stands in
 //   fights-<who>.jsonl  one row a fight: how it went, what each thing gave, saved, returned and denied, how it was laid
 //   runs-<who>.jsonl    one row a run: its end, and every choice between fights with what else was open
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { type Build, flag, load, pilotOf, type Taste, type Who } from "./build.ts";
 import { type Tally, type TurnRow, Watch } from "./ledger.ts";
+import { add, playedIn } from "./rows.ts";
 import { TURNED } from "./turned.ts";
 
 export type Place = { readonly act: number; readonly day: number; readonly case: string; readonly tier: string };
@@ -104,20 +105,18 @@ export function playRun(b: Build, seed: number, who: Who, taste: Taste, on: { tu
   return { seed, who, taste, won: p.won, act: p.act, day: end.day, stuck: p.stuck, seconds: Math.round((Date.now() - began) / 100) / 10, deck: end.deck.map(faceOf), people: end.people.map((x: any) => x.id), arms: [...end.arms], choices };
 }
 
-const rows = (file: string): any[] => (existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
 if (import.meta.main) {
   const b = await load(process.argv[2] as string), who = flag("who", "TWO") as Who, taste = flag("taste", "looks") as Taste, dir = flag("out", ".");
   const [a = 1001, z = 1100] = flag("seeds", "1001-1100").split("-").map(Number), [at = 0, of = 1] = flag("part", "0/1").split("/").map(Number), until = Date.now() + Number(flag("seconds", "600")) * 1000, arm = flag("arm", "base"), turn = TURNED[arm];
   if (turn === undefined) throw new Error(`--arm: one of ${Object.keys(TURNED).join(", ")}`);
   mkdirSync(dir, { recursive: true });
-  const file = (what: string): string => `${dir}/${what}-${who}-${taste}${arm === "base" ? "" : `-${arm}`}.${at}.jsonl`;
-  const had = new Set(rows(file("runs")).map((r) => r.seed));
+  const name = (what: string): string => `${what}-${who}-${taste}${arm === "base" ? "" : `-${arm}`}`, file = (what: string): string => `${dir}/${name(what)}.${at}.jsonl`, there = playedIn<RunRow>(dir, name("runs"), (r) => `${r.seed}`);
   for (let seed = a + at; seed <= z && Date.now() < until; seed += of) {
-    if (had.has(seed)) continue;
-    const turns: string[] = [], fights: string[] = [];
-    const r = playRun(b, seed, who, taste, { turn: (t) => void turns.push(JSON.stringify(t)), fight: (f) => void fights.push(JSON.stringify(f)) }, turn.by(b, pilotOf(b, who, taste, seed)));
-    if (turns.length) appendFileSync(file("turns"), `${turns.join("\n")}\n`);
-    if (fights.length) appendFileSync(file("fights"), `${fights.join("\n")}\n`);
-    appendFileSync(file("runs"), `${JSON.stringify(r)}\n`);
+    if (there.has(`${seed}`)) continue;
+    const turns: unknown[] = [], fights: FightRow[] = [];
+    const r = playRun(b, seed, who, taste, { turn: (t) => void turns.push(t), fight: (f) => void fights.push(f) }, turn.by(b, pilotOf(b, who, taste, seed)));
+    add(file("turns"), turns);
+    add(file("fights"), fights);
+    add(file("runs"), [r]);
   }
 }

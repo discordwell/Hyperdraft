@@ -6,17 +6,18 @@
 // `never`: the player does not see such acts. `once`: at one planning in the fight, the first or a later one by the dice, the
 // best of the open acts of that kind by the player's own values comes first, and the rest of the turn is planned after it.
 
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { flag, load, type Build, type Who } from "./build.ts";
 import { columns, pm, share, sign } from "./count.ts";
 import { fight, whoOf } from "./fight.ts";
 import { kindOf } from "./ledger.ts";
-import type { FightRow } from "./runs.ts";
-import { read } from "./turns.ts";
+import { add, fightOf, playedIn, rowsIn } from "./rows.ts";
+import { fightsOf } from "./turns.ts";
 import { sample } from "./without.ts";
 
 type One = { readonly won: boolean; readonly to: number; readonly turns: number; readonly theirs: number; readonly did: number };
-type Row = { readonly kind: string; readonly how: "own" | "never" | "once"; readonly i: number; readonly act: number; readonly from: number } & One;
+type Row = { readonly kind: string; readonly how: "own" | "never" | "once"; readonly fight: string; readonly act: number; readonly from: number } & One;
+const keyOf = (r: Pick<Row, "kind" | "how" | "fight">): string => `${r.kind}|${r.how}|${r.fight}`;
 export const KINDS = ["pass", "change places", "let go of a caught ship", "let go of a container", "let go of a wound"];
 
 /** A player that does not see acts of this kind. */
@@ -50,27 +51,27 @@ export function once(b: Build, play: any, kind: string, dice: number, told: () =
 }
 if (process.argv.includes("--read")) {
   const [, , , dir = ".", who = "TWO"] = process.argv;
-  const all = dir.split(",").flatMap((d) => readdirSync(d).filter((f) => f.startsWith(`forced-${who}.`)).flatMap((f) => readFileSync(`${d}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Row)));
-  const own = new Map(all.filter((r) => r.how === "own").map((r) => [r.i, r]));
+  const all = rowsIn<Row>(dir, `forced-${who}`, keyOf);
+  const own = new Map(all.filter((r) => r.how === "own").map((r) => [r.fight, r]));
   const lines = [...new Set(all.filter((r) => r.how !== "own").map((r) => `${r.kind}|${r.how}`))].sort().map((id) => {
-    const [kind = "", how = ""] = id.split("|"), pairs = all.filter((r) => r.kind === kind && r.how === how && own.has(r.i) && (how === "never" || r.did > 0)).map((r) => [own.get(r.i) as Row, r] as const);
+    const [kind = "", how = ""] = id.split("|"), pairs = all.filter((r) => r.kind === kind && r.how === how && own.has(r.fight) && (how === "never" || r.did > 0)).map((r) => [own.get(r.fight) as Row, r] as const);
     const a = pairs.filter(([p, q]) => p.won && !q.won).length, z = pairs.filter(([p, q]) => !p.won && q.won).length;
     return [`${kind}, ${how}`, `${pairs.length}`, share(pairs.filter(([p]) => p.won).length, pairs.length), share(pairs.filter(([, q]) => q.won).length, pairs.length), `${a} : ${z}, ${sign(a, z).toFixed(2)}`, pm(pairs.map(([p, q]) => q.turns - p.turns), 2), pm(pairs.map(([p, q]) => q.theirs - p.theirs), 2), pm(pairs.map(([p, q]) => p.to - q.to), 2)];
   });
   console.log(columns([[`${who}, the same fights`, "fights", "won as it chooses", "won with the other", "only as it chooses : only the other, chance", "turns more", "their acts more", "blood more"], ...lines]));
 } else if (import.meta.main) {
   const b = await load(process.argv[2] as string), who = flag("who", "TWO") as Who, out = flag("out", "."), until = Date.now() + Number(flag("seconds", "600")) * 1000, kinds = flag("kinds", KINDS.join(",")).split(",");
-  const [part = 0, of = 1] = flag("part", "0/1").split("/").map(Number), fights = sample(read<FightRow>(flag("fights", "."), "fights", flag("from", "TWO-looks")), Number(flag("n", "100")));
+  const [part = 0, of = 1] = flag("part", "0/1").split("/").map(Number), fights = sample(fightsOf(flag("fights", "."), flag("from", "TWO-looks")), Number(flag("n", "100")));
   mkdirSync(out, { recursive: true });
-  const file = `${out}/forced-${who}.${part}.jsonl`, had = new Set((existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : []).map((l) => { const r = JSON.parse(l) as Row; return `${r.kind}|${r.how}|${r.i}`; }));
+  const file = `${out}/forced-${who}.${part}.jsonl`, there = playedIn<Row>(out, `forced-${who}`, keyOf);
   fights.forEach((f, i) => {
     if (i % of !== part) return;
     const play = whoOf(b, who);
     for (const [kind, how] of [["", "own"], ...kinds.flatMap((k) => [[k, "never"], [k, "once"]])] as [string, Row["how"]][]) {
-      if (had.has(`${kind}|${how}|${i}`) || Date.now() > until) continue;
+      if (there.has(keyOf({ kind, how, fight: fightOf(f) })) || Date.now() > until) continue;
       let did = 0;
       const r = fight(b, f.setup, who, { play: how === "own" ? play : how === "never" ? barred(b, play, kind) : once(b, play, kind, f.seed + f.nth, () => { did++; }) });
-      appendFileSync(file, `${JSON.stringify({ kind, how, i, act: f.act, from: f.from, won: r.won, to: r.to, turns: r.turns, theirs: r.theirs, did } satisfies Row)}\n`);
+      add(file, [{ kind, how, fight: fightOf(f), act: f.act, from: f.from, won: r.won, to: r.to, turns: r.turns, theirs: r.theirs, did } satisfies Row]);
     }
   });
 }

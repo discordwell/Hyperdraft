@@ -8,15 +8,19 @@
 //
 // One row a fight in DIR/without.<part>.jsonl. A blank is fought once for all things of its grip and places.
 
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { type Build, flag, load, type Who } from "./build.ts";
 import { fight, type Fought, startOf } from "./fight.ts";
 import type { Tally } from "./ledger.ts";
+import { add, fightOf, type Named, playedIn } from "./rows.ts";
 import type { FightRow } from "./runs.ts";
 import { held } from "./things.ts";
-import { read } from "./turns.ts";
+import { fightsOf } from "./turns.ts";
 
-export type Row = { readonly thing: string; readonly i: number; readonly act: number; readonly tier: string; readonly case: string; readonly seed: number; readonly won: boolean; readonly from: number; readonly to: number; readonly turns: number; readonly acts: number; readonly theirs: number; readonly tally: Tally | null; readonly kinds: Readonly<Record<string, { readonly open: number; readonly took: number }>> };
+/** `fight`: the fight of a run that it is (rows.ts); `dice`: how it was shuffled for this. */
+export type Row = { readonly thing: string; readonly fight: string; readonly act: number; readonly tier: string; readonly case: string; readonly dice: number; readonly won: boolean; readonly from: number; readonly to: number; readonly turns: number; readonly acts: number; readonly theirs: number; readonly tally: Tally | null; readonly kinds: Readonly<Record<string, { readonly open: number; readonly took: number }>> };
+
+export const keyOf = (r: Pick<Row, "thing" | "fight">): string => `${r.thing}|${r.fight}`;
 
 /** The rules with blanks in them, one for each grip and number of places asked for. */
 export function blanked(b: Build): any {
@@ -42,9 +46,9 @@ export function laid(b: Build, x: any, thing: string): any {
   return { ...x, arms: arms.map((a: string, i: number) => (!no && i === at ? id : a)) };
 }
 /** Dice with which the hand in that place of the deck is among the first three that come. */
-export function diceFor(b: Build, known: any, x: any, from: number): number {
-  const uid = x.deck[PALM(x.deck)].uid;
-  for (let d = from; ; d++) if (startOf(b, known, { ...laid(b, x, "blank3x1"), seed: d }).arms.slice(0, 3).some((a: any) => a.uid === uid)) return d;
+export function diceFor(b: Build, known: any, f: Named & { readonly setup: any }): number {
+  const { setup: x } = f, uid = x.deck[PALM(x.deck)].uid;
+  for (let d = 1 + 1000 * (f.seed * 100 + f.nth); ; d++) if (startOf(b, known, { ...laid(b, x, "blank3x1"), seed: d }).arms.slice(0, 3).some((a: any) => a.uid === uid)) return d;
 }
 export function thingsOf(b: Build, what: string): string[] {
   const parts = Object.values(b.known.book.parts).filter((p: any) => !p.brief && p.rarity !== "burden") as any[];
@@ -61,30 +65,30 @@ export function sample(fights: readonly FightRow[], n: number): FightRow[] {
   return out;
 }
 
-const rowOf = (thing: string, i: number, f: FightRow, seed: number, r: Fought): Row => {
+const rowOf = (thing: string, f: FightRow, dice: number, r: Fought): Row => {
   const t = r.book.things.get(thing);
-  return { thing, i, act: f.act, tier: f.tier, case: f.case, seed, won: r.won, from: f.from, to: r.to, turns: r.turns, acts: r.acts, theirs: r.theirs, tally: t ?? null, kinds: Object.fromEntries(r.book.kinds) };
+  return { thing, fight: fightOf(f), act: f.act, tier: f.tier, case: f.case, dice, won: r.won, from: f.from, to: r.to, turns: r.turns, acts: r.acts, theirs: r.theirs, tally: t ?? null, kinds: Object.fromEntries(r.book.kinds) };
 };
 if (import.meta.main) {
   const b = await load(process.argv[2] as string), known = blanked(b), who = flag("who", "TWO") as Who, out = flag("out", "."), until = Date.now() + Number(flag("seconds", "600")) * 1000;
-  const [at = 0, of = 1] = flag("part", "0/1").split("/").map(Number), fights = sample(read<FightRow>(flag("fights", "."), "fights", flag("from", "TWO-looks")), Number(flag("n", "24")));
+  const [at = 0, of = 1] = flag("part", "0/1").split("/").map(Number), from = fightsOf(flag("fights", "."), flag("from", "TWO-looks")), fights = sample(from, Number(flag("n", "24")));
   mkdirSync(out, { recursive: true });
-  const mine = `${out}/without.${at}.jsonl`, had = new Set(readdirSync(out).filter((f) => f.startsWith("without.")).flatMap((f) => readFileSync(`${out}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => { const r = JSON.parse(l) as Row; return `${r.thing}|${r.i}`; })));
-  const top = (w: string): string[] => held(read<FightRow>(flag("fights", "."), "fights", flag("from", "TWO-looks")), 8).filter((x) => isPart(b, x.thing) || b.known.people.has(x.thing)).slice(0, Number(w.slice(4))).map((x) => x.thing);
+  const mine = `${out}/without.${at}.jsonl`, there = playedIn(out, "without", keyOf);
+  const top = (w: string): string[] => held(from, 8).filter((x) => isPart(b, x.thing) || b.known.people.has(x.thing)).slice(0, Number(w.slice(4))).map((x) => x.thing);
   const things = [...new Set(flag("things", "all").split(",").flatMap((w) => (w.startsWith("top:") ? top(w) : thingsOf(b, w))))];
   const all = [...new Set(things.flatMap((t) => (isPart(b, t) ? [blankOf(b, t), t] : [`none:${t}`, t])))];
   let k = 0;
-  for (let i = 0; i < fights.length; i++) {
-    const f = fights[i] as FightRow, dice = diceFor(b, known, f.setup, 1 + 1000 * i);
+  for (const f of fights) {
+    const dice = diceFor(b, known, f), name = fightOf(f);
     for (const t of all) {
-      if (k++ % of !== at || had.has(`${t}|${i}`) || Date.now() > until) continue;
+      if (k++ % of !== at || there.has(keyOf({ thing: t, fight: name })) || Date.now() > until) continue;
       // Without a person who was not aboard anyway, it is the fight as it was: once is enough for all of them.
       const same = t.startsWith("none:") && !f.setup.people.some((p: any) => p.id === t.slice(5)) && !f.setup.arms.includes(t.slice(5));
-      const id = same ? "none:nobody" : t;
-      if (same && had.has(`${id}|${i}`)) continue;
-      had.add(`${id}|${i}`);
+      const id = same ? "none:nobody" : t, key = keyOf({ thing: id, fight: name });
+      if (same && there.has(key)) continue;
+      there.add(key);
       const x = same ? f.setup : laid(b, f.setup, t);
-      appendFileSync(mine, `${JSON.stringify(rowOf(id, i, f, dice, fight(b, x, who, { known, dice })))}\n`);
+      add(mine, [rowOf(id, f, dice, fight(b, x, who, { known, dice }))]);
     }
   }
 }
