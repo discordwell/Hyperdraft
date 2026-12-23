@@ -133,9 +133,21 @@ export function TermWord(props: { readonly text: string; readonly term: Compiled
 function TipTerm(props: { readonly text: string; readonly term: CompiledTerm; readonly words: TipWords }) {
   // Its page is read from its mark (`data-term`; Tip.tsx `pageOfOpen`): a mouse's click on it goes there where it stands
   // in nothing that acts (Tip.tsx `clickGoesToPage`, rule 6), and its held popout has a way there (rule 4).
-  const tip = wordOnPage(useTip(props.words, { focusable: false }));
+  const el = useRef<HTMLElement | null>(null);
+  // On a raised card of the hand it stands beside the card. Regression (two strangers, 2026-12-23): with ten cards held it
+  // lay over the raised card's own cost and name.
+  const { ref, ...tip } = wordOnPage(useTip(props.words, { focusable: false, anchor: () => el.current?.closest<HTMLElement>("[data-raised]") ?? null }));
   return (
-    <span className="kw" data-keyword={props.term.name} data-term={props.term.id} {...tip}>
+    <span
+      className="kw"
+      data-keyword={props.term.name}
+      data-term={props.term.id}
+      {...tip}
+      ref={(at) => {
+        el.current = at;
+        ref(at);
+      }}
+    >
       {props.text}
     </span>
   );

@@ -10,7 +10,6 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
 import { MANNER } from "../book/manner.ts";
@@ -19,6 +18,7 @@ import { INK } from "../inks.ts";
 import { withArt } from "../pack.tsx";
 import { Bare, Penwork, Slip, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
+import { Marked } from "./marked.tsx";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { fieldIn, onPhone, roomOf, unitOf } from "./page.tsx";
@@ -92,7 +92,7 @@ export function Stall(props: { readonly box: Props["box"]; readonly act: number;
         <Has key={w.id} ware={w} onSee={props.onSee} className="m-lies" style={{ ...place(i), top: px(board - at.lies) }}>
           {!w.gone && <Lies ware={w} />}
           <span className="m-lies-says">
-            {w.gone ? <b className="m-lies-gone">Sold</b> : <><b>{w.name}</b><span data-words="rules"><Words text={w.says} way="mark" /></span>{w.price}</>}
+            {w.gone ? <b className="m-lies-gone">Sold</b> : <><b>{w.name}</b><span data-words="rules"><Marked text={w.says} /></span>{w.price}</>}
           </span>
         </Has>
       ))}
@@ -138,7 +138,7 @@ export function Hung(props: { readonly ware: Ware; readonly face: CardFace; read
       {bar !== null && <span className="m-hung-bar"><span className="h-bar h-ink">{bar}</span><span className="h-bar h-paint">{bar}</span></span>}
       <span className="m-hung-head"><Letter face={face} size={props.initial ?? (u === null ? 30 : 46 * u)} paint={paint === "on"} /><b data-card-name="true">{nameOf(face)}</b></span>
       <Mini face={face} style={{}} />
-      <span ref={says} className="m-hung-says" data-words="rules"><Words text={face.text} way="mark" /></span>
+      <span ref={says} className="m-hung-says" data-words="rules"><Marked text={face.text} /></span>
       {w.price}
     </span>
   );

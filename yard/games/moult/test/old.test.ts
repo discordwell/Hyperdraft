@@ -122,6 +122,21 @@ it("pays the Trophy Cord only for a first moult with Shell still on from last tu
   expect([view(late).shell, view(late).old, ...pays(late)]).toEqual([20, 20, 8, 8]);
 });
 
+// The button said 2 and the moult gave 4 once all her old Shell was off again in the same turn (2026-12-23).
+it("counts the Shell the Shoehorn lends once, whatever was on her before", () => {
+  const worn = go(wearing(begin("cut", ["shoehorn"]), 20), "endTurn");
+  expect([view(worn).old, ...pays(wearing(worn, 0))]).toEqual([20, 2, 2]);
+});
+
+// With A Size Too Small+ on, the button said 7 and the moult gave 6: the health was counted by fives after a moult by fours (2026-12-23).
+it("counts the health under the Butcher's Apron as the Shell of the same moult", () => {
+  const tight = go(wearing(begin("tight", ["apron"], true), 0), "play"), m = encOf(tight).mech!["moult"] as unknown as { things: { lost: number } };
+  m.things.lost = 23;
+  const [says, gets] = pays(tight);
+  expect([gets, view(tight).moult.per]).toEqual([says, 4]);
+  expect(says).toBe(Math.floor((view(tight).shell + 23) / 4));
+});
+
 it("says what took health for a second moult and what had waited since last turn: it is not Leaking", () => {
   // "You lose 3 to Leaking", with nothing Leaking (by hand, 2026-12-23).
   const told = (s: GameState, t: "mech" | "endTurn"): string => {
