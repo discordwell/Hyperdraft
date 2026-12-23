@@ -26,7 +26,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Their cards burn on the one they’re for', at: '2026-12-23T19:28:19Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'In their turn, what hits you stands out', at: '2026-12-23T17:50:45Z' } },
+    news: { said: 'What you touch stays where it is', at: '2026-12-23T20:48:55Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
     news: { said: 'Aiming, you see what’s left above your finger', at: '2026-12-23T20:59:12Z' } },
@@ -43,7 +43,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Many points at once are counted cat by cat', at: '2026-12-23T19:10:01Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Mines hang on chains, and tear loose to strike', at: '2026-12-23T19:33:56Z' } },
+    news: { said: 'Strength and hull show on every card you hold', at: '2026-12-23T20:54:53Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Tapping your money no longer draws a card', at: '2026-12-23T20:54:01Z' } },
