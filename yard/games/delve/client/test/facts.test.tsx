@@ -288,9 +288,9 @@ describe("the screen list's frames", () => {
       return { obs: o, shown: o, view: engine.present(stateOf(id)), hintsDone: [] };
     };
     for (const id of [FRAME.hintFight, FRAME.hintDig]) expect(presses(id), id).toEqual([]);
-    // The first fight's first turn with the wall laid: the hint to press Work.
+    // The first fight's first turn with two cards laid: the hint to press Work.
     const fight = obsOf(FRAME.hintFight);
-    expect(stateOf(FRAME.hintFight).row).toHaveLength(1);
+    expect(stateOf(FRAME.hintFight).row).toHaveLength(2);
     expect(fight.inner.screen.view === "encounter" ? fight.inner.screen.turn : null).toBe(1);
     expect(hintNow(modelOf(FRAME.hintFight))?.id).toBe("work");
     // The turn after that Work, nothing dug: the seam holds ore and a card of the hand digs the face laid alone.

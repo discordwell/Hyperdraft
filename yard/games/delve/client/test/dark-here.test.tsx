@@ -1,5 +1,5 @@
-// What the dark does in each act (table.tsx `DARK_DOES`): one line under the act's name on its map, and the same signs on
-// each foe that stands in the dark there. Run from yard/:
+// What the dark does in each act: its sign beside the act's name on its map, which says it (table.tsx `darkLine`), and the
+// act's own signs on each foe that stands in the dark there. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/dark-here.test.tsx
 
 import { createElement } from "react";
@@ -37,8 +37,6 @@ function page(state: DelveState, { form, size }: (typeof FORMS)[number]): string
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
 }
 
-/** A place's own signs, after the dark's, on its map. */
-const SIGNS = { fell: ["unread", "past-guard"], salt: ["ravenous"], hall: ["unread"] } as const;
 /** The signs drawn in a stretch of markup, in order. */
 const glyphs = (markup: string): string[] => [...markup.matchAll(/data-glyph="([^"]*)"/g)].map((m) => m[1]!);
 /** The markup of a foe's part from its opening tag to the next `</div>`. */
@@ -46,7 +44,7 @@ const partOf = (markup: string, attr: string, uid: number): string => markup.spl
 
 // Regression (a fresh player, 2026-12-23): "Light changes its meaning between the acts without a word."
 describe("what the dark does here", () => {
-  it("stands under each act's name on its map: the dark's sign, what it does, and one line", () => {
+  it("is said on each act's map by the dark's sign beside its name, and no sentence", () => {
     const base = frames.find((f) => f.id === "run")!.save as DelveState;
     const lines = ([1, 2, 3] as const).map((act) => {
       const s = structuredClone(base);
@@ -56,10 +54,11 @@ describe("what the dark does here", () => {
       for (const at of FORMS) {
         const markup = page(s, at);
         const from = markup.indexOf("data-dark-here=");
-        const head = markup.slice(from, markup.indexOf("data-control=", from));
+        const head = markup.slice(from, markup.indexOf("</div>", from));
         expect(head.startsWith(`data-dark-here="${place}"`), `Act ${act}, ${at.form}`).toBe(true);
-        expect(glyphs(head).slice(0, 1 + SIGNS[place].length), `Act ${act}, ${at.form}`).toEqual(["dark", ...SIGNS[place]]);
-        expect(head.replace(/^[^>]*>/, "").replace(/<[^>]*>/g, ""), `Act ${act}, ${at.form}`).toContain(darkLine(place, more));
+        expect(glyphs(head), `Act ${act}, ${at.form}`).toEqual(["dark"]);
+        expect(head.slice(0, head.indexOf(">")), `Act ${act}, ${at.form}`).toContain(`aria-label="The dark. ${darkLine(place, more).replaceAll("'", "&#x27;")}"`);
+        expect(head.replace(/^[^>]*>/, "").replace(/<[^>]*>/g, ""), `Act ${act}, ${at.form}`).toBe("");
       }
       return darkLine(place, more);
     });

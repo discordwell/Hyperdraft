@@ -1188,18 +1188,21 @@ describe("a tooltip on every control and figure", () => {
   });
 });
 
+/** Two foes with one kind of mark that stands on a plate all the while: both get the fallen up. */
+const menders = (): DelveState => ({ inner: foeFight([{ key: "household" }, { key: "tender" }, { key: "tender2" }], [], { lit: true }).s, row: [] });
+
 describe("Names", () => {
   // T7 r2 fixer, 2026-12-09 (looker-first-timer F5): with Names on, only the intents and the seam took a name; a foe's
   // marks stayed bare, and in the Salt the intents' names were white on the pale ground. The voxel plates are dark in
   // every place, so the names take the page's own pale ink there (fight.tsx `stageWordsInk`; T7 r9 fight unit).
   it("names each mark under its owner, in ink that reads on the place's ground", () => {
-    const named = (id: string) => {
+    const named = (id: string | DelveState) => {
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
       store.setSettings({ speed: "instant", labels: true });
-      store.loadFixture(frame(id));
+      store.loadFixture(typeof id === "string" ? frame(id) : id);
       return renderStore(store);
     };
-    const meadow = named("fell-woken");
+    const meadow = named(menders());
     const marks = [...meadow.matchAll(/data-mark="([a-z-]+)"/g)].map((m) => m[1]!);
     expect(marks.length).toBeGreaterThan(0);
     for (const g of new Set(marks)) expect(meadow, g).toContain(`data-label-of="${g}"`);
@@ -1613,10 +1616,10 @@ describe("the marks' names on the plates, with Names on", () => {
   // move. A kind of mark is named on the first plate that wears it, and a lost move is one word.
   it("names each kind of mark once on the stage, on the first plate that wears it", () => {
     let seen = 0;
-    for (const id of ["fight", "fell-lit", "fell-woken", "beside", "salt-row", "hall-row", "tor"]) {
+    for (const id of ["fight", "fell-lit", "fell-woken", "beside", "salt-row", "hall-row", "tor", "two Menders"]) {
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
       store.setSettings({ speed: "instant", labels: true });
-      store.loadFixture(frame(id));
+      store.loadFixture(id === "two Menders" ? menders() : frame(id));
       const page = renderStore(store);
       // Each mark on a plate (MarkView: its glyph, its number, and with Names on its name), and whether it is named.
       const chunks = page.split('data-mark="').slice(1).map((c) => c.slice(0, Math.min(...['data-mark="', "data-marks-of=", "data-card=", "data-head-of="].map((x) => (c.indexOf(x) < 0 ? c.length : c.indexOf(x))))));

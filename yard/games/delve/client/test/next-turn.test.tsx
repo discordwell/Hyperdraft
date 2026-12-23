@@ -26,7 +26,7 @@ import { rowOf } from "../../mechanics/course/row.ts";
 import { NEXT_TITLE, darkActing, darkWords, nextLine } from "../fight.tsx";
 import client from "../index.tsx";
 import type { DelveState, Laid, Shape } from "../shape.tsx";
-import { HERO, VALUE } from "../shape.tsx";
+import { HERO, VALUE, foeFigure } from "../shape.tsx";
 import { turnOf, waits } from "../turn.tsx";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { firstFight } from "./first-fight.tsx";
@@ -185,7 +185,7 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
     const heads = (row: Parameters<typeof foeFight>[1]) => {
       const f = foeFight([{ key: "wolf", hp: 60 }], row, { meadow: true, lit: true, len: 4 });
       const page = render({ inner: f.s, row: rowOf(f.payload) ?? [] });
-      const head = new RegExp(`data-intent-of="foe:?[^"]*"[^>]*>(.*?)</div>`, "s").exec(page)![1]!;
+      const head = page.split(`data-intent-of="${foeFigure(f.foes[0]!)}"`)[1]!.split("</div>")[0]!;
       return { chips: [...head.matchAll(/data-chip-glyph="([^"]*)"(?: data-chip-n="(\d+)")?[^>]*data-chip-times="(\d+)"/g)].map((x) => x.slice(1)), plate: /data-mark="snap"/.test(page) };
     };
     const none = heads([]), blow = none.chips[0]!;

@@ -1309,14 +1309,10 @@ export const snapWords = (n: number, times: number): string =>
   times === 1 ? `It hits you back for ${n} when a card you laid hits it. A wall to the left of that card stops it.` : `It hits you back for ${n} each time a card you laid hits it, ${times} times in this Work. A wall to the left of those cards stops it.`;
 
 /**
- * What the dark does in each place, by its signs: on the meadow it hides a move and lets its blow by Guard, in the caves it
- * makes a night thing Ravenous (whose own sign and number stand beside the dark's on its plate), and in the Old Country it
- * hides a move. A foe's plate and the act's map draw the same. The coordinator, 2026-12-23, word for word: "The dark means
- * another thing in each act: ONE short line under the act's name on its map with the dark's sign, and in the act's first
- * fight the sign on each foe in the dark is that act's own."
+ * What the dark does in each place, in one line, which the dark's sign beside the act's name on its map says in its tooltip:
+ * on the meadow it hides a move and lets its blow by Guard, in the caves it makes a night thing Ravenous (whose own sign and
+ * number stand on its plate), and in the Old Country it hides a move. `more`: how much harder the caves' night things hit.
  */
-export const DARK_DOES: Readonly<Record<Place, readonly GlyphName[]>> = { fell: ["unread", "past-guard"], salt: ["ravenous"], hall: ["unread"] };
-/** The same in one line, under the act's name on its map. `more`: how much harder the caves' night things hit. */
 export const darkLine = (place: Place, more: number): string =>
   place === "fell" ? "In the dark, foes hide their moves and hit past Guard." : place === "salt" ? `In the dark, night things hit ${more} harder.` : "Foes hide their moves until a light stands.";
 
@@ -1388,7 +1384,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   // A light laid in the row lights it when it fires, and the mark says so before Work (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F8: a dark foe's tag said nothing of the light reaching it).
   const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line.replace(/ A light you set down [^.]*\.$/, "")} ${LIGHT_COMES}` } : unlit;
-  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "fell" && !hat ? { does: DARK_DOES.fell.filter((g) => g !== "unread") } : {}), tip: lights });
+  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "fell" && !hat ? { does: ["past-guard"] as const } : {}), tip: lights });
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
   if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: f.snapsPast === true ? "Every hit of a card you lay draws one, past any wall. Only Guard meets it." : "When a card you lay hits it while no wall stands, it hits back at once." } });

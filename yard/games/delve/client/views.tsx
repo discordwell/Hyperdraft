@@ -98,7 +98,7 @@ import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
 import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
-import { DARK_DOES, HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
+import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useListed } from "./listed.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SettingsBench } from "./bench.tsx";
@@ -639,34 +639,27 @@ export function RunHead(props: { readonly o: Observation; readonly x: number }) 
   const place = PLACE_NAMES[placeOfAct(props.o.run.act)];
   const tip = useTip({ title: place, line: RUN_LINE }, { focusable: false });
   return (
-    <div {...tip} data-run-line={RUN_LINE} className="col" style={{ position: "absolute", top: PAD / 2, left: props.x, transform: "translateX(-50%)", alignItems: "center", whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px` }}>
+    <div {...tip} data-run-line={RUN_LINE} className="row" style={{ position: "absolute", top: PAD / 2, left: props.x, transform: "translateX(-50%)", alignItems: "center", gap: 10, whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px` }}>
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.2 }}>
         {place}
       </h2>
-      <DarkHere o={props.o} px={16} />
+      <DarkHere o={props.o} px={24} />
     </div>
   );
 }
 
 /**
- * What the dark does in this act, under its name on its map: the dark's sign as a foe's plate draws it here, and one line.
- * 2026-12-23, a fresh player: "Light changes its meaning between the acts without a word."
+ * The dark's sign beside the act's name on its map, and in its tooltip what the dark does in this act. 2026-12-23, a fresh
+ * player: "Light changes its meaning between the acts without a word." As asked the same evening: one sign and no sentence.
  */
 export function DarkHere(props: { readonly o: Observation; readonly px: number }) {
   const { o, px } = props;
   const place = placeOfAct(o.run.act);
-  const { ravenous } = courseTuning(playedGame(o));
+  const line = darkLine(place, courseTuning(playedGame(o)).ravenous);
+  const tip = useTip({ title: "The dark", line }, { focusable: false });
   return (
-    <span data-dark-here={place} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-body)", fontSize: px, lineHeight: 1.25, textTransform: "none", letterSpacing: "normal" }}>
-      <span aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, flex: "none" }}>
-        {(["dark", ...DARK_DOES[place]] as const).map((g) => (
-          <Glyph key={g} name={g} size={px + 2} />
-        ))}
-        {place === "salt" && ravenous}
-      </span>
-      <span data-words="rules">
-        <Named text={darkLine(place, ravenous)} />
-      </span>
+    <span {...tip} data-dark-here={place} role="img" aria-label={`The dark. ${line}`} style={{ display: "inline-flex", flex: "none", padding: 6, margin: -6 }}>
+      <Glyph name="dark" size={px} />
     </span>
   );
 }

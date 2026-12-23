@@ -153,9 +153,9 @@ function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
   const place = PLACE_NAMES[placeOfAct(props.o.inner.run.act)];
   const tip = useTip({ title: place, line: RUN_LINE }, { acts: false, focusable: false });
   return (
-    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(props.r), ...SLAB, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontSize: 16, lineHeight: 1.2, padding: "0 10px", whiteSpace: "nowrap", overflow: "hidden" }}>
+    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(props.r), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 16, lineHeight: 1.2, padding: "0 10px", whiteSpace: "nowrap", overflow: "hidden" }}>
       {place}
-      <DarkHere o={props.o.inner} px={13} />
+      <DarkHere o={props.o.inner} px={20} />
     </div>
   );
 }

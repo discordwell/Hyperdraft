@@ -321,7 +321,11 @@ describe("the first fight's guide", () => {
     // Its words follow the input: a finger taps.
     expect(tutorial[0]!.says(seenOf(store, "mouse"))).toBe("Drag cards onto blocks.");
     expect(tutorial[0]!.says(seenOf(store, "touch"))).toBe("Tap a card, then a block.");
-    press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
+    // Work is asked for once two cards lie (hints.tsx `rowReady`), and nothing is said till then.
+    const lay = () => press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
+    lay();
+    expect(shown(seenOf(store))).toBeNull();
+    lay();
     expect(tutorial[shown(seenOf(store))!]!.id).toBe("work");
     press(KEY.work);
     const after = shown(seenOf(store), 1);
@@ -354,10 +358,11 @@ describe("the first fight's guide", () => {
         expect(store.press(key)).toBeNull();
         store.settleNow();
       };
-      const at = store.obs() as unknown as { readonly legal: readonly { readonly key: string; readonly action: { readonly t: string } }[] };
+      const lay = () => act((store.obs() as unknown as { readonly legal: readonly { readonly key: string; readonly action: { readonly t: string } }[] }).legal.find((l) => l.action.t === "lay")!.key);
       expect(tutorial[shown(seen())!]!.id).toBe("lay");
       expect(tutorial[0]!.says(seen())).toBe("Tap a card, then a block.");
-      act(at.legal.find((l) => l.action.t === "lay")!.key);
+      lay();
+      lay();
       expect(tutorial[shown(seen())!]!.id).toBe("work");
       act(KEY.work);
       expect([null, "dig"]).toContain(tutorial[shown(seen(), 1) ?? -1]?.id ?? null);

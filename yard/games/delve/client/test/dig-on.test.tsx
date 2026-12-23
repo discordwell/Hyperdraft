@@ -191,7 +191,7 @@ describe("dig on's control", () => {
     expect(Math.min(is.hp - was.hp, is.rise - was.rise)).toBeGreaterThan(0);
     const m = page(s, form, size);
     expect(controlOf(m)).toContain('data-wait-grows="grown"');
-    expect(shown(m)).toMatchObject({ there: true, hp: is.hp, says: ["Dig on", "+1", String(is.hit)] });
+    expect(shown(m)).toMatchObject({ there: true, hp: is.hp, says: ["Dig on", "+1", String(is.hp), `→ ${now.more.who.hp}`, ...(now.more.who.hit === is.hit ? [] : [String(is.hit), `→ ${now.more.who.hit}`])] });
     expect(is.hit).toBe(was.hit + is.rise - was.rise);
     expect(digOnWords(now)).toContain(`What your last Work woke made the Starving Wolf waiting with the boss of this act heavier: ${is.hp} health, not ${was.hp}, and each hit ${is.rise} harder, not ${was.rise}.`);
     // His hits are nowhere on his figure, so his words have them after each press.

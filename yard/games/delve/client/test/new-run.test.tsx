@@ -11,7 +11,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
-import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
+import { memoryStore, writeLast, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { DEALS } from "../../deals/index.ts";
@@ -58,6 +58,8 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
   it("says in the tooltip of one mark what a win on Hard opens, once a run has ended here, and draws no wall of wagers not met", () => {
     const ended = memoryStore();
     writePast(ended, client.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
+    // Hard is picked, as it was last: on Regular the mark keeps its room and is not seen.
+    writeLast(ended, client.ns, "hard");
     for (const [w, h] of SIZES)
       for (const storage of [null, ended]) {
         const m = page("newRun", w, h, storage);
