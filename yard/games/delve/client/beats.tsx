@@ -292,8 +292,13 @@ const cameUp = (prev: DelveEvent | undefined): "heaves" | "holds" | null => {
   const kind = prev?.e === "mech" ? signIn(prev)?.kind : undefined;
   return kind === "heaves" || kind === "holds" ? kind : null;
 };
-/** The King's blow on its way under the floor and up through the block. */
-const heaveBeat = ({ kind, foe, on }: FoeSign): readonly Beat[] => (kind === "heaves" || kind === "holds" ? [{ beat: "own", move: kind === "heaves" ? KING_HEAVES : KING_HELD, who: foeFigure(foe), ...("block" in on ? { n: on.block } : {}), ms: HOLD.heaves }] : []);
+/** The King's blow on its way under the floor and up through the block: once, on to her too where what stands there holds only a part of it. What is left of it then lands with no wind-up of its own. */
+function heaveBeat({ kind, foe, on, by }: FoeSign, act: Block<DelveEvent>): readonly Beat[] {
+  if (kind !== "heaves" && kind !== "holds") return [];
+  if (kind === "heaves" && by !== undefined) return [{ beat: "hold", ms: HOLD.next }];
+  const through = kind === "heaves" || signsOf(act).some((s) => s.kind === "heaves" && s.foe === foe);
+  return [{ beat: "own", move: through ? KING_HEAVES : KING_HELD, who: foeFigure(foe), ...("block" in on ? { n: on.block } : {}), ms: HOLD.heaves }];
+}
 /** The signs a foe's act opens with, after which it strikes; a thing thrown down and a stone left where the Great Digger comes up are among them. */
 const OPENS: ReadonlySet<string> = new Set(["digs", "frost", "gnaws", "bursts", "throws", "pushes", "stone", ...KING_FIRST]);
 /** The signs an act opens with, in order. The Mason lays his steps once he has struck, so his stones are none of them. */
@@ -309,7 +314,7 @@ function opened(act: Block<DelveEvent>, sign: FoeSign, at: At): readonly Beat[] 
   // Once he has trodden his steps he heaves as the first thing goes.
   const heave: readonly Beat[] = trod && openersOf(act, at)[0] === sign ? [{ beat: "own", move: MASON_HAULS, who: foeFigure(sign.foe), ms: HOLD.hauls }] : [];
   // The King's next blow winds up as the one up through the course has landed (`goesOn`).
-  const rises = heaveBeat(sign);
+  const rises = heaveBeat(sign, act);
   if (rises.length > 0) return rises;
   if (!lastOpener(act, sign, at)) return all ? heave : [{ beat: "hold", ms: HOLD.next }];
   // What a Gnawer brings down is all it does, but where it bites as well.

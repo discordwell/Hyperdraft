@@ -1,4 +1,4 @@
-// A trade by presses at Tansy's (2026-12-22): one of hers pressed and a card of the pack that pays for it, in either order,
+// A trade by presses at a stall (2026-12-22): a card on its cart pressed and a card of the pack that pays for it, in either order,
 // stand side by side over the stall with what the trade costs, and one button makes it. Until that button nothing is spent:
 // Back, Escape or a press outside leaves everything as it was. A drag of the card onto hers still trades at once (stall.tsx).
 

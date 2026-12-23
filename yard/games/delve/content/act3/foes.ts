@@ -105,10 +105,10 @@ export const KING = {
   hp: [980, 1230],
   /**
    * The parts his health bar is cut in: at each notch between two a Hall Miner steps in front of him (as asked, 2026-12-22).
-   * Two notches where he had three (as asked, 2026-12-23): with a man on her course at each he ended 53 of the 103 who
-   * came to him, 21 of the 32 who came with walls.
+   * Two notches for a day, as with a man on her course at each of three he ended 53 of the 103 who came to him; three
+   * again (as asked, 2026-12-23), since of the strongest test player's 29 who then came to him he ended none.
    */
-  parts: 3,
+  parts: 4,
   /** The Guard his men give him at each notch, until his turn. */
   closes: [120, 300],
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */
@@ -119,6 +119,14 @@ export const KING = {
   mends: 20,
   /** What he rises each time he calls the rows, from turn five on. */
   rises: [8, 12],
+  /**
+   * What his staff's blow gains each time he has set it since the first, and what anything that stands there holds off of
+   * it; a wall holds off its health where that is more (2026-12-23, as asked: he takes 16 to 20 off the strongest's
+   * runs and ends about one in five to one in four of those that reach him, "by things one can see coming and
+   * answer"; "he may give time to set up, then he ramps").
+   */
+  deeper: [8, 15],
+  held: 10,
 } as const;
 
 const CALL_THE_ROWS = "Call the Rows";

@@ -1,0 +1,33 @@
+// What a bar on a plate is filled to. A blow is seen on its bar in two parts: as it lands the part it took goes pale and
+// stands there, and then it runs out. What fills a bar up goes the other way round: the part it gained stands pale, and
+// the ink runs into it. A bar that only shows what a card held would do moves at once.
+
+import type { CSSProperties } from "react";
+import { useRef } from "react";
+
+/** How long the pale part stands as the blow lands, and how long it runs, ms. */
+export const RUN = { stands: 220, runs: 300 } as const;
+
+/** What a bar is filled to: what is so, as a share of the whole, and how much of that the page draws as sure (the rest is what the turn takes). */
+export type FillAt = { readonly share: number; readonly sure: number; readonly runs: "down" | "up" | null };
+
+/** The bar's next stand: a change of what is so runs, a change of what is only shown does not, and no change leaves a run under way. Pure. */
+export function fillTo(was: FillAt | null, share: number, sure: number): FillAt {
+  if (was === null) return { share, sure, runs: null };
+  if (was.share !== share) return { share, sure, runs: share < was.share ? "down" : "up" };
+  return was.sure === sure ? was : { share, sure, runs: null };
+}
+
+/** `ink`: any CSS colour. */
+export function Fill(props: { readonly share: number; readonly sure?: number; readonly ink: string }) {
+  const at = useRef<FillAt | null>(null);
+  at.current = fillTo(at.current, props.share, props.sure ?? props.share);
+  const { sure, runs } = at.current;
+  const part = (moves: boolean): CSSProperties => ({ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * sure}%`, background: props.ink, transition: moves ? `width ${RUN.runs}ms ease-in ${RUN.stands}ms` : "none" });
+  return (
+    <>
+      <span data-fill-runs={runs ?? undefined} style={{ ...part(runs === "down"), opacity: 0.45 }} />
+      <span style={part(runs === "up")} />
+    </>
+  );
+}
