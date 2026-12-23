@@ -15,16 +15,16 @@ const drill = (cards, texts) => ({ ...cards, ...Object.fromEntries(Object.entrie
 const guns = (id) => `port gun ${SEAT[id].row + 1} and starboard gun ${SEAT[id].row + 1}`
 const SITS = {
   battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her when nobody is beside them. A hit on one of them costs 1 district more.`,
-  ironbow: 'A Freighter that meets her bow is wrecked. A shot from ahead costs 1 district more.',
-  doors: 'Whoever knocks out a card is hit for 3. Loaded guns stop nothing of a hit.',
-  mast: `Each side counts 1 more while a small ship is out. A hit on ${guns('mast')} costs 1 district more.`,
-  gallery: 'Five guns that fire together count 4 more. A side with fewer than three ready guns does not fire.',
-  bench: 'The first card knocked out in a fight is back in your hand next turn. Every fight begins with two orders.',
-  boatyard: 'Small ships cost no order. You draw four cards, not five.',
+  ironbow: 'At the end of a turn it wrecks the nearest foe ahead of her, up to size 3, and any Freighter that meets it. A shot from ahead costs 1 district more.',
+  doors: 'Whoever knocks out a card is hit for 5. Loaded guns stop nothing of a hit.',
+  mast: `Each side counts 2 more while a small ship is out. A hit on ${guns('mast')} costs 1 district more.`,
+  gallery: 'Four guns or more that fire together count 4 more. A side with fewer than three ready guns does not fire.',
+  bench: 'The first card knocked out each turn is back in your hand next turn. Every fight begins with two orders.',
+  boatyard: 'Small ships cost no order, and the first one each turn draws a card. You draw four cards, not five.',
   passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready, and stands open too.`,
   deck: 'Every fifth turn from the first, Fighters stand on it in the place of a card, and cost no order. Small ships come home to your hand.',
   magazine: `Between ${guns('magazine')}. Cards there are ready at once, and stop nothing of a hit.`,
-  anchor: 'The wheel costs no order and answers at once: she swings at the end of this turn, not of the next.',
+  anchor: 'The wheel costs no order and answers at once: she swings at the end of this turn, not of the next. The side on the outside of the swing cannot fire the turn after.',
   fires: 'Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot.',
 }
 

@@ -208,7 +208,7 @@ export function see(s) {
     turn: s.turn, size: [SIZE, SIZE], crew: [s.orders, 3], hand: s.hand.map((c) => (c.free ? { ...c, as: { cost: `×${c.free}`, goes: WORDS.free } } : ['double', 'lamp'].includes(base(c.id)) && free(s, c) ? { ...c, as: { goes: WORDS.freeGun } } : price(s, c) > 1 ? { ...c, as: { cost: '2 orders' } } : c)), piles: { draw: s.deck.length, spent: s.pile.length, out: s.out.length },
     me: {
       id: 'me', kind: 'her', n: 0, at: cell(s, 0, 0), face: s.face, facing, cells: hers, hull: Math.max(0, s.hull), hullMax: s.hullMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
-      power: { port: strength(s, 'L'), starboard: strength(s, 'R') }, ready: { port: strength(s, 'L'), starboard: strength(s, 'R') }, orders,
+      ...(s.outer ? { shut: SIDE[s.outer] } : {}), power: { port: strength(s, 'L'), starboard: strength(s, 'R') }, ready: { port: strength(s, 'L'), starboard: strength(s, 'R') }, orders,
       // what she shows herself, each side from the bow: a Shutter is a lid that is shut, a card that waits glows, one that will fire burns
       guns: Object.fromEntries(['L', 'R'].map((S) => [SIDE[S], GUNS.map((g) => lid(s, S, g))])),
       loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: c.card, n: counts(S, g), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
