@@ -1,7 +1,0 @@
-const P = JSON.parse((await import('node:fs')).readFileSync('~/lab/scp-7/parked.json')), out = []
-await fresh(390, 844); await page().goto(`${B}/draft/scp`); await page().evaluate(() => localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['scp'])))
-await page().goto(`${B}/play/${P.labyrinth}`); await page().waitForSelector('.t-play'); await wait(4000); const s0 = (await st()).last
-await page().evaluate(() => { window.__e = []; for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) window.addEventListener(t, (e) => { if (t !== 'pointermove' || window.__e.at(-1)?.slice(0, 11) !== 'pointermove') window.__e.push(t + ' ' + Math.round(e.clientX) + ',' + Math.round(e.clientY) + ' ' + (e.target.className?.baseVal ?? e.target.className)) }, true) })
-out.push(await page().evaluate(() => { const f = document.querySelector('.scp-figure[data-main]'); return f.className + ' can ' + f.hasAttribute('data-can') + ' ' + getComputedStyle(f).touchAction + ' under(200,420): ' + document.elementsFromPoint(200, 420).slice(0, 4).map((e) => e.className?.baseVal ?? e.className).join(' < ') }))
-await down(80, 520); await wait(60); await slide(80, 520, 200, 420); await wait(300); await shot('fig-drag'); out.push(await page().evaluate(() => document.elementsFromPoint(200, 420).slice(0, 4).map((e) => e.className?.baseVal ?? e.className).join(' < '))); await up(); await wait(1500); out.push('moves: ' + ((await st()).last - s0), JSON.stringify(await page().evaluate(() => window.__e)))
-return out.join('\n')

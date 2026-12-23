@@ -1,0 +1,88 @@
+[s00] ## Bookdrop: put Temper under the deck
+PROMISE was: t-button: End turn@1579,887
+ is: t-button: Put back@1581,887
+AFTER was: kin-num: 4@847,799 ; kin-num: 2@848,849 ; kin-num: 3@1088,800 ; kin-num: 2@1086,849
+ is: kin-num: 4@767,800 ; kin-num: 2@768,850 ; kin-num: 3@1008,799 ; kin-num: 2@1007,849 ; kin-num: 4@1168,800 ; kin-num: ★@1164,850
+LOG Bookdrop: put Temper under the deck
+[s01] ## Bookdrop: Splash, 2 damage (16 → 14) to Grandroot in front
+PROMISE was: t-button: End turn@1579,887
+ is: kin-blow: 2@1093,124 ; kin-will: 14@1280,637 ; t-button: Put back@1581,887
+AFTER was: t-strip-turn: Turn 6@100,10 ; t-strip-said: Your turn@652,10 ; kin-wants: Cogbubble@362,237 ; kin-num: 4@461,652 ; kin-num: 2@761,670 ; kin-num: 16@1236,652 ; t-pile-count: 22@1692,100 ; t-button: End turn@1579,887
+ is: t-strip-turn: Turn 7@100,10 ; t-who: The Old Orchard@518,10 ; t-strip-said: brings down Bookdrop with Grandroot@615,10 ; kin-num: 17@1237,652 ; t-pile-count: 20@1692,100 ; t-button: Next@1601,887
+LOG Bookdrop: Splash, 2 damage (16 → 14) to Grandroot in front ; Grandroot in front: Take Root, 6 damage (4 → 0, falls) to Bookdrop ; The last candle went out: Bookdrop fell OVER {"won":false,"cause":"The last candle went out: Bookdrop fell","turns":13,"broke":false}
+OVER {"won":false,"cause":"The last candle went out: Bookdrop fell","turns":13,"broke":false}
+th 8 → 9
+Turn 5
+The Old Orchard feeds Blossom Stone to Twinbough on the bench (3) (leaf and sun)
+The Old Orchard: cards to feed 1 → 0, Twinbough: lights 3 → 5
+The Old Orchard turns Twinbough into Grandroot
+The Old Orchard brings down Sizzle with Twinbough
+Sizzle: health 3 → 0
+You: ghosts 2 → 3, gone: Sizzle
+You: candles 3 → 2
+You play Floating Workshop
+You lay Index Owl
+You take Deep Breath
+You feed Deep Breath to Index Owl (rain)
+You: cards to feed 2 → 1, Index Owl: lights 0 → 1
+You attack Twinbough with Index Owl for 1
+Twinbough: health 9 → 8
+Twinbough: health 8 → 9
+Turn 6
+The Old Orchard feeds Stairway Tree to Twinbough (leaf)
+The Old Orchard: cards to feed 2 → 1, Twinbough: lights 3 → 4
+The Old Orchard turns Twinbough into Grandroot
+The Old Orchard feeds an enemy ghost of Sizzle to Grandroot in front (ember)
+You: ghosts 3 → 2, The Old Orchard: cards to feed 1 → 0, Grandroot: lights 4 → 5, Grandroot: haunts 1 → 2
+The Old Orchard brings down Index Owl with Grandroot
+Index Owl: health 4 → 0
+Grandroot: health 17 → 18
+You: ghosts 2 → 3, gone: Index Owl
+You: candles 2 → 1
+You play Firecracker on their Grandroot in front
+Grandroot: health 18 → 16
+You lay Bookdrop
+You use Bookdrop: put Temper under the deck
+You attack Grandroot with Bookdrop for 2
+Grandroot: health 16 → 14
+Turn 7
+The Old Orchard brings down Bookdrop with Grandroot
+Bookdrop: health 4 → 0
+Grandroot: health 14 → 17
+You: ghosts 3 → 4, gone: Bookdrop
+You: candles 1 → 0
+You lost. The last candle went out: Bookdrop fell
+OVER {"won":false,"cause":"The last candle went out: Bookdrop fell","turns":13,"broke":false}
+
+946,670 kin-num: 6
+1692,100 t-pile-count: 20
+1635,100 t-pile-count: 7
+83,887 t-pile-count: 15
+170,887 t-pile-count: 10
+519,110 kin-lantern: Y
+520,112 kin-lantern-hole: Y
+609,123 kin-lantern: o
+610,125 kin-lantern-hole: o
+689,110 kin-lantern: u
+690,112 kin-lantern-hole: u
+493,221 kin-lantern: l
+494,223 kin-lantern-hole: l
+568,237 kin-lantern: o
+569,239 kin-lantern-hole: o
+652,237 kin-lantern: s
+653,239 kin-lantern-hole: s
+739,221 kin-lantern: t
+740,223 kin-lantern-hole: t
+512,587 kin-story: Grandroot
+596,587 kin-story: put out
+660,587 kin-story: six candles
+486,616 kin-theatre-front: The last candle went out: Bookdrop fell
+512,655 t-end-again: Again on Regular
+524,715 t-end-decks: Other decks
+658,715 t-end-back: Look back
+473,751 t-record: last match: lost
+617,751 t-record-now: Regular
+681,751 t-record-now: streak
+724,745 t-record-now: 0
+746,751 t-record-now: best
+775,745 t-record-now: 0

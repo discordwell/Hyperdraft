@@ -1,0 +1,129 @@
+51,20 70x22 a.t-strip-name "Kindling" -> NOTHING
+120,20 39x19 span.t-strip-turn "Turn 6" -> NOTHING
+681,20 1055x19 span.t-strip-said "Your turn" -> NOTHING
+1346,20 248x19 span.t-strip-decks "Storm in a Jar v The Old Orchard, Regula" -> NOTHING
+1502,20 36x36 button.t-icon "" -> 361ms What happened
+1552,20 36x36 button.t-icon "" -> 368ms How it plays
+1602,20 36x36 button.t-icon "" -> 409ms Sound is on
+1652,20 36x36 button.t-icon.t-air "" -> 392ms The sound of the place: as made
+1702,20 36x36 button.t-icon "" -> 407ms Menu
+391,212 46x52 svg. "" -> 215ms A grown creature / Once a turn: one of your creatures gives its newest light to another of your creatures. / Steam (2 lights): 3 damage. The enemy in front burns 1: at the end of its turns it takes that much, one less each time, until it steps back. / Grows into The Clockwright with / or into Lady Glasswater with / . / burnsIt takes this much at the end of each of its own turns.
+441,212 46x52 svg. "" -> 231ms A grown creature / Once a turn: one of your creatures gives its newest light to another of your creatures. / Steam (2 lights): 3 damage. The enemy in front burns 1: at the end of its turns it takes that much, one less each time, until it steps back. / Grows into The Clockwright with / or into Lady Glasswater with / . / burnsIt takes this much at the end of each of its own turns.
+416,252 107x23 b. "Cogbubble" -> 166ms A grown creature / Once a turn: one of your creatures gives its newest light to another of your creatures. / Steam (2 lights): 3 damage. The enemy in front burns 1: at the end of its turns it takes that much, one less each time, until it steps back. / Grows into The Clockwright with / or into Lady Glasswater with / . / burnsIt takes this much at the end of each of its own turns.
+864,142 112x112 div.t-place.kin-frame "" -> 146ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3. / Glow: When it becomes this: draw a card. / Claw: Its attacks do 1 more damage.
+46,518 38x169 svg.kin-wax "" -> 383ms Your candles: 1 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+49,376 57x114 svg.kin-wisp "" -> NOTHING
+98,500 38x205 svg.kin-wax "" -> 360ms Your candles: 1 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+101,341 57x114 svg.kin-wisp "" -> NOTHING
+150,512 38x181 svg.kin-wax "" -> 381ms Your candles: 1 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+153,364 57x114 svg.kin-wisp "" -> NOTHING
+202,491 38x223 svg.kin-wax "" -> 125ms A grown creature / Once a turn: one of your creatures gives its newest light to another of your creatures. / Steam (2 lights): 3 damage. The enemy in front burns 1: at the end of its turns it takes that much, one less each time, until it steps back. / Grows into The Clockwright with / or into Lady Glasswater with / . / burnsIt takes this much at the end of each of its own turns.
+204,325 57x114 svg.kin-wisp "" -> 128ms LIES-OVER Ghost of Sparkwright / A ghost / Fed to a creature, it gives / . That creature keeps this for good: When it becomes this: draw a card. / Glow: When it becomes this: draw a card.
+254,507 38x191 svg.kin-wax "" -> 175ms A grown creature / Once a turn: one of your creatures gives its newest light to another of your creatures. / Steam (2 lights): 3 damage. The enemy in front burns 1: at the end of its turns it takes that much, one less each time, until it steps back. / Grows into The Clockwright with / or into Lady Glasswater with / . / burnsIt takes this much at the end of each of its own turns.
+254,361 57x114 svg.kin-wisp "" -> 203ms A grown creature / Once a turn: one of your creatures gives its newest light to another of your creatures. / Steam (2 lights): 3 damage. The enemy in front burns 1: at the end of its turns it takes that much, one less each time, until it steps back. / Grows into The Clockwright with / or into Lady Glasswater with / . / burnsIt takes this much at the end of each of its own turns.
+306,523 38x159 svg.kin-wax "" -> 161ms A grown creature / Once a turn: one of your creatures gives its newest light to another of your creatures. / Steam (2 lights): 3 damage. The enemy in front burns 1: at the end of its turns it takes that much, one less each time, until it steps back. / Grows into The Clockwright with / or into Lady Glasswater with / . / burnsIt takes this much at the end of each of its own turns.
+306,433 20x46 svg.kin-flame "" -> 186ms A grown creature / Once a turn: one of your creatures gives its newest light to another of your creatures. / Steam (2 lights): 3 damage. The enemy in front burns 1: at the end of its turns it takes that much, one less each time, until it steps back. / Grows into The Clockwright with / or into Lady Glasswater with / . / burnsIt takes this much at the end of each of its own turns.
+1682,518 38x169 svg.kin-wax "" -> 367ms Their candles: 6 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+1682,424 21x45 svg.kin-flame "" -> 377ms Their candles: 6 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+1630,500 38x205 svg.kin-wax "" -> 399ms Their candles: 6 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+1630,391 21x45 svg.kin-flame "" -> 352ms Their candles: 6 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+1578,512 38x181 svg.kin-wax "" -> 406ms Their candles: 6 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+1578,412 20x46 svg.kin-flame "" -> 370ms Their candles: 6 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+1526,491 38x223 svg.kin-wax "" -> 384ms Their candles: 6 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+1526,373 21x48 svg.kin-flame "" -> NOTHING
+1474,507 38x191 svg.kin-wax "" -> 415ms Their candles: 6 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+1474,403 20x46 svg.kin-flame "" -> 391ms Their candles: 6 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+1422,523 38x159 svg.kin-wax "" -> 367ms Their candles: 6 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+1422,433 20x46 svg.kin-flame "" -> 384ms Their candles: 6 of 6 burn / candleEach side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.
+88,230 117x153 div.t-thing.kin-ghost "" on<Ghost of Windup> -> 134ms Ghost of Windup / A ghost / Fed to a creature, it gives / . That creature keeps this for good: It steps back for free. / Drift: It steps back for free.
+91,224 117x153 img. "" on<Ghost of Windup> -> 189ms Ghost of Windup / A ghost / Fed to a creature, it gives / . That creature keeps this for good: It steps back for free. / Drift: It steps back for free.
+73,284 15x15 svg. "" on<Ghost of Windup> -> 137ms Ghost of Windup / A ghost / Fed to a creature, it gives / . That creature keeps this for good: It steps back for free. / Drift: It steps back for free.
+101,284 26x26 span.kin-haunt "" on<Ghost of Windup> -> 127ms Ghost of Windup / A ghost / Fed to a creature, it gives / . That creature keeps this for good: It steps back for free. / Drift: It steps back for free.
+206,277 118x153 div.t-thing.kin-ghost "" on<Ghost of Sparkwright> -> 161ms Ghost of Sparkwright / A ghost / Fed to a creature, it gives / . That creature keeps this for good: When it becomes this: draw a card. / Glow: When it becomes this: draw a card.
+208,272 118x153 img. "" on<Ghost of Sparkwright> -> 155ms Ghost of Sparkwright / A ghost / Fed to a creature, it gives / . That creature keeps this for good: When it becomes this: draw a card. / Glow: When it becomes this: draw a card.
+191,331 15x15 svg. "" on<Ghost of Sparkwright> -> 129ms Ghost of Sparkwright / A ghost / Fed to a creature, it gives / . That creature keeps this for good: When it becomes this: draw a card. / Glow: When it becomes this: draw a card.
+219,331 26x26 span.kin-haunt "" on<Ghost of Sparkwright> -> 167ms Ghost of Sparkwright / A ghost / Fed to a creature, it gives / . That creature keeps this for good: When it becomes this: draw a card. / Glow: When it becomes this: draw a card.
+324,230 118x153 div.t-thing.kin-ghost "" on<Ghost of Index Owl> -> 126ms Ghost of Index Owl / A ghost / Fed to a creature, it gives / . That creature keeps this for good: When it becomes this: draw a card. / Glow: When it becomes this: draw a card.
+309,284 15x15 svg. "" on<Ghost of Index Owl> -> 145ms Ghost of Index Owl / A ghost / Fed to a creature, it gives / . That creature keeps this for good: When it becomes this: draw a card. / Glow: When it becomes this: draw a card.
+337,284 26x26 span.kin-haunt "" on<Ghost of Index Owl> -> 140ms Ghost of Index Owl / A ghost / Fed to a creature, it gives / . That creature keeps this for good: When it becomes this: draw a card. / Glow: When it becomes this: draw a card.
+472,684 72x72 span.kin-at "4" on<Bookdrop> -> 375ms Bookdrop / A small creature / Once a turn: put a card from your hand under your deck, and draw a card. / Splash (free): 2 damage. / Grows into Cogbubble with / .
+772,680 72x72 svg. "" on<Bookdrop> -> NOTHING
+622,394 22x22 svg. "" on<Bookdrop> -> 179ms Bookdrop / A small creature / Once a turn: put a card from your hand under your deck, and draw a card. / Splash (free): 2 damage. / Grows into Cogbubble with / .
+1654,635 130x122 div.t-thing.kin-being "6 2" on<Acornguard> -> 131ms Acornguard / A small creature / While it is in front, the enemy cannot hurt your bench. / When an enemy comes to the front across from it: 2 damage to that one. / Thorn Spear (free): 2 damage.
+1675,722 41x41 span.kin-at "6" on<Acornguard> -> 356ms Acornguard / A small creature / While it is in front, the enemy cannot hurt your bench. / When an enemy comes to the front across from it: 2 damage to that one. / Thorn Spear (free): 2 damage.
+1633,722 41x41 svg. "" on<Acornguard> -> NOTHING
+1548,635 130x122 div.t-thing.kin-being "6 2" on<Acornguard> -> 149ms Acornguard / A small creature / While it is in front, the enemy cannot hurt your bench. / When an enemy comes to the front across from it: 2 damage to that one. / Thorn Spear (free): 2 damage.
+1569,722 41x41 span.kin-at "6" on<Acornguard> -> 365ms Acornguard / A small creature / While it is in front, the enemy cannot hurt your bench. / When an enemy comes to the front across from it: 2 damage to that one. / Thorn Spear (free): 2 damage.
+1527,722 41x41 svg. "" on<Acornguard> -> NOTHING
+1442,630 134x131 div.t-thing.kin-being "18 5" on<Grandroot> -> 137ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3.
+1417,761 23x26 svg. "" on<Grandroot> -> 141ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3.
+1442,761 23x26 svg. "" on<Grandroot> -> 150ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3.
+1467,761 23x26 svg. "" on<Grandroot> -> 130ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3.
+1430,788 23x26 svg. "" on<Grandroot> -> 134ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3.
+1454,788 23x26 svg. "" on<Grandroot> -> 177ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3.
+1463,722 41x41 span.kin-at "18" on<Grandroot> -> 346ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3.
+1421,722 41x41 svg. "" on<Grandroot> -> NOTHING
+1020,712 40x45 svg. "" on<Grandroot> -> 148ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3. / Glow: When it becomes this: draw a card. / Claw: Its attacks do 1 more damage.
+1063,712 40x45 svg. "" on<Grandroot> -> 169ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3. / Glow: When it becomes this: draw a card. / Claw: Its attacks do 1 more damage.
+1106,712 40x45 svg. "" on<Grandroot> -> 159ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3. / Glow: When it becomes this: draw a card. / Claw: Its attacks do 1 more damage.
+1149,712 40x45 svg. "" on<Grandroot> -> 147ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3. / Glow: When it becomes this: draw a card. / Claw: Its attacks do 1 more damage.
+1192,712 40x45 svg. "" on<Grandroot> -> 153ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3. / Glow: When it becomes this: draw a card. / Claw: Its attacks do 1 more damage.
+1256,684 72x72 span.kin-at "16" on<Grandroot> -> 362ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3. / Glow: When it becomes this: draw a card. / Claw: Its attacks do 1 more damage.
+956,680 72x72 svg. "" on<Grandroot> -> NOTHING
+956,720 35x9 span.kin-pips "" on<Grandroot> -> NOTHING
+1252,622 34x34 span.kin-haunt "" on<Grandroot> -> 179ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3. / Glow: When it becomes this: draw a card. / Claw: Its attacks do 1 more damage.
+1252,584 34x34 span.kin-haunt "" on<Grandroot> -> 196ms Grandroot / A vast creature / The enemy cannot pull it off the front. / Take Root (3 lights): 5 damage. It heals 3. / Glow: When it becomes this: draw a card. / Claw: Its attacks do 1 more damage.
+1684,84 44x59 button.t-pile.kin-deck "22" -> 376ms Their deck: 22 / A turn that begins with an empty deck puts out one of that side’s candles.
+1700,110 24x18 span.t-pile-count "22" -> 376ms Their deck: 22 / A turn that begins with an empty deck puts out one of that side’s candles.
+1622,84 44x59 button.t-pile.kin-used "7" -> 177ms A place, for both sides / When a creature is laid: it gains a leaf light. / Fed, it gives / .
+1622,79 39x45 img.t-painting. "" -> 192ms A place, for both sides / When a creature is laid: it gains a leaf light. / Fed, it gives / .
+1639,110 22x18 span.t-pile-count "7" -> 174ms A place, for both sides / When a creature is laid: it gains a leaf light. / Fed, it gives / .
+65,861 70x94 button.t-pile.kin-deck "15" -> 439ms Your deck: 15 / A turn that begins with an empty deck puts out one of that side’s candles.
+92,900 29x27 span.t-pile-count "15" -> 373ms Your deck: 15 / A turn that begins with an empty deck puts out one of that side’s candles.
+153,861 70x94 button.t-pile.kin-used "10" -> 158ms A charm / 2 damage to an enemy. / Fed, it gives / .
+153,854 62x72 img.t-painting. "" -> 194ms A charm / 2 damage to an enemy. / Fed, it gives / .
+179,900 30x27 span.t-pile-count "10" -> 165ms A charm / 2 damage to an enemy. / Fed, it gives / .
+310,852 128x60 div.kin-matches "" -> 392ms Cards you may still feed: 2 / You may feed 2 more cards this turn
+310,830 128x44 svg.kin-match "" -> 403ms Cards you may still feed: 2 / You may feed 2 more cards this turn
+315,847 129x29 svg.kin-match "" -> 399ms Cards you may still feed: 2 / You may feed 2 more cards this turn
+1244,767 104x48 div.kin-matches "" -> 134ms LIES-OVER A charm / Draw until you hold 4 cards. / Fed, it gives / .
+499,834 150x192 div.t-thing.t-hand-card "" on<Temper> -> 91ms LIES-OVER A charm / Your creature in front does 3 more damage this turn. / Fed, it gives / .
+498,821 132x149 img.t-painting. "" on<Temper> -> 401ms LIES-OVER A charm / Your creature in front does 3 more damage this turn. / Fed, it gives / .
+458,906 23x23 svg. "" on<Temper> -> 423ms LIES-OVER A charm / Your creature in front does 3 more damage this turn. / Fed, it gives / .
+579,832 147x190 div.t-thing.t-hand-card "" on<Storm Glass> -> 117ms LIES-OVER A charm / Fed, it gives / .
+578,819 129x147 img.t-painting. "" on<Storm Glass> -> 501ms LIES-OVER A charm / Fed, it gives / .
+535,867 23x23 svg. "" on<Storm Glass> -> 138ms LIES-OVER A charm / Your creature in front does 3 more damage this turn. / Fed, it gives / .
+537,903 23x23 svg. "" on<Storm Glass> -> 136ms LIES-OVER A charm / Fed, it gives / .
+659,831 144x188 div.t-thing.t-hand-card "" on<Storm Glass> -> 162ms LIES-OVER A charm / Fed, it gives / .
+659,817 127x145 img.t-painting. "" on<Storm Glass> -> 457ms LIES-OVER A charm / Fed, it gives / .
+614,865 22x22 svg. "" on<Storm Glass> -> 181ms LIES-OVER A charm / Fed, it gives / .
+616,901 22x22 svg. "" on<Storm Glass> -> 129ms LIES-OVER A charm / Fed, it gives / .
+739,830 141x186 div.t-thing.t-hand-card "" on<Storm Glass> -> 96ms LIES-OVER A charm / Fed, it gives / .
+739,816 125x143 img.t-painting. "" on<Storm Glass> -> 462ms LIES-OVER A charm / Fed, it gives / .
+694,863 22x22 svg. "" on<Storm Glass> -> 143ms LIES-OVER A charm / Fed, it gives / .
+695,900 22x22 svg. "" on<Storm Glass> -> 202ms LIES-OVER A charm / Fed, it gives / .
+820,829 138x183 div.t-thing.t-hand-card "" on<Deep Breath> -> 109ms LIES-OVER A charm / Draw until you hold 4 cards. / Fed, it gives / .
+819,816 122x141 img.t-painting. "" on<Deep Breath> -> 527ms LIES-OVER A charm / Draw until you hold 4 cards. / Fed, it gives / .
+774,898 22x22 svg. "" on<Deep Breath> -> 255ms LIES-OVER A charm / Fed, it gives / .
+900,829 138x183 div.t-thing.t-hand-card "4 2" on<Bookdrop> -> 167ms LIES-OVER A small creature / Once a turn: put a card from your hand under your deck, and draw a card. / Splash (free): 2 damage. / Grows into Cogbubble with / . / Fed, it gives / .
+900,816 122x141 img.t-painting. "" on<Bookdrop> -> 495ms LIES-OVER A small creature / Once a turn: put a card from your hand under your deck, and draw a card. / Splash (free): 2 damage. / Grows into Cogbubble with / . / Fed, it gives / .
+854,816 37x37 svg. "" on<Bookdrop> -> 162ms LIES-OVER A charm / Draw until you hold 4 cards. / Fed, it gives / .
+853,854 37x37 svg. "" on<Bookdrop> -> 136ms LIES-OVER A small creature / Once a turn: put a card from your hand under your deck, and draw a card. / Splash (free): 2 damage. / Grows into Cogbubble with / . / Fed, it gives / .
+853,897 22x22 svg. "" on<Bookdrop> -> 121ms LIES-OVER A charm / Draw until you hold 4 cards. / Fed, it gives / .
+980,830 141x186 div.t-thing.t-hand-card "" on<Temper> -> 208ms LIES-OVER A charm / Your creature in front does 3 more damage this turn. / Fed, it gives / .
+980,816 125x143 img.t-painting. "" on<Temper> -> 445ms LIES-OVER A charm / Your creature in front does 3 more damage this turn. / Fed, it gives / .
+932,897 22x22 svg. "" on<Temper> -> 158ms LIES-OVER A small creature / Once a turn: put a card from your hand under your deck, and draw a card. / Splash (free): 2 damage. / Grows into Cogbubble with / . / Fed, it gives / .
+1060,831 144x188 div.t-thing.t-hand-card "" on<Deep Breath> -> 179ms LIES-OVER A charm / Draw until you hold 4 cards. / Fed, it gives / .
+1061,817 127x145 img.t-painting. "" on<Deep Breath> -> 503ms LIES-OVER A charm / Draw until you hold 4 cards. / Fed, it gives / .
+1011,897 22x22 svg. "" on<Deep Breath> -> 109ms LIES-OVER A charm / Your creature in front does 3 more damage this turn. / Fed, it gives / .
+1140,832 147x190 div.t-thing.t-hand-card "3 2" on<Sizzle> -> 169ms LIES-OVER A small creature / Each time it is fed: 1 damage to the enemy in front. / Spit (free): 2 damage. / Grows into Skyfork with / or into Stormchaser with / . / Fed, it gives / .
+1141,819 129x147 img.t-painting. "" on<Sizzle> -> 460ms LIES-OVER A small creature / Each time it is fed: 1 damage to the enemy in front. / Spit (free): 2 damage. / Grows into Skyfork with / or into Stormchaser with / . / Fed, it gives / .
+1095,816 39x39 svg. "" on<Sizzle> -> 486ms LIES-OVER A small creature / Each time it is fed: 1 damage to the enemy in front. / Spit (free): 2 damage. / Grows into Skyfork with / or into Stormchaser with / . / Fed, it gives / .
+1092,855 39x39 svg. "" on<Sizzle> -> 117ms LIES-OVER A charm / Draw until you hold 4 cards. / Fed, it gives / .
+1090,898 23x23 svg. "" on<Sizzle> -> 159ms LIES-OVER A small creature / Each time it is fed: 1 damage to the enemy in front. / Spit (free): 2 damage. / Grows into Skyfork with / or into Stormchaser with / . / Fed, it gives / .
+1220,834 150x192 div.t-thing.t-hand-card "" on<Deep Breath> -> 183ms LIES-OVER A charm / Draw until you hold 4 cards. / Fed, it gives / .
+1221,821 132x149 img.t-painting. "" on<Deep Breath> -> 382ms LIES-OVER A charm / Draw until you hold 4 cards. / Fed, it gives / .
+1169,899 23x23 svg. "" on<Deep Breath> -> 109ms LIES-OVER A small creature / Each time it is fed: 1 damage to the enemy in front. / Spit (free): 2 damage. / Grows into Skyfork with / or into Stormchaser with / . / Fed, it gives / .
+1490,860 135x113 button.t-button.t-undo "Undo" -> 436ms Take the last move back
+1625,860 135x113 button.t-button.t-end "End turn" -> NOTHING
+1624,845 96x83 span.kin-rings "" -> NOTHING

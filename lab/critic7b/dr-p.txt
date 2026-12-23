@@ -1,0 +1,150 @@
+82,23 49x18 span.dr-sign "1/3" -> 971ms Pack 1 of 3 / Everybody opens three packs, one after the other. This is the first.
+136,23 33x18 span.dr-sign "4" -> 963ms 4 cards / What you have taken so far. Your deck is made of it when the packs are empty.
+366,22 40x40 button.t-icon "" -> 968ms How it plays
+195,76 374x64 div.dr-panes "2 1 2" -> 940ms LIES-OVER How it plays
+77,82 29x39 span.dr-tally "2" -> 927ms 2 cards are white. The more there are of a colour, the more of the window is its country.
+171,82 29x39 span.dr-tally "1" -> 920ms 1 card is black. The more there are of a colour, the more of the window is its country.
+313,82 29x39 span.dr-tally "2" -> 941ms 2 cards are green. The more there are of a colour, the more of the window is its country.
+19,588 22x22 b.dr-coin "1" -> 932ms None of these cards costs 1 or nothing.
+19,634 22x22 b.dr-coin "2" -> 969ms None of these cards costs 2.
+19,679 22x22 b.dr-coin "3" -> 909ms 3 of these cards cost 3.
+47,679 25x41 div.dr-slice "" -> NOTHING
+75,679 25x41 div.dr-slice "" -> 930ms LIES-OVER (the card, large) Glorious Anthem / 1 / Enchantment / Creatures you control get +1/+1.
+103,679 25x41 div.dr-slice "" -> 932ms FlashbackCan be cast once more from your graveyard, for this cost.
+19,725 22x22 b.dr-coin "4" -> 1286ms 1 of these cards costs 4.
+47,725 25x41 div.dr-slice "" -> NOTHING
+19,770 22x22 b.dr-coin "5" -> 1074ms None of these cards costs 5.
+19,816 22x22 b.dr-coin "6+" -> 960ms None of these cards costs 6 or more.
+252,654 52x172 div.dr-who "Ada 10" -> 918ms Ada has taken 4 cards.
+249,608 46x71 svg.dr-person. "" -> 971ms Ada has taken 4 cards.
+251,685 30x42 span.dr-packet "10" -> 938ms Ada holds a pack of 10 cards. Your pack goes to Ada next.
+304,654 52x172 div.dr-who "Bruno 10" -> 930ms Bruno has taken 4 cards.
+307,608 46x71 svg.dr-person. "" -> 932ms Bruno has taken 4 cards.
+303,685 30x42 span.dr-packet "10" -> 895ms Bruno holds a pack of 10 cards.
+356,654 52x172 div.dr-who "Cleo 10" -> 884ms Cleo has taken 4 cards.
+353,608 46x71 svg.dr-person. "" -> 901ms Cleo has taken 4 cards.
+355,685 30x42 span.dr-packet "10" -> 899ms Cleo holds a pack of 10 cards. It comes to you next.
+322,792 92x92 svg.dr-disc "" -> NOTHING
+DECK
+67,23 19x19 span.dr-round "" -> 981ms Match 1 / The first of three matches: you lost to Ada.
+93,23 19x19 span.dr-round "" -> 951ms Match 2 / The next of three matches, against Cleo.
+119,23 19x19 span.dr-round "" -> 956ms Match 3 / The third of three matches.
+366,22 40x40 button.t-icon "" -> 1017ms How it plays
+43,76 70x53 div.dr-land "− +" -> 1002ms 8 Plains in your deck. A Plains pays 1 white of what a card costs, every turn.
+43,72 22x31 svg.dr-num "" -> 963ms 8 Plains in your deck. A Plains pays 1 white of what a card costs, every turn.
+119,76 70x53 div.dr-land "+" -> 958ms LIES-OVER 8 Plains in your deck. A Plains pays 1 white of what a card costs, every turn.
+195,76 70x53 div.dr-land "+" -> 897ms LIES-OVER 8 Plains in your deck. A Plains pays 1 white of what a card costs, every turn.
+271,76 70x53 div.dr-land "+" -> 882ms LIES-OVER 8 Plains in your deck. A Plains pays 1 white of what a card costs, every turn.
+347,76 70x53 div.dr-land "− +" -> 886ms LIES-OVER 8 Plains in your deck. A Plains pays 1 white of what a card costs, every turn.
+347,72 22x31 svg.dr-num "" -> 868ms LIES-OVER 8 Plains in your deck. A Plains pays 1 white of what a card costs, every turn.
+26,786 40x62 svg.dr-person. "" -> 952ms Ada plays black and red. Matches: 1 won, 0 lost.
+70,786 40x62 svg.dr-person. "" -> 981ms Bruno plays white and blue. Matches: 1 won, 0 lost.
+147,786 40x62 svg.dr-person. "" -> 902ms Cleo plays black and red. Matches: 0 won, 1 lost. The next one is against Cleo.
+45,165 73x27 span.dr-sign "" -> 897ms 40 cards / Your deck. It takes at least 40 cards to play, lands and all.
+62,165 39x27 svg.dr-num "" -> 905ms 40 cards / Your deck. It takes at least 40 cards to play, lands and all.
+119,165 48x20 span.dr-sign "23" -> 893ms 23 spells / The cards of your deck that are no lands. 23 is usual.
+180,165 48x20 span.dr-sign "17" -> 909ms 17 lands / The lands of your deck, all those in the window. Each turn a land pays 1 of what a card costs.
+28,197 31x20 b.dr-cost-of "1 1" -> 905ms 1 of these cards costs 1 or nothing.
+22,197 20x20 i.dr-coin "1" -> 923ms 1 of these cards costs 1 or nothing.
+95,197 33x20 b.dr-cost-of "2 5" -> 901ms LIES-OVER 1 of these cards costs 1 or nothing.
+88,197 20x20 i.dr-coin "2" -> 945ms LIES-OVER 1 of these cards costs 1 or nothing.
+166,197 38x20 b.dr-cost-of "3 11" -> 883ms LIES-OVER 1 of these cards costs 1 or nothing.
+157,197 20x20 i.dr-coin "3" -> 895ms LIES-OVER 1 of these cards costs 1 or nothing.
+237,197 33x20 b.dr-cost-of "4 2" -> 936ms LIES-OVER 1 of these cards costs 1 or nothing.
+230,197 20x20 i.dr-coin "4" -> 908ms LIES-OVER 1 of these cards costs 1 or nothing.
+306,197 34x20 b.dr-cost-of "5 4" -> 894ms LIES-OVER 1 of these cards costs 1 or nothing.
+299,197 20x20 i.dr-coin "5" -> 887ms LIES-OVER 1 of these cards costs 1 or nothing.
+368,197 20x20 b.dr-cost-of "6+" -> 896ms None of these cards costs 6 or more.
+100,220 184x22 div.dr-line "Experiment One" -> 887ms LIES-OVER None of these cards costs 6 or more.
+130,220 121x19 img.t-painting. "" -> 895ms LIES-OVER None of these cards costs 6 or more.
+100,243 184x22 div.dr-line "Charming Prince 1" -> NOTHING
+130,243 121x19 img.t-painting. "" -> 927ms ScryLook at the top cards of your library, and leave each there or put it on the bottom.
+100,267 184x22 div.dr-line "Luminarch Aspirant 1" -> 915ms LIES-OVER (the card, large) Luminarch Aspirant / 1 / Creature — Human Cleric / At the beginning of combat on your turn, put a +1/+1 counter on target creature you control. / 1/1 / −
+130,267 121x19 img.t-painting. "" -> 935ms LIES-OVER (the card, large) Luminarch Aspirant / 1 / Creature — Human Cleric / At the beginning of combat on your turn, put a +1/+1 counter on target creature you control. / 1/1 / −
+100,290 184x22 div.dr-line "Selfless Spirit 1" -> 978ms FlyingOnly creatures with flying or reach can block it. / IndestructibleDamage and “destroy” do not kill it.
+130,290 121x19 img.t-painting. "" -> 949ms FlyingOnly creatures with flying or reach can block it. / IndestructibleDamage and “destroy” do not kill it.
+100,314 184x22 div.dr-line "Ram Through 1" -> 901ms TrampleWhat is left over after killing the blockers hits the player.
+130,314 121x19 img.t-painting. "" -> 930ms TrampleWhat is left over after killing the blockers hits the player.
+100,337 184x22 div.dr-line "Travel Preparations 1" -> 1026ms LIES-OVER FlashbackCan be cast once more from your graveyard, for this cost.
+Keep this hand ; Play Forest ; End turn ; Play Forest ; End turn ; Play Forest ; Cast Rishkar, Peema Renegade ; Rishkar, Peema Renegade → their Goblin ; Rishkar, Peema Renegade → their Goblin Instigator ; End turn
+MATCH
+77,22 39x19 span.t-strip-turn "Turn 4" -> NOTHING
+161,22 118x16 span.t-strip-said "They attack" -> NOTHING
+246,22 40x40 button.t-icon "" -> 1085ms What happened / Wiki GREY:"What happened"
+286,22 40x40 button.t-icon "" -> 1018ms How it plays / Wiki GREY:"How it plays"
+326,22 40x40 button.t-icon "" -> 977ms Sound is on / Wiki GREY:"Sound is on"
+366,22 40x40 button.t-icon "" -> 998ms Menu / Wiki GREY:"Menu"
+44,86 88x83 div.t-thing.mx-player "20" on<Cleo> -> 972ms Life 20 / At 0 they lose. / Wiki
+22,76 36x56 svg.dr-person. "" on<Cleo> -> 1081ms Cleo / At 0 they lose. / Wiki
+64,83 48x48 span.mx-life "20" on<Cleo> -> 966ms Life 20 / At 0 they lose. / Wiki
+101,83 27x68 div.t-thing.mx-land "" on<Swamp> -> 1009ms Swamp / Basic Land — Swamp / Wiki
+131,83 27x68 div.t-thing.mx-land "" on<Swamp> -> 1094ms Swamp / Basic Land — Swamp / Wiki
+161,83 27x68 div.t-thing.mx-land "" on<Mountain> -> 976ms Mountain / Basic Land — Mountain / Wiki
+191,83 27x68 div.t-thing.mx-land "" on<Mountain> -> 980ms Mountain / Basic Land — Mountain / Wiki
+195,35 54x42 div.mx-backs "" -> 1017ms 3 cards in hand / Wiki
+336,83 24x33 button.t-pile. "29" -> 1038ms Their library: 29 / Whoever has to draw from an empty library loses. / Wiki
+343,97 22x15 span.t-pile-count "29" -> 1041ms Their library: 29 / Whoever has to draw from an empty library loses. / Wiki
+368,83 24x33 button.t-pile.mx-grave "0" -> 1163ms Their graveyard: 0 / Their spells lie here once they are used, and their creatures once they die. / Wiki
+377,97 18x15 span.t-pile-count "0" -> 1092ms Their graveyard: 0 / Their spells lie here once they are used, and their creatures once they die. / Wiki
+348,166 69x63 div.t-thing.mx-unit "Hangarback Walker 1 / 1 + 1" on<Hangarback Walker> -> 1077ms Their creatures stand here / Wiki
+348,156 63x38 b.mx-name "Hangarback Walker" on<Hangarback Walker> -> 1005ms Their creatures stand here / Wiki
+346,183 11x17 span.t-stat. "1" on<Hangarback Walker> -> 954ms Their creatures stand here / Wiki
+357,183 9x17 i. "/" on<Hangarback Walker> -> 1045ms Their creatures stand here / Wiki
+367,183 11x17 span.t-stat. "1" on<Hangarback Walker> -> 979ms Their creatures stand here / Wiki
+364,165 27x17 span.mx-counters "+ 1" on<Hangarback Walker> -> 1014ms Their creatures stand here / Wiki
+369,165 8x14 span.t-now "1" on<Hangarback Walker> -> 1015ms Their creatures stand here / Wiki
+57,289 94x323 div.mx-lane "Goblin Instigator 3 / 1 + 1 3" -> 968ms LIES-OVER Goblin Instigator / Creature — Goblin Rogue / When this creature enters, create a 1/1 red Goblin creature token. / 1 +1/+1 counters / Wiki
+57,260 94x85 div.t-thing.mx-unit "Goblin Instigator 3 / 1 + 1" on<Goblin Instigator> -> 989ms Goblin Instigator / Creature — Goblin Rogue / When this creature enters, create a 1/1 red Goblin creature token. / 1 +1/+1 counters / Wiki
+31,219 25x28 div.t-thing.mx-tab "" on<Skullclamp> -> 992ms Goblin Instigator / Creature — Goblin Rogue / When this creature enters, create a 1/1 red Goblin creature token. / 1 +1/+1 counters / Wiki
+57,239 88x38 b.mx-name "Goblin Instigator" on<Goblin Instigator> -> 1027ms Goblin Instigator / Creature — Goblin Rogue / When this creature enters, create a 1/1 red Goblin creature token. / 1 +1/+1 counters / Wiki
+68,287 11x17 span.t-stat. "3" on<Goblin Instigator> -> 1157ms Goblin Instigator / Creature — Goblin Rogue / When this creature enters, create a 1/1 red Goblin creature token. / 1 +1/+1 counters / Wiki
+78,287 9x17 i. "/" on<Goblin Instigator> -> 1055ms Goblin Instigator / Creature — Goblin Rogue / When this creature enters, create a 1/1 red Goblin creature token. / 1 +1/+1 counters / Wiki
+89,287 11x17 span.t-stat. "1" on<Goblin Instigator> -> 1218ms Goblin Instigator / Creature — Goblin Rogue / When this creature enters, create a 1/1 red Goblin creature token. / 1 +1/+1 counters / Wiki
+85,248 27x17 span.mx-counters "+ 1" on<Goblin Instigator> -> 1126ms Goblin Instigator / Creature — Goblin Rogue / When this creature enters, create a 1/1 red Goblin creature token. / 1 +1/+1 counters / Wiki GREY:"1 +1/+1 counters"
+91,248 8x14 span.t-now "1" on<Goblin Instigator> -> 1122ms Goblin Instigator / Creature — Goblin Rogue / When this creature enters, create a 1/1 red Goblin creature token. / 1 +1/+1 counters / Wiki GREY:"1 +1/+1 counters"
+57,381 94x138 span.mx-through "3" -> 1009ms 3 gets through / Wiki
+158,289 94x323 div.mx-lane "Goblin 2 / 2 + 1 2" -> 1215ms LIES-OVER Goblin / Token Creature — Goblin / 1 +1/+1 counters / Wiki
+158,260 94x85 div.t-thing.mx-unit "Goblin 2 / 2 + 1" on<Goblin> -> 1044ms Goblin / Token Creature — Goblin / 1 +1/+1 counters / Wiki
+158,233 88x25 b.mx-name "Goblin" on<Goblin> -> 1229ms Goblin / Token Creature — Goblin / 1 +1/+1 counters / Wiki
+168,287 11x17 span.t-stat. "2" on<Goblin> -> 1014ms Goblin / Token Creature — Goblin / 1 +1/+1 counters / Wiki
+179,287 9x17 i. "/" on<Goblin> -> 1091ms Goblin / Token Creature — Goblin / 1 +1/+1 counters / Wiki
+189,287 11x17 span.t-stat. "2" on<Goblin> -> 1060ms Goblin / Token Creature — Goblin / 1 +1/+1 counters / Wiki
+186,248 27x17 span.mx-counters "+ 1" on<Goblin> -> 1042ms Goblin / Token Creature — Goblin / 1 +1/+1 counters / Wiki GREY:"1 +1/+1 counters"
+191,248 8x14 span.t-now "1" on<Goblin> -> 1063ms Goblin / Token Creature — Goblin / 1 +1/+1 counters / Wiki GREY:"1 +1/+1 counters"
+158,381 94x138 span.mx-through "2" -> 1046ms 2 gets through / Wiki
+259,289 94x323 div.mx-lane "Pilgrim's Eye 1 / 1 1" -> 1055ms LIES-OVER Pilgrim's Eye / Artifact Creature — Thopter / Flying / When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle. / FlyingOnly creatures with flying or reach can block it. / Basic landPlains, Island, Swamp, Mountain or Forest. / Wiki
+259,260 94x85 div.t-thing.mx-unit "Pilgrim's Eye 1 / 1" on<Pilgrim's Eye> -> 991ms Pilgrim's Eye / Artifact Creature — Thopter / Flying / When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle. / FlyingOnly creatures with flying or reach can block it. / Basic landPlains, Island, Swamp, Mountain or Forest. / Wiki
+259,233 88x25 b.mx-name "Pilgrim's Eye" on<Pilgrim's Eye> -> 1036ms Pilgrim's Eye / Artifact Creature — Thopter / Flying / When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle. / FlyingOnly creatures with flying or reach can block it. / Basic landPlains, Island, Swamp, Mountain or Forest. / Wiki
+226,288 17x17 i. "" on<Pilgrim's Eye> -> 1047ms Pilgrim's Eye / Artifact Creature — Thopter / Flying / When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle. / FlyingOnly creatures with flying or reach can block it. / Basic landPlains, Island, Swamp, Mountain or Forest. / Wiki GREY:"Flying: Only creatures with flying or reach can block it."
+269,287 11x17 span.t-stat. "1" on<Pilgrim's Eye> -> 1020ms Pilgrim's Eye / Artifact Creature — Thopter / Flying / When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle. / FlyingOnly creatures with flying or reach can block it. / Basic landPlains, Island, Swamp, Mountain or Forest. / Wiki
+280,287 9x17 i. "/" on<Pilgrim's Eye> -> 968ms Pilgrim's Eye / Artifact Creature — Thopter / Flying / When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle. / FlyingOnly creatures with flying or reach can block it. / Basic landPlains, Island, Swamp, Mountain or Forest. / Wiki
+290,287 11x17 span.t-stat. "1" on<Pilgrim's Eye> -> 1000ms Pilgrim's Eye / Artifact Creature — Thopter / Flying / When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle. / FlyingOnly creatures with flying or reach can block it. / Basic landPlains, Island, Swamp, Mountain or Forest. / Wiki
+259,381 94x138 span.mx-through "1" -> 1039ms 1 gets through / Wiki
+348,412 69x63 div.t-thing.mx-unit "Rishkar, Peema Renegade 2 / 2" on<Rishkar, Peema Renegade> -> 1121ms Rishkar, Peema Renegade / Legendary Creature — Elf Druid / When Rishkar enters, put a +1/+1 counter on each of up to two target creatures. / Each creature you control with a counter on it has "↷: Add / ." / Wiki
+346,429 11x17 span.t-stat. "2" on<Rishkar, Peema Renegade> -> 1177ms Rishkar, Peema Renegade / Legendary Creature — Elf Druid / When Rishkar enters, put a +1/+1 counter on each of up to two target creatures. / Each creature you control with a counter on it has "↷: Add / ." / Wiki
+357,429 9x17 i. "/" on<Rishkar, Peema Renegade> -> 1302ms Rishkar, Peema Renegade / Legendary Creature — Elf Druid / When Rishkar enters, put a +1/+1 counter on each of up to two target creatures. / Each creature you control with a counter on it has "↷: Add / ." / Wiki
+367,429 11x17 span.t-stat. "2" on<Rishkar, Peema Renegade> -> 1111ms Rishkar, Peema Renegade / Legendary Creature — Elf Druid / When Rishkar enters, put a +1/+1 counter on each of up to two target creatures. / Each creature you control with a counter on it has "↷: Add / ." / Wiki
+44,492 88x83 div.t-thing.mx-player "18 12" on<You> -> 1017ms Life 18 / At 0 you lose. / Wiki
+68,509 32x50 svg. "" on<You> -> 1064ms At 0 you lose. / Wiki
+28,495 48x48 span.mx-life "18 12" on<You> -> 997ms Life 18 / At 0 you lose. / Wiki
+65,500 56x35 em. "12" on<You> -> 983ms At 0 you lose. / Wiki
+101,494 27x68 div.t-thing.mx-land "" on<Forest> -> 1006ms Forest / Basic Land — Forest / Wiki
+131,494 27x68 div.t-thing.mx-land "" on<Forest> -> 1071ms Forest / Basic Land — Forest / Wiki
+161,494 27x68 div.t-thing.mx-land "" on<Forest> -> 1058ms Forest / Basic Land — Forest / Wiki
+336,496 24x33 button.t-pile. "30" -> 1054ms Your library: 30 / Whoever has to draw from an empty library loses. / Wiki
+343,511 22x15 span.t-pile-count "30" -> 996ms Your library: 30 / Whoever has to draw from an empty library loses. / Wiki
+368,496 24x33 button.t-pile.mx-grave "0" -> 976ms Your graveyard: 0 / Your spells lie here once they are used, and your creatures once they die. / Wiki
+377,511 18x15 span.t-pile-count "0" -> 1124ms Your graveyard: 0 / Your spells lie here once they are used, and your creatures once they die. / Wiki
+66,626 120x159 div.t-thing.t-hand-card "Thragtusk 4 Creature — Beast When this c" on<Thragtusk> -> 1133ms LIES-OVER IndestructibleDamage and “destroy” do not kill it. / VigilanceDoes not tap to attack, so it can still block. / Wiki
+49,567 63x15 b. "Thragtusk" on<Thragtusk> -> 1139ms Wiki
+94,563 22x11 span.mx-cost. "4" on<Thragtusk> -> 1025ms IndestructibleDamage and “destroy” do not kill it. / VigilanceDoes not tap to attack, so it can still block. / Wiki
+88,564 10x10 i.mx-pip "4" on<Thragtusk> -> 1014ms IndestructibleDamage and “destroy” do not kill it. / VigilanceDoes not tap to attack, so it can still block. / Wiki
+99,563 8x8 svg. "" on<Thragtusk> -> 1001ms IndestructibleDamage and “destroy” do not kill it. / VigilanceDoes not tap to attack, so it can still block. / Wiki
+62,577 87x15 small. "Creature — Beast" on<Thragtusk> -> 1050ms LIES-OVER IndestructibleDamage and “destroy” do not kill it. / VigilanceDoes not tap to attack, so it can still block. / Wiki
+66,630 94x100 p. "When this creature enters, you gain 5 li" on<Thragtusk> -> 1001ms LIES-OVER Wiki
+103,682 22x14 strong. "5/3" on<Thragtusk> -> 986ms IndestructibleDamage and “destroy” do not kill it. / VigilanceDoes not tap to attack, so it can still block. / Wiki
+22,550 29x18 span.mx-cost.mx-face-cost "4" on<Thragtusk> -> 1156ms Wiki
+16,551 17x17 i.mx-pip "4" on<Thragtusk> -> 1065ms Wiki
+28,550 13x13 svg. "" on<Thragtusk> -> 1077ms Wiki
+32,693 34x19 strong.mx-face-pt "5/3" on<Thragtusk> -> 1063ms Wiki
+118,623 115x156 div.t-thing.t-hand-card "Unbreakable Formation 2 Instant Creature" on<Unbreakable Formation> -> 1073ms LIES-OVER Wiki

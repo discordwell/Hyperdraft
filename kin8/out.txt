@@ -1,0 +1,239 @@
+1676 0.0013634617863970905
+('Acornguard', 'Thorn Spear') 2
+    Its attack, Thorn Spear, does 2. It asks for no light.
+    Its attack does 3: Thorn Spear 2, and 1 from The Red Tent. It asks for no light.
+('Alley Reaper', 'Collect the Hurt') 4
+    Its attack, Collect the Hurt, does 3 to any creature of yours that is hurt. It asks for no light.
+    Its attack does 0: Collect the Hurt does 3 to any creature of yours that is hurt, and there is none. It asks for no light.
+('Bookdrop', 'Splash') 2
+    Its attack does 5: Splash 2, and 3 from Temper. It asks for no light.
+    Its attack, Splash, does 2. It asks for no light.
+('Cackle', 'Shriek') 7
+    Its attack does 2: Shriek 2, 1 from The Red Tent, and Threesister takes 1 less. It asks for no light.
+    Its attack does 4: Shriek 2, and 2 from Ringmistress. It asks for no light.
+('Candle Eater', 'Snuff') 18
+    Its attack does 6: Snuff 1, and 5 for 5 candles of yours that are out. It asks for 1 light and has 2.
+    Its attack does 4: Snuff 1, and 3 for 3 candles of yours that are out. It asks for 1 light and has 1.
+('Capelet', 'Boo') 8
+    Its attack does 0: Boo 2, and Capelet takes 2 less. It asks for no light.
+    Its attack does 0: Boo 2, and Capelet takes 2 less. It asks for 1 light and has 2.
+('Chainhound', 'Lunge') 8
+    Its attack does 3: Lunge 4, and Acornguard takes 1 less. It asks for 1 light and has 3.
+    Its attack, Lunge, does 4. It asks for 1 light and has 1.
+('Chainhound', 'grown') 23
+    Grown, its attack would do 2: Lunge 4, and Leaffall takes 2 less. It asks for 1 light and has 1.
+    Grown, its attack would do 2: Lunge 4, and Threesister takes 2 less. It asks for 1 light and has 3.
+('Cogbubble', 'Steam') 5
+    Its attack, Steam, does 3. It asks for 2 lights and has 3.
+    Its attack, Steam, does 3. It asks for 2 lights and has 2.
+('Cogbubble', 'grown') 4
+    Grown, its attack would do 6: Steam 3, and 3 from Temper. It asks for 2 lights and has 2.
+    Grown, its attack, Steam, would do 3. It asks for 2 lights and has 2.
+('Coinfang', 'grown') 6
+    Grown, its attack would do 2: Collect 4, and Capelet takes 2 less. It asks for 2 lights and has 2.
+    Grown, its attack, Collect, would do 4. It asks for 2 lights and has 1.
+('Count Hush', 'grown') 6
+    Grown, its attack would do 4: Hush 6, and Capelet takes 2 less. It asks for 4 lights and has none.
+    Grown, its attack, Hush, would do 6. It asks for 4 lights and has 2.
+('Drainsting', 'Sting') 6
+    Its attack, Sting, does 3. It asks for 2 lights and has 6.
+    Its attack, Sting, does 3. It asks for 2 lights and has 4.
+('Drainsting', 'grown') 16
+    Grown, its attack, Sting, would do 3. It asks for 2 lights and has none.
+    Grown, its attack would do 0: Sting 3, and Quillkit takes 5 less. It asks for 2 lights and has 1.
+('Dreamthief', 'Doze') 6
+    Its attack does 3: Doze 3. It asks for 2 lights and has 7.
+    Its attack would do 5: Doze 3, and 2 for 1 haunt it carries. It asks for 2 lights and has 1.
+('Dreamthief', 'grown') 12
+    Grown, its attack would do 3: Doze 3. It asks for 2 lights and has none.
+    Grown, its attack would do 3: Doze 3. It asks for 2 lights and has 3.
+('Eightlet', 'Web') 5
+    Its attack does 0: Web 1, and Quillkit takes 1 less. It asks for no light.
+    Its attack does 0: Web 1, and Lamplighter takes 1 less. It asks for no light.
+('Fenwarden', 'Old Names') 15
+    Its attack does 5: Old Names 4, and 1 for 1 ghost of yours. It asks for 2 lights and has 2.
+    Its attack does 7: Old Names 4, and 3 for 3 ghosts of theirs. It asks for 2 lights and has 4.
+('Fenwarden', 'grown') 30
+    Grown, its attack would do 6: Old Names 4, and 2 for 2 ghosts of yours. It asks for 2 lights and has none.
+    Grown, its attack would do 6: Old Names 4, and 2 for 2 ghosts of theirs. It asks for 2 lights and has 1.
+('Flitter', 'Nip') 2
+    Its attack does 0: Nip 2, and Capelet takes 2 less. It asks for no light.
+    Its attack, Nip, does 2. It asks for no light.
+('Furnace Wyrm', 'Burn Everything') 5
+    Its attack, Burn Everything, would do 12. It asks for 4 lights and has 1.
+    Its attack, Burn Everything, would do 12. It asks for 4 lights and has 2.
+('Furnace Wyrm', 'Stoke') 5
+    Its attack, Stoke, does 5. It asks for 2 lights and has 3.
+    Its attack, Stoke, does 5. It asks for 2 lights and has 2.
+('Furnace Wyrm', 'grown') 5
+    Grown, its attack, Burn Everything, would do 12. It asks for 4 lights and has 3.
+    Grown, its attack would do 13: Burn Everything 12, and 1 from Claw. It asks for 4 lights and has 5.
+('Gatepaw', 'Pounce') 6
+    Its attack, Pounce, does 4. It asks for 2 lights and has 2.
+    Its attack, Pounce, does 4. It asks for 2 lights and has 4.
+('Gatepaw', 'grown') 5
+    Grown, its attack, Pounce, would do 4. It asks for 2 lights and has 4.
+    Grown, its attack, Pounce, would do 4. It asks for 2 lights and has none.
+('Grand Finale', 'grown') 8
+    Grown, its attack would do 10: Curtain 8, and 2 from Grudge. It asks for 4 lights and has 3.
+    Grown, its attack, Curtain, would do 8. It asks for 4 lights and has 4.
+('Grandroot', 'grown') 4
+    Grown, its attack, Take Root, would do 5. It asks for 3 lights and has 4.
+    Grown, its attack, Take Root, would do 5. It asks for 3 lights and has 2.
+('Greenwolf', 'Bring It Down') 12
+    Its attack does 0: Bring It Down 2, and Quillkit takes 5 less. It asks for no light.
+    Its attack does 3: Bring It Down 2, 2 because the enemy in front is larger, and Gatepaw takes 1 less. It asks for no light.
+('Index Owl', 'Peck') 10
+    Its attack does 4: Peck 1, 1 from Claw, and 2 from Grudge. It asks for no light.
+    Its attack does 5: Peck 1, 1 from Claw, and 3 from Temper. It asks for no light.
+('Jack of Knives', 'Punchline') 5
+    Its attack, Punchline, would do 6. It asks for 2 lights and has 1.
+    Its attack does 8: Punchline 6, and 2 from Grudge. It asks for 2 lights and has 4.
+('Jack of Knives', 'grown') 22
+    Grown, its attack would do 5: Punchline 6, and Acornguard takes 1 less. It asks for 2 lights and has 1.
+    Grown, its attack, Punchline, would do 6. It asks for 2 lights and has 3.
+('Lady Glasswater', 'grown') 5
+    Grown, its attack, Wash Away, would do 7. It asks for 4 lights and has 4.
+    Grown, its attack, Wash Away, would do 7. It asks for 4 lights and has 3.
+('Lamplighter', 'Lantern') 2
+    Its attack, Lantern, does 2. It asks for no light.
+    Its attack does 3: Lantern 2, and 1 from The Red Tent. It asks for no light.
+('Leaffall', 'Scatter') 4
+    Its attack, Scatter, does 5. It asks for 2 lights and has 3.
+    Its attack, Scatter, does 5. It asks for 2 lights and has 4.
+('Leaffall', 'grown') 4
+    Grown, its attack, Scatter, would do 5. It asks for 2 lights and has 3.
+    Grown, its attack, Scatter, would do 5. It asks for 2 lights and has 1.
+('Maskling', 'Borrowed Face') 10
+    Its attack does 3: Borrowed Face 3, as hard as the hardest of theirs could hit. It asks for 2 lights and has 2.
+    Its attack does 5: Borrowed Face 5, as hard as the hardest of theirs could hit. It asks for 2 lights and has 2.
+('Maskling', 'grown') 48
+    Grown, its attack would do 5: Borrowed Face 5, as hard as the hardest of theirs could hit. It asks for 2 lights and has 5.
+    Grown, its attack would do 5: Borrowed Face 5, as hard as the hardest of yours could hit. It asks for 2 lights and has 8.
+('Mirewyrm', 'grown') 8
+    Grown, its attack would do 4: Gape 2, 4 for 4 lights it holds, and Gatepaw takes 2 less. It asks for 3 lights and has 2.
+    Grown, its attack would do 7: Gape 2, and 5 for 5 lights it holds. It asks for 3 lights and has 4.
+('Monsoon Wyrm', 'Downpour') 3
+    Its attack does 7: Downpour 6, and 1 from Claw. It asks for 4 lights and has 6.
+    Its attack does 7: Downpour 6, and 1 from Claw. It asks for 4 lights and has 5.
+('Monsoon Wyrm', 'grown') 5
+    Grown, its attack, Downpour, would do 6. It asks for 4 lights and has 3.
+    Grown, its attack would do 7: Downpour 6, and 1 from Claw. It asks for 4 lights and has 5.
+('Moonwing', 'Hit and Run') 6
+    Its attack does 3: Hit and Run 5, and Capelet takes 2 less. It asks for 2 lights and has 2.
+    Its attack would do 3: Hit and Run 5, and Capelet takes 2 less. It asks for 2 lights and has 1.
+('Moonwing', 'grown') 6
+    Grown, its attack would do 3: Hit and Run 5, and Capelet takes 2 less. It asks for 2 lights and has 2.
+    Grown, its attack, Hit and Run, would do 5. It asks for 2 lights and has none.
+('Mossling', 'Sticky Hands') 8
+    Its attack does 1: Sticky Hands 2, and Acornguard takes 1 less. It asks for no light.
+    Its attack, Sticky Hands, does 2. It asks for no light.
+('Munch', 'Nibble') 10
+    Its attack does 3: Nibble 2, and 1 from The Red Tent. It asks for no light.
+    Its attack does 1: Nibble 2, and Lamplighter takes 1 less. It asks for no light.
+('Nightreader', 'Read Aloud') 50
+    Its attack does 9: Read Aloud 2, and 7 for 7 cards in your hand. It asks for 3 lights and has 4.
+    Its attack does 6: Read Aloud 2, and 4 for 4 cards in your hand. It asks for 3 lights and has 3.
+('Nightreader', 'grown') 54
+    Grown, its attack would do 4: Read Aloud 2, and 2 for 2 cards in your hand. It asks for 3 lights and has 4.
+    Grown, its attack would do 10: Read Aloud 2, and 8 for 8 cards in their hand. It asks for 3 lights and has 4.
+('Nobody', 'Forget') 2
+    Its attack, Forget, does 6. It asks for 4 lights and has 4.
+    Its attack, Forget, would do 6. It asks for 4 lights and has 2.
+('Nobody', 'grown') 7
+    Grown, its attack, Forget, would do 6. It asks for 4 lights and has 7.
+    Grown, its attack, Forget, would do 6. It asks for 4 lights and has 2.
+('Old Ruin', 'Encore') 3
+    Its attack, Encore, would do 8. It asks for 4 lights and has 2.
+    Its attack, Encore, does 8. It asks for 4 lights and has 4.
+('Old Ruin', 'grown') 8
+    Grown, its attack, Encore, would do 8. It asks for 4 lights and has 2.
+    Grown, its attack would do 11: Encore 8, and 3 from Temper. It asks for 4 lights and has 3.
+('Petal', 'Pollen') 1
+    Its attack, Pollen, does 1. It asks for no light.
+('Prism Weasel', 'Rainbow') 6
+    Its attack does 2: Rainbow 2 for 1 light it holds. It asks for 1 light and has 3.
+    Its attack does 0: Rainbow 2 for 1 light it holds, and Capelet takes 2 less. It asks for no light.
+('Quillkit', 'Scratch') 1
+    Its attack, Scratch, does 2. It asks for no light.
+('Rattle', 'Shake') 31
+    Its attack does 4: Shake 1, 2 because one of yours fell, and 1 from Claw. It asks for no light.
+    Its attack does 2: Shake 1, 2 because one of yours fell, and Petal takes 1 less. It asks for no light.
+('Redeye', 'grown') 29
+    Grown, its attack would do 8: Cornered 3, 2 for the damage on it, and 3 from Temper. It asks for 2 lights and has none.
+    Grown, its attack would do 2: Cornered 3, and Threesister takes 1 less. It asks for 2 lights and has 2.
+('Ringmistress', 'Whip') 4
+    Its attack does 7: Whip 4, and 3 from Temper. It asks for 2 lights and has 3.
+    Its attack, Whip, does 4. It asks for 2 lights and has 3.
+('Ringmistress', 'grown') 22
+    Grown, its attack would do 7: Whip 4, and 3 from Temper. It asks for 2 lights and has none.
+    Grown, its attack would do 7: Whip 4, and 3 from Temper. It asks for 2 lights and has 1.
+('Rustguard', 'grown') 17
+    Grown, its attack would do 4: Shield Bash 5, and Quillkit takes 1 less. It asks for 2 lights and has 2.
+    Grown, its attack would do 0: Shield Bash 5, and Quillkit takes 5 less. It asks for 2 lights and has 2.
+('Sip', 'Sip') 29
+    Its attack does 1: Sip 1, 2 because the enemy in front is hurt, and Threesister takes 2 less. It asks for no light.
+    Its attack does 2: Sip 1, 2 because the enemy in front is hurt, and Acornguard takes 1 less. It asks for no light.
+('Sizzle', 'Spit') 2
+    Its attack does 5: Spit 2, and 3 from Temper. It asks for no light.
+    Its attack, Spit, does 2. It asks for no light.
+('Skyfork', 'grown') 6
+    Grown, its attack, Forked Lightning, would do 4. It asks for 2 lights and has 4.
+    Grown, its attack would do 7: Forked Lightning 4, and 3 from Temper. It asks for 2 lights and has 4.
+('Snitch', 'Pickpocket') 10
+    Its attack, Pickpocket, does 2. It asks for 1 light and has 3.
+    Its attack does 0: Pickpocket 2, and Capelet takes 2 less. It asks for 1 light and has 7.
+('Sparkwright', 'Zap') 2
+    Its attack does 3: Zap 1, and 2 from Grudge. It asks for no light.
+    Its attack, Zap, does 1. It asks for no light.
+('Stormchaser', 'Chase the Storm') 23
+    Its attack does 5: Chase the Storm 3, and 2 for 2 cards they have fed this turn. It asks for 2 lights and has 3.
+    Its attack does 6: Chase the Storm 3, and 3 for 3 cards they have fed this turn. It asks for 2 lights and has 4.
+('Stormchaser', 'grown') 30
+    Grown, its attack would do 6: Chase the Storm 3, and 3 for 3 cards they have fed this turn. It asks for 2 lights and has 2.
+    Grown, its attack would do 3: Chase the Storm 3. It asks for 2 lights and has none.
+('The Carrion Priest', 'Last Rites') 54
+    Its attack does 5: Last Rites 6, and Quillkit takes 1 less. It asks for 4 lights and has 6.
+    Its attack does 4: Last Rites 6, and Gatepaw takes 2 less. It asks for 4 lights and has 5.
+('The Carrion Priest', 'grown') 31
+    Grown, its attack would do 8: Last Rites 6, and 2 for 2 candles of yours that are out. It asks for 4 lights and has 4.
+    Grown, its attack would do 1: Last Rites 6, and Quillkit takes 5 less. It asks for 4 lights and has 5.
+('The Clockwright', 'grown') 5
+    Grown, its attack, Rewind, would do 7. It asks for 4 lights and has none.
+    Grown, its attack, Rewind, would do 7. It asks for 4 lights and has 4.
+('The Crimson Host', 'grown') 8
+    Grown, its attack would do 5: Toast 6, and Acornguard takes 1 less. It asks for 4 lights and has 3.
+    Grown, its attack, Toast, would do 6. It asks for 4 lights and has 1.
+('The Fen King', 'Reap') 5
+    Its attack does 9: Reap 5, and 4 for 2 haunts it carries. It asks for 4 lights and has 6.
+    Its attack does 4: Reap 5, 4 for 2 haunts it carries, and Quillkit takes 5 less. It asks for 4 lights and has 6.
+('The Fen King', 'grown') 12
+    Grown, its attack would do 5: Reap 5, 2 for 1 haunt it carries, and Gatepaw takes 2 less. It asks for 4 lights and has 2.
+    Grown, its attack would do 6: Reap 5, 2 for 1 haunt it carries, and Gatepaw takes 1 less. It asks for 4 lights and has 2.
+('The Quiet Judge', 'Verdict') 8
+    Its attack, Verdict, does 7: Fenwarden is hurt already, so it falls. It asks for 4 lights and has 5.
+    Its attack, Verdict, would do 12: The Fen King is hurt already, so it falls. It asks for 4 lights and has 3.
+('The Quiet Judge', 'grown') 24
+    Grown, its attack, Verdict, would do 2: Sip is hurt already, so it falls. It asks for 4 lights and has 4.
+    Grown, its attack, Verdict, would do 7: The Carrion Priest is hurt already, so it falls. It asks for 4 lights and has 3.
+('Threesister', 'Three Songs') 6
+    Its attack would do 10: Three Songs 2, and 8 for 4 creatures on your bench. It asks for 4 lights and has 2.
+    Its attack does 10: Three Songs 2, and 8 for 4 creatures on your bench. It asks for 4 lights and has 4.
+('Threesister', 'grown') 14
+    Grown, its attack would do 8: Three Songs 2, and 6 for 3 creatures on their bench. It asks for 4 lights and has 1.
+    Grown, its attack would do 10: Three Songs 2, and 8 for 4 creatures on your bench. It asks for 4 lights and has 1.
+('Twiglet', 'Poke') 2
+    Its attack, Poke, does 2. It asks for no light.
+    Its attack does 3: Poke 2, and 1 from The Red Tent. It asks for no light.
+('Twinbough', 'grown') 20
+    Grown, its attack would do 3: Shake the Tree 2, and 1 for 1 creature on your bench. It asks for 2 lights and has none.
+    Grown, its attack would do 6: Shake the Tree 2, and 4 for 4 creatures on your bench. It asks for 2 lights and has 1.
+('Webmother', 'Hundred Legs') 56
+    Its attack does 5: Hundred Legs 4, and 1 for 1 other small creature of theirs. It asks for 2 lights and has 4.
+    Its attack would do 5: Hundred Legs 4, 2 for 2 other small creatures of yours, and Quillkit takes 1 less. It asks for 2 lights and has 1.
+('Webmother', 'grown') 60
+    Grown, its attack would do 5: Hundred Legs 4, 2 for 2 other small creatures of yours, and Acornguard takes 1 less. It asks for 2 lights and has 1.
+    Grown, its attack would do 0: Hundred Legs 4, 1 for 1 other small creature of yours, and Petal takes 6 less. It asks for 2 lights and has 2.
+('Windup', 'Unwind') 2
+    Its attack does 0: Unwind does 1 for each light it holds. It asks for no light.
+    Its attack does 1: Unwind 1 for 1 light it holds. It asks for no light.

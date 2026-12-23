@@ -1,0 +1,140 @@
+36d8eb969b1d4d06
+[r00] ## Begin with Index Owl in front
+PROMISE was: kin-num: 4@676,803 ; kin-num: 1@680,852 ; kin-num: 4@807,799 ; kin-num: ★@806,849 ; kin-num: 5@1068,800 ; kin-num: 1@1067,850 ; kin-asks: Who begins in front?@515,644
+ is: kin-num: 4@461,652 ; kin-num: 1@764,670 ; kin-num: 4@744,816 ; kin-num: ★@743,865 ; kin-num: 5@1005,817 ; kin-num: 1@1003,866 ; t-button: Put back@1581,887 ; kin-num: 4@595,529 ; kin-num: 1@596,555
+AFTER was: kin-wants: Twinbough@1253,154 ; kin-wants: Leaffall@935,263 ; t-pile-count: 35@1693,100 ; t-pile-count: 35@80,887 ; kin-num: 4@676,803 ; kin-num: 1@680,852 ; kin-num: 4@807,799 ; kin-num: ★@806,849 ; kin-num: 5@1068,800 ; kin-num: 1@1067,850 ; kin-asks: Who begins in front?@515,644
+ is: kin-num: 4@461,652 ; kin-num: 1@764,670 ; kin-num: 10@1663,704 ; kin-num: 4@1628,716 ; kin-num: 6@1562,704 ; kin-num: 2@1521,716 ; t-pile-count: 33@1694,100 ; t-pile-count: 2@1635,100 ; t-pile-count: 33@80,887 ; kin-num: 4@612,803 ; kin-num: ★@613,853 ; kin-num: 5@872,799 ; kin-num: 1@874,849 ; t-button: End turn@1579,887
+LOG Begin with Index Owl in front ; Feed Blossom Stone to Twiglet (leaf and sun) ; Twiglet grows into Twinbough ; Lay Acornguard (copy 2) ; Lay Acornguard ; Acornguard on the bench (1) comes forward, Twinbough steps back and leaves 1 light ; Play The Archive ; Take a card from the top of the deck ; End the turn
+[r01] ## Index Owl: Peck, 1 damage (6 → 5) to Acornguard in front
+PROMISE was: t-button: End turn@1579,887
+ is: t-button: Put back@1581,887
+AFTER was: t-strip-turn: Turn 1@100,10 ; kin-num: 4@461,652 ; kin-num: 1@764,670 ; kin-num: 10@1663,704 ; kin-num: 4@1628,716 ; kin-num: 6@1245,652 ; kin-num: 2@945,670 ; t-pile-count: 33@1694,100 ; t-pile-count: 2@1635,100 ; t-pile-count: 33@80,887 ; kin-num: 4@612,803 ; kin-num: ★@613,853 ; kin-num: 5@872,799 ; kin-num: 1@874,849
+ is: t-strip-turn: Turn 2@100,10 ; kin-wants: Threesister@1251,209 ; kin-wants: Grandroot@921,257 ; kin-bare: −1@638,632 ; kin-num: 6@1668,704 ; kin-num: 2@1627,716 ; kin-num: 10@1235,652 ; kin-num: 4@946,670 ; t-pile-count: 31@1695,100 ; t-pile-count: 4@1635,100 ; t-pile-count: 30@79,887 ; kin-num: 4@535,805 ; kin-num: ★@537,854 ; kin-num: 5@717,801 ; kin-num: 1@720,850 ; kin-num: 4@988,799 ; kin-num: ★@985,849
+LOG Index Owl: Peck, 1 damage (6 → 5) to Acornguard in front ; Feed Morning Dew to Twinbough (leaf) ; Play Changing of the Guard on Twinbough ; Twinbough: Shake the Tree, 4 damage (4 → 0, falls) to Index Owl
+[r02] ## Play Bellows
+PROMISE was: kin-num: 4@535,805 ; kin-num: ★@537,854 ; kin-num: 5@717,801 ; kin-num: 1@720,850 ; kin-num: 4@988,799 ; kin-num: ★@985,849 ; t-button: End turn@1579,887
+ is: kin-num: 5@939,303 ; kin-num: 18@995,290 ; kin-num: 4@579,821 ; kin-num: ★@581,871 ; kin-num: 5@761,817 ; kin-num: 1@764,867 ; kin-num: 4@943,815 ; kin-num: ★@941,865 ; t-button: Put back@1581,887
+AFTER was: kin-num: 5@717,801 ; kin-num: 1@720,850 ; kin-num: 4@988,799 ; kin-num: ★@985,849
+ is: t-pile-count: 1@177,887 ; kin-num: 5@756,800 ; kin-num: 1@758,850 ; kin-num: 4@962,799 ; kin-num: ★@959,848
+LOG Play Bellows
+[r03] ## Lay Windup
+PROMISE was: kin-bare: −1@638,632 ; kin-num: 4@548,805 ; kin-num: ★@550,854 ; kin-num: 5@756,800 ; kin-num: 1@758,850 ; kin-num: 4@962,799 ; kin-num: ★@959,848 ; t-button: End turn@1579,887
+ is: kin-num: 4@461,652 ; kin-num: ?@764,670 ; kin-num: 5@705,816 ; kin-num: 1@708,866 ; kin-num: 4@911,815 ; kin-num: ★@909,865 ; t-button: Put back@1581,887 ; kin-num: 4@595,529 ; kin-num: ★@594,555
+AFTER was: kin-bare: −1@638,632 ; kin-num: 4@548,805 ; kin-num: ★@550,854 ; kin-num: 5@756,800 ; kin-num: 1@758,850 ; kin-num: 4@962,799 ; kin-num: ★@959,848
+ is: kin-wants: Cogbubble@362,237 ; kin-num: 4@461,652 ; kin-num: 0@761,670 ; kin-num: 5@687,801 ; kin-num: 1@690,851 ; kin-num: 4@928,799 ; kin-num: ★@925,848
+LOG Lay Windup
+[r04] ## Feed Pour Over to Windup (rain)
+(no place on the page for mouth_b4)
+PROMISE was: kin-num: 5@687,801 ; kin-num: 1@690,851 ; kin-num: 4@928,799 ; kin-num: ★@925,848 ; t-button: End turn@1579,887
+ is: kin-num: 5@939,303 ; kin-num: 18@995,290 ; kin-will: 1@799,633 ; kin-num: 5@628,818 ; kin-num: 1@631,867 ; kin-num: 4@869,815 ; kin-num: ★@866,865 ; t-button: Put back@1581,887
+AFTER was: kin-num: 0@761,670 ; t-pile-count: 1@177,887 ; kin-num: 5@687,801 ; kin-num: 1@690,851 ; kin-num: 4@928,799 ; kin-num: ★@925,848
+ is: kin-num: 1@764,670 ; t-pile-count: 2@175,887 ; kin-num: 5@612,803 ; kin-num: 1@617,853 ; kin-num: 4@872,799 ; kin-num: ★@870,849
+LOG Feed Pour Over to Windup (rain)
+[r05] ## Play Prism on Windup: its newest light turns to ember
+PROMISE was: t-button: End turn@1579,887
+ is: kin-at: Play@600,368 ; kin-at: Feed@602,615 ; t-button: Put back@1581,887
+(asks first:  | | | )
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Storm in a Jar@1222,10 ; t-strip-decks: v@1308,10 ; t-strip-decks: The Old Orchard@1317,10 ; t-strip-decks: ,@1416,10 ; t-strip-decks: Regular@1423,10 ; t-pile-count: 30@79,887 ; t-pile-count: 2@175,887
+ is: t-strip-decks: Storm in a Jar@1272,10 ; t-strip-decks: v@1358,10 ; t-strip-decks: The Old Orchard@1367,10 ; t-strip-decks: ,@1466,10 ; t-strip-decks: Regular@1473,10 ; t-pile-count: 29@79,887 ; t-pile-count: 3@175,887 ; kin-num: 3@1131,800 ; kin-num: 2@1128,850
+LOG Play Prism on Windup: its newest light turns to ember
+[r06] ## Windup: Unwind, 1 damage (10 → 9) to Twinbough
+PROMISE was: t-button: End turn@1579,887
+ is: t-button: Put back@1581,887
+AFTER was: t-strip-turn: Turn 2@100,10 ; t-strip-decks: Storm in a Jar@1272,10 ; t-strip-decks: v@1358,10 ; t-strip-decks: The Old Orchard@1367,10 ; t-strip-decks: ,@1466,10 ; t-strip-decks: Regular@1473,10 ; kin-wants: Cogbubble@362,237 ; kin-num: 4@461,652 ; kin-num: 1@764,670 ; kin-num: 4@946,670 ; t-pile-count: 31@1695,100 ; t-pile-count: 29@79,887 ; t-pile-count: 3@175,887 ; kin-num: 5@612,803 ; kin-num: 1@617,853 ; kin-num: 4@872,799 ; kin-num: ★@870,849 ; kin-num: 3@1131,800 ; kin-num: 2@1128,850
+ is: t-strip-turn: Turn 3@100,10 ; t-strip-decks: Storm in a Jar@1222,10 ; t-strip-decks: v@1308,10 ; t-strip-decks: The Old Orchard@1317,10 ; t-strip-decks: ,@1416,10 ; t-strip-decks: Regular@1423,10 ; kin-bare: −1@638,632 ; kin-num: 6@1456,704 ; kin-num: 2@1415,716 ; kin-num: 5@947,670 ; t-pile-count: 29@1691,100 ; t-pile-count: 26@79,887 ; t-pile-count: 4@175,887 ; kin-num: 5@536,805 ; kin-num: 1@540,855 ; kin-num: 4@716,801 ; kin-num: ★@716,850 ; kin-num: 3@897,799 ; kin-num: 2@897,849
+LOG Windup: Unwind, 1 damage (10 → 9) to Twinbough ; Feed their ghost of Index Owl to Twinbough (rain) ; Lay Twiglet ; Twinbough: Shake the Tree, 5 damage (4 → 0, falls) to Windup
+[r07] ## Lay Sparkwright
+PROMISE was: kin-bare: −1@638,632 ; kin-num: 5@536,805 ; kin-num: 1@540,855 ; kin-num: 4@716,801 ; kin-num: ★@716,850 ; kin-num: 3@897,799 ; kin-num: 2@897,849 ; t-button: End turn@1579,887
+ is: kin-num: 5@461,652 ; kin-num: 1@764,670 ; kin-num: 4@672,817 ; kin-num: ★@672,867 ; kin-num: 3@853,815 ; kin-num: 2@853,865 ; t-button: Put back@1581,887 ; kin-num: 5@595,529 ; kin-num: 1@596,555
+AFTER was: kin-bare: −1@638,632 ; kin-num: 5@536,805 ; kin-num: 1@540,855 ; kin-num: 4@716,801 ; kin-num: ★@716,850 ; kin-num: 3@897,799 ; kin-num: 2@897,849
+ is: kin-num: 5@461,652 ; kin-num: 1@764,670 ; kin-num: 4@652,802 ; kin-num: ★@652,852 ; kin-num: 3@859,799 ; kin-num: 2@859,849
+LOG Lay Sparkwright
+[r08] ## Feed Storm Glass to Sparkwright (ember and rain)
+(no place on the page for mouth_b13)
+PROMISE was: kin-num: 4@652,802 ; kin-num: ★@652,852 ; kin-num: 3@859,799 ; kin-num: 2@859,849 ; t-button: End turn@1579,887
+ is: kin-num: 5@939,303 ; kin-num: 18@995,290 ; kin-num: 4@601,818 ; kin-num: ★@602,868 ; kin-num: 3@808,815 ; kin-num: 2@809,865 ; t-button: Put back@1581,887
+AFTER was: t-pile-count: 4@175,887 ; kin-num: 4@652,802 ; kin-num: ★@652,852 ; kin-num: 3@859,799 ; kin-num: 2@859,849
+ is: t-pile-count: 5@175,887 ; kin-num: 4@565,804 ; kin-num: ★@567,854 ; kin-num: 3@807,799 ; kin-num: 2@808,849
+LOG Feed Storm Glass to Sparkwright (ember and rain)
+[r09] ## Sparkwright: Zap, 1 damage (10 → 9) to Twinbough
+PROMISE was: t-button: End turn@1579,887
+ is: t-button: Put back@1581,887
+AFTER was: t-strip-turn: Turn 3@100,10 ; kin-num: 5@461,652 ; kin-num: 1@764,670 ; kin-num: 6@1456,704 ; kin-num: 2@1415,716 ; t-pile-count: 29@1691,100 ; t-pile-count: 4@1635,100 ; t-pile-count: 26@79,887 ; kin-num: 4@565,804 ; kin-num: ★@567,854 ; kin-num: 3@807,799 ; kin-num: 2@808,849
+ is: t-strip-turn: Turn 4@100,10 ; kin-bare: −1@638,632 ; kin-num: 10@1451,704 ; kin-num: 5@1416,716 ; t-pile-count: 27@1692,100 ; t-pile-count: 5@1635,100 ; t-pile-count: 23@80,887 ; kin-num: 4@525,805 ; kin-num: ★@527,855 ; kin-num: 3@686,801 ; kin-num: 2@688,851 ; kin-num: 4@1008,799 ; kin-num: 1@1008,849
+LOG Sparkwright: Zap, 1 damage (10 → 9) to Twinbough ; Feed Blossom Stone to Twiglet (leaf and sun) ; Twiglet grows into Twinbough ; Twinbough in front: Shake the Tree, 5 damage (5 → 0, falls) to Sparkwright
+[r10] ## Play Call the Pack
+PROMISE was: kin-num: 4@525,805 ; kin-num: ★@527,855 ; kin-num: 3@686,801 ; kin-num: 2@688,851 ; kin-num: 4@1008,799 ; kin-num: 1@1008,849 ; t-button: End turn@1579,887
+ is: kin-num: 5@939,303 ; kin-num: 18@995,290 ; kin-num: 4@486,822 ; kin-num: ★@488,871 ; kin-num: 3@647,818 ; kin-num: 2@649,867 ; kin-num: 4@968,815 ; kin-num: 1@969,865 ; t-button: Put back@1581,887
+AFTER was: kin-bare: −1@638,632 ; t-pile-count: 23@80,887 ; t-pile-count: 5@175,887 ; kin-num: 4@525,805 ; kin-num: ★@527,855 ; kin-num: 3@686,801 ; kin-num: 2@688,851 ; t-button: End turn@1579,887
+ is: t-pile-count: 20@79,887 ; t-pile-count: 6@175,887 ; kin-num: 4@444,808 ; kin-num: ★@447,857 ; kin-num: 3@626,803 ; kin-num: 2@629,852 ; kin-asks: Take one@804,195 ; kin-num: 4@613,337 ; kin-num: 2@614,399 ; kin-num: 4@799,337 ; kin-num: 2@800,399 ; kin-num: 3@985,337 ; kin-num: 2@986,399
+LOG Play Call the Pack
+[r11] ## Take Bookdrop
+PROMISE was: kin-num: 4@988,799 ; kin-num: 1@988,849
+ is: kin-num: 4@928,799 ; kin-num: 1@929,849 ; kin-num: 4@1168,800 ; kin-num: 2@1166,850 ; t-read-name: Bookdrop@438,506 ; t-read-line: A small creature@438,534 ; t-read-text: Once a turn: put a card from your hand under your deck, and draw a card.@438,559 ; Splash (free): 2 damage.@0,0 ; t-term: Grows@438,651 ; t-read-text: into Cogbubble with@486,651 ; t-read-text: .@438,651 ; Fed, it gives@0,0 ; t-read-text: .@550,675
+AFTER was: t-pile-count: 20@79,887 ; kin-num: 4@988,799 ; kin-num: 1@988,849 ; kin-asks: Take one@804,195 ; kin-num: 4@613,337 ; kin-num: 2@614,399 ; kin-num: 4@799,337 ; kin-num: 2@800,399 ; kin-num: 3@985,337 ; kin-num: 2@986,399
+ is: kin-bare: −1@638,632 ; t-pile-count: 22@80,887 ; kin-num: 4@928,799 ; kin-num: 1@929,849 ; kin-num: 4@1168,800 ; kin-num: 2@1166,850 ; t-button: End turn@1579,887
+LOG Take Bookdrop
+[r12] ## Lay Sizzle
+PROMISE was: kin-bare: −1@638,632 ; kin-num: 4@444,808 ; kin-num: ★@447,857 ; kin-num: 3@606,803 ; kin-num: 2@609,853 ; kin-num: 4@928,799 ; kin-num: 1@929,849 ; kin-num: 4@1168,800 ; kin-num: 2@1166,850 ; t-button: End turn@1579,887
+ is: kin-num: 3@460,652 ; kin-num: 2@761,670 ; kin-num: 4@484,824 ; kin-num: ★@486,873 ; kin-num: 4@888,815 ; kin-num: 1@889,865 ; kin-num: 4@1129,817 ; kin-num: 2@1126,866 ; t-button: Put back@1581,887 ; kin-num: 3@595,529 ; kin-num: 2@595,555
+AFTER was: kin-bare: −1@638,632 ; kin-num: 3@606,803 ; kin-num: 2@609,853 ; kin-num: 4@928,799 ; kin-num: 1@929,849
+ is: kin-wants: Skyfork@374,205 ; kin-wants: Stormchaser@684,257 ; kin-num: 3@460,652 ; kin-num: 2@761,670 ; kin-num: 4@897,799 ; kin-num: 1@899,849
+LOG Lay Sizzle
+[r13] ## Feed Windup to Sizzle (ember)
+(no place on the page for mouth_b1)
+PROMISE was: kin-num: 4@444,808 ; kin-num: ★@447,857 ; kin-num: 4@897,799 ; kin-num: 1@899,849 ; kin-num: 4@1168,800 ; kin-num: 2@1166,850 ; t-button: End turn@1579,887
+ is: kin-num: 5@939,303 ; kin-num: 18@995,290 ; kin-num: 4@853,815 ; kin-num: 1@855,865 ; kin-num: 4@1124,817 ; kin-num: 2@1121,866 ; t-button: Put back@1581,887 ; kin-num: 4@805,406 ; kin-num: ★@804,461
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Storm in a Jar@1222,10 ; t-strip-decks: v@1308,10 ; t-strip-decks: The Old Orchard@1317,10 ; t-strip-decks: ,@1416,10 ; t-strip-decks: Regular@1423,10 ; kin-num: 10@1235,652 ; t-pile-count: 6@175,887 ; kin-num: 4@444,808 ; kin-num: ★@447,857 ; kin-num: 4@897,799 ; kin-num: 1@899,849
+ is: t-strip-decks: Storm in a Jar@1272,10 ; t-strip-decks: v@1358,10 ; t-strip-decks: The Old Orchard@1367,10 ; t-strip-decks: ,@1466,10 ; t-strip-decks: Regular@1473,10 ; kin-num: 9@1245,652 ; t-pile-count: 7@175,887 ; kin-num: 4@859,799 ; kin-num: 1@861,849
+LOG Feed Windup to Sizzle (ember)
+[r14] ## Sizzle: Spit, 2 damage (9 → 7) to Twinbough in front
+PROMISE was: t-button: End turn@1579,887
+ is: t-button: Put back@1581,887
+AFTER was: t-strip-turn: Turn 4@100,10 ; t-strip-decks: Storm in a Jar@1272,10 ; t-strip-decks: v@1358,10 ; t-strip-decks: The Old Orchard@1367,10 ; t-strip-decks: ,@1466,10 ; t-strip-decks: Regular@1473,10 ; kin-wants: Skyfork@374,205 ; kin-wants: Stormchaser@684,257 ; kin-num: 3@460,652 ; kin-num: 2@761,670 ; kin-num: 10@1451,704 ; t-pile-count: 27@1692,100 ; t-pile-count: 5@1635,100 ; t-pile-count: 22@80,887 ; kin-num: 4@859,799 ; kin-num: 1@861,849 ; kin-num: 4@1168,800 ; kin-num: 2@1166,850
+ is: t-strip-turn: Turn 5@100,10 ; t-strip-decks: Storm in a Jar@1222,10 ; t-strip-decks: v@1308,10 ; t-strip-decks: The Old Orchard@1317,10 ; t-strip-decks: ,@1416,10 ; t-strip-decks: Regular@1423,10 ; kin-bare: −1@638,632 ; kin-num: 18@1452,704 ; t-pile-count: 25@1692,100 ; t-pile-count: 6@1635,100 ; t-pile-count: 19@82,887 ; kin-num: 4@735,800 ; kin-num: 1@738,850 ; kin-num: 4@952,799 ; kin-num: 2@951,849 ; kin-num: 4@1024,799 ; kin-num: 2@1023,849
+LOG Sizzle: Spit, 2 damage (9 → 7) to Twinbough in front ; Feed Blossom Stone to Twinbough on the bench (3) (leaf and sun) ; Twinbough on the bench (3) grows into Grandroot ; Twinbough: Shake the Tree, 5 damage (3 → 0, falls) to Sizzle
+[r15] ## Play Floating Workshop
+PROMISE was: kin-num: 4@735,800 ; kin-num: 1@738,850 ; kin-num: 4@952,799 ; kin-num: 2@951,849 ; kin-num: 4@1024,799 ; kin-num: 2@1023,849 ; t-button: End turn@1579,887
+ is: kin-num: 4@770,817 ; kin-num: 1@773,866 ; kin-num: 4@987,815 ; kin-num: 2@986,865 ; kin-num: 4@1059,815 ; kin-num: 2@1058,865 ; t-button: Put back@1581,887
+AFTER was: kin-num: 4@735,800 ; kin-num: 1@738,850 ; kin-num: 4@952,799 ; kin-num: 2@951,849
+ is: kin-num: 4@767,800 ; kin-num: 1@770,850 ; kin-num: 4@1088,800 ; kin-num: 2@1086,849
+LOG Play Floating Workshop
+[r16] ## Lay Index Owl
+PROMISE was: kin-bare: −1@638,632 ; kin-num: 4@767,800 ; kin-num: 1@770,850 ; kin-num: 4@1008,799 ; kin-num: 2@1007,849 ; kin-num: 4@1088,800 ; kin-num: 2@1086,849 ; t-button: End turn@1579,887
+ is: kin-num: 4@461,652 ; kin-num: 1@764,670 ; kin-num: 4@968,815 ; kin-num: 2@967,865 ; kin-num: 4@1049,816 ; kin-num: 2@1047,866 ; t-button: Put back@1581,887 ; kin-num: 4@595,529 ; kin-num: 1@596,555
+AFTER was: kin-bare: −1@638,632 ; t-pile-count: 19@82,887 ; kin-num: 4@767,800 ; kin-num: 1@770,850 ; t-button: End turn@1579,887
+ is: kin-num: 4@461,652 ; kin-num: 1@764,670 ; t-pile-count: 16@82,887 ; kin-asks: Take one@804,195
+LOG Lay Index Owl
+[r17] ## Take Deep Breath
+PROMISE was: kin-num: 4@1078,799 ; kin-num: 2@1076,849
+ is: kin-num: 4@928,799 ; kin-num: 2@927,849 ; t-read-name: Deep Breath@512,506 ; t-read-line: A charm@512,534 ; t-read-text: Draw until you hold 4 cards.@512,559 ; Fed, it gives@0,0 ; t-read-text: .@624,582
+AFTER was: t-pile-count: 16@82,887 ; kin-num: 4@1078,799 ; kin-num: 2@1076,849 ; kin-asks: Take one@804,195
+ is: t-pile-count: 18@83,887 ; kin-num: 4@928,799 ; kin-num: 2@927,849 ; t-button: End turn@1579,887
+LOG Take Deep Breath
+[r18] ## Feed Deep Breath to Index Owl (rain)
+(no place on the page for mouth_b3)
+PROMISE was: kin-num: 4@928,799 ; kin-num: 2@927,849 ; kin-num: 4@1008,799 ; kin-num: 2@1007,849 ; t-button: End turn@1579,887
+ is: kin-num: 5@939,303 ; kin-num: 18@995,290 ; kin-num: 4@888,815 ; kin-num: 2@888,865 ; kin-num: 4@968,815 ; kin-num: 2@967,865 ; t-button: Put back@1581,887
+AFTER was: t-pile-count: 7@175,887 ; kin-num: 4@928,799 ; kin-num: 2@927,849
+ is: t-pile-count: 8@175,887 ; kin-num: 4@897,799 ; kin-num: 2@897,849
+LOG Feed Deep Breath to Index Owl (rain)
+[r19] ## Index Owl: Peck, 1 damage (9 → 8) to Twinbough
+PROMISE was: t-button: End turn@1579,887
+ is: t-button: Put back@1581,887
+AFTER was: t-strip-turn: Turn 5@100,10 ; kin-wants: Threesister@1251,209 ; kin-wants: Grandroot@921,257 ; kin-num: 4@461,652 ; kin-num: 1@764,670 ; kin-num: 9@1245,652 ; kin-num: 5@947,670 ; t-pile-count: 25@1692,100 ; t-pile-count: 6@1635,100 ; t-pile-count: 18@83,887 ; t-pile-count: 8@175,887 ; kin-num: 4@897,799 ; kin-num: 2@897,849 ; kin-num: 4@988,799 ; kin-num: 2@987,849
+ is: t-strip-turn: Turn 6@100,10 ; kin-bare: −1@638,632 ; kin-num: 18@1237,652 ; kin-num: 6@946,670 ; t-pile-count: 22@1692,100 ; t-pile-count: 7@1635,100 ; t-pile-count: 15@83,887 ; t-pile-count: 9@175,887 ; kin-num: 4@774,800 ; kin-num: 2@776,849 ; kin-num: 4@840,799 ; kin-num: 2@841,849 ; kin-num: 3@1037,799 ; kin-num: 2@1036,849
+LOG Index Owl: Peck, 1 damage (9 → 8) to Twinbough ; Feed Stairway Tree to Twinbough (leaf) ; Twinbough grows into Grandroot ; Feed their ghost of Sizzle to Grandroot in front (ember) ; Grandroot in front: Take Root, 6 damage (4 → 0, falls) to Index Owl
+[r20] ## Play Firecracker on their Grandroot in front
+PROMISE was: t-button: End turn@1579,887
+ is: kin-will: 16@1280,636 ; t-button: Put back@1581,887
+AFTER was: kin-num: 18@1237,652 ; t-pile-count: 9@175,887 ; kin-num: 4@774,800 ; kin-num: 2@776,849 ; kin-num: 4@840,799 ; kin-num: 2@841,849 ; kin-num: 3@1037,799 ; kin-num: 2@1036,849
+ is: kin-num: 16@1236,652 ; t-pile-count: 10@170,887 ; kin-num: 4@807,799 ; kin-num: 2@808,849 ; kin-num: 4@879,799 ; kin-num: 2@880,849 ; kin-num: 3@1096,800 ; kin-num: 2@1094,849
+LOG Play Firecracker on their Grandroot in front
+[r21] ## Lay Bookdrop
+PROMISE was: kin-bare: −1@638,632 ; kin-num: 4@807,799 ; kin-num: 2@808,849 ; kin-num: 4@879,799 ; kin-num: 2@880,849 ; kin-num: 3@1096,800 ; kin-num: 2@1094,849 ; t-button: End turn@1579,887
+ is: kin-num: 4@461,652 ; kin-num: 2@761,670 ; kin-num: 4@844,815 ; kin-num: 2@844,865 ; kin-num: 3@1061,816 ; kin-num: 2@1059,866 ; t-button: Put back@1581,887 ; kin-num: 4@595,529 ; kin-num: 2@595,555
+AFTER was: kin-bare: −1@638,632 ; kin-num: 4@807,799 ; kin-num: 2@808,849 ; kin-num: 4@879,799 ; kin-num: 2@880,849
+ is: kin-wants: Cogbubble@362,237 ; kin-num: 4@461,652 ; kin-num: 2@761,670 ; kin-num: 4@847,799 ; kin-num: 2@848,849
+LOG Lay Bookdrop
