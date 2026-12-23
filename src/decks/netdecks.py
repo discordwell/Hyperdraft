@@ -485,10 +485,10 @@ _RECUT: dict[str, dict[str, int]] = {
     # It held answers and drew nothing, and Seam Rip and Day of Judgment were dead against half the field.
     "azorius_simulacrum_netdeck": {
         "Soul-Guide Lantern": 0, "Seam Rip": 3, "Day of Judgment": 3, "Demolition Field": 3, "Stock Up": 4, "Quantum Riddler": 4},
-    # Nothing in it won the game but four Revelations.
+    # Nothing in it won the game but four Revelations, and it died to quick creatures with counterspells in hand.
     "jeskai_control_netdeck": {
-        "Rest in Peace": 0, "Ultima": 1, "Spell Snare": 1, "Consult the Star Charts": 3, "Quantum Riddler": 4,
-        "Marang River Regent": 1},
+        "Rest in Peace": 0, "Ultima": 2, "Spell Snare": 0, "No More Lies": 3, "The Unagi of Kyoshi Island": 2,
+        "Consult the Star Charts": 3, "Quantum Riddler": 4, "Marang River Regent": 1},
     # Its fire stops at creatures, and what it built beside it (Talents, Monuments) blocked nobody: it died with them on
     # the table. Now cheap bodies hold the first turns, half the fire also reaches the player, and a dragon ends it.
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": {
@@ -498,9 +498,8 @@ _RECUT: dict[str, dict[str, int]] = {
         "Quantum Riddler": 4, "Nova Hellkite": 4, "Mountain": 5, "Island": 5},
     # The demons lay in the hand while quick decks won; Duress took nothing from them.
     "sc64_2026_02_02_7th_ub_netdeck": {"Duress": 0, "Winternight Stories": 0, "Doomsday Excruciator": 3, "Qarsi Revenant": 4},
-    # Nothing in four of the other decks answers Earthbender Ascension, and four copies always came.
-    "sc32_2026_02_03_1st_mono_green_landfall_netdeck": {
-        "Earthbender Ascension": 2, "Bristly Bill, Spine Sower": 4, "Sapling Nursery": 2, "Sentinel of the Nameless City": 2},
+    # Four of the other decks have next to nothing against Earthbender Ascension, and with four copies it always came.
+    "sc32_2026_02_03_1st_mono_green_landfall_netdeck": {"Earthbender Ascension": 2, "Bristly Bill, Spine Sower": 4},
 }
 
 
