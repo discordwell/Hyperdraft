@@ -18,7 +18,7 @@ import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
 import { bailiffsStanding, bailiffsYours, featsInput, lineOf } from "../state.ts";
-import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, SpotDid, ThingPrice } from "../types.ts";
+import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { away, awayWords } from "../debt/away.ts";
 import { yoursHits } from "../debt/bailiff.ts";
@@ -36,7 +36,7 @@ import { timesOf } from "./bar.ts";
 import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
 import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
-import { fallsFor, payWords, readsKinds, rowOf, spotView, would } from "./spots.ts";
+import { fallsFor, payWords, readsKinds, rowOf, spotHears, spotView, would } from "./spots.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends, lendHealth } from "./ride.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
@@ -383,9 +383,8 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const collected = c.heard.filter((h) => h.ev === FOE_EV.collected).reduce((n, h) => n + h.n, 0);
 
   // Where she would fall off, what that does is seen before it as well.
-  // And what the place does as her next turn starts, where the ride is what has it do so.
-  const then = c.heard.find((h) => h.ev === LINE_EV.spotDone && h.at === "start");
-  const did: SpotDid | null = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? (then === undefined ? null : { n: then.n, later: true, says: then.told });
+  // And what comes of it before her next turn, where the ride is what brings that about.
+  const did = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? spotHears(es, s, c.heard);
   const words: string[] = [];
   const hit = wiped ? takes - atStart : takes;
   const health = s.cards.length === 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
