@@ -9,7 +9,7 @@ import type { TrickMark } from './ui.ts';
 // the bones of that file, at places read off its surface.
 
 /** A place on her: the bone it goes with, how far from its joint, which way it faces and which way is up on it, in the file's own measure. */
-type On = { readonly bone: string; readonly at: Pt; readonly out: Pt; readonly up: Pt };
+export type On = { readonly bone: string; readonly at: Pt; readonly out: Pt; readonly up: Pt };
 /** The way a limb goes, along its own bone. */
 const ALONG: Pt = [0, 1, 0];
 /** One of the units the pieces are drawn in (she is 94 of them high), in the file's. */
@@ -19,7 +19,7 @@ const CUT: On = { bone: 'fore-1', at: [.049, .104, .06], out: [.71, 0, .68], up:
 const ELBOW: On = { bone: 'sleeve1', at: [0, .225, 0], out: [.74, 0, .67], up: ALONG };
 const KNEE: On = { bone: 'shin1', at: [0, .012, 0], out: [-.5, 0, -.87], up: ALONG };
 /** Her eyes look past the one who plays, so their light is turned to him. */
-const EYES: readonly On[] = ([[.29, .19, .121], [.313, .195, .013]] as const).map(at => ({ bone: 'crown', at: [...at], out: [.545, 0, .839], up: ALONG }));
+export const EYES: readonly On[] = ([[.29, .19, .121], [.313, .195, .013]] as const).map(at => ({ bone: 'crown', at: [...at], out: [.545, 0, .839], up: ALONG }));
 /** Where the fingers and the thumb come out of the cloth round each hand, on the side that is seen. */
 const KNUCKLES: Readonly<Record<string, readonly Pt[]>> = {
   'fist-1': [[.05, .222, -.057], [.032, .238, -.027], [.009, .245, .004], [-.022, .24, .042], [-.034, .156, .067]],

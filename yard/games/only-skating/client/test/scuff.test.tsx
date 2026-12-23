@@ -2,14 +2,10 @@
 // are on her board and her hand is on its edge where the trick has them, and what a god has changed on her goes with her.
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/scuff.test.tsx
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import * as T from "three";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Figure } from "../../../../packages/shell/src/cinema/figure/index.ts";
-import { embody, figureOf } from "../../../../packages/shell/src/cinema/figure/index.ts";
+import { embody } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, holderOf } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import { makeCast } from "../skin/cast.ts";
@@ -18,21 +14,12 @@ import { trickFor } from "../skin/plays.ts";
 import { type Stance, stanceOf } from "../skin/tricks.ts";
 import { KINDS } from "../shape.tsx";
 import { blankCanvas } from "./canvas.ts";
-
-/** Her file without its pictures, which only a browser reads. */
-function read(): Promise<Figure> {
-  const glb = readFileSync(join(import.meta.dirname, "../skin/figures/scuff.glb")), long = glb.readUInt32LE(12), has = JSON.parse(glb.toString("utf8", 20, 20 + long)) as { materials: object[]; images?: unknown; textures?: unknown };
-  delete has.images;
-  delete has.textures;
-  has.materials = has.materials.map(() => ({}));
-  glb.write(JSON.stringify(has).padEnd(long), 20);
-  return new Promise((ok, no) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(new Uint8Array(glb).buffer, "", ({ scene, animations }) => ok(figureOf(scene, animations)), no));
-}
+import { readBare } from "./glb.ts";
 
 let figure: Figure;
 beforeAll(async () => {
   vi.stubGlobal("document", { createElement: () => blankCanvas() });
-  figure = await read();
+  figure = await readBare("scuff.glb");
 });
 
 /** Her, the drawn one's joints and her own bones by their names, 1 high. */

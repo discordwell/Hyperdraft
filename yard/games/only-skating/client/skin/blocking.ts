@@ -5,6 +5,7 @@ import { P, random } from './palette.ts';
 import { group, box, egg, rod, cord, ring, weather, type Pt } from './materials.ts';
 import { poolOfLight } from './pictures.ts';
 import { join } from './limbs.ts';
+import { byHimself } from './sitter.ts';
 
 // The bottom unit of the five-unit frame belongs to the dialogue. Put the
 // contact shadows in the same depth layer as the cast, above the masonry.
@@ -28,7 +29,8 @@ export function stand(s:Stage,id:string,x:number,y:number,z:number,h:number,move
   return a;
 }
 
-export const joint=(a:T.Group,name:string)=>a.getObjectByName(name) as T.Group;
+/** A joint of one of them, to be put where a scene wants it. Of one who moves by himself (sitter.ts) it is nothing that is seen: he stands as he stands. */
+export const joint=(a:T.Group,name:string)=>byHimself(a) ? new T.Group().add(new T.Group()).children[0] as T.Group : a.getObjectByName(name) as T.Group;
 
 export function reach(a:T.Group,d:number,elbow:Pt,grip:Pt) {
   const sleeve=joint(a,'sleeve'+d);
