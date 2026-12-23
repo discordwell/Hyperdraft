@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, back: where it was as the turn began, stays: the id of whom it is with again by itself, last: { id, at } whom it worked on, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, breaks, cell, clone, count, course, farOf, free, gone, grid, her, hitHer, inMass, inRubble, lying, parries, parry, reach, say, smallOf, struck, sunk, under, wake, wreck } from './core.mjs'
+import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, breaks, cell, clone, count, course, farOf, free, gone, grid, her, hitHer, inMass, pace, inRubble, lying, parries, parry, reach, say, smallOf, struck, sunk, under, wake, wreck } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
 
@@ -78,7 +78,7 @@ function leaves(s, b) {
 }
 /** A torpedo or a mine is on its way, still at her side, `at`. */
 function freed(s, id, at, face, bay) {
-  const K = CARDS[id], p = { id: s.next++, kind: K.mine ? 'mine' : 'torpedo', x: at[0], y: at[1], face, mine: 1, card: id, n: K.hits + (K.torp && has(s, 'magazine') ? PARTS.magazine.hits : 0), run: K.run ?? 0, turns: K.turns ?? 0, hull: K.hull ?? 1 }
+  const K = CARDS[id], p = { id: s.next++, kind: K.mine ? 'mine' : 'torpedo', x: at[0], y: at[1], face, mine: 1, card: id, n: K.hits + (K.torp && has(s, 'magazine') ? PARTS.magazine.hits : 0), run: K.run ?? 0, turns: K.turns ?? 0, seeks: K.torp && has(s, 'magazine') ? PARTS.magazine.seeks : 0, hull: K.hull ?? 1 }
   s.torps.push(p); say({ t: 'new', piece: smallOf(p), bay }); return p
 }
 /** What lies in the tube leaves straight ahead, a Spread as three side by side. Whoever of the others lies right before her bow is hit at once; behind rubble or a ship of her own it waits, as in a bay. */
@@ -324,7 +324,7 @@ export function work(s, i = 0) {
 /** Destroyers send their torpedoes, Minelayers leave their mines. */
 function leavesBehind(s, i) {
   for (const p of s.ships.filter(works(s, i))) { const K = CARDS[p.card]
-    if (K.sends && p.age % K.sends === 0) { const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (IN(x, y)) { const q = { id: s.next++, kind: 'torpedo', x: p.x, y: p.y, face: p.face, mine: 1, card: 'torpedo', n: CARDS.torpedo.hits + (has(s, 'magazine') ? PARTS.magazine.hits : 0), run: CARDS.torpedo.run, turns: 0, hull: 1, from: p.id }; s.torps.push(q); say({ t: 'work', id: sid(p), to: null, n: q.n, how: 'send' }); say({ t: 'new', piece: smallOf(q) }) } }
+    if (K.sends && p.age % K.sends === 0) { const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (IN(x, y)) { const q = { id: s.next++, kind: 'torpedo', x: p.x, y: p.y, face: p.face, mine: 1, card: 'torpedo', n: CARDS.torpedo.hits + (has(s, 'magazine') ? PARTS.magazine.hits : 0), run: CARDS.torpedo.run, turns: 0, seeks: has(s, 'magazine') ? PARTS.magazine.seeks : 0, hull: 1, from: p.id }; s.torps.push(q); say({ t: 'work', id: sid(p), to: null, n: q.n, how: 'send' }); say({ t: 'new', piece: smallOf(q) }) } }
     if (K.lays && p.left) { const [x, y] = p.left, [dx, dy] = D[p.face]; p.left = null; for (const [a, b] of K.lays > 1 ? [[x, y], [x - dy, y + dx], [x + dy, y - dx]] : [[x, y]]) if (IN(a, b) && !grid(s)[b * W + a]) { const q = { id: s.next++, kind: 'mine', x: a, y: b, face: p.face, mine: 1, card: 'mine', n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }; s.torps.push(q); say({ t: 'new', piece: smallOf(q) }) } } }
 }
 /** The great ship in this chair is pushed a space, by a bow or by a Pusher: whatever lies there comes under it. false: there is no room for it. */
@@ -441,9 +441,25 @@ export function bays(s) {
   tube(s)
   for (const p of s.ships) { p.sent = 0; p.back = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
 }
+/** Which way torpedo p flies on from here when it seeks the other great ship (a Magazine, once): straight on when that brings it there, or when no turn does; else to the side on which it is there soonest. He is taken to go on straight, for a swing he has ordered is sealed. left: so many spaces it still runs this turn. gone: so many turns he has gone on since s. */
+export function heading(s, p, left = p.run, gone = 0) {
+  const h = p.mine ? s.him : s, [ax, ay] = D[h.face]; let g = null
+  const meets = (face) => {
+    const [dx, dy] = D[face]
+    for (let i = 1; i <= left + 2 * p.run; i++) {
+      const x = p.x + dx * i, y = p.y + dy * i, k = gone + (i <= left ? 0 : Math.ceil((i - left) / p.run)), far = k ? pace(h) + (k - 1) * h.speed : 0, [t, o] = rel(h, x - ax * far, y - ay * far); if (Math.abs(t) > 3 || Math.abs(o) > 1) continue
+      g ??= grid(s); for (let j = 1; j < i; j++) { const a = p.x + dx * j, b = p.y + dy * j, v = IN(a, b) ? g[b * W + a] : 1; if (v && v !== (p.mine ? 3 : 1)) return 99 } // somebody or something stands before him
+      return i
+    }
+    return 99
+  }
+  if (meets(p.face) < 99) return p.face
+  const [far, face] = [1, 3].map((q) => (p.face + q) % 4).map((q) => [meets(q), q]).sort((a, b) => a[0] - b[0])[0]; return far < 99 ? face : p.face
+}
 /** One torpedo goes n spaces. It hits the first thing in its way, whosever it is; one that goes `through` runs on over whatever it breaks, until something holds. */
 export function run(s, p, n = p.run) {
-  for (let i = 0; i < n && s.torps.includes(p) && !s.over; i++) {
+  for (let left = n; left > 0 && s.torps.includes(p) && !s.over; left--) {
+    if (p.seeks && s.him) { const face = heading(s, p, left); if (face !== p.face) { say({ t: 'turn', id: sid(p), at: [p.x, p.y], face, by: ((face - p.face + 5) % 4) - 1 }); p.face = face; p.seeks = 0; p.turns = 0 } }
     const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (!IN(x, y)) { sunk(s, p, 'left'); break }
     if (blocked(s, x, y)) { breaks(s, (n) => n === y * W + x); sunk(s, p, 'spent'); break } // it breaks up there, whoever lies in it, and that block of rubble with it: the next one comes through (the lead, 2026-12-23: an act that does nothing leaves something behind)
     const v = grid(s)[y * W + x]; const q = v >= 40 && v < 70 ? (v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]) : null

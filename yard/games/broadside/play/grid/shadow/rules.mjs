@@ -200,13 +200,13 @@ function given(s, by) {
   if (!swings.has(s)) swings.set(s, new Map()); const m = swings.get(s)
   if (!m.has(by)) m.set(by, by ? { ...s, him: { ...s.him, helm: { by, in: 2 } } } : unsealed(s)); return m.get(by)
 }
-/** Where a torpedo goes in the next turns, as things stand: [{ in, cells, meets, n, breaks, broken }]. breaks: whom it breaks on the way and runs on over; broken: [{ at, n }], where that is and with how much, for each who has hull. by: the swing he is taken to have sealed. */
+/** Where a torpedo goes in the next turns, as things stand: [{ in, cells, meets, n, breaks, broken }]. breaks: whom it breaks on the way and runs on over; broken: [{ at, n }], where that is and with how much, for each who has hull. turns: [{ at, face }], where it turns, and which way it flies from there. by: the swing he is taken to have sealed. */
 function runOf(s, id, far = 3, by = 0) {
   const out = []; let q = given(s, by), dx = 0, dy = 0
   for (let i = 1; i <= far && !q.over; i++) {
-    const a = ahead(q), cells = [], breaks = [], broken = [], put = ([x, y]) => [x + dx, y + dy]; let meets = null, n = 0
-    for (const e of a.events) { if (e.t === 'new' && e.piece.id === id) cells.push(put(e.piece.at)); if (e.t === 'go' && e.id === id) { if (meets) { breaks.push(meets); if (n) broken.push({ at: cells.pop(), n }); meets = null; n = 0 } cells.push(put(e.at)) } if (e.t === 'held' && e.id === id) meets = e.by; if (meets && !n && e.t === 'hit' && e.to === meets) { n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } if (!meets && e.t === 'hit' && e.by === id) { meets = e.to; n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } /* it lay there, and a bow went into it */ }
-    out.push({ in: i, cells, meets, n, ...(breaks.length && { breaks, broken }) }); dx += a.dx; dy += a.dy; q = a.after; if (!q.torps.some((p) => sid(p) === id)) break
+    const a = ahead(q), cells = [], breaks = [], broken = [], turns = [], put = ([x, y]) => [x + dx, y + dy]; let meets = null, n = 0
+    for (const e of a.events) { if (e.t === 'new' && e.piece.id === id) cells.push(put(e.piece.at)); if (e.t === 'turn' && e.id === id) turns.push({ at: put(e.at), face: e.face }); if (e.t === 'go' && e.id === id) { if (meets) { breaks.push(meets); if (n) broken.push({ at: cells.pop(), n }); meets = null; n = 0 } cells.push(put(e.at)) } if (e.t === 'held' && e.id === id) meets = e.by; if (meets && !n && e.t === 'hit' && e.to === meets) { n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } if (!meets && e.t === 'hit' && e.by === id) { meets = e.to; n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } /* it lay there, and a bow went into it */ }
+    out.push({ in: i, cells, meets, n, ...(breaks.length && { breaks, broken }), ...(turns.length && { turns }) }); dx += a.dx; dy += a.dy; q = a.after; if (!q.torps.some((p) => sid(p) === id)) break
   }
   return out
 }

@@ -401,6 +401,16 @@ test('with a Magazine every torpedo of hers brings 2 more, and his only if he ha
   const brings = (parts) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'], parts })); Object.assign(s, { bays: Array(6).fill(null), hand: [{ uid: 'x', id: 'torpedo' }], waits: 1 }); return press(s, 'his:', 'card:x:4', 'end').torps.find((p) => p.mine).n }
   assert.equal(brings(['magazine']), brings([]) + 2)
 })
+test('with a Magazine a torpedo turns toward the other great ship once, his by the same rule, and the way told is the way it goes; one that a turn does not help goes straight on', () => { // the lead, 2026-12-23
+  const lies = (dx, dy) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'], parts: ['magazine'] })); Object.assign(s, { waits: 0, still: 1, helm: null, rubble: [], hand: [], bays: Array(6).fill(null), ships: [], torps: [] }); Object.assign(s.him, { still: 1, helm: null, parts: ['magazine'], hand: [], ships: [], bays: Array(6).fill(null) }); [s.him.x, s.him.y] = cell(s, dx, dy); s.him.face = s.face; return s }
+  const torp = (s, mine, [x, y], face) => { s.torps.push({ id: 90 + mine, kind: 'torpedo', card: 'torpedo', mine, x, y, face, n: 6, run: 3, turns: 0, seeks: 1, hull: 1 }); return s }, way = (s, id) => rules.see(s).small.find((q) => q.id === id).run
+  for (const mine of [1, 0]) { // it flies along between them, and the one it seeks lies to its side
+    const s = torp(lies(0, 10), mine, cell(lies(0, 10), -5, 5), 0), at = mine ? 'him' : 'me', run = way(s, `s${90 + mine}`), met = run.find((r) => r.meets)
+    assert.equal(run.flatMap((r) => r.turns ?? []).length, 1, 'once'); assert.equal(met?.meets, at); assert.equal(met.n, 6)
+    let t = s; const seen = []; for (const r of run) { const { state, events } = rules.step(t, 'end'); seen.push(events.some((e) => e.t === 'turn' && e.id === `s${90 + mine}`) === !!r.turns); if (r.meets) assert.ok(events.some((e) => e.t === 'hit' && e.to === at && e.by === `s${90 + mine}`)); t = state } assert.ok(seen.every(Boolean), 'in the turn that was told')
+  }
+  const none = (s, id) => way(s, id).every((r) => !r.turns); assert.ok(none(torp(lies(14, 0), 1, cell(lies(14, 0), 6, 0), 0), 's91'), 'he lies ahead'); assert.ok(none(torp(lies(-6, 10), 1, cell(lies(-6, 10), 5, 3), 0), 's91'), 'he lies behind, and no quarter turn brings it there')
+})
 
 test('a Pusher sent to the other great ship moves it a space, and the page has told where to', () => {
   let s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); s.rubble = []; s.him.face = s.face; [s.him.x, s.him.y] = cell(s, 0, 7); shipIn(s, 'tug', cell(s, 0, 4)); s.waits = 1; s = press(s, 'his:')

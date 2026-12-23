@@ -2,7 +2,7 @@
 // All that knows how the other side is kept in the state stands here.
 import * as C from '../shadow/core.mjs'
 import { swap, turned } from '../shadow/duel.mjs'
-import { nearest, partOf } from '../shadow/ships.mjs'
+import { heading, nearest, partOf } from '../shadow/ships.mjs'
 import { G } from './game.mjs'
 
 const { D } = C
@@ -33,7 +33,7 @@ function blind(from) {
 function flies(s, p) {
   const out = [], q = { ...p }
   for (let turn = 1; turn <= 3; turn++) {
-    const ice = C.rubbleIn(s, turn - 1), [dx, dy] = D[q.face]; for (let i = 0; i < q.run; i++) { q.x += dx; q.y += dy; if (C.inMass(s, q.x, q.y) || ice.includes(q.y * C.W + q.x)) return out; out.push([q.x, q.y, turn, q.face]) }
+    const ice = C.rubbleIn(s, turn - 1); let [dx, dy] = D[q.face]; for (let i = 0; i < q.run; i++) { if (q.seeks) { const face = heading(s, q, q.run - i, turn - 1); if (face !== q.face) { q.face = face; q.seeks = 0; [dx, dy] = D[face] } } q.x += dx; q.y += dy; if (C.inMass(s, q.x, q.y) || ice.includes(q.y * C.W + q.x)) return out; out.push([q.x, q.y, turn, q.face]) }
     if (s.mass && !q.bent && C.fromMass(s, q.x, q.y) <= C.RULES.mass) { const by = Math.sign((s.mass[1] - q.y) * dx - (s.mass[0] - q.x) * dy); if (by) { q.face = (q.face + by + 4) % 4; q.bent = 1 } }
   }
   return out

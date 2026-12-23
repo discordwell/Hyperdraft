@@ -310,7 +310,7 @@ function level(s, p) {
   const g = grid(s), meets = (face) => { const [dx, dy] = D[face]; for (let i = 1; i <= p.run; i++) { const x = p.x + dx * i, y = p.y + dy * i; if (!IN(x, y)) return 99; const v = g[y * W + x]; if (v) return (p.mine ? (v >= 10 && v < 40) || v === 3 || (v >= 55 && v < 70) : v === 1 || (v >= 40 && v < 55)) ? i : 99 } return 99 }
   if (meets(p.face) < 99) return false
   const [far, face] = [1, 3].map((q) => (p.face + q) % 4).map((q) => [meets(q), q]).sort((a, b) => a[0] - b[0])[0]; if (far === 99) return false
-  say({ t: 'turn', id: `s${p.id}`, at: [p.x, p.y], face, by: ((face - p.face + 5) % 4) - 1 }); p.face = face; p.turns = 0; return true
+  say({ t: 'turn', id: `s${p.id}`, at: [p.x, p.y], face, by: ((face - p.face + 5) % 4) - 1 }); p.face = face; p.turns = 0; p.seeks = 0; return true
 }
 
 export const none = new Uint8Array(W * H)
