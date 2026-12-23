@@ -52,16 +52,18 @@ export const FOES3: readonly Foe[] = [
     key: "deep_trooper", name: "Footsore Trooper", hp: 26, data: { party: "conscripts" }, traits: [LEVY("Footsore Trooper")],
     cycle: [move("Snatch the Bag", "knife", [hit(5, { flags: ["loot"], perOwn: true })]), move("Bayonet", "knife", [hit(7, { perOwn: true })])],
   },
-  // The critic goes after the order of her tricks: on her next turn one of the same kind as the one before it scores
-  // nothing. The answer is a hand of two kinds, played in turns, or a landing before he has his say.
+  // The critic cuts a card of her next hand; then he goes after the order of her tricks: on her next turn one of the same
+  // kind as the one before it scores nothing. The answer is a hand of two kinds, played in turns, or a landing before he
+  // has his say.
   {
     key: "critic", name: "Critic", hp: 42, data: { party: "troupe", habit: { does: "long", n: 6, hits: 3 } },
-    cycle: [move("Seen It", "reach", [hit(7), onLine("heckle")]), move("Two Stars", "knife", [hit(6, { times: 2 })]), move("Sharpen His Pen", null, [block(10)])],
+    cycle: [move("Cut That", "reach", [hit(7), onLine("lift")]), move("Two Stars", "knife", [hit(6, { times: 2 }), onLine("heckle")]), move("Sharpen His Pen", null, [block(10)])],
   },
-  // The framer goes after her best trick: he takes it off a riding line, and it scores only if she lands on him.
+  // The framer goes after her wall: what Block she has left he hangs on himself. And after her best trick: he takes it off
+  // a riding line, and it scores only if she lands on him.
   {
     key: "framer", name: "Picture Framer", hp: 44, data: { party: "keepers" },
-    cycle: [move("Frame It", "reach", [hit(9), onLine("frame")]), move("Hang It Up", "club", [hit(13)]), move("Straighten It", "club", [hit(5), block(8)])],
+    cycle: [move("Straighten It", "club", [hit(9), onLine("collect")]), move("Hang It Up", "club", [hit(13)]), move("Frame It", "reach", [hit(5), onLine("frame")])],
   },
   // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18 and 3 more each
   // time (T5 r2, LN180), the backswing of 14; every hit 3 more for each debt she owes.
@@ -181,6 +183,8 @@ const LATER3: Readonly<Record<string, readonly Later[]>> = {
 
 /** What each of a room does first, where it isn't his own order from its start. */
 const ORDERS3: Orders = {
+  // This room is about what he does with a trick she rides on (line/spots3.ts), so here he looks at that first.
+  "a3-hook": [[], [foeDefOf(FOES3.find((f) => f.key === "framer")!).pattern.actions.find((a) => a.name === "Frame It")!.id]],
   // One man reads his turn away and the other goes through her bag, so what comes on turn 1 is half of what comes on turn 2; the Mask begins with the lighter of his two.
   "a3-blind": [[], "late", [foeDefOf(FOES3.find((f) => f.key === "seer")!).pattern.actions[1]!.id]],
 };

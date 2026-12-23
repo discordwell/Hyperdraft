@@ -25,6 +25,7 @@ import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packag
 import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
+import { liftedFrom } from "./cardop.ts";
 import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { lineOf, lineRunOf } from "../state.ts";
@@ -212,7 +213,8 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   const handFresh = nextHand(es, energy);
   // What a clause owes her next turn, for better or worse, and the wipe-out's energy.
   const owed = s.next.energy - wipe.energy;
-  const handOpen = withWaiting(es, s, owed !== 0 || s.next.draw !== 0 ? nextHand(es, energy + owed, s.next.draw) : handFresh);
+  const more = s.next.draw - liftedFrom(es, s);
+  const handOpen = withWaiting(es, s, owed !== 0 || more !== 0 ? nextHand(es, energy + owed, more) : handFresh);
   const open = landsNext(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), handOpen);
   const plain = landsNext(es, fresh, 0, 0, fresh.bar, handFresh);
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.

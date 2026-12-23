@@ -94,7 +94,8 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   cue: ["troupe"],
   loot: ["conscripts", "privateers"],
   oath: ["turncoats"],
-  collect: ["collectors"],
+  collect: ["collectors", "keepers"],
+  lift: ["privateers", "troupe"],
   "due-spin": ["collectors"],
   "due-grind": ["collectors"],
   "due-hands": ["collectors"],
@@ -148,7 +149,9 @@ export const FOE_EV = {
   aimBroken: "aimBroken",
   /** The Receiver keeps the cards of the landing that put it down; n: how many. */
   kept: "kept",
-  /** The Receiver took the Block she had left; n: how much. */
+  /** A foe took a card of her next draw; n: 1. */
+  lifted: "lifted",
+  /** A foe took the Block she had left; n: how much. */
   collected: "collected",
   /** The Pay Wagon paid for those it called; n: the health it paid. */
   wages: "wages",
@@ -227,6 +230,13 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "collect":
         if (by !== null) collect(es, by);
         return;
+      case "lift":
+        if (by === null) return;
+        for (let i = 0; i < k; i++) {
+          s.lifted.push(by as number);
+          emitMech(es, LINE, FOE_EV.lifted, 1, () => `${foeName(es, by)} takes a card: you draw 1 fewer next turn.`, { foe: by });
+        }
+        return;
       case "load":
         if (by !== null) load(es, k, by);
         return;
@@ -273,6 +283,8 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         return "if you ride, your best trick scores only when you land on this foe";
       case "collect":
         return "takes the Block you have left, and wears it";
+      case "lift":
+        return n === 1 ? "takes a card: you draw 1 fewer next turn" : `takes ${n} cards: you draw ${n} fewer next turn`;
       case "load":
         return `takes up to ${n} of your coin: its hits are 1 more for each ${STRONGBOX_PER} it holds`;
       case "wages":
