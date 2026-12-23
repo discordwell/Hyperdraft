@@ -2,6 +2,7 @@
 // its face lies the shadow of somebody, and nobody is standing there to throw it. She rides the blade.
 
 import * as T from 'three';
+import { glass } from '../deeps.ts';
 import { box, cord, egg, loft, mesh, plate, rod, type XY } from '../materials.ts';
 import { across, flat, footAt, letters, round, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
@@ -13,7 +14,7 @@ const SOMEBODY: readonly XY[] = [[-34, 0], [-40, 7], [-16, 14], [-20, 92], [-31,
 
 const set: SpotSet = {
   ground: 'street',
-  skyline: { at: [-40, 10], without: ['future:plinth-fields', 'future:rib-conduits'] },
+  skyline: { far: glass },
   build(k) {
     const { x, y, deck, hero, floor, r } = k, top = y(hero.y), walk = y(floor), clock = { value: 0 }, street = k.back(0);
 

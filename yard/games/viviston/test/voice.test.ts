@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { comes } from "../client/fight/play.ts";
 import type { Ev, Fight } from "../client/fight/seam.ts";
+import { board, events } from "./board.ts";
 
 const heard: unknown[][] = [];
 vi.mock("../client/sound/mouth.ts", () => ({ sound: new Proxy({}, { get: (_, name) => (...with_: unknown[]) => void heard.push([name, ...with_]) }) }));
@@ -56,4 +57,10 @@ test("whoever strikes first has the time to come in, at a hand too", () => {
   expect(first({ t: "hurt", id: "f1", n: 3 }, { t: "wound", by: "f1", rib: 1, n: 4 })).toBeGreaterThanOrEqual(500);
   expect(first({ t: "hurt", id: "f1", n: 3 }, { t: "act", by: "f1", act: "snip" }, { t: "letgo", arm: "a1", from: "f1", why: "made" })).toBeGreaterThanOrEqual(500);
   expect(first({ t: "hurt", id: "f1", n: 3 }, { t: "act", by: "f1", act: "graze" }, { t: "bleed", rib: null, n: 1 })).toBeLessThan(500);
+});
+// Ifeoma kept the ships quiet, the rules called that `still` as the board called the moment before the last ship breaks, and the music of the last fight was gone after its second turn (2026-12-23).
+test("ships that are kept quiet do not end the music, and a hand that is put to sleep does not come out of her", () => {
+  const quiet = (events(board({ hand: ["palm", "palm"], foes: [{ acts: [] }], people: ["ifeoma"] }), "end") as unknown as readonly Ev[]).filter((e) => e.t === "still");
+  expect(quiet).not.toEqual([]);
+  for (const e of [...quiet, { t: "out", arm: "a1", n: 2 }]) expect(of([foe("f1", "picket")], e)).toEqual([]);
 });

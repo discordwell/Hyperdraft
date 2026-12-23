@@ -17,7 +17,7 @@ import type { Body as Solid } from "./body.ts";
 import { bodyOf, down, JOINTS, pose, turnsOf } from "./body.ts";
 import { outlineOf } from "./made.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie-hue.ts";
-import { Helmet } from "./helmet.ts";
+import { Diver } from "./diver.ts";
 import type { Air } from "./scene.ts";
 
 /** The depth tile's whole range, as a share of the figure's height (tools/relief writes it so). */
@@ -447,7 +447,7 @@ export type Shown = {
   readonly sunk?: number;
   /** Where his shadow's head falls on the floor, across and up it, in his heights; away from the fights' key light unless said. */
   readonly falls?: readonly [across: number, up: number];
-  /** The breaths left to one who wears a diver's helmet; absent on dry land. */
+  /** The breaths left to one in a diving dress; absent on dry land. */
   readonly air?: Air;
 };
 
@@ -558,8 +558,8 @@ export class Standing {
   private readonly pool = new THREE.Mesh(SQUARE, roundMaterial(0xffc98a, true));
   /** The pole he stands on top of, made the first time he stands on one. */
   private mast: THREE.Group | null = null;
-  /** The diver's helmet on his head, while he wears one. */
-  private helmet: Helmet | null = null;
+  /** What the water does round him, while he dives. */
+  private diver: Diver | null = null;
 
   constructor() {
     this.pool.renderOrder = 0;
@@ -658,7 +658,7 @@ export class Standing {
     const st = -Math.sin(s.turn) * kx;
     this.figure.matrix.set(ct * c, over, ct * n, x, st * c, up, st * n, (cy - s.y) * unit, -n * kx, 0, c * kx, z, 0, 0, 0, 1);
     this.figure.renderOrder = 10 + rank;
-    this.dive(body, s.file.endsWith(".left") ? -1 : 1, o);
+    this.dive(body, s.file, o);
     this.shadow.matrix.set(kx, Math.sin(s.lean + s.turn) * ky * 0.4, 0, x, 0, ky, 0, (cy - s.ground) * unit, 0, 0, 1, -8, 0, 0, 0, 1);
     this.shadow.renderOrder = 1;
     if (pole !== null) this.raise((pole.x - cx) * unit, (cy - pole.y) * unit, x, (cy - s.y) * unit, z - 0.05, tall * ky, pole.topped, o);
@@ -697,16 +697,16 @@ export class Standing {
     for (const [to, from] of [[this.u.uStirs.value, body.stirs], [this.u.uRuns.value, body.runs]] as const) for (const [i, v] of to.entries()) from[i] === undefined ? v.set(0, 0, 0, 0) : v.copy(from[i]);
   }
 
-  /** Puts the helmet on his head as he stands now, or takes it off. */
-  private dive(body: Solid | null, faces: 1 | -1, o: Shown): void {
+  /** Lets his breath and his hose go up from him as he stands now, under water. */
+  private dive(body: Solid | null, file: string, o: Shown): void {
     if (o.air === undefined) {
-      this.helmet?.destroy();
-      this.helmet = null;
+      this.diver?.destroy();
+      this.diver = null;
       return;
     }
-    if (this.helmet === null) this.root.add((this.helmet = new Helmet()).root);
-    this.helmet.root.visible = body !== null && o.dark !== true;
-    if (body !== null) this.helmet.show({ body, figure: this.figure.matrix, head: this.joints[JOINTS.indexOf("head")]!, faces, air: o.air, now: o.now, order: this.figure.renderOrder, alpha: o.alpha });
+    if (this.diver === null) this.root.add((this.diver = new Diver()).root);
+    this.diver.root.visible = body !== null && o.dark !== true;
+    if (body !== null) this.diver.show({ body, file, figure: this.figure.matrix, joints: this.joints, air: o.air, now: o.now, order: this.figure.renderOrder, alpha: o.alpha });
   }
 
   /**
@@ -757,7 +757,7 @@ export class Standing {
     }
     this.under.material.dispose();
     this.pool.material.dispose();
-    this.helmet?.destroy();
+    this.diver?.destroy();
   }
 }
 

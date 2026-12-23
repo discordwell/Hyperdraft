@@ -1,0 +1,193 @@
+// The bosses' own places (spots.ts, spot-verbs.ts): one idea each, on the stage before her first card, that grows and
+// answers a huge landing with something to see (docs/yard/only-skating/bosses.md, which has the why and the counts). The
+// foes, their health and their moves are content/act1.ts's; numbers here are Hard's with Regular's beside them.
+
+import type { EnemyUid } from "../../../../packages/core/src/index.ts";
+import { enemyByUid } from "../../../../packages/core/src/index.ts";
+import { foe } from "../../content/keys.ts";
+import { REGULAR } from "../../content/level.ts";
+import { LINE_EV } from "../types.ts";
+import { numberWord } from "./say.ts";
+import type { SpotAt, SpotHeard, SpotRow } from "./spot-verbs.ts";
+import { goes, holdsMark, isHard, kindOf, mark, moved, placeCostsHer, placeHits } from "./spot-verbs.ts";
+
+/** What a man she stops tears off the Pay Wagon. A new player has little Block, so on Regular a man is worth more. */
+export const PLATE = { hard: 40, regular: 70 } as const;
+const plateOf = (hard: boolean): number => (hard ? PLATE.hard : PLATE.regular);
+/** What stands on each man for it (content/act1.ts). */
+export const backPay = (hard: boolean): string => `He hits once and goes home. If your Block stops him, he tears a plate off the Pay Wagon instead: ${plateOf(hard)}.`;
+
+/** The plate one of them tears off, by its name on the stage. */
+const TORN = "plate";
+const wagonOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "pay_wagon")[0] ?? null;
+const plates = (heard: readonly SpotHeard[]): readonly SpotHeard[] => heard.filter((h) => h.ev === LINE_EV.spotMoved && h.thing === TORN && h.at === "foes");
+
+/** He takes what he is owed out of the Wagon, and goes. */
+function tears({ es }: SpotAt, uid: number): void {
+  const [wagon, n] = [wagonOf({ es }), plateOf(isHard(es))];
+  if (wagon !== null) {
+    moved(es, n, 1, () => `He tears a plate off the Pay Wagon: ${n}.`, uid, TORN);
+    placeHits(es, wagon, n);
+  }
+  goes(es, uid);
+}
+
+// ---- Lord Alabaster ------------------------------------------------------------------------------------------------------
+
+/**
+ * Lord Alabaster's numbers, all of them, Hard's with Regular's beside them (his Attendants are content/act3.ts's). `her`,
+ * what a mark costs her on each floor, first to last, is the one to turn for a harder or a kinder fight: it is what he
+ * asks of a deck that is far too strong as well. `floor`, his health on each, makes him longer and asks such a deck little.
+ *
+ * The owner, 2026-12-23, of a boss that fell too soon: "help figure out how to keep the fun but give it some challenge."
+ * So no landing is too big for him and none is made smaller: it is worth one floor, and each floor wants marks of its own.
+ */
+export const LORD = {
+  /** His health on each floor on Hard; Regular's share of it is the act's (content/level.ts). */
+  floor: [1700, 2400, 3400],
+  /** The marks a floor wants before he sets foot on it and she can land on him. */
+  wants: { hard: 4, regular: 3 },
+  /** What a mark costs him as her turn ends, and what it costs her on each floor. */
+  him: { hard: 80, regular: 52 },
+  her: { hard: [1, 2, 3], regular: [1, 1, 2] },
+  /** The marks each Attendant rubs out as her turn ends, if he still stands. */
+  rubs: { hard: 2, regular: 2 },
+  /** What he hits for as he calls his Attendants and as he comes for her himself, turn about, before the act's level. */
+  hits: { calls: 3, comes: 4 },
+} as const;
+/** How often he has it filled in: once for every floor but the last. */
+const FILLS = LORD.floor.length - 1;
+const lordOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "lord")[0] ?? null;
+/** One of his numbers at this difficulty. */
+const lords = <T>(n: { readonly hard: T; readonly regular: T }, hard: boolean): T => (hard ? n.hard : n.regular);
+const floorsOf = (hard: boolean): readonly number[] => LORD.floor.map((hp) => (hard ? hp : Math.round(hp * REGULAR.hp)));
+/** How many times he has had the floor filled in, and whether it is being done now: he is off it until her next turn. */
+const filled = ({ now }: SpotAt): number => now.on[0] ?? 0;
+const filling = ({ now }: SpotAt): boolean => now.on[1] === 1;
+/** What a mark costs her: by the floor it is on, so the marks he fell among are still the old floor's while it is filled in. */
+const offHer = (at: SpotAt): number => lords<readonly number[]>(LORD.her, isHard(at.es))[Math.min(filled(at) - (filling(at) ? 1 : 0), FILLS)]!;
+/** The marks it still wants before he comes out on it. */
+const wanting = ({ es, now }: SpotAt): number => Math.max(0, lords(LORD.wants, isHard(es)) - now.n);
+/** The marks that count as her turn ends: what is on the floor less what the Attendants still standing rub out first. */
+const marksLeft = ({ es, now }: SpotAt, felled: readonly number[] = []): number => Math.max(0, now.n - lords(LORD.rubs, isHard(es)) * kindOf(es, "deep_attendant").filter((uid) => !felled.includes(uid)).length);
+/** How many marks the floor has on the stage at the most (client/skin/spots/pool.ts). */
+const FLOOR_HOLDS = 24;
+const covers = (n: number): number => Math.min(1, n / FLOOR_HOLDS);
+const marksSaid = (n: number): string => `${n} ${n === 1 ? "mark" : "marks"} on his floor`;
+/** His fight in a sentence, with what a mark costs on the floor he has now. */
+const floorSays = (hard: boolean, her: number): string => `Every trick marks his floor. A mark costs him ${lords(LORD.him, hard)} a turn, and you ${her}.`;
+
+export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
+  // She carries their back pay, says the Colonel at the gate. A man who can't get it out of her takes it out of the box it
+  // was promised from, and whoever has been paid goes home, because pay is all he stayed for.
+  "a1-boss": {
+    says: "Each man takes his pay: from you, or from the Wagon.",
+    rule: (hard) => `Each man hits you once and goes home. If your Block stops him, he tears a plate off the Wagon instead: ${plateOf(hard)}. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
+    name: "Plates off",
+    thing: "doors",
+    pays: [],
+    place: true,
+    allFight: true,
+    boss: "pay_wagon",
+    behind: (at, uid) => uid === wagonOf(at) && kindOf(at.es, "unpaid").length > 0,
+    keepsBlock: (at, uid) => uid === wagonOf(at),
+    acted: (at, uid, took) => {
+      const { es, s, now } = at;
+      if (uid !== wagonOf(at)) {
+        if (!kindOf(es, "unpaid").includes(uid)) return;
+        if (took > 0) goes(es, uid);
+        else tears(at, uid);
+        return;
+      }
+      if (es.enc.turn === 1) {
+        now.n = enemyByUid(es, uid as EnemyUid)!.block;
+        moved(es, now.n, 1, () => "The doors of the Pay Wagon slam shut.", uid);
+      }
+      // For each man she sent home at Pressed Men, one of those it has just called doesn't wait for her.
+      for (const man of kindOf(es, "unpaid")) {
+        if (holdsMark(s, "home") <= 0) return;
+        mark(s, "home", -1);
+        tears(at, man);
+      }
+    },
+    hears: (at, heard) => {
+      const off = plates(heard);
+      const n = off.reduce((sum, h) => sum + h.n, 0);
+      return off.length === 0 ? null : { n, later: true, name: off.length === 1 ? "A plate off" : `${off.length} plates off`, says: `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}.` };
+    },
+    signs: (_, heard) => plates(heard).flatMap((h) => (h.foe === undefined ? [] : [{ foe: h.foe, does: "plate" as const, n: h.n, says: `Your Block stops him, so he tears a plate off the Pay Wagon: ${h.n}.` }])),
+    at: ({ es }) => (es.enc.turn > 1 ? 1 : 0),
+    // How much is left of what the shut doors put up (`n`).
+    things: (at) => ({ plates: platesLeft(at) }),
+  },
+  // He took the place out of the world so that nobody would leave a mark on it, and he can't look at one. He won't set foot
+  // on it clean, in case the first is his. The sand in his carts was to fill it in; there are two loads.
+  "a3-boss": {
+    says: (hard) => floorSays(hard, lords<readonly number[]>(LORD.her, hard)[0]!),
+    rule: (hard) => `Every trick you do leaves a mark. He won't set foot on a clean floor: you can't land on him until there are ${lords(LORD.wants, hard)}. As your turn ends each Attendant still standing rubs out ${lords(LORD.rubs, hard)}, and then every mark left costs him ${lords(LORD.him, hard)} and you ${lords<readonly number[]>(LORD.her, hard)[0]} health, which Block doesn't stop. They stay for the next turn. When he falls he has the floor filled in, marks and all, and he gets up beside a clean one at your next turn, with more health. He has sand for ${numberWord(FILLS)}; on the last floor a mark costs you ${lords<readonly number[]>(LORD.her, hard)[FILLS]}.`,
+    name: "The floor",
+    thing: "marks",
+    pays: [],
+    place: true,
+    allFight: true,
+    again: true,
+    boss: "lord",
+    joined: ({ now }) => void (now.n += 1),
+    does: (at, end) => {
+      if (end.t === "land" && end.landing.endsFight) return null;
+      const n = marksLeft(at, end.t === "ride" ? [] : end.landing.fells);
+      const falls = end.t !== "ride" && end.landing.up.includes(lordOf(at) as EnemyUid);
+      if (n === 0 && !falls) return null;
+      const you = `you lose ${n * offHer(at)} health`;
+      return { n, later: true, says: falls ? (n === 0 ? "He has the floor filled in." : `${marksSaid(n)}: ${you}. Then he has them filled in.`) : `${marksSaid(n)}: ${you}, and he loses ${n * lords(LORD.him, isHard(at.es))}.` };
+    },
+    turnEnds: (at) => {
+      const { es, now } = at;
+      const [n, lord, costs] = [marksLeft(at), lordOf(at), offHer(at)];
+      now.n = n;
+      if (n > 0) {
+        moved(es, n, covers(n), () => `${marksSaid(n)}.`, lord ?? undefined);
+        if (lord !== null && !filling(at)) placeHits(es, lord, n * lords(LORD.him, isHard(es)));
+        placeCostsHer(at, n * costs);
+      }
+      if (!filling(at) || es.enc.outcome !== null) return;
+      now.n = 0;
+      moved(es, FILLS - filled(at), 1, () => "The sand comes down over his floor.", undefined, `sand${filled(at)}`);
+    },
+    turnStarts: ({ now }) => void (now.on = [now.on[0] ?? 0, 0]),
+    gone: (at, uid) => {
+      if (uid === lordOf(at) && !filling(at)) at.now.on = [filled(at) + 1, 1];
+    },
+    out: (at, uid) => uid === lordOf(at) && (filling(at) || wanting(at) > 0),
+    outSays: (at) => `He won't set foot on a clean floor: ${wanting(at)} more ${wanting(at) === 1 ? "mark" : "marks"} and you can land on him.`,
+    // One who falls again while they fill it in is only back where he was.
+    rises: (at, enemy) => {
+      if (enemy !== foe("lord")) return null;
+      const floors = floorsOf(isHard(at.es));
+      return { yet: floors.slice(filled(at) + (filling(at) ? 0 : 1)), whole: floors.slice(1).reduce((n, hp) => n + hp, 0) };
+    },
+    now: (at) => ({ says: floorSays(isHard(at.es), offHer(at)) }),
+    at: ({ now }) => covers(now.n),
+    things: (at) => ({ sand1: filled(at) > 0 ? 1 : 0, sand2: filled(at) > 1 ? 1 : 0 }),
+    chalked: ({ now }) => [now.n],
+    note: (at) => {
+      if (wanting(at) > 0) return `${wanting(at)} more and you can land on him`;
+      const rubbed = at.now.n - marksLeft(at);
+      return rubbed === 0 ? null : `the cloths rub out ${rubbed}`;
+    },
+    stands: (at, uid) => {
+      const left = FILLS - filled(at);
+      if (uid !== lordOf(at)) return kindOf(at.es, "deep_attendant").includes(uid) ? [{ id: "cloth", name: "His Cloth", says: `As your turn ends he rubs ${numberWord(lords(LORD.rubs, isHard(at.es)))} marks out, if he still stands.` }] : [];
+      return [
+        ...(wanting(at) > 0 ? [{ id: "clean_floor", name: "Not on a Clean Floor", says: `You can't land on him until there are ${lords(LORD.wants, isHard(at.es))} marks on his floor. The marks still cost him.` }] : []),
+        { id: "fill_it_in", name: "Fill It In", says: left === 0 ? "He has no sand left. When he falls it is over." : `When he falls the floor is filled in, with every mark on it, and he gets up beside a clean one at your next turn. He has sand for ${left === 1 ? "one more" : numberWord(left)}.` },
+      ];
+    },
+  },
+};
+
+function platesLeft(at: SpotAt): number {
+  const uid = wagonOf(at);
+  const e = uid === null ? null : enemyByUid(at.es, uid as EnemyUid);
+  return e === null || at.now.n === 0 ? 0 : Math.min(1, e.block / at.now.n);
+}
