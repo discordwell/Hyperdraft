@@ -891,6 +891,8 @@ export type LineView = {
   readonly nextNoHit: boolean;
   /** What they do to her hand, her line, her Block or her coin as they come, `n` of it between them; null where they do nothing of the kind. */
   readonly nextDoes: SpotArrival | null;
+  /** The flips of this turn, a landing in the middle of it past or not: what Primo goes by. */
+  readonly flipsThisTurn: number;
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;
