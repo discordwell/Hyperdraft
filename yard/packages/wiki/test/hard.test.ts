@@ -98,7 +98,7 @@ describe("the page a run is planned from", () => {
     // Where the setting's own table alone adds to the big ones, their share is said once: the Beast without the nerve its
     // own foes gain there since 2026-12-23.
     const table = { ...beast, content: { ...beast.content, enemies: Object.fromEntries(Object.entries(beast.content.enemies).map(([id, { hardBaseHp: _, ...e }]) => [id, e])) } } as unknown as Game;
-    expect(onHard(table, Object.values(table.content.cases).map((c) => c.id)).join(" ")).toContain("Bosses and the big foe of each Hard fight have a tenth more nerve. No other foe has more.");
+    expect(onHard(table, Object.values(table.content.cases).map((c) => c.id)).join(" ")).toContain("Bosses and the big foe of each Hard fight have a tenth more Fright to break. No other foe has more.");
   });
 
   it("says of a game on a lead board what comes to the board there, and never that its map is the same", () => {

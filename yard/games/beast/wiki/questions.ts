@@ -209,13 +209,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-move",
       q: "How do I know what a thing will do next?",
-      a: `The sign over a thing shows its next move. A spiky mark with a number is a hit for that much, and ${manyHits.times}×${manyHits.amount} is ${numberWord(manyHits.times)} hits of ${manyHits.amount}.`,
-      also: ["What are the signs over their heads?", "What does the spiky mark mean?"],
+      a: `The sign over a thing shows its next move. A fist with a number is a hit for that much, and ${manyHits.times}×${manyHits.amount} is ${numberWord(manyHits.times)} hits of ${manyHits.amount}.`,
+      also: ["What are the signs over their heads?", "What does the fist mean?"],
     },
     {
       id: "winds-up",
-      q: "What does the hourglass over a thing mean?",
-      a: "The thing is winding up. It hits nobody this turn, and the number beside the hourglass is what it hits for next turn, or the turn after next where its sign says so. A thing shut in before then never lands it, and Block takes it as any hit.",
+      q: "What does the hollow fist over a thing mean?",
+      a: "The thing is winding up. It hits nobody this turn, and the number beside the hollow fist is what it hits for next turn, or the turn after next where its words say so. A thing shut in before then never lands it, and Block takes it as any hit.",
       also: ["Why does a thing do nothing on the first turn?", "What does winds up mean?", "Why is its next hit so big?"],
     },
     {
@@ -227,7 +227,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "call-sign",
       q: "What does the door with an arrow over a thing mean?",
-      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones, and on Hard some do as turn two starts. A dark figure at the door is who comes next, and the number by its hourglass is what it hits for first.",
+      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones, and on Hard some do as turn two starts. A dark figure is who comes next. At the door on Hard, the number over it is what it hits for first.",
       also: ["Why did another one come in?", "What is the arrow and door sign?"],
     },
   ],

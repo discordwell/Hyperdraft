@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { fenceActions, newRun, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
+import { caseSlots, fenceActions, newRun, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
 import { describeWaves } from "../../../packages/wiki/src/cases.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
 import { ONE_HAND } from "../content/fights.ts";
@@ -14,11 +14,12 @@ import { HARD_PUSH, hardBlowOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { caseDataOf, thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, saysOf } from "../mechanics/cage/foes/index.ts";
+import { hardBlowIn } from "../mechanics/cage/port.ts";
 import { cageOffer } from "../mechanics/cage/pays.ts";
 import type { RungPay } from "../mechanics/types.ts";
 import { CREDITS } from "../client/credits.ts";
 import { creditLines } from "../../../packages/protocol/src/credits.ts";
-import { hardMore } from "../wiki/pack.ts";
+import { dare, hardMore } from "../wiki/pack.ts";
 import { caseParts, enemyParts, oneHandPays, runParts } from "../wiki/parts.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { CARD_WORDS, T, terms } from "../wiki/terms.ts";
@@ -106,6 +107,27 @@ describe("what Hard adds in Acts 2 and 3", () => {
     expect(push(game.content.cases[pieceCaseId(first)]!.enemies[0]!.enemy)).not.toContain("On Hard");
   });
 
+  // Regressions (2026-12-23): the Doorman's page said that on Hard only its Fright to break changes, and the run's page
+  // that nothing but the bosses and the Hard fights' big things breaks later.
+  it("is a harder blow on the page of each thing whose moves have one, and of no other", () => {
+    const blow = (id: string): string[] => enemyParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each of its moves"));
+    const says = (id: string): string => /hits ((?:up to )?\d+) harder(?: in Acts? [\d and]+)? from turn two on/.exec(blow(id)[0] ?? "")?.[1] ?? "nothing";
+    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a2_director", "beast_a2_security", "beast_a2_scp_914", "beast_guard"].map(says)).toEqual(["3", "3", "5", "up to 10", "nothing", "nothing"]);
+    expect(blow("beast_moth")).toEqual(["On Hard, each of its moves that hits you hits 10 harder in Act 3 from turn two on, shared out over its hits."]);
+    // The ones who come in later too, those only Hard brings and those another calls.
+    const met = (id: string) => cases.filter((c) => caseDataOf(game, c.id).oneHand === undefined && [...caseSlots(c).map((e) => e.enemy as string), ...(caseDataOf(game, c.id).calls ?? [])].includes(id));
+    for (const e of Object.values(game.content.enemies)) if (met(e.id).length > 0) expect(blow(e.id).length, e.name).toBe(met(e.id).some((c) => hardBlowIn(game, c, e.id, 1, 2) > 0) ? 1 : 0);
+  });
+
+  it("is more Fright to break for the things the run's page names, by the act", () => {
+    const later = Object.values(game.content.enemies).filter((e) => e.hardBaseHp !== undefined).map((e) => e.id);
+    expect(later).toContain("beast_a2_specimen");
+    const named = runParts(game).filter((p) => p.title.startsWith("On Hard in Act")).map((p) => p.lines.find((l) => l.startsWith("More Fright to break: ")) ?? "");
+    // The Doorman as he comes back is met in no room of his own, and his fight's page has him.
+    for (const id of later) if (id !== "beast_a3_gate_two") expect(named.join(" "), id).toContain(game.content.enemies[id]!.name);
+    expect(runParts(game).find((p) => p.title === "Hard")!.lines.join(" ")).not.toMatch(/every other thing/i);
+  });
+
   it("is one more in a room, on the room's page, and said on the run's", () => {
     const [meeting, nets] = ["beast_a2_meeting", "beast_a2_nets"].map((id) => describeWaves(game, cases.find((c) => c.id === id)!));
     expect(meeting!.filter((l) => l.startsWith("On Hard"))).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, .*: 1 Office Security comes in\./)]);
@@ -117,6 +139,19 @@ describe("what Hard adds in Acts 2 and 3", () => {
     expect(blows("beast_a2_desk")).toEqual([expect.stringContaining(`hits ${hardBlowOf(2, { key: "a2_desk", kind: "post" }).blow} harder from turn two on`)]);
     expect(blows("beast_a2_nets")).toEqual([]);
   });
+});
+
+// Regression (2026-12-23): the dare's page and the front page told two of the three bets, and what two of them pay.
+it("says of the dares every kind of bet the pack's cards make, and what each pays", () => {
+  const bets = new Set(Object.values(game.content.cards).flatMap((c) => (c.type === "junk" ? [] : c.base.effect.flatMap((o) => ("id" in o && o.id === "dare" && "ev" in o ? [String(o.ev)] : [])))));
+  const page = terms.terms.find((t) => t.id === T.dare)!.page.join(" ");
+  const said: Readonly<Record<string, readonly string[]>> = {
+    bet: ["a number of things or more", `${dare.paysPerHead} prize money for each thing`],
+    betAhead: [`Some also put ${dare.aheadBars} bars up`],
+    betTight: ["only a few to spare", `${dare.tightPays} for a bet on bars to spare`],
+    betClean: ["no extra push is in the cage", `${dare.cleanPays} for one on no extra push`],
+  };
+  expect([...bets].map((b) => said[b] === undefined ? `${b} is told nowhere` : said[b].filter((x) => !page.includes(x)))).toEqual([...bets].map(() => []));
 });
 
 describe("what waits at the end of a run", () => {
