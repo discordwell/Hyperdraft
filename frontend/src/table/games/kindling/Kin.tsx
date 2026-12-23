@@ -16,25 +16,26 @@ function cupsOf(now: Light[], then: Light[] | undefined): { of: Light; state?: '
   return Array.from({ length: n }, (_, i) => (i >= now.length ? { of: then[i], state: 'comes' } : i >= then.length ? { of: now[i], state: 'goes' } : { of: then[i], state: then[i] === now[i] ? undefined : 'comes' }));
 }
 
+/** What will bring it down has torn it already: white where the paper is open. It burns when the blow comes, and not before. */
+const TORN = 'M52.3 41.7 54.2 33.5 47.5 30.1 51.2 23.3 46.6 15.3 49.1 8.5 44.1 2.9 45.6 -3.8 43.4 3.0 47.9 8.6 43.4 15.7 48.3 23.7 43.4 30.6 49.9 34.0 47.5 42.3ZM46.5 42.7 45.5 50.3 53.6 54.1 50.2 63.1 56.8 66.4 51.7 75.3 60.0 79.8 57.2 87.8 61.9 93.2 60.3 101.1 63.0 93.0 59.1 87.4 62.7 79.2 54.5 74.7 60.6 65.5 53.5 62.4 59.5 52.9 50.8 49.1 52.8 41.4ZM49.8 43.3 56.9 47.2 62.3 41.3 67.8 48.1 77.9 43.7 81.2 49.4 88.1 44.8 95.2 50.6 88.2 44.2 81.4 47.8 78.2 41.6 68.1 46.1 62.7 38.7 57.4 43.9 50.2 40.7ZM49.4 41.0 41.3 41.9 38.4 51.1 28.1 50.5 23.7 57.6 15.2 58.0 12.1 64.4 15.7 59.0 24.4 58.8 29.0 52.3 39.6 53.3 42.7 44.5 50.6 43.1ZM50.5 42.6 57.1 41.9 59.4 32.5 65.6 32.6 69.2 24.4 65.1 31.9 58.6 31.4 55.8 40.3 49.0 40.7ZM49.1 41.5 44.3 45.0 46.6 53.3 37.5 57.1 39.8 64.1 33.8 67.4 40.2 64.3 38.7 57.7 47.8 54.0 45.6 45.7 50.7 42.4Z';
+
 /** Its health in its heart, and what a move will leave of it beside that until it has. */
 function Life({ id, ghost, health, left, most, falls, style }: { id: string; ghost: boolean; health: number; left: number; most: number; falls: boolean; style: CSSProperties }) {
   const { bind, lands } = usePlay<KinBoard>(), { now, then, went, came } = useArrival(health, ghost || (left === health && !falls) ? null : falls ? 0 : left, lands), will = then ?? went;
   return (
     <span className="kin-at" data-then={then !== null ? '' : undefined} data-came={came ? '' : undefined} ref={ghost ? undefined : bind(`stat:${id}.health`)} data-good="up" role="img" aria-label={`Health ${now}${then !== null ? `, would be ${then}` : ''}`} style={style}>
-      <Heart share={now / Math.max(1, most)}>{now}</Heart>
+      <Heart share={now / Math.max(1, most)} then={then === null ? undefined : then / Math.max(1, most)}>{now}</Heart>
       {will !== null && <em className="kin-will" data-way={will > now ? 'up' : 'down'} data-last={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? '×' : will}</em>}
     </span>
   );
 }
 
-export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
+export function Kin({ id, who, spot, ghost = false, onPoint }: {
   id: string;
   who: Who;
   /** In front, or which on the bench. */
   spot: 'front' | number;
   ghost?: boolean;
-  /** Somebody else's shadows are on the wall: a vast one stands aside for them. */
-  behind?: boolean;
   onPoint?: (id: string | null) => void;
 }) {
   const play = usePlay<KinBoard>();
@@ -88,7 +89,7 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
   const ownWay = !ghost && ((beat?.id === id && (/^(lay|grow|shrink)$/.test(beat.kind) || (beat.kind === 'front' && !!beat.comes))) || (step?.kind === 'attack' && step.source === id));
   const body = (
     <Thing
-      id={id} ghost={ghost} className="kin-being" data-front={front ? '' : undefined} data-size={size} data-who={who} data-behind={behind && vast ? '' : undefined}
+      id={id} ghost={ghost} className="kin-being" data-front={front ? '' : undefined} data-size={size} data-who={who}
       data-own-way={ownWay ? '' : undefined} data-leap={plan.wide ? (front ? 74 : 30) : front ? 30 : 12} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined}
       onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint?.(id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint?.(null)}
       style={{ width: u(h * m.r), height: vast ? `calc(${gap} + ${u(h - cut)})` : u(h) }}
@@ -99,7 +100,9 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
       <span className="kin-body" style={vast ? { height: u(h), top: 0, clipPath: `inset(-20% -20% ${u(cut)} -20%)` } : { height: '100%', bottom: 0 }}>
         <span className="kin-paper" data-turned={turned(c.form, half.faces) ? '' : undefined}>
           <span className="kin-cut"><Picture src={paper(c.form)} />
-          <i style={{ '--lit': last ? COLOURS[last] : '#ffe2a0', WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` } as CSSProperties} /></span>
+          <i style={{ '--lit': last ? COLOURS[last] : '#ffe2a0', WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` } as CSSProperties} />
+            {falls && <span className="kin-torn" style={{ WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` }}><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={TORN} /></svg></span>}
+          </span>
         </span>
       </span>
       {struck && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{health - left}</b></span>}
