@@ -1,0 +1,42 @@
+// A ship comes apart: the half of it that nobody keeps, the plates that were over the break, and for one that goes off the light of it and its tanks. Nothing falls out here and nothing slows down: all of it turns over and goes on until it is gone.
+import { clamp } from './art.ts';
+import { type Art, paintHalf, paintPlate, QUIET } from './hull.ts';
+import type { Ship } from './ships.ts';
+
+/** `at`, `turn`, `k`: where its middle was, how it lay and how large it was; `t`: when; `hot`: it went off. */
+export type Parting = { readonly s: Ship; readonly hot: boolean; readonly at: { readonly x: number; readonly y: number }; readonly turn: number; readonly k: number; readonly t: number; readonly lasts: number; readonly seed: number };
+type G = CanvasRenderingContext2D;
+const chance = (seed: number, i: number): number => { const v = Math.sin(seed * 913.7 + i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+/** How far something is that was struck off: quick at first, and then on and on. */
+const goes = (t: number, fast: number): number => fast * (0.45 * (1 - Math.exp(-t * 7)) + 0.55 * t);
+
+export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
+  const { s, hot, k, seed } = p, z = (k * s.w) / 420, faint = 1 - clamp((t - 0.55 * p.lasts) / (0.45 * p.lasts)), torn = typeof s.left === 'string' ? null : s.left;
+  const base = (): void => g.setTransform(d, 0, 0, d, p.at.x * d, p.at.y * d);
+  if (hot) light(g, base, t, z);
+  g.globalAlpha = faint;
+  /** A piece of the hull about its own middle, off along the hull and across it, turning. */
+  const piece = (x: number, along: number, across: number, spin: number, draw: () => void): void => { base(); g.rotate(p.turn); g.translate(goes(t, along) * z, goes(t, across) * z); g.scale(k, k); g.translate(x - s.mid[0], 0); g.rotate(spin * t); g.translate(-x, -s.mid[1]); draw(); };
+  if (torn !== null) {
+    piece((torn.x + s.w) / 2, hot ? 330 : 150, hot ? -150 : -46, hot ? 1.5 : 0.42, () => paintHalf(g, art, s, torn, 'stern', { ...QUIET, open: hot ? 1 : 0, white: hot ? clamp(1 - t * 3) : 0 }));
+    if (hot) piece(torn.x / 2, -300, 120, -1.2, () => paintHalf(g, art, s, torn, 'bow', { ...QUIET, open: 1, white: clamp(1 - t * 3) }));
+  }
+  // The tanks, one after another out of their frames, still glowing where they burst.
+  if (hot && s.made.t === 'whole' && s.made.strikes !== null) for (const [i, [x, y]] of (s.tanks ?? []).entries()) {
+    const im = art(s.made.strikes), a = -2.6 + i * 0.95 + chance(seed, i) * 0.5, fast = 150 + 170 * chance(seed, i + 9); base(); g.rotate(p.turn); g.translate((x - s.mid[0]) * k + Math.cos(a) * goes(t, fast) * z, (y - s.mid[1]) * k + Math.sin(a) * goes(t, fast) * z); g.rotate((chance(seed, i + 20) - 0.5) * 7 * t); g.scale(k * 1.05, k * 1.05);
+    g.beginPath(); g.ellipse(0, 0, 57, 50, 0, 0, 7); g.save(); g.clip(); g.drawImage(im, -x, -y); const white = clamp(1 - t * 4); if (white > 0) { g.fillStyle = `rgba(255,250,238,${white})`; g.fillRect(-60, -60, 120, 120); } g.restore();
+  }
+  const n = hot ? 9 : 4; for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + chance(seed, i + 30) * 0.9, fast = (hot ? 190 : 95) + (hot ? 260 : 120) * chance(seed, i + 40), from = ((torn?.x ?? s.mid[0]) - s.mid[0]) * k; base(); g.rotate(p.turn); g.translate(from + Math.cos(a) * goes(t, fast) * z, Math.sin(a) * goes(t, fast) * z);
+    g.rotate(chance(seed, i + 50) * 6.3 + (chance(seed, i + 60) - 0.5) * 6 * t); g.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(chance(seed, i + 70) * 6 + t * (1.5 + 3 * chance(seed, i + 80))))); paintPlate(g, art, i, (hot ? 78 : 58) * z * (0.6 + 0.8 * chance(seed, i + 90)));
+  }
+  g.globalAlpha = 1;
+}
+
+/** The light of it: white, in hard long points, gone in a third of a second; what is near it, her flank most of all, is lit by it and goes dark again. */
+function light(g: G, base: () => void, t: number, z: number): void {
+  base(); const lit = Math.exp(-t * 4.2) * clamp(t / 0.02 + 0.4), wide = 520 * z; if (lit < 0.01) return;
+  const warm = g.createRadialGradient(0, 0, 0, 0, 0, wide); warm.addColorStop(0, `rgba(255,214,170,${0.8 * lit})`); warm.addColorStop(0.3, `rgba(255,150,92,${0.42 * lit})`); warm.addColorStop(1, 'rgba(190,60,60,0)'); g.globalAlpha = 1; g.fillStyle = warm; g.fillRect(-wide, -wide, 2 * wide, 2 * wide);
+  const on = clamp(1 - t / 0.36), grown = 1 - (1 - clamp(t / 0.16)) ** 3; if (on <= 0) return;
+  for (const [size, colour, turn] of [[1, '#ff8a4a', 0], [0.78, '#ffd59a', 0.12], [0.55, '#fffaf0', 0.05]] as const) { g.fillStyle = colour; g.beginPath(); for (let i = 0; i < 30; i++) { const a = ((i + 0.5 * chance(5.1, i)) / 30) * Math.PI * 2 + turn, r = (i % 2 === 0 ? 110 + 230 * chance(3.7, i) ** 1.5 : 62) * size * z * (0.35 + 0.65 * grown) * (i % 2 === 0 ? 1 : on) * (0.25 + 0.75 * on); if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r); else g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); }
+}

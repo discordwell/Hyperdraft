@@ -18,7 +18,19 @@ export const SLIDES = way(0.1, (t) => ({ near: t < 0 ? up(-SETS, -0.02, t) : 1 -
 export const HOOKS = way(0.25, (t) => ({ near: t < 0 ? -0.10 * up(-SETS, -0.5, t) + 0.50 * up(-0.52, -0.06, t) : (0.40 - 0.14 * up(0.02, 0.15, t) - 0.05 * up(0.15, WORKS, t) + 0.012 * Math.sin(t * 70) * up(0.12, 0.18, t)) * (1 - up(WORKS, WORKS + HOME, t)), out: t < 0 ? fall(-0.34, 0, t, 1.7) : 1 - up(WORKS, WORKS + 0.5, t), turn: t < 0 ? 0.5 * Math.sin((t + 0.34) * 16) * up(-0.34, -0.2, t) * (1 - up(-0.14, 0, t)) : 0.05 * Math.sin(t * 60) * up(0.12, 0.2, t) * (1 - up(0.5, 0.6, t)), bite: up(0, 0.05, t) * (1 - up(0.5, 0.6, t)) }));
 /** It comes down with its cutters open, they touch, and it presses them in. */
 export const CUTS = way(0.35, (t) => ({ near: comes(t) + 0.012 * up(0, 0.1, t) * (1 - up(0.5, 0.6, t)) * Math.sin(t * 60), open: up(-0.5, -0.3, t) * (1 - up(0.7, 0.95, t)), bite: up(0, 0.05, t) * (1 - up(0.5, 0.6, t)) }));
-/** It is the missile itself: it creeps, then comes, and is there. */
-export const GOES_OFF = way(0.25, (t) => ({ near: t < 0 ? fall(-0.95, 0, t, 1.7) : 1 }), { sets: 0.95, stays: 0.1, home: 0.05 });
+/** It is the missile itself: it creeps, then comes, and is there until it goes. */
+export const GOES_OFF = way(0.25, (t) => ({ near: t < 0 ? fall(-0.95, 0, t, 1.7) : 1, open: 0.4 + 0.6 * up(-0.95, -0.1, t) }), { sets: 0.95, stays: 0.6, home: 0.05 });
+/** How large the Ambush is as it strikes, against what it is in its place. */
+const GREAT = 1.42;
+/** Its blades: all at once out of their slots as it touches, and back in by 0.7. */
+const blades = (t: number): number => up(-0.03, 0.05, t) * (1 - up(WORKS, 0.7, t));
+/** The Ambush goes back into the dark until nothing is seen of it, and comes out of there: first only its edge, its shape fills on the way, and it is larger than any other ship ever is; without a sound until it touches (asked for so, 2026-12-23). */
+export const LOOMS = way(0.3, (t) => ({
+  near: t < 0 ? -0.42 * up(-1.25, -0.9, t) + 1.42 * fall(-0.9, 0, t, 2.1) : comes(t), large: t < 0 ? 1 + (GREAT - 1) * up(-0.8, -0.05, t) : 1 + (GREAT - 1) * (1 - up(WORKS, WORKS + HOME, t)),
+  dark: t < 0 ? up(-1.25, -0.95, t) * (1 - up(-0.72, -0.1, t)) : 0.9 * up(0.6, 0.9, t) * (1 - up(0.95, WORKS + HOME, t)), open: blades(t),
+}), {
+  sets: 1.25, longer: 0.5,
+  again: way(0.3, (t) => ({ near: comes(t), large: 1 + (GREAT - 1) * (t < 0 ? 1 : 1 - up(WORKS, WORKS + HOME, t)), dark: t < 0 ? 0 : 0.9 * up(0.6, 0.9, t) * (1 - up(0.95, WORKS + HOME, t)), open: blades(t) })),
+});
 /** It stays where it is: what it does is done by others, or at its own place. */
 export const STAYS = way(0.05, () => ({ near: 0 }));

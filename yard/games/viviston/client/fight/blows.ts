@@ -15,6 +15,7 @@ export type Pose = {
   /** How far it stands open, or is lifted, 1 to 0; `late`: its other half. */ readonly open?: number; readonly late?: number;
   /** How far it is out, 0 drawn back to 1, and a little more where it goes in. */ readonly out?: number;
   /** It is at work, 0 to 1. */ readonly bite?: number;
+  /** How far the dark has it, 0 to 1: from its stern to its bow. And how many times as large as in its place it is, its bow where it was. */ readonly dark?: number; readonly large?: number;
   /** Sent out by a ship that stays where it is: how far back that is, in points. */ readonly long?: number;
 };
 /** Places are in points from where it strikes, x along her, y down and into her; the ship comes from above, its bow to the left. Seconds are from the moment the blow falls: before that they are less than 0. */
@@ -30,6 +31,7 @@ export type Blow = {
   draw(g: G, p: Pose, now: number, m: Metal): void;
   /** `ship`: the ship itself is the weapon, and only one that cannot move sends something out. `flies`: it leaves the ship and creeps in by itself. */ readonly by?: "ship" | "flies";
   /** It lies so as it strikes, in radians from how it hangs, whatever its way is. */ readonly lies?: number;
+  /** So many seconds longer than any other it comes, the first time in a turn; and how it strikes again in the same turn. */ readonly longer?: number; readonly again?: Way;
   /** Its mark beside the number: outlines in a square of 24 round the middle. */ readonly mark: readonly Shape[];
 };
 /** How a ship moves that is painted striking: its weapon is a part of its picture (asked for so, 2026-12-23). */

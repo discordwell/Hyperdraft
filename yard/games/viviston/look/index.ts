@@ -49,7 +49,7 @@ export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
   void import('./corvettes.ts').then(async (m) => { it = await m.corvettesOn(over, hulls); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('the corvettes did not come', e));
   const now = (): Hulls => it ?? hulls;
   return {
-    draw: (...a) => { last = a; now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: (kind) => shipOf(kind, 0)?.way ?? null,
+    draw: (...a) => { last = a; now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: (kind) => shipOf(kind, 0)?.way ?? null, goesOff: (id) => now().goesOff?.(id) ?? false,
     size(...a) { size = a; now().size(...a); }, dispose() { over.remove(); hulls.dispose(); },
   };
 }

@@ -47,7 +47,7 @@ export class Strikes {
   add(aim: Aim, now: number, lead: number, still = false): void {
     const last = this.all.findLast((s) => s.id === aim.id); if (last !== undefined) last.next = now + lead;
     if (!this.held.has(aim.id)) this.held.set(aim.id, { aim, how: 0, back: 0 });
-    this.all.push({ ...aim, bow: last?.bow ?? aim.bow, at: now + lead, lead: Math.max(0.05, lead), on: null, next: Infinity, still });
+    this.all.push({ ...aim, ...(last === undefined || aim.way?.again === undefined ? {} : { way: aim.way.again }), bow: last?.bow ?? aim.bow, at: now + lead, lead: Math.max(0.05, lead), on: null, next: Infinity, still });
   }
   /** What stood in its way was not enough: the same blow goes on, to there in `lead` seconds. */
   goesOn(id: string, to: Spot, now: number, lead: number): void { const s = this.all.findLast((q) => q.id === id); if (s !== undefined) s.on = { to, at: Math.max(s.at + 0.05, now + lead) }; }
@@ -74,7 +74,7 @@ export class Strikes {
     for (const { aim, back } of this.held.values()) if (blowOf(aim).by === "ship" && !aim.fixed && back > 0.01) { const d = stand(aim, home(aim.id), z); add(aim.id, { x: -d.x * BACK * back, y: -d.y * BACK * back, lean: blowOf(aim).lies === undefined ? d.lean * 0.7 * back : 0, how: 0 }); }
     for (const s of this.all) {
       const { p, to, has } = this.state(s, now), d = stand({ ...s, to }, home(s.id), z), near = p.near * has, aside = s.fixed ? 0 : (p.aside ?? 0) * d.side * z * s.size * clamp(near);
-      add(s.id, { x: d.x * near + aside, y: d.y * near, lean: d.lean * Math.max(0, near), how: clamp(near) });
+      add(s.id, { x: d.x * near + aside, y: d.y * near, lean: d.lean * Math.max(0, near), how: clamp(Math.max(near, p.dark ?? 0)) });
     }
     return out;
   }

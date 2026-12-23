@@ -58,6 +58,8 @@ export type Hulls = {
   falls?(id: string, after: number): void;
   /** It breaks; the piece that is `wreck` in the next `draw` is one of its own. Null: nothing is left. */
   breaks(id: string, wreck: string | null): void;
+  /** It goes off, where it is in the last picture, and nothing of it is left. Whether that is seen: the board has a light of its own for it otherwise. */
+  goesOff?(id: string): boolean;
   /** Something comes to its shield from there in `after` seconds, or rubs along it: hard, 0 to 1, and whose it is. Whether it has a shield that can show it. */
   struck?(id: string, from: Spot, what: Blow["what"], by: Whose, hard: number, after: number): boolean;
   /** The shields they have in the last picture. They are drawn over her arms, so that a hand in one is seen through it. */
