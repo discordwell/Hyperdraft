@@ -737,15 +737,15 @@ export const art: GameArt = {
       name: "Rat Swarm",
       kind: "a swarm of rats that move together as one animal",
       noun: "swarm",
-      look: "A tight heap of about a dozen ordinary rats, packed together into one low, rounded mass the size of a big dog, all moving as one animal: many small heads with round ears and bright small eyes poke out of the front of the heap, many thin tails hang out of the back, and many small feet show along its foot. It is read by its silhouette: one low rounded heap of rats, heads at one end and tails at the other",
+      look: "A tight heap of about a dozen ordinary rats, packed together into one low, rounded mass the size of a big dog, all moving as one animal: many small heads with round ears and small dull eyes poke out of the front of the heap, many thin tails hang out of the back, and many small feet show along its foot. It is read by its silhouette: one low rounded heap of rats, heads at one end and tails at the other",
       from: "idle",
       wide: true,
       height: 0.42,
       poses: {
-        idle: `heaped low on the floor, every small head of the swarm turned toward screen-left at once, whiskers forward, sniffing; ${LEFT}`,
+        idle: `heaped low on the floor in no order, big and small, every small head of the swarm turned toward screen-left, not one of them moving; ${LEFT}`,
         attack: `surging forward low and fast toward screen-left as one long wave of rats, the front rats leaping with their small mouths open and their front paws reaching; ${LEFT}`,
         hit: "scattered back toward screen-right, the heap burst apart into tumbling rats, some upside down, tails flying; still facing screen-left",
-        defeat: CAGED("a heap of rats packed into the cage, squeezing between each other and poking their heads out between the bars, not one of them keeping still, sulking"),
+        defeat: CAGED("a heap of rats packed into the cage up against the bars, every head turned to whoever looks, not one of them moving"),
       },
     },
     // *The Hall Monitor*, Act 1's other Hard fight: "Something in a guard's cap is walking the block, shutting doors on
