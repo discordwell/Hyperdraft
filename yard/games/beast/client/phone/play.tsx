@@ -182,7 +182,10 @@ const Z_MORE = "calc(var(--z-live) + 3)";
 /** The room a line's top edge keeps at its right end for the mark of what is folded. */
 const MORE_W = 30;
 
-/** The ghost a tab's drag carries: a small card over the finger, so the finger hides none of it. */
+/**
+ * The ghost a tab's drag carries: a small card over the finger, so the finger hides none of it: its name and its picture.
+ * Regression (2026-12-23, a fight played by finger): its words at 12 px stood cut in two at its foot, on half the cards.
+ */
 export const TAB_GHOST = { w: 84, h: 119 } as const;
 
 export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
@@ -418,7 +421,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <DragLayer
         faceOf={(uid) => {
           const h = hand.find((x) => x.uid === uid);
-          return h === undefined ? null : faceOf(h, h.uid, o);
+          return h === undefined ? null : { ...faceOf(h, h.uid, o), text: "" };
         }}
       />
     </div>

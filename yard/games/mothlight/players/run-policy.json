@@ -6,7 +6,7 @@
  },
  "about": {
   "made": "2026-12-22",
-  "what": "The prior weights and play rates, but for what a card or a relic is worth and what gold buys. Both are priced by the deck they join (core Mechanic.deckWorth and relicInDeck, mechanics/worth.ts), in health a fight as players/worth.ts measured it, so nothing more is taken off for one more card (take, takeDeck, cost 0). misc weighs that health over the fights still to come. price is a hundred of the game's money, whose prices stand at a tenth since 2026-12-23.",
+  "what": "The prior weights and play rates, but for what a card or a relic is worth and what gold buys. Both are priced by the deck they join (core Mechanic.deckWorth and relicInDeck, mechanics/worth.ts), in health a fight as players/worth.ts measured it, so nothing more is taken off for one more card (take, takeDeck, cost 0). misc weighs that health over the fights still to come. price is a hundred of the game's money, whose prices stand at a tenth since 2026-12-23. buyRelic makes good a dear one's price: a player who took one whenever it could be paid for won as often (9 of 30 each way, 2026-12-23), and without it 2 shelves of 100 were bought at.",
   "rates": "The prior's."
  },
  "weights": {
@@ -39,7 +39,7 @@
   "takeDeck": 0,
   "takeDay": 0,
   "buyCard": 0,
-  "buyRelic": 0,
+  "buyRelic": 60,
   "removeCard": 0,
   "price": -50,
   "unknown": -100,
