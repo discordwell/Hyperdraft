@@ -18,6 +18,7 @@ import { comingIn } from "./arrival.ts";
 import { behindIris } from "./iris.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, FIG, pageObs } from "./shape.tsx";
+import { CreditsBoard, RulesBoard, SettingsBoard } from "./rows.tsx";
 import { Shed } from "./shed.tsx";
 import { Station } from "./station.tsx";
 import { Shop } from "./shop.tsx";
@@ -90,6 +91,10 @@ export const views: Views<Shape> = {
   services: { fence: behindIris(Shop), study: behindIris(Shed), station: behindIris(Station) },
   ending: onStart(Ending),
   drawers: { deck: DeckDrawer },
+  // One board over the page for all three, its flaps turning from one to the next (rows.tsx).
+  settings: SettingsBoard,
+  credits: CreditsBoard,
+  rules: RulesBoard,
   route,
   over: (m) => {
     const it = giftOver(m) ?? over(m);
