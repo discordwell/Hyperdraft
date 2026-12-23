@@ -27,7 +27,7 @@ import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt } from "../board/measure.ts";
 import { restPins } from "../board/pins.ts";
-import { slotsBox } from "../board/ink/skin-arms.ts";
+import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
 import { atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, kinSize, restOf, tires } from "../board/stand.ts";
@@ -495,6 +495,16 @@ describe("where everyone stands", () => {
 
   // Regression (a stranger's play, 2026-12-23): "the ball's number plate lies over Maren's face", and one let go over her lay
   // on the places her ink's cards go to, or its numbers did.
+  it("holds an ink's cards apart, up to three of them, so the place that waits is seen beside a card", () => {
+    for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
+      const u = at(modelOf(turns[0]!), boxOf(w, h, form)).u;
+      for (const n of [2, 3]) {
+        const all = slotsAt(n, u);
+        for (const [i, q] of all.slice(1).entries()) expect(q.x - all[i]!.x, `${n} at ${w}x${h}`).toBeGreaterThanOrEqual(q.w);
+      }
+    }
+  });
+
   it("leaves the ink's places free of up to three that strike, and Maren's face of every guard's numbers", () => {
     let [struck, guarded] = [0, 0];
     for (const s of crowds) {
@@ -666,6 +676,8 @@ describe("where everyone stands", () => {
     expect(f!.blows[0]! - f!.blows[1]!).toBe(f!.parts.find((p) => p.by === "first")!.n);
     expect(both.b.hunter!.hp - both.b.hunter!.after!).toBe(f!.blows[0]! + f!.blows[1]!);
     expect(both.tag).toBe(`${f!.blows[0]} first + ${f!.blows[1]}`);
+    // What it has beyond its power is on it with MATH off too: a 1/1 hit for 5 and said 1/1.
+    expect(f!.adds).toBe(f!.blows[0]! - f!.blows[1]!);
     const even = said([]);
     expect(even.tag).toBe(`${even.b.fish[0]!.blows[0]} ×2`);
   });
