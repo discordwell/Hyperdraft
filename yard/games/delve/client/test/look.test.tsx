@@ -446,7 +446,7 @@ describe("the skin", () => {
   });
 
   it("measures LN9 on the seven generated scenes before the UI is composited", () => {
-    const scenes = [...PLACES.map(p=>room(p,288,86)), section(false), chamber(280,168), entrance(269,168), section(true)];
+    const scenes = [...PLACES.map(p=>room(p,288,86)), section(false), chamber(280,168,"salt"), entrance(269,168), section(true)];
     scenes.forEach((r,i) => {
       const counts = new Map<string, number>();
       for (const ink of r.pixels) counts.set(ink, (counts.get(ink) ?? 0)+1);

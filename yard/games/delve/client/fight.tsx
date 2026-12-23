@@ -56,7 +56,7 @@ import { usePace } from "./lively.ts";
 import { moving } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_COMES, MORE_CSS } from "./found.tsx";
-import { COMES, FIGHT_WON, HEAVES_UP } from "./foe-looks.ts";
+import { COMES, HEAVES_UP, handSinksAfter } from "./foe-looks.ts";
 import { STEP, heardAt, isLow } from "./skin/hurt.ts";
 import { nearDeath, stageTime } from "./skin/quiet.ts";
 import { ShakesBack, useMoves } from "./refused.tsx";
@@ -1360,8 +1360,8 @@ function useWon(goesOn: boolean): number | null {
     () =>
       pace > 0
         ? store.replayer.subscribe((d) => {
-            const b = d.snap ? undefined : d.beats.find((x) => x.beat === "own" && x.move === FIGHT_WON);
-            if (b?.beat === "own") setWon({ after: (b.n ?? 0) * pace, session: store.getSnapshot().shell.session });
+            const after = d.snap ? null : handSinksAfter(d.beats);
+            if (after !== null) setWon({ after: after * pace, session: store.getSnapshot().shell.session });
           })
         : undefined,
     [store, pace],

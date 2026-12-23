@@ -168,10 +168,13 @@ export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly
 /** A card she strikes on the stone before her (raise.tsx): which raise it is, and in how many ms her blow lands. */
 export type Strikes = { readonly of: object; readonly lead: number };
 
+/** The room after a fight, one painter for each act's, so that a page that stays keeps the one it has. */
+const CHAMBERS: { readonly [P in Place]: Painting } = { fell: (w, h) => chamber(w, h, "fell"), salt: (w, h) => chamber(w, h, "salt"), hall: (w, h) => chamber(w, h, "hall") };
+
 /** `open`: the face she may dig on in, where the page leaves her room for it. */
-export function RewardRoom(props: { readonly open?: OpenRoom | null; readonly strikes?: Strikes | null }) {
+export function RewardRoom(props: { readonly place: Place; readonly open?: OpenRoom | null; readonly strikes?: Strikes | null }) {
   return <>
-    <Behind scene="reward" paints={chamber} />
+    <Behind scene="reward" paints={CHAMBERS[props.place]} />
     {props.open != null && <Digging {...props.open} strikes={props.strikes ?? null} />}
   </>;
 }
