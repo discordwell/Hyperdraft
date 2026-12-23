@@ -27,6 +27,8 @@ export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { w
 
 /** The Heat count's line over the train: the wiki's own. */
 export const HEAT_LINE: string = term("heat").short;
+/** The ash pan's: the owner's own words (wiki/terms.ts). */
+export const PAN_LINE: string = term("ash-pan").short;
 
 const TRAIN = trainTuning(game);
 

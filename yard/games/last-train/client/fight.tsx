@@ -84,7 +84,7 @@ import type { FightObs, FoePlace, FoeSpot, Lever as Notch, Lost, Shape, TrainLay
 import type { Points } from "./taught.tsx";
 import { Ticket, useHurry, useTaught } from "./taught.tsx";
 import { pullsByKey } from "./touch.ts";
-import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, LEVER_REMINDER, SIGHT_LESSON, burnsLine, highballLine, throwsLine, wideLine } from "./words.tsx";
+import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, LEVER_REMINDER, PAN_LINE, SIGHT_LESSON, burnsLine, highballLine, throwsLine, wideLine } from "./words.tsx";
 import { CONTROL, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken, troubleOf } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, Holds, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
@@ -130,7 +130,7 @@ function NameUnder(props: { readonly of: string; readonly name: string }) {
 }
 
 /** A glyph and its number, its name under it with Names on; a number not known yet (null) is left blank, never 0. */
-function Counter(props: { readonly glyph: string; readonly glyphInk?: string; readonly n: number | null; readonly title: string; readonly name?: string; readonly line: string; readonly valueOf: string; readonly zone?: string; /** How many of them are coal just thrown there, which coal.tsx counts in as it lands. */ readonly coal?: number; readonly style?: CSSProperties }) {
+function Counter(props: { readonly glyph: string; readonly glyphInk?: string; readonly n: number | null; readonly title: string; readonly name?: string; readonly line: string; readonly valueOf: string; readonly zone?: string; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.title, line: props.line });
   // On a phone the glyph and two figures stand whole in the count's place, a finger's size.
   const phone = useForm() === "phone";
@@ -138,7 +138,7 @@ function Counter(props: { readonly glyph: string; readonly glyphInk?: string; re
     <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", ...props.style }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 6, fontSize: phone ? 20 : "var(--fs-xl)" }}>
         <Glyph name={props.glyph} size={phone ? 18 : 24} {...(props.glyphInk === undefined ? {} : { style: { color: props.glyphInk } })} />
-        {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf} data-coal={props.coal === undefined || props.coal === 0 ? undefined : props.coal}>{props.n}</span>}
+        {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
       </span>
       <NameUnder of={props.glyph} name={props.name ?? props.title} />
     </span>
@@ -251,7 +251,7 @@ export const playsOnCarriages = (card: string, tier: number): boolean => {
 /** Whether a card's played face, at its tier, is a highball from the hand (Open Her Up's "Highball now"). */
 export const playsHighball = (card: string, tier: number): boolean => playedFace(card, tier).some((a) => a.do === "highball");
 
-/** The Cinders a card's own highball throws with `ran` carriages in it, `fewer` taken off by the fittings: none from a face that says so. */
+/** The Cinders a card's own highball drops with `ran` carriages in it, `fewer` taken off by the fittings: none from a face that says so. */
 export const handCinders = (card: string, tier: number, ran: number, fewer: number): number =>
   playedFace(card, tier).some((a) => a.do === "highball" && a.clean !== true) ? cindersThrown(ran, ashTuning(game), fewer) : 0;
 
@@ -273,10 +273,10 @@ export function handLine(p: { readonly plays: number; readonly target: string | 
   const onlyOver = over > 0 && over === p.lays;
   const place = onlyOver ? "a loaded carriage" : "an empty carriage";
   const laid = onlyOver ? `the old card comes back to your hand, and this one couples at once${p.dead === true ? ". It activates nothing." : ", then activates when you end the turn and every turn after."}` : over > 0 ? `${couples} On a loaded carriage it couples at once, and the old card comes back to your hand.` : couples;
-  // Regression (T7 r2 looker-rules 3): Open Her Up's tooltip never said the Cinders its highball throws.
-  const thrown = p.cinders ?? 0;
-  const cars = p.coupled === 0 ? "no carriage: no card is coupled yet" : `the ${p.coupled === 1 ? "carriage" : `${p.coupled} carriages`} coupled now, and throws ${thrown === 0 ? "no Cinder" : thrown === 1 ? "1 Cinder" : `${thrown} Cinders`} into your next hand`;
-  const highball = p.highball ? ` Its Highball activates ${cars}. Cards ${over > 0 ? "laid on an empty carriage" : "laid this turn"} couple after it, when you end the turn.` : "";
+  // Regression (T7 r2 looker-rules 3): Open Her Up's tooltip never said the Cinders its highball drops.
+  const cars = p.coupled === 0 ? "no carriage: no card is coupled yet" : `the ${p.coupled === 1 ? "carriage" : `${p.coupled} carriages`} coupled now`;
+  const drops = p.coupled === 0 ? "" : throwsLine(p.cinders ?? 0);
+  const highball = p.highball ? ` Its Highball activates ${cars}.${drops} Cards ${over > 0 ? "laid on an empty carriage" : "laid this turn"} couple after it, when you end the turn.` : "";
   // A finger's words name a tap (phone/words.tsx); a mouse's and the keys' are the desk's as they were.
   const owes = `${p.health === undefined ? "" : ` ${owesLine(p.health)}`}${p.idle === true ? ` ${IDLE_LINE}` : ""}`;
   if (p.touch === true) return touchHandLine({ ...p, place, any: over > 0 && !onlyOver }, laid, `${owes}${highball}`);
@@ -733,6 +733,7 @@ export function Fight(props: Props) {
   const enc = encounterOf(o);
   const l = layoutOfModel(m, box, aspectOf);
   const held = presentedHand(m);
+  const pan = m.view?.pan ?? 0;
   // The train's own parts wait, as a figure's plate does, until the train stands in its place (a fight opens with the
   // camera drawing back to it: rail/scenery.ts).
   const trainIn = arrivedStyle(useArrived(FIG.engine));
@@ -1073,7 +1074,7 @@ export function Fight(props: Props) {
           energy={energy}
           full={enc.energyPerTurn}
           left={left}
-          cinders={fight !== null && fight.ash !== null && fight.ash.pan > 0 ? fight.ash.pan : null}
+          pan={pan}
           choice={choice}
           done={done}
           next={turn?.next ?? null}
@@ -1091,11 +1092,11 @@ export function Fight(props: Props) {
             {left !== null ? <EnergyLeft n={left} /> : turn !== null && <NextTurn of="energy" n={turn.next.energy} />}
           </span>
           <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
-            <Counter glyph="draw" n={held.draw} coal={held.coal} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
+            <Counter glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
             {turn !== null && <NextTurn of="draw" n={turn.next.draw} />}
             <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
-          {fight !== null && fight.ash !== null && fight.ash.pan > 0 && <span className="row"><Counter glyph="cinder" glyphInk="var(--game-cinder)" n={fight.ash.pan} title="Cinders" line={CINDERS_LINE} valueOf={VALUE.cinders} /></span>}
+          {pan > 0 && <span className="row"><Pan n={pan} /></span>}
         </div>
         {choice !== null && <ChoicePrompt choice={choice} />}
         <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ position: "absolute", left: 14, bottom: RACK.lip + 5 }} />
@@ -1188,8 +1189,10 @@ function RackLip(props: { readonly left: number; readonly right: number }) {
   return <div data-rack-lip="" aria-hidden="true" style={{ ...props, position: "absolute", bottom: 0, height: RACK.lip, boxSizing: "border-box", borderTop: "2.5px solid var(--line)", boxShadow: "0 -2.5px 0 var(--game-ink-plum-deep)", background: "radial-gradient(circle at 50% 50%, var(--line) 0 2.3px, var(--game-ink-plum-deep) 2.8px 4.2px, transparent 4.6px) 58px 0 / 166px 100% repeat-x var(--game-ink-slate)", pointerEvents: "none" }} />;
 }
 
-/** What the count of Cinders counts (mechanics/ash `AshView.cinders`): the ones drawn and the ones still to draw. */
-const CINDERS_LINE = "In your hand and your draw pile. Each takes a card's place in your hand; laid, it's a dead carriage.";
+/** The ash pan's count, as the replay has it. */
+const Pan = (props: { readonly n: number; readonly style?: CSSProperties }) => (
+  <Counter glyph="cinder" glyphInk="var(--game-cinder)" n={props.n} title="Ash pan" line={PAN_LINE} valueOf={VALUE.cinders} zone={ZONE.pan} {...(props.style === undefined ? {} : { style: props.style })} />
+);
 
 /** The flatcar each card of the train stands on, one laid over one coupled in its place. */
 const standsOn = (cars: readonly FlatcarCards[]): ReadonlyMap<number, number> => new Map(cars.flatMap((f) => { const c = f.marked ?? f.coupled; return c === null ? [] : [[c.uid, f.flatcar] as const]; }));
@@ -1377,17 +1380,17 @@ const PILE_FILL: CSSProperties = { width: "100%", height: "100%", minWidth: PHON
 
 /**
  * The fight's band on a phone (phone/band.tsx), in the phone layout's rects: a choice's prompt over DONE in the lever's
- * place; the gauge (in the band where a crowded room leaves it no place there), the piles and the Cinders on the ground's
+ * place; the gauge (in the band where a crowded room leaves it no place there), the piles and the ash pan on the ground's
  * left corner; what comes at Daisy, while the details are on and no card's sheet stands there.
  */
 function PhoneParts(props: {
   readonly l: PhoneTrainLayout;
-  readonly held: { readonly draw: number | null; readonly coal: number; readonly discard: number | null };
+  readonly held: { readonly draw: number | null; readonly discard: number | null };
   readonly energy: number | null;
   readonly full: number;
   /** What a card held over a place would leave of it. */
   readonly left: number | null;
-  readonly cinders: number | null;
+  readonly pan: number;
   readonly choice: { readonly choice: string; readonly remaining: number } | null;
   readonly done: ActionKey | null;
   /** The cards and the energy kept for next turn. */
@@ -1406,15 +1409,15 @@ function PhoneParts(props: {
         {props.left !== null ? <EnergyLeft n={props.left} corner /> : props.next !== null && <NextTurn of="energy" n={props.next.energy} corner />}
       </GroundCount>
       <GroundCount r={p.piles[0]}>
-        <Counter style={PILE_FILL} glyph="draw" n={held.draw} coal={held.coal} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
+        <Counter style={PILE_FILL} glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
         {props.next !== null && <NextTurn of="draw" n={props.next.draw} corner />}
       </GroundCount>
       <GroundCount r={p.piles[1]}>
         <Counter style={PILE_FILL} glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
       </GroundCount>
-      {props.cinders !== null && (
+      {props.pan > 0 && (
         <GroundCount r={p.piles[2]}>
-          <Counter style={PILE_FILL} glyph="cinder" glyphInk="var(--game-cinder)" n={props.cinders} title="Cinders" line={CINDERS_LINE} valueOf={VALUE.cinders} />
+          <Pan style={PILE_FILL} n={props.pan} />
         </GroundCount>
       )}
       {props.choice !== null && <PhoneChoice r={p.prompt} choice={props.choice} />}

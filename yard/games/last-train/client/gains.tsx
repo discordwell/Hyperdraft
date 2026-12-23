@@ -46,7 +46,7 @@ function Sign(props: StampDrawn) {
   return u >= 1 ? null : <style>{`${sign}{position:relative;z-index:1;scale:${(1 + JUMP * (1 - u) ** 2).toFixed(3)}}`}</style>;
 }
 
-/** Coal is thrown, and lands on the draw pile (coal.tsx); any other status goes to its sign. */
+/** Cinders fall into the ash pan (coal.tsx); any other status goes to its sign. */
 const Draw = (props: StampDrawn) => (props.glyph === "cinder" ? <CoalThrown delta={props.delta} age={props.age} /> : <Sign {...props} />);
 
 export const stamps: StampLook = { stands: Math.max(GAIN_MS.lands + GAIN_MS.jumps, COAL_MS.flies + 5 * COAL_MS.each + COAL_MS.gives), Draw };
