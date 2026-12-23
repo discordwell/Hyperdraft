@@ -89,7 +89,7 @@ describe("Temper lifts by its own metal, and once more in every later Work (2026
 
   it("its words say its step at its own metal, in a card's 20 words", () => {
     const said = (own: number) => courseText(KINDS.temper.course, own, { ...COURSE_TUNING, ...shipped });
-    expect(said(STONE)).toBe("Tools to its right gain a level, and 1 more each turn. Noise 1 laid or lifting.");
+    expect(said(STONE)).toBe("Tools to its right gain a level, and 1 more each turn. Noise 1 when it lifts.");
     expect(said(4)).toContain("Tools to its right gain 8 levels, and 8 more each turn.");
     for (const own of TIER_NAMES.keys()) expect(said(own).split(" ").length).toBeLessThanOrEqual(20);
   });

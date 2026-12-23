@@ -253,12 +253,15 @@ function promise12(m: Course): void {
   expect(gave[39], "what the Fold gives at Work 40").toEqual(gave[1]);
   expect(builtOf(fold, 1)?.n, "the Fold's number").toBe(0);
   expect(rings, "the Fold rings at every Work").toEqual(new Array(40).fill(1));
-  // Temper on its block (A3 r1, bold B1) for forty Works of stone edges to its right lifts nothing and does not ring; it
-  // rang as it was set.
+  // Temper on its block (A3 r1, bold B1) for forty Works of stone edges to its right lifts nothing and does not ring, the
+  // Work it is set among them, and set with no edge to its right it is quiet too (2026-12-23).
   const temper = plain("salt");
   const set = fakeFight();
   m.work(temper, [lay(1, "temper", 0), lay(2, "pick", 1)], set.port, r);
-  expect(eventsOf(set.calls, "rang"), "Temper rings as it is set").toEqual([1]);
+  expect(eventsOf(set.calls, "rang"), "Temper set beside a stone edge does not ring").toEqual([]);
+  const alone = fakeFight();
+  m.work(plain("salt"), [lay(1, "temper", 0)], alone.port, r);
+  expect(eventsOf(alone.calls, "rang"), "Temper set alone does not ring").toEqual([]);
   const after = fakeFight();
   for (let w = 2; w <= 40; w++) m.work(temper, [lay(10 + w, "pick", 1), lay(100 + w, "mattock", 2)], after.port, r);
   expect([...new Set(callsOf(after.calls, "fired").filter((x) => x.card !== 1).map((x) => x.tier))], "Temper beside stone edges lifts nothing").toEqual([STONE]);
@@ -556,8 +559,8 @@ function promise28(m: Course): void {
  * (the A3 r1 fixer's `temperPer` 1, LN167 R1; T5 r8's two-a-step had k(k+1), round 6 3k(k+1)/2) (an edge above the
  * starter's tier); in the
  * Work it is set by the tuning's `temperSet` ("whole", as decided since A3 r1: no wait; "fewer": one step fewer;
- * "waits": nothing); two Tempers' lifts add (`temperCopies` "add", cap 4); it rings when set and in each Work it lifts an
- * edge. In the caves; Picks and the Mattock at bluesilver are counted.
+ * "waits": nothing); two Tempers' lifts add (`temperCopies` "add", cap 4); it rings in each Work it lifts an
+ * edge, and in no other. In the caves; Picks and the Mattock at bluesilver are counted.
  */
 function promise29(m: Course, set: CourseTuning["temperSet"]): void {
   const r = rulesOf("salt", { temperSet: set });
@@ -569,12 +572,12 @@ function promise29(m: Course, set: CourseTuning["temperSet"]): void {
     return f.calls;
   };
 
-  // Temper on block 1 with two counted edges to its right: they fire `lift` tiers up, and Temper rings as it is set.
+  // Temper on block 1 with two counted edges to its right: they fire `lift` tiers up, and Temper rings if it lifts them.
   const c = plain("salt");
   const first = workOn(c, [lay(1, "temper", 0), lay(2, "pick", 1, B), lay(3, "pick", 2, B)]);
   expect([firedTiers(first, 2), firedTiers(first, 3)], `${set}: the Work it is set`).toEqual([[B + lift], [B + lift]]);
   expect(hitsBy(first, 2), `${set}: the Work it is set`).toEqual([M(B + lift)]);
-  expect(eventsOf(first, "rang"), `${set}: it rings as it is set`).toEqual([1]);
+  expect(eventsOf(first, "rang"), `${set}: it rings as it is set if it lifts then`).toEqual(lift > 0 ? [1] : []);
   // Its block is held at the next Work: it stands on it for the fight.
   expect(m.freeBlocks(c, 2, r), `${set}: its block at the next Work`).toEqual([false, true, true, true, true]);
   // The next Work, two counted edges laid to its right: three tiers each, and a ring. A Mattock hits 2M + 2 at bluesilver
@@ -1122,8 +1125,8 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("break: a Temper that rings in a Work it lifts nothing, caught by promise 12", async () => {
-    const m = await planted(['rings = builtNow.includes(self) || (t.temperRings && self.n > (t.temperCopies === "add" ? 0 : temperBest));', "rings = true;"]);
-    expect(() => promise12(m)).toThrow(/Temper beside stone edges does not ring: expected/);
+    const m = await planted(['rings = t.temperRings ? self.n > (t.temperCopies === "add" ? 0 : temperBest) : builtNow.includes(self);', "rings = true;"]);
+    expect(() => promise12(m)).toThrow(/Temper set beside a stone edge does not ring: expected/);
   });
 
   it("break: a Temper that lifts by its whole count in the Work it is set while temperSet is fewer, caught by promise 29", async () => {

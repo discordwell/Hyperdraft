@@ -234,7 +234,7 @@ const FOLD_TWO: ModuleExample = {
 // (`temperShape` "same", `temperGrows`): a stone Temper lifts each a tier, and one more for each Work it has stood, however many are there.
 const TEMPER_ROW: ModuleExample = {
   id: "temper-row",
-  title: "Temper on its block lifts every tool to its right, a stone Pick and one laid on the last block to dig among them, and a level more each Work it stands",
+  title: "Temper on its block lifts every tool to its right, a stone Pick and one laid on the last block to dig among them, and a level more each Work it stands; it makes noise only when it lifts",
   teaches: [],
   setup: {
     ...STILL,
@@ -247,7 +247,8 @@ const TEMPER_ROW: ModuleExample = {
   },
   script: [
     { act: { do: "endTurn", payload: "{Temper}@0" } },
-    { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.name", is: "Temper" }, { check: "observed", id: "course", at: "blocks.0.free", is: false }] },
+    // With no tool to its right it lifts nothing, and is quiet (2026-12-23).
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "built:1@0/Temper", "alone:0@0/Temper"] }, { check: "observed", id: "course", at: "blocks.0.stands.name", is: "Temper" }, { check: "observed", id: "course", at: "blocks.0.free", is: false }] },
     // Its second Work, a stone Pick to its right: 2 tiers up.
     { act: { do: "endTurn", payload: "{PickS}@2" } },
     { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:3@2/PickS"] }, { check: "enemyHp", enemy: "M", is: 558 }] },

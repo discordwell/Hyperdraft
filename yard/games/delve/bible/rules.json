@@ -105,7 +105,7 @@
     {
       "id": "course.temper-row",
       "by": "course",
-      "text": "Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own metal: a level at stone or under, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal. Each Work it has stood adds as much again: at stone a level, then 2, then 3. One laid on the last block to dig is lifted too. Every Temper standing lifts, and their lifts add up. It rings as it is laid and in each Work it lifts a tool.",
+      "text": "Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own metal: a level at stone or under, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal. Each Work it has stood adds as much again: at stone a level, then 2, then 3. One laid on the last block to dig is lifted too. Every Temper standing lifts, and their lifts add up. It rings only in a Work it lifts a tool.",
       "kind": "exact",
       "examples": [
         "temper-row",
@@ -305,7 +305,7 @@
     {
       "id": "noise.heard",
       "by": "noise",
-      "text": "Each ore dug makes one noise, unless a Muffle to its left quiets the dig. A spike rings one noise each time it activates, and a card that says it makes noise does as it activates too. A Temper with no tool to lift rings nothing after the Work it was laid in. Struck Lode's ring is the ore it shakes loose: that is no dig, so a Muffle does not quiet it.",
+      "text": "Each ore dug makes one noise, unless a Muffle to its left quiets the dig. A spike rings one noise each time it activates, and a card that says it makes noise does as it activates too. A Temper rings only in a Work it lifts a tool. Struck Lode's ring is the ore it shakes loose: that is no dig, so a Muffle does not quiet it.",
       "kind": "behaviour",
       "examples": [
         "noise-heard",

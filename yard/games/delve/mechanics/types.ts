@@ -409,8 +409,8 @@ export type WallData = {
  * top, and rings. A spike either grows or counts, never both and never neither (round 5; `check` holds it): Light the
  * Room and Struck Lode add `grows` (1) to their own number at every fire; Raise the Fold and Temper have `grows` 0 and an
  * op that reads a count (`foldMend`, `edgeTier`). Its ring is one noise (`ring`), or the loose ore it shakes loose
- * (`ore`, Struck Lode). When each rings is the Work's (2.10, 6.1): the Fold and Light the Room at every fire, Temper when
- * set and in each later Work it raises an edge (the tuning's `temperRings`).
+ * (`ore`, Struck Lode). When each rings is the Work's (2.10, 6.1): the Fold and Light the Room at every fire, Temper
+ * in each Work it raises an edge (the tuning's `temperRings`).
  */
 export type SpikeData = { readonly grows: number; readonly ring: "ring" | "ore" };
 
@@ -1283,7 +1283,7 @@ export type CourseTuning = {
   readonly temperShape: "rising" | "flat" | "same";
   /** 2026-12-23: Temper gives its step in the Work it is laid, and once more for each Work it has stood. False: at every Work alike. */
   readonly temperGrows: boolean;
-  /** Temper rings in each Work it raises an edge, beside the ring as it is set (as decided); false: only as set (arm quiet). */
+  /** Temper rings in each Work it raises an edge, and in no other (as asked, 2026-12-23); false: only as it is set (arm quiet). */
   readonly temperRings: boolean;
   /**
    * The edges Temper counts (A4 r2, LN449, LN456: no card marks an edge any more, so Temper counts what stands on the

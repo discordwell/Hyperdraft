@@ -1138,7 +1138,7 @@ describe("the course's words: a card's text from its course data, and the course
     // cards they are, and stands on its block. A4 r2 (LN449, LN456): the edges it counts in the bar's own words (the
     // fixture's bar "raised"), never "worked".
     expect(course.cardText!(fixture, fixture.content.cards[kindId("temper")]!, 1)).toBe(
-      "Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 laid or lifting.",
+      "Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 when it lifts.",
     );
     expect(courseText(KINDS.prop.course, 1, t)).toBe("Guard 5. From next turn, +1 block and +1 card. Once a fight.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Night things lose their next move and take 10. Once a fight.");
@@ -1188,7 +1188,7 @@ describe("the course's words: a card's text from its course data, and the course
       // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.
       // 2026-12-22: ore shaken loose is no dig, and is still heard.
       muffle: "The next card gains a level. Digs to its right are silent.",
-      temper: "Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 laid or lifting.",
+      temper: "Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 when it lifts.",
       fold: "Wall 10, +5 each turn. Cards beside walls: left adds 5, right hits 5. Noise 1.",
       // 2026-12-23: the ore it shakes loose is said by the tip of its last words, and its noise as every card's.
       lode: "Hit every foe for 3, +3 each turn. Each ore dug hits for 3. Noise 1.",

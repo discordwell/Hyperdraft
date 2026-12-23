@@ -522,7 +522,7 @@ function temperRule(t: CourseTuning): string {
   // mark. Under a bar other than "every" it says which metals count (ops/edges.ts `edgeBarWords`).
   const bar = edgeBarWords(t, STARTER_TIER);
   const counted = `${bar === null ? "" : `${bar}. `}One laid on the last block to dig counts.`;
-  const end = `${temperCopiesWords(t)} It rings as it is laid and in each Work it lifts a tool.`;
+  const end = `${temperCopiesWords(t)} ${t.temperRings ? "It rings only in a Work it lifts a tool." : "It rings as it is laid."}`;
   if (TEMPER_BESIDE) {
     const set = t.temperSet === "fewer" ? `In the Work it is laid it lifts only the tools to its right, one step fewer: ${lifts(2, true)} for two, ${lifts(3, true)} for three.` : t.temperSet === "waits" ? "In the Work it is laid it lifts nothing." : "In the Work it is laid it lifts only the tools to its right, as much as later.";
     return `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts, every tool laid gains levels by the tools laid: ${steps}. ${counted} ${set} ${end}`;

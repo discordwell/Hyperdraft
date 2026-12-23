@@ -308,8 +308,9 @@ export function doesText(data: CourseCardData, tier: number, t: CourseTuning, ow
 function ringText(data: CourseCardData, t: CourseTuning, noise: NoiseWords): string | null {
   if (data.kind !== "spike" || data.spike === undefined) return null;
   const ring = noiseNumber(noise.ring);
-  // T5 r9 looker-first-timer F5 (b): "and at each Work it lifts a card" read as a second effect; it is when it rings.
-  if (data.ops.some((o) => o.op === "edgeTier")) return t.temperRings ? `Noise ${ring} laid or lifting` : `Noise ${ring} when laid`;
+  // T5 r9 looker-first-timer F5 (b): "and at each Work it lifts a card" read as a second effect; it is when it rings. The
+  // words are as asked, 2026-12-23: "Noise 1 when it lifts."
+  if (data.ops.some((o) => o.op === "edgeTier")) return t.temperRings ? `Noise ${ring} when it lifts` : `Noise ${ring} when laid`;
   return `Noise ${ring}`;
 }
 

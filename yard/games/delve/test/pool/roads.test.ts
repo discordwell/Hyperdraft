@@ -68,7 +68,7 @@ describe("P-roads: the roads' rules the pool decides", () => {
 });
 
 describe("P-roads: both arms of each switch, and what each rule does beside its first example", () => {
-  it("cap 4's other arm: under temperCopies largest two Tempers lift the edge once, and only the first rings after it is set", () => {
+  it("cap 4's other arm: under temperCopies largest two Tempers lift the edge once, and only the first rings", () => {
     const row = [laid(1, temper, 0), laid(2, temper, 1), laid(3, edge, 2, 2)];
     const { f } = workOnce(row, { foes: [{ hp: 999 }], t: { temperCopies: "largest" } });
     expect(callsOf(f.calls, "fired").find((c) => c.card === 3)?.tier).toBe(2 + COURSE_TUNING.temperPer);
@@ -172,7 +172,7 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
   // A4 r2 (LN449, LN456): the edges it counts by the bar's own words, never "worked".
   it("Temper on its block says the edges to its right and its tiers for each edge it counts there, under every arm", () => {
     const own = { kind: "spike" as const, ops: [{ op: "edgeTier" as const, count: "edges" as const }], spike: { grows: 0, ring: "ring" as const } };
-    expect(courseText(own, STONE, t)).toBe("Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 laid or lifting.");
+    expect(courseText(own, STONE, t)).toBe("Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 when it lifts.");
     expect(courseText(own, STONE, { ...t, temperBar: "every" })).toContain("gain a level with one tool there, 3 with two.");
     expect(courseText(own, STONE, { ...t, temperPer: 2 })).toContain("gain 2 levels with one tool of bluesilver or better there, 6 with two.");
     expect(courseText(own, STONE, { ...t, temperSet: "waits" })).toContain("It lifts nothing in the turn you lay it.");
