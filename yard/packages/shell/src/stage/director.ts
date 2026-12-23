@@ -1300,7 +1300,12 @@ export class Director {
         this.lightUp(b.who, t);
         return;
       case "attack":
-        this.attack(b, t, t + dur);
+        // One who strikes as he comes in is drawn a frame after his cue.
+        if (this.rigs.has(b.who)) this.attack(b, t, t + dur);
+        else {
+          this.strikes.attack(b);
+          this.early.set(b.who, () => this.attack(b, t, t + dur));
+        }
         return;
       case "hit":
         this.hit(b.who, b.amount, b.blocked, b.by, t + (b.after ?? 0), dur, b.force, b.after !== undefined, b.toward, b.pause, b.jolt, b.held);

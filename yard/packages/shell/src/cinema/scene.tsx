@@ -444,17 +444,22 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     seaCamera.setViewOffset(w,h,x,y,wide,tall);
   }
   const seen = new Set<string>();
-  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
-    seen.add(id);
+  /** The figure standing as `id`, built where there is none of that `key` yet. */
+  function figureOf(id:string, key:string) {
     let figure = cast.get(id);
     if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
-    if (figure?.key !== key) {
+    if (figure === undefined || figure.key !== key) {
       if (figure) release(figure.group);
       figure = actor(key,style);
       actors.add(figure.group);
       cast.set(id,figure);
-      if (act !== null && !figure.plays(act.name)) act = null;
     }
+    return figure;
+  }
+  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
+    seen.add(id);
+    const had = cast.get(id), figure = figureOf(id,key);
+    if (figure !== had && act !== null && !figure.plays(act.name)) act = null;
     const group = figure.group;
     group.position.set(left,up,attack * .75);
     figure.alpha = Math.min(1,alpha);
@@ -491,9 +496,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     cast.delete(was);
     cast.set(id,figure);
   }
-  const gait = (id:string) => cast.get(id)?.gait ?? null;
+  const gait = (id:string, key:string) => (cast.get(id) ?? figureOf(id,key)).gait ?? null;
   /** How far before its middle the blow of the figure standing as `id` ends, in the units it is built in, or null where it does not say. */
-  const reach = (id:string, using:string|null) => cast.get(id)?.reach?.(using) ?? null;
+  const reach = (id:string, key:string, using:string|null) => (cast.get(id) ?? figureOf(id,key)).reach?.(using) ?? null;
   /** Has the figure standing as `id` look into the lens, or no more (`actor`'s `lens`). */
   function lens(id:string, on:boolean, ms:number) {
     cast.get(id)?.lens(on,ms);
