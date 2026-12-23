@@ -17,6 +17,7 @@ End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this f
 | Foes: health, moves, and the one rule each has about what you play | `content/foes.ts` |
 | What those rules do, their words, and the marks on a foe's plate | `mechanics/foes.ts` |
 | Who meets you together, and where | `content/coasts.ts` |
+| The hand on the water: what can be paid for high and lit, the rest low in the dark; the energy as flames beside it; the board a turn ends by | `client/skin/swell.ts` draws and moves them, `client/afloat.tsx` gives each card its beat and its turn to go under and flies a flame to the card it pays for; `client/table.tsx` says how large a card is (`handLay`, words at 16 px) |
 | What a card held over a foe would do | `client/outcome.tsx` |
 | The chart's rules, and every choice in the dark water | `content/road.ts` |
 | What an answer does, what waits for the next fights, how far the lantern shows, the way come | `mechanics/road.ts` |

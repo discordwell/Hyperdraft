@@ -57,7 +57,7 @@ body .card-bar[style*="flex-wrap"] .card-cost { width: 24px !important; height: 
 body .card-cost[data-new] { box-shadow: none; filter: drop-shadow(0 0 5px rgb(${LAMP})) drop-shadow(0 0 2px rgb(${LAMP})); }
 
 /* Pip's light on the near water, falling from the lantern over the hand. */
-.glade { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; -webkit-mask: linear-gradient(transparent, #000 70px); mask: linear-gradient(transparent, #000 70px); background: radial-gradient(74% 92% at var(--lamp-x) -6%, rgba(${LAMP}, 0.3), rgba(${LAMP}, 0.13) 38%, rgba(${LAMP}, 0) 74%), linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.34) 60%, rgba(${NIGHT}, 0.5)); }
+.glade { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background: radial-gradient(62% 52% at var(--lamp-x) 52%, rgba(${LAMP}, 0.26), rgba(${LAMP}, 0.13) 40%, rgba(${LAMP}, 0)), linear-gradient(to bottom, rgba(${NIGHT}, 0) 12%, rgba(${NIGHT}, 0.36) 60%, rgba(${NIGHT}, 0.5)); }
 
 /* The hand. A card's place does not move: the card does, over it, so that the pointer that raised it still has it. How far
    it is in the dark, and how near to us, are the place's: the shell draws a card anew as it can't be played any more. */
@@ -103,6 +103,10 @@ ${CARDS}:is(:has(button:focus-visible), [data-up]) { --near: 1; z-index: 40 !imp
   ${CARDS}[data-cant]:hover > button::after { inset: 100% 0 -60px !important; }
 }
 [data-drag-ghost] .card, [data-peek] .card { box-shadow: 0 0 36px 4px rgba(${LAMP}, 0.5); border-radius: 10px; }
+/* Shown large beside a narrow hand, a card that can't be paid for is in the dark still, near as it is; what is said of it stands over it. */
+[data-region="fight"] [data-peek]:has(.card-cost[data-playable="false"]) { --card: #26446a; --on-card: #d9e8f0; --card-frame: #46688a; --rarity-rare: #86713f; --rarity-uncommon: #31688f; }
+[data-region="fight"] [data-peek]:has(.card-cost[data-playable="false"]) .card-window::after { content: ""; position: absolute; inset: 0; background: rgb(8, 20, 44); opacity: 0.34; }
+:root[data-input="keys"]:has([data-region="fight"] [data-peek]) [data-region="refused"] { margin-top: -72px; }
 
 /* The energy: flames afloat by the hand, and their number. */
 .lights { position: absolute; pointer-events: auto; }
@@ -147,7 +151,7 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 [data-form="desk"] [data-region="fight"] [data-control="undo"]:disabled { opacity: 0.5; }
 
 /* A phone's hand (phone/hand.tsx): a thumb's cards, whose names stand at their feet, so what can't be paid for lies a finger's breadth lower and no more. */
-.ph .glade { left: -260px; right: -260px; bottom: -260px; background: radial-gradient(330px 180px at calc(260px + var(--lamp-x)) 40px, rgba(${LAMP}, 0.26), rgba(${LAMP}, 0.1) 45%, rgba(${LAMP}, 0)), linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.42) 110px, rgba(${NIGHT}, 0.62) 220px); }
+.ph .glade { left: -260px; right: -260px; bottom: -260px; background: radial-gradient(330px 110px at calc(260px + var(--lamp-x)) 110px, rgba(${LAMP}, 0.24), rgba(${LAMP}, 0.11) 45%, rgba(${LAMP}, 0)), linear-gradient(to bottom, rgba(${NIGHT}, 0) 20px, rgba(${NIGHT}, 0.42) 120px, rgba(${NIGHT}, 0.62) 220px); }
 ${SLOTS} { --laps: 1.200px; }
 ${SLOTS}[data-lifted] { --near: 1; }
 ${SLOTS} > * { transform-origin: 0 100%; transform: translateY(calc(var(--dark) * (1 - var(--near)) * var(--low) - var(--near) * ${LIFT}px)); }
