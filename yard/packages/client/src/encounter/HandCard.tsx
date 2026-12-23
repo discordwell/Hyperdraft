@@ -128,9 +128,9 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   }
   const control = playControl(options);
   const playable = face?.playable ?? control.kind !== "none";
-  // Its controls stand on the card as it stands up.
+  // Its controls stand at the card's two sides as it stands up, half on it: its words and symbols stay to be read.
   const big = raisedRect(r);
-  const ctlW = Math.max(big.w, 232);
+  const ctlW = big.w + 132;
   const ctlLeft = Math.min(Math.max(-(ctlW - r.w) / 2, m.layout.hand.x - r.x), m.layout.hand.x + m.layout.hand.w - r.x - ctlW);
   const ctlTop = big.y - r.y + underName(r.w) * RAISED.k;
   const stage = props.spendable && !choosing ? () => store.stage(uid as CardUid) : undefined;
