@@ -117,7 +117,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The last ship of the act hauls at the hands that hold it, and tears itself loose of them.
       case "strains": return isHarrow(id) ? sound.strains(strained++) : undefined;
       case "tears": if (!isHarrow(id)) return; flung = 0; return sound.tears();
-      case "put": case "stow": return id[0] === "c" ? sound.rack() : sound.lay();
+      // What a hand carries into a cubicle is heard as it stands there ("stowed"), and not as she sets out with it (asked for so, 2026-12-23).
+      case "put": case "stow": case "stowed": if (e.t === "stow" && e.arm !== undefined) return undefined; return id[0] === "c" ? sound.rack() : sound.lay();
       case "sit": return sound.lay();
       // Taken up, and put back where it was.
       case "laid": return sound.lay({ gain: -8 });
