@@ -6,6 +6,7 @@ import type { Part } from "../ship/part.ts";
 import { grown } from "../ship/her.ts";
 import { whale } from "../look/index.ts";
 import { wanted } from "../look/wanted.ts";
+import type { Observation } from "../rules/observe.ts";
 import type { Arms, Spot } from "./fight/arms-types.ts";
 
 export type { Origin, Part } from "../ship/part.ts";
@@ -29,6 +30,8 @@ export type Told = {
   readonly lights?: Readonly<Record<string, number>>;
   /** Her own arms hang under her. False: they are at work, and are drawn as `Arms`. */
   readonly hang?: boolean;
+  /** The edges of her empty racks are seen, for there is room in them. False: the run is over, and nothing will be put there. */
+  readonly racks?: boolean;
   readonly view?: View;
   /** She is dead, and how far it has come with her; null: she lives. */
   readonly dead?: Dead | null;
@@ -70,6 +73,9 @@ export type Her = Answers & {
   tell(what: Told): Promise<void>;
 };
 
+/** `goes`: now they do, and there they are in the window, from her stern on, each with the part it keeps. `at`: where the nth of them is since then; null before that, and where nothing moves. */
+export type Loosens = { goes(from: readonly (Spot & { readonly part: string | null })[]): void; at(n: number): Spot | null; /** They are drawn. */ stands(): boolean };
+
 /** A body that can stand behind the seam. */
 export type HerBody = {
   /** Makes what of her can be made before she is asked for, in pieces short enough for a press between two. */
@@ -84,6 +90,8 @@ export type HerBody = {
   readonly grasps?: boolean;
   /** Her free hands lie folded on her back, each over its own place, and do not hang under her (asked for so, 2026-12-23). */
   readonly rests?: boolean;
+  /** This run ends: her hands will leave her back, and float, or where it is won be held up (asked for so, 2026-12-23). */
+  readonly loosens?: (of: Observation, phone: boolean, won: boolean) => Loosens;
   /** A hand keeps this part in its fist and works with it: how far from the heel of the hand its working end is then, in halves of a palm, and whether it goes round a hull or over it and ends beyond; null: with this one a hand is bare. */
   readonly tool?: (part: string) => { readonly long: number; readonly past: boolean } | null;
   /** A piece of a hull that broke, the `n`th of them, so long, about where the canvas stands now, `of` a ship of that kind; false while its picture is not here. */

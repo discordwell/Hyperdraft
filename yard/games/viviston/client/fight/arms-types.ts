@@ -17,6 +17,8 @@ export type Cuff = {
   readonly past: boolean;
   /** Another is pulled, and this one stands back, 0 to 1. */
   readonly dim: number;
+  /** How round its elbow is, in halves of a wrist: one that floats is a long curve. Without it, as round as one that holds. */
+  readonly round?: number;
 };
 
 export type Reach = {

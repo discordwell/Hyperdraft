@@ -103,11 +103,11 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     g.filter = 'none';
   }
   /** An arm whose hand the page lays over the end of it. */
-  function sleeve(g: CanvasRenderingContext2D, r: Reach, { begins, whole, half, elbow, shade, past, dim }: Cuff): void {
+  function sleeve(g: CanvasRenderingContext2D, r: Reach, { begins, whole, half, elbow, shade, past, dim, round = CREST }: Cuff): void {
     const long = Math.max(1, away(begins, whole)), x = (whole.x - begins.x) / long, y = (whole.y - begins.y) / long, wrist = { x: begins.x - x * ROUND * half[0], y: begins.y - y * ROUND * half[0] }, thin = half[0] / ARM.wrist, deep = (34 / 42) * r.size * 0.6, root = { x: r.root.x - (r.out?.x ?? 0) * deep, y: r.root.y - (r.out?.y ?? -1) * deep };
     // The light comes from the upper left, whichever way it goes: it changes its side only when that is plain.
     const lit = 0.8 * x - 0.6 * y, up = Math.abs(lit) < 0.25 ? (sides.get(r.id) ?? 1) : lit < 0 ? -1 : 1; sides.set(r.id, up);
-    stretch(g, { root, elbow, wrist, arm: Math.max(thin, away(root, wrist) / (ARM.w * 1.5)), thin, bright: 1 - 0.4 * dim, pale: 0.6 * dim, begins, ends: whole, half, up, hand: shade.of, shade: { ...shade, half: shade.half * up }, grows: null, past, round: CREST }); g.filter = 'none';
+    stretch(g, { root, elbow, wrist, arm: Math.max(thin, away(root, wrist) / (ARM.w * 1.5)), thin, bright: 1 - 0.4 * dim, pale: 0.6 * dim, begins, ends: whole, half, up, hand: shade.of, shade: { ...shade, half: shade.half * up }, grows: null, past, round }); g.filter = 'none';
   }
   /** How much deeper an arm begins, so that both ends of its beginning are under her outline: where her back falls away it ended in a corner over it (asked for so, 2026-12-23). `x`, `y`: from its middle to one of the ends. */
   function deeper(at: (far: number) => Spot, y: number, x: number, soft: number): number { const under = (q: Spot): boolean => { const back = herBack.at(q.x); return back !== null && q.y > back + soft; }; let far = 0; while (far < 90 && ![1, -1].every((k) => { const q = at(far); return under({ x: q.x - k * x, y: q.y + k * y }); })) far += 6; return far < 90 ? far : 0; }

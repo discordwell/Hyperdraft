@@ -7,7 +7,7 @@ import { askFor } from "../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Arrival } from "./arrive.ts";
 import type { Borne } from "./bears.ts";
-import { Bears } from "./bears.ts";
+import { Bears, allRibs } from "./bears.ts";
 import { pictureGoes, takeOver } from "./first/first.tsx";
 import type { Body } from "./her.ts";
 import { boxPart, partsOf, withMaybe } from "./her.ts";
@@ -203,7 +203,7 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     return () => { cancelAnimationFrame(frame); style.setProperty("--lit", "0"); };
   }, [part, away, preview, view.band === undefined, box]);
   const open = wounds.join();
-  useEffect(() => { if (!away) bear({ wounds: { ...wounds } }); }, [open, away]);
+  useEffect(() => { if (!away) bear({ wounds: allRibs(wounds) }); }, [open, away]);
   return null;
 }
 
