@@ -1013,6 +1013,8 @@ export class Fight implements C {
       const i = where.indexOf(card);
       if (i < 0) continue;
       where.splice(i, 1);
+      // Of two of a kind in the deck, which one it is hangs on the order nobody knows.
+      if (where === this.s.deck && where.some((x) => x.card === card.card)) this.showed = true;
       return this.play(card, on);
     }
     return undefined;
@@ -2066,7 +2068,7 @@ export class Fight implements C {
       }
       if (!g) {
         this.vanish(x);
-        this.hit(land as number, n, x.by ?? x.id);
+        this.hit(land as number, n, x.by ?? x.id, x.memo["blunt"] === 1);
         continue;
       }
       // As a throw does: both lose the smaller number. What is left of it drifts.
@@ -2151,6 +2153,7 @@ export class Fight implements C {
         if (rib === null || n <= 0) return;
         const x = this.make("shell", n, null, { land: rib });
         x.by = f.id;
+        if (this.blunt(f, act)) x.memo = { ...x.memo, blunt: 1 };
         return void this.ev.push({ t: "lob", by: f.id, id: x.id, rib, n });
       }
       case "call": {
@@ -2343,23 +2346,28 @@ export class Fight implements C {
       }
       const k = this.kind(f);
       const roll = (n: number): number => this.roll(n);
-      const acts = (f.next ?? k.plan(f, s.turn, roll, k.n, this)).map((x) => this.sized(f, x));
+      const acts = this.planned(f, f.next ?? k.plan(f, s.turn, roll, k.n, this));
       f.acts = this.unseen() ? NONE : acts;
       f.next = sees ? k.plan(f, s.turn + 1, roll, k.n, this) : null;
       for (const x of f.acts) if (x.rib !== undefined && x.n !== undefined) f.most = Math.max(f.most, x.n);
     }
   }
+  /** All it plans for a turn, with the numbers as they will be. What the siege adds goes on the first blow of a ship in a turn, and not on each of several (asked for so, 2026-12-23). */
+  planned(f: Foe, plan: readonly Act[], turn: number = this.s.turn): Act[] {
+    const first = plan.findIndex((x) => x.rib !== undefined && x.n !== undefined);
+    return plan.map((x, i) => this.sized(f, x, turn, x.t === "load" || i === first));
+  }
   /**
    * An act with its number as it will be: the difficulty's share, the siege, what has been taken off it. A gun that loads
-   * says what it will fire, in the turn it fires. `turn`: the one this act is for.
+   * says what it will fire, in the turn it fires. `turn`: the one this act is for. `first`: the siege adds to it.
    */
-  sized(f: Foe, x: Act, turn: number = this.s.turn): Act {
+  private sized(f: Foe, x: Act, turn: number, first: boolean): Act {
     const { s } = this;
     if ((x.rib === undefined && x.t !== "load") || x.n === undefined) return x;
     const at = x.t === "load" ? turn + (x.in ?? 1) : turn;
     const late = Math.max(0, at - RULES.calm) * RULES.grows;
     const share = s.hits * (at === 1 && s.begins.includes("seen") ? RULES.seen : 1);
-    return { ...x, n: Math.max(0, Math.round((x.n + late) * share) + harderAt(s.lights) - f.weak) };
+    return { ...x, n: Math.max(0, Math.round((x.n + late) * share) + (first ? harderAt(s.lights) : 0) - f.weak) };
   }
 
   // -------------------------------------------------------------------------

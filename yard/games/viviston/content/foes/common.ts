@@ -2,10 +2,13 @@
 
 import type { Act, C, SeenFoe, SeenThing } from "../../fight/types.ts";
 
-/** One blow on each of so many bays, never two on one (asked for so, 2026-12-23): small ones that a container stops whole, or cuts for a hand that heals. `more`: blunt, or what else each of them is. */
-export function rain(roll: (n: number) => number, bays: number, n: number, more: Partial<Act> = {}): Act[] {
+type Roll = (n: number) => number;
+/** One swing along her side: bays next to each other, and in each a blow that one container stops (asked for so, 2026-12-23). */
+export const row = (roll: Roll, bays: number, n: number): Act[] => { const from = roll(6 - bays); return Array.from({ length: bays }, (_, i): Act => ({ t: "shot", rib: from + i, n })); };
+/** Several blows, each at a bay of its own. `t`: they fly as missiles, and are there a turn later (asked for so, 2026-12-23). */
+export function strewn(roll: Roll, bays: number, n: number, t: "shot" | "lob" = "shot"): Act[] {
   const left = [0, 1, 2, 3, 4];
-  return Array.from({ length: Math.min(bays, left.length) }, (): Act => ({ t: "shot", rib: left.splice(roll(left.length), 1)[0] ?? 0, n, ...more }));
+  return Array.from({ length: bays }, (): Act => ({ t, rib: left.splice(roll(left.length), 1)[0] ?? 0, n }));
 }
 
 /** The moment it is caught, what it took is adrift again, and a free hand can have it back in the same turn. */
