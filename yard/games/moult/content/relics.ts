@@ -40,6 +40,7 @@ export const relics: readonly RelicDef[] = [
 
   // ---- uncommon --------------------------------------------------------------------------------------------------------
   relic("splint", "Withy Splint", "uncommon", "When a limb grows back, gain 1 energy.", [on("regrown", [energy(1)])]),
+  relic("moss", "Moss Bandage", "uncommon", "A limb you have lost grows back at the start of each turn.", [thing("moss", 1)]),
   relic("couple", "Two Collars", "uncommon", "Damage past what a foe had left lands on another.", [thing("couple")]),
   relic("blanket", "Drover's Blanket", "uncommon", "A hit that misses you lands on the foe that threw it.", [on("missed", [strike(came)])]),
   relic("shoehorn", "Shoehorn", "uncommon", "You can moult while you are Soft.", [thing("shoehorn")]),
@@ -60,10 +61,9 @@ export const relics: readonly RelicDef[] = [
   relic("oil", "Tilting Oil", "rare", "The first card you play after a moult costs nothing.", [rule("oil")]),
   relic("silk", "Oiled Silk", "rare", "End your turn Soft with energy left, and the next hit on you misses.", [on("dusk", [when(isSoft, does("slip", 1))], atLeast(left, 1))]),
   relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. Half of what fights pay you goes to its owner.", [thing("full"), change("goldTimes", { set: 0.5 })]),
-  relic("kettle", "Fish Kettle", "rare", "A cast still lying there when your turn ends is boiled: 1 energy next turn for every 5 Shell in it.", [on("dusk", [thingDoes("kettle", 5)])]),
+  relic("kettle", "Fish Kettle", "rare", "A cast still lying there when your turn ends is boiled: 1 energy and 1 card next turn for every 6 Shell in it.", [on("dusk", [thingDoes("kettle", 6)])]),
   relic("broom", "Broom Handle", "rare", "When you shed 20 Shell or more, the cast stands up in front of you with all of it.", [on("moulted", [thingDoes("broom", 20)])]),
   relic("sledge", "Long Sledge", "rare", "Attacks that cost 2 or more cost 1 more, and happen twice.", [thing("sledge")]),
-  relic("moss", "Moss Bandage", "rare", "A limb you have lost grows back at the start of each turn.", [thing("moss", 1)]),
 
   // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------
   relic("bolt", "Broken Bolt", "boss", "1 more energy each turn. You do not sleep any more: a rest only upgrades.", [more(1), change("noRest", { set: 1 })]),
@@ -71,7 +71,7 @@ export const relics: readonly RelicDef[] = [
   relic("trap", "Gin Trap", "boss", "1 more energy each turn. One limb is in the trap, and no moult grows it back.", [more(1), thing("trap")]),
   relic("belt", "Long Belt", "boss", "Your hand stays when your turn ends.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }]),
   relic("contract", "Dealer's Contract", "boss", "Hard fights leave a second relic. What you meet in them has a quarter more health.", [thing("contract")]),
-  relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy.", [rule("freeMoult")], "a1_stag"),
+  relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 10 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -10)], "a1_stag"),
   relic("rasp", "Wallfish Rasp", "boss", "Gain 1 Shell for every 2 damage you do to a foe's health. Cards give you no Shell.", [thing("rasp", 2)], "a1_wallfish"),
   relic("jaws", "The Hornet's Jaws", "boss", "1 more energy each turn. You walk into every fight 2 limbs short.", [more(1), thing("jaws", 2)], "a1_hornet"),
   relic("hinge", "Number Nine's Hinge", "boss", "Play no card in a turn, and nothing can hit you until your next turn.", [thing("hinge")], "a2_nine"),

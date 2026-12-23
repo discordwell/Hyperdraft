@@ -59,7 +59,7 @@ export type ThingDoes =
   | "trophies"
   /** The cast stands up, where a moult shed n or more. */
   | "broom"
-  /** A cast left lying is 1 energy next turn for every n Shell in it. */
+  /** A cast left lying is 1 energy and 1 card next turn for every n Shell in it. */
   | "kettle"
   /** A moult that nobody smells. */
   | "hush"
@@ -148,10 +148,10 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (s.shedLast >= n && s.cast > 0) does(es, s, "stand", 1, ctx);
     },
     kettle(es, s, n) {
-      const energy = Math.floor(s.cast / n);
-      if (energy <= 0) return;
+      const pots = Math.floor(s.cast / n);
+      if (pots <= 0) return;
       s.cast = 0;
-      pushEffect(es, [{ op: "delay", effect: [{ op: "gainEnergy", n: energy }], fixed: "now" }], SELF, null);
+      pushEffect(es, [{ op: "delay", effect: [{ op: "gainEnergy", n: pots }, { op: "draw", n: pots }], fixed: "now" }], SELF, null);
     },
     hush(es, s, _n, ctx) {
       const foes = es.enc.enemies.map((e) => ({ e, intent: e.intent }));
