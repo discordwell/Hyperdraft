@@ -3,6 +3,7 @@
 // an icon cannot say (a count it reads, what it does as she rides or lands, a look at the pile) is only `more`.
 
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
+import { capitalize } from "../../../../packages/core/src/index.ts";
 import type { Kind } from "../types.ts";
 import { KINDS } from "../types.ts";
 import type { Her } from "./data.ts";
@@ -42,8 +43,18 @@ export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRI
   return { line: { symbols: kinds.flatMap((k) => Array.from({ length: bar[k] }, () => k)), points: pointsAt(line, tier) + (held?.more ?? 0) }, block, draw, energy, more };
 }
 
-/** The points a card's own words say it adds to the line, or null where they say none. A board, a part and a notch are all in them, wherever the card is shown. */
-export function pointsSaid(text: string): number | null {
-  const m = /\+(\d+) to the line[.,]/.exec(text);
-  return m === null ? null : Number(m[1]);
+/** A card's own points as its words say them: how many, whether they add after the multiplier, as a plain card's do, and the words without them. */
+export type Said = { readonly n: number; readonly plain: boolean; readonly rest: string };
+
+/**
+ * The points a card's own words give it, or null where they give none. A board, a part and a notch are all in them, wherever
+ * the card is shown. A face draws the number by itself, and its rule is the rest: "+3 to the line, plus 3 for each other
+ * spin on the bar. A spin." is 3 and "Plus 3 for each other spin on the bar. A spin."
+ */
+export function pointsSaid(text: string): Said | null {
+  const m = /(^|[.] )\+(\d+) (to the line|damage)(?:[.]|, (?=plus ))/.exec(text);
+  if (m === null) return null;
+  const before = text.slice(0, m.index) + m[1]!.trim();
+  const after = text.slice(m.index + m[0].length).trim();
+  return { n: Number(m[2]), plain: m[3] === "damage", rest: [before, capitalize(after)].filter((x) => x !== "").join(" ") };
 }

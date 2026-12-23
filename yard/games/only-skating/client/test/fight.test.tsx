@@ -41,9 +41,9 @@ import type { Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
-import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, VALUE } from "../shape.tsx";
+import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, kindGlyph, mechOf, VALUE } from "../shape.tsx";
 import { KERB } from "../kerb.tsx";
-import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
+import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
@@ -482,43 +482,35 @@ describe("a card with no foe", () => {
 // LN496, LN606 (2026-12-19): each thing on the line that has a meaning anchors its term, a kind's popout saying first
 // what the kind is for, and a mouse's click opens its page (the term's id on `data-term-of`).
 describe("the line's terms", () => {
-  it("anchors each kind on the bar, Grip, the closing-in hit and the line's points to its term, a kind's words opening with what it is for", () => {
+  it("anchors each kind on the bar and the line's points to its term, a kind's words opening with what it is for", () => {
     const s = troopersWithALine();
     const m = page(s, [1440, 900]);
     const terms = client.words.terms!;
+    const { bar } = mechOf(client.engine.observe(s))!.line;
     for (const k of KINDS) {
-      const t = tagsWith(m, "data-bar-kind").find((x) => x.value === k)!;
+      const t = tagsWith(m, "data-bar-kind").find((x) => x.value === k);
+      // A kind that is not in the line is not on the page.
+      expect(t !== undefined, k).toBe(bar[k] > 0);
+      if (t === undefined) continue;
       expect(t.tag, k).toContain(`data-term-of="${TERM.kind[k]}"`);
       const short = terms.terms.find((x) => x.id === TERM.kind[k])?.short ?? KIND_FOR[k];
       expect(/data-tip-line="([^"]*)"/.exec(t.tag)![1]!.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&"), k).toMatch(new RegExp(`^${short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
-    for (const [value, term] of [["grip", TERM.grip], ["closing", TERM.closing], ["line", TERM.line]] as const) {
-      const t = tagsWith(m, "data-value-of").find((x) => x.value === value)!;
-      const at = m.indexOf(t.tag);
-      const open = m.lastIndexOf("<span", m.lastIndexOf('role="img"', at));
-      expect(m.slice(open, at), value).toContain(`data-term-of="${term}"`);
-    }
+    const spins = page(troopersFourSpins(), [1440, 900]);
+    const at = spins.indexOf(tagsWith(spins, "data-value-of").find((x) => x.value === VALUE.line)!.tag);
+    expect(spins.slice(spins.lastIndexOf("<span", spins.lastIndexOf('role="img"', at)), at)).toContain(`data-term-of="${TERM.line}"`);
     // Every id the line anchors is one of the game's terms.
     for (const id of new Set(tagsWith(m, "data-term-of").map((t) => t.value))) expect(terms.terms.some((x) => x.id === id), id).toBe(true);
   });
 
-  // Packet section 6: each of the four kinds always, once, with four pips, how far it has built toward its Ultimate.
-  it("draws four pips under each kind's count, one filled for each symbol on the bar up to four", () => {
+  it("draws a kind of the line as many times as it lies there, four at most", () => {
     const four = troopersFourSpins();
-    const bar = (read(game, four).enc.mech!["line"] as { bar: Record<string, number> }).bar;
+    const { bar } = mechOf(client.engine.observe(four))!.line;
     const m = page(four, [1440, 900]);
-    const pips = tagsWith(m, "data-pips").map((t) => Number(t.value));
-    expect(pips).toEqual(KINDS.map((k) => Math.min(4, bar[k] ?? 0)));
-  });
-
-  it("names the feat the counter counts toward by the act", () => {
-    const bar = { spin: 3, grind: 0, hands: 0, flip: 0 };
-    const none = { spin: 0, grind: 0, hands: 0, flip: 0 };
-    expect(featTerm({ bar, missing: { ...none, spin: 1 } }, 1, false)).toBe(TERM.ultimate);
-    expect(featTerm({ bar: { spin: 1, grind: 1, hands: 0, flip: 0 }, missing: { ...none, flip: 1 } }, 1, false)).toBe(TERM.hatTrick);
-    expect(featTerm({ bar, missing: none }, 2, false)).toBe(TERM.fourByFour);
-    expect(featTerm({ bar, missing: none }, 3, false)).toBe(TERM.groove);
-    expect(featTerm({ bar, missing: none }, 3, true)).toBe(TERM.eightByFour);
+    for (const k of KINDS.filter((x) => bar[x] > 0)) {
+      const at = m.indexOf(tagsWith(m, "data-bar-kind").find((x) => x.value === k)!.tag);
+      expect(m.slice(at, m.indexOf(">+", at)).split(`data-glyph="${kindGlyph(k)}"`).length - 1, k).toBe(Math.min(4, bar[k]));
+    }
   });
 });
 
@@ -653,6 +645,26 @@ describe("a landing mark", () => {
     for (const t of lands) expect(t.tag).toContain('data-ultimate="spin"');
     expect(page(four)).toContain(`>${ULTIMATE}<`);
     for (const t of tagsWith(page(troopersWithALine()), "data-land")) expect(t.tag).not.toContain("data-ultimate");
+  });
+
+  // Regression (2026-12-23, seen on film): four spins on a line of no points said ULTIMATE and LAND 0 in the colour of what is
+  // worth doing; she spun in place, nothing was hit, and she was struck four times.
+  it("has no light and no word on a landing that does nothing to anybody", () => {
+    const none = edit(game, troopersFourSpins(), (es) => {
+      const l = es.enc.mech!["line"] as unknown as { trickPoints: number; plainPoints: number };
+      l.trickPoints = 0;
+      l.plainPoints = 0;
+      es.enc.player.energy = 0;
+    });
+    const lands = tagsWith(page(none), "data-land");
+    expect(lands.length).toBeGreaterThan(0);
+    for (const t of lands) {
+      expect(t.tag).toContain('data-idle="true"');
+      expect(t.tag).not.toContain("--hot");
+      expect(t.tag).not.toContain("data-ready");
+    }
+    expect(page(none)).not.toContain(`>${ULTIMATE}<`);
+    expect(tagsWith(page(troopersFourSpins()), "data-idle")).toEqual([]);
   });
 });
 

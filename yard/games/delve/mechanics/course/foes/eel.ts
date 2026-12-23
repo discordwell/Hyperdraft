@@ -4,8 +4,12 @@ import type { CourseState, LaidAt } from "../../types.ts";
 import type { Foe, FoeCtx, WorkDone } from "./foe.ts";
 import { inHerWork } from "./foe.ts";
 
-/** What the Shock hits for on each block, Regular and Hard: the number its line says, so content/hard.ts grows no more on it. */
-export const SHOCK = [4, 8] as const;
+/**
+ * What the Shock hits for on each block, Regular and Hard: the number its line says, so content/hard.ts grows no more on it.
+ * 6 on Hard since 2026-12-23: at 8 a full row took 40 at once, and Out of the Lake took 34 of 70 from the strongest player in thirty whole
+ * runs and ended two that came in with all 70.
+ */
+export const SHOCK = [4, 6] as const;
 
 /** The blocks a card or a thing lies on. */
 const blocksOf = (x: LaidAt): readonly number[] => Array.from({ length: x.width }, (_, i) => x.at + i);

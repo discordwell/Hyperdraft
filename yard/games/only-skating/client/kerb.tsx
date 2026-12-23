@@ -20,6 +20,9 @@ export const PHONE_KERB_H = KERB.phone.iron + KERB.phone.stone;
 export const TAIL = { desk: { w: 184, h: 96, edge: 16 }, phone: { w: 132, h: 54, edge: 6 } } as const;
 const SMALL_TAIL = { desk: { w: 0, h: 58 }, phone: { w: 0, h: PHONE.tap } } as const;
 
+/** How far down a fight's kerb, its iron from `y` on, comes to stand as every other page's does, on a page `H` high. */
+export const kerbFalls = (k: { readonly y: number; readonly iron: number }, H: number, form: keyof typeof KERB): number => Math.max(0, H - KERB[form].stone - k.iron - k.y);
+
 /** The kerb's height on this page, which the page's own part ends over. */
 export const useKerbH = (): number => (useForm() === "phone" ? PHONE_KERB_H : KERB_H);
 

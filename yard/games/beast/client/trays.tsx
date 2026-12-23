@@ -13,7 +13,6 @@ import { SOFT_HYPHEN } from "../../../packages/shell/src/ui/card/name.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { LoudOver } from "./fight.tsx";
 import { lineH, textW, wrap } from "./phone/rect.tsx";
 import type { Lamp } from "./machine.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
@@ -22,7 +21,7 @@ import type { Shape } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
-import { HalfMark, NotNow, OwnCaption, Price, UNSEEN, notNow, small } from "./views.tsx";
+import { HalfMark, NotNow, OwnCaption, Price, UNSEEN, notNow } from "./views.tsx";
 import { thingAttr, trophyPage } from "./wiki.tsx";
 
 /** What lies on a tray: a card (`own`: one no fight gives) or a trophy. */
@@ -154,12 +153,9 @@ function SoldTray(props: { readonly what: string; readonly size: { readonly widt
 function ThingOnTray(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number; readonly short: string | null }) {
   const { t, w, h } = props;
   if (t.on === "trophy") return <TrophyFace t={t} w={w} h={h} short={props.short} />;
-  const face = faceOf(t.card, t.uid, props.o);
   return (
     <RaisedFace card={t.card} uid={t.uid} o={props.o} w={w} h={h}>
-      <LoudOver face={small(face, w)} w={w} h={h}>
-        <Card face={small(face, w)} w={w} h={h} zone="shop" tips />
-      </LoudOver>
+      <Card face={faceOf(t.card, t.uid, props.o)} w={w} h={h} zone="shop" tips />
     </RaisedFace>
   );
 }
