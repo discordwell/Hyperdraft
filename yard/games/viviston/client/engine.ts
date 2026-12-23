@@ -117,6 +117,7 @@ function said(obs: Observation, a: Act): string {
   const cardOf = (uid: string): string => { const c = obs.deck.find((x) => x.uid === uid); return c === undefined ? "" : cardName(c); };
   switch (a.do) {
     case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "" : stop.group === null ? STOPS[stop.kind].name : groupName(stop.group); }
+    case "feed": return CHART.feed.title;
     case "graft": return `${WRECKS.graft}: ${nameOf(a.card)}`;
     case "eat": return WRECKS.eat;
     case "strip": return WRECKS.strip;

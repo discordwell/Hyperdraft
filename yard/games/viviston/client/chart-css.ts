@@ -50,6 +50,10 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-tag { position: absolute; z-index: 2; transform: translate(-50%, -100%); padding: 1px 11px 4px; white-space: nowrap; background: linear-gradient(172deg, var(--chalk), var(--cream)); border-radius: 9px 12px 8px 13px / 11px 8px 12px 9px; box-shadow: 0 3px 9px var(--shade); pointer-events: none; text-align: center; font-size: 15px; } .pl-tag b { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin-right: 7px; }
 .pl-tag[data-beside="1"] { transform: translate(0, -50%); } .pl-tag[data-beside="-1"] { transform: translate(-100%, -50%); }
 
+/* Where little blood is left: a press of its own, over Undo. */
+.pl-feed { position: absolute; z-index: 3; left: 16px; bottom: 138px; } .hf .pl-feed .hf-plain { flex-direction: column; gap: 0; padding: 7px 14px 9px; width: 164px; font-size: 18px; line-height: 1.15; } .pl-feed small { font-family: var(--font-body); font-weight: 400; font-size: 14px; line-height: 1.2; }
+.hf[data-form="phone"] .pl-feed { left: 116px; bottom: 4px; } .hf[data-form="phone"] .pl-feed .hf-plain { width: auto; font-size: 14px; padding: 3px 14px 5px; } .hf[data-form="phone"] .pl-feed small { font-size: 12px; }
+
 .pl-city { position: absolute; text-align: center; padding: 6px 6px 5px; background: #fff; box-shadow: 0 5px 14px rgb(20 33 31 / .42); transform: rotate(1.6deg); } .pl-city b { display: block; font-family: var(--font-display); font-size: 21px; line-height: 1; margin-top: 2px; white-space: nowrap; } .pl-city small { display: block; font-size: 14px; line-height: 1.15; margin-top: 3px; text-wrap: balance; }
 .pl-city > span { display: grid; overflow: hidden; background: #020203 46% 50% / cover; } .pl-city i { background: #020203; opacity: 0; filter: blur(3px); margin: -3px; transition: opacity 1s; } .pl-city i[data-lit="false"] { opacity: .84; }
 .pl-city i:is([data-goes="true"], [data-comes="true"]) { animation: pl-goes .55s infinite alternate; } @keyframes pl-goes { from { opacity: .1; } to { opacity: .8; } }
