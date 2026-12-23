@@ -453,7 +453,7 @@ function oldWing(kit: Kit) {
 }
 
 const fleece = 0xe6c5de, felt = 0xac83bf, piping = 0x603969;
-const rose = 0xde7496, peach = 0xffb599, wine = 0x6b2f5a, silence = coat(0x09061b, 0, .02);
+const wine = 0x6b2f5a, silence = coat(0x09061b, 0, .02);
 
 // A flared ear trumpet. The bell widens at the top and folds back into a smaller ear.
 function trumpet(ear: Piece, s: number) {
@@ -469,14 +469,14 @@ function trumpet(ear: Piece, s: number) {
   }
   shell(felt, [0, -20], [9, -18], [17, -13], [23, -5], [26, 2], [26, 7], [25, 11]);
   shell(fleece, [25, 11], [23, 14], [20, 15], [17, 14], [15, 11]);
-  shell(rose, [15, 11], [14, 9], [13, 6], [11, 3], [9, 0]);
+  shell(piping, [15, 11], [14, 9], [13, 6], [11, 3], [9, 0]);
   shell(wine, [9, 0], [6, -3], [0, -6]);
   ear.ball(silence, 4 * s, 24, 2, 7, 9, 3);
   ear.ball(wine, 4 * s, 24, 3.9, 4.5, 6, 1.8);
-  sweep(ear, peach, [[0, 12, 9, 5], [10 * s, 25, 9, 4.5], [17 * s, 43, 10, 4.6], [9 * s, 49, 9, 4.1],
+  sweep(ear, piping, [[0, 12, 9, 5], [10 * s, 25, 9, 4.5], [17 * s, 43, 10, 4.6], [9 * s, 49, 9, 4.1],
     [0, 43, 10, 3], [0, 36, 9, 2.7], [5 * s, 35, 9, 2.26], [7 * s, 39, 8, .3]], 14, 55);
   ear.ball(fleece, -4 * s, 17, 12, 6.8, 10, 6, -s * .42);
-  ear.ball(rose, 0, 26, 10, 4, 6, 4, s * .6);
+  ear.ball(wine, 0, 26, 10, 4, 6, 4, s * .6);
   for (let i = -4; i <= 4; i++) {
     const a = i * .19 + .38;
     const x = (r: number) => s * (5 + r * (sin(a) * (.92 + .009 * r * cos(a)) + .19 * cos(a)));
@@ -484,8 +484,8 @@ function trumpet(ear: Piece, s: number) {
   }
 }
 
-// The Quiet Thing, all velvet ears and a sewn-up mouth. It cups its ears,
-// opens once to swallow the noise and folds down under a blow.
+// The Quiet Thing, all velvet ears and a sewn-up mouth. It keeps still to listen, and turns one ear to him and then the
+// other; it opens once to swallow the noise and folds down under a blow.
 function quietThing(kit: Kit) {
   kit.turn(.16);
   const { body, joint, move } = kit;
@@ -514,23 +514,21 @@ function quietThing(kit: Kit) {
     arm.ball(felt, 8 * s, 3, 5, 12, 11, 12);
     arm.ball(piping, 11 * s, 6, 10, 10, 9, 9);
     const hand = joint(arm, 13 * s, 10, 16);
-    hand.ball(fleece, 0, 2, 0, 9, 10, 6);
-    hand.ball(0xeaa1b5, 0, 1, 4.6, 5.6, 5.8, 2);
-    hand.ball(rose, 0, 1, 5.3, 4.2, 4.1, 1.6);
-    for (const i of [-1, 0, 1]) {
-      hand.ball(fleece, i * 5, 10 - i * i * 2, 0, 3.5, 7, 4, -i * .34);
-      hand.ball(0xeaa1b5, i * 5.4, 12 - i * i * 2, 3.2, 1.87, 2.65, 1.1, -i * .34);
-    }
-    hand.ball(fleece, -8 * s, 4, 3, 4.2, 6.3, 4, s * .69);
+    // Long flat hands of the same velvet, laid on the floor to feel for a step; they come up as its seam parts.
+    hand.ball(piping, 0, 2, 0, 7.6, 9.6, 4.4);
+    for (const i of [-1, 0, 1]) hand.ball(piping, i * 4.8, 14 - i * i * 2, 0, 2.7, 10.5, 3, -i * .16);
+    hand.ball(piping, -7.4 * s, 5, 2, 2.9, 7.4, 3, s * .5);
     move((time, attack, hit) => {
-      const tilt = sin(time * 1.78 + s);
+      // One ear comes round to him and stays, then the other.
+      const tilt = Math.min(1, Math.max(-1, 3 * sin(time * .7 + (s > 0 ? PI : 0))));
       ear.rotation.set(.03 + .18 * tilt, -.18 + .24 * tilt, -s * ((small ? .8 : -.12) + .13 * tilt + (small ? -.6 : .45) * gape + .26 * hit));
-      arm.position.y = 26 + 4 * sin(2 * time + s) + 4 * gape + 29 * hit;
+      arm.position.y = 11 + 19 * gape + 44 * hit;
       arm.position.x = s * (30 + 1.5 * gape - 5 * hit);
+      hand.rotation.x = 1.25 * (1 - gape) * (1 - hit);
       hand.rotation.z = s * (.33 - .96 * gape + .58 * hit);
       hand.rotation.y = -s * (.38 + .27 * tilt - .33 * gape);
       ear.scale.setScalar((small ? .77 : 1.12) * (1 - .21 * hit));
-      arm.rotation.z = -s * (.23 + .28 * sin(time * 2.4 + s) - .06 * gape + .14 * hit);
+      arm.rotation.z = -s * (.23 - .06 * gape + .14 * hit);
     });
   }
   // Stitches drawn in halves part along the seam. Successively darker folds lead into the throat.
@@ -591,14 +589,15 @@ function quietThing(kit: Kit) {
       const thread = joint(lip, x, 0, 39 - .014 * x * x);
       thread.ball(0x472245, 0, 0, -.6, 2.35, 2.35, 2.2);
       thread.ball(cream, 0, 0, 1.25, 1.19);
+      // As its mouth opens the stitches hold: each is drawn out straight across the dark, and none of them is a tooth (2026-12-22).
+      const strand = joint(thread);
       for (const sign of sides) {
-        thread.cord(cream, 1.06, [0, 0, 1.25], [1.4 * sign, -2 * s, 2], [3.88 * sign, -5.46 * s, 1.9 - x * sign * .1]);
+        strand.cord(cream, 1.06, [0, 0, 1.25], [1.4 * sign, -2 * s, 2], [3.88 * sign, -5.46 * s, 1.9 - x * sign * .1]);
       }
       move(() => {
         thread.position.y = (4 - i * i * .81) * (1 - gape) + s * (4.68 + (21 * y - 1.44) * gape);
         thread.position.z = 38.3 - .014 * x * x + 3.2 * Math.min(1, gape * 5);
-        thread.rotation.z = -s * i * .18 * gape;
-        thread.scale.y = 1 - .18 * gape;
+        strand.scale.set(1 - .86 * Math.min(1, gape * 2.5), Math.max(1, (4.68 + (21 * y - 1.44) * gape) / 5.2), 1);
       });
     }
   }
@@ -608,10 +607,10 @@ function quietThing(kit: Kit) {
     seam.position.z = -9 * Math.min(1, Math.max(0, gape - .08) * 8);
     lip.scale.set(1 + .03 * gape, 1 + .13 * gape, 1);
     lip.position.y = 33 + 2 * gape;
-    bundle.scale.y = 1 + .025 * sin(time * 2) - hit * .32;
-    bundle.rotation.z = .052 * sin(time * 2.14) + .052 * gape;
+    bundle.scale.y = 1 + .012 * sin(time * 1.1) - hit * .32;
+    bundle.rotation.z = .052 * gape;
     bundle.rotation.y = -.14 * gape;
-    bundle.scale.x = 1 - .025 * sin(time * 2) + .025 * hit - .04 * gape;
+    bundle.scale.x = 1 - .012 * sin(time * 1.1) + .025 * hit - .04 * gape;
   });
 }
 

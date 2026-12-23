@@ -361,10 +361,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a2_quiet: actThing({
     name: "The Quiet Thing", act: 2, height: 0.6, noun: "thing",
     kind: "a thing that eats every sound it hears",
-    look: "A heavy bundle of soft lilac velvet sinking into its own folds. Two huge ear trumpets, one drooping and one up, each curled round a smaller pink ear. Two soft little hands, no eyes and a wide downturned mouth sewn shut in cream thread",
-    idle: `turning one ear and then the other to listen, both little hands held up to its cheeks, ${LEFT}`,
-    contact: `throwing both ears up as the stitches part and every sound spirals down its open mouth into the dark, ${LEFT}`,
-    caged: "pressed down in the back of the cage with both hands clapped over its ears and its mouth sewn shut, sulking",
+    look: "A heavy bundle of soft lilac velvet sinking into its own folds. Two huge ear trumpets, one drooping and one up, each dark inside. Two long flat hands laid on the floor, no eyes and a wide mouth sewn shut in cream thread",
+    idle: `quite still, one ear turned to listen, ${LEFT}`,
+    contact: `both ears up and its mouth wide open behind its own stitches, which are drawn out straight across the dark, every sound spiralling down into it, ${LEFT}`,
+    caged: "quite still close behind the bars, one ear turned to whoever looks, its mouth sewn shut",
   }),
   // A4 r3, the act-two author (2026-12-21; LN703, LN709, LN710): Act 2's Hard rooms are famous SCPs, each a figure of our
   // own from the wiki's words and no picture of the wiki's. The elites stand in client/skin/elites2.ts.
