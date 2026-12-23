@@ -13,12 +13,13 @@ Three or four lands with white and blue, and two answers. Stock Up or Consult th
 - Consult the Star Charts looks at as many cards as you have lands, and is an instant: with four mana at their end step it takes two.
 - Revelation at their end step, then untap: two Monks attack, and you have seven mana again.
 - Revelation can return a spell on the stack: it is also a counterspell, against anything that still has to happen.
-- Ultima ends the turn as well: do everything else first. It takes artifacts too, their Maps with them.
+- Ultima ends the turn as well: do everything else first.
 - Quantum Riddler for two mana (warp) on turn two or three draws a card, and comes back for five. Cast it in full before the sweeper only if you do not need the sweeper.
 - Mistrise Village enters untapped beside a Mountain, and Steam Vents is one. It makes one spell a turn safe from counterspells for one blue.
 
 ## Traps
 
+- Spell Snare counters only what costs exactly two.
 - Ultima and Day of Judgment take your own Monks.
 - Tapping out for Stock Up on turn three against Simic lets Ouroboroid resolve.
 
@@ -30,6 +31,6 @@ They have three good creatures by turn five. Two lands with Stock Up, Riddler, U
 
 Helix the creature, not the player. Four life from the first Revelation is often the game; Sunspine Lynx stops it, so keep an answer for the Lynx.
 
-## What the matches showed
+## What some three hundred matches showed
 
-This is the hardest of the eight decks to win with: about one match in three. It never won before turn 16. Jeskai Revelation decides it: with one cast 20 of 33, without 1 of 29, so every land matters until the seventh. Mono-Red, Golgari and Landfall are the hard opponents: live first, draw later. Against Dimir it lost six of eight, all on an empty library: once twelve cards are left, look at what your own cards draw.
+It never won before turn 10. Jeskai Revelation decides it: with one cast 20 of 37, without 7 of 35, so every land matters until the seventh. Golgari, Mono-Red and Dimir are the hard opponents. Eleven of its losses were an empty library, ten of them against Dimir: once twelve cards are left, look at what your own cards draw.

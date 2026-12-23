@@ -11,7 +11,7 @@ Three or four lands with both colours and two answers that cost three or less. S
 ## Lines
 
 - Day of Judgment on turn four for two good creatures or three small ones. Before it, answer only what would kill you.
-- Seam Rip takes the best thing that costs two or less for one mana: a Sentinel costs three, a Cub two.
+- Seam Rip takes the best thing that costs two or less for one mana: an Ascension costs three, a Cub two.
 - Ugin exiles something when cast, even if he is countered.
 - Quantum Riddler for two mana (warp) on turn two or three draws a card, and comes back for five as a 4/6 that stops what small creatures you left alive.
 - Three Steps Ahead with five mana counters and draws two; with eight it does all three.

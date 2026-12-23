@@ -29,7 +29,7 @@ Kill the mana creatures early, and Ouroboroid as soon as you may. Its first trig
 
 ## Against Mono-Green Landfall
 
-Mightform Harmonizer and a fetch land double one attacker twice: a creature with power 5 strikes for 20. It has no trample, so keep a body that can block, and a kill spell for that turn. Kill the Chocobo and Bristly Bill while they are small. Maelstrom Pulse takes Sapling Nursery, or all its Treefolk at once.
+Earthbender Ascension is what beats you: from its fourth counter on, each land is a counter and trample for good, and with Mightform Harmonizer one attacker strikes for 15. The Bat takes it before anything else, and Maelstrom Pulse the first copy, or all of them at once. With three on the table it is too late.
 
 ## Against the control decks
 
