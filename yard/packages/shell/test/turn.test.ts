@@ -48,7 +48,7 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
     },
     dress: (t) => void dressed.push(t === null ? null : `${t.from} > ${t.to} ${t.ms}`),
   };
-  installTurns(store, clock, world);
+  const atOnce = installTurns(store, clock, world);
   const drawn: string[] = [];
   const draw = () => {
     const s = standing(store.game.views, store.page.getSnapshot());
@@ -56,7 +56,7 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
   };
   if (opts.alone !== true) store.page.subscribe(draw);
   const on = (): string => ((s) => s.over ?? s.page)(standing(store.game.views, store.page.getSnapshot()));
-  return { store, clock, begun, dressed, late, drawn, on, change: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), seen: () => (begun.at(-1)!.drawn(), settled()), picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), begun.at(-1)!.drawn(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
+  return { store, atOnce, clock, begun, dressed, late, drawn, on, change: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), seen: () => (begun.at(-1)!.drawn(), settled()), picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), begun.at(-1)!.drawn(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
 }
 
 describe("a turn of the page", () => {
@@ -121,6 +121,16 @@ describe("a turn of the page", () => {
     installAudio(alone.store, new RecordingWorld(), () => () => undefined);
     alone.store.openNewRun();
     expect([alone.begun.length, heard]).toEqual([0, ["title newRun", "title newRun"]]);
+  });
+
+  // Regression (harness's run of early.spec.ts, 2026-12-23): HARD pressed before the script came was lost. The page makes his
+  // presses for him one after another, and the turn to the new-run page had left the title standing for the second.
+  it("is none for what is done at once: the page is the new one as it returns, and the next change turns again", () => {
+    const t = turning();
+    t.atOnce(() => t.store.openNewRun());
+    expect([t.on(), t.store.turning, t.begun.length, t.drawn]).toEqual(["newRun", null, 0, ["newRun"]]);
+    t.store.toTitle();
+    expect([t.on(), t.store.turning, t.begun.length]).toEqual(["newRun", "goes", 1]);
   });
 
   it("gives way to the next one made under its picture, and is over when the browser gives it up", async () => {

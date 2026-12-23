@@ -19,6 +19,8 @@ export type Drags = {
 
 const CONTROL = `button, a[href], [role=button], [role=radio], [role=tab], [role=switch], input, [data-action-key], [data-control], [${ATTR.whyNot}]`;
 const CARD = "[data-card-uid]";
+/** What stands on a page, takes no press and answers the pointer all the same, by its name: a foe on a stage (asked by a game's lead, 2026-12-23). */
+const THING = "[data-touched]";
 /** What takes no press now. */
 const SHUT = `:disabled, [aria-disabled=true], [data-cant], [${ATTR.whyNot}]`;
 /** What stands on the page and is not of it: a card in the air, its way back, a cut card's copy. */
@@ -35,7 +37,10 @@ export function thingAt(el: Element | null): Thing | null {
   const zone = card?.getAttribute("data-card-zone") ?? undefined;
   const live = control?.closest(SHUT) == null && card?.closest(SHUT) == null;
   if (card !== null && (control !== null || zone === "hand")) return { on: { kind: "card", id: card.getAttribute("data-card-uid")!, ...(zone === undefined ? {} : { zone }) }, live };
-  if (control === null) return null;
+  if (control === null) {
+    const name = el.closest(THING)?.getAttribute("data-touched");
+    return name == null ? null : { on: { kind: "thing", id: name }, live: true };
+  }
   const id = control.getAttribute("data-action-key") ?? control.getAttribute("data-control") ?? control.getAttribute("data-setting") ?? "";
   return { on: { kind: "control", id }, live };
 }
@@ -124,7 +129,7 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
 
   const onClick = (e: MouseEvent): void => {
     const thing = thingAt(e.target as Element);
-    if (thing === null || busy()) return;
+    if (thing === null || thing.on.kind === "thing" || busy()) return;
     const [was, step] = [up, now()];
     const presses = thing.on.kind === "control" || thing.on.zone !== "hand";
     // What takes no press has refused it already.
