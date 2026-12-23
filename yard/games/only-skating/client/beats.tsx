@@ -106,6 +106,8 @@ export const HOLD = {
   hang: 700,
   /** A boss who fell stands again: long enough to be taken in, and what he stands with to be read. */
   up: 460,
+  /** The last boss on its feet once more. */
+  again: 800,
   /** Kept down where he would have got up: long enough to read what did it. */
   forGood: 1100,
   /** The Receiver coming out of her: the run's last boss, held as a boss's coming (LN620). */
@@ -195,6 +197,9 @@ function velvetIn(at: At): number | null {
   const v = foesIn(at.before ?? at.obs).find((x) => foeLineOf(playedBy(at.before ?? at.obs), x.enemy)?.role === "velvet");
   return v === undefined ? null : (v.uid as number);
 }
+
+/** Whether foe `uid` is the last boss, before the step or after it. */
+const isReceiver = (uid: number, at: At): boolean => [at.before, at.obs].some((o) => foesIn(o).some((x) => x.uid === uid && foeLineOf(playedBy(o), x.enemy)?.role === "receiver"));
 
 /**
  * How long one of the undercity's takes over its own end (skin/below/), how far into the blow that fells it that begins
@@ -750,14 +755,16 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "collect", e.n), hold(HOLD.line, at.level)];
     case FOE_EV.kept:
       // The cards of the landing go over to it: how many, on it, before it hits her with them.
-      return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "seized", e.n), hold(HOLD.line, at.level)];
+      return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "seized", e.n), { beat: "sound", sound: "card.taken" }, hold(HOLD.line, at.level)];
     case FOE_EV.lifted:
       return e.about?.foe === undefined ? [] : [hold(HOLD.lifts, at.level), stamp(FIG.foe(e.about.foe as number), "shorthanded", e.n)];
     case FOE_EV.aimBroken:
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "aim")];
     case FOE_EV.gotUp:
       // On his feet, with what he has left said over him before anything else goes on.
-      return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "gets_up", e.n), hold(HOLD.up, at.level)];
+      if (e.about?.foe === undefined) return [];
+      // The last boss does it again and again: its step is heard as it stands, and what it stands with is read before it hits her.
+      return [stamp(FIG.foe(e.about.foe as number), "gets_up", e.n), ...(isReceiver(e.about.foe as number, at) ? [{ beat: "sound", sound: "boss.step" } as const, hold(HOLD.again, at.level)] : [hold(HOLD.up, at.level)])];
     case FOE_EV.staysDown:
       // He lies there while it is read, then goes.
       return e.about?.foe === undefined ? [] : [{ beat: "defeat", who: FIG.foe(e.about.foe as number), how: "fall", weight: weightOf(FIG.foe(e.about.foe as number), at) }, hold(HOLD.forGood, at.level)];

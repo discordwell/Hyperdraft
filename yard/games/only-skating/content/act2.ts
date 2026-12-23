@@ -50,7 +50,7 @@ export type Does =
   | { readonly block: number }
   | { readonly mend: number }
   | { readonly calls: true }
-  | { readonly summon: FoeKey; readonly upTo: number; readonly inAll?: number; readonly before?: true };
+  | { readonly summon: FoeKey; readonly upTo: number; readonly inAll?: number; readonly before?: "all" | "one" };
 
 /**
  * A move: its name, how its hits are done (only a move that hits), and what it does in order. `grows`: its hit is this
@@ -74,8 +74,8 @@ export const onLine = (ev: LineFoeEv, n = 1): Does => ({ line: ev, n });
 export const onDebt = (ev: DebtFoeEv, n = 1): Does => ({ debt: ev, n });
 export const block = (n: number): Does => ({ block: n });
 export const mend = (n: number): Does => ({ mend: n });
-/** Somebody called, up to so many standing: `inAll`, so many in one fight; `before`, as many as it takes at once, to stand before whoever called. */
-export const summon = (k: FoeKey, upTo: number, more: { readonly inAll?: number; readonly before?: true } = {}): Does => ({ summon: k, upTo, ...more });
+/** Somebody called, up to so many standing: `inAll`, so many in one fight; `before`, to stand before whoever called, as many as it takes at once or one. */
+export const summon = (k: FoeKey, upTo: number, more: { readonly inAll?: number; readonly before?: "all" | "one" } = {}): Does => ({ summon: k, upTo, ...more });
 /** Crawlers called in one fight, all told: more than any fight of three or four turns meets, and an end to one that would go on for ever. */
 const CRAWLERS = 8;
 /** The next ones waiting come in now, before the room is clear. */
@@ -111,7 +111,7 @@ export function effectOf(key: FoeKey, m: Move, swing = 0): Op[] {
     if ("block" in d) return { op: "gainBlock", amount: d.block, target: { sel: "self" } };
     if ("calls" in d) return { op: "call" };
     if ("mend" in d) return { op: "mend", amount: d.mend, target: { sel: "self" } };
-    return { op: "summon", enemy: foe(d.summon), count: d.before === true ? d.upTo : 1, upTo: d.upTo, ...(d.inAll === undefined ? {} : { inAll: d.inAll }), ...(d.before === true ? { before: true } : {}) };
+    return { op: "summon", enemy: foe(d.summon), count: d.before === "all" ? d.upTo : 1, upTo: d.upTo, ...(d.inAll === undefined ? {} : { inAll: d.inAll }), ...(d.before === undefined ? {} : { before: true }) };
   });
 }
 
