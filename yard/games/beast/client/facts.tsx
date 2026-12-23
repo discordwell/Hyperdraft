@@ -1124,7 +1124,12 @@ export function script(variant: string | null = null): { readonly frames: readon
     s = play(play(play(play(s, "Put Up Bars"), "Put Up Bars"), "Surprise!", moth), "Surprise!", moth);
     if (cageIn(s)?.door.press !== "shut") throw new Missed("the bars do not cover the moth's push");
     push("shut-ready", s);
-    push("shut", s, [`${MOMENT_TAG}:${PRESS}`]);
+    // Held where a blow lands, in a room where one is still loose: a door shut on all there is strikes nobody, and the frame waited for good.
+    const room = enterHolding(fight("drain"), { variant, deck: STARTER }, ["Put Up Bars", "Put Up Bars", "Surprise!", "Surprise!"]);
+    const hands = thingsIn(room)[0]!;
+    const ready = play(play(play(play(room, "Put Up Bars"), "Put Up Bars"), "Surprise!", hands), "Surprise!", hands);
+    if (cageIn(ready)?.door.press !== "shut") throw new Missed("the bars do not cover the push of the hands");
+    push("shut", ready, [`${MOMENT_TAG}:${PRESS}`]);
     const shut = press(s, PRESS);
     push("caged", shut, [composeTag("caged")]);
     // The same run lost from there, every turn ended with nothing played: the lost ending of a run that caged something,
