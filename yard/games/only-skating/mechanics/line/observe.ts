@@ -22,7 +22,7 @@ import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineSt
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { away, awayWords } from "../debt/away.ts";
 import { yoursHits } from "../debt/bailiff.ts";
-import { barLanded, holds } from "./bar.ts";
+import { barLanded, holds, withFirst } from "./bar.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
 import { holdsFor, stampOf, stampsFor, takesNow } from "./company.ts";
 import { chipperView } from "./chipper.ts";
@@ -72,7 +72,7 @@ const figure = (x: number): string => String(Number(x.toFixed(2)));
 
 /** The settlement a landing would make now, on the input the debt settles from. */
 const settlementNow = (es: EncSim, s: LineState): { readonly settled: Settlement; readonly owed: number } => {
-  const input = featsInput(es, barLanded(es, s.bar));
+  const input = { ...featsInput(es, barLanded(es, s.bar)), first: withFirst(es) };
   return { settled: settle(input), owed: input.debts.length };
 };
 

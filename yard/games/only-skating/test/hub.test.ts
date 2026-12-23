@@ -300,6 +300,15 @@ describe("the gods' offer", () => {
     expect(told(WALK_ON, s)).toEqual([toldAs(story.strings!.find((x) => x.path === "gods/refused/act-1")!.text)]);
   });
 
+  // Regression (2026-12-23, a run on Hard): "velvet said no the first time, too." as she went on with a gift just taken.
+  it("what the gods say to a no is said to nobody who took a gift in that act", () => {
+    const s = boardAt(game3, REST);
+    const took = take(game3, s, takes(game3, s)[0]!.payload);
+    const on = flat(act(game3, took, `mech:${DEBT}:${WALK_ON}`).events as never).flatMap((e) => (e.e === "mech" && e.by === DEBT && "told" in e ? [e.told] : []));
+    expect(on[0]).toBe("You walk on.");
+    expect(on).not.toContain(toldAs(story.strings!.find((x) => x.path === "gods/refused/act-1")!.text));
+  });
+
   it("promise 33: the gods' first offer stands beside the run's first selection, and on the board after it, never on another reward screen", () => {
     const s = boardAt(game3, STASH);
     const at = (opening: boolean) => hubOffers(game3, s.run, { screen: "reward", opening }).filter((h) => h.offer.payload.startsWith("take:"));

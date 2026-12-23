@@ -242,7 +242,8 @@ export const debtHub: HubActs<DebtRun> = {
     const o = offerAt(game, run, mine, place);
     if (payload === WALK_ON) {
       const ended: Offer = { ...o, ended: true };
-      emitMech(sim, DEBT, DEBT_EV.refused, 1, () => toldAs(said(`refused/act-${run.act}`)));
+      // What they say to a no is for who took nothing in this act; to anyone else, going on is only going on.
+      emitMech(sim, DEBT, DEBT_EV.refused, 1, () => (mine.blessings.some((b) => b.act === Number(run.act)) ? null : toldAs(said(`refused/act-${run.act}`))));
       return record({ ...mine, offer: ended }, answered(Number(run.act), ended));
     }
     return take(sim, mine, o, payload.slice(TAKE.length) as BlessingId);

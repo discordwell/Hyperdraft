@@ -480,9 +480,13 @@ describe("the pages between fights", () => {
     const taken = story.strings!.find((x) => x.path === "gods/taken/grind")!.text;
     expect(words(view(store, client.views.reward, { ...m, answer: { t: "taken", god: "grind" } }))).toContain(taken);
     const id = blessingOfGod("grind");
-    expect(answerOf({ t: "mech", id: "debt", payload: `take:${id}` } as never, HUB.take(id))).toEqual({ t: "taken", god: "grind" });
-    expect(answerOf({ t: "mech", id: "debt", payload: "walk" } as never, HUB.walk)).toEqual({ t: "refused" });
-    expect(answerOf({ t: "endTurn", payload: "ride" } as never, "endTurn:ride")).toBeNull();
+    const gods = m.obs!.gods;
+    expect(answerOf({ t: "mech", id: "debt", payload: `take:${id}` } as never, HUB.take(id), gods, act)).toEqual({ t: "taken", god: "grind" });
+    expect(answerOf({ t: "mech", id: "debt", payload: "walk" } as never, HUB.walk, gods, act)).toEqual({ t: "refused" });
+    expect(answerOf({ t: "endTurn", payload: "ride" } as never, "endTurn:ride", gods, act)).toBeNull();
+    // Regression (2026-12-23, a run on Hard): the act's refusal was said to her as she went on with a gift just taken.
+    const took = { ...gods, places: gods.places.map((p, i) => (p.act === act && gods.places.findIndex((x) => x.act === act) === i ? { ...p, blessing: { id, name: "", god: "grind" as const } } : p)) };
+    expect(answerOf({ t: "mech", id: "debt", payload: "walk" } as never, HUB.walk, took, act)).toBeNull();
   });
 });
 

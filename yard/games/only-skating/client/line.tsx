@@ -27,6 +27,7 @@
 
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useId, useRef } from "react";
+import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, Point, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -583,8 +584,8 @@ export function afterLine(end: End, hp: number | null = null): string {
   return `${takes}${grip}${wipe}${coin}.`;
 }
 
-/** The kinds a landing lands four or more of, in words ("four spins and four grinds"). */
-const ultimateWords = (ks: readonly Kind[]): string => ks.map((k) => `four ${KIND_NAME[k].many}`).join(" and ");
+/** The kinds a landing lands four or more of, as its sentence opens ("Four spins, four hand tricks and four flips"). */
+const ultimateWords = (ks: readonly Kind[]): string => capitalize(andList(ks.map((k) => `four ${KIND_NAME[k].many}`)));
 
 /** The debt's crack on a phone's landing, in px. */
 export const LETS_GO_PHONE = 16;

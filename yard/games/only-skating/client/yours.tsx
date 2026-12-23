@@ -16,12 +16,18 @@ import { useTermTip } from "./bar.tsx";
 
 type Mine = DebtView["yours"][number];
 
-/** Where the i-th of `n` stands: behind her, the first nearest, the ranks closing up as more come, every second one a step further up the ground. */
+/** How far behind her the nearest stands, in her heights. */
+const NEAREST = 0.34;
+/** Half of what a Bailiff is across, wings and all, in her heights. */
+const HALF = 0.26;
+
+/** Where the i-th of `n` stands: behind her, the first nearest, the ranks closing up as more come so that the last is on the stage whole, every second one a step further up the ground. */
 function placeAt(l: FightLayout, i: number, n: number): { readonly x: number; readonly y: number; readonly h: number } {
   const h = l.hero.height;
   const back = i % 2;
-  const apart = Math.min(0.3, 1.15 / Math.max(1, n - 1));
-  return { x: l.hero.feet.x - h * (0.34 + apart * i), y: l.hero.feet.y - h * (0.04 + 0.09 * back), h: h * (0.88 - 0.12 * back) };
+  const room = (l.hero.feet.x - l.stage.x) / h - NEAREST - HALF;
+  const apart = Math.max(0.08, Math.min(0.3, room / Math.max(1, n - 1)));
+  return { x: l.hero.feet.x - h * (NEAREST + apart * i), y: l.hero.feet.y - h * (0.04 + 0.09 * back), h: h * (0.88 - 0.12 * back) };
 }
 
 const artOf = (god: Kind): string => {

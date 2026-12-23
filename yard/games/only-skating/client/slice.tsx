@@ -22,7 +22,7 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { bestOf, bestRead, leftOf, leftRead } from "./end.tsx";
 import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
-import type { Answer, Beaten, EndingKey, Fallen, Local, Paid, Said, SeamPicture, Shape, SkateObs, Turned } from "./shape.tsx";
+import type { Answer, Beaten, EndingKey, Fallen, Gods, Local, Paid, Said, SeamPicture, Shape, SkateObs, Turned } from "./shape.tsx";
 import { ART, FIG, placeOfFight, readHub } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, said: null, answer: null, seam: null };
@@ -165,12 +165,12 @@ export function toldOf(step: { readonly before: Pick<SkateObsLike, "screen">; re
   return null;
 }
 
-/** The gods' answer to a step on their offer: a blessing taken (by its god), or walked on; null for any other step. */
-export function answerOf(action: Action, key: string): Answer | null {
+/** The gods' answer to a step on their offer: a blessing taken (by its god), or walked on by who took nothing in this act (`gods`, as the step found them); null for any other step. */
+export function answerOf(action: Action, key: string, gods: Gods, act: number): Answer | null {
   if (action.t !== "mech") return null;
   const h = readHub(key);
   if (h === null) return null;
-  if (h.t === "walk") return { t: "refused" };
+  if (h.t === "walk") return gods.places.some((p) => p.act === act && p.blessing !== null) ? null : { t: "refused" };
   return { t: "taken", god: blessingDef(h.id).god };
 }
 
@@ -336,7 +336,7 @@ export const slice: Slice<Shape> = {
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
     const left = leftOf(step);
     const road = roadAfter(step, local.road ?? NEW_ROAD);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, answer: answerOf(step.action, step.key as string), seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), told: toldOf(step, local), ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, nibs: hindsight(step, left, road) };
+    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, answer: answerOf(step.action, step.key as string, step.before.gods, step.before.run.act), seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), told: toldOf(step, local), ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, nibs: hindsight(step, left, road) };
   },
   onCue: (d, local) => {
     // The golden hand has the stage to itself: what is said over it, and the landing's sum, step aside until it is gone.
