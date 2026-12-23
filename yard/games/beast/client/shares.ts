@@ -39,6 +39,20 @@ export function sharesOf(span: number, wants: readonly number[], least: number, 
   return xs.map((x) => x + extra);
 }
 
+/**
+ * How much sooner than it could a row ends so that nobody in it is drawn past the picture's edge, all of them closing up
+ * alike. `past`: how far the furthest of them is over that edge in a row so much shorter.
+ */
+export function closesUp(past: (by: number) => number): number {
+  let by = 0;
+  for (let n = 0; n < 12; n++) {
+    const over = past(by);
+    if (over < 0.25) break;
+    by += over;
+  }
+  return by;
+}
+
 /** Where a thing of SCP-3125's room stands (table.tsx `sizeOf`): the portal behind the row, the terminal before it, the boss's part and the open door alone. */
 const placed = (i: LayoutInput, place: "front" | "back" | "door"): number | undefined => i.roster.find((uid) => i.sizes.get(uid)?.place === place);
 

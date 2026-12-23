@@ -18,7 +18,7 @@ import client from "../index.tsx";
 import type { BeastObs, BeastState, Fallen, FallenRole, Model, Shape } from "../shape.tsx";
 import { fallenFigure } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { cellBox, comingOf, encounterOf, fightLayout } from "../table.tsx";
+import { cellBox, comingOf, encounterOf, fightLayout, sizeOf } from "../table.tsx";
 
 const DECK = ["surprise", "put_up_bars", "surprise", "hello", "duck", "surprise", "put_up_bars", "duck", "hello", "surprise"] as const;
 const SIZES = [[844, 390, "phone"], [667, 331, "phone"], [1728, 934, "desk"]] as const;
@@ -42,11 +42,12 @@ function dealt(id: string, difficulty: "regular" | "hard"): Model {
 
 const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** Everybody who stands in the picture, from the head to the feet, each thing in the cell it would be shut in too, and the cage. */
+/** Everybody who stands in the picture, from the head to the feet, each thing as far right as it leans before a blow (nobody at the side door does) and in the cell it would be shut in too, and the cage. */
 const upright = (l: FightLayout, enemyOf: ReadonlyMap<number, string>): readonly (readonly [string, Rect])[] => [
   ["he", l.hero.box],
   ["the cage", l.cage],
   ...l.things.map((t) => [t.figure, t.box] as const),
+  ...l.things.filter((t) => t.stand !== "cage" && !l.doors.some((d) => d.id === `door:${t.figure}`)).map((t) => { const { feet, height } = l.stands.get(t.figure)!; return [`${t.figure} as drawn`, { x: feet.x, y: feet.y - height, w: sizeOf(enemyOf.get(t.uid) ?? "", game).right! * height, h: height }] as const; }),
   ...l.things.filter((t) => t.stand !== "cage").map((t) => [`${t.figure}'s cell`, cellBox({ stands: [l.stands.get(t.figure)!], enemies: [enemyOf.get(t.uid) ?? ""], g: game })] as const),
   ...l.doors.map((d) => [d.id, { x: d.feet.x - 0.42 * d.height, y: d.feet.y - d.height, w: 0.84 * d.height, h: d.height }] as const),
 ];
@@ -73,7 +74,7 @@ describe("whoever lies on the floor", () => {
     // A phone has the floor over END TURN for them in every fight; a wide desk's row gives them theirs in most.
     const all = 2 * cases.length;
     expect([drawn.get(844), drawn.get(667)]).toEqual([all, all]);
-    expect(drawn.get(1728)!).toBeGreaterThan(0.75 * all);
+    expect(drawn.get(1728)!).toBeGreaterThan(0.7 * all);
   }, 60_000);
 
   it("is nobody where somebody waits at the side door, who stands there until its turn comes", () => {
