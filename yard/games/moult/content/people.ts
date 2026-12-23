@@ -20,6 +20,10 @@ const people = {
   thrupp: { name: "Annis Thrupp", trade: "Breaker" },
   /** Sets plate and takes off limbs. Quotes for both. */
   lugg: { name: "Ivo Lugg", trade: "Plates set, limbs off" },
+  /** Has the list. Sorry for whoever is not on it, and would like it if everybody were. Speaks in full, and slowly, as he writes. */
+  clerk: { name: "The Clerk of the Door", trade: "Names" },
+  /** As big as a cathedral. Has not been able to get a word in for twenty years. */
+  king: { name: "The King", trade: "Due Friday" },
 } as const satisfies Record<string, Person>;
 
 export type PersonId = keyof typeof people;

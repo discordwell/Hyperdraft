@@ -68,15 +68,54 @@ const KING: readonly EndingSlot[] = [
   [shown({ panel: "scene/acres", says: [["walkelin", "That’s him. Mine’s the bit with the cow on it. You wouldn’t think, to look at it, that he was getting up."]] })],
 ];
 
-/** The way into each act after the first, told as the run comes to the act's first row. */
+/** The King's door, before the last fight. He is inside it, by law. */
+const DOOR: readonly EndingSlot[] = [
+  byBoss([
+    ["stag", { panel: "scene/door", says: [["loy", "It’s not locked, ma’am. I know it’s meant to be."]] }],
+    ["wallfish", { panel: "scene/door", says: [["loy", "Come in, ma’am. I heard you on the stairs. You’ve still got the bad foot."]] }],
+    ["hornet", { panel: "scene/door", says: [["loy", "Is that you, ma’am? I’ve left it on the latch."]] }],
+  ]),
+];
+
+/** What Loy says in the last fight, for whoever writes it: as each shell goes and he runs for the next, as he climbs into one she has left lying, and on the floor with nothing on, before her last turn. */
+export const LOY = {
+  runs: ["One moment, ma’am.", "I’ve another somewhere.", "This one’s yours. I’ve looked after it."],
+  hers: "You don’t mind, ma’am?",
+  floor: "I’ve not slept behind a door since, ma’am.",
+} as const;
+
+/** How the last fight ended: she hit him, or she ended her turn and he was still there. The fight sets one (`setFlag`). */
+export const LEFT = { dead: "loy_dead" as FlagId, alive: "loy_left" as FlagId } as const;
+/** What the King says when he can, by who had been speaking for him. */
+const ENDS: readonly EndingSlot[] = [
+  byBoss([
+    ["kings_tongue", { panel: "scene/king-out", says: [["king", "What day is it?"], ["her", "Friday."]] }],
+    ["dowager", { panel: "scene/king-out", says: [["king", "Was that my mother?"], ["her", "Yes."]] }],
+    ["king_at_nineteen", { panel: "scene/king-out", says: [["king", "I had one like that."], ["her", "You were nineteen."]] }],
+  ]),
+  [
+    shown({ panel: "scene/minds-alone", says: [["clerk", "Dame Gunnora Tull? I’ve got you down as inside already."], ["her", "I was."]] }, [{ cond: "flag", flag: LEFT.dead, set: true }]),
+    shown({ panel: "scene/minds-both", says: [["loy", "I’ll take the first night, ma’am."], ["her", "No."]] }),
+  ],
+  [
+    shown({ panel: "scene/gone-off", says: [["her", "I’m Dame Gunnora Tull again. They say I’ve gone off."]] }, [{ cond: "flag", flag: LEFT.dead, set: true }]),
+    shown({ panel: "scene/speeches", says: [["her", "There are two of me now. One of us does the speeches."]] }),
+  ],
+];
+
+/** The scenes on the road: the way into each act after the first, as the run comes to its first row, and the King's door, on the row of his. */
 const WAYS: readonly RowScene[] = [
   { id: "to-hasp", act: 2 as ActNo, row: 0, panels: [...SOLD, ...HASP] },
   { id: "to-king", act: 3 as ActNo, row: 0, panels: KING },
+  { id: "door", act: 3 as ActNo, row: 14, panels: DOOR },
 ];
 /** The scenes of a run that has so many acts. */
 export const scenesOf = (acts: number): readonly RowScene[] => WAYS.filter((w) => w.act <= acts);
 /** What a run of so many acts ends on. */
-export const endingOf = (acts: number): readonly EndingSlot[] => (acts === 1 ? SOLD : acts === 2 ? KING : []);
+export const endingOf = (acts: number): readonly EndingSlot[] => (acts === 1 ? SOLD : acts === 2 ? KING : ENDS);
 
-const BOSSES: readonly (readonly [string, string])[] = [["stag", "the Stag"], ["wallfish", "the Wallfish"], ["hornet", "the Hornet"], ["number_nine", "Number Nine"], ["robber", "the Robber"], ["victualler", "the Victualler"]];
-export const FLAGS: Readonly<Record<FlagId, FlagDef>> = Object.fromEntries(BOSSES.map(([id, name]) => [brokeFlag(id), { id: brokeFlag(id), meaning: `she broke ${name}` }]));
+const BOSSES: readonly (readonly [string, string])[] = [["stag", "the Stag"], ["wallfish", "the Wallfish"], ["hornet", "the Hornet"], ["number_nine", "Number Nine"], ["robber", "the Robber"], ["victualler", "the Victualler"], ["kings_tongue", "the King’s Tongue"], ["dowager", "the Dowager"], ["king_at_nineteen", "the King at Nineteen"]];
+export const FLAGS: Readonly<Record<FlagId, FlagDef>> = Object.fromEntries([
+  ...BOSSES.map(([id, name]) => ({ id: brokeFlag(id), meaning: `she broke ${name}` })),
+  { id: LEFT.dead, meaning: "she hit Perkin Loy with nothing on him" }, { id: LEFT.alive, meaning: "she let Perkin Loy sit there" },
+].map((f) => [f.id, f]));

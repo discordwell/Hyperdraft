@@ -342,8 +342,8 @@ export function withRoad(inner: Mechanic): Mechanic {
     run: {
       ...inner.run!,
       close: (es, s, r) => {
-        // Which boss it was, for the scenes after it (content/story.ts).
-        if (es.enc.tier === "boss") for (const { enemy } of es.game.content.cases[es.enc.caseId]?.enemies ?? []) if (es.game.content.flags[brokeFlag(enemy)] !== undefined) setFlag(es, brokeFlag(enemy));
+        // Which of those the story has a line for it was (content/story.ts).
+        for (const { enemy } of es.game.content.cases[es.enc.caseId]?.enemies ?? []) if (es.game.content.flags[brokeFlag(enemy)] !== undefined) setFlag(es, brokeFlag(enemy));
         const next = (inner.run?.close(es, s, r) ?? r) as unknown as Road;
         const owed = (next.owed ?? []).flatMap((o) => (typeof o.lasts === "number" ? (o.lasts > 1 ? [{ ...o, lasts: o.lasts - 1 }] : []) : o.lasts === "act" && o.act !== es.run.act ? [] : [o]));
         return { ...next, owed } as unknown as Json;

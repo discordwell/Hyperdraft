@@ -255,4 +255,119 @@ export const EVENTS: readonly EventDef[] = [
       { label: "Put them right about the arm", pays: [{ health: 11 }], gets: [{ better: 1 }] },
     ],
   },
+  // ---- the King ----
+  {
+    id: "clerk", act: 3, name: "Somebody Else", who: "clerk", leave: "Go round by the kitchens",
+    says: [
+      "“Dame Gunnora Tull went in at ten past nine. I’ve got her down here.” The clerk turns the list round, so that you can see it. “You’ll have to be somebody else.”",
+      "“Name?” You tell him. “She’s in,” says the clerk. He is sorry about it, and goes down the list with his pen. “I’ve a Sir Lambert Voyle who hasn’t turned up.”",
+    ],
+    choices: [
+      { label: "Be Sir Lambert, and have his dinner", pays: [{ most: 4 }], gets: [{ health: 40 }] },
+      { label: "Sell Sir Lambert’s place", pays: [{ curse: "grit_in" }], gets: [{ gold: 125 }] },
+      { label: "Write yourself in above her", pays: [{ foesMight: 1, lasts: 2 }], gets: [{ might: 2, lasts: 5 }] },
+    ],
+  },
+  // Loy's rooms. He has not slept behind a door since, either.
+  {
+    id: "rooms", act: 3, name: "The Champion’s Rooms", leave: "Leave it as you found it",
+    says: [
+      "In the champion’s desk are eleven years of letters to you, with copies of the answers. They are good answers. Your mother died in the spring. You sent lilies.",
+      "The champion’s bedroom has hinges, and no door. “She had it off the first winter,” says the maid. “And the one at the bottom of the stairs. She says it’s for the air.”",
+    ],
+    choices: [
+      { label: "Sit down and read all of it", pays: [{ wears: 10, lasts: 2 }], gets: [{ most: 9 }] },
+      { label: "Take what’s yours", pays: [{ foesMight: 1, lasts: 3 }], gets: [{ find: "relic" }] },
+      { label: "Sleep in the bed", pays: [{ curse: "grit_in" }], gets: [{ health: 40 }] },
+    ],
+  },
+  {
+    id: "vinegar", act: 3, name: "Forty Gallons of Malt", leave: "Mind the buckets",
+    says: [
+      "“Does it hurt him?” you ask. The man with the bucket has poured vinegar down the King’s seams since Monday, and he stops to think. “He’s never said.”",
+      "“It’s to loosen him. It’s malt. We did try wine, and he came up in lumps.” They hand the buckets along a chain, up the stairs, and tip them down the King.",
+    ],
+    choices: [
+      { label: "Have a bucket down your own", pays: [{ wears: 10, lasts: "act" }], gets: [{ might: 2, lasts: "act" }] },
+      { label: "Carry one off with you", pays: [{ holds: 8, lasts: "act" }], gets: [{ foesCracked: 2, lasts: 4 }] },
+    ],
+  },
+  {
+    id: "neck", act: 3, name: "Spoken For", who: "pask", leave: "Leave him to his sums",
+    says: [
+      "“He’s spoken for, the King. Every yard of him. Dame Gunnora put her name down in August. She’s been up twice to measure the neck.”",
+      "“It’s the biggest there’s ever been, and I’ve nine carts.” Hamo Pask has paced the King from the collar to the hip. He has written it up one sleeve, and is on the other.",
+    ],
+    choices: [
+      { label: "Show him where it will split", pays: [{ health: 16 }], gets: [{ gold: 135 }] },
+      { label: "Sell him two of yours now, for Saturday", pays: [{ limb: 2, lasts: "act" }], gets: [{ find: "relic" }] },
+    ],
+  },
+  {
+    id: "stairs", act: 3, name: "Mind the Ninth Step", who: "walkelin", leave: "Wipe your feet",
+    says: [
+      "“Mind the ninth step, that’s him. Up to there it’s the Crown’s. From the rug on, it’s me.” Sir Walkelin Fettiplace has asked you to use the edge.",
+      "“If it all comes off on Friday, do I own it where it falls, or do I own what’s underneath? I’ve asked. They gave me a glass of sherry.”",
+    ],
+    choices: [
+      { label: "Tell him what’s underneath", pays: [{ health: 9 }], gets: [{ better: 2 }] },
+      { label: "Buy the rug, and what it’s on", pays: [{ gold: 110 }], gets: [{ wears: 12, lasts: "act" }] },
+      { label: "Have the sherry", pays: [], gets: [{ health: 12 }] },
+    ],
+  },
+  {
+    id: "saw", act: 3, name: "A Second Opinion", who: "lugg", leave: "Say you’d ask somebody else",
+    says: [
+      "“They want a price for his left arm. They think he’d come out quicker.” Ivo Lugg looks along the ceiling, and then at the saw. “I’ve told them I’ve only the one.”",
+      "“I had a letter from a man’s wife. She was upset to begin with. She’s written again. She says it’s quieter.” Ivo Lugg is boiling things, in the King’s second-best kettle.",
+    ],
+    choices: [
+      { label: "Lose the small one, and stop minding it", pays: [{ limb: 1, lasts: "run" }], gets: [{ might: 2, lasts: "run" }] },
+      { label: "Be set properly, by daylight", pays: [{ gold: 60 }], gets: [{ health: 36 }] },
+    ],
+  },
+  {
+    id: "tape", act: 3, name: "Nothing That Size", who: "cheale", leave: "Wish her luck",
+    says: [
+      "“He’ll want three days, and nobody’s thought where. I’ve said I’ve nothing that size.” Mrs Cheale has a tape measure, and has got as far as one ear. “I’ve said there’s the yard.”",
+      "“I’ve let him the town. All four hundred, three days, in advance. He’s to have his feet in the river, and no visitors. I’ve come to go through the rules with him.”",
+    ],
+    choices: [
+      { label: "Take the other end of the tape", pays: [{ wears: 10, lasts: 2 }], gets: [{ gold: 120 }] },
+      { label: "Let her see to your back", pays: [{ gold: 65 }], gets: [{ holds: 12, lasts: "run" }] },
+    ],
+  },
+  {
+    id: "price", act: 3, name: "What He Weighs", who: "thrupp", leave: "Say you never touched him",
+    says: [
+      "“They want him priced. I said what’s he weigh, and they said it’s treason to know.” Annis Thrupp puts her pencil down. “You’d know,” she says.",
+      "“Fourth plate,” says Annis Thrupp, looking up at the King. “Same as anything. You’d want a ladder.”",
+    ],
+    choices: [
+      { label: "Tell her, to the pound", pays: [{ foesMight: 1, lasts: 3 }], gets: [{ gold: 130 }] },
+      { label: "Hold her bag, and watch her hands", pays: [{ health: 14 }], gets: [{ draft: "rare" }] },
+    ],
+  },
+  {
+    id: "notice", act: 3, name: "Until Further Notice", leave: "Stand up straight",
+    says: [
+      "Nobody is to sit down until further notice. It has been up since March, and it is signed by the King. An old lord asks whether you would mind being leaned on.",
+      "Nobody is to sit down until further notice. “There was further notice,” says an old lord, holding on to a curtain. “In June. It was about hats.”",
+    ],
+    choices: [
+      { label: "Be leaned on, for money", pays: [{ health: 15 }], gets: [{ gold: 130 }] },
+      { label: "Sit down", pays: [{ foesMight: 1, lasts: 2 }], gets: [{ health: 34 }] },
+    ],
+  },
+  {
+    id: "four", act: 3, name: "The King at Four", leave: "Walk on to the King at Five",
+    says: [
+      "They keep his old ones in a gallery, smallest first. At four he was as big as a cow. There is a dent in that one, low down, the size of a man’s boot.",
+      "“He didn’t want to come out of that one,” says the attendant, at the King at Four. It has been opened from the outside, with something. “He’s been no trouble since.”",
+    ],
+    choices: [
+      { label: "Get in, and sleep there. It has no door", pays: [{ gold: 55 }], gets: [{ health: 36 }] },
+      { label: "Take it with you", pays: [{ health: 12 }], gets: [{ cast: 34, lasts: 5 }] },
+    ],
+  },
 ];
