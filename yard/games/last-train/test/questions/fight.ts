@@ -979,8 +979,21 @@ export const PROOFS: Proofs = {
         ],
       },
       {
-        setup: fightOf("a3_coyotes", COYOTES, [c("Head", "headbutt"), ...spare(4), c("Cut", "cut_loose"), ...spare(9, 5)]),
-        script: [end("{Head}@1"), now(boarded(1, true)), play("Cut"), end("{Head}@1"), now(car(1, "headbutt"), boarded(1, false), sits(1, null), hp(HP - 2 * blow("coyote", 1) - 2 * blow("coyote", 2))), end(), now(boarded(1, true))],
+        setup: fightOf("a3_coyotes", COYOTES, [c("Head", "headbutt"), ...spare(9), c("Cut", "cut_loose"), ...spare(9, 10)]),
+        // They climb on the first turn and again on the second: it is taken from under them on the third, when they gnaw.
+        script: [
+          end("{Head}@1"),
+          now(boarded(1, true)),
+          ...["Spare5", "Spare6", "Spare7"].map((k) => play(k)),
+          end(),
+          now(boarded(1, true)),
+          play("Cut"),
+          end("{Head}@1"),
+          now(car(1, "headbutt"), boarded(1, false), sits(1, null), hp(HP - 2 * blow("coyote", 1) - 2 * blow("coyote", 2) + 3 * BRACE - 2 * blow("coyote", 3))),
+          ...["Spare14", "Spare15", "Spare16"].map((k) => play(k)),
+          end(),
+          now(boarded(1, true)),
+        ],
       },
     ],
   },
