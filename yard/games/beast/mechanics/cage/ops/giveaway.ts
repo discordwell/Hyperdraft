@@ -25,8 +25,10 @@ import type { CardFace, CountDef, EncSim, Game } from "../../../../../packages/c
 import { blockWord, emitMech, faceOf, toDiscard, toExhausted, wordsOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, RuleCtx } from "../../types.ts";
 import { CAGE, POOL_WORDS } from "../../types.ts";
+import { PLAIN } from "../../../content/relics.ts";
 import { usedUp } from "../box.ts";
 import { KINDS } from "../cards.ts";
+import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
 import { BAR, BLOCK, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said } from "../words.ts";
@@ -56,9 +58,10 @@ export const GIVEAWAY_TROPHIES = {
   gift_bag: { block: 3 },
   /**
    * Gaffer Tape: the bars the first card used up in a fight puts up; each after it puts up as many more than the one before.
+   * `more`: the bars more a card that puts up bars puts up (2026-12-23, its plain use, content/relics.ts `PLAIN`).
    * 2026-12-22 (the trophies round): it halved what a thing's cut takes off the bars, which few rooms' things make.
    */
-  gaffer: { bars: 1 },
+  gaffer: { bars: 1, more: 1 },
   donation_box: { money: 2 },
   prize_wheel: { draw: 1 },
   clearance: { times: 2, price: 2 },
@@ -395,19 +398,19 @@ const timesWord = (n: number): string => (n === 2 ? "twice" : n === 3 ? "three t
 
 const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "gaffer" | "donation_box" | "prize_wheel" | "clearance" | "must_go", TrophyRule>>> = {
   gift_bag: {
-    text: (game: Game) => `Each time a card is used up, gain ${GIVEAWAY_TROPHIES.gift_bag.block} ${blockWord(wordsOf(game))}.`,
+    text: (game: Game) => `Each fight starts with ${PLAIN.gift_bag.block} ${blockWord(wordsOf(game))}. Each time a card is used up, gain ${GIVEAWAY_TROPHIES.gift_bag.block} more.`,
     worth: () => GIVEAWAY_TROPHIES.gift_bag.block * USED_FIGHT * BLOCK,
   },
   gaffer: {
-    text: () => `Each card used up puts up ${GIVEAWAY_TROPHIES.gaffer.bars} ${GIVEAWAY_TROPHIES.gaffer.bars === 1 ? "bar" : "bars"} more than the last.`,
-    worth: () => GIVEAWAY_TROPHIES.gaffer.bars * ((1 - FIGHT.built) * summed(USED.plain) + FIGHT.built * summed(USED.builtTurn * FIGHT.turns)) * BAR,
+    text: () => `Cards that put up bars put up ${GIVEAWAY_TROPHIES.gaffer.more} more. Each card used up puts up ${GIVEAWAY_TROPHIES.gaffer.bars} more than the last.`,
+    worth: () => GIVEAWAY_TROPHIES.gaffer.bars * ((1 - FIGHT.built) * summed(USED.plain) + FIGHT.built * summed(USED.builtTurn * FIGHT.turns)) * BAR + GIVEAWAY_TROPHIES.gaffer.more * FIGHT.turns * BAR,
   },
   donation_box: {
     text: (game: Game) => `When you win a fight, gain ${GIVEAWAY_TROPHIES.donation_box.money} ${wordsOf(game).money ?? "gold"} for each card used up in it.`,
     worth: (game: Game) => GIVEAWAY_TROPHIES.donation_box.money * USED_FIGHT * moneyWorth(game),
   },
   prize_wheel: {
-    text: () => `Each time a card is used up, draw ${GIVEAWAY_TROPHIES.prize_wheel.draw === 1 ? "a card" : `${GIVEAWAY_TROPHIES.prize_wheel.draw} cards`}.`,
+    text: () => `The first thing to run in each fight draws you ${PLAIN.prize_wheel.draw === 1 ? "a card" : `${PLAIN.prize_wheel.draw} cards`}, and so does each card used up.`,
     worth: () => GIVEAWAY_TROPHIES.prize_wheel.draw * USED_FIGHT * FIGHT.card * FOE_HP,
   },
   // A3 r2 referee (G2): the count's maker. Its worth: a built deck's readers, a turn's, read the cards it adds; its price,
@@ -415,7 +418,7 @@ const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "gaffer" | "donation_bo
   must_go: {
     text: () => {
       const more = GIVEAWAY_TROPHIES.must_go.more;
-      return `Each time you use up a card from your hand or by playing it, ${more === 1 ? "the next card" : `the next ${more} cards`} you would draw that ${more === 1 ? "is" : "are"} not ${keptNames("or")} ${more === 1 ? "is" : "are"} used up too.`;
+      return `${plainSaid("must_go")} Each card you use up takes the next ${more === 1 ? "one" : more} you would draw with it, but never ${keptNames("or")}.`;
     },
     worth: () =>
       FIGHT.built * FIGHT.turns * FOE_HP * 4 * USED_MET * GIVEAWAY_TROPHIES.must_go.more - GIVEAWAY_TROPHIES.must_go.more * USED_FIGHT * FIGHT.card * FOE_HP * FIGHT.again,
@@ -424,7 +427,7 @@ const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "gaffer" | "donation_bo
   // readers a built deck plays, one a turn.
   clearance: {
     text: () =>
-      `A card that counts the cards used up this fight counts each ${timesWord(GIVEAWAY_TROPHIES.clearance.times)}. Price: each card you use up from your hand, not by playing it, costs ${GIVEAWAY_TROPHIES.clearance.price} health, never your last.`,
+      `${plainSaid("clearance")} Cards that count the cards used up count each ${timesWord(GIVEAWAY_TROPHIES.clearance.times)}. Price: each card you use up from your hand, not by playing it, costs ${GIVEAWAY_TROPHIES.clearance.price} health.`,
     worth: () =>
       FIGHT.built * FIGHT.turns * FOE_HP * 4 * USED_MET * (GIVEAWAY_TROPHIES.clearance.times - 1) - GIVEAWAY_TROPHIES.clearance.price * FIGHT.built * FIGHT.turns * (USED.builtTurn / 2),
   },
@@ -450,7 +453,7 @@ export const giveaway: Family = {
   line: (ev, n) => line(ev, n),
   counts,
   value,
-  at: { beforeLoud: hear, close },
+  at: { beforeLoud: hear, close, barsPut: ({ ctx, n }) => (ctx.r.gaffer && n > 0 ? n + GIVEAWAY_TROPHIES.gaffer.more : n) },
   trophies: TROPHY_RULES,
   shown: (s, _ctx, say) => {
     const g = s.fam?.giveaway;

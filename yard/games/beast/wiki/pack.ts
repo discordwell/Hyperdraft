@@ -9,12 +9,11 @@ import { trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
-import { WAITS_FOR, makersFor } from "../mechanics/cage/offers.ts";
+import { cageOps } from "../mechanics/cage/data.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
-import type { TrophyKey } from "../mechanics/types.ts";
 
 export { numberWord };
 
@@ -104,18 +103,11 @@ const kinds = content.map!.kinds;
 export const hardAnAct = numberWord(content.map!.counts!["hard"]!.most!);
 export const storesOffer = numberWord((kinds["stores"]!.does as { readonly relics: number }).relics);
 
-/** The rarities a card is offered at, commonest first. */
-const OFTEN: readonly string[] = ["common", "uncommon", "rare"];
-/**
- * The trophies that come only to a run that holds something they act on (mechanics/cage/offers.ts), each with what that is
- * and everything that brings it by name, cards first; `some` is three of them, the commonest cards and a trophy last.
- */
-export const waiting = Object.keys(WAITS_FOR).map((key) => {
-  const id = trophyId(key as TrophyKey);
-  const { mark, cards, relics } = makersFor(game, id)!;
-  const trophies = relics.map((r) => content.relics[r]!.name);
-  const often = [...cards].sort((a, b) => OFTEN.indexOf(content.cards[a]!.rarity) - OFTEN.indexOf(content.cards[b]!.rarity)).map((c) => content.cards[c]!.name);
-  return { key, id, name: content.relics[id]!.name, mark, makers: [...cards.map((c) => content.cards[c]!.name), ...trophies], some: [...often.slice(0, trophies.length > 0 ? 2 : 3), ...trophies.slice(0, 1)] };
-});
-/** What makes a mark that some trophy waits for, by name. */
-export const makersOf = (mark: (typeof waiting)[number]["mark"]): readonly string[] => waiting.find((w) => w.mark === mark)!.makers;
+/** The trophies met in some acts alone (content/relics.ts), each with those acts said. */
+export const inSomeActs = Object.values(content.relics).flatMap((r) => (r.acts === undefined ? [] : [{ id: r.id, name: r.name, from: r.acts.length === 1 ? "only in the last act" : `from Act ${Math.min(...r.acts)} on` }]));
+
+/** What makes a thing a Special Guest, by name: the cards with such a face, then Name Tags. */
+export const guestMakers: readonly string[] = [
+  ...Object.values(content.cards).filter((c) => c.type !== "junk" && [c.base, c.upgraded].some((f) => cageOps(f.effect).some((o) => o.ev === "guest"))).map((c) => c.name),
+  content.relics[trophyId("name_tags")]!.name,
+];

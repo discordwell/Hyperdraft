@@ -36,6 +36,7 @@ import type { TurnState } from "./cage/ops/turn.ts";
 import type { MarksState } from "./cage/ops/marks.ts";
 import type { ShowState } from "./cage/ops/show.ts";
 import type { VolumeState } from "./cage/ops/volume.ts";
+import type { PlainState } from "./cage/plain.ts";
 import type { TrophyState } from "./cage/trophies.ts";
 import type { DaresCageState } from "./dare/cage-side.ts";
 
@@ -550,6 +551,7 @@ export type FamStates = {
   turn: TurnState;
   aims: AimsState;
   trophies: TrophyState;
+  plain: PlainState;
   dares: DaresCageState;
 };
 
@@ -802,6 +804,8 @@ export type CagePort = {
   readonly block: (n: number) => void;
   /** He loses n health that Block does not stop (core `loseHp` on the player: the held door). */
   readonly hurt: (n: number) => void;
+  /** He heals n health, no higher than his most; returns what he healed. */
+  readonly heal: (n: number) => number;
   /** His health now. */
   readonly health: () => number;
   /** The run's row the fight is on (a cell's chalk): the rows of the acts before, each act's boss on one of its own, then the plan's row plus one; 0 off the map (data.ts `runRow`). */
@@ -910,7 +914,7 @@ export type CageEvent =
   // A3 r1 contract: a family's own event, "<family>:<name>" ("dread:ticked"), worded by its family's `line`.
   | PoolEvent;
 /** A pool family's event: its family's id (or the trophies' or the dares' cage side), a colon, its own name. */
-export type PoolEvent = `${FamilyId | "trophies" | "dares"}:${string}`;
+export type PoolEvent = `${FamilyId | "trophies" | "plain" | "dares"}:${string}`;
 export const CAGE_EVENTS: readonly CageEvent[] = [
   "ran", "shut", "held", "burst", "locked", "calmed", "cut", "arrived", "found", "prized", "panicked",
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",

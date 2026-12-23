@@ -40,6 +40,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
 import { SHOW_KINDS } from "../pool/show.ts";
 import { BAR, BLOCK, FOE_HP } from "../value.ts";
+import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
 import { wouldSpend } from "../now.ts";
 import type { Said, Who } from "../words.ts";
@@ -530,7 +531,7 @@ const FRIGHTENS = 0.75;
  */
 const commentary: TrophyRule = {
   text: () =>
-    `Each card that gives Hype and frightens a thing draws you ${COMMENTARY.draw === 1 ? "a card" : `${COMMENTARY.draw} cards`} after it. Price: each card that gives Hype is Loud ${COMMENTARY.loud} more, and that Loud alone draws nothing.`,
+    `${plainSaid("commentary")} Each card that gives Hype and frightens a thing draws you ${COMMENTARY.draw === 1 ? "a card" : `${COMMENTARY.draw} cards`}. Price: cards that give Hype are Loud ${COMMENTARY.loud} more.`,
   worth: (_game: Game) => {
     const cards = F.givers * F.turns * F.reader;
     return cards * (COMMENTARY.draw * FRIGHTENS * F.card * FOE_HP + COMMENTARY.loud * (FOE_HP * F.loose - BAR * F.caged));
