@@ -22,8 +22,10 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   // Its shot doubles: one step more each time.
   kettle: (f) => ({ how: clamp(Math.log2(Math.max(1, (shots(f)[0]?.n ?? 6) / 6)) / 3) }),
   bosun: () => ({ how: 1 }),
-  // Six places that fill: it drinks what our open wounds bleed.
-  tick: (_f, v) => ({ marks: row(bleeding(v) / 4, 6) }),
+  // It has a hand of hers, which hangs in its loop.
+  pressBoat: (f) => ({ how: typeof f.memo?.["card"] === "string" && f.memo["card"] !== "" ? 1 : 0 }),
+  // Six places that fill: it drinks what our open wounds bleed. And it burns her every turn it is there, held or not: its four tanks are fuller by half a one each time (asked for so, 2026-12-23).
+  tick: (_f, v) => ({ how: clamp((v.turn - 1) / 8), marks: row(bleeding(v) / 4, 6) }),
   // A place for every shot that is coming.
   thankYouForWaiting: (f) => ({ marks: row(shots(f).length, 10) }),
   // A light for each of its four guard ships that still stands, and the last is its own.
