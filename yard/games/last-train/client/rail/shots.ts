@@ -97,16 +97,16 @@ export function shoot(marks: Marks, o: { readonly kind: Shot; readonly size: Siz
 
 /** A blow rings off iron: a few long sparks fly back from where it struck. `back`: the way it came from, radians. */
 export function rings(marks: Marks, t: number, at: () => Point, back: number, size: Size, k: number): void {
-  const ms = 200;
+  const ms = 230;
   marks.add(t, t + ms, (pen, now) => {
     const u = over(now, t, ms);
     const p = at();
-    const n = 5 + size;
+    const n = 6 + size;
     for (let i = 0; i < n; i++) {
       const a = back + (i - (n - 1) / 2) * 0.42;
-      const near = (10 + 46 * out(u)) * k;
-      const long = (26 + 9 * size) * (1 - u) * k * (i % 2 === 0 ? 1 : 0.62);
-      pen.at(p.x + Math.cos(a) * near, p.y + Math.sin(a) * near, a).poly([0, -4 * k * (1 - u), long, 0, 0, 4 * k * (1 - u)], i % 2 === 0 ? DRAW.lamp : DRAW.white, Math.max(1.2, 2.2 * k));
+      const near = (12 + 70 * out(u)) * k;
+      const long = (44 + 12 * size) * (1 - u) * k * (i % 2 === 0 ? 1 : 0.62);
+      pen.at(p.x + Math.cos(a) * near, p.y + Math.sin(a) * near, a).poly([0, -6.5 * k * (1 - u), long, 0, 0, 6.5 * k * (1 - u)], i % 2 === 0 ? DRAW.lamp : DRAW.white, Math.max(1.2, 2.2 * k));
     }
   });
 }

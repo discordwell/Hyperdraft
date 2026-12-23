@@ -10,10 +10,10 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { game } from "../../content/index.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { GOES, countAt, dragsTakeNothing, gaveBy } from "../going.ts";
+import { GOES, arrives, countAt, dragsTakeNothing, gaveBy, shownNow } from "../going.ts";
 import { route } from "../pages.tsx";
 import { stageScene } from "../scene.tsx";
-import type { Local, LtEvent, LtState, LtView, Model, Shape } from "../shape.tsx";
+import type { Local, LtEvent, LtObs, LtState, LtView, Model, Shape } from "../shape.tsx";
 import { FIG, keptDeck, pageObs } from "../shape.tsx";
 import { slice } from "../slice.tsx";
 import { TURNS, turn } from "../turn.tsx";
@@ -116,6 +116,27 @@ describe("what is taken", () => {
     // Money runs up to what she has, and never past it.
     const paid = { from: 40, to: 63, at: 100, ms: 200 };
     expect([0, 100, 200, 300, 9000].map((t) => countAt(paid, t))).toEqual([40, 40, 52, 63, 63]);
+  });
+
+  // Regression (a film, 2026-12-23): the bar rose to 75 as she drank at the Water, fell back to 49 with the page and rose again.
+  it("never sends her health back once the bar has shown it", () => {
+    const at = (o: LtObs, hp: number): LtObs => ({ ...o, inner: { ...o.inner, run: { ...o.inner.run, hp } } });
+    const [thirsty, drunk] = [at(step.after, 49), at(step.after, 75)];
+    const bar = (obs: LtObs, before: LtObs, hp: number, clock: number): number => shownNow({ obs, before, shell: SHELL } as unknown as Model, { gold: 0, hp, deck: 0 }, 1, clock).n.hp;
+    // She drinks on the page the stop was pressed on: the play moves the number there. Then the page goes.
+    const seen = [bar(thirsty, thirsty, 49, 0), bar(thirsty, thirsty, 75, 300), ...[600, 700, 900, 1400].map((t) => bar(drunk, thirsty, 75, t))];
+    expect(seen).toEqual([49, 75, 75, 75, 75, 75]);
+  });
+
+  // Regression (a film, 2026-12-23): a press where the last foe had stood took a card that was not on the page yet.
+  it("takes no press before it is seen, and none waits longer than that", () => {
+    for (const along of [false, true])
+      for (const i of [0, 1, 2]) {
+        const { delay, duration, seen } = arrives(i, { along, afterFight: true }, 1);
+        // Whole at three tenths of its way (going.ts `useComes`).
+        expect(seen).toBeGreaterThanOrEqual(delay + 0.3 * duration);
+        expect(seen).toBeLessThanOrEqual(400);
+      }
   });
 
   it("is gone from the page with the press, whatever the step has still to play", () => {

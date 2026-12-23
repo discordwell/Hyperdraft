@@ -11,7 +11,7 @@ import { aspectOf, sentShare } from "../art.tsx";
 import type { Running } from "../scene.tsx";
 import { FIG, flatcarOfFigure } from "../shape.tsx";
 import type { Size } from "../blow.ts";
-import { shotOf, sizeOf } from "../blow.ts";
+import { LAYS_MS, shotOf, sizeOf } from "../blow.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { PAINT, DRAW } from "../skin.tsx";
 import { Bearing } from "./bearing.ts";
@@ -183,8 +183,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   };
   const ground = (): number => running.rail + GROUND * (view.height - running.rail);
 
-  /** What the train's own drawing does with a blow, a guard, a card and a carriage, told in the shell's own beats (game.ts `Beat`) at `t`, `dur` long. */
-  function felt(b: Beat, t: number, dur: number): void {
+  /** What the train's own drawing does with a blow, a guard, a card and a carriage, told in the shell's own beats (game.ts `Beat`) at `t`. */
+  function felt(b: Beat, t: number): void {
     const k = scaleNow();
     if (b.beat === "attack") striker = b.who;
     else if (b.beat === "pose") {
@@ -212,7 +212,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const flatcar = Number(/^lay:(\d+)$/.exec(b.to)?.[1] ?? Number.NaN);
       if (Number.isNaN(flatcar)) return;
       const who = FIG.car(flatcar);
-      const lands = t + 0.9 * dur;
+      const lands = t + LAYS_MS;
       ride.dip(who, flatcar, lands, CARD_PRESSES);
       thud(marks, lands, () => inPlace(who), 2, k);
     }
@@ -302,7 +302,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     covers: () => land.ready(),
     beat(b: Beat, t: number, dur: number) {
       if (!moving) return;
-      if (b.beat !== "scenery") return felt(b, t, dur);
+      if (b.beat !== "scenery") return felt(b, t);
       if (b.after !== undefined) {
         const { after, ...then } = b;
         late = [...late, { at: travel.clock + after, b: then }];

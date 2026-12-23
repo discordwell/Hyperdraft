@@ -1,7 +1,7 @@
 // How a foe bears itself through a turn, on top of what the shell has it do (stage/director.ts) and of its gait (ride.ts):
 // one struck out of its stride gets up in a spring, where its drawing changed between two frames; one that grows stronger
 // rears and stamps, so it is seen to do it itself; and one running to its victim or home goes round whoever stands in its
-// way, a dog over him and any other in front of him.
+// way, a dog over him on the way out and in front of him on the way home, and any other in front of him.
 
 import type { Beat, FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { CLASS } from "../../../../packages/shell/src/stage/classes.ts";
@@ -18,7 +18,7 @@ const UP = { before: 90, after: 150, high: 0.16, turn: 15 * DEG } as const;
 /** The rearing: up, and down again as the stamp of the status lands (stage/timing.ts `STAMP`), so high and so far back. */
 const REARS = { up: 115, down: 45, rings: 260, high: 0.1, turn: 8 * DEG } as const;
 /** How near its way passes to another before it goes round, as a share of the two of them side by side; how far over or in front. */
-const ROUND = { near: 0.42, over: 0.6, before: 0.15 } as const;
+const ROUND = { near: 0.42, over: 0.6, before: 0.2 } as const;
 
 /** The dogs, however they run. */
 const DOGS: ReadonlySet<string> = new Set(["enemy/heeler", "enemy/coyote", "enemy/hound"]);
@@ -36,6 +36,8 @@ export class Bearing {
   /** Where each foe was drawn last frame, its going round left out. */
   private readonly drawn = new Map<FigureId, { readonly x: number; readonly y: number }>();
   private readonly round = new Map<FigureId, number>();
+  /** How far from home each one out has been, until he is back. */
+  private readonly reached = new Map<FigureId, number>();
 
   struck(b: Hit, f: StageFigure, t: number): void {
     if (b.blocked || b.amount === 0 || b.light === true) return;
@@ -74,6 +76,7 @@ export class Bearing {
     this.due.clear();
     this.drawn.clear();
     this.round.clear();
+    this.reached.clear();
   }
 
   /** `base` with what the foe `f` does itself at `t`, among `foes`, all of them that stand. */
@@ -111,14 +114,21 @@ export class Bearing {
   /** Px down (up: less than 0) it goes round another whose place it is passing. */
   private goesRound(f: StageFigure, foes: readonly StageFigure[]): number {
     const at = this.drawn.get(f.id);
-    if (at === undefined || f.rides !== undefined || !this.away(f, 0.4)) return 0;
+    if (at === undefined || f.rides !== undefined || !this.away(f, 0.4)) {
+      this.reached.delete(f.id);
+      return 0;
+    }
+    const far = Math.max(this.reached.get(f.id) ?? 0, Math.abs(at.x - f.feet.x));
+    this.reached.set(f.id, far);
+    // Out at a run, home at a trot: too slow to be in the air for as long as it takes.
+    const leaps = DOGS.has(f.art) && Math.abs(at.x - f.feet.x) > far - 0.1 * f.height;
     let most = 0;
     for (const o of foes) {
       if (o.id === f.id || o.rides !== undefined || Math.abs(at.y - o.feet.y) > 0.45 * o.height) continue;
       const side = ROUND.near * (f.height * aspectOf(f.art) + o.height * aspectOf(o.art));
       const u = 1 - (Math.abs(at.x - o.feet.x) / side) ** 2;
       if (u <= 0) continue;
-      const goes = DOGS.has(f.art) ? -ROUND.over * o.height * u : ROUND.before * o.height * u;
+      const goes = leaps ? -ROUND.over * o.height * u : ROUND.before * o.height * u;
       if (Math.abs(goes) > Math.abs(most)) most = goes;
     }
     return most;

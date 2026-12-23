@@ -1,4 +1,4 @@
-// How a blow is told, by its size (beats.tsx tells it, rail/blow.ts draws it). A blow has four sizes, and its number, its
+// How a blow is told, by its size (beats.tsx tells it, rail/ draws it). A blow has four sizes, and its number, its
 // star, how far it throws, how long it is held and whether the land shakes all go by the one it has. What a carriage
 // throws is its own: iron, steam, shot or embers.
 
@@ -49,6 +49,9 @@ export const SHOT_MS = 95;
 const PLATE = 3;
 export const PLATES = 6;
 export const platesFor = (block: number): number => Math.min(PLATES, Math.ceil(Math.max(0, block) / PLATE));
+
+/** How long a card laid takes from the hand that lets it go down onto its flatcar, in ms at Normal. */
+export const LAYS_MS = 110;
 
 /** How long after its cue a carriage that couples has come down onto its flatcar, in ms at Normal, the clank with it. */
 export const DROPS_MS = 190;
