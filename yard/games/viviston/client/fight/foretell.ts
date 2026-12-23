@@ -4,13 +4,13 @@
 
 import type { Act, Ev, Fight, Foe, Hand, Tried } from "./seam.ts";
 import { passes } from "./drag.ts";
-import { caughtIn, foeOf, handOf, isWound, thingOf } from "./seam.ts";
+import { caughtIn, foeOf, goesIn, handOf, isWound, thingOf } from "./seam.ts";
 
 const sum = (events: readonly Ev[]): number => events.reduce((n, e) => n + (e.n ?? 0), 0);
 const said = (lines: readonly string[]): string => lines.filter((x) => x !== "").join(" ");
 /** What the rules say when a foe's act is done. An act that is not here is one of the foe's own, and says its name: a caught Cutter that still scraped seemed to cut as well (2026-12-22). */
 const DONE: Readonly<Record<string, (e: Ev, f: Foe, a: Act) => boolean>> = {
-  shot: (e, f) => e.by === f.id && ["wound", "block", "blank", "unknown"].includes(e.t),
+  shot: (e, f) => e.by === f.id && ["wound", "batter", "block", "blank", "unknown"].includes(e.t),
   lob: (e, f) => e.by === f.id && e.t === "lob",
   blast: (e, f) => (e.id === f.id && e.t === "blast") || (e.by === f.id && e.t === "unknown"),
   call: (e, f) => e.by === f.id && e.t === "call", seize: (e, f) => e.by === f.id && e.t === "seize", lift: (e, f) => e.by === f.id && e.t === "seize",
@@ -49,11 +49,11 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
     const shown = done.map(goes), alike = (a: Act): readonly Act[] => shown.filter((b) => b.t === "shot" && b.rib === a.rib);
     const acts = shown.map((a) => {
       const all = a.t === "shot" ? alike(a) : [], told = all.at(-1) === a;
-      const stops = told ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = told ? sum(of("wound", (e) => e.by === foe.id && e.rib === a.rib)) : 0;
+      const stops = told ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = told ? sum(end.events.filter((e) => goesIn(e) && e.by === foe.id && e.rib === a.rib)) : 0;
       return said([ask.act(foe, a), stops > 0 ? `${all.length > 1 ? "Of all that " : ""}${through > 0 ? `${stops} is stopped, ${through} gets through.` : all.length > 1 ? "nothing gets through." : "It is stopped."}` : ""]);
     });
     // Her wounds bleed before the ships act: a turn was planned on "Does nothing this turn" when it was only that she would not live to see it (2026-12-22).
-    const first = end.state.over === "lost" && !end.events.some((e) => ["wound", "block", "blank", "unknown", "act"].includes(e.t) && e.by !== undefined);
+    const first = end.state.over === "lost" && !end.events.some((e) => ["wound", "batter", "block", "blank", "unknown", "act"].includes(e.t) && e.by !== undefined);
     if (first && !caught && !breaks && acts.length === 0) acts.push(...foe.acts.filter((a) => a.t !== "none" && a.t !== "load" && (a.in ?? 0) <= 0).map((a) => ask.act(foe, a)));
     // Whoever holds it can make it fire at its own: that is said instead of what it can't do.
     for (const e of of("gun", (q) => q.id === foe.id)) { const at = foeOf(f, e.to ?? undefined); acts.push(`Strikes ${at === undefined || at.id === foe.id ? "itself" : ask.who(at.kind)} for ${e.n ?? 0}.`); }

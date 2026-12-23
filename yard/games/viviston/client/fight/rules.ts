@@ -10,6 +10,7 @@ import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
 import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
 import { type Arm, type Did, NEVER, type State } from "../../fight/types.ts";
+import { getsIn } from "../../fight/words.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
@@ -20,6 +21,7 @@ const door = book.door as Door;
 const state = (f: Fight): State => f as unknown as State;
 const tried = (it: { readonly state: State; readonly events: readonly unknown[] }): Tried => ({ state: it.state as unknown as Fight, events: it.events as readonly Ev[] });
 const asked = new WeakMap<Fight, Asked>();
+const blunts = new WeakMap<Act, boolean>();
 const ask = (f: Fight): Asked => { let a = asked.get(f); if (a === undefined) asked.set(f, (a = door.ask(state(f)))); return a; };
 
 const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, string>>(), payment = new WeakMap<Fight, Fight>();
@@ -283,6 +285,11 @@ export const rules: Rules = {
     }
     return { icons, words: words.length === 0 ? null : [...new Set(words)].join(" ") };
   },
+  blunt(f, foe, a) {
+    if (a === undefined) return KINDS[foe.kind]?.blunt ?? false;
+    // It is asked in every frame.
+    let is = blunts.get(a); if (is === undefined) blunts.set(a, (is = new Engine(door.known, state(f)).blunt(foe as never, a))); return is;
+  },
   means(f, foe, icon, a) {
     const own = (): string => { const k = KINDS[foe.kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
     switch (icon) {
@@ -291,7 +298,7 @@ export const rules: Rules = {
       case "never": { const why = own(); return /^Can't be caught/.test(why) ? why : `Can't be caught. ${why}`; }
       case "far": return rules.reach(f, foe)?.why ?? "Out of reach.";
       case "burn": { const it = foe.acts.find((q) => q.t === "graze"); return `Burns us for ${it?.n ?? 0} as the turn ends${it?.always === true && rules.pull(f, foe) !== null ? ", even caught" : ""}.`; }
-      case "blow": return a === undefined ? "" : a.t === "load" ? `Strikes for ${a.n ?? 0} ${(a.in ?? 1) <= 1 ? "next turn" : `in ${a.in} turns`}.` : actOf(f, foe, a);
+      case "blow": return a === undefined ? "" : a.t === "load" ? `Strikes for ${a.n ?? 0} ${(a.in ?? 1) <= 1 ? "next turn" : `in ${a.in} turns`}. ${getsIn(rules.blunt(f, foe, a))}` : actOf(f, foe, a);
       default: { const other: never = icon; return other; }
     }
   },

@@ -20,6 +20,7 @@ import type { Act, State } from "../fight/types.ts";
 import { frontOf, postOf, standsAt } from "../look/bays.ts";
 import { bayAt, cargoIn } from "../rules/cubicles.ts";
 import { FLANK, SITS } from "../look/flank.ts";
+import { ICONS } from "../look/icons.ts";
 import type { Mark } from "../client/ship.ts";
 import { herBack } from "../look/art.ts";
 import { fights, footAt, rowIn } from "../look/stand.ts";
@@ -41,6 +42,8 @@ let discs: { readonly x: number; readonly y: number; readonly r: number; readonl
 let plates: string[] = [];
 /** The circles drawn on it. */
 let rings: { readonly x: number; readonly y: number; readonly r: number; readonly color: string }[] = [];
+/** The paths that were filled on it since it was last cleared: the icons. */
+let drawn = new Set<string>();
 /** A canvas that keeps only what is written on it, and where. */
 function paper(canvas: { readonly className: string }): unknown {
   let at = { k: 1, x: 0, y: 0 }, kept: { at: typeof at; own: Record<string, unknown> }[] = [], own: Record<string, unknown> = { font: "10px", textAlign: "center", globalAlpha: 1 }, disc: { x: number; y: number; r: number } | null = null;
@@ -48,7 +51,7 @@ function paper(canvas: { readonly className: string }): unknown {
   const does: Record<string, unknown> = {
     save: () => void kept.push({ at, own: { ...own } }), restore: () => { const was = kept.pop(); if (was !== undefined) ({ at, own } = was); },
     setTransform: (k: number) => { at = { k, x: 0, y: 0 }; kept = []; }, translate: (x: number, y: number) => { at = { ...at, x: at.x + x * at.k, y: at.y + y * at.k }; }, scale: (k: number) => { at = { ...at, k: at.k * k }; },
-    clearRect: () => { if (canvas.className === "hff-top") { written = []; discs = []; rings = []; plates = []; } }, fillRect: () => { if (own["globalCompositeOperation"] === "destination-in" && Number(/([\d.]+)\)$/.exec(String(own["fillStyle"]))?.[1]) <= 0.3) (does["clearRect"] as () => void)(); }, beginPath: () => { disc = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, stroke: (path?: unknown) => { if (typeof path !== "object" && disc !== null && canvas.className === "hff-top") rings.push({ ...disc, color: String(own["strokeStyle"]) }); }, fill: (path?: unknown) => { /* a path of its own is not the circle drawn last */ if (typeof path !== "object" && disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
+    clearRect: () => { if (canvas.className === "hff-top") { written = []; discs = []; rings = []; plates = []; drawn = new Set(); } }, fillRect: () => { if (own["globalCompositeOperation"] === "destination-in" && Number(/([\d.]+)\)$/.exec(String(own["fillStyle"]))?.[1]) <= 0.3) (does["clearRect"] as () => void)(); }, beginPath: () => { disc = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, stroke: (path?: unknown) => { if (typeof path !== "object" && disc !== null && canvas.className === "hff-top") rings.push({ ...disc, color: String(own["strokeStyle"]) }); }, fill: (path?: unknown) => { if (typeof path === "object" && canvas.className === "hff-top") drawn.add((path as { readonly d: string }).d); /* a path of its own is not the circle drawn last */ if (typeof path !== "object" && disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
     roundRect: () => { if (canvas.className === "hff-top" && own["fillStyle"] === "rgba(13,23,25,.92)" && [C.good, "#ff9384"].includes(String(own["strokeStyle"]))) plates.push(String(own["strokeStyle"])); },
     fillText: (s: string, x: number, y: number) => { const w = wide(String(s)), left = own["textAlign"] === "left" ? 0 : own["textAlign"] === "right" ? w : w / 2; if (canvas.className === "hff-top" && Number(own["globalAlpha"]) > 0.3) written.push({ s: String(s), x: at.x + (x - left) * at.k, y: at.y + (y - 0.36 * px()) * at.k, w: w * at.k, h: 0.72 * px() * at.k, px: px() * at.k }); },
   };
@@ -63,7 +66,7 @@ let frame: ((t: number) => void) | null = null, Made: typeof Stage, makeArms: ty
 beforeAll(async () => {
   vi.stubGlobal("document", { hidden: false, documentElement: { dataset: {} }, head: { append: () => undefined }, createElement: () => { const it = { className: "", width: 0, height: 0, style: {}, remove: () => undefined, addEventListener: () => undefined, getContext: (kind: string) => (kind === "2d" ? (own ??= paper(it)) : null) }; let own: unknown; return it; } });
   vi.stubGlobal("Image", class { complete = false; decode(): Promise<void> { return new Promise(() => undefined); } });
-  vi.stubGlobal("Path2D", class {});
+  vi.stubGlobal("Path2D", class { d: string; constructor(d = "") { this.d = d; } });
   vi.stubGlobal("devicePixelRatio", 1);
   vi.stubGlobal("location", { search: "?pace=0&her=old" });
   vi.stubGlobal("requestAnimationFrame", (f: (t: number) => void) => { frame = f; return 1; });
@@ -2221,6 +2224,23 @@ test("in the new look the ring with its number says what catches a ship, it fill
     expect(open.words, where).toContain(`${pull}`); expect(open.colors.has(gold), where).toBe(false); expect(open.told, where).toBe(`Grip ${pull} catches it.`);
     expect(half.words, where).toContain(`4/${pull}`); expect(half.colors.size, `${where}: filled and open`).toBeGreaterThan(open.colors.size); expect(half.colors.has(gold), where).toBe(false); expect(half.told, where).toContain("Our hands have 4 on it.");
     expect(shut.colors.has(gold), where).toBe(true); expect([...shut.colors].some((c) => c === "rgba(235,228,216,.34)"), `${where}: closed`).toBe(false); expect(shut.told, where).toMatch(/^Caught/);
+  }
+});
+
+// "What is blunt takes the blood at once and leaves no wound" (asked for so, 2026-12-23).
+test("in the new look a blow with an edge and a blunt one have a sign each, and of the blunt one nothing stays on her: it pushes her, and what it takes falls into her blood", async () => {
+  const has = (icon: "edge" | "block"): boolean => ICONS[icon].every(([d]) => drawn.has(d));
+  for (const blunt of [false, true]) {
+    rests = painted = whole = true; const stage = up(1728, 934, false, false), told: { readonly struck?: { readonly push?: Spot } | null; readonly wounds?: Readonly<Record<number, number>> }[] = [], s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", rib: 2, n: 9, blunt }] }], blood: 50, turn: 2 }), see = s as unknown as Fight, run = step(K, s, "end"); let t = 0;
+    await lies(stage, s); expect([has("edge"), has("block")]).toEqual([!blunt, blunt]);
+    const id = `x${see.foes[0]!.id}.0`; expect(rules.tell(see, id)?.now).toContain(blunt ? "takes the blood at once and leaves no wound" : "opens a wound");
+    const her = (stage as unknown as { o: { her: { tell: (what: (typeof told)[number]) => void; place: (id: string) => Spot } } }).o.her, was = her.tell; her.tell = (what) => { told.push(what); was(what); };
+    stage.show({ see, next: run.state as unknown as Fight, played: { n: 1, key: "end", events: run.events as readonly Ev[] }, clock: () => t, legal: new Set() });
+    let falls = 0; for (; t < 3000; t += 16) { frame?.(1000 + t); const low = written.filter((q) => q.s === "9").map((q) => q.y); if (stage.view?.blood === 50) falls = Math.max(falls, ...low); }
+    const pushed = told.flatMap((q) => (q.struck?.push === undefined ? [] : [q.struck.push])), back = her.place;
+    expect(pushed.length, "pushes").toBe(blunt ? 1 : 0); if (blunt) { expect(Math.hypot(pushed[0]!.x, pushed[0]!.y)).toBeCloseTo(1); expect(pushed[0]!.y, "away from the ship").toBeGreaterThan(0); }
+    expect(told.some((q) => q.wounds !== undefined), "opens").toBe(!blunt); expect(falls > back("rib:2").y, "falls to her blood").toBe(blunt); expect(stage.view?.blood).toBe(blunt ? 41 : 50);
+    stage.dispose();
   }
 });
 

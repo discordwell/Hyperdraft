@@ -332,7 +332,7 @@ function Lights({ purse, max, dark, will, small }: { readonly purse: Purse; read
         })}
       </i>
       <Turns now={purse.lights} then={will?.lights} />
-      {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}><Icon id="blow" size={small ? 15 : 20} /><b>+{then}</b></span>}
+      {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{/* every blow, of both kinds */}<Icon id="edge" size={small ? 15 : 20} /><Icon id="block" size={small ? 15 : 20} /><b>+{then}</b></span>}
     </span>
   );
 }

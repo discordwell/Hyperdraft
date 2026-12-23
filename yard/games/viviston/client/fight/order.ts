@@ -2,7 +2,7 @@
 // the one before it draws back.
 
 import { weighs } from "../../ship/struck.ts";
-import type { Ev } from "./seam.ts";
+import { type Ev, goesIn } from "./seam.ts";
 
 /** Milliseconds: in which a blow is wound up; and which it stays where it landed before the next one is. */
 const WINDS = 400, STAYS = 140;
@@ -28,7 +28,7 @@ export function inTurn<B extends Told>(told: readonly B[], hits: (e: Ev) => bool
         } else it.winds = b.at + late - from;
         free = b.at + late; before = { by, it, from };
       }
-      it.at = b.at + late; of.set(b, it); if (e.t === "wound") level = it.at + 1000 * weighs(e.n ?? 0).level * k;
+      it.at = b.at + late; of.set(b, it); if (goesIn(e)) level = it.at + 1000 * weighs(e.n ?? 0).level * k;
     }
     return { of, late };
   };

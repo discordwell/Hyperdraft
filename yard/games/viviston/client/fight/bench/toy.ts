@@ -30,6 +30,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   notice: () => null,
   signs: () => ({ icons: [], words: null }),
   means: () => "",
+  blunt: () => false,
   best: () => null,
   arm: () => null,
   pays: () => 1,
