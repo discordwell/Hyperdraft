@@ -530,8 +530,8 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
   const comes = [...board.you.hand, ...board.stack.flatMap((it) => (it.kind === 'spell' && it.card ? [it.card] : []))].join();
   useEffect(() => {
     for (const id of comes.split(',')) {
-      const art = drawn(board.cards[id]?.art);
-      if (art) void unpack(art, has(board.cards[id], 'Land') ? 620 : 250);
+      const card = board.cards[id]; // nothing in the hand and no spell: no card
+      if (card?.art) void unpack(drawn(card.art), has(card, 'Land') ? 620 : 250);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [comes]);
