@@ -254,7 +254,7 @@ const fightsAhead = (es: EncSim): number => FIGHTS_AHEAD[es.run.act] ?? 0;
 function companyGives(es: EncSim, s: LineState): number {
   const w = usualFight(lineTuning(es.game));
   const before = lineRunOf(es.run)?.company ?? NO_COMPANY;
-  return fightsAhead(es) * companyWorth(es, s, before, w) + waitsWorth(es, s, w);
+  return companyWorth(es, s, before, w, fightsAhead(es)) + waitsWorth(es, s, w);
 }
 
 /** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper and the worms did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */

@@ -324,7 +324,8 @@ export function PhoneFight(props: Props) {
   const lineHeld = useSyncExternalStore(drags.subscribe, draggingLine, draggingLine);
   const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
   // The card she looks at: the one carried, the one under her finger, or the one picked up.
-  const would = useWould(m, dragged ?? pressed ?? m.aim, over);
+  const looksAt = dragged ?? pressed ?? m.aim;
+  const would = useWould(m, looksAt, over);
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
   const deal = useStore().deal();
@@ -352,6 +353,7 @@ export function PhoneFight(props: Props) {
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
   const held = presentedHand(m)!;
+  const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
   const aimName = aim === null ? "" : (held.hand.find((x) => x.uid === aim)?.name ?? "the card");
   const heldUid = dragged ?? aim;
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
@@ -441,7 +443,7 @@ export function PhoneFight(props: Props) {
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} paid={m.paid ?? null} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} phone />}
       {mech !== null && dealt && <NextIn line={mech.line} short style={{ left: NEXT_IN_X, top: PHONE.bar / 2, transform: "translateY(-50%)" }} />}
-      {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} phone />}
+      {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} phone />}
       {/* Under what her parts do and what is said, which stand over it. */}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} touch />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.0 }} />

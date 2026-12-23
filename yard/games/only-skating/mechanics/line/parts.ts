@@ -564,10 +564,11 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   // ---- who came up out of the undercity with her (`company.ts`) -------------------------------------------------------------
   can_of_worms: {
     suits: (c) => c.card.rarity === "starter",
-    says: () => "It eats the first card you play each fight, for good. Every line starts with all the tricks it has eaten on the bar.",
+    // The owner, 2026-12-23: "also really strong because by the end it was pretty much giving me the emperor's own trick just for feeding it consistently."
+    says: (p) => `It eats the first card you play each fight, for good. Every line starts with its last ${numberWord(p.wormMeals)} meals on the bar.`,
     did: (n) => `${n} on the bar`,
-    // Seven tricks at the middle of what is left of the run, on every landing, the later ones worth less than the first; the cards they were are what it costs.
-    worth: (w) => w.landings * 4 * w.symbol("grind") - 2 * w.card,
+    // Its meals on every landing, a trick and a half in each; the cards they were are what it costs.
+    worth: (w, p) => 1.5 * p.wormMeals * w.landings * w.symbol("grind") - 2 * w.card,
     makes: ["bar"],
   },
   finders_keepers: {

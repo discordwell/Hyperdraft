@@ -120,6 +120,8 @@ export type End = {
   readonly ultimates: readonly Kind[];
   /** A landing that leaves her turn going on (`LandPrice.goesOn`). */
   readonly goesOn?: boolean;
+  /** A landing: the tricks in it, where it is the longest line of the run and the golden hand comes for it (`LandPrice.longest`). */
+  readonly longest?: number;
   /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
   readonly letsGo: number;
   /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */

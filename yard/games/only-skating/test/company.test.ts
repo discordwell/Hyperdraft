@@ -11,6 +11,7 @@ import { PARTS } from "../content/parts.ts";
 import { landPrice } from "../mechanics/line/observe.ts";
 import { noCompany } from "../mechanics/line/company.ts";
 import { lineOf, lineRunOf } from "../mechanics/state.ts";
+import type { LineView } from "../mechanics/types.ts";
 import { barSize } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -29,6 +30,12 @@ function wins(s: GameState, keys: readonly string[]): GameState {
   while (x.screen.screen === "encounter") x = endTurn(game, x, `land:${firstFoe(x)}`).state;
   return x;
 }
+/** The line as the screen has it. */
+const shown = (s: GameState): LineView => {
+  const v = observe(game, s).screen;
+  if (v.view !== "encounter") throw new Error("no fight");
+  return v.mech!["line"] as unknown as LineView;
+};
 const goesOn = (s: GameState): GameState => nextFight(game, s, fight(RAIL));
 
 describe("who came up with her", () => {
