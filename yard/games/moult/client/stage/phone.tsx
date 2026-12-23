@@ -287,7 +287,9 @@ ${F} [data-region="band"] > .col > span:not(:first-child) { font-size: 18px !imp
 ${F} [data-region="band"] > .col [data-glyph], ${F} [data-region="band"] > .col svg { width: 18px !important; height: 18px !important; }
 ${F} [data-region="band"] > .row { right: ${EDGE}px !important; bottom: ${EDGE}px !important; width: ${p.end.w}px; height: ${p.end.h}px; flex-direction: ${p.upright ? "row" : "column"}; align-items: stretch !important; gap: 6px !important; }
 ${F} [data-region="band"] > .row > button { min-width: 0 !important; min-height: ${TAP}px !important; flex: 1; font-size: 18px !important; padding: 2px 4px !important; }
-${F} [data-region="band"] > .row > [data-control="undo"] { ${p.upright ? "flex: 0 0 78px !important; " : ""}flex-direction: row !important; gap: 6px !important; font-size: 15px !important; }
+${F} [data-region="band"] > .row > [data-control="undo"] { flex: 0 0 ${p.upright ? 78 : TAP}px !important; flex-direction: row !important; gap: 6px !important; font-size: 15px !important; }
+/* What it costs her and its name, two lines clear of the button's own frame. */
+${F} [data-control="end-turn"] > span { gap: 0 !important; } ${F} [data-control="end-turn"] :is(svg, [data-glyph]) { width: 17px !important; height: 17px !important; }
 ${F} [data-region="band"] > .row > [data-control="give"] { width: auto !important; font-size: 15px !important; padding: 0 2px !important; }
 ${F} [data-control="give"] > span { gap: 0 !important; }
 ${F} [data-control="give"] :is(svg, [data-glyph]) { width: 17px !important; height: 17px !important; }
