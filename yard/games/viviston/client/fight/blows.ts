@@ -33,6 +33,7 @@ export type Blow = {
   /** `ship`: the ship itself is the weapon, and only one that cannot move sends something out. `flies`: it leaves the ship and creeps in by itself. */ readonly by?: "ship" | "flies";
   /** It lies so as it strikes, in radians from how it hangs, whatever its way is. */ readonly lies?: number;
   /** So many seconds longer than any other it comes, the first time in a turn; and how it strikes again in the same turn. */ readonly longer?: number; readonly again?: Way;
+  /** As a boss it comes out of the picture along its keel: so many times as far from the right as from above. */ readonly slant?: number;
   /** Its mark beside the number: outlines in a square of 24 round the middle. */ readonly mark: readonly Shape[];
 };
 /** How a ship moves that is painted striking: its weapon is a part of its picture (asked for so, 2026-12-23). */

@@ -1,7 +1,7 @@
 // A ship comes apart: the half of it that nobody keeps, the plates that were over the break, and for one that goes off the light of it and its tanks. Nothing falls out here and nothing slows down: all of it turns over and goes on until it is gone.
 import { clamp } from './art.ts';
 import { type Art, paintHalf, paintPlate, QUIET } from './hull.ts';
-import type { Ship } from './ships.ts';
+import { isBeaten, type Ship } from './ships.ts';
 
 /** `at`, `turn`, `k`: where its middle was, how it lay and how large it was; `t`: when; `hot`: it went off. */
 export type Parting = { readonly s: Ship; readonly hot: boolean; readonly at: { readonly x: number; readonly y: number }; readonly turn: number; readonly k: number; readonly t: number; readonly lasts: number; readonly seed: number };
@@ -11,7 +11,8 @@ const chance = (seed: number, i: number): number => { const v = Math.sin(seed * 
 const goes = (t: number, fast: number): number => fast * (0.45 * (1 - Math.exp(-t * 7)) + 0.55 * t);
 
 export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
-  const { s, hot, k, seed } = p, z = (k * s.w) / 420, faint = 1 - clamp((t - 0.55 * p.lasts) / (0.45 * p.lasts)), torn = typeof s.left === 'string' ? null : s.left;
+  if (isBeaten(p.s.left)) return sinks(g, art, p, t, d);
+  const { s, hot, k, seed } = p, z = (k * s.w) / 420, faint = 1 - clamp((t - 0.55 * p.lasts) / (0.45 * p.lasts)), torn = typeof s.left === 'string' || isBeaten(s.left) ? null : s.left;
   const base = (): void => g.setTransform(d, 0, 0, d, p.at.x * d, p.at.y * d);
   if (hot) light(g, base, t, z);
   g.globalAlpha = faint;
@@ -39,4 +40,29 @@ function light(g: G, base: () => void, t: number, z: number): void {
   const warm = g.createRadialGradient(0, 0, 0, 0, 0, wide); warm.addColorStop(0, `rgba(255,214,170,${0.8 * lit})`); warm.addColorStop(0.3, `rgba(255,150,92,${0.42 * lit})`); warm.addColorStop(1, 'rgba(190,60,60,0)'); g.globalAlpha = 1; g.fillStyle = warm; g.fillRect(-wide, -wide, 2 * wide, 2 * wide);
   const on = clamp(1 - t / 0.36), grown = 1 - (1 - clamp(t / 0.16)) ** 3; if (on <= 0) return;
   for (const [size, colour, turn] of [[1, '#ff8a4a', 0], [0.78, '#ffd59a', 0.12], [0.55, '#fffaf0', 0.05]] as const) { g.fillStyle = colour; g.beginPath(); for (let i = 0; i < 30; i++) { const a = ((i + 0.5 * chance(5.1, i)) / 30) * Math.PI * 2 + turn, r = (i % 2 === 0 ? 110 + 230 * chance(3.7, i) ** 1.5 : 62) * size * z * (0.35 + 0.65 * grown) * (i % 2 === 0 ? 1 : on) * (0.25 + 0.75 * on); if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r); else g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); }
+}
+
+/** Seconds until the great one is out of sight. */
+export const SINKS = 5.2;
+/** Where its hull is broken open, in dots of the ship, and when that gives. */
+const GIVES = [[290, 250, 0], [505, 268, 0.42], [840, 430, 0.95]] as const;
+const soft = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
+let sheet: HTMLCanvasElement | null = null;
+/** A piece of its own hull, cut out round that place, its middle at 0,0. */
+function shard(g: G, im: HTMLImageElement, x: number, y: number, k: number, seed: number): void { g.save(); g.scale(k, k); g.beginPath(); for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, r = 34 + 40 * chance(seed, i + 100); if (i === 0) g.moveTo(1.5 * r * Math.cos(a), r * Math.sin(a)); else g.lineTo(1.5 * r * Math.cos(a), r * Math.sin(a)); } g.closePath(); g.clip(); g.drawImage(im, x - 115, y - 80, 230, 160, -115, -80, 230, 160); g.restore(); }
+/** The great one goes slowly: its hull gives in one place after another, its bow drops, and it sinks away from her into the dark, smaller and smaller, until nothing is seen of it (asked for so, 2026-12-23). */
+function sinks(g: G, art: Art, p: Parting, t: number, d: number): void {
+  const { s, seed } = p; if (!isBeaten(s.left)) return; const im = art(s.left.hull), [x, y] = s.left.hullAt, on = soft(0.25, SINKS, t), k = p.k * (1 - 0.5 * on), z = (p.k * s.w) / 900, jolts = GIVES.reduce((n, [, , at]) => n + (t < at ? 0 : Math.exp(-(t - at) * 7) * Math.sin((t - at) * 60)), 0);
+  const base = (): void => { g.setTransform(d, 0, 0, d, (p.at.x + 90 * z * on) * d, (p.at.y + (120 * on + 5 * jolts) * z) * d); g.rotate(p.turn - 0.26 * on); g.scale(k, k); g.translate(-s.mid[0], -s.mid[1]); };
+  const o = (sheet ??= document.createElement('canvas')).getContext('2d')!; if (sheet.width !== im.width || sheet.height !== im.height) { sheet.width = im.width; sheet.height = im.height; } o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, im.width, im.height); o.drawImage(im, 0, 0); o.globalCompositeOperation = 'source-atop';
+  const dark = 0.34 + 0.66 * soft(0.5, 0.72 * SINKS, t), from = (1.45 * (1 - dark) - 0.45) * im.width, shade = o.createLinearGradient(from, 0, from + 0.5 * im.width, 0.2 * im.width); shade.addColorStop(0, 'rgba(6,1,9,0)'); shade.addColorStop(1, 'rgba(6,1,9,.94)'); o.fillStyle = shade; o.fillRect(0, 0, im.width, im.height);
+  // What burns in it is seen through the holes, once, as each of them opens.
+  o.globalCompositeOperation = 'lighter'; for (const [a, b, at] of GIVES) { const lit = t < at ? 0 : Math.exp(-(t - at) * 3.4); if (lit < 0.02) continue; const warm = o.createRadialGradient(a - x, b - y, 0, a - x, b - y, 210); warm.addColorStop(0, `rgba(255,206,150,${0.95 * lit})`); warm.addColorStop(0.4, `rgba(236,120,64,${0.5 * lit})`); warm.addColorStop(1, 'rgba(150,40,40,0)'); o.globalCompositeOperation = 'source-atop'; o.fillStyle = warm; o.fillRect(0, 0, im.width, im.height); }
+  base(); g.globalAlpha = 1 - soft(0.74 * SINKS, SINKS, t); g.drawImage(sheet, x, y);
+  // Plates fly off where it gives, and some of them come past close by.
+  for (const [n, [a, b, at]] of GIVES.entries()) for (let i = 0; i < 9; i++) {
+    const q = t - at - 0.02 * i; if (q < 0 || q > 2.6) continue; const way = (i / 9) * Math.PI * 2 + chance(seed + n, i) * 0.8, fast = 90 + 230 * chance(seed + n, i + 10), close = i % 4 === 3 ? 1 + 2.4 * q : 1 - 0.12 * q; base(); g.translate(a, b); g.scale(1 / k, 1 / k); g.translate(Math.cos(way) * goes(q, fast) * z * close, Math.sin(way) * goes(q, fast) * z * close); g.rotate(chance(seed + n, i + 20) * 6 + (chance(seed + n, i + 30) - 0.5) * 5 * q); g.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(chance(seed + n, i + 40) * 6 + q * (1 + 2.4 * chance(seed + n, i + 50)))));
+    g.globalAlpha = 1 - soft(1.3, 2.6, q); shard(g, im, 220 + 760 * chance(seed + n, i + 70), 170 + 220 * chance(seed + n, i + 80), 0.62 * z * close * (0.6 + 0.9 * chance(seed + n, i + 60)), seed + n + i);
+  }
+  g.globalAlpha = 1;
 }

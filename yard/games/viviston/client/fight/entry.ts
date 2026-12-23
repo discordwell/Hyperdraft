@@ -28,7 +28,9 @@ export class Entry {
   private readonly quick: number;
   private began: number | null = null;
   private pushed = false;
-  constructor(id: string, kind: string, quick: number) { this.id = id; this.kind = kind; this.quick = quick; }
+  /** Its own painted outline, if it has one. */
+  private readonly own: () => HTMLImageElement | null;
+  constructor(id: string, kind: string, quick: number, own: () => HTMLImageElement | null = () => null) { this.id = id; this.kind = kind; this.quick = quick; this.own = own; }
 
   private t(now: number): number { return (now - (this.began ??= now)) / this.quick; }
   over(now: number): boolean { return this.t(now) >= OVER; }
@@ -62,8 +64,8 @@ export class Entry {
   /** Its own outline, black and without an edge: drawn small, and small again. */
   private shape(): HTMLCanvasElement {
     if (this.cast !== null) return this.cast;
-    const im = picture(`foe/${this.kind}`), k = im === null ? 1 : im.naturalHeight / im.naturalWidth, a = paper(56, 56 * k + 8), b = paper(224, 224 * k + 32);
-    if (im !== null) a.drawImage(im, 4, 4, 48, 48 * k); else { a.translate(28, 32); ship(a, this.kind, 22); }
+    const im = this.own() ?? picture(`foe/${this.kind}`), k = im === null ? 1 : im.naturalHeight / im.naturalWidth, /* a painted one keeps its points */ n = this.own() === null ? 1 : 3, a = paper(56 * n, (56 * k + 8) * n), b = paper(224 * n, (224 * k + 32) * n);
+    if (im !== null) a.drawImage(im, 4 * n, 4 * n, 48 * n, 48 * n * k); else { a.translate(28, 32); ship(a, this.kind, 22); }
     a.globalCompositeOperation = "source-in"; a.fillStyle = "#04080c"; a.setTransform(1, 0, 0, 1, 0, 0); a.fillRect(0, 0, a.canvas.width, a.canvas.height);
     b.imageSmoothingQuality = "high"; b.drawImage(a.canvas, 0, 0, b.canvas.width, b.canvas.height);
     return (this.cast = b.canvas);
