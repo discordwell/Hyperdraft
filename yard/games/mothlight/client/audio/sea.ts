@@ -278,6 +278,44 @@ export async function cove(ctx: BaseAudioContext): Promise<void> {
   for (const t of [4.4, 13.1, 19.7]) s.tone({ type: "sine", freq: 120, to: 70, at: t, dur: 0.18, attack: 0.005, peak: 0.8 });
 }
 
+// ---- Where the boat lies still, over the act's sea: what is near enough to touch. A drop off a rope or an oar, the rope
+// itself, a plank against the quay, one of them every 8 to 15 seconds and nothing between: a place, and not a tune.
+
+export const NEAR: Round = { seconds: 58, tail: 4 };
+
+export async function near(ctx: BaseAudioContext): Promise<void> {
+  const d = new Desk(ctx, 67, NEAR, { gain: 6, room: 1.9, dark: 3200, top: 6500 });
+  await d.rest();
+  const drop = (at: number, gain: number, pan: number): void => {
+    const s = d.synth(d.place({ gain, pan, wet: -5 })), f = d.between(620, 980);
+    s.burst({ at, dur: 0.006, type: "bandpass", freq: 3400, q: 0.9, attack: 0.0006, peak: 0.4 });
+    s.tone({ type: "sine", freq: f, to: f * 1.9, at: at + 0.012, dur: 0.075, attack: 0.004, peak: 1 });
+    s.tone({ type: "sine", freq: f * 0.52, to: f * 0.8, at: at + 0.02, dur: 0.05, attack: 0.004, peak: 0.35 });
+  };
+  const rope = (at: number, pan: number): void => {
+    const s = d.synth(d.place({ gain: -19, pan, wet: -11 }));
+    creak(s, at, d.between(0.55, 0.85), d.between(78, 100), 1);
+    if (d.rng() < 0.6) creak(s, at + d.between(1, 1.3), 0.4, d.between(66, 80), 0.6);
+  };
+  const plank = (at: number, pan: number): void => {
+    const s = d.synth(d.place({ gain: -20, pan, wet: -9 }));
+    for (const [t, peak] of [[0, 1], [d.between(0.42, 0.6), 0.55]] as const) {
+      s.modal(at + t, [{ f: d.between(176, 204), decay: 0.09, amp: 0.8 * peak }, { f: 430, decay: 0.05, amp: 0.35 * peak }, { f: 910, decay: 0.02, amp: 0.14 * peak }]);
+      s.burst({ at: at + t, dur: 0.02, type: "lowpass", freq: 700, q: 0.7, attack: 0.001, peak: 0.4 * peak });
+    }
+    bubble(s, at + 0.9, 420, 0.2);
+  };
+  spread(d.rng, d.seconds, [8.5, 14.5], 2).forEach((t, i) => {
+    const pan = d.between(-0.7, 0.7);
+    if (i % 4 === 1) rope(t, pan);
+    else if (i % 4 === 3) plank(t, pan);
+    else {
+      drop(t, -21, pan);
+      if (d.rng() < 0.5) drop(t + d.between(0.35, 0.7), -27, pan);
+    }
+  });
+}
+
 /** Sounds that play glass over a bed (music.ts). */
 export const glassNote = (d: Desk, name: string, seconds: number): AudioBuffer => d.struck(glassParts(hz(name), seconds), seconds + 0.1, 0.04);
 
@@ -287,4 +325,5 @@ export const SEA = {
   hymn: bed(HYMN, hymn),
   "sea.3": bed(MIDNIGHT, midnight),
   cove: bed(COVE, cove),
+  near: bed(NEAR, near),
 };
