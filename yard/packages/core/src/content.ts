@@ -1650,6 +1650,20 @@ export type DealRules = {
   readonly everybodyGetsUp?: { readonly after: number; readonly healthBps: Bps };
   /** A step that asks for two symbols or more asks this part of its number, rounded up. */
   readonly stepsAsk?: Bps;
+  /** A card reward is taken whole or passed, as a relic can make it (`Economy` "wholeOffer"). */
+  readonly cardsWhole?: true;
+  /** A card thrown away as your turn ends is out of the deck for good. What stays in the hand, or goes back on the draw pile, is not thrown away. */
+  readonly thrownIsGone?: true;
+  /** So many cards as a case starts and so many at each later turn, before what anything you hold adds. */
+  readonly draws?: { readonly first: number; readonly later: number };
+  /** Every card costs nothing to play. */
+  readonly playsFree?: true;
+  /**
+   * There are no relics. In place of one somebody owes you a favor, drawn so that nobody comes twice until everybody has:
+   * so many as the run starts, after a case by its tier, and one for any other relic somebody would give. `rack`: how
+   * many you carry.
+   */
+  readonly favorsForRelics?: { readonly start: number; readonly normal: number; readonly elite: number; readonly boss: number; readonly rack: number };
 };
 
 /** One rule of the deal the game is played under (content.ts `DealRules`), or undefined: no deal, or one that leaves this as it is. */
