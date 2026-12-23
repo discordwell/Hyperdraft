@@ -40,6 +40,7 @@ import { SELL, lightSale } from "../road/sale.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { wayStyle } from "../road/skin/way-line.ts";
 import { Hung, Laid, Rail, Shade, litOf } from "../road/trader.tsx";
+import { Plank } from "../plank.tsx";
 import type { AnswerView, ChoiceView } from "../road/view.ts";
 import { WayLine } from "../road/way-line.tsx";
 import { Shore, unitOf } from "../shore.tsx";
@@ -188,10 +189,11 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
 function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
   // A night spends the cove at once and is never taken back, so it is picked first; the upgrades have a way back of their own.
   const [picked, setPicked] = useState<string | null>(null);
-  const stay = (control: string, key: ActionKey | null, name: string, does: string, deed: string) => (
+  const stay = (n: number, control: string, key: ActionKey | null, name: string, does: string, deed: string) => (
     <div>
       {picked === control && key !== null && <ActionButton actionKey={key} control={control} moveOn={control} className="go" attrs={{ "data-at-once": "" }}>{deed}</ActionButton>}
-      <button type="button" className="ph-answer" data-control={`pick-${control}`} data-opens={key ?? undefined} aria-pressed={picked === control} data-picked={picked === control ? "" : undefined} disabled={key === null} onClick={() => setPicked(picked === control ? null : control)}>
+      <button type="button" className="ph-answer planked" data-control={`pick-${control}`} data-opens={key ?? undefined} aria-pressed={picked === control} data-picked={picked === control ? "" : undefined} disabled={key === null} onClick={() => setPicked(picked === control ? null : control)}>
+        <Plank n={n} off={key === null} loose k={0.55} from={[0.5, 0]} />
         <b className="display">{name}</b>
         <span>{does}</span>
       </button>
@@ -201,10 +203,11 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
     <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={coveShade(props.act)} />}
       foot={
         <div className="ph-three">
-          {stay("bed", props.bed.key, "A warm bed", props.bed.does, "Sleep here")}
-          {stay("rest", props.rest, "Rest", restSaid(props), "Rest here")}
+          {stay(3, "bed", props.bed.key, "A warm bed", props.bed.does, "Sleep here")}
+          {stay(4, "rest", props.rest, "Rest", restSaid(props), "Rest here")}
           <div>
-            <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer">
+            <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer planked">
+              <Plank n={5} off={props.study === null} loose k={0.55} from={[0.5, 0]} />
               <b className="display">Practise</b>
               <span>{upgradeWord(props.upgrades, "Upgrade")}</span>
             </ActionButton>
@@ -243,17 +246,18 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
         <Scrolls className="ph-dark-asks" region="answers">
           <h2>{choice.name}</h2>
           <p>{choice.line}</p>
-          {choice.answers.map((a) => <AnswerRow key={a.id} answer={a} given={a.id === given} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
+          {choice.answers.map((a, n) => <AnswerRow key={a.id} n={n} answer={a} given={a.id === given} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
         </Scrolls>
       </div>
     </Shore>
   );
 }
 
-function AnswerRow({ answer, given, picked, pick }: { readonly answer: AnswerView; readonly given: boolean; readonly picked: boolean; readonly pick: () => void }) {
+function AnswerRow({ n, answer, given, picked, pick }: { readonly n: number; readonly answer: AnswerView; readonly given: boolean; readonly picked: boolean; readonly pick: () => void }) {
   const relic = answer.lines.find((l) => l.relic !== undefined)?.relic;
   return (
-    <button type="button" className="ph-answer" data-opens={answer.burns === null ? answerKey(answer.id) : `ask-${answer.id}`} aria-pressed={picked} data-picked={picked ? "" : undefined} data-given={given ? "" : undefined} disabled={answer.not !== null} onClick={pick}>
+    <button type="button" className="ph-answer planked" data-opens={answer.burns === null ? answerKey(answer.id) : `ask-${answer.id}`} aria-pressed={picked} data-picked={picked ? "" : undefined} data-given={given ? "" : undefined} disabled={answer.not !== null} onClick={pick}>
+      <Plank n={n} off={answer.not !== null} loose k={0.55} />
       <b className="display">{nameOfAnswer(answer)}</b>
       {answer.lines.map((l) => {
         const more = l.icon === "soot" ? "A card you can neither play nor remove." : l.relic?.text;

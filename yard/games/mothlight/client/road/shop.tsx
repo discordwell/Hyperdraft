@@ -8,6 +8,7 @@ import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Butto
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { Plank } from "../plank.tsx";
 import { faceOf } from "../table.tsx";
 import { PickCard } from "./dark.tsx";
 import { BOAT, CLOTHS, FIRE, railAt } from "./lighter.ts";
@@ -30,7 +31,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
   const [selling, setSelling] = useState(0);
   const has = (key: string): string | null => (props.legal.some(l => l.key === key) ? key : null);
   const may = props.deck.filter(c => has(`removeCard:${c.uid}`) !== null);
-  const short = gold < stock.removalPrice;
+  const short = gold < stock.removalPrice, shut = (may.length === 0 && !short) || (asked && short);
   return (
     <Place box={props.box} region="fence" picture={pictureOf("shop", props.act)}>
       <style>{roadStyle}</style>
@@ -55,12 +56,13 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
         ))}
         <Rail form="desk" sold={props.sold} hook={props.light !== null} />
         {props.light !== null && (selling === props.light.lights ? (
-          <ActionButton actionKey={props.light.key} className="trader-board" control="sell" style={SELLS}>{props.light.sure}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></ActionButton>
+          <ActionButton actionKey={props.light.key} className="trader-board planked" control="sell" style={SELLS}><Plank n={6} loose />{props.light.sure}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></ActionButton>
         ) : (
-          <TipButton words={{ title: SELL.name, line: SELL.line(props.light) }} className="trader-board" data-control="sell" onClick={() => setSelling(props.light!.lights)} style={SELLS}>{SELL.name}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></TipButton>
+          <TipButton words={{ title: SELL.name, line: SELL.line(props.light) }} className="trader-board planked" data-control="sell" onClick={() => setSelling(props.light!.lights)} style={SELLS}><Plank n={6} loose />{SELL.name}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></TipButton>
         ))}
         {!stock.removalUsed && (
-          <TipButton words={{ title: "Remove a card", line: asked && short ? "You cannot pay for it." : "Once a visit, take a card out of your deck for good." }} className="trader-board trader-burns" {...whyNot(asked ? shortOf(stock.removalPrice, gold) : null)} data-control="burn" disabled={(may.length === 0 && !short) || (asked && short)} onClick={() => { setAsked(true); setBurning(!short); }} style={BURNS}>
+          <TipButton words={{ title: "Remove a card", line: asked && short ? "You cannot pay for it." : "Once a visit, take a card out of your deck for good." }} className="trader-board trader-burns planked" {...whyNot(asked ? shortOf(stock.removalPrice, gold) : null)} data-control="burn" disabled={shut} onClick={() => { setAsked(true); setBurning(!short); }} style={BURNS}>
+            <Plank n={7} off={shut} loose from={[0.4, 0]} />
             Remove a card{asked && <span><Price n={stock.removalPrice} /></span>}<Ropes of={BURNS} />
           </TipButton>
         )}
