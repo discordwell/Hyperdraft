@@ -9,7 +9,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Intent, Legal, PlateModel, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -59,6 +59,18 @@ export const waysOf = (legal: readonly Legal<Shape>[], uid: number): readonly Wa
 function foeRect(f: Placed): Rect {
   const x = Math.min(f.plate.x, f.feet.x - f.before), to = Math.max(f.plate.x + f.plate.w, f.feet.x + f.behind);
   return { x, y: f.intent.y, w: to - x, h: f.plate.y + f.plate.h - f.intent.y };
+}
+
+/** A mark's width on a plate, with its number: the shell's (ui/plate/PlateParts.tsx `ChipFace`), and a row's height with its gap. */
+const markWide = (c: PlateModel["statuses"][number]): number => 33 + (c.shown === "none" ? 0 : 1 + 10.5 * (String(c.n).length + (c.shown === "adds" ? 1 : 0))), ROW = 31;
+/** Where a plate stands: a second row of marks lifts it, so that its foot is never on the hand. */
+function plateRect(r: Rect, marks: PlateModel["statuses"]): Rect {
+  let rows = 1, at = 0;
+  for (const w of marks.map(markWide)) {
+    if (at > 0 && at + w > r.w - 9) { rows += 1; at = 0; }
+    at += w + 4;
+  }
+  return { ...r, y: r.y - ROW * (rows - 1) };
 }
 
 /** All of a beast, from over its head to its feet: its words open beside it, never on it. */
@@ -282,7 +294,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
   /** Whether what stands beside a foe's intent has the room there: else it stands over it. */
-  const besides = (f: Placed): boolean => Math.min(l.window.x + l.window.w + ASIDE / 2, ...l.figures.map((x) => x.intent.x).filter((x) => x > f.intent.x)) - f.intent.x >= ASIDE;
+  const besides = (f: Placed): boolean => Math.min(l.window.x + l.window.w + ASIDE / 4, ...l.figures.map((x) => x.intent.x).filter((x) => x > f.intent.x)) - f.intent.x >= ASIDE;
   const hp = m.view?.hp ?? o.run.hp;
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
   const held = presentedHand(m)!;
@@ -364,7 +376,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         variant={o.run.tuning?.name ?? null}
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={box.form === "phone"} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
-      <Plate plate={{ ...heroPlate(o, then ?? enc, then === null ? v : null, hp, choice === null && end !== null), ...(shell === null ? {} : { block: 0 }) }} name="Dame Gunnora Tull" rect={hero.plate} clear />
+      {((mine: PlateModel) => <Plate plate={mine} name="Dame Gunnora Tull" rect={phone ? hero.plate : plateRect(hero.plate, mine.statuses)} clear />)({ ...heroPlate(o, then ?? enc, then === null ? v : null, hp, choice === null && end !== null), ...(shell === null ? {} : { block: 0 }) })}
       {shell !== null && <Shelled view={shell} enc={enc} then={climb} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} />}
       {enemies.map((e) => {
@@ -390,7 +402,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               {across !== null && <span style={{ position: "absolute", ...(besides(f) ? { left: "calc(100% + 10px)", bottom: 0 } : { left: "50%", bottom: "calc(100% + 6px)", translate: "-50% 0" }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} /></span>}
             </div>
             {left !== undefined && left > 0 && <OnBack n={left} f={f} />}
-            <Plate plate={plate} name={e.name} rect={f.plate} clear />
+            <Plate plate={plate} name={e.name} rect={phone ? f.plate : plateRect(f.plate, plate.statuses)} clear />
             {heldWays.map((w) => {
               const after = tries?.[w.key as string]?.[e.uid];
               const shellLeft = (o as Tried).shells?.[w.key as string]?.[e.uid] ?? e.block;

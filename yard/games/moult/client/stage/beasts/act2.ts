@@ -65,9 +65,9 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   long_legs: {
     ...PLAIN, breath: [2100, 0.02], heavy: 1.5, hurt: { x: -0.04, shake: 0.06, rot: 0.06 }, falls: { ms: 1000, reels: { shake: 0.05 }, to: { sy: 0.62, sx: 1.06 }, pose: "dead", lands: 0.7, force: 0.05 },
     moves: {
-      reaches: point({ wind: 260, wait: 140, go: 90, step: 0.2, draw: { y: 0.04, rear: 0.08 }, hit: { reach: 0.34, lean: 0.06 }, at: 0.8, force: 0.35 }),
+      reaches: point({ wind: 260, wait: 140, go: 90, step: 0.6, draw: { y: 0.04, rear: 0.08 }, hit: { reach: 0.34, lean: 0.06 }, at: 0.8, force: 0.35 }),
       line: quiet({ wind: 440, stay: 200, draw: { lean: -0.07, rear: 0.08 }, hit: { lean: 0.09, reach: 0.12 } }),
-      hook: point({ wind: 330, wait: 210, go: 110, stop: 150, stay: 210, back: 520, step: 0.25, draw: { y: 0.05, rear: 0.12 }, hit: { reach: 0.38, lean: 0.1 }, mark: "rake", at: 0.7, force: 0.65 }),
+      hook: point({ wind: 330, wait: 210, go: 110, stop: 150, stay: 210, back: 520, step: 0.7, draw: { y: 0.05, rear: 0.12 }, hit: { reach: 0.38, lean: 0.1 }, mark: "rake", at: 0.7, force: 0.65 }),
       lunge: rush({ wind: 90, wait: 0, go: 200, step: 0.9, leap: 0.25, draw: { y: 0.06 }, hit: { sy: 0.8, sx: 1.04 }, poses: ["rest", "strike"], mark: "press", at: 0.8, force: 0.5 }),
     },
   },

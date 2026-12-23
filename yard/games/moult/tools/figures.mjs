@@ -21,7 +21,7 @@ const HIGH = 860;
 const QUALITY = 80;
 /** How high each stands against her, hers 1 (design: FOES-FOR-PICTURES). */
 export const TALL = { hero: 1, cast: 1, watchman: 0.95, trapjaw: 0.8, "corpse-carrier": 0.95, bombardier: 0.7, sexton: 0.72, "sexton-hen": 0.62, grub: 0.35, ked: 0.36, pismire: 0.45, "snail-hunter": 0.7, squire: 0.98, antlion: 1.05, slater: 0.9, annis: 1.15, stag: 1.4, wallfish: 1.75, hornet: 1.25,
-  "victuallers-man": 1, "sabre-wasp": 0.95, chinch: 0.45, dubber: 0.8, spitter: 0.95, "long-legs": 1.25, blackbeetle: 0.7, "chucker-out": 1.2, earwig: 1, "earwig-young": 0.3,
+  "victuallers-man": 1, "victuallers-man-2": 1, "victuallers-man-3": 1, "chucker-out-2": 1.2, "sabre-wasp": 0.95, chinch: 0.45, dubber: 0.8, spitter: 0.95, "long-legs": 1.25, blackbeetle: 0.62, "chucker-out": 1.2, earwig: 1, "earwig-young": 0.25,
   "thumb-splitter": 1.3, "queue-1": 1.3, "queue-2": 1.15, "queue-3": 1, "queue-4": 0.85, "death-watch": 1.4, "number-nine": 1.5, robber: 1.8, victualler: 1.6,
   vinegaroon: 1.1, "seam-louse": 0.6, courser: 0.9, doorhead: 1.2, "master-gunner": 1, "barber-surgeon": 1.4, taster: 0.8, headsman: 1.5, petitioner: 0.6,
   "sir-aubrey": 1.2, "bet-hannaway": 0.9, "kings-leg": 3, "kings-tongue": 1.8, "dowager-1": 1.2, "dowager-2": 1.8, "king-at-nineteen": 3, "loy-king": 3, "loy-her": 1.1, "loy-open": 0.8, loy: 0.55 };

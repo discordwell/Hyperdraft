@@ -80,8 +80,8 @@ const MARKS: readonly MarkRule[] = [
 ];
 
 const PLATE_W = 230;
-/** The narrowest a foe's plate reads at, and what is left between two and at the page's edge. */
-const PLATE_LEAST = 132;
+/** The narrowest a foe's plate reads at, the one that has four marks in a row, and what is left between two and at the page's edge. */
+const PLATE_LEAST = 132, PLATE_FOUR = 200;
 const GAP = 10;
 /** What a figure's shadow wants beside it at the page's edge. */
 const SHADOW = 34;
@@ -98,7 +98,8 @@ export function standing(enc: EncounterView, v: View["encounter"] | null): reado
 
 type Foe = { readonly uid: number; readonly enemy: string };
 /** The foes a fight began with, by its case: each keeps its place when another falls. */
-const began = (caseId: string): readonly Foe[] => ((game.content.cases as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] } | undefined>>)[caseId]?.enemies ?? []).map((e, i) => ({ uid: i + 1, enemy: e.enemy }));
+/** Who was there as the fight began, in their order. */
+export const began = (caseId: string): readonly Foe[] => ((game.content.cases as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] } | undefined>>)[caseId]?.enemies ?? []).map((e, i) => ({ uid: i + 1, enemy: e.enemy }));
 /**
  * The fight's layout for a box and the foes standing now, left to right. `framed`: the window the page stands in and
  * the bar's height over it, for a game with a frame (dress.tsx); without one, the whole page under the bar. The stage
@@ -141,7 +142,10 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   // All of each is in the page, side by side with a leg's length between: smaller where there are more of them.
   const lap = row.length > 1 ? 0.95 : 1, between = GAP * (row.length - 1);
   const k = Math.min(1, (room - between) / Math.max(1, sized.reduce((n, e) => n + e.wide * lap, 0)));
-  const slots = sized.map((e) => Math.max(PLATE_LEAST, e.wide * lap * k));
+  // A thin one has a plate's width all the same, and four marks' where there is room.
+  const least4 = sized.map((e) => Math.max(PLATE_LEAST, e.wide * lap * k)), short = least4.reduce((n, s) => n + Math.max(0, PLATE_FOUR + GAP - s), 0);
+  const share = short === 0 ? 0 : Math.min(1, Math.max(0, room - between - least4.reduce((n, s) => n + s, 0)) / short);
+  const slots = least4.map((s) => s + share * Math.max(0, PLATE_FOUR + GAP - s));
   let x = from + Math.max(0, room - slots.reduce((n, s) => n + s, 0) - between) * (row.length === 1 ? 0.55 : 0.6);
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {

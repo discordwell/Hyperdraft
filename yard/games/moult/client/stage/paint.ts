@@ -24,7 +24,7 @@ float bump(float x, float c, float w) { float q = (x - c) / w; return exp(-q * q
 void main() {
   // Wings that beat go above the picture's own edge: its sheet is taken higher.
   vec2 at = vec2(corner.x, uWing.z > 0.0 ? corner.y * 1.3 - 0.3 : corner.y);
-  // uPlace: feet x, feet y, height of the figure at rest px, face. uPic: width and height against it, foot x and y.
+  // uPlace: feet x, feet y, height of the figure at rest px, face. uPic: width (under 0 for one turned round) and height against it, foot x and y.
   float H = uPlace.z, face = uPlace.w;
   float fx = (at.x - uPic.z) * uPic.x * face, up = (uPic.w - at.y) * uPic.y;
   vUv = at; vBody = vec2(fx, up);
@@ -32,7 +32,7 @@ void main() {
   float reach = uFront.x, rear = uFront.y, breath = uFront.z, shake = uFront.w;
   float swing = uMore.x, sink = uMore.y, time = uMore.z, hover = uMore.w;
   float tallest = max(uPic.y, 0.2), h = clamp(up / tallest, 0.0, 1.2);
-  float before = max(0.05, (face > 0.0 ? 1.0 - uPic.z : uPic.z) * uPic.x), q = clamp(fx / before, 0.0, 1.0);
+  float before = max(0.05, (face * uPic.x > 0.0 ? 1.0 - uPic.z : uPic.z) * abs(uPic.x)), q = clamp(fx / before, 0.0, 1.0);
   float x = fx, y = up;
   // The chest fills; what is above it rides on it.
   x += breath * bump(h, 0.62, 0.24) * sign(fx) * min(1.0, abs(fx) * 5.0) * 0.9;
@@ -337,7 +337,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
   function mesh(p: Program, l: Look, t: number): void {
     const g = gl!, def = PICTURES[l.pic] ?? standIn(l.pic), s = l.s, high = def.tall, wide = (def.tall * def.w) / def.h;
     g.uniform4f(p.u("uPlace"), l.x, l.y, l.tall, l.face);
-    g.uniform4f(p.u("uPic"), wide, high, def.foot[0], def.foot[1]);
+    g.uniform4f(p.u("uPic"), l.turned === true ? -wide : wide, high, def.foot[0], def.foot[1]);
     g.uniform4f(p.u("uMove"), s.x, s.y, s.sx, s.sy);
     g.uniform4f(p.u("uTurn"), s.lean, s.bend, s.rot, s.about);
     g.uniform4f(p.u("uFront"), s.reach, s.rear, s.breath, s.shake);

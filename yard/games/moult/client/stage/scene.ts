@@ -6,7 +6,7 @@ import type { EncounterView, EnemyView } from "../../../../packages/core/src/ind
 import { game } from "../../content/index.ts";
 import { viewOf } from "../../mechanics/moult.ts";
 import type { Model } from "../engine.tsx";
-import { HERO, encounterOf, enemyId, layoutOf, standing, weightOf } from "../table.tsx";
+import { HERO, began, encounterOf, enemyId, layoutOf, standing, weightOf } from "../table.tsx";
 import type { Layout } from "../table.tsx";
 import { beastOf } from "./beasts.ts";
 import { PICTURES } from "./pictures.ts";
@@ -65,7 +65,7 @@ export function sceneOf(m: Model, box: DesignBox, framed: { readonly window: Lay
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
       const mood: Record<string, number> = e === undefined
         ? { fight, full: shell / Math.max(1, she?.holds ?? 30), soft: shell === 0 && v !== null && v.turn > 0 ? 1 : 0, moults: she?.moults ?? 0, cast: she?.cast ?? 0, stand: she?.stand?.hp ?? 0 }
-        : { pose: numbered(waits(e)), shut: (e.traits ?? []).some((t) => t.id === "shutIn") ? 1 : 0, next: numbered(e.intent === null ? "-" : `${e.uid}:${e.intent.action as string}`) };
+        : { pose: numbered(waits(e)), kin: began(enc.case.id as string).filter((x) => x.enemy === e.enemy && x.uid < (e.uid as unknown as number)).length, shut: (e.traits ?? []).some((t) => t.id === "shutIn") ? 1 : 0, next: numbered(e.intent === null ? "-" : `${e.uid}:${e.intent.action as string}`) };
       return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: f.id === HERO ? "right" : "left", feet: { x: f.feet.x - l.stage.x, y: f.feet.y - l.stage.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood };
     }),
     acting: null,

@@ -6,7 +6,7 @@
 import { clamp, dice, ease, part } from "./shape.ts";
 
 export type Burst = {
-  readonly kind: "chips" | "drops" | "dust" | "litter" | "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "crack";
+  readonly kind: "chips" | "drops" | "dust" | "litter" | "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "crack" | "gauntlet";
   readonly t: number; readonly x: number; readonly y: number;
   readonly dir: number; readonly force: number; readonly size: number; readonly seed: number;
   /** The ground it is thrown up off (`LITTER`). */
@@ -182,6 +182,20 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
         }
       }
       return u < 1300;
+    }
+    case "gauntlet": {
+      // An old one put down on the ground, the palm under: its shadow, the cuff, the back of the hand, and four fingers lying open.
+      const k = b.size, q = (pts: readonly number[], ink: Ink) => out.poly(pts.map((v, i) => (i % 2 === 0 ? b.x + d * v * k : b.y + v * k)), ink);
+      const edge: Ink = [0.16, 0.19, 0.2, 1], plate: Ink = [0.5, 0.55, 0.56, 1], worn: Ink = [0.64, 0.68, 0.67, 1];
+      blob(out, thin(DARK, 0.34), b.x - d * 0.02 * k, b.y + 0.012 * k, 0.3 * k, 0.05 * k);
+      for (const [ink, by] of [[edge, 0], [plate, 0.014]] as const) {
+        q([-0.32 + by, -0.17 + by, -0.12, -0.11 + by, -0.12, -by, -0.32 + by, 0.005 - by], ink);
+        q([-0.13 + by, -0.115 + by, 0.06, -0.12 + by, 0.09 - by, -0.05, 0.06, -by, -0.13 + by, -by], ink);
+        for (const [i, [long, up]] of ([[0.17, -0.105], [0.2, -0.075], [0.18, -0.045], [0.13, -0.018]] as const).entries()) q([0.05, up - 0.016 + by * 0.4, 0.05 + long * 0.6, up - 0.02 + by * 0.4, 0.05 + long - by, up + 0.02 + i * 0.002, 0.05 + long * 0.55, up + 0.016 - by * 0.4, 0.05, up + 0.016 - by * 0.4], ink);
+      }
+      q([-0.28, -0.14, -0.14, -0.1, -0.14, -0.08, -0.28, -0.11], worn);
+      q([-0.1, -0.1, 0.03, -0.103, 0.04, -0.08, -0.1, -0.08], worn);
+      return true;
     }
     case "dust": {
       // Soft, and thin at its edges: many small breaths of it, one through another.

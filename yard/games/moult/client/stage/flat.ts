@@ -89,7 +89,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
     g.rotate(s.rot * l.face);
     g.translate(0, mid);
     g.transform(1, 0, -(s.lean + s.bend * 0.3) * l.face, 1, 0, 0);
-    g.scale(s.sx * (1 + s.reach * 0.6), s.sy + s.breath * 0.6);
+    g.scale(s.sx * (1 + s.reach * 0.6) * (l.turned === true ? -1 : 1), s.sy + s.breath * 0.6);
     return { w: wide, h: high, foot: def.foot };
   }
 
