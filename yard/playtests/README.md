@@ -103,6 +103,7 @@ node playtests/acts/slow-ahead/acts.mjs <commit> --out <folder>
 It needs about fifteen minutes on a machine of its own. The head of `acts.mjs`
 lists the flags, the head of `ledger.mjs` says what an act is. Its tests run on
 a laid build: `SHIP=<build>/yard node --test playtests/acts/slow-ahead/acts.test.mjs`.
+What was read from a build stands beside the tool on one page named by its commit.
 
 ## Pairs: a list for a game's builders
 
