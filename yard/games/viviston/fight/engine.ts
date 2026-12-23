@@ -760,13 +760,13 @@ export class Fight implements C {
       this.hurt(g, act.n, f.id);
     }
   }
-  enter(kind: string): Foe | undefined {
+  enter(kind: string, /** The place that was kept for it. */ kept?: number): Foe | undefined {
     const { s } = this;
     const k = this.k.foes.get(kind);
     if (!k) throw new Error(`no foe "${kind}"`);
     const comes = s.comes ?? NONE;
     if (s.foes.length + comes.length >= RULES.foes) return undefined;
-    let slot = 0;
+    let slot = kept ?? 0;
     while (s.foes.some((f) => f.slot === slot) || comes.some((x) => x.slot === slot)) slot++;
     const f = newFoe(`f${s.next++}`, kind, k, slot, Math.round(k.hull * (s.hulls ?? 1)));
     s.foes.push(f);
@@ -2311,7 +2311,7 @@ export class Fight implements C {
     if (s.comes === undefined || s.comes.length === 0) return;
     const alone = !s.foes.some((f) => !this.kind(f).meek), near = s.comes.map((x) => ({ ...x, in: x.in - 1 }));
     s.comes = NONE;
-    for (const x of near) if (x.in <= 0 || alone) this.enter(x.kind); else s.comes = [...s.comes, x];
+    for (const x of near) if (x.in <= 0 || alone) this.enter(x.kind, x.slot); else s.comes = [...s.comes, x];
   }
   /** They have not seen her yet: they do nothing, and show nothing. */
   private unseen(): boolean {

@@ -304,7 +304,9 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
     case "lob": { const from = at(e.by ?? ""); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt })); else thing.land = ribAt; stands(from, id); break; }
     case "loft": if (thing !== undefined && e.on !== undefined) { thing.land = e.on; thing.left = null; } break;
     case "land": { const to = (ribAt !== null && dents.has(e) ? s.dents(ribAt) : rib) ?? (e.to != null ? at(e.to) : null); if (to !== null) lunge(id, to, 6); break; }
-    case "enter": { const f = foeOf(next, id); if (foe === undefined && f !== undefined) { v.foes.push(structuredClone(f)); 
+    case "enter": { const f = foeOf(next, id); if (foe === undefined && f !== undefined) { v.foes.push(structuredClone(f));
+        // Whoever was known to come later comes from where its outline stood.
+        const late = (v.comes ?? []).find((q) => q.kind === f.kind && q.slot === f.slot); if (late !== undefined) { v.comes = v.comes!.filter((q) => q !== late); s.lands(id, late.slot); break; }
         // Whoever is called comes from the ship that called; others from beyond the top.
         const by = later.find((q) => q.e.t === "call" && q.e.id === id)?.e.by;
         stands(by != null && s.pos.has(by) ? at(by) : { x: s.middle.x, y: -160 * z }, id);

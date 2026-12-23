@@ -3,7 +3,7 @@
 
 import { fill } from "../rules/fill.ts";
 import type { Known } from "./engine.ts";
-import { Fight, heldBy, RULES } from "./engine.ts";
+import { Fight, heldBy, newFoe, RULES } from "./engine.ts";
 import type { Act, Card, Face, Foe, Part, SeenFoe, State, Thing, ThingKind } from "./types.ts";
 
 export { fill };
@@ -133,8 +133,17 @@ const unlit = (s: State, f: SeenFoe): boolean => {
 /** The words of a card, those it has learned after them. */
 export const cardText = (k: Known, c: Pick<Card, "card" | "way" | "learned">): string => [c, ...c.learned].flatMap(({ card, way }) => { const p = k.book.parts[card]; return p ? [textOf(p, way)] : []; }).join(" ");
 
-/** Anything by its id: a hand, wherever it is, a foe or a shot of it, a thing, a wound, a person. */
+/** Who is still to come: what is always said of its kind, what it will do in its first turn if the dice do not choose that, and when that is (asked for so, 2026-12-23). */
+function late(k: Known, s: State, x: NonNullable<State["comes"]>[number]): Told {
+  const kind = k.foes.get(x.kind); if (kind === undefined) return { title: k.book.name(x.kind), words: "" };
+  const f = new Fight(k, structuredClone(s)), it = newFoe("", x.kind, kind, x.slot, Math.round(kind.hull * (s.hulls ?? 1))), turn = s.turn + x.in;
+  const does = new Set([0, 1, 2, 3, 4, 5].map((n) => plans(k, s, it, kind.plan(it, turn, (below) => n % below, kind.n, f).map((a) => ({ ...f.sized(it, a, turn), ...(a.rib === undefined ? {} : { rib: null }) })))));
+  return { title: k.book.name(x.kind), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [x.in <= 1 ? "Comes next turn." : `Comes in ${x.in} turns.`, does.size === 1 ? [...does][0]! : ""].filter((q) => q !== "").join(" ") };
+}
+
+/** Anything by its id: a hand, wherever it is, a foe or a shot of it, a thing, a wound, a person; `late` and its place: who is still to come. */
 export function tell(k: Known, s: State, id: string): Told {
+  const later = id.startsWith("late") ? s.comes?.find((x) => `late${x.slot}` === id) : undefined; if (later !== undefined) return late(k, s, later);
   const title = nameOf(k, s, id);
   const f = new Fight(k, s);
   if (id[0] === "a") {

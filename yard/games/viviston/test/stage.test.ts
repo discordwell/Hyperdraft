@@ -2287,6 +2287,26 @@ test("in the new look a ship that strikes many bays says so once, each bay says 
   expect(lost.map(({ e }) => e.n), "her blood goes once").toEqual([16]); expect(all.ms - played(one).ms, "hardly longer than one blow").toBeLessThan(450);
 });
 
+// "Its place among the ships is kept: there stands its outline, far back, small and unlit, coming nearer with each turn" (asked for so, 2026-12-23).
+test("in the new look a ship that comes later stands far back as an outline, says when it comes where it is pointed at, and is in its place with all its light in half a second", async () => {
+  rests = painted = whole = true; const stage = up(1440, 800, false, false), its = stage as unknown as { p(id: string): Spot; home: ReadonlyMap<string, Spot>; hulls: unknown; hot: string | null; radius(id: string): number }; let hulls: readonly Hull[] = [];
+  const at = (s: object): Fight => s as Fight, far = { ...board({ hand: ["palm"], foes: [{ kind: "greaser", hull: 90 }], blood: 70, turn: 2 }), comes: [{ kind: "wrecker", in: 2, slot: 1 }] }, late = (): Hull | undefined => hulls.find((q) => q.kind === "wrecker");
+  await lies(stage, far); its.hulls = { draw: (all: readonly Hull[]) => { hulls = all; }, way: () => null, gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined };
+  let t = 9000; const runs = (ms: number): void => { for (const end = t + ms; t < end; ) frame?.((t += 16)); }; runs(400);
+  const small = late()!; expect([small.late?.dark, small.aims, small.r < 0.5 * its.radius("f1")]).toEqual([1, null, true]); expect(Math.abs(its.p("late1").x - its.p("f1").x)).toBeGreaterThan(200);
+  stage.move({ ...its.p("late1") }); runs(64); expect(its.hot).toBe("late1"); expect(rules.tell(at(far), "late1")?.now).toContain("Comes in 2 turns."); expect(rules.tell(at(far), "late1")?.title).toBe(rules.who("wrecker")); stage.move({ x: 4, y: 790 });
+  const next = step(K, far, "end").state; expect(next.comes?.[0]?.in).toBe(1); stage.show({ see: at(next), next: at(next), played: null, clock: () => null, legal: new Set(keys(K, next, true)) }); runs(1600);
+  expect(late()!.r, "nearer").toBeGreaterThan(1.2 * small.r); const old = { ...its.home.get("f1")! };
+  // It comes.
+  const done = step(K, next, "end"), last = done.state, id = last.foes[1]!.id; let clock = 0; stage.show({ see: at(next), next: at(last), played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => clock, legal: new Set() });
+  let set: number | null = null, there: number | null = null; for (let ms = 0; ms < 9000 && there === null; ms += 16) { clock += 16; runs(16); const q = late(); if (q?.id === id) { set ??= ms; if (q.late === undefined || q.late.dark === 0) if (Math.hypot(q.at.x - its.home.get(id)!.x, q.at.y - its.home.get(id)!.y) < 8) there = ms; } }
+  expect(there! - set!, "in its place, lit").toBeLessThan(600); for (; stage.busy && clock < 12000; clock += 16) runs(16); stage.show({ see: at(last), next: at(last), played: null, clock: () => null, legal: new Set(keys(K, last, true)) }); runs(1200);
+  expect([late()!.late, Math.round(late()!.r)]).toEqual([undefined, Math.round(its.radius(id))]); expect(Math.abs(its.home.get("f1")!.x - old.x), "nobody gives way to it").toBeLessThan(6);
+  // Nobody is there for a moment, and the fight goes on.
+  const nobody = { ...far, foes: [] }; stage.show({ see: at(nobody), next: at(nobody), played: null, clock: () => null, legal: new Set(keys(K, nobody, true)) }); runs(400); expect([hulls.length, stage.busy]).toEqual([1, false]);
+  stage.dispose();
+});
+
 test("in the new look what drifts, comes loose or is not paid for says it by an icon, and in words where it is pointed at", async () => {
   const foes = [{ kind: "picket", hull: 90, acts: [] }], hand = ["palm:9", "palm:9"], wreck = { kind: "wreck" as const, of: "boom", n: 9 };
   const open = board({ hand, foes, crates: 3, things: [wreck], turn: 2 }), it = open.things.find((q) => q.kind === "wreck")!.id, held = { hand, foes, crates: 3, things: [wreck], on: { a0: "c2", a1: it }, turn: 2 };

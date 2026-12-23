@@ -3,6 +3,7 @@
 import { expect, it } from "vitest";
 import { forecast, RULES, start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
+import { tell } from "../fight/words.ts";
 import { ask, end, events, K } from "./board.ts";
 
 const meet = (foes: readonly string[], turn: number, hull = 1): State => start(K, {
@@ -36,4 +37,15 @@ it("its place is kept: what another ship calls fills the others only", () => {
   expect(s.foes.length).toBeLessThan(RULES.foes);
   expect(ask(end(s)).foe(s.foes[0]!.id)?.kind).toBe("loft");
   expect(kinds(end(s))).toContain("wrecker");
+});
+
+it("it comes to the place that was kept for it, also where a ship before it is broken by then", () => {
+  const s = meet(["picket", "greaser", "wrecker"], 3), two = end({ ...s, foes: s.foes.slice(1) }), three = end(two);
+  expect(three.foes.map((f) => [f.kind, f.slot])).toEqual([["greaser", 1], ["wrecker", 2]]);
+});
+
+it("whoever is still to come says who it is, what it will do and when", () => {
+  const s = meet(["greaser", "picket"], 3), of = (x: State): string => { const { title, words, now } = tell(K, x, "late1"); return [title, words, now].join(" | "); };
+  expect(of(s)).toMatch(/^Oxpecker? .*\| .*Comes in 2 turns\. Strikes for \d+/);
+  expect(of(end(s))).toContain("Comes next turn.");
 });
