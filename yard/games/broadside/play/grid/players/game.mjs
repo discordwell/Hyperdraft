@@ -5,7 +5,7 @@ import { send, ways, fits, inTube, sid } from '../shadow/ships.mjs'
 
 const { CARDS, FOES } = C
 /** What a ship does, in the words the search uses: works (a turn, to the foe it is with), once (loads), takes (turns to board), and the rest as in cards.mjs. */
-const SHIPS = {}, shipOf = (card) => SHIPS[card] ??= (({ go, hull, hits = 0, loads = 0, fuel = 0, shoves = 0, boards = 0, upto = 99, holds = 0, fly = 0, clears = 0, lures = 0, guards = 0, mends = 0, pulls = 0, lays = 0, stays = 0 }) => ({ go, hull, works: hits, once: loads, fuel, shoves, takes: boards, upto, holds, fly, clears, lures, guards, mends, pulls, lays, stays }))(CARDS[card])
+const SHIPS = {}, shipOf = (card) => SHIPS[card] ??= (({ go, hull, hits = 0, loads = 0, fuel = 0, shoves = 0, boards = 0, upto = 99, holds = 0, fly = 0, clears = 0, lures = 0, guards = 0, mends = 0, pulls = 0, lays = 0, stays = 0, beside = 0 }) => ({ go, hull, works: hits, once: loads, fuel, shoves, takes: boards, upto, holds, fly, clears, lures, guards, mends, pulls, lays, stays, beside }))(CARDS[card])
 /** One key, done to s itself; false when it cannot be done. Beside the keys of the door: `weigh`, an end after which nobody draws or aims, and `new` for the ship that has just gone out. */
 function act(s, key) {
   const [what, a, b, how] = key.split(':')
