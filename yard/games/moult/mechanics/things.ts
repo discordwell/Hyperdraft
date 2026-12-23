@@ -5,7 +5,7 @@
 
 import type { CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, MapStop, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, deckCards, defOf, drawFrom, economyValue, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
+  RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
@@ -109,6 +109,9 @@ export type ThingCount = "shut" | "wound";
 const APART: [ThingRule & Rule, ThingDoes & Does] extends [never, never] ? true : false = true;
 void APART;
 
+/** What the view of a fight says of the things beside what it says of her shell: the Hinge would hold if her turn ended now (or holds), waits for the energy, or has held in this fight; how many of the hits that will miss her are gone as the foes' turn ends. */
+export type ThingView = { readonly door: "shuts" | "ready" | "used" | null; readonly brief: number };
+
 /** What is kept through a fight for the things. */
 type Kept = {
   /** Health lost since the last moult; the Shell the foe being hit had on. */
@@ -119,8 +122,8 @@ type Kept = {
   shut: boolean; looked: boolean;
   /** The relics a hard fight lays before her with the Dealer's Contract, three at a time. */
   dealt: readonly RelicId[];
-  /** The last turn the Hinge held: it does not hold the one after. Of the hits that will miss her (`slip`), how many are gone as the foes' turn ends. */
-  held: number; brief: number;
+  /** The Hinge has kept a hit off her, which it does in one turn of a fight. Of the hits that will miss her (`slip`), how many are gone as the foes' turn ends. */
+  held: boolean; brief: number;
   /** Cards in her hand that cost nothing whatever is printed on them: a play cannot see it any more (Crabber's Nippers). */
   free: readonly CardUid[];
   /** The turn the chalk was put on, in which she cannot moult; the Might that goes as her turn ends (Blister Powder). */
@@ -404,7 +407,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     ...inner,
     init: (es, run) => {
       const s = of(inner.init!(es, run));
-      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, dealt: [], held: -1, brief: 0, free: [], wet: 0, lent: 0, behind: 0, pegged: false, led: false, wound: 0, alone: null };
+      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, dealt: [], held: false, brief: 0, free: [], wet: 0, lent: 0, behind: 0, pegged: false, led: false, wound: 0, alone: null };
       s.slip += sum(es, "lure");
       s.lost = Math.min(TUNING.limbs - 1, sum(es, "trap") + sum(es, "jaws"));
       s.grown += sum(es, "bud");
@@ -565,7 +568,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (shell > 0) addBlock(es, PLAYER, shell, SELF.source);
     },
     beforeBlock(es, s, hit) {
-      if (hit.attack && of(s).things.shut) return { pass: 0, block: true, amount: 0 };
+      const by = hit.source.src === "enemy" ? hit.source.enemy : null;
+      if (hit.attack && of(s).things.shut && !elsewhere(es, of(s), by)) {
+        of(s).things.held = true;
+        emitMech(es, MOULT, "missed", hit.amount, () => "The door is shut.", by === null ? undefined : { foe: by });
+        return { pass: 0, block: true, amount: 0 };
+      }
       const at = of(s), pegs = pegged(es, at), { slip } = at;
       at.better += pegs;
       const had = at.better;
@@ -653,10 +661,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       },
       turnEnd(es, s, end) {
         const at = of(s);
-        if (has(es, "hinge") && es.enc.turnState.played === 0 && at.things.held !== es.enc.turn - 1) {
-          at.things.shut = true;
-          at.things.held = es.enc.turn;
-        }
+        at.things.shut = shuts(es, at);
         hooks.turnEnd?.(es, s, end);
         changeStacks(es, PLAYER, "grit", -at.things.lent);
         at.things.lent = 0;
@@ -669,10 +674,18 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const might = mightOf(es, at, bareMoult(es) ? sum(es, "shoehorn") : shell) + (apronOn(es) ? apronMight(es, at, shell) : 0) + (at.moults === 0 ? trophyMight(es) : 0);
       // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
       const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
-      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why: dries(es, s) ?? view.moult.why, cost: free(es) ? 0 : view.moult.cost, might }, unhittable: at.things.shut, rests: has(es, "hinge") && at.things.held === es.enc.turn - 1, brief: at.things.brief } as unknown as Json;
+      const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief };
+      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why: dries(es, s) ?? view.moult.why, cost: free(es) ? 0 : view.moult.cost, might }, ...mine } as unknown as Json;
     },
   };
 }
+
+/** Whether a foe's blow goes to its cast, to itself or to another foe, and never comes to her door. */
+const elsewhere = (es: EncSim, s: Fight, by: EnemyUid | null): boolean =>
+  [...s.shut, ...s.turned].some((x) => x.foe === by) || (s.front !== null && (s.front.foe !== by || (s.front.both && es.enc.enemies.some((e) => e.uid !== by && e.hp > 0))));
+
+/** Whether the Hinge would keep every hit off her if she ended her turn now. A turn in which nothing hit her does not use it up. */
+const shuts = (es: EncSim, s: Fought): boolean => has(es, "hinge") && !s.things.held && es.enc.player.energy >= sum(es, "hinge");
 
 const apronOn = (es: EncSim): boolean => es.run.relics.some((r) => es.game.content.relics[r]?.passives.triggers.some((t) => t.effect.some((o) => o.op === "mech" && o.ev === ("apronPays" satisfies ThingDoes))) === true);
 

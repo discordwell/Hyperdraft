@@ -68,7 +68,7 @@ export const relics: readonly RelicDef[] = [
 
   // ---- rare ------------------------------------------------------------------------------------------------------------
   relic("oil", "Tilting Oil", "rare", "The first card you play after a moult costs nothing.", [rule("oil")], { emptiedBy: ["grease", "fare"] }),
-  // The words of Silk, Grease and Hinge are the lead's (2026-12-23).
+  // The words of Silk and Grease are the lead's (2026-12-23).
   relic("silk", "Oiled Silk", "rare", "End your turn Soft with energy left, and the first hit on you this turn misses.", [on("dusk", [when(isSoft, thingDoes("duck", 1))], atLeast(left, 1))]),
   relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. When a foe breaks the last of your Shell, pay the owner 10 gold.", [thing("full"), on("broken", [thingDoes("owner", 10)])], { emptiedBy: ["grease"] }),
   relic("kettle", "Fish Kettle", "rare", "When your turn ends, a cast still lying there is boiled. Next turn, for every 10 Shell in it, gain 1 energy and draw a card.", [on("dusk", [thingDoes("kettle", 10)])], { emptiedBy: ["grease", "lodger"] }),
@@ -88,7 +88,9 @@ export const relics: readonly RelicDef[] = [
   relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 5 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -5)], { boss: "a1_stag" }),
   relic("rasp", "Wallfish Rasp", "boss", "Gain 1 Shell for every 2 damage your attacks do to a foe's health. A card you play gives you no Shell, and your shell holds 10 less.", [thing("rasp", 2), rule("holds", -10)], { boss: "a1_wallfish" }),
   relic("jaws", "The Hornet's Jaws", "boss", "1 more energy each turn. You walk into every fight a limb short.", [more(1), thing("jaws", 1)], { boss: "a1_hornet" }),
-  relic("hinge", "Number Nine's Hinge", "boss", "Play no card in a turn, and nothing can hit you until your next turn. Never two turns running.", [thing("hinge")], { boss: "a2_nine" }),
+  // The lead asked for a door she shuts on a turn she chooses, for a price (2026-12-23): it paid for turns in which she did
+  // nothing, and a player stood still on 3 of 8 against the King.
+  relic("hinge", "Number Nine's Hinge", "boss", "Once a fight, end your turn with 2 energy left, and nothing can hit you until your next turn.", [thing("hinge", 2)], { boss: "a2_nine" }),
   relic("thumb", "The Robber's Thumb", "boss", "The last card you play each turn is back in your hand next turn, and costs nothing. Fights pay you no gold.", [thing("thumb"), change("noFightGold", { set: 1 })], { boss: "a2_robber" }),
   relic("fare", "Bill of Fare", "boss", "Your cards cost nothing. Each is gone for the fight once played.", [], { boss: "a2_victualler" }),
 ];

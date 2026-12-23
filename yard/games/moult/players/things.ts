@@ -64,7 +64,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   fare: { hand: "crusher crusher rap cut plate", does: ["play crusher", "play crusher", "play rap", "play cut", "play plate", "moult", "end", "end", "end"] },
   trap: { hand: "cut arm makedo", does: ["play cut", "play makedo", "play arm", "moult", "end"] },
   "trap moss": { hand: "arm arm cut", does: ["play arm", "end", "end"] },
-  hinge: { at: "t_two", hand: "cut", does: ["end", "play cut", "end"] },
+  hinge: { at: "t_two", hand: "cut", does: ["play cut", "end", "end"] },
 
   rasp: { hand: "cut cut plate crusher", does: ["moult", "play crusher", "play plate", "end", "play cut", "play cut"] },
   jaws: { hand: "cut cut cut cut makedo", does: ["moult", "end"] },
