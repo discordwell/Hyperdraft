@@ -11,7 +11,7 @@ import { FIG } from "../shape.tsx";
 import { drawFlat } from "./cast.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 import type { Pt } from "./measure.ts";
-import type { Actor, Scene } from "./scene.ts";
+import type { Actor, LaneNow, Scene } from "./scene.ts";
 import { eyeAt, sizeOf } from "./size.ts";
 import { redEyes } from "./skin-own.ts";
 import type { G } from "./skin-paint.ts";
@@ -253,17 +253,24 @@ function looks(g: G, s: Scene, H: Actor): void {
   g.restore();
 }
 
+/** How far along its way the number of a strike of the hunter's stands: at its start, and before the strike once that comes down (pins.ts). */
+const numberAt = (s: Scene, l: LaneNow): number => Math.max(hunterTag(s.board, s.m), l.came > 0 ? l.came + 64 : 0);
+
 /** Each of them again in every one of its strikes, small, behind the number: that is what it is stronger by. */
 function counted(g: G, s: Scene, act: Act): void {
-  const from = hunterTag(s.board, s.m);
   for (const l of s.lanes.values()) {
-    if (!byHunter(l.way.lane.ref) || l.way.lane.hidden || l.open < 0.05) continue;
+    if (!byHunter(l.way.lane.ref) || l.way.lane.hidden || l.open < 0.05 || l.done) continue;
     const { way, wide } = l.way;
+    const from = hunterTag(s.board, s.m);
+    const gone = numberAt(s, l);
     const room = Math.min(clamp(l.stop, 20, way.len), way.len * 0.62) - from - 60;
     const gap = Math.min(47, room / Math.max(1, s.sparks.crowd.size));
     let i = 0;
     for (const q of s.sparks.crowd.values()) {
-      const p = along(way, from + 58 + gap * i++);
+      const at = from + 58 + gap * i++;
+      // The strike takes them up as it comes past.
+      if (at < gone + 20) continue;
+      const p = along(way, at);
       const h = Math.min(wide * 0.62, (gap * 0.86 * fishSize(q).h) / fishSize(q).w) * clamp(q.open, 0, 1.3) * (1 + 0.5 * clamp(q.lit));
       const shape = { art: q.art, x: p.x, y: p.y + (s.calm ? 0 : 1.6 * Math.sin(s.clock * 3 + i)), h, rot: Math.atan2(-p.dy, -p.dx), f: -1, roll: 0 };
       // In a light of its own, for the dark ones.
@@ -333,11 +340,11 @@ const LAMP = { thread: "#ff9b86", glass: "#ff6a52" } as const;
 
 /** In each strike that is owed for something she did, what that was, behind the number: a lamp her ink lit, or the one it ate. */
 function owed(g: G, s: Scene, act: Act): void {
-  const from = hunterTag(s.board, s.m);
   for (const l of s.lanes.values()) {
     const by = owedBy(l.way.lane);
-    if (by === undefined || l.way.lane.hidden || l.open < 0.05) continue;
+    if (by === undefined || l.way.lane.hidden || l.open < 0.05 || l.done) continue;
     const { way, wide } = l.way;
+    const from = numberAt(s, l);
     if (clamp(l.stop, 20, way.len) < from + 92) continue;
     const p = along(way, from + 54);
     if (by === "lamp") {
