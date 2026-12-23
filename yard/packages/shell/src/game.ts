@@ -1788,6 +1788,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   soon?(page: PageKind, at: BedAt): readonly string[];
   /**
+   * The file beds whose files the page fetches before they are wanted: once its own beds have come far enough to play
+   * through and its pictures are in, so a fight's music is there as the fight is. Asked before a run too. Absent: each file
+   * comes as its bed is wanted, or on the unlocking press (`loads`).
+   */
+  fetches?(page: PageKind, at: BedAt): readonly string[];
+  /**
    * The sound the page makes as it turns from one kind to another, and what the page then shows of the run (null with none
    * open); null for none. `model`: the page's own, for one that lays its things out one after another and is heard at each:
    * a list, each `after` its own moment.
