@@ -14,35 +14,35 @@ export const TITLE = "HOLD FAST";
 const namesOf = (of: Readonly<Record<string, { readonly name: string }>>): Record<string, string> => Object.fromEntries(Object.entries(of).map(([id, x]) => [id, x.name]));
 
 export const ARM_NAMES: Record<keyof typeof ARMS, string> = {
-  plain: "A Plain Arm", davit: "The Davit", shyOne: "The Shy One", nightWatch: "The Night Watch", backDoor: "The Back Door", redArm: "The Red Arm", crane: "The Crane",
+  plain: "A Plain Arm", davit: "Locked Joint", shyOne: "Sheltered Fold", nightWatch: "Late Reflex", backDoor: "Return Duct", redArm: "Fever Arm", crane: "Great Shoulder",
 };
 
 export const SALVAGE_NAMES: Record<keyof typeof SALVAGE, string> = {
-  crate: "A Crate Adrift", stack: "A Stack of Containers", larder: "A Cold Larder", keel: "A Good Keel", logbook: "A Dead Ship's Log", surgery: "A Sick Bay",
-  tank: "A Blood Tank", beacon: "A Relay Mast",
+  crate: "A Container Adrift", stack: "A Stack of Containers", larder: "A Cold Store", keel: "A Sound Frame", logbook: "A Dead Ship's Log", surgery: "An Operating Room",
+  tank: "A Blood Tank", beacon: "A Relay Mirror",
 };
 
 /** Apart from the others: a signal may be called for the person it is about, by the same id. */
 export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
-  sister: "Somebody's Sister", usher: "The Eleventh Usher", knocking: "Knocking", asleep: "The Boy on the Picket",
-  rentedArm: "An Arm for Hire", ticking: "The Ticking", vote: "The Vote", afloat: "A Man in the Water",
-  tableLaid: "A Table for Twelve", dinner: "Dinner at Seven", fairExchange: "The Fair Exchange", directions: "Ten in a Boat for Four", school: "The School Boat",
-  pilot: "The Pilot", wages: "Pay Day", eastSide: "The East Side",
-  maudBack: "The Suitcase", wilfWrites: "A Postcard", wilfBack: "A Good Coat", usherAgain: "The Fourth Usher", usherLast: "The First Usher",
-  supperPaid: "The Bed Made", blanketBack: "Our Blanket", armBack: "Back on Thursday", register: "The Register",
+  sister: "Somebody's Sister", usher: "One Degree Too Warm", knocking: "Knocking", asleep: "Nine Days On",
+  rentedArm: "An Arm for Hire", ticking: "Still Winding", vote: "The Vote", afloat: "A Strong Grip",
+  tableLaid: "All Untied", dinner: "Talk First", fairExchange: "The Fair Exchange", directions: "Ten in a Hull for Four", school: "Thirty on a Vane",
+  pilot: "The Pilot", wages: "Nine Hundred Portions", eastSide: "The East Quarter",
+  maudBack: "One Arm Fewer", wilfWrites: "A Card with a Hill", wilfBack: "A Good Coat", usherAgain: "Four Degrees Up", usherLast: "Going Our Way",
+  supperPaid: "Swept Out", blanketBack: "Our Blanket", armBack: "Back on Thursday", register: "Thirty Names",
 };
 
 export const TRADER_NAMES: Record<keyof typeof TRADERS, string> = {
   retiredGunner: "A Retired Gunner", dockWidow: "The Dock Widow", twoBrothersCrane: "Two Brothers with a Crane", pawnbroker: "The Pawnbroker", shipPieces: "A Ship in Pieces", collector: "The Collector",
-  deserter: "A Deserter", riggingSchool: "The Rigging School", honestSmuggler: "An Honest Smuggler", understudy: "The Understudy", manKey: "A Man with a Key", lateShift: "The Late Shift",
-  someonesUncle: "Someone's Uncle", lostPropertyOffice: "The Lost Property Office", choirTour: "A Choir on Tour", nightPorter: "The Night Porter", bankrupt: "A Bankrupt", secondMate: "The Second Mate",
-  orphanage: "The Orphanage", prisonBarge: "A Prison Barge", lodgingHouse: "The Lodging House", familyTooMany: "A Family with Too Many", hiringHall: "The Hiring Hall", hospitalShip: "A Hospital Ship",
-  boneSetter: "The Bone Setter", struckoffSurgeon: "A Struck-Off Surgeon", veterinary: "The Veterinary", tattooist: "A Tattooist", dentist: "The Dentist", carefulStudent: "A Careful Student",
-  bloodBank: "The Blood Bank", butcherArrears: "A Butcher in Arrears", volunteers: "The Volunteers", tiredRegiment: "A Tired Regiment", soupKitchen: "The Soup Kitchen", generousWhale: "A Generous Whale",
+  deserter: "A Deserter", riggingSchool: "The Splicers", honestSmuggler: "An Honest Smuggler", understudy: "The Understudy", manKey: "A Man with a Key", lateShift: "The Late Shift",
+  someonesUncle: "Someone's Uncle", lostPropertyOffice: "Unclaimed Cargo", choirTour: "A Choir on Tour", nightPorter: "The Night Loader", bankrupt: "A Bankrupt", secondMate: "A Second Pilot",
+  orphanage: "The Orphanage", prisonBarge: "A Prison Transport", lodgingHouse: "The Long Berths", familyTooMany: "A Family with Too Many", hiringHall: "The Hiring Hall", hospitalShip: "A Hospital Ship",
+  boneSetter: "The Bone Setter", struckoffSurgeon: "A Struck-Off Surgeon", veterinary: "The Veterinary", tattooist: "A Skin Grower", dentist: "The Nerve Surgeon", carefulStudent: "A Careful Student",
+  bloodBank: "The Blood Bank", butcherArrears: "A Donor in Debt", volunteers: "The Volunteers", tiredRegiment: "A Tired Regiment", soupKitchen: "The Feeding Station", generousWhale: "A Generous Giant",
 };
 
-export const STOP_NAMES: Record<StopKind, string> = { gate: "Open water", fight: "Fight", hard: "Prison ship", port: "Port", quiet: "Quiet water", lifeboat: "Lifeboat", graveyard: "Graveyard", signal: "Signal", boss: "The way out" };
-export const ACT_NAMES = ["The Lanes", "The Ring", "The Roads"] as const;
+export const STOP_NAMES: Record<StopKind, string> = { gate: "The way in", fight: "Fight", hard: "Prison ship", port: "Dock", quiet: "The drift", lifeboat: "Escape pod", graveyard: "Wreck field", signal: "Signal", boss: "The way out" };
+export const ACT_NAMES = ["The Approach", "The Cordon", "The Shadow"] as const;
 
 /** But for the signals and the foes, no id is used twice, so one table serves them all. */
 export const NAMES: Readonly<Record<string, string>> = { ...namesOf(CARDS), ...FOE_NAMES, ...namesOf(PEOPLE), ...ARM_NAMES, ...SALVAGE_NAMES, ...TRADER_NAMES };

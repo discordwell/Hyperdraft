@@ -12,11 +12,11 @@ const INSTEAD = "Instead:";
 /** A part's words as it is, or grown one way, or both. What a way says stands under the part's own words, or in their place. */
 export function textOf(p: Part, way: Face): string {
   const ways = way === null ? [] : way === "both" ? [p.own, p.metal] : [p[way]];
-  let said = p.text;
+  // What says "Instead:" stands first, in the place of the part's own words, and what the other way says comes after it.
+  const instead = ways.find((w) => w?.text.startsWith(INSTEAD) === true), said = [instead?.text.slice(INSTEAD.length) ?? p.text, ...ways.flatMap((w) => (w === undefined || w === instead ? [] : [w.text]))].join(" ");
   let n = { ...p.n };
   let { grip, places } = p;
   for (const w of ways) if (w) {
-    said = w.text.startsWith(INSTEAD) ? w.text.slice(INSTEAD.length) : `${said} ${w.text}`;
     n = { ...n, ...w.n };
     grip = way === "both" ? Math.max(grip, w.grip ?? grip) : (w.grip ?? grip);
     places = way === "both" ? Math.min(places, w.places ?? places) : (w.places ?? places);
@@ -24,7 +24,7 @@ export function textOf(p: Part, way: Face): string {
   return fill(said.trim(), { ...n, grip, places });
 }
 
-const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Shell", plate: "Plate", gun: "Gun", scrap: "Scrap" };
+const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Slug", plate: "Plate", gun: "Gun", scrap: "Scrap" };
 /** Ribs are counted from her bow. */
 /** By what is seen: she lies with her head to the right, and a player took the last rib for the first (2026-12-22). */
 const RIB = ["the rib nearest her head", "the second rib from her head", "the middle rib", "the second rib from her tail", "the rib nearest her tail"] as const;
@@ -49,7 +49,7 @@ export function nameOf(k: Known, s: State, id: string): string {
     case "q": return name(id.slice(1));
     default: {
       const x = s.things.find((t) => t.id === id);
-      return x ? titleOf(k, x) : "a thing";
+      return x ? titleOf(k, x) : "something";
     }
   }
 }
@@ -90,7 +90,7 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
   const later = x.t !== "load" && (x.in ?? 0) > 0 ? ` in ${x.in} ${x.in === 1 ? "turn" : "turns"}` : "";
   switch (x.t) {
     case "shot": return `Shoots ${x.n}, ${at}${later}.`;
-    case "lob": return `Lobs a shell of ${x.n}, ${at}${later}.`;
+    case "lob": return `Lobs a slug of ${x.n}, ${at}${later}.`;
     case "blast": return `Goes off for ${x.n}, ${at}${later}.`;
     case "load": return x.n === undefined ? "Loads." : `Loads. ${x.in === undefined ? "Soon" : x.in <= 1 ? "Next turn" : `In ${x.in} turns`} it fires ${x.n}.`;
     case "call": {
@@ -142,7 +142,7 @@ export function tell(k: Known, s: State, id: string): Told {
     const caught = f.caught(foe);
     const acts = foe.still > 0 ? [] : caught ? foe.acts.filter((x) => x.always) : foe.acts;
     return {
-      title: nameOf(k, s, foe.id), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [foe.thin === null ? "" : fill(foe.thin === "" ? "The first hand on it counts {x:times}." : "The first hand on it counts {x:times}, as long as it holds on.", { x: RULES.thin }), caught ? "Caught." : "", foe.still > 0 ? "Does nothing this turn." : "", plans(k, s, foe, acts)].filter((x) => x !== "").join(" "),
+      title: nameOf(k, s, foe.id), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [foe.thin === null ? "" : fill(foe.thin === "" ? "The first hand on it has {x:times} its grip." : "The first hand on it has {x:times} its grip, as long as it holds on.", { x: RULES.thin }), caught ? "Caught." : "", foe.still > 0 ? "Does nothing this turn." : "", plans(k, s, foe, acts)].filter((x) => x !== "").join(" "),
       ...(foe.next === null ? {} : { next: plans(k, s, foe, unlit(s, foe) ? [{ t: "none" }] : foe.next.map((x) => f.sized(foe, x, s.turn + 1))) }),
     };
   }

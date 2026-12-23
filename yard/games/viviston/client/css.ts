@@ -100,6 +100,7 @@ export const CSS = `
 .hf .hf-go, .hf .hf-plain, .hf .hf-undo { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 4px 24px; font-size: 18px; border-radius: 2px; border: 1px solid transparent; transition: background .12s, border-color .12s; }
 .hf .hf-go { color: var(--game-ink); background: var(--game-bone); border-color: var(--game-bone); box-shadow: 0 6px 24px rgb(0 0 0 / .55); }
 .hf .hf-go:hover:not(:disabled) { background: #fff; border-color: #fff; }
+.hf-dims { display: grid; line-height: 1.12; } .hf-dims small { font-family: var(--font-body); font-weight: 400; font-size: .68em; }
 .hf .hf-plain { background: ${T("panel", 88)}; border-color: ${T("bone", 42)}; }
 .hf .hf-plain:hover:not(:disabled) { background: var(--game-raised); border-color: var(--game-bone); }
 .hf .hf-hurts { color: var(--game-hurt); border-color: ${T("hurt", 60)}; }
