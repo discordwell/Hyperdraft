@@ -2,28 +2,34 @@
 // the sword. She rides the flat of the blade. The feet still stand on their stone, with what was promised cut into it.
 
 import * as T from 'three';
+import { hall } from '../deeps.ts';
 import { box, cord, egg, loft, plate, rod, type Pt, type XY } from '../materials.ts';
 import { across, flat, footAt, letters, plain, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
-import type { SpotSet } from '../spot.ts';
+import type { Kit, SpotSet } from '../spot.ts';
 
 const STONE = 0x6d7780, PALE = 0x8a949c;
 
-/** A finger of three joints from its root, each turned a little further; `off`: how many of them it has left. */
-function finger(p: T.Object3D, at: Pt, long: number, thick: number, lean: number, curl: number, left: number): void {
-  let g = new T.Group(); p.add(g); g.position.set(...at); g.rotation.z = lean;
+/** A finger of three joints from its root, each turned a little further; `left`: how many of them it has left. Gives back what folds it, 0 as it was let go and 1 shut on the palm. */
+function finger(k: Kit, p: T.Object3D, at: Pt, long: number, thick: number, lean: number, curl: number, left: number): (t: number) => void {
+  let g = k.part(p, ...at); g.rotation.z = lean;
+  const joints: { readonly g: T.Group; readonly from: number }[] = [{ g, from: 0 }];
   for (let i = 0; i<left; i++) {
     const l = long*[.44, .32, .26][i]!, w = thick*(1-i*.1), last = i === left-1;
     loft(g, i%2 ? PALE : STONE, last && left<3 ? [[-4, w*.94, w*.8], [l*.5, w, w*.84], [l*.62, w*.86, w*.7], [l*.7, w*.4, w*.4]] : [[-6, w*.92, w*.78], [l*.3, w*.96, w*.82], [l*.86, w*.88, w*.76], ...(last ? [[l*1.04, w*.66, w*.56], [l*1.14, w*.22, w*.2]] as [number, number, number][] : [[l, w*.9, w*.78]] as [number, number, number][])], .82, 0, 0, 10);
     box(g, P.shadow, 0, l*.02, w*.72, w*1.5, 4, 5); if (i<2) box(g, P.shadow, 0, l*.6, w*.78, w*1.1, 2.6, 3);
     if (last && left<3) for (let j = 0; j<2; j++) rod(g, P.scrap, [(j-.5)*w*.7, l*.6, 0], [(j-.5)*w*.9, l*.6+34+j*16, 6], 2.6);
-    const next = new T.Group(); g.add(next); next.position.set(0, l, 0); next.rotation.set(curl, 0, lean*.12); g = next;
+    if (last) break;
+    const next = k.part(g, 0, l, 0); next.rotation.set(curl, 0, lean*.12); g = next; joints.push({ g, from: curl });
   }
+  return (t) => joints.forEach((j, i) => { j.g.rotation.x = j.from+(SHUT[i]!-j.from)*t; });
 }
+/** How far each joint of a finger turns as it shuts. */
+const SHUT = [1.25, 1.7, 1.35] as const;
 
 const set: SpotSet = {
   ground: 'street',
-  skyline: { at: [-30, 4], without: ['future:plinth-fields'] },
+  skyline: { far: hall },
   build(k) {
     const { x, y, deck, hero, floor, r } = k, top = y(hero.y), walk = y(floor), clock = { value: 0 }, street = k.back(0);
 
@@ -54,13 +60,16 @@ const set: SpotSet = {
     }
 
     // ---- the hand ----
-    const z = 1.05, big = k.pin(.424, footAt(floor, z), z), hand = new T.Group(); big.add(hand); hand.rotation.set(.04, -.16, .05); hand.scale.setScalar(.93);
+    const z = 1.05, big = k.pin(.424, footAt(floor, z), z), hand = k.part(big); hand.rotation.set(.04, -.16, .05); hand.scale.setScalar(.93);
     loft(hand, STONE, [[-10, 104, 78], [50, 92, 68], [92, 84, 60], [130, 98, 58], [180, 122, 56], [250, 134, 52], [292, 130, 46], [306, 112, 34]], .78, 0, 0, 14);
     plate(hand, PALE, [[-86, 134], [-104, 196], [-108, 262], [-88, 286], [-10, 280], [84, 288], [106, 258], [104, 190], [74, 132], [0, 116]], 42, 10, 6);
     for (const line of [[[-92, 236, 60], [-40, 222, 62], [22, 236, 62], [92, 262, 60]], [[-88, 200, 60], [-34, 196, 62], [30, 178, 62], [64, 142, 60]], [[-34, 252, 60], [-46, 190, 62], [-34, 138, 60]]] as Pt[][]) cord(hand, P.shadow, line, 3.4, false);
     // Each finger let go in its own time; one tip never came with the rest.
-    finger(hand, [-96, 286, 4], 158, 29, .16, .16, 3); finger(hand, [-32, 296, 6], 182, 32, .05, .1, 3); finger(hand, [34, 294, 6], 172, 31, -.05, .12, 2); finger(hand, [94, 280, 2], 132, 26, -.2, .2, 3);
-    loft(hand, STONE, [[0, 38, 32, 0], [58, 34, 28, -26], [104, 28, 24, -56], [150, 26, 22, -78], [172, 10, 9, -84]].map(([a, b, c, d]): [number, number, number, number, number] => [150+a!, b!, c!, -108+d!, 22]), .85, 0, 0, 10);
+    const fold = [finger(k, hand, [94, 280, 2], 132, 26, -.2, .2, 3), finger(k, hand, [34, 294, 6], 172, 31, -.05, .12, 2), finger(k, hand, [-32, 296, 6], 182, 32, .05, .1, 3), finger(k, hand, [-96, 286, 4], 158, 29, .16, .16, 3)];
+    const thumb = k.part(hand, -108, 150, 22);
+    loft(thumb, STONE, [[0, 38, 32, 0], [58, 34, 28, -26], [104, 28, 24, -56], [150, 26, 22, -78], [172, 10, 9, -84]].map(([a, b, c, d]): [number, number, number, number, number] => [a!, b!, c!, d!, 0]), .85, 0, 0, 10);
+    // Last, across the other four.
+    fold.push((t) => { thumb.rotation.set(.5*t, 0, -1.25*t); thumb.position.z = 22+52*t; });
     // The cuff of its glove, and the rope they moved it with.
     for (const [a, b] of [[4, 116], [26, 110]] as const) loft(hand, a ? P.shadow : STONE, [[a, b, b*.76], [a+18, b*.97, b*.74]], .78, 0, 0, 14);
     cord(hand, P.linen, [[-112, 118, 34], [-60, 104, 66], [10, 100, 70], [78, 112, 58], [104, 124, 30]], 6, false); cord(hand, P.linen, [[78, 112, 58], [96, 60, 74], [88, -6, 90], [140, -14, 110]], 5, false);
@@ -78,7 +87,15 @@ const set: SpotSet = {
     // ---- the cold, from behind it: a light left on for whoever is mending the roof ----
     const glow = shine(k.back(-1.2), 1500, 1040, [across(.45), 150, 0], [.5, .82, 1], 's=.62*pow(max(0.,1.-length(q*vec2(1.,.95))),1.7)*(.82+.7*(texture2D(smog,st*.5+vec2(time*.003,0.)).g-.5));', clock);
     for (const [a, b] of [[-.3, .24], [.06, .2], [.4, .16]] as const) { const m = shine(k.back(.2), 190, 900, [across(.43)+a*520, 120, 0], [.5, .8, 1], `s=${b}*(1.-smoothstep(.1,1.,abs(q.x)))*st.y*smoothstep(1.,.8,st.y);`, clock); m.rotation.z = a*.9; }
-    return { idle(time) { clock.value = time; glow.material.uniforms['push']!.value = 1; } };
+    return {
+      play: {
+        // A finger for each trick, from the little one to the thumb.
+        hand: (t) => fold.forEach((f, i) => f(Math.min(1, Math.max(0, t*fold.length-i)))),
+        // The whole of it comes down on the blade between them, and goes back up.
+        fist: (t) => { const s = t<.34 ? -.12*Math.sin(t/.34*Math.PI/2) : t<.5 ? -.12+1.02*((t-.34)/.16)**2 : t<.62 ? .9 : .9*(1-((t-.62)/.38)**2*(3-2*(t-.62)/.38)); hand.rotation.z = .05+(t<=0 || t>=1 ? 0 : s); hand.position.y = t<=0 || t>=1 ? 0 : 40*Math.sin(Math.min(1, t/.5)*Math.PI); },
+      },
+      idle(time) { clock.value = time; glow.material.uniforms['push']!.value = 1; },
+    };
   },
 };
 export default set;

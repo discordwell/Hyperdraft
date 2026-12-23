@@ -4,6 +4,9 @@ import type { Body } from "./noir-cast.ts";
 
 export const act2Bodies: Readonly<Record<string, Body>> = {
   mayor_hale_special: { like: "hale" },
+  dock_boss: { like: "bootlegger" },
+  raid_sergeant: { like: "precinct_dick" },
+  man_at_the_switch: { like: "precinct_dick" },
   axe_handle_clerk: { like: "goon", cut: [0x4f6a63, 0xa8bfa6, 0.98, "shade", 0.12] },
   hale_1929: { like: "hale", cut: [0x1f2436, 0xe7e2d2, 1.14, "felt", -0.05] },
   special_deputy: { like: "goon", cut: [0x6f5a3c, 0xd8c08a, 1, "derby", 0.12] },

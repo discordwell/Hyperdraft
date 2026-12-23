@@ -81,7 +81,6 @@ const COUNTED: readonly (readonly [words: RegExp, now: (at: Counted) => number])
   [/for each food Vented(?: before it)? this turn/, ({ s }) => s.ledger.turn.burned],
   [/for each food Vented before it this fight/, ({ s }) => s.flags[BURNED] ?? 0],
   [/for each drop this turn/, ({ s }) => s.ledger.turn.dropcount],
-  [/the food that fell this turn/, ({ s }) => s.ledger.turn.fell ?? 0],
   [/all the food you dropped this turn/, ({ s }) => s.ledger.turn.mydropped],
   [/for each time you inked this fight/, ({ s }) => s.ledger.fight.inks],
   [/for each card you inked with this fight/, ({ s }) => s.ledger.fight.inkcards],

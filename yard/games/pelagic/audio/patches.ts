@@ -332,8 +332,8 @@ const heart = (s: Sea, at: number, peak: number): void => {
 const LOOM: { readonly [K in LoomSound]: Patch } = {
   // Next to nothing: what is asked for with it is that all else goes quiet.
   "boss.hush": fx(120, -48, (s) => s.press(0, 0.1, 1), 1, 0),
-  // Something as long as the page goes by, not near: the water it pushes, under everything.
-  "boss.nears": fx(1500, -6.5, (s) => { s.rush(0, 1.05, 90, 330, 1, 0.55, 0.7); s.rush(0.35, 0.8, 300, 80, 0.7, 0.35, 0.7); s.voice(0.1, 1, 52, 44, 0.9, 5, 0.5); }, 1, 0.6, 0.8),
+  // Something as long as the page goes by over her: the water it pushes, there at once, highest as it is over her, and closing behind it.
+  "boss.nears": fx(1900, -6.5, (s) => { s.rush(0, 0.7, 120, 420, 0.7, 0.2, 0.7); s.rush(0, 1.5, 90, 330, 1, 0.34, 0.7); s.rush(0.36, 1.25, 480, 110, 0.8, 0.2, 0.7); s.voice(0, 1.5, 52, 42, 0.9, 5, 0.4); s.bubbles(0.7, 0.8, 12, 210, 640, 0.3); }, 1, 0.6, 0.8),
   // One stroke, and the sword rings as he stops on it.
   "boss.darts": fx(2200, -2, (s) => {
     s.rush(0, 0.3, 260, 3900, 1, 0.93, 1.1);
@@ -665,8 +665,10 @@ const HAND: { readonly [K in Hand]: Patch } = {
   "ui.back": fx(270, -8, (s) => { s.rush(0, 0.15, 1650, 430, 0.8, 0.3, 1.2); s.drop(0.05, s.vary(392, 0.04), 0.085, 0.8, 0.66); }, 3, 0.35, 0.16),
   // Something carried is let go where it is to be, and the water closes over it.
   "ui.put": fx(250, -7, (s) => { s.drop(0, s.vary(262, 0.04), 0.075, 0.95, 1.42); s.rush(0.01, 0.15, 1000, 480, 0.4, 0.25); s.drop(0.055, s.vary(524, 0.04), 0.04, 0.3, 1.2); }, 3, 0.4, 0.18),
-  // A finger on wet sand.
-  "ui.refused": fx(190, -5, (s) => { s.boom(0, 128, 0.14, 0.8, 0); s.burst({ at: 0, dur: 0.09, type: "lowpass", freq: 640, attack: 0.006, peak: 0.9 }); }, 2, 0.25, 0.12),
+  // A finger on wet sand, and the current that carries the thing back (client/carried.ts).
+  "ui.refused": fx(340, -5, (s) => { s.boom(0, 128, 0.14, 0.8, 0); s.burst({ at: 0, dur: 0.09, type: "lowpass", freq: 640, attack: 0.006, peak: 0.9 }); s.rush(0.05, 0.22, 380, 1050, 0.5, 0.42, 1); }, 2, 0.3, 0.14),
+  // The great fish shuts his mouth a finger's breadth, and that is his No: teeth on teeth, dull, and the water between them pressed out.
+  "ui.teeth": fx(260, -6, (s) => { s.boom(0, 104, 0.09, 0.7, 0.25); for (const [i, f] of [262, 338, 291, 402].entries()) s.shell(i * 0.007, f, 0.045, 0.75 - i * 0.12); s.rush(0.012, 0.16, 620, 210, 0.5, 0.15, 0.9); }, 3, 0.35, 0.16),
   // Time goes the other way: the water draws in first, and the sucker closes last.
   "ui.undo": fx(380, -7, (s) => { s.rush(0, 0.2, 1500, 380, 0.75, 0.86, 1.1); s.drop(0.165, s.vary(560, 0.03), 0.1, 0.95, 0.55); }, 2, 0.35, 0.18),
   // She pushes off the ledge.

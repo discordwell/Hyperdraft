@@ -160,8 +160,8 @@ const STROKES: Readonly<Record<1 | 2 | 3, readonly (readonly [beat: number, gain
   1: [[0, 0], [1, -6], [2, -1], [3, -7], [4, 0], [5, -6], [6, -1], [7, -7]],
   // A bell's tongue moving in the current.
   2: [[0, 0], [1.5, -7], [4, -1], [5.5, -8]],
-  // A heart.
-  3: [[0, 0], [0.33, -5], [2, -1], [2.33, -6], [4, 0], [4.33, -5], [6, -1], [6.33, -6]],
+  // Something large, shouldering by.
+  3: [[0, 0], [0.75, -7], [3, -2], [4, -1], [4.75, -8], [7, -3]],
 };
 
 /** A hull met by the swell: D, falling to its place, and enough of the parts over it that a telephone has something of it too. */

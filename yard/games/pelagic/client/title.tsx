@@ -8,7 +8,6 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { DesignBox, ViewProps } from "../../../packages/shell/src/game.ts";
 import { Title as ShellTitle } from "../../../packages/shell/src/app/Title.tsx";
-import { NewRun as ShellNewRun } from "../../../packages/shell/src/app/NewRun.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
@@ -17,6 +16,7 @@ import type { Colour } from "../mechanics/types.ts";
 import type { Room, Scene } from "../skin/title.ts";
 import { NAME_BOX, drawnName } from "../skin/name.ts";
 import { p, water } from "../skin/palette.ts";
+import { Begin } from "./begin.tsx";
 import { DEEP, drawing } from "./later.tsx";
 import { useReady } from "./scenes.tsx";
 import type { Shape } from "./shape.tsx";
@@ -105,7 +105,7 @@ export function Title(props: ViewProps<Shape>) {
       <style>{DRESS}</style>
       {browser && <Maren key={String(still)} still={still} box={box} ink={ink} at={pointed} />}
       <div data-title-words={box.form ?? "desk"} onPointerOver={onControl} onPointerLeave={gone} onFocus={onControl} onBlur={gone} onClick={onPick} style={{ position: "absolute", top: 0, bottom: 0, ...place.words, ...DRAWN_NAME }}>
-        {screen === "newRun" ? <ShellNewRun /> : <ShellTitle />}
+        {screen === "newRun" ? <Begin /> : <ShellTitle />}
       </div>
     </>
   );

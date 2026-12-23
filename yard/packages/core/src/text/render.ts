@@ -22,6 +22,7 @@
 // 1 Goon arrives", section 6.4).
 
 import type { ActionDef, CardDef, CardFace, JunkCardDef, RelicDef } from "../content.ts";
+import { dealRule } from "../content.ts";
 import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
 import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
@@ -53,7 +54,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
     // The hard setting's junk says why it is in the deck, where the game words it (ask beast T7-junk-words); a junk card
     // the content says the purpose of says it after its rule (JunkCardDef.says).
     const w = wordsOf(tc.game);
-    const rule = def.id === tc.game.content.hardJunk && w.hardJunk !== undefined ? w.hardJunk : [w.unplayed, junkText(def.leaves, w)].filter((x) => x !== undefined).join(" ");
+    const rule = def.id === tc.game.content.hardJunk && w.hardJunk !== undefined ? w.hardJunk : [w.unplayed, junkText(def.leaves, w, dealRule(tc.game, "thrownIsGone") === true ? w.thrownTakenBy : undefined)].filter((x) => x !== undefined).join(" ");
     const asks = def.lastBossAsks === undefined ? "" : ` At the last boss, his biggest step asks ${def.lastBossAsks} more.`;
     return `${rule}${asks}${def.says === undefined ? "" : ` ${def.says}`}`;
   }
@@ -79,16 +80,17 @@ function noAttack(tc: TextCtx): TextCtx {
   return { ...tc, combat: { ...combat, ctx } };
 }
 
-function junkText(leaves: JunkCardDef["leaves"], w: Words): string {
+/** `taker`: what takes a card thrown away out of the deck for good, in a deal that has it. */
+function junkText(leaves: JunkCardDef["leaves"], w: Words, taker?: string): string {
   switch (leaves) {
     case "encounter":
       return `Leaves your deck when the ${encounterWord(w)} ends.`;
     case "act":
       return `Leaves your deck when ${w.bossBeaten}.`;
     case "never":
-      return "Can never be removed.";
+      return taker === undefined ? "Can never be removed." : `Stays in your deck until ${taker} takes it out.`;
     case "shop":
-      return `Stays in your deck until the ${w.dayOffAction.fence} takes it out.`;
+      return `Stays in your deck until the ${w.dayOffAction.fence}${taker === undefined ? "" : ` or ${taker}`} takes it out.`;
   }
 }
 
@@ -602,6 +604,8 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return "Cards with dead symbols can be spent, and each shows 1 wild.";
     case "missPaid":
       return `Attack cards that will miss cost ${mod.extraCost} more energy and hit.`;
+    case "roomCarry":
+      return "Your unused spend limit carries over to your next turn.";
     case "energyCarry":
       return `Unused energy carries over to your next turn, up to ${mod.cap}.`;
     case "hideIntents":

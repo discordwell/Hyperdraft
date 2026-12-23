@@ -5,12 +5,12 @@
 import { describe, expect, it } from "vitest";
 import type { BlockKind, EventBlock, GameEvent, LogEntry } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import type { Sound, SoundId } from "../../src/audio/cues.ts";
-import { busOf, rankOf, ringCents, soundsFor } from "../../src/audio/cues.ts";
-import { PATCHES } from "../../tools/audio/patches.ts";
+import type { SoundId } from "../../src/audio/cues.ts";
+import { plainCtx, soundsFor } from "../../src/audio/cues.ts";
+import { PATCHES } from "../../src/audio/patches.ts";
 import { playRun } from "../shared/runs.ts";
 
-const ctx = (within: readonly BlockKind[] = []) => ({ within, content: noir.content });
+const ctx = (within: readonly BlockKind[] = []) => ({ ...plainCtx(noir.content), within });
 
 function walk(entries: readonly LogEntry[], within: readonly BlockKind[], out: { e: GameEvent; within: readonly BlockKind[] }[]): void {
   for (const x of entries) {
@@ -56,7 +56,7 @@ describe("the cue table over real runs", () => {
   });
 
   it("makes the common sounds of an encounter", () => {
-    for (const id of ["card.draw", "card.play", "card.discard", "card.gather", "card.shuffle", "hit.attack", "block.gain", "case.place", "case.stamp", "case.open", "case.closed", "paper.flick", "coins", "step.foot", "body.fall"] as const) {
+    for (const id of ["card.draw", "card.play", "card.discard", "card.gather", "card.shuffle", "blow.fist.1", "guard.blunt.1", "hurt.1", "block.gain", "case.stamp", "case.open", "case.closed", "paper.flick", "coins", "step.stone", "fall.go", "fall.stone"] as const) {
       expect(heard.get(id) ?? 0, id).toBeGreaterThan(0);
     }
   });

@@ -5,8 +5,7 @@
 import type { Step } from "./rows.ts";
 
 /**
- * One offer. What he says as he makes it is the story's (bible/story.ts `offer/<key>`). `while`: when it can be made at all, so that
- * what he says is so: `worn`, she has lost a quarter of her health or more; `short`, the train has room for two carriages more.
+ * One offer. He says one thing of them all (bible/story.ts `offer/price`). `while`: when it is worth making at all: `worn`, she has lost a quarter of her health or more; `short`, the train has room for two carriages more.
  */
 export type OfferRow = { readonly name: string; readonly steps: readonly Step[]; readonly while?: "worn" | "short" };
 
