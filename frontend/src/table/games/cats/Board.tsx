@@ -4,7 +4,7 @@ import type { BoardProps } from '../../module';
 import { Controls, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Hold } from '../../kit/acting';
 import { still } from '../../kit/motion';
-import { FIRST, LATER, bake } from './bake';
+import { FIRST, LATER, bake, isBaked, type Job } from './bake';
 import { landsMs, whyWon, type CatBeat } from './beats';
 import { Blow, Cloud } from './Blow';
 import { Cat, Drawing, Painted, catJob, dense, pxFor } from './Drawn';
@@ -40,6 +40,24 @@ export function catsAhead(yours: readonly string[], theirs: readonly string[]) {
   for (const k of theirs) void bake(catJob(k, 'sit', standU * s), LATER);
 }
 
+const VEILED_MS = 2500; // at the most
+/** Whoever comes straight to the table, and not through the door where it is painted ahead, sees the room when it and who is in it are painted, and not how they come. */
+function useVeiled(at: Layout, { you, foe, cards }: CatsBoard): boolean {
+  const [veiled, set] = useState(() => waits(at, you, foe, cards).length > 0);
+  useEffect(() => {
+    if (!veiled) return;
+    const timer = setTimeout(() => set(false), VEILED_MS);
+    void Promise.all(waits(at, you, foe, cards).map((job) => bake(job, FIRST))).then(() => set(false));
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return veiled;
+}
+const waits = (at: Layout, you: House, foe: House, cards: CatsBoard['cards']): Job[] => [
+  ...(['room', 'lap', 'hedge'] as const).map((what) => ({ what, at, px: dense() })), catJob(you.head.key, 'sit', at.you.head.u * at.s), catJob(foe.head.key, 'sit', at.foe.head.u * at.s),
+  ...you.hand.flatMap((id) => (cards[id] ? [catJob(cards[id].key, 'sit', at.hand.u * at.s)] : [])),
+].filter((job) => !isBaked(job));
+
 function useLayoutOf(box: React.RefObject<HTMLElement>): Layout {
   // The first drawing goes by the window: a board that stands later has no places yet when the frame looks for them.
   const [size, setSize] = useState(windowBox);
@@ -67,9 +85,11 @@ export function Board({ board, table }: BoardProps<CatsBoard>) {
   // While a place is asked for, the cats lying in it are not in the way of the hand.
   const places = [...usePlay<CatsBoard>().asked.spots.keys()].some((s) => s.startsWith('place:'));
   useStirring(box);
+  const veiled = useVeiled(at, board);
   return (
     <div className="cats" ref={box} data-phone={at.phone ? '' : undefined} data-phase={board.phase} data-asking={places ? '' : undefined} data-staked={board.phase === 'answer' && board.trick?.place ? '' : undefined} style={{ '--k': at.s } as CSSProperties}>
       <Room at={at} board={board} table={table} />
+      <div className="cats-veil" data-veils={veiled ? '' : undefined} aria-hidden />
     </div>
   );
 }
@@ -148,7 +168,7 @@ function useDeal(table: BoardProps<CatsBoard>['table']): number {
   useEffect(() => {
     if (out > 12) return;
     const timer = setInterval(() => {
-      if (!document.querySelector('.t-intro')) bring((n) => (n >= 12 ? Infinity : n + 1));
+      if (!document.querySelector('.t-intro, .cats-veil[data-veils]')) bring((n) => (n >= 12 ? Infinity : n + 1));
     }, DEALT_MS);
     return () => clearInterval(timer);
   }, [out > 12]);

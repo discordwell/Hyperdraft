@@ -10,9 +10,9 @@ Your power is the engine: for 1 mana a stone comes back to your hand and you may
 
 ## What to keep
 
-Out of the Dark, to burn (7 more matches won in 100), and The Lone Shadow. Put Quick Hands and Smoke Bomb back (7 fewer each): there is nothing yet to use them on.
+Night Smuggler and Silent Visitor (5 and 4 more matches won in 100). Put Red Cut back (8 fewer): it wants a card before it.
 
-Do not burn Silent Visitor first. Red Sky Dragon waits for the turn when its 2 damage kills something; then take it back with your power, and burn it again.
+Burn Out of the Dark or Smoke Bomb first. Red Sky Dragon waits for the turn when its 2 damage kills something; then take it back with your power, and burn it again.
 
 ## Lines
 
@@ -24,5 +24,5 @@ Do not burn Silent Visitor first. Red Sky Dragon waits for the turn when its 2 d
 
 ## Traps
 
-- The clock is against you: matches that end within seven turns each you win six in ten, those of ten turns each and more one in four. Hit the hero whenever the trade is not clearly good.
+- The clock is against you: matches that end within seven turns each you win two in three, those of ten turns each and more one in three. Hit the hero whenever the trade is not clearly good.
 - Do not take back more than you can play in the turn: each one is a mana less.
