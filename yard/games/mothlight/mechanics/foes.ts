@@ -741,7 +741,7 @@ const mechanic: Mechanic<Fight & Json> = {
       const e = enemyByUid(es, uid)!, t = traitOf(es, e, "burns");
       fall(es, s, e);
       if (t === undefined || e.hp <= 0) return;
-      loseHp(es, { unit: "enemy", uid }, t.n);
+      loseHp(es, { unit: "enemy", uid }, t.n, { src: "enemy", enemy: uid });
       if (e.hp > 0) applyStatus(es, { unit: "enemy", uid }, "grit", t.flame, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false });
       settle(es);
     },

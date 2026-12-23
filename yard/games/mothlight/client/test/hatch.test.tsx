@@ -21,7 +21,7 @@ function ends(state: GameState) {
 }
 
 it("has a Bread Thief come out of its egg where the egg stands, and the shell go once", () => {
-  const { before, obs, beats } = ends(play(fight(cards, { room: "1_roost", hp: 400 }), "endTurn:"));
+  const { before, obs, beats } = ends(play(fight(cards, { room: "1_roost", hp: 400 }), "endTurn:", "endTurn:"));
   const eggs = encounterOf(before)!.enemies.filter((e) => e.enemy === "moth_1_egg"), thieves = encounterOf(obs)!.enemies.filter((e) => e.enemy === "moth_1_gull");
   expect([eggs.length, thieves.length]).toEqual([2, 2]);
   expect(beats.flatMap((b) => (b.beat === "defeat" ? [[b.who, b.how, b.by?.pose]] : []))).toEqual(eggs.map((e) => [enemyId(e.uid), "flee", "moth_1_egg_opens"]));
