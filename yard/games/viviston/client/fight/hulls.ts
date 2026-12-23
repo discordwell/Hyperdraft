@@ -12,12 +12,12 @@ export function makeHulls(host: HTMLElement): Hulls | null {
 /** A piece of a ship that broke as a picture of this size, the same one for the same `id` as on the board. */
 export const shown = async (kind: string, id: string, w: number, h: number): Promise<string> => (wanted ? await broken(kind, w, h) : null) ?? hullPicture({ kind, id, wreck: true, hurt: 1 }, w, h);
 const pieces = new Map<string, HTMLImageElement>();
-/** The small picture of a wreck, the same piece as the one on the board; null until it is there. */
-export function piece(kind: string, id: string): HTMLImageElement | null {
-  const key = `${kind}:${id}`, had = pieces.get(key);
+/** The small picture of a wreck, the same piece as the one on the board, or one so many times larger; null until it is there. */
+export function piece(kind: string, id: string, more = 1): HTMLImageElement | null {
+  const key = `${kind}:${id}:${more}`, had = pieces.get(key);
   if (had !== undefined) return had.complete && had.naturalWidth > 0 ? had : null;
   const im = new Image();
   pieces.set(key, im);
-  shown(kind, id, 132, 108).then((url) => { im.src = url; }, () => undefined);
+  shown(kind, id, 132 * more, 108 * more).then((url) => { im.src = url; }, () => undefined);
   return null;
 }
