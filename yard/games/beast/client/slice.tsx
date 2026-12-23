@@ -181,10 +181,16 @@ const OVER_THE_ROOM: ReadonlySet<BeastObs["screen"]["view"]> = new Set(["reward"
  * The room just won, as a step leaves it (`Local.won`): the one this step wins, its last picture still to be told
  * (`onCue`); the same one while what it pays is taken; none once the run is anywhere else.
  */
-export function wonAfter(step: Pick<Committed<Shape>, "before" | "after">, won: WonRoom | undefined): WonRoom | undefined {
+export function wonAfter(step: Pick<Committed<Shape>, "before" | "after" | "shown">, won: WonRoom | undefined): WonRoom | undefined {
   if (!OVER_THE_ROOM.has(step.after.screen.view)) return undefined;
-  return step.before.screen.view === "encounter" ? { shown: step.before, obs: step.after, view: null, told: null } : won;
+  return step.before.screen.view === "encounter" ? { shown: step.before, obs: step.after, view: null, told: null, ...(paidBonus(step.shown) ? { bonus: true as const } : {}) } : won;
 }
+
+/** Whether a won fight paid its room's bonus (mechanics/cage/steps.ts `pay`). */
+const paidBonus = (shown: Log<GameEvent>): boolean => {
+  const said = (xs: readonly (GameEvent | Block<GameEvent>)[]): boolean => xs.some((x) => ("children" in x ? said(x.children) : x.e === "mech" && x.by === CAGE && x.ev === "step"));
+  return said(shown);
+};
 
 /** The room being won or lost as a cue of its last step lands: as the page shows it then, until the fight's end takes it off the page. */
 const roomTold = <R extends WonRoom | LostRoom>(room: R, view: View | undefined, told: CageTold | null): R => (view === undefined || view.encounter === null ? room : { ...room, view, told });
