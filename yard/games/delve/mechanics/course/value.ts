@@ -19,7 +19,7 @@
 //     a stone, the lights in a sack, the foes a Mender can still get up.
 
 import type { CardUid, Difficulty, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
-import { enemyMaxHp, starterTier } from "../../../../packages/core/src/index.ts";
+import { caseHere, enemyMaxHp, starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Tier, Who } from "../types.ts";
 import { PLACES, placeIndex } from "../types.ts";
 import type { OneMore } from "../noise/index.ts";
@@ -251,11 +251,11 @@ function meanHit(def: EnemyDef | undefined, difficulty: Difficulty): number {
  * besides, and the player stood twelve turns with Picks in hand before a Crawler at 4 health.
  */
 function wavesToCome(es: EncSim): number {
-  const def = es.game.content.cases[es.enc.caseId];
+  const def = caseHere(es);
   let v = 0;
   es.enc.waves.forEach((w, i) => {
     if (w.came > 0) return;
-    for (const slot of def?.waves[i]?.enemies ?? []) {
+    for (const slot of def.waves[i]?.enemies ?? []) {
       if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
       const foe = es.game.content.enemies[slot.enemy];
       v += FOE_HP * (foe === undefined ? 0 : enemyMaxHp(es.game, es.run, foe)) + FOE_ALIVE;
