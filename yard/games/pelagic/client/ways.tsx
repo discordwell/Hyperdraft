@@ -1,15 +1,13 @@
 // The ways a card that may come young comes in (the contract's 3.3), while it is held over the water: a large bubble with
 // the grown body and what it costs, a small one with the young's 1/1, its cost, and the food it still needs as empty dots.
-// The card is dropped in either, or either is pressed. Where she can pay for one alone, that one stands by itself and all
-// the water means it.
+// Each is a place of the hand's (hand.tsx `placesOf`), drawn here. Where she can pay for one alone, that one stands by
+// itself and all the water means it.
 
 import type { CSSProperties } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import type { ManaCost } from "../mechanics/types.ts";
 import { figureOf } from "../skin/roster.ts";
@@ -43,15 +41,14 @@ function Cost(props: { readonly cost: ManaCost; readonly size: number }) {
   );
 }
 
-function Bubble(props: { readonly way: Way; readonly card: string; readonly view: HandView; readonly rect: Rect; readonly over: boolean; readonly onPick: (() => void) | null }) {
+function Bubble(props: { readonly way: Way; readonly card: string; readonly view: HandView; readonly rect: Rect; readonly over: boolean }) {
   const { view, rect, way } = props;
   const young = way === "young";
   const body = young ? { power: 1, toughness: 1 } : view.body?.now;
   const food = young ? (view.young?.food ?? 0) : 0;
-  const tip = useTip({ title: young ? `${view.name}, young` : view.name, line: young ? `It comes as a 1/1 for ${view.young?.cost ?? 0} mana, and is whole once it has eaten ${food} food.` : "It comes whole." });
   const size = Math.max(13, Math.round(rect.w * 0.15));
-  const face = (
-    <>
+  return (
+    <div data-way={way} aria-hidden="true" style={{ ...at(rect), zIndex: 12, pointerEvents: "none", borderRadius: "50%", boxSizing: "border-box", ...PLATE.aimed, ...(props.over ? PLATE.landing : {}), background: PLATE.bubble }}>
       <span style={{ position: "absolute", left: "15%", right: "15%", top: "24%", height: "48%", pointerEvents: "none" }}>
         <Art artKey={figureOf("follower", props.card)} w={Math.round(rect.w * 0.7)} h={Math.round(rect.h * 0.48)} fit="contain" />
       </span>
@@ -66,24 +63,17 @@ function Bubble(props: { readonly way: Way; readonly card: string; readonly view
           </span>
         )}
       </span>
-    </>
-  );
-  const look: CSSProperties = { position: "relative", width: "100%", height: "100%", minWidth: 0, minHeight: 0, padding: 0, borderRadius: "50%", boxSizing: "border-box", overflow: "visible", ...PLATE.aimed, ...(props.over ? PLATE.landing : {}), background: PLATE.bubble, textTransform: "none" };
-  return (
-    <div data-drop={DROP.way(way)} style={{ ...at(rect), zIndex: 12, pointerEvents: props.onPick === null ? "none" : "auto" }}>
-      {props.onPick === null ? <div style={look}>{face}</div> : <UiButton control={DROP.way(way)} label={young ? `${view.name}, young` : `${view.name}, whole`} tip={tip} onClick={props.onPick} style={look}>{face}</UiButton>}
     </div>
   );
 }
 
-/** `onPick`: a press on a bubble, once the card is picked up; null while it is dragged, when it is dropped in one. */
-export function Ways(props: { readonly ways: readonly Way[]; readonly card: string; readonly view: HandView; readonly stage: Rect; readonly phone: boolean; readonly over: string | null; readonly onPick: ((way: Way) => void) | null }) {
+/** `over`: the drop the held card is over. */
+export function Ways(props: { readonly ways: readonly Way[]; readonly card: string; readonly view: HandView; readonly stage: Rect; readonly phone: boolean; readonly over: string | null }) {
   const rects = wayRects(props.stage, props.phone, props.ways);
-  const { onPick } = props;
   return (
     <div data-region="ways" style={{ display: "contents" }}>
       {props.ways.map((w) => (
-        <Bubble key={w} way={w} card={props.card} view={props.view} rect={rects[w]} over={props.over === DROP.way(w) || (props.ways.length === 1 && props.over === DROP.stage)} onPick={onPick === null ? null : () => onPick(w)} />
+        <Bubble key={w} way={w} card={props.card} view={props.view} rect={rects[w]} over={props.over === (props.ways.length === 1 ? DROP.stage : DROP.way(w))} />
       ))}
     </div>
   );

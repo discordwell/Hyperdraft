@@ -165,3 +165,7 @@ export function reachX(way: Way, x: number): number {
 }
 
 export const nearWay = (way: Way, p: Pt): number => way.pts.reduce((best, q) => Math.min(best, Math.hypot(q.x - p.x, q.y - p.y)), Infinity);
+
+/** What an animal strikes with, facing left, from its middle and in its own heights: its foremost point as it strikes, and the end of its tail. */
+export type Fore = { readonly at: Pt; readonly tail: Pt };
+export const FORE: Fore = { at: { x: -0.8, y: 0 }, tail: { x: 0.8, y: 0 } };
