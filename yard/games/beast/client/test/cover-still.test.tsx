@@ -13,7 +13,7 @@ import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { Cover } from "../cover.tsx";
+import { Cover, asideAt } from "../cover.tsx";
 import type { History } from "../shape.tsx";
 import type { Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
@@ -56,6 +56,13 @@ describe("the cover's 3D title", () => {
   it("lies on one picture, its own, and no painting of him or of another hall", async () => {
     const html = await coverOn(new RunningClock(), "full");
     expect([...html.matchAll(/data-art="([^"]+)"/g)].map((m) => m[1]).filter((k) => /^(bg|char)\//.test(k!))).toEqual([ART.title]);
+  });
+  // Regression (2026-12-23): at 1024 by 768 his open hand was cut off by the right edge.
+  it("has him whole in a window little wider than tall, and in its middle in every other", () => {
+    /** How far his open hand's fingers reach from the hall's middle, in heights of it (title-hall.jpg). */
+    const HAND = 0.783;
+    for (const [w, h] of [[1024, 768], [1152, 864], [1280, 960], [1024, 740], [1280, 800]] as const) expect(w / 2 - asideAt(w, h) + HAND * h, `${w} by ${h}`).toBeLessThanOrEqual(w);
+    for (const [w, h] of [[1728, 934], [1440, 900], [1366, 768], [844, 390], [712, 300]] as const) expect(asideAt(w, h), `${w} by ${h}`).toBe(0);
   });
   it("moves on a running clock, and stands still at reduced motion", async () => {
     expect(await stillOn(new RunningClock(), "full")).toBe("false");
