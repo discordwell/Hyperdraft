@@ -33,9 +33,9 @@ const shade = () => new T.ShaderMaterial({ transparent: true, toneMapped: false,
 const bed = () => new Quads(1, `vec2 q = v*aA.zw; float c = cos(aB.x), s = sin(aB.x); vB = aB; vC = vec4(q, aC.xy); gl_Position = projectionMatrix*viewMatrix*vec4(aA.x + q.x*c - q.y*s, 0.03, aA.y + q.x*s + q.y*c, 1.0);`, /* glsl */`${NOISE}
   vec2 plates(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9.0, b = 9.0, id = 0.0; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 g = vec2(x, y); float h = hash(i + g); vec2 q = g + 0.12 + 0.76*vec2(h, fract(h*57.31)) - f; float d = dot(q, q); if(d < a){ b = a; a = d; id = h; } else if(d < b) b = d; } return vec2(sqrt(b) - sqrt(a), fract(id*91.7)); }
   void main(){ float x = vC.x, seed = vB.y, y = vC.y - ${WANDER('x', 'seed')}, torn = vB.z*smoothstep(0.0, 60.0, vB.w - abs(x)), n = soft(vec2(x, y)/13.0 + seed), under = (1.0 - torn)*(${SUNK('x', 'seed')}), m = soft(vec2(x, y)/4.0 + seed*3.0), wide = 4.6 + 4.5*n - 7.5*under + torn*(6.0 + 9.0*n), e = abs(y) - wide - 2.0*(m - 0.5); if(e > 16.0) discard;
-    vec2 k = plates(vec2(x, y)/mix(6.5, 9.5, torn) + seed + 2.0*(n - 0.5)); float in1 = smoothstep(0.8, -0.8, e), floe = smoothstep(0.10, 0.20, k.x)*step(0.40 + 0.25*torn, k.y)*smoothstep(-0.2, -2.0, e), dark = in1*(1.0 - 0.85*floe);
+    vec2 k = plates(vec2(x, y)/mix(6.5, 9.0, torn) + seed); float in1 = smoothstep(0.8, -0.8, e), floe = smoothstep(0.10, 0.20, k.x)*step(0.40 + 0.25*torn, k.y)*smoothstep(-0.2, -2.0, e), dark = in1*0.95;
     float far = abs(vC.x)/${FAR}.0, bank = smoothstep(4.0 + 10.0*n + 3.0*under, 0.0, e)*(1.0 - in1)*(0.45 + 0.55*m), side = 0.5 - 0.5*sign(y)*vC.w; // the bank on the side away from the sun is dark, the other one is lit
-    vec3 snow = mix(vec3(0.20, 0.29, 0.44), vec3(0.66, 0.77, 0.90), clamp(side*0.9 + 0.4*(m - 0.5), 0.0, 1.0)); float a = bank*0.80; vec3 c = snow*a; float w = dark*0.93; c = mix(c, vec3(0.006, 0.014, 0.034), w); a = max(a, w); c += vec3(0.15, 0.21, 0.32)*floe*in1*(0.45 + 0.9*k.y)*(0.8 + 0.4*m); gl_FragColor = vec4(c, a)*smoothstep(1.0, 0.94, far); }`, -9.4)
+    vec3 snow = mix(vec3(0.20, 0.29, 0.44), vec3(0.66, 0.77, 0.90), clamp(side*0.9 + 0.4*(m - 0.5), 0.0, 1.0)); float a = bank*0.80; vec3 c = snow*a; c = mix(c, mix(vec3(0.006, 0.014, 0.034), vec3(0.24, 0.32, 0.46)*(0.55 + 0.5*k.y)*(0.8 + 0.4*m), floe), dark); a = max(a, dark); gl_FragColor = vec4(c, a)*smoothstep(1.0, 0.94, far); }`, -9.4)
 /** no chain lies along a ruler, and here and there the ice has closed over it: 0 it lies free, 1 it is under */
 const wander = (s, seed) => 2.6 * Math.sin(s * 0.013 + seed) + 1.1 * Math.sin(s * 0.041 + seed * 2)
 const sunk = (s, seed) => smooth(0.05, 0.95, Math.sin(s * 0.023 + seed * 4) * 0.7 + Math.sin(s * 0.009 + seed) * 0.5)
@@ -46,9 +46,9 @@ let links, shades, beds, sprays, e = null, clock = 0, still = false, k = 1.5
 const M = new T.Matrix4(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3(), SC = new T.Vector3()
 export function begin(space, { phone = false, calm = false } = {}) { still = calm; k = phone ? 1.9 : 1.5; e = null; const g = link(), n = 2 * Math.ceil(FAR / (STEP * k)) + 4; links = new Many(g, iron(), n, -3); shades = new T.InstancedMesh(g, shade(), n); shades.instanceMatrix = links.instanceMatrix; shades.frustumCulled = false; shades.renderOrder = -4; beds = bed(); sprays = spray(90); space.scene.add(beds, shades, links, sprays) }
 
-/** Where it lies: { id, x, z, turn } the middle of it and the way it runs; null: it is not there, and if it was it breaks */
+/** Where it lies: { id, x, z, turn } the middle of it and the way it runs; null: there is none. One that has broken runs out all the same */
 export function lies(q) {
-  if (!q) { if (e && e.hit === undefined) breaks(e.id); return }
+  if (!q) { if (e?.hit === undefined) e = null; return }
   if (e?.id === q.id && e.hit === undefined && Math.hypot(e.x - q.x, e.z - q.z) < 1 && Math.abs(Math.sin(e.turn - q.turn)) < 0.01) return
   e = { ...q, t0: clock, seed: rnd(q.x * 0.013, q.z * 0.007) * 6 }
 }
@@ -57,20 +57,23 @@ export function breaks(id) { if (!e || e.id !== id || e.hit !== undefined) retur
 export const clear = () => { e = null }
 /** somebody wanted to see the end */
 export const done = () => { if (e?.hit !== undefined) e.hit = -99 }
+export const held = () => (e?.hit === undefined ? e?.id : undefined) // by whom
+/** seconds until most of it has gone by: so long nobody lays a page over it */
+export const left = () => (e?.hit === undefined || still ? 0 : Math.max(0, e.hit + 4.3 - clock))
 export const busy = () => !!e && (e.hit === undefined ? clock - e.t0 < 0.3 : clock - e.hit < OVER)
 
 export function frame(seconds, { light }) {
   clock = seconds; links.count = 0; beds.k = sprays.k = 0
   if (e) {
-    const T0 = e.hit === undefined ? -1 : still ? 99 : clock - e.hit, t = Math.max(0, T0 - GOES), step = STEP * k, c = Math.cos(e.turn), n = Math.sin(e.turn), first = RAFT + step * 0.5, cut = first + step * 2 // the link that goes
+    const T0 = e.hit === undefined ? -1 : still ? 99 : clock - e.hit, t = Math.max(0, T0 - GOES), step = STEP * k, c = Math.cos(e.turn), n = Math.sin(e.turn), cut = 3 * step // the link that goes
     const run = 30 * t ** 1.9, tight = T0 < 0 ? 0 : smooth(0, GOES * 0.8, T0) * (1 - smooth(0, 0.25, t)), at = (s, w) => [e.x + s * c - w * n, e.z + s * n + w * c]
     const place = (s0) => { // s0: how far from the raft a point of it lay. Where it is now
       const way = Math.sign(s0 - cut) || 1, d = Math.abs(s0 - cut), s = t > 0 ? s0 + way * run : s0, lash = t > 0 ? Math.exp(-d / 46) * smooth(0, 0.5, t) * 15 : 0, bump = 1.2 * Math.sin(s0 * 0.19 + e.seed * 9) - 0.8 - 5.2 * sunk(s0, e.seed) * smooth(20, 60, Math.abs(s0))
       const hung = 8 * Math.exp(-Math.max(0, Math.abs(s0) - RAFT) / 20) * (1 - smooth(0.2, 1.6, t)), sing = tight * 1.6 * Math.sin(T0 * 60) * Math.sin(s0 / 31), pulled = t > 0 ? 2.6 * smooth(0, 0.8, t) : 0
       return [s, wander(s, e.seed) * (1 - 0.9 * tight) + lash * Math.sin(t * 6.5 * way - d / 17), Math.max(-6, bump * (1 - tight) + 4.5 * tight * Math.exp(-d / 150) + sing + hung + pulled + lash * 0.35 * Math.max(0, Math.sin(t * 8 - d / 13)))]
     }
-    for (const way of [-1, 1]) for (let i = 0; first + i * step < FAR; i++) {
-      const s0 = way * (first + i * step), d = Math.abs(s0 - cut); if (t > 0 && d < 1) continue
+    for (let i = -Math.floor(FAR / step); i * step < FAR; i++) {
+      const s0 = i * step, way = Math.sign(s0 - cut) || 1, d = Math.abs(s0 - cut); if (t > 0 ? d < 1 : i === 0) continue // the one under the raft is seen when the raft is gone
       const a = place(s0 - 2), b = place(s0 + 2); if (Math.abs(a[0]) > FAR) continue
       const [ax, az] = at(a[0], a[1]), [bx, bz] = at(b[0], b[1]); X.set(bx - ax, b[2] - a[2], bz - az).normalize(); Z.set(-X.z, 0, X.x).normalize(); Y.crossVectors(Z, X)
       const roll = (i & 1 ? Math.PI / 2 : 0) + 0.34 * Math.sin(i * 2.4 + e.seed * 5 + way) + (t > 0 ? Math.exp(-d / 60) * t * 3 * way : 0), cr = Math.cos(roll), sr = Math.sin(roll); A.copy(Y).multiplyScalar(cr).addScaledVector(Z, sr); B.crossVectors(X, A)

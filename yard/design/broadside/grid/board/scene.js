@@ -205,7 +205,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   }
   /** What is on its way to her, and in how many turns: [{ id, by, kind, in, cells, at }], as a toy's `see` gives it in `falls` (README.md). */
   /** the chain across a harbor's mouth: q, the piece that holds it up in the middle of its cells; null, there is none. It breaks when that piece is gone */
-  const chain = (q) => { if (!q) return boom.lies(null); const [a, b] = [flat(q.cells[0]), flat(q.cells.at(-1))], [x, z] = flat(q.at); boom.lies({ id: q.id, x, z, turn: Math.atan2(b[1] - a[1], b[0] - a[0]) }) }
+  const chain = (q) => { if (!q) { if (!on.has(boom.held())) boom.lies(null); return } const [a, b] = [flat(q.cells[0]), flat(q.cells.at(-1))], [x, z] = flat(q.at); boom.lies({ id: q.id, x, z, turn: Math.atan2(b[1] - a[1], b[0] - a[0]) }) }
   const falls = (list = []) => blows.coming(list.map((q) => { const p = on.get(q.by); return { ...q, at: flat(q.at), pts: q.cells.map(flat), from: p ? [p.at0.x, p.at0.z] : null } }))
   /** What leans on her goes where she goes. */
   const aboard = (p) => boats.beside(p, on.get('me'), p.rides)
@@ -288,7 +288,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       else if (a.do === 'gone' && p) { const f = p.at0.turn; go(p, 'move', { to: [p.at0.x + Math.cos(f) * S, p.at0.z + Math.sin(f) * S] }); await wait(0.3); if (!live()) return; drop(p); on.delete(a.id) }
       else if (a.do === 'order') { say('order', a); if (a.is !== 'given') await wait(0.18) }
     }
-    await wait(0.6)
+    await wait(Math.max(0.6, boom.left()))
   }
 
   /** Something enormous has come down on something: the clock drags for a moment. The picture never shakes: she does not notice. k: 1 for the biggest there is. */
