@@ -6,16 +6,20 @@ export type DragPage = {
   waitForFunction: Page["waitForFunction"];
 };
 
-/** Waits until a card has stood still for two frames: a hand that closes up moves its neighbour under the pointer. */
+/**
+ * Waits until a card has stood still for six frames: the hand closes up once the pointer has left it, a frame or two after
+ * that, and a card pressed while it slides takes no press (src/encounter/drag.ts pressCard).
+ */
 const stands = (page: DragPage, selector: string): Promise<unknown> =>
-  page.waitForFunction((sel) => {
+  page.waitForFunction(async (sel) => {
     const at = () => {
       const b = document.querySelector(sel)?.getBoundingClientRect();
       return b === undefined ? null : [b.x, b.y, b.width, b.height].map(Math.round).join();
     };
     const next = () => new Promise<string | null>((done) => requestAnimationFrame(() => done(at())));
     const was = at();
-    return next().then(async (one) => was !== null && one === was && (await next()) === was);
+    for (let i = 0; i < 6; i++) if ((await next()) !== was) return false;
+    return was !== null;
   }, selector);
 
 export async function dragPlay(page: DragPage, card: number, target: number | null): Promise<void> {
