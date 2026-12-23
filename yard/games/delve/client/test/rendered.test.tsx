@@ -27,7 +27,7 @@ import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
+import { HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, handFull, handSlots, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
@@ -334,7 +334,8 @@ describe("the course's marks before Work", () => {
     expect(rules).not.toBeNull();
     const text = rules![1]!.replace(/<[^>]+>/g, "");
     const t = courseTuning(game);
-    const numbers = (tier: number) => faceLine(cardData(game, hitter!.card), tier, 1, t).replace(/\{glyph:[^}]+\}/g, "");
+    // Its blocks say its width, so its face does not (course.tsx `rowFace`).
+    const numbers = (tier: number) => withoutWidth(faceLine(cardData(game, hitter!.card), tier, 1, t)).replace(/\{glyph:[^}]+\}/g, "");
     expect(text).toContain(numbers(fire.tier));
     expect(numbers(fire.tier)).not.toBe(numbers(hitter!.tier));
   });
@@ -1222,12 +1223,15 @@ describe("a crowded hand", () => {
     const page = render(s, 1024, 768);
     const b = boxFor({ w: 1024, h: 768 });
     if (!b.ok) throw new Error("no box");
-    const full = fightLayout(b.box, [], 0, 8).card;
+    const l = fightLayout(b.box, [], 0, 8);
     const cards = tagsWith(page, { "data-card-zone": ZONE.hand });
+    const full = handFull(l, handSlots(l, cards.length)[0]!, false);
+    // No narrower than its widest at 1440, where every card's picture is whole (face-room.test.tsx).
+    expect(full.w).toBe(HAND_WIDEST);
     // A3 r1 caps 2 and B12 (P-rules): the hand has no top, and found cards draw more; at the widest course it holds ten or more.
     expect(cards.length).toBeGreaterThanOrEqual(10);
     for (const c of cards) expect(c, c.slice(0, 80)).toContain(`width:${full.w}px`);
-    expect(page).toMatch(/transform:scale\(0\.[89]\d*\)/);
+    expect(page).toMatch(/transform:scale\(0\.[6-9]\d*\)/);
   });
 });
 

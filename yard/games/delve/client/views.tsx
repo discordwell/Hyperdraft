@@ -339,7 +339,7 @@ const PRICES = 9;
 /**
  * Every raise the forge here could make of the deck with ore enough (screens.json, Crafting table: it "lists ... every
  * raise, greys out what is short of material, says what is missing"): the course's own menu (course/forge.ts
- * `forgeMenu`) asked with a raise's price of every metal the act's place reaches, so the page keeps no rule of which
+ * `forgeMenu`) asked with ore enough of every metal the act's place reaches (`PRICES`), so the page keeps no rule of which
  * card can go higher, or with what (B5.29-page-says). The menu reads the run's deck alone (its `raisable` and `payWith`),
  * which the observation holds whole. Those the ore held reaches are the forge's legal offers (`forgeOffers`).
  */
@@ -363,7 +363,8 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
     });
   // Each card's raise in each metal alone, as the module prices it (it takes the lowest metal past the card's tier that
   // the ore held pays for, course/forge.ts `payWith`).
-  const byMetal = metals.map((m) => ({ m, raises: raisesWith({ [String(m)]: forgePrice(t, m) * PRICES }) }));
+  const enough = (ms: readonly number[]) => Object.fromEntries(ms.map((m) => [String(m), forgePrice(t, m) * PRICES]));
+  const byMetal = metals.map((m) => ({ m, raises: raisesWith(enough([m])) }));
   const have = (m: number): number => o.ore[String(m)] ?? 0;
   // A card's raise as the page draws it: in the metal nearest in reach (the least ore still lacking) of those the run can
   // pay in here, this place's seam's or one held; the lower metal on a tie, as the module takes it. Regression (G2 r2,
@@ -381,7 +382,7 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
     return best?.r;
   };
   // In the module's order (best first), as asked with ore of every metal.
-  return raisesWith(Object.fromEntries(metals.map((m) => [String(m), forgePrice(t, m)]))).map((r) => nearest(r.card.uid) ?? r);
+  return raisesWith(enough(metals)).map((r) => nearest(r.card.uid) ?? r);
 }
 
 /** A tile of the forge: a raise the ore reaches (its offer, a control) or one it does not (short, no control). */
