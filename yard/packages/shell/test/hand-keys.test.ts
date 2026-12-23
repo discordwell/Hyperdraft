@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
-import { keyDoes, type HandRow } from "../hand-keys.ts";
+import { keyDoes, type HandRow } from "../src/ui/hand/keys.ts";
 
 const play = (key: string, target: number | null) => ({ key: key as ActionKey, target });
 /** Five places: a scare with two things to go to, a hole where a card was played, a Duck, a card that can't be played, and one thing's card. */
