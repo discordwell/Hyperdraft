@@ -56,7 +56,7 @@ export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is 
 export const DEAL_RULE = ["What you take works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he fights for you."] as const;
 
 /** In the deal's place once she holds a gift: why the next one's Bailiff hits harder than the first one's did. */
-export const HELD_RULE = "The next Bailiff hits harder for each blessing you hold.";
+export const HELD_RULE = "The next Bailiff hits harder for each blessing you hold, and has more health in each act.";
 /** With it while she owes one and would owe two, and three kinds in one line still pays (Act 1): that it pays one debt and no second (price.ts `EACH_ONCE`). */
 export const ONCE_RULE = "Three kinds in one line pays one debt, not both.";
 

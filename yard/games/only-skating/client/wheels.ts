@@ -34,7 +34,7 @@ export function mostly(tally: RunTally | null): { readonly kind: Kind; readonly 
   return of >= 40 && tally.did[kind] * 10 >= of * 7 ? { kind, n: tally.did[kind], of } : null;
 }
 
-/** What she says of a run and the board she means by it, the plainest first; the first whose board he has not won on is said. */
+/** What she says of a run and the board she means by it, the plainest first; the first whose board he has not won on is said. Where none is true of this run she says nothing. */
 const SAW: readonly { readonly board: string; readonly says: (r: WonRun) => string | null }[] = [
   { board: "one-trick-pony", says: ({ tally }) => (tally !== null && tally.turn >= 10 ? `${capitalize(spelled(tally.turn))} tricks in one turn. Try one.` : null) },
   { board: "everything-must-go", says: ({ cards }) => (cards <= 10 ? `You won that with ${spelled(cards)} cards. Here's sixty.` : null) },
@@ -45,14 +45,15 @@ const SAW: readonly { readonly board: string; readonly says: (r: WonRun) => stri
   { board: "all-the-skin", says: ({ hp, maxHp }) => (hp * 10 >= maxHp * 8 ? `${hp} health left over. Here's six hundred. Use it.` : null) },
 ];
 
-export function wheelsSays(run: WonRun): { readonly line: string; readonly meant: string | null } {
-  if (run.wall.every((m) => m.won > 0)) return { line: "That's the lot.", meant: null };
+export function wheelsSays(run: WonRun): { readonly line: string | null; readonly meant: string | null } {
+  // Said once, by the run that won the last of them.
+  if (run.wall.every((m) => m.won > 0)) return { line: run.wall.find((m) => m.deal.id === run.board)?.won === 1 ? "That's the lot." : null, meant: null };
   for (const { board, says } of SAW) {
     if (run.wall.find((m) => m.deal.id === board)?.won !== 0) continue;
     const line = says(run);
     if (line !== null) return { line, meant: board };
   }
-  return { line: "Take one. It never ends well.", meant: null };
+  return { line: null, meant: null };
 }
 
 // ---- what she remembers of a run won on a board -------------------------------------------------------------------------------

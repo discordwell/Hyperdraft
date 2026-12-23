@@ -16,6 +16,16 @@ import type { DebtRun, Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { debtsOwed } from "../mechanics/state.ts";
 
+/** What each of them shows for this turn, left to right: a move's name, or null for one who does nothing in it. */
+const shown = (s: GameState): (string | null)[] =>
+  read(game, s).enc.enemies.map((e) => (e.justIn || e.intent === null || e.intent.hesitate ? null : game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name));
+/** What each of them shows, turn after turn, with nobody touched. */
+const turns = (s: GameState, n: number): (string | null)[][] => {
+  const out: (string | null)[][] = [];
+  for (let i = 0, x = unhurt(s); i < n; i++, x = endTurn(game, withGrip(lineFor(x, 0), 9), "ride").state) out.push(shown(x));
+  return out;
+};
+
 /** Coin paid her in a step, whatever they took of it after. */
 const paid = (events: readonly EventBlock[]): number => flat(events as unknown as LogEntry[]).reduce((n, e) => n + (e.e === "gold" && e.delta > 0 ? e.delta : 0), 0);
 const grants = (s: GameState) => read(game, s).enc.bonusRewards;
@@ -31,6 +41,17 @@ describe("the table", () => {
   });
   it("says each in a sentence the board has room for, at both difficulties", () => {
     for (const key of spotKeys()) for (const hard of [true, false]) expect(said(rowOf(key)!.says, hard).length, said(rowOf(key)!.says, hard)).toBeLessThanOrEqual(LONGEST);
+  });
+});
+
+// Regression (2026-12-23, the test players' count): the hardest blows of a room fell in one turn, the turn after an easy
+// one, so it cost nothing most times and the run the next.
+describe("a room's hardest blows", () => {
+  it("fall in different turns, and a Greedygut ties his bib on in front of her before he bites", () => {
+    expect(turns(spotFight("a2-gravy"), 3)).toEqual([["Grab", "Pass It On"], ["Bib Up", "Lash Out"], ["Take a Bite", "Pass It On"]]);
+  });
+  it("don't leave the turns before them free: who steps in swings as he comes, and the sign says it from the first turn", () => {
+    for (const [key, swing] of [["a2-gravy", 13]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
   });
 });
 
