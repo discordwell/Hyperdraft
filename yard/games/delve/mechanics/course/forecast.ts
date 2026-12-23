@@ -65,6 +65,8 @@ export type Counted = Readonly<Partial<Record<Count | FoeKind, number>>>;
 export type Preview = {
   readonly fires: readonly Fire[];
   readonly dealt: readonly Dealt[];
+  /** Each hit a foe let do nothing, for what it would have dealt (2026-12-23: the Risen Stone keeps the first card that strikes it). */
+  readonly stopped: readonly Dealt[];
   readonly dug: readonly Dug[];
   /**
    * The lights lit (ops/counts.ts `lightsLit`, the one count of light) as each fire of the Work is done, by the fire's
@@ -97,7 +99,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const row = rowOf(payload);
   if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
   const fires: Fire[] = [];
-  const dealt: Dealt[] = [];
+  const dealt: Dealt[] = [], stopped: Dealt[] = [];
   const signs: FoeSign[] = [];
   let striking: { readonly card: number; readonly foe: number; readonly fire: number } | null = null;
   const log = createLog(said);
@@ -124,6 +126,8 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const guards: { card: number; fire: number; n: number }[] = [];
   const counts: Record<number, Partial<Record<Count | FoeKind, number>>> = {};
   const data = dataFn(es.game);
+  /** The fire a hit of `card` is dealt in: the one being made, where that is its own. */
+  const fireOf = (card: number): number => (fires.at(-1)?.uid === card ? fires.length - 1 : -1);
   const settle = (): void => {
     const fire = fires.length - 1;
     if (fire >= 0 && c.dug > mark) dug.push({ card: fires[fire]!.uid, fire, n: c.dug - mark });
@@ -140,9 +144,9 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         settle();
         fires.push({ at, uid, tier, times, after: true });
       },
+      stopped: (card, foe, amount) => stopped.push({ card, foe, amount, fire: fireOf(card) }),
       hitting: (card, foe, deal) => {
-        const fire = fires.length - 1;
-        striking = { card, foe, fire: fire >= 0 && fires[fire]!.uid === card ? fire : -1 };
+        striking = { card, foe, fire: fireOf(card) };
         try {
           deal();
         } finally {
@@ -169,7 +173,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
+  return { fires, dealt, stopped, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
 }
 
 /**

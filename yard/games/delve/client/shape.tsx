@@ -388,6 +388,8 @@ export type CourseTurn = {
    * `dealtOf`). A card absent deals no hit.
    */
   readonly dealt: Readonly<Record<number, readonly Struck[]>>;
+  /** Each hit of the Work as laid that a foe lets do nothing, by its card's uid, for what it would have dealt (turn.tsx `dealtOf`). */
+  readonly stopped: Readonly<Record<number, readonly Struck[]>>;
   /** The Guard each fire of a card gives in the Work as laid, by its uid (turn.tsx `guardsOf`). A card absent gives none. */
   readonly guards: Readonly<Record<number, readonly number[]>>;
   /**

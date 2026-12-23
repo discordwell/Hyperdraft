@@ -1522,13 +1522,15 @@ describe("a foe's crowded line", () => {
 
   it("keeps its numbers and what the row laid makes of it, says how many signs it leaves out, and lists them in its hover and in the figure's", () => {
     const laid = page([{ uid: STONE.uids[0]! as unknown as number, at: 0 }] as never);
-    for (const kept of ['data-mark="stuck"', "→"]) expect(laid.line).toContain(kept);
+    for (const kept of ['data-status="cracks"', "→"]) expect(laid.line).toContain(kept);
     const folded = /data-lists="([^"]*)"[^>]*data-folded/.exec(laid.line)?.[1]?.split(" | ") ?? [];
     for (const [glyph, mark] of [["front", "The front foe"], ["lit", "Lit"]] as const) expect(laid.line.includes(`data-mark="${glyph}"`) !== folded.includes(mark), mark).toBe(true);
     // 2026-12-23, as asked: "nothing hides behind dots: a small number says how many more there are".
     expect(laid.html).not.toContain("…");
     if (folded.length > 0) expect(laid.line).toContain(`+${folded.length}<`);
-    const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf('data-mark="stuck"')))![1];
+    // Its cards are seen in it, and not counted under it (2026-12-23).
+    expect([laid.line.includes('data-mark="stuck"'), folded]).toEqual([false, expect.arrayContaining(["1 of 3 cards stuck"])]);
+    const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf("→") - 400))![1];
     expect(Number(size)).toBeGreaterThanOrEqual(READ);
   });
 });
