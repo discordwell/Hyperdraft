@@ -8,6 +8,7 @@ import { homedir, loadavg } from 'node:os'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { WAIT_MS, lane } from './lay.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ME = fileURLToPath(import.meta.url), MAC = process.platform === 'darwin'
 const FILMS = join(HERE, '../../loops/.cache'), folderOf = (name) => join(FILMS, name, 'film')
@@ -117,11 +118,14 @@ async function browser({ name, url, opt }) {
   const cut = (from, to) => { const n = Math.max(0, to - from), a = new Float32Array(n * 2); for (let k = 0; k < n; k++) { const s = from + k; if (s >= 0 && s < hi && s >= hi - KEEP) { a[k * 2] = ring[(s % KEEP) * 2]; a[k * 2 + 1] = ring[(s % KEEP) * 2 + 1] } } return a }
   const s16 = (a) => { const o = Buffer.alloc(a.length * 2); for (let i = 0; i < a.length; i++) { const v = a[i]; if (v > 1 || v < -1) overs++; o.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(v * 32767))), i * 2) } return o }
   const pour = (to) => { if (to <= written) return; reach(to); enc.stdin.write(s16(cut(written, to))); written = to }
-  const pouring = setInterval(() => pour(Math.floor((Date.now() - T0 - 3000) * RATE / 1000)), 1000)
+  const pouring = setInterval(() => { lay(Date.now()); pour(Math.floor((Date.now() - T0 - 3000) * RATE / 1000)) }, 1000)
   function pcm(m) {
-    const step = m.rate / RATE, n = Math.round(m.n / step), at = Math.round((m.t - T0) * RATE / 1000) - n
-    const lane = lanes.get(m.id) || { next: at, silent: true }; lanes.set(m.id, lane)
-    const pos = Math.abs(at - lane.next) < 3600 ? lane.next : at; lane.next = pos + n
+    const step = m.rate / RATE, n = Math.round(m.n / step)
+    if (!lanes.has(m.id)) lanes.set(m.id, lane(RATE))
+    lanes.get(m.id).block({ m, step, n, t: m.t, heard: !!m.b, frame: Math.round(m.f / step), at: Math.round((m.t - T0) * RATE / 1000) - n })
+  }
+  const lay = (now) => { for (const l of lanes.values()) for (const b of l.due(now)) mix(b) }
+  function mix({ m, step, n, pos }) {
     if (!m.b || pos < 0) return
     reach(pos + n); const v = new Int16Array(Uint8Array.from(Buffer.from(m.b, 'base64')).buffer)
     for (let k = 0; k < n; k++) { const s = pos + k; if (s < written && s < hi - KEEP) continue; const x = k * step, i = Math.min(m.n - 1, Math.floor(x)), j = Math.min(m.n - 1, i + 1), u = x - i, o = (s % KEEP) * 2; ring[o] += (v[i * 2] * (1 - u) + v[j * 2] * u) / 8191; ring[o + 1] += (v[i * 2 + 1] * (1 - u) + v[j * 2 + 1] * u) / 8191 }
@@ -202,7 +206,7 @@ async function browser({ name, url, opt }) {
 
   async function finish(label, { begin, t0, end, how, noted, first, intervals, c, slowly = false, realT0 = t0 + lag }) {
     c ??= await halt()
-    await sleep(500); await flush(); await sleep(60)
+    await sleep(slowly ? 500 : WAIT_MS + 200); await flush(); await sleep(60); lay(Date.now())
     const lead = Math.max(300, +(moreOpt.before ?? 0)), A = Math.floor((realT0 - lead - T0) * RATE / 1000), Z = A + Math.floor((end - t0 + lead) * RATE / 1000)
     const a = slowly ? new Float32Array((Z - A) * 2) : cut(A, Z), wav = join(OUT, label + '.wav'), d = s16(a), h = Buffer.alloc(44); let peak = 0; for (const v of a) if (Math.abs(v) > peak) peak = Math.abs(v)
     h.write('RIFF', 0); h.writeUInt32LE(36 + d.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(RATE, 24); h.writeUInt32LE(RATE * 4, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(d.length, 40); writeFileSync(wav, Buffer.concat([h, d]))
@@ -300,7 +304,7 @@ async function browser({ name, url, opt }) {
     return (closing = (async () => {
       clearInterval(pouring); clearInterval(idling); const L = [`${name} is closed (${why}).`]
       try { await flush(); await sleep(300); await ctx.storageState({ path: statePath, indexedDB: true }); L.push('What the game had saved is kept: `start` goes on from it, `start --fresh` does not.') } catch (e) { L.push('The save of the game could not be kept: ' + e.message) }
-      const end = Date.now(); pour(Math.floor((end - T0) * RATE / 1000)); enc.stdin.end(); await encDone
+      const end = Date.now(); lay(Infinity); pour(Math.floor((end - T0) * RATE / 1000)); enc.stdin.end(); await encDone
       await b.close().catch(() => {})
       try {
         const sounds = await Promise.all(log.sounds.map(named)); writeFileSync(join(SES, 'sounds.jsonl'), sounds.map((s) => JSON.stringify({ at: Math.round(s.t - T0), ...s })).join('\n') + '\n')

@@ -995,7 +995,9 @@ describe("a keepsake offered", () => {
             : v.short === "Every card you have is one you started with." ? c.pays.some((x) => x.k === "picked") && Object.values(inner.run.deck).every((d) => game.content.cards[d.card]!.rarity === "starter")
             : v.short === "Nothing is left to find." ? held && parts.some((x) => x.k === "keepsake")
             : false;
-          if (!so) wrong.push(at);
+          // Said where it is pressed: what the purse lacks for the price, else the same words.
+          const dear = v.short.endsWith("gold.") ? c.pays.find((x) => x.k === "gold")! : null;
+          if (!so || v.lacks !== (dear === null ? v.short : `${-dear.n - gold} short`)) wrong.push(`${at} / ${v.lacks}`);
         });
       }
     expect(greyed).toBeGreaterThan(2);

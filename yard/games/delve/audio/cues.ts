@@ -35,7 +35,7 @@ export const SOUNDS = [
   // A blow, blow by blow (2026-12-23), asked for by the client's own beats (client/blow-sounds.ts): what winds up, what it lands with, what it lands on
   "swing.pick", "swing.throw", "swing.light", "wind.snarl", "wind.arm", "wind.stone", "wind.shell", "wind.boss", "wind.breath",
   "hit.light", "hit.flung", "body.stone", "body.hide", "body.shell", "body.man", "blow.deep",
-  "move.roll", "move.drag", "move.dig", "king.staff", "king.under",
+  "move.roll", "move.drag", "move.dig", "move.trickle", "move.pebble", "king.staff", "king.under",
   // The run
   "fight.start", "fight.won", "forge.raise", "keepsake.take", "keepsake.wake", "kit.take", "day.dawn", "act.deeper", "run.won", "run.lost",
   // The stall by the road (2026-12-23): what a hand does there
@@ -49,7 +49,7 @@ export const SOUNDS = [
   // What knocks behind the title's shut gate (2026-12-23)
   "gate.knock",
   // The interface
-  "ui.full", "ui.press", "ui.over", "ui.over.big",
+  "ui.full", "ui.no", "ui.purse", "ui.press", "ui.over", "ui.over.big",
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
 
@@ -415,7 +415,8 @@ export function touchSound(what: Touch, on: Touched, big = on.id.startsWith("big
       return card ? "card.lift" : null;
     case "back":
       return card ? "card.home" : null;
+    // Stone says it; her purse does where a price is too high (client/audio.ts).
     case "refused":
-      return "ui.full";
+      return "ui.no";
   }
 }
