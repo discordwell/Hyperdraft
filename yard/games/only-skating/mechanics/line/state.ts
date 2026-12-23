@@ -15,14 +15,14 @@ import { lineTuning } from "./tuning.ts";
 /** The spot of a fight whose case names none (the check names it): a floor, the plainest ground, of spin. */
 const NO_SPOT: CaseLine = { spot: "floor", kinds: ["spin"] };
 
-/** The bar a fight starts with: what the worms have eaten, and the one the last fight was won with where the run kept it. */
+/** The bar a fight starts with: the worms' last meals, and the one the last fight was won with where the run kept it. */
 export function fightStarts(kept: LineRun | null): Bar {
   const bar = lineStarts(kept?.company ?? NO_COMPANY);
   for (const k of KINDS) bar[k] += kept?.bar?.[k] ?? 0;
   return bar;
 }
 
-/** The line as a fight opens: empty but for the bar the run kept (`keepLine`) and what the worms have eaten (`lineStarts`), the closing-in count at 0 (as if she had just landed), the spot from the case. */
+/** The line as a fight opens: empty but for the bar the run kept (`keepLine`) and the worms' last meals (`lineStarts`), the closing-in count at 0 (as if she had just landed), the spot from the case. */
 export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const t = lineTuning(es.game);
   const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
@@ -94,16 +94,17 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     did: emptyBar(),
     didMost: null,
     mostTricks: 0,
+    longest: kept?.record?.longest ?? 0,
     ...(kept?.record === undefined ? {} : { record: kept.record }),
     firsts: [],
   };
 }
 
-/** What the run remembers of her landings once this fight is over: the biggest at an ordinary one, and how she began the last she landed in. */
+/** What the run remembers of her landings once this fight is over: the biggest at an ordinary one, the longest line, and how she began the last she landed in. */
 function remembered(es: EncSim, s: LineState | null, before: Remembered | undefined): Remembered | undefined {
   if (s === null || s.landings === 0) return before;
   const top = caseDef(es.game.content, es.enc.caseId).tier === "normal" ? Math.max(0, ...s.biggestOn) : 0;
-  return { best: Math.max(before?.best ?? 0, top), firsts: (s.firsts ?? []).length > 0 ? s.firsts! : (before?.firsts ?? []) };
+  return { best: Math.max(before?.best ?? 0, top), longest: Math.max(before?.longest ?? 0, s.longest), firsts: (s.firsts ?? []).length > 0 ? s.firsts! : (before?.firsts ?? []) };
 }
 
 /** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; the Notched Deck's points; what whoever came with her has done; the marks the act's spots have left her with; how many times over the last landing that won a fight could have won it all; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */
@@ -133,7 +134,7 @@ export function doubledLine(kept: LineRun | null, card: CardUid, made: CardUid):
 }
 
 /**
- * Empties the line after a landing: its cards, points, bar (but for what the worms have eaten), what cards added to the multiplier, Wind Ups and rides, and the Grip or wipe-out a landing in the foes' turn leaves nothing to answer for; the closing-in count back to 0;
+ * Empties the line after a landing: its cards, points, bar (but for the worms' last meals), what cards added to the multiplier, Wind Ups and rides, and the Grip or wipe-out a landing in the foes' turn leaves nothing to answer for; the closing-in count back to 0;
  * what Dead Hang held (the landing settled it), the ride's god trick, and sand and the mark (they took from this
  * landing). Grip stays. Her Block kept for the next turn stays (Scab Over played this turn).
  */

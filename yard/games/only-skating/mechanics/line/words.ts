@@ -218,7 +218,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     },
     { id: "line.spin", text: `Spin multiplies a landing: ${spinWords(t, false)}` },
     { id: "line.mix", text: mixWords(t) },
-    { id: "line.hand", text: `Land ${numberWord(t.hand.tricks)} tricks in one line and a golden hand comes down with a ${GREETING.high_five} and ${t.hand.coin} coin. For more than ${numberWord(t.hand.tricks)}, it is a ${GREETING.fist_bump}.` },
+    { id: "line.hand", text: `Land more tricks in one line than ever before in the run, ${numberWord(t.hand.tricks)} at the least, and a golden hand comes down with a ${GREETING.high_five} and ${t.hand.coin} coin. For more than ${numberWord(t.hand.tricks)}, it is a ${GREETING.fist_bump}.` },
     {
       id: "line.stale",
       text: `The same card played again in one line, or in one turn, is stale: it counts ${stepsSaid(t)}. That goes for its points, its symbols, its Block and all else it does, but the cards it draws and the energy it gives stay whole. Another card of the same name is another card. Land the line and end the turn, and everything is fresh. A trick that happens again counts as it did the first time, and is no staler for it.`,
@@ -248,7 +248,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.hidden", text: "Every foe's next move shows before you end your turn. Some, later on, hide theirs while your line rides. Land to see them." },
     { id: "line.crowd", text: `At the Last Park a crowd asks what you came to do, before your first card. From then on each trick of the kind you call adds to the line's multiplier: +${figure(crowdAdds(t, 1))} for the first, +${figure(crowdAdds(t, 2) - crowdAdds(t, 1))} for the second, +${figure(crowdAdds(t, 3) - crowdAdds(t, 2))} for the third, and on up with no limit. End your turn without a word and they pick the kind your deck has most of. There, an arm can reach for a line that rides and take a trick off it, one of the other kinds while you have one.` },
     { id: "line.velvet", text: `The last boss's health stops at ${t.velvetFloor}. A landing that takes her down carries nothing past her. Then an arm reaches out of her, harder every turn, until you land on her again and what it belongs to comes out at full health.` },
-    { id: "line.receiver", text: "What comes out of the last boss takes whatever Block you have left after it hits, and wears it. It takes the Block you keep as it comes out, too. It hits harder every turn, and harder by half the Block it wears." },
+    { id: "line.receiver", text: "What comes out of the last boss stands up again each time you put it down, and no landing reaches it before your next turn. As it stands up or comes out it hits you with every card you have out, those you landed and those in your hand, which no Block stops. The ones you landed it keeps for a turn. After its own hits it takes and wears whatever Block you have left, and the Block you keep as it comes out. It hits harder every turn, and harder by half the Block it wears." },
     { id: "line.first-turn", text: "No rule stops a first-turn win, a boss's included." },
     { id: "line.no-countdown", text: `Nothing counts down: no mark lasts a set number of turns, and no rule waits for a turn's number but one, that from turn ${t.closing.enough} they close in even when you land.` },
     { id: "line.end-of-fight", text: "A line still open when the fight is won is gone. A fight pays the same however long it ran." },

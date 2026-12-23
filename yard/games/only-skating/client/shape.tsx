@@ -120,6 +120,8 @@ export type End = {
   readonly ultimates: readonly Kind[];
   /** A landing that leaves her turn going on (`LandPrice.goesOn`). */
   readonly goesOn?: boolean;
+  /** A landing: the tricks in it, where it is the longest line of the run and the golden hand comes for it (`LandPrice.longest`). */
+  readonly longest?: number;
   /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
   readonly letsGo: number;
   /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
@@ -144,8 +146,12 @@ export type End = {
     readonly grip: number;
     readonly wipeOut: boolean;
     readonly held: number;
+    /** What of `takes` a wipe-out is, as her next turn starts. */
+    readonly wipe?: number;
     readonly bail?: number;
   } | null;
+  /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
+  readonly own?: number;
 };
 
 /** The fight's turn as the page draws it: null off a fight's player turn and while a choice is pending. */
@@ -164,8 +170,8 @@ export type LineTurn = {
  */
 export type Gods = DebtView;
 
-/** A trick a Wright holds out of her discard pile: the Wright's uid and the card's name (the line's state; ask the line for its view). */
-export type Seized = { readonly by: number; readonly card: string };
+/** A trick a Wright holds out of her discard pile: the Wright's uid and the card's name; `aTurn`: the Receiver has it until her turn ends (the line's state; ask the line for its view). */
+export type Seized = { readonly by: number; readonly card: string; readonly aTurn?: true };
 
 /** Somebody of the undercity who turns up again on this page (trace.tsx); `card`: a card of hers it has, where it has one. */
 export type Trace = { readonly who: "worms" | "lost" | "inspector" | "bedtime" | "quiet"; readonly card?: CardFaceView };
@@ -197,7 +203,7 @@ export type Fallen = { readonly uid: number; readonly up: number | null; readonl
  * the foe it was done to or who went by it, and when, on which replay's clock. `thing`: what moves whole, by its name on
  * the stage (spots.ts `moves`). `to`: the row's own thing has only moved, so far along, and nothing is paid yet.
  */
-export type Paid = { readonly pays: readonly SpotPay[]; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; readonly replay: number; readonly at: number };
+export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own count (a new best's number); 0 for a thing that only moves. */ readonly n: number; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; readonly replay: number; readonly at: number };
 
 /** A foe taking a card of her next hand, as it happens (slice.tsx `onCue`; lifted.tsx): who, and when, on which replay's clock. */
 export type Lifted = { readonly foe: number; readonly replay: number; readonly at: number };
@@ -221,7 +227,7 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: "won" | "lost" | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly beaten?: Beaten | null; /** Both as the page the last step was taken on said them, until it goes. */ readonly was?: { readonly won: number | null; readonly beaten: Beaten | null }; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: "won" | "lost" | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly beaten?: Beaten | null; /** What the fight's trick pays at a later stop, in words, on each of its reward pages. */ readonly later?: string | null; /** All as the page the last step was taken on said them, until it goes. */ readonly was?: { readonly won: number | null; readonly beaten: Beaten | null; readonly later?: string | null }; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -251,6 +257,8 @@ export type Model = {
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
   readonly beaten?: Beaten | null;
+  /** What its trick pays at a later stop, in words. */
+  readonly later?: string | null;
   readonly ending?: EndingKey | null;
   readonly greeted?: boolean;
   /** The card that did something last in the step replayed (`Local.fired`). */

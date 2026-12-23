@@ -16,6 +16,7 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
 import { FIG, ZONE, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
+import { PACE } from "./pace.ts";
 import { breathOf } from "./playback.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
 import { DIE } from "./skin/below/names.ts";
@@ -360,6 +361,14 @@ function bossIn(caseId: string, at: At): readonly Ask[] {
   return [wagon ? { sound: "boss.rolls", after: 330, dip: 9 } : { sound: "boss.step", after: 620, dip: 9 }];
 }
 
+/** Her way over the map: a push, and then her wheels until she stops in the ring. */
+function rideAsks(beats: readonly Beat[]): readonly Ask[] {
+  const way = heldFor(beats);
+  if (way < MAP_RIDE) return [];
+  rides = true;
+  return [{ sound: "board.push", gain: -3 }, { sound: "map.ride", after: way - MAP_RIDE }];
+}
+
 /** What an event says that no beat does. */
 function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[] {
   const e = cue.event, fight = at.view.encounter !== null && at.view.encounter !== undefined, won = cue.within.some((b) => b.block === "encounterEnd");
@@ -391,17 +400,12 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
       // While hers is on its way the two she did not take drop off the page.
       return [{ sound: "card.taken", after: way }, ...(way === 0 ? [] : [0, 1].map((i): Ask => ({ sound: "card.slide", after: 35 * i, rate: 0.84 - 0.05 * i, gain: -4 })))];
     }
-    case "day": {
-      const way = heldFor(beats);
-      if (way < MAP_RIDE) return [];
-      rides = true;
-      return [{ sound: "board.push", gain: -3 }, { sound: "map.ride", after: way - MAP_RIDE }];
-    }
     case "cardRemoved":
       // What was hers for one fight only goes with the fight.
       return fight || won ? [] : [{ sound: "card.gone" }];
     case "cardUpgraded":
-      return [{ sound: "card.fixed" }];
+      // On its page the card comes to the middle first and is heard as it turns over (closer.tsx).
+      return [{ sound: "card.fixed", after: heldFor(beats) === 0 ? 0 : PACE.short }];
     case "encounterStarted":
       // Into a boss's fight she rolls, and then he takes a step.
       return [{ sound: "board.push" }, ...bossIn(e.case, at)];
@@ -502,6 +506,7 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
     }
   }
   if (cue.t === "event") out.push(...eventAsks(cue, at, beats));
+  if (cue.t === "panel") out.push(...rideAsks(beats));
   if (ridesOn(cue)) out.push({ sound: "board.push" });
   if (bootsStart(cue, at)) out.push({ sound: "foes.boots" });
   return out;

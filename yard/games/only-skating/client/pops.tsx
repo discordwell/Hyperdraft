@@ -108,14 +108,15 @@ export function FixNotes(props: { readonly o: Observation; readonly phone?: bool
   );
 }
 
-/** Beside a foe's intent, what it owes her in the Crossed Ledger. `at` null: left of the row it is drawn in, so it covers none of its signs. */
-export function OwesMark(props: { readonly line: LineView; readonly foe: number; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number } | null; readonly size: number }) {
+/** With a foe's signs, what it owes her in the Crossed Ledger: left of the row it is drawn in, on a phone hung under it, where the next foe's row leaves no room beside. It covers none of them. */
+export function OwesMark(props: { readonly line: LineView; readonly foe: number; readonly relics: Observation["run"]["relics"]; readonly phone?: true }) {
+  const phone = props.phone === true;
   const n = props.line.owes.find((x) => x.foe === props.foe)?.n ?? 0;
   const held = props.relics.find((r) => r.relic === ("crossed_ledger" satisfies PartKey as string));
   if (n === 0 || held === undefined) return null;
   return (
-    <span data-owes={n} style={{ position: "absolute", ...(props.at === null ? { right: "100%", bottom: 0, marginRight: 4 } : { left: props.at.x, top: props.at.y - props.size }), zIndex: "var(--z-live)", display: "inline-flex", alignItems: "center", gap: 3, paddingRight: 6, borderRadius: 6, background: "var(--ink)", color: "var(--game-hero)", fontSize: props.size > 28 ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1 }}>
-      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `It has hit you for ${n}. Your next landing on it deals that much more.` }} size={props.size} />
+    <span data-owes={n} style={{ position: "absolute", ...(phone ? { left: 0, top: "100%", marginTop: 2 } : { right: "100%", bottom: 0, marginRight: 4 }), zIndex: "var(--z-live)", display: "inline-flex", alignItems: "center", gap: 3, paddingRight: 6, borderRadius: 6, background: "var(--ink)", color: "var(--game-hero)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1 }}>
+      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `It has hit you for ${n}. Your next landing on it deals that much more.` }} size={phone ? 24 : 34} />
       <span className="display">{n}</span>
     </span>
   );

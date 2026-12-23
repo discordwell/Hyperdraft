@@ -24,7 +24,7 @@ Thirty-two ordinary fights out of whole runs, eight from each of four moments (t
 | | Said before | Says now | did something in | worth |
 |---|---|---|---|---|
 | **Swellbow** | When you wipe out, gain 20 Block. | Gain 20 Block when you wipe out, and on the turn after you are first hurt in a fight. | 9%, now 94% | 3.2, now 5.2 |
-| **The Provost's Whistle** | When a line rides on a second time, make every foe lose its turn. | Every foe loses its turn on the first turn of a fight, and when a line rides on a second time. | 13%, now 100% | 2.4, now 13.9 |
+| **The Provost's Whistle** | When a line rides on a second time, make every foe lose its turn. | When a line rides on a second time, every foe loses its turn. (Blown on a fight's first ride too until 12:05 on 23 December: two rides running cost her nothing then, on 18 boards of 20.) | 13%, now 76% | 2.4, now 16.1 |
 | **Afterglow** | Each flip saves 1 more symbol. After a ride, 1 more energy. | Ride: each flip keeps 1 more symbol. 1 more energy on turn 1 and after riding. | 25%, now 75% | 2.4, now 7.5 |
 | **Bald Grip Tape** | Every ride takes a Grip, hurt or not. When you spend a Grip, draw 2 cards. | Draw 2 cards for every Grip you spend. Every ride spends one, hurt or not, or 3 health in its place. | 31%, now 31% | 2.4, now 2.2 |
 | **Loophole** | They start closing in 2 turns late. | They start closing in 2 turns late. Bailiffs start hitting a turn late. | 31%, now 34% | 0.5, now 0.8 |
@@ -44,6 +44,8 @@ Thirty-two ordinary fights out of whole runs, eight from each of four moments (t
 | **Finders Keepers** | Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited. | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited. | 97%, now 97% | 10.6, now 10.6 |
 | **Cargo Shorts** | The cards left in your hand stay there. Draw 1 fewer each turn. | The cards left in your hand stay there. Draw 3 more on the first turn of a fight, and 1 fewer on every other. | 100%, now 100% | -5.4, now 12.1 |
 
+**The Provost's Whistle** was blown for a while by every fight's first turn, for nothing. Played again in 54 fights with each, it was worth 15.0 then and is worth 16.1 now (the change is good to about ±1.6), so it is still the best of the commons counted beside it: Shrine Nose 9.2, Toe Caps 9.6, Kicker 5.4 in some thirty to fifty of the same fights. What changed is who gets it. The test player here goes looking for the ride. In 56 fights of Acts 2 and 3 by the players whose runs they came from, who don't, foes had made 0.2 moves a fight with the old one in her bag and make 1.2 with this; in the 28 of Act 2, where it was also taken out, they make 0.9 without it.
+
 Three of these read lower than they are:
 
 - **Bald Grip Tape** and **Slate Tape** pay whoever rides on, and the test player seldom does. The next table has her ride on.
@@ -55,7 +57,7 @@ The same fights against foes of twice their health, by a player who rides on unt
 
 | Ridden on every turn | did something in | worth |
 |---|---|---|
-| The Provost's Whistle | 66%, now 100% | 15.0, now 30.7 |
+| The Provost's Whistle (blown by the first turn, as it was then) | 66%, now 100% | 15.0, now 30.7 |
 | Swellbow | 59%, now 100% | 13.1, now 20.0 |
 | Sawdust | 97%, now 97% | 4.9, now 13.1 |
 | Bald Grip Tape | 91%, now 100% | 3.9, now 9.1 |

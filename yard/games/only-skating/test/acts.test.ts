@@ -191,8 +191,8 @@ describe("the parties' acts in their fights (2.12)", () => {
     expect(idleActs(idle)).toEqual(["Idle"]);
   });
 
-  it("grows the Cook's cleaver and Lord Alabaster's 'Off the floor' by one step a round (4 at the act's level, content/level.ts), shown in each intent and said by its trait, and no other act of theirs", () => {
-    for (const [k, growing, act] of [["cook", "Cleaver", 2], ["lord", "Off the Floor, Please", 3]] as const) {
+  it("grows the Cook's cleaver by one step a round (4 at the act's level, content/level.ts), shown in each intent and said by its trait, and no other act of his", () => {
+    for (const [k, growing, act] of [["cook", "Cleaver", 2]] as const) {
       const d = PACK.enemies[foe(k)]!;
       const acts = actsInOrder(d);
       const swings = acts.filter((a) => a.name === growing).map((a) => a.hit!);
@@ -205,9 +205,7 @@ describe("the parties' acts in their fights (2.12)", () => {
     }
   });
 
-  it("2.12: the lord holds Block in the pool and throws sand; the Oathless's every hit wears its oath", () => {
-    const lord = PACK.enemies[foe("lord")]!;
-    expect(has(lord, (o) => o.op === "gainBlock", says(LINE, "sand"))).toBe(true);
+  it("2.12: the Oathless's every hit wears its oath", () => {
     const oathless = PACK.enemies[foe("oathless")]!;
     expect(opsOf(oathless).filter(attacks).every(flagged("oath"))).toBe(true);
   });

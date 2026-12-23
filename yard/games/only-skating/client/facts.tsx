@@ -881,7 +881,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("grabbed", s);
   });
 
-  // A trick a Wright seized from her discard pile, held until he falls; and Lord Alabaster's sand on her next landing.
+  // A trick a Wright seized from her discard pile, held until he falls.
   moment("Seized", () => {
     // A Wright seizes a trick, so the deck holds two small ones for her discard pile, and a landing that fells no Wright.
     const small = tricksOf("grind")[0] ?? tricksOf("flip")[0]!;
@@ -889,16 +889,6 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     if (skateObs(s).seized.length === 0) throw new Missed("no trick seized after the first turn");
     push("seized", s);
   });
-  moment("Sand", () => {
-    // He comes down once his people are off the floor.
-    let s = withHealth(at("a3_boss"), TOUGH);
-    const his = (x: S): boolean => encOf(x)?.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss") === true;
-    for (let i = 0; i < 8 && inFight(s) && !his(s); i++) s = turn(worn(s));
-    for (let i = 0; i < 4 && inFight(s) && mechIn(s).line.marks.sand === 0; i++) s = turn(s);
-    if (!inFight(s) || mechIn(s).line.marks.sand === 0) throw new Missed("no sand thrown in his first four turns");
-    push("sand", asDrawn(build(s, 2)));
-  });
-
   // A card that takes a foe (LN503: Pressure Flip did in the build of 2026-12-16), picked up by a click and waiting for
   // its foe; then played on one. The T4 r4 pool has none (its Pressure Flip takes no foe): then there is no such moment,
   // and the line dragged onto a foe is the gesture that takes one.

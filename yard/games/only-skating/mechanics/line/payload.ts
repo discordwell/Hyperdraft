@@ -24,13 +24,13 @@ import { foeLineOf } from "./data.ts";
 import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
-import { giveHand, handFor } from "./hand.ts";
+import { giveHand, handFor, tricksIn } from "./hand.ts";
 import { deal, dealAll, dealThing, heldPuts, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice, thingPrice } from "./observe.ts";
-import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
+import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
-import { landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotTurnEnds, targetNow } from "./spots.ts";
+import { landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotOutSays, spotTurnEnds, targetNow } from "./spots.ts";
 import type { ThingNow } from "./spots.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -65,9 +65,20 @@ export const landsOnThing = (es: EncSim, s: LineState): ThingNow | null => {
   return thing.all === undefined || landingOf(es, s, null).deals >= thing.all ? thing : null;
 };
 
-/** Why she may not ride now (whistled, with a card in the line), or null. With an empty line she can always stay on. */
+/**
+ * Whether all that lies in the line is what stayed there as she last landed: it does not land by itself, and waits for a
+ * card of hers. A line can stay for as long as she likes; what comes in after a landing falls to what she does then, and
+ * not to what is left standing. The owner, 2026-12-23: "So help figure out how to keep the fun but give it some challenge".
+ */
+export const onlyStayed = (s: LineState): boolean => holdsCard(s) && s.cards.every((c) => c.kept === true);
+/** Why such a line does not land yet. */
+export const PLAY_FIRST = "Play a card first.";
+/** Why the line does not land now, whoever she would land it on, or null. */
+export const landRefusal = (es: EncSim, s: LineState): string | null => (!holdsCard(s) ? "Your line is empty: there is nothing to land. Ride on to stay on." : mustRide(es, s) ? RIDE_FIRST : onlyStayed(s) ? PLAY_FIRST : null);
+
+/** Why she may not ride now (whistled, with a card in the line), or null. With an empty line, or one that only stayed, she can always stay on. */
 export function rideRefusal(es: EncSim, s: LineState): string | null {
-  if (!holdsCard(s)) return null;
+  if (!holdsCard(s) || onlyStayed(s)) return null;
   if (s.whistled) return "You are Whistled: you cannot ride on this turn.";
   return null;
 }
@@ -103,7 +114,7 @@ export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
 function menuOf(es: EncSim): readonly string[] {
   const s = lineOfFight(es);
   if (s === null) return [payloadText({ t: "ride" })];
-  const lands = holdsCard(s) && !mustRide(es, s);
+  const lands = landRefusal(es, s) === null;
   const out = lands ? landable(es, s).map((foe) => payloadText({ t: "land", foe })) : [];
   if (lands && landsOnThing(es, s) !== null) out.push(payloadText({ t: "thing" }));
   if (rideRefusal(es, s) === null) out.push(payloadText({ t: "ride" }));
@@ -124,19 +135,20 @@ function problemOf(es: EncSim, payload: string): string | null {
     case "ride":
       return rideRefusal(es, s);
     case "thing": {
-      if (!holdsCard(s)) return "Your line is empty: there is nothing to land. Ride on to stay on.";
       const thing = targetNow(es, s);
-      if (thing === null) return "There is nothing here to land on but them.";
-      if (mustRide(es, s)) return RIDE_FIRST;
-      if (thing.all !== undefined && landingOf(es, s, null).deals < thing.all) return `It takes a landing of ${thing.all} to tip ${thing.name}.`;
+      if (holdsCard(s) && thing === null) return "There is nothing here to land on but them.";
+      const refused = landRefusal(es, s);
+      if (refused !== null) return refused;
+      if (thing?.all !== undefined && landingOf(es, s, null).deals < thing.all) return `It takes a landing of ${thing.all} to tip ${thing.name}.`;
       const g = grabber(es, s);
-      return g === null || thing.held === true ? null : `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.`;
+      return g === null || thing?.held === true ? null : `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.`;
     }
     case "land": {
-      if (!holdsCard(s)) return "Your line is empty: there is nothing to land. Ride on to stay on.";
-      if (!standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
-      if (mustRide(es, s)) return RIDE_FIRST;
-      if (spotOut(es, s, p.foe)) return targetNow(es, s)?.all === undefined ? `${foeLabel(es, p.foe)} is roped off this turn.` : `${foeLabel(es, p.foe)} stands behind ${targetNow(es, s)!.name}: tip it first.`;
+      if (holdsCard(s) && !standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
+      const refused = landRefusal(es, s);
+      if (refused !== null) return refused;
+      if (isRising(es, s, p.foe)) return `${foeLabel(es, p.foe)} is getting up: you can land on it from your next turn.`;
+      if (spotOut(es, s, p.foe)) return spotOutSays(es, s, p.foe) ?? (targetNow(es, s)?.all === undefined ? `${foeLabel(es, p.foe)} is roped off this turn.` : `${foeLabel(es, p.foe)} stands behind ${targetNow(es, s)!.name}: tip it first.`);
       if (spotBehind(es, s, p.foe)) return `They stand before ${foeLabel(es, p.foe)}: land on one of them, and it goes on through.`;
       const g = grabber(es, s);
       return g !== null && g !== p.foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
@@ -287,6 +299,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const velvet = velvetOf(es);
   const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
   const hand = handFor(es, s);
+  s.longest = Math.max(s.longest, tricksIn(s));
   const started = new Map(es.enc.enemies.map((e) => [e.uid as number, e.maxHp]));
   // The cards that changed this landing's multiplier are heard as it is counted.
   if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
@@ -298,6 +311,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   emitLanded(es, s, foe, bar, mid === undefined ? undefined : thing === undefined ? { all: mid.all, landing: landingOf(es, s, foe) } : { all: true, thing: true, landing: landingOf(es, s, null, thing) });
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const whole = wholeFight(es);
+  const rose = s.rising === true;
   // What it costs her at the place is what the button said: asked before the blow, which may fell whoever it hangs on or bring in the next.
   const asked = mid?.all === true && thing === undefined ? null : landCosts(es, s, thing === undefined ? landingOf(es, s, foe) : landingOf(es, s, null, thing));
   const landing: Landing = thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe);
@@ -336,7 +350,6 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
   const costs = mid?.all === true && thing === undefined ? landCosts(es, s, landing) : asked;
   spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
-  landCost(es, s, costs);
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
@@ -355,7 +368,9 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     s.trickPoints += bolted.points * (t.parts.boltsTimes - 1);
     bolted.points *= t.parts.boltsTimes;
   }
-  const stays = staysNow(es, s);
+  const keeping = staysNow(es, s);
+  const took = s.rising === true && !rose && es.enc.outcome === null ? keepsLanding(es, s, landed) : new Set<number>();
+  const stays = took.size === 0 ? keeping : { ...keeping, cards: new Set([...keeping.cards].filter((c) => !took.has(c.uid))) };
   if (stays.cards.size > 0 || (stays.spins && lies.spin > 0)) stood(es, s, "stays");
   if (es.enc.outcome === null && bolted !== null) partDid(es, "bolts", bolted.points);
   const puts = heldPuts(s);
@@ -394,6 +409,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     fallen = up.filter((uid) => !standing(es, uid));
   }
   stamps(es, s, landing.deals, stamped);
+  // What the place asks comes last: a fight that anything the landing set off has won asks nothing.
+  if (es.enc.outcome === null) landCost(es, s, costs);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
@@ -437,6 +454,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   if (es.enc.outcome !== "loss") takesLeft(es, s);
   if (es.enc.outcome === null) breakAims(es, s);
   if (es.enc.outcome === null) armOut(es);
+  if (es.enc.outcome === null) dropsKept(es, s);
   if (es.enc.outcome === null) weigh(es, s);
   if (es.enc.outcome === null && holds(es, "cargo_shorts")) partDid(es, "cargo_shorts", es.enc.piles.hand.length);
   s.whistled = false;

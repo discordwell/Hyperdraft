@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { stageGaveUp } from "./available.ts";
-import { type Cinema, unavailable, world } from "./scene.tsx";
+import { type Cinema, type Shot, unavailable, world } from "./scene.tsx";
 import type { StageProps, StageProbe } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
+import type { Rig } from "../stage/director.ts";
 import { levelOf } from "../stage/level.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { frameEnd } from "../stage/frame-end.ts";
@@ -13,6 +14,10 @@ import { FLASH_LIGHT } from "./skin.ts";
 const UNIT = .92, MIDDLE = .53;
 /** How fast what is alive in a quiet scene (`StageScene.quiet`) goes on, and the least between two of its pictures, ms. */
 const QUIET = {pace:.5, every:80};
+/** One that passes the row (`Cinema.clears`): how far behind it, how much of its light and size it loses, how far up the ground, as a share of its height, and how fast it goes over to that, ms. */
+const BEHIND = {far:1.6, dark:.46, small:.05, up:.035, over:140};
+/** How far before the row one that strikes goes. */
+const BEFORE = 1.6;
 
 export function makeStage(style:Cinema) {
   return function CinemaStage(props:StageProps) {
@@ -38,6 +43,26 @@ export function makeStage(style:Cinema) {
     catch (error) { console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); return; }
     const told = new Told(clock,ids => latest.current.onPresent(ids));
     let active = true, renders = 0, previous = -100;
+    // How far each is behind the row, 0 to 1, and when that was so.
+    const behind = new Map<string,{part:number;at:number}>();
+    function behindOf(rig:Rig,stamp:number) {
+      const was = behind.get(rig.who) ?? {part:0,at:stamp};
+      const step = Math.max(0,stamp-was.at)/BEHIND.over;
+      const part = director.passing(rig,stamp) ? Math.min(1,was.part+step) : Math.max(0,was.part-step);
+      behind.set(rig.who,{part,at:stamp});
+      return part;
+    }
+    // Where each shot under way left its gun, kept from the frame it did.
+    const left = new WeakMap<object,readonly [number,number]>();
+    function shotsAt(stamp:number):Shot[] {
+      return director.fx.flatMap(fx => {
+        if (fx.kind !== "shot" || stamp < fx.t0 || stamp >= fx.t1) return [];
+        const from = left.get(fx) ?? scene.mouthOf(fx.who), rig = director.rigs.get(fx.who);
+        if (from === null || rig === undefined) return [];
+        left.set(fx,from);
+        return [{art:rig.art,tall:rig.height*5/latest.current.scene.rect.h,from,to:fx.to === null ? null : scene.chestOf(fx.to),ms:stamp-fx.t0,flight:fx.lands-fx.t0,lasts:fx.t1-fx.t0}];
+      });
+    }
     // When the scene fell quiet, in stage time: what holds still in it stands as it was then.
     let since:number | null = null;
     let facts:StageProbe;
@@ -86,7 +111,13 @@ export function makeStage(style:Cinema) {
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? now/1000 : 0,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp),blow.bend);
+        const past = style.clears ? behindOf(rig,stamp) : 0;
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? now/1000 : 0,attack,hit,guard,pose.alpha,(rig.dark ? .18 : pose.value)*(1-BEHIND.dark*past),act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp),blow.bend);
+        if (style.clears) {
+          group.position.z = past > 0 ? -BEHIND.far : BEFORE*Math.min(1,group.position.z*4);
+          group.position.y += BEHIND.up*past*size*unit;
+          group.scale.multiplyScalar(1-BEHIND.small*past);
+        }
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         group.rotation.z = -pose.rotation-pose.skew*.45;
@@ -102,7 +133,9 @@ export function makeStage(style:Cinema) {
           box:{x:x-size*.5,y:y-size,w:size,h:size},...(act ? {act:{name:act.name,at:act.at}} : {})};
       });
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
-      scene.draw(time,jolt);
+      scene.shots?.draw(reduced ? [] : shotsAt(stamp));
+      const [right,down] = director.quakeAt(stamp);
+      scene.draw(time,jolt,[right/width,down/height],current.scene.mood);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
       told.carry(director.away(stamp),latest.current.onAway);
       told.tell(director.present(stamp));

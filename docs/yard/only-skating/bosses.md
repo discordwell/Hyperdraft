@@ -165,55 +165,38 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
 - **To make it harder or easier:** what his hands and the dip hit for is what it costs her: at 11 and 6 for each 100 it
   was 8.6. His health is how often he falls at once: at 1,800, on turn 1 in 5 fights of 35.
 
-## 3. Lord Alabaster (`a3-boss`)
+## 3. Lord Alabaster (`a3-boss`): built
 > **Every trick marks his floor. A mark costs him 80 a turn, and you 1.**
+
+Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers are (`LORD`).
 - **On the stage, before a card:** the Deep End, white from the coping to the drain without a line on it, two Attendants
-  with their cloths, and the lord at the far side with his lens. There is one number in the place, on the floor, and it
-  is 0.
-- **The rule:** each trick she plays leaves a black mark on the plaster, and it stays. As her turn ends every mark costs
-  him 80. An Attendant who gets his move polishes two of them out. Then the lord turns his lens on the floor, and every
-  mark still on it costs her 1 health. No Block helps.
-- **What she sees as she plays:** a mark at each trick, and the number on the floor going up by 1. It is what she is
-  about to lose, and he eighty times that. It leaves out what the Attendants still standing will polish, so with both of
-  them up her first four tricks are free.
-- **It grows:** the floor gets dirtier. With nobody left to polish, six tricks a turn are 480 off him and 6 off her,
-  then 960 and 12, then 1,440 and 18. As the turn ends the marks light one after another, and he flinches at each.
+  with their cloths, and the lord at the far side with his lens. The number on the floor is 0. Two sand carts stand full.
+- **The rule:** each trick she does leaves a black mark on the plaster, and it stays. As her turn ends each Attendant
+  still standing rubs one of them out. Then every mark left costs him 80, and her 1. No Block helps.
+- **He won't set foot on a clean floor,** in case the first mark on it is his. She can't land on him until there are four.
+  The marks reach him wherever he stands.
+- **He has it filled in.** When he falls, to a landing of any size or to the marks, those marks cost her what they cost,
+  the sand comes down over them, and at her next turn he gets up beside a clean floor. There are two loads, so there are
+  three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first, 2 on the second and 3 on the
+  last, and the sentence on the board says which. When he falls on the last it is over, and those marks cost nothing.
+- **What she sees as she plays:** a mark at each trick, the number on the floor going up by 1, and under it how many more
+  he waits for, then how many the cloths will rub out. Land and Ride say what the marks will take from both of them.
+- **What he does himself:** he calls an Attendant back, up to two of them, and hits for 10, then comes for her with 14, turn about.
 - **Why:** he took this place out of the world so that nobody would leave a mark on it. He can't look at one.
-- **There:** Lord Alabaster, 7,000 health, who doesn't get back up; two Gallery Attendants (211), who hit for 14 as now.
-  With his second move, and every second after it, he calls them back up to two, and they stand before him. On Regular
-  4,550, a mark costs him 52 and her 1 all the same, and an Attendant polishes three.
-- **It asks a small deck** whether to fell the Attendants. While they polish she is safe and he is slow to go; without
-  them it is quick, and it hurts both.
-- **It asks a big deck** what one more trick is worth. Nine of them are 9 health now and 9 again every turn he stands,
-  and its Block, which has met everything since the gate, meets none of it.
-- **A turn-1 kill:** 7,000 in one landing, less 80 for each trick in it. Every mark she made on the way lights at once,
-  and he goes over backwards into his own sand. 2 fights of 32 for the careful one, 3 of 34 for the blind.
-- **Good today, and stays:** "Fill it in." as she drops in, the carts at the far wall, how he looks, and the glove with
-  the mark on it in the last picture, which this whole fight now leads up to.
-- **Goes:** both rooms before him, his getting up, Seen Better (half for a landing no bigger than her best), and his
-  five moves. "Off the floor, please" is all he does.
+- **It asks a small deck** whether to fell the Attendants. While they rub she is safe and he is slow to go; without them
+  it is quick, and it hurts both.
+- **It asks a big deck** what one more trick is worth. No landing is too big for him and none is made smaller: it is
+  worth one floor. The next floor is clean, so a line that lands by itself reaches nobody on it, and she has to go and
+  make four more marks at twice the price, then at three times.
+- **No turn-1 kill.** Turn 3 is the soonest.
+- **On Regular:** 65 in 100 of his health, a mark costs him 52, three marks bring him out, and one costs her 1, 1 and 2.
 
-| Tried | | 1, 2, 3 | Turns | Health | Runs it ended |
-|---|---|---|---|---|---|
-| careful | today | 3, 16, 47 | 3.3 | 4.0 | 0 of 32 |
-| | with this | **6, 28, 31** | 3.0 | **17.3** | 0 of 32 |
-| blind | today | 3, 11, 61 | 3.2 | 3.6 | 2 of 36 |
-| | with this | 9, 15, 47 | 3.0 | 14.2 | 2 of 34 |
-
-- **Why 1 health and no hit.** First he hit for 5 a mark, and Block stopped it. That took 16.9 of the careful one too,
-  but half her fights cost her nothing and the rest 14 to 85, and two of the blind one's fell in one blow, from 58 and
-  45 health, after two free turns. A price no Block meets is small, comes every turn and is the same for every deck. In
-  66 fights he never took more than 40, and the two he ended had come to him with 1 and 2 health.
-- **Played:** *22 cards, 58 health:* the marks stood at 1, 7, 13 and 18. On turn 3 I put his Attendants down with a
-  landing that could all have gone into him, because by then I wanted the marks. On turn 4 my last landing left him 584,
-  and the eighteen on his floor did the rest. I had 22 health. That is one I would tell somebody about.
-- **The other idea: the sand.** The carts bury her first trick of each turn, one more every turn, and a new best landing
-  blows it clear. Careful 41, 44, 16 in 1.8 turns: a long line doesn't notice, and a short one notices nothing else.
-  What it had is the sand itself, which is only behind him now.
-- **Lacks:** what a foe has done, told to the row, for the polish; and the landing's own words for the number on the
-  floor where it fells an Attendant, since those two marks then stay.
-- **To make it harder or easier:** what a mark costs him (80) is how long it lasts, and what an Attendant polishes (2)
-  is what it takes.
+  each cloth: 6 to 7 turns. Then 1,700, 2,400 and 3,400 with both Attendants back at every call and 20 for his own blow:
+  7 to 10 turns, and half of the runs ended there. With every blow at once that was 64 in a turn, which is a whole run's
+  health; now it is 58 at the most beside the marks, and it is said a turn ahead.
+- **To make it harder or easier:** `LORD.her`, what a mark costs her on each floor. It is what he asks of every deck.
+  `LORD.wants` is how many she must make before she can land on him, and is felt most by a deck that needs few.
+  `LORD.floor` only makes him longer, and asks a very strong deck little.
 
 ## 4. Velvet and the Receiver (`a4-park`)
 > **The Receiver wears the Block you keep, and hits harder every turn.**

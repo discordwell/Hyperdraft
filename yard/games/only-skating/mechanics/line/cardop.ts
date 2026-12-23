@@ -21,7 +21,7 @@ import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, fir
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, symbolBlock, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { isChip } from "./chipper.ts";
-import { costsNothing, eats, playedOnce, waited } from "./company.ts";
+import { costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign, trickTooMany } from "./habits.ts";
@@ -234,7 +234,7 @@ export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo 
       s.lost = [...(s.lost ?? []), { card: gone.card, upgraded: gone.tier > 0 }];
       loseForRun(es, card);
     }
-    partDid(es, "can_of_worms", barSize(s.company.eaten));
+    partDid(es, "can_of_worms", barSize(lineStarts(s.company)));
   }
   playedOnce(s, card);
   return snaps || ((eaten || chip) && defOf(es.game, es.run, card).type !== "habit") ? "exhausted" : playedBack(es, card) ? "hand" : null;

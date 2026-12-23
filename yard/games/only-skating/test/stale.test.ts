@@ -109,14 +109,13 @@ describe("Bail Money", () => {
 });
 
 describe("a line that goes on for ever", () => {
-  // Primo is never stale: each play costs a health more than the one before, so it is her health that ends it.
   const adding = (asked: readonly Asked[]): readonly string[] =>
     asked.flatMap((a) => {
-      const r = askAll({ ...a, cards: a.cards.filter((c) => !c.startsWith("primo")) });
+      const r = askAll(a);
       return Object.keys(r.adds).length === 0 ? [] : [`${r.asked.cards.join(" ")} ${r.asked.parts.join(" ")}: ${JSON.stringify(r.adds)}`];
     });
   it("adds nothing after its fourth lap, whatever cards come round in it", { timeout: 240_000 }, () => {
-    expect(adding(everyLoop(false).filter((a) => a.cards[0]!.endsWith("+")))).toEqual([]);
+    expect(adding(everyLoop(false))).toEqual([]);
   });
   it("nor with any Style, nor with any part", { tags: ["sweep"], timeout: 3_600_000 }, () => {
     expect(adding(everyLoop(true))).toEqual([]);

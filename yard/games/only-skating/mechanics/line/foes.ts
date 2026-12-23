@@ -138,6 +138,8 @@ export const FOE_EV = {
   staysDown: "staysDown",
   /** A foe's aim broken: it loses its move; n: the health she took. */
   aimBroken: "aimBroken",
+  /** The Receiver keeps the cards of the landing that put it down; n: how many. */
+  kept: "kept",
   /** A foe took a card of her next draw; n: 1. */
   lifted: "lifted",
   /** A foe took the Block she had left; n: how much. */
