@@ -999,7 +999,7 @@ export function dragsTakeNothing(offer: EventTarget, on: EventTarget = window): 
 }
 
 /** The pages the chart opens over: what a fight paid, on its land, and what lay on a flatcar beside her. */
-export const UNDER_CHART: ReadonlySet<string> = new Set(["reward", "fence", "study"]);
+const UNDER_CHART: ReadonlySet<string> = new Set(["reward", "fence", "study"]);
 /** The chart as it opens and the land it waits with, for a press on the page that still stands over it (`holds`). */
 let opening: readonly Animation[] = [];
 
