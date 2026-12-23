@@ -4,9 +4,9 @@
 //
 // A commit is laid by build.ts; where there is no git, name the folder of a laid build. Every step has its share of the minutes
 // and begins nothing new when they are over: the tables say how much was counted. The proof, the positions made by hand and the tables come
-// on top, about three minutes more. The rows stay in DIR (runs.ts, turned.ts, ... read them), a new folder unless one is named, and the
-// command goes on from them when it is given the same DIR again, with as many workers as one likes. It ends with 1 only when the counting itself is not true on this build (proof.ts) or a
-// step could not be played; what the tables say is advice.
+// on top, about three minutes more. The rows stay in DIR (runs.ts, turned.ts, ... read them), a new folder unless one is named.
+// Given the same DIR again, with as many workers as one likes, the command plays only what is not there yet. It ends with 1 only
+// when the counting itself is not true on this build (proof.ts) or a step could not be played; what the tables say is advice.
 
 import { spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";

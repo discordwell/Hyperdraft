@@ -22,7 +22,7 @@ const instead = (what: (b: Build, s: any, keys: string[], own: Choose) => string
 export const TURNED: Readonly<Record<string, Turned>> = {
   base: { said: "as the player chooses", by: (_b, own) => own },
   "home-never": { said: "in a port, nobody goes home", by: instead((_b, s, _k, own) => (at(s) === "port" && s.place.home ? own({ ...s, place: { ...s.place, home: false } }) : null)) },
-  "home-palm": { said: "the first hand to go home is a Palm and not a Suture", by: instead((_b, s) => (at(s) === "home" ? ((c) => (c ? `home:${c.uid}` : null))(s.deck.find((c: any) => c.id === "palm" && c.way === null)) : null)) },
+  "home-palm": { said: "whoever goes home is a Palm, as long as there is one", by: instead((_b, s) => (at(s) === "home" ? ((c) => (c ? `home:${c.uid}` : null))(s.deck.find((c: any) => c.id === "palm" && c.way === null)) : null)) },
   "aboard-nobody": { said: "nobody who asks comes aboard", by: instead((_b, s, keys) => (at(s) === "aboard" && keys.includes("nobody") ? "nobody" : null)) },
   "quiet-further": { said: "in quiet water a hand grows further, whenever it can", by: instead((_b, s, keys) => (at(s) === "quiet" && keys.includes("further") && s.place.done === 0 ? "further" : null)) },
   "quiet-grow": { said: "in quiet water a new part is grown, whenever it can", by: instead((_b, s, keys) => (at(s) === "quiet" && keys.includes("grow") && s.place.done === 0 ? "grow" : null)) },
