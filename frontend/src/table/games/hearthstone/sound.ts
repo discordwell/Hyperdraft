@@ -7,7 +7,7 @@ import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { bell, chain, creak, drone, embers, flame, glass, knock, MODES, note, paper, scrape, shatter, slap, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
-import { ARMED, BLOW, BORN, CAST, SET, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, slowness, type Doing } from './doing';
+import { ARMED, BLOW, BORN, CAST, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, meltedOf, setsIn, slowness, type Doing } from './doing';
 import { shining } from './Hearth';
 import type { Look } from './paint/blow';
 import { known, type Hearthstone } from './types';
@@ -445,7 +445,7 @@ export function cuesOf(d: Doing): Cue[] {
   }
   if (d.set) {
     const c = cardIn(d, d.set), weight = ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35;
-    put(SETS.find(([least]) => weight >= least)![1], SET * slow, 0, side(d, d.set));
+    put(SETS.find(([least]) => weight >= least)![1], setsIn(by) * slow, 0, side(d, d.set));
   }
   if (d.kind === 'power') put('disc', 70, 0, by === 'you' ? -0.45 : 0.45);
   if (spell && !d.rest && !d.born && d.kind !== 'hit' && d.kind !== 'trap' && !before[by].hearth.includes(d.source!)) put('cast', CAST * slow - 130);
@@ -455,10 +455,10 @@ export function cuesOf(d: Doing): Cue[] {
   const look = source ? lookOf(source) : 'Neutral', attack = d.kind === 'attack';
   if (attack && source) put(WINDS[look] ?? 'swing', (BLOW.back + BLOW.drive) * slow - 240, 0, side(d, d.source));
   const lands = new Map<number, { much: number; id: string; many: number }>();
-  let healed = false;
+  let healed = Infinity;
   for (const [id, { much, at: when }] of d.hits) {
     if (d.threw) continue;
-    if (much < 0) { healed = true; continue; }
+    if (much < 0) { healed = Math.min(healed, when); continue; }
     if (attack && id === d.source) continue; // the answer to a blow is one with it
     const t = Math.round(when / 100), was = lands.get(t), weighs = much + (id === mine ? 20 : 0);
     if (!was || weighs > was.much + (was.id === mine ? 20 : 0)) lands.set(t, { much, id, many: (was?.many ?? 0) + 1 });
@@ -473,7 +473,7 @@ export function cuesOf(d: Doing): Cue[] {
     if (life !== null && life > 0 && life <= 12 && much >= 2) put('cracks', when + 60, 0, pan);
   }
   if (attack && !lands.size && d.targets.length && !d.rest) put('graze', (BLOW.back + BLOW.drive) * slow, 0, side(d, d.targets[0]));
-  if (healed && !lands.size) put('heal', d.set ? SET * slow : 0);
+  if (healed < Infinity && !lands.size) put('heal', healed);
   // Gold runs round those that grow: it is heard running, and closes on the moment their numbers change.
   let grows = 0;
   for (const [id, { by: more, at: when }] of d.grown) if (grows < 3) put(more >= 5 ? 'growsGreat' : 'grows', when - RUNS, -3 * grows++, side(d, id));
@@ -494,7 +494,7 @@ export function cuesOf(d: Doing): Cue[] {
     if (now.armor > was.armor) put('block', d.kind === 'power' ? 90 : 0);
     if (now.weapon && now.weapon !== was.weapon) put('arm', (d.kind === 'power' || spell ? 100 : 0) + ARMED - 150);
     if (left.some((id) => now.hand.includes(id)) || (left.length && who === 'foe' && now.hand_size > was.hand_size)) put('take', 0, 0, -0.2);
-    else if (left.length && d.kind !== 'trap' && !d.threw && !left.some((id) => now.minions.includes(id))) put('melt');
+    else if (left.length && d.kind !== 'trap' && !d.threw && (!d.rises.size || meltedOf(d, who).length)) put('melt', meltedOf(d, who).length ? d.melts : 0);
     if (now.dim_next > was.dim_next || now.dim_now > was.dim_now) put('dim', 160);
     const drew = who === 'you' ? now.hand.filter((id) => !was.hand.includes(id) && !was.hearth.includes(id)).length : Math.max(0, now.hand_size - was.hand_size);
     if (before.phase === 'main') for (let i = 0; i < Math.min(3, drew); i++) if (!left.length || who === 'you') put('draw', 60 + i * 85, 0, who === 'you' ? 0.2 : 0.4);
@@ -511,7 +511,7 @@ export function cuesOf(d: Doing): Cue[] {
 
 /** A move begins: it is only heard where its picture is something else than its outcome. */
 function begins({ step, before, theirs }: Moment<Hearthstone>): Cue[] {
-  if (step.kind === 'end') return [{ voice: 'end', pan: 0.45 }];
+  if (step.kind === 'end') return theirs ? [] : [{ voice: 'end', pan: 0.45 }]; // that yours begins is heard in the same moment
   if (step.kind === 'done' && before.phase === 'mulligan') return theirs ? [] : [{ voice: 'back' }];
   return [];
 }

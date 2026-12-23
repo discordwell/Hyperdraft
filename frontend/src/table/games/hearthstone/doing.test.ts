@@ -49,6 +49,25 @@ it('shows and says that a minion has grown, and its numbers change as the gold c
   expect(says.after! * 1000).toBeCloseTo(d.grown.get('bear')!.at - 220);
 });
 
+it('melts a stone when the one who does it has landed, is healed then too, and takes a stone back at once', () => {
+  const cards = [card('breaker', 4, 3), card('ember', 1, 1)], was = board(side('you', [], { hand: ['breaker'], hearth: ['oak'], life: 20 }), side('foe', [], { hearth: ['ember'] }), cards);
+  const heard = (you: object, foe: object, kind = 'play', source = 'breaker') => new Map(cuesOf(doingOf(was, board(you, foe, cards), { kind, source, targets: [], by: 'you' }, null, false, false, 1)).map((c) => [c.voice, c.after! * 1000]));
+  const melts = heard(side('you', ['breaker'], { hearth: ['oak'], life: 20 }), side('foe', [], { graveyard: ['ember'] }));
+  expect(melts.get('melt')).toBeGreaterThan(melts.get([...melts.keys()].find((v) => v.startsWith('set'))!)!);
+  const heals = heard(side('you', ['breaker'], { hearth: ['oak'], life: 24 }), side('foe', [], { hearth: ['ember'] }));
+  expect(heals.get('heal')).toBeCloseTo(melts.get('melt')!);
+  expect(heard(side('you', [], { hand: ['breaker', 'oak'], life: 20 }), side('foe', [], { hearth: ['ember'] }), 'take', 'oak').get('take')).toBe(0);
+});
+
+it('knows a minion that steps out of a hearth as the stone it was, though it has another id', () => {
+  const cards = [card('river', 9, 9, { name: 'Old River' }), card('oak', 2, 2), card('new', 9, 9, { name: 'Old River' }), card('awaken', 0, 0, { kind: 'spell', class: 'Druid' })];
+  const was = board(side('you', []), side('foe', [], { hearth: ['oak', 'river'] }), cards), now = board(side('you', []), side('foe', ['new'], { hearth: ['oak'], graveyard: ['awaken'] }), cards);
+  const d = doingOf(was, now, { kind: 'play', source: 'awaken', targets: ['river'], by: 'foe' }, null, false, false, 1), heard = cuesOf(d).map((c) => c.voice);
+  expect([...d.rises]).toEqual([['new', 'river']]);
+  expect(heard).toContain('gather');
+  expect(heard).not.toContain('melt');
+});
+
 it('is heard as it is seen: the blow on the contact, the glass after it, and only with voices it has', () => {
   const cards = [card('bear', 7, 2, { tribe: 'Beast', cost: 6 }), card('wolf', 3, 3, { cost: 2 })];
   const was = board(side('you', ['bear']), side('foe', ['wolf']), cards), now = board(side('you', [], { graveyard: ['bear'] }), side('foe', [], { graveyard: ['wolf'] }), cards);

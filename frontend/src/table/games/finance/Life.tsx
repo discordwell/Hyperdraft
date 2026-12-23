@@ -34,12 +34,15 @@ export function Crowd({ lay: { phone, W, H }, rate }: { lay: Layout; rate: numbe
       const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
       const x = Math.min(...xs), y = Math.min(...ys), wide = Math.max(...xs) - x, high = Math.max(...ys) - y;
       return {
-        left: x0 + x * k, top: y0 + y * k, width: wide * k, height: high * k, backgroundSize: `${w * k}px ${h * k}px`, backgroundPosition: `${-x * k}px ${-y * k}px`,
-        clipPath: `polygon(${points.map(([a, b]) => `${((a - x) / wide * 100).toFixed(1)}% ${((b - y) / high * 100).toFixed(1)}%`).join(', ')})`,
+        at: { left: x0 + x * k, top: y0 + y * k, width: wide * k, height: high * k },
+        cut: {
+          backgroundSize: `${w * k}px ${h * k}px`, backgroundPosition: `${-x * k}px ${-y * k}px`,
+          clipPath: `polygon(${points.map(([a, b]) => `${((a - x) / wide * 100).toFixed(1)}% ${((b - y) / high * 100).toFixed(1)}%`).join(', ')})`,
+        },
       };
     });
   }, [W, H, w, h, sides]);
-  return <>{cut.map((style, i) => <i key={i} className="fi-crowd" style={{ ...style, backgroundImage: `url(${src})` }} />)}</>;
+  return <>{cut.map(({ at, cut: own }, i) => <i key={i} className="fi-crowd" style={at}><i style={{ ...own, backgroundImage: `url(${src})` }} /></i>)}</>;
 }
 
 /** The light lies where the turn is: on your half of the street, or on theirs while yours is in the shade. */
@@ -148,6 +151,12 @@ export function Ending({ won, was }: { won: boolean | null; was: boolean }) {
       it.querySelector('.fi-row')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: 500 + i * 90, fill: 'forwards' });
       const away = (i % 2 ? 1 : -1) * (30 + (i * 23) % 40) * u;
       it.animate([{ translate: '0 0', rotate: '0deg' }, { translate: `0 ${14 * u}px`, rotate: '0deg', offset: 0.1, easing: 'cubic-bezier(.5,0,.8,.6)' }, { translate: `${away}px ${-1050 * u}px`, rotate: `${away / 3}deg` }], { duration: 2300, delay: 520 + i * 90, fill: 'forwards' });
+    });
+    // Who is left tugs at the ropes for joy, one after another, while the paper comes down.
+    street.querySelectorAll<HTMLElement>(`.fi-trader[data-who=${won ? 'you' : 'foe'}]`).forEach((it, i) => {
+      const when = { duration: 640, delay: 1150 + i * 110, iterations: 3 };
+      it.querySelector('.fi-body')?.animate([{ translate: '0 0', easing: 'ease-out' }, { translate: `0 ${7 * u}px`, offset: 0.18, easing: 'cubic-bezier(.2,.7,.4,1)' }, { translate: `0 ${-26 * u}px`, offset: 0.52, easing: 'cubic-bezier(.6,0,.8,.5)' }, { translate: `0 ${4 * u}px`, offset: 0.84, easing: 'ease-out' }, { translate: '0 0' }], when);
+      it.querySelector('.fi-air')?.animate([{ scale: '1' }, { scale: '1.06 .92', offset: 0.18 }, { scale: '.95 1.06', offset: 0.42 }, { scale: '1.04 .95', offset: 0.84 }, { scale: '1' }], when);
     });
     for (let i = 0; i < 3; i++) cheer(street, 420 + i * 560, won ? 2 : 0);
     const r = banner?.getBoundingClientRect(), base = street.getBoundingClientRect(), box = street.querySelector<HTMLElement>('.fi-coins');

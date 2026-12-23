@@ -10,7 +10,7 @@ import { at } from './Hearth';
 import type { Layout } from './layout';
 import { Pane, Picture, useScale } from './Pane';
 import { JEWELS, Mark, lasting } from './signs';
-import { dealt, known, type Hearthstone, type Side } from './types';
+import { known, type Hearthstone, type Side } from './types';
 
 type Who = 'you' | 'foe';
 const edgeOf = (who: Who) => (who === 'you' ? 'warm' : 'cool');
@@ -99,7 +99,6 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
   useEffect(() => { stood.current = !broken; }, [broken]);
   const ends = thrown?.into === side.hero && table.coming?.board[who].life === 0;
   const cracked = broken ? 1 : ends ? (0.8 * (beats.filter((b) => b.kind === 'stone').length - 1)) / Number(thrown.of) : arms?.life === 0 ? 0.82 : 0;
-  const hits = preview ? dealt(board, preview.board as Hearthstone, who) - Math.max(0, side.armor - Number(arms?.armor)) : 0;
   const threw = useRef(false); // the stones have all landed when he falls
   useEffect(() => { threw.current = !!thrown; }, [thrown]);
   if (!hero || !power) return null;
@@ -111,11 +110,11 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
         {(broken || cracked > 0) && <Fall who={who} l={layout} art={hero.art} cracked={cracked} broken={broken} stood={stood} late={threw.current ? 0 : lands} />}
         <Gem kind="attack" of={`${side.hero}.attack`} className="hs-attack" quiet label="Attack" floats={false} />
         <Gem kind="armor" of={`${who}.armor`} className="hs-armor" quiet label="Armor" floats={false} />
-        <Gem kind="health" of={`${who}.life`} className="hs-health" label="Life" most={hero.max_health} floats={false} by={arms?.life === 0 && hits > side.life ? -hits : undefined} />
+        <Gem kind="health" of={`${who}.life`} className="hs-health" label="Life" most={hero.max_health} floats={false} />
         <Threat who={who} side={side} />
       </Thing>
       <div className="hs-arms" data-who={who} style={at(layout.arms[who])}>
-        <Thing id={side.power} className="hs-power" data-lit={(who === 'you' ? can(side.power) : !side.power_used) ? '' : undefined} data-used={side.power_used ? '' : undefined}>
+        <Thing id={side.power} className="hs-power" data-lit={(who === 'you' ? can(side.power) : !side.power_used) ? '' : undefined} data-used={side.power_used ? '' : undefined} data-out={table.shows?.id === side.power ? '' : undefined}>
           <Pane art={power.art} shape="round" edge={edgeOf(who)} size={layout.phone ? [54, 54] : [100, 100]} />
           <Gem kind="mana" n={power.power_cost} className="hs-cost" label="Mana" />
         </Thing>
@@ -151,7 +150,7 @@ export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Lay
     <div className="hs-piles" data-who={who} style={at(layout.piles[who])}>
       {deck}
       {who === 'foe' && (
-        <div className="hs-backs" aria-label={`${side.hand_size} cards in their hand`} title={`${side.hand_size} cards in their hand`} style={{ '--n': side.hand_size } as React.CSSProperties}>
+        <div className="hs-backs" data-their-hand="" aria-label={`${side.hand_size} cards in their hand`} title={`${side.hand_size} cards in their hand`} style={{ '--n': side.hand_size } as React.CSSProperties}>
           {Array.from({ length: hidden }, (_, i) => <span key={i} className="hs-behind"><Back edge="cool" /></span>)}
           {side.hand.map((id) => <Thing key={id} id={id} className="hs-behind">{known(card(id)) ? <Held id={id} card={card(id)!} edge="cool" /> : <Back />}</Thing>)}
         </div>

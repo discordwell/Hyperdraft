@@ -157,7 +157,7 @@ function phone(W: number, H: number): Court {
     deck: { foe: box(252 * u, 8 * u, 38 * u, 46 * u), you: box(140 * u, y6 + 8 * u, 38 * u, 46 * u) },
     grave: { foe: box(300 * u, 8 * u, 38 * u, 46 * u), you: box(186 * u, y6 + 8 * u, 38 * u, 46 * u) },
     gone: { foe: box(347 * u, 14 * u, 32 * u, 38 * u), you: box(232 * u, y6 + 14 * u, 0, 0) },
-    hand: box(6, y6 + line + 4, W - 12, H - y6 - line - 4), card: [card, card * 1.32],
+    hand: box(12, y6 + line + 4, W - 24, H - y6 - line - 4), card: [card, card * 1.32],
     theirs: box(136 * u, 10 * u, 106 * u, 40 * u),
     controls: box(232 * u, y6 + 4 * u, 154 * u, line - 8 * u),
   };
@@ -252,8 +252,18 @@ export function solid(court: Court, b: Block): Solid {
   };
 }
 
-/** A hollow in the floor: its bed, and the bank the sun does not reach. */
-export function hollow(court: Court, b: Block): { bed: string; bank: string } {
-  const rim = flat(court, b), [, , c, d] = rim, lip = 9 * court.s;
-  return { bed: path(rim), bank: path([d, c, [c[0], c[1] - lip], [d[0], d[1] - lip]]) };
+/** A hollow in the floor, its edge worn: its bed, the bank that keeps the sun off it, and the edge the sun falls on. */
+export function hollow(court: Court, b: Block): { bed: string; bank: string; lit: string } {
+  const rim = flat(court, b), { s } = court, deep = 8 * s;
+  let n = Math.abs(Math.round(b.x * 7 + b.z * 13)) + 11;
+  const worn = () => ((n = (n * 16807) % 2147483647) / 2147483647 - 0.5) * 5 * s;
+  const [far, right, near, left] = rim.map((p, i) => {
+    const q = rim[(i + 1) % 4], [x, y] = [q[0] - p[0], q[1] - p[1]], long = Math.hypot(x, y) || 1, corner = Math.min(0.25, (11 * s) / long);
+    return [corner, 0.28, 0.46, 0.71, 1 - corner].map((t, k): Point => {
+      const off = k % 4 ? worn() / long : 0;
+      return [p[0] + x * t - y * off, p[1] + y * t + x * off];
+    });
+  });
+  const shore = [...near, ...left], inner = shore.map(([x, y], i): Point => (i < near.length ? [x + (i === near.length - 1 ? deep : 0), y - deep] : [x + deep * 0.8, y])).reverse();
+  return { bed: path([...far, ...right, ...near, ...left]), bank: path([...shore, ...inner]), lit: path([...far, ...right]).slice(0, -1) };
 }
