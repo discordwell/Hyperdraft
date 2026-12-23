@@ -47,6 +47,16 @@ describe("whoever comes into a case of Act 3 later, on Hard", () => {
     expect([enc(end(game, hard)).player.statuses.shaken, enc(end(game, regular)).player.statuses.shaken]).toEqual([2, 0]);
   });
 
+  it("the Bailiff's first Mover ties a tag of his own, and nobody ties one once the writ is read", () => {
+    const relics = (s: GameState): string[] => enc(s).tagged ?? [];
+    const lens = gameWith({ cards: [sym("six_lens", "lens", "lens", "lens", "lens", "lens", "lens")] });
+    const at = (g: typeof game, deck: string): GameState => start(g, { case: "the_bailiff_calls", deck: Array<string>(40).fill(deck), relics: ["press_card", "brass_knuckles", "lead_pipe"], difficulty: "hard", hp: 70 });
+    const played = { ...lens, content: { ...lens.content, tuning: shipped.content.tuning } };
+    expect(relics(end(game, at(game, "one_lips")))).toEqual(["lead_pipe", "brass_knuckles"]);
+    const s = at(played, "six_lens"), read = end(played, s, [enc(s).piles.hand[0]!.uid]);
+    expect([progressSteps(enc(read).progress).find((x) => x.key === "read_the_writ")!.filled, relics(read), relics(end(played, read))]).toEqual([true, [], []]);
+  });
+
   it("never comes with a blow", () => {
     const blows = Object.values(shipped.content.cases).filter((c) => c.act === 3).flatMap((c) => c.waves.flatMap((w) => opsIn(w.hardOnIn ?? []).filter((op) => op.op === "attack" || op.op === "damage").map(() => c.id)));
     expect(blows).toEqual([]);

@@ -1,6 +1,7 @@
 // The `tag` and `untag` operations (Harrow's Bailiff, who takes the newest thing first). Unit: operations and text (U2).
 // Execute: `tag` puts a tag on your newest relic that has none, and it is off for the fight (engine/triggers.ts relicsOn);
-// with `of` of them tagged he leaves with the last, and the case closes and pays nothing. `untag` takes every tag off.
+// with `of` of them tagged he leaves with the last, and the case closes and pays nothing. `untag` takes every tag off, and
+// no other is tied in this fight, whoever brings one.
 // Text, for example: tags Brass Knuckles; it is off for this fight
 
 import type { RelicId } from "../ids.ts";
@@ -8,8 +9,8 @@ import type { EncSim, OpModule } from "../rules.ts";
 import { relicDef } from "../engine/lookup.ts";
 import { emitMech } from "../mechanic.ts";
 
-/** The next he would tag: the newest without one. */
-export const nextToTag = (es: EncSim): RelicId | null => es.run.relics.filter((r) => es.enc.tagged?.includes(r) !== true).at(-1) ?? null;
+/** The next he would tag: the newest without one; none once the tags are off for good. */
+export const nextToTag = (es: EncSim): RelicId | null => es.enc.tagsOver === true ? null : es.run.relics.filter((r) => es.enc.tagged?.includes(r) !== true).at(-1) ?? null;
 
 const nameOf = (es: EncSim, r: RelicId): string => relicDef(es.game.content, r).name;
 
@@ -44,6 +45,7 @@ export const tag: OpModule<"tag"> = {
 
 export const untag: OpModule<"untag"> = {
   execute(_op, _ctx, es) {
+    es.enc.tagsOver = true;
     if (es.enc.tagged === undefined) return;
     delete es.enc.tagged;
     emitMech(es, "case", "untag", 0, () => "Every tag comes off.");

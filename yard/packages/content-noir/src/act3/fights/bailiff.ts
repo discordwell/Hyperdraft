@@ -22,6 +22,8 @@ const ON_HARD = { base: 24, per: 10 };
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const tagsAndHits = ({ base, per }: { readonly base: number; readonly per: number }) => [{ op: "tag" as const, of: TAGS }, attack({ base, per, of: { count: "tagged" } })];
 const tags = stoppedBy({ gold: 30, more: 15 }, onHard(tagsAndHits(ON_HARD), action("ties_a_tag_on_it", "Ties a Tag on It", tagsAndHits(WITH_TAGS), "club")));
+/** On Hard the first Mover ties a tag as he comes up the stairs. */
+const bringsATag = [{ op: "tag" as const, of: TAGS }];
 const empty = action("nothing_to_tag", "Has Nothing in Writing", [attack(HITS)], "club");
 
 const people: readonly EnemyDef[] = [
@@ -40,7 +42,7 @@ export const bailiff: Fight = {
     opening: null,
     people: [],
     enemies: [slot(LOTT)],
-    waves: [wave([slot(MOVER)], 3), wave([slot(MOVER)], 5)],
+    waves: [{ ...wave([slot(MOVER)], 3), hardOnIn: bringsATag }, wave([slot(MOVER)], 5)],
     scene: { name: "The Landing on Cable Street", pattern: null },
     beats: [
       together(
