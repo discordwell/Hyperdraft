@@ -63,14 +63,16 @@ export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 /**
  * The most a slot grows to where the row has the room (the shell's ui/hand.ts `roomyRow`): the owner's window, 1728 by 934,
- * stands a hand of seven at it. As tall as the band holds, a picked card raised over it included.
+ * stands a hand of seven at it. As tall in every hand: a full one is narrower, and its words need the height. The tops of
+ * the cards stand a little over the band, a dear one's (stickers.ts `tallBy`) up to the line.
  */
-export const SLOT_MOST = { w: 160, h: 186 } as const;
-/** The least size the words of a grown hand card are drawn at (Card `textLeast`): a hand is read without being pointed at. */
-export const HAND_WORDS = 14;
-/** The least a hand card's picture is tall, in design px, while its words can go down a step for it, and the size they stop at (hand-face.tsx). */
-export const PICTURE_LEAST = 47;
-export const HAND_WORDS_LEAST = 11;
+export const SLOT_MOST = { w: 172, h: 200 } as const;
+/** The dearest reaches up to the line and not under it. */
+export const HAND_TALLEST = 222;
+/** The sizes the words of a hand card are drawn at, the largest that leaves it its picture first (hand-face.tsx): a hand is read without being pointed at. */
+export const HAND_WORDS = [20, 18, 16, 15, 14] as const;
+/** The least a hand card's picture is tall, in design px, beside words of a size on a card `h` high: large words take no more than half the card, the others all but a strip. */
+export const pictureLeast = (words: number, h: number): number => (words > 16 ? Math.round(h * 0.42) : 40);
 
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;
@@ -425,7 +427,7 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
       };
     }),
     line: { x: EDGE, y: plateY + PLATE_H + UNDER.line, w: Math.round(W * LINE_TO) - EDGE, h: LINE_H },
-    hand: { x: COUNTERS_W, y: bandTop + 6, w: W - COUNTERS_W - END_W, h: SLOT_MOST.h + 8 },
+    hand: { x: COUNTERS_W, y: bandTop + BAND_H - SLOT_MOST.h - 8, w: W - COUNTERS_W - END_W, h: SLOT_MOST.h + 8 },
     counters: { x: 0, y: bandTop, w: COUNTERS_W, h: BAND_H },
     endColumn: { x: W - END_W, y: bandTop, w: END_W, h: BAND_H },
   } satisfies FightLayout;
@@ -455,7 +457,7 @@ export const saidUnder = (r: Rect, n: number): Rect => (n === 0 ? r : { ...r, y:
  * side by side while they fit, as large as the row has room for, else fanned, each card but the last drawn by its spine
  * (the shell's ui/hand.ts).
  */
-export const slotsOf = (l: FightLayout, n: number): readonly HandSlot[] => roomyRow(n, l.hand.w, SLOT, SLOT_MOST, SLOT.gap, SLOTS, { wholeLeast: CARD_W_LEAST });
+export const slotsOf = (l: FightLayout, n: number): readonly HandSlot[] => roomyRow(n, l.hand.w, { w: SLOT.w, h: SLOT_MOST.h }, SLOT_MOST, SLOT.gap, SLOTS, { wholeLeast: CARD_W_LEAST });
 
 /**
  * A hand card's least width side by side: the widest word of a card's name in the pool ("Boardslide", 61.4 px at the

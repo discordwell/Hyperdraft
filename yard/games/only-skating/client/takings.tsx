@@ -51,8 +51,13 @@ function ringOf(pressed: Element): void {
   set("--ring-r", at === undefined ? undefined : at.width / 2);
 }
 
+/** Where she is, as far as things are offered there. */
+type Place = Exclude<SkateObs["screen"]["view"], "reward"> | "cards" | "parts";
+const placeOf = (o: SkateObs): Place => (o.screen.view !== "reward" ? o.screen.view : o.screen.choice.choice === "card" ? "cards" : "parts");
+
 /** What a page last showed: what the page that comes goes on from. */
-let had: { readonly deck: number; readonly view: SkateObs["screen"]["view"] } | null = null;
+let had: { readonly deck: number; readonly parts: number; readonly place: Place | null } | null = null;
+
 
 const knock = (el: Element | null | undefined, ms: number): void => void el?.animate([{ scale: 1 }, { scale: 1.22, offset: 0.35 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
 
@@ -66,7 +71,7 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
   const layer = useRef<HTMLDivElement>(null);
   const pressed = useRef<Lifted | null>(null);
   const shown = pageObs(m);
-  const deck = shown?.run.deck.length ?? 0;
+  const deck = shown?.run.deck.length ?? 0, parts = shown?.run.relics.length ?? 0, place = shown === null ? null : placeOf(shown);
   const gold = m.view?.gold ?? shown?.run.gold ?? 0;
   // A fight's coin comes in one by one from where the page says what it paid, and the purse counts from the first of them.
   const [counted, setCounted] = useState(gold);
@@ -117,23 +122,31 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     };
   }, [gives]);
 
-  // It is there: the deck knocks as it counts.
+  // The cards a won fight offers are dealt, behind the fight or behind the part it paid first.
   useLayoutEffect(() => {
-    if (had !== null && deck > had.deck && pace > 0) knock(layer.current?.closest('[data-region="run-bar"]')?.querySelector(`[data-control="${CONTROL.deck}"]`), PACE.letGo * pace);
-    if (shown !== null) had = { deck, view: shown.screen.view };
-  }, [deck, shown?.screen.view]);
+    const after = had?.place === "parts" ? 0 : had?.place === "encounter" && m.won != null ? PACE.page : null;
+    return place === "cards" && after !== null && pace > 0 ? deal(pace, after) : undefined;
+  }, [place]);
+
+  // It is there: the deck knocks as it counts, and a part as it is on.
+  useLayoutEffect(() => {
+    const bar = layer.current?.closest('[data-region="run-bar"]');
+    if (had !== null && deck > had.deck && pace > 0) knock(bar?.querySelector(`[data-control="${CONTROL.deck}"]`), PACE.letGo * pace);
+    if (had !== null && parts > had.parts && pace > 0) knock(bar?.querySelector('[data-region="parts"] > :last-child'), PACE.letGo * pace);
+    if (shown !== null) had = { deck, parts, place };
+  }, [deck, parts, place]);
 
   useLayoutEffect(() => {
     if (counted === gold) return;
     const over = layer.current;
     const from = document.querySelector('[data-region="won"] [role="img"]');
     const purse = over?.closest('[data-region="run-bar"]')?.querySelector(`[${ATTR.valueOf}="gold"]`)?.parentElement;
-    const picture = purse?.querySelector("svg");
+    const picture = purse?.querySelector<HTMLElement | SVGElement>("svg, img");
     if (paid === 0 || over == null || from === null || purse == null || picture == null) return setCounted(gold);
     const a = designRect(from), b = designRect(picture), home = designRect(over);
     const n = Math.min(COINS.most, paid);
     const flying = Array.from({ length: n }, (_, i) => {
-      const coin = picture.cloneNode(true) as SVGElement;
+      const coin = picture.cloneNode(true) as HTMLElement | SVGElement;
       Object.assign(coin.style, { position: "absolute", left: `${a.x - home.x}px`, top: `${a.y - home.y + a.h / 2 - b.h / 2}px`, width: `${b.w}px`, height: `${b.h}px` });
       over.append(coin);
       const [x, y] = [b.x - a.x, b.y + b.h / 2 - a.y - a.h / 2];
@@ -158,8 +171,6 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     };
   }, [gold, counted]);
 
-  useDeal(m.won != null && had?.view === "encounter" && shown?.screen.view === "reward", pace);
-
   return (
     <>
       {props.purse(paid > 0 && !first)}
@@ -168,30 +179,28 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
   );
 }
 
-/** The cards a won fight offers are dealt (turns.ts `deals`); a press before all of them lie open turns them all at once and takes none. */
-function useDeal(won: boolean, pace: number): void {
-  useLayoutEffect(() => {
-    if (!won) return;
-    const root = document.documentElement;
-    root.setAttribute("data-deals", "");
-    let over = 0;
-    const end = (): void => {
-      clearTimeout(over);
-      root.removeAttribute("data-deals");
-      removeEventListener("click", all, true);
-      removeEventListener("keydown", all, true);
-    };
-    const all = (e: Event): void => {
-      if (e.target instanceof Element && e.target.closest('[data-region="run-bar"]') !== null) return;
-      e.preventDefault();
-      e.stopPropagation();
-      end();
-    };
-    addEventListener("click", all, true);
-    addEventListener("keydown", all, true);
-    over = window.setTimeout(end, DEALS_MS * pace);
-    return end;
-  }, []);
+/** Deals the cards offered (turns.ts `deals`), the first of them `after` ms from now, and gives what ends it; a press before all of them lie open turns them all at once and takes none. */
+function deal(pace: number, after: number): () => void {
+  const root = document.documentElement;
+  root.setAttribute("data-deals", "");
+  root.style.setProperty("--deals-after", `${after * pace}ms`);
+  const end = (): void => {
+    clearTimeout(over);
+    root.removeAttribute("data-deals");
+    root.style.removeProperty("--deals-after");
+    removeEventListener("click", all, true);
+    removeEventListener("keydown", all, true);
+  };
+  const all = (e: Event): void => {
+    if (e.target instanceof Element && e.target.closest('[data-region="run-bar"]') !== null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    end();
+  };
+  addEventListener("click", all, true);
+  addEventListener("keydown", all, true);
+  const over = window.setTimeout(end, (after + DEALS_MS) * pace);
+  return end;
 }
 
 /** What the step that is told now gives her for her press, or null: read from the two pages it lies between. */

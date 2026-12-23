@@ -6,6 +6,7 @@ import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
+import type { Landing } from "../types.ts";
 import { LINE_EV } from "../types.ts";
 import { numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
@@ -49,7 +50,7 @@ export const LORD = {
   wants: { hard: 4, regular: 3 },
   /** What a mark costs him as her turn ends, and what it costs her on each floor. */
   him: { hard: 80, regular: 52 },
-  her: { hard: [1, 2, 3], regular: [1, 1, 2] },
+  her: { hard: [1, 1, 2], regular: [1, 1, 2] },
   /** The marks each Attendant rubs out as her turn ends, if he still stands. */
   rubs: { hard: 1, regular: 1 },
   /** What he hits for as he calls his Attendants and as he comes for her himself, turn about, before the act's level. */
@@ -70,16 +71,34 @@ const offHer = (at: SpotAt): number => lords<readonly number[]>(LORD.her, isHard
 const wanting = ({ es, now }: SpotAt): number => Math.max(0, lords(LORD.wants, isHard(es)) - now.n);
 /** The marks that count as her turn ends: what is on the floor less what the Attendants still standing rub out first. */
 const marksLeft = ({ es, now }: SpotAt, felled: readonly number[] = []): number => Math.max(0, now.n - lords(LORD.rubs, isHard(es)) * kindOf(es, "deep_attendant").filter((uid) => !felled.includes(uid)).length);
-/** What he has left once this end is through with him, before the marks count. */
-const standsYet = (at: SpotAt, end: SpotEnd): number => {
-  const lord = enemyByUid(at.es, (lordOf(at) ?? 0) as EnemyUid);
-  if (lord === null) return 0;
-  return lord.hp + lord.block - (end.t === "land" && end.foe === (lord.uid as number) ? end.landing.takes : 0);
-};
+/** What the marks do as her turn ends: how many count, what they cost her and take off him, and where that leaves him. `off`: he is off the floor, felled this turn, while it is filled in. */
+type MarksDo = { readonly n: number; readonly her: number; readonly him: number; readonly he: "off" | "stands" | "falls" | "beaten" };
+/**
+ * The one reckoning of it: the button's, of a landing not yet made (`end`), and the turn's end's own, once whatever she
+ * did is done. Regression (2026-12-23, by hand): the ride said he would lose 720 when a landing had felled him already and
+ * her turn had gone on, and he stood at his next floor's whole health after it.
+ */
+function marksDo(at: SpotAt, end?: Extract<SpotEnd, { readonly landing: Landing }>): MarksDo {
+  const [uid, l] = [lordOf(at), end?.landing];
+  const lord = uid === null ? null : enemyByUid(at.es, uid as EnemyUid);
+  const n = marksLeft(at, l?.fells);
+  const her = n * offHer(at);
+  if (lord === null || filling(at) || l?.fells.includes(lord.uid) === true) return { n, her, him: 0, he: "off" };
+  const him = n * lords(LORD.him, isHard(at.es));
+  if (him < lord.hp + lord.block - (l?.hurts[lord.uid] ?? 0)) return { n, her, him, he: "stands" };
+  // The fight is over with him on his last floor, and a fight that is won costs her nothing.
+  return filled(at) < FILLS ? { n, her, him, he: "falls" } : { n, her: 0, him, he: "beaten" };
+}
+/** The same in words, on the button and in the telling of the turn. */
+function marksSay({ n, her, him, he }: MarksDo): string {
+  const [marks, sand] = [`${n} ${n === 1 ? "mark" : "marks"} on his floor`, "Then he has them filled in."];
+  if (n === 0) return "He has the floor filled in.";
+  if (he === "beaten") return `${marks}, and he goes down for good.`;
+  return `${marks}: you lose ${her} health${he === "off" ? `. ${sand}` : he === "stands" ? `, and he loses ${him}.` : `, and he goes down. ${sand}`}`;
+}
 /** How many marks the floor has on the stage at the most (client/skin/spots/pool.ts). */
 const FLOOR_HOLDS = 24;
 const covers = (n: number): number => Math.min(1, n / FLOOR_HOLDS);
-const marksSaid = (n: number): string => `${n} ${n === 1 ? "mark" : "marks"} on his floor`;
 /** His fight in a sentence, with what a mark costs on the floor he has now. */
 const floorSays = (hard: boolean, her: number): string => `Every trick marks his floor. A mark costs him ${lords(LORD.him, hard)} a turn, and you ${her}.`;
 
@@ -193,24 +212,25 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     again: true,
     boss: "lord",
     joined: ({ now }) => void (now.n += 1),
+    // What a landing leaves the marks to do. A ride's is heard from the turn's end itself, on the copy that prices it.
     does: (at, end) => {
-      if (end.t === "land" && end.landing.endsFight) return null;
-      const n = marksLeft(at, end.t === "ride" ? [] : end.landing.fells);
-      const falls = end.t !== "ride" && end.landing.up.includes(lordOf(at) as EnemyUid);
-      if (n === 0 && !falls) return null;
-      const you = `${marksSaid(n)}: you lose ${n * offHer(at)} health`;
-      const off = n * lords(LORD.him, isHard(at.es));
-      const says = falls ? (n === 0 ? "He has the floor filled in." : `${you}. Then he has them filled in.`) : off < standsYet(at, end) ? `${you}, and he loses ${off}.` : filled(at) < FILLS ? `${you}, and he goes down. Then he has them filled in.` : `${marksSaid(n)}, and he goes down for good.`;
-      return { n, later: true, says };
+      if (end.t === "ride" || end.landing.endsFight) return null;
+      const marks = marksDo(at, end);
+      if (marks.n === 0 && marks.he !== "off") return null;
+      return { n: marks.n, later: true, says: marksSay(marks), ...(marks.him === 0 ? {} : { takes: { foe: lordOf(at)!, n: marks.him } }) };
+    },
+    hears: (_, heard) => {
+      const marks = heard.find((h) => h.ev === LINE_EV.spotMoved && h.at === "end" && h.thing === undefined);
+      return marks === undefined ? null : { n: marks.n, later: true, says: marks.told };
     },
     turnEnds: (at) => {
       const { es, now } = at;
-      const [n, lord, costs] = [marksLeft(at), lordOf(at), offHer(at)];
-      now.n = n;
-      if (n > 0) {
-        moved(es, n, covers(n), () => `${marksSaid(n)}.`, lord ?? undefined);
-        if (lord !== null && !filling(at)) placeHits(es, lord, n * lords(LORD.him, isHard(es)));
-        placeCostsHer(at, n * costs);
+      const [marks, lord] = [marksDo(at), lordOf(at)];
+      now.n = marks.n;
+      if (marks.n > 0) {
+        moved(es, marks.n, covers(marks.n), () => marksSay(marks), lord ?? undefined);
+        if (lord !== null && marks.him > 0) placeHits(es, lord, marks.him);
+        placeCostsHer(at, marks.her);
       }
       if (!filling(at) || es.enc.outcome !== null) return;
       now.n = 0;
@@ -249,7 +269,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
 };
 
 /** The Cook's pots, on Regular and on Hard: how many there are, how hot the first is as it is hung and how much hotter each next one, what one more turn over the fire adds, what he dips her for by each 100, and what whoever brings one hits her for as he comes. */
-export const POT = { pots: [3, 4], heat: [90, 150], more: [90, 150], grows: [30, 50], dip: [3, 4], swing: [5, 6] } as const;
+export const POT = { pots: [3, 4], heat: [90, 150], more: [90, 70], grows: [30, 25], dip: [3, 3], swing: [5, 5] } as const;
 const potsOf = (hard: boolean): number => POT.pots[+hard]!;
 const heatOf = (gone: number, hard: boolean): number => POT.heat[+hard]! + gone * POT.more[+hard]!;
 const cooks = (hard: boolean): string => `He cooks behind ${numberWord(potsOf(hard))} pots. Land on one for its heat to tip it.`;

@@ -177,23 +177,34 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
   The marks reach him wherever he stands.
 - **He has it filled in.** When he falls, to a landing of any size or to the marks, those marks cost her what they cost,
   the sand comes down over them, and at her next turn he gets up beside a clean floor. There are two loads, so there are
-  three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first, 2 on the second and 3 on the
-  last, and the sentence on the board says which. When he falls on the last it is over, and those marks cost nothing.
+  three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first two and 2 on
+  the last, and the sentence on the board says which. When he falls on the last it is over, and those marks cost nothing.
 - **What she sees as she plays:** a mark at each trick, the number on the floor going up by 1, and under it how many more
   he waits for, then how many the cloths will rub out. Land and Ride say what the marks will take from both of them.
-- **What he does himself:** he calls an Attendant back, up to two of them, and hits for 10, then comes for her with 14, turn about.
+- **What he does himself:** he calls an Attendant back, up to two of them, and hits for 7, then comes for her with 10, turn about.
 - **Why:** he took this place out of the world so that nobody would leave a mark on it. He can't look at one.
 - **It asks a small deck** whether to fell the Attendants. While they rub she is safe and he is slow to go; without them
   it is quick, and it hurts both.
 - **It asks a big deck** what one more trick is worth. No landing is too big for him and none is made smaller: it is
   worth one floor. The next floor is clean, so a line that lands by itself reaches nobody on it, and she has to go and
-  make four more marks at twice the price, then at three times.
+  make four more marks, the last ones at twice the price.
 - **No turn-1 kill.** Turn 3 is the soonest.
 - **On Regular:** 65 in 100 of his health, a mark costs him 52, three marks bring him out, and one costs her 1, 1 and 2.
 
   each cloth: 6 to 7 turns. Then 1,700, 2,400 and 3,400 with both Attendants back at every call and 20 for his own blow:
   7 to 10 turns, and half of the runs ended there. With every blow at once that was 64 in a turn, which is a whole run's
   health; now it is 58 at the most beside the marks, and it is said a turn ahead.
+- **Counted** on Hard with a mark costing her 1, 2 and 3 on the three floors, dearer than it is now, from his door, by a
+  player who plays each turn out in full before choosing:
+
+  | Deck at his door | Fights | Turns | Health it costs | Lost |
+  |---|---|---|---|---|
+  | The old fight, a careful player's | 32 | 3.3 | 4 | 0 |
+  | This one, a careful player's | 9 | 5.9 | 41 | 1 |
+  | This one, picked blind | 4 | 6 to 7 | 10 to 49 | 1 |
+
+  The aim was 15 to 30 health. Most of what it costs a careful player is the Attendants' blows and his own on the turns
+  she rides, not the marks.
 - **To make it harder or easier:** `LORD.her`, what a mark costs her on each floor. It is what he asks of every deck.
   `LORD.wants` is how many she must make before she can land on him, and is felt most by a deck that needs few.
   `LORD.floor` only makes him longer, and asks a very strong deck little.

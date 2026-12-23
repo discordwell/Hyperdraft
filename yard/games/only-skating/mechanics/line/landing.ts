@@ -199,7 +199,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
     deals = on.all;
   }
 
-  const carry = reckon(es, s, foe as EnemyUid | null, deals, on);
+  const carry = reckon(es, s, foe as EnemyUid | null, deals, on?.all !== undefined);
   const landing: Landing = {
     deals,
     trickPoints: line.tricks,
@@ -212,6 +212,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
     fells: carry.fells,
     up: carry.up,
     takes: carry.takes,
+    hurts: carry.hurts,
     endsFight: carry.endsFight,
     heldLands: carry.endsFight ? 0 : s.held,
     ...(carry.putsDown ? { keeps: wouldTake(es, s.cards).length } : {}),
@@ -222,8 +223,8 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
 /** Those a landing can reach, left to right: all of them but one the place has put out of reach. */
 const inReach = (es: EncSim, s: LineState): EnemyUid[] => es.enc.enemies.map((e) => e.uid).filter((uid) => !spotOut(es, s, uid as number));
 
-/** Those the thing in the row reaches: whoever a landing does; or everybody, where what comes down on them is its own (`all`) and it has gone over. */
-const under = (es: EncSim, s: LineState, on: ThingNow | null): EnemyUid[] => (on?.all === undefined ? inReach(es, s) : es.enc.enemies.map((e) => e.uid));
+/** Those a landing on the thing in the row reaches: whoever any landing does, and where the thing `tips` over them, whoever stood behind it too. */
+const under = (es: EncSim, s: LineState, tips: boolean): EnemyUid[] => (tips ? es.enc.enemies.map((e) => e.uid) : inReach(es, s));
 
 /** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5); one the place has put out of reach is passed over. None for a foe not on the board. */
 export function carryOrder(es: EncSim, s: LineState, at: EnemyUid): EnemyUid[] {
@@ -290,20 +291,23 @@ export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number)
   return Math.max(floor, e.hp - through);
 }
 
-/** The foes a landing of `deals` on `at` fells, in order, and which of them get back up (with no `at`, each of them gets the whole of it and nothing carries on); what it takes off the foes in all, the health one would have got back up with among it; whether it clears the room for good, and whether that ends the fight (no wave is left to come). Reads, never writes. */
-function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, on: ThingNow | null = null): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly clears: boolean; readonly endsFight: boolean; readonly putsDown: boolean } {
+/** The foes a landing of `deals` on `at` fells, in order, and which of them get back up (with no `at`, each of them gets the whole of it and nothing carries on, and where a thing `tips` it comes down on whoever stood behind it too); what it takes off the foes in all, the health one would have got back up with among it; whether it clears the room for good, and whether that ends the fight (no wave is left to come). Reads, never writes. */
+function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, tips = false): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly hurts: Readonly<Record<number, number>>; readonly clears: boolean; readonly endsFight: boolean; readonly putsDown: boolean } {
   const out = heldUp(es)?.uid;
   let putsDown = false;
   const fells: EnemyUid[] = [];
   const up: EnemyUid[] = [];
+  const hurts: Record<number, number> = {};
   let left = deals;
   let takes = 0;
-  for (const uid of at === null ? under(es, s, on) : carryOrder(es, s, at)) {
+  for (const uid of at === null ? under(es, s, tips) : carryOrder(es, s, at)) {
     if (left <= 0) break;
     const r = onFoe(es, s, uid, left);
     const e = enemyByUid(es, uid)!;
     putsDown ||= uid === out || (r.fells && partsLeft(es, s, e).length > 0);
-    takes += r.fells ? e.hp + e.block : Math.min(e.hp + e.block, hitOn(es, uid, r.dealt));
+    const off = r.fells ? e.hp + e.block : Math.min(e.hp + e.block, hitOn(es, uid, r.dealt));
+    takes += off;
+    if (!r.fells) hurts[uid] = off;
     if (r.fells) {
       fells.push(uid);
       const back = getsUpWith(es, s, e);
@@ -317,7 +321,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, on
   const boss = bossHere(es, s) as EnemyUid | null;
   const over = boss !== null && fells.includes(boss) && !up.includes(boss);
   const clears = over || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0);
-  return { fells, up, takes, clears, endsFight: clears && es.enc.waves.every((w) => w.came > 0), putsDown };
+  return { fells, up, takes, hurts, clears, endsFight: clears && es.enc.waves.every((w) => w.came > 0), putsDown };
 }
 
 /**
@@ -381,7 +385,7 @@ export function dealThing(es: EncSim, s: LineState, on: ThingNow): Landing {
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
   s.keeps = keepsDown(es, s);
   // Who it reaches is settled as it falls: the thing may have been what stood in front of somebody.
-  for (const uid of under(es, s, on)) {
+  for (const uid of under(es, s, on.all !== undefined)) {
     if (es.enc.outcome !== null) break;
     if (enemyByUid(es, uid) !== null) hitWith(es, s, uid, l.deals, on.all === undefined);
   }
@@ -427,5 +431,5 @@ export function dealAll(es: EncSim, s: LineState): Landing {
   // What it keeps is by the blow on it or on her: the others' carry on to nobody here.
   const { keeps: _, ...first } = each[0]!.landing;
   const keeps = each.find((x) => x.landing.keeps !== undefined && ["velvet", "receiver"].includes(foeLineOf(es.game, was.get(x.uid)!)?.role ?? ""))?.landing.keeps;
-  return { ...first, ...(keeps === undefined ? {} : { keeps }), fells, up: fells.filter((uid) => enemyByUid(es, uid) !== null), takes: each.reduce((n, x) => n + Math.min(x.landing.takes, x.landing.deals), 0), endsFight: es.enc.outcome === "victory", heldLands: es.enc.outcome === null ? s.held : 0 };
+  return { ...first, ...(keeps === undefined ? {} : { keeps }), fells, up: fells.filter((uid) => enemyByUid(es, uid) !== null), takes: each.reduce((n, x) => n + Math.min(x.landing.takes, x.landing.deals), 0), hurts: Object.assign({}, ...each.map((x) => x.landing.hurts)), endsFight: es.enc.outcome === "victory", heldLands: es.enc.outcome === null ? s.held : 0 };
 }
