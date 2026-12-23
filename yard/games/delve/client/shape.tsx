@@ -475,7 +475,7 @@ export const turnIn = (v: DelveView): number => v.inner.encounter?.turn ?? 0;
 export type Local = {
   /** A hand card picked up by a click, waiting for a block's click; a drag needs none. */
   readonly aim: number | null;
-  /** The card the forge raised on this page, and the tier it went to, until a step that is no forge's. */
+  /** The card the forge raised on this page, and the tier it went to, while the page stands. */
   readonly raised: Raised | null;
   /** The walk over the map the step under way began with, while its page stands (walk.tsx). Absent or null: none. */
   readonly walk?: WalkEvent | null;
