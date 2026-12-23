@@ -1,0 +1,41 @@
+/** The last page: the garden is empty and says who won, letter by letter as cats come over a hedge; on the blanket, where the last cat of the hand slips under, lies how it went, and the ways on. */
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import type { EndingProps } from '../../module';
+import { areaOf } from './Board';
+import { layoutOf, type Layout } from './layout';
+import type { CatsBoard } from './types';
+
+const HOP_MS = 45; // from one letter to the next
+
+function Laid({ at, won, words, cause, told, story, record, again, decks, back }: EndingProps<CatsBoard> & { at: Layout }) {
+  const { win, hedge, sill, lap, W, H, s, phone } = at;
+  const garden = { x: win.x, y: hedge.y + hedge.h * (phone ? 0.75 : 0.5), w: win.w, h: sill.y - hedge.y - hedge.h * (phone ? 0.75 : 0.5) };
+  const size = Math.min((phone ? 52 : 104) * s, (garden.w * (phone ? 0.94 : 0.72)) / (words.length * 0.5));
+  let n = 0;
+  return (
+    <div className="cats-end" data-won={won === null ? 'none' : String(won)} data-phone={phone ? '' : undefined} style={{ '--s': s } as CSSProperties}>
+      <div className="cats-end-garden" style={areaOf(garden)}>
+        <h2 aria-label={words} style={{ fontSize: size }}>
+          {words.split(' ').map((word, i) => <span key={i} aria-hidden>{[...word].map((c, k) => <i key={k} style={{ '--at': `${HOP_MS * n++}ms` } as CSSProperties}>{c}</i>)}</span>)}
+        </h2>
+        <p>{cause}</p>
+      </div>
+      <div className="cats-end-lap" style={areaOf({ x: 0, y: lap.y, w: W, h: H - lap.y })}>
+        {record && <div className="cats-end-record">{record}</div>}
+        {(story ?? told) && <div className="cats-end-patch">{story ?? <p>{told}</p>}</div>}
+        <div className="cats-end-ways">{again}{decks}{back}</div>
+      </div>
+    </div>
+  );
+}
+
+export function Ending(props: EndingProps<CatsBoard>) {
+  const own = useRef<HTMLDivElement>(null), [at, setAt] = useState<Layout | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => own.current?.clientWidth && setAt(layoutOf(own.current.clientWidth, own.current.clientHeight));
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  return <div ref={own} className="cats-ending">{at && <Laid {...props} at={at} />}</div>;
+}
