@@ -5,6 +5,8 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 
 **What holds for all of them**
 
+- Every part stays in sight in its bay, and nothing covers it. Each one is clean by itself; all of them together, at the end of a run, are a horror.
+- A **wound** is a cut vessel, and a hand pinches it shut. A **rib** is one of the five places along her frame where a blow lands.
 - Somebody designed each of these and then it was grown. It has a purpose that one can see, and it is clean, well fed and at ease.
 - **A hand is a hand:** calm, right, beautiful, a grown person's, with four fingers and a thumb and short plain nails. What makes one hand differ from the next is how it is built and what it does.
 - **Everything else is an organ:** a clear sac, a valve, a gland, a vessel, a second muscle, a joint, in the bay at the foot of an arm. The arm that goes with it ends in a plain hand, which does what the rule says. The organ is what the picture is about.
@@ -24,8 +26,8 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Palm Heel:** a slate block is set in the heel of the hand, which strikes a ship once, flat, and comes back empty.
 
 ### Suture (`seam`)
-- **Is:** a small, fine hand. A gland at the wrist sends clear film to the fingertips, and the film sets as bone does where two plates of it meet.
-- **Moves:** the fingers press the edges of a wound together and pass along it. Behind them lies a pale closed line, and the wound is much shorter.
+- **Is:** a small, fine hand. A gland at the wrist sends clear film to the fingertips, and the film sets as a clot does, clear and firm.
+- **Moves:** thumb and finger pinch the cut vessel shut and pass along it. Behind them lies a pale closed line, and the cut is much shorter.
 - **Outline:** a small hand, fingers together, a clear band running out behind it.
 - **Own, Long Stitch:** the film runs on along the bone, to every other wound, and draws those together a little.
 - **Metal, Drawing Thread:** a slate line goes from the wound to the weakest ship, and as much as closes here opens in its hull.
@@ -39,7 +41,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 
 ### Great Arm (`greatArm`)
 - **Is:** one arm as thick as two, its root across two nodes, so that no other arm can stand at either.
-- **Moves:** it comes over the truss like a crane, closes round the whole hull, and all its bundles shorten together.
+- **Moves:** it comes over the frame like a crane, closes round the whole hull, and all its bundles shorten together.
 - **Outline:** a very thick arm on a root that spans two nodes.
 - **Own, Locked Elbow:** after a turn a disc of bone slides over the elbow and locks it, one half of the root lets go, and another arm rises there.
 - **Metal, Wring:** a slate ring at the wrist turns the hand as it closes, and turns it once more as the turn ends.
@@ -82,7 +84,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Cuts Thrust:** the end of the band is edged with slate, goes across the engines, and every flame gets shorter.
 
 ### Relay Muscle (`goodRiddance`)
-- **Is:** a second muscle along the truss, joined to all shoulders, thick in the middle and thin at both ends.
+- **Is:** a second muscle along the frame, joined to all shoulders, thick in the middle and thin at both ends.
 - **Moves:** another hand lets go, its arm goes slim, and the strength runs as a swelling down the long muscle into this arm. When the turn is over, it is slim again.
 - **Outline:** a long spindle lying down, a short arm on one end of it.
 - **Own, Kept Strength:** a valve of cartilage shuts in the elbow as the hand closes, and the swelling stays in the forearm.
@@ -90,9 +92,9 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 
 ### Clot (`cork`)
 - **Is:** a round pad of spongy tissue in the palm.
-- **Moves:** the hand presses the pad into a wound, and it swells until it fills it to the edge. No blood comes, and the wound stays as wide as it is. A blow on that rib knocks a layer off the pad.
+- **Moves:** the hand presses the pad on the cut end of a vessel, and it swells until it stops it. No blood comes, and the cut stays as wide as it is. A blow on that rib knocks a layer off the pad.
 - **Outline:** a hand flat on a thick round cushion.
-- **Own, Swelling Clot:** the pad goes on swelling and presses the wound wider, by half each turn.
+- **Own, Swelling Clot:** the pad goes on swelling and presses the cut wider, by half each turn.
 - **Metal, Drain:** two slate channels come in from the ribs on either side, whose wounds run empty into this one and shut.
 
 ### Stall Grip (`hug`)
@@ -114,7 +116,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Moves:** it closes on something, its root slides aside out of the socket, and a full arm unfolds in the place that is free.
 - **Outline:** one long, very thin arm close beside a thick one.
 - **Own, Runners:** its root puts a shoot along the strut each turn, with one more folded slender hand at the end.
-- **Metal, Always Outside:** it stands on a slate bracket outside the truss, needs no socket at all, and never folds away.
+- **Metal, Always Outside:** it stands on a slate bracket outside the frame, needs no socket at all, and never folds away.
 
 ### Pouch (`pouch`)
 - **Is:** a clear sac on the racks with a ring of muscle at its upper edge.
@@ -164,16 +166,16 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 
 ### Bleeding Bud (`nip`)
 - **Is:** a round valve of three leaves, with three folded arms behind it that are empty of blood.
-- **Moves:** the hand presses it on a bare rib. The leaves open, the rib bleeds, and three arms fill and rise at the same time.
+- **Moves:** the hand presses it on the vessel along a bare rib. The leaves open, the vessel bleeds, and three arms fill and rise at the same time.
 - **Outline:** a round valve standing open, three small arms round it.
 - **Own, Deeper Cut:** it is set on a wound that is there, opens it to twice the width, and three arms rise.
 - **Metal, Cuts Them Too:** a slate tube goes into a caught ship, which runs out through it, and three arms rise.
 
 ### Wound Lifter (`takeThis`)
 - **Is:** a hand with a clear sheet of living film between thumb and fingers.
-- **Moves:** the film is laid on a wound and lifted off, and the wound is in the film. The hand lays it on a ship, the hull tears open in that shape, and the rib is whole.
+- **Moves:** the film is laid on a cut vessel and lifted off, and the cut is in the film. The hand lays it on a ship, the hull tears open in that shape, and the vessel is whole.
 - **Outline:** a hand holding up a clear sheet with a dark tear in it.
-- **Own, Copied Wound:** the film takes only a print, so the hull tears and the rib keeps its wound.
+- **Own, Copied Wound:** the film takes only a print, so the hull tears and the vessel stays cut.
 - **Metal, Grafted Wound:** the sheet has a slate rim that grips the hull, and the ship runs out through it when no hand is there.
 
 ### Feeding Palm (`secondBreakfast`)
@@ -260,7 +262,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Moves:** another hand opens. Before the thing has drifted off, the node jerks, that arm snaps straight, and the thing is thrown.
 - **Outline:** a large round node, straight cords going out of it on all sides.
 - **Own, Slip Spasm:** if the hand had slipped, the arm snaps twice as far.
-- **Metal, Full Spasm:** slate contacts along the truss touch everything adrift as the hand closes, and all of that flies too.
+- **Metal, Full Spasm:** slate contacts along the frame touch everything adrift as the hand closes, and all of that flies too.
 
 ### Startle Reflex (`ticklishBit`)
 - **Is:** a flat band of nerve under all the shoulders, with one hand joined to it.
@@ -330,7 +332,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 
 Nothing a player reads was changed.
 
-- **Suture** can stay: it is also the word for the line where two plates of bone meet, which is what it makes. Its two ways are still sewn. Proposed: **Long Suture** for Long Stitch, **Drawn Across** for Drawing Thread.
+- **Suture** can stay: it is what a surgeon calls the closing of a cut. Its two ways are still sewn. Proposed: **Long Suture** for Long Stitch, **Drawn Across** for Drawing Thread.
 - **Shared Meal** (Feeding Palm) has no meal in it any more. Proposed: **Shared Feed**.
 - `GROWN` in `story/names.ts` still describes a needle of bone (`seam`), a strap (`sling`), nails (`holdStill`), a stomach (`secondBreakfast`) and a fold of hide (`pouch`). It should follow this file.
 - **Not to be seen in any picture:** that Runners lie in the deck, that a Late Bud waits for a ship of a certain kind, and why a wreck held by Long Stowage pays only every second time.
@@ -342,11 +344,11 @@ The first four are in every run from its first turn. The next five are common an
 | | Part | The moment to paint | Why this one |
 |---|---|---|---|
 | 1 | Palm | open, just above a container, about to close | five of the ten hands she sets out with; all other hands follow it |
-| 2 | Suture | halfway along a wound, the closed line behind it | the smallest hand beside the largest wound; shows how she heals without a thread |
+| 2 | Suture | halfway along a cut vessel, the closed line behind it | the smallest hand on the largest vessel; shows what a wound is |
 | 3 | Sling | the tendon just gone straight, a container leaving | the throw, which every fight has |
 | 4 | Great Arm | closed round a whole corvette, root across two nodes | the scale of everything |
 | 5 | Bone Plate | the plate half risen under the hand, a hammer on its way | bone, as she makes it |
-| 6 | Clot | the pad filling a wound to the edge | a wound that is calm to look at |
+| 6 | Clot | the pad swollen on the end of a cut vessel | a wound that is calm to look at |
 | 7 | Nerve Block | five fingertips on a dark ship, one ampoule empty | ampoules, and an enemy that is out |
 | 8 | Pouch | a container sinking into the clear sac | clear membrane with a strong colour in it |
 | 9 | Feeder Artery | one hand round another wrist, one arm twice the other | two of her hands together, which half the rare parts need |

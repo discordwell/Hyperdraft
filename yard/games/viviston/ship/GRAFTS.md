@@ -1,14 +1,16 @@
 # The 34 parts off ships, in the open spine
 
-Asked for so, 2026-12-23. For whoever paints them and whoever makes them move. She is a truss of living bone, open to space, and a captured
-part is a machine that stands in one of her bays. The rules are in `content/parts/taken.ts` and `taken-rare.ts`, whose a part is in
+Asked for so, 2026-12-23. For whoever paints them and whoever makes them move. She is a straight frame of living bone in equal bays, open to
+space, and a captured part is a machine that stands in one of them. The rules are in `content/parts/taken.ts` and `taken-rare.ts`, whose a part is in
 `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`. What she grows herself is in `GROWN.md`.
 
 **What holds for all of them**
 
+- Every part stays in sight in its bay, and nothing covers it. She starts clean and ends as a biomechanical horror, one bay after another.
+- A **wound** is a cut vessel, and a hand pinches it shut. A **rib** is one of the five places along her frame where a blow lands. A **container** is full of the feed that bodies are grown from.
 - A part is an arm with a plain, calm hand, and the machine in the bay at the foot of that arm. The hand brings a thing to the machine or lays the machine on it. Where the machine takes hold by itself, the entry says so.
 - A machine is held by four things: a **collar** of pale cartilage round its base, **muscle** in parallel bundles on its drives, clear **filaments** in its cut cables, and **skin** that comes over a torn edge in one tidy front. Each entry says what is special about its own.
-- It stays a machine of its people. **Melk:** dark alloy and ceramic in thick blocks, cut corners, plate over plate. **Bitaxi:** thin pale spars, clear panes, something green alive inside; her bone grows on into their spars, so that both are one row. **Court:** plain square slabs, darker than anything else, two exact halves, one pale line where they part.
+- It stays a machine of its people. **Melk:** dark alloy and ceramic in thick blocks, cut corners, plate over plate. **Bitaxi:** thin pale ceramic spars, clear panes, plants behind the glass; her bone grows on into their spars, so that both are one row. **Court:** plain square slabs, darker than anything else, two exact halves, one pale line where they part.
 - `own` is more of her: bone, muscle, vessel, membrane. `metal` is more of their machine: slate.
 - **Moves** is one movement with a beginning and an end. The end is what the rule of the card did. Between two uses the part rests as it stood at the beginning.
 - **Outline** is what is left of it at 60 pixels.
@@ -26,9 +28,9 @@ part is a machine that stands in one of her bays. The rules are in `content/part
 
 ### Ram Plate (`frontDoor`), off The Harrow
 - **Was:** the bow plate of one of the forty ships whose bows make up The Harrow.
-- **Sits:** the plate stands outside the truss on a short slide. Behind it lies one thick pad of cartilage, and skin has come round its broken lower edge.
+- **Sits:** a short slide fills the bay, and the plate stands on its outer end. Behind it lies one thick pad of cartilage, and skin has come round its broken lower edge.
 - **Moves:** a blow lands, and the plate goes back on its slide by one step and locks. The step is the same for a small blow and a huge one, and what stands behind is not touched. After the last step the plate falls flat.
-- **Outline:** a tall, curved plate like half a bow, standing off the truss on a stub.
+- **Outline:** a tall, curved plate like half a bow, standing off the frame on a stub.
 - **Own, Thicker Plate:** the pad has grown round the rim, and a small blow sinks into it without moving the plate.
 - **Metal, Shared Load:** a slate strut runs to the strongest arm on the same thing, and that arm gives way by the step instead.
 
@@ -59,18 +61,18 @@ part is a machine that stands in one of her bays. The rules are in `content/part
 ### Scar Riveter (`wrongWayUp`), off a Lurker
 - **Was:** the press with which a Lurker, which has no armour, closes a hole in itself while it runs.
 - **Sits:** an open frame round one of her own struts, the collar along its back, two muscles on each of its press plates.
-- **Moves:** a container is laid in the frame. The plates come together, and in one stroke it is flat, pressed over the wound and fused to the bone. The wound is shut as far as there was container to cover it.
+- **Moves:** a container is laid in the frame. The plates come together, and in one stroke it is flat, pressed over the cut vessel and fused to the bone. The wound is shut as far as there was container to cover it.
 - **Outline:** a deep square C, two plates in its opening.
 - **Own, Spare Plate:** two bone brackets lift what was left over and hold it up in front of that rib.
 - **Metal, Whole Hull:** the frame slides apart to three times its width and takes a whole caught ship.
 
 ### Boarding Drill (`jackInTheBox`), off a Looter
 - **Was:** the ring of cutters with which a Looter goes through the wall of a hold.
-- **Sits:** in no bay. It lies folded in a clear sac inside a container on her racks, a coiled muscle behind it, one vessel through the container's floor.
-- **Moves:** the container is broken. The ring turns out of the pieces, its cutters unfold, and it stands there open and ready to take hold.
-- **Outline:** a toothed ring rising out of an open, broken box.
-- **Own, Lunge:** the muscle is five times as long, and the ring goes on from the box straight on to the ship that broke it.
-- **Metal, Any Hull:** the ring has a second, harder row of cutters, and comes out through the plates of a breaking ship as well.
+- **Sits:** in a bay right under a rack, folded in a clear sac, a coiled muscle behind it. A nerve goes from it to every container she carries.
+- **Moves:** a container breaks. The sac parts, the muscle lets go, the ring comes up through the empty rack, its cutters unfold, and it stands there ready to take hold.
+- **Outline:** a toothed ring on a coil, risen through an empty rack.
+- **Own, Lunge:** the muscle is five times as long, and the ring goes straight on to the ship that broke the container.
+- **Metal, Any Hull:** the ring has a second, harder row of cutters, and comes up for a ship that breaks as well.
 
 ### Wire Net (`bagOfBolts`), off a Fuse
 - **Was:** the cage of alloy mesh that kept a Fuse's fuel cells apart.
@@ -82,7 +84,7 @@ part is a machine that stands in one of her bays. The rules are in `content/part
 
 ### Overdrive (`goodBoots`), off a Slick
 - **Was:** the drum that couples a Slick's engine to its spinning rim, much too strong for a hull that size.
-- **Sits:** at a shoulder and not in a bay. The collar closes the socket round it, and the tendons of another arm are laid over the drum.
+- **Sits:** in the bay at the foot of the arm beside it. The collar closes round one end, and the tendons of that arm are laid over the drum.
 - **Moves:** that arm squeezes. The drum makes one full turn, and the hand opens halfway and squeezes a second time. After that the arm hangs two steps lower.
 - **Outline:** a thick ribbed drum with an arm coming out of either side.
 - **Own, Full Burn:** the tendons go round the drum many times, and it turns until they have run out and the hand opens.
@@ -101,7 +103,7 @@ part is a machine that stands in one of her bays. The rules are in `content/part
 - **Sits:** across two bays, the disc between them, a collar on either side of its axle. A bed of muscle lies under it to carry a wreck along.
 - **Moves:** the fight is over. The bed draws the wreck through the disc from end to end, slowly, and two equal halves lie on it. In the fight the disc stands still and only the hand holds.
 - **Outline:** a large toothed disc standing upright between two nodes.
-- **Own, Full Strip:** the bed of muscle has grown along the truss and brings every other wreck she holds to the same disc.
+- **Own, Full Strip:** the bed of muscle has grown along the frame and brings every other wreck she holds to the same disc.
 - **Metal, Loose Plate:** the disc turns during the fight too, and a plate as large as the squeeze drifts off the ship.
 
 ### Slow Fuse (`stillTicking`), off a Fuse
@@ -114,10 +116,10 @@ part is a machine that stands in one of her bays. The rules are in `content/part
 
 ### Hull Iron (`paperweight`), off a Melk hull that nobody has named
 - **Was:** a corner of armour, four plates thick, with a hole where something went through.
-- **Sits:** in no bay. It lies loose in a cup of cartilage on the outside of the truss. One clear filament goes through the hole.
+- **Sits:** loose in a cup of cartilage that fills its bay and is open to the outside. One clear filament goes through the hole.
 - **Moves:** another hand takes it out of the cup and throws it at once. The filament runs out behind it, and later draws it back into the cup.
 - **Outline:** one thick, broken lump with a round hole.
-- **Own, Stowed:** the cup has closed to a pocket on the outer strut, and the piece is held there without an arm's place.
+- **Own, Stowed:** the rim of the cup has grown fingers of cartilage, which hold the piece without an arm.
 - **Metal, Gathers Iron:** each time it comes back, a plate of what it struck is fused to it.
 
 ## Off the Bitaxi
@@ -298,7 +300,6 @@ Nothing a player reads was changed.
 
 - **Scar Riveter:** nothing is riveted any more. It is a press that fuses a container over a wound. Proposed: **Breach Press**.
 - **Quick Spur** is three blades. Proposed: **Triple Edge**. **Second Lance** lies as the arm beside it lies. Proposed: **Guide Lance**. Both can also stay.
-- **Three have no bay:** the Boarding Drill lies in a container, Hull Iron in a cup outside, the Overdrive at a shoulder. Their rules ask for it, and each still needs its rack.
 - **Four take two places** in a fight and stand across two bays: Long Lance, Override, Full Rank, Breaker's Saw.
 - **Not to be seen in any picture:** which ship has the least hull, "once a fight" before it has happened, and that a grip counts differently for catching.
 
@@ -310,7 +311,7 @@ The Trip Hammer has a picture already. These ten next: they show the three peopl
 |---|---|---|---|
 | 1 | Hauling Hook | the hook closed behind a ship's frame, the ribbon tight, the engines out | common, act 1; the plainest act of all, and the ribbon has to look like nothing off a sailing ship |
 | 2 | Iron Jaw | shut on a wreck, two bars down, the third falling | common, act 1; the one machine without muscle, so the filaments must carry the picture |
-| 3 | Ram Plate | one step back on its slide, a saw stopped against it | common; her armour, and the first piece that stands outside the truss |
+| 3 | Ram Plate | one step back on its slide, a saw stopped against it | common; her armour, and the first piece that stands outside the frame |
 | 4 | Lure Magnet | the ring turned to one rib, three weapons pointing there | common; Bitaxi spar and her bone as one row |
 | 5 | Shutter Trap | the two leaves shut, the broken head inside | common; the first piece of the Court, and how dark and plain it may be |
 | 6 | Interdict | the slab over the weapon, the weapon against it | common; shows that a part works on a ship and not on her |

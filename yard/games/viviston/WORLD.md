@@ -38,7 +38,7 @@ engineering. The Lishanist Court has looked for the trick for sixty years, and i
 People learned to grow bodies, and then stopped minding which one they had. You ask, and you are grown again: for work, for love,
 out of vanity, for a bet. The face mostly stays, because the others have to know who it is. Everything under it may be anything at all.
 Some of us went further and went in together. **She** is one of those: a freighter, four hundred and some people, one body, bone and
-tendon and skin, larger than anything of the same strength. Her fins are radiators. Anybody in her could step out tomorrow and be
+tendon and skin, larger than anything of the same strength. Her heat leaves by flat panels on her frame. Anybody in her could step out tomorrow and be
 one person again, with knees. Hardly anybody does. A body of ours is flesh: skin, muscle, tendon, bone, membrane, vessel, gland, tubes, and machines taken into tissue.
 **No shells, no claws, no pincers, no insects, no crabs**: that is another game's.
 
@@ -94,8 +94,7 @@ strip everybody, a piece of anybody's ship may turn up in a wreck of theirs. The
 What rams, saws, crushes and takes from us is theirs.
 
 **The Bitaxi** hold the Cordon. They have no world: what they have, they carry. They build as light as bird's bone: long thin hollow spars of pale
-ivory-coloured metal, dark blue-green skin stretched between them, radiator blades set along the spars one over the other like flight feathers, dull red at the
-edge. The small ones are birds of prey in the moment of the stoop: a long lance of a bow and one small clean blue-white flame.
+ivory-coloured ceramic. The small ones are birds of prey in the moment of the stoop: a long lance of a bow and one small clean blue-white flame.
 They strike in turns and are gone. The large ones are long keels with galleries of glass, wet and green and lit inside, and the corvettes perch
 along them. **A garden needs light, and out here there is little.** The Court has promised them the mirrors of Viviston, and has already let them have some:
 the light in their gardens is the city's. It is the only warm thing among the enemy, and what they are defending. Breaking the glass is never
@@ -114,24 +113,19 @@ where he is, one opens and the ram comes out. He can be in two places at once. W
 He put out the lights so that no more would leave. (That is why the shutters can be left alone and the ship has to break,
 and why the light goes past the one we hold: he goes round our hand.)
 
-## The craft
+## Her body
 
-She is an open spine: a truss of living bone in bays, with muscle in parallel bundles, organs in clear sacs, containers clamped to racks, heat
-membranes on booms, and arms that stand on her like harbour cranes and end in large, calm, human hands. All of it was engineered, centuries from now,
-and then grown (asked for so, 2026-12-23).
+Asked for so, 2026-12-23.
 
-**A part off a ship** is a working machine that stands in one of her bays (asked for so, 2026-12-23). A collar of cartilage holds its base, muscle
-moves its drives, clear filaments run in its cut cables, and skin comes over the torn edge. It stays a machine of its people. **What she grows
-herself** is a hand, or an organ with a purpose. One by one, with what moves when it is used: `ship/GRAFTS.md` and `ship/GROWN.md`.
+- **She** is a straight frame of living bone in equal bays. Containers are clamped on, muscle lies in clean bundles, organs in clear sacs. Arms stand on her like cranes and end in human
+  hands. In front is a docking ring, behind are the engines. She has no head, eye, tail, fin or ribcage.
+- **Heat** leaves her by flat panels that lie on the frame. No red sheets on spars, on anything.
+- **Every part plugs into one of her bays and stays in sight.** She starts clean and ends as a biomechanical horror. That is the arc of a run, and one must see it.
+- **Only what is ours is flesh.** The enemy is dark alloy and ceramic with saws, hammers and rams. The Bitaxi's plants stand behind glass.
+- **Shown and never said:** a container is the feed that bodies are grown from, so it is also money. A wound is a cut vessel that a hand pinches shut. Healing is tissue growing back with
+  everything switched off. A dock is a clinic. Whoever goes home is made a body out of the arm that leaves. The chart is her lanes, drawn as vessels.
 
-**Who does it.** Doctor Weight grew her. A surgeon sets the machine in its bay and joins the first filaments, and her body does the rest. On a new
-part the collar is thin and clear and the torn edge lies bare. On an old one the collar is thick and white, and the skin has reached the drives. What
-it costs her stands in `story/REASONS.md`.
-
-**The three peoples.** The Melk weld what they have taken over what was hit last. The Bitaxi grow their spars round living plants. The Court replaces
-a thing before it wears, and nobody sees it done.
-
-**Never:** thread, staples, rivets, brass, rust, rope, steam. A head, a mouth, a tail, fins or an eye on her. A hand on anything of theirs.
+Every part, and what moves when it is used: `ship/GRAFTS.md` for those off ships, `ship/GROWN.md` for those she grows.
 
 ## The ships
 
@@ -217,9 +211,5 @@ Container, rack, rib, blood, hand, grip, wound, light, day, prison ship, signal 
 ## The picture
 
 Opaque gouache with clean planes and sure edges, about three values to a plane, and a thin light line along an edge turned to the sun (asked for so,
-2026-12-23). No photograph, no gloss, no texture. Bone, pale rose, plum in the depths, slate for foreign machines, dull red heat. The containers, red,
-yellow, blue and olive, are the only strong colours. Space is nearly black, with a breath of plum.
-
-One hard white sun, upper left. In Act 3 there is none, for Viviston hangs in Corrigan's shadow: there the light is the city's, the Court's cold gold,
-and the thin bright edge of Corrigan. Real scale: beside most of these a shipping container is a speck. In the dark, dirty orange fire is Melk, green
-behind glass is Bitaxi, a cold gold line is the Court, and warm light is Viviston. A shield is clear film that dints where a hand presses.
+2026-12-23). No gloss, no texture. Bone, pale rose, plum in the depths, slate for foreign machines, dull red heat. The containers, red, yellow, blue and
+olive, are the only strong colours. Space is nearly black, with a breath of plum. One hard sun, upper left.
