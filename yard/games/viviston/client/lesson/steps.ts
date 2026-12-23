@@ -10,13 +10,11 @@ import type { Step } from "./lead.ts";
 
 const door = book.door as Door, { start } = book.numbers;
 
-type Ship = { readonly kind: string; /** What is left of its hull. */ readonly hull?: number; /** The rib it strikes this turn; none: it keeps still. */ readonly strikes?: number; /** It was caught as the last turn ended. */ readonly tame?: true };
+type Ship = { readonly kind: string; /** What is left of its hull. */ readonly hull?: number; /** The rib it strikes this turn, and those beside it if it strikes several; none: it keeps still. */ readonly strikes?: number; /** It was caught as the last turn ended. */ readonly tame?: true };
 type Lying = { readonly hands: readonly string[]; readonly ships: readonly Ship[]; readonly wounds?: Readonly<Record<number, number>>; /** What hands hold as it begins, and the grip they have left. */ readonly on?: Readonly<Record<string, readonly [string, number]>> };
 
 /** What a ship strikes for in the lesson: one container stops it. All of them cut there, as the Raider does, for it is a wound that is closed (asked for so, 2026-12-23). */
 const BLOW = 6;
-/** Whether two blows come in the second step, one that cuts and one that is blunt, so that one chooses which to let through. It goes on with the table of the ships' numbers (asked for so, 2026-12-23). */
-const BOTH = false;
 /** Hands are a0, a1, ..., ships f1, f2, ... She is as she sets out. Only the first of them is the first turn of a fight, in which her doors fall; and what strikes now gets ready in the turn after (asked for so, 2026-12-23). */
 function position({ hands, ships, wounds = {}, on = {} }: Lying, turn = 2): State {
   const f = new Fight(door.known, lay({
@@ -29,7 +27,7 @@ function position({ hands, ships, wounds = {}, on = {} }: Lying, turn = 2): Stat
     const x = f.enter(kind);
     if (x === undefined) throw new Error(`no room for ${kind}`);
     const at = f.s.foes.find((y) => y.id === x.id) as State["foes"][number], rules = door.known.foes.get(kind), n = rules?.blunt === true ? (rules.n["hit"] ?? BLOW) : BLOW;
-    Object.assign(at, { hull: hull ?? at.hull, tame, turns: tame ? 1 : 0, next: null, ...(strikes === undefined ? { still: 99, acts: [] } : { acts: [{ t: "shot", rib: strikes, n }] }) });
+    Object.assign(at, { hull: hull ?? at.hull, tame, turns: tame ? 1 : 0, next: null, ...(strikes === undefined ? { still: 99, acts: [] } : { acts: Array.from({ length: rules?.n["bays"] ?? 1 }, (_, i) => ({ t: "shot", rib: strikes + i, n })) }) });
   }
   for (const [rib, n] of Object.entries(wounds)) f.s.wounds[Number(rib)] = { n, was: n, by: null };
   for (const [a, [id, grip]] of Object.entries(on)) { const hand = f.s.arms.find((x) => x.id === a); if (hand !== undefined) { hand.grip = grip; f.give(hand, id); } }
@@ -42,28 +40,23 @@ const ship = (s: State, id: string): State["foes"][number] | undefined => s.foes
 const wounded = (s: State): number => s.wounds.reduce((n, w) => n + w.n, 0);
 const gripOn = (s: State, id: string): number => door.ask(s).gripOn(id);
 const box = (s: State): State["things"][number] | undefined => s.things.find((x) => x.id === hand(s, "a0")?.on);
-const struck = (s: State, id: string): State["foes"][number]["acts"][number] | undefined => ship(s, id)?.acts[0];
+/** What it strikes for: "5 and 5" where it strikes two bays. */
+const blows = (s: State, id: string): string => (ship(s, id)?.acts ?? []).map((a) => a.n).join(" and ");
 const PALM = book.cards["palm"]?.grip ?? 0;
 
+/** Two blows come, one that cuts and one that is blunt, and one chooses which to let through. Its four sentences were asked for so, 2026-12-23: change none of them alone. */
 const cover = (): Step<State> => ({
-  // "The container took the blow": the lead's words, 2026-12-23.
-  over: "Cover", state: position({ hands: ["palm"], ships: [{ kind: "picket", hull: 13, strikes: 4 }] }), // Only before the rib that is struck it is done, and nowhere else (asked for so, 2026-12-23).
+  over: "Cover", state: position({ hands: ["palm"], ships: [{ kind: "picket", hull: 13, strikes: 4 }, { kind: "wrecker", hull: 13, strikes: 1 }] }),
+  // Only before the bay that the edge comes for it is done, and nowhere else (asked for so, 2026-12-23).
   moves: /^(grab:a0|put):c/, also: /^put:c/, given: (s) => box(s) !== undefined && box(s)?.rib === ship(s, "f1")?.acts[0]?.rib,
-  asks: (s) => (box(s) === undefined ? `The ship will strike for ${ship(s, "f1")?.acts[0]?.n}. Drag the hand onto a container.` : "Drag it in front of the bay that is struck."),
-  then: ["The container stands in front of the bay. End the turn."],
-  // Her hand puts it back into a cubicle then, and nothing is said of it (asked for so, 2026-12-23).
-  good: (s) => wounded(s) === 0, answer: (s) => `The container took the blow, and has ${Math.min(...s.things.map((x) => x.n))} left.`, shows: /^stow:c/,
-});
-/** The same with a second blow. Its four sentences were asked for so, 2026-12-23: change none of them alone. */
-const coverOfTwo = (): Step<State> => ({
-  ...cover(), state: position({ hands: ["palm"], ships: [{ kind: "picket", hull: 13, strikes: 4 }, { kind: "wrecker", hull: 13, strikes: 1 }] }),
-  asks: (s) => (box(s) === undefined ? `An edge comes for ${struck(s, "f1")?.n}, a hammer for ${struck(s, "f2")?.n}. Drag the hand onto a container.` : "Drag it in front of the edge."),
+  asks: (s) => (box(s) === undefined ? `An edge comes for ${blows(s, "f1")}, a hammer for ${blows(s, "f2")}. Drag the hand onto a container.` : "Drag it in front of the edge."),
   then: ["The hammer gets through. End the turn."],
-  answer: (s, was) => `The container took the blow. The hammer took ${was.blood - s.blood} blood, and leaves no wound.`,
+  // Her hand puts the container back into a cubicle then, and nothing is said of it (asked for so, 2026-12-23).
+  good: (s) => wounded(s) === 0, answer: (s, was) => `The container took the blow. The hammer took ${was.blood - s.blood} blood, and leaves no wound.`, shows: /^stow:c/,
 });
 
 /** Laid when the lesson begins, and not before. Its ships are of the first act, as they are met right after it; of what only they can do nothing happens here. */
-export const steps = (both = BOTH): readonly Step<State>[] => [
+export const steps = (): readonly Step<State>[] => [
   {
     over: "Hold", state: position({ hands: ["palm"], ships: [{ kind: "picket", hull: 13 }] }, 1), moves: /^grab:a0:f1$/, given: (s) => hand(s, "a0")?.on === "f1",
     asks: "Drag the hand onto the ship.",
@@ -71,7 +64,7 @@ export const steps = (both = BOTH): readonly Step<State>[] => [
     then: [(s) => `The hand stays there. Its grip is ${gripOn(s, "f1")}, and it takes ${ship(s, "f1")?.pull} to catch the ship. End the turn.`, (s, was) => `It took ${(ship(was, "f1")?.hull ?? 0) - (ship(s, "f1")?.hull ?? 0)} off the hull, and is 1 weaker now. End the turn again.`],
     good: (s) => hand(s, "a0")?.on === "f1", answer: "A hand stays where you put it. It squeezes as each turn ends, and gets 1 weaker each time.",
   },
-  both ? coverOfTwo() : cover(),
+  cover(),
   {
     over: "Catch", state: position({ hands: ["palm", "palm", "palm"], ships: [{ kind: "picket", hull: 13, strikes: 1 }] }), moves: /^grab:a\d:f1$/, given: (s) => door.ask(s).caught("f1"),
     asks: (s) => (gripOn(s, "f1") === 0 ? `It takes a grip of ${ship(s, "f1")?.pull} to catch it. Drag all three hands onto it.` : `That is ${gripOn(s, "f1")} of ${ship(s, "f1")?.pull}. Drag the next hand onto it too.`),

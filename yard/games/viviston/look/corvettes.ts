@@ -83,7 +83,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     g.globalAlpha = 1;
   }
   function feeds(now: number, calm: boolean, dt: number): void {
-    for (const q of seen.values()) { const s = ship(q); if (q.wreck || q.late !== undefined || s.feeds === undefined) continue; const f = fed.get(q.id) ?? { q, at: q.at, out: 0, seen: 1 }, to = s.feeds === 'drinks' ? 1 - clamp((q.blow?.p.near ?? 0) * 4) : 1; fed.set(q.id, { q, at: q.blow == null ? q.at : f.at, out: calm ? to : f.out + (to - f.out) * (1 - Math.exp(-dt * (to > f.out ? 3.2 : 14))), seen: 1 }); }
+    for (const q of seen.values()) { const s = ship(q); if (q.wreck || q.late !== undefined || s.feeds === undefined) continue; const f = fed.get(q.id) ?? { q, at: q.at, out: 0, seen: 1 }, to = /* one that is still outside has nothing to drink */ q.at.y < 0 ? 0 : s.feeds === 'drinks' ? 1 - clamp((q.blow?.p.near ?? 0) * 4) : 1; fed.set(q.id, { q, at: q.blow == null ? q.at : f.at, out: calm ? to : f.out + (to - f.out) * (1 - Math.exp(-dt * (to > f.out ? 3.2 : 14))), seen: 1 }); }
     for (const [id, f] of fed) {
       if (f.q !== seen.get(id)) { f.seen -= dt * 2.4; f.out *= 1 - dt * 1.5; if (f.seen <= 0 || calm) { fed.delete(id); continue; } }
       const s = ship(f.q), z = Math.min(1.3, f.q.r / 90 / 0.9); g.setTransform(d, 0, 0, d, 0, 0); g.filter = 'none'; g.globalAlpha = f.q.alpha * f.seen; if (s.feeds === 'drinks') drinks(g, put(f.q, s.bow), turned(f.q) + Math.PI, f.out, z, now, calm); else rubs(g, art('eider-blade'), f.at, f.out, z, now, calm);
