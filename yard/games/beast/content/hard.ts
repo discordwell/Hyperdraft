@@ -21,19 +21,23 @@ export const HARD_PUSH = [0, 1, 1] as const;
  * How much harder each move that hits him hits, by act and kind of room, from turn two on (mechanics/cage/port.ts
  * `hardBlowIn`): turn one stays what a first hand can stop. 2026-12-23: with the trophies as strong as they are the
  * strongest test player won 25 runs of 30 on Hard, and an ordinary room cost it 8.4 health in Act 2 and 6.5 in Act 3. At
- * the front gate it is the Doorman's alone. Act 2's Hard rooms cost enough.
+ * the front gate it is the Doorman's alone. Act 2's Hard rooms cost enough. Later that day: with 5 in O-5's and the
+ * whole of it in each room below, it won 2 runs of 18, so O-5 and the rooms that cost most have about half.
  */
-const HARD_BLOW = { 2: { room: 8, hard: 0, boss: 5 }, 3: { room: 10, hard: 3, boss: 3 } } as const;
+const HARD_BLOW = { 2: { room: 8, hard: 0, boss: 3 }, 3: { room: 10, hard: 3, boss: 3 } } as const;
 /**
- * No harder blow: the rooms Act 2 starts with, which bring a middling player to Act 3, and the ordinary rooms that cost the
- * strongest 14 to 20 as they were.
+ * The rooms with a blow of their own. None: the rooms Act 2 starts with, which bring a middling player to Act 3, and the
+ * ordinary rooms that cost the strongest 14 to 20 as they were. Less: those that cost it 18 to 41 with the whole of it.
  */
-const AS_THEY_WERE: readonly string[] = ["a2_nets", "a2_rats", "a2_typing", "a2_filing", "a2_meeting", "a2_late", "a3_dock", "a3_watchtower"];
+const OWN_BLOW: Readonly<Record<string, number>> = {
+  a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_late: 0, a3_dock: 0, a3_watchtower: 0,
+  a2_lab: 4, a2_burned: 4, a3_fence: 5, a3_floodlights: 7,
+};
 
 /** A room's harder blow on Hard, for its case's data; none in a room one hand long. */
 export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind: string; readonly oneHand?: unknown }): Pick<CaseData, "blow"> {
   const { room, hard, boss } = HARD_BLOW[act];
-  const blow = p.oneHand !== undefined || AS_THEY_WERE.includes(p.key) ? 0 : p.kind === "hard" ? hard : p.kind === "boss" ? boss : room;
+  const blow = p.oneHand !== undefined ? 0 : (OWN_BLOW[p.key] ?? (p.kind === "hard" ? hard : p.kind === "boss" ? boss : room));
   return blow === 0 ? {} : { blow };
 }
 
@@ -41,11 +45,11 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
  * How much more nerve a thing has on Hard, in hundredths, before core's tenth more for the big ones. 2026-12-23: the
  * strongest test player took all the nerve of an ordinary room of the Yard on the turn it stood there, so no blow of its
  * was ever met. None here is met in the rooms Act 2 starts with, or in One to One. The Thing up the Flagpole is counted in
- * cards (mechanics/cage/foes/pole.ts), and stays as it is. So does the One from the Vents: with half again, and a guard at
- * its door, it took 52 health from the strongest.
+ * cards (mechanics/cage/foes/pole.ts), and stays as it is. So do the Masked Man, whose room cost enough by its blows, and the
+ * One from the Vents, who took 52 health from the strongest with half again and a guard at its door.
  */
 const HARD_NERVE = {
-  2: { specimen: 50, masked: 50, quiet: 50, white: 50, director: 25 },
+  2: { specimen: 25, quiet: 50, white: 50, director: 12 },
   3: { kennel_dog: 50, fence_walker: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, extra_dog: 50, runner: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25 },
 } as const;
 

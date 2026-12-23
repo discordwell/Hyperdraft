@@ -149,7 +149,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // the rat, what he starts on it he has to finish today, and the clerk cuts for each card he keeps back. It costs 7.
   { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "lab_rat"], then: { things: ["clerk"], via: BACK_OFFICE }, hardDoor: "clerk" },
   // Four of Lab Four's small things, which go in by twos (mechanics/cage/foes/specimen.ts).
-  { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"], hardDoor: true },
+  { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
   // One hand long: three asleep on the post.
   { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "lab_rat", "head"] },
   // The one clerk who works there, and the rats nobody else knows of. 2026-12-22: he was alone, under the desk, and on 70
