@@ -21,8 +21,8 @@
 //
 // The page's time stands still and is moved 1/60 s at a time (film/held.ts), so a slow machine films what a fast one does.
 // What moves by itself (smoke, wheels, the land) is told from the moment by a second film of the same start with nobody's
-// hand on it. Past a turn to another page that one tells nothing, and there a change is the moment's only while the page
-// writes something, a figure moves or something eases. Every moment is a row of film/moments.ts. Needs Chrome and ffmpeg. It draws without the machine's graphics card unless
+// hand on it, and by the page: while it writes nothing, no figure moves and nothing eases, no change is the moment's.
+// Every moment is a row of film/moments.ts. Needs Chrome and ffmpeg. It draws without the machine's graphics card unless
 // --gpu is given.
 //
 // What a film cannot show:
@@ -46,14 +46,14 @@ import type { Moment } from "./film/moments.ts";
 import { MOMENTS } from "./film/moments.ts";
 import { drawHand, mp4, pictures, reel, stills } from "./film/pictures.ts";
 import type { Box, Change, Dead, Picture } from "./film/reading.ts";
-import { Reading, STILL, deadStretches, ofTheMoment, unlike } from "./film/reading.ts";
+import { Reading, STILL, deadStretches, unlike } from "./film/reading.ts";
 import { secs, sheets } from "./film/sheet.ts";
 import type { Take } from "./film/take.ts";
 import { reach, sizeOf, take } from "./film/take.ts";
 
 /** A sound of a film: `db` null for one the page asked for that did not sound, for the reason `outcome` gives. `ms`: when it starts, `loudest`: how long after that it is loudest. */
 export type Sound = { readonly name: string; readonly outcome: string; readonly ms: number; readonly db: number | null; readonly loudest: number; readonly lasts: number };
-export type FilmFrame = Change & { readonly at: number; readonly busy: boolean; readonly easing: boolean; readonly did: string | null; readonly cursor: string; readonly hand: { readonly x: number; readonly y: number; readonly down: boolean }; readonly sounds: readonly Sound[] };
+export type FilmFrame = Change & { readonly at: number; readonly busy: boolean; readonly easing: boolean; /** Whether anything of the page was written, moved or eased. */ readonly stirs: boolean; readonly did: string | null; readonly cursor: string; readonly hand: { readonly x: number; readonly y: number; readonly down: boolean }; readonly sounds: readonly Sound[] };
 export type Film = {
   readonly id: string;
   readonly says: string;
@@ -227,8 +227,8 @@ async function film(browser: Browser, url: string, m: Moment, dir: string, crop:
     await out.end();
     const [changes, sounds] = [reading.changes(), soundsOf(own.take)];
     if (changes.length !== own.take.frames.length) throw new Error(`${own.take.frames.length} pictures were taken and ${changes.length} came back of ${w} by ${h}`);
-    const fresh = ofTheMoment(changes.map((c) => c.fresh), own.take.frames.map((x) => x.stirs), alone !== null);
-    const frames = own.take.frames.map(({ stirs: _, heard: __, ...x }, k): FilmFrame => ({ ...changes[k]!, ...x, fresh: fresh[k]!, sounds: sounds[k]! }));
+    // What changes while nothing of the page stirs is scenery the two films do not share: the ground where a foe stood.
+    const frames = own.take.frames.map(({ heard: _, ...x }, k): FilmFrame => ({ ...changes[k]!, ...(x.stirs ? {} : { fresh: 0 }), ...x, sounds: sounds[k]! }));
     const f: Film = { id: m.id, says: m.says, view, speed, frameMs: FRAME, w, h, scale, rested: own.take.rested, errors: [...own.take.errors, ...trouble], waited: own.take.waited, dead: deadStretches(frames), frames };
     said(dir, f);
     await lay(browser, f, dir, crop ?? nearOf(m, f.view));

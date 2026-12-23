@@ -102,19 +102,6 @@ function pieces(squares: Set<number>, across: number, w: number, h: number): (Bo
   return out.sort((a, b) => b.share - a.share);
 }
 
-/** A frame of which more than this is new shows another page. */
-const TURNED = 0.5;
-
-/**
- * How much of each frame the moment did. A film nobody's hand was on (`beside`) tells the scenery from it for as long as
- * both are of one page. With none, or past a turn to another page, what changes while nothing `stirs` (the page writes
- * nothing, no figure moves, nothing eases) is the scenery's.
- */
-export function ofTheMoment(fresh: readonly number[], stirs: readonly boolean[], beside: boolean): readonly number[] {
-  const turn = beside ? fresh.findIndex((x) => x > TURNED) : -1;
-  return fresh.map((x, i) => (stirs[i]! || (beside && (turn < 0 || i <= turn)) ? x : 0));
-}
-
 /** Where nothing is seen for `DEAD_MS` and more though the page is at work: the frames from the first still one to the last. */
 export function deadStretches(frames: readonly { readonly at: number; readonly busy: boolean; readonly fresh: number }[]): readonly Dead[] {
   const out: Dead[] = [];
