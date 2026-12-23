@@ -2,6 +2,7 @@
 // page has a moment only the page knows, so the page says it, through a second player of the shell's own kind: the same
 // levels, the same settings, the same rules (nothing before the first press, nothing while the page is hidden).
 
+import type { SignalId, SIGNALS } from "../../story/signals.ts";
 import type { GameAudio, Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { namespaceOf } from "../../../../packages/shell/src/game.ts";
 import { pageShown, windowPresses } from "../../../../packages/shell/src/audio/install.ts";
@@ -117,18 +118,39 @@ function thins(ms: number): void {
 
 /** On its whole way it gives so many times, and never two of them nearer than that, ms. */
 const GIVES = 9, NEARER = 55;
-const PULLED = { skin: "pull.skin", iron: "pull.iron" } as const;
+type Pull = { readonly id: Sound; readonly from: number; readonly to: number; readonly free?: Sound; readonly only?: readonly number[] };
+/** What is heard at each of them; how high it is as she begins, and at the end; and what has come free then. A line is heard only as it goes tight, and once more half way. */
+const PULLED = {
+  skin: { id: "pull.skin", from: 0.9, to: 1.5 }, iron: { id: "pull.iron", from: 1.15, to: 0.85, free: "free.iron" },
+  flesh: { id: "pull.flesh", from: 0.88, to: 1.2 }, line: { id: "taut", from: 0.92, to: 1.06, only: [1, 5] },
+} as const satisfies Record<string, Pull>;
 let pulled: { readonly what: keyof typeof PULLED; readonly step: number; readonly at: number } | null = null;
 function pulls(what: keyof typeof PULLED, far: number | null): void {
   if (far === null) { pulled = null; return; }
-  const now = performance.now(), step = Math.round(Math.max(0, Math.min(1, far)) * GIVES), was = pulled?.what === what ? pulled : { what, step: 0, at: -NEARER }, free = what === "iron" && step === GIVES;
+  const of: Pull = PULLED[what];
+  const now = performance.now(), step = Math.round(Math.max(0, Math.min(1, far)) * GIVES), was = pulled?.what === what ? pulled : { what, step: 0, at: -NEARER }, free = step === GIVES ? of.free : undefined;
   pulled = was;
-  if (step === was.step || (now - was.at < NEARER && !free)) return;
+  if (step === was.step || (now - was.at < NEARER && free === undefined)) return;
   pulled = { what, step, at: now };
-  // Skin is higher the tighter it is; the longer the iron that is out, the lower it is.
-  say(PULLED[what], { rate: what === "skin" ? mix(0.9, 1.5, step / GIVES) : mix(1.15, 0.85, step / GIVES), gain: step < was.step ? -5 : 0 });
-  if (free) say("free.iron", { after: 90 });
+  // A quick hand goes past a step: what is heard at that one alone is heard then.
+  if (of.only === undefined || of.only.some((q) => was.step < q && q <= step)) say(of.id, { rate: mix(of.from, of.to, step / GIVES), gain: step < was.step ? -5 : 0 });
+  if (free !== undefined) say(free, { after: 90 });
 }
+
+/** An answer there is at a signal: `ticking.pull`. */
+type Answer = { [K in SignalId]: `${K}.${(typeof SIGNALS)[K]["choices"][number]["id"]}` }[SignalId];
+/** What is heard as a deed of hers at a signal is done, by the signal and the answer; one that is not here has nothing to say. */
+const THERE: { readonly [K in Answer]?: readonly (How & { readonly id: Sound })[] } = {
+  "ticking.pull": [{ id: "free.flesh" }, { id: "fuse", gain: -7, after: 160 }], "ticking.move": [{ id: "sits.flesh" }], "ticking.round": [{ id: "palm" }],
+  "vote.talk": [{ id: "palm" }], "vote.leave": [{ id: "letGo.look", gain: -5, rate: 1.12 }],
+  "knocking.open": [{ id: "door", dip: 3 }], "knocking.supper": [{ id: "shares", dip: 3 }],
+  "rentedArm.hire": [{ id: "clasp" }],
+  "usher.gun": [{ id: "falls.iron", dip: 5 }], "usher.tea": [{ id: "clasp", gain: -3, rate: 0.93 }],
+  // A container is set down on the ship that sleeps, and nobody is to wake of it.
+  "asleep.blanket": [{ id: "rack", gain: -4, rate: 0.85 }],
+  "sister.own": [{ id: "cases" }], "sister.wilf": [{ id: "hollow" }], "sister.look": [{ id: "palm" }],
+};
+function there(deed: string): void { for (const { id, ...how } of THERE[deed as Answer] ?? []) say(id, how); }
 
 function theirs(what: "comes" | "grip" | "dent" | "caught" | "hull", { whose = "melk", ...how }: Whose): void {
   say(`${what}.${whose}`, how);
@@ -268,8 +290,10 @@ export const sound = {
   /** The last ship. */
   absolute: (how: How = {}): void => say("absolute", { dip: 5, ...how }),
   // What her hands do where nobody fights, in the new look (asked for so, 2026-12-23).
-  /** How far something is that her hand pulls, 0 to 1, each time that changes: skin that becomes more, or iron out of its bed. null: it is let go of. */
+  /** How far something is that her hand pulls, 0 to 1, each time that changes: skin that becomes more, iron out of its bed, what sits in her flesh, or a line with something on it. null: it is let go of. */
   pulls,
+  /** A deed of hers at a signal is done: `there("ticking.pull")`. */
+  there,
   /** Her own hand comes to lie on her flank. */
   palm: (how?: How): void => say("palm", how),
   /** Her jaws part for what is held before them. */
