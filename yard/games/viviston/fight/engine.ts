@@ -35,6 +35,8 @@ export const RULES = {
 } as const;
 /** Ribs in the order in which containers are laid on them. */
 export const STACKING = [0, 1, 3, 4, 2] as const;
+/** The same while only so many bays, from her bow on, hold cargo: the others have become machines, and nothing is stacked in them (asked for so, 2026-12-23). */
+export const stacking = (bays: number = STACKING.length): readonly number[] => STACKING.filter((b) => b < Math.max(1, bays));
 
 type Any = Hooks<any, any, any>;
 export type Def = { readonly id: string; readonly n: Numbers; readonly on: Any; readonly grip: number; readonly places: number; readonly brief: boolean; readonly now: Part["now"]; readonly alone: readonly Def[] };
@@ -1362,7 +1364,7 @@ export class Fight implements C {
     if (!s.things.includes(x)) return;
     const tall = (r: number): number => s.things.reduce((n, t) => n + (t.home === r ? 1 : 0), 0);
     const from = x.memo["stack"];
-    const home = typeof from === "number" ? from : (x.rib ?? STACKING.reduce<number>((p, r) => (tall(r) < tall(p) ? r : p), STACKING[0]));
+    const open = stacking(s.bays), home = typeof from === "number" ? from : x.rib !== null && open.includes(x.rib) ? x.rib : open.reduce((p, r) => (tall(r) < tall(p) ? r : p));
     s.things.splice(s.things.indexOf(x), 1);
     s.things.push(x);
     x.home = home;
@@ -2319,16 +2321,18 @@ export type Laid = {
   readonly city: number;
   readonly hits: number;
   readonly hulls?: number;
+  readonly bays?: number;
   readonly begins: readonly string[];
   readonly carry: State["carry"];
 };
 /** The state before anything has happened. */
 export function lay(o: Laid): State {
+  const open = stacking(o.bays);
   return {
     group: o.group, act: o.act, rank: o.rank, dice: Math.imul(o.seed, 2654435761) >>> 0, turn: 1, blood: o.blood, max: o.max, next: 1, arms: [],
     deck: o.deck.map((c, i): Card => ({ id: `a${i}`, uid: c.uid, card: c.id, way: c.way, plus: 0, learned: NONE, ever: NOTHING })), gone: [], foes: [],
-    things: Array.from({ length: o.containers }, (_, i): Thing => ({ id: `c${i}`, kind: "crate", n: RULES.crate, of: null, rib: null, home: STACKING[i % STACKING.length] as number, left: null, land: null, stands: false, held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING })),
-    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), begins: o.begins, now: quiet(), last: quiet(),
+    things: Array.from({ length: o.containers }, (_, i): Thing => ({ id: `c${i}`, kind: "crate", n: RULES.crate, of: null, rib: null, home: open[i % open.length] as number, left: null, land: null, stands: false, held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING })),
+    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), ...(o.bays === undefined ? {} : { bays: o.bays }), begins: o.begins, now: quiet(), last: quiet(),
     did: NONE, didLast: NONE, letBy: NONE, later: NONE, lure: null, began: o.blood, used: NONE, earned: NONE, notes: NOTHING, carry: o.carry, over: null,
   };
 }

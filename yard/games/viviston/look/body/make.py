@@ -1,13 +1,14 @@
 # Another body for her, in one go: python look/body/make.py <name> <frame.png> [<what lies over it.png> ...]
 # Out of her painted frame and the numbers that came with it, `look/body/<name>.json`: `look/art/bays-<name>.webp` and `look/body/<name>.ts`. Nothing else in the game knows a number of her.
 # The frame has clear holes, or is painted on pure green. The numbers are in points of the frame, a rectangle by its left, top, right and bottom, in any order:
+#   size    may be left out: how large the frame was when the numbers were taken. Then a larger painting of the same frame does as well
 #   places  ten rectangles, two to a column: what stands in her. Open at the top or closed, that is read from the frame
 #   across  how many containers stand beside one another in a place, two high
 #   roots   above and below: [x, y, how broad she is there], where an arm leaves her
-#   wounds  five rectangles, one to a column: where a blow opens her
+#   wounds  five rectangles, one to a column: what is free at the foot of its rib, on her strip, where a blow opens her. Between two of them stand three pieces, side by side
 #   hatch   a rectangle
 #   eyes    the panes: { outline: [[x, y], ...], sees: 'all', or the place that is watched there, as 'rib:0' or 'arm:2' }
-#   tones   may be left out: her hide where an arm leaves her, and her skin, 0 to 1 each; then they are read where her roots and her strips are
+#   tones   may be left out: her hide where an arm leaves her, her skin, and her strip, 0 to 1 each; then they are read at her roots, above and below, and between her wounds
 import json, sys
 from pathlib import Path
 import numpy as np
@@ -42,9 +43,18 @@ def simple(points, off):
     (ax, ay), (bx, by) = points[0], points[-1]; far = [abs(y - ay - (by - ay) * (x - ax) / (bx - ax)) for x, y in points]; i = int(np.argmax(far))
     return [points[0], points[-1]] if far[i] <= off else simple(points[:i + 1], off)[:-1] + simple(points[i:], off)
 
+def scaled(given, n):
+    """The numbers in the dots of a frame that is so many times as large."""
+    grow = lambda v: [grow(q) for q in v] if isinstance(v, list) else v * n
+    return {**given, **{k: grow(given[k]) for k in ('places', 'wounds', 'hatch')}, 'roots': {k: grow(v) for k, v in given['roots'].items()}, 'eyes': [{**e, 'outline': grow(e['outline'])} for e in given['eyes']]}
+
 def main():
     body = sys.argv[1]; given = json.loads((LOOK / 'body' / f'{body}.json').read_text()); frame = keyed(sys.argv[2])
     for path in sys.argv[3:]: frame = laid(frame, Image.open(path))
+    if 'size' in given:
+        n = frame.width / given['size'][0]
+        if abs(frame.height / given['size'][1] - n) > 0.01: sys.exit(f"the numbers are for a frame of {given['size']}, here is one of {frame.size}")
+        given = scaled(given, n)
     l, t, r, b = frame.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox(); s = WIDE / (r - l); high = round((b - t) * s)
     picture = frame.crop((l, t, r, b)).convert('RGBa').resize((WIDE, high), Image.LANCZOS).convert('RGBA'); solid = np.asarray(picture)[..., 3] > 127
     X, Y = lambda x: round((x - l) * s), lambda y: round((y - t) * s)
@@ -65,7 +75,7 @@ def main():
         return y
     for c in columns: c['belly'] = ends(int(c['low']['x']), int(c['low']['y'] + c['low']['high'] / 2) + 4)
     colour = np.asarray(picture)[..., :3] / 255; mean = lambda spots: [round(float(v), 2) for v in np.median([colour[y, x] for x, y in spots], axis=0)]
-    tones = given.get('tones') or {'dark': mean([(q['x'], q['y'] + 12) for q in above]), 'pale': mean([(int(c['wound']['x']), int(c['wound']['y'])) for c in columns])}
+    tones = given.get('tones') or {'dark': mean([(q['x'] - 10, q['y'] + 52) for q in above]), 'pale': mean([(q['x'], q['y'] - 40) for q in below[1:]] or [(int(c['wound']['x']), int(c['low']['y'])) for c in columns]), 'strip': mean([(int(c['low']['x']), int(c['wound']['y'])) for c in columns])}
     # What does not agree with the picture is said, and written all the same.
     def part(q): x0, y0 = int(q['x'] - q['wide'] / 2), int(q['y'] - q['high'] / 2); return float(solid[max(0, y0):y0 + q['high'], max(0, x0):x0 + q['wide']].mean())
     for i, c in enumerate(columns):
