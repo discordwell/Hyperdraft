@@ -103,7 +103,10 @@ describe("a heal off a fight", () => {
     const s = stepOn(state, offer!.key as string);
     expect(s.local.rest).toEqual({ heal: s.state.run.hp - state.run.hp, by: { bonus: "Fetch it a blanket" } });
     expect(s.local.rest!.heal).toBeGreaterThan(0);
-    expect(overOf(s.model as Model)).toBe("rested");
+    // Regression (a fresh player on Hard, 2026-12-22, shots 0098 to 0100): this stood over the whole reward page, and took
+    // the press on a card made next. Its place on the page says it, as the step is drawn and after (test/bonus.test.tsx).
+    expect(overOf(s.model as Model)).toBeNull();
+    expect(overOf({ ...(s.model as Model), shown: engine.observe(state) })).toBeNull();
     const words = healedWords(s.local.rest!.by);
     expect(words.said).toContain("Fetch it a blanket");
     expect(words.label(7)).not.toMatch(/slept|sleep/i);

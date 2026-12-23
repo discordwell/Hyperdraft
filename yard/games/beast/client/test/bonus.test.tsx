@@ -109,6 +109,38 @@ describe("a room's bonus on the reward page", () => {
     for (const drawn of [markup, page(state, { w: 844, h: 390 }, "phone")]) expect(/data-region="bonus"[\s\S]*?<button[^>]*>/.exec(drawn)?.[0]).toContain('data-thing="t:bonus"');
   });
 
+  // Regression (a fresh player on Hard, 2026-12-22, shots 0098 to 0100): once taken, the offer left the page, so the cards
+  // slid 31 px, and what it healed stood over the page and took the next press, made on a card.
+  it("keeps its place once it is taken, and says there what was given and what it healed, with the cards still to press", () => {
+    const state = wonIn("padded");
+    state.run.hp = 40;
+    const phone = { w: 844, h: 390 };
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
+    const drawn = (size: { readonly w: number; readonly h: number }, form?: "phone"): string => {
+      const b = form === undefined ? boxFor(size) : boxFor(size, form);
+      if (!b.ok) throw new Error("no box");
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
+    };
+    const cards = (markup: string): readonly string[] => [...markup.matchAll(/data-action-key="(takeCard[^"]*)"/g)].map((m) => m[1]!);
+    const offered = drawn({ w: 1440, h: 900 });
+    const offer = rewardParts(modelOf(state)).bonus[0]!;
+    store.send({ kind: "act", key: offer.k! });
+    const [desk, held] = [drawn({ w: 1440, h: 900 }), drawn(phone, "phone")];
+    for (const markup of [desk, held]) {
+      expect(markup).toMatch(/data-region="bonus"[^>]*>(?:(?!<button).)*data-bonus-taken=""/);
+      expect(markup).toContain(html("You gave up this room's 1 prize money for it, and healed 7."));
+      expect(markup).not.toContain('data-control="go-on"');
+    }
+    expect(cards(desk)).toEqual(cards(offered));
+    expect(cards(desk).length).toBeGreaterThan(0);
+    // The plate is laid out as the offer was: one style, so one height.
+    const box = (markup: string, tag: string): string => new RegExp(`<${tag}[^>]*data-thing="t:bonus"[^>]*style="[^"]*(padding:6px 14px 6px 8px;min-height:0)`).exec(markup)?.[1] ?? "";
+    expect(box(desk, "span")).toBe(box(offered, "button"));
+    expect(box(desk, "span")).not.toBe("");
+  });
+
   // Regression (beast-wiki, 2026-12-20): the phone's reward page drew no bonus, and left it out of its ways too, so the
   // offer was out of a finger's reach.
   it("is an offer of its own on a phone too, a finger's row above the ways out, at every size a phone is held", () => {

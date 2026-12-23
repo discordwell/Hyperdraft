@@ -39,8 +39,8 @@ import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand } 
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TakeOutState, TrophyOffered } from "../views.tsx";
-import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTip, NAN_TIP, PILE_EMPTY, ThisFight, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
-import type { BonusOffered } from "../views.tsx";
+import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, NAN_TIP, PILE_EMPTY, ThisFight, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
+import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, keepWords, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
@@ -188,6 +188,21 @@ function PhoneBonus(props: { readonly b: BonusOffered; readonly r: Rect }) {
         <span className="display" style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>{props.b.name}</span>
         <span className="small" style={{ fontSize: 11, flex: "none", marginLeft: "auto" }}>{props.b.price}</span>
       </ActionButton>
+    </div>
+  );
+}
+
+/** The bonus taken, in the place it was offered (views.tsx `BonusDone`). */
+function PhoneBonusDone(props: { readonly b: BonusTaken; readonly r: Rect }) {
+  const words = takenWords(props.b);
+  const tip = useSaid({ title: words.title, line: words.line });
+  return (
+    <div data-region="bonus" style={{ ...box(props.r), display: "flex" }}>
+      <span {...tip} {...thingAttr("t:bonus")} data-bonus-taken="" role="img" aria-label={`${words.title}. ${words.line}`} className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, boxSizing: "border-box", border: "var(--stroke-hair) dashed currentColor", borderRadius: "var(--radius)", whiteSpace: "nowrap", overflow: "hidden" }}>
+        <Glyph name="liked" size={22} title="Bonus" />
+        <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>{props.b.name}</span>
+        <span className="small" style={{ fontSize: 11, flex: "none", marginLeft: "auto" }}>{props.b.healed === null ? "Taken" : `Healed ${props.b.healed}`}</span>
+      </span>
     </div>
   );
 }
@@ -352,7 +367,8 @@ export function PhoneReward(props: Dressed) {
   const opening = o.screen.view === "reward" && o.screen.opening === true;
   const story = close === null ? null : `${close.by} ${close.text}`;
   const shut = shutInOf(o);
-  const l = phoneRewardLayout(props.box.size, { cell: shut.length > 0, more: (o.cardsNext ?? 0) > 0, bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
+  const taken = bonusTaken(m);
+  const l = phoneRewardLayout(props.box.size, { cell: shut.length > 0, more: (o.cardsNext ?? 0) > 0, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
@@ -384,8 +400,9 @@ export function PhoneReward(props: Dressed) {
           ))}
         </div>
       )}
+      {taken !== null && rectOf(l, "bonus 1") !== null && <PhoneBonusDone b={taken} r={rectOf(l, "bonus 1")!} />}
       {parts.bonus.map((x, i) => {
-        const r = rectOf(l, `bonus ${i + 1}`);
+        const r = rectOf(l, `bonus ${i + (taken === null ? 1 : 2)}`);
         return r === null ? null : <PhoneBonus key={x.k ?? x.name} b={x} r={r} />;
       })}
       <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} />
