@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { say } from '../audio';
 import { usePlay } from '../kit';
 import { heavyOf } from '../kit/carry';
-import { still } from '../kit/motion';
+import { copyOf, still } from '../kit/motion';
 import { Bits, burst, ring, scrap } from './bits';
 import { clockOf, isLast } from './clock';
 import { flares, gives, jolts, weigh } from './felt';
@@ -56,6 +56,8 @@ interface Drawn {
   y: number;
   from: { x: number; y: number } | null;
   n: number | null;
+  /** Nothing of it stays where it lands. */
+  spent?: boolean;
   /** How large it is drawn; ms until it lands, and of those how many it is in the air. */
   size: number;
   late: number;
@@ -100,7 +102,7 @@ export function Blows() {
       if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan: pan(b.x), gain: last ? -3 : Math.min(3, n * 0.5 - 2) });
       else if (whom || !last) say(!whom || dies ? weigh(n, dies || n >= 4) : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan: pan(b.x), gain: Math.min(2, n * 0.4 - 1.5) });
       if (last && !whom) say('slam', { after: lands / 1000, pan: pan(b.x), gain: 2 }); // the last blow is one
-      const mine: Omit<Drawn, 'key'>[] = whom || way === 'throw' ? [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, size: Math.min(1.5, 0.8 + n * 0.09), late: lands, flew: lands - wind }] : [];
+      const mine: Omit<Drawn, 'key'>[] = whom || way === 'throw' ? [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, spent: !whom, size: Math.min(1.5, 0.8 + n * 0.09), late: lands, flew: lands - wind }] : [];
       if (!a || still()) return mine;
       if (!whom) startles(el(`thing:${to}`), b.x - a.x, n, felt, last);
       const thing = el(`thing:${from}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;
@@ -154,15 +156,15 @@ export function Blows() {
       const colours = does === 'burn' ? ['#d5302c', '#f2b632', '#fff6e2'] : does === 'grow' ? ['#f2b632', '#fff6e2', '#3c9a5a'] : ['#fff6e2', '#1fa3b4', '#14243c'];
       bits.current?.add(burst(scrap, { x: at.x, y: at.y, ...(does === 'grow' ? { dx: 0, dy: -1, wide: 1.6 } : from && { dx, dy }), n: 12, speed: 420, colours, after: lands - 10 }));
     }
-    if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
+    if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, spent: !card(t), from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
     return () => strikes?.cancel(); // from there the frame takes it to its pile
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
 
   // Something has touched the table: a ring goes out over the cloth, and what is heavy shakes it.
-  const stirs = (id: string, heavy: number) => {
-    const at = lay(id);
+  const stirs = (id: string, heavy: number, touches?: { x: number; y: number }) => {
+    const lies = lay(id), home = own.current?.getBoundingClientRect(), at = lies && home && touches ? { ...lies, x: touches.x - home.left, y: touches.y - home.top } : lies; // where it comes down, wherever a slow page has it by now
     if (!at || still() || board.stack.some((i) => i.id === id) /* a spell only lies there until it happens */ || board.you.lands.includes(id) || board.foe.lands.includes(id)) return;
     bits.current?.add([ring(at.x, at.y + at.h * 0.48, at.w * 0.62, '#fff6e2', 0, 340), ...burst(scrap, { x: at.x, y: at.y + at.h * 0.4, dx: 0, dy: -1, wide: 1.5, n: 3 + heavy * 9, speed: 260 + heavy * 160, colours: ['#fff6e2', ...paper(id)], size: 0.6, falls: 900, lives: 460 })]);
     if (heavy >= 0.5) jolts(lying(), 0, 1, heavy * 6, 0, false);
@@ -170,7 +172,7 @@ export function Blows() {
   const stir = useRef(stirs);
   stir.current = stirs;
   useEffect(() => {
-    const table = own.current?.parentElement, lands = ({ detail: { id, heavy } }: HTMLElementEventMap['t-lands']) => { stir.current(id, heavy); };
+    const table = own.current?.parentElement, lands = ({ detail: { id, heavy, x, y } }: HTMLElementEventMap['t-lands']) => { stir.current(id, heavy, { x, y }); };
     table?.addEventListener('t-lands', lands);
     return () => table?.removeEventListener('t-lands', lands);
   }, []);
@@ -230,7 +232,7 @@ export function Blows() {
       <i className="mx-ache" />
       <canvas ref={sheet} className="mx-bits" />
       {drawn.map((d) => (
-        <span key={d.key} className="mx-blow" data-thrown={d.from ? '' : undefined} style={{
+        <span key={d.key} className="mx-blow" data-thrown={d.from ? '' : undefined} data-spent={d.from && d.spent ? '' : undefined} style={{
           left: d.x, top: d.y, '--late': `${d.late}ms`, '--flew': `${d.flew}ms`, '--size': d.size,
           ...(d.from && { '--dx': `${d.from.x - d.x}px`, '--dy': `${d.from.y - d.y}px`, '--turn': `${d.mark === 'arrow' ? Math.atan2(d.y - d.from.y, d.x - d.from.x) : 0}rad` }),
         } as CSSProperties}>
@@ -261,9 +263,8 @@ function tears(gone: HTMLElement, after: number): void {
   if (!whole) return;
   const line = RIP.map(([x, y]) => `${x}% ${y}%`);
   for (const side of [-1, 1]) {
-    const half = document.createElement('span'), piece = whole.cloneNode(true) as HTMLElement;
+    const half = document.createElement('span'), piece = copyOf(whole);
     half.className = 'mx-half';
-    piece.querySelectorAll('img').forEach((i) => { i.decoding = 'sync'; });
     piece.style.clipPath = `polygon(${side < 0 ? `-4% -4%, ${line.join(', ')}, -4% 104%` : `104% -4%, ${line.join(', ')}, 104% 104%`})`;
     half.append(piece);
     gone.append(half);
