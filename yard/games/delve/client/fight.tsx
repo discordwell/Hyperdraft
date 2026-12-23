@@ -798,20 +798,21 @@ const LINE_H = 120;
  */
 export const openingShares = (l: FightLayout, o: Pick<Opening, "over" | "title">): boolean => openingRoom(l).h >= openingBox(l, o).h + OPENING_GAP + LINE_H;
 
-/**
- * The opening's box in its room, and the size its title is set at: the largest that fits, up to 40. Centred, or at the
- * room's top where a line stands at its foot (`line`, `openingShares`).
- */
-export function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">, line = false): Rect & { readonly px: number } {
-  const room = openingRoom(l);
+/** The opening's box in so much room, and the size its title is set at: the largest that fits, up to 40. */
+function openingIn(room: { readonly w: number; readonly h: number }, o: Pick<Opening, "over" | "title">): { readonly w: number; readonly h: number; readonly px: number } {
   const over = o.over === null ? 0 : OPENING_OVER.px + OPENING_OVER.gap;
   const chars = Math.max(o.title.length, o.over === null ? 0 : (o.over.length * OPENING_OVER.px) / OPENING_PX.most);
   const byW = (room.w - 2 * OPENING_PAD.x) / (chars * CAP_EM);
   const byH = room.h - 2 * OPENING_PAD.y - over;
   const px = Math.max(OPENING_PX.least, Math.floor(Math.min(OPENING_PX.most, byW, byH)));
   const w = Math.ceil(Math.max(o.title.length * CAP_EM * px, o.over === null ? 0 : o.over.length * CAP_EM * OPENING_OVER.px) + 2 * OPENING_PAD.x);
-  const h = Math.ceil(px + over + 2 * OPENING_PAD.y);
-  return { x: Math.round(room.x + (room.w - w) / 2), y: Math.round(line ? room.y : room.y + (room.h - h) / 2), w, h, px };
+  return { w, h: Math.ceil(px + over + 2 * OPENING_PAD.y), px };
+}
+
+/** The opening's box in its room: centred, or at the room's top where a line stands at its foot (`line`, `openingShares`). */
+export function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">, line = false): Rect & { readonly px: number } {
+  const room = openingRoom(l), b = openingIn(room, o);
+  return { ...b, x: Math.round(room.x + (room.w - b.w) / 2), y: Math.round(line ? room.y : room.y + (room.h - b.h) / 2) };
 }
 
 /** How tall a row of marks over a foe's head stands at most, their names on. */
@@ -833,7 +834,9 @@ export function openingSky(l: FightLayout, o: Pick<Opening, "over" | "title">, f
   if (b.h <= h) return { ...b, y: Math.round(y + (h - b.h) / 2) };
   const room = openingRoom(l), tall = { x: room.x, y, w: room.w, h: room.y + room.h - y };
   const gap = widestGap(tall, [...figures, ...foes.map((f) => ({ x: f.intent.x - HEAD_W, y: f.intent.y - HEAD_H, w: 2 * HEAD_W, h: HEAD_H }))]);
-  return gap.w - 2 * OPENING_GAP < b.w ? null : { ...b, x: Math.round(gap.x + (gap.w - b.w) / 2), y: Math.round(y + OPENING_GAP + HEAD_H / 2) };
+  // Set as large as the gap holds it (2026-12-23): 22 px too wide at its full size, "The King's Stair" lay across the face of the first who comes there.
+  const beside = openingIn({ w: gap.w - 2 * OPENING_GAP, h: tall.h }, o);
+  return beside.px < SKY_PX ? null : { ...beside, x: Math.round(gap.x + (gap.w - beside.w) / 2), y: Math.round(y + OPENING_GAP + HEAD_H / 2) };
 }
 
 /**

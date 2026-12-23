@@ -32,7 +32,7 @@ import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Sh
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
 import { pinnedOf } from "../skin.tsx";
-import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, HAND_LEAST } from "../table.tsx";
+import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, weightOf, HAND_LEAST } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import type { LineSign } from "../fight.tsx";
@@ -1038,6 +1038,18 @@ describe("a fight's opening", () => {
       expect(l.stage.y + l.stage.h * 0.16 + 60).toBeGreaterThan(Math.min(...l.figures.slice(1).map((f) => f.intent.y - 30)));
       expect(openingRoom(l).y).toBeGreaterThan(Math.max(...l.figures.slice(1).map((f) => f.intent.y)));
     });
+
+  // 2026-12-23 (a run filmed at 1728 by 934): 22 px too wide for the gap between Wren and the Watchman, the name of Act 2
+  // lay across his face and body for the 2.7 s he came in.
+  it("names Act 2 clear of the first who comes there", () => {
+    const o = { over: "Act two", title: "The King's Stair" }, who = "delve_watch", aspect = figureAspect(look.figureArt(who));
+    const l = fightLayout(boxAt([1728, 934]).box, [1], 1, 5, 8, { foes: [aspect], tall: [tallOf(who)], heavy: [weightOf(who) !== "medium"] }, 4, 4);
+    const [wren, he] = [figureBox(l.figures[0]!, figureAspect("hero")), figureBox(l.figures[1]!, aspect)], sky = openingSky(l, o, [wren, he])!;
+    expect(sky).not.toBeNull();
+    expect(sky.x).toBeGreaterThanOrEqual(wren.x + wren.w);
+    expect(sky.x + sky.w).toBeLessThanOrEqual(he.x);
+    expect(sky.px).toBeGreaterThanOrEqual(28);
+  });
 });
 
 describe("an after tag's words", () => {
