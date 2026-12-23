@@ -55,7 +55,7 @@ Whatever happens is finished before the next thing it set off begins. Those that
 
 **Nothing is ever asked of you after END TURN.** What a card has to pick then, it picks: the hunter if it hurts, your biggest if it helps, your smallest if it sinks one.
 
-**A card asks before you let go of it.** Most ask nothing. Some name one thing: a foe, a kin, a follower, a card in your spent pile. A few let you mark several at once (*any number of*). When a card happens twice it keeps what you named; if that is gone, it picks as above.
+**A card asks before you let go of it.** Most ask nothing. Some name one thing: a foe, a kin, a follower, a card in your spent pile. A follower that wants one joins all the same where there is none. A few let you mark several at once (*any number of*). When a card happens twice it keeps what you named; if that is gone, it picks as above.
 
 **A line that says "first time each turn"** is ready again as your turn starts.
 

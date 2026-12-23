@@ -187,8 +187,9 @@ const hasWord = (face: Face, kw: string): boolean => face.keywords.some((k) => k
 const hosts = (es: EncSim, s: FallState): readonly Follower[] => s.followers.filter((f) => f.guests.length < guestsMost(es, s, f));
 /** What a card asks for in this way: one cast young has no words yet. */
 const askIn = (face: Face, way: Way): Ask | undefined => (way.way === "young" ? undefined : face.ask);
-/** A trick, and a source, wants what it names; a follower may join with nothing named, and picks for itself. */
-const leastOf = (card: FallCard, ask: Ask | undefined): number => (card.kind === "follower" ? 0 : (ask?.least ?? 0));
+/** How many it cannot be let go without. A trick, and a source, wants what it names; a follower wants it where there is one, and joins all the same where there is none. */
+const leastOf = (es: EncSim, s: FallState, uid: number, card: FallCard, ask: Ask | undefined): number =>
+  ask === undefined || (card.kind === "follower" && each(es, s, ask, { uid }).length < ask.least) ? 0 : ask.least;
 
 function wayProblem(es: EncSim, s: FallState, uid: number, card: FallCard, face: Face, way: Way): string | null {
   if (way.way === "young" && (card.kind !== "follower" || youngOf(face) === 0)) return "it is never young";
@@ -219,7 +220,7 @@ export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face: CardF
   const young = youngOf(face) === 0 ? whole : wayProblem(es, s, uid, card.data, face, YOUNG);
   if (whole !== null && young !== null) return young === whole ? whole : `${young}, even young`;
   const { ask } = face;
-  if (ask === undefined || leastOf(card.data, ask) === 0) return null;
+  if (ask === undefined || leastOf(es, s, uid, card.data, ask) === 0) return null;
   const there = ask.most === 1 ? each(es, s, ask, { uid }).length : sets(es, s, ask, { uid }, ask.least).length;
   // "A card" would be a lie over a spent pile of tricks and sources.
   return there > 0 ? null : `there is not ${ask.of === "spent" && ask.that?.includes("follower(") === true ? "a follower in your spent pile" : WANTS[ask.of]}`;
@@ -247,7 +248,7 @@ export const fallPlays: Plays<FallState> = {
     if (isRefused(parsed)) return parsed.refused;
     const face = faceAt(card.data, card.tier);
     const ask = askIn(face, parsed.way);
-    return wayProblem(es, s, uid, card.data, face, parsed.way) ?? askProblem(es, s, ask, { uid }, { target, things: parsed.things }, leastOf(card.data, ask));
+    return wayProblem(es, s, uid, card.data, face, parsed.way) ?? askProblem(es, s, ask, { uid }, { target, things: parsed.things }, leastOf(es, s, uid, card.data, ask));
   },
   name: (es, s, uid, way) => playWords(es, s, uid, way),
 };

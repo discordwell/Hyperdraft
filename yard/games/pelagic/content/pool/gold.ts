@@ -1,7 +1,7 @@
 // The cards of two colours: each is a bridge between two ways to build a deck.
 
 import type { Cards } from "./form.ts";
-import { anyOf, cost, follower, maybe, one, some, trick } from "./form.ts";
+import { anyOf, cost, follower, one, some, trick } from "./form.ts";
 
 export const GOLD: Cards = {
   // ---- common ----------------------------------------------------------------------------------------------------
@@ -157,7 +157,7 @@ export const GOLD: Cards = {
     plain: {
       text: "When it joins, another follower that costs less leaves and joins again.",
       rule: ["joins: rejoin_other(aim or cheap)"],
-      ask: maybe("mine", "cost(it)<cost(me)"),
+      ask: one("mine", "cost(it)<cost(me)"),
     },
     practised: {
       text: "When it joins, each follower that costs less leaves and joins again.",
@@ -200,12 +200,12 @@ export const GOLD: Cards = {
     plain: {
       text: "When it joins, sink another follower. From then on, a fry joins as each of your turns starts.",
       rule: ["joins: remember(th(aim or small_other)); sink(aim or small_other)", "starts: fry(1)"],
-      ask: maybe("mine"),
+      ask: one("mine"),
     },
     practised: {
       text: "When it joins, sink another follower. From then on, a fry joins as each of your turns starts, and one more for every 3 toughness that one had.",
       rule: ["joins: remember(th(aim or small_other)); sink(aim or small_other)", "starts: fry(1+num//3)"],
-      ask: maybe("mine"),
+      ask: one("mine"),
     },
     fact: "Hollows out a salp, moves in, and raises its young in the barrel.",
   }),

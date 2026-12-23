@@ -13,7 +13,7 @@ type Said = readonly [given: Given, does: (w: Water) => unknown, sentence: strin
 const GIVEN: Readonly<Record<string, Said>> = {
   "a strike that will miss": [{ hand: ["jet-away"] }, (w) => w.cast("jet-away"), "Jet Away: the next strike at you this turn will miss."],
   "one that did": [{ hand: ["jet-away"] }, (w) => w.cast("jet-away").end(), "The hunter's strike misses."],
-  "one more strike": [{ hand: ["cleaner-shrimp"], floor: ["rockfish"] }, (w) => w.cast("cleaner-shrimp"), "Cleaner Shrimp 200: Rockfish 100 strikes once more this turn."],
+  "one more strike": [{ hand: ["cleaner-shrimp"], floor: ["rockfish"] }, (w) => w.cast("cleaner-shrimp", { name: ["rockfish"] }), "Cleaner Shrimp 200: Rockfish 100 strikes once more this turn."],
   "a rise": [{ floor: ["nautilus"] }, (w) => w.rise("nautilus"), "Nautilus 100 rises to your hand, and costs 2 mana now."],
   "one more source": [{ hand: ["flapjack-octopus"] }, (w) => w.cast("flapjack-octopus"), "Flapjack Octopus 200: you may lay one more source this turn."],
   "two halves": [{ floor: ["splitting-star"] }, (w) => w.act("splitting-star"), "Splitting Star 100 is 1/1 now."],
