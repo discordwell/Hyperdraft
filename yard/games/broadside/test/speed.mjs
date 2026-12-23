@@ -1,8 +1,8 @@
-// How long the page takes from the press on its link to the first press that does something (site.check.mjs --speed [--slow N] [--net MBIT]),
+// How long the page takes from the press on its link to the first press that does something (site.check.mjs --speed [--slow N] [--net MBIT] [--reads S]),
 // in a browser that has never been there: the processor slowed (four times where nothing else is said), the line as fast as the machine or
-// so many Mbit a second with 60 ms to the first byte. It says when the title is there, when the page of the game has the board, when the
+// so many Mbit a second with 60 ms to the first byte, the title read for so many seconds before Hard is pressed. Nothing is packed on the way. It says when the title is there, when the page of the game has the board, when the
 // first card can be lifted, what was fetched by then, and which stretches of work held the page up.
-export async function speed({ page, address, phone, shot }, { slow = 4, net = null }) {
+export async function speed({ page, address, phone, shot }, { slow = 4, net = null, reads = 0 }) {
   const cdp = await page.context().newCDPSession(page), got = []
   await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: false }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow })
   if (net) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 60, downloadThroughput: net * 125000, uploadThroughput: net * 125000 })
@@ -11,7 +11,7 @@ export async function speed({ page, address, phone, shot }, { slow = 4, net = nu
   await page.addInitScript(() => { const all = window.top.__long ??= []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) all.push([Math.round(performance.timeOrigin + e.startTime), Math.round(e.duration)]) }).observe({ type: 'longtask', buffered: true }) } catch {} })
   const said = [], mark = (what) => { const t = now(); said.push([what, t]); console.log(`${(t / 1000).toFixed(1).padStart(6)} s  ${what}`); return t }
   const picture = page.waitForResponse((r) => /title.*webp/.test(r.url())).then((r) => r.finished()).then(() => mark('its picture is there')).catch(() => {})
-  void page.goto(address); await page.waitForSelector('[data-control=new-hard]', { state: 'visible' }); mark('the title is there');
+  void page.goto(address); await page.waitForSelector('[data-control=new-hard]', { state: 'visible' }); mark('the title is there'); if (reads) await page.waitForTimeout(reads * 1000);
   const button = page.locator('[data-control=new-hard]'); await (phone ? button.tap() : button.click()); mark('Hard is pressed')
   await page.waitForSelector('[data-region=play]', { state: 'attached' }); mark('the game has a page')
   const T = (f, a) => page.frames().find((f) => f !== page.mainFrame())?.evaluate(f, a).catch(() => null), until = async (f) => { for (let i = 0; i < 3000; i++) { const r = await T(f); if (r) return r; await page.waitForTimeout(20) } throw new Error('it never came') }
