@@ -100,6 +100,7 @@ function person(base:T.Group,id:Person,rank:number) {
   const cape=coat.getObjectByName('mantle'), string=coat.getObjectByName('string');
   const deck=skater ? board(base) : null;
   const joints:T.Object3D[]=[body,coat,head,weapon,other];
+  if(pistol) group(weapon,-27,6.6,0).name='muzzle';
   if(string) joints.push(string);
   if(cape) joints.push(cape);
   if(deck) joints.push(deck);

@@ -39,6 +39,7 @@ import type { CaseLine, SpotPay } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { POCKET, SIGN_RED } from "./skin/palette.ts";
 import { StopBarred } from "./barred.tsx";
+import { PageLife, ToAndFro } from "./living-page.tsx";
 import type { Figure } from "./quits.tsx";
 import { Standing, WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
@@ -407,6 +408,7 @@ export function ZineMap(props: ZineMapProps) {
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, overflow: "hidden", background: INK.page }}>
         <Art artKey={ART.plate(props.act)} w={w} h={mapH} fit="cover" />
         <div style={{ position: "absolute", inset: 0, background: `linear-gradient(${INK.page}, ${INK.page})`, opacity: 0.7, maskImage: PAGE_VEIL }} />
+        <PageLife on="map" />
       </div>
       {geo.below !== null && <Pocket box={geo.below} w={w} h={mapH} across={geo.orient === "across"} />}
       <svg width={w} height={mapH} viewBox={`0 0 ${w} ${mapH}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
@@ -935,7 +937,7 @@ function HerOnTheStop(props: { readonly size: number }) {
   const url = useStore().game.art.figure(FIG.hero, "idle");
   return (
     <span aria-hidden="true" style={{ width: s, height: s, borderRadius: "50%", overflow: "hidden", display: "block" }}>
-      {url === null ? <Art artKey={ART.hero} w={s} h={s} fit="contain" /> : <img src={url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />}
+      <ToAndFro>{url === null ? <Art artKey={ART.hero} w={s} h={s} fit="contain" /> : <img src={url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />}</ToAndFro>
     </span>
   );
 }

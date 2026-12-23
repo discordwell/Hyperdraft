@@ -39,6 +39,7 @@ import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
+import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, VALUE } from "../shape.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
@@ -568,6 +569,16 @@ describe("a landing mark", () => {
 
   it("draws nothing while the line is empty", () => {
     expect(tagsWith(page(troopers()), "data-land")).toEqual([]);
+  });
+
+  // 2026-12-23: the title's words ride out under a mark LAND's own numbers wore too (`data-leaves`), and for forty minutes
+  // every LAND said "211 →" and no more.
+  it("wears no mark that the pages' own sheet hides things by", () => {
+    const rules = SHEET.replace(/@keyframes [\w-]+ \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "").match(/[^{}]+\{[^{}]*\}/g) ?? [];
+    const hiding = rules.filter((r) => /opacity: 0[;\s}]/.test(r)).flatMap((r) => [...r.slice(0, r.indexOf("{")).matchAll(/\[(data-[\w-]+)\]/g)].map((m) => m[1]!));
+    expect(hiding).toContain("data-rides-out");
+    const html = page(troopersWithALine());
+    expect(hiding.filter((mark) => tagsWith(html, mark).length > 0)).toEqual([]);
   });
 
   it("says what the landing leaves its foe at, which is where the step leaves it", () => {
