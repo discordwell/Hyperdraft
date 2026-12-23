@@ -11,7 +11,7 @@ export type HandSpot = Rect & {
   readonly narrow: boolean;
   /** How much of its width, from its left edge, the next card leaves in sight. */
   readonly inSight: number;
-  /** How many degrees it leans in the row, for cards that stand in something (Pelagic's sand). It stands straight while it is pointed at, read, up or on its way. */
+  /** How many degrees it leans in the row, for cards that stand in something (sand). It stands straight while it is pointed at, read, up or on its way. */
   readonly lean?: number;
 };
 

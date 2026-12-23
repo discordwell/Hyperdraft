@@ -150,7 +150,7 @@ function tipOf(card: HandCard, how: string): TipWords {
   return card.tip ?? { title: `${card.face.title}${card.face.upgraded ? "+" : ""}`, line: rule === null ? how : `${rule} ${how}` };
 }
 
-/** The narrowest a held card is drawn whole over a place that is smaller than the row's, in px: under it its words are too small to read, and it wears the narrow face (Pelagic, 2026-12-23). */
+/** The narrowest a held card is drawn whole over a place that is smaller than the row's, in px: under it its words are too small to read, and it wears the narrow face (2026-12-23). */
 const HELD_WHOLE = 118;
 
 /** A tooltip that opens only when it is held (a finger's hold, a right click), never by pointing or by the focus. */
