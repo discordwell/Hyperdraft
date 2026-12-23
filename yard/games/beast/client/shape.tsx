@@ -517,6 +517,8 @@ export const ZONE = {
   box: "box",
   /** The hole in SCP-106's chest: a card he takes sinks into it (behind.tsx `Sunk`). */
   wall: "wall",
+  /** The middle of SCP-3125's part: the card its field takes goes into it (skin/field.tsx). */
+  field: "field",
   reward: "reward",
   deck: "deck",
 } as const;

@@ -48,7 +48,7 @@ export const SOUNDS = [
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // SCP-3125's room: the star, what comes out of it, and what lets go at the end
-  "star.tears", "star.shuts", "spider.comes", "spider.gone",
+  "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
   // How one page becomes the next
   "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
@@ -283,7 +283,7 @@ export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
 export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.enemies).filter((e) => e.role === "boss").map((e) => e.id as string));
 
 /** What comes into SCP-3125's room by a move of its own (client/skin/room-acts.ts), by its id. Their going is a beat's (client/beats.tsx). */
-const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes" };
+const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_terminal: "ruth.runs" };
 
 /** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
 export function statusSound(status: string): BeastSound {

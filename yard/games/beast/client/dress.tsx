@@ -32,7 +32,7 @@ import { pieceCaseId, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
-import { gameAt } from "./acts.ts";
+import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -357,6 +357,8 @@ export function captions(m: Pick<Model, "obs" | "shown" | "view">): readonly Sai
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
   const gate = gateCaptions(o);
+  // What SCP-3125's part says goes with it, as the door shuts on it (2026-12-23): its last line stood on until its turn had been told.
+  if (partIsShut(o, m.view)) return [];
   if (gate !== null) return gate;
   return m.view?.encounter?.turn === 1 ? (FIGHT_LINES.get(o.screen.case.id) ?? []) : [];
 }
@@ -375,6 +377,12 @@ const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[
   const beats = (lines: readonly (StoryScene["opening"] | undefined)[]) => lines.flatMap((x) => (x === undefined ? [] : beatsOf(speakerName(x.by), x.text)));
   return { one: [[...FIGHT_LINES.get(pieceCaseId({ key: "a3_gate" }))!], []], two: [...beats([l[3]]), []], door: beats([l[5]]), part: beats([l[6], l[7], l[8]]) };
 })();
+
+/** Whether the room's part is shut in by what the page has told of the step, though the step's first observation has it standing. */
+const partIsShut = (o: BeastObs, view: Model["view"]): boolean => {
+  const has = (all: readonly { readonly enemy: unknown }[] | undefined): boolean => all?.some((e) => e.enemy === BOSSES_LATER.enemies.scp3125) === true;
+  return o.screen.view === "encounter" && has(o.screen.enemies) && view?.encounter != null && !has(view.encounter.enemies);
+};
 
 /** The front gate's captions by its chain (the cage's `gate` view), or null in any other fight. */
 function gateCaptions(o: BeastObs): readonly Said[] | null {

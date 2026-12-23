@@ -6,7 +6,7 @@
 import type { FoeAct } from "./foe-acts.ts";
 import { ease, type FoePose, leap, swell } from "./foe-pose.ts";
 
-const { sin, max } = Math;
+const { sin, max, min } = Math;
 
 /** When the crack has run down the wall and is torn open, in ms at Normal: the sound's own rip is there too (audio/patches.ts "star.tears"). */
 const RIPS = 460;
@@ -14,7 +14,21 @@ const RIPS = 460;
 const JUMPS = 360;
 const LANDS = 780;
 
+/** Ruth runs in with the laptop: when she is at her stool and hops on, sits, has put it down, and has the lid open ("ruth.runs"). */
+export const RUTH = { step: 118, there: 620, sits: 800, put: 900, opens: 960, open: 1260 } as const;
+/**
+ * Ruth that long on her way in, or null at her desk: how far from her stool (1 out of the room), how upright, how far into
+ * her steps, how high in her hop, how far the laptop is still in her arms and how far its lid is open.
+ */
+export function ruthAt(t: number | null) {
+  if (t === null) return { far: 0, up: 0, stride: 0, hop: 0, holds: 0, open: 1 };
+  const sits = ease(t, RUTH.there, RUTH.sits);
+  return { far: 1 - 0.9 * min(1, max(0, t / RUTH.there)) - 0.1 * sits, up: 1 - sits, stride: (min(t, RUTH.there) / RUTH.step) * Math.PI, hop: leap(t, RUTH.there, RUTH.sits, 1), holds: 1 - ease(t, RUTH.there + 40, RUTH.put), open: ease(t, RUTH.opens, RUTH.open) };
+}
+
 export const ROOM_ACTS = {
+  // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.
+  runsIn: { ms: 1340, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // A crack runs down the wall from the top, shivers, and is torn wide.
   tearsOpen: {
     ms: 1100, aim: "none",

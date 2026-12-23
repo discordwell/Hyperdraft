@@ -651,6 +651,15 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     for (let i = 0; i < 5; i++) s.modal(0.77 + i * 0.016, [{ f: s.vary(1100, 0.12), decay: 0.06, amp: 0.55 }, { f: s.vary(2350, 0.1), decay: 0.03, amp: 0.35 }]);
     thump(s, 0.78, 130, 0.12, 0.8);
   }),
+  // Ruth runs in to her desk (`runsIn`): her steps come nearer, a hop, the stool takes her, the laptop is put down and its lid goes up.
+  "ruth.runs": fx(1380, -4, (s) => {
+    for (let i = 0; i < 6; i++) s.footfall(0.02 + i * 0.118, 0.3 + i * 0.14, s.vary(1500, 0.12));
+    thump(s, 0.8, 150, 0.12, 0.8);
+    s.modal(0.82, [{ f: s.vary(520, 0.05), decay: 0.09, amp: 0.25 }]);
+    s.modal(0.9, [{ f: s.vary(380, 0.05), decay: 0.06, amp: 0.7 }, { f: s.vary(1250, 0.05), decay: 0.04, amp: 0.4 }]);
+    s.burst({ at: 0.98, dur: 0.26, type: "bandpass", freq: 900, to: 1500, q: 5, attack: 0.08, peak: 0.12 });
+    s.modal(1.26, [{ f: s.vary(2300, 0.05), decay: 0.03, amp: 0.45 }]);
+  }),
   // One of them lets go and is not there (`goesOut`): a flutter that thins out upward, and nothing where it ends.
   "spider.gone": fx(420, -8, (s) => {
     s.grains({ at: 0, span: 0.3, count: 16, dur: [0.004, 0.012], freq: [900, 3400], q: 3, db: [-16, -6], accel: 0.6 });
