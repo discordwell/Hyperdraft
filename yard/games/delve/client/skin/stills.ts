@@ -11,15 +11,13 @@ import { TALL_STEPS } from "../../../../packages/shell/src/ui/card/tall.ts";
 import { Asked, sooner, type When } from "./asked.ts";
 import { blank } from "./paint.ts";
 import { still } from "./still.ts";
-import { cardOf } from "./still-key.ts";
+import { STEP, cardOf } from "./still-key.ts";
 import type { Told } from "./still-worker.ts";
 
 export { stillKey } from "./still-key.ts";
 
 /** The rows of cells a picture has, about: one cell is a whole number of the screen's own pixels. */
 const ROWS = 64;
-/** How many rows of cells the pictures of low windows go by. */
-const STEP = 8;
 /** What of an idle moment is left alone, in ms: a part of a picture takes no more. */
 const SPARE = 4;
 
