@@ -1,22 +1,24 @@
 // Last Train's client engine (engine.tsx; the early slice's contract.md section 3): what the shell and the readers of
-// runs lean on. Whole seeded runs on both difficulties, played by a policy that marks lays, lifts one, plays and
+// runs lean on. Whole seeded runs on both difficulties, played by a policy that lays cards, takes one back, plays and
 // highballs, reach an ending, and at every step the shown log folds from the presented view before it to the one after
 // it (the shell's replay ends on `present`, and a difference is a mismatch); every lay, lift, END TURN and HIGHBALL key
-// the page offers is one core's `legalAction` takes, and every lay core takes is offered; a run's keys replay to its
+// the page offers is one core's `legalAction` takes, and every lay and lift core takes is offered; a run's keys replay to its
 // state; the pack's own turn routes to the same state; `enter` round-trips; and the plan's worked encounter
 // (synthesis section 9, the Rail Gang) is played by lay, play, END TURN and HIGHBALL keys to the pack's own states.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, RngKey } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, cloneState, contentHash, createLog, encounterKey, gameForRun, initialRun, legalAction, observe, rngKeys, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, actionKey, buildExampleState, cloneState, contentHash, createLog, encounterKey, gameForRun, initialRun, legalAction, observe, rngKeys, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Difficulty, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
 import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
-import { game } from "../../content/index.ts";
+import { examples, game } from "../../content/index.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
+import { layPayload, liftPayload } from "../../mechanics/train/lays.ts";
 import { parsePayload, payloadOf } from "../../mechanics/train/payload.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
+import { between, inFight } from "../../test/helpers/road-stops.ts";
 import { engine } from "../engine.tsx";
 import type { Lay, LtEvent, LtObs, LtState, LtView } from "../shape.tsx";
 import { ACT_CARD, layKey, liftKey, readKey } from "../shape.tsx";
@@ -42,11 +44,12 @@ function act(s: LtState, key: ActionKey): Act {
 const END = "endTurn:";
 const onTurn = (s: GameState): boolean => s.screen.screen === "encounter" && s.screen.enc.phase === "player" && s.screen.enc.pending === null && s.screen.enc.outcome === null;
 const coreTakes = (s: GameState, payload: string): boolean => legalAction(played(s), s, END + payload) !== null;
+/** Whether core takes the train's own act now: a lay, a lift. */
+const actTaken = (s: GameState, payload: string): boolean => legalAction(played(s), s, actionKey({ t: "mech", id: TRAIN, payload })) !== null;
 
 /**
- * The legal actions on a fight's turn against core: exactly one END TURN, of the marked lays; HIGHBALL only as their
- * highball; one lift a marked lay; each lay one core takes with the marked ones; every lay core takes offered; and the
- * energy shown is the pack's less the lays' cost.
+ * The legal actions on a fight's turn against core: exactly one END TURN, and HIGHBALL and Wide open at most once each;
+ * the sight's moves; every lay and every lift core takes offered, and no other; and the energy shown is the pack's.
  */
 function checkTurn(s: LtState, o: LtObs): void {
   const inner = s.inner;
@@ -56,38 +59,30 @@ function checkTurn(s: LtState, o: LtObs): void {
     return;
   }
   const ends = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "endTurn").map((l) => l.key as string);
-  const end = END + payloadOf({ lays: s.lays, highball: false });
-  const hb = END + payloadOf({ lays: s.lays, highball: true });
-  expect(ends[0]).toBe(end);
-  expect(ends.slice(1).every((k) => k === hb)).toBe(true);
-  expect(ends.length).toBeLessThanOrEqual(2);
+  expect(ends[0]).toBe(END);
+  expect(ends.slice(1)).toEqual([`${END}:hb`, `${END}:wo`].filter((k) => ends.includes(k)));
   for (const k of ends) expect(legalAction(played(inner), inner, k), k).not.toBeNull();
   const lifts = o.legal.filter((l) => l.action.t === "lift").map((l) => l.key as string);
-  expect(lifts).toEqual(s.lays.map((l) => liftKey(l.card) as string));
+  expect(lifts).toEqual(o.lays.filter((l) => actTaken(inner, liftPayload(l.card))).map((l) => liftKey(l.card) as string));
   const offered = new Set(o.legal.filter((l) => l.action.t === "lay").map((l) => l.key as string));
-  const marked = new Set(s.lays.map((l) => l.card));
-  const used = new Set(s.lays.map((l) => l.flatcar));
   const flatcars = o.fight!.train.flatcars.length;
   for (const h of inner.screen.enc.piles.hand) {
-    const uid = h.uid as number;
-    if (marked.has(uid)) continue;
     for (let f = 1; f <= flatcars + 1; f++) {
-      const lay = { card: uid, flatcar: f };
-      const takes = !used.has(f) && coreTakes(inner, payloadOf({ lays: [...s.lays, lay], highball: false }));
+      const lay = { card: h.uid as number, flatcar: f };
+      const takes = actTaken(inner, layPayload(lay));
       expect(offered.has(layKey(lay)), `${layKey(lay)} offered: ${offered.has(layKey(lay))}, core takes: ${takes}`).toBe(takes);
     }
   }
-  // The order the page draws them in: plays, END TURN, HIGHBALL, lays, lifts.
-  const order = o.legal.map((l) => (l.action.t === "inner" ? (l.action.action.t === "endTurn" ? 1 : 0) : l.action.t === "lay" ? 2 : 3));
+  // The order the page draws them in: plays, the lever's notches, the sight's moves, lays, lifts.
+  const order = o.legal.map((l) => (l.action.t === "inner" ? (l.action.action.t === "endTurn" ? 1 : l.action.action.t === "mech" ? 2 : 0) : l.action.t === "lay" ? 3 : 4));
   expect(order).toEqual([...order].sort((a, b) => a - b));
-  const packEnergy = inner.screen.enc.player.energy;
-  expect(o.fight!.energy).toBe(packEnergy - o.fight!.reserved);
+  expect(o.fight!.energy).toBe(inner.screen.enc.player.energy);
 }
 
 /**
- * The run's policy: on a fight's turn, mark two lays (the first offered, then one on another card), lift the first once
- * a turn and mark another, play what is offered, then highball where offered, else END TURN; anywhere else the first
- * action offered, a card taken on a reward.
+ * The run's policy: on a fight's turn, lay two cards (the first lay offered, then one of another card), take the first
+ * back once a turn and lay another, play what is offered, then highball where offered, else END TURN; anywhere else the
+ * first action offered, a card taken on a reward.
  */
 function policy(): (s: LtState, o: LtObs) => ActionKey {
   const turns = new Map<string, { lifted: boolean; laid: number }>();
@@ -98,13 +93,14 @@ function policy(): (s: LtState, o: LtObs) => ActionKey {
       const t = turns.get(id) ?? { lifted: false, laid: 0 };
       turns.set(id, t);
       const lay = o.legal.find((l) => l.action.t === "lay");
-      if (lay !== undefined && s.lays.length < 2 && t.laid < 3) {
+      if (lay !== undefined && o.lays.length < 2 && t.laid < 3) {
         t.laid++;
         return lay.key;
       }
-      if (s.lays.length === 2 && !t.lifted) {
+      const lift = o.legal.find((l) => l.action.t === "lift");
+      if (o.lays.length === 2 && !t.lifted && lift !== undefined) {
         t.lifted = true;
-        return liftKey(s.lays[0]!.card);
+        return lift.key;
       }
       const ends = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "endTurn");
       // Every other turn the highball goes before the hand, so its energy is left for it.
@@ -142,9 +138,9 @@ function playRun(seedN: number, difficulty: Difficulty, next: (s: LtState, o: Lt
 }
 
 /**
- * The sim's player through the engine's bridge (loops/player.ts), with lays marked by hand on the way: on each fight's
- * turn the first lay offered is marked, and on every other turn lifted again at once; on the rest the route lifts it
- * before the player's turn.
+ * The sim's player through the engine's bridge (loops/player.ts), with cards laid by hand on the way: on each fight's
+ * turn the first lay offered is made, and on every other turn taken back at once; on the rest the player plays the turn
+ * with it laid.
  */
 function botPolicy(difficulty: Difficulty): (s: LtState, o: LtObs) => readonly ActionKey[] {
   const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
@@ -156,7 +152,9 @@ function botPolicy(difficulty: Difficulty): (s: LtState, o: LtObs) => readonly A
     const lay = o.legal.find((l) => l.action.t === "lay");
     if (marked.has(id) || lay === undefined) return player.next(s);
     marked.add(id);
-    return inner.screen.enc.turn % 2 === 0 ? [lay.key, liftKey((lay.action as { card: number }).card)] : [lay.key];
+    // A card laid over a loaded carriage (Swing Coupling) is coupled at once, so there is nothing to take back.
+    const over = lay.action.t === "lay" && lay.action.over === true;
+    return inner.screen.enc.turn % 2 === 0 && !over ? [lay.key, liftKey((lay.action as { card: number }).card)] : [lay.key];
   };
 }
 
@@ -170,29 +168,30 @@ function replays(run: Run, seedN: number, difficulty: Difficulty): void {
   expect(JSON.stringify(again)).toBe(JSON.stringify(run.state));
 }
 
-const whistles = (run: Run, laid: boolean): number => run.steps.filter((a) => a.key.startsWith(END) && ((parsePayload(a.key.slice(END.length))?.lays.length ?? 0) > 0) === laid).length;
+/** How many of a run's turns ended with cards laid. */
+const whistles = (run: Run): number => run.steps.filter((a) => a.key.startsWith(END) && a.before.lays.length > 0).length;
 
 describe("a whole run by keys", () => {
   for (const difficulty of ["regular", "hard"] as const) {
-    it(`on ${difficulty}, by a policy that lays, lifts, plays and highballs: an ending, each step's fold ending on its state's view, the keys offered agreeing with core's, the keys replaying to its state`, () => {
+    it(`on ${difficulty}, by a policy that lays, takes back, plays and highballs: an ending, each step's fold ending on its state's view, the keys offered agreeing with core's, the keys replaying to its state`, () => {
       const seedN = seedsOf("dev", 1)[0]!;
       const choose = policy();
       const run = playRun(seedN, difficulty, (s, o) => [choose(s, o)]);
       expect(engine.ended(run.steps.at(-1)!.log), `${difficulty}: ended after ${run.steps.length} steps`).not.toBeNull();
       expect([...new Set(run.steps.map((a) => readKey(a.key)?.t ?? "inner"))].sort()).toEqual(["inner", "lay", "lift"]);
-      expect(whistles(run, true)).toBeGreaterThan(0);
+      expect(whistles(run)).toBeGreaterThan(0);
       expect(run.steps.some((a) => a.key.endsWith(":hb"))).toBe(true);
       replays(run, seedN, difficulty);
     });
 
-    it(`on ${difficulty}, by the sim's player through the bridge with lays marked and lifted by hand: every page a run reaches folds and offers as core does, to an ending`, () => {
+    it(`on ${difficulty}, by the sim's player through the bridge with cards laid and taken back by hand: every page a run reaches folds and offers as core does, to an ending`, () => {
       const seedN = seedsOf("dev", 1)[0]!;
       const run = playRun(seedN, difficulty, botPolicy(difficulty));
       expect(engine.ended(run.steps.at(-1)!.log), `${difficulty}: ended after ${run.steps.length} steps`).not.toBeNull();
       const views = new Set(run.steps.map((a) => a.after.inner.screen.view));
       for (const v of ["encounter", "reward", "board", "over"]) expect(views, `${difficulty}: ${v}`).toContain(v);
       expect(run.steps.filter((a) => readKey(a.key)?.t === "lift").length).toBeGreaterThan(0);
-      expect(whistles(run, true)).toBeGreaterThan(0);
+      expect(whistles(run)).toBeGreaterThan(0);
       // An act seam's pictures stand on the state of the step that crossed it, and only there: the pack's, and the
       // card of each act it starts (engine.tsx `actCard`).
       for (const a of run.steps) {
@@ -205,6 +204,25 @@ describe("a whole run by keys", () => {
       replays(run, seedN, difficulty);
     });
   }
+});
+
+// Regression (a player's run, 2026-12-22): a screen reader heard "[scene/a1-close]" and the whole scene the moment the act
+// ended, before its first page. Each page says its own as it comes (pages.tsx `over`).
+describe("a scene between acts", () => {
+  it("is not told with the step that crosses into the next act", () => {
+    const at = start(seedsOf("dev", 1)[0]!, "hard").inner;
+    const options = Object.keys(game.content.relics).slice(0, 2) as never;
+    const map = at.run.map!;
+    const boss = map.stops.find((x) => x.kind === LAST_STOP)!;
+    const won: GameState = { ...at, run: { ...at.run, day: boss.row, map: { ...map, at: boss.id } }, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options }], later: [], followUps: [], bossClosed: true } };
+    const a = act({ inner: won, seam: [] }, "leaveRelic" as ActionKey);
+    expect(a.state.inner.run.act).toBe(2);
+    const told = engine.narrate(a.log, a.before, a.after).join(" ");
+    const lines = a.state.seam.flatMap((p) => p.lines.map((l) => l.says));
+    expect(lines.length).toBeGreaterThan(2);
+    for (const l of lines) expect(told).not.toContain(l);
+    for (const p of a.state.seam) expect(told).not.toContain(p.panel);
+  });
 });
 
 /** A pack's turn from `s`: the first play the pack offers, then the most cards laid in hand order on the lowest free flatcars, highballed where it can be. */
@@ -220,24 +238,24 @@ function packTurn(s: GameState): string[] {
     q = r.state;
   }
   if (!onTurn(q) || q.screen.screen !== "encounter") return keys;
-  const flatcars = (q.screen.enc.mech![TRAIN] as unknown as { flatcars: number }).flatcars;
+  const { flatcars, laid } = q.screen.enc.mech![TRAIN] as unknown as { flatcars: number; laid: readonly Lay[] };
   let lays: Lay[] = [];
   for (const h of q.screen.enc.piles.hand)
     for (let f = 1; f <= flatcars; f++) {
-      if (lays.some((l) => l.flatcar === f)) continue;
+      if ([...laid, ...lays].some((l) => l.flatcar === f)) continue;
       const next = [...lays, { card: h.uid as number, flatcar: f }];
-      if (coreTakes(q, payloadOf({ lays: next, highball: false }))) {
+      if (coreTakes(q, payloadOf({ lays: next, lever: "end" }))) {
         lays = next;
         break;
       }
     }
-  const hb = payloadOf({ lays, highball: true });
-  keys.push(END + (coreTakes(q, hb) ? hb : payloadOf({ lays, highball: false })));
+  const hb = payloadOf({ lays, lever: "highball" });
+  keys.push(END + (coreTakes(q, hb) ? hb : payloadOf({ lays, lever: "end" })));
   return keys;
 }
 
 describe("the pack's bridge", () => {
-  it("routes a pack's turn (a play, lays, the whistle) to the state the pack's own steps reach, with lays marked before lifted first", () => {
+  it("routes a pack's turn (a play, lays, the whistle) to the state the pack's own steps reach, a card laid by hand before it or not", () => {
     let s = start(seedsOf("dev", 2)[1]!, "regular");
     const choose = policy();
     let routed = 0;
@@ -247,7 +265,7 @@ describe("the pack's bridge", () => {
         s = act(s, choose(s, o)).state;
         continue;
       }
-      // Every other turn starts with a lay marked by hand, which the route lifts first.
+      // Every other turn starts with a card laid by hand, which stays where it is.
       if (routed % 2 === 1) {
         const lay = o.legal.find((l) => l.action.t === "lay");
         if (lay !== undefined) s = act(s, lay.key).state;
@@ -274,16 +292,73 @@ describe("the pack's bridge", () => {
     expect(routed).toBeGreaterThanOrEqual(3);
   });
 
-  it("enters a pack's state with nothing marked, and reads it back", () => {
+  it("enters a pack's state, and reads it back", () => {
     const s = start(seedsOf("dev", 1)[0]!, "regular");
     const entered = engine.pack!.enter!(s.inner);
-    expect(entered).toEqual({ inner: s.inner, lays: [], seam: [] });
+    expect(entered).toEqual({ inner: s.inner, seam: [] });
     expect(engine.pack!.state(entered)).toBe(s.inner);
     expect(engine.observe(entered).legal.map((l) => l.key)).toEqual(engine.observe(s).legal.map((l) => l.key));
   });
 
-  it("names a save of its own shape: core's schema, one past the bench's", () => {
-    expect(engine.schema).toBe(SCHEMA * 100 + 2);
+  // The shell refuses a save of another number before the game may mend it, so a new number here ends every run a player
+  // is in the middle of. What an older save lacks is filled in as it is opened (client/carried.ts, saved.test.tsx).
+  it("names a save by the number the runs under way were kept by, which must not move", () => {
+    expect(engine.schema).toBe(SCHEMA * 100 + 4);
+  });
+});
+
+// ---- a Coupling Rod's swap --------------------------------------------------------------------------------------------
+
+// Regression (A1 r1 integrator, from examples-train's finding 2): a swap was told by no event, so the page's fold kept
+// each car on the flatcar it was laid on while the state had moved it, and the shell's replay ended on a mismatch. The
+// fight is the rod-fires-no-rod example's: two Braces coupled, then two Coupling Rods laid behind them.
+describe("a Coupling Rod's swap on the page", () => {
+  it("folds each step's shown log to the carriages where the swaps left them, at the whistle and on the next pass", () => {
+    const ex = examples.find((e) => e.id === "rod-fires-no-rod");
+    if (ex === undefined || !("setup" in ex)) throw new Error("the example rod-activates-no-rod is gone");
+    let page: LtState = engine.pack!.enter!(buildExampleState(game, ex.setup));
+    const take = (key: string): Act => {
+      const a = act(page, key as ActionKey);
+      expect(engine.differ(a.folded, engine.present(a.state)), key).toBeNull();
+      page = a.state;
+      return a;
+    };
+    // Deck uids are 1..n in the setup's order: BraceA 1, BraceB 2, RodA 6, RodB 7.
+    take(layKey({ card: 1, flatcar: 1 }));
+    take(layKey({ card: 2, flatcar: 2 }));
+    take(END);
+    take(layKey({ card: 6, flatcar: 3 }));
+    take(layKey({ card: 7, flatcar: 4 }));
+    const whistle = take(END);
+    expect(whistle.shown.length).toBeGreaterThan(0);
+    // The next pass leaves RodA on 1 and RodB on 2, the Braces behind them.
+    expect(whistle.folded.cars).toEqual({ "1": 6, "2": 7, "3": 1, "4": 2 });
+  });
+});
+
+// Regression (the whole run above, 2026-12-22): a foe the Turnstile threw off its carriage was told of by an event the page's
+// fold did not know, so the page kept it aboard and the replay ended on a mismatch. A train turned end for end was the same.
+describe("what a foe's turn does to the places of a train, on the page", () => {
+  const rustlers = (): LtState => engine.pack!.enter!(inFight(between({ fittings: ["turnstile"] }), "a1_rustlers"));
+
+  it("a foe the Turnstile throws off is off the page's train too", () => {
+    let page = rustlers();
+    const off: LtEvent[] = [];
+    const take = (key: ActionKey): void => {
+      const a = act(page, key);
+      expect(engine.differ(a.folded, engine.present(a.state)), key).toBeNull();
+      off.push(...events(a.log).filter((e) => e.e === "mech" && e.ev === "off"));
+      page = a.state;
+    };
+    take(engine.observe(page).legal.find((l) => l.action.t === "lay")!.key);
+    for (let turn = 1; turn <= 3 && off.length === 0; turn++) take(END as ActionKey);
+    expect(off).toHaveLength(1);
+  });
+
+  it("a train turned end for end keeps its empty places, each carriage with its boarder", () => {
+    const view: LtView = { ...engine.present(rustlers()), cars: { "1": 5, "2": 7 }, boarders: { "2": 1 } };
+    const after = engine.fold(view, { e: "mech", by: TRAIN, ev: "turned", n: 2, about: { block: 2 } } as unknown as LtEvent);
+    expect([after.cars, after.boarders]).toEqual([{ "3": 5, "2": 7 }, { "2": 1 }]);
   });
 });
 
@@ -344,20 +419,20 @@ describe("the plan's worked encounter by the page's keys", () => {
     // Turn 1: the Shovel laid on 1 and the Hammer on 2, a Brace played, the whistle.
     take(layKey({ card: SHOVEL, flatcar: 1 }));
     take(layKey({ card: HAMMER, flatcar: 2 }));
-    const marked = engine.observe(page);
-    expect(marked.fight!.reserved).toBe(2);
-    expect(marked.fight!.energy).toBe(1);
-    expect(marked.fight!.forecast!.map((f) => [f.at, f.card as number])).toEqual([[0, SHOVEL], [1, HAMMER]]);
-    expect(marked.legal.map((l) => l.key as string)).toContain(liftKey(SHOVEL));
-    expect(engine.name(marked, `${END}${SHOVEL}@1,${HAMMER}@2` as ActionKey)).toBe("End turn: lay Coal Shovel on flatcar 1 and Steam Hammer on flatcar 2");
-    expect(engine.name(marked, layKey({ card: SHOVEL, flatcar: 1 }))).toBe("Lay Coal Shovel on flatcar 1");
-    expect(engine.name(marked, liftKey(SHOVEL))).toBe("Take Coal Shovel back");
+    const laid = engine.observe(page);
+    expect(laid.lays).toEqual([{ card: SHOVEL, flatcar: 1 }, { card: HAMMER, flatcar: 2 }]);
+    expect(laid.fight!.energy).toBe(1);
+    expect(laid.fight!.end!.cars.slice(0, 2).map((w) => [w.flatcar, w.card, w.when])).toEqual([[1, SHOVEL, "laid"], [2, HAMMER, "laid"]]);
+    expect(laid.legal.map((l) => l.key as string)).toContain(liftKey(SHOVEL));
+    expect(engine.name(laid, END as ActionKey)).toBe("End turn");
+    expect(engine.name(laid, layKey({ card: SHOVEL, flatcar: 1 }))).toBe("Lay Coal Shovel on carriage 1");
+    expect(engine.name(laid, liftKey(SHOVEL))).toBe("Take Coal Shovel back");
     take(`play:${BR[0]}`);
     // With the Brace paid, a third lay would cost past the energy left: none is offered, and the page shows none left.
     const paid = engine.observe(page);
     expect(paid.legal.some((l) => l.action.t === "lay")).toBe(false);
     expect(paid.fight!.energy).toBe(0);
-    const whistle = take(`${END}${SHOVEL}@1,${HAMMER}@2`);
+    const whistle = take(END);
     pack = packAct(packAct(pack, `play:${BR[0]}`), `${END}${SHOVEL}@1,${HAMMER}@2`);
     same();
     expect(whistle.folded.cars).toEqual({ "1": SHOVEL, "2": HAMMER });
@@ -369,21 +444,23 @@ describe("the plan's worked encounter by the page's keys", () => {
     pack = forceSecond(packAct(packAct(pack, `play:${HB[1]}:e${g}`), `play:${HB[2]}:e${g}`));
     page = { ...page, inner: forceSecond(page.inner) };
     take(layKey({ card: CREW, flatcar: 4 }));
-    take(`${END}${CREW}@4`);
+    take(END);
     pack = packAct(pack, `${END}${CREW}@4`);
     same();
 
-    // Turn 3: a Headbutt, then HIGHBALL with the last 2 energy.
+    // Turn 3: two Headbutts, then HIGHBALL with the last 1 energy.
     take(`play:${HB[4]}:e${g}`);
-    expect(engine.observe(page).fight!.highballCost).toBe(2);
+    take(`play:${HB[0]}:e${g}`);
+    expect(engine.observe(page).fight!.highballCost).toBe(1);
     take(`${END}:hb`);
-    pack = packAct(packAct(pack, `play:${HB[4]}:e${g}`), `${END}:hb`);
+    pack = packAct(packAct(packAct(pack, `play:${HB[4]}:e${g}`), `play:${HB[0]}:e${g}`), `${END}:hb`);
     same();
 
-    // Turn 4: a Headbutt, then HIGHBALL: the Hammer fells the Gang.
+    // Turn 4: two Headbutts, then HIGHBALL: the Hammer fells the Gang.
     take(`play:${HB[2]}:e${g}`);
+    take(`play:${HB[3]}:e${g}`);
     const last = take(`${END}:hb`);
-    pack = packAct(packAct(pack, `play:${HB[2]}:e${g}`), `${END}:hb`);
+    pack = packAct(packAct(packAct(pack, `play:${HB[2]}:e${g}`), `play:${HB[3]}:e${g}`), `${END}:hb`);
     same();
     expect(page.inner.run.lastEncounter?.result).toBe("victory");
     expect(last.folded.cars).toEqual({});

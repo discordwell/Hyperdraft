@@ -1,297 +1,288 @@
-// The landing (unit line-turn; promises 1, 4, 6 and 11; the `landed` and `spun` events promise 12 hears). Each
-// promise's example is a function of the game it plays, so a break runs the same example on a planted copy and sees
-// it fail.
+// The landing (T4 unit line-bar; synthesis 2.3, 2.10, 3, 7.2): what it deals item by item and dealing it, carried on
+// through each foe's Block and stopped at Velvet. Promises 1, 5, 11, 12, 17 and 30, each a function of the game it
+// reads so a break runs the same example on a planted copy. The examples play cards into planted fights
+// (test/helpers/fixture.ts `plantFight`) and land with `landing.ts` `deal`, so they run whatever state the turn's hooks
+// are in; the last block plays the same through the engine's steps, which reach `deal` through the turn's end.
 
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { ActionCardDef, Game, GameState, Json, Mechanic } from "../../../packages/core/src/index.ts";
-import { dealHit, defOf } from "../../../packages/core/src/index.ts";
-import type { CardKey } from "../content/keys.ts";
-import { STARTER, card } from "../content/keys.ts";
-import { KINDS } from "../mechanics/line/cards.ts";
-import { cardLineOf } from "../mechanics/line/data.ts";
-import { line } from "../mechanics/line/index.ts";
-import { LINE_SOURCE, countOf, landingOf, spinTimes } from "../mechanics/line/landing.ts";
-import { freshLine } from "../mechanics/line/state.ts";
-import { LINE_TUNING, lineTuning } from "../mechanics/line/tuning.ts";
-import type { CardLine, LineState, LineTrick } from "../mechanics/types.ts";
-import { LINE, parsePayload } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
-import { failsAsExample, fixture, foesOn, FX, handUid, plantHand, withContent, withLine, withTuning } from "./helpers/fixture.ts";
+import type { EncSim, EnemyUid, Game, GameState } from "../../../packages/core/src/index.ts";
+import { dealHit, enemyByUid } from "../../../packages/core/src/index.ts";
+import { STARTER } from "../content/keys.ts";
+import { applyDecay, decayOf } from "../mechanics/line/bar.ts";
+import { LINE_SOURCE, carryOrder, deal, landingOf, landingShares } from "../mechanics/line/landing.ts";
+import type { Bar, BlessingId, DebtRun, Kind, Landing, LineState } from "../mechanics/types.ts";
+import { KINDS, barOf, emptyBar } from "../mechanics/types.ts";
+import type { FightOpts } from "./helpers/fight.ts";
+import { endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
+import { FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, lineState, plantFight, plantHand, playIn, withTuning } from "./helpers/fixture.ts";
 
-// ---- a few moves -------------------------------------------------------------------------------------------------
+// The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
+const fixture = withTuning(NO_ADDS, packFixture);
 
-/** A fight of `game` with the deck, the hand planted, and 9 energy to play it. */
-const fresh = (game: Game, key: string, deck: readonly CardKey[], hand: readonly CardKey[], opts: Parameters<typeof fightOf>[3] = {}): GameState => plantHand(game, fightOf(game, key, deck, opts), hand);
-
-/** Plays the hand's cards of these keys in order, each at `at` where it is aimed. */
-function playAll(game: Game, s: GameState, keys: readonly CardKey[], at: number | null = null): GameState {
-  let out = s;
-  for (const k of keys) out = play(game, out, handUid(game, out, k), KINDS[k].status === undefined ? null : at).state;
-  return out;
+function handed(key: string, cards: readonly string[], opts: FightOpts = {}, game: Game = fixture): GameState {
+  return plantHand(game, plantFight(key, [...STARTER, ...cards], opts, game), cards);
 }
 
-const hpOf = (game: Game, s: GameState, uid: number): number | null => read(game, s).enc.enemies.find((e) => e.uid === uid)?.hp ?? null;
-const dealsOn = (game: Game, s: GameState, uid: number): number => landingOf(read(game, s), lineIn(game, s), uid).deals;
-
-/** Plants the line: these tricks, each a plain trick on a card of the deck that reads nothing, and the state's other fields. */
-function plantLine(game: Game, s: GameState, tricks: readonly { readonly adds: number; readonly kind?: LineTrick["kind"] }[], more: Partial<LineState> = {}): GameState {
-  return edit(game, s, (es) => {
-    const st = es.enc.mech![LINE] as unknown as LineState;
-    const ollies = Object.values(es.run.deck).filter((c) => c.card === card("ollie")).map((c) => c.uid as number);
-    st.tricks = tricks.map((t, i) => ({ uid: ollies[i % ollies.length]!, key: "ollie", tier: 0, kind: t.kind ?? null, adds: t.adds }));
-    Object.assign(st, more);
-  });
+function playAll(game: Game, s: GameState, cards: readonly string[]): void {
+  for (const k of cards) playIn(game, s, handUid(game, s, k));
 }
 
-const ALL_ORDERS = <T>(xs: readonly T[]): T[][] => (xs.length <= 1 ? [[...xs]] : xs.flatMap((x, i) => ALL_ORDERS([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest])));
+/** A planted fight whose line holds these points and symbols. */
+function lineOf(key: string, change: Partial<LineState>, opts: FightOpts = {}, game: Game = fixture): { readonly st: GameState; readonly es: EncSim; readonly s: LineState } {
+  const st = plantFight(key, STARTER, opts, game);
+  const s = lineState(game, st);
+  Object.assign(s, change);
+  return { st, es: read(game, st), s };
+}
 
-// ---- the examples ------------------------------------------------------------------------------------------------
+const hp = (es: EncSim, uid: number): number => enemyByUid(es, uid as EnemyUid)?.hp ?? 0;
 
-/** Promise 1: three tricks played move no foe's health; the landing deals the line. */
+const holding =
+  (ids: readonly BlessingId[]): NonNullable<FightOpts["debt"]> =>
+  (r: DebtRun) => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "spin" as Kind, act: 1, debt: i + 1 })) });
+
+// ---- the examples -----------------------------------------------------------------------------------------------------
+
+/** Promise 1: a card played deals nothing and joins the line; the landing deals the line. */
 function promise1(game: Game): void {
-  let s = fresh(game, FX.rail, STARTER, ["ollie", "ollie", "ollie"]);
-  const [foe] = foesOn(game, s);
-  const before = hpOf(game, s, foe!);
-  s = playAll(game, s, ["ollie", "ollie", "ollie"]);
-  expect(hpOf(game, s, foe!), "a trick deals nothing when it is played").toBe(before);
-  expect(lineIn(game, s).tricks.length).toBe(3);
-  s = endTurn(game, s, `land:${foe}`).state;
-  expect(before! - hpOf(game, s, foe!)!, "the landing deals the line's 18").toBe(18);
+  const st = handed(FX.rail, ["kickflip", "ollie"], {}, game);
+  const foe = foesOn(game, st)[0]!;
+  playAll(game, st, ["kickflip", "ollie"]);
+  const es = read(game, st);
+  const s = lineState(game, st);
+  expect(hp(es, foe), "nothing is dealt as a card is played").toBe(40);
+  expect(s.cards.map((c) => c.key)).toEqual(["kickflip", "ollie"]);
+  expect([s.trickPoints, s.plainPoints]).toEqual([9, 6]);
+  deal(es, s, foe);
+  expect(hp(es, foe), "the landing deals the line: 9 and 6").toBe(40 - 15);
 }
 
-const GRIND_DECK: readonly CardKey[] = [...STARTER, "pop_out", "fifty_fifty", "boardslide"];
+/** Promise 5: what fells a foe carries on to its right, then round from the left, through each foe's Block. */
+function promise5(game: Game, dealt: (es: EncSim, s: LineState, foe: number) => void = deal): void {
+  const right = lineOf(FX.carry, { trickPoints: 60 }, {}, game);
+  const [plain, guard] = foesOn(game, right.st) as [number, number];
+  enemyByUid(right.es, guard as EnemyUid)!.block = 8;
+  expect(landingOf(right.es, right.s, plain).fells).toEqual([plain]);
+  dealt(right.es, right.s, plain);
+  expect([hp(right.es, plain), hp(right.es, guard)], "40 fells the trooper; 20 goes on, 8 into the shield's Block").toEqual([0, 30 - 12]);
 
-/** Promise 4: the same hand played in every order lands the same; Pop Out before two grinds lands as Pop Out after them. */
-function promise4(game: Game): void {
-  const start = fresh(game, FX.boss, GRIND_DECK, ["pop_out", "fifty_fifty", "boardslide"]);
-  const [boss] = foesOn(game, start);
-  const lands = ALL_ORDERS<CardKey>(["pop_out", "fifty_fifty", "boardslide"]).map((order) => dealsOn(game, playAll(game, start, order), boss!));
-  // Pop Out +3 and 6 for each of the two grinds, 50-50 +4, Boardslide +3: 22, in a bowl (no grind's spot).
-  expect(lands, "every order lands the same").toEqual(lands.map(() => 22));
-  const first = playAll(game, start, ["pop_out", "fifty_fifty", "boardslide"]);
-  const last = playAll(game, start, ["fifty_fifty", "boardslide", "pop_out"]);
-  const hit = (s: GameState) => hpOf(game, s, boss!)! - hpOf(game, endTurn(game, s, `land:${boss}`).state, boss!)!;
-  expect(hit(first), "Pop Out before the grinds lands as Pop Out after them").toBe(hit(last));
-  expect(hit(first)).toBe(22);
+  const round = lineOf(FX.carry, { trickPoints: 50 }, {}, game);
+  enemyByUid(round.es, guard as EnemyUid)!.block = 8;
+  expect(carryOrder(round.es, guard as EnemyUid)).toEqual([guard, plain]);
+  dealt(round.es, round.s, guard);
+  expect([hp(round.es, plain), hp(round.es, guard)], "38 fells the shield through its Block; 12 goes round to the trooper").toEqual([40 - 12, 0]);
 }
 
-/** Promise 6: a landing that fells its foe carries on to the next foe standing, through its Block. */
-function promise6(game: Game): void {
-  let s = fresh(game, FX.carry, STARTER, ["ollie", "ollie", "ollie", "ollie", "ollie"]);
-  const [plain, guard] = foesOn(game, s);
-  s = edit(game, s, (es) => {
-    es.enc.enemies.find((e) => e.uid === plain)!.hp = 10;
-    es.enc.enemies.find((e) => e.uid === guard)!.block = 5;
-  });
-  s = playAll(game, s, ["ollie", "ollie", "ollie", "ollie", "ollie"]);
-  s = endTurn(game, s, `land:${plain}`).state;
-  // 30 lands: 10 fells the first, 5 of the 20 left goes into the next one's Block and 15 into its health.
-  expect(foesOn(game, s)).toEqual([guard]);
-  expect(hpOf(game, s, guard!)).toBe(15);
-}
-
-const SPIN_DECK: readonly CardKey[] = [...STARTER, "five_forty", "kick_turn", "three_sixty", "wind_up", "frontside_180"];
-
-/** Promise 11: a quarter more each half turn, four times at the 720, a half more past it; the owner's 720 as given; Bell-Metal Bearings on the second spin trick. */
+/** Promise 11, the owner's numbers: 24 trick points and four spins land 96; 6 plain points beside them, 102 and not 120. */
 function promise11(game: Game): void {
-  const t = lineTuning(game);
-  expect([1, 2, 3, 4, 5].map((h) => spinTimes(t, h))).toEqual([1.25, 1.5, 1.75, 4, 4.5]);
-  expect(t.seven20, "the owner's 720 is four half turns").toBe(4);
-  const s0 = fightOf(game, FX.boss, SPIN_DECK);
-  const [boss] = foesOn(game, s0);
-  const at = (half: number) => plantLine(game, s0, [{ adds: 8 }], { half });
-  expect([1, 2, 3, 4, 5].map((h) => dealsOn(game, at(h), boss!)), "a line of 8 at one to five half turns").toEqual([10, 12, 14, 32, 36]);
-  const landed = endTurn(game, at(4), `land:${boss}`).state;
-  expect(hpOf(game, s0, boss!)! - hpOf(game, landed, boss!)!, "a 720 lands at four times").toBe(32);
-  // A 540 played first with Bell-Metal Bearings is three half turns, and a Kick Turn after it makes five.
-  let b = fresh(game, FX.carry, SPIN_DECK, ["five_forty", "kick_turn"], { parts: ["bell_metal_bearings"] });
-  b = playAll(game, b, ["five_forty"]);
-  expect(lineIn(game, b).half).toBe(3);
-  b = playAll(game, b, ["kick_turn"]);
-  expect(lineIn(game, b).half).toBe(5);
+  expect(landingOf(...at(game, { trickPoints: 24, bar: barOf({ spin: 4 }) })).deals).toBe(96);
+  expect(landingOf(...at(game, { trickPoints: 24, plainPoints: 6, bar: barOf({ spin: 4 }) })).deals).toBe(102);
+  // Played: a 540 and a Frontside 180 (10 trick points, four spins) and an Ollie (6 plain): "10 × 4 + 6 = 46" (7.1).
+  const st = handed(FX.rail, ["five_forty", "frontside_180", "ollie"], {}, game);
+  playAll(game, st, ["five_forty", "frontside_180", "ollie"]);
+  const l = landingOf(read(game, st), lineState(game, st), foesOn(game, st)[0]!);
+  expect(l.deals).toBe(46);
+  expect(l.items.map((x) => x.words)).toEqual(["10", "× 4", "a 720", "+ 6"]);
 }
+
+/** A planted line on the rail's foe, as `landingOf`'s arguments. */
+function at(game: Game, change: Partial<LineState>, key: string = FX.rail, opts: FightOpts = {}): [EncSim, LineState, number] {
+  const p = lineOf(key, change, opts, game);
+  return [p.es, p.s, foesOn(game, p.st)[0]!];
+}
+
+/** Promise 30: Velvet's health stops at 1, and the hit that takes her down carries nothing through her. */
+function promise30(game: Game, dealt: (es: EncSim, s: LineState, foe: number) => void = deal): void {
+  const p = lineOf(FX.park, { trickPoints: 500 }, {}, game);
+  const [left, velvet, right] = foesOn(game, p.st) as [number, number, number];
+  expect(landingOf(p.es, p.s, left).fells, "the rails' Bailiff falls; Velvet does not").toEqual([left]);
+  dealt(p.es, p.s, left);
+  expect([hp(p.es, left), hp(p.es, velvet), hp(p.es, right)], "20 fells the left rail; Velvet stops at 1; nothing reaches the right rail").toEqual([0, 1, 20]);
+  const again = lineOf(FX.park, { trickPoints: 500 }, {}, game);
+  enemyByUid(again.es, velvet as EnemyUid)!.hp = 1;
+  dealt(again.es, again.s, velvet);
+  expect([hp(again.es, velvet), hp(again.es, right)], "hit at 1 she stays at 1, and nothing carries past her").toEqual([1, 20]);
+  expect(again.s.landedOn, "the landing reached her: the Receiver's cue").toContain(velvet);
+}
+
+/** A landing that carries on as a plain line would, with no floor for Velvet: the break promise 30 catches. */
+function naiveDeal(es: EncSim, s: LineState, foe: number): void {
+  let left = landingOf(es, s, foe).deals;
+  for (const uid of carryOrder(es, foe as EnemyUid)) {
+    const e = enemyByUid(es, uid);
+    if (e === null || left <= 0) continue;
+    const need = e.hp + e.block;
+    dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, Math.min(left, need), true);
+    left = Math.max(0, left - need);
+  }
+}
+
+// ---- the tests ----------------------------------------------------------------------------------------------------------
 
 describe("the landing", () => {
-  it("promise 1: a trick deals nothing when it is played; only a landing deals the line", () => {
+  it("promise 1: a card deals nothing when it is played; it joins the line, and only a landing deals the line's damage", () => {
     promise1(fixture);
   });
 
-  it("promise 4: a landing counts the line as it lands, whatever the order of play", () => {
-    promise4(fixture);
+  it("promise 5: a landing that fells its foe carries on to the next on its right, then round from the left, through its Block", () => {
+    promise5(fixture);
   });
 
-  it("break: a reader counted as it is played, caught by promise 4", () => {
-    // The planted line counts Pop Out's grinds as it joins the line, and its landing no longer reads them.
-    const popOut = fixture.content.cards[card("pop_out")] as ActionCardDef;
-    const unread = { ...(popOut.mech![LINE] as unknown as CardLine) };
-    delete (unread as { reader?: unknown }).reader;
-    const content = withContent((c) => ({ ...c, cards: { ...c.cards, [popOut.id]: { ...popOut, mech: { [LINE]: unread as unknown as Json } } } }));
-    const asPlayed: Mechanic = {
-      ...(line as unknown as Mechanic),
-      cardOp: {
-        ...line.cardOp!,
-        apply(es, s, ev, n, at) {
-          const own = KINDS[(es.run.deck[at.card]!.card as string) as CardKey]?.reader;
-          const more = ev === "trick" && own !== undefined ? own.per * countOf(es, s as unknown as LineState, own.count) : 0;
-          line.cardOp!.apply(es, s as unknown as LineState, ev, n + more, at);
-        },
-      },
-    };
-    failsAsExample(() => promise4(withLine(asPlayed, content)));
+  it("break: a landing that stops at its foe, caught by promise 5", () => {
+    failsAsExample(() => promise5(fixture, (es, s, foe) => void dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, landingOf(es, s, foe).deals, true)));
   });
 
-  it("promise 6: a landing that fells its foe carries on to the next foe standing, through its Block", () => {
-    promise6(fixture);
-  });
-
-  it("break: a landing that stops at its foe, caught by promise 6", () => {
-    const stops: Mechanic = {
-      ...(line as unknown as Mechanic),
-      hooks: {
-        ...(line as unknown as Mechanic).hooks,
-        turnEnd(es, s, end) {
-          const st = s as unknown as LineState;
-          const p = parsePayload(end.payload);
-          if (p?.t !== "land") return line.hooks.turnEnd!(es, st, end);
-          dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid: p.foe as never }, landingOf(es, st, p.foe).deals, true);
-          freshLine(es, st);
-        },
-      },
-    };
-    failsAsExample(() => promise6(withLine(stops)));
-  });
-
-  it("carries on left to right from the foe named, the foes before it included", () => {
-    let s = fresh(fixture, FX.carry, STARTER, ["ollie", "ollie", "ollie", "ollie", "ollie"]);
-    const [plain, guard] = foesOn(fixture, s);
-    s = edit(fixture, s, (es) => void (es.enc.enemies.find((e) => e.uid === guard)!.hp = 5));
-    s = endTurn(fixture, playAll(fixture, s, ["ollie", "ollie", "ollie", "ollie", "ollie"]), `land:${guard}`).state;
-    expect(foesOn(fixture, s)).toEqual([plain]);
-    expect(hpOf(fixture, s, plain!)).toBe(15);
-  });
-
-  it("promise 11: spin pays at every half turn, a quarter more each, and a 720 lands at four times; seven20 is the owner's 4 with its dated comment", () => {
+  it("promise 11: the multiplier works on trick points only; a plain card's points add after (the owner's 96 and 102, not 120)", () => {
     promise11(fixture);
-    expect(LINE_TUNING.seven20).toBe(4);
-    const src = readFileSync(new URL("../mechanics/line/tuning.ts", import.meta.url), "utf8");
-    expect(src).toMatch(/\/\/ 2026-12-13, LN263 and LN264: the owner's 720, four half turns, built first exactly as given\n\s*seven20: 4,/);
   });
 
-  it("break: seven20 set to 5, caught by promise 11", () => {
-    failsAsExample(() => promise11(withTuning({ seven20: 5 })));
+  it("promise 12: four spins when she lands is a 720, a jump to four times", () => {
+    expect(landingOf(...at(fixture, { trickPoints: 20, bar: barOf({ spin: 3 }) }))).toMatchObject({ deals: 35, times: 1.75, seven20: false });
+    expect(landingOf(...at(fixture, { trickPoints: 20, bar: barOf({ spin: 4 }) }))).toMatchObject({ deals: 80, times: 4, seven20: true });
   });
 
-  it("nothing caps spin: each half turn past the 720 adds a half more", () => {
-    expect([6, 8, 12].map((h) => spinTimes(LINE_TUNING, h))).toEqual([5, 6, 8]);
+  it("promise 17: a card added to the line never makes the landing smaller: every symbol and every point, on any bar", () => {
+    // Four of a kind once paid a share that a third symbol of another kind switched off: Casper on 411 landed 379.
+    const f = lineOf(FX.stair, {}, {}, packFixture);
+    const foe = foesOn(packFixture, f.st)[0]!;
+    const deals = (bar: Bar, trickPoints: number) => landingOf(f.es, { ...f.s, bar, trickPoints }, foe).deals;
+    for (let n = 0; n < 512; n++) {
+      const bar = barOf({ spin: n % 8, grind: Math.floor(n / 8) % 4, hands: Math.floor(n / 32) % 4, flip: Math.floor(n / 128) });
+      for (const k of KINDS) expect(deals({ ...bar, [k]: bar[k] + 1 }, 20), `${JSON.stringify(bar)} and a ${k}`).toBeGreaterThan(deals(bar, 20));
+    }
   });
 
-  it("fork step-720's other arm lands three times at the 720, on a curve", () => {
-    const t = { ...LINE_TUNING, step720: "curve" as const };
-    expect([1, 2, 3, 4, 5].map((h) => spinTimes(t, h))).toEqual([1.3125, 1.75, 2.3125, 3, 3.8125]);
+  it("7.2 on the fixture: a 540 and a Kick Turn at a bowl land 60; after a ride, a Wind Up and a 360 make seven spins and 21, which land 140", () => {
+    const st = handed(FX.boss, ["five_forty", "kick_turn", "wind_up", "three_sixty"]);
+    const boss = foesOn(fixture, st)[0]!;
+    playAll(fixture, st, ["five_forty", "kick_turn"]);
+    const es = read(fixture, st);
+    const s = lineState(fixture, st);
+    expect([s.trickPoints, s.bar.spin]).toEqual([13, 4]);
+    expect(landingOf(es, s, boss).deals, "13 × 4.67 at a spin spot").toBe(60);
+    // The ride, as the turn's end and her next turn's start leave the line: one spin decays and the turn's counts reset.
+    applyDecay(s, decayOf(es, s));
+    Object.assign(s, { printed: emptyBar(), tricksThisTurn: 0, closing: 1 });
+    playAll(fixture, st, ["wind_up", "three_sixty"]);
+    expect([s.trickPoints, s.bar.spin]).toEqual([21, 7]);
+    expect(landingOf(es, s, boss).deals, "21 × 6.67").toBe(140);
   });
 
-  it("fork bell-metal's switch: on the first spin trick a 540 alone is a 720", () => {
-    let b = fresh(withTuning({ bellMetal: "first" }), FX.carry, SPIN_DECK, ["five_forty"], { parts: ["bell_metal_bearings"] });
-    b = playAll(withTuning({ bellMetal: "first" }), b, ["five_forty"]);
-    expect(lineIn(fixture, b).half).toBe(4);
+  it("promise 30: Velvet's health stops at 1, and the hit that takes her down carries nothing through her", () => {
+    promise30(fixture);
   });
 
-  it("section 9's 720: a Wind Up, a Kick Turn and a 360 land a line of 7 at four times, and emit landed then spun", () => {
-    let s = fresh(fixture, FX.carry, SPIN_DECK, ["wind_up", "kick_turn", "three_sixty"]);
-    const [plain] = foesOn(fixture, s);
-    s = playAll(fixture, s, ["wind_up", "kick_turn", "three_sixty"]);
-    expect(landingOf(read(fixture, s), lineIn(fixture, s), plain!)).toEqual({ deals: 28, count: 7, half: 4, times: 4, seven20: true, raw: 28 });
-    const step = endTurn(fixture, s, `land:${plain}`);
-    const heard = mechEvents(step.events).filter((e) => e.by === LINE && (e.ev === "landed" || e.ev === "spun"));
-    expect(heard).toEqual([
-      { by: LINE, ev: "landed", n: 28 },
-      { by: LINE, ev: "spun", n: 4 },
+  it("break: a landing that carries past Velvet, caught by promise 30", () => {
+    failsAsExample(() => promise30(fixture, naiveDeal));
+  });
+
+  it("what Dead Hang holds lands with a foe still standing, and not with a landing that ends the fight", () => {
+    expect(landingOf(...at(fixture, { trickPoints: 10, held: 6 })).heldLands).toBe(6);
+    expect(landingOf(...at(fixture, { trickPoints: 40, held: 6 })).heldLands).toBe(0);
+  });
+
+  it("the marks come off last: the Bought's fifth, then the lord's sand", () => {
+    expect(landingOf(...at(fixture, { trickPoints: 20, sand: 4 })).deals).toBe(16);
+    expect(landingOf(...at(fixture, { trickPoints: 20, marked: true })).deals).toBe(16);
+    expect(landingOf(...at(fixture, { trickPoints: 20, marked: true, sand: 30 })).deals).toBe(0);
+  });
+
+  it("the blessings and parts a landing reads: Edge counts one more spin, Blood In a third more and costs 1 health, the Wheels a tenth a blessing held, Trench Wheels 20 a paid ride", () => {
+    expect(landingOf(...at(fixture, { trickPoints: 20, bar: barOf({ spin: 3 }) }, FX.rail, { debt: holding(["edge"]) })).deals, "three spins and Edge is a 720").toBe(80);
+    // On the bowl's foe of 260, whom it does not fell: once a fight is won core takes no more health.
+    const blood = lineOf(FX.boss, { trickPoints: 30 }, { debt: holding(["bloodIn"]) });
+    const foe = foesOn(fixture, blood.st)[0]!;
+    expect(landingOf(blood.es, blood.s, foe).deals).toBe(40);
+    const before = blood.es.run.hp;
+    deal(blood.es, blood.s, foe);
+    expect(blood.es.run.hp).toBe(before - 1);
+    expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"], debt: holding(["callus", "more"]) })).deals, "two held: a fifth as much again").toBe(36);
+    expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"] })).deals, "none held, none").toBe(30);
+    expect(landingOf(...at(fixture, { trickPoints: 10, bar: barOf({ spin: 1 }), ridden: 2 }, FX.rail, { parts: ["trench_wheels"] })).deals, "12.5 and 40, rounded once").toBe(52);
+  });
+
+  it("the cards behind a landing, by share: each its points, and spin's part to the spin tricks by their spins", () => {
+    const st = handed(FX.rail, ["five_forty", "ollie"]);
+    playAll(fixture, st, ["five_forty", "ollie"]);
+    const shares = landingShares(read(fixture, st), lineState(fixture, st)).map((x) => x.share);
+    expect(shares).toEqual([6 + 6 * 0.75, 6]);
+  });
+
+  it("deal records each foe it reached and the most health taken off each", () => {
+    const p = lineOf(FX.carry, { trickPoints: 45 });
+    const [plain, guard] = foesOn(fixture, p.st) as [number, number];
+    deal(p.es, p.s, plain);
+    expect(p.s.landedOn).toEqual([plain, guard]);
+    expect(p.s.mostTaken).toEqual([40, 5]);
+  });
+});
+
+// ---- through the engine: the same, by the steps a player takes (the turn's end is unit line-ride's) ---------------------------
+
+describe("the landing through the engine", () => {
+  it("promise 1: a card played through a step deals nothing; the turn's end on `land` deals the line", () => {
+    let s = fightOf(fixture, FX.rail, [...STARTER, "kickflip"]);
+    s = plantHand(fixture, s, ["kickflip", "ollie"]);
+    const foe = foesOn(fixture, s)[0]!;
+    s = play(fixture, s, handUid(fixture, s, "kickflip")).state;
+    s = play(fixture, s, handUid(fixture, s, "ollie")).state;
+    expect(hp(read(fixture, s), foe)).toBe(40);
+    expect(lineIn(fixture, s).cards.length).toBe(2);
+    s = endTurn(fixture, s, `land:${foe}`).state;
+    expect(hp(read(fixture, s), foe)).toBe(40 - 15);
+  });
+
+  it("promise 30: a landing through the turn's end stops Velvet at 1 and carries nothing past her", () => {
+    let s = fightOf(fixture, FX.park, [...STARTER, "nine_hundred", "double_flip"]);
+    s = plantHand(fixture, s, ["nine_hundred", "double_flip"]);
+    const [left, velvet, right] = foesOn(fixture, s) as [number, number, number];
+    s = play(fixture, s, handUid(fixture, s, "nine_hundred")).state;
+    s = play(fixture, s, handUid(fixture, s, "double_flip")).state;
+    s = endTurn(fixture, s, `land:${left}`).state;
+    const es = read(fixture, s);
+    expect([hp(es, velvet), hp(es, right)]).toEqual([1, 20]);
+  });
+});
+
+// What the screen writes beside the multiplier, and what a landing is played back by: both the landing's own reckoning.
+describe("the sum in its parts", () => {
+  const hand = ["three_sixty", "fifty_fifty", "kickflip", "ollie"] as const;
+  const played = (): Landing => {
+    const st = handed(FX.rail, hand, {}, packFixture);
+    playAll(packFixture, st, hand);
+    return landingOf(read(packFixture, st), lineState(packFixture, st), foesOn(packFixture, st)[0]!);
+  };
+
+  it("is 1 and what each trick, the spins and the kinds add, and makes the multiplier", () => {
+    const l = played();
+    expect(l.parts).toEqual([
+      { what: "tricks", n: 4, adds: 1 },
+      { what: "spin", n: 2, adds: 0.5 },
+      { what: "kinds", n: 3, adds: 1 },
     ]);
-    expect(hpOf(fixture, step.state, plain!)).toBe(40 - 28);
+    expect(l.times).toBe(3.5);
   });
 
-  it("a Wind Up turns no half turn in a line with no spin trick", () => {
-    let s = fresh(fixture, FX.carry, SPIN_DECK, ["wind_up", "ollie"]);
-    s = playAll(fixture, s, ["wind_up", "ollie"]);
-    expect(landingOf(read(fixture, s), lineIn(fixture, s), foesOn(fixture, s)[0]!)).toMatchObject({ deals: 6, half: 0, times: 1 });
-  });
-
-  it("a Rattled foe takes half again from the landing that reaches it, and the landing takes its Rattled away", () => {
-    let s = fresh(fixture, FX.carry, [...STARTER, "pressure_flip"], ["pressure_flip"]);
-    const [plain, guard] = foesOn(fixture, s);
-    s = playAll(fixture, s, ["pressure_flip"], plain!);
-    // Pressure Flip +5, and 2 more at the stairs (a flip's spot): 7 in the line.
-    expect([dealsOn(fixture, s, plain!), dealsOn(fixture, s, guard!)]).toEqual([10, 7]);
-    const step = endTurn(fixture, s, `land:${plain}`);
-    expect(mechEvents(step.events).find((e) => e.ev === "landed")?.n).toBe(10);
-    expect(hpOf(fixture, step.state, plain!)).toBe(30);
-    expect((read(fixture, step.state).enc.enemies.find((e) => e.uid === plain)!.statuses as Record<string, number>)["rattled"] ?? 0).toBe(0);
-  });
-
-  it("the lord's sand takes from the next landing, once", () => {
-    const s0 = fightOf(fixture, FX.boss, STARTER);
-    const [boss] = foesOn(fixture, s0);
-    const s = plantLine(fixture, s0, [{ adds: 18 }], { sand: 6 });
-    expect(dealsOn(fixture, s, boss!)).toBe(12);
-    const after = endTurn(fixture, s, `land:${boss}`).state;
-    expect(hpOf(fixture, s0, boss!)! - hpOf(fixture, after, boss!)!).toBe(12);
-    expect(lineIn(fixture, after).sand).toBe(0);
-  });
-
-  it("Air lands a line that has ridden for a quarter more, and Patchwork Deck a line of four kinds", () => {
-    // Not at a boss, where Air's Bailiff would come in on the first turn and switch it off.
-    const owesAir = fightOf(fixture, FX.rail, STARTER, { debt: (r) => ({ ...r, owed: [{ id: 1, gift: "air", from: "rest" }], nextId: 2 }) });
-    const [foe] = foesOn(fixture, owesAir);
-    expect(dealsOn(fixture, plantLine(fixture, owesAir, [{ adds: 20 }], { ridden: 1 }), foe!)).toBe(25);
-    expect(dealsOn(fixture, plantLine(fixture, owesAir, [{ adds: 20 }], { ridden: 0 }), foe!)).toBe(20);
-    const [boss] = foesOn(fixture, fightOf(fixture, FX.boss, STARTER));
-    const four = [{ adds: 5, kind: "flip" }, { adds: 5, kind: "grind" }, { adds: 5, kind: "grab" }, { adds: 5, kind: "spin" }] as const;
-    const patch = fightOf(fixture, FX.boss, STARTER, { parts: ["patchwork_deck"] });
-    expect(dealsOn(fixture, plantLine(fixture, patch, four), boss!)).toBe(25);
-    expect(dealsOn(fixture, plantLine(fixture, patch, four.slice(0, 3)), boss!)).toBe(15);
-  });
-
-  // As built at T4 the landing stopped at the grabber; promise 6 and the rules' text say what is left carries on (the T4
-  // verifier's finding 18), and so it does: she names only the grabber, and his fall frees what is left.
-  it("while Grabbed the landing is on the grabber; if he falls the rest carries on to the next foe standing, and she is shaken free", () => {
-    let s = fresh(fixture, FX.carry, STARTER, ["ollie", "ollie", "ollie", "ollie", "ollie"]);
-    const [plain, guard] = foesOn(fixture, s);
-    s = edit(fixture, s, (es) => {
-      es.enc.enemies.find((e) => e.uid === guard)!.hp = 10;
-      (es.enc.mech![LINE] as unknown as LineState).grabbedBy = guard!;
+  it("builds up a card at a time to the landing itself, and no card of it ever takes any away", () => {
+    const l = played();
+    expect(l.tally.map((x) => x.key)).toEqual(hand);
+    expect(l.tally.map((x) => x.times)).toEqual([2, 2.75, 3.5, 3.5]);
+    expect(l.tally.at(-1)).toMatchObject({ points: l.trickPoints, times: l.times, plain: l.plainPoints });
+    l.tally.reduce((a, b) => {
+      expect(b.points * b.times + b.plain).toBeGreaterThanOrEqual(a.points * a.times + a.plain);
+      return b;
     });
-    s = endTurn(fixture, playAll(fixture, s, ["ollie", "ollie", "ollie", "ollie", "ollie"]), `land:${guard}`).state;
-    expect(foesOn(fixture, s)).toEqual([plain]);
-    expect(hpOf(fixture, s, plain!)).toBe(40 - (30 - 10));
-    expect(lineIn(fixture, s).grabbedBy).toBeNull();
   });
 
-  it("empties the line and clears the closing in on every foe, and keeps every foe it reached for the Owing's push", () => {
-    const s0 = fightOf(fixture, FX.carry, STARTER);
-    const [plain, guard] = foesOn(fixture, s0);
-    let s = plantLine(fixture, s0, [{ adds: 30 }], { ridden: 2, half: 1, windUps: 1, hold: 1 });
-    s = edit(fixture, s, (es) => {
-      for (const e of es.enc.enemies) (e.statuses as Record<string, number>)["closing"] = 4;
-      es.enc.enemies.find((e) => e.uid === plain)!.hp = 10;
-    });
-    const es = read(fixture, s);
-    const st = es.enc.mech![LINE] as unknown as LineState;
-    line.hooks.turnEnd!(es, st, { payload: `land:${plain}`, heard: [] });
-    expect([st.tricks, st.half, st.windUps, st.ridden, st.hold]).toEqual([[], 0, 0, 0, 0]);
-    // 30 x 1.25: 10 fells the first, and the 27 left takes all but 3 of the second's health.
-    expect(es.enc.enemies.map((e) => [e.uid, e.hp, (e.statuses as Record<string, number>)["closing"] ?? 0])).toEqual([[guard, 3, 0]]);
-    expect(st.landedOn).toEqual([plain, guard]);
-  });
-
-  it("reads a reader's count from the card's own data at its tier: a fixed Pop Out adds 7 a grind", () => {
-    const deck: CardKey[] = [...STARTER, "pop_out", "fifty_fifty"];
-    let s = plantHand(fixture, fightOf(fixture, FX.boss, deck, { fixed: [deck.indexOf("pop_out")] }), ["pop_out", "fifty_fifty"]);
-    s = playAll(fixture, s, ["pop_out", "fifty_fifty"]);
-    const es = read(fixture, s);
-    const pop = lineIn(fixture, s).tricks[0]!;
-    expect(cardLineOf(fixture, defOf(fixture, es.run, pop.uid as never))?.reader?.per).toEqual([6, 7]);
-    // Fixed: +6 and 7 for the one grind; 50-50 +4.
-    expect(landingOf(es, lineIn(fixture, s), foesOn(fixture, s)[0]!).count).toBe(6 + 7 + 4);
+  it("starts from what a landing or a blessing left on the bar, and leaves out what decay took", () => {
+    const st = handed(FX.rail, hand, {}, packFixture);
+    playAll(packFixture, st, hand);
+    const s = lineState(packFixture, st);
+    s.bar.spin -= 1;
+    s.bar.hands += 1;
+    const l = landingOf(read(packFixture, st), s, foesOn(packFixture, st)[0]!);
+    // One Hands is there before the first card; the 360 has one of its two spins left.
+    expect(l.tally[0]!.times).toBe(1 + 0.25 * 2 + 0.25 + 0.5);
+    expect(l.tally.at(-1)!.times).toBe(l.times);
   });
 });

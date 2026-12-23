@@ -31,6 +31,30 @@ function opened(example: string, at = 0) {
   return { store, press };
 }
 
+/** A first turn with the hand and draw pile given, top first. */
+function dealt(game: Game, cards: readonly string[]) {
+  const { store, clock } = testStore();
+  const setup = {
+    difficulty: "regular" as const,
+    hp: 70,
+    gold: 99,
+    relics: [],
+    flags: [],
+    case: caseId("ninth_street_shakedown"),
+    deck: cards.map((id, i) => ({ label: `${id}${i}`, card: cardId(id), upgraded: false })),
+    shuffles: [cards.map((id, i) => `${id}${i}`)],
+    picks: [],
+    enemies: { Mugger: 1, Pickpocket: 2 },
+  };
+  store.load(new Session(game, buildExampleState(game, setup), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+  clock.advance(1000);
+  const press = (key: string) => {
+    expect(store.press(key)).toBeNull();
+    clock.advance(400);
+  };
+  return { store, press };
+}
+
 describe("staged spends through a card's choice", () => {
   it("stay staged while a scry waits and after it is answered, the scry stacking or not", () => {
     const { store, press } = opened("scry-stacks");
@@ -64,26 +88,25 @@ describe("staged spends through a card's choice", () => {
   });
 
   it("stay staged through a hand choice; a staged card the choice takes goes back with why", () => {
-    const { store, press } = opened("scry-stacks");
+    const { store, press } = dealt(noir, ["stack_the_deck", "jab", "duck", "snoop", "sweet_talk"]);
     let e = enc(store.getSnapshot().obs);
     const jab = uidOf(e, "Jab");
     const duck = uidOf(e, "Duck");
     store.stage(jab);
     store.stage(duck);
-    // Stack the Deck: scry 3, then put a card from the hand on top.
+    // Stack the Deck: put cards from the hand on top.
     press(actionKey({ t: "play", card: uidOf(e, "Stack the Deck"), target: null }));
-    e = enc(store.getSnapshot().obs);
-    if (e.pending?.choice !== "scryPlace") throw new Error("no scry");
-    press(actionKey({ t: "scryPlace", window: [...e.pending.window, ...e.pending.revealed].map((c) => c.uid) }));
     e = enc(store.getSnapshot().obs);
     expect(e.pending?.choice).toBe("topdeck");
     expect(store.getSnapshot().staging.spend).toEqual([jab, duck]);
-    // The choice takes the staged Jab: it is on top of the draw pile now, and the line says so.
+    // The choice takes the staged Jab, and the card taken after it lies on top of it: the line says where Jab is now.
     press(actionKey({ t: "chooseCard", card: jab }));
+    e = enc(store.getSnapshot().obs);
+    if (e.pending?.choice === "topdeck") press(actionKey({ t: "chooseCard", card: uidOf(e, "Snoop") }));
     e = enc(store.getSnapshot().obs);
     expect(e.pending).toBeNull();
     expect(store.getSnapshot().staging.spend).toEqual([duck]);
-    expect(store.getSnapshot().status).toBe("Jab came out of its spend slot: it went on top of your draw pile.");
+    expect(store.getSnapshot().status).toBe("Jab came out of its spend slot: it is further down your draw pile now.");
   });
 
   // Ahead of the Story left noir's pool with the retune (tune-cards, 2026-12-06); its static (spendFromWindow, V34a) is
@@ -96,27 +119,7 @@ describe("staged spends through a card's choice", () => {
   const withAhead: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [ahead.id]: ahead } } };
 
   it("with Ahead of the Story, a staged window card a later scry moves off the front goes back with why", () => {
-    const { store, clock } = testStore();
-    const deck = ["Ahead", "PeepA", "PeepB", "Jab", "Duck", "Snoop", "SweetTalk", "CaseFile", "Gumshoe", "Shot"];
-    const ids = ["ahead_of_the_story", "peephole", "peephole", "jab", "duck", "snoop", "sweet_talk", "case_file", "gumshoe", "shot_of_rye"];
-    const setup = {
-      difficulty: "regular" as const,
-      hp: 70,
-      gold: 99,
-      relics: [],
-      flags: [],
-      case: caseId("ninth_street_shakedown"),
-      deck: deck.map((label, i) => ({ label, card: cardId(ids[i]!), upgraded: false })),
-      shuffles: [deck],
-      picks: [],
-      enemies: { Mugger: 1, Pickpocket: 2 },
-    };
-    store.load(new Session(withAhead, buildExampleState(withAhead, setup), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
-    clock.advance(1000);
-    const press = (key: string) => {
-      expect(store.press(key)).toBeNull();
-      clock.advance(400);
-    };
+    const { store, press } = dealt(withAhead, ["ahead_of_the_story", "peephole", "peephole", "jab", "duck", "snoop", "sweet_talk", "case_file", "gumshoe", "shot_of_rye"]);
     const e = () => enc(store.getSnapshot().obs);
     const scryAll = (order?: (uids: CardUid[]) => CardUid[]) => {
       const p = e().pending;
@@ -137,6 +140,6 @@ describe("staged spends through a card's choice", () => {
     scryAll((u) => [u[1]!, u[0]!, ...u.slice(2)]);
     expect(e().window[1]!.uid).toBe(front.uid);
     expect(store.getSnapshot().staging.spend).toEqual([]);
-    expect(store.getSnapshot().status).toBe(`${front.name} came out of its spend slot: it is no longer on top of your draw pile.`);
+    expect(store.getSnapshot().status).toBe(`${front.name} came out of its spend slot: it is further down your draw pile now.`);
   });
 });

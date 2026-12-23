@@ -96,7 +96,8 @@ def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> 
         woke = "bed" in p.card.keys and after.seats[p.owner].deaths > w.seats[p.owner].deaths
         if left != p.hp and not woke:
             rank = 0 if p.id == aim else 1 if p.owner != me else 3
-            out.append((rank, f"{'your ' if p.owner == me else ''}{title(w, p.id)} {p.hp} → {left}"))
+            comes_to = "back to hand" if now is None and p.id in after.seats[p.owner].hand else f"{p.hp} → {left}"
+            out.append((rank, f"{'your ' if p.owner == me else ''}{title(w, p.id)} {comes_to}"))
     for seat in (1 - me, me):
         mine = seat == me
         a, b = w.seats[seat], after.seats[seat]
@@ -106,6 +107,10 @@ def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> 
             out.append((4 if mine else 2, f"{'your' if mine else 'their'} health {a.hp} → {max(0, b.hp)}"))
         if b.oil != a.oil:
             out.append((4 if mine else 2, f"{'your' if mine else 'their'} oil {a.oil} → {b.oil}"))
+    unlit = [name for n, name in enumerate(C.LANES) if w.torch[n] and not after.torch[n]] if aim != "torch" else []
+    if unlit:
+        torches = f"torch in the {unlit[0]} goes" if len(unlit) == 1 else f"torches in {'all lanes' if unlit[2:] else f'the {unlit[0]} and the {unlit[1]}'} go"
+        out.append((0, f"the {torches} out"))
     if after.over is not None:
         out.append((5, "you win" if after.over == me else "nobody wins" if after.over == 2 else "they win"))
     said = "; ".join(words for _, words in sorted(out, key=lambda x: x[0]))

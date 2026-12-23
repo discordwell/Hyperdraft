@@ -1,16 +1,18 @@
-// The probe pack's statuses (T4 unit pack, round 2; synthesis 8.5, 13.1; content/keys.ts): the three the cage writes,
+// The probe pack's statuses (T4 unit pack, round 2; synthesis 8.5, 13.1; content/keys.ts): the four the cage writes,
 // each a behaviour from core's list (core statuses.ts).
 //
 // - Cornered: a thing that got out of the cage hits harder for each time it got out, until it is caged (2.6). Core's
 //   `hitBonus`, never ticking: the cage's port sets its stacks from the thing's shown hit at `cornerBps` for each time,
 //   and it goes with the thing into its cell.
-// - Starstruck: its hits land softer until it is caged (Selfie, Free Samples, Cut to Black). Core's `dealsLess` at the
+// - Starstruck: its hits land softer until it is caged (Selfie, Free Samples). Core's `dealsLess` at the
 //   content's `shakenBps`, never ticking and with no cap (A3 r1, B6: its stacks add, and Short Circuit reads them). Its
 //   softening is one share at any number of stacks (core's `dealsLess` is a factor, never compounded; the fixer's F1:
 //   a softening per stack would fall toward a hit of nothing, the safe wait LN180 forbids).
 // - The Counting Man's count: every hit after a move he makes or loses lands harder (12.4). Core's `hitBonus`, never
 //   ticking, under the classic Grit key, so the turn search's leaf reads it as the hit bonus it is (sim eval.ts
 //   `statusValue`).
+// - The bag: what the Doorman makes of a deck past the cards he lets in free (mechanics/cage/bag.ts). Core's `hitBonus`,
+//   never ticking, and no card takes it off.
 //
 // Spooked, a prize, Hiding and the pool's marks (Jittery, Creeped Out, Special Guest, On Camera) are the cage's marks,
 // not statuses (types.ts `CageState`): core's four behaviours hold none that only marks. Round 1's Shaken and Riled are
@@ -26,7 +28,7 @@ import type { StatusDef, StatusKey, StatusTable } from "../../../packages/core/s
 import type { Kind } from "../mechanics/cage/cards.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { COUNTED, CORNERED, STARSTRUCK } from "./keys.ts";
+import { BAG, COUNTED, CORNERED, STARSTRUCK } from "./keys.ts";
 
 /** The share a basis-point factor says, as a person says it: "half again", "a quarter". */
 export function share(bps: number): string {
@@ -51,23 +53,23 @@ export function makersOf(words: readonly string[], verb: { readonly one: string;
 
 /**
  * The card words that answer a status (A3 r1, the fixer's F3), each with the statuses it acts on and the verb its note
- * says it by: `uncorner` takes Cornered off (There, There), `unstar` spends Starstruck (Short Circuit), `uncount` lowers
- * the count (Lose Count), `unbonus` skips both hit bonuses for one move (Cut to Black). The words' rules are
- * mechanics/cage/ops/marks.ts's.
+ * says it by: `unstar` spends Starstruck (Short Circuit), `uncount` takes Cornered and the count off (Lose Count). The words' rules
+ * are mechanics/cage/ops/marks.ts's.
  */
 export const ANSWERS: Readonly<Record<string, { readonly on: readonly StatusKey[]; readonly verb: string }>> = {
-  uncorner: { on: [CORNERED], verb: "takes it off" },
   unstar: { on: [STARSTRUCK], verb: "cashes it in" },
-  uncount: { on: [COUNTED], verb: "lowers it" },
-  unbonus: { on: [CORNERED, COUNTED], verb: "skips it for one move" },
+  uncount: { on: [CORNERED, COUNTED], verb: "takes it off" },
 };
 
-/** The sentences naming the cards of `kinds` that answer `status`, in the pack's order: "There, There takes it off." */
+/**
+ * The sentences naming the cards of `kinds` that answer `status`, in the pack's order: "The card Lose Count takes it off."
+ * That it is a card is said, since the run may never have shown it (a first player, 2026-12-22).
+ */
 export function answersTo(status: StatusKey, kinds: readonly Kind[]): string[] {
   return kinds.flatMap((k) => {
     const words = new Set([...k.base.ops, ...k.upgraded.ops].flatMap((o) => ("cage" in o ? [o.cage as string] : [])));
     const verbs = Object.entries(ANSWERS).filter(([w, a]) => words.has(w) && a.on.includes(status)).map(([, a]) => a.verb);
-    return verbs.length === 0 ? [] : [`${k.name} ${verbs.join(" and ")}.`];
+    return verbs.length === 0 ? [] : [`The card ${k.name} ${verbs.join(" and ")}.`];
   });
 }
 
@@ -92,11 +94,12 @@ export function statusTable(kinds: readonly Kind[] = Object.values(KINDS) as Kin
       note: note(STARSTRUCK, `Starstruck: its hits are ${share(10000 - STARSTRUCK_BPS)} softer until it is caged.`),
     },
     // The Counting Man's count (12.4; LN74: the last boss threatens on his own turns and ramps, never idles). A3 r1: Lose
-    // Count lowers it, so its note no longer says it never comes down.
+    // Count takes it off, so its note no longer says it never comes down.
     { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted", note: note(COUNTED, "Counted: every hit lands harder by the count.") },
+    { id: BAG, behaviour: "hitBonus", ticks: "never", name: "Your bag", note: note(BAG, "Your bag: he looked in it, and every hit lands 1 harder for each card past the ones he lets in free.") },
   ];
   return own;
 }
 
-/** The game's status table: the cage's three. */
+/** The game's status table: the cage's four. */
 export const STATUSES: StatusTable = statusTable();

@@ -30,8 +30,8 @@ const flush = async () => {
 
 type El = HTMLMediaElement & { readonly loads: number };
 
-function page(world = new RecordingWorld()) {
-  const { store } = testStore({ game: heard });
+function page(world = new RecordingWorld(), table: GameAudio<TinyShape> = TABLE) {
+  const { store } = testStore({ game: table === TABLE ? heard : ({ ...tiny, audio: table } as GameClient<TinyShape>) });
   let press: (() => void) | null = null;
   let show: ((on: boolean) => void) | null = null;
   const player = installAudio(
@@ -41,7 +41,7 @@ function page(world = new RecordingWorld()) {
     (fn) => ((show = fn), () => undefined),
   );
   if (player === null) throw new Error("the table is not heard");
-  return { world, store, player, press: () => press!(), shown: (on: boolean) => show!(on), el: (src: string) => world.elements.find((e) => e.src === src) as El | undefined };
+  return { world, store, player, press: () => press!(), shown: (on: boolean) => show!(on), el: (src: string) => world.elements[world.files.indexOf(src)] as El | undefined };
 }
 
 describe("the shell's sound on a phone", () => {
@@ -69,8 +69,9 @@ describe("the shell's sound on a phone", () => {
     p.press();
     await flush();
     // On the title: the home bed is drawn; both file beds' elements were made and loaded inside the press.
-    expect(p.world.elements.map((e) => e.src).sort()).toEqual(["fight.webm", "hard.webm"]);
+    expect([...p.world.files].sort()).toEqual(["fight.webm", "hard.webm"]);
     expect(p.el("fight.webm")!.loads).toBe(1);
+    expect(p.el("fight.webm")!.src, "and no file is asked for before its bed is wanted").toBe("");
     expect(p.el("hard.webm")!.loads).toBe(1);
     p.store.newRun("regular");
     await flush();
@@ -80,6 +81,25 @@ describe("the shell's sound on a phone", () => {
     p.store.newRun("regular");
     await flush();
     expect(p.world.elements).toHaveLength(2);
+    expect(p.world.bedsHeard()).toContain("fight.webm");
+    expect(p.player.probe().errors).toEqual([]);
+  });
+
+  // A game whose beds load as they are wanted (ADDENDUM-15 item 2, 2026-12-20): the page fetches a bed's file when its
+  // bed is first wanted, and no other; the element is kept and played again when its bed comes back.
+  it("makes a bed's element only when its bed is wanted, for a game whose beds load so", async () => {
+    const p = page(new RecordingWorld(), { ...TABLE, loads: "wanted" });
+    p.press();
+    await flush();
+    expect(p.world.elements).toEqual([]);
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.files).toEqual(["fight.webm"]);
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+    p.store.toTitle();
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.files).toEqual(["fight.webm"]);
     expect(p.world.bedsHeard()).toContain("fight.webm");
     expect(p.player.probe().errors).toEqual([]);
   });
@@ -135,5 +155,33 @@ describe("the shell's sound on a phone", () => {
     await flush();
     expect(p.el("hard.webm")!.paused).toBe(false);
     expect(p.world.bedsHeard()).toEqual(["hard.webm"]);
+  });
+});
+
+describe("a track and the page's pictures", () => {
+  // Regression (the kit, 2026-12-22): on the owner's line, 80 KB a second, the press that opened a page of paintings also
+  // started a track of 2.5 MB beside them, and the paintings came at half the speed.
+  it("asks for a track's file once the page waits for no picture, and plays one it has at once", async () => {
+    let still: () => void = () => undefined;
+    class Busy extends RecordingWorld {
+      calm = (): Promise<void> => new Promise((go) => (still = go));
+    }
+    const p = page(new Busy());
+    p.store.newRun("regular", { seed: 1, mode: "fixture" });
+    p.press();
+    await flush();
+    const fight = p.el("fight.webm")!;
+    // Regression (2026-12-22): with its file on it, Chrome read 100 KB of each track before the first fight's pictures.
+    expect(fight.src, "nothing of the track is asked for yet").toBe("");
+    expect(fight.loads, "and the press has touched it, so it may play outside one").toBeGreaterThan(0);
+    expect(fight.paused).toBe(true);
+    still();
+    await flush();
+    expect(fight.src).toBe("fight.webm");
+    expect(fight.paused).toBe(false);
+    p.shown(false);
+    p.shown(true);
+    await flush();
+    expect(fight.paused, "it waits for nothing again").toBe(false);
   });
 });

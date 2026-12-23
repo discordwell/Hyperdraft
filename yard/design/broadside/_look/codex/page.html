@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Broadside</title>
+<style>
+html,body,#app{margin:0;width:100%;height:100%;overflow:hidden;background:#7d73ad}
+#stage{display:block;width:100%;height:100%;touch-action:none}
+#help{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 22px;border-radius:12px;background:rgba(27,36,79,.82);color:#eaf8dc;font:600 13px/1.6 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:0;pointer-events:none;transition:opacity .18s;text-align:center}
+#help.visible{opacity:1}
+@media(max-width:600px){#help{font-size:10px;padding:13px 16px}}
+</style>
+</head>
+<body><div id="app"><canvas id="stage"></canvas><div id="help">← → roads · space replay · drag to step · H hide</div></div>
+<script></script>
+</body>
+</html>

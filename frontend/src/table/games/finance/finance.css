@@ -11,7 +11,24 @@
 /* ---- the street and its weather */
 .fi-street { position: absolute; inset: 0; background: center bottom / cover no-repeat; opacity: 0; transition: opacity .9s; }
 .fi-street[data-on] { opacity: 1; }
-.fi-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fi-sky { position: absolute; inset: 0; z-index: 13; width: 100%; height: 100%; pointer-events: none; } /* before the balloons, behind their numbers */
+.fi-crowd { position: absolute; background-repeat: no-repeat; pointer-events: none; animation: fi-crowd 3.4s steps(5) infinite alternate; }
+.fi-crowd + .fi-crowd { animation-duration: 2.8s; }
+.t-play[data-holding] .fi-crowd { animation-play-state: paused; }
+/* The light lies on the half whose turn it is; on theirs yours is in the shade, and the ledge with it. */
+.fi-light { position: absolute; left: 0; right: 0; top: -18%; height: 74%; pointer-events: none; background: radial-gradient(46% 50% at 50% 50%, rgb(255 240 190 / .42), rgb(255 236 180 / .16) 55%, transparent); transition: translate .55s cubic-bezier(.5, 0, .2, 1); }
+.fi-dusk { position: absolute; inset: 30% 0 0; pointer-events: none; background: linear-gradient(to top, rgb(22 14 60 / .62), rgb(22 14 60 / .3) 50%, transparent); opacity: 0; transition: opacity .5s; }
+.fi-dusk-ledge { z-index: 17; inset: auto 0 0; height: var(--ledge); background: rgb(14 8 44 / .38); }
+.fi-dusk[data-on] { opacity: 1; }
+:is(.fi-bits, .fi-coins) { position: absolute; inset: 0; pointer-events: none; }
+.fi-bits { z-index: 45; } .fi-coins { z-index: 34; }
+.fi-bit { position: absolute; left: 0; top: 0; margin: calc(-10 * var(--u)) 0 0 calc(-10 * var(--u)); }
+.fi-bit[data-kind=coin] { border-radius: 50%; background: radial-gradient(circle at 38% 32%, #ffe88a, #ffd23e 45%, #e9a81c 78%); box-shadow: inset 0 0 0 1.5px #d99414; }
+.fi-bit[data-kind=gold] { background: #f7b52e; clip-path: polygon(0 20%, 90% 0, 100% 60%, 20% 100%); }
+.fi-bit[data-kind=blue] { background: #3459cf; clip-path: polygon(0 20%, 90% 0, 100% 60%, 20% 100%); }
+.fi-bit[data-kind=rubber] { clip-path: polygon(8% 0, 100% 34%, 62% 100%, 0 70%); }
+.fi-bit[data-kind=dust] { border-radius: 50%; background: radial-gradient(#fff3df, rgb(255 243 223 / .4) 50%, transparent 70%); }
+.fi-bit[data-kind=paper] { height: 60% ; background: #fff6e2; } .fi-bit[data-kind=paper]:nth-child(3n) { background: #ffd23e; } .fi-bit[data-kind=paper]:nth-child(3n + 1) { background: #ff7a5c; }
 .fi[data-rate='2'] :is(.fi-air, .fi-gear) > img { filter: brightness(.93) saturate(.88); }
 .fi[data-rate='3'] :is(.fi-air, .fi-gear) > img { filter: brightness(.84) saturate(.8) hue-rotate(-4deg); }
 
@@ -87,6 +104,13 @@
 .fi-cloth > :is(.fi-red, .fi-black):last-child { padding-bottom: calc(18 * var(--u)); }
 .fi-ruin { left: 50%; bottom: calc(-34 * var(--u)); margin-left: calc(-42 * var(--u)); width: calc(84 * var(--u)); height: calc(84 * var(--u)); }
 .fi-banner[data-struck] { animation: fi-struck .3s; }
+.fi-banner { transform-origin: 50% 0; }
+.fi-banner[data-fell] :is(.fi-gold, .fi-black, .fi-red) { transition: none; } /* it is torn, it does not shrink */
+.fi-torn { position: absolute; z-index: 2; left: 0; right: 0; display: grid; place-items: center; overflow: hidden; pointer-events: none; color: var(--cream); font: 800 calc(34 * var(--u)) / 1 var(--t-display); background: repeating-linear-gradient(90deg, #f7b52e 0 16%, #fbc548 16% 34%, #efa521 34% 50%); clip-path: polygon(0 12%, 14% 0, 30% 15%, 47% 3%, 64% 17%, 82% 2%, 100% 14%, 98% 90%, 50% 100%, 2% 92%); }
+.fi-torn[data-of=you] { color: var(--ink-dark); }
+.fi-torn[data-of=foe] { background: repeating-linear-gradient(90deg, #2647b8 0 16%, #3459cf 16% 34%, #1f3da3 34% 50%); }
+.fi-torn[data-of=black] { background: linear-gradient(100deg, #2a2440, #17122a); }
+.fi-torn[data-of=red] { background: linear-gradient(100deg, #ea4038, var(--red) 50%, var(--red-2)); }
 
 /* ---- what stays beside the floor */
 .fi-side { position: absolute; z-index: 4; width: calc(196 * var(--u)); display: grid; gap: calc(12 * var(--u)); justify-items: center; pointer-events: none; }
@@ -120,7 +144,10 @@
 .fi-half[data-can=spot][data-aimed]::before { opacity: 1; }
 
 /* ---- Traders */
-.fi .fi-trader { position: absolute; transition: left .22s, top .22s; }
+.fi .fi-trader { position: absolute; transition: left .26s cubic-bezier(.3, .1, .3, 1), top .26s cubic-bezier(.3, .1, .3, 1); }
+.fi[data-closing] .fi-trader { transition-delay: .24s; } /* the others close up when the bang is over */
+.fi-shade { position: absolute; left: 50%; bottom: calc(-3 * var(--u)); width: 94%; height: calc(30 * var(--u)); translate: -50% 0; border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgb(24 14 58 / .42), rgb(24 14 58 / .22) 55%, transparent); pointer-events: none; }
+.fi-trader[data-ghost] .fi-shade { display: none; }
 /* Where it is touched. Once it is held its upper half is the street behind it: a large one is let go there to attack. */
 .fi .fi-trader { pointer-events: none; }
 .fi-hit { position: absolute; inset: 0; pointer-events: auto; }
@@ -217,6 +244,7 @@ button.fi-pin { cursor: pointer; }
 
 /* ---- undo and the bell */
 .fi-controls { position: absolute; z-index: 32; right: calc(20 * var(--u)); bottom: calc(6 * var(--u)); width: calc(290 * var(--u)); height: calc(140 * var(--u)); }
+.fi-bell { position: absolute; z-index: 1; right: 0; bottom: 0; width: calc(150 * var(--u)); height: calc(134 * var(--u)); background: 50% 0 / auto calc(108 * var(--u)) no-repeat; pointer-events: none; transform-origin: 50% 0; animation: fi-ring .95s both; }
 .fi-controls .t-controls { flex-direction: row; align-items: flex-end; justify-content: flex-end; gap: calc(10 * var(--u)); height: 100%; }
 .fi-controls .t-button { min-height: 0; border-radius: 12px; box-shadow: none; color: var(--cream); font: 700 calc(18 * var(--u)) / 1.1 var(--t-display); text-shadow: 0 1px 3px #06302e; }
 .fi-controls .t-undo { width: calc(104 * var(--u)); padding: calc(74 * var(--u)) 0 calc(4 * var(--u)); background: url(./art/spool.0.webp) 50% 0 / auto calc(70 * var(--u)) no-repeat; }
@@ -242,6 +270,8 @@ button.fi-pin { cursor: pointer; }
 .fi-opening { position: absolute; z-index: 40; inset: 0; display: grid; align-content: center; justify-items: center; gap: calc(22 * var(--u)); background: rgb(22 14 44 / .62); }
 .fi-opening h2 { font-size: calc(32 * var(--u)); color: var(--cream); }
 .fi-opening > div { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(14 * var(--u)); padding: 0 12px; }
+.fi-dealt { display: block; animation: fi-deal .34s cubic-bezier(.2, .8, .3, 1) calc(var(--nth) * 85ms + 340ms) backwards; }
+.t-table:has(.t-intro) .fi-dealt { animation-play-state: paused; } /* dealt when the match begins for you */
 .fi .fi-first { display: block; width: calc(212 * var(--u)); min-height: 0; padding: 0; background: none; text-align: left; transition: transform .16s, opacity .16s; }
 .fi .fi-swapped { transform: translateY(calc(20 * var(--u))) rotate(-3deg) scale(.94); opacity: .5; }
 .fi[data-phase=deal] .fi-controls { z-index: 41; right: 50%; bottom: calc(60 * var(--u)); width: auto; height: auto; transform: translateX(50%); }
@@ -278,6 +308,8 @@ button.fi-pin { cursor: pointer; }
 .fi-door, .fi-screen { position: relative; width: 100%; height: 100%; overflow: hidden; background: center / cover; }
 .fi-door::before { content: ''; position: absolute; inset: 0 -9% -18%; background: center / cover; } /* the foot of the painting is bare: in a match the ledge stands there */
 .fi-door::before { background-image: linear-gradient(rgb(24 18 52 / .74), rgb(24 18 52 / .6) 45%, rgb(24 18 52 / .82)), var(--wide); }
+.fi-door::before, .fi-door img { opacity: 0; transition: opacity .45s; } .fi-door[data-there]::before, .fi-door[data-there] img { opacity: 1; }
+.fi-door[data-there] img { animation: fi-rise .9s cubic-bezier(.2, .8, .3, 1) backwards; } .fi-door img:nth-child(2) { animation-delay: .12s; } .fi-door img:nth-child(3) { animation-delay: .22s; }
 .fi-door img { position: absolute; top: 2%; width: 12%; height: 16%; }
 .fi-door img:nth-child(1) { left: 42%; width: 16%; height: 20%; } .fi-door img:nth-child(2) { left: 57%; top: 1%; } .fi-door img:nth-child(3) { left: 67%; top: 1%; }
 [data-game=finance] .t-door-record { padding: 7px 14px 8px; border-radius: 10px; background: rgb(24 18 52 / .82); }
@@ -314,7 +346,8 @@ button.fi-pin { cursor: pointer; }
 /* ---- a blow lands, an order flies */
 .fi-throws { position: absolute; inset: 0; z-index: 49; pointer-events: none; }
 .fi-throws img { position: absolute; left: 0; top: 0; width: calc(150 * var(--u)); max-height: calc(170 * var(--u)); margin: calc(-75 * var(--u)) 0 0 calc(-75 * var(--u)); object-fit: contain; opacity: 0; filter: drop-shadow(0 10px 14px rgb(20 10 40 / .5)); }
-.fi-mark { position: absolute; z-index: 45; width: calc(170 * var(--u)); height: calc(170 * var(--u)); min-width: 90px; min-height: 90px; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; animation: fi-land .38s ease-out both; }
+.fi-let { position: absolute; left: 0; top: 0; width: calc(2 * var(--u)); background: linear-gradient(#f3e2bd, #d9c08f); transform-origin: 50% 0; }
+.fi-mark { position: absolute; width: calc(170 * var(--u)); height: calc(170 * var(--u)); min-width: 90px; min-height: 90px; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; animation: fi-land .34s ease-out forwards; }
 .fi-mark path, .fi-mark .ring { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--ink-dark)); }
 .fi-mark .teeth { fill: #fff; stroke: var(--ink-dark); stroke-width: 2; }
 .fi-sum { position: absolute; right: calc(6 * var(--u)); bottom: calc(100% + 1px); padding: 1px 9px 2px; border-radius: 6px; background: rgb(29 20 48 / .8); color: var(--cream); font: 700 calc(14 * var(--u)) / 1.25 var(--t-display); white-space: nowrap; }
@@ -386,13 +419,14 @@ button.fi-pin { cursor: pointer; }
   .fi-waiting-name { display: none; }
   .t-hand-card:is([data-raised], [data-held=tap]) .fi-waiting-name { display: block; left: 50%; right: auto; bottom: auto; top: -24%; padding: 1px 5px 2px; border-radius: 4px; background: var(--ink-dark); font-size: calc(9.5 * var(--u)); transform: translateX(-50%); }
   .fi-controls { right: calc(4 * var(--u)); bottom: calc(4 * var(--u)); width: calc(190 * var(--u)); height: calc(58 * var(--u)); }
-  .fi-controls .t-controls { gap: 6px; }
+  .fi-controls .t-controls { gap: 6px; } .fi-bell { width: calc(84 * var(--u)); height: calc(56 * var(--u)); background-size: auto calc(42 * var(--u)); }
   .fi-controls .t-button { font-size: calc(13 * var(--u)); min-height: 44px; padding: 0 10px; }
   .fi-controls .t-undo { width: calc(56 * var(--u)); padding: calc(33 * var(--u)) 0 0; background-size: auto calc(32 * var(--u)); }
   .fi-controls .t-end { width: calc(84 * var(--u)); padding: calc(41 * var(--u)) 0 0; } .fi-controls .t-end:not([data-quiet]) { background-size: auto calc(42 * var(--u)) !important; }
   .fi-controls .t-end[data-quiet], .fi-controls:is([data-end=done], [data-end=keep], [data-end=wait]) .t-end { padding: 0 8px; min-height: 48px; }
   .fi-toll, .fi-force { right: calc(42 * var(--u)); } .fi-toll { bottom: calc(17 * var(--u)); --slip: calc(34 * var(--u)); } .fi-toll .fi-slip b { font-size: calc(15 * var(--u)); }
   .fi-sum { display: none; }
+  .fi-torn { font-size: calc(16 * var(--u)); } .fi-shade { height: calc(16 * var(--u)); }
   .fi-dues { --slip: calc(22 * var(--u)); } .fi-dues .fi-star { width: calc(90 * var(--u)); height: calc(90 * var(--u)); }
   .t-table:has(.fi) .t-float[data-of='stat:foe.capital'] { margin-left: calc(-46 * var(--u, 1px)); } .t-table:has(.fi) .t-float[data-of='stat:you.capital'] { margin-left: calc(50 * var(--u, 1px)); }
   .fi-slip-button { pointer-events: none; } /* too small for a finger: the Trader itself is brought to the pump or the coin */
@@ -402,7 +436,11 @@ button.fi-pin { cursor: pointer; }
   .fi-sprung { width: 190px; } .fi-ask .t-choice-one { width: 40vw; }
 }
 
-@keyframes fi-land { 0% { opacity: 0; scale: .5; } 30% { opacity: 1; scale: 1.05; } 100% { opacity: 0; scale: 1.25; } }
+@keyframes fi-land { 0% { opacity: 1; scale: calc(.7 * var(--size, 1)); } 12%, 30% { opacity: 1; scale: calc(1.05 * var(--size, 1)); } 100% { opacity: 0; scale: calc(1.4 * var(--size, 1)); } }
+@keyframes fi-crowd { to { transform: translateY(calc(-2.4 * var(--u))); } }
+@keyframes fi-deal { from { transform: translateY(calc(-70 * var(--u))) rotate(calc(3deg - var(--nth) * 1.5deg)) scale(1.08); opacity: 0; } }
+@keyframes fi-rise { from { transform: translateY(90px) rotate(-5deg); } }
+@keyframes fi-ring { 0% { transform: none; opacity: 1; } 8% { transform: rotate(-19deg); } 24% { transform: rotate(17deg); } 40% { transform: rotate(-13deg); } 56% { transform: rotate(9deg); } 72% { transform: rotate(-5deg); opacity: 1; } 100% { transform: none; opacity: 0; } }
 @keyframes fi-sway { from { transform: translateY(calc(-3 * var(--u))) rotate(-.7deg); } to { transform: translateY(calc(4 * var(--u))) rotate(.8deg); } }
 @keyframes fi-due { 30% { transform: scale(1.22); } 60% { transform: scale(1.16) rotate(-2deg); } }
 @keyframes fi-hang { from { transform: translateY(-40%) scale(.6); opacity: 0; } }
@@ -410,5 +448,5 @@ button.fi-pin { cursor: pointer; }
 @keyframes fi-land-coin { 40% { scale: 1.07; } }
 @keyframes fi-pump { from { transform: translateY(0); } to { transform: translateY(26%); } }
 @keyframes fi-struck { 0%, 100% { transform: none; } 30% { transform: translate(calc(-7 * var(--u)), 0) rotate(-2deg); } 65% { transform: translate(calc(6 * var(--u)), 0) rotate(1.5deg); } }
-@media (prefers-reduced-motion: reduce) { .fi-body, .fi-pump > .fi-handle { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { :is(.fi-body, .fi-crowd, .fi-dealt, .fi-door img, .fi-bell, .fi-pump > .fi-handle) { animation: none !important; } .fi-bell { display: none; } .fi-light, .fi-dusk { transition: none; } }
 @media (max-width: 700px) { .fi .t-reminder { display: none; } } /* no room there, and the day's Rate stands large at the top */

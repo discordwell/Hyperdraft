@@ -1,19 +1,19 @@
 // A stopped discovery starts again where it was: results on disk are read, not played again.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { PLANT_FIGHTS, plantGame } from "@yard/content-plant";
 import { DiskCache, Lab, Pool, add, startOf } from "../src/index.ts";
 import type { Gauntlet, Pilot } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const { game, answers } = plantGame(1);
 const REF = { module: "@yard/content-plant", export: "plant1" };
 const PILOT: Pilot = { bot: { bot: "greedy" }, rules: [] };
 const G: Gauntlet = { fights: PLANT_FIGHTS.slice(0, 2).map((c) => ({ case: c, difficulty: "regular", hp: 40 })), shuffles: 2, seedBase: 1000, death: 20 };
 const start = startOf(game, "regular").build;
-const dir = mkdtempSync(join(tmpdir(), "discover-cache-"));
+const dir = testDir("discover-cache-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("the disk cache", () => {

@@ -7,6 +7,7 @@ import type { EnemyDef, Game } from "@yard/core";
 import { statusTableOf } from "@yard/core";
 import { caseOf, edit, enc, gameWith, start } from "../../content-noir/test/verify/helpers.ts";
 import { nodeKey, outcomeKey, simIn } from "../src/index.ts";
+import { restKey } from "../src/rest-key.ts";
 
 const swing = { id: "swing", name: "Swing", effect: [{ op: "attack", amount: 6, times: 2 }] };
 const brute = { id: "keys_brute", name: "Brute", acts: [1], role: "test", hp: 260, pattern: { actions: [swing], opener: [], then: { kind: "cycle", order: ["swing"] }, swaps: [] }, triggers: [] } as unknown as EnemyDef;
@@ -25,5 +26,48 @@ describe("the search's state keys", () => {
       expect(nodeKey(simIn(withRush, set))).not.toBe(nodeKey(simIn(withRush, s)));
       expect(outcomeKey(simIn(withRush, set))).not.toBe(outcomeKey(simIn(withRush, s)));
     }
+  });
+
+  // Found 2026-12-22 on every hosted build: a play that differed only in what a module keeps was dropped as seen.
+  it("key a state by what the game's modules keep, by a stored effect and by the gold, so a play that moves only those is seen", () => {
+    type Kept = { mech?: Record<string, unknown> };
+    const noted = (at: "enc" | "run", mech: Record<string, unknown>) =>
+      edit(s, (c) => {
+        ((at === "enc" ? enc(c) : c.run) as unknown as Kept).mech = mech;
+      });
+    const stored = (amount: number) =>
+      edit(s, (c) => {
+        enc(c).delayed.push({ effect: [{ op: "block", amount }], source: { src: "scene" }, turn: 2 } as unknown as (typeof s.screen & { screen: "encounter" })["enc"]["delayed"][number]);
+      });
+    const rich = edit(s, (c) => {
+      c.run.gold += 5;
+    });
+    const pairs = [
+      [noted("enc", { cage: { bars: 2 } }), noted("enc", { cage: { bars: 3 } })],
+      [noted("run", { line: { landed: 1 } }), noted("run", { line: { landed: 2 } })],
+      [stored(4), stored(9)],
+      [s, rich],
+    ] as const;
+    for (const [a, b] of pairs) {
+      expect(nodeKey(simIn(game, a))).not.toBe(nodeKey(simIn(game, b)));
+      expect(outcomeKey(simIn(game, a))).not.toBe(outcomeKey(simIn(game, b)));
+    }
+  });
+
+  // Found 2026-12-22: the file is laid into builds from before games had modules, and no searching player could play them.
+  it("key a state in an engine that knows no modules", () => {
+    const es = simIn(game, s);
+    const { mechanics: _none, ...rules } = game.rules;
+    const old = { ...es, game: { ...game, rules: rules as Game["rules"] } };
+    for (const alike of [false, true]) expect(restKey(old, alike)).toBe(restKey(es, alike));
+  });
+
+  it("read two copies of one card as one outcome where a module keeps the card it was", () => {
+    const laid = (uid: number) =>
+      edit(s, (c) => {
+        (enc(c) as unknown as { mech: unknown }).mech = { course: { laid: [{ uid, card: "jab" }] } };
+      });
+    expect(outcomeKey(simIn(game, laid(1)))).toBe(outcomeKey(simIn(game, laid(2))));
+    expect(nodeKey(simIn(game, laid(1)))).not.toBe(nodeKey(simIn(game, laid(2))));
   });
 });
