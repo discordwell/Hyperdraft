@@ -216,6 +216,14 @@ const OWN: Readonly<Record<string, CardAct>> = {
   "act:falls": { motion: "falls" },
   "act:door-wins": { motion: "slam", hand: "door", stand: "door", fly: "boom" },
   "act:thumb": { motion: "thumb", hand: "thumb_up", size: 1.25 },
+  // An ordinary fight won (2026-12-23, as asked: the thumb is for a boss alone).
+  "act:leans": { motion: "leans" },
+  "act:over-there": { motion: "over_there", hand: "finger", size: 1.25 },
+  "act:wipes": { motion: "wipes", hand: "hanky", size: 1.1 },
+  "act:so-tall": { motion: "so_tall", hand: "flat_hand", size: 1.25 },
+  "act:counts-3": { motion: "counts", hand: "up_3", size: 1.25 },
+  "act:counts-4": { motion: "counts", hand: "up_4", size: 1.25 },
+  "act:counts-5": { motion: "counts", hand: "up_5", size: 1.25 },
   "act:rears": { motion: "rears", hand: "air_horn", size: 1.25 },
   "act:walks-off": { motion: "walksOff" },
 };
@@ -227,6 +235,15 @@ export const DOOR_WINS = "act:door-wins";
 export const THUMB = "act:thumb";
 /** He leaves the open door of SCP-3125's room and walks out of the picture (../room-door.ts `WALKS_OFF`), and is not back before the page has turned. */
 export const LEAVES = "act:walks-off";
+/**
+ * What he does into the lens as a fight is won, by the word its picture stands so in (foe-acts.ts `STANCES`; ../last-door.ts
+ * `wonAct` says which). The thumb is a boss's (2026-12-23, as asked).
+ */
+export const WON = {
+  won_thumb: THUMB, won_leans: "act:leans", won_there: "act:over-there", won_wipes: "act:wipes", won_tall: "act:so-tall",
+  won_3: "act:counts-3", won_4: "act:counts-4", won_5: "act:counts-5",
+} as const;
+export type Won = keyof typeof WON;
 /** On the title, pressed himself (2026-12-23, as asked): up on his toes with his horn over his head, and how long, in ms. */
 export const REARS = "act:rears", REARS_MS = 900;
 /** How long the last blow's fall runs, in ms at Normal: he is down in the first fifth (motions.ts `LANDS`) and lies through the rest, past the page's turn. */

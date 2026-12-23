@@ -26,6 +26,7 @@ import { STEPS_FAR } from '../room-door.ts';
 
 const { sin, cos, PI, abs, min, max, sign, round } = Math;
 const clamp = (v: number, low = 0, high = 1): number => min(high, max(low, v));
+const by = (far: number | undefined, place: Place): Place => (far === undefined ? place : { ...place, x: place.x + far });
 /** 0 at `from`, 1 at `to`, slow at both ends. */
 const over = (from: number, to: number, v: number): number => { const u = clamp((v - from) / (to - from)); return u * u * (3 - 2 * u); };
 /** 0 at `from`, 1 at `to`, fast and then slow. */
@@ -96,6 +97,8 @@ export type Hero = {
   readonly act: (time: number, act: Act | null, room?: Room) => readonly [number, number];
   /** Whether he has an act of his own for this one. */
   readonly plays: (act: Act | null) => boolean;
+  /** How far the act he plays has his eyes in the lens (motions.ts `lens`), 0 to 1. */
+  readonly lens: () => number;
 };
 /** The shell's question: `goes` for every act of his, for each carries him there and back by itself. */
 export const actGoes = (name: string): false | 'goes' => (actNamed(name) === null ? false : 'goes');
@@ -386,13 +389,14 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     const t = throughOf(act, room), o = clamp((t - .5) * 2), waits = stays(act.name);
     const chases = row.motion === 'chase', lets = row.lets ?? motion.lets;
     const dark = isDark(row.fly ?? motion.fly), to = act.to?.who ?? '';
-    const place = (to === '' ? undefined : places.get(to)) ?? placeFor(row.stand ?? motion.stand, act, room, row.motion === 'selfie', dark);
+    // One that stays as it leaves him keeps the place it began in, whatever becomes of the room behind a page.
+    const place = (to === '' && motion.lies !== true ? undefined : places.get(to)) ?? by(motion.by, placeFor(row.stand ?? motion.stand, act, room, row.motion === 'selfie', dark));
     places.set(to, place);
     const far = abs(place.x - left.x), leaps = motion.go === 'leap', creeps = motion.go === 'creep';
     // The way there: a step for a step's room, two to five for more, one bound for a leap.
     const arrive = far < .06 ? .12 : leaps ? .45 : far < .6 ? .3 : .39;
     const gone = far < .06 ? 1 : leaps ? clamp((t - .06) / (arrive - .06)) : over(.04, arrive, t);
-    const home = waits ? 0 : abs(place.x) < .06 ? 1 : over(.34, .94, o);
+    const home = waits ? 0 : abs(place.x) < .06 ? 1 : motion.lies === true ? 0 : over(.34, .94, o);
     // The blow comes down in the last moment before its frame, faster and faster; each blow after the first, the same.
     const snap = lets === 'throws' ? .15 : row.motion === 'stomp' ? .09 : .055;
     const { landed, of, next } = act.blows;
@@ -453,6 +457,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     stand(s, spot);
     const rested = waits || motion.lies === true ? 0 : over(length > .06 || (chases && far > .06) ? .82 : .55, 1, o);
     toward(idle, rested);
+    if (motion.lens === true) head.quaternion.copy(suit.getWorldQuaternion(straight).invert()).multiply(back.setFromEuler(euler.set(s.nod, 0, s.tilt)));
     const fresh = 1 - over(0, .13, t);
     toward(from, fresh);
     for (const key of ['up', 'squash', 'roll', 'pitch'] as const) spot[key] = mix(mix(spot[key], 0, rested), left[key], fresh);
@@ -551,5 +556,5 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     joints.forEach((_, k) => { from[k]!.p.copy(last[k]!.p); from[k]!.q.copy(last[k]!.q); from[k]!.s.copy(last[k]!.s); });
     Object.assign(left, spot);
   }
-  return { rest, act, plays: (one) => one !== null && actNamed(one.name) !== null };
+  return { rest, act, lens: () => (playing?.motion.lens === true ? 1 : 0), plays: (one) => one !== null && actNamed(one.name) !== null };
 }

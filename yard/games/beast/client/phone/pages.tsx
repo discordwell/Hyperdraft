@@ -254,7 +254,6 @@ export function phoneRestLayout(size: Size, need: { readonly bar: BarNeeds; read
 // ---- the reward -----------------------------------------------------------------------------------------------------
 
 /** The room of "Pick a card" and its glyph, and of the deck's glyph before the bag's line (bag.tsx `BagLine`). */
-const HEADING_W = 156;
 /** The same of "Pick 2 cards": a bonus pays a second of them (views.tsx `rewardHeading`). */
 const HEADING_MORE_W = 172;
 const BAG_GLYPH = 24;
@@ -275,6 +274,8 @@ export type RewardNeeds = {
   readonly bag?: string | null;
   /** More than one of the cards is his, and the heading says so. */
   readonly more?: boolean;
+  /** The picture the fight was won in stands behind the page, he at its left. */
+  readonly beside?: boolean;
 };
 
 /** Those cells' height over the cards, and the narrowest a card is where there are more than three to choose from. */
@@ -315,11 +316,12 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
     return { size, parts, face: { w: 0, h: 0 }, cardsScroll: false };
   }
   const bag = need.bag ?? null;
-  const headW = need.more === true ? HEADING_MORE_W : HEADING_W;
-  const beside = bagBeside(c, headW);
+  // No headline (end-screen.tsx), but where more than one of them is his: the page cannot be read without that.
+  const more = need.more === true;
+  const beside = more ? bagBeside(c, HEADING_MORE_W) : c;
   // His sentence on the first card takes three lines on a narrow phone, and the faces under it give up the height.
-  const head = bag === null ? 32 : Math.max(32, wrap(bag, 12, beside.w - BAG_GLYPH).lines * lineH(12));
-  parts.push(part("heading", "words", { x: c.x, y: c.y, w: bag === null ? c.w : headW, h: 32 }, { px: 18 }));
+  const head = Math.max(more ? 32 : 0, bag === null ? 0 : wrap(bag, 12, beside.w - BAG_GLYPH).lines * lineH(12));
+  if (more) parts.push(part("heading", "words", { x: c.x, y: c.y, w: bag === null ? c.w : HEADING_MORE_W, h: 32 }, { px: 18 }));
   if (bag !== null) parts.push(part("bag", "words", { ...beside, h: head }, { px: 12 }));
   const cellH = need.cell === true && need.cards > 0 ? REWARD_CELL_H : 0;
   const under = c.y + head + (cellH === 0 ? GAP : cellH + 2);
@@ -330,12 +332,13 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
     const many = need.cards > 3;
     const across = Math.floor((room.w - (need.cards - 1) * GAP) / need.cards);
     const upright = Math.floor(room.h / 1.4);
-    const most = many ? READ_FACE_MOST.w : cellH > 0 && upright < READ_FACE_LEAST ? LOW_FACE_W : Math.min(READ_FACE_MOST.w, upright);
+    const most = many ? READ_FACE_MOST.w : cellH > 0 && upright < LOW_FACE_W ? LOW_FACE_W : Math.min(READ_FACE_MOST.w, upright);
     const w = Math.max(many ? MANY_FACE_LEAST : READ_FACE_LEAST, Math.min(most, across));
     face = { w, h: Math.min(Math.round(w * (many ? 2 : 1.4)), cellH === 0 && !many ? Number.POSITIVE_INFINITY : Math.floor(room.h)) };
     const span = need.cards * w + (need.cards - 1) * GAP;
     cardsScroll = span > room.w + 0.5 || face.h > room.h + 0.5;
-    const x0 = cardsScroll ? room.x : Math.round(room.x + (room.w - span) / 2);
+    // Beside his picture, so they stand to the right of it (end-screen.tsx); in the middle with none.
+    const x0 = cardsScroll ? room.x : Math.round(need.beside === true ? room.x + room.w - span - 4 : room.x + (room.w - span) / 2);
     if (cellH > 0) parts.push(part("cell", "explain", { x: cardsScroll ? room.x : x0 - 3, y: under - cellH, w: Math.min(room.w, span + 6), h: cellH }));
     parts.push(part("offer", "area", room));
     for (let k = 0; k < need.cards; k++) {
