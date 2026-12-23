@@ -30,7 +30,9 @@ import { bodyWord } from "../mechanics/fall/observe.ts";
 import { FALL } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
 import { carriedBack } from "./carried.ts";
+import { Bank } from "./bank.tsx";
 import { byHerCards } from "./frame.ts";
+import { readable } from "./letters.ts";
 import type { Model, PgObs, Shape, Went } from "./shape.tsx";
 import { ART, THING, moveKey, pageObs, placeOf } from "./shape.tsx";
 
@@ -136,8 +138,7 @@ const CSS = `
 [data-row][data-lit] { outline: var(--stroke) dashed var(--line); outline-offset: -3px; }
 @keyframes pg-needs { from { color: var(--game-hurt); } }
 @keyframes pg-come { from { opacity: 0; scale: .3; } 60% { scale: 1.25; } to { opacity: 1; scale: 1; } }
-@keyframes pg-home { from { opacity: 0; translate: 0 -26px; } to { opacity: 1; translate: 0 0; } }
-@keyframes pg-hangs { from { opacity: 0; transform: scale(.3, .1); } to { opacity: 1; transform: none; } }
+@keyframes pg-bank { from { transform: translateY(110%); } }
 @keyframes pg-swim { from { translate: -110% 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
 `;
 
@@ -441,7 +442,7 @@ function Mine(props: {
   // The face's words are whole on a desk; a phone's are too small to read, and a hold shows them.
   const tip = useTip({ title: says, line: phone ? c.face.text : k === null ? props.why : "" }, { page: THING.card(c.face.card) });
   const attrs = { tabIndex: props.tab ? "0" : "-1" };
-  const face = <Card face={faceOf(c.face, c.uid)} w={lay.card.w} h={lay.card.h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} />;
+  const face = <Card face={faceOf(c.face, c.uid)} w={lay.card.w} h={lay.card.h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} {...readable(phone, lay.card.w)} />;
   return (
     <span
       data-deck-card={c.uid}
@@ -462,12 +463,12 @@ function Mine(props: {
         )}
       </span>
       {c.stands === "counts" && (
-        <span data-cast={c.cast} style={{ display: "block", height: lay.label, lineHeight: `${lay.label + 2}px`, fontSize: phone ? 11 : 13, textAlign: "center", whiteSpace: "nowrap", opacity: 0.9 }}>
+        <span data-cast={c.cast} style={{ display: "block", height: lay.label, lineHeight: `${lay.label + 2}px`, fontSize: phone ? 11 : 16, textAlign: "center", whiteSpace: "nowrap", opacity: 0.9 }}>
           {DECK_WORDS.cast(c.cast)}
         </span>
       )}
       {no !== null && (
-        <span role="status" className="ink" style={{ position: "absolute", left: 3, right: 3, top: lay.card.h / 2, transform: "translateY(-50%)", padding: phone ? "4px 3px" : "8px 6px", fontSize: phone ? 12 : 14, lineHeight: 1.25, textAlign: "center", textWrap: "balance", border: "var(--stroke-hair) solid var(--line)", pointerEvents: "none", zIndex: 1 }}>
+        <span role="status" className="ink" style={{ position: "absolute", left: 3, right: 3, top: lay.card.h / 2, transform: "translateY(-50%)", padding: phone ? "4px 3px" : "8px 6px", fontSize: phone ? 12 : 16, lineHeight: 1.25, textAlign: "center", textWrap: "balance", border: "var(--stroke-hair) solid var(--line)", pointerEvents: "none", zIndex: 1 }}>
           {no.why}
         </span>
       )}
@@ -546,31 +547,49 @@ export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" |
 /** How long a card taken is on its way to the deck, in ms (homing.tsx): the note comes after it. */
 const ON_ITS_WAY = 820;
 /** How large its words are on a desk: nothing one has to read is under 16 px at the owner's size. */
-const NOTE_WORDS = 17;
+const NOTE_WORDS = 18;
+/** How high the bank it lies on is with one line on it, and how much each more adds on a desk. */
+export const NOTE_HIGH = { desk: 60, phone: 72 } as const;
+const NOTE_MORE = 42;
+
+/** What the note says now: who stays home for a card, who came back, and who grew; null with nothing to say, or while she is asked who stays, for whoever may stands there then (stays.tsx). */
+export function wentOf(m: Model): { readonly out: readonly CardView[]; readonly back: readonly CardView[]; readonly grew: readonly CardView[] } | null {
+  const o = pageObs(m);
+  if (o === null || o.deck === null || o.screen.view === "encounter" || o.deck.asks.length > 0) return null;
+  const mine = (uids: readonly number[] = []): CardView[] => uids.flatMap((uid) => o.run.deck.find((c) => c.uid === uid) ?? []);
+  const went = { out: mine(o.deck.sent), back: mine(m.local.went?.back), grew: mine(m.local.went?.grew) };
+  return went.out.length + went.back.length + went.grew.length === 0 ? null : went;
+}
 
 /**
- * The word of it, in one line: on a desk by her cards at the foot of the line, on a phone at the page's foot, at the right,
- * and at a stop over LEAVE.
+ * The word of it, in one line, on a bank of the hand's sand (bank.tsx) at the page's foot: on a desk by her cards at the foot
+ * of the line, on a phone at the right, and at a stop over LEAVE.
  */
 export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) {
   const o = pageObs(props.m);
   useDeckCss();
-  // While she is asked who stays home, whoever may stands here (stays.tsx).
-  if (o === null || o.deck === null || o.screen.view === "encounter" || o.deck.asks.length > 0) return null;
-  const went = { back: [], grew: [], ...props.m.local.went, out: o.deck.sent };
+  const went = wentOf(props.m);
+  if (o === null || went === null) return null;
+  const { out, back, grew } = went;
   const phone = props.box.form === "phone";
-  const mine = (uids: readonly number[]): CardView[] => uids.flatMap((uid) => o.run.deck.find((c) => c.uid === uid) ?? []);
-  const [out, back, grew] = [mine(went.out), mine(went.back), mine(went.grew)];
-  if (out.length + back.length + grew.length === 0) return null;
-  const place: CSSProperties = phone ? { right: PHONE.edge, bottom: o.screen.view === "board" ? PHONE.gap : 2 * PHONE.gap + PHONE.tap } : { ...byHerCards(o.screen.view), transformOrigin: "0 100%" };
+  const map = o.screen.view === "board";
   const { speed, motion } = props.m.shell.settings;
   const after = (props.m.local.brought?.cards.length ?? 0) > 0 && levelOf(motion) !== "off" ? ON_ITS_WAY * speedFactor[speed] : 250;
+  const lines = back.length > 0 ? 1 + grew.length + out.length : grew.length + out.length;
+  // LEAVE stands under it.
+  const under = phone && !map ? PHONE.tap + PHONE.gap : 0;
+  const high = phone ? NOTE_HIGH.phone + under - (map ? 0 : 14) : (NOTE_HIGH.desk + NOTE_MORE * (lines - 1));
+  const wide = !phone ? 520 : map ? props.box.size.w + 80 : 480;
+  const place: CSSProperties = phone ? { right: map ? -80 : -40, padding: `${map ? 16 : 10}px ${(map ? 80 : 40) + PHONE.edge}px 0 70px`, justifyContent: "flex-end" } : map ? { left: 0, padding: `10px 90px 0 ${byHerCards("board").left + 14}px` } : { left: byHerCards(o.screen.view).left - 26, padding: "10px 90px 0 70px" };
+  const word: CSSProperties = { fontSize: NOTE_WORDS, lineHeight: 1.25, whiteSpace: phone ? "normal" : "nowrap" };
+  const uids = (cards: readonly CardView[]): string => cards.map((c) => c.uid).join(" ");
   return (
-    <div key={`${went.out.join(" ")}:${went.back.join(" ")}:${went.grew.join(" ")}`} role="status" data-region="went" className="ink" style={{ position: "absolute", zIndex: 6, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "center" : "stretch", gap: 8, padding: phone ? "0 0 0 10px" : "6px 6px 6px 8px", border: "var(--stroke-hair) solid var(--line)", animation: `${phone ? "pg-home .45s ease-out" : "pg-hangs .3s cubic-bezier(.2,1.3,.4,1)"} ${after}ms backwards`, ...place }}>
-      {back.length > 0 && <span style={{ fontSize: phone ? "var(--fs-sm)" : NOTE_WORDS, lineHeight: 1.3, padding: phone ? "10px 10px 10px 0" : 0 }}>{DECK_WORDS.back(back.map((c) => c.name), o.run.act, o.deck.least)}</span>}
+    <div key={`${uids(out)}:${uids(back)}:${uids(grew)}`} role="status" data-region="went" style={{ position: "absolute", bottom: 0, height: high, minWidth: wide, boxSizing: "border-box", zIndex: 4, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "stretch", gap: phone ? 12 : 4, color: "var(--ink)", fontFamily: "var(--font-display)", pointerEvents: "none", animation: `pg-bank .36s cubic-bezier(.2,.8,.3,1) ${after}ms backwards`, ...place }}>
+      <Bank o={o} w={wide} h={high} open={map} />
+      {back.length > 0 && <span style={word}>{DECK_WORDS.back(back.map((c) => c.name), o.run.act, o.deck!.least)}</span>}
       {grew.map((c) => {
         const body = faceOf(c, c.uid).head?.body;
-        return body == null ? null : <span key={c.uid} style={{ fontSize: phone ? "var(--fs-sm)" : NOTE_WORDS, lineHeight: 1.3, padding: phone ? "10px 10px 10px 0" : 0 }}>{DECK_WORDS.grew(c.name, bodyWord(body))}</span>;
+        return body == null ? null : <span key={c.uid} style={word}>{DECK_WORDS.grew(c.name, bodyWord(body))}</span>;
       })}
       {out.map((c) => (
         <OneOut key={c.uid} c={c} phone={phone} after={after} />
@@ -585,16 +604,16 @@ function OneOut(props: { readonly c: CardView; readonly phone: boolean; readonly
   const tip = useTip(DECK_WORDS.putBackTip(c.name));
   const pic = { w: 46, h: 32 };
   return (
-    <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
-      <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+    <div style={{ display: "flex", gap: 16, alignItems: "center", justifyContent: "space-between", minHeight: 38, pointerEvents: "auto" }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span aria-hidden="true" style={{ flex: "none", ...{ width: pic.w, height: pic.h }, borderRadius: 4, overflow: "hidden" }}>
           <span style={{ display: "block", animation: `pg-swim .7s ease-out ${after + 150}ms backwards` }}>
             <Art artKey={ART.card(c.card)} w={pic.w} h={pic.h} fit="cover" />
           </span>
         </span>
-        <span style={{ fontSize: phone ? "var(--fs-sm)" : NOTE_WORDS, lineHeight: 1.25 }}>{DECK_WORDS.stays([c.name])}</span>
+        <span style={{ fontSize: NOTE_WORDS, lineHeight: 1.25, whiteSpace: "nowrap" }}>{DECK_WORDS.stays([c.name])}</span>
       </span>
-      <ActionButton actionKey={moveKey(c.uid, "down")} tip={tip} control="put-back" style={{ minHeight: phone ? PHONE.tap : 34, padding: "0 12px", fontSize: phone ? "var(--fs-sm)" : NOTE_WORDS }}>
+      <ActionButton actionKey={moveKey(c.uid, "down")} tip={tip} control="put-back" style={{ minHeight: phone ? PHONE.tap : 36, padding: "0 14px", fontSize: phone ? 16 : NOTE_WORDS }}>
         {DECK_WORDS.putBack}
       </ActionButton>
     </div>

@@ -48,7 +48,7 @@ function gives(el: HTMLDivElement | null, give: Pt): void {
 function darkens(el: HTMLDivElement | null, s: Scene): void {
   if (el === null) return;
   const dark = s.gloom;
-  const side = s.looms === null ? "all" : s.clock - s.looms.at > s.looms.how.comes ? s.looms.how.light : "right";
+  const side = s.looms !== null && s.clock - s.looms.at > s.looms.how.comes ? s.looms.how.light : "right";
   const sweeps = side !== "all";
   const says = sweeps ? `translateX(${((side === "right" ? -100 : 100) * (1 - dark)).toFixed(2)}%)${side === "right" ? "" : " scaleX(-1)"}` : "";
   if (el.style.transform !== says) el.style.transform = says;
@@ -119,6 +119,7 @@ export function WaterStage(props: StageProps) {
     const time = new StageClock(clock, replay);
     let on = true;
     let at = time.now();
+    let real = clock.now();
     let shown = -1e9;
     let drifted = -1e9;
     let renders = 0;
@@ -146,12 +147,15 @@ export function WaterStage(props: StageProps) {
         if (replay.progress() === null) s.settle();
       } else if (held) s.settle();
       else {
+        // A press that goes past a boss's way in has him as far as the page is.
+        if (s.looms !== null) s.leaps((now - at - (clock.now() - real)) / 1000);
         // Never a leap: a page that slept wakes where it was.
         let dt = Math.min(0.12, Math.max(0, now - at) / 1000);
         for (; dt > 0; dt -= 0.034) s.step(Math.min(dt, 0.034));
         if (s.looms !== null) for (const sound of heardNow(s.looms, s.clock)) sayTouch("back", { kind: "control", id: `${LOOM}${sound}` });
       }
       at = now;
+      real = clock.now();
       const { w, h } = latest.current.scene.rect;
       const ratio = stageResolution(devicePixelRatio || 1, p.scale, p.form ?? "desk", "three", w);
       const pen = Math.min(p.form === "phone" ? 2.5 : 2, (devicePixelRatio || 1) * p.scale);
@@ -187,8 +191,10 @@ export function WaterStage(props: StageProps) {
       gives(frame.current, s.blows.give);
       darkens(dark.current, s);
       // What lies in the water is as dark as she is.
-      const lit = s.looms === null ? "" : (1 - 0.7 * s.gloom).toFixed(3);
+      const lit = s.gloom === 0 ? "" : (1 - 0.7 * s.gloom).toFixed(3);
       if (c4.style.opacity !== lit) c4.style.opacity = lit;
+      const sand = s.gloom === 0 ? "" : (1 - 0.88 * s.gloom).toFixed(3);
+      if (live.floor !== null && live.floor.style.opacity !== sand) live.floor.style.opacity = sand;
       const list = order(s);
       live.ride();
       renders++;

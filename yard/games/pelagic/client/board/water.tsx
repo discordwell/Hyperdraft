@@ -65,7 +65,7 @@ import { WORKING, WorkingLook, useWorking } from "../working.tsx";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
 export const useHeld = (): Held | null => useSyncExternalStore(live.subscribe, live.held, () => null);
-const useLooming = (): ReturnType<typeof live.looming> => useSyncExternalStore(live.subscribe, live.looming, live.looming);
+export const useLooming = (): ReturnType<typeof live.looming> => useSyncExternalStore(live.subscribe, live.looming, live.looming);
 export const useMath = (): boolean => useSyncExternalStore(live.subscribe, live.mathOn, live.mathOn);
 
 /** An Act that waits to be told what it names: whom it may, ringed, and the play a press on one of them is. */
@@ -1112,7 +1112,7 @@ const LAMP = 117;
 
 /** While a boss is on its way in nothing is written in the water but what is Maren's; it comes up with it (live.ts `looming`). */
 const LOOMS = [
-  '[data-region="water"][data-looms]>*{transition:opacity .35s ease-out!important}',
+  '[data-region="water"][data-looms="in"]>*{transition:opacity .35s ease-out!important}',
   `[data-region="water"][data-looms="dark"]>:not([data-plate-of="${FIG.hero}"]){opacity:0!important}`,
 ].join("");
 
@@ -1242,7 +1242,7 @@ function OwnRule(props: { readonly own: Own; /** A boss's is one line of it, and
   }
   return (
     <span {...(props.boss ? tip : {})} data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", ...(props.boss ? { width: "min-content", minWidth: props.width } : { width: props.width }), padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-      <span style={props.boss ? { whiteSpace: "nowrap" } : undefined}>{says}</span>
+      <span style={props.boss && says.length * props.size * 0.7 <= props.width * 1.12 ? { whiteSpace: "nowrap" } : undefined}>{says}</span>
       {now !== null && <span style={{ fontWeight: 800, color: "var(--game-hunt)" }}>{now}</span>}
       {/* The owner, 2026-12-21, of each of the three bosses: how its fight will turn stands here from turn 1, and lights up when this turn does it. */}
       {later !== null && <span data-own-later="" data-turns={turns ? "" : undefined} style={{ margin: ".1em -.7em -.3em", padding: ".25em .7em .3em", borderTop: "1.6px solid var(--game-hunt)", borderRadius: "0 0 8px 8px", ...(turns ? { background: "var(--game-hunt)", color: "var(--ink)", fontWeight: 800 } : { color: "var(--game-hunt)" }) }}>{later}</span>}

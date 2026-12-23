@@ -32,7 +32,8 @@ import { paintBlows, paintLimb, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
 import { paintWorksOver, paintWorksUnder, simmering, worksFigures } from "./skin-works.ts";
-import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
+import { STANDS, heightOf, sizeOf } from "./numbers.ts";
+import { buttonAt, homes, isUnder, postOf, struckAt, width } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
@@ -541,13 +542,9 @@ function ink(g: G, s: Scene): void {
 }
 
 /** What each blow takes, as it lands: over everything. */
-/** How much larger than any other number the one that beat the hunter is. */
-const LAST = 2.8;
 function losses(g: G, s: Scene): void {
-  const px = Math.max(34, 22 / s.m.k);
-  // On a phone that writes a rule along the top of the water, none goes up behind that.
-  const top = folds(s.board, s.m) ? 58 + px * 0.5 + 24 / s.m.k : 0;
-  for (const d of s.drops) loss(g, d.x, Math.max(top, d.y), d.s, px * (d.last === true ? LAST : 1 + 0.7 * (d.hard ?? 0)), d.good ? WATER.foeLoss : LOSS, d.age / 1.1, d.hard !== undefined);
+  const o = s.over();
+  for (const d of s.drops) loss(g, d.x, heightOf(d, d.age, o), d.s, sizeOf(d, o.px), d.good ? WATER.foeLoss : LOSS, d.age / STANDS, d.hard !== undefined);
 }
 
 /** What an Act does, for its button's picture. */

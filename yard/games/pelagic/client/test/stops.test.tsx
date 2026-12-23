@@ -149,10 +149,16 @@ describe("each stop's page", () => {
         const markup = draw(store, size, form);
         expect(markup).toContain(`data-region="${p.region}"`);
         const on = keysOn(markup);
+        // Of three alike one stands for all to be practised (2026-12-23).
+        const kind = (k: string): string => {
+          const c = /^upgrade:/.test(k) ? store.obs()!.run.deck.find((x) => `upgrade:${x.uid}` === k) : undefined;
+          return c === undefined ? k : `${c.card}.${c.tier}`;
+        };
+        const kinds = new Set([...on].map(kind));
         const missing = store
           .getSnapshot()
           .legal.map((l) => l.key as string)
-          .filter((k) => !on.has(k) && !(p.behind?.test(k) ?? false));
+          .filter((k) => !kinds.has(kind(k)) && !(p.behind?.test(k) ?? false));
         expect(missing).toEqual([]);
       });
     }
