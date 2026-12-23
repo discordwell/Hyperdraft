@@ -138,6 +138,7 @@ describe("a chain", () => {
 describe("the beds", () => {
   test("every depth has its calm, its fight and its boss, and each bed is some place's", () => {
     const places = [1, 2, 3].flatMap((act) => [bedFor("run", { act, boss: false }), bedFor("fight", { act, boss: false }), bedFor("fight", { act, boss: true })]);
+    places.push(bedFor("fight", { act: 2, boss: true, who: "hunter_boss_2b" }));
     expect([...places].sort()).toEqual(BEDS.map((b) => b.id).sort());
     expect(bedFor("title", { act: null, boss: false })).toBe("blue");
   });

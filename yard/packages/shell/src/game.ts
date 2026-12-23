@@ -1427,6 +1427,8 @@ export type AudioTable = {
 export type BedAt = {
   readonly act: number | null;
   readonly boss: boolean;
+  /** Which boss it is, by the game's own key for it, for a game with more than one at a depth: absent for none. */
+  readonly who?: string;
   /** How far on the boss's fight is, for a game whose music follows it: the game's own count, absent for none. */
   readonly part?: number;
 };

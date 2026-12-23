@@ -463,6 +463,28 @@ const ONE: { readonly [K in One]: Patch } = {
   "boss.jaws": fx(620, -4, (s) => { s.rush(0, 0.24, 1100, 240, 0.7, 0.8, 1); s.boom(0.27, 88, 0.2, 0.8, 0.4); for (const [i, f] of [620, 740, 560, 830, 690].entries()) s.shell(0.265 + i * 0.024, f, 0.09, 0.62 - i * 0.06); s.bubbles(0.36, 0.18, 4, 500, 1100, 0.3); }, 2),
   // An arm across the water, the suckers taking hold, and down.
   "boss.meal": fx(900, -4, (s) => { s.rush(0, 0.2, 300, 1700, 0.6, 0.85, 1.4); for (let i = 0; i < 6; i++) s.drop(0.2 + i * 0.022, 420 + 70 * i, 0.03, 0.6, 0.7); s.rush(0.3, 0.3, 1300, 280, 0.55, 0.5, 1); s.bite(0.58, 0.09, 0.6); s.glup(0.64, 84, 0.24, 1.6); }, 2),
+  // An arm of hers comes across, takes hold sucker after sucker, draws shut and does not let go.
+  "boss.holds": fx(980, -5, (s) => {
+    s.rush(0, 0.24, 280, 1500, 0.7, 0.85, 1.3);
+    for (let i = 0; i < 8; i++) s.drop(0.2 + 0.3 * (i / 8) ** 0.85, 980 * 0.86 ** i, 0.045, 0.85 - i * 0.05, 0.7);
+    s.boom(0.5, 92, 0.24, 0.8, 0.3);
+    s.voice(0.46, 0.44, D2 * 1.5, D2 * 1.68, 0.8, 15, 0.3);
+    s.glup(0.52, 118, 0.22, 0.9);
+  }),
+  // One arm opens, and a small one falls out of it with a yelp; then all the others come round together, suckers by the dozen, and shut, and her heart is there.
+  "boss.closes": fx(3000, 1, (s) => {
+    s.glup(0, 96, 0.26, 1.2);
+    s.call(0.12, 0.5, [[0, up(D5, 3)], [0.35, up(D5, 8)], [1, up(D4, 7)]], 0.5);
+    s.drop(0.6, 300, 0.12, 0.8, 0.7);
+    s.bubbles(0.2, 0.5, 9, 420, 1500, 0.4);
+    s.rush(0.55, 0.8, 170, 1900, 1, 0.94, 0.8);
+    for (let i = 0; i < 34; i++) s.drop(0.66 + 0.68 * (i / 34) ** 0.7, s.vary(1000 - 17 * i, 0.12), 0.04, 0.3 + 0.014 * i, 0.7);
+    s.boom(1.36, 44, 1, 1.3, 0.5);
+    s.press(1.37, 1.1, 0.8);
+    for (const [f, a] of [[D2, 1], [D2 * 1.06, 0.8], [D2 * 1.5, 0.6]] as const) s.voice(1.2, 1.6, f * 0.92, f * 1.05, a, 13, 0.3);
+    heart(s, 1.95, 0.8);
+    heart(s, 2.5, 0.9);
+  }, 1, 0.5, 1),
   // Three noses draw it in, one after another.
   "hunt.smells": fx(760, -8, (s) => { for (let i = 0; i < 3; i++) s.rush(i * 0.13, 0.26, 420, 2300, 0.7, 0.86, 1); s.bubbles(0.1, 0.5, 9, 420, 1300, 0.4); s.glup(0.5, 120, 0.2, 0.9); }),
   // Long thin arms draw back all together, and creak.

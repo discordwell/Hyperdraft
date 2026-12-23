@@ -7,11 +7,11 @@
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import type { BedAt } from "../../../packages/shell/src/game.ts";
 
-/** Its act (its depth), and whether the fight under way holds a boss (an enemy whose role is "boss"). */
+/** Its act (its depth), whether the fight under way holds a boss (an enemy whose role is "boss"), and which. */
 export const bedAt =
   (game: Game) =>
   (o: Observation): BedAt => {
     const enc = o.screen.view === "encounter" ? o.screen : null;
-    const boss = enc !== null && enc.enemies.some((e) => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[e.enemy]?.role === "boss");
-    return { act: o.run.act, boss };
+    const boss = enc?.enemies.find((e) => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[e.enemy]?.role === "boss");
+    return { act: o.run.act, boss: boss !== undefined, ...(boss === undefined ? {} : { who: boss.enemy }) };
   };

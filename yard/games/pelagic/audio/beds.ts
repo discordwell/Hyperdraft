@@ -1,8 +1,8 @@
-// The beds, one a place: the three depths she goes down through, a fight in each, and the three who hold them. A bed is
+// The beds, one a place: the three depths she goes down through, a fight in each, and those who hold them. A bed is
 // written in scores.ts and built by build.ts into built/<id>.webm and built/<id>.m4a. Data only: the client reads it for
 // which there are, and it imports nothing.
 
-export type BedId = "blue" | "blue-fight" | "broadbill" | "sparks" | "sparks-fight" | "glim" | "bottom" | "bottom-fight" | "carmine";
+export type BedId = "blue" | "blue-fight" | "broadbill" | "sparks" | "sparks-fight" | "glim" | "holdfast" | "bottom" | "bottom-fight" | "carmine";
 
 export type Bed = {
   readonly id: BedId;
@@ -22,6 +22,7 @@ export const BEDS: readonly Bed[] = [
   { id: "sparks", seconds: 172, lufs: -20 },
   { id: "sparks-fight", seconds: 146, lufs: -20 },
   { id: "glim", seconds: 153, lufs: -19 },
+  { id: "holdfast", seconds: 156, lufs: -19 },
   { id: "bottom", seconds: 178, lufs: -20 },
   { id: "bottom-fight", seconds: 148, lufs: -20 },
   { id: "carmine", seconds: 160, lufs: -19 },
