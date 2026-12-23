@@ -372,6 +372,7 @@ export function PhoneFight(props: Props) {
   const peekH = Math.min(Math.round(card.h * 1.5), l.bandTop + BAND_PAD + card.h - PHONE.bar - PHONE.gap);
   const peekW = Math.round((peekH * card.w) / card.h);
   const bandH = box.size.h - l.bandTop;
+  const speaks = m.said != null || (m.greeted !== true && opening.length > 0);
   const joined = foes.some((e) => intentW(intentOf(e, enc)?.chips.length ?? 0) > (l.foes.find((x) => x.uid === (e.uid as number))?.plate.w ?? Infinity));
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none" }}>
@@ -413,11 +414,12 @@ export function PhoneFight(props: Props) {
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={20} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
-      {(m.said != null || (m.greeted !== true && opening.length > 0)) && (
+      {speaks && (
         <SaidBeside lines={m.said != null ? saidLines(m.said, mech) : opening} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
       )}
       {crowd !== null && dealt && <CrowdSign crowd={crowd} phone style={{ left: besideHer(l).x, bottom: box.size.h - l.hero.plate.y + 3 }} />}
-      {mech !== null && dealt && <BoardSign line={mech.line} phone style={{ left: besideHer(l).x, bottom: box.size.h - l.hero.plate.y + (crowd === null ? 3 : 34) }} />}
+      {/* In the room the words have: her board's sentence says as much while it stands there. */}
+      {mech !== null && dealt && !speaks && <BoardSign line={mech.line} phone style={{ left: besideHer(l).x, bottom: box.size.h - l.hero.plate.y + (crowd === null ? 3 : 34) }} />}
       {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} phone guest={(o as SkateObs).trace !== undefined} />}
       {crowd !== null && dealt && (
         <div style={{ ...at(l.stage), zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
