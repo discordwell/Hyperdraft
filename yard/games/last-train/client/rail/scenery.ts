@@ -176,7 +176,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (f.id === FIG.menu || (running.page === "title" && n !== null)) return STILL;
     if (n !== null) return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, stage, f.value ?? 1) };
     if (f.id === FIG.hero || f.rides !== undefined) return null;
-    const own = ride.foe(f.id, f.art, f.height, saltOf(f.id));
+    const own = ride.foe(f.id, f.art, f.height, saltOf(f.id), gear.strideOf(f.art));
     return own === null ? null : drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage);
   };
   const foes = (): readonly StageFigure[] => scene?.figures.filter((f) => f.id !== FIG.hero && f.rides === undefined && place(f.id) === null) ?? [];

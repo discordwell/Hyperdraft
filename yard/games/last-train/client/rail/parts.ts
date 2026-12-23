@@ -11,6 +11,7 @@ import type { SceneryView } from "../../../../packages/shell/src/stage/scenery.t
 import { hash01 } from "../../../../packages/shell/src/stage/rig.ts";
 import type { Running } from "../scene.tsx";
 import { FIG } from "../shape.tsx";
+import type { Stride } from "./strides.ts";
 
 /** A foe's own place in the beat, so no two run in step. */
 export const saltOf = (who: FigureId): number => hash01(who, 11);
@@ -142,6 +143,8 @@ export type Land = {
 export type Gear = {
   /** The painted horses, cut in pieces, once they are in. */
   horses(): Texture | null;
+  /** The painted drawings a figure runs in, once they are in; null for one that has none. */
+  strideOf(art: string): Stride | null;
   /** What carries a man on the rails: it lies behind the figures, on the line. */
   readonly back: Container;
   dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number }): boolean;
