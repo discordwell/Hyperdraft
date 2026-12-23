@@ -22,9 +22,9 @@ import { SIDE, TAP } from "./rect.tsx";
  * its line is 16 px, so a tap a little off it said nothing (the first act by finger, 2026-12-23). Opening
  * lines that scroll keep a word's reach inside its line's foot, which would be room to scroll into; the first morning's
  * three lines are cut at a finger's height, and a word there reaches to their foot. A choice of two lines (views.tsx
- * `PhoneChoice`) keeps its name and its middle for the choice.
+ * `PhoneChoice`) keeps its name and its middle for the choice: a word there reaches from under the middle to the foot.
  */
-const WORD_CSS = `[data-form="phone"] .kw:not(.kw-in, .kw-link) { position: relative; } [data-form="phone"] .kw:not(.kw-in, .kw-link)::after { content: ""; position: absolute; inset: -14px -6px; } [data-form="phone"] [data-opening-lines=""] .kw::after { bottom: 0; } [data-form="phone"] [data-opening-lines="morning"] .kw::after { bottom: -28px; } [data-form="phone"] [data-under-name] .kw::after { inset: 0 -2px -8px; } [data-pair-says="finger"] .kw { pointer-events: auto; }`;
+const WORD_CSS = `[data-form="phone"] .kw:not(.kw-in, .kw-link) { position: relative; } [data-form="phone"] .kw:not(.kw-in, .kw-link)::after { content: ""; position: absolute; inset: -14px -6px; } [data-form="phone"] [data-opening-lines=""] .kw::after { bottom: 0; } [data-form="phone"] [data-opening-lines="morning"] .kw::after { bottom: -28px; } [data-form="phone"] [data-under-name] .kw { pointer-events: none; } [data-form="phone"] [data-under-name] .kw::after { inset: 4px -2px -12px; pointer-events: auto; } [data-pair-says="finger"] .kw { pointer-events: auto; }`;
 
 /**
  * The phone's own rules for the game's parts, drawn with the run bar on every page: the game's own bar items, and every
