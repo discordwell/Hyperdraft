@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
+import { breaking } from "./breaks.ts";
 
 // LN9 (retained by LN48). The large fills come from stone, water and
 // reflected sky. Coal and heated metal are confined to details.
@@ -205,7 +206,9 @@ export const SHORT_NAMES: Readonly<Record<string, string>> = { "Quarryman's Bar"
 /** The least sizes a face `w` by `h` has its name and its words at on a desk (table.tsx `READ`), and its name as it is written there. */
 export function readsAt(face: Pick<CardFace, "title">, w: number, h: number): { readonly name: number; readonly words: number; readonly title: string } | null {
   // A card of the hand is as wide as its blocks: a little under 112 in a full one (table.tsx `HAND_LAID`).
-  if (w < 96 || h < 140) return null;
+  if (h < 140) return null;
+  // One that lies under the next in the hand (hand.tsx) has its name over what is in sight of it.
+  if (w < 96) return { name: 14, words: 14, title: breaking(face.title) };
   return { name: 15.5, words: 15.5, title: (w < 136 ? SHORT_NAMES[face.title] : undefined) ?? face.title };
 }
 

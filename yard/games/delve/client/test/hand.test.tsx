@@ -91,6 +91,16 @@ describe("a hand the pointer rests in", () => {
     for (const d of [less, more]) expect(at(d, 14)).toBe(at(was, 14));
   });
 
+  it("changes no card's size and leaves no gap between two while the pointer rests in it", () => {
+    for (const gone of [12, 15]) {
+      const then = rowDrawn(l, cards.filter(([uid]) => uid !== gone), was, over(3)), { uids, spots } = then.row;
+      for (const [i, uid] of uids.entries()) {
+        expect(Math.abs(spots[i]!.w - was.row.spots[was.row.uids.indexOf(uid)]!.w), `${uid}`).toBeLessThanOrEqual(1);
+        if (i > 0) expect(spots[i]!.x - spots[i - 1]!.x - spots[i - 1]!.w, `before ${uid}`).toBeLessThanOrEqual(8);
+      }
+    }
+  });
+
   it("does not move while nothing changes, and is laid anew in the middle once the pointer has gone or the window changes", () => {
     const left = cards.filter(([uid]) => uid !== 13), then = rowDrawn(l, left, was, over(2));
     expect(rowDrawn(l, left, then, over(2) + 5).row).toBe(then.row);

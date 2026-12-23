@@ -513,10 +513,13 @@ export function handFull(slot: Pick<Rect, "w" | "h">): { readonly w: number; rea
 export const HAND_LEAST = 90;
 
 /** What the next card leaves in sight of a card at the least while there is room for it: its name still stands there. */
-export const HAND_NAMED = 60;
+export const HAND_NAMED = 68;
 
 /** The room between two cards of the hand. */
 const BLOCKS_GAP = 6;
+
+/** How wide a block of a row of the hand is drawn, by one of its cards and the blocks that takes. */
+export const blockOf = (card: Pick<Rect, "w">, takes: number): number => (card.w + BLOCKS_GAP) / takes - BLOCKS_GAP;
 
 /** How much of each card is in sight in a row with `room` for them: each gives up as much as the others, and a narrow one no more than leaves it `least`. */
 function sights(whole: readonly number[], room: number, least: number): readonly number[] {
@@ -541,13 +544,14 @@ const CLOSER = 2;
  * 2, looker-rules 2: at 1024 by 768 each card's right end lay under the next). `takes`: how many each takes. A full hand
  * narrows every block alike, down to the least; the hand has no top (A3 r1 cap 2), so past that its cards lie one over the
  * other, each covered by the same width. The row keeps the room the others need to go aside for the widest of them raised.
+ * `most`: the widest a block is drawn, where that is less than the page would have it.
  */
-export function handSlots(l: Pick<FightLayout, "hand" | "card">, takes: readonly number[]): readonly Rect[] {
+export function handSlots(l: Pick<FightLayout, "hand" | "card">, takes: readonly number[], most = l.card.w): readonly Rect[] {
   const blocks = takes.reduce((a, n) => a + n, 0), n = takes.length, room = l.hand.w;
   if (blocks === 0) return [];
   const more = HAND_RAISES - 1, widest = Math.max(...takes);
   const fits = Math.min((room + BLOCKS_GAP) / blocks, (room + BLOCKS_GAP * HAND_RAISES + CLOSER * (n - 1)) / (blocks + more * widest)) - BLOCKS_GAP;
-  const one = Math.max(HAND_LEAST, Math.min(l.card.w, fits)), wide = (k: number) => k * (one + BLOCKS_GAP) - BLOCKS_GAP;
+  const one = Math.max(HAND_LEAST, Math.min(most, fits)), wide = (k: number) => k * (one + BLOCKS_GAP) - BLOCKS_GAP;
   const last = wide(takes.at(-1)!), before = takes.slice(0, -1);
   let seen: readonly number[] = before.map((k) => wide(k) + BLOCKS_GAP);
   if (fits < HAND_LEAST && n > 1) {

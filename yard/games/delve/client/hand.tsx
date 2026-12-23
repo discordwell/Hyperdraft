@@ -29,7 +29,7 @@ import { bedrockOf, type Ground } from "./plan.ts";
 import { useMoves } from "./refused.tsx";
 import { ZONE } from "./shape.tsx";
 import type { Faced, FightLayout } from "./table.tsx";
-import { HAND_RAISES, HAND_WIDEST, HAND_WORDS, handFull, handSlots } from "./table.tsx";
+import { HAND_LEAST, HAND_RAISES, HAND_WIDEST, HAND_WORDS, blockOf, handFull, handSlots } from "./table.tsx";
 
 /** How far a card rises in its place as it is thrown, or while it is picked up and another one is pointed at. */
 const LIFT = 12;
@@ -140,7 +140,8 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
       <Peekable card={item.card} uid={uid} o={props.o} w={full.w} h={full.h} side="above">
         {covered && (
           <div style={whole ? { visibility: "hidden" } : undefined}>
-            <Card {...shared} w={strip} zone={ZONE.hand} short="first" textLeast={HAND_WORDS} />
+            {/* A strip has its name, its picture and the first thing it does; what shows more of itself has all its words, where they stand there whole. */}
+            <Card {...shared} face={strip < HAND_LEAST ? { ...faced.face, text: "" } : faced.face} w={strip} zone={ZONE.hand} short="first" textLeast={HAND_WORDS} />
           </div>
         )}
         {whole &&
@@ -208,12 +209,12 @@ export type Drawn = { readonly box: string; readonly cards: string; readonly row
  */
 export function rowDrawn(l: Pick<FightLayout, "hand" | "card">, cards: readonly (readonly [uid: number, takes: number])[], was: Drawn | null, x: number | null): Drawn {
   const room = l.hand.w, box = `${room}:${l.hand.h}:${l.card.w}`, said = cards.map((c) => c.join(":")).join(" ");
-  const now: Row<Rect> = { uids: cards.map(([uid]) => uid), spots: handSlots(l, cards.map(([, takes]) => takes)) };
-  const row =
-    x === null || was === null || was.box !== box ? now
-    : was.cards === said ? was.row
-    : stays(was.row, now, x, { room: { left: 0, right: room }, wide: HAND_RAISES * Math.max(0, ...now.spots.map((s) => s.w)) });
-  return { box, cards: said, row };
+  const now = (most?: number): Row<Rect> => ({ uids: cards.map(([uid]) => uid), spots: handSlots(l, cards.map(([, takes]) => takes), most) });
+  if (x === null || was === null || was.box !== box) return { box, cards: said, row: now() };
+  if (was.cards === said) return was;
+  // Under the pointer no card changes its size: with fewer of them the blocks stay as narrow as they were.
+  const [first] = was.row.spots, takes = Number(was.cards.split(/[: ]/)[1]), anew = now(first === undefined ? undefined : blockOf(first, takes));
+  return { box, cards: said, row: stays(was.row, anew, x, { room: { left: 0, right: room }, wide: HAND_RAISES * Math.max(0, ...anew.spots.map((s) => s.w)) }) };
 }
 
 /** The hand's cards in their row, and the ground at their feet. `aim`: the card picked up. */

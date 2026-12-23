@@ -21,7 +21,7 @@ import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx"
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { DEN, denW } from "../skin/den.ts";
 import { BELT, FRAMED, LIP, WALL } from "../frame/asked.ts";
-import { syllables } from "../../../../packages/shell/src/ui/card/name.ts";
+import { breaking } from "../breaks.ts";
 import { BAR_H, EM, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -401,18 +401,6 @@ export const TAB_BORDER = 2;
  * Lamp, Keld's Commission) took six tabs of two lines past the hand's room from 746 to 799 px, and the row scrolled.
  */
 export const TAB_TIGHT_LH = 12;
-
-/** Where the pack's words break on a tab one block wide; any other breaks where the shell breaks it (card/name.ts `syllables`). */
-const BREAKS: ReadonlyMap<string, string> = new Map("am-bush be-hind brit-tle bur-nished but-tress cap-stone com-mis-sion coun-ter-weight count-ing daz-zle dows-ing dry-stone fol-low gate-post glow-worm ham-mer hat-chet heir-loom hur-dle lamp-stone land-slide mal-let mir-ror moon-stone moth-er muf-fle pros-pec-tor's quar-ry-man's ram-part re-build rock-ing rub-ble scor-ing sec-ond shat-ter spall-ing stag-gered stand-ing tail-ings tem-per tin-ker's top-ple wall-ing way-mark wheel-bar-row".split(" ").map((w) => [w.replaceAll("-", ""), w]));
-/** A name with the places its words may break at. */
-const breaking = (name: string): string =>
-  name.split(/(?<=-)|(\s+)/).map((w) => {
-    if (w === undefined) return "";
-    const parts = BREAKS.get(w.toLowerCase())?.split("-");
-    if (parts === undefined) return syllables(w);
-    let from = 0;
-    return parts.map((x) => w.slice(from, (from += x.length))).join("\u00AD");
-  }).join("");
 
 /** How wide a letter of a name stands as a capital of the display face, in ems, its tracking with it; the rest `EM.caps`. */
 const CAPS: Readonly<Record<string, number>> = { I: 0.36, J: 0.62, E: 0.7, F: 0.66, L: 0.64, T: 0.7, S: 0.72, Y: 0.72, Z: 0.7, M: 0.94, W: 1.04, Q: 0.84, O: 0.84, G: 0.82, "'": 0.3, "-": 0.44, "+": 0.7 };
