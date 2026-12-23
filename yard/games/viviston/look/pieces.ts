@@ -68,27 +68,10 @@ export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, p
   g.restore();
 }
 
-/** Which two of its three pieces are seen in a machine: of its own people first, and of those who came last. */
-export const seenIn = (parts: readonly string[]): readonly [string, string] => { const whose = machineOf(parts), [a, b] = [...parts].reverse().sort((p, q) => +(peopleOf(q) === whose) - +(peopleOf(p) === whose)); return [a!, b!]; };
-/** A bay that is a machine, until its own is painted: two of its pieces large, one over her strip and one under it, each held from wall to wall by her flesh. Space is seen round them. */
-export type Machine = { readonly bay: Bay; readonly pictures: readonly [HTMLImageElement, HTMLImageElement]; readonly hides: readonly [Hide, Hide] };
-export function machine(g: CanvasRenderingContext2D, { bay: { storeys: [low, high] }, pictures, hides }: Machine): void {
-  [high, low].forEach(({ x, y, wide, high: h }, up) => {
-    const im = pictures[up]!, hide = hides[up]!, bottom = y + h / 2, l = x - wide / 2 - 8, r = x + wide / 2 + 8, size = Math.min(0.98 * h, wide * 0.9), w = (im.naturalWidth / im.naturalHeight) * size, skin = g.createLinearGradient(0, bottom - 0.6 * h, 0, bottom + 4); hide.forEach((c, i) => skin.addColorStop(i / 2, c));
-    // Tendons from both walls to its back, the thing itself, and her flesh over its foot from wall to wall.
-    g.strokeStyle = skin; g.lineCap = 'round'; for (const [from, way] of [[l, 1], [r, -1]] as const) for (const [at, thick] of [[0.3, 11], [0.56, 8]] as const) { g.lineWidth = thick; g.beginPath(); g.moveTo(from, bottom - size * (0.95 - at)); g.quadraticCurveTo(from + way * 0.24 * wide, bottom - size * (0.78 - at), x - way * 0.12 * w, bottom - size * (0.72 - 0.6 * at)); g.stroke(); }
-    g.drawImage(im, x - w / 2, bottom - size, w, size);
-    g.fillStyle = skin; g.beginPath(); g.moveTo(l, bottom - 0.46 * size); g.quadraticCurveTo(l + 0.2 * wide, bottom - 0.16 * size, x - 0.16 * wide, bottom - 0.15 * size); g.quadraticCurveTo(x, bottom - 0.08 * size, x + 0.16 * wide, bottom - 0.15 * size); g.quadraticCurveTo(r - 0.2 * wide, bottom - 0.16 * size, r, bottom - 0.46 * size); g.lineTo(r, bottom + 4); g.lineTo(l, bottom + 4); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(255,220,206,.45)'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x - 0.16 * wide, bottom - 0.15 * size + 1); g.quadraticCurveTo(x, bottom - 0.08 * size + 1, x + 0.16 * wide, bottom - 0.15 * size + 1); g.stroke();
-  });
-}
-
-/** The two pictures of a painted machine, over her strip and under it. */
-export type Pair = { readonly pictures: readonly [string, string]; readonly mirrored: boolean };
-/** Each people has two machines: the first is for every other bay from her tail on, the second for those between. While only one of them is painted it stands in both, mirrored in the bays of the other. Null: none is. A new file needs no more than its name (asked for so, 2026-12-23). */
-export function paintedOf(whose: People, nth: number, has: (picture: string) => boolean): Pair | null {
-  for (const other of [0, 1]) { const name = `machine-${whose}-${((nth + other) % 2) + 1}`, pictures = [`${name}-above`, `${name}-below`] as const; if (pictures.every(has)) return { pictures, mirrored: other === 1 }; } return null;
-}
+/** A painted machine: its picture over her strip and the one under it, and whether they are seen in a mirror. */
+export type Machine = { readonly above: string; readonly below: string; readonly mirrored: boolean };
+/** Each people has two. The first bay of theirs from her tail on has the first and the next the second; a third one has the first again, mirrored (asked for so, 2026-12-23). `nth`: how many bays of theirs come before it. */
+export const machineIn = (whose: People, nth: number): Machine => { const name = `machine-${whose}-${(nth % 2) + 1}`; return { above: `${name}-above`, below: `${name}-below`, mirrored: nth % 4 > 1 }; };
 /** Each is the whole opening of its storey, from wall to wall and from floor to ceiling, and goes on so many dots behind her walls. */
 const ROUND = 3;
 export function painted(g: CanvasRenderingContext2D, { storeys: [low, high] }: Bay, [above, below]: readonly [HTMLImageElement, HTMLImageElement], mirrored: boolean): void {

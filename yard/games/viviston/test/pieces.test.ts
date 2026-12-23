@@ -3,16 +3,17 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { CARDS } from "../content/cards.ts";
-import { paintedOf } from "../look/pieces.ts";
+import { machineIn } from "../look/pieces.ts";
 
 /** Those whose piece is still to be painted. She begins with the last four, and they never come to a seat. */
 const WAITS = ["churchOrgan", "dinnerGong", "finger", "halfABridge", "itStuck", "newborn", "somebodysAnchor", "wrongWayUp", "greatArm", "palm", "seam", "sling"];
 it("every part of the game has its piece, but for those that are still to be painted", () => {
   expect(Object.keys(CARDS).filter((id) => !existsSync(join(import.meta.dirname, `../look/art/seat-${id}.webp`)) && !WAITS.includes(id))).toEqual([]);
 });
-it("a machine that is not painted yet has the other one of its people in its place, mirrored, until its own file is there", () => {
-  const one = ["machine-court-1-above", "machine-court-1-below"], two = ["machine-court-2-above", "machine-court-2-below"], from = (all: readonly string[], nth: number) => paintedOf("court", nth, (name) => all.includes(name));
-  expect(from([], 0)).toBeNull(); expect(from([one[0]!], 0)).toBeNull();
-  expect([0, 1, 2].map((n) => from(one, n))).toEqual([{ pictures: one, mirrored: false }, { pictures: one, mirrored: true }, { pictures: one, mirrored: false }]);
-  expect(from([...one, ...two], 1)).toEqual({ pictures: two, mirrored: false }); expect(from([...one, two[0]!], 1)).toEqual({ pictures: one, mirrored: true });
+it("two bays of one people have its two machines, a third has the first one mirrored, and all of them are painted", () => {
+  for (const whose of ["melk", "bitaxi", "court", "own"] as const) {
+    const all = [0, 1, 2, 3].map((nth) => machineIn(whose, nth)); expect(new Set(all.map((m) => `${m.above} ${m.mirrored}`)).size).toBe(4);
+    expect(all.map((m) => [m.above.at(-7), m.mirrored])).toEqual([["1", false], ["2", false], ["1", true], ["2", true]]);
+    for (const { above, below } of all) for (const name of [above, below]) expect(existsSync(join(import.meta.dirname, `../look/art/${name}.webp`)), name).toBe(true);
+  }
 });

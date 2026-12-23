@@ -14,7 +14,7 @@ import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { looseOf } from './parts.ts';
 import { type Hatch, hatchAt, hatchesOf, shut, slides, STAYS } from './hatch.ts';
-import { knot, machine, machineOf, painted, paintedOf, type Piece, piece, seenIn } from './pieces.ts';
+import { knot, machineIn, machineOf, painted, type Piece, piece } from './pieces.ts';
 import { hideOf, stow, type Stowed } from './stow.ts';
 import { FLANK as F, onBox, SITS } from './flank.ts';
 import { type Cargo, cargoOn } from './cargo.ts';
@@ -163,14 +163,17 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const joined = new Map<string, number>(); let closes = 0;
   const closed = (id: string): Pick<Piece, 'in' | 'shut'> => { const how = sinks[id]; if (how !== undefined) return { in: how > 0 ? 1 : 0, shut: how }; const t = joined.get(id); if (t === undefined) return { in: 1, shut: 1 }; const u = performance.now() / 1000 - t - COMES, back = clamp((u - 0.16) / 0.62); return { in: 1 - (1 - clamp(u / 0.2)) ** 2, shut: 1 - (1 - back) ** 3 + 0.35 * Math.sin(Math.PI * back) * back * (1 - back) * 2 }; };
   const close = (): void => { const t = performance.now() / 1000; for (const [id, at] of joined) if (t > at + COMES + 0.85) joined.delete(id); paint(); closes = joined.size > 0 ? requestAnimationFrame(close) : 0; };
-  /** Her hide in the upper storeys and in the lower ones. */
-  const hides = [hideOf(F.tones?.dark ?? F.skin), hideOf(F.tones?.pale ?? F.skin)] as const, gum = hideOf(F.strip ?? F.skin);
+  /** Her hide where a piece goes into it. */
+  const gum = hideOf(F.strip ?? F.skin);
   if (!still && F.bays !== undefined) addEventListener('pointerdown', () => { if (joined.size > 0) { joined.clear(); void anew(); } }, { capture: true });
   /** What she carries, in her open hold. */
   function inside(b: CanvasRenderingContext2D, bays: Bays): void {
     const all = standing(bays), lit = (id: string): number => parts.find((q) => q.id === id)?.lit ?? 0, those = seated();
     lamped(b);
-    b.save(); b.clip(outline); /* in her last bay a wall ran past her belly */ for (let n = 0; n < BAYS - laden(); n++) { const trio = those.slice(n * SEATS, (n + 1) * SEATS); if (trio.some(away)) continue; const three = trio.map((q) => q.what ?? ''), own = paintedOf(machineOf(three), n, has), [x, y] = own !== null ? own.pictures.map((name) => drawn(url(name))) : seenIn(three).map(pieceOf), bay = bays.at[besideOf(n * SEATS)!]!; if (x == null || y == null) continue; if (own !== null) painted(b, bay, [x, y], own.mirrored); else machine(b, { bay, pictures: [x, y], hides }); } b.restore();
+    b.save(); b.clip(outline); /* in her last bay a wall ran past her belly */ const theirs: string[] = []; for (let n = 0; n < BAYS - laden(); n++) {
+      const trio = those.slice(n * SEATS, (n + 1) * SEATS), whose = machineOf(trio.map((q) => q.what ?? '')), { above, below, mirrored } = machineIn(whose, theirs.filter((q) => q === whose).length); theirs.push(whose);
+      if (trio.some(away)) continue; const x = drawn(url(above)), y = drawn(url(below)); if (x !== null && y !== null) painted(b, bays.at[besideOf(n * SEATS)!]!, [x, y], mirrored);
+    } b.restore();
     stow(b, stowed().map((rack): Stowed => { const id = `box:${rack}`, paint = boxPaint(rack, racks), far = golden[id]; return { at: all.get(rack)!, picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint, lit: lit(id), ...(far === undefined ? {} : { gold: far }) }; }));
   }
   /** What her parts have left on her strip. What is only thought of stands there faintly. */
