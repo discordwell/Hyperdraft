@@ -221,11 +221,11 @@ export type Fallen = { readonly uid: number; readonly up: number | null; readonl
 export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own count: a new best's number, or for a thing that only moves how much of it there is now. */ readonly n: number; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; /** Where the trick leaves its thing, 0 to 1. */ readonly rests?: number; /** The fight ends on it: what isn't in her purse yet is seen paid on the page after. */ readonly over?: true; readonly replay: number; readonly at: number };
 
 /**
- * What a fight's place has paid her for its trick: the place by its name, each thing it paid, all the coin in one, and
- * the parts that were on her board as the fight closed. `here`: which of them the page that stands is there for (the
+ * What a fight's place has paid her for its trick: the place by its name, and each thing it paid, all the
+ * coin in one. `here`: which of them the page that stands is there for (the
  * rare cards, the card to fix), or null; `cards`: how many pages of cards the fight has offered before this one.
  */
-export type PlacePaid = { readonly place: string; readonly pays: readonly SpotPay[]; readonly parts: readonly string[]; readonly here: number | null; readonly cards: number };
+export type PlacePaid = { readonly place: string; readonly pays: readonly SpotPay[]; readonly here: number | null; readonly cards: number };
 
 /** A foe drawing back for the blow his sign promises, as it happens (slice.tsx `onCue`; answers.tsx): who, and when, on which replay's clock. */
 export type Draws = { readonly foe: number; readonly replay: number; readonly at: number };

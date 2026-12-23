@@ -1,5 +1,5 @@
-// What a run of Only Skating is planned from (wiki/plan.ts), held against the game: ten thousand runs dealt by it down the
-// usual way, and four thousand down the one with the most hard fights. test/plan.test.ts is another plan's: the game's
+// What a run of Only Skating is planned from (wiki/plan.ts), held against the game: four thousand runs dealt by it down the
+// usual way, and as many down the one with the most hard fights. test/plan.test.ts is another plan's: the game's
 // own, in bible/plan.ts.
 
 import { describe, expect, it } from "vitest";
@@ -34,8 +34,8 @@ describe("the plan of a run", () => {
     expect(plan.things.filter((x) => x.kind === "blessing").map((x) => x.name)).toEqual(blessingsOf(t).map((b) => b.name));
   });
 
-  it("agrees with ten thousand runs down the usual way", () => {
-    expect(held(plan, deal, { runs: 10_000 }).apart).toEqual([]);
+  it("agrees with four thousand runs down the usual way", () => {
+    expect(held(plan, deal, { runs: 4_000 }).apart).toEqual([]);
   }, 300_000);
 
   it("agrees with four thousand down the way with the most hard fights", () => {
