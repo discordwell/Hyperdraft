@@ -16,7 +16,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { crewRow, lightsCard } from "./bar.ts";
-import { Does, Grip, InWreck, PartCard } from "./card.tsx";
+import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
@@ -46,12 +46,11 @@ export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs
 
 /** Where what is chosen from begins, unless a page says otherwise. */
 export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);
-/** Nothing is written over her: what the page is stands in the upper left (on a phone in a line under the bar), she beside it, and under her what is chosen from (at `rest`). */
+/** Nothing is written over her: what the page is stands above her, and under her what is chosen from (at `rest`). */
 export function overhead(box: DesignBox, rest: number, bare: boolean): Stand {
-  const phone = isPhone(box);
-  const top = barOf(box) + (phone ? (bare ? 0 : 24) : 8);
-  const bottom = rest - (phone ? 4 : 12);
-  return { ...within(box, top, bottom), ...(phone || bare ? {} : { x: box.size.w * 0.57 }), near: ((bottom - top) / box.size.h) * 1.05 };
+  const top = barOf(box) + (bare ? 0 : isPhone(box) ? 24 : 64);
+  const bottom = rest - (isPhone(box) ? 4 : 12);
+  return { ...within(box, top, bottom), near: ((bottom - top) / box.size.h) * 1.05 };
 }
 
 // ---------------------------------------------------------------------------
@@ -96,7 +95,7 @@ export function Peeked({ box }: { readonly box: DesignBox }) {
   return peek.who === undefined ? null : <Note id={peek.who} w={w} at={at} />;
 }
 /** Somebody, or an arm, in a few lines beside the pointer. */
-const Note = ({ id, w, at }: { readonly id: string; readonly w: number; readonly at: CSSProperties }) => <div className="hf-onher hf-note" style={at}>{id in PEOPLE && <Figure id={id} w={w - 14} h={w * 0.9} />}<b>{nameOf(id)}</b><Lines id={id} /></div>;
+const Note = ({ id, w, at }: { readonly id: string; readonly w: number; readonly at: CSSProperties }) => <div className="hf-onher hf-note hf-paper" style={at}>{id in PEOPLE && <Figure id={id} w={w - 14} h={w * 0.9} />}<b>{nameOf(id)}</b><Lines id={id} /></div>;
 /** A part drawn small that is only to be read. */
 export function Tile({ card, send, children }: { readonly card: CardOffer; readonly send: Send<Shape>; readonly children: ReactNode }) {
   const el = useRef<HTMLSpanElement>(null);
@@ -228,9 +227,10 @@ function Further({ card, left: at, says }: { readonly card: CardOffer; readonly 
   const face = faceOf(card);
   const { w, h } = WAY;
   const left = face.places > 1 ? 62 + 17 * face.places : 62;
-  const size = lettersOf(face, w - left - 20, h - 40) || 11;
+  const size = lettersOf(face, w - left - 24, h - 42) || 11, family = card.way === "metal" ? "taken" : "grown";
   return (
-    <span className="hf-card hf-further" data-family={card.way === "metal" ? "taken" : "grown"} style={{ left: at, width: w, height: h, fontSize: size }}>
+    <span className="hf-card hf-further" data-family={family} style={{ left: at, width: w, height: h, fontSize: size }}>
+      <Hide family={family} id={`${card.id}${says}`} w={w} h={h} />
       <Grip face={face} size={34} />
       <span className="hf-words" style={{ left }}><b><small>{says}</small> {face.way}</b><span><Does face={face} /></span></span>
     </span>
