@@ -61,6 +61,7 @@
 .mx-life .t-then { font-size: 34px; letter-spacing: 0; bottom: auto; top: 12%; left: 100%; translate: 6px 0; }
 .mx-life em { display: inline-flex; align-items: center; justify-content: center; align-self: center; min-width: 48px; height: 44px; padding: 0 9px; border-radius: 10px; background: var(--t-bad); color: #fff; font: 800 32px/1 var(--t-font); letter-spacing: 0; }
 .mx-life em[data-way=good] { background: var(--t-good); }
+.mx-life em[data-went] { animation: t-goes-in .2s ease-in both; }
 .mx-life em svg { width: 34px; height: 34px; }
 .mx-life em i { padding: 0 .1em; font-style: normal; opacity: .65; }
 .mx-player[data-low] .mx-life > .t-stat { color: #a3182b; }
@@ -217,6 +218,7 @@
 /* On the line between the two sides, where it covers nothing that can be the answer; in a fight, just over the hand. */
 .mx-asked { left: 50%; bottom: calc(100% - (var(--far) + var(--row) + var(--mid) / 2)); translate: 0 50%; z-index: 13; display: flex; align-items: center; gap: 14px; max-width: min(760px, 94cqw); padding: 7px 20px 7px 8px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); transform: translateX(-50%); }
 .mx[data-fight] .mx-asked, .mx-asked[data-kind=mulligan] { translate: none; bottom: calc(100% - (var(--far) + 2 * var(--row) + var(--mid) + var(--near)) - 6px); }
+[data-busy] :is(.mx-asked, .ty-offer) { pointer-events: none; } /* answered: it only stands there until what comes of it does */
 .mx-asked p { font: 700 20px/1.25 var(--t-font); }
 .mx :is(.mx-unit, .mx-other) > .t-chosen { right: 5px; top: 5px; } /* the question lies over the edge */
 .mx-count { display: inline-flex; gap: 5px; margin-left: 10px; vertical-align: -.05em; } .mx-count i { width: .72em; height: .72em; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--t-aim); } .mx-count i[data-got] { background: var(--t-aim); }

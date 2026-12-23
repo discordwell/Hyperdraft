@@ -5,22 +5,23 @@ import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
 import type { Lands } from './kit/motion';
 import { landsAt } from './kit/strike';
+import { endsIn } from './module';
 import type { Beat, Board } from './types';
 
 /** What a move does is heard this long after the move, where both are shown at once. */
 const THEN = 0.18;
-/** The hand is dealt this long after the match begins, and the end told this long after the last blow. */
-const DEALT = 0.45, TOLD = 0.6;
+/** The hand is dealt this long after the match begins. */
+const DEALT = 0.45;
 
 const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { ...cue, theirs });
 
-/** `covered`: something lies over the board, and the match has not begun for the person. */
-export function Sounds({ covered = false }: { covered?: boolean }) {
+/** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already. */
+export function Sounds({ covered = false, opens = false }: { covered?: boolean; opens?: boolean }) {
   const { table, board, game } = usePlay();
   const { step, steps, coming, beat, beatMs, lookingBack, over } = table;
   const was = useRef<{ n: number; board: Board; beat: Beat | null; lookingBack: boolean } | null>(null);
   const ended = useRef(over !== null); // one that was over when it was opened ends without a sound
-  const begun = useRef(step?.n !== 0); // gone on with, and not begun
+  const begun = useRef(step?.n !== 0 && !opens); // gone on with, and not begun
   useEffect(listen, []);
 
   useEffect(() => {
@@ -62,7 +63,8 @@ export function Sounds({ covered = false }: { covered?: boolean }) {
   useEffect(() => {
     if (!over || ended.current) return;
     ended.current = true;
-    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: TOLD });
+    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: endsIn(game, steps) / 1000 }); // what falls with the last blow is heard first
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);
 
   useHandHeard();

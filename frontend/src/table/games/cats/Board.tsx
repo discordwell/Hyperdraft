@@ -169,7 +169,7 @@ function useDeal(table: BoardProps<CatsBoard>['table']): number {
   useEffect(() => {
     if (out > 12) return;
     const timer = setInterval(() => {
-      if (!document.querySelector('.t-intro, .cats-veil[data-veils]')) bring((n) => (n >= 12 ? Infinity : n + 1));
+      if (!document.querySelector('.t-covered, .cats-veil[data-veils]')) bring((n) => (n >= 12 ? Infinity : n + 1));
     }, DEALT_MS);
     return () => clearInterval(timer);
   }, [out > 12]);

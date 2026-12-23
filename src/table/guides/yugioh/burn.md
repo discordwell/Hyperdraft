@@ -4,19 +4,21 @@ Last, then count to 8000. From turn 18 on you win seven matches in ten. Gravity 
 
 ## What to keep
 
-Marshmallon, Secret Barrel and Wave-Motion Cannon are the best cards in a first hand.
+No card stands out in a first hand. Nightmare Wheel is the worst there.
 
-One lock in hand while another stands: Heavy Storm takes all that lie there. Lava Golem for the turn they have two good monsters: he eats both and costs them 1000 a turn, and under Gravity Bind he never attacks you. Those two together won seven in ten.
+One lock in hand while another stands: Heavy Storm takes all that lie there. Lava Golem for the turn they have two good monsters: he eats both and costs them 1000 a turn, and under Gravity Bind he never attacks you. Those two together won three in four.
 
 ## Lines
 
-Two Solar Flare Dragons shield each other: neither can be attacked, and they cost 1000 a turn. Matches in which two came were won two times in three.
+Two Solar Flare Dragons shield each other: neither can be attacked, and they cost 1000 a turn. Matches in which two came were won six in ten.
 
 Ojama Trio fills their side: they have nowhere to summon, each token that falls costs them 300, and Secret Barrel counts all three.
 
 Marshmallon goes face-down: whoever attacks it takes 1000, and battle cannot destroy it.
 
 Des Koala when their hand is full, Secret Barrel as well.
+
+Just Desserts takes 500 for each monster they have: three Ojamas or four Sheep are worth waiting for.
 
 Wave-Motion Cannon grows by 1000 each turn. Give it up when they are about to destroy it, not before.
 
@@ -36,7 +38,7 @@ Magic Cylinder is worth the whole attacker: let the small ones through and wait.
 
 ## Against Warriors
 
-Your hardest match. Up to turn 8 they win three in four, from turn 16 on you win nine in ten: Messenger of Peace, Swords of Revealing Light or Gravity Bind first, everything else later.
+Your hardest match. Up to turn 8 they win seven in ten, from turn 16 on you win 85 in a hundred: Messenger of Peace, Swords of Revealing Light or Gravity Bind first, everything else later.
 
 ## Against Monarchs
 
@@ -46,7 +48,7 @@ Mobius destroys two locks as he lands: never have more than two cards face-up in
 
 Thousand-Eyes Restrict holds back their other monsters as well as yours. With two behind it, do not spend Ring of Destruction on it.
 
-Stealth Bird, Secret Barrel and Ceasefire do most, Ojama Trio least. From turn 18 on you win six in ten.
+Stealth Bird, Secret Barrel and Ceasefire do most, Ojama Trio least. From turn 18 on you win two in three.
 
 ## Against Dragons
 
