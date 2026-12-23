@@ -1,8 +1,8 @@
 // What Hard adds in the Offices and the Yard, over the nerve, the healing and the card that core keeps for it
 // (content/index.ts `economy.hard`). 2026-12-23: the strongest test player won 48 of 60 runs on Hard, where the owner asks
-// for about one in four. Its decks played the same ordinary rooms again with one more at the door and the push: 21 of Act 2
-// cost 9 health each where they cost 2, and 24 in 100 were free where 57 were; 18 of Act 3 cost 14 where they cost 7, and
-// 22 in 100 were free where 33 were. The smallest kind at every door in Act 3 left 46 in 100 free.
+// for about one in four. Its decks played the same rooms again with a guard at the door and the push: 43 rooms of Act 2 cost
+// 9 health each where they cost 2, and 37 in 100 were free where 65 were; 32 of Act 3 cost 12 where they cost 5, and 28 in
+// 100 were free where 34 were. One more of a room's smallest kind in Act 3 left more of them free, not fewer.
 
 import type { CaseDef, EnemyId, Way } from "../../../packages/core/src/index.ts";
 import { wayId } from "../../../packages/core/src/index.ts";
