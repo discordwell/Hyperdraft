@@ -40,7 +40,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
     news: { said: 'Your first cards are dealt from the deck', at: '2026-12-23T19:29:57Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
-    news: { said: 'Many points at once are counted cat by cat', at: '2026-12-23T19:10:01Z' } },
+    news: { said: 'Every cat wears its power as a sign', at: '2026-12-23T21:23:44Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'Mines hang on chains, and tear loose to strike', at: '2026-12-23T19:33:56Z' } },
