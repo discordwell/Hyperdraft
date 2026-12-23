@@ -75,14 +75,6 @@ export function onBlocks<S extends EdgeSlot & { readonly at: number }>(len: numb
   return out;
 }
 
-/**
- * Whether a card is an edge Temper counts, outside a Work (the first hand's deal, the leaf, the page): standing.ts
- * `counted` at its instance tier.
- */
-export function countedCard(cd: CourseCardData, tier: Tier, t: CourseTuning, starterTier: Tier, seamMetal: Tier): boolean {
-  return counted({ kind: cd.kind, tier }, t, starterTier, seamMetal);
-}
-
 /** The edges on the blocks past `after`, or in the next one alone, that Temper counts (`temperBar`'s bar read at each card's own metal), each as many as it counts as. */
 export function countEdges(slots: readonly (EdgeSlot | null | undefined)[], after: number, t: CourseTuning, starterTier: Tier, seamMetal: Tier, at: Where = "right"): number {
   return edgesOn(slots).reduce((n, edges, b) => ((at === "next" ? b === after + 1 : b > after) && edges > 0 && counted({ kind: "edge", tier: slots[b]!.tier }, t, starterTier, seamMetal) ? n + edges : n), 0);

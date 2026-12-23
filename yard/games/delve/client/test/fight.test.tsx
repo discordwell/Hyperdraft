@@ -792,7 +792,7 @@ describe("a waiting figure's words", () => {
     expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
     expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight, so it never comes in.");
     // One waits with the boss already: what goes on makes him heavier, and no second one waits (a fresh player, 2026-12-23).
-    const eel = (hp: number, rise: number) => ({ kind: "delve_eel", name: "Lake Eel", level: 1, hp, rise });
+    const eel = (hp: number, rise: number) => ({ kind: "delve_eel", name: "Lake Eel", level: 1, hp, rise, hit: 8 + rise });
     const joins = { was: eel(196, 4), who: eel(213, 6) };
     const heavier = "The Lake Eel waiting with the Mason comes with 213 health, not 196, and each hit 6 harder, not 4.";
     expect(waitingWords(wolf, true, false, null, false, "the Mason", joins)).toBe(`The course as laid ends the fight first, so it goes on ahead. ${heavier}`);
@@ -1436,9 +1436,10 @@ describe("a card's line of glyphs, op by op", () => {
     expect(opLine(op(drive, "hitStanding"), 1, t)).toContain(`${stoneM}×1/2/4`);
     const f = op(fold, "foldMend");
     expect(opLine(f, 1, t)).toContain(`+${[1, 3, 6].map((k) => k * magnitudeAt(t, 1)).join("/")}`);
-    // 2026-12-23: Temper's first Work gives a tier and each later one its step for each edge; laid, its face says this Work's.
-    expect(opLine(op(temper, "edgeTier"), 1, t)).toContain(`+1\nthen +${temperStep(t, 1)}`);
-    expect(opLine(op(temper, "edgeTier"), 1, t, temperTiers(t, 2, false, 1))).toContain(`+${1 + 2 * t.temperPer}`);
+    // 2026-12-23: Temper's face says what its first Work gives and, by the sign of what grows, what each Work adds, both at its own metal;
+    // laid, this Work's.
+    for (const own of [1, 2, 3, 4]) for (const sign of ["tier", "spike"]) expect(faceLine(temper, own, 1, t), `Temper at ${own}`).toContain(`{glyph:${sign}}+${temperStep(t, 1, own)}`);
+    expect(opLine(op(temper, "edgeTier"), 1, t, temperTiers(t, 2, false, 2, 1))).toContain("+3");
     for (const d of [fold, temper]) for (const o of d.ops) expect(opLine(o, 1, t), o.op).not.toContain("×");
   });
 

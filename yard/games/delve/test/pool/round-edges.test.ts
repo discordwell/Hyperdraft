@@ -82,8 +82,6 @@ function press(row: readonly Entry[], setup: Setup = {}): Board {
 }
 
 const at = <T>(f: (t: number) => T): T[] => TIERS.map(f);
-/** What each edge there adds to a Temper's lift for each Work it has stood. */
-const per = COURSE_TUNING.temperPer;
 /** The course after a Work, by the forecast's state. */
 const course = (b: Board) => courseIn(b.s, game);
 
@@ -91,8 +89,8 @@ describe("the smith's cards, at every tier", () => {
   it("Draw the Edge: the next card, a Drive Home, is an edge that counts as 1/1/2/3/4 more and gains as many tiers", () => {
     const steps = [1, 1, 2, 3, 4];
     expect(at((t) => press([["drawedge", t], "drive"]).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]!]));
-    // A Temper that stands lifts it by a tier, and its step for itself and for what it counts as more.
-    expect(at((t) => press([["drawedge", t], "drive"], { standing: ["temper"] }).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]! + 1 + per * (1 + steps[t]!)]));
+    // A stone Temper that has stood a Work lifts it by two more.
+    expect(at((t) => press([["drawedge", t], "drive"], { standing: ["temper"] }).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]! + 2]));
   });
 
   it("every reader of edges reads the drawn one: Temper, Anvil, Drill the Line, Quarryman's Bar and Keld's Mark", () => {
@@ -117,7 +115,7 @@ describe("the smith's cards, at every tier", () => {
 
   it("Sledge hits every foe for 3M and counts as two edges", () => {
     expect(at((t) => press([["sledge", t]]).foes.map((f) => 9999 - f.hp))).toEqual(at((t) => [3 * M(t), 3 * M(t)]));
-    expect(press(["sledge"], { standing: ["temper"] }).rows[0]!.tiers).toEqual([1 + 1 + 2 * per]);
+    expect(press(["drillline", "sledge"]).foes[1]!.of("cracks")).toBe(2 * D(1));
   });
 
   it("Crowbar: what it deals past a foe's health and Guard hits the next foe twice as hard, and so on", () => {

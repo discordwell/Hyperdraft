@@ -49,7 +49,7 @@ export const PROMISES = [
   // 2026-12-22 (dig on): it cancelled it before, so the last Work's dig was free.
   "What the winning Work woke goes on to wait with the act's boss; a written arrival still comes (rule 180).",
   "`noise` writes none of `course`'s state, and charges once.",
-  "A spike stands or is set beside the course, rings, and has no top. Struck Lode activates at every Work with no further act and adds one to its number. Raise the Fold and Light the Room read a count and never grow with the Works that pass; Temper reads one, and lifts more by it each Work it has stood.",
+  "A spike stands or is set beside the course, rings, and has no top. Struck Lode activates at every Work with no further act and adds one to its number. Raise the Fold and Light the Room read a count and never grow with the Works that pass; Temper lifts more each Work it has stood.",
   "The draw is two more than the course's blocks, and one more for every four different cards found on the way.",
   "Each place's dark does one thing, and a lampstone lights every foe, from its block or from beside the course.",
   "Everything heard goes on to the act's count: what was dug and what a spike rang.",
@@ -57,10 +57,9 @@ export const PROMISES = [
   "Each keeper's thing takes one thing off the King's side.",
   "A wall at no health goes to the discard pile and frees its block; a spike that is a wall, and a wall whose card says it lies flat, lie flat, keep their block, take no hit, and stand again when they next activate.",
   "A thing built on the last block covers the face.",
-  // T5 r9 (2026-12-11; looker-rules R2, looker-first-timer F3; LN88, LN90): a spike first only where the deck holds what
-  // it counts, the Fold with a wall, no second of its kind and no light that lights nothing.
-  // T5 r10 (2026-12-11; looker-rules R3, LN111): of two that count alike, the higher tier, since the larger Fold counts.
-  "A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, of two alike the higher level, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; Light the Room and Struck Lode come as any other card. In the run's first fight the two cards the first morning gave come first instead.",
+  // T5 r9 (2026-12-11; looker-first-timer F3; LN88, LN90): no light that lights nothing. 2026-12-23, as asked: no spike comes first any more, in
+  // every fight but the run's first.
+  "A fight's first hand holds up to two built things, the first two in the shuffle's order, Raise the Fold among them as a wall, and no light where it would light nothing; Temper, Light the Room and Struck Lode come as any other card. In the run's first fight the two cards the first morning gave come first instead.",
   "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
   "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
   "At the forge less ore than one plain seam holds raises one card one level, up to the place's metal.",
@@ -71,9 +70,10 @@ export const PROMISES = [
   // T5 r10 (2026-12-11, the fixer; LN111): the Fold that does not count rings nothing, as a second Temper does not.
   "While Raise the Fold stands, each card laid just left of a wall heals it w(w+1)/2 times the Fold's size, and never less than once, at each time, w the other walls standing, and each card laid just right of a wall has it strike the front foe for as much, and for nothing the wall gains; every Fold standing counts, what each gives adds up, and each rings.",
   // A3 r2 (bold R1; LN297, LN301): a card works an edge and no metal does. A4 r2 (2026-12-18; LN449, LN456): no card
-  // marks an edge; Temper counts every edge to its right (`temperBar` "every", `temperShape` "flat").
-  // 2026-12-23: a tier in its first Work, and 6 for each edge once more for each Work it has stood (`temperGrows`).
-  "Temper stands on its block for the fight; at every Work every tool to its right activates 1 + 6kw levels higher, k the tools to its right, whatever their metal, and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts a tool.",
+  // marks an edge (`temperBar` "every").
+  // 2026-12-23: one step by Temper's own metal, however many edges are there (`temperShape` "same"), and once more for each Work it has stood
+  // (`temperGrows`).
+  "Temper stands on its block for the fight; at every Work every tool to its right, whatever its metal and however many there are, activates s(w + 1) levels higher, s the step of Temper's own metal (1 at wood and at stone, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal) and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts a tool.",
   "The forecast shows each tool at the level it will activate, Temper's lift in it, before Work.",
   // A3 r2 (2026-12-17; LN334, LN362, ask A3-seeds): three of the six roads' scalers, drawn by the run.
   // 2026-12-22 (BRIEF 5.95): each with a card that feeds it.
@@ -141,11 +141,11 @@ export const plan: Plan = {
     [SCALES.cairn]: /per Cairn|with (?:each|one) Cairn|your Cairns/,
     // Raise the Fold says what it gives with no other wall; that more walls give more is its words' tip (wiki/terms.ts `fold`).
     [SCALES.wall]: /per wall|beside walls: left adds \d+/,
-    // A4 r2 (LN456): Temper's steps by the tools to its right, and Tool on Tool's cards of the hand by the tools side by side.
-    [SCALES.edges]: /per tool (?:there|each turn|you lay this turn)\b|for each tool laid/,
+    // Tool on Tool's cards of the hand by the tools side by side (A4 r2, LN456).
+    [SCALES.edges]: /per tool you lay this turn\b|for each tool laid/,
     [SCALES.oreDug]: "per ore dug this fight",
     [SCALES.toppled]: /each hits for their total health/,
-    [SCALES.turns]: /(?<!Wall \d+), \+\d+ each turn/,
+    [SCALES.turns]: /(?<!Wall \d+), \+\d+ each turn|and \d+ more each turn/,
   },
   // Section 7 and 17.2, and the pool (A3 r1 synthesis, 2026-12-12): seven systems; the first five multiply inside one
   // Work.
@@ -154,7 +154,7 @@ export const plan: Plan = {
     "the ladder: a card's level, raised at the forge, the last step a jump",
     "the row: next and to the right, activate twice and gain a level",
     // A3 r2 fixer (the referee's F18): the counts as the pool now reads them.
-    "what a road counts: the Cairns standing for Drive Home, the walls standing for Raise the Fold, the tools to Temper's right, the lights lit for Light the Room, the ore dug this Work and what was dug before it beyond the seam's own for Burst the Vein, the Cracks that Feather and Plug doubles, each count rising",
+    "what a road counts: the Cairns standing for Drive Home, the walls standing for Raise the Fold, the Works Temper has stood, the lights lit for Light the Room, the ore dug this Work and what was dug before it beyond the seam's own for Burst the Vein, the Cracks that Feather and Plug doubles, each count rising",
     "the statuses: Rise on every hit, Undermined on every hit taken, Cracks at every foe's turn and never falling",
     "the draw: one card more each turn for every four different found cards in the deck",
     "keepsakes and the house",

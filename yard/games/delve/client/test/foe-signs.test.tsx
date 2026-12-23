@@ -96,7 +96,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("longest unbroken stretch, 6 a block, and 3 a block from the card that fells it.");
+        expect(page, box).toContain("longest unbroken stretch, 6 a block (8 in a harder fight), and 3 a block from the card that fells it.");
       }
     }
   });

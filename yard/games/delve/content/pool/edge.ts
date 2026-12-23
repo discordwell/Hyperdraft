@@ -22,8 +22,8 @@ export const EDGE_KINDS = {
   hone: { name: "Hone", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "edge", ops: [{ op: "tierKeep", at: "next", n: 1 }, LIFT_NEXT] } },
   // T3 round 5 (LN71): it counts the edges laid in a Work and grows by nothing. A3 r1 (B1; LN138, LN147, LN167 R1): it
   // keeps its block for the fight, its price beside a Cairn's, and lifts the edges to its right; what it lifts in the
-  // Work it is set (`temperSet`), its step (`temperPer`, `temperShape`), what it counts (`temperBar`) and whether two
-  // add (`temperCopies`) are the tuning's. The smith's road's scaler.
+  // Work it is set (`temperSet`), its step by its own metal (`temperPer`, `temperShape`, `temperGrows`), which edges it asks for
+  // (`temperBar`) and whether two add (`temperCopies`) are the tuning's. The smith's road's scaler.
   temper: { name: "Temper", width: 1, type: "skill", rarity: "rare", course: { kind: "spike", arch: "edge", ops: [{ op: "edgeTier", count: "edges" }], spike: { grows: 0, ring: "ring" } } },
   // A3 r2 (bold R2; LN190: the edge road is short of the cards that make its count): a thing that stands, its price its
   // block, as a Cairn's is (LN147). A4 r2 (LN456: a plain act in place of working an edge): every edge to its right fires

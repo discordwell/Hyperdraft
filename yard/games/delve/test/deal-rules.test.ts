@@ -317,7 +317,7 @@ describe("Pass It Down", () => {
   it("every card that says one of the two words says the other, and no card else changes a word", () => {
     expect(says("shim", dealt)).toContain("Cards to its right gain 2 levels.");
     expect(says("cairn", dealt)).toContain("The next card gains a level.");
-    expect(says("temper", dealt)).toContain(`If the next card is a tool, it gains a level, then ${COURSE_TUNING.temperPer} more per tool it counts as each turn.`);
+    expect(says("temper", dealt)).toContain("If the next card is a tool, it gains a level, and 1 more each turn.");
     expect(says("brace", dealt)).toContain("6 more if a card to its right digs.");
     for (const c of Object.values(dealt.content.cards)) {
       if (dealt.content.notOffered?.includes(c.id) === true) continue;
@@ -333,11 +333,10 @@ describe("Pass It Down", () => {
     expect(fires([{ stands: "cairn" }, "pick", "pick", "pick"], game)).toEqual([[1, 1], [2, 1], [2, 1], [2, 1]]);
   });
 
-  it("Temper lifts the next card alone, twice where it counts as two edges, and nothing where it is no edge", () => {
-    // 2026-12-23: a Temper that stands lifts by one tier, and its step for each edge.
-    const per = COURSE_TUNING.temperPer;
-    expect(fires([{ stands: "temper" }, "pick", "pick"])).toEqual([[1, 1], [2 + per, 1], [1, 1]]);
-    expect(fires([{ stands: "temper" }, "sledge", "pick"])).toEqual([[1, 1], [2 + 2 * per, 1], [1, 1]]);
+  it("Temper lifts the next card alone, a Sledge as much as a Pick, and nothing where it is no edge", () => {
+    // 2026-12-23: a stone Temper lifts by a tier for this Work and one for the Work it has stood.
+    expect(fires([{ stands: "temper" }, "pick", "pick"])).toEqual([[1, 1], [1 + 2, 1], [1, 1]]);
+    expect(fires([{ stands: "temper" }, "sledge", "pick"])).toEqual([[1, 1], [1 + 2, 1], [1, 1]]);
     expect(fires([{ stands: "temper" }, "brace", "pick"])).toEqual([[1, 1], [1, 1], [1, 1]]);
   });
 

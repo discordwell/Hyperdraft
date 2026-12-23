@@ -11,7 +11,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A first lesson, before a first run | one of `lesson`, `boards` and `coached` | [wiki.md](wiki.md) |
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
-| A picture for a phone held upright | `cover` | `src/app/Upright.tsx` |
+| A picture for a phone held upright; its page before the script has come, for a scene that rules alone lay in any window | `cover`, `cover.early` | `src/app/Upright.tsx` |
 | A deck to take a card out of, with a way back | `<TakeOut>` on the page that offers it | [pages.md](pages.md) |
 | A new-run page on the game's own ground | `views.newRun`, with the shell's parts on it | [pages.md](pages.md) |
 | A hand of cards: a look at one, the places it can go, played by a drag, two clicks or a number key | `<Hand>`, its cards and every way each can go now | [pages.md](pages.md) |

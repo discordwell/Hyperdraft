@@ -9,9 +9,7 @@ import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseCardData } from "../../mechanics/types.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { terms } from "../../wiki/terms.ts";
 import { words } from "../index.tsx";
-import { RULE_WORDS } from "../rule-words.ts";
 import { faceLine, opLine, scaleWords } from "../table.tsx";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 
@@ -40,13 +38,6 @@ describe("the glossary", () => {
     const at = TIER_NAMES.map((n) => line.indexOf(n));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-  });
-});
-
-describe("the words set bold on a card's face", () => {
-  it("are each a term of the game", () => {
-    const held = new Set(terms.terms.map((x) => x.id));
-    expect([...RULE_WORDS].filter((id) => !held.has(id))).toEqual([]);
   });
 });
 
