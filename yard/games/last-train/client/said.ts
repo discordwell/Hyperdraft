@@ -63,6 +63,19 @@ export function openingOf(caseId: string): readonly Said[] {
   return line === undefined || line.text === "" ? [] : captionBreaths(castName(line.by), line.text);
 }
 
+/** A foe as the fight has it: its uid and the name it goes by. */
+type Foe = { readonly uid: number; readonly name: string };
+/**
+ * Whether the line a fight opened with still stands: while the foe who said it does, a boss his own; and where one of the
+ * herd said it, while any foe does that was there to be spoken of. `first`: the foes the fight opened with, in their order.
+ */
+export function openingStands(caseId: string, first: readonly Foe[], standing: ReadonlySet<number>): boolean {
+  const by = sceneOfCase(caseId)?.opening?.by;
+  const said = by === undefined ? "" : castName(by);
+  const speaker = BOSSES.has(caseId) ? first[0] : first.find((f) => f.name === said);
+  return speaker === undefined ? first.some((f) => standing.has(f.uid)) : standing.has(speaker.uid);
+}
+
 /** What a foe says as it falls (the last boss alone): his scene's line for it, by his case; null for any other fight. */
 export function lastWordsOf(caseId: string): { readonly by: string; readonly text: string } | null {
   const s = caseId === (fight("a3_devil") as string) ? sceneOfCase(caseId) : undefined;

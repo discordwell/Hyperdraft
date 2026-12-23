@@ -14,6 +14,7 @@ import { lessonAfter, lessonAt, missNow, readLesson, stepNow, turnHeld, withLess
 import type { BerthSet, Fallen, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
 import { berthOfPayload, cardKind, isTakes, troubleOf } from "./shape.tsx";
+import { BOSSES } from "./said.ts";
 import { crewSays } from "./start.tsx";
 import { encounterOf } from "./table.tsx";
 
@@ -181,11 +182,12 @@ export function lastFall(after: Shape["obs"], shown: Log<LtEvent>): number | nul
   return fell === undefined ? null : (fell.enemy as unknown as number);
 }
 
-/** The land a fight ends on (shape.tsx `Land`): as its last foe falls, or, where it beat her, as it is over. */
+/** The land a fight ends on (shape.tsx `Land`): as its last foe falls, or, where it beat her and where it was an act's boss, as it is over. */
 function endsOn(local: Local, e: LtEvent, view: LtView | undefined): Local {
   const { before, falls, fallen } = local;
   if (falls === undefined || before === undefined || view === undefined) return local;
-  const ends = falls === "she" ? e.e === "encounterEnded" : e.e === "defeated" && ((e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number) === falls;
+  const boss = before.inner.screen.view === "encounter" && BOSSES.has(before.inner.screen.case.id as string);
+  const ends = falls === "she" || boss ? e.e === "encounterEnded" : e.e === "defeated" && ((e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number) === falls;
   return ends ? { ...local, land: { obs: before, view, fallen: fallen ?? [], fell: falls === "she" ? null : falls } } : local;
 }
 
@@ -295,7 +297,10 @@ export const slice: Slice<Shape> = {
   onCue: (d, local, view) => {
     if (d.cue.t !== "event") return local;
     const e = d.cue.event;
-    return e.e === "words" ? { ...local, saying: { by: e.by, text: e.text } } : endsOn(local, e, view);
+    if (e.e === "words") return { ...local, saying: { by: e.by, text: e.text } };
+    // What a foe says as it falls goes with it.
+    const { saying: _said, ...quiet } = local;
+    return endsOn(e.e === "defeated" ? quiet : local, e, view);
   },
   onSettle: (obs, local) => {
     const { ending, saying, crew: was, ...played } = local;

@@ -353,8 +353,9 @@ function chimneys(g: Going, pool: ReturnType<typeof cutouts>, puffs: Texture[],
   pool.end();
 }
 
-function horizon(act: Act, back: Container, art: Sheet, add: Add) {
+function horizon(act: Act, back: Container, art: Sheet, add: Add, overSky: Container) {
   const sky = add("sky");
+  back.addChild(overSky);
   const ghosts = cutouts(back, 20);
   const mist = act !== 2 ? add("mist") : null;
   const distant = cutouts(back, act === 2 ? 260 : 0);
@@ -533,7 +534,7 @@ function sideTrack(track: ReturnType<typeof strip>) {
   };
 }
 
-function country(act: Act, images: Images, program: GlProgram) {
+function country(act: Act, images: Images, program: GlProgram, overSky: Container) {
   const back = new Container();
   const front = new Container();
   const { strips, frames } = table[act]!;
@@ -547,7 +548,7 @@ function country(act: Act, images: Images, program: GlProgram) {
     back.addChild(layer.mesh);
     return layer;
   };
-  const landscape = horizon(act, back, art, add);
+  const landscape = horizon(act, back, art, add, overSky);
   const passing = wayside(act, back, front, art, add);
   const floor = add("floor");
   const ground = stones(back, art);
@@ -576,6 +577,8 @@ function country(act: Act, images: Images, program: GlProgram) {
     },
     destroy() {
       for (const l of layers) l.destroy();
+      // The next country has taken it, or its owner destroys it.
+      if (overSky.parent === back) back.removeChild(overSky);
       back.destroy({ children: true });
       front.destroy({ children: true });
       for (const t of Object.values(art)) t.destroy();
@@ -584,7 +587,8 @@ function country(act: Act, images: Images, program: GlProgram) {
   };
 }
 
-export function makeLand(_art: ArtTable): Land {
+/** The act's country going by; `overSky` lies between its sky and everything that stands before the sky. */
+export function makeLand(_art: ArtTable, overSky: Container): Land {
   const back = new Container();
   const front = new Container();
   const program = new GlProgram({ vertex, fragment, preferredFragmentPrecision: "highp" });
@@ -625,7 +629,7 @@ export function makeLand(_art: ArtTable): Land {
           stops = refused.map((url) => again(url, () => void (--left === 0 && act === wanted && land.place(act))));
           return;
         }
-        const next = country(act, images, program);
+        const next = country(act, images, program, overSky);
         showing?.destroy();
         showing = next;
         back.addChild(next.back);

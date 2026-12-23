@@ -30,7 +30,7 @@
 // from the step's first observation where the step felled it.
 
 import type { EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
-import type { Beat, Block, CueTable, FigureId, LogEntry, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
+import type { Beat, Block, CueTable, FigureId, LogEntry, OwnMove, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
@@ -39,6 +39,8 @@ import { GOES, gaveBy } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { DROPS_MS, weightOf, sizeOf } from "./blow.ts";
+import { UP_AGAIN_MS } from "./arrival.ts";
+import { BOSSES } from "./said.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -304,7 +306,8 @@ function endBeats(b: Block<LtEvent>): readonly Beat[] {
 /** A fight won with fire on the train: it burns on, on the land under what the fight paid, whatever burned up in the winning. */
 function wonBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   const burning = Object.keys(at.view.riding.alight).length > 0 || (at.before?.fight?.train.flatcars.some((f) => f.alight !== null) ?? false);
-  return b.label === "victory" && burning ? [STEADY, { beat: "scenery", cue: "won", ms: WON_MS }] : [];
+  // A boss has been seen to fall by then.
+  return b.label === "victory" && burning ? [STEADY, { beat: "scenery", cue: "won", ...(ofBoss(at) ? {} : { ms: WON_MS }) }] : [];
 }
 
 /** A foe's act: the light on it, then its blow at the cars its act takes off (loose, saved, or by its word), else at Daisy. */
@@ -507,6 +510,25 @@ function leavesBeats(at: At): readonly Beat[] {
 const paysHere = (at: At): boolean => at.before?.inner.screen.view === "encounter" && at.obs?.inner.screen.view === "reward" && at.obs.start === undefined;
 /** Whether the foe that falls is the last one standing of such a fight: the page turns to what it paid on this very fall. */
 const winsIt = (uid: number | null, at: At): boolean => paysHere(at) && (at.view.inner.encounter?.enemies ?? []).every((e) => (e.uid as number) === uid || e.hp <= 0);
+/** Whether the fight on the page is an act's boss's: how he goes is seen before the page turns to what it paid (slice.tsx `endsOn`). */
+const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter" && BOSSES.has(at.before.inner.screen.case.id as string);
+/**
+ * How a boss and what is his go, each by a way of his own (rail/falls.ts), and how long the replay waits for it: until he
+ * lies there, and the land takes him while the page goes on. His crane is on the way into his tender when its own cue
+ * comes; and the Devil is thrown as his horse rears.
+ */
+const LIES_MS = 1200;
+const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, devil_rider: 250, devil_aboard: 1250 };
+const RUN_INTO_MS = 650;
+function goesBy(e: Extract<GameEvent, { e: "defeated" }>, parent: Block<LtEvent> | undefined, at: At): OwnMove | null {
+  if (!ofBoss(at)) return null;
+  const kind = foeAt(e.enemy as number, at)?.enemy as string | undefined;
+  const flees = (x: LtEvent): boolean => x.e === "defeated" && (x as typeof e).how === "fled";
+  const { before, after } = beside(e, parent);
+  if (kind === "hook_car" && flees(e) && before.some((x) => x.e === "defeated")) return { pose: "hit", ms: LIES_MS - RUN_INTO_MS };
+  const ms = GOES_BY[kind ?? ""];
+  return ms === undefined ? null : { pose: "hit", ms: kind === "hangman" && after.some(flees) ? RUN_INTO_MS : ms };
+}
 /** What is heard then: the fight won, and its money and the health it healed as each gets to the bar (going.ts). The page has turned long before the events that say so. */
 const paidBeats = (at: At): readonly Beat[] => [
   heard("case.closed", { after: 60 }),
@@ -569,10 +591,13 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "arrived":
       // One on the line ahead is come up on, from the left; any other comes up from behind. Regression (played, 2026-12-21): the
       // Yard Bull slid in from the right, through the whole train, to his gate in front of it.
-      return [{ beat: "arrive", who: FIG.foe(g.enemy as number), from: troubleOf(String(g.def)) === "ahead" ? "left" : "right" }];
-    case "defeated":
+      // The Devil gets up where his horse threw him.
+      return [{ beat: "arrive", who: FIG.foe(g.enemy as number), from: troubleOf(String(g.def)) === "ahead" ? "left" : "right", ...(String(g.def) === "devil_aboard" ? { by: { pose: "hit", ms: UP_AGAIN_MS } } : {}) }];
+    case "defeated": {
       // Left behind: it falls away to the right, and the train never stops.
-      return [...(winsIt(g.enemy as number, at) ? paidBeats(at) : []), { beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at) }];
+      const by = goesBy(g, within.at(-1), at);
+      return [...(winsIt(g.enemy as number, at) && !ofBoss(at) ? paidBeats(at) : []), { beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at), ...(by === null ? {} : { by }) }];
+    }
     case "cardMoved": {
       const from = PILE[g.from];
       const to = PILE[g.to];
@@ -582,7 +607,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "turn", who: FIG.hero }];
     // A fight a reward follows has turned to it as its last foe fell (slice.tsx `endsOn`), and he goes on falling behind it.
     case "encounterEnded":
-      return paysHere(at) ? [] : [...(g.result === "victory" ? [heard("case.closed")] : []), { beat: "cut" }];
+      return paysHere(at) ? (ofBoss(at) ? paidBeats(at) : []) : [...(g.result === "victory" ? [heard("case.closed")] : []), { beat: "cut" }];
     // What is won, paid or given up between fights is heard as it is seen to get there (going.ts).
     case "gold":
       if (!between(at) || g.delta === 0) return [];

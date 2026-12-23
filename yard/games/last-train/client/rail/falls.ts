@@ -1,0 +1,548 @@
+// How an act's boss goes, each in his own way (beats.tsx has how long the page waits for it). The first comes off the
+// rails: his nose goes down, he ploughs the earth up, his tender runs up on him, his boiler bursts, and his crane, coming
+// on behind, goes over with him. The town on wheels loses its houses from the back to the front and goes down on its nose.
+// The Devil's horse runs out from under him, and he gets up where he fell; at the last his knees give, he falls on his
+// face, and the green goes out of the sky from the horizon up. The land takes whatever lies on it, and her train runs on.
+//
+// A fall is drawn from the picture the figure is struck in, cut into parts, each moved by a table of its own. The tables
+// go by the stage's time from the fall's own cue, so Fast has every part of it, sooner. Turns are in degrees, clockwise;
+// lengths in shares of the picture's longer side.
+
+import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
+import { UP_AGAIN_MS } from "../arrival.ts";
+import { DRAW } from "../skin.tsx";
+import { DEPTH } from "./land.ts";
+import type { Point } from "./marks.ts";
+import { Pen, out, over, scrap } from "./marks.ts";
+import type { Outlines } from "./outline.ts";
+import type { Going } from "./parts.ts";
+import { seed } from "./smoke.ts";
+
+type Ease = "in" | "out" | "even";
+/** Where something is by when: it goes from each value to the next, `in` faster and faster as a thing falls, `out` slower and slower. */
+export type Track = readonly (readonly [ms: number, value: number, ease?: Ease])[];
+const EASE: Readonly<Record<Ease, (u: number) => number>> = { in: (u) => u * u, out: (u) => 1 - (1 - u) ** 2, even: (u) => u };
+
+export function valueAt(track: Track | undefined, t: number, rest = 0): number {
+  if (track === undefined) return rest;
+  let was = track[0]!;
+  if (t <= was[0]) return was[1];
+  for (const now of track) {
+    if (t < now[0]) return was[1] + (now[1] - was[1]) * EASE[now[2] ?? "even"]((t - was[0]) / (now[0] - was[0]));
+    was = now;
+  }
+  return was[1];
+}
+
+/** A place in a picture: shares of its painted part from the left and from the top. */
+type Place = readonly [u: number, v: number];
+type Part = {
+  readonly name: string;
+  /** Its outline in the picture; absent: what the other parts of that picture leave. */
+  readonly cut?: readonly number[];
+  /** The picture, where it is not the one the figure falls in. */
+  readonly pose?: string;
+  /** What is drawn over a hole another part leaves in it. */
+  readonly mended?: readonly { readonly shape: readonly number[]; readonly ink: string }[];
+  /** The point it turns about. */
+  readonly about: Place;
+  readonly x?: Track;
+  readonly y?: Track;
+  readonly turn?: Track;
+  /** How high it stands, and how large, 1 as painted. */
+  readonly tall?: Track;
+  readonly size?: Track;
+  /** The part it is fixed to: it goes wherever that one goes. */
+  readonly on?: string;
+  /** From when until when it is drawn; absent: all along. */
+  readonly from?: number;
+  readonly until?: number;
+  /** The land takes it: from when, and by when it goes as fast as the land. */
+  readonly left?: readonly [from: number, by: number];
+};
+type Burst = { readonly on: string; readonly at: Place; readonly t: number; readonly ms: number; readonly r: number };
+type Way = {
+  readonly art: string;
+  readonly pose: string;
+  /** When everything lies where it will: what is shown with motion off. */
+  readonly lies: number;
+  /** Back to front. */
+  readonly parts: readonly Part[];
+  /** What is thrown up where a part goes through the ground. */
+  readonly earth?: { readonly on: string; readonly at: Place; readonly from: number; readonly to: number };
+  readonly bursts?: readonly Burst[];
+  /** The steam that goes on coming out of it. */
+  readonly hiss?: Burst;
+  /** When her own train feels it. */
+  readonly jolts?: readonly number[];
+  /** When it is over and he stands there again. */
+  readonly stands?: number;
+};
+
+const box = (l: number, t: number, r: number, b: number): readonly number[] => [l, t, r, t, r, b, l, b];
+const px = (w: number, h: number, ...at: readonly number[]): readonly number[] => at.map((v, i) => v / (i % 2 === 0 ? w : h));
+
+const HANGMAN: Way = {
+  art: "enemy/hangman",
+  pose: "hit",
+  lies: 1200,
+  parts: [
+    {
+      name: "engine",
+      about: [0.65, 0.94],
+      turn: [[0, 0], [60, 0.5], [130, -0.5], [200, 0.8], [290, 3.4, "out"], [467, -9.5, "in"], [560, -7], [680, -9], [890, -8.4], [960, -6.6, "out"], [1200, -8.6, "in"]],
+      y: [[200, 0], [330, -0.035, "out"], [467, -0.012, "in"], [890, -0.004], [1200, 0.012]],
+      tall: [[890, 1], [960, 1.03, "out"], [1200, 0.93, "in"]],
+      left: [200, 1100],
+    },
+    { name: "smoke", on: "engine", cut: px(1000, 461, 185, -8, 410, -8, 410, 60, 235, 72, 208, 84, 196, 90, 186, 60), about: [0.2, 0.18], x: [[0, 0], [420, 0.1]], y: [[0, 0], [420, -0.07, "out"]], size: [[60, 1], [420, 0]], until: 420 },
+    { name: "stack", on: "engine", cut: px(1000, 461, 145, 70, 186, 60, 196, 90, 208, 84, 240, 72, 256, 72, 256, 112, 226, 206, 176, 206, 158, 112, 145, 110), about: [0.2, 0.3], x: [[890, 0], [1420, 0.2]], y: [[890, 0], [1090, -0.2, "out"], [1420, 0.17, "in"]], turn: [[890, 0], [1420, 235]] },
+    { name: "hat", on: "engine", cut: px(1000, 461, 458, 12, 572, 12, 606, 119, 582, 122, 536, 108, 500, 98, 462, 95), about: [0.53, 0.15], x: [[467, 0], [1080, 0.17]], y: [[467, 0], [700, -0.15, "out"], [1080, 0.2, "in"]], turn: [[467, 0], [1080, 200]] },
+    {
+      name: "tender",
+      cut: [0.752, 0.6, 0.772, 0.54, 1.02, 0.54, 1.02, 1.02, 0.752, 1.02],
+      about: [0.94, 0.97],
+      turn: [[0, 0], [100, -0.6], [200, 0], [540, 1], [720, 19, "out"], [890, 26, "out"], [1090, 14, "in"], [1140, 17, "out"], [1200, 15, "in"]],
+      x: [[467, 0], [890, -0.135, "in"], [1200, -0.12]],
+      y: [[540, 0], [890, -0.05, "out"], [1090, -0.012, "in"]],
+      left: [200, 1100],
+    },
+  ],
+  earth: { on: "engine", at: [0.09, 0.86], from: 450, to: 1130 },
+  bursts: [{ on: "engine", at: [0.24, 0.5], t: 890, ms: 430, r: 0.16 }],
+  hiss: { on: "engine", at: [0.2, 0.46], t: 1080, ms: 1300, r: 0.045 },
+  jolts: [467, 890],
+};
+
+/** His crane, whose cue comes as his tender has stopped before it. */
+const CRANE: Way = {
+  art: "enemy/hook_car",
+  pose: "hit",
+  lies: 640,
+  parts: [
+    { name: "flat", about: [0.8, 0.98], turn: [[0, 0], [170, 10, "out"], [420, 3, "in"], [480, 5, "out"], [560, 3.5, "in"]], x: [[0, -0.03], [90, 0.02, "out"], [420, 0.03]], left: [0, 500] },
+    { name: "crane", cut: [-0.01, -0.01, 1.01, -0.01, 1.01, 0.7, 0.945, 0.735, 0.945, 0.822, 0.563, 0.822, 0.563, 0.7, -0.01, 0.7], about: [0.93, 0.82], turn: [[0, 0], [110, -5, "out"], [470, 74, "in"], [540, 66, "out"], [640, 76, "in"]], x: [[0, -0.03], [90, 0.02, "out"], [470, 0.07]], y: [[110, 0], [470, 0.12, "in"]], left: [0, 500] },
+  ],
+  bursts: [{ on: "crane", at: [0.86, 0.5], t: 470, ms: 260, r: 0.07 }],
+  jolts: [470],
+};
+
+/** The Company Town: the row of its houses stands on a frame of iron. */
+const TOWN: Way = {
+  art: "enemy/company_town",
+  pose: "hit",
+  lies: 1600,
+  parts: [
+    {
+      name: "frame",
+      about: [0.76, 0.99],
+      turn: [[0, 0], [70, 0.6], [140, -0.6], [200, 0], [540, 1.5], [800, -0.8], [1030, -10, "in"], [1120, -7, "out"], [1240, -9.5, "in"]],
+      y: [[200, 0], [900, 0], [1030, -0.01], [1240, 0.01]],
+      left: [900, 1600],
+    },
+    { name: "third", cut: px(1000, 647, 642, -8, 1010, -8, 1010, 352, 886, 364, 850, 345, 824, 334, 790, 324, 762, 321, 734, 324, 700, 334, 665, 352, 640, 370, 616, 364, 627, 345, 632, 216, 642, 200), about: [0.86, 0.55], turn: [[200, 0], [540, 41, "in"], [610, 33, "out"], [720, 38, "in"]], x: [[200, 0], [540, 0.11]], y: [[270, 0], [540, 0.2, "in"], [610, 0.18, "out"], [720, 0.205, "in"]], left: [480, 640] },
+    { name: "second", cut: px(1000, 647, 350, -8, 642, -8, 642, 200, 632, 216, 627, 345, 613, 366, 360, 341, 372, 325, 378, 186, 350, 150), about: [0.58, 0.55], turn: [[470, 0], [560, -4, "out"], [800, 29, "in"], [870, 20, "out"], [980, 25, "in"]], x: [[470, 0], [800, 0.1]], y: [[540, 0], [800, 0.215, "in"], [870, 0.195, "out"], [980, 0.22, "in"]], left: [740, 900] },
+    { name: "first", cut: px(1000, 647, -8, -8, 350, -8, 350, 150, 378, 186, 372, 325, 360, 341, 106, 317, 100, 290, -8, 290), about: [0.13, 0.5], turn: [[700, 0], [1030, -9, "in"], [1240, -47, "in"], [1310, -38, "out"], [1420, -43, "in"]], x: [[1000, 0], [1240, -0.1]], y: [[900, 0], [1030, 0.03], [1240, 0.26, "in"], [1310, 0.245, "out"], [1420, 0.27, "in"]], left: [1180, 1500] },
+  ],
+  earth: { on: "frame", at: [0.12, 0.97], from: 1020, to: 1560 },
+  bursts: [
+    { on: "third", at: [0.82, 0.5], t: 540, ms: 300, r: 0.09 },
+    { on: "second", at: [0.5, 0.52], t: 800, ms: 300, r: 0.09 },
+    { on: "frame", at: [0.45, 0.62], t: 1240, ms: 430, r: 0.17 },
+  ],
+  hiss: { on: "frame", at: [0.5, 0.6], t: 1430, ms: 1100, r: 0.045 },
+  jolts: [540, 800, 1240],
+};
+
+/** The Devil's horse, that rears where it stands. Its rider is on it until he is thrown (`THROWN`). */
+const HORSE: Way = {
+  art: "enemy/devil_rider",
+  pose: "hit",
+  lies: 0,
+  parts: [
+    {
+      name: "horse",
+      mended: [
+        { shape: px(700, 572, 238, 322, 262, 300, 290, 318, 330, 336, 378, 345, 372, 420, 352, 462, 300, 452, 240, 450, 212, 408), ink: DRAW.devil },
+        { shape: px(700, 572, 178, 440, 214, 412, 246, 452, 268, 470, 240, 500, 196, 492), ink: DRAW.ironDeep },
+      ],
+      about: [0.68, 0.98],
+      turn: [[0, 0], [230, 9, "out"], [300, 9], [430, -14, "in"], [560, -4, "out"], [760, -12, "in"]],
+      y: [[0, 0], [230, -0.01, "out"], [430, 0], [560, -0.05, "out"], [760, 0, "in"]],
+      x: [[240, 0], [900, 0.35, "in"]],
+      left: [240, 420],
+    },
+    { name: "rider", on: "horse", cut: px(700, 572, 196, 500, 176, 470, 206, 402, 240, 335, 268, 300, 318, 268, 330, 250, 356, 238, 352, 190, 330, 170, 352, 140, 420, 105, 470, 105, 560, 130, 556, 220, 500, 300, 460, 345, 420, 350, 404, 372, 388, 345, 300, 366, 272, 400, 250, 505, 216, 512), about: [0.5, 0.5], until: 330 },
+  ],
+};
+
+/** The Devil thrown: from the saddle, over the grass, and up again on the car that runs after him. */
+const THROWN: Way = {
+  art: "enemy/devil_aboard",
+  pose: "hit",
+  lies: 0,
+  stands: UP_AGAIN_MS,
+  parts: [
+    { name: "falls", about: [0.5, 0.55], turn: [[0, 8], [230, 96, "in"], [470, 330], [520, 348]], y: [[0, 0], [90, -0.08, "out"], [230, 0.3, "in"], [350, 0.24, "out"], [470, 0.2, "in"], [520, 0.12]], size: [[0, 0.86], [230, 0.92], [520, 1]], until: 520 },
+    { name: "stands", pose: "idle", about: [0.45, 1], tall: [[520, 0.62], [660, 1.04, "out"], [710, 1], [745, 0.955, "out"], [780, 1], [810, 0.97], [850, 1]], turn: [[520, -9], [660, 2, "out"], [710, 0], [745, 4], [780, -3], [815, 3], [850, 0]], y: [[520, 0.02], [660, 0.02], [700, 0]], from: 520 },
+  ],
+};
+
+/** The Devil at the last. */
+const LAST: Way = {
+  art: "enemy/devil_aboard",
+  pose: "hit",
+  lies: 760,
+  parts: [
+    { name: "legs", cut: box(-0.02, 0.745, 1.02, 1.02), about: [0.55, 1], tall: [[0, 1], [300, 0.42, "in"], [700, 0.3, "in"]], x: [[300, 0], [700, 0.06]], left: [480, 900] },
+    { name: "body", cut: box(-0.02, -0.02, 1.02, 0.752), about: [0.42, 0.75], y: [[0, 0], [300, 0.135, "in"], [480, 0.13], [700, 0.185, "in"], [745, 0.17, "out"], [790, 0.185, "in"]], turn: [[0, 0], [300, 5, "in"], [420, 1, "out"], [700, -82, "in"], [745, -75, "out"], [790, -81, "in"]], left: [480, 900] },
+  ],
+  bursts: [{ on: "body", at: [0.42, 0.3], t: 700, ms: 220, r: 0.07 }],
+  jolts: [700],
+};
+
+/** The ways by what tells them (beats.tsx): whose they are, and by his fall or his coming. */
+const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [HORSE.art]: HORSE, [LAST.art]: LAST };
+const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
+/** Whoever has a way of his own is cut up before it is wanted. */
+const waysOf = (art: string): readonly Way[] => [FALLS[art], COMES[art], ...(art === HORSE.art ? [LAST, THROWN] : [])].filter((w): w is Way => w !== undefined);
+
+/** The dark that comes up over the act's sky as its last boss lies: from when, and by when it is all there. */
+const DARK = { from: 620, by: 1500 } as const;
+/** How long a fall is drawn: by then the land has it off the page. */
+const GONE_MS = 6000;
+/** The clods of earth: how many ms one after another, and how long each is seen. */
+const CLOD = { every: 34, ms: 620 } as const;
+const HISS_EVERY = 90;
+
+/** A part cut out: its picture, and where the picture's painted part lies in it. */
+type Cut = { readonly texture: Texture; readonly art: PoseArt };
+type Base = { readonly x: number; readonly y: number; readonly turn: number; readonly k: number };
+type Under = { readonly way: Way; readonly who: FigureId; readonly base: Base; from: number; readonly sprites: ReadonlyMap<string, Container>; readonly far: Map<string, number>; readonly clods: Point[]; readonly lead: Point; readonly rail: number; shook: number };
+
+const long = (art: PoseArt): number => Math.max(art.right - art.left, art.bottom - art.top);
+
+export class Falls {
+  /** Behind the train and before the sky's own country: the dark. */
+  readonly sky = new Graphics();
+  /** Over the figures. */
+  readonly front = new Container();
+  private readonly g = new Graphics();
+  private readonly pen = new Pen(this.g);
+  private readonly outlines: Outlines;
+  private readonly cuts = new Map<string, Cut>();
+  /** Drawn once out of sight, so that each is on the graphics card before it is wanted. */
+  private readonly shown: { readonly sprite: Sprite; left: number }[] = [];
+  private wanted: readonly Way[] = [];
+  private under: Under[] = [];
+  private readonly saw = new Map<FigureId, Base>();
+  /** Where the man was thrown from. */
+  private saddle: Point | null = null;
+  private drawn = false;
+  private skipped = false;
+  private last = 0;
+
+  constructor(outlines: Outlines) {
+    this.outlines = outlines;
+    this.front.addChild(this.g);
+  }
+
+  /** The foes that stand: those with a way of their own to go are cut up, a part a frame. */
+  place(arts: readonly string[]): void {
+    this.wanted = [...new Set(arts)].flatMap(waysOf);
+    for (const w of this.wanted) for (const p of w.parts) void this.outlines.load(w.art, p.pose ?? w.pose);
+  }
+
+  private static key(w: Way, p: Part): string {
+    return `${w.art}|${w === THROWN ? "thrown" : "falls"}|${p.name}`;
+  }
+
+  /** Cuts the next part that is not cut yet. */
+  private prepare(): void {
+    for (const s of this.shown) s.left--;
+    for (const s of this.shown.filter((x) => x.left < 0)) {
+      s.sprite.destroy();
+      this.shown.splice(this.shown.indexOf(s), 1);
+    }
+    for (const w of this.wanted)
+      for (const p of w.parts) {
+        const key = Falls.key(w, p);
+        const o = this.cuts.has(key) ? null : this.outlines.of(w.art, p.pose ?? w.pose);
+        if (o === null) continue;
+        const cut = { texture: cutOut(o.art, w, p), art: o.art };
+        this.cuts.set(key, cut);
+        const sprite = this.front.addChild(new Sprite(cut.texture));
+        sprite.position.set(-9000, -9000);
+        this.shown.push({ sprite, left: 1 });
+        return;
+      }
+  }
+
+  /** Whether `who` goes by a way of his own and it is drawn here now. */
+  has(who: FigureId): boolean {
+    return this.under.some((u) => u.who === who);
+  }
+
+  /** How far the land has taken `who`, and how far the car he will stand on is behind him, px. */
+  rolls(who: FigureId, t: number): number {
+    const u = this.under.find((x) => x.who === who);
+    if (u === undefined) return 0;
+    return u.way === THROWN ? valueAt([[380, 1], [720, 0, "out"]], t - u.from) * 3.2 * this.unit(u) : (u.far.get("legs") ?? 0);
+  }
+
+  /** Where the shell draws `who` now, his picture's scale with it. */
+  seen(who: FigureId, x: number, y: number, turn: number, k: number): void {
+    this.saw.set(who, { x, y, turn, k });
+  }
+
+  private unit(u: Under): number {
+    const cut = this.cuts.get(Falls.key(u.way, u.way.parts[0]!));
+    return cut === undefined ? 0 : long(cut.art) * u.base.k;
+  }
+
+  /** `who` goes at `t`, or comes (the man thrown), by his own way from where he was last drawn; false where he has none, or it is not cut. */
+  start(who: FigureId, art: string, comes: boolean, t: number, rail: number): boolean {
+    const way = (comes ? COMES : FALLS)[art];
+    const at = this.saw.get(who);
+    if (way === undefined || at === undefined || way.parts.some((p) => !this.cuts.has(Falls.key(way, p)))) return false;
+    const sprites = new Map<string, Container>();
+    const root = this.front.addChildAt(new Container(), 0);
+    root.position.set(at.x, at.y);
+    root.rotation = at.turn;
+    root.scale.set(at.k);
+    for (const p of way.parts) {
+      const { texture, art: a } = this.cuts.get(Falls.key(way, p))!;
+      const [ax, ay] = [a.left + p.about[0] * (a.right - a.left), a.top + p.about[1] * (a.bottom - a.top)];
+      const part = new Container();
+      const s = part.addChildAt(new Sprite(texture), 0);
+      s.position.set(a.left - PAD - ax, a.top - PAD - ay);
+      const on = p.on === undefined ? undefined : sprites.get(p.on);
+      (on ?? root).addChild(part);
+      sprites.set(p.name, part);
+    }
+    // His middle comes out of the saddle.
+    const { art: a } = this.cuts.get(Falls.key(way, way.parts[0]!))!;
+    const high = at.k * (1 - way.parts[0]!.about[1]) * (a.bottom - a.top);
+    const lead = way === THROWN && this.saddle !== null ? { x: this.saddle.x - at.x, y: this.saddle.y - at.y + high } : { x: 0, y: 0 };
+    this.under.push({ way, who, base: at, from: t, sprites, far: new Map(), clods: [], lead, rail, shook: 0 });
+    return true;
+  }
+
+  /** The page stands still: whoever falls lies there, and nothing moves. */
+  lies(who: FigureId, art: string, rail: number): void {
+    if ((FALLS[art]?.lies ?? 0) > 0) this.start(who, art, false, Number.NEGATIVE_INFINITY, rail);
+  }
+
+  clear(): void {
+    for (const u of this.under) this.drop(u);
+    this.under = [];
+    this.saw.clear();
+    this.saddle = null;
+  }
+
+  /** The replay is skipped to its end: whoever falls lies there now, and whoever is thrown or runs off is there, or gone. */
+  snap(): void {
+    for (const u of this.under) if (u.way.lies === 0) this.drop(u);
+    this.under = this.under.filter((u) => u.way.lies > 0);
+    this.skipped = true;
+  }
+
+  private drop(u: Under): void {
+    [...u.sprites.values()][0]?.parent?.destroy({ children: true });
+  }
+
+  /** How often her train has felt a fall since it was last asked. */
+  jolted(t: number): number {
+    let n = 0;
+    for (const u of this.under) {
+      const felt = (u.way.jolts ?? []).filter((at) => t >= u.from + at).length;
+      n += Math.max(0, felt - u.shook);
+      u.shook = Math.max(u.shook, felt);
+    }
+    return n;
+  }
+
+  /** A place in a part's picture, on the stage. */
+  private at(u: Under, name: string, [x, y]: Place): Point {
+    const p = u.way.parts.find((q) => q.name === name)!;
+    const { art: a } = this.cuts.get(Falls.key(u.way, p))!;
+    let c: Container = u.sprites.get(name)!;
+    let q = { x: (x - p.about[0]) * (a.right - a.left), y: (y - p.about[1]) * (a.bottom - a.top) };
+    // Up to the layer all of them stand in.
+    while (c !== this.front && c.parent !== null) {
+      const [cos, sin] = [Math.cos(c.rotation), Math.sin(c.rotation)];
+      const [sx, sy] = [q.x * c.scale.x, q.y * c.scale.y];
+      q = { x: c.x + sx * cos - sy * sin, y: c.y + sx * sin + sy * cos };
+      c = c.parent;
+    }
+    return q;
+  }
+
+  /** `t` is the stage's time. */
+  draw(g: Going, t: number): void {
+    this.prepare();
+    const step = g.moving ? Math.max(0, Math.min(200, t - this.last)) : 0;
+    this.last = t;
+    if (this.skipped) for (const u of this.under) if (t - u.from < u.way.lies || t - u.from > GONE_MS) u.from = t - u.way.lies;
+    this.skipped = false;
+    if (this.drawn) {
+      this.g.clear();
+      this.sky.clear();
+    }
+    this.drawn = this.under.length > 0;
+    if (!this.drawn) return;
+    this.under = this.under.filter((u) => {
+      const done = g.moving && t - u.from >= (u.way.stands ?? GONE_MS);
+      if (done) this.drop(u);
+      return !done;
+    });
+    const thrown = this.under.some((u) => u.way === THROWN);
+    for (const u of this.under) {
+      const now = g.moving ? t - u.from : u.way.lies;
+      const unit = this.unit(u);
+      const root = [...u.sprites.values()][0]!.parent!;
+      root.y = u.base.y + g.rail - u.rail;
+      const row = Math.max(0, (u.base.y - g.rail) / Math.max(1, g.view.height - g.rail));
+      const land = g.speed * g.scale * (1 + row * DEPTH);
+      for (const p of u.way.parts) {
+        const c = u.sprites.get(p.name)!;
+        const far = (u.far.get(p.name) ?? 0) + (p.left === undefined ? 0 : land * step * over(now, p.left[0], p.left[1] - p.left[0]));
+        u.far.set(p.name, far);
+        const { art: a } = this.cuts.get(Falls.key(u.way, p))!;
+        const parent = p.on === undefined ? null : u.way.parts.find((q) => q.name === p.on)!;
+        const [ox, oy] = parent === null ? [a.left - a.feetX, a.top - a.bottom] : [-parent.about[0] * (a.right - a.left), -parent.about[1] * (a.bottom - a.top)];
+        const l = long(a);
+        // Thrown, he comes down out of the saddle as he turns over.
+        const lead = 1 - over(now, 0, 230);
+        c.position.set(
+          ox + p.about[0] * (a.right - a.left) + valueAt(p.x, now) * l + (far + u.lead.x * lead) / u.base.k,
+          oy + p.about[1] * (a.bottom - a.top) + valueAt(p.y, now) * l + (u.lead.y * lead) / u.base.k,
+        );
+        c.rotation = (valueAt(p.turn, now) * Math.PI) / 180;
+        const size = valueAt(p.size, now, 1);
+        c.scale.set(size, size * valueAt(p.tall, now, 1));
+        c.visible = now >= (p.from ?? Number.NEGATIVE_INFINITY) && now < (p.until ?? Number.POSITIVE_INFINITY) && !(p.name === "rider" && thrown);
+      }
+      if (u.way === HORSE && now < 330) this.saddle = this.at(u, "horse", [0.62, 0.42]);
+      if (!g.moving) continue;
+      this.earth(u, now, unit, land);
+      for (const b of u.way.bursts ?? []) this.burst(u, b, now, unit);
+      this.hiss(u, now, unit, land);
+      if (u.way === LAST) this.dark(g, over(now, DARK.from, DARK.by - DARK.from));
+    }
+  }
+
+  /** The earth heaped before what ploughs it, and the clods that fly from it. */
+  private earth(u: Under, now: number, unit: number, land: number): void {
+    const e = u.way.earth;
+    if (e === undefined || now < e.from) return;
+    const line = 0.005 * unit;
+    const at = this.at(u, e.on, e.at);
+    // The heap: it grows while he goes through it, and stays with him.
+    const big = out(over(now, e.from, e.to - e.from)) * 0.11 * unit;
+    const heap = [-1.25, 0.32, -1.02, -0.1, -0.72, -0.2, -0.5, -0.62, -0.18, -0.5, 0.05, -0.8, 0.32, -0.42, 0.62, -0.5, 0.86, -0.12, 1.3, 0.05, 1.7, 0.32];
+    if (big > 1) this.pen.at(at.x, at.y + 0.16 * big, 0, big).poly(heap, DRAW.patch, line).poly([-0.9, 0.05, -0.5, -0.36, -0.2, -0.24, -0.45, 0.02], DRAW.muzzle).poly([0.12, -0.44, 0.3, -0.22, 0.6, -0.3, 0.42, 0], DRAW.muzzle);
+    const born = Math.min(Math.floor((Math.min(now, e.to) - e.from) / CLOD.every), 60);
+    while (u.clods.length <= born) u.clods.push(at);
+    for (let i = 0; i <= born; i++) {
+      const from = e.from + i * CLOD.every;
+      const ms = now - from;
+      if (ms < 0 || ms > CLOD.ms) continue;
+      const [a, b, c] = [seed(i + 11), seed(i + 97), seed(i + 193)];
+      const v = (0.55 + 0.75 * b) * 0.0017 * unit;
+      const turn = -Math.PI / 2 - 0.75 + 1.35 * a;
+      const fell = Math.min(0.1 * unit, Math.sin(turn) * v * ms + 0.0000052 * unit * ms * ms);
+      const small = 1 - over(ms, CLOD.ms * 0.72, CLOD.ms * 0.28);
+      const { x, y } = u.clods[i]!;
+      this.pen.at(x + Math.cos(turn) * v * ms + land * ms * 0.8, y + fell, a * 6 + ms * 0.009 * (b - 0.5), small).poly(scrap(i, (0.011 + 0.02 * c) * unit), i % 5 === 4 ? DRAW.steel : i % 3 === 0 ? DRAW.muzzle : DRAW.patch, line * 0.8);
+    }
+  }
+
+  /** One white puff, all at once, that thins to nothing. */
+  private burst(u: Under, b: Burst, now: number, unit: number): void {
+    if (now < b.t || now >= b.t + b.ms) return;
+    const v = over(now, b.t, b.ms);
+    const at = this.at(u, b.on, b.at);
+    const r = b.r * unit;
+    const grown = out(Math.min(1, v / 0.3));
+    const rounds = Array.from({ length: 9 }, (_, i): readonly [number, number, number] => {
+      const a = (i / 8) * Math.PI * 2 + 0.7 * seed(i + 5);
+      const d = i === 8 ? 0 : (0.62 + 0.5 * seed(i + 31)) * r * (0.35 + 0.65 * grown + 0.5 * v);
+      const thin = Math.max(0, 1 - Math.max(0, v - 0.24 - 0.2 * seed(i + 77)) / 0.5);
+      return [Math.cos(a) * d, Math.sin(a) * d * 0.8 - 0.55 * r * v, (i === 8 ? 0.95 : 0.5 + 0.22 * seed(i + 63)) * r * grown * thin];
+    });
+    this.pen.at(at.x, at.y).puff(rounds.filter(([, , size]) => size > 1), DRAW.white, 0.006 * unit);
+  }
+
+  /** Small puffs out of what burst, one after another, each left where it came out. */
+  private hiss(u: Under, now: number, unit: number, land: number): void {
+    const h = u.way.hiss;
+    if (h === undefined || now < h.t) return;
+    const at = this.at(u, h.on, h.at);
+    for (let i = 0; h.t + i * HISS_EVERY < Math.min(now, h.t + h.ms); i++) {
+      const v = over(now, h.t + i * HISS_EVERY, 460);
+      if (v >= 1) continue;
+      const r = h.r * unit * (0.5 + 0.7 * out(v)) * (1 - v * v) * (1 - 0.6 * over(h.t + i * HISS_EVERY, h.t, h.ms));
+      this.pen.at(at.x + 0.12 * unit * v * (0.3 + seed(i + 3)) - 0.15 * land * v, at.y - 0.13 * unit * out(v)).puff([[0, 0, r], [r * 0.85, r * 0.25, r * 0.65]], DRAW.white, 0.005 * unit);
+    }
+  }
+
+  /** The sky goes out from the horizon up: one flat dark with a cut edge. */
+  private dark(g: Going, u: number): void {
+    if (u <= 0) return;
+    const [l, r] = [g.view.left - 20, g.view.right + 20];
+    const top = g.rail * (1 - u ** 1.4 * 1.12);
+    const n = 14;
+    const edge = Array.from({ length: n + 1 }, (_, i) => [l + ((r - l) * i) / n, top - (i % 2 === 0 ? 0 : 0.06 + 0.07 * seed(i + 17)) * g.rail * Math.min(1, 3 * u)]).flat();
+    this.sky.poly([...edge, r, g.rail + 10, l, g.rail + 10]).fill({ color: DRAW.line });
+  }
+
+  destroy(): void {
+    this.front.destroy({ children: true });
+    this.sky.destroy();
+    for (const c of this.cuts.values()) c.texture.destroy(true);
+  }
+}
+
+/** Px round a part's picture, so that its line is whole at the edge. */
+const PAD = 4;
+
+/** One part of a picture: inside its outline, or what the outlines of the others leave. */
+function cutOut(art: PoseArt, way: Way, part: Part): Texture {
+  const [w, h] = [art.right - art.left, art.bottom - art.top];
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(w + 2 * PAD);
+  c.height = Math.ceil(h + 2 * PAD);
+  const g = c.getContext("2d");
+  if (g === null) return Texture.EMPTY;
+  const trace = (shape: readonly number[]): void => {
+    g.beginPath();
+    for (let i = 0; i < shape.length; i += 2) g.lineTo(PAD + shape[i]! * w, PAD + shape[i + 1]! * h);
+    g.closePath();
+  };
+  if (part.cut !== undefined) {
+    trace(part.cut);
+    g.clip();
+  }
+  g.drawImage(art.texture.source.resource as HTMLCanvasElement, art.left - PAD, art.top - PAD, c.width, c.height, 0, 0, c.width, c.height);
+  if (part.cut !== undefined) return Texture.from(c);
+  g.globalCompositeOperation = "destination-out";
+  for (const p of way.parts) {
+    if (p.cut === undefined || (p.pose ?? way.pose) !== (part.pose ?? way.pose)) continue;
+    trace(p.cut);
+    g.fill();
+  }
+  g.globalCompositeOperation = "source-over";
+  g.lineWidth = Math.max(2, 0.006 * w);
+  g.lineJoin = "round";
+  g.strokeStyle = DRAW.line;
+  for (const { shape, ink } of part.mended ?? []) {
+    trace(shape);
+    g.fillStyle = ink;
+    g.fill();
+    g.stroke();
+  }
+  return Texture.from(c);
+}

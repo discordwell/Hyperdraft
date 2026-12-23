@@ -101,3 +101,6 @@ export function comingOf(enc: Pick<EncounterView, "case" | "enemies">, settings:
 export function comingIn(m: Pick<Model, "shell">, enc: Pick<EncounterView, "case" | "enemies">, day: number): Coming | null {
   return comingOf(enc, m.shell.settings, cameLately(enc.case.id as string, fightOf(m, day)));
 }
+
+/** How long the Devil takes from the saddle he is thrown out of to his feet (beats.tsx, rail/falls.ts). */
+export const UP_AGAIN_MS = 850;
