@@ -155,6 +155,8 @@ export default defineGame<Shape>({
   // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
   // player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click took one unread.
   settleMs: 500,
+  // A card taken back by UNDO glides home in 170 ms, and is heard (as asked, 2026-12-23).
+  handMoves: { undone: 170 },
   // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
   turn,
   runSaid,

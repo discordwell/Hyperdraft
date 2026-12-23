@@ -66,11 +66,12 @@ const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** The design box of each window size of the grid. */
-const boxes = SIZE_GRID.map(([w, h]) => {
+const boxAt = ([w, h]: readonly [number, number]) => {
   const b = boxFor({ w, h });
   if (!b.ok) throw new Error(`${w}x${h} has no box`);
   return { name: `${w}x${h}`, box: b.box };
-});
+};
+const boxes = SIZE_GRID.map(boxAt);
 
 describe("the fight's layout", () => {
   for (const { name, box } of boxes) {
@@ -99,6 +100,15 @@ describe("the fight's layout", () => {
       for (const f of l.figures) expect(f.intent.y - 40).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
     });
   }
+
+  // As asked, 2026-12-23: UNDO stood 390 px from Work.
+  it("sets UNDO beside Work, level with it, where the window has room past Work", () => {
+    for (const { name, box } of [...boxes, boxAt([1728, 934])]) {
+      const { work, undo } = fightLayout(box, [1, 2, 3], 2, 8);
+      if (work.x + work.w + 58 > box.size.w - 16) continue;
+      expect([undo.x - work.x - work.w, undo.y + undo.h / 2], name).toEqual([10, work.y + work.h / 2]);
+    }
+  });
 
   // Regression (G2 r2, LN191; looker-screen 1, 3 and 4): with Names on at 1024 by 768 and 1280 by 720 a hand card was
   // 96 px, so its marks' names took two to four lines and its picture gave them its height (Mattock, Hone, Cairn and

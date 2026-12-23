@@ -28,7 +28,7 @@ const PAGE: Readonly<Record<string, Rect>> = {
   '[data-plate-of="e1"]': { x: 830, y: 610, w: 140, h: 24 },
 };
 
-function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "light", letGo?: (uid: number) => Rect | null) {
+function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "light", letGo?: (uid: number) => Rect | null, drawn?: () => readonly number[]) {
   const clock = new ManualClock();
   const r = createReplayer<FxShape>({ clock, engine: fixtureEngine, cues: fixtureCues, obs: () => V, motion: () => (level === "off" ? "reduced" : "full"), strict: true });
   r.reset(V);
@@ -36,7 +36,7 @@ function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "ligh
   // The page as it stands now: a test draws a card's place after its cue, as the page draws it after the fold.
   const page = new Map(Object.entries(PAGE));
   const locate: Locate = (s) => page.get(s) ?? null;
-  const fx = new Effects(r, clock, { locate, capture: (s) => (page.has(s) ? ({ copyOf: s } as unknown as Element) : null), level: () => level, ...(letGo === undefined ? {} : { letGo }) });
+  const fx = new Effects(r, clock, { locate, capture: (s) => (page.has(s) ? ({ copyOf: s } as unknown as Element) : null), level: () => level, ...(letGo === undefined ? {} : { letGo }), ...(drawn === undefined ? {} : { drawn }) });
   const play = (log: Log<FxEvent>) => {
     const flat = (l: Log<FxEvent>): FxEvent[] => l.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
     r.play({ shown: log, expected: flat(log).reduce(fold, r.view()), kind: "other", panels: [] });
@@ -92,6 +92,25 @@ describe("the effects layer", () => {
     expect(end.x + end.w / 2).toBeCloseTo(1330, 6);
     clock.advance(card.until + 1);
     expect(fx.active().some((it) => it.kind === "card")).toBe(false);
+  });
+
+  // The first lesson's hand, as his first fight begins (app/store.ts `endCoached`).
+  it("drops the hand out of the picture by the page's clock, whatever replay begins meanwhile", () => {
+    const { clock, fx, play, page } = make("normal", "light", undefined, () => [7]);
+    fx.handDrops(300);
+    page.delete('[data-card-uid="7"][data-card-zone="hand"]');
+    play([{ e: "hurt", who: "e1", amount: 1 }]);
+    const card = () => fx.active().find((it) => it.kind === "card");
+    expect(card()).toMatchObject({ uid: 7, clone: { copyOf: '[data-card-uid="7"][data-card-zone="hand"]' } });
+    // The run's own card of the same number is not hidden for it.
+    expect(fx.flying(7)).toBe(false);
+    clock.advance(299);
+    expect(card()).toBeDefined();
+    clock.advance(2);
+    expect(card()).toBeUndefined();
+    const { fx: still } = make("normal", "off", undefined, () => [7]);
+    still.handDrops(300);
+    expect(still.active()).toEqual([]);
   });
 
   // Regression (the Beast's scare looked at frame by frame, 2026-12-23): a card dragged onto a thing and let go was in the

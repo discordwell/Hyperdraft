@@ -584,6 +584,8 @@ export type Replay<G extends GameShape> = {
   readonly panels: readonly string[];
   /** The step's first observation (Committed.before), or none (a replay no step made): the cue table's `at.before`. */
   readonly before?: ObsOf<G> | null;
+  /** Its first cue comes this long after its start (ms at Normal), on a stage that stands already: no cut of it is made (a run whose first fight waited under the lesson). */
+  readonly after?: number;
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -1045,6 +1047,8 @@ export type StageProps = {
    * closes, and its figures come in then (stage/driver.ts `place`).
    */
   readonly under?: boolean;
+  /** The first lesson is over, and its things run off the stage: the run's first fight comes in once they have (stage/driver.ts `place`). */
+  readonly clears?: boolean;
   /** Told the stage's api once it draws, and null when it goes (or WebGL is missing and the fallback draws). */
   readonly onApi: (api: StageApi | null) => void;
   /**
@@ -1917,13 +1921,14 @@ export type BoardSeen<G extends GameShape = GameShape> = {
 
 /**
  * One step of the lesson (`GameClient.boards`). `start`: the board it opens on, a name of the engine's `starts`. `says`:
- * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use. `at`: what is ringed now, each a
+ * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use and, where the thing takes two moves,
+ * by how far he is (`seen`); what it said stands while a try plays. `at`: what is ringed now, each a
  * selector of the game's own page attributes. `came`: what a step the player took came to: true, the thing was done and
  * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid).
  */
 export type LessonBoard<G extends GameShape = GameShape> = {
   readonly start: string;
-  says(input: BoardSeen<G>["input"]): string;
+  says(input: BoardSeen<G>["input"], seen: BoardSeen<G>): string;
   at(seen: BoardSeen<G>): readonly string[];
   came(step: Committed<G>): boolean | null;
 };

@@ -46,6 +46,7 @@ import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
 import type { MarksSide } from "./phone/course.tsx";
 import { isPhone } from "./phone/fight.tsx";
+import { WorkLamp, nothingToLay } from "./work-lamp.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
@@ -969,6 +970,7 @@ export function workFace(w: number, h: number, phone: boolean): { readonly glyph
 }
 
 function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null }) {
+  const legal = useSnap().legal.some((x) => x.key === KEY.work);
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
   // Work's page in the wiki is its term's (a hold's explanation goes there; its click is the Work's).
@@ -977,6 +979,7 @@ function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null
   const face = workFace(props.l.work.w, props.l.work.h, phone);
   return (
     <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
+      <WorkLamp lit={legal && nothingToLay(props.turn)} room={props.l.work.y - props.l.course.y} />
       <Glyph name="work" size={face.glyph} />
       WORK
     </ActionButton>
