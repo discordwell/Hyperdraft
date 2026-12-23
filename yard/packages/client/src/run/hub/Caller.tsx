@@ -3,12 +3,14 @@
 // another day. An answer that cannot be paid for stands there shut. The run's bar over it holds what they are paid with.
 
 import type { BoardView } from "@yard/core";
-import { noirCity } from "@yard/content-noir";
+import { nameOf, noirCity } from "@yard/content-noir";
 import { ActionButton } from "../../shared/ui/Button.tsx";
 import { CALLER_ART } from "../../shared/assets/hub-art.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { Calls } from "../../shared/ui/Calls.tsx";
+import { NameLabel } from "../../shared/ui/NameUnder.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
+import { useStore } from "../../shared/app/context.tsx";
 import { Face } from "./parts.tsx";
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -22,6 +24,7 @@ const HAND_AT_LEFT: ReadonlySet<string> = new Set(["dayoff/precinct"]);
 
 export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]>; readonly act: number }) {
   const { name, by, at, says, ways } = props.caller;
+  const who = nameOf(useStore().game.content, by);
   const there = at === undefined ? undefined : PAINTED_FOR_IT.has(at) ? "dark" : PAINTED_THERE.has(at) ? "" : undefined;
   const words = at !== undefined && HAND_AT_LEFT.has(at) ? "right" : undefined;
   return (
@@ -35,6 +38,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         <div className="caller-who">
           {there === undefined && <Face art={by} act={props.act} className="caller-face" />}
           <h1>{name}</h1>
+          {who !== null && !name.toLowerCase().includes(who.split(" ").at(-1)!.toLowerCase()) && <NameLabel who={by} name={who} />}
           {says !== undefined && <p data-words="story">{says}</p>}
         </div>
         <div className="caller-ways">

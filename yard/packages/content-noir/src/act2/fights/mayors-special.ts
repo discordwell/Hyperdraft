@@ -79,7 +79,7 @@ export const mayorsSpecial: Fight = {
   spot: { district: "flats", spot: [0.2, 0.3] },
   story: {
     speaker: "bust/bandsman", knows: [],
-    cracked: [],
+    cracked: ["He got off at Number Nine, and the lake came in on top of him."],
     hands: {},
   },
 };
