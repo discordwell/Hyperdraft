@@ -356,7 +356,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const groundFrom = countsUp ? SIDE : pilesEnd + GAP;
   /** Where the last of several stands: clear of the counts, where they are over that end of the ground. */
   const standTo = countsUp ? groundEnd : to;
-  const from = alongside.length < 2 ? Math.max(groundFrom, ALONG_FROM * W) : countsUp ? SIDE : Math.max(groundFrom, Math.min(ALONG_FROM * W, to - alongWant));
+  const from = alongside.length < 2 ? Math.max(groundFrom, ALONG_FROM * W) : countsUp ? SIDE : Math.max(groundFrom, Math.min(ALONG_FROM * W, to - Math.max(alongWant, alongside.length * (FOE_PLATE.least + PLATE_GAP) - PLATE_GAP)));
   const nAlong = Math.max(1, alongside.length);
   const intentW = beside && nAlong === 1 ? INTENT.w + PLATE_GAP : 0;
   const alongPlateW = Math.max(FOE_PLATE.least, Math.min(FOE_PLATE.most, (to - (intentW > 0 ? groundFrom : from) - intentW - PLATE_GAP * (nAlong - 1)) / nAlong));
@@ -759,22 +759,20 @@ export function sheetRoom(room: Rect, name: string, text: string): Rect {
   return room;
 }
 
-/** The room between a card's two parts, and how much wider the names they begin with stand than their sentence, in its ems (cardwords.ts `[data-side-name]`). */
-const PARTS_APART = 0.6;
+/** How much wider the names a card's parts begin with stand than their sentence (cardwords.ts `[data-side-name]`). */
 const CUT_NAME = 1.5;
 
 /**
  * The px a sheet's words set a card's words at, or null when they do not stand whole at the rules' least (12): its name
- * on one line at 15 px in the display face, then its words broken at spaces, every word whole. What it does played and
- * what it does laid begin a line each, their names in the wide cut letters, `PARTS_APART` between them (cardwords.ts).
+ * on one line at 15 px in the display face, then its words broken at spaces, every word whole. What it does laid
+ * runs on after what it does played (cardwords.ts `[data-sheet-line]`): a line each would take a third line from a Headbutt.
  */
 export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
   const title = wrap(name, SHEET_TITLE_PX, words.w, "display");
   if (!title.fits) return null;
   for (const px of [SHEET_RULES_PX, 12]) {
-    const parts = (cardSides(text) ?? [{ name: "", mark: "", text }]).map((p) => wrap("x".repeat(Math.ceil(p.name.length * CUT_NAME)) + p.mark + p.text, px, words.w));
-    const high = parts.reduce((sum, p) => sum + p.lines, 0) * lineH(px) + (parts.length - 1) * PARTS_APART * px;
-    if (parts.every((p) => p.fits) && title.lines * lineH(SHEET_TITLE_PX) + high <= words.h) return px;
+    const body = wrap(cardSides(text)?.map((p) => "x".repeat(Math.ceil(p.name.length * CUT_NAME)) + p.mark + p.text).join("") ?? text, px, words.w);
+    if (body.fits && title.lines * lineH(SHEET_TITLE_PX) + body.lines * lineH(px) <= words.h) return px;
   }
   return null;
 }

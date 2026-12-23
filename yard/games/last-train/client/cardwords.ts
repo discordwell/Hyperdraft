@@ -57,6 +57,8 @@ export const CARD_CSS = `
 [data-aimed] [data-after-of] { color: var(--game-ink-lemon); }
 /* A card's words outside a ticket (a phone's sheet): one part under the other. */
 [data-side="0"] + [data-side="1"] { margin-top: .3em; padding-top: .3em; }
+/* On a phone's sheet, as low as it can be over what a card is held to strike, the two run on. */
+[data-sheet-line] [data-side] { display: inline; }
 [data-ticket] [data-tab-name] { font-stretch: ${CUT_WIDE.least}; text-transform: uppercase; }
 [data-ticket] [data-side="0"] + [data-side="1"] { margin-top: 0; padding-top: .56em; }
 [data-side-name] { font-family: ${FAMILY.cut}; font-style: italic; font-weight: 800; font-stretch: ${CUT_WIDE.most}; text-transform: uppercase; letter-spacing: .02em; word-spacing: .08em; margin-right: .3em; }
