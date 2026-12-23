@@ -41,8 +41,14 @@ export const moved = (e: MouseMove): boolean => {
 
 /** A card's place in a hand of one line or more. */
 export type Placed = Strip & { readonly y: number; readonly h: number };
-/** The places of the line at this height, by their numbers in the hand: those that stand no more than half a card higher or lower. */
-export const lineOf = (spots: readonly Placed[], y: number): readonly number[] => spots.flatMap((s, i) => (Math.abs(s.y - y) < s.h / 2 ? [i] : []));
+/** How high a place stands and how high it is. */
+export type Level = { readonly y: number; readonly h: number };
+/**
+ * The places that stand in one line with this one, by their numbers in the hand: their tops and their feet no more than half
+ * the lower one's height from its own. So what stands beside the hand and is far lower than a card (a game's jars) is in no
+ * line of the cards: the first jar slid into the place of a hand that was put away (a film, 2026-12-23).
+ */
+export const lineOf = (spots: readonly Placed[], of: Level): readonly number[] => spots.flatMap((s, i) => (Math.max(Math.abs(s.y - of.y), Math.abs(s.y + s.h - of.y - of.h)) < Math.min(s.h, of.h) / 2 ? [i] : []));
 
 /** A row kept under the pointer that reads it. `anew` is called when the row has changed by itself: the pointer has been gone for a while. */
 export class KeptRow<S extends Placed> {
@@ -51,8 +57,8 @@ export class KeptRow<S extends Placed> {
   private laid: Row<S> = this.row;
   private is = "";
   private room = "";
-  /** Where the pointer was last read, across the row, and the height of its line; null once the row is laid without it. */
-  private at: { readonly x: number; readonly y: number } | null = null;
+  /** Where the pointer was last read, across the row, and its place's level; null once the row is laid without it. */
+  private at: (Level & { readonly x: number }) | null = null;
   private uid: number | null = null;
   /** Where the pointer was last seen across the row. */
   private seen: number | null = null;
@@ -70,18 +76,18 @@ export class KeptRow<S extends Placed> {
   get now(): Row<S> {
     return this.row;
   }
-  /** The height of the line the pointer keeps, or null. */
-  get line(): number | null {
-    return this.at?.y ?? null;
+  /** The place whose line the pointer keeps, or null. */
+  get line(): Level | null {
+    return this.at;
   }
   /** Where across the row the pointer is while it reads a card, or null. */
   get x(): number | null {
     return this.uid === null ? null : (this.at?.x ?? null);
   }
 
-  /** The row for these cards where the game lays them now. The same hand twice is the same row. */
+  /** The row for these cards where the game lays them now. The same hand twice is the same row, and in another room the hand is laid anew; how wide a card is raised may change with every card that goes. */
   lay(uids: readonly number[], spots: readonly S[], keeps: Keeps): Row<S> {
-    const [is, room] = [JSON.stringify([uids, spots]), JSON.stringify(keeps)];
+    const [is, room] = [JSON.stringify([uids, spots]), JSON.stringify(keeps.room)];
     if (is === this.is && room === this.room) return this.row;
     const [were, anew] = [this.row.uids, room !== this.room];
     [this.is, this.room, this.laid] = [is, room, { uids, spots }];
@@ -93,9 +99,9 @@ export class KeptRow<S extends Placed> {
     return this.row;
   }
   /** `now` with the line the pointer is in as `stays` has it. */
-  private kept(was: Row<S>, now: Row<S>, at: { readonly x: number; readonly y: number }, keeps: Keeps): Row<S> {
+  private kept(was: Row<S>, now: Row<S>, at: Level & { readonly x: number }, keeps: Keeps): Row<S> {
     const of = (row: Row<S>): { readonly line: readonly number[]; readonly row: Row<S> } => {
-      const line = lineOf(row.spots, at.y);
+      const line = lineOf(row.spots, at);
       return { line, row: { uids: line.flatMap((i) => (i < row.uids.length ? [row.uids[i]!] : [])), spots: line.map((i) => row.spots[i]!), ...(row.off === undefined ? {} : { off: row.off }) } };
     };
     const [before, after] = [of(was), of(now)];
@@ -107,7 +113,7 @@ export class KeptRow<S extends Placed> {
 
   /** The card whose place the pointer is on at `x`, across its line; null where that is none's. */
   under(x: number): number | null {
-    const line = this.at === null ? [] : lineOf(this.row.spots, this.at.y);
+    const line = this.at === null ? [] : lineOf(this.row.spots, this.at);
     const n = placeAt(line.map((i) => this.row.spots[i]!), x + (this.row.off ?? 0));
     return n === null ? null : (this.row.uids[line[n]!] ?? null);
   }
@@ -121,11 +127,11 @@ export class KeptRow<S extends Placed> {
     const i = this.row.uids.indexOf(uid);
     if (i < 0) return;
     this.stay();
-    const y = this.row.spots[i]!.y, line = lineOf(this.row.spots, y);
+    const { y, h } = this.row.spots[i]!, line = lineOf(this.row.spots, { y, h });
     const { from, to } = answers(line.map((k) => this.row.spots[k]!), line.indexOf(i));
     this.seen = x;
     // A raised card is larger than its place: wherever on it the pointer is, it is its place that is kept.
-    this.at = { x: Math.max(from, Math.min(to - 1, x + off)) - off, y };
+    this.at = { x: Math.max(from, Math.min(to - 1, x + off)) - off, y, h };
     this.uid = uid;
     if (off !== (this.row.off ?? 0)) this.row = { ...this.row, off };
   }
@@ -169,10 +175,10 @@ export class KeptRow<S extends Placed> {
 /** The row of a hand that is drawn by React, and what its pointer says to it: `reads` as it moves over a card, `left` as it goes. */
 export type ReadRow<S extends Placed> = {
   readonly row: Row<S>;
-  /** The card the pointer reads, or null; where it is across the row while it reads one; and the height of the line it keeps. */
+  /** The card the pointer reads, or null; where it is across the row while it reads one; and the place whose line it keeps. */
   readonly on: number | null;
   readonly x: number | null;
-  readonly line: number | null;
+  readonly line: Level | null;
   readonly under: (x: number) => number | null;
   readonly reads: (uid: number, x: number, off?: number) => void;
   readonly left: (now?: boolean) => void;
