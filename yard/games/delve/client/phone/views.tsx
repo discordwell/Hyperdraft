@@ -689,7 +689,7 @@ export function PhoneEvent(props: Props) {
   if (ev.dig !== undefined)
     return (
       <PhonePage {...props} region="event">
-        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} story={openingLine(ev)} />
+        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} />
       </PhonePage>
     );
   const mech = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [{ key: l.key, payload: l.action.action.payload }] : []));
@@ -697,7 +697,7 @@ export function PhoneEvent(props: Props) {
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
   const rest = leftOver(legal, drawn);
-  const text = ev.chose === null ? openingLine(ev) : (ev.said ?? "");
+  const text = (ev.chose === null ? openingLine(ev) : ev.said) ?? "";
   const healed = props.model.healed ?? 0;
   const l = phoneEventLayout(props.box.size, { host: ev.host !== null, choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, ...gaveNeeds(ev.gave, healed), text, leftover: rest.length });
   const pic = rectOf(l, "picture")!;
@@ -713,9 +713,11 @@ export function PhoneEvent(props: Props) {
       <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ ...at(pic), borderRadius: 6, overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
         <Art artKey={`event/${ev.id}`} w={pic.w} h={pic.h} fit="cover" />
       </span>
-      <p {...(ev.chose === null ? {} : { "data-event-said": "" })} data-words="story" style={{ ...at(rectOf(l, "text")!), margin: 0, fontSize: 13, lineHeight: 1.32, overflowY: l.textScrolls ? "auto" : "visible" }}>
-        <Named text={text} story />
-      </p>
+      {text !== "" && (
+        <p {...(ev.chose === null ? {} : { "data-event-said": "" })} data-words="story" style={{ ...at(rectOf(l, "text")!), margin: 0, fontSize: 13, lineHeight: 1.32, overflowY: l.textScrolls ? "auto" : "visible" }}>
+          <Named text={text} story />
+        </p>
+      )}
       {room !== null && (
         <div data-region="choices" style={{ ...at(room), display: "flex", flexDirection: "column", gap: 6, overflowY: l.choicesScroll ? "auto" : "visible" }}>
           {ev.choices.map((c) => (

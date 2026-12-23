@@ -6,8 +6,9 @@
 // stage, so it is twelve words or fewer (core content.ts `Line`, lint 20).
 //
 // Block world plays no story pages (LN306, LN370): the act's opening, its call, its home, its late scene and its closing
-// are kept as the bible holds them, for the story checks and the record, and no page is put back to pass a check. What a
-// player meets of this act in play is each fight's name, its line, its foes and its close in the log.
+// are kept as the bible holds them, for the story checks and the record, and no page is put back to pass a check. Since
+// 2026-12-23 no fight says its line or its close either (content/told.ts): what a player meets of this act in play is each
+// fight's name, its foes and its place, and one line of the Mason's.
 
 import type { Line, Scene, Speaker } from "../../../../packages/lint/src/story/types.ts";
 
@@ -74,8 +75,8 @@ export const ACT_TWO_SCENES: Scene[] = [
     opening: n("The stair ends at a door set flat in the floor."),
     close: n("Under the door, something knocks, slow and patient."),
   },
-  // As the bible has it: his line is the cast list's voice for him (story.cast-wants plays it). His fight opens on the
-  // line the join kept (content/told.ts `bossOpening`, LN306: "One more step and I’m in your cellar."), as before A4.
+  // As the bible has it: his line is the cast list's voice for him (story.cast-wants plays it), and his fight opens on its
+  // first sentence (content/told.ts `BOSS_SAYS`).
   {
     key: "a2.boss", act: 2, day: 12, slot: "boss", title: "The Mason", fight: true, names: { people: ["surveyor"], ...HOUSE },
     opening: n("The Mason stands on the door among his cut stone, and Marl is tied up on the stair behind him."),

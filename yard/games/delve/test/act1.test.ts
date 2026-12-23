@@ -114,14 +114,8 @@ describe("act one's new foes", () => {
 });
 
 describe("act one's words", () => {
-  it("opens every fight on its story piece's opening, narrated, in 12 words or fewer; the boss on Wren's own line", () => {
-    for (const c of ACT_ONE.cases) {
-      expect(c.opening, c.name).not.toBeNull();
-      expect(words(c.opening!.says), c.name).toBeLessThanOrEqual(12);
-      expect(c.name).toBe(scene(c.id).title);
-      if (c.id === ACT_ONE.boss) expect(c.opening!.narrated).toBeUndefined();
-      else expect([c.opening!.says, c.opening!.narrated]).toEqual([scene(c.id).opening!.text, true]);
-    }
+  it("names every fight by its story piece", () => {
+    for (const c of ACT_ONE.cases) expect(c.name).toBe(scene(c.id).title);
   });
 
   it("stages a piece that names Marl below the middle, where he is met", () => {

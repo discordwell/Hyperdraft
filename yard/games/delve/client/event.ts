@@ -107,12 +107,12 @@ export type EventPage = {
   readonly id: string;
   readonly name: string;
   readonly host: EventHost | null;
-  /** Its way in: the narrator's words, or its keeper's (`by` the keeper). */
-  readonly opening: { readonly by: string; readonly text: string };
+  /** What is there: the narrator's words, or its keeper's (`by` the keeper); null where the page's picture shows it. */
+  readonly opening: { readonly by: string; readonly text: string } | null;
   readonly choices: readonly EventChoiceView[];
   /** The choice taken, from 0; null while it waits on one. */
   readonly chose: number | null;
-  /** What was said as the choice taken fell; null while it waits on one. */
+  /** What was said as the choice taken fell; null while it waits on one, and where the page shows what it gave. */
   readonly said: string | null;
   /** What the choice taken gave; at a site, the keepsake, the card and the raises dug out of it so far. */
   readonly gave: readonly Gave[];
@@ -231,7 +231,7 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
     id: d.id,
     name: d.name,
     host: d.host ?? null,
-    opening: { by: d.opening.by, text: d.opening.text },
+    opening: d.opening === undefined ? null : { by: d.opening.by, text: d.opening.text },
     choices: d.choices.map((c, i) => {
       const price = priceWords(game, run, c);
       return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c), short: shortOf(run, shortfall(game, run, r, c)), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(run, c) };

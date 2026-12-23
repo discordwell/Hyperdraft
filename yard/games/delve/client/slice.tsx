@@ -65,11 +65,8 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
   // the map with one way on, core run/days.ts `startDay`), opens with its name over its first frame, and a harder one
   // says that it is.
   if (wentStraightOn(step)) return { over: game.content.cases[after.case.id]?.tier === "elite" ? "A harder fight" : null, title: after.case.name };
-  // G2 (the architect's unit `fight`, 2026-12-12; screens.json, Event: "the pool pieces of section 7, each with a way in,
-  // a way out"): any fight whose stage opens on a line (core `CaseDef.opening`, a pool piece's as a boss's) opens with
-  // its name over the stage, the line under it, read off the observation so a fixture's piece opens as the pack's will.
-  if (fresh && after.stage.line !== null) return { over: null, title: after.case.name };
-  return null;
+  // Any other fight opens with its room's name over the stage, and says nothing more (2026-12-23, content/told.ts).
+  return fresh ? { over: null, title: after.case.name } : null;
 }
 
 /**

@@ -1552,13 +1552,14 @@ function EventPage(props: Props) {
   if (ev.dig !== undefined)
     return (
       <Page {...props} region="event">
-        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} story={openingLine(ev)} />
+        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} />
       </Page>
     );
   const mech = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [{ key: l.key, payload: l.action.action.payload }] : []));
   const keyOf = (payload: string): ActionKey | null => mech.find((x) => x.payload === payload)?.key ?? null;
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
+  const opening = openingLine(ev);
   return (
     <Page {...props} region="event">
       <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
@@ -1574,9 +1575,11 @@ function EventPage(props: Props) {
         </div>
         {ev.chose === null ? (
           <>
-            <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-              <Named text={openingLine(ev)} story />
-            </p>
+            {opening !== null && (
+              <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+                <Named text={opening} story />
+              </p>
+            )}
             <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
               {ev.choices.map((c) => (
                 <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
@@ -1585,11 +1588,12 @@ function EventPage(props: Props) {
           </>
         ) : (
           <>
-            {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line,
-                so the page holds its budget of words (the graphics loop's frame cache: 39 words over 30 with both). */}
-            <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-              <Named text={ev.said ?? ""} story />
-            </p>
+            {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line. */}
+            {ev.said !== null && (
+              <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+                <Named text={ev.said} story />
+              </p>
+            )}
             <Given gave={ev.gave} healed={props.model.healed ?? 0} o={o} />
             <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
               Go on
@@ -1602,8 +1606,8 @@ function EventPage(props: Props) {
   );
 }
 
-/** An event's way in, as the narrator says it, or its keeper. */
-export const openingLine = (ev: Pick<EventView, "opening" | "host">): string => (ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`);
+/** What is at an event, as the narrator says it, or its keeper; null where its picture shows it. */
+export const openingLine = (ev: Pick<EventView, "opening" | "host">): string | null => (ev.opening === null ? null : ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`);
 
 /** What an event's choice does, in a sentence: its price and what it gives, or the gamble it is. */
 export function choiceLine(c: EventChoiceView): string {

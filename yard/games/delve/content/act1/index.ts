@@ -19,10 +19,9 @@
 // stands where `people` puts them, never in the fight. The pictures are each fight's own plate (`bg/case/<id>`), a
 // variant of the meadow's night plate (art/tables.ts), which the acts' art stage paints.
 //
-// Words. Each fight opens on its story piece's opening, narrated (LN227: narration is marked, so Wren's own words keep
-// her name), read here from the bible, their one home; each is 12 words or fewer (core `Line`, lint 20; ask
-// G2-piece-lines). The boss opens on Wren's own line (content/told.ts, kept from the join, LN306). Block world has no
-// story pages (LN370): no closing, opening or row scene is written here. A fight's close stays in the bible.
+// Words. A fight's name is its story piece's, read here from the bible, their one home. It says nothing as it opens and
+// nothing as it closes, the boss's too (2026-12-23, content/told.ts): its way in and its way out stay in the bible, as the
+// reasons nobody says. Block world has no story pages (LN370): no closing, opening or row scene is written here.
 //
 // The map. The act's three cold opens stand on its first row, one a run; its middle fight on the middle row; its two
 // harder fights and its plain fights where the map draws them, each no higher than its own row (`caseRows`, from the
@@ -32,14 +31,13 @@
 //
 // Every number of a fight here is a draft; A6 tunes it.
 
-import type { ActDef, ActionId, CaseDef, CaseId, CaseTier, EnemyDef, EnemyId, EnemySlot, LeadDef, LeadId, LeadKind, Line, Mark, Person, PersonDef, Way, WaveDef } from "../../../../packages/core/src/index.ts";
-import { HERO, caseId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
-import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
+import type { ActDef, ActionId, CaseDef, CaseId, CaseTier, EnemyDef, EnemyId, EnemySlot, LeadDef, LeadId, LeadKind, Mark, Person, PersonDef, Way, WaveDef } from "../../../../packages/core/src/index.ts";
+import { caseId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
+import type { Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
 import type { CourseCaseData, NoiseCaseData, Tier } from "../../mechanics/types.ts";
 import type { FoeKey } from "../foes.ts";
 import { ENEMIES, foeId } from "../foes.ts";
-import { bossOpening } from "../told.ts";
 import type { ActOneFoeKey } from "./foes.ts";
 import { ACT_ONE_ENEMIES, actOneFoeId } from "./foes.ts";
 
@@ -97,7 +95,7 @@ type Role = "open" | "middle" | "boss" | "elite" | "pool";
 
 type Fight = {
   readonly id: CaseId;
-  /** The story's scene it tells (bible/story.ts): its name and its opening line. */
+  /** The story's scene it is (bible/story.ts): its name. */
   readonly scene: string;
   readonly role: Role;
   /** Front first. */
@@ -201,34 +199,13 @@ const FIGHTS: readonly Fight[] = [
   { id: IDS.tor, scene: "a1.boss", role: "boss", foes: [kept("tor")] },
 ];
 
-// ---- the words -------------------------------------------------------------------------------------------------
+// ---- the names -------------------------------------------------------------------------------------------------
 
 /** A story scene, by its key. */
 export function sceneOf(key: string): Scene {
   const s = story.scenes.find((x) => x.key === key);
   if (s === undefined) throw new Error(`content/act1/index.ts: the story has no scene ${key}`);
   return s;
-}
-
-/** A story line as said over a fight: the narrator's marked narrated, Wren's her own (LN227). */
-function said(l: StoryLine): Line {
-  if (l.by === "narrator") return { who: HERO, says: l.text, narrated: true };
-  if (l.by === "player") return { who: HERO, says: l.text };
-  throw new Error(`content/act1/index.ts: nobody in the act's fights says the story's ${l.by}`);
-}
-
-/** A fight's opening: the boss's own (told.ts), else its piece's way in. */
-function openingOf(f: Fight): Line {
-  if (f.role === "boss") return bossOpening(1);
-  const o = sceneOf(f.scene).opening;
-  if (o === undefined) throw new Error(`content/act1/index.ts: the story's ${f.scene} has no opening`);
-  return said(o);
-}
-
-/** A fight's way out as the log says it: its piece's close, where the narrator says it. */
-function closeOf(f: Fight): string | null {
-  const c = sceneOf(f.scene).close;
-  return c === undefined || c.by !== "narrator" ? null : c.text;
 }
 
 // ---- the cases -------------------------------------------------------------------------------------------------
@@ -251,7 +228,7 @@ function caseOf(f: Fight): CaseDef {
     tier: TIER[f.role],
     street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: f.wave?.via === undefined ? [] : [f.wave.via] },
-    opening: openingOf(f),
+    opening: null,
     people: f.people ?? [],
     enemies: f.foes.map(slot),
     waves,
@@ -262,9 +239,6 @@ function caseOf(f: Fight): CaseDef {
     rival: null,
     onClose: [],
     followUps: [],
-    // Its way out, said in the log as it closes (L111), where the narrator says it (A4 r1, the integrator: as act two's
-    // and act three's fights say theirs; a close in a person's mouth stays the bible's).
-    ...(closeOf(f) === null ? {} : { told: closeOf(f)! }),
     mech: { course, noise },
   };
 }
@@ -325,7 +299,7 @@ const CASE_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(FIGHTS.fl
 /** Each follow-up and the piece it follows. */
 const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(FIGHTS.flatMap((f) => (f.follows === undefined ? [] : [[f.id, f.follows] as const])));
 
-/** Each case's story scene, by case: where its name and its words come from. */
+/** Each case's story scene, by case: where its name comes from. */
 export const SCENE_OF: Readonly<Record<CaseId, string>> = Object.fromEntries(FIGHTS.map((f) => [f.id, f.scene] as const));
 
 /** Act one, for the pack's shared files to join. */

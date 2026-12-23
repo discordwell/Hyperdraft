@@ -520,11 +520,12 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
   it("says what came of an event's choice on a phone, and Go on a finger's size", () => {
     const after = frame(FRAME.cache);
     const done = client.engine.observe(after).event;
-    if (done === undefined || done.chose === null || done.said === null) throw new Error("the cache's frame took no choice");
+    if (done === undefined || done.chose === null) throw new Error("the cache's frame took no choice");
     for (const size of TWO) {
       const { markup } = onPhone(after, size);
-      expect(textOf(markup), at(size)).toContain(html(done.said));
-      expect(tagsWith(markup, { "data-event-said": null }).length, at(size)).toBe(1);
+      if (done.said !== null) expect(textOf(markup), at(size)).toContain(html(done.said));
+      expect(tagsWith(markup, { "data-event-said": null }).length, at(size)).toBe(done.said === null ? 0 : 1);
+      if (done.said === null) expect(tagsWith(markup, { "data-gave": null }).length, at(size)).toBe(1);
       const go = tagsWith(markup, { "data-move-on": "leave" });
       expect(go.length, at(size)).toBeGreaterThan(0);
       for (const t of go) expect(boxOf(t).h, `${at(size)} ${t}`).toBeGreaterThanOrEqual(TAP);

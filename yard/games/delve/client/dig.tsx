@@ -26,7 +26,7 @@ import { gaveWords } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { Drawing } from "./course.tsx";
 import { BAR_H, TAP } from "./phone/rect.tsx";
-import { Named, namedIn } from "./named.tsx";
+import { namedIn } from "./named.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { DelveObs, Place, Shape } from "./shape.tsx";
 import { keepsakeArt } from "./shape.tsx";
@@ -318,8 +318,8 @@ function Rock(props: { readonly v: DigView; readonly stage: DigStage; readonly p
   return <canvas ref={canvas} data-cinema="dig" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", imageRendering: "pixelated", fontFamily: "var(--font-display)" }} />;
 }
 
-/** The page: `story`, its way in as its keeper or the narrator says it. */
-export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; readonly v: DigView; readonly act: number; readonly story: string }): ReactNode {
+/** The page. Its picture shows what is there, so it says nothing of it (content/events.ts `EventDef.opening`). */
+export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; readonly v: DigView; readonly act: number }): ReactNode {
   const { ev, v } = props;
   const phone = props.box.form === "phone";
   const place = placeOfAct(props.act);
@@ -371,9 +371,6 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
         <h2 className="display" style={{ margin: 0, fontSize: phone ? 18 : "var(--fs-xl)", lineHeight: 1.15 }}>
           {ev.name}
         </h2>
-        <p data-words="story" style={{ margin: 0, fontSize: phone ? 13 : "var(--fs-lg)", lineHeight: 1.32 }}>
-          <Named text={props.story} story />
-        </p>
         <Noise noise={noise} place={place} size={mark} />
         {v.next !== null && <InNext who={v.next} h={phone ? 34 : 60} />}
         {o !== null && <FoundHere gave={ev.gave} o={o} size={phone ? 34 : 56} />}

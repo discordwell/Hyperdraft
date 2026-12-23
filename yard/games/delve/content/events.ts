@@ -14,7 +14,6 @@
 // gives, and the gamble's roll. The map's kind is content/map.ts `bench`. Every number here is a draft's (A6 tunes them).
 
 import type { Line, Speaker } from "../../../packages/lint/src/story/types.ts";
-import { story } from "../bible/story.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import type { DigKey } from "./digs.ts";
 
@@ -43,18 +42,17 @@ export type Change =
 /** A change that is so much of a thing. */
 export type Amount = Extract<Change, { readonly n: number }>;
 
-/** One way a gamble falls: its odds against the others, what it gives or takes, and what is said as it falls. */
-export type Outcome = { readonly weight: number; readonly gets: readonly Change[]; readonly says: string };
+/** One way a gamble falls: its odds against the others, what it gives or takes, and what is said as it falls (`EventDef.opening`). */
+export type Outcome = { readonly weight: number; readonly gets: readonly Change[]; readonly says?: string };
 
 /**
  * A choice: the words on its button, what it costs (taken first, and only where the run can pay all of it), and what it
- * gives, or a gamble. `says` is said once it is taken, for a choice that is no gamble.
+ * gives, or a gamble.
  */
 export type EventChoice = {
   readonly label: string;
   readonly pays: readonly Change[];
   readonly gets: readonly Change[] | { readonly bet: readonly Outcome[] };
-  readonly says?: string;
 };
 
 export type EventDef = {
@@ -64,8 +62,12 @@ export type EventDef = {
   readonly acts: readonly (1 | 2 | 3)[];
   /** Who keeps it, where somebody does. */
   readonly host?: EventHost;
-  /** Its way in, as the page says it under its name: the narrator's, or its keeper's own words. */
-  readonly opening: Line;
+  /**
+   * What is there, in one short sentence under its name: the narrator's, or its keeper's own words. 2026-12-23, as asked:
+   * only where the picture and the buttons do not show it, so a place that is dug, whose page is its picture, has none;
+   * and once a choice is taken only a gamble that gave nothing says what happened, since the page shows what was given.
+   */
+  readonly opening?: Line;
   /** The story's piece it tells, where the story has one (bible/story.ts), so a run that meets it reads as intended. */
   readonly scene?: string;
   /** Its choices; none at one that is dug. */
@@ -95,13 +97,6 @@ const card = (kind: KindKey): Change => ({ k: "card", kind });
 const n = (text: string): Line => ({ by: "narrator", text });
 const say = (by: Speaker, text: string): Line => ({ by, text });
 
-/** A story piece's way in, by its key (bible/story.ts): one place holds its words. */
-function openingOf(key: string): Line {
-  const o = story.scenes.find((s) => s.key === key)?.opening;
-  if (o === undefined) throw new Error(`content/events.ts: the story has no piece ${key} with a way in`);
-  return o;
-}
-
 /**
  * The pool, act by act. Each act's maps draw from the events that name it, one a stop, none twice in a run. Draft
  * numbers: a health price near what a plain fight of the act takes, gold near a card's price at the trader, ore a raise's
@@ -109,12 +104,12 @@ function openingOf(key: string): Line {
  */
 export const EVENTS: readonly EventDef[] = [
   {
-    id: "cottage", name: "Keld's Cottage", acts: [1], host: "smith", scene: "a1.cottage", opening: openingOf("a1.cottage"),
+    id: "cottage", name: "Keld's Cottage", acts: [1], host: "smith", scene: "a1.cottage", opening: n("Keld's cottage lies flat to the ground, with one footprint across it."),
     choices: [
-      { label: "Dig out her anvil", pays: [lose(6)], gets: [{ k: "raise", n: 1 }], says: "You dig the anvil out for Keld. She'll raise a card for you at the forge, for nothing." },
+      { label: "Dig out her anvil", pays: [lose(6)], gets: [{ k: "raise", n: 1 }] },
       {
         label: "Look for her money tin", pays: [], gets: { bet: [
-          { weight: 2, gets: [gold(35)], says: "You find the tin, and Keld tells you to keep it." },
+          { weight: 2, gets: [gold(35)] },
           { weight: 1, gets: [lose(6)], says: "The heap slides, and a stone lands on your foot." },
         ] },
       },
@@ -122,77 +117,77 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "seam", name: "A Lampstone Seam", acts: [1], scene: "a1.seam", opening: openingOf("a1.seam"), dig: "seam", choices: [],
+    id: "seam", name: "A Lampstone Seam", acts: [1], scene: "a1.seam", dig: "seam", choices: [],
   },
   {
     // Keld's bench as the map held it before (content/map.ts `BENCH`): her stone cards, now for gold.
-    id: "bench", name: "Keld's Bench", acts: [1, 2, 3], host: "smith", opening: say("smith", "I can make you one thing out of stone. Stone costs, mind."),
+    id: "bench", name: "Keld's Bench", acts: [1, 2, 3], host: "smith", opening: say("smith", "I can make you one thing out of stone."),
     choices: [
-      { label: "Have her make a Cairn", pays: [pay(45)], gets: [card("cairn")], says: "Keld sets the last stone on the Cairn and hands it over." },
-      { label: "Have her make a Drystone Wall", pays: [pay(35)], gets: [card("wall")], says: "Keld lays you a Drystone Wall, dry and tight." },
+      { label: "Have her make a Cairn", pays: [pay(45)], gets: [card("cairn")] },
+      { label: "Have her make a Drystone Wall", pays: [pay(35)], gets: [card("wall")] },
       WALK_ON,
     ],
   },
   {
     // The tinker of Act 1's Caught Out (bible/story.ts a1.tinker), with his pack.
-    id: "tinker", name: "The Tinker", acts: [1, 2], opening: n("A tinker has his pack open by the road, full of odd things."),
+    id: "tinker", name: "The Tinker", acts: [1, 2], opening: n("A tinker has his pack open by the road."),
     choices: [
-      { label: "Buy something", pays: [pay(60)], gets: [{ k: "keepsake" }], says: "He wraps it in a rag and wishes you luck." },
-      { label: "Swap him a Brace for something", pays: [{ k: "lose", kind: "brace" }], gets: [{ k: "keepsake" }], says: "He looks the Brace over and hands you something from the bottom of his pack." },
+      { label: "Buy something", pays: [pay(60)], gets: [{ k: "keepsake" }] },
+      { label: "Swap him a Brace for something", pays: [{ k: "lose", kind: "brace" }], gets: [{ k: "keepsake" }] },
       WALK_ON,
     ],
   },
   {
-    id: "well", name: "A Dry Well", acts: [1, 2], opening: n("An old well, long dry, with coins shining at the bottom."), dig: "well", choices: [],
+    id: "well", name: "A Dry Well", acts: [1, 2], dig: "well", choices: [],
   },
   {
-    id: "chalk", name: "Marl's Chalk", acts: [2], scene: "a2.chalk", opening: openingOf("a2.chalk"), dig: "chalk", choices: [],
+    id: "chalk", name: "Marl's Chalk", acts: [2], scene: "a2.chalk", dig: "chalk", choices: [],
   },
   {
-    id: "camp", name: "An Old Camp", acts: [2], scene: "a2.camp", opening: openingOf("a2.camp"),
+    id: "camp", name: "An Old Camp", acts: [2], scene: "a2.camp", opening: n("Somebody camped here once and left a bedroll and a cold pan."),
     choices: [
       {
         label: "Sleep a while", pays: [], gets: { bet: [
-          { weight: 3, gets: [heal(16)], says: "You sleep, and nothing comes." },
+          { weight: 3, gets: [heal(16)] },
           { weight: 1, gets: [lose(6)], says: "Something comes in the night and bites." },
         ] },
       },
-      { label: "Carry the pan up to Tansy", pays: [lose(4)], gets: [gold(45)], says: "It's a long climb, and Tansy pays well for the pan." },
+      { label: "Carry the pan up to Tansy", pays: [lose(4)], gets: [gold(45)] },
       WALK_ON,
     ],
   },
   {
     // As many cups, here and in its picture (client/skin/cards.ts), as its odds say: 1 in 2 (2026-12-23, a fresh player: "three cups and one stone").
-    id: "cups", name: "Tansy's Cups", acts: [2, 3], host: "trader", opening: say("trader", "Two cups and one stone. Find the stone and I'll double your money."),
+    id: "cups", name: "Tansy's Cups", acts: [2, 3], host: "trader", opening: say("trader", "Two cups and one stone."),
     choices: [
       {
         label: "Bet 30 gold", pays: [pay(30)], gets: { bet: [
-          { weight: 1, gets: [gold(60)], says: "You find the stone, and Tansy pays up." },
-          { weight: 1, gets: [], says: "Wrong cup. Tansy keeps the gold." },
+          { weight: 1, gets: [gold(60)] },
+          { weight: 1, gets: [], says: "Wrong cup." },
         ] },
       },
       {
         label: "Bet 80 gold on her best piece", pays: [pay(80)], gets: { bet: [
-          { weight: 1, gets: [{ k: "keepsake" }], says: "You find the stone, and Tansy hands over her best piece." },
-          { weight: 1, gets: [], says: "Wrong cup. Tansy keeps the gold." },
+          { weight: 1, gets: [{ k: "keepsake" }] },
+          { weight: 1, gets: [], says: "Wrong cup." },
         ] },
       },
       WALK_ON,
     ],
   },
   {
-    id: "melt", name: "Keld's Fire", acts: [2, 3], host: "smith", opening: say("smith", "Give me an old tool and I'll melt it down into something better."),
+    id: "melt", name: "Keld's Fire", acts: [2, 3], host: "smith", opening: say("smith", "Give me an old tool and I'll melt it down."),
     choices: [
-      { label: "Give her a Pick", pays: [{ k: "lose", kind: "pick" }], gets: [{ k: "raise", n: 1 }], says: "She melts the Pick down. She'll raise a card for you at the forge, for nothing." },
-      { label: "Give her a Mattock", pays: [{ k: "lose", kind: "mattock" }], gets: [{ k: "raise", n: 2 }], says: "She melts the Mattock down. She'll raise two cards for you at the forge, for nothing." },
+      { label: "Give her a Pick", pays: [{ k: "lose", kind: "pick" }], gets: [{ k: "raise", n: 1 }] },
+      { label: "Give her a Mattock", pays: [{ k: "lose", kind: "mattock" }], gets: [{ k: "raise", n: 2 }] },
       WALK_ON,
     ],
   },
   {
-    id: "table", name: "A Laid Table", acts: [3], scene: "a3.table", opening: openingOf("a3.table"), dig: "table", choices: [],
+    id: "table", name: "A Laid Table", acts: [3], scene: "a3.table", dig: "table", choices: [],
   },
   {
-    id: "sky", name: "The Low Sky", acts: [3], scene: "a3.sky", opening: openingOf("a3.sky"), dig: "sky", choices: [],
+    id: "sky", name: "The Low Sky", acts: [3], scene: "a3.sky", dig: "sky", choices: [],
   },
 ];
 

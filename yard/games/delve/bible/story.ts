@@ -97,8 +97,7 @@ const act1: Scene[] = [
     ],
   },
   // Act 1's cold opens: a run sees one. Each is the first night's fight, at your own door.
-  // A4 r1 (2026-12-18, the act-one author; ask G2-piece-lines): every Act 1 fight's opening is said over its stage
-  // (content/act1/index.ts reads it here), so each is 12 words or fewer (core content.ts `Line`, lint 20).
+  // 2026-12-23, as asked: no fight says its opening or its close (content/told.ts). They stand here as its reasons.
   { key: "a1.open.wolves", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Wolves at the Door", fight: true,
     opening: n(`Wolves come down off ${MOUNTAIN}, straight for your door.`), close: n("The last of them runs back up the mountain.") },
   { key: "a1.open.rocks", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Walking Rocks", fight: true,

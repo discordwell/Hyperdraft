@@ -113,7 +113,7 @@ describe("a card named by its name shows itself", () => {
       const at = atEvent(def);
       const ev = engine.observe(at).event!;
       expect(ev.id).toBe(def.id);
-      const said = [ev.opening.text, ...(def.dig === undefined ? ev.choices.flatMap((c) => [c.label, c.price, c.gives]) : [])].join(" | ");
+      const said = [ev.opening?.text ?? "", ...(def.dig === undefined ? ev.choices.flatMap((c) => [c.label, c.price, c.gives]) : [])].join(" | ");
       for (const { form, box } of BOXES) expect(shown(drawn(storeOf(at), box)), `${def.id} on the ${form}`).toEqual(named(said));
       met += named(said).length;
       if (def.dig !== undefined) continue;

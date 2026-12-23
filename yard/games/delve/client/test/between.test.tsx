@@ -742,9 +742,10 @@ describe("a keepsake offered", () => {
     }
     const after = frame(FRAME.cache);
     const done = engine.observe(after).event;
-    if (done === undefined || done.chose === null || done.said === null) throw new Error("the cache's frame took no choice");
+    if (done === undefined || done.chose === null) throw new Error("the cache's frame took no choice");
     const said = pageOf(storeOf(after));
-    expect(textOf(said)).toContain(html(done.said));
+    if (done.said === null) expect(said).toContain("data-gave=");
+    else expect(textOf(said)).toContain(html(done.said));
     expect(drawn(said)).toContain("Go on");
   });
 

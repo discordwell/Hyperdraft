@@ -90,14 +90,6 @@ describe("act two's fights", () => {
     for (const l of ACT_TWO.leads) expect(cases.some((k) => l.target.kind === "case" && k.id === l.target.case)).toBe(true);
   });
 
-  // L111: every encounter has a way in and a way out; lint 20: a stage's line is at most twelve words.
-  it("each open on a line of at most twelve words and close on one", () => {
-    for (const k of cases) {
-      expect([k.name, k.opening !== null && words(k.opening.says) <= 12]).toEqual([k.name, true]);
-      expect([k.name, (k.told ?? "").length > 0]).toEqual([k.name, true]);
-    }
-  });
-
   // A second wave comes in order, as the room is cleared; the Eel comes by turn three all the same (as asked, 2026-12-22).
   it("bring a second wave only as the room is cleared, but for the Eel of Shell and Eel, who is there by turn three", () => {
     for (const k of cases) for (const w of k.waves) expect([k.name, w.turn]).toEqual([k.name, k.name === "Shell and Eel" ? 3 : null]);
