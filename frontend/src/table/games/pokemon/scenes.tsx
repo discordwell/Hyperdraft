@@ -3,7 +3,7 @@
  * sides, so it changes everything behind the Pokémon. All of it is drawn here, on one 1728 by 894 sheet whose middle
  * 440 units are what a phone sees.
  */
-import { memo, useEffect, useState, type ReactNode } from 'react';
+import { memo, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 const HORIZON = 318;
 
@@ -207,6 +207,17 @@ function Festival() {
   );
 }
 
+const ROWS = [214, 246, 278, 310];
+const seat = (row: number, i: number): [number, number] => { const x = i * 40 + (row % 2) * 20; return [x, ROWS[row] + 10 - 21 * (1 - ((x - 864) / 884) ** 2)]; };
+
+/** You have won: the people in those seats take pictures of it. Two in three sit at the sides, where nothing hangs before them. */
+const Flashes = () => (
+  <div className="pk-flashes" aria-hidden>{Array.from({ length: 39 }, (_, k) => {
+    const [x, y] = seat((k * 7) % 4, k % 3 === 0 ? 16 + ((k * 5) % 12) : k % 3 === 1 ? (k * 5) % 8 : 36 + ((k * 5) % 8));
+    return <i key={k} style={{ '--x': x - 864, '--y': y - 447, '--late': `${(0.45 + ((k * 0.618) % 1) * 2.7).toFixed(2)}s` } as CSSProperties} />;
+  })}</div>
+);
+
 /** An arena under a steel dome: seats in the dark, light on the floor. */
 function Cage() {
   const ribs = [-760, -560, -370, -185, 0, 185, 370, 560, 760];
@@ -219,12 +230,12 @@ function Cage() {
         <linearGradient id="pk-c-beam" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#e9f6ff" stopOpacity=".5" /><stop offset="1" stopColor="#e9f6ff" stopOpacity="0" /></linearGradient>
       </defs>
       <rect width="1728" height="360" fill="url(#pk-c-sky)" />
-      {[214, 246, 278, 310].map((y, row) => (
+      {ROWS.map((y, row) => (
         <g key={y}>
           <path d={`M-20 ${y + 16}Q864 ${y - 26} 1748 ${y + 16}V${y + 60}H-20Z`} fill={['#2a3d63', '#31476f', '#39527c', '#425d89'][row]} />
           <g fill={['#516b98', '#6480ab', '#7893bb', '#8ba5c9'][row]}>{Array.from({ length: 44 }, (_, i) => {
-            const x = i * 40 + (row % 2) * 20;
-            return <circle key={i} cx={x} cy={y + 10 - 21 * (1 - ((x - 864) / 884) ** 2)} r="8" />;
+            const [x, top] = seat(row, i);
+            return <circle key={i} cx={x} cy={top} r="8" />;
           })}</g>
         </g>
       ))}
@@ -262,7 +273,7 @@ const Sheet = memo(function Sheet({ name }: { name: string }) {
 });
 
 /** The place, by the name of the Stadium in play. A new one opens out of the middle over the old one. */
-export function Place({ stadium, ghost }: { stadium: string | null; ghost?: boolean }) {
+export function Place({ stadium, ghost, glad }: { stadium: string | null; ghost?: boolean; glad?: boolean }) {
   const name = stadium ?? '';
   const [shown, setShown] = useState([name]);
   useEffect(() => {
@@ -273,6 +284,7 @@ export function Place({ stadium, ghost }: { stadium: string | null; ghost?: bool
   return (
     <div className="pk-place" data-ghost={ghost ? '' : undefined}>
       {shown.map((n, i) => <div key={n} data-new={i > 0 ? '' : undefined}><Sheet name={n} /></div>)}
+      {glad && name === 'Battle Cage' && <Flashes />}
     </div>
   );
 }

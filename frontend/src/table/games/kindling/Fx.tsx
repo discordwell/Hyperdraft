@@ -4,6 +4,7 @@ import { Painting, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { EATS, STANDS_UP, force, givesWay, strikes, strikesAgain, thrown } from './acts';
+import { flight } from './beat';
 import { BLOWS, PLAIN } from './blows';
 import { measure, paper, shadow, smoke, turned } from './figures';
 import { COLOURS, StateSign } from './signs';
@@ -215,16 +216,16 @@ function show(beat: Beat, s: Stage) {
     });
   };
   const goesTo = (from: { x: number; y: number }, card: Card | undefined) => {
-    const ms = between(160, s.ms * 0.45, 300);
+    const { sets, takes } = flight(s.ms, 0.45, 160, 300);
     for (const to of (b.reaches ?? []).map(s.thing)) {
-      if (to) s.add(<Comet from={from} to={to} size={54 * unit} colour={COLOURS[card?.gives?.[0] ?? 'sun']} ms={ms} delay={s.ms - ms} />, s.ms + 80);
+      if (to) s.add(<Comet from={from} to={to} size={54 * unit} colour={COLOURS[card?.gives?.[0] ?? 'sun']} ms={takes} delay={sets} />, s.ms + 80);
     }
   };
 
   const spits = b.sends && (s.thing(b.sends.from) ?? s.was(b.sends.from)), at = b.sends && s.thing(b.sends.to);
   if (b.sends && spits && at) {
-    const ms = between(150, s.ms * 0.4, 260);
-    s.add(<Comet from={spits} to={at} size={46 * unit} colour={COLOURS[cardOf(b.sends.from)?.gives?.[0] ?? 'sun']} ms={ms} delay={s.ms - ms} />, s.ms + 80);
+    const { sets, takes } = flight(s.ms, 0.4, 150, 260);
+    s.add(<Comet from={spits} to={at} size={46 * unit} colour={COLOURS[cardOf(b.sends.from)?.gives?.[0] ?? 'sun']} ms={takes} delay={sets} />, s.ms + 80);
   }
 
   switch (b.kind) {
@@ -468,7 +469,7 @@ function show(beat: Beat, s: Stage) {
       const held = b.who === 'you' ? null : document.querySelector('.t-announce-face');
       const out = held && s.shown();
       if (held && out) { // it goes off in their hand, and what is still held up is burnt
-        const leaves = s.ms - between(160, s.ms * 0.45, 300);
+        const leaves = flight(s.ms, 0.45, 160, 300).sets;
         run(held, [{ filter: 'brightness(1)' }, { filter: 'brightness(1)', scale: '.95', offset: 0.3, easing: 'ease-in' }, { filter: 'brightness(2.4)', scale: '1.08', offset: 0.42 }, { filter: 'brightness(.42) sepia(.6)', scale: '1' }], { duration: leaves / 0.42, fill: 'forwards' });
         s.add(<Sparks x={out.x} y={out.y} w={out.w} h={out.h * 0.7} n={14} size={14 * unit} colours={['#fff3b0', COLOURS[card?.gives?.[0] ?? 'sun']]} delay={leaves} />, leaves + 900);
       }

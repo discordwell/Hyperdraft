@@ -311,7 +311,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       float.style.animationDelay = `${Math.min(late++, 6) * 50 + (Number(el.dataset.late ?? 0) || lands)}ms`; // `late`: when what changes it gets there
       float.onanimationend = () => float.remove();
       this.over.append(float);
-      float.style.left = `${beside(r, el.closest('[data-thing]')?.getBoundingClientRect(), float.offsetWidth)}px`;
+      float.style.left = `${el.dataset.above !== undefined ? centre(r).x : beside(r, el.closest('[data-thing]')?.getBoundingClientRect(), float.offsetWidth)}px`; // `data-above`: where things stand close it keeps to its own column, and the game lifts it over the number
       within(float);
     }
   }

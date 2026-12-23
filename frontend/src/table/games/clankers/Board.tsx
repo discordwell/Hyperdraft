@@ -101,7 +101,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const sets = table.lookingBack ? null : sending(table.steps, table.step?.n);
   // While their crane still has a new one on its hook, the others make room for it.
   const { coming } = table, comes = coming?.by === 'foe' && coming.kind === 'build' && !table.beats.length && !board.attack && !still() ? coming.board : null;
-  const places = useMemo(
+  const laid = useMemo(
     () => {
       const zoneOf = (who: Who) => (who === 'you' ? you : foe).map((c) => c.id);
       if (comes) {
@@ -114,6 +114,11 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [hall, board, key, sets, comes],
   );
+  // While blow falls upon blow everybody stays where the first one found him; the gaps are closed once, when all is told.
+  const found = useRef(laid), stay = happening && [...laid.keys()].every((id) => found.current.has(id)), places = stay ? found.current : laid;
+  useLayoutEffect(() => {
+    if (!happening) found.current = laid;
+  }, [happening, laid]);
   const cores = useMemo(() => ({ you: coreAt(hall, 'you'), foe: coreAt(hall, 'foe') }), [hall]);
   const fight = !!board.attack;
   const lying = useMemo(() => yardOf(hall, board.yard.length, fight), [hall, board.yard.length, fight]);
@@ -166,7 +171,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <div className="clk-half" data-side={who} data-rests={(table.over && !table.lookingBack ? isDead(table.over, who) : board.phase !== 'mulligan' && board.active !== who) ? '' : undefined}
         style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s, backgroundImage: `url(${hallOf(hall.phone, shops[who], who)})` }} />
       <div className="clk-side" ref={bind(`zone:${who}.robots`)}>
-        <Programs who={who} board={board} hall={hall} />
+        <Programs who={who} board={board} hall={hall} taken={load?.runs ? load.id : undefined} />
         {board[who].machines.map((id, i) => <MachineAt key={id} id={id} i={i} who={who} board={board} hall={hall} />)}
         <Core who={who} board={now} struck={struck} hall={hall} next={seen.shop[who]} open={seen.if[who]} at={cores[who]} />
       </div>

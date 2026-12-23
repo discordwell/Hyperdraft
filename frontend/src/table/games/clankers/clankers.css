@@ -164,8 +164,8 @@
 @keyframes clk-lost { 0% { opacity: 0; scale: .5; } 9% { opacity: 1; scale: 1.35; } 24% { scale: 1; } 72% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 .5em; } }
 @keyframes clk-lost-more { 0% { scale: 1.4; } 16% { scale: 1; } 72% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 .5em; } }
 @media (prefers-reduced-motion: no-preference) { .t-table[data-game=clankers] .t-float[data-of$='.workshop'][data-way=bad] { display: none; } }
-/* On a robot it stands over the number, on its legs. */
-.t-table[data-game=clankers] .t-float:is([data-of$='.body'], [data-of$='.power']) { margin-top: clamp(-42px, -2.6vw, -24px); }
+/* On a robot it stands right over the number, on its legs: two that fight stand close, and each loss keeps to its own column. */
+.t-table[data-game=clankers] .t-float:is([data-of$='.body'], [data-of$='.power']) { margin-top: clamp(-50px, -2.9vw, -34px); }
 /* They set out: what each of them is worth in a crowd stands on it; it does not rain numbers. */
 .t-table:has(.clk[data-sets]) .t-float[data-of$='.power'] { visibility: hidden; animation-duration: 1ms !important; animation-delay: 0s !important; }
 .clk-if { position: absolute; bottom: 1.7em; left: 0; z-index: 2; translate: -50% 0; line-height: 1; }
@@ -228,7 +228,7 @@
 .clk-taken { width: 0; height: 0; z-index: 2108; }
 .clk-taken > div { position: absolute; }
 .clk-taken .clk-cast { display: none; }
-.t-table:has(.clk-taken) .t-moving > .clk-robot { display: none; }
+.t-table:has(.clk-taken) .t-moving > :is(.clk-robot, .clk-part) { display: none; }
 .clk-sling { position: absolute; left: 50%; transform: translateX(-50%); z-index: -1; overflow: visible; }
 .clk-sling path { fill: none; stroke: #c98f2a; stroke-width: calc(var(--s) * 3.4px); filter: drop-shadow(0 0 1px #2a2420) drop-shadow(0 0 1px #2a2420); }
 .t-table:has(.clk[data-lift]) .t-held { display: none; }
