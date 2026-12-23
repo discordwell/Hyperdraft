@@ -12,7 +12,7 @@ import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import type { CardSheet, PhoneFightLayout, ReadBand } from "./fight.tsx";
-import { GAP, READ_FACE_LEAST, READ_FACE_MOST, phoneCardSheet, phoneHandSlots, phoneReadBand } from "./fight.tsx";
+import { GAP, READ_FACE_LEAST, READ_FACE_MOST, cornerOf, phoneCardSheet, phoneHandSlots, phoneReadBand } from "./fight.tsx";
 import type { Page, Part } from "./rect.tsx";
 import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import { takeInLocker } from "../in-locker.ts";
@@ -84,7 +84,8 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
     parts.push(part(`${c.id} intent`, "words", sign, { in: overCage ? "cage" : c.id, px: 12 }));
   }
   parts.push(part("mark", "picture", l.phone.mark));
-  if (need.dares) parts.push(part("dares", "explain", l.dares, { px: 12 }));
+  const corner = need.dares ? cornerOf(l, need.choice) : null;
+  if (corner !== null) parts.push(part("dares", "explain", corner, { px: 12 }));
   if (need.choice) parts.push(part("done", "control", l.done, { px: 16 }));
   else if (need.hold) parts.push(part("hold door", "control", l.phone.split.top, { px: 13 }), part("end turn", "control", l.phone.split.bottom, { px: 13 }));
   else parts.push(part("end turn", "control", l.ends, { px: 13 }));

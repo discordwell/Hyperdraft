@@ -55,7 +55,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { endLine } from "../../../packages/shell/src/session/past.ts";
 import { BackIn, PhoneBackIn, useCaughtPictures, whoIsIn } from "./back_in.tsx";
-import { Cover } from "./cover.tsx";
+import { Cover, LETTERS, NAME } from "./cover.tsx";
 import type { Lit } from "./lights-up.tsx";
 import { useLights } from "./lights-up.tsx";
 import { WallLine } from "./wall-line.tsx";
@@ -1682,6 +1682,8 @@ function Ending(props: Dressed) {
   // On a phone the deals he holds out take the window, and the ways on stand in one row under them with what the win did.
   // Regression (webkit, 712 by 300, 2026-12-22): the ways stood in two rows, and a deal lay over TITLE SCREEN.
   const under = offer && phone;
+  // That the run is won stands over them, so high.
+  const overDeals = props.box.size.h < 320 ? 20 : 26;
   // The contract a run lost in Act 3 brought him, on both pages in one place: by the ways on, left of where his block is
   // pinned; on a phone over the picture's left, what beat him at its right.
   const fresh = useFreshDeal();
@@ -1789,7 +1791,13 @@ function Ending(props: Dressed) {
         </div>
       )}
       {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
-      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: CONTRACT_H }) }} />}
+      {/* Regression (the maker's own look, 2026-12-23): on a phone the deals took the picture whole, and nothing said the run was won. */}
+      {under && (
+        <div data-ending="won" style={{ position: "absolute", left: rect.x, width: rect.w, top: rect.y + 3, display: "flex", justifyContent: "center" }}>
+          <span className="display" style={{ ...NAME, color: LETTERS, fontSize: overDeals, lineHeight: 1, padding: "3px 14px", borderRadius: 8, background: "var(--ground)" }}>{WON_WORDS}</span>
+        </div>
+      )}
+      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + overDeals + 14, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: CONTRACT_H }) }} />}
     </div>
   );
 }
