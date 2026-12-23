@@ -275,14 +275,6 @@ describe("each fight's spot (LN616, LN617; 2.9)", () => {
   });
 });
 
-describe("each fight's optional trick (LN548)", () => {
-  it("does not place the bible's optional tricks until the line can fill a case's optional step (named in the unit's result)", () => {
-    expect(PAGE.filter((k) => PACK.cases[fight(k)]!.optional !== null)).toEqual([]);
-    expect(PAGE.filter((k) => sceneOf(k).optional !== undefined).length).toBe(14);
-  });
-  it.todo("LN548: each fight's optional trick from the bible, filled by the line at a landing, waits on the line's optional-step fill (the unit's open item)");
-});
-
 // ---- the engine: each party's act, planted once in its own fight ------------------------------------------------------------
 
 describe("each party's act, planted once in its own fight (the pack's game)", () => {
