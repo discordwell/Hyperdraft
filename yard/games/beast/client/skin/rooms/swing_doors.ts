@@ -143,8 +143,8 @@ export const swing_doors: Room = {
     const glow = patch({ x: MID - 560, y: -130, w: 1120, h: 860 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     return (time) => {
       for (const { side, mesh } of leaves) {
-        // Out toward us, each at its own pace, never quite still.
-        const open = 1.12 + 0.13 * Math.sin(time * (side < 0 ? 2.1 : 1.8) + (side < 0 ? 0 : 0.9)), hinge = side < 0 ? WAY.x : WAY.x + WAY.w;
+        // Thrown open toward us, past the way itself so that one sees in; each swings at its own pace and never quite stops.
+        const open = 1.98 + 0.16 * Math.sin(time * (side < 0 ? 2.1 : 1.8) + (side < 0 ? 0 : 0.9)), hinge = side < 0 ? WAY.x : WAY.x + WAY.w;
         mesh.rotation.y = side < 0 ? -open : Math.PI + open;
         mesh.position.x = hinge / 100 - side * half * Math.cos(open);
         mesh.position.z = -5.77 + half * Math.sin(open);
