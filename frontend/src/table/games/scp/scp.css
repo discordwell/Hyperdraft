@@ -238,7 +238,8 @@
 .scp-near .scp-controls[data-waits] { visibility: hidden; } /* they are on their way in: what can be done there is shown there */
 .scp-reminder { display: block; min-height: 1em; margin-top: calc(8 * var(--u)); text-align: center; font-size: calc(16 * var(--u)); opacity: .85; }
 
-.t-table:has(.scp) .t-announce-words { margin-top: 16px; border-radius: 4px; }
+@media (min-width: 701px) { .t-table:has(.scp) .t-announce-card { top: 50%; translate: 0 -54%; } } /* under their shelf */
+@media (min-width: 701px) { .t-table:has(.scp) .t-announce-words { margin-top: 16px; } } .t-table:has(.scp) .t-announce-words { border-radius: 4px; }
 
 /* whoever steps into the drain is seen in the water */
 .scp-person::before { content: ''; position: absolute; left: 50%; bottom: calc(-7 * var(--u)); width: 96%; height: calc(22 * var(--u)); margin-left: -48%; border: calc(2 * var(--u)) solid rgb(226 250 244 / .8); border-radius: 50%; box-shadow: inset 0 0 0 calc(5 * var(--u)) rgb(226 250 244 / .0), inset 0 0 0 calc(7 * var(--u)) rgb(226 250 244 / .45); opacity: 0; pointer-events: none; animation: scp-ripple .95s .12s cubic-bezier(.1, .6, .4, 1); }

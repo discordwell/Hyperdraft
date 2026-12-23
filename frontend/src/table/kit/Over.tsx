@@ -214,13 +214,15 @@ export function standClear(box: HTMLElement, about: DOMRect[]) {
   if (!parts.length) parts.push(own);
   const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
   const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top };
-  const strip = box.closest('.t-table')?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
-  const to = clearOf(home, about, { left: 8, top: strip + 6, width: window.innerWidth - 16, height: window.innerHeight - strip - 14 });
+  const table = box.closest('.t-table'), strip = table?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
+  const hand = table?.querySelector('.t-play [data-hand]')?.getBoundingClientRect(), foot = hand?.width && hand.top > window.innerHeight * 0.6 ? hand.top : window.innerHeight; // and never over your hand
+  const to = clearOf(home, about, { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(home.height, foot - strip - 14) });
   if (to !== home) Object.assign(box.style, { left: `${to.left + own.left - left}px`, top: `${to.top + own.top - top}px`, right: 'auto', bottom: 'auto', translate: 'none' });
   for (const { a, at } of comes) a.currentTime = at;
 }
 
 const WAY_MS = 360; // a card out of their hand to where it is read, at the most
+const MEANT_PX = 6; // the pointer went to it, it did not only lie there
 
 /** The opponent's move over the board as it still stands: the card held up large, and a line to each thing it is aimed at. */
 export function Announce() {
@@ -247,6 +249,28 @@ export function Announce() {
     return comesUp({ box: box.current, face: card.current, back: back.current }, from, Math.min(WAY_MS, table.pace * (shows.fresh ? 0.28 : 0.18)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coming, shows?.id]);
+  // With the pointer on it, it stays. One that comes up under a pointer that lies still does not: nobody has asked for it.
+  useEffect(() => {
+    if (!shows) return;
+    let from: { x: number; y: number } | null = null, on = false;
+    const look = (e: PointerEvent) => {
+      from ??= { x: e.clientX, y: e.clientY };
+      if (e.type === 'pointermove' && !on && Math.hypot(e.clientX - from.x, e.clientY - from.y) < MEANT_PX) return;
+      const lifted = e.type !== 'pointerdown' && e.pointerType !== 'mouse' && (e.type === 'pointerup' || e.type === 'pointercancel');
+      const is = !lifted && [box.current, ...(box.current?.children ?? [])].some((part) => {
+        const r = part?.getBoundingClientRect();
+        return !!r?.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      });
+      if (is !== on) table.keep(on = is);
+    };
+    const all = ['pointermove', 'pointerdown', 'pointerup', 'pointercancel'] as const;
+    for (const type of all) window.addEventListener(type, look, true);
+    return () => {
+      for (const type of all) window.removeEventListener(type, look, true);
+      if (on) table.keep(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coming?.n, shows?.id]);
   if (!coming) return null;
   const id = coming.source;
   const face = shows ? coming.board.cards[shows.id] ?? board.cards[shows.id] : undefined;

@@ -313,7 +313,7 @@
   .dp-way .dp-plate { top: -24px; right: -16px; }
   .dp-hint { right: 10px; bottom: 208px; font-size: 18px; max-width: 200px; }
   .dp:has(.dp-hand .t-hand-card:is([data-raised], [data-held=tap])) .dp-hint { bottom: 292px; } /* over the card that stands up */
-  .t-table[data-game=depths] .t-announce-card { bottom: 210px; width: 170px; }
+  .t-table[data-game=depths] .t-announce-card { display: block; bottom: 210px; width: 170px; } .t-table[data-game=depths] .t-announce-face { width: auto; } .t-table[data-game=depths] .t-announce-words { max-width: none; margin: 0 -35px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
   .t-table[data-game=depths] .t-banner { padding-top: 24vh; } /* in the open water under the boats */
   .t-table[data-game=depths] .t-banner span { font-size: 48px; }
