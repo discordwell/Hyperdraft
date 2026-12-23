@@ -8,6 +8,8 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { standing } from "../../test/helpers/road-stops.ts";
 import client from "../index.tsx";
+import { bent } from "../by-hand.ts";
+import { READER, SHED, SHELTER, TOWER } from "../station-cuts.ts";
 import type { Model, Shape } from "../shape.tsx";
 import type { PageKind } from "../../../../packages/shell/src/game.ts";
 import { stageScene } from "../scene.tsx";
@@ -18,8 +20,6 @@ import { route } from "../pages.tsx";
 import { hand } from "../touch.ts";
 import { TAGGED_HEARD } from "../going.ts";
 import { TAP } from "../phone/rect.tsx";
-import { bent } from "../by-hand.ts";
-import { READER, SHED, SHELTER, TOWER } from "../station-cuts.ts";
 
 const DESKS = [{ w: 1728, h: 934 }, { w: 1440, h: 800 }, { w: 1024, h: 768 }, { w: 2560, h: 1300 }] as const;
 /** The page she comes to at a station, with this of her run. */

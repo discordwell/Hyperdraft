@@ -6,11 +6,11 @@ import type { CSSProperties } from "react";
 import { useId, useMemo } from "react";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { byHand } from "./by-hand.ts";
 import { CARD_ASPECT } from "./near.ts";
 import { VALUE } from "./shape.tsx";
 import type { Cut } from "./station-cuts.ts";
 import { CLOPPER, CLOPPER_SIGN } from "./station-cuts.ts";
+import { byHand } from "./by-hand.ts";
 
 /** What each drawing is once its lines are bent: worked out the first time it is asked for. */
 const BENT = new Map<Cut, string>();
