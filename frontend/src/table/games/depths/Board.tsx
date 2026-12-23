@@ -6,7 +6,7 @@ import { Component, createRef, useEffect, useLayoutEffect, useMemo, useRef, useS
 import { say } from '../../audio';
 import { Controls, Hand, Painting, Pile, Place, Skull, Stat, Thing, useArrival, usePlay, type Play } from '../../kit';
 import { TABLE } from '../../kit/acting';
-import { copyOf, still } from '../../kit/motion';
+import { copyOf, fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
 import { PRESS_MS } from '../../reading';
 import type { DepthsBeat } from './beats';
@@ -470,7 +470,7 @@ function Boat({ b, m, stage, lie, then, may, quiet, saved, guards, finds, lensed
   const dark = !mine && !card.seen;
   useLayoutEffect(() => { // theirs: what is left to be known of it comes with the dark
     const tags = dark ? el(`thing:${id}`)?.querySelector('.dp-tags') : null, late = (stage.current?.darkIn(id) ?? 0) * 1000;
-    if (tags && late && typeof tags.animate === 'function') tags.animate([{ opacity: 0 }, { opacity: 0, offset: late / (late + 160) }, { opacity: 1 }], { duration: late + 160 });
+    if (tags && late && typeof tags.animate === 'function') fromNow(tags.animate([{ opacity: 0 }, { opacity: 0, offset: late / (late + 160) }, { opacity: 1 }], { duration: late + 160 }));
   }, [dark]);
   const spot = !!hold && open(`thing:${id}`);
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
@@ -593,7 +593,7 @@ class Goes extends Component<Going> {
         const at = place();
         if (!at || still() || typeof at.animate !== 'function') return;
         if (into === 'orders') at.style.visibility = 'visible';
-        at.animate([{ scale: '1' }, { scale: into === 'sun' ? '1.35' : '1.1', offset: 0.3, easing: 'ease-out' }, { scale: '1' }], { duration: 260 });
+        fromNow(at.animate([{ scale: '1' }, { scale: into === 'sun' ? '1.35' : '1.1', offset: 0.3, easing: 'ease-out' }, { scale: '1' }], { duration: 260 }));
       },
     });
   }
