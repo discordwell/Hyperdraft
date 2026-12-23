@@ -25,6 +25,7 @@ import { engine } from "./engine.tsx";
 import { DrawnBox, cageNow } from "./fight.tsx";
 import { GATE_STARTS, gateStartOf } from "./gate.ts";
 import { mapGlyphs } from "./grid.tsx";
+import { HEAD } from "./corners.ts";
 import { keepPlan } from "./history.tsx";
 import { Machine } from "./machine.tsx";
 import { CagePay } from "./pay.tsx";
@@ -381,7 +382,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
           </div>
           {halted && hero !== null && <LockedUp x={hero.feet.x - at.x} y={hero.feet.y - at.y} tall={hero.height} most={l!.cage.x - at.x} floor={props.h} />}
           {!halted && <div ref={tape.shade} style={{ position: "absolute", left: 0, right: 0, top: 0, height: top + h, zIndex: 2, background: `linear-gradient(#000 ${top + h - MELTS}px, transparent)`, opacity: 0 }} />}
-          {!halted && <Sign on={tape.at} />}
+          {!halted && (box.form === "phone" || tape.at === "back") && <Sign on={tape.at} at={box.form === "phone" ? { left: 14, top: 14 } : { left: 24, top: HEAD }} />}
           {!halted && parts !== undefined && <PhoneLine parts={parts} />}
         </div>
         {halted && props.over}
@@ -400,11 +401,11 @@ function Pays(props: { readonly room: Model; readonly dress: Dress | null; reado
 /** How far up the picture its floor begins to go into the dark under it. */
 const MELTS = 40;
 
-/** What his camera says of itself in the picture's corner: the red light gone out, then two arrows back. */
-function Sign(props: { readonly on: "still" | "back" }) {
+/** What his camera says of itself in the picture's corner: the red light gone out (a desk's own corner says that), then two arrows back. */
+function Sign(props: { readonly on: "still" | "back"; readonly at: { readonly left: number; readonly top: number } }) {
   const line = { stroke: PALETTE.ink, strokeWidth: 3, strokeLinejoin: "round" } as const;
   return (
-    <span data-tape-sign={props.on} className="display" style={{ position: "absolute", left: 14, top: 14, zIndex: 3, display: "flex", alignItems: "center", gap: 6, color: PALETTE.paper, fontSize: "var(--fs-lg)", textShadow: `0 0 3px ${PALETTE.ink}, 0 0 3px ${PALETTE.ink}` }}>
+    <span data-tape-sign={props.on} className="display" style={{ position: "absolute", ...props.at, zIndex: 3, display: "flex", alignItems: "center", gap: 6, color: PALETTE.paper, fontSize: "var(--fs-lg)", textShadow: `0 0 3px ${PALETTE.ink}, 0 0 3px ${PALETTE.ink}` }}>
       {props.on === "still" ? (
         <>
           <span style={{ width: 16, height: 16, boxSizing: "border-box", borderRadius: "50%", border: `2.5px solid ${PALETTE.paper}` }} />

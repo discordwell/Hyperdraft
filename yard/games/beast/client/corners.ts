@@ -20,6 +20,8 @@ export const lineRoom = (w: number): { readonly left: number; readonly right: nu
 
 /** Where a page between fights stands in the picture: as large as it was in the window, under the corners. */
 export const underCorners = (size: Size): Rect => ({ x: 10, y: 66, w: size.w - 20, h: size.h - 76 });
+/** Where a story's picture stands: under the words of both rows, which a bright one would take, inside the four angles. */
+export const underWords = (size: Size): Rect => ({ x: 10, y: HEAD, w: size.w - 20, h: size.h - HEAD - 10 });
 
 /**
  * The shade behind the words at the top: how much of the place's dark lies over the picture there (`most`), how far down

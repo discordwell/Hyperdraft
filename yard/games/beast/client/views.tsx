@@ -70,13 +70,13 @@ import { byFlags, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, useRead } from "./skin.tsx";
-import { DEEP_CELLS } from "./skin/brush.ts";
+import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
 import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { BagLine, bagMatters, bagWords, deckSays, planNote } from "./bag.tsx";
-import { Finder } from "./finder.tsx";
-import { corners, underCorners } from "./corners.ts";
+import { Finder, Shade } from "./finder.tsx";
+import { HEAD, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
 import { PAYS } from "./beats.tsx";
@@ -121,6 +121,9 @@ const pageObs = (m: Model): BeastObs | null => m.shown ?? m.obs;
 
 /** The part of the picture a page of the run stands in, under its two top corners. */
 const windowOf = (box: DesignBox): Rect => (box.form === "phone" ? { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar } : underCorners(box.size));
+
+/** The part of it a scene, an ending or what a sleep gave stands in. */
+const storyOf = (box: DesignBox): Rect => (box.form === "phone" ? windowOf(box) : underWords(box.size));
 
 /** The room inside a page's window, its body's padding taken off. */
 const inner = (r: Rect): { readonly w: number; readonly h: number } => ({ w: Math.max(0, r.w - 2 * PAD), h: Math.max(0, r.h - 2 * PAD) });
@@ -1529,8 +1532,10 @@ function Ending(props: Dressed) {
   const phone = props.box.form === "phone";
   const o = pageObs(props.model);
   const won = o?.screen.view === "over" && o.screen.result === "won";
-  const rect = windowOf(props.box);
-  const tape = useTape(props.model, props.box, rect.w, props.send);
+  const rect = storyOf(props.box);
+  // The room he fell in fills the picture, as it did in the fight.
+  const whole = phone ? rect : wholePicture(props.box);
+  const tape = useTape(props.model, props.box, whole.w, props.send);
   const pages = endingPagesOf(o);
   const n = Math.min(props.model.scene, pages.length - 1);
   const page = pages[n]!;
@@ -1586,6 +1591,8 @@ function Ending(props: Dressed) {
     </>
   );
   const ends = phone ? PHONE_ENDS : undefined;
+  // The foot's left end stands clear of his money and his deck.
+  const { deck } = corners(props.box.size), clear = phone ? 0 : deck.x + deck.w + 20 - rect.x - 16;
   // Under the deals and under the tape the ways on have the window's whole width, and stand in one row.
   const inRow = under || footed > 0;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
@@ -1613,7 +1620,7 @@ function Ending(props: Dressed) {
   );
   const onWall = wall === null ? null : <WallLine text={wall} size={wallPx} lit={lit} row={won} />;
   const foot = (
-    <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
+    <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12, paddingLeft: clear }}>
       {last && under ? null : last ? (
         <>
           {/* Said plainly, so the won ending does not read as a break between acts (the first-timer, T7 r2,
@@ -1654,8 +1661,8 @@ function Ending(props: Dressed) {
     <div data-region="ending" {...(tape === null ? {} : { "data-tape-line": "" })} style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} dress={woundBack(props.dress, tape)} />
       {tape !== null ? (
-        <Rewind tape={tape} model={props.model} dress={props.dress} box={props.box} at={rect} radius={props.dress?.frame.radius ?? 12} h={rect.h - (phone ? footed : endingFoot(rows))} over={pinned}>
-          <div className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "center", justifyContent: "space-between", gap: phone ? 2 : 10, padding: phone ? "0 8px 5px" : "12px 16px 14px", zIndex: 1 }}>
+        <Rewind tape={tape} model={props.model} dress={props.dress} box={props.box} at={whole} radius={props.dress?.frame.radius ?? 12} h={rect.y - whole.y + rect.h - (phone ? footed : endingFoot(rows))} over={phone ? pinned : <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, bottom: 0 }}>{pinned}</div>}>
+          <div className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "center", justifyContent: "space-between", gap: phone ? 2 : 10, padding: phone ? "0 8px 5px" : "12px 26px 24px", zIndex: 1 }}>
             <div data-scene-lines="" style={{ flex: 1, alignSelf: "stretch", minHeight: 0, display: "grid", placeItems: "center" }}>{onWall ?? <LostLines lines={page.lines} phone={phone} />}</div>
             {foot}
           </div>
@@ -1665,6 +1672,7 @@ function Ending(props: Dressed) {
           {foot}
         </SceneWindow>
       )}
+      {tape !== null && !phone && <Shade ground={floorOf(tape.scene.backdrop).far} w={whole.w} words={HEAD} />}
       {!beside && !won && fresh === null && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? footed + 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
       {under && (
         <div data-region="ending-ways" className="row" style={{ position: "absolute", left: 16, right: 16, bottom: ENDS_FOOT, height: TAP, gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
@@ -1824,7 +1832,7 @@ function SceneOver(props: Dressed) {
   const n = Math.min(m.scene, pictures.length - 1);
   const picture = pictures[n];
   if (picture === undefined) return null;
-  const rect = windowOf(props.box);
+  const rect = storyOf(props.box);
   return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} onSkip={() => props.send({ kind: "local", msg: { t: "scene", to: pictures.length } })} />;
 }
 
@@ -1866,7 +1874,7 @@ function RestedOver(props: Dressed) {
   // page's, and both changed under the words a second later (seen on the clock, 2026-12-23).
   const model = props.model.rest?.by === "acts" ? { ...props.model, shown: null } : props.model;
   const o = pageObs(model);
-  const rect = windowOf(props.box);
+  const rect = storyOf(props.box);
   const tip = useTip({ title: RESTED_WORDS.title, line: words.line(heal) });
   const radius = props.dress?.frame.radius ?? 0;
   return (
