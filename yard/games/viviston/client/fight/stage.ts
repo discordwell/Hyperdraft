@@ -469,7 +469,8 @@ export class Stage {
   /** Those that have their tool out at the bow: whoever takes something this turn, whoever still has it hanging there, and the net, which is for whatever we throw. */
   private takers(v: Fight): readonly Taker[] {
     return v.foes.flatMap((f): Taker[] => {
-      const tool = takesOf(f.kind); if (tool === null || this.felled.has(f.id) || this.o.rules.caught(v, f)) return []; const { always, keeps } = TOOLS[tool], takes = f.acts.some((a) => ["seize", "lift", "press"].includes(a.t)), keep = (f.has?.length ?? 0) > 0 || (f.memo?.["card"] ?? "") !== "";
+      // Caught, it has what it keeps until it breaks, and nothing else.
+      const tool = takesOf(f.kind); if (tool === null || this.felled.has(f.id) || (this.o.rules.caught(v, f) && f.has?.some((x) => x.memo?.["gift"] === 1) !== true)) return []; const { always, keeps } = TOOLS[tool], takes = f.acts.some((a) => ["seize", "lift", "press"].includes(a.t)), keep = (f.has?.length ?? 0) > 0 || (f.memo?.["card"] ?? "") !== "";
       const by = takes || always === true || (keeps === true && keep) ? this.taker(f, null) : null; return by === null ? [] : [by];
     });
   }
