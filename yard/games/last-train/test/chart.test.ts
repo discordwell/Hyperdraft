@@ -14,7 +14,7 @@ import { plan } from "../bible/plan.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { markOf } from "../content/fights.ts";
-import { FIGHTS, FIGHT_KEYS } from "../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, fitting } from "../content/keys.ts";
 import { CHART, SCENES } from "../content/map.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { BUCKS_CARDS } from "../mechanics/train/runstate.ts";
@@ -290,6 +290,23 @@ describe("the train between fights, on the chart through step", () => {
       expect([first.run.act, first.run.day, first.run.deck[uid]]).toEqual([3, 1, undefined]);
       expect([runTrain(first).flatcars, fightTrain(first).flatcars]).toEqual([runTrain(billed).flatcars - 1, runTrain(billed).flatcars - 1]);
       expect(mapView(game, first.run)?.owes ?? []).not.toContain(said);
+    }
+  });
+
+  // Regression (a player's look at the new chart, 2026-12-23): a new act went into its first fight with its chart unseen,
+  // and at a Berth with no card, putting one on a carriage there started that fight.
+  it("a new act opens on its chart and waits for her to set off, a card given to the Berth there or none", () => {
+    const board = (s: GameState): unknown[] => [s.run.act, s.screen.screen, s.run.map!.at, keysOf(s).filter((k) => k.startsWith("travel:")).length];
+    let s = beatBoss(newRun(game, { seed: seed(3), difficulty: "regular" })).state;
+    for (const act of [2, 3] as const) {
+      s = toNextAct(s);
+      expect(board(s)).toEqual([act, "board", null, 1]);
+      let berthed = cloneState(s);
+      berthed.run.relics = [...berthed.run.relics, fitting("first_class_berth")];
+      for (const on of [/:berth:\d/, /:berth_1:/]) berthed = take(berthed, keysOf(berthed).find((k) => on.test(k))!).state;
+      expect(Object.values(runTrain(berthed).berths)).toHaveLength(1);
+      expect(board(berthed)).toEqual([act, "board", null, 1]);
+      if (act === 2) s = beatBoss(s).state;
     }
   });
 
