@@ -19,6 +19,7 @@ import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "
 import type { Deed, G } from "./skin-paint.ts";
 import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, stingers, strand, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
+import { inInk } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
@@ -71,8 +72,6 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
 /** Everyone the cast draws now, the furthest first, with whoever sits in a boss's mouth and whom his arms are after. */
 export const figuresNow = (s: Scene): readonly Figure[] => [...withBoss(s, order(s).filter((a) => !inInk(a)).map((a) => ({ a, figure: figureOfActor(a, s) }))), ...worksFigures(s)];
 
-/** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
-export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
 function ghosts(g: G, s: Scene, act: Act, held: boolean): void {
   for (const a of order(s)) {
     if (!inInk(a) || held !== (s.hand !== null && a.id === FIG.follower(s.hand.id))) continue;
@@ -184,7 +183,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   if (s.pool !== null) {
     const full = smooth(0, 0.2, clock - s.pool.at) * smooth(0, 0.25, s.pool.till - clock);
     veil(g, m, 0.3 * full);
-    pooled(g, m, clock, full, s.clouds.map((c) => IN_INK[c.colour]));
+    pooled(g, m, clock, full, s.pool.cols.map((c) => IN_INK[c]));
   }
 
   // The hunt's strikes, each along its lane. One that never comes leaves only still water.
@@ -548,8 +547,7 @@ function ink(g: G, s: Scene): void {
   }
   for (const c of s.clouds) {
     const t = clock - c.at;
-    // What Drift gives draws together before her, where its ghosts come from.
-    out(g, m, t, [IN_INK[c.colour]], c.colour === "drift" ? [{ x: m.maren.x + 90, y: m.maren.y + 50 }] : []);
+    out(g, m, t, [IN_INK[c.colour]], c.into === null ? [] : [c.into]);
     if (c.colour === "glow") flash(g, m, t - 0.12);
   }
 }

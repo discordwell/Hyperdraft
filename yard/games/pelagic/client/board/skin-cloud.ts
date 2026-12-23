@@ -124,8 +124,8 @@ export function out(g: G, m: Measure, t: number, cols: readonly string[], into: 
       const u = t - 0.1 * dice(i, 4);
       if (u <= 0) continue;
       const a = i * 2.39996 + u * 5;
-      const wide = 1 - Math.exp(-u * 7);
-      const k = smooth(0.16, 0.6, u);
+      const wide = 1 - Math.exp(-u * 11);
+      const k = smooth(0.08, 0.36, u);
       const to = into[i % into.length]!;
       // Out behind her and down, off her face.
       const at = { x: from.x - 40 - 100 * wide + Math.cos(a) * 150 * wide * Math.sqrt(dice(i, 5)), y: from.y + 20 + 34 * wide + Math.sin(a) * 96 * wide * Math.sqrt(dice(i, 5)) };
