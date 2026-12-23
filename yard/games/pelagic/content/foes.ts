@@ -278,7 +278,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a3-first-slime": { name: "Hagfish Knot", health: 78,
     turns: [[grow(1)], [light(6), light(3)], [eat(2), heavy(12), light(3)], [light(7), light(3)], [heavy(11, "through"), light(2)]],
     frenzy: [[light(6), heavy(10), light(2)]], grows: 2 },
-  // One big hit, not many small ones.
+  // Take just under 20 off it, then strike with the biggest last; the rest guard, for nothing more hurts it.
   "a3-first-shells": { name: "Giant Isopod", health: 90,
     own: { word: "curls", at: 20, says: "Once a turn has cost it 20 health, nothing more hurts it." },
     turns: [[grow(1)], [heavy(9), light(7), light(5)], [heavy(12), light(8), light(6)], [heavy(11), light(8), light(6), light(4)], [heavy(14), light(9), light(7)]],
@@ -298,7 +298,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
     turns: [[grow(1)], [light(9), light(4)], [heavy(14), light(7)], [light(10), light(7), light(5)], [heavy(15), light(9)]],
     frenzy: [[light(10), light(8), heavy(13)]], grows: 2 },
-  // The kin first, and at once, while a small guard can still bite them.
+  // The kin first, by guards that bite, tricks and ink: with three of them there a small striker does nothing at all.
   "a3-wavers": { name: "Hairy Crab", health: 95,
     own: { word: "wards", each: 2, kin: kinKey("kin-waver", 3), says: "Each Waver that stands takes 2 off every hit on it." },
     turns: [[grow(1)], [light(9), light(4)], [heavy(12), light(6)], [light(9), light(7)], [heavy(14), light(7)]],
@@ -308,7 +308,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "Its Sponge blocks your biggest striker that cannot sink it." },
     turns: [[grow(1)], [heavy(10), light(3)], [light(7), light(3)], [heavy(12), light(2)], [light(7), heavy(8)]],
     frenzy: [[light(6), heavy(8), light(2)]], grows: 2 },
-  // Food left lying is a guard for once, and dear: what it eats is in each of its strikes from then on. Hungry early, fed late.
+  // Let nobody sink: guards thick enough to live, or none, where a thin one is what any other hunt wants there.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 125,
     own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health back." },
     turns: [[grow(1)], [heavy(10, "gape"), light(6), light(4)], [heavy(13, "gape"), light(7), light(5)], [heavy(11, "gape"), heavy(9, "gape"), light(6)], [heavy(15, "gape"), light(8), light(6)], [heavy(12, "gape"), heavy(10, "gape"), light(7)]],

@@ -1220,9 +1220,15 @@ function TailMark(props: { readonly h: Hunter; readonly size: number }) {
     </span>
   );
 }
-/** The count as so many marks: those there are, those the plan adds (half lit) or takes (struck out), and those there might be. */
+/** The count as so many marks: those there are, those the plan adds (half lit) or takes (struck out), and those there might be. More than can be counted at a look are one bar. */
 function Pips(props: { readonly n: number; readonly of: number; readonly then: number }) {
   const { n, of, then } = props;
+  if (of > 15)
+    return (
+      <span aria-hidden="true" style={{ position: "relative", width: "8em", height: ".62em", borderRadius: 99, boxSizing: "border-box", border: "1.6px solid var(--game-hunt)", overflow: "hidden" }}>
+        {([[then, "var(--game-glow)"], [n, "var(--game-hunt)"]] as const).map(([to, background]) => <span key={background} style={{ position: "absolute", inset: 0, width: `${(100 * to) / of}%`, background }} />)}
+      </span>
+    );
   return (
     <span aria-hidden="true" style={{ display: "inline-flex", gap: ".22em" }}>
       {Array.from({ length: of }, (_, i) => {
