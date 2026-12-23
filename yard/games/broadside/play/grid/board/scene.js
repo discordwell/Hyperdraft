@@ -247,7 +247,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     return out
   }, [])
   /** The seconds of a side: before the first gun, from then until the last shot has landed, and the quiet after it. len: how long the motion is stretched to, below 0 for as it was made. A ship may bring its own. */
-  const pace = ({ lines: { length: n }, some }) => { const q = ship.pace(n, !!some); return B.open && n < 4 ? { ...q, first: 0.4, rest: 0.4 } : q } // three guns or fewer are quick
+  const pace = ({ lines }) => ship.pace(lines.length)
   /** So many spaces before the middle of a ship, as it lies now. */
   const ahead = ({ at0: { x, z, turn } }, n) => [x + Math.cos(turn) * S * n, z + Math.sin(turn) * S * n]
   /** Is somebody else small next? Then they fly nearly together. */
@@ -272,7 +272,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const one = async (i, a) => {
       const p = on.get(a.id), big = !!p && ship.has(p.kind)
       say('act', a)
-      const does = (span) => { for (const d of a.does ?? []) void wait(d.f * span).then(() => { if (!live()) return; const q = on.get(d.to ?? d.id); say(d.t, d); if (!q || d.t === 'gone' && ship.has(q.kind)) return; if (d.t === 'hit' && ship.has(q.kind)) { const n = d.dmg / (q.whole || 1) * 12, at = ship.struck(q, d.met ?? flat(d.cell), { harm: d.dmg > 0, part: d.dmg / (q.whole || 1), over: !!d.who, held: !!d.card && !n }); if (at && !d.who) { hurt.take(q, at, { n, held: !!d.card, lost: d.lost }); jolt(Math.min(1.2, 0.18 * n)) } }
+      const does = (span) => { for (const d of a.does ?? []) void wait(d.f * span).then(() => { if (!live()) return; const q = on.get(d.to ?? d.id); say(d.t, d); if (!q || d.t === 'gone' && ship.has(q.kind)) return; if (d.t === 'hit' && ship.has(q.kind)) { const n = d.dmg / (q.whole || 1) * 12, at = ship.struck(q, d.met ?? flat(d.cell), { harm: d.dmg > 0, part: d.dmg / (q.whole || 1), over: !!d.who, held: !!d.card && !n, bay: d.bay ?? -1, armor: !d.dmg && !d.stopped && d.armor > 0, lost: !!d.lost, open: !!d.open }); if (at && !d.who) { hurt.take(q, at, { n, held: !!d.card, lost: d.lost }); jolt(Math.min(1.2, at.burst ? 0.2 + 0.15 * n : 0.18 * n)) } }
         const from = p && p !== q ? [p.at0.x, p.at0.z] : [q.at0.x + S, q.at0.z]
         if (d.t === 'gone') { blows.cut(d.id); if (q.under) q.force = true; else go(q, ...(d.why === 'spent' ? ['spent', {}] : [q.boat ? 'taken' : 'sink', { from, warm: big || p?.side === 'you', much: big && a.lines ? Math.min(1, (a.lines.length - 1) / 4) : 0 }]), q.boat ? -1 : null); void wait(2.6).then(() => { if (on.get(d.id) === q && live()) { drop(q); on.delete(d.id) } }) }
         else if (!q.act && !q.rides && !ship.has(q.kind) && q.kind !== 'hulk' && a.do !== 'move') go(q, 'hit', { from }) }) }
@@ -295,7 +295,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         if (String(a.from) !== String(a.to)) { const f = p.at0.turn, k = (a.pivot ?? 0) * S, c = [p.at0.x + Math.cos(f) * k, p.at0.z + Math.sin(f) * k]; carry(a.id, a.to, big ? LAG : 0, s + (big ? LAG : 0), slowly, (u) => { const t = f + (turn - f) * u; return [c[0] - Math.cos(t) * k, c[1] - Math.sin(t) * k] }) }
         along(s, 0.3); does(s); await wait(s * (big ? 0.82 : small(a, list) ? 0.1 : 0.5))
       } else if (a.do === 'side' && p) {
-        const { first, span, rest, len } = a.pace, side = wrap(face(a.face) - p.at0.turn) > 0 ? 'right' : 'left', lines = a.lines.map((l) => [flat(l.from), flat(l.cells.at(-1) ?? l.from), l.side ?? a.side])
+        const { first, span, rest, len } = a.pace, side = wrap(face(a.face) - p.at0.turn) > 0 ? 'right' : 'left', lines = a.lines.map((l) => [flat(l.from), flat(l.cells.at(-1) ?? l.from), l.side ?? a.side, a.does.some((d) => d.cell && String(d.cell) === String(l.cells.at(-1))), l.bay])
         if (a.some) { // only some of her guns fire: one row after the other, each as far as its own shot flies
           const f = p.at0.turn, rows = lines.map(([[x, z]], i) => ({ x: ((x - p.at0.x) * Math.cos(f) + (z - p.at0.z) * Math.sin(f)) / S, cells: a.lines[i].cells.length }))
           go(p, 'fire', { side, rows, lines, power: a.some, first, span }, len)
