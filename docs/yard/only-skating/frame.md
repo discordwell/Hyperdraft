@@ -58,6 +58,11 @@ RIDE ON, Skip, Leave, Walk on, Close, DROP IN AGAIN. One place to look, and the 
 
 **Press.** Deck, map, `?` and radio open what they open now. Stone does nothing; its tooltips stay.
 
+**Things and signs** (the owner, 2026-12-23: icons of one make). What she owns is the thing itself, a picture of a model (`client/skin/kerbshots.ts`): nuts, board,
+her book for the map, a scrap with a question painted on it for the rules, the radio. The two piles by her energy are stacks of
+her cards, the count on the top one's strip (`client/pile.tsx`). Whatever stands for a rule, with a number beside it, is a sign: one flat cut shape,
+no outline (`client/glyphs.tsx`). In one row stands one of the two makes.
+
 **Debts** crack the small board that is the deck's sign. `debtBoard` draws those cracks already, on a second board beside
 the deck; the two become one. Blessings keep their marks, right of the deck.
 
@@ -98,6 +103,12 @@ side, the switches in one row, the keys along its foot.
   and Energy is the same wheel, larger.
 - Rarity is the edge's ink, as now: bone, brass, bright brass. A fixed card keeps its plus and its double edge.
 - Each lies up to 1.2 degrees askew, always the same for the same card. Held, it straightens.
+- **Names stand on one line** (the owner, 2026-12-23): in one hand, on one shelf, in one list, the strip with cost, name and number is at one height over
+  every card's foot, whatever the card says. The room under it is the same on all, for the longest rule there is
+  (`client/stickers.ts` `oneLine`); the picture has the rest. A card without words has its strip there too, and its picture goes on under it.
+- **White and gold are the number's alone**: gold is multiplied by the line, white is added after. The name is grey, and the pointer says which is which.
+- **A card with no room for its words** says what it does by a sign and a number: before a colon what it waits for or counts,
+  after it what comes of it (`client/deeds.ts`).
 - The band: y 694 to 934, dark asphalt, 40 px more than today. Lifting, dragging and playing stay as they are.
 
 The same sticker in the line, in the shop, in the deck, on the reward: one thing, one look.

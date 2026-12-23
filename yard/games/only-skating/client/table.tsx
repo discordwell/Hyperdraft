@@ -29,6 +29,7 @@ import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.
 import type { Her } from "../mechanics/line/data.ts";
 import type { Take } from "../mechanics/line/glance.ts";
 import { glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
+import { deedMarks } from "./deeds.ts";
 import { signsPinned } from "./signs.tsx";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
@@ -71,11 +72,6 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 export const SLOT_MOST = { w: 172, h: 200 } as const;
 /** The dearest reaches up to the line and not under it. */
 export const HAND_TALLEST = 222;
-/** The sizes the words of a hand card are drawn at, the largest that leaves it its picture first (hand-face.tsx): a hand is read without being pointed at. */
-export const HAND_WORDS = [20, 18, 16, 15, 14] as const;
-/** The least a hand card's picture is tall, in design px, beside words of a size on a card `h` high: large words take no more than half the card, the others all but a strip. */
-export const pictureLeast = (words: number, h: number): number => (words > 16 ? Math.round(h * 0.42) : 40);
-
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;
 /** The foes' part of the stage starts here, as a share of the width; a place with a perch nearer her starts it there. */
@@ -622,7 +618,7 @@ export type HandCard = CardFaceView & { readonly uid: number; readonly playable:
  * else the deck; it can be played only as the newest observation says. `inPlay`: the Styles in play, oldest first. Null
  * off a fight.
  */
-export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; readonly inPlay: readonly CardFace[] } | null {
+export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; /** The picture of the card that lies on top of the discard pile. */ readonly last: string | null; readonly inPlay: readonly CardFace[] } | null {
   const page = encounterOf(m.shown ?? m.obs);
   if (page === null) return null;
   const newest = encounterOf(m.obs);
@@ -642,8 +638,9 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     return f === undefined ? [] : [counting(faceOf(f), mechOf(m.shown ?? m.obs)?.line.tricksThisTurn ?? 0)];
   });
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
-  if (v === null || v.turn === 0) return { hand, draw: null, discard: null, inPlay };
-  return { hand, draw: v.unseen.length, discard: v.discard.length, inPlay };
+  if (v === null || v.turn === 0) return { hand, draw: null, discard: null, last: null, inPlay };
+  const last = faces.get(v.discard.at(-1) as unknown as number);
+  return { hand, draw: v.unseen.length, discard: v.discard.length, last: last === undefined ? null : look.cardArt(last.card as string), inPlay };
 }
 
 /**
@@ -690,7 +687,8 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
  * What a card gives as icons, for a face too small for its words (the shell's `CardFace.marks`; mechanics/line/glance.ts):
  * on the first row what it puts on the line, as the line's own sticker of it reads, a plain card's number alone; under it its Block, its
  * cards and its energy. What it takes stands beside its cost (signs.tsx `TakeMarks`), and what more there is to it is read on
- * the card looked at: no dots stand for it (2026-12-23, the owner's hand of cards). Its points are the ones its words say.
+ * the card looked at: no dots stand for it (2026-12-23, the owner's hand of cards). Its points are the ones its words say. One
+ * that gives nothing of the sort says what it does instead (deeds.ts).
  */
 export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { readonly text?: string }, her?: Her, uid?: number): readonly (readonly CardMark[])[] {
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
@@ -707,11 +705,11 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { re
     const n = kinds.filter((x) => x === k).length;
     return n > 2 ? [{ glyph: kindGlyph(k) }, { text: `×${n}` }] : Array.from({ length: n }, () => ({ glyph: kindGlyph(k) }));
   };
-  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? (points > 0 ? [] : [{ glyph: "plain" }]) : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
+  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? (points > 0 ? [] : [{ glyph: "plain" }]) : c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
   const line = [...icons, ...(g.line !== null && points > 0 ? [{ text: `+${points}` }] : [])];
   const some = (glyph: GlyphName, n: number): CardMark[] => (n > 0 ? [{ glyph, text: String(n) }] : []);
   const rows = [line, [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy)]].filter((row) => row.length > 0);
-  return rows;
+  return rows.length > 0 ? rows : deedMarks(g.deeds);
 }
 
 /** The kinds of trick a card lays on the line as it is played, one for each ("Two grinds and a spin"), and what it takes from her besides its cost. */

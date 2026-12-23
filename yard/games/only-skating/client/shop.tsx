@@ -98,9 +98,10 @@ export const priceLine = (can: boolean): string => (can ? "Buying it takes this 
 
 /** The coin and a number, and before it what the thing would have cost where the half is off. */
 function Coin(props: { readonly n: number; readonly full?: number | undefined; readonly px?: number }) {
+  const phone = useForm() === "phone";
   return (
     <>
-      <Glyph name="gold" size={props.px ?? 18} />
+      <Glyph name="gold" size={props.px ?? (phone ? 18 : 24)} />
       {props.full !== undefined && (
         <s data-price-was={props.full} style={{ opacity: 0.6 }}>
           {props.full}

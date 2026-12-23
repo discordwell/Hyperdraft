@@ -19,7 +19,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import type { Gets, LineChip } from "../line.tsx";
-import { Stuck, stuckLook } from "../line.tsx";
+import { MoreChip, NO_CHIP, Stuck, chipsIn, stuckLook } from "../line.tsx";
 import { KIND_INK } from "../skin.tsx";
 import { Taking } from "../num.tsx";
 import { addsWords, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, kindSaid, useKnock, LINE_UID, landingAt, landings, showsTricks, sumOf, sumWords, timesLook, written } from "../line.tsx";
@@ -106,8 +106,8 @@ function KindCell(props: { readonly line: LineView; readonly kind: Kind; readonl
   );
 }
 
-/** A card of the line stuck on the iron before the points. */
-const STICKER = { w: 42, h: 29 } as const;
+/** The cards of the line stuck on the iron before the points, `h` high: side by side, each whole, and the newest that have no room as one with what they add together. */
+const STICKERS = { gap: 2, most: 42, least: 28, h: 29 } as const;
 
 /** The sum with the card looked at, in the cell of the one she has, which stands over it, small and struck out. */
 function SumThen(props: { readonly now: Sum; readonly then: Numbers["line"] }) {
@@ -182,8 +182,8 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const look = timesLook(times, TIMES_PX.least, TIMES_PX.most);
   // A multiplier grown large takes its room from the stickers, which close up.
   const grown = times === 1 ? 0 : `×${figure(times)}`.length * 0.45 * (look.px - TIMES_PX.least);
-  const room = r.w - 2 * LINE_CELL.points - grown - (kinds.length + (grip ? 1 : 0)) * (LINE_CELL.count + 4), n = props.cards.length + (waits && gets!.open ? 1 : 0);
-  const step = n < 2 ? STICKER.w : Math.min(STICKER.w + 2, (room - STICKER.w) / (n - 1));
+  const room = r.w - 2 * LINE_CELL.points - grown - (kinds.length + (grip ? 1 : 0)) * (LINE_CELL.count + 4);
+  const { shown, more } = chipsIn(room, [...props.cards, ...(waits && gets!.open ? [NO_CHIP] : [])], STICKERS), laid = shown.cards.filter((c) => c !== NO_CHIP), piled = more.filter((c) => c !== NO_CHIP);
   return (
     <div
       ref={row}
@@ -206,13 +206,14 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
         className="display"
         style={cellLook(LINE_CELL.points, { cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", gap: 10 })}
       >
-        <span aria-hidden="true" data-line-tricks="" style={{ display: "inline-flex", flex: "none" }}>
-          {props.cards.map((c, i) => (
-            <span key={`${c.uid}:${props.cards.slice(0, i).filter((x) => x.uid === c.uid).length}`} className="display" {...(c.uid === props.same ? { "data-same": "" } : {})} style={{ ...stuckLook(c, STICKER.w, STICKER.h, c.uid === props.same), marginLeft: i === 0 ? 0 : step - STICKER.w }}>
-              <Stuck card={c} w={STICKER.w} h={STICKER.h} />
+        <span aria-hidden="true" data-line-tricks="" style={{ display: "inline-flex", flex: "none", gap: STICKERS.gap }}>
+          {laid.map((c, i) => (
+            <span key={`${c.uid}:${laid.slice(0, i).filter((x) => x.uid === c.uid).length}`} className="display" {...(c.uid === props.same ? { "data-same": "" } : {})} style={stuckLook(c, shown.w, STICKERS.h, c.uid === props.same)}>
+              <Stuck card={c} w={shown.w} h={STICKERS.h} />
             </span>
           ))}
-          {waits && <span data-card-uid={gets!.uid} data-card-zone={ZONE.line} style={{ boxSizing: "border-box", width: STICKER.w, height: STICKER.h, marginLeft: props.cards.length === 0 ? 0 : step - STICKER.w, marginRight: gets!.open ? 0 : -(props.cards.length === 0 ? STICKER.w : step), borderRadius: 4, border: `2px solid ${!gets!.open ? "transparent" : gets!.kind === null ? "var(--paper)" : KIND_INK[gets!.kind]}`, transition: "border-color var(--short) ease-out" }} />}
+          {piled.length > 0 && <MoreChip cards={piled} h={STICKERS.h} bare />}
+          {waits && <span data-card-uid={gets!.uid} data-card-zone={ZONE.line} style={{ boxSizing: "border-box", width: shown.w, height: STICKERS.h, marginRight: gets!.open ? 0 : -shown.w - (laid.length === 0 ? 0 : STICKERS.gap), borderRadius: 4, border: `2px solid ${!gets!.open ? "transparent" : gets!.kind === null ? "var(--paper)" : KIND_INK[gets!.kind]}`, transition: "border-color var(--short) ease-out" }} />}
         </span>
         <span style={{ position: "relative", minWidth: LINE_CELL.points, height: KERB.iron, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
         {changes && <SumThen now={sum} then={then} />}
