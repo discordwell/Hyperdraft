@@ -31,6 +31,7 @@ import { Peekable } from "../peek.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
+import { GOES, Morning, rises } from "../nightfall.tsx";
 import { FireOut, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import type { Change } from "../event.ts";
@@ -209,13 +210,13 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
 const between = (a: Rect, b: Rect): Rect => ({ x: a.x + a.w, y: a.y, w: b.x - a.x - a.w, h: a.h });
 
 /** The card a night was spent on, on its slab: as the forge made it, or crossed out for the fire, and what became of it beside it (bunk.tsx `NightDone`). */
-function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid }) {
+function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid; readonly style: CSSProperties }) {
   const { spent, o } = props;
   const done = rectOf(props.l, "done")!;
   const card = shift(rectOf(props.l, "done card")!, done);
   const uid = spent.card.uid as unknown as number;
   return (
-    <div data-night-done={spent.on} style={{ ...at(done), ...SLAB, border: "none", boxShadow: "inset 0 0 0 var(--stroke) var(--ink)" }}>
+    <div data-night-done={spent.on} style={{ ...at(done), ...SLAB, border: "none", boxShadow: "inset 0 0 0 var(--stroke) var(--ink)", ...props.style }}>
       <div style={at(card)}>
         <SpentFace spent={spent} o={o} size={card} />
       </div>
@@ -238,20 +239,28 @@ export function PhoneRest(props: Props) {
   const under: Size = { w: size.w, h: size.h - BAR_H };
   const rooms = phoneNightRooms(size);
   const first = { ...rooms, y: rooms.y - BAR_H };
+  const passes = m.passes ?? null;
+  const place = placeOfAct(o.inner.run.act);
+  const comes = (k: number): CSSProperties => (passes === null ? {} : nights !== null ? GOES : rises(k));
+  const done = rectOf(phoneRestLayout(size, { spent: true, ways: 1, tiles: tiles.length, leftover: rest.length }), "done card")!;
   const bunk = (
     <div style={{ position: "absolute", left: 0, top: BAR_H, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
       {nights === null ? (
-        <Bunkhouse place={placeOfAct(o.inner.run.act)} rooms={roomsOn(under, first)} />
+        <>
+          <Bunkhouse place={place} rooms={roomsOn(under, first)} day />
+          <Morning on={passes} place={place} rooms={roomsOn(under, first)} />
+        </>
       ) : (
-        <NightsOpen nights={nights} o={o} page={under} rooms={first} px={{ title: `${NIGHT_CHOICE.title}px`, line: `${NIGHT_CHOICE.line}px` }} send={props.send} />
+        <NightsOpen nights={nights} model={m} o={o} page={under} rooms={first} lands={{ x: done.x, y: done.y - BAR_H, w: done.w }} px={{ title: `${NIGHT_CHOICE.title}px`, line: `${NIGHT_CHOICE.line}px` }} send={props.send} />
       )}
     </div>
   );
   const beside = (
-    <>
+    // No box of its own: its parts lie on the page.
+    <div style={{ ...comes(1), translate: undefined }}>
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
-    </>
+    </div>
   );
   if (nights !== null) {
     const work = m.night ?? null;
@@ -260,7 +269,7 @@ export function PhoneRest(props: Props) {
       <PhonePage {...props} region="rest">
         <div inert={picks.length > 0} aria-hidden={picks.length > 0 ? true : undefined} style={{ position: "absolute", inset: 0 }}>
           {bunk}
-          <h2 className="display" style={{ ...at(rectOf(l, "line")!), ...SLAB, margin: 0, fontSize: NIGHT_CHOICE.head.px, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" }}>
+          <h2 className="display" style={{ ...at(rectOf(l, "line")!), ...SLAB, margin: 0, fontSize: NIGHT_CHOICE.head.px, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", ...comes(0) }}>
             {NIGHT_LINE}
           </h2>
           {beside}
@@ -275,14 +284,14 @@ export function PhoneRest(props: Props) {
   return (
     <PhonePage {...props} region="rest">
       {bunk}
-      {spent !== null && <PhoneNightDone spent={spent} o={o} l={l} />}
+      {spent !== null && <PhoneNightDone spent={spent} o={o} l={l} style={passes === "sit" ? {} : comes(0)} />}
       {m.rested > 0 && slept !== null && (
-        <div style={{ ...at(slept), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ ...at(slept), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", ...comes(0) }}>
           <Gain glyph="house" n={m.rested} size={24} font="20px" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />
         </div>
       )}
       {layer.map !== undefined && (
-        <div style={{ position: "absolute", left: on.x + on.w / 2, top: on.y + on.h, transform: "translate(-50%, -100%)", ...SLAB, padding: "6px 10px" }}>
+        <div style={{ position: "absolute", left: on.x + on.w / 2, top: on.y + on.h, transform: "translate(-50%, -100%)", ...SLAB, padding: "6px 10px", ...comes(1) }}>
           <WaysOn map={layer.map} open={stops} heads={o.heads} />
         </div>
       )}

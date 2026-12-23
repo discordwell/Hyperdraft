@@ -565,6 +565,23 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.brushed(293.7, 0.15, 0.9, 0.4);
     glow(s, 0.3, 1174.7, 0.6, 0.2);
   }, 1),
+  // She drops into the bunk's bed: her weight on straw, and the quilt after it.
+  "night.bed": fx(320, -4, (s) => {
+    s.burst({ at: 0, dur: 0.07, type: "lowpass", freq: 620, q: 0.7, attack: 0.002 });
+    thump(s, 0, 120, 0.12, 0.7);
+    swish(s, 0.04, 0.22, 1700, 700, 0.35);
+  }),
+  // The lamp blown out: one breath, and its flame gone.
+  "night.lamp": fx(240, -11, (s) => {
+    swish(s, 0, 0.17, 1500, 480);
+    s.burst({ at: 0.12, dur: 0.012, type: "bandpass", freq: 2600, q: 1.2, attack: 0.001, peak: 0.35 });
+  }),
+  // A card goes on the fire: it catches with a rush, and crackles away.
+  "night.burn": fx(680, -5, (s) => {
+    swish(s, 0, 0.34, 420, 1500);
+    s.burst({ at: 0, dur: 0.22, type: "lowpass", freq: 520, q: 0.7, attack: 0.03, peak: 0.6 });
+    grit(s, 0.08, 0.56, 30, 1100, 4600, [-16, -4], 0.8);
+  }),
   // An act starts: three notes going down, and the ground.
   "act.deeper": fx(1420, 0, (s) => {
     s.brushed(220, 0, 0.5, 0.6);

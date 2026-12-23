@@ -41,6 +41,8 @@ export const SOUNDS = [
   "stall.lift", "stall.slot", "stall.coin", "stall.mill",
   // Going on (2026-12-23): her steps over the map, into a place and back to the map
   "walk.step", "page.in", "page.out",
+  // A night at the bunk, asked for by its own beats (client/nights.ts)
+  "night.bed", "night.lamp", "night.burn",
   // The interface
   "ui.full", "ui.press",
 ] as const;
@@ -62,7 +64,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   cardMoved: "picked",
   shuffled: ["card.shuffle"],
   cardGained: ["card.gain"],
-  cardRemoved: ["card.remove"],
+  // Asked for by its beat: a card taken out is torn (client/beats.tsx), one given to the bunk's fire burns (client/nights.ts).
+  cardRemoved: "silent",
   // The forge raises a card a tier: the one card upgrade the game has.
   cardUpgraded: ["forge.raise"],
   handFull: ["ui.full"],

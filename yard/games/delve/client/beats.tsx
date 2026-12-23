@@ -35,6 +35,8 @@ import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
+import { atBunk } from "./bunk.tsx";
+import { nightBeats } from "./nights.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
 import { handedBeats } from "./stall-times.ts";
@@ -783,6 +785,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     }
     case "cardMoved":
       return cardBeats(e, cue, at);
+    case "cardRemoved":
+      return [{ beat: "sound", sound: "card.remove" }];
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "encounterStarted":
@@ -840,6 +844,8 @@ function soundsOf(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonl
 
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
+    const night = atBunk(at.before ?? null) ? nightBeats(cue, "level" in at ? at.level : undefined) : null;
+    if (night !== null) return night;
     const seen = seenOf(cue, at);
     return [...seen, ...soundsOf(seen, cue, at)];
   },
