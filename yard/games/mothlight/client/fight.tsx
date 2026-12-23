@@ -248,7 +248,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <KeeperNames m={m} enc={enc} foes={enemies} plates={(id) => placed(id).plate} />
+      <KeeperNames m={m} enc={enc} foes={enemies} plates={(id) => placed(id).plate} box={box} />
       <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: placed(enemyId(e.uid)), marks: enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid)).statuses }))} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       {/* The hand lies over the sea on a shade of its own, dark enough under every word that no light beneath reaches it. */}

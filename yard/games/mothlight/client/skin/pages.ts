@@ -302,7 +302,7 @@ ${PANEL_CSS}
 [data-fight-name] { transition: opacity 300ms ease-out; }
 [data-comes] [data-fight-name] { opacity: 0; transition: none; }
 /* Its name: large on the water where the plates will be, and then small over its own. */
-[data-keeper-name] { position: absolute; white-space: nowrap; font-size: 21px; line-height: 1; color: #fff6dc; -webkit-text-stroke: 4px rgb(${NIGHT}); paint-order: stroke fill; pointer-events: none; z-index: var(--z-live); translate: -50% -100%; transform-origin: 50% 100%; transition: scale calc(360ms * var(--pace, 1)) cubic-bezier(0.5, 0, 0.2, 1), translate calc(360ms * var(--pace, 1)) cubic-bezier(0.5, 0, 0.2, 1), opacity calc(260ms * var(--pace, 1)) ease-out; }
+[data-keeper-name] { position: absolute; white-space: nowrap; font-size: 21px; line-height: 1; color: #fff6dc; -webkit-text-stroke: 4px rgb(${NIGHT}); paint-order: stroke fill; pointer-events: none; z-index: var(--z-live); translate: -50% -100%; transform-origin: 50% 100%; transition: scale calc(360ms * var(--pace, 1)) cubic-bezier(0.5, 0, 0.2, 1), left calc(360ms * var(--pace, 1)) cubic-bezier(0.5, 0, 0.2, 1), translate calc(360ms * var(--pace, 1)) cubic-bezier(0.5, 0, 0.2, 1), opacity calc(260ms * var(--pace, 1)) ease-out; }
 [data-keeper-name][data-size="large"] { scale: 3.1; translate: -50% 48px; -webkit-text-stroke-width: 2.4px; animation: keeper-name calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) calc(${COMES.named}ms * var(--pace, 1)) both; }
 [data-form="phone"] [data-keeper-name] { font-size: 14px; -webkit-text-stroke-width: 3px; }
 [data-form="phone"] [data-keeper-name][data-size="large"] { scale: 2.6; translate: -50% 26px; -webkit-text-stroke-width: 2px; }

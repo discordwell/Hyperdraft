@@ -232,7 +232,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         );
       })}
 
-      <KeeperNames m={m} enc={enc} foes={enemies} plates={(id) => l.figures.find((x) => x.id === id)!.plate} />
+      <KeeperNames m={m} enc={enc} foes={enemies} plates={(id) => l.figures.find((x) => x.id === id)!.plate} box={box} />
       <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: l.figures.find((x) => x.id === enemyId(e.uid))!, marks: enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid)).statuses }))} />
       <div data-region="band">
         {enc.unused?.includes("energy") !== true && <Energy n={v === null || v.turn === 0 ? null : v.energy} l={l} />}
