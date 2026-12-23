@@ -10,13 +10,14 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import FOES from "./foes.json" with { type: "json" };
 import { DROPS_MS } from "../blow.ts";
+import { strideAt, strideOf, swayAt } from "./strides.ts";
 import type { Travel } from "./travel.ts";
-import { beatOf, boundPose, cycleLift, periodFor } from "./gait.ts";
+import { beatOf, flies } from "./gallop.ts";
 
 const DEG = Math.PI / 180;
 /** A horse's bound, in ms of `Travel.stride`. */
 export const BOUND = 470;
-/** How tall the heeler is painted, in the px his bound is measured in (gait.ts). */
+/** How tall the heeler is in his painting, whose px his gallop goes by (gallop.ts). */
 const PAINTED = 538;
 /** Between two joints of the rail, in px at scale 1. */
 export const JOINT = 366;
@@ -239,6 +240,9 @@ export class Ride {
     const drift = Math.sin(clock / 1900 + salt * 5) * 7 + Math.sin(clock / 830 + salt * 9) * 3 + rush * 14;
     const beat = (ms: number): number => stride / ms + salt;
     const still = { breathes: false, value: 1 } as const;
+    // Four drawings of a stride (strides.ts): what rises and bends is in them.
+    const drawn = strideOf(art.replace(/^enemy\//, ""));
+    if (drawn !== undefined) return { dx: drift + swayAt(strideAt(stride, salt), (drawn.wide * height) / drawn.tall), dy: 0, turn: 0, ...still };
     switch (gait) {
       case "paws": {
         // Two drawings make the gallop: gathered under itself (its rest) and stretched out (its leap at a car), a bound to
@@ -259,9 +263,8 @@ export class Ride {
       }
       case "legs": {
         if (rigOf(art) === "runner") {
-          // Its body rises and pitches with its own legs (runner.ts).
-          const u = beatOf(stride, periodFor("heeler", salt), salt);
-          return { dx: drift, dy: (-cycleLift(u, rush) * height) / PAINTED, turn: boundPose(u, rush).pitch, ...still };
+          // It leaves the ground with its own legs, and bends by itself (runner.ts).
+          return { dx: drift, dy: (-flies(beatOf(stride, salt), rush) * height) / PAINTED, turn: 0, ...still };
         }
         const p = beat(330) * Math.PI;
         return { dx: drift, dy: -Math.abs(Math.sin(p)) * 0.05 * height, turn: Math.cos(p) * 1.8 * DEG, ...still };
