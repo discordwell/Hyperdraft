@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { AudioMix, AudioSound, Beat, GameAudio, GameClient, SoundAsk } from "../src/game.ts";
 import { installAudio } from "../src/audio/install.ts";
 import { ceilingCurve, evenGain, REACH } from "../src/audio/ceiling.ts";
+import { RATE, evened, levelled } from "../src/audio/level.ts";
 import type { Asked } from "../src/audio/pick.ts";
 import { MIX, givingWay, mixOf, wayGiven } from "../src/audio/pick.ts";
 import { RecordingWorld } from "../node/audio-world.ts";
@@ -77,6 +78,34 @@ describe("one sound", () => {
       // Each fades before it stops, so its wave is never cut dead.
       expect(world.started.every((s) => s.cut === null || s.cut.at - s.cut.from >= 0.05)).toBe(true);
     }
+  });
+});
+
+describe("the takes of one sound", () => {
+  /** Clicks, `n` of them, one behind the other: more of them are louder at the same peak. */
+  const clicks = (n: number): Float32Array => {
+    const x = new Float32Array(RATE / 2);
+    for (let k = 0; k < n; k++) for (let i = 0; i < 800; i++) x[k * 2400 + i]! += Math.sin(i / 3) * Math.exp(-i / 120);
+    return x;
+  };
+  const apart = (loud: readonly number[]) => Math.max(...loud) - Math.min(...loud);
+  const heard = (loud: readonly number[]) => loud.map((l) => l + evened(l, loud));
+
+  // Regression (Last Train, 2026-12-23): levelled each by its own peak, one take in three came 5 dB softer.
+  it("are as loud as each other, but for what two blows of one hand differ by, whatever their peaks", () => {
+    const loud = [1, 1, 6].map((n) => levelled(clicks(n), -10, 12)!);
+    expect(apart(loud)).toBeGreaterThan(3);
+    expect(apart(heard(loud))).toBeCloseTo(1.5, 5);
+    const mean = loud.reduce((a, b) => a + b, 0) / 3;
+    for (const l of heard(loud)) expect(Math.abs(l - mean)).toBeLessThan(1.5);
+  });
+
+  it("are left as they are where they differ by no more than that", () => {
+    for (const loud of [[-20], [-20, -20, -20, -21.4], [-21.4, -20, -21], [-30, -28.5]]) expect(heard(loud)).toEqual(loud);
+  });
+
+  it("are brought up no more than 3 dB", () => {
+    expect(evened(-40, [-20, -20, -20, -40])).toBe(3);
   });
 });
 

@@ -1,5 +1,5 @@
 // What `yard picture` (harness/cmd/picture.ts) shows: the numbered page of pictures and the same page as one JPEG, the key
-// picture small enough for git, and a picture pasted into it at its place. The browser draws all of them.
+// picture small enough for git, a picture pasted into it at its place, and a set on one sheet. The browser draws all of them.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -67,8 +67,8 @@ export type Sheet = {
   readonly title: string;
   /** His own passages, over the pictures. */
   readonly his: readonly string[];
-  /** Each picture he is shown: its number, its path from the page, and what somebody who was told nothing says it is. */
-  readonly pictures: readonly { readonly n: number; readonly file: string; readonly said: string }[];
+  /** Each picture: its number, its path from the page, and what somebody who was told nothing says it is; null while it is new and nobody has. */
+  readonly pictures: readonly { readonly n: number; readonly file: string; readonly said: string | null }[];
   /** The key picture, first among the others. */
   readonly key?: string;
   readonly asks: readonly string[];
@@ -111,7 +111,8 @@ export function sheetPage(s: Sheet, folder: string): string {
     const wide = Number((w / h).toFixed(4));
     return { wide, html: `<a class="of" style="--wide: ${wide}" href="${file}"><img src="${file}" alt="">${number}</a>` };
   };
-  const all = rows([...(s.key === undefined ? [] : [cell(s.key, "")]), ...s.pictures.map((p) => cell(p.file, `<b>${p.n}</b>`))]);
+  const all = rows([...(s.key === undefined ? [] : [cell(s.key, "")]), ...s.pictures.map((p) => cell(p.file, `<b>${p.n}${p.said === null ? " new" : ""}</b>`))]);
+  const seen = s.pictures.flatMap((p) => (p.said === null ? [] : [` <b>${p.n}</b> ${text(p.said)}`]));
   // How high the rows are together, for a width of 1: the window's height then gives the width at which all of them are seen.
   const tall = all.reduce((sum, row) => sum + 1 / row.reduce((n, c) => n + c.wide, 0), 0);
   return `<!doctype html>
@@ -124,8 +125,7 @@ export function sheetPage(s: Sheet, folder: string): string {
 <main style="--tall: ${tall.toFixed(4)}">
 ${all.map((row) => `<div class="row">\n${row.map((c) => c.html).join("\n")}\n</div>`).join("\n")}
 </main>
-<p class="seen">Somebody who was told nothing says:${s.pictures.map((p) => ` <b>${p.n}</b> ${text(p.said)}`).join("")}</p>
-${s.asks.length === 0 ? "" : `<ul class="asks">${s.asks.map((a) => `<li>${text(a)}</li>`).join("")}</ul>\n`}</html>
+${seen.length === 0 ? "" : `<p class="seen">Somebody who was told nothing says:${seen.join("")}</p>\n`}${s.asks.length === 0 ? "" : `<ul class="asks">${s.asks.map((a) => `<li>${text(a)}</li>`).join("")}</ul>\n`}</html>
 `;
 }
 
@@ -139,4 +139,20 @@ export async function writeSheet(html: string, s: Sheet): Promise<string> {
     await page.screenshot({ path: jpg, type: "jpeg", quality: 85, fullPage: true });
   });
   return jpg;
+}
+
+/**
+ * A set on one sheet, as far as it is painted, each picture with its number in the table and twice at one height: first all
+ * in black, then all in colour. What is cut out is its outline; a picture with a ground is brought down to its big shapes.
+ */
+export async function writeSet(jpg: string, pictures: readonly { readonly n: number; readonly file: string; readonly cut: boolean }[]): Promise<void> {
+  const all = (black: boolean): string => `<main>${pictures.map(({ n, file, cut }) => `<a><img src="${pathToFileURL(file).href}"${black ? ` class="${cut ? "outline" : "shapes"}"` : ""}><b>${n}</b></a>`).join("")}</main>`;
+  const css = "body{margin:0;padding:16px;background:#cfcbc4}main{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}a{position:relative}img{display:block;height:250px}.outline{filter:brightness(0)}.shapes{filter:grayscale(1) blur(3px) contrast(9)}b{position:absolute;left:0;bottom:0;padding:1px 8px;background:#1d1d1d;color:#fff;font:700 20px Helvetica,Arial,sans-serif}";
+  const page = jpg.replace(/\.jpg$/, ".html");
+  writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>${css}</style>${all(true)}${all(false)}`);
+  await inBrowser(1, async (at) => {
+    await at.goto(pathToFileURL(page).href);
+    await at.evaluate("Promise.all([...document.images].map((i) => i.decode()))");
+    await at.screenshot({ path: jpg, type: "jpeg", quality: 88, fullPage: true });
+  });
 }

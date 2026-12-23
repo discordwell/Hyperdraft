@@ -51,3 +51,39 @@ it("a card held over the open Doorhead says whether it shuts it", () => {
   };
   expect([says(13), says(14)]).toEqual([["It stays open"], ["It shuts, and no blow comes"]]);
 });
+
+it("a card held over a Courser that looks says whether it turns its head", () => {
+  const start = newRun(game, { seed: seed(4), difficulty: "regular", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
+  startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a3_coursers" as CaseId, soured: false, street: null });
+  if (start.screen.screen !== "encounter") throw new Error("no fight");
+  const { player, enemies } = start.screen.enc, one = enemies[0]!;
+  Object.assign(one, { block: 0, intent: { ...one.intent, action: "looks" } });
+  const says = (might: number) => {
+    player.statuses.grit = might;
+    return [...new Set(Object.values((engine.observe(start) as Tried).heeds!).map((h) => `${h.foe === one.uid}: ${h.says}`))];
+  };
+  expect([says(13), says(14)]).toEqual([[], ["true: Its next run is not doubled"]]);
+});
+
+// A player broke the Wallfish's lid with their last card, and only then read that 36 come next turn; Undo was past (2026-12-23).
+it("the hit that breaks the lid says what comes out from behind it, and how hard it hits", () => {
+  const start = newRun(game, { seed: seed(4), difficulty: "hard", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
+  startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a1_wallfish" as CaseId, soured: false, street: null });
+  if (start.screen.screen !== "encounter") throw new Error("no fight");
+  const snail = start.screen.enc.enemies[0]!;
+  Object.assign(snail, { hp: Math.floor(snail.maxHp / 2) + 1, block: 0 });
+  const cut = (state: typeof start) => {
+    const o = engine.observe(state) as Tried, key = engine.legal(o).find((l) => l.key.startsWith("play:"))!.key, r = engine.step(state, key);
+    if (!r.ok) throw new Error("no Cut");
+    return { says: o.heeds![key]?.says, state: r.state };
+  };
+  const shut = cut(start);
+  expect(shut.says).toBe("It shuts, and no blow comes");
+  if (shut.state.screen.screen !== "encounter") throw new Error("no fight");
+  shut.state.screen.enc.enemies[0]!.block = 1;
+  const open = cut(shut.state), turn = engine.step(open.state, engine.legal(engine.observe(open.state)).find((l) => l.action.t === "endTurn")!.key);
+  if (!turn.ok) throw new Error("no end of the turn");
+  const next = engine.observe(turn.state).screen, blow = next.view === "encounter" ? /\d+/.exec(next.enemies[0]!.intent!.text)?.[0] : undefined;
+  expect(blow).toBeDefined();
+  expect(open.says).toBe(`It comes out, and hits for ${blow} next turn`);
+});

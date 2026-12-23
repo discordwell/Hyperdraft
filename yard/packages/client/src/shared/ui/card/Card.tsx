@@ -7,7 +7,7 @@
 // the middle of the painted strip, and the type on a tag at the window's foot.
 // In both, Junk tears its bottom edge, crosses out its cost and has no spend
 // band. The text is the observation's, untouched; each word the wiki defines
-// prints in small caps and opens its explanation (../Words.tsx).
+// prints bold and opens its explanation (../Words.tsx).
 //
 // owner 2026-12-02, BRIEF §5: a card is played for its effect or spent for its
 // symbols; a few premium cards do both.

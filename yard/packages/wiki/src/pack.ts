@@ -108,6 +108,8 @@ export type PackWikiData = {
    * Absent, the art run's finals fill what they can, and a glyph has the drawing `glyphs` gives it.
    */
   readonly drawn?: "client" | "glyphs";
+  /** Pictures the game keeps in files of its own, by the key a page names: each a path from the repo's root. They stand before what `drawn` draws. */
+  readonly files?: Readonly<Record<string, string>>;
   /** Its own colours and faces, in place of the first game's the site wears (site/look.ts); its pages then fetch no web font. */
   readonly look?: WikiLook;
 };

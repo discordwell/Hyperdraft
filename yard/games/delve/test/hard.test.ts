@@ -58,7 +58,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   thief: { Snatch: (n, rise, on) => onEither(THIEF.most, on) * (n + rise) },
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
-  hound: {},
+  // From under a wall of hers, 12 more in all (`FROM_UNDER`).
+  hound: { Bite: (n, rise) => n + rise + 12, Worry: (n, rise) => 2 * (n + rise) + 12, Bay: (n, rise) => n + rise + 12 },
   // Its Break is less for the ore she digs, and never more than its move says.
   maren: {},
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).

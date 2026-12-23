@@ -10,8 +10,8 @@
 // gods (`gods`) and the tricks the Wrights hold (`seized`) beside it (turn.tsx). Every file is .tsx so the
 // harness's own TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
-import type { Action, EventBlock, GameEvent, GameState, LogEntry, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import type { Action, Difficulty, EventBlock, GameEvent, GameState, LogEntry, Profile, RunSetup } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, variantsOf, withOpenStarted, withOpened } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
@@ -42,13 +42,19 @@ export const stateOf = (o: Shape["obs"]): GameState | null => readFrom.get(o) ??
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
+const runOf = (setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }, profile: Profile): RunSetup => ({ seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
+
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   // A run on one of Wheels's boards names it here too: a deal is a tuning of the game, and no choice of the new-run page (`VARIANTS`).
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
-  newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
+  newRun: (setup, profile) => newRun(game, runOf(setup, profile)),
+  begins: (setup, profile) => {
+    const { before, log } = runBegins(game, runOf(setup, profile));
+    return { before, log: log as unknown as Log<GameEvent> };
+  },
   variantOf: (state) => state.run.tuning ?? null,
   // A run an earlier build saved goes on where this one can still show it and play it (the game says `anyBuild`).
   migrateSave: (state) => continueRetired(game, wholeSave(game, state as GameState)),
@@ -108,11 +114,12 @@ export const engine: Engine<Shape> = {
     fresh: NEW_PROFILE,
     parse: (raw) => {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }) };
+      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }), ...(typeof r.met === "object" && r.met !== null ? { met: r.met } : {}), ...(Array.isArray(r.opened) ? { opened: r.opened } : {}) };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
-    started: (profile, state) => (profile.coldOpensSeen.includes(state.run.coldOpen) ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen, state.run.coldOpen] }),
+    started: (profile, state) => withOpenStarted(profile, state.run.coldOpen),
     afterRun: (profile, state) => profileAfterRun(profile, state, game),
+    left: withOpened,
   },
   // No `pack`: the state is the pack's and every key is the pack's, so a player of the sim plays this engine as it is
   // (`pnpm full`).

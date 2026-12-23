@@ -17,9 +17,12 @@ export const comesIn = (i: number, n: number): number => RISES.flies + i * Math.
 /** One number a text says otherwise than it did: where it stands in it, and what it was and is. */
 export type Rise = { readonly at: number; readonly from: number; readonly to: number };
 
+/** What a sum starts from stands in a card's words once something is added to it (mechanics/words.ts): "4 damage, 4 more for", then "8 damage: 4, 4 more for". */
+const START = /: (\d+), (?=\d+ more)/;
 /** The numbers of `now` that are better than in `was`, the words round them the same: higher in a rule, lower for a cost. Null: none, or other words. */
-export function risesIn(was: string, now: string, cost = false): readonly Rise[] | null {
-  if (was === now || was.replace(/\d+/g, "#") !== now.replace(/\d+/g, "#")) return null;
+export function risesIn(before: string, now: string, cost = false): readonly Rise[] | null {
+  const start = START.exec(now)?.[1], was = start === undefined || START.test(before) ? before : before.replace(/, (?=\d+ more)/, `: ${start}, `);
+  if (before === now || was.replace(/\d+/g, "#") !== now.replace(/\d+/g, "#")) return null;
   const old = [...was.matchAll(/\d+/g)].map((m) => Number(m[0]));
   const up = [...now.matchAll(/\d+/g)].flatMap((m, i) => ((cost ? Number(m[0]) < old[i]! : Number(m[0]) > old[i]!) ? [{ at: i, from: old[i]!, to: Number(m[0]) }] : []));
   return up.length === 0 ? null : up;

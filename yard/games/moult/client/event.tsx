@@ -12,7 +12,7 @@ import { Bare } from "./pages/entry.tsx";
 import type { Props } from "./pages/page.tsx";
 import { tradeOf } from "./pages/trade.ts";
 import { WhereAt } from "./pages/where.tsx";
-import { actNow, Heading, Page, Way, onPhone } from "./pages/page.tsx";
+import { actNow, Heading, Page, Way, onPhone, relicsOf } from "./pages/page.tsx";
 
 /** The event the page stands at, or null on any other page. */
 export const eventOf = (m: Pick<Model, "obs" | "shown">): EventAt | null => ((m.shown ?? m.obs) as Tried | null)?.event ?? null;
@@ -33,7 +33,7 @@ export function Event(props: Props) {
       <Heading line={<>{whoLine(at)}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
       <Bare />
       <div data-region="choices" data-took={took === undefined ? undefined : ""}>
-        {at.choices.map((c) => <Choice key={c.label} choice={c} phone={phone} picked={c.label === took} />)}
+        {at.choices.map((c) => <Choice key={c.label} choice={c} relics={relicsOf(props.model)} phone={phone} picked={c.label === took} />)}
       </div>
       <div className="m-foot"><Way k={at.leave.key as unknown as ActionKey} on="leave">{at.leave.label}</Way></div>
     </Page>

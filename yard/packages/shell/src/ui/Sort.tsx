@@ -17,6 +17,9 @@
 // A look that takes one card (`SortChoice.takes`; the owner, 2026-12-21: "always show them the next 3 cards and then let
 // them pick one") is the same panel with one press: a card, by a click, a tap or Enter, goes into the hand, and the panel
 // is answered. PEEK stands beside its line, so the cards have the height DONE and the switches would take.
+//
+// On a phone the panel that sorts has PEEK and DONE beside its line as well, and ends where the hand begins (as asked,
+// 2026-12-23: the hand in sight, the cards' words whole at 16 px or more, the line in two rows at most).
 
 import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -39,20 +42,33 @@ const PAD = 16;
 const ROOM = { line: 28, switch: 40, done: 52, gaps: 3 * 10 } as const;
 /** The least panel's width: room for a short line on one row, and PEEK and DONE side by side under the cards. */
 const LEAST_W = 420;
+/**
+ * The same on a phone: the panel's padding and border, the row of the line with PEEK and DONE, a switch, the gaps down
+ * and across, how far over the hand it ends; the least size of its cards' words, and of the panel's width.
+ */
+const PHONE = { pad: 7, stroke: 2, head: 48, switch: 44, gap: 6, between: 10, over: 4, words: 16, w: 700 } as const;
 
 /**
  * Where the panel stands in the design box and how large its cards are: across the middle of the box's width, from a
  * little under its top down to no lower than `foot` of its height, so the hand under it stays in sight. `rows` is how
  * many rows the line takes (the panel measures it once drawn): each row past the first is taken from the cards' height.
+ * On a phone it ends over the `hand`, whose top the panel measures too, and its cards are as wide as they have room to be.
  */
-export function sortLayout(box: Pick<DesignBox, "size" | "form">, n: number, rows = 1): { readonly left: number; readonly top: number; readonly width: number; readonly height: number; readonly card: { readonly w: number; readonly h: number } } {
+export function sortLayout(box: Pick<DesignBox, "size" | "form">, n: number, rows = 1, hand = Math.round(box.size.h * 0.7)): { readonly left: number; readonly top: number; readonly width: number; readonly height: number; readonly card: { readonly w: number; readonly h: number } } {
   const { w, h } = box.size;
-  const phone = box.form === "phone";
-  const top = Math.round(h * (phone ? 0.04 : 0.08));
-  const foot = Math.round(h * (phone ? 0.7 : 0.72));
+  const count = Math.max(1, n);
+  if (box.form === "phone") {
+    const P = PHONE;
+    const top = Math.round(h * 0.01), edges = 2 * (P.pad + P.stroke), chrome = edges + P.head + P.switch + 2 * P.gap;
+    const ch = Math.max(CARD.least, Math.min(CARD.h, hand - P.over - top - chrome));
+    const cw = Math.min(CARD.h, Math.floor((w - 24 - edges - (count - 1) * P.between) / count));
+    const width = Math.min(w - 24, Math.max(P.w, count * cw + (count - 1) * P.between + edges));
+    return { left: Math.round((w - width) / 2), top, width, height: chrome + ch, card: { w: cw, h: ch } };
+  }
+  const top = Math.round(h * 0.08);
+  const foot = Math.round(h * 0.72);
   const line = ROOM.line * Math.max(1, rows);
   const byHeight = foot - top - 2 * PAD - line - ROOM.switch - ROOM.done - ROOM.gaps;
-  const count = Math.max(1, n);
   const byWidth = Math.floor((w - 48 - 2 * PAD - (count - 1) * GAP) / count / (CARD.w / CARD.h));
   const ch = Math.max(CARD.least, Math.min(CARD.h, byHeight, byWidth));
   const cw = Math.round((ch * CARD.w) / CARD.h);
@@ -212,7 +228,11 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   const lineEl = useRef<HTMLSpanElement>(null);
   /** How many rows the line takes as drawn: one until measured. */
   const [rows, setRows] = useState(1);
-  const L = sortLayout(props.box, shown.length, rows);
+  const phone = props.box.form === "phone";
+  /** Where the hand begins, down the box, as drawn: not known until measured. */
+  const [hand, setHand] = useState<number | undefined>(undefined);
+  const panel = useRef<HTMLDivElement>(null);
+  const L = sortLayout(props.box, shown.length, rows, hand);
   const scale = props.box.scale > 0 ? props.box.scale : 1;
   const byUid = new Map(shown.map((c) => [c.uid, c]));
   const faceOf = (c: SortCardView): CardFace => lookFace(store.game, c, snap.obs);
@@ -222,6 +242,15 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
 
   // The line's rows as drawn, so the panel lays its cards under all of them and still ends above the hand.
   useLayoutEffect(() => {
+    if (phone) {
+      const box = panel.current?.offsetParent?.getBoundingClientRect();
+      if (box === undefined) return;
+      const tops = [...document.querySelectorAll(`[${ATTR.cardZone}="hand"]`)].map((c) => c.getBoundingClientRect().top);
+      // With no card in the hand there is none to keep in sight.
+      const top = Math.round((Math.min(box.bottom, ...tops) - box.top) / scale);
+      if (top !== hand) setHand(top);
+      return;
+    }
     const el = lineEl.current;
     if (el === null) return;
     const n = Math.max(1, Math.round(el.getBoundingClientRect().height / scale / ROOM.line));
@@ -312,8 +341,28 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
       return next;
     });
 
+  const buttons = (
+    <>
+      <PeekButton peeking={peeking} onPress={() => setPeeking((p) => !p)} style={{ flex: "none" }} />
+      <button
+        ref={done}
+        type="button"
+        {...doneTip}
+        data-control={SORT.done}
+        data-action-key={key}
+        data-action-name={words.doneTip.title}
+        data-move-on="done"
+        aria-label={words.doneTip.title}
+        onClick={() => store.send({ kind: "act", key: key as ActionKey })}
+        style={{ flex: "none", fontSize: "var(--fs-xl)", minWidth: phone ? 120 : 160, minHeight: 48 }}
+      >
+        {words.done}
+      </button>
+    </>
+  );
   return (
     <div
+      ref={panel}
       role="dialog"
       aria-label={words.title}
       data-region={SORT.region}
@@ -321,12 +370,21 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
       data-peeking={peeking ? "true" : undefined}
       // The panel grows past its laid height when its line takes two rows, so DONE stays inside it. Regression (the check
       // of the look, 2026-12-20): a look of one card at the least width wrapped the line and DONE ran over the border.
-      style={{ ...PANEL, position: "absolute", left: L.left, top: L.top, width: L.width, minHeight: L.height, padding: PAD, gap: 10, visibility: peeking ? "hidden" : undefined }}
+      style={{ ...PANEL, position: "absolute", left: L.left, top: L.top, width: L.width, minHeight: L.height, padding: phone ? PHONE.pad : PAD, gap: phone ? PHONE.gap : 10, visibility: peeking ? "hidden" : undefined }}
     >
-      <span ref={lineEl} data-words="prompt" className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: `${ROOM.line}px`, textAlign: "center", textWrap: "balance" }}>
-        {line}
-      </span>
-      <div className="row" style={{ gap: GAP, justifyContent: "center", flexWrap: "nowrap", position: "relative" }}>
+      {phone ? (
+        <div className="row" style={{ width: "100%", minHeight: PHONE.head, gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
+          <span data-words="prompt" className="display" style={{ flex: "1 1 0", fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "left", textWrap: "balance", paddingLeft: 6 }}>
+            {line}
+          </span>
+          {buttons}
+        </div>
+      ) : (
+        <span ref={lineEl} data-words="prompt" className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: `${ROOM.line}px`, textAlign: "center", textWrap: "balance" }}>
+          {line}
+        </span>
+      )}
+      <div className="row" style={{ gap: phone ? PHONE.between : GAP, justifyContent: "center", flexWrap: "nowrap", position: "relative" }}>
         {order.map((uid, i) => (
           <SortSlot
             key={uid}
@@ -338,6 +396,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
             lifted={picked === uid}
             drag={drag !== null && drag.uid === uid && drag.moved ? drag : null}
             card={L.card}
+            phone={phone}
             answer={key}
             slot={(el) => {
               if (el === null) slots.current.delete(uid);
@@ -359,23 +418,11 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
           />
         ))}
       </div>
-      <div className="row" style={{ gap: 12, justifyContent: "center", alignItems: "center", flexWrap: "nowrap" }}>
-        <PeekButton peeking={peeking} onPress={() => setPeeking((p) => !p)} />
-        <button
-          ref={done}
-          type="button"
-          {...doneTip}
-          data-control={SORT.done}
-          data-action-key={key}
-          data-action-name={words.doneTip.title}
-          data-move-on="done"
-          aria-label={words.doneTip.title}
-          onClick={() => store.send({ kind: "act", key: key as ActionKey })}
-          style={{ fontSize: "var(--fs-xl)", minWidth: 160, minHeight: 48 }}
-        >
-          {words.done}
-        </button>
-      </div>
+      {!phone && (
+        <div className="row" style={{ gap: 12, justifyContent: "center", alignItems: "center", flexWrap: "nowrap" }}>
+          {buttons}
+        </div>
+      )}
     </div>
   );
 }
@@ -394,6 +441,7 @@ function SortSlot(props: {
   readonly lifted: boolean;
   readonly drag: Drag | null;
   readonly card: { readonly w: number; readonly h: number };
+  readonly phone: boolean;
   readonly answer: string;
   readonly slot: Ref<HTMLButtonElement>;
   readonly onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void;
@@ -417,7 +465,7 @@ function SortSlot(props: {
   const label = out ? words.discarded : words.discard;
   const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 44, padding: "4px 10px", width: Math.max(props.card.w, 96), ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
   return (
-    <div className="col" style={{ gap: 8, alignItems: "center" }}>
+    <div className="col" style={{ gap: props.phone ? PHONE.gap : 8, alignItems: "center" }}>
       <button
         type="button"
         {...tip}
@@ -452,7 +500,7 @@ function SortSlot(props: {
         }}
       >
         {/* No part of the face opens words of its own here: a press on it is the card's. */}
-        <Card face={face} w={props.card.w} h={props.card.h} tips={false} kindWord={false} selected={lifted} />
+        <Card face={face} w={props.card.w} h={props.card.h} tips={false} kindWord={false} selected={lifted} {...(props.phone ? { textLeast: PHONE.words, wordsFirst: true } : {})} />
       </button>
       <button type="button" {...switchTip} {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={out} aria-label={`${words.discardTip.title} ${face.title}`} onClick={props.onToggle} style={switchStyle}>
         {label}

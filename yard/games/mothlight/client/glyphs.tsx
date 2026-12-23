@@ -22,7 +22,8 @@ export const glyphs: GlyphSet = {
   hesitate: { svg: line("M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18M9.5 8v8m5-8v8"), title: "Hesitate" },
   hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
   guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
-  grit: { svg: fill("M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-2.6 1.4-4 2.4-5.6.5 1.6 1.2 2.3 2.1 2.6C10.2 8 10.6 4.6 12 2Z"), title: "Flame" },
+  // Three tongues and a dark heart: as one tongue it was read as a drop of water (two strangers, 2026-12-23).
+  grit: { svg: `<path fill-rule="evenodd" d="M12.500 1c.6 3.400 3.400 5 4.700 7.400.7-.8 1-1.600 1-2.700C20.500 8.300 21.500 11 21.500 13.800A9.500 9.300 0 0 1 2.500 13.800C2.500 10.700 4 8.400 6 6.200c.1 1.700.6 2.900 1.700 3.700C8 6.300 9.700 3.200 12.500 1ZM12 20.300a3.700 3.600 0 0 0 3.700-3.700c0-2.300-2-3.300-3.400-5.700-1.600 1.900-4 3.300-4 5.700A3.700 3.600 0 0 0 12 20.300Z" fill="currentColor"/>`, title: "Flame" },
   exposed: { svg: line("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 9v3l2 2"), title: "Exposed" },
   shaken: { svg: line("M4 8c3-3 5 3 8 0s5 3 8 0M4 16c3-3 5 3 8 0s5 3 8 0"), title: "Shaken" },
   bleeding: { svg: fill("M12 2C8 8 6 11 6 14.5A6 6 0 0 0 18 14.5C18 11 16 8 12 2Z"), title: "Bleeding" },

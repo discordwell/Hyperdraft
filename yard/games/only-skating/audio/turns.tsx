@@ -168,7 +168,7 @@ async function played(client: GameClient<Shape>, Ctx: Offline, track: readonly F
       return b;
     },
     loop: async (bed, rate) => {
-      const c = new Ctx(2, Math.ceil((bed.seconds + (bed.tail ?? 0)) * rate), rate), b = foldTail(await drawn(c, () => bed.draw(c)), bed.seconds, (channels, length, r) => c.createBuffer(channels, length, r));
+      const c = new Ctx(2, Math.ceil((bed.seconds + (bed.tail ?? 0)) * rate), rate), b = foldTail(await drawn(c, () => bed.draw(c)), bed.seconds);
       names.set(b, "(air)" satisfies string | AirName);
       return b;
     },

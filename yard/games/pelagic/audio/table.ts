@@ -18,9 +18,9 @@ export const MADE_HERE = "made here";
 export const audio: AudioTable = {
   cues: CUES,
   sounds: Object.fromEntries(SOUNDS.map((id) => [id, { bus: busOf(id), variants: PATCHES[id].variants, level: PATCHES[id].level }])),
-  // A boss stands a little over the water, so it is a bus of its own to the report.
-  beds: BEDS.map((b) => ({ id: b.id, file: b.id, title: b.id, author: MADE_HERE, licence: MADE_HERE, evidence: "", source: "", sha256: "", bus: b.lufs === -20 ? "water" : "boss", seconds: b.seconds })),
-  targets: { busPeak: MIX.busPeak, momentaryUnderPeak: MIX.momentaryUnderPeak, bedLufs: { water: -20, boss: -19 }, truePeak: -1 },
+  // Each loudness a bed is built to is a bus of its own to the report: a boss stands a little over the water, a den well under it.
+  beds: BEDS.map((b) => ({ id: b.id, file: b.id, title: b.id, author: MADE_HERE, licence: MADE_HERE, evidence: "", source: "", sha256: "", bus: `at${b.lufs}`, seconds: b.seconds })),
+  targets: { busPeak: MIX.busPeak, momentaryUnderPeak: MIX.momentaryUnderPeak, bedLufs: Object.fromEntries(BEDS.map((b) => [`at${b.lufs}`, b.lufs])), truePeak: -1 },
   render: (id, variant) => renderPatch(id, PATCHES[id as PelagicSound], variant, MIX.busPeak[busOf(id as PelagicSound)]),
   bedDir: join(import.meta.dirname, "built"),
   sourceDir: null,

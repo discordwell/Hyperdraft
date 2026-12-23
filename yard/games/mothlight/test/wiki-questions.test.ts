@@ -55,7 +55,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const s = play(fight(["pilotlight", ...FILL, ...FILL]), "play:1");
       const ended = play(quiet(withEnergy(structuredClone(s), 1)), "endTurn:");
       expect([lost(ended), flame(ended)]).toEqual([[0], spark]);
-      expect(lost(play(s, "play:2"))).toEqual([n("pilotlight", 1)]);
+      expect(lost(play(s, "play:2"))).toEqual([n("pilotlight", 2)]);
     },
   },
   "catch-own": {
@@ -69,9 +69,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "yes", shows: "a Pilot Light through 1, 0 and 1 again",
     run: () => {
       const s = play(fight(["pilotlight", "fold", "fold", "wisp", ...FILL]), "play:1", "play:2");
-      expect(lost(s)).toEqual([n("pilotlight", 1)]);
+      expect(lost(s)).toEqual([n("pilotlight", 2)]);
       const again = play(s, "play:3", "play:4");
-      expect([page(again).energy, lost(again)]).toEqual([1, [2 * n("pilotlight", 1)]]);
+      expect([page(again).energy, lost(again)]).toEqual([1, [2 * n("pilotlight", 2)]]);
     },
   },
   "energy-after": {
@@ -186,8 +186,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "no", shows: "a Pilot Light with the Flame of three lights, beside a card's hit",
     run: () => {
       const s = play(fight(["pilotlight", "fold", "firefly", ...FILL], { lit: 3 }), "play:1", "play:2");
-      expect([flame(s), lost(s)]).toEqual([flameOf(3), [n("pilotlight", 1)]]);
-      expect(lost(play(s, "play:3:e1"))).toEqual([n("pilotlight", 1) + n("firefly") + flameOf(3)]);
+      expect([flame(s), lost(s)]).toEqual([flameOf(3), [n("pilotlight", 2)]]);
+      expect(lost(play(s, "play:3:e1"))).toEqual([n("pilotlight", 2) + n("firefly") + flameOf(3)]);
     },
   },
   "flame-bleed": {
@@ -386,10 +386,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "power-twice": {
-    says: "yes", shows: "two Pilot Lights as the wick catches",
+    says: "yes", shows: "two Pilot Lights as the energy comes to 1",
     run: () => {
       const s = play(withEnergy(fight(["pilotlight", "pilotlight", "fold", ...FILL]), 4), "play:1", "play:2", "play:3");
-      expect([powers(s), lost(s)]).toEqual([["Pilot Light", "Pilot Light"], [2 * n("pilotlight", 1)]]);
+      expect([powers(s), lost(s)]).toEqual([["Pilot Light", "Pilot Light"], [2 * n("pilotlight", 2)]]);
     },
   },
   "lost-marks": {

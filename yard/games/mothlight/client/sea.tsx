@@ -12,14 +12,8 @@ const SEA = later(() => import("./crossing.tsx"));
 
 export const Crossing = laterTheatre(SEA, (m) => m.Crossing);
 
-/** Whether it has been drawn once: its script comes some while before its first picture does. */
-export function useSeaDrawn(): boolean {
-  const drawn = useSyncExternalStore(onSeaDrawn, seaDrawn, seaDrawn);
-  return useSea() && drawn;
-}
-
-/** Whether the sea itself is drawn behind the page now, so the page paints no coast of its own. */
+/** Whether the sea itself is drawn behind the page now, so the page paints no coast of its own. Its script comes some while before its first picture does. */
 export function useSea(): boolean {
-  const own = useOwnStage(), { it } = useLater(SEA);
-  return own && it !== null;
+  const own = useOwnStage(), { it } = useLater(SEA), drawn = useSyncExternalStore(onSeaDrawn, seaDrawn, seaDrawn);
+  return own && it !== null && drawn;
 }

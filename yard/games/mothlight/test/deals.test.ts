@@ -149,12 +149,13 @@ describe("Stolen Light", () => {
     enc(s).enemies[2]!.statuses.grit = 7;
     const won = play(s, "play:1:e1", "play:2:e2", "play:3:e3");
     expect(won.screen.screen).toBe("reward");
-    const waits = (state: typeof won) => carriedWords(state.run.mech!["wick"]!);
-    expect(waits(won)).toEqual(["next fight: you start with 7 more Flame"]);
+    const waits = (state: typeof won) => carriedWords(state.run.mech!["wick"]!, null, game);
+    expect(waits(won)).toEqual([`next fight: you start with ${7 + flameOf(lanternOf(won.run).lit, game)} Flame`]);
     const next = begin(won, "1_steps", [2]);
     expect(flame(next)).toBe(7 + flameOf(lanternOf(next.run).lit, game));
     Object.assign(enc(next).enemies[0]!.statuses, { bleeding: 5, grit: 3 });
-    expect(waits(play(next, "endTurn:"))).toEqual(["next fight: you start with 3 more Flame"]);
+    const over = play(next, "endTurn:");
+    expect(waits(over)).toEqual([`next fight: you start with ${3 + flameOf(lanternOf(over.run).lit, game)} Flame`]);
   });
   it("carries nothing in a run under no deal", () => {
     const won = play(fight(["beam", ...FILL], { room: "1_steps", foes: [1] }), "play:1:e1");

@@ -24,7 +24,7 @@ import { AudioPlayer, foldTail, type AudioWorld } from "../../packages/shell/src
 export const LOUD = { session: -20, within: 1.5, peak: -1 } as const;
 
 /** What a page asked of its player, in ms after the press that unlocked its sound: the method, and what it was given. */
-export const CALLS = ["setBeds", "endBeds", "beginAgain", "setHush", "setMuffled", "giveWay", "skip", "ask"] as const;
+export const CALLS = ["setBeds", "endBeds", "beginAgain", "setHush", "setMuffled", "giveWay", "skip", "onPress", "ask"] as const;
 export type Call = readonly [ms: number, method: (typeof CALLS)[number], ...given: unknown[]];
 export type Session = { readonly ms: number; readonly calls: readonly Call[] };
 
@@ -49,7 +49,7 @@ export type Played = Session & { readonly plan: readonly Step[]; readonly marks:
 /** Two channels of a session. */
 export type Mixed = readonly [Float32Array, Float32Array];
 
-type Player = Record<Call[1], (...given: unknown[]) => void> & { takesOf(id: string): Promise<unknown>; unlock(): void };
+type Player = Record<Call[1], (...given: unknown[]) => void> & { drawn(): Promise<void>; unlock(): void };
 
 const offline = (channels: number, seconds: number, rate: number) => new OfflineAudioContext(channels, Math.max(1, Math.ceil(rate * seconds)), rate) as unknown as globalThis.OfflineAudioContext;
 
@@ -188,7 +188,7 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
     loop: (bed, rate) => drawn((async () => {
       const c = offline(2, bed.seconds + (bed.tail ?? 0), rate);
       await bed.draw(c);
-      return foldTail(await c.startRendering(), bed.seconds, (channels, length, at) => ctx.createBuffer(channels, length, at));
+      return foldTail(await c.startRendering(), bed.seconds);
     })()),
     element: (files) => element(files[0]!) as unknown as HTMLMediaElement,
   };
@@ -213,7 +213,7 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
   };
   await give(at.get(0) ?? []);
   player.unlock();
-  for (const id of heard) await player.takesOf(id);
+  await player.drawn();
   await still();
   const missed: unknown[] = [];
   // Half a block early: the context rounds up, and two calls it rounds to one block end the drawing.

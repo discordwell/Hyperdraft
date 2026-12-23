@@ -40,6 +40,7 @@ import type { RoomSet } from "./sets.ts";
 import { NEAR_FOOT, drawSet, edgesOver, frontOf, hornIn, lightOf, loudspeaker, setOf, shadowUnder } from "./sets.ts";
 import { PALETTE } from "./skin.tsx";
 import { CAGE_BODY } from "./shares.ts";
+import { roomNamed } from "./skin/brush.ts";
 import * as steel from "./skin/cage.ts";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, ROOM_DOOR_ART, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
@@ -54,7 +55,7 @@ import type { Wholes } from "./whole.ts";
 import { DAY_ONE, wholeOf, wholesIn } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen, onEveryScreenLoose } from "./skin/leaving.ts";
-import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
+import { CAST_AIR, CAST_FEET, CAST_REACH, CAST_RIGHT } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
@@ -262,6 +263,11 @@ export const reachDrawn = (key: string): boolean => figureUrl(key, "idle") === n
 /** How far off the floor a thing that hops is in the air, in its own heights (skin/reach.ts `CAST_AIR`); 0 for one that does not. */
 export const figureAir = (key: string): number => CAST_AIR[key] ?? 0;
 
+/** How far right of its place in the row it is drawn at the most (skin/reach.ts `CAST_RIGHT`); as far as it reaches, where nobody has measured it. */
+export const figureRight = (key: string): number => CAST_RIGHT[key] ?? figureReach(key);
+/** How far right of the middle of all it is drawn with its feet are (skin/reach.ts `CAST_FEET`). */
+export const figureFeet = (key: string): number => CAST_FEET[key] ?? 0;
+
 export function figureReach(key: string): number {
   // Act 3's things the style painted before the pool named them stand in the 3D cast as figures of their own, so they are
   // as wide as those figures stand, as the acts' other things are (`STYLE_ART`). Regression (the cast-3d looker,
@@ -423,8 +429,7 @@ function moth(l: FigureLook): Drawing {
 }
 
 /**
- * A fallen person of the Site (LN203 to LN208), lying on the floor on their back, head to the right (their
- * legs lie behind the last thing of a full row, fallen.tsx `fallenLaid`), one arm flung out:
+ * A fallen person of the Site (LN203 to LN208), lying on the floor on their back, head to the right, one arm flung out:
  * a D-class in a faded jumpsuit with a number on the chest, a scientist in a white coat with a clipboard dropped by the
  * hand, a soldier in the guards' slate blue with a helmet rolled off. Out cold in the comic way, two crosses for eyes;
  * nothing of a wound or of blood (packet "Caged, not killed": nothing shows a death). The box is tight round the body,
@@ -672,8 +677,16 @@ function silhouette(key: string): Drawn {
   return (size) => svg(size, d.body, d.box);
 }
 
-/** The stand-in's drawing for a figure key, by its family. */
+const drawings = new Map<string, Drawing>();
+/** The stand-in's drawing for a figure key, drawn once: a page asks how wide a fallen person lies at every place he could lie (2026-12-23). */
 function drawingOf(key: string): Drawing {
+  let d = drawings.get(key);
+  if (d === undefined) drawings.set(key, (d = drawingFor(key)));
+  return d;
+}
+
+/** A figure key's drawing, by its family. */
+function drawingFor(key: string): Drawing {
   const l = lookOf(key);
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(l, role);
@@ -953,11 +966,14 @@ export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged
 /** How tall it is drawn by a story picture's height. */
 const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
 
+/** Where it begins across a picture whose upper left corner has his raised hand with the camera, which it lay over. */
+const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "a2-close": 0.205 };
+
 /** SCP-3125 on his lens in a story picture's upper left corner, larger every day; nothing on a day it is not there. */
 function onHisLens(scene: Scene | undefined, view: View): string {
   if (scene === undefined || smudgeIn(scene) !== "lens") return "";
   const grown = lensGrown(scene.act, scene.day)!, tall = view.h * lensShare(grown);
-  return smudgeAt("smudge-lens", view.x + view.w * 0.03 + tall / 2, view.y + view.h * 0.04 + tall, tall, grown);
+  return smudgeAt("smudge-lens", view.x + view.w * (LENS_LEFT[scene.key] ?? 0.03) + tall / 2, view.y + view.h * 0.04 + tall, tall, grown);
 }
 
 /** SCP-3125 on his lens over a fight's picture, as far as it has `grown` (`lensGrown`), drawn to `size`. */
@@ -1069,8 +1085,17 @@ const STAGED: Readonly<Record<string, Staging>> = {
   "a3-end": { pose: "host", x: 0.27, others: [0.64, 0.87] },
 };
 
+/**
+ * How much of the room beside a painting narrower than its frame lies on its left, where that is not half. The lesson's last
+ * words and their SKIP stand at the head of its picture's middle, and on a phone lay over the lens he holds up there (2026-12-23).
+ */
+const ROOM_LEFT: Readonly<Record<string, number | undefined>> = { [ART.together]: 0.75 };
+
 /** The part of a page's painting a frame shows (framing.ts). */
-const viewOf = (key: string, size: Size): View => layIn(PLATE, size, PAGE_KEPT[key] ?? {});
+const viewOf = (key: string, size: Size): View => {
+  const view = layIn(PLATE, size, PAGE_KEPT[key] ?? {}), beside = view.w - PLATE.w, left = ROOM_LEFT[key];
+  return beside > 0 && left !== undefined ? { ...view, x: -beside * left } : view;
+};
 
 /** A page in the paintings' measure (`PLATE`), laid in its frame so that what it names stays in it, SCP-3125 on his lens over it. */
 const framed = (key: string, page: string): Drawn => (size) => {
@@ -1663,17 +1688,19 @@ export function standIns(): readonly StandIn[] {
   ];
 }
 
+/** The flat plate a fight stands before where the 3D cannot be: its room's, or the hall's for a room that has none (the Old Wing). */
+const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] === undefined && roomNamed(key) !== null ? ART.hall : key);
 const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT || key === ART.title ? drawnRoom : hall(key.replace(/\W/g, "-"));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
-const pictureGround = (card: string): Drawn => ({ w, h }) => {
+export const pictureGround = (card: string): Drawn => ({ w, h }) => {
   const scare = (pack.content.cards as Readonly<Record<string, { readonly type: string } | undefined>>)[kindId(card as KindKey)]?.type === "attack";
   return svg({ w, h }, flat(box(0, 0, w, h), scare ? PALETTE.lemon : PALETTE.pool) + (scare ? flat(ellipse(0.8 * w, 0.5 * h, 0.4 * h, 0.4 * h), PALETTE.creamLight) : flat(box(0, 0.76 * h, w, 0.24 * h), PALETTE.tile)));
 };
 
 /** The art table with these pages painted whole: the game's own has every one there is a file of. */
 export const artWith = (wholes: Wholes): ArtTable => ({
-  picture: (key) => (key === ART.title ? titleHall : REDRAWN[key] !== undefined || wholes[key] !== undefined ? null : (FINALS[key.replaceAll("/", ".")] ?? drawnPicture(key))),
+  picture: (key) => (key === ART.title ? titleHall : REDRAWN[key] !== undefined || wholes[key] !== undefined ? null : (FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
@@ -1697,11 +1724,11 @@ export const stage: StageTable = {
   // The Beast is lit by a blow, and a thing answers one with its own body (skin/foe-bodies.ts); a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
   looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays" }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
-  backdrop: (key) => (FINALS[key.replaceAll("/", ".")] !== undefined ? { picture: key } : { drawn: drawnBackdrop(key) }),
+  backdrop: (key) => (FINALS[plateOf(key).replaceAll("/", ".")] !== undefined ? { picture: plateOf(key) } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
   pool: "rings",
-  // The fight's picture stays standing under what a won fight pays (room-behind.tsx).
-  pages: ["fight", "reward", "service"],
+  // The fight's picture stays standing under what a won fight pays (room-behind.tsx), and as a lost run ends (rewind.tsx).
+  pages: ["fight", "reward", "service", "ending"],
 };
 
 /**
@@ -1727,12 +1754,17 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_gym: "gym",
   beast_lockers: "lockers",
   beast_cell_nine: "nine",
+  // 2026-12-23: the wing at the end of the block, for the thing that has been in it ten thousand years.
+  beast_years: "old_wing",
 };
 
-/** A fight's own room's plate key, where the case has a room and the style a plate of it; else null (the hall). */
+/**
+ * A fight's own room by its place's key, or null for the hall. The stage builds it by that key (skin/rooms/), with a flat
+ * plate of it or without.
+ */
 export function roomOf(caseId: string): string | null {
   const room = ROOMS[caseId];
-  return room === undefined || FINALS[`bg.cells.${room}`] === undefined ? null : `bg/cells/${room}`;
+  return room === undefined ? null : `bg/cells/${room}`;
 }
 
 /**
@@ -1772,6 +1804,7 @@ export const look: Look = {
   gate: steel.gate,
   star,
   cell: steel.cell,
+  bareCell: steel.bareCell,
   cagePainted: (figure) => cagePainted(figure),
   tally,
   camera,

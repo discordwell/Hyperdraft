@@ -1,7 +1,7 @@
 // What the wiki tells beside its cards, relics and foes (packages/wiki/src/own.ts `runParts`): the road, the jars, the
 // three places and what happens in each, and last, behind a line that says so, how it ends. Every number is the pack's.
 
-import type { Game, MapStop, RunState } from "../../../packages/core/src/index.ts";
+import type { EnemyDef, Game, MapStop, RunState } from "../../../packages/core/src/index.ts";
 import { RACK, cardTextAt, newRun, seed } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { describeEnemy, foeHealth, plainSentence, traitLines } from "../../../packages/wiki/src/behaviour.ts";
@@ -9,7 +9,9 @@ import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { PEOPLE } from "../content/people.ts";
 import { jarCards, jars } from "../content/potions.ts";
+import type { Begins, RoomData } from "../mechanics/beasts.ts";
 import { CAST, MAN, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
+import { MOULT } from "../mechanics/kinds.ts";
 import type { Cost, EventDef, Gain } from "../mechanics/road.ts";
 import { tell } from "../mechanics/road.ts";
 import { JARS } from "../mechanics/things.ts";
@@ -105,10 +107,26 @@ const end = (): OwnPart => ({
 
 export const runParts = (): readonly OwnPart[] => [ROAD, JAR_PART, placeOf(1), eventsOf(1), placeOf(2), eventsOf(2), placeOf(3), eventsOf(3), end()];
 
-/** What the site adds to a foe's page: its leaf at the head, and the marks it can wear at the foot. */
+/** The fights that open in one of two ways, and what a foe begins with in each. */
+function opensPart(id: string): readonly OwnPart[] {
+  const foe = content.enemies[id as never] as EnemyDef | undefined;
+  if (foe === undefined || foe.pattern.then.kind !== "cycle") return [];
+  const { actions, opener, then } = foe.pattern, first = opener[0] ?? then.order[0]!;
+  const begins = (b: Begins): string => `“${actions.find((a) => a.id === (b === 0 || b === null ? first : b))!.name}”${b === 0 ? " with nothing in the claw" : ""}`;
+  const lines = Object.values(content.cases).flatMap((c) => {
+    const or = (c.mech?.[MOULT] as unknown as RoomData | undefined)?.or;
+    if (or === undefined) return [];
+    const its = c.enemies.flatMap((e, i) => (e.enemy === foe.id ? [[begins(e.opensOn ?? null), begins(or[i]!)] as const] : []));
+    const [one, other] = [0, 1].map((k) => list(its.map((x) => x[k]!)));
+    return one === other ? [] : [`**${c.name}**: ${one}, or ${other}.`];
+  });
+  return lines.length === 0 ? [] : [{ title: "How it opens", lines: ["These fights open in one of two ways, by chance.", ...lines] }];
+}
+
+/** What the site adds to a foe's page: its leaf at the head, how it opens where that is chance, and the marks it can wear at the foot. */
 export function foeParts(id: string): readonly OwnPart[] {
   const marks = marksOf(id);
-  return [...leafPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
+  return [...leafPart(id), ...opensPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
 }
 /** The leaf alone, as the page in the game has it too. */
 export const leafPart = (id: string): readonly OwnPart[] => (LEAVES[id] === undefined ? [] : [{ title: "From the bestiary", lines: LEAVES[id], place: "first" }]);

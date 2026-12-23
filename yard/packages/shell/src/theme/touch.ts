@@ -4,38 +4,110 @@
 // drags takes no pan at all (Card.tsx). Hover styles hold only where a pointer can rest (`hover: hover`): on a finger a
 // hover sticks after the tap. Included in the skin's stylesheet by theme/css.ts, where the button's hover rule stood.
 // What a desk would feel is left as it was: the overscroll rule holds only where a finger can touch the page (a
-// trackpad's swipe back stays), and selection is taken only while a finger was the last input.
+// trackpad's swipe back stays).
+//
+// No press selects a page's words, a mouse's no more than a finger's, but in a field and, by mouse, in the rules one reads
+// (wiki/Layer.tsx). Regression (a player, 2026-12-23): a card dragged as the fight ended painted half of the page that came
+// in the browser's blue.
 
-import { INPUT_ATTR } from "../app/input.ts";
+import { INPUT_ATTR, inputKind } from "../app/input.ts";
 
 /** The media query of a page a finger can touch: the overscroll rule's (`TOUCH_CSS`) and the pinch's (`installTouchPage`). */
 export const FINGER_MEDIA = "(any-pointer: coarse)";
 
+/** What one writes in, or draws along: every press on it is the browser's. */
+const FIELD = ':is(input, textarea, [contenteditable="true"])';
+
 /** The touch rules' stylesheet, part of every skin's (theme/css.ts `skinCss`). */
 export const TOUCH_CSS = `html, body { touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media ${FINGER_MEDIA} { html, body { overscroll-behavior: none; } }
-[data-region="app"] { -webkit-touch-callout: none; }
-:root[${INPUT_ATTR}="touch"] [data-region="app"] { -webkit-user-select: none; user-select: none; }
-:root[${INPUT_ATTR}="touch"] [data-region="app"] :is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+:root { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:root:not([${INPUT_ATTR}="touch"]) [data-region="wiki"], ${FIELD} { -webkit-user-select: text; user-select: text; }
+${FIELD} { -webkit-touch-callout: default; }
 @media (hover: hover) { button:hover:not(:disabled) { outline: 2px solid var(--focus); } }`;
 
 /** Whether a finger can touch the page now (`FINGER_MEDIA`); false with no `matchMedia` (Node). */
 export const fingerCanTouch = (win: Pick<Window, "matchMedia"> | undefined = globalThis.window): boolean => win?.matchMedia?.(FINGER_MEDIA).matches === true;
 
+/** How far a finger goes, in the window's px, and still taps. */
+const TAPS = 8;
+
+const elementOf = (e: Event): Element | null => (typeof Element !== "undefined" && e.target instanceof Element ? e.target : null);
+
+/** Whether the browser has something to do with a finger's way over this: a field, or a box that scrolls with nothing nearer that takes no pan. */
+function theBrowsers(on: Element | null): boolean {
+  if (on?.closest(FIELD) != null) return true;
+  for (let el = on; el !== null; el = el.parentElement) {
+    const { touchAction, overflowX, overflowY } = getComputedStyle(el);
+    if (touchAction === "none") return false;
+    if ((/auto|scroll/.test(overflowY) && el.scrollHeight > el.clientHeight) || (/auto|scroll/.test(overflowX) && el.scrollWidth > el.clientWidth)) return true;
+  }
+  return false;
+}
+
+/**
+ * A finger's moves over what does not scroll are the page's alone. `touch-action` is not enough: Chromium still reads a
+ * throw in them, and the tap after a throw makes no click. What was touched hears them too, as it does to the end when its
+ * page has gone and the document hears them no more. Regressions (test players, 2026-12-23): the tap after a card let go in
+ * a flick was lost, and so was the first tap on a page that came while a finger was still moving on the one before.
+ */
+function keepMoves(doc: Document): () => void {
+  let from: { readonly x: number; readonly y: number } | null = null;
+  let on: Element | null = null;
+  const keep = (e: Event) => {
+    const t = (e as TouchEvent).touches[0];
+    if (from !== null && t !== undefined && e.cancelable && Math.hypot(t.clientX - from.x, t.clientY - from.y) > TAPS) e.preventDefault();
+  };
+  const down = (e: TouchEvent) => {
+    // A second finger changes nothing of what the first one's moves are.
+    const t = e.touches[0];
+    if (t === undefined || e.touches.length > 1) return;
+    on?.removeEventListener("touchmove", keep);
+    on = elementOf(e);
+    from = theBrowsers(on) ? null : { x: t.clientX, y: t.clientY };
+    if (from !== null) on?.addEventListener("touchmove", keep, { passive: false });
+  };
+  doc.addEventListener("touchstart", down, { passive: true });
+  doc.addEventListener("touchmove", keep, { passive: false });
+  return () => {
+    on?.removeEventListener("touchmove", keep);
+    doc.removeEventListener("touchstart", down);
+    doc.removeEventListener("touchmove", keep);
+  };
+}
+
+/** A finger held calls up the page's own words and never the browser's menu, but in a field, where it pastes. A right click's menu is the browser's where the page has none (app/App.tsx). */
+function noMenu(doc: Document): () => void {
+  const shut = (e: Event) => {
+    const by = (e as Partial<PointerEvent>).pointerType ?? inputKind();
+    if (by === "touch" && elementOf(e)?.closest(FIELD) == null) e.preventDefault();
+  };
+  doc.addEventListener("contextmenu", shut);
+  return () => doc.removeEventListener("contextmenu", shut);
+}
+
 /**
  * Stops the page's own pinch zoom where the browser zooms past `touch-action` (iOS Safari's gesture events, which no
  * other browser sends), only where a finger can touch the page (`touchable`, read at each event, as the overscroll rule
- * holds): a desk's trackpad pinch in Safari zooms as before. Returns the uninstall. A no-op without a document (Node).
+ * holds): a desk's trackpad pinch in Safari zooms as before.
  * Regression (shell-mend, 2026-12-20; shell-touch's verifier): the gesture events were cancelled on every device, a
  * Mac's trackpad pinch in Safari among them. Not measured on macOS: Linux WebKit sends no gesture events.
  */
-export function installTouchPage(doc: Document | undefined = globalThis.document, touchable: () => boolean = () => fingerCanTouch()): () => void {
-  if (doc === undefined) return () => {};
+function noPinch(doc: Document, touchable: () => boolean): () => void {
   const stop = (e: Event) => {
     if (touchable()) e.preventDefault();
   };
   for (const t of ["gesturestart", "gesturechange"]) doc.addEventListener(t, stop, { passive: false });
   return () => {
     for (const t of ["gesturestart", "gesturechange"]) doc.removeEventListener(t, stop);
+  };
+}
+
+/** What a finger does on the page beyond the stylesheet's rules: no pinch, no throw where nothing scrolls, no menu. Returns the uninstall. A no-op without a document (Node). */
+export function installTouchPage(doc: Document | undefined = globalThis.document, touchable: () => boolean = () => fingerCanTouch()): () => void {
+  if (doc === undefined) return () => {};
+  const ends = [noPinch(doc, touchable), keepMoves(doc), noMenu(doc)];
+  return () => {
+    for (const end of ends) end();
   };
 }

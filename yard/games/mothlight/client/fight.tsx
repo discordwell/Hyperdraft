@@ -32,7 +32,7 @@ import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
 import { Lights, SINKS, Swell } from "./afloat.tsx";
 import { Burnt } from "./burnt.tsx";
 import { KeeperNames, isComing } from "./keeper.tsx";
-import { HandFull, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
+import { HandFull, OnOne, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
 import { Played, standsOf } from "./flight.tsx";
@@ -70,36 +70,36 @@ function Counter(props: { readonly glyph: string; readonly n: number | null; rea
   );
 }
 
-function Reminder(props: { readonly glyph: string; readonly title: string; readonly lines: readonly string[]; readonly valueOf: string }) {
-  const line = props.lines.join(" · ");
-  const tip = useTip({ title: props.title, line });
-  if (props.lines.length === 0) return null;
-  return (
-    <span {...tip} role="img" aria-label={`${props.title}. ${line}`} className="display row" style={{ alignItems: "center", gap: 6, fontSize: "var(--fs-md)", color: "var(--line)" }}>
-      <Glyph name={props.glyph} size={20} />
-      <span data-value-of={props.valueOf} style={{ color: "var(--paper)" }}>{props.lines.length}</span>
-      {props.title}
-    </span>
-  );
-}
-
 /** What the plays of this turn have left standing, beside what waits for the next. */
 export function waitsNow(w: WickView | null): string[] {
   if (w === null) return [];
   return [
     ...(w.twice > 0 ? [w.twice === 1 ? "Your next card happens twice" : `Your next ${w.twice} cards happen twice`] : []),
     ...(w.third > 0 ? [`${w.third === 1 ? "The next card" : w.third === 2 ? "The second card from now" : "The third card from now"} happens twice`] : []),
-    ...(w.wave > 0 ? [`A foe takes ${w.wave === 1 ? "" : `${w.wave} times `}what your Block stops`] : []),
-    ...(w.raft > 0 ? [w.raft === 1 ? "Your Block stays this turn" : `Your Block stays for ${w.raft} turns`] : []),
+    ...(w.wave > 0 ? [`Foes take ${w.wave === 1 ? "" : w.wave === 2 ? "twice " : `${w.wave} times `}what your Block stops`] : []),
+    ...(w.raft > 0 ? [w.raft === 1 ? "Your Block stays next turn" : `Your Block stays for ${w.raft} turns`] : []),
   ];
 }
 
+/** The rows there are for them over the button, and about how many letters go in one. */
+const ROWS = 3, ROW = 31;
+/** The lines that have room, and those that have not: of these the page says only how many. */
+export function roomFor(lines: readonly string[]): readonly [said: readonly string[], more: readonly string[]] {
+  let rows = 0;
+  const over = lines.findIndex((line, i) => (rows += Math.ceil(line.length / ROW)) > ROWS - (i < lines.length - 1 ? 1 : 0));
+  return over < 0 ? [lines, []] : [lines.slice(0, over), lines.slice(over)];
+}
+
+/** What the plays have left standing, in its own words: "1 Now" stood alone at the right, and nobody knew of what (a stranger, 2026-12-23). */
 function Reminders({ enc }: { readonly enc: EncounterView }) {
+  const lines = [...waitsNow(wickOf(enc)), ...enc.nextTurn].map((line) => line.replace(/\.$/, "")), [said, more] = roomFor(lines);
+  const tip = useTip({ title: "Still to come", line: more.join(" · ") });
+  if (lines.length === 0) return null;
   return (
-    <div className="col" style={{ position: "absolute", right: 20, top: 18, gap: 7, alignItems: "flex-end" }}>
-      <Reminder glyph="later" title="Now" valueOf="this-turn" lines={waitsNow(wickOf(enc))} />
-      <Reminder glyph="later" title="Next turn" valueOf="next-turn" lines={enc.nextTurn.map(line => line.replace(/^Next turn: /, ""))} />
-    </div>
+    <ul data-region="to-come" className="to-come">
+      {said.map((line, i) => <li key={i}>{line}</li>)}
+      {more.length > 0 && <li {...tip}>{more.length} {said.length > 0 ? "more" : "to come"}</li>}
+    </ul>
   );
 }
 
@@ -121,12 +121,12 @@ export function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly
   return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
 }
 
-/** What ending the turn on this energy does with the wick, on the button (`short`) and in its words. */
+/** What ending the turn on this energy does with the wick, on the button (`short`; what 1 energy would give stands over it, lantern.tsx `OnOne`) and in its words. */
 export function wickSaid(rule: WickView | null, { energy, statuses }: Pick<EncounterView, "energy" | "statuses">): { readonly lit: boolean; readonly out: boolean; readonly short: string; readonly line: string } {
   const ones = rule?.ones ?? [1], flame = rule?.spark ?? WICK_TUNING.spark, lit = ones.includes(energy);
   if (lit) return { lit, out: false, short: `Wick lit • +${flame} Flame`, line: `The wick lights. Gain ${flame} Flame.` };
   if (rule?.everyWin === true && (rule.lit > 0 || (statuses["grit"] ?? 0) > 0)) return { lit, out: true, short: "Your light goes out", line: `Your lantern goes out, and all your Flame. End with exactly ${numbers(ones)} energy to keep them.` };
-  return { lit, out: false, short: `${numbers(ones)} energy → +${flame} Flame`, line: `End with exactly ${numbers(ones)} energy for ${flame} Flame.` };
+  return { lit, out: false, short: "", line: `End with exactly ${numbers(ones)} energy for ${flame} Flame.` };
 }
 
 const turnSaid = ({ enc, hp, turnEnd }: After) => ({
@@ -175,7 +175,7 @@ function EndTurn({ says: { cost, wick, glows, would }, action, dress }: { readon
       {dress?.endTurn}
       <b>End turn</b>
       <small data-region="turn-cost">{cost.short}</small>
-      {dress?.endTurn === undefined && <small data-region="turn-wick" data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}>{wick.short}</small>}
+      {dress?.endTurn === undefined && wick.short !== "" && <small data-region="turn-wick" data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}>{wick.short}</small>}
     </ActionButton>
   );
 }
@@ -260,12 +260,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             : { position: "absolute", left: l.window.x, width: l.window.w, top: l.bandTop, height: l.window.y + l.window.h - l.bandTop, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }
         }
       >
-        <Reminders enc={enc} />
         {/* Undo and the lantern stand over the button, inside its width, so a hand of ten cards never covers them. */}
         <div style={{ position: "absolute", right: 20, bottom: 24, width: END_W, display: "grid", justifyItems: "stretch", gap: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
+          <Reminders enc={enc} />
+          <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", minHeight: 48 }}>
             <UndoButton />
-            {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
+            {choice === null && <OnOne act={o.run.act} lantern={o.lantern} wick={wickOf(enc)} energy={v?.energy ?? enc.energy} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
           </div>
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">

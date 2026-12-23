@@ -1,5 +1,5 @@
 // A game's own page (harness/starter/own.md, copied by `yard new` as games/<id>/own.md): his message, which
-// whoever paints it reads first (tools/art/handoff.ts), and what the game still has of the starter's economy:
+// whoever paints it reads first, and what the game still has of the starter's economy:
 // its one tension, what only it does and what it leaves to others, and a row for each count, answered by the game or not yet. The owner, 2026-12-22 (BRIEF 5.103): "I like
 // not providing a single structure", since one shape for all ends in clones. A line of advice; it holds nothing.
 

@@ -37,21 +37,12 @@ function page(state: DelveState, { form, size }: (typeof FORMS)[number]): string
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
 }
 
-/** A place's own signs, after the dark's. */
+/** A place's own signs, after the dark's, on its map. */
 const SIGNS = { fell: ["unread", "past-guard"], salt: ["ravenous"], hall: ["unread"] } as const;
 /** The signs drawn in a stretch of markup, in order. */
 const glyphs = (markup: string): string[] => [...markup.matchAll(/data-glyph="([^"]*)"/g)].map((m) => m[1]!);
-/** What a foe's plate line draws: its statuses' and marks' signs, in order. */
-const lineOf = (markup: string, uid: number): string => {
-  const from = markup.indexOf(`<span data-line-items="${foeFigure(uid)}"`);
-  if (from < 0) return "";
-  let deep = 0;
-  for (const m of markup.slice(from).matchAll(/<(\/?)span\b/g)) {
-    deep += m[1] === "/" ? -1 : 1;
-    if (deep === 0) return markup.slice(from, from + m.index);
-  }
-  return "";
-};
+/** The markup of a foe's part from its opening tag to the next `</div>`. */
+const partOf = (markup: string, attr: string, uid: number): string => markup.split(`${attr}="${foeFigure(uid)}"`)[1]?.split("</div>")[0] ?? "";
 
 // Regression (a fresh player, 2026-12-23): "Light changes its meaning between the acts without a word."
 describe("what the dark does here", () => {
@@ -75,7 +66,9 @@ describe("what the dark does here", () => {
     expect(new Set(lines).size).toBe(3);
   });
 
-  it("stands on every foe in the dark, by the same signs, and never says a move is hidden that shows", () => {
+  // 2026-12-23, as asked: "in the act's first fight the sign on each foe in the dark is that act's own"; and of the same day,
+  // bodies first: a hidden move is said over its head, and what the dark changes this turn stands under its feet, once.
+  it("stands on every foe in the dark by that act's own sign, and never says a move is hidden that shows", () => {
     const seen = { fell: 0, salt: 0, hall: 0 };
     const wrong: string[] = [];
     for (const f of frames.filter((x) => x.save !== null && /^encounter-/.test(x.id))) {
@@ -88,13 +81,17 @@ describe("what the dark does here", () => {
       if (dark.length === 0) continue;
       const markup = page(s, FORMS[0]!);
       for (const e of dark) {
-        const line = lineOf(markup, e.uid as unknown as number);
-        const drawn = glyphs(line);
-        const night = onCourse(e.uid)!.night;
-        const want = SIGNS[place].filter((g) => (g !== "unread" || e.intentHidden === true) && (g !== "ravenous" || night));
-        const after = drawn.slice(drawn.indexOf("dark") + 1);
-        if (!drawn.includes("dark") || want.some((g, i) => after[i] !== g)) wrong.push(`${f.id}: ${e.name} wants dark ${want.join(" ")}, and its line reads ${drawn.join(" ")}`);
-        if (e.intentHidden !== true && drawn.includes("unread")) wrong.push(`${f.id}: ${e.name}'s move shows, and its mark says it is hidden`);
+        const uid = e.uid as unknown as number;
+        const line = partOf(markup, "data-marks-of", uid), head = partOf(markup, "data-head-of", uid);
+        const under = line.split("data-folded")[0]!;
+        const lists = /data-lists="([^"]*)"[^>]*data-folded/.exec(line)?.[1] ?? "";
+        const say = (what: string) => wrong.push(`${f.id}: ${e.name} ${what}; its line reads ${glyphs(under).join(" ")} and lists ${lists}`);
+        if (e.justIn) continue;
+        if (glyphs(head).includes("unread") !== (e.intentHidden === true && !glyphs(head).includes("act"))) say("says over its head that its move is hidden where it shows, or not where it is");
+        if (glyphs(under).includes("unread")) say("says under its feet too that its move is hidden");
+        if (place === "fell" && !under.includes('data-does="past-guard"') && !lists.includes("In the dark")) say("does not say its hits pass her Guard");
+        if (place === "salt" && onCourse(uid)!.night && !line.includes('data-status="ravenous"')) say("is not Ravenous");
+        if (place !== "fell" && !lists.includes("In the d")) say("does not list the dark");
         seen[place]++;
       }
     }
