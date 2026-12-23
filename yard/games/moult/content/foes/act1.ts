@@ -85,8 +85,8 @@ export const beasts1: EnemyDef[] = [
   beast("annis", "Annis Thrupp", {
     hp: 120, role: "elite",
     moves: [
-      move("crusher", "Crusher", "club", strikes(11)), move("wedge", "Wedge", "hatchet", strikes(6), cracks(2)),
-      move("mallet", "Mallet", "club", strikes(23)), move("pulls", "Pulls a plate off", null, does("strips", 10)),
+      move("wedge", "Wedge", "hatchet", strikes(6), cracks(2)), move("mallet", "Mallet", "club", strikes(23)),
+      move("pulls", "Pulls a plate off", null, does("strips", 10)), move("crusher", "Crusher", "club", strikes(11)),
     ],
     put: [
       move("cutter", "Cutter", "knife", strikes(4, 3)), move("waits", "Waits for you to put something on", null, grows(3)),
