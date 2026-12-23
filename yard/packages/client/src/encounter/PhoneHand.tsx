@@ -23,7 +23,7 @@ import { guideMarks } from "./guide.ts";
 import { Cuffs, pullsOf } from "./Hand.tsx";
 import { SlotNo, cannotPlay, slotKey } from "./HandCard.tsx";
 import type { HandTag } from "./Holds.tsx";
-import { HandTagWords, handTags } from "./Holds.tsx";
+import { HandTagMark, handTags } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -176,7 +176,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         </span>
       )}
       {pending?.choice !== "scryPlace" && <SlotNo index={index} />}
-      {props.tag !== undefined && <HandTagWords tag={props.tag} small />}
+      {props.tag !== undefined && <HandTagMark tag={props.tag} small />}
     </div>
   );
 }

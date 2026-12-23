@@ -73,7 +73,7 @@ describe("a day that will be forced", () => {
         store.goHub({ at: "map" });
         const map = render(store);
         const said = [...map.matchAll(/data-by-day="(\d+)"[^>]*>([^<]*)</g)].map((m) => [Number(m[1]), m[2]]);
-        expect(said).toEqual([[day + before, before === 0 ? "TODAY" : `BY DAY ${day + before}`]]);
+        expect(said).toEqual([[day + before, String(day + before)]]);
         expect(from(map, `data-pin-tag="${forced}"`).indexOf("data-by-day")).toBeGreaterThan(0);
       }
     });

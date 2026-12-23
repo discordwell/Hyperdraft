@@ -29,6 +29,26 @@ export const RUN_CSS = `
 .run-room { position: absolute; inset: 0; overflow: hidden; }
 .run-room > img { display: block; width: 100%; height: 100%; }
 .run-room::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 42%, transparent) 0 70%, color-mix(in srgb, var(--ink) 86%, transparent) 94%); }
+/* The fight just won lies under this page until it has come over it (shared/app/App.tsx useLiesUnder): only the light goes
+   down, and the stamp on its file is this page's own by now. */
+.fight { position: absolute; inset: 0; }
+.fight[data-under] { isolation: isolate; }
+.fight[data-under] [data-region="closed-stamp"] { visibility: hidden; }
+.fight[data-under] ~ .run-screen { background: none; }
+.fight[data-under] ~ .run-screen > .run-room > * { visibility: hidden; }
+.fight[data-under] ~ .run-screen > .run-room::after { animation: lamp-down calc(240ms * var(--pace)) linear; }
+@keyframes lamp-down { from { opacity: 0; } }
+/* What is left on its table goes off by the nearest edge, and what is his comes in by its own. */
+.fight[data-under] :is(.enc-case, [data-region="player-plate"]) { --off: 420px 0 0; }
+.fight[data-under] [data-region="his-health"] { --off: 0 0 0 -200px; }
+.fight[data-under] .fight-kept { --off: -80px 0 0; }
+.fight[data-under] :is(.enc-case, [data-region="player-plate"], [data-region="his-health"], .fight-kept) { animation: slides-off calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) forwards; }
+@keyframes slides-off { to { margin: var(--off); } }
+.fight[data-under] ~ .run-screen :is(.his-leaf, .his-block-at, .deck-strip) { animation: slides-on calc(160ms * var(--pace)) var(--ease-out) backwards; }
+.fight[data-under] ~ .run-screen .his-leaf { --from: 0 -110%; }
+.fight[data-under] ~ .run-screen .his-block-at { --from: -240px 0; }
+.fight[data-under] ~ .run-screen .deck-strip { --from: 0 120px; }
+@keyframes slides-on { from { translate: var(--from); } }
 .kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); line-height: 1.1; }
 .typed { font-family: var(--font-type); line-height: 1.45; }
 .serif { font-family: var(--font-body); }
@@ -120,7 +140,6 @@ export const RUN_CSS = `
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 /* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
 .job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); pointer-events: none; }
-.lead-job { flex: none; font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
 /* How ready a hard case is, over its facts. */
 .lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: 15px; }
 .lead-pays, .pay, .pay-gets, .lead-fate { display: inline-flex; align-items: center; gap: 6px; }
@@ -131,7 +150,7 @@ export const RUN_CSS = `
 .lead-pays[data-ways="true"] { order: 1; }
 .lead-pays[data-ways="true"] .pay { flex-wrap: wrap; justify-content: space-between; gap: 0 6px; }
 .lead-pays[data-ways="true"] .pay-gets { justify-content: flex-end; margin-left: auto; }
-.pay-says, .pay-way, .pay-more { font-size: 14.5px; line-height: 1.2; }
+.pay-says, .pay-more { font-size: 14.5px; line-height: 1.2; }
 .pay-more { align-self: flex-start; text-decoration: underline dotted; text-underline-offset: 3px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
@@ -141,8 +160,8 @@ export const RUN_CSS = `
 .day-pips[data-many="true"] { gap: 2px; }
 .day-pips[data-many="true"] .day-pip { width: 7px; height: 7px; }
 .day-pips[data-last="true"] .day-pip { background: var(--mark); }
-.by-day { font-family: var(--font-display); font-size: 15px; line-height: 1; letter-spacing: 0.04em; white-space: nowrap; }
-.by-day[data-last="true"] { color: var(--mark); }
+.by-day { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.6em; padding: 0.1em 0.3em; border: 2.5px solid var(--mark); border-radius: 0.65em; font-family: var(--font-display); font-size: 15px; line-height: 1; white-space: nowrap; }
+.by-day[data-last="true"] { background: var(--spot); color: var(--on-spot); }
 .lead-shut { font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
 .day-pips:focus-visible { outline: 2px solid var(--on-paper); outline-offset: 2px; }
 .lead-foot { flex: none; display: flex; align-items: center; gap: 8px; }
@@ -253,7 +272,7 @@ button.ware-remove { color: var(--paper); }
 .drawer .beside { padding: 0 4px 0 16px; border-left: var(--stroke-hair) dashed var(--ink); }
 .many { position: absolute; right: 0; top: -6px; z-index: 1; min-width: 34px; padding: 2px 7px; font-family: var(--font-display); font-size: 20px; line-height: 1.1; text-align: center; background: var(--ink); color: var(--paper); border: var(--stroke-hair) solid var(--paper); border-radius: var(--radius); pointer-events: none; }
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
-.study-head .count-sym { display: inline-flex; color: var(--paper); --cut: var(--ground); }
+:is(.study-head, .draft-after) .count-sym { display: inline-flex; color: var(--paper); --cut: var(--ground); }
 .study-head .count-sym[data-on="false"] { filter: brightness(0.35); }
 .study-grid[data-closed="true"] .study-slot { filter: brightness(0.6) saturate(0.6); }
 .study-head h1 { line-height: 1; }
@@ -433,7 +452,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 10px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
-.under-counter { font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.08em; color: var(--mark); }
 .fence-relics { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; align-items: stretch; }
 /* The deck to pawn from: every card the same height, and room under the last row so it never reads as cut (hub look, defect 12). */
 .remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k) + 6px)); gap: 12px 8px; align-content: start; justify-content: space-evenly; padding: 8px 2px 12px; }
@@ -588,7 +606,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 .draft-head { flex: none; height: 76px; display: flex; gap: 16px; align-items: center; justify-content: center; }
 .draft-face { width: 72px; height: 72px; flex: none; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
 .draft-asks { font-size: calc(var(--fs-title) * 0.5); line-height: 1; }
-.draft-after { font-family: var(--font-body); font-size: var(--fs-lg); opacity: 0.8; }
+.draft-after { margin-top: 4px; }
 .draft-cards { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(var(--across), max-content); gap: 14px; justify-content: center; align-content: center; }
 .draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: center; }
 .draft-foot { flex: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -601,7 +619,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .draft-head > div { display: flex; gap: 14px; align-items: baseline; }
 [data-form="phone"] .draft-face { width: 42px; height: 42px; }
 [data-form="phone"] .draft-asks { font-size: 24px; }
-[data-form="phone"] .draft-after { font-size: 15px; }
+[data-form="phone"] .draft-after { margin: 0; }
 [data-form="phone"] .draft-cards { gap: 8px 6px; overflow-y: auto; align-content: start; padding: 8px 0; }
 [data-form="phone"] .draft-relics { gap: 8px; overflow-y: auto; align-content: start; padding: 8px 0; }
 [data-form="phone"] .draft-relics .relic-face { padding: 8px; gap: 4px; }
@@ -623,18 +641,18 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .lead-title { font-size: var(--fs-lg); line-height: 1; }
 [data-form="phone"] .lead-title[data-pencil="true"] { margin: 6px 6px 5px; }
 [data-form="phone"] .lead-hook { flex-shrink: 100; font-size: 12px; line-height: 1.3; }
-[data-form="phone"] :is(.lead-job, .lead-shut) { font-size: 12px; line-height: 1.2; }
+[data-form="phone"] .lead-shut { font-size: 12px; line-height: 1.2; }
 [data-form="phone"] .lead-ready { font-size: 12px; gap: 0 6px; }
 [data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }
 [data-form="phone"] .lead-pays[data-ways="true"] :is(.pay, .pay-gets) { column-gap: 4px; }
-[data-form="phone"] :is(.pay-says, .pay-way, .pay-more) { font-size: 12px; line-height: 1.1; }
+[data-form="phone"] :is(.pay-says, .pay-more) { font-size: 12px; line-height: 1.1; }
 [data-form="phone"] .lead-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; flex: none; width: 46px; }
 [data-form="phone"] .lead-when .day-pips { gap: 2px; }
 [data-form="phone"] .lead-when .day-pip { width: 7px; height: 7px; }
 [data-form="phone"] .lead-when .hint-disc { flex: 1 0 100%; justify-content: center; }
 [data-form="phone"] .lead-when .hint-disc .fact { width: 28px; height: 28px; }
 [data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
-[data-form="phone"] .lead-when .by-day { font-size: 12px; white-space: normal; text-align: center; }
+[data-form="phone"] .lead-when .by-day { font-size: 13px; }
 
 /* The title at a desk (TitlePage.tsx): its words on the picture itself, in the dark at its left. \`--k\`: how large they are
    on this page against 1728 by 934. Every row's letters begin under the name's, the yellow bar's a little inside it. */

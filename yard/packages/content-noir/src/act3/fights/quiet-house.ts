@@ -44,7 +44,7 @@ const people: readonly EnemyDef[] = [
 export const quietHouse: Fight = {
   kase: {
     id: CASE, name: "The Quiet House", act: 3, tier: "elite", street: false,
-    mech: says(`${QUIET === 3 ? "Three" : QUIET} cards a turn are quiet. Each one after that wakes a sleeper, and so does hitting one.`, "Quiet cards left", { rule: { id: "sleepers", quiet: QUIET, who: SLEEPER, move: walks.id } }),
+    mech: says(`${QUIET === 3 ? "Three" : QUIET} cards a turn are quiet. Each one after that wakes a sleeper, and so does hitting one.`, "Quiet cards left", { pic: "asleep" }, { rule: { id: "sleepers", quiet: QUIET, who: SLEEPER, move: walks.id } }),
     place: { plate: "bg/case/the_quiet_house", mirror: false, ways: [] },
     opening: null,
     people: [],

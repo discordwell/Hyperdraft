@@ -78,7 +78,7 @@ function theRite(kinds: readonly HouseKind[]): BeatDef {
 const A_TURN = 4;
 const A_TURN_ON_HARD = 7;
 const theHouse = (each: number) => damage({ base: 0, per: each, of: { count: "turn" } }, { target: player });
-const rule = (each: number): CaseRules => ({ says: { line: `The house hits you every turn, ${each} harder each time.`, short: `The house: ${each} harder each turn` } });
+const rule = (each: number): CaseRules => ({ says: { line: `The house hits you every turn, ${each} harder each time.`, short: `The house: ${each} harder each turn`, sign: { pic: "house", n: `+${each}` } } });
 const letsOut = summon(GUEST_FROM_BELOW, 1, 1);
 /**
  * The glass (the Scene). It reaches for Augie every turn, harder each time, and every other turn it lets a Guest out as

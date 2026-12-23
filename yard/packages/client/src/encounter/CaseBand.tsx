@@ -94,9 +94,9 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const step = () => drag.get()?.step ?? null;
   const under = useSyncExternalStore(drag.subscribe, step, step);
   const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} hot={under === t.key} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} onInspect={() => inspect(t.key)} />;
-  // The case closing: this is its file, and it slides out of its corner to the middle, over the heads.
+  // The case closing: this is its file, and it slides out of its corner to the middle of the table.
   const out = fx.closed()?.file ?? 0;
-  const file = closedAt(m.layout.backdrop).file;
+  const file = closedAt(m.layout.backdrop, store.getSnapshot().mode === "guided").file;
   const [wide, high] = [ref.current?.offsetWidth ?? 1, ref.current?.offsetHeight ?? 1];
   const large = fit + (Math.min(file.w / wide, file.h / high) - fit) * out;
   const moved = { x: (file.x + (file.w - wide * large) / 2 - box.x) * out, y: (file.y + (file.h - high * large) / 2 - box.y) * out + fx.given() };
@@ -153,7 +153,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           )}
         </>
       )}
-      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} />
+      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} reduced={reduced} />
       {band.meter !== null && (
         <>
           <span className="enc-or" aria-hidden="true" />
@@ -389,7 +389,11 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
           ))}
         </span>
       )}
-      {first && <span className="enc-optional-first display" aria-hidden="true">FIRST</span>}
+      {first && (
+        <span className="enc-optional-first" aria-hidden="true">
+          <Sym name="first" size={18 * u} />
+        </span>
+      )}
       {pad.node}
     </div>
   );

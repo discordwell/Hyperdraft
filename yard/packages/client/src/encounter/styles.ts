@@ -72,6 +72,10 @@ button.enc-block { --tick: 1.05; }
 @keyframes enc-scry-in { from { translate: var(--from) 0; } }
 @keyframes enc-scry-up { from { scale: 0 1; } }
 @keyframes enc-scry-off { to { scale: 0 1; } }
+/* What ending the turn takes slides in behind the bar's end as he ends it, and out again with the new hand; the bar keeps its length. */
+.enc-heart { display: inline-flex; flex: none; clip-path: inset(-12px -12px -12px -3px); }
+.enc-heart > * { transition: translate calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+.enc-heart[data-away] > * { translate: calc(-100% - 6px) 0; visibility: hidden; transition: translate calc(60ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(60ms * var(--pace)); }
 /* His energy goes dull when it is gone, and fills as his turn comes. */
 [data-energy-burst] .burst-art { transition: filter 90ms; }
 [data-energy="0"] > .burst-art { filter: saturate(0.4) brightness(0.62); }
@@ -106,7 +110,9 @@ button.enc-block { --tick: 1.05; }
 .enc-hand-card[data-up="true"] > .enc-lift::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--under); }
 /* Pressed, its frame and its controls come out from behind it. */
 @keyframes enc-frame-out { from { outline-offset: calc(-1 * var(--stroke-heavy)); } }
-@keyframes enc-controls-out { from { clip-path: inset(0 50%); } to { clip-path: inset(0 -6px); } }
+@keyframes enc-controls-out { from { clip-path: var(--shut); } to { clip-path: inset(-6px); } }
+.enc-controls { --shut: inset(0 0 0 100%); }
+.enc-controls[data-controls-by="left"] { --shut: inset(0 100% 0 0); }
 .enc-controls { animation: enc-controls-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-phone-controls > span > button { flex: 1; }
 .enc-phone-tab .enc-slot-no { left: 2px; top: 2px; }
@@ -133,23 +139,34 @@ button.enc-block { --tick: 1.05; }
 .enc-slip[data-out] > .enc-says { transform: none; visibility: visible; transition: transform calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* It is back under the file before the file comes out into the middle, as the case ends. */
 [data-ends] .enc-slip > .enc-says { transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
-.enc-says-short { flex-basis: 100%; font-family: var(--font-body); font-weight: 700; line-height: 1.15; color: var(--spot-on-ink); }
-.enc-on-him { position: absolute; display: grid; place-items: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); box-shadow: 0 0 0 3px var(--ink), 0 0 18px 6px color-mix(in srgb, var(--spot) 70%, transparent); pointer-events: none; }
-.enc-says-left { display: inline-flex; gap: 0.3em; margin-left: 0.5em; vertical-align: baseline; }
-.enc-says-left i { width: 0.62em; height: 0.62em; border-radius: 50%; border: 2px solid currentColor; background: currentColor; }
-.enc-says-left i[data-spent] { background: transparent; opacity: 0.6; }
+/* What it folds into (RuleSign.tsx): a tab of the same paper, out from under the file's end. Only what is out from under it shows. */
+.enc-sign { position: absolute; z-index: -1; left: 100%; top: calc(8 * var(--u)); transform-origin: 0 0; clip-path: inset(-12px -12px -12px 0); }
+.enc-sign[data-under] { left: auto; right: 0; top: 100%; transform-origin: 100% 0; clip-path: inset(0 -12px -12px -12px); }
+.enc-sign[data-apart] { clip-path: none; }
+.enc-sign[data-apart] > .enc-sign-paper { background: var(--spot); animation: none; }
+.enc-sign-paper { display: inline-flex; align-items: center; gap: 0.28em; padding: 0.22em 0.42em 0.22em 0.5em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.35em) var(--spot); color: var(--on-spot); --cut: var(--spot); font-family: var(--font-display); line-height: 1; white-space: nowrap; box-shadow: var(--shadow-hard); cursor: help; animation: enc-sign-out calc(200ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1) calc(90ms * var(--pace)) backwards; }
+.enc-sign[data-under] > .enc-sign-paper { background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.35em) var(--spot); padding-top: 0.42em; animation-name: enc-sign-down; }
+@keyframes enc-sign-out { from { transform: translateX(calc(-100% - 8px)); } }
+@keyframes enc-sign-down { from { transform: translateY(calc(-100% - 8px)); } }
+.enc-sign-pic { position: relative; display: inline-flex; }
+.enc-sign-n { display: inline-flex; align-items: center; gap: 0.12em; font-variant-numeric: tabular-nums; }
+.enc-sign-n[data-won="false"] { opacity: 0.75; }
+.enc-sign-word { font-size: 0.72em; text-transform: uppercase; }
+[data-ends] .enc-sign { display: none; }
 .enc-rule { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; padding: 2px 8px; background: var(--panel); --cut: var(--panel); }
 .enc-rule:empty { display: none; }
+.enc-rule .fact { color: var(--paper); --cut: var(--panel); }
+[data-form="phone"] [data-region="gone-now"] { padding: 3px 8px; background: var(--panel); color: var(--paper); --cut: var(--panel); }
 .enc-pays { display: inline-flex; align-items: center; gap: 0.4em; font-family: var(--font-body); color: var(--paper); }
 .enc-pays .fact { color: var(--paper); --cut: var(--panel); }
 .enc-pays-list { position: absolute; left: 0; display: flex; flex-direction: column; gap: calc(${PAYS.gap} * var(--u)); padding: calc(${PAYS.pad} * var(--u)) calc(11 * var(--u)); background: var(--panel); border-radius: calc(4 * var(--u)); width: max-content; pointer-events: none; transition: top calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
-.enc-pays-list .enc-pays { justify-content: space-between; height: calc(${PAYS.line} * var(--u)); }
-.enc-pays-list .enc-pays-way { margin-right: auto; padding-right: 0.5em; }
+.enc-pays-list .enc-pays { gap: 0.6em; pointer-events: auto; cursor: help; height: calc(${PAYS.line} * var(--u)); }
 .enc-pays[data-pays="not"] { opacity: 0.5; }
-.enc-pays[data-pays="now"] .enc-pays-way { color: var(--spot-on-ink); font-weight: 700; }
-.enc-pays .pay-owes { font-size: 0.97em; white-space: nowrap; }
+.enc-pays-list .enc-pays[data-pays="now"] .fact { color: var(--spot-on-ink); }
+.enc-pays-things { display: flex; align-items: center; gap: 0.7em; }
+.enc-pays .job-stamp { position: static; font-size: calc(17 * var(--u)); }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
-.enc-second { display: inline-flex; flex-direction: column; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
+.enc-second { display: inline-flex; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 /* What the band plays (Tune.tsx), chalked on the board over the dance floor. */
 .enc-tune { display: inline-flex; align-items: center; gap: 0.35em; padding: 0.14em 0.6em; background: var(--ink); color: var(--spot-on-ink); --cut: var(--ink); border: 3px solid var(--spot-on-ink); box-shadow: var(--shadow-hard); font-family: var(--font-display); line-height: 1; }
 .enc-tune-next { display: inline-flex; align-items: center; gap: 0.25em; margin-left: 0.2em; color: var(--paper); opacity: 0.85; }
@@ -158,7 +175,7 @@ button.enc-block { --tick: 1.05; }
 .enc-held { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.4em 0.15em 0.2em; border-radius: 4px; border-top: 4px solid; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-hard); line-height: 1; max-width: 100%; box-sizing: border-box; }
 .enc-held-name { min-width: 0; overflow-wrap: anywhere; }
 .enc-held-cost { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
-.enc-wanted { position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.14em 0.6em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; pointer-events: none; }
+.enc-wanted { display: inline-flex; --cut: var(--ink); position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.18em 0.5em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 .enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
 /* On a tab, whose line is measured for its symbols alone, a lit one is no wider than the rest. */
 .enc-phone-tab .sym-lit { padding: 0; border-radius: 1px; box-shadow: 0 0 0 1px var(--sym-lit); }
@@ -185,6 +202,7 @@ button.enc-block { --tick: 1.05; }
 [data-aim-solid] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 @keyframes enc-ring-closes { from { transform: scale(1.25); } }
 .enc-zone[data-hot="true"] { border-style: solid; border-color: var(--spot); }
+.enc-zone-label[data-no-play] { position: relative; --cut: var(--ink); }
 .enc-zone-label {
   margin-top: 10px; padding: 2px 14px; background: var(--ink); color: var(--paper);
   font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display);
@@ -341,8 +359,9 @@ button.pennant:disabled .pennant-label { text-shadow: none; }
 [data-waiting="true"] button.pennant:disabled { color: var(--on-pennant); }
 [data-waiting="true"] button.pennant:disabled .pennant-label { text-shadow: 3px 3px 0 var(--pennant-shadow); }
 button.pennant .pennant-label[data-long="true"] {
-  white-space: normal; text-align: center; max-width: 9em; font-size: var(--fs-lg); line-height: 0.95; text-shadow: 1.5px 1.5px 0 var(--pennant-shadow);
+  white-space: normal; text-wrap: balance; text-align: center; line-height: 0.95;
 }
+[data-form="phone"] button.pennant .pennant-label[data-long="true"] { font-size: 0.64em; }
 button.pennant .pennant-ring { fill: none; stroke: none; stroke-width: 3; stroke-linejoin: round; }
 button.pennant:hover:not(:disabled) .pennant-ring { stroke: var(--spot); }
 button.pennant:focus-visible .pennant-ring { stroke: var(--paper); stroke-width: 4; }

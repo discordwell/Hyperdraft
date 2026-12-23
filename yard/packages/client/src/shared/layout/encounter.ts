@@ -90,8 +90,8 @@ export type EncounterCounts = {
 
 /** A calling card's row and the gap under it, its widest, and the heading over the lot, at u = 1. */
 export const OWED = { row: 32, gap: 4, w: 172, head: 22 } as const;
-/** The IN PLAY rail: its heading's height with the gap under it, and a card's. */
-export const RAIL = { head: 22, row: 32 } as const;
+/** The IN PLAY rail: a card's height with the gap under it. */
+export const RAIL = { row: 32 } as const;
 /** How far before the detective's reach it stands where it has no room over his head: some of his poses hold a hand out. */
 const CLEAR_OF_HANDS = 32;
 
@@ -481,8 +481,10 @@ const WIDER_CARD = 38;
 const TALLER_CARD = 16;
 /** How much larger than on a page of 1440 what lies left and right of the hand is at most. */
 const WIDER_ENDS = 1.2;
-/** How far a card that serves the open step stands over the others. */
-export const STANDS = { low: 24, high: 42 } as const;
+/** How far a card that serves the open step stands over the others: they lie as one row, and the lit symbol says the rest (the owner, 2026-12-23: all cards of a hand lie evenly). */
+export const STANDS = 14;
+/** What is kept free over the row for the card that stands up (`RAISED_K`). */
+const RISES = { low: 24, high: 42 } as const;
 /** What he keeps, beside the tabs: a thing's side and the gap after it, at u = 1. */
 export const KEPT = { side: 46, gap: 7, small: 30 } as const;
 /** How wide the row of `n` things is. */
@@ -595,8 +597,8 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const card = { w: x(N.card.w, W.card.w) + Math.min(WIDER_CARD, more / 6), h: y(N.card.h, W.card.h + Math.min(TALLER_CARD, more / 11)) };
   const handBottom = H_ - 8;
   const lowY = handBottom - 4 - card.h;
-  const cardY = lowY - y(STANDS.low, STANDS.high);
-  const tableTop = cardY - SLOT_NO - GAP;
+  const risesTo = lowY - y(RISES.low, RISES.high);
+  const tableTop = risesTo - SLOT_NO - GAP;
 
   // The stack from the foot up: the plates over the bottom band, the feet over the plates, and the picture placed so
   // its 82% line is the feet, never lower than its top at the screen's top, and never more than a fifth of it above the
@@ -705,19 +707,19 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const railTop = Math.max(below, bottom(band) + slip, paysFoot + slip) + 8;
   const overHim = ip.x < ahead.from && ip.x + ip.w > augieBack;
   const over = spot.y - augieH - 8 - railTop;
-  const before = overHim && over < RAIL.head + RAIL.row && ahead.to - ahead.from >= ip.w + CLEAR_OF_HANDS * u;
+  const before = overHim && over < RAIL.row && ahead.to - ahead.from >= ip.w + CLEAR_OF_HANDS * u;
   const y0 = before || gap === behind ? Math.max(railTop, laneFoot + 8) : railTop;
-  const rail = rect(before ? ahead.from + CLEAR_OF_HANDS * u : ip.x, y0, ip.w, overHim && !before ? Math.max(over, RAIL.head + RAIL.row) : playerPlate.y - 8 - y0);
+  const rail = rect(before ? ahead.from + CLEAR_OF_HANDS * u : ip.x, y0, ip.w, overHim && !before ? Math.max(over, RAIL.row) : playerPlate.y - 8 - y0);
   // Who owes you one stands at the foot of the left margin; where the detective does, before him.
   const owed = c.owed ?? 0;
   const ow = Math.min(ip.w, OWED.w * u);
   const inHisPlace = ip.x + ow - 12 * u > augieBack && ahead.to - ahead.from >= ow + CLEAR_OF_HANDS * u;
   const owedFoot = playerPlate.y - 8;
   // A judge's six in a low window are each a little lower, so the rail over them keeps a row.
-  const owedRow = Math.min(OWED.row * u, (owedFoot - rail.y - RAIL.head - RAIL.row - 8 - OWED.head - Math.max(0, owed - 1) * OWED.gap) / Math.max(1, owed));
+  const owedRow = Math.min(OWED.row * u, (owedFoot - rail.y - RAIL.row - 8 - OWED.head - Math.max(0, owed - 1) * OWED.gap) / Math.max(1, owed));
   const favors = favorRects(inHisPlace ? ahead.from + CLEAR_OF_HANDS * u : ip.x, owedFoot, ow, owedRow, owed, 1);
   const favorsHead = headOver(favors);
-  const inPlay = favorsHead === null || !lieOver(rail, favorsHead) ? rail : { ...rail, h: Math.max(RAIL.head + RAIL.row, favorsHead.y - 8 - rail.y) };
+  const inPlay = favorsHead === null || !lieOver(rail, favorsHead) ? rail : { ...rail, h: Math.max(RAIL.row, favorsHead.y - 8 - rail.y) };
 
   // Past 1440 what lies left and right of the hand is larger with the page, and the hand has the rest.
   const ends = Math.min(WIDER_ENDS, W_ / Math.min(W_, W.runBar.w));
@@ -729,14 +731,14 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const clipX = W_ - Math.min(edge, x(10, 12) * ends) - clipW;
   // END TURN at the foot; the place where symbols are handed in is a piece of the case's file over it.
   const endTurn = rect(clipX + clipW - et.w, handBottom - et.h, et.w, et.h);
-  const clipY = cardY + 4;
+  const clipY = risesTo + 4;
   const clip = rect(clipX, clipY, clipW, endTurn.y - 10 - clipY);
   const slot = { w: x(N.slot.w, W.slot.w) * ends, h: y(N.slot.h, W.slot.h) * ends };
   const clipSlots = spendSlotRects(clip, slot, c.spendSlots);
   const handX = x(N.hand.x, W.hand.x) * ends;
   const hand = row({ x: handX, w: clipX - x(10, 12) * ends - handX });
   // The row begins at the block, not in the middle; what serves the open step stands up out of it.
-  const handCards = handCardRects(hand, lowY, card, c.hand).map((r, i) => (c.stands?.[i] === true ? { ...r, y: cardY } : r));
+  const handCards = handCardRects(hand, lowY, card, c.hand).map((r, i) => (c.stands?.[i] === true ? { ...r, y: lowY - STANDS } : r));
 
   return {
     u,
@@ -771,7 +773,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     leftColumn,
     hand,
     handCards,
-    raisedTop: cardY - 6,
+    raisedTop: risesTo - 6,
     raisedW: handRow(hand, card, c.hand).raised,
     card,
     clip,

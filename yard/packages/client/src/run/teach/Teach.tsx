@@ -50,7 +50,8 @@ export function panelRect(m: Pick<EncounterModel, "layout">, closed: boolean): R
   if (closed) {
     const { file, stamp } = closedAt(l.backdrop, true);
     const y = file.y + file.h + stamp.letters * 0.35;
-    const w = l.phone === true ? l.backdrop.w * 0.5 : PANEL_W * l.u;
+    // On a phone they reach as far as the stamp, half of it 2.4 letters long.
+    const w = l.phone === true ? stamp.x - 2.5 * stamp.letters - 8 - file.x : PANEL_W * l.u;
     // On a desk off the middle, where a foe who is left stands.
     return { x: l.phone === true ? file.x : l.backdrop.w / 2 - w, y, w, h: l.bottom.y + l.bottom.h - y - 8 };
   }

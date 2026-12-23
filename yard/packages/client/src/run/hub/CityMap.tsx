@@ -76,7 +76,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
     <span className="pin-tag" data-pin-tag={l.lead} data-kind={job === null ? undefined : "true"}>
       {job !== null && <span className="pin-job">{job}</span>}
       {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={14} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
-      <OpenDays lead={l} day={props.day} />
+      <OpenDays lead={l} day={props.day} focusable={false} />
       {l.tip === true && <TipMark size={14} />}
       {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
       {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
