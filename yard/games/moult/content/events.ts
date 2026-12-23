@@ -72,7 +72,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "lick", act: 1, name: "The Lick", leave: "Go round",
     says: "A bank of wet chalk, hollowed by tongues. Everything here comes for it: chalk is what shell is made of.",
     choices: [
-      { label: "Lick it", pays: [{ most: 3 }], gets: [{ wears: 3, lasts: "run" }] },
+      { label: "Lick it", pays: [], gets: [{ wears: 2, lasts: "run" }] },
       { label: "Eat it by the handful", pays: [{ curse: "grit_in" }], gets: [{ wears: 5, lasts: "run" }] },
     ],
   },
@@ -107,7 +107,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "dent", act: 2, name: "Number Twelve", who: "cheale", leave: "Walk on",
     says: "She charges to see the room where Dame Gunnora Tull lay soft eleven years ago. The dent in the bed is yours.",
     choices: [
-      { label: "Pay, and lie down in it", pays: [{ gold: 60 }], gets: [{ most: 7 }] },
+      { label: "Pay, and lie down in it", pays: [{ gold: 60 }], gets: [{ health: 18 }] },
       { label: "Look at the lock he opened", pays: [{ wears: 6, lasts: 3 }], gets: [{ might: 2, lasts: 3 }] },
     ],
   },
@@ -159,7 +159,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "steps", act: 2, name: "Dame Gunnora Tull Will Speak", who: "loy", leave: "Walk on",
     says: "“Keep your left up,” Dame Gunnora Tull tells six hundred people, from the steps. He is right about yours.",
     choices: [
-      { label: "Keep your left up", pays: [{ most: 4 }], gets: [{ wears: 6, lasts: 5 }] },
+      { label: "Practise it as he shows it", pays: [], gets: [{ better: 1 }] },
       { label: "Sell your signature round the corner", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 80 }] },
       { label: "Shout that it’s you", pays: [{ health: 8 }], gets: [{ might: 2, lasts: 3 }], after: "Six of them see you to the corner." },
     ],
@@ -177,9 +177,9 @@ export const EVENTS: readonly EventDef[] = [
   // Loy's rooms. He has not slept behind a door since, either.
   {
     id: "rooms", act: 3, name: "The Champion’s Rooms", leave: "Leave it as you found it",
-    says: "In the champion’s desk are eleven years of letters to you, every one of them answered.",
+    says: "In the champion’s desk are eleven years of letters to you, asking how you fight. Every one of them is answered.",
     choices: [
-      { label: "Take your plate off, and read them all", pays: [{ wears: 10, lasts: 2 }], gets: [{ most: 9 }], after: "The last answer isn’t finished. It says that you are well, and sleep." },
+      { label: "Read them all", pays: [], gets: [{ better: 2 }], after: "The last answer isn’t finished. It says that you are well, and sleep." },
       { label: "Take back something of yours", pays: [{ foesMight: 1, lasts: 1 }], gets: [{ find: "relic" }] },
       { label: "Sleep in the bed", pays: [{ curse: "grit_in" }], gets: [{ health: 34 }] },
     ],
