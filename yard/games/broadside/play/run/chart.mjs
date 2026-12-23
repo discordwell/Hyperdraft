@@ -1,4 +1,4 @@
-// One seed, one chart. Lanes she can always go straight on in, and water to cross over by. What stands on it is dealt from the table and never rolled.
+// One seed, one chart. Lanes she can always go straight on in, and here and there a way across. What stands on it is dealt from the table and never rolled.
 // `node chart.mjs [seed]` draws the three charts of a run; `node chart.mjs passes [seeds]` counts what one way through them can meet.
 import { dice } from './dice.mjs'
 import { ACTS, ALONE, BACK, KINDS, RUNNING } from './table.mjs'
@@ -38,7 +38,7 @@ function lay(cross, road, die) {
   }
   for (let r = last; r >= 0; r--) {
     if (r === last || (r === 0 && road.first)) { kinds[r] = r ? [...road.last] : Array(road.abreast).fill(road.first); if (stands(r)) continue; return null }
-    let tries = 20; do { die.shuffle(left).forEach((k, i) => { left[i] = k }); kinds[r] = left.slice(-road.abreast) } while (!stands(r) && --tries)
+    let tries = 100; do { die.shuffle(left).forEach((k, i) => { left[i] = k }); kinds[r] = left.slice(-road.abreast) } while (!stands(r) && --tries)
     if (!tries) return null
     left.length -= road.abreast
   }

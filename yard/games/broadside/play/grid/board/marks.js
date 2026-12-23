@@ -1,21 +1,21 @@
-// marks.js: what stands on the chart for each kind of stop. Dark on the white of the ice; those who come against her in the color of their trade. A part is its own picture (faces.js), in a porthole.
+// marks.js: what stands on the chart for each kind of stop. Dark on the white of the ice, all seen from above as on the board; those who come against her in the color of their trade. Nothing here is at sea (names.md). A part is its own picture (faces.js), in a porthole.
 const svg = (w, h, inner) => `<svg class="mark" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inner}</svg>`
 const port = (pic) => `<span class="port" data-pic="${pic}"></span>`
-/** A ship from the side, bow to the left: they come toward her. */
-const boat = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="hull" d="M-16 0L-10 7H12L15 -1H4L2 -8H-3L-5 -1Z"/><path class="deck" d="M-12 1.5H13"/></g>`
+/** A ship from above, bow to the left: they come toward her. */
+const boat = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="hull" d="M-17 0L-5 -5H4L8 -8H14V8H8L4 5H-5Z"/><path class="deck" d="M-10 0H11"/></g>`
 const DRAW = {
   fight: ({ trade = 0 }) => svg(64, 64, `<g class="foe t${trade}">${boat(35, 17, 1.1)}${boat(21, 35, 1.1)}${boat(43, 50, 1.1)}</g>`),
-  hard: ({ pic }) => `${svg(88, 64, '<g class="foe big"><path class="hull" d="M3 36L16 55H73L84 32H65V19H52V32H36V23H25V33Z"/><path class="deck" d="M11 39H79M16 47H76"/></g>')}${pic ? port(pic) : ''}`,
-  signal: () => svg(64, 64, '<g class="lamp"><path d="M32 4v9M52 12l-6 7M12 12l6 7M60 31h-9M4 31h9"/><circle cx="32" cy="31" r="11"/><path d="M26 45h12M28 52h8"/></g>'),
-  yard: () => svg(64, 64, '<g class="gear"><circle cx="32" cy="32" r="21"/><path d="M32 3v10M32 51v10M3 32h10M51 32h10M11.5 11.5l7 7M45.5 45.5l7 7M11.5 52.5l7-7M45.5 18.5l7-7"/></g>'),
-  wreck: () => svg(64, 64, '<g transform="rotate(-24 32 36)"><path class="hull dead" d="M6 33L15 49H51L60 29H46V16H40V29H27L24 33Z"/><path class="deck" d="M22 35V48M30 33V48M38 33V48M46 32V47"/></g><path class="floe" d="M2 54L18 47L30 54L45 48L62 55V62H2Z"/>'),
-  quiet: () => svg(64, 64, '<g class="pool"><ellipse cx="32" cy="36" rx="30" ry="16"/><path d="M14 33q9-5 18 0t18 0M20 41q6-3.5 12 0t12 0"/></g>'),
+  hard: ({ pic }) => `${svg(88, 64, '<g class="foe big"><path class="hull" d="M2 34L22 24H34V15H50V24H66L72 18H86V50H72L66 44H50V53H34V44H22Z"/><path class="deck" d="M14 34H82M30 29H66M30 39H66"/></g>')}${pic ? port(pic) : ''}`,
+  signal: () => svg(64, 64, '<g class="lamp"><path d="M19 19a18 18 0 0 0 0 26M45 19a18 18 0 0 1 0 26M10 10a31 31 0 0 0 0 44M54 10a31 31 0 0 1 0 44"/><circle cx="32" cy="32" r="8"/></g>'),
+  yard: () => svg(64, 64, '<g class="gear"><path d="M5 8H59V24H43V56H21V24H5Z"/><path class="hot" d="M27 30H37V50H27Z"/></g>'),
+  wreck: () => svg(64, 64, '<g class="dead"><g transform="rotate(-20 20 38)"><path class="hull dead" d="M0 38L14 29H27L23 35L30 39L25 47H14Z"/><path class="deck" d="M8 38H22"/></g><g transform="rotate(16 46 26)"><path class="hull dead" d="M34 20L40 15H58V35H41L45 29L36 26Z"/><path class="deck" d="M44 25H56"/></g><path class="hull dead" d="M30 9l6 2-3 5zM40 50l7-2-1 7zM10 14l5 1-3 5z"/></g>'),
+  quiet: () => svg(64, 64, '<g class="cover"><path d="M4 50L8 24L24 8L46 6L60 20L58 34L46 24L32 24L22 34L20 54Z"/><path class="in" d="M12 46L15 27L27 16L45 14"/></g>'),
 }
-/** Who ends each act: a long deck with flights on it, a fort in the ice, and one as large as she is. */
+/** Who ends each act: a carrier with its hangar open down the middle, a fort in the ice, and one as large as she is. */
 const LAST = [
-  '<g class="foe big"><path class="hull" d="M4 34L18 54H100L112 30H84V18H70V30Z"/><path class="deck" d="M12 38H106"/><path class="hull" d="M24 24l8-4 8 4-8 3zM46 24l8-4 8 4-8 3z"/></g>',
-  '<g class="foe big"><path class="hull" d="M6 56L14 26H34V14H48V26H68V14H82V26H102L110 56Z"/><path class="deck" d="M14 40H102"/></g><path class="floe" d="M0 62L16 50L36 58L58 49L80 58L100 50L116 62Z"/>',
-  '<g class="foe big"><path class="hull" d="M2 34L20 56H112L116 28H96V16H86V24H76V10H60V24H50V16H40V28H18Z"/><path class="deck" d="M10 38H114M18 47H112"/></g>',
+  '<g class="foe big"><path class="hull" d="M3 22L14 10H100L112 18V46L100 54H14L3 42L24 37V27Z"/><path class="deck" d="M24 32H108M36 16V48M56 16V48M76 16V48"/></g>',
+  '<g class="foe big"><path class="hull" d="M42 4H74L88 18H104V46H88L74 60H42L28 46H12V18H28Z"/><path class="deck" d="M46 14H70L80 24V40L70 50H46L36 40V24ZM18 32H30M86 32H98"/></g>',
+  '<g class="foe big"><path class="hull" d="M1 32L30 14H42V6H54V14H64V6H76V14H86V6H98V14H114V50H98V58H86V50H76V58H64V50H54V58H42V50H30Z"/><path class="deck" d="M16 32H108M36 22H108M36 42H108"/></g>',
 ]
 DRAW.end = ({ act = 0 }) => svg(116, 64, LAST[act])
 /** q: a stop of the chart, with `pic` for the part it carries. */

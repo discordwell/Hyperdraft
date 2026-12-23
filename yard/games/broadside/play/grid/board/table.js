@@ -52,11 +52,19 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** With six sides the camera stands as near to her as whoever sails against her lets it: at the beginning of a turn the picture holds every one of them, where each goes next, and her own course for two turns. It
    *  moves while a turn plays, and stands while somebody thinks. (Asked for on 2026-12-22: "she is small there … make her as large as the game allows".) */
   const LOW = phone ? 0.6 : 0.66
-  function frame(v, f, s = 0) {
+  function frame(v, f, s = 0, thinks = false) {
+    if (rules.OPEN && !wide) return holds(v, f, s, thinks)
     if (!wide) return
     const t = f?.turns[0], [a, b] = sc.g.dirs[v.me.face], on = (n) => [v.me.at[0] + a * n, v.me.at[1] + b * n], them = [...v.foes, ...v.small.filter((q) => !q.mine && !q.still)]
     const goes = [on(8), ...(t?.after.me.cells ?? []), ...them.map((q) => t?.paths.get(q.id)?.at(-1)).filter(Boolean)]
     sc.hold(v.me, [...them.map((q) => ({ at: q.at, pad: phone ? [16, 28, 16, 28] : [28, 40, 84, 46] })), ...goes.map((at) => ({ at, pad: phone ? [8, 8, 8, 8] : [16, 14, 16, 14] }))], s) // under a foe or over it stands its number, with its name to the right
+  }
+  /** What the picture has to hold here: both great ships, where they lie next, and everything that is out, now and after this turn. It stands while somebody thinks, and gives way only to what would lie outside it (the lead, 2026-12-23: "holds both ships and everything that is out, always, and does not jump"). */
+  function holds(v, f, s, thinks) {
+    const [a, b] = sc.g.dirs[v.me.face], on = (n, m = 0) => [v.me.at[0] + a * n - b * m, v.me.at[1] + b * n + a * m], after = f?.turns[0]?.after, small = phone ? [8, 8, 8, 8] : [16, 14, 16, 14], named = phone ? [16, 26, 16, 26] : [30, 40, 60, 42]
+    const near = [on(6.5), on(-5), on(1, 3.6), on(1, -3.6)], him = [v.him, after?.him].filter(Boolean).flatMap((q) => [...q.cells, ...(q.cone ?? []).flatMap((c) => c.cells)])
+    const them = [...v.foes, ...(v.comes ?? []).filter((q) => q.at)], out = [...(v.ships ?? []).map((q) => q.cell), ...(v.small ?? []).filter((q) => !q.ship).flatMap((q) => [q.at, ...(q.run?.[0]?.cells.slice(-1) ?? [])]), ...them.map((q) => after?.foes.find((o) => o.id === q.id)?.at), ...(after?.ships ?? []).map((q) => q.cell), ...(after?.me.cells ?? [])].filter(Boolean)
+    sc.hold(v.me, [...near, ...him, ...out].map((at) => ({ at, pad: small })).concat(them.map((q) => ({ at: q.at, pad: named }))), s, thinks ? 'thinks' : 'plays')
   }
   /** Nobody lies under the cards or the buttons: when the picture has come to rest it moves over as far as her own place in it allows. (A fresh player, 2026-12-22: the Depot Ship behind Undo and End turn.) */
   function aside() {
@@ -74,7 +82,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     for (const k of legal) if (!k.card && !k.key.startsWith('send:') && k.kind !== 'end' && k.kind !== 'take' && !(V.me.sides && k.to?.side)) { const i = standing.findIndex((q) => q.key === k.key); if (i < 0) standing.push(k); else standing[i] = k }
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
     sc.parts?.((V.me.parts ?? []).filter((q) => q.piece))
-    if (!busy) { hull = V.me.hull; frame(V, F, 0.6) }
+    if (!busy) { hull = V.me.hull; frame(V, F, 0.6, true) }
     road?.keep(S)
     if (!busy || !rules.over(S)) dress() // how a fight ends is not told before it is seen
   }
@@ -119,7 +127,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     plays++; last = last.then(() => (live() ? sc.run(acts(events, before).map((a) => (end ? a : { ...a, sent: true })), land, live) : null)).then(() => { plays--; if (!live()) return; if (end || !busy) finish(end) })
     return last
   }
-  function finish(end) { if (end) { busy = swings = false; loads = null; root.classList.remove('playing') } if (busy) return; frame(V, F, 1); sc.settle(bodies(V)); hull = V.me.hull; if (rules.over(S)) dress(); gauge(); draw(); if (rules.over(S) && !guide) result() }
+  function finish(end) { if (end) { busy = swings = false; loads = null; root.classList.remove('playing') } if (busy) return; frame(V, F, 1, !end); sc.settle(bodies(V)); hull = V.me.hull; if (rules.over(S)) dress(); gauge(); draw(); if (rules.over(S) && !guide) result() }
   /** One press shows the end of whatever is happening. */
   /** The same for an order within the turn, which holds nobody up. */
   function hurry() { if (busy || !plays) return; film++; last = Promise.resolve(); sc.stands(); finish(false) }
@@ -489,7 +497,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const o = standing.find((q) => keyOf(q) === k); if (o) press(o.key)
   })
 
-  function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, wide ? (phone ? [126, 36, w, h - 106] : [476, 62, w, h - 168]) : rules.OPEN ? (phone ? [118, 24, w - 118, h - 92] : [236, 40, w - 190, h - 202]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
+  function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, wide ? (phone ? [126, 36, w, h - 106] : [476, 62, w, h - 168]) : rules.OPEN ? (phone ? [124, 22, w - 10, h - 104] : [236, 40, w - 24, h - 176]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
   const beat = pulse(); for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, beat.stir, true)
   const tick = async (t) => {
