@@ -109,7 +109,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
     if (!table.lookingBack) say('steps', { pan: -0.35 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
-  useWaits(scene, s.u, last);
+  const pressed = useWaits(scene, s.u, last);
   const walksOn = beat?.kind === 'take', shot = door?.door === 'shot';
   useEffect(() => {
     if (!walksOn) return;
@@ -154,7 +154,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
           )}
           {last && !run.office && (mine || !known(behind)) && <Suspects unseen={board.unseen} lies={run.lies} heat={heat} mine={mine} />}
         </div>
-        <div className="scp-ways">
+        <div className="scp-ways" onClickCapture={(e) => pressed(ways.find((m) => m.id === (e.target as Element).closest<HTMLElement>('[data-move]')?.dataset.move)?.kind)}>
           {ways.length ? ways.map((m) => <Way key={m.id} move={m} door={door} />) : table.thinking && <span className="scp-wait">{mine ? 'They are deciding' : 'The guards are deciding'}</span>}
         </div>
         <div className="scp-controls">{!gone && <Controls />}</div>

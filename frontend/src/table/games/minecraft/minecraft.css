@@ -17,6 +17,11 @@
 /* the last blow: everything comes a little closer to who falls */
 .mc :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform-origin: var(--last, 50% 50%); }
 @media (prefers-reduced-motion: no-preference) { .mc[data-last] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: scale(1.12); transition: transform 1.9s cubic-bezier(.12, .7, .2, 1) .17s; } }
+/* and on the last page all of the land is seen again, as far down as the words need */
+.mc[data-over] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, 0, .2, 1); }
+.mc[data-over] .mc-sky { transform: none; }
+:is(.mc[data-over] .mc-gives, .mc-body[data-out] .mc-plate) { visibility: hidden; } /* they would lie over who comes to the front */
+@media (prefers-reduced-motion: reduce) { .mc[data-over] :is(.mc-world, .mc-banks, .mc-over-world) { transition: none; } }
 .mc-over-world { position: absolute; inset: 0; opacity: 0; transition: opacity .3s .3s; }
 .mc[data-standing] .mc-over-world { opacity: 1; }
 

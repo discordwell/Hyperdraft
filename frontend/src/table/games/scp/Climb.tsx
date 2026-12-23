@@ -5,7 +5,7 @@ import { say } from '../../audio';
 import type { BoardProps } from '../../module';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import { rung, type Rect, type Site } from './plan';
+import { BELOW, rung, type Rect, type Site } from './plan';
 import { useLeaving } from './useLeaving';
 import { useCarry } from './useCarry';
 import { breaksIn, moveAt, placeNumber, placesOf, type Run, type Scp } from './types';
@@ -17,8 +17,8 @@ export interface Climb {
   rungs: number;
 }
 const WAY_MS = 230;
-/** One rung: how high it is, and how long it takes them; the next one is quicker. */
-const RUNG = { high: 19, ms: 235, least: 140 } as const;
+/** One rung: how high it is (`low`: on a phone, where they are up after a few and go in), and how long it takes them; the next one is quicker. */
+const RUNG = { high: 19, low: 9.5, ms: 235, least: 140 } as const;
 
 /** Rung after rung for as long as it is asked: up the ladder and out of sight, and heard after that. */
 function useRungs(asked: boolean, climbs: boolean, pan: number): number {
@@ -45,7 +45,7 @@ function useRungs(asked: boolean, climbs: boolean, pan: number): number {
 function useClimb(carrying: boolean): Climb | null {
   const { board, table, aimed, marked, sent } = usePlay<Scp>(), meant = useRef<number | null>(null), calm = still();
   const move = carrying ? aimed : marked, to = breaksIn({ ...table, board }) ?? (move?.kind === 'run' ? move.placement : null);
-  if (!sent) meant.current = to === null ? null : placeNumber(to);
+  if (!sent || meant.current === null) meant.current = to === null ? null : placeNumber(to);
   const place = board.run ? placeNumber(board.run.place) : meant.current, gone = !!board.run || (sent && place !== null), climbs = place !== null && !calm && !table.lookingBack;
   const asked = climbs && sent && !board.run, rungs = useRungs(asked, climbs, ((place ?? 2) - 2) * 0.3);
   const at = climbs ? `${place} ${gone}` : null, was = useRef(at), heard = useRef(-Infinity);
@@ -111,7 +111,7 @@ export function Climbs({ id, home, s, crew, nth, children }: { id: string; home:
   const goes = climb && (leads || climb.gone) ? climb : null, hangs = held?.id === id;
   const free = table.yours && board.you.side === 'thieves' && !board.run && !board.question && !table.moves.some((m) => m.source === id) && table.moves.some((m) => m.kind === 'run' && m.why_not === null);
   const climbs = !!goes?.rungs, to = goes && rung(s, goes.place, placesOf(board)[goes.place]?.doors.length ?? 0, goes.gone && !climbs);
-  if (to && climbs) Object.assign(to, s.phone ? { x: to.x + Math.min(18, goes.rungs * 3) } : { y: to.y - goes.rungs * RUNG.high });
+  if (to && climbs) Object.assign(to, s.phone ? { x: to.x + Math.min(18, Math.max(0, goes.rungs * RUNG.low - BELOW) * 0.5), y: to.y - Math.min(BELOW, goes.rungs * RUNG.low) } : { y: to.y - goes.rungs * RUNG.high });
   const style: CSSProperties | undefined = hangs ? { translate: `${held.x}px ${held.y}px` }
     : to ? { translate: `${((to.x + (leads ? 0 : nth * 9 - 14) - (home[0] + home[2]) / 2) * s.u).toFixed(1)}px 0`, transform: `translateY(${((to.y - home[3]) * s.u).toFixed(1)}px) scale(${to.k})`, transitionDelay: leads ? undefined : `${nth * 55}ms, ${nth * 55 + (climbs ? 0 : 90)}ms`, ...(climbs && !s.phone && { filter: `brightness(${Math.max(0.12, 1 - 0.11 * goes.rungs).toFixed(2)})` }) } : undefined;
   return (
