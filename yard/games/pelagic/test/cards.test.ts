@@ -296,7 +296,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["strawberry-squid"], hand: ["little-fry"] }, (w) => w.cast("little-fry").end([["strawberry-squid", "s"]]), { dealt: 3 }],
       [{ floor: ["strawberry-squid"], turn: { drawn: 0 } }, (w) => w.end([["strawberry-squid", "s"]]), { dealt: 0 }],
     ],
-    // It strikes once for each card you drew or played this turn.
+    // It strikes once for each card you played or drew this turn.
     practised: [[{ floor: ["strawberry-squid+"], hand: ["little-fry"] }, (w) => w.cast("little-fry").end([["strawberry-squid+", "s"]]), { dealt: 3 + 1 }]],
   },
   "bait-ball": {
@@ -305,7 +305,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["wreckfish^1", "rockfish"], hand: ["bait-ball"], kin: ["kin-light-1"] }, (w) => w.cast("bait-ball").end([["wreckfish", "s>h"], ["rockfish", "s>kin-light-1"]]), { dealt: 5 + 2, hurt: 0 }],
       [{ floor: ["wreckfish^1"], hand: ["bait-ball"] }, (w) => { w.cast("bait-ball").end([["wreckfish", "s>h"]]); expect(() => w.end([["wreckfish", "s>h"]])).toThrow(); }, { dealt: 5 }],
     ],
-    // This round, all followers can strike and still guard. Draw a card for each strike they stop.
+    // This round, all followers can strike and still guard. Each strike they stop draws you a card.
     practised: [
       [{ floor: ["wreckfish^1", "rockfish"], hand: ["bait-ball+"], kin: ["kin-squid-1"] }, (w) => w.cast("bait-ball+").end([["wreckfish", "s>h"], ["rockfish", "g>kin-squid-1"]]), { hurt: 0, hand: HAND(2 + 2) }],
       // A strike that goes on past its guard is not stopped: 4 less a fry's 1, less 1.

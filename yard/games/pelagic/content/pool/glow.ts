@@ -267,7 +267,7 @@ export const GLOW: Cards = {
       rule: ["static strikes: drawn"],
     },
     practised: {
-      text: "It strikes once for each card you drew or played this turn.",
+      text: "It strikes once for each card you played or drew this turn.",
       rule: ["static strikes: drawn+cards"],
     },
     fact: "One big eye for the light above, one small eye for flashes below.",
@@ -326,7 +326,7 @@ export const GLOW: Cards = {
       rule: ["cast: wake_all()"],
     },
     practised: {
-      text: "This round, all followers can strike and still guard. Draw a card for each strike they stop.",
+      text: "This round, all followers can strike and still guard. Each strike they stop draws you a card.",
       rule: ["cast: wake_all(draws=1)"],
     },
   }),
