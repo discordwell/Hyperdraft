@@ -91,10 +91,12 @@ ${CARDS}[data-cant] [data-card-spine] :is([data-card-name], [data-card-marks]) {
 ${CARDS} > * .card-text { translate: 0 calc(var(--dark) * (1 - var(--near)) * var(--low) * -1.1); background: var(--card); z-index: 1; }
 ${CARDS} [data-cant-play] { display: none; }
 ${CARDS} .card-kind { z-index: 1; font-size: 15.500px; padding: 0 9px 1px; color: var(--dry-card); filter: brightness(calc(1 - 0.2 * var(--dark))); }
+/* The hand is a layer of its own, which comes before a foe's plate while one of its cards does. */
+[data-region="fight"] [data-zone="hand"]:has(> :is([data-up], :hover, :focus-within)) { z-index: calc(var(--z-live) + 1); }
 /* Pointed at, it comes up out of the water toward us and hangs there straight and still, and those beside it make way. */
-${CARDS}:is(:has(button:focus-visible), [data-up]) { --near: 1; z-index: calc(var(--z-live) + 1) !important; }
+${CARDS}:is(:has(button:focus-visible), [data-up]) { --near: 1; z-index: 40 !important; }
 @media (hover: hover) {
-  [data-region="fight"]:not([data-won]) [data-hand-card]:hover { --near: 1; z-index: calc(var(--z-live) + 1) !important; }
+  [data-region="fight"]:not([data-won]) [data-hand-card]:hover { --near: 1; z-index: 40 !important; }
   [data-region="fight"]:not([data-won]) [data-hand-card]:has(~ [data-hand-card]:hover) { --aside: -13px; }
   [data-region="fight"]:not([data-won]) [data-hand-card]:hover ~ [data-hand-card] { --aside: 13px; }
   /* The strip a card raised out of the dark leaves under it still takes the pointer. */
