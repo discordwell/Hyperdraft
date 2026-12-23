@@ -9,7 +9,7 @@ import { sideOf, styleOf, timesOf, type Blow } from './beat';
 import type { Struck } from './Board';
 import { sizeOf, type Hall, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
-import { after, burst, dust, flash, glow, grit, muzzle, onward, shards, shot, weld, type At, type Paint } from './paints';
+import { after, burst, dust, flash, glow, grit, muzzle, onward, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
 import { fires, isShot, nowOf, settles } from './strike';
 import { bulkOf, hangs, isPart, shopOf, type Clankers, type Robot } from './types';
@@ -72,7 +72,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
   useLayoutEffect(() => {
     if (!beat) return;
     const b = beat as Beat & Blow, { board: was, places: stood } = before.current, u = hall.phone ? 0.46 : 1, theirs = (table.coming ?? step)?.by === 'foe';
-    const clock = struck?.clock ?? timesOf({ ...b, source: null }, was, table.beatMs), s = (ms: number) => ms / 1000, holds = s(clock.gives - clock.hits);
+    const clock = struck?.clock ?? timesOf({ ...b, source: null, thrown: undefined }, was, table.beatMs), s = (ms: number) => ms / 1000, holds = s(clock.gives - clock.hits);
     const hear = (voice: string, ms: number, x: number, gain = 0) => say(voice, { after: s(ms), gain, pan: pan(x), theirs });
     const spotOf = (id: string | null | undefined) => (id ? stood.get(id) : undefined);
     const point = (id: string | null | undefined, up = 0.5): At | null => {
@@ -87,13 +87,14 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     const paints: (Paint | null)[] = [];
     const later = (ms: number, paint: Paint | null) => paints.push(paint && after(s(ms), paint));
 
-    /** One that goes at another by hand has gone there; a gun has not moved. */
-    const style = b.source && own ? styleOf(was, b.source) : 'ram', from = point(b.source, 0.6), contact = (): At => (at && from && to && !isShot(style) ? { x: at.x - way * Math.min(to.wide, to.h) * 0.3, y: at.y } : at!);
+    /** Who strikes: one that goes at another, or whose gun fires by itself. One that goes by hand has gone there; a gun has not moved. */
+    const byItself = !own && !!b.thrown && !!sideOf(was, b.thrown) && isShot(styleOf(was, b.thrown)), striker = own ? b.source! : byItself ? b.thrown! : null;
+    const style = striker ? styleOf(was, striker) : 'ram', from = point(striker ?? b.source, 0.6), contact = (): At => (at && from && to && !isShot(style) ? { x: at.x - way * Math.min(to.wide, to.h) * 0.3, y: at.y } : at!);
     const strikes = () => {
-      if (!from || !at || !own) return;
+      if (!from || !at || !striker) return;
       if (!isShot(style)) return void hear('wind', 0, from.x, -2);
       // The shot comes out of the gun that is welded on last.
-      const robot = was.cards[b.source!] as Robot, spot = spotOf(b.source), size = spot && sizeOf(robot, spot);
+      const robot = was.cards[striker] as Robot, spot = spotOf(striker), size = spot && sizeOf(robot, spot);
       const gun = size && bolted(robot, partsOf(was, robot), size.w, size.h, way as 1 | -1).filter((p) => p.card.kind === 'weapon').pop();
       const mouth = gun ? { x: spot!.x - size.w / 2 + gun.x + way * gun.w * 0.42, y: spot!.y - size.h + gun.y } : from, force = Math.max(b.hit ?? 0, b.through ?? 0), k = 0.7 + Math.min(1.1, force * 0.06);
       const leaves = fires(style, clock);
@@ -125,6 +126,11 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
       hear('dies', ms + 230, core.x);
     };
 
+    const throws = point(b.thrown, 0.62);
+    if (throws && at && !striker) {
+      later(0, salvo(throws, at, s(clock.hits), (0.75 + 0.3 * hardness(b.hit ?? b.through ?? 0)) * u, seed));
+      hear('wind', 0, throws.x);
+    }
     const force = Math.max(b.hit ?? 0, b.back ?? 0);
     if (b.kind === 'clash' && from && at) {
       strikes();
