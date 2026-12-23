@@ -1,8 +1,8 @@
 // Running gear in the painting's own pixels. The tyre keeps its highlight while the web turns.
 import { Container, ImageSource, Rectangle, Sprite, Texture } from "pixi.js";
 import { drawnPose, figureSheet, paintedId } from "../art.tsx";
-import { gallops, horse } from "./horse.ts";
-import { BOUND, TROLLEY_DECK } from "./ride.ts";
+import { horse } from "./horse.ts";
+import { BOUND, TROLLEY_DECK, rigOf } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
 import { CUTS, FLAT_WHEELS } from "./gear-cuts.ts";
 import STANDS from "./stands.json" with { type: "json" };
@@ -269,11 +269,12 @@ function assemble(paint: Paint, group: Container, art: string): Run | null {
   const bounds = id === "car_flat" ? null : figureSheet(id, "idle")?.box;
   if (bounds === undefined) return null;
   const width = bounds === null ? 1144 : bounds[2] - bounds[0];
-  if (id === "hangman") return locomotive(paint, group, width);
-  if (id === "company_town") return town(paint, width);
+  const rig = rigOf(id);
+  if (rig === "engine") return locomotive(paint, group, width);
+  if (rig === "town") return town(paint, width);
+  if (rig === "model") return model(paint, group, width);
   const wheels = wheelsOf(id);
   if (wheels !== null) return rolling(paint, group, id, width, wheels);
-  if (id === "town_model" || id === "model_one") return model(paint, group, width);
   if (BOOTS[id] !== undefined) return trolley(paint, id, width);
   return null;
 }
@@ -324,7 +325,7 @@ export function makeGear(): Gear {
   return {
     dress(who, art, layer, g) {
       const id = paintedId(art.art);
-      const runs = id !== null && gallops(id);
+      const runs = id !== null && rigOf(id) === "horse";
       layer.visible = g.moving && (runs ? horses !== null : ready);
       if (!layer.visible) return false;
       let rig = rigs.get(layer);

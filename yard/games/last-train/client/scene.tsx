@@ -4,7 +4,7 @@
 // (LN330): `engine`, `car:<n>` (its art the coupled card's car, `car_<kind>`, or a bare flatcar, `car_empty`),
 // `caboose`, `hero`, `e<uid>`. A figure's `faces` sets the way it steps, lunges and walks in.
 // Every figure faces left, so each walks in from the right, but a foe ahead, at the ground's left, which faces Daisy
-// from the side of her it stands on, and is drawn so (art.tsx `PAINTED`). The stage moves by beats alone (beats.tsx); this says only where each
+// from the side of her it stands on, and is drawn so (art.tsx `drawnFacing`). The stage moves by beats alone (beats.tsx); this says only where each
 // stands at rest.
 //
 // The stage stands on the title, the map and the fight, one stage across the three (StageTable.pages), so the train
