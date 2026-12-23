@@ -91,7 +91,9 @@ const goes = (inner: Bot): Bot => ({
 });
 
 const TURNS = 40;
-function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [], door: { state?: GameState; key?: string } = {}): Omit<Row, "fight" | "board" | "player" | "arm"> {
+/** The fight as it stood the moment before the trick, the key that did it, and its place among the keys. */
+type Door = { state?: GameState; key?: string; at?: number };
+function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [], door: Door = {}): Omit<Row, "fight" | "board" | "player" | "arm"> {
   let state = startOn(g, key, board.run);
   bot.reset();
   const hp = state.run.hp;
@@ -107,7 +109,7 @@ function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [
     if (action.t === "endTurn" && doneAt === null) {
       const after = lineOf(to)?.spot.trick ?? null;
       const told = after !== null ? after.won > (now?.won ?? 0) || after.state === "done" : trickIn(g, state, action);
-      if (told) (doneAt = turn), (door.state = state), (door.key = pressed);
+      if (told) (doneAt = turn), (door.state = state), (door.key = pressed), (door.at = keys.length - 1);
     }
     state = to;
   }
@@ -119,6 +121,17 @@ function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [
 function trickIn(g: Game, state: GameState, action: Action): boolean {
   const r = step(g, state, action, { events: true });
   return r.ok && JSON.stringify(r.events).includes('"spotDone"');
+}
+
+/** The boards kept for a fight's act (`--boards`). */
+export const boardsOf = (key: string, dir: string): readonly Board[] => linesOf<Board>(join(dir, `boards-${FIGHTS[key]!.act}.jsonl`));
+
+/** A fight played out from a board by the careful player: how it opened, each key he pressed, and which of them did the trick (-1: none). */
+export function playedOut(key: string, board: Board, arm: "with" | "goes"): { readonly start: GameState; readonly keys: readonly string[]; readonly trickAt: number; readonly row: ReturnType<typeof fought> } {
+  const [keys, door]: [string[], Door] = [[], {}];
+  const bot = playerOf("careful");
+  const row = fought(game, arm === "goes" ? goes(bot) : bot, key, board, keys, door);
+  return { start: startOn(game, key, board.run), keys, trickAt: door.at ?? -1, row };
 }
 
 const linesOf = <T>(f: string): T[] => (existsSync(f) ? readFileSync(f, "utf8").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as T) : []);
@@ -160,7 +173,7 @@ function main(argv: readonly string[]): void {
     const board = held[Number(flag("board") ?? 0) % held.length]!;
     const player = flag("players");
     const pressed: string[] = [];
-    const door: { state?: GameState; key?: string } = {};
+    const door: Door = {};
     if (player !== undefined) console.error(JSON.stringify(fought(game, flag("arms") === "goes" ? goes(playerOf(player)) : playerOf(player), keys[0]!, board, pressed, door)));
     if (argv.includes("--before")) return console.log(JSON.stringify(door));
     return console.log(JSON.stringify(player === undefined ? startOn(game, keys[0]!, board.run) : { state: startOn(game, keys[0]!, board.run), keys: pressed }));

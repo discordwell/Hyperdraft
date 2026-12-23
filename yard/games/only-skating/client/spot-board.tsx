@@ -17,6 +17,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
 import { payWords, rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
+import { KINDS } from "../mechanics/types.ts";
 import { HOLD } from "./beats.tsx";
 import { Claim, EdgeWord, LAND, LINE_LOOK, afterLine, claimsOf, tookWords } from "./line.tsx";
 import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid } from "./shape.tsx";
@@ -129,6 +130,8 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
         {trick.note}
       </span>
     );
+  /** Whether a kind's own pay has been had in this fight. */
+  const had = (x: SpotPay): boolean => x.for !== undefined && trick.on.includes(KINDS.indexOf(x.for));
   const chain: CSSProperties = { position: "absolute", bottom: "100%", width: 0, height: CHAIN, borderLeft: "3px dotted var(--game-iron-edge)" };
   return (
     <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN), width: r.w, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
@@ -146,7 +149,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
               </span>
               <span style={{ display: "inline-flex", gap: 16 }}>
                 {pays.map((x, i) => (
-                  <span key={i} data-spot-pays={x.pays} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <span key={i} data-spot-pays={x.pays} style={{ display: "inline-flex", alignItems: "center", gap: 6, opacity: had(x) ? 0.3 : 1 }}>
                     {pays.length > WORDED ? (
                       <PayMark pay={x} size={16} />
                     ) : (
@@ -169,7 +172,9 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
             <span aria-hidden="true" className="display" style={{ display: "inline-flex", gap: 6, marginLeft: 6, fontSize: 13, verticalAlign: "bottom" }}>
               {stands}
               {pays.map((x, i) => (
-                <PayMark key={i} pay={x} size={13} />
+                <span key={i} style={{ opacity: had(x) ? 0.3 : 1 }}>
+                  <PayMark pay={x} size={13} />
+                </span>
               ))}
             </span>
           )}
