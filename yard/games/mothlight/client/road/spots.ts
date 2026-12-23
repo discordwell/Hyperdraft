@@ -31,7 +31,7 @@ export const SPOTS: Readonly<Record<string, Spots>> = {
   net: { gives: water(410, 806), from: { x: 520, y: 560 } },
   // The Drowned Choir
   loft: { gives: water(330, 822), from: { x: 640, y: 590 } },
-  oil: { gives: water(330, 806), from: { x: 566, y: 470 }, flame: { x: 292, y: 418 }, takes: { sell: { x: 566, y: 470 } } },
+  oil: { gives: water(252, 640), from: { x: 540, y: 354 }, flame: { x: 554, y: 445 }, takes: { sell: { x: 554, y: 445 } } },
   hermit: { gives: water(424, 686), from: { x: 738, y: 330 } },
   burnt: { gives: water(290, 836), burns: { x: 560, y: 690, into: "fire" }, from: { x: 602, y: 610 } },
   moths: { gives: water(520, 824), from: { x: 560, y: 340 }, takes: { give: { x: 560, y: 330 } } },

@@ -2,11 +2,12 @@
 
 import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, f, nights } from "./kit.ts";
-import { arcade, blob, boat, shore, spire } from "./places.ts";
+import { blob, shore } from "./places.ts";
 
 const N = nights[1];
 
 export { hermit } from "./hermit.ts";
+export { oil } from "./oil.ts";
 
 /** Inside the drowned nave: the choir in its stalls, moonlight in the windows, one place empty. */
 export function loft(): string {
@@ -43,28 +44,6 @@ export function loft(): string {
   p.add(`<rect y="770" width="${W}" height="130" fill="${p.lin([[0, N.water, 0.4], [0.3, N.water, 0.95], [1, N.deep]])}"/>`);
   p.glitter(530, 120, 420, N.moon, 0.5, 776); p.glitter(640, 100, 120, FLAME.glow, 0.7, 780);
   p.add(p.pip(232, 814, 152, { stance: "turns", look: [128, 10], mirror: 817 }), p.foam(142, 312, 816, 0.5), `<rect x="${W * 0.5}" width="${W * 0.5}" height="${H}" fill="${p.lin([[0, N.near, 0], [0.24, N.near, 0.9], [1, N.deep]], [1, 0])}"/>`, p.sparks(560, 760, 900, 640, 60, N.rim));
-  return p.svg();
-}
-
-/** A boat full of oil adrift, its lamp lit and nobody rowing. */
-export function oil(): string {
-  const p = new Paint(N, 470, 37), hot = { x: 236, y: 470, r: 420 };
-  p.sky({ x: 800, y: 140, r: 44 }, 0.6);
-  const far = shore(p, 2) + spire(p, 760, 470, 250, N.mid, 4);
-  p.add(far); p.haze(0.5);
-  p.water(far + boat(p, 500, 660, 640));
-  p.glitter(236, 220, 120, FLAME.glow, 0.7, 700);
-  const cask = (x: number, y: number, w: number, h: number) => {
-    const d = `M${x - w * 0.42} ${y}Q${x - w * 0.62} ${y - h / 2} ${x - w * 0.42} ${y - h}H${x + w * 0.42}Q${x + w * 0.62} ${y - h / 2} ${x + w * 0.42} ${y}Z`;
-    return p.solid(d, ["#5b4644", "#201823"], { cool: [-3, 3], coolA: 0.6, hot, edge: [3, 2], more: `<path d="M${x - w * 0.2} ${y}Q${x - w * 0.3} ${y - h / 2} ${x - w * 0.2} ${y - h}M${x + w * 0.1} ${y}Q${x + w * 0.16} ${y - h / 2} ${x + w * 0.1} ${y - h}" stroke="${N.deep}" stroke-width="2.500" fill="none"/><path d="M${x - w} ${y - h * 0.2}q${w} ${h * 0.09} ${w * 2} 0M${x - w} ${y - h * 0.78}q${w} ${h * 0.09} ${w * 2} 0" stroke="#171320" stroke-width="7" fill="none"/>` }) + `<ellipse cx="${x}" cy="${y - h}" rx="${w * 0.42}" ry="${h * 0.09}" fill="#3a2d34" stroke="${N.rim}" stroke-opacity=".4"/>`;
-  };
-  p.add(cask(420, 600, 96, 130), cask(620, 600, 100, 138), cask(524, 596, 104, 160), cask(716, 610, 84, 104), cask(560, 488, 84, 96));
-  p.add(p.solid("M224 610L230 330L244 330L246 610Z", ["#41374a", "#17121f"], { hot }), `<path d="M236 336Q286 316 292 356" stroke="#241d2f" stroke-width="7" fill="none"/>`, p.glow(292, 416, 380, 0.9), p.lantern(292, 440, 84));
-  p.add(boat(p, 500, 664, 700, { hot }));
-  // The prices, chalked on her side, and an oar trailing.
-  p.add(`<g stroke="#dfe7f7" stroke-opacity=".75" stroke-width="4.500" fill="none" stroke-linecap="round"><path d="M392 604v28M392 604h.1M408 604v28M424 604v28M386 630l48 -24"/><circle cx="470" cy="620" r="11"/><path d="M470 613v14M520 610q14 -10 18 4t-18 22h22M566 606v28M552 622h28M612 634v-26l14 12l14 -12v26"/></g>`,
-    p.solid("M700 572L900 700L892 712L692 584ZM884 690L948 722Q966 744 940 746L878 712Z", ["#5f5050", "#262030"], { cool: [2, 3] }), p.foam(170, 850, 672, 0.5), p.foam(870, 980, 730, 0.5));
-  p.add(p.rock(20, 860, 260, 120, { hot: { x: 170, y: 720, r: 170 } }), p.pip(150, 746, 138, { stance: "lifts", look: [46, 8] }));
   return p.svg();
 }
 
