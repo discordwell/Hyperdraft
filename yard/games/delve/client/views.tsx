@@ -60,11 +60,13 @@ import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
+import { EventPlace } from "./places.tsx";
 import { KingPage } from "./king-page.tsx";
 import { kingAsked, kingStartOf, leaveKing } from "./king.ts";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, paintDigAhead, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
 import { ACTS } from "./skin/lastdig.ts";
+import { stopOf } from "./skin/wayside.ts";
 import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, Shape } from "./shape.tsx";
 import { CONTROL, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
 import { Trader } from "./stall.tsx";
@@ -1606,6 +1608,7 @@ const EVENT_ART = { w: 312, h: 156 } as const;
  * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): its name, its
  * picture, a sentence of what is there where the picture does not show it, and its choices, each a button with what it costs and what it gives, a gamble's every
  * way with its odds. A choice the run cannot pay stands greyed, with why. Once one is taken: what it did, and Go on.
+ * An event with a place of its own fills the page with it (places.tsx).
  */
 function EventPage(props: Props) {
   const o = pageObs(props.model);
@@ -1623,6 +1626,22 @@ function EventPage(props: Props) {
   const keyOf = (payload: string): ActionKey | null => mech.find((x) => x.payload === payload)?.key ?? null;
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
+  const stop = stopOf(ev.id);
+  if (stop !== null) {
+    const { w, h } = props.box.size;
+    const rest = leftOver(legal, drawn);
+    return (
+      <Page {...props} region="event" body={{ padding: 0, isolation: "isolate" }}>
+        <EventPlace stop={stop} ev={ev} o={o} healed={props.model.healed ?? 0} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={{ w, h: h - BAR }} form="desk" keyOf={keyOf} on={on}>
+          {rest.length > 0 && (
+            <div style={{ position: "absolute", left: PAD, top: PAD }}>
+              <Leftover legal={rest} />
+            </div>
+          )}
+        </EventPlace>
+      </Page>
+    );
+  }
   return (
     <Page {...props} region="event">
       <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
