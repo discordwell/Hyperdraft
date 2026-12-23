@@ -942,17 +942,14 @@ export const workPressed = (): void => tips.clear();
 /** Work, at the course's far end: enabled exactly while it is legal; W presses it too. */
 /**
  * Work's own look, a block of the voxel world (L61: the control a player touches most is drawn in the game's own
- * character, and keeps its plain word): Wren's mustard face with the keyline round it, the block's deeper side under it,
- * and the course's glyph beside the word. Regression (G2 r1 p1, looker-rules 10): Work was the same mustard button as
+ * character, and keeps its plain word): Wren's mustard face with the keyline round it and the block's deeper side under it,
+ * as every button's now (blocks.ts), and the course's glyph beside the word. Regression (G2 r1 p1, looker-rules 10): Work was the same mustard button as
  * Skip, Leave and Continue, larger and nothing else.
  */
 export const WORK_LOOK: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  border: "var(--stroke) solid var(--game-ink-key)",
-  borderRadius: 0,
-  boxShadow: "inset 0 -7px 0 var(--game-ink-work-deep), 0 3px 0 var(--game-ink-key)",
 };
 
 /** Work's word at its widest, as a share of its type's size: its four capitals in the display face. */

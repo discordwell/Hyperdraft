@@ -39,6 +39,7 @@ import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { workPressed } from "../course.tsx";
+import { blockCss } from "../blocks.ts";
 import type { Mark, Waiting } from "../table.tsx";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { views } from "../views.tsx";
@@ -1652,7 +1653,8 @@ describe("a fight's opening (G2: the Event screen; LN46)", () => {
     expect(work).toContain("data-work-look");
     expect(work).toContain('data-glyph="work"');
     expect(work).toContain(">WORK");
-    expect(work).toContain("inset 0 -7px 0");
+    expect(work).not.toContain("background");
+    expect(blockCss()).toMatch(/data-work-look[^}]*--side: 7px/);
   });
 
   // Regression (G2 r1 p1, looker-rules 6): on the Menders' opening turn a hidden foe's hover said "You can't see what it

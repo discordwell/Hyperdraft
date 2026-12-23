@@ -28,6 +28,7 @@ import { skins } from "./skin.tsx";
 import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
+import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
@@ -116,11 +117,11 @@ export const words: GameWords = {
   },
 };
 
-// The turns' dress stands with the document, over whichever two pages turn.
+// The turns' dress and the blocks' look stand with the document, for every page.
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS;
+  dress.textContent = TURN_CSS + blockCss();
   document.head.append(dress);
 }
 

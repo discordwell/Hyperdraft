@@ -480,7 +480,7 @@ export function nameStyle(w: number, h: number, phone: boolean): string {
 }
 
 /** The one large button of the title: the first of them, a block of WORK's yellow, and the others smaller (2026-12-23, as asked). */
-const FIRST = ".mine-title [data-region=title]>.col>button:first-child", OTHERS = ".mine-title [data-region=title]>.col>button:not(:first-child)";
+export const FIRST = ".mine-title [data-region=title]>.col>button:first-child", OTHERS = ".mine-title [data-region=title]>.col>button:not(:first-child)";
 export const firstStyle = (phone: boolean): string => `
   ${FIRST}{min-height:${phone ? 48 : 74}px;background:${I.work}!important;color:${I.key}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 -${phone ? 5 : 9}px 0 ${I.workDeep},0 4px 0 ${I.key};font-size:${phone ? 17 : 26}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${phone ? 5 : 9}px!important}
   ${FIRST}:hover,${FIRST}:focus-visible{background:${I.flame}!important}
