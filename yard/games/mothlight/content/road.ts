@@ -28,11 +28,12 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
 export const BED = { each: 4 };
 
 /**
- * What a shop pays for each light in the lantern, which goes out. Less than the Oil Boat, which has to be found. A long
- * streak paid only the player who was winning already, a relic cost more than most purses held, and a last shop met with
- * 14 gold had one button (three guests, 2026-12-23): here light held back buys what gold cannot.
+ * What a shop pays for one light out of the lantern. Less than the Oil Boat, which has to be found and takes them all. A
+ * long streak paid only the player who was winning already, a relic cost more than most purses held, and a last shop met
+ * with 14 gold had one button (three guests, 2026-12-23): here light held back buys what gold cannot. It bought the whole
+ * lantern or nothing, for 15 a light, and nobody sold it, 0 of 33 (readings, the same day).
  */
-export const SALE = { each: 15 };
+export const SALE = { each: 30 };
 
 /** What each foe of an ambush starts with, by act: it pays better than the fight beside it, and hits harder. */
 export const AMBUSH_FLAME: Readonly<Record<ActNo, number>> = { 1: 2, 2: 3, 3: 4, 4: 4 };
@@ -158,7 +159,7 @@ export const choices: readonly Choice[] = [
   ] },
   { id: "oil", act: 2, name: "The Oil Boat", line: "A boat of lamp oil, adrift. The prices are chalked on the side.", answers: [
     answer("buy", "Buy oil", gold(-40), brighter(3)),
-    answer("sell", "Sell your flame", { do: "lanternOut", goldEach: 25 }),
+    answer("sell", "Sell your flame", { do: "lanternOut", goldEach: 40 }),
     answer("oars", "Take the oars", lose(4), sail),
   ] },
   { id: "hermit", act: 2, name: "The Hermit", line: "A crab living in a church bell. It has a spare.", answers: [

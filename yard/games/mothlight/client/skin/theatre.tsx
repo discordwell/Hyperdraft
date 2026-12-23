@@ -378,7 +378,8 @@ export function Crossing(props: StageProps) {
       if (!playing) { weather.stand(driver.time.now(), mood); felled.clear(); }
       const hero = now.scene.figures.find((f) => f.id === HERO);
       silk.set(driver.time.now(), page === PAGE.fight ? hero?.mood?.["block"] ?? 0 : 0, still || held || !opened);
-      if (hero !== undefined) home.set(driver.time.now(), hero, page === PAGE.open && before !== PAGE.covered && !still && !held);
+      // Under a page that comes over it Pip stays where it was: gone on with, it left the title in one frame (filmed 2026-12-23).
+      if (hero !== undefined && page !== PAGE.covered) home.set(driver.time.now(), hero, page === PAGE.open && before !== PAGE.covered && !still && !held);
       weather.set(driver.time.now(), mood, still || held);
       for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
       if (!playing || !opened) {

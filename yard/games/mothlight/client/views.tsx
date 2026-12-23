@@ -33,6 +33,7 @@ import { beaconLit } from "./shore.tsx";
 import { pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
+import { useLanded } from "./sums.ts";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -43,21 +44,27 @@ type Dressed = Props & { readonly dress: Dress | null };
 
 function Bar(props: Dressed) {
   const o = pageObs(props.model);
-  if (o === null) return null;
+  return o === null ? null : <Sums {...props} o={o} />;
+}
+
+function Sums(props: Dressed & { readonly o: MothObs }) {
+  const { o } = props;
   // Between fights gold and cards are told as they come, too; the most health, the lantern and the relics as the drawing of an answer has got them there.
   const { hp = o.run.hp, gold = o.run.gold, deck } = props.model.view ?? {}, cards = o.screen.view === "encounter" ? o.owned.length : deck?.length ?? o.owned.length;
   const { deed, landed, obs } = props.model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
+  // What flies to a sum is counted as it lands.
+  const come = { hp: useLanded("health", hp), gold: useLanded("gold", gold), cards: useLanded("deck", cards) };
   const dress = props.dress;
-  if (props.box.form === "phone") return <PhoneBar {...props} o={o} hp={hp} most={most} kept={kept} gold={gold} cards={cards} />;
+  if (props.box.form === "phone") return <PhoneBar {...props} hp={come.hp} most={most} kept={kept} gold={gold} cards={cards} />;
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: framedOf(dress, props.box, o)?.bar ?? BAR_H }}
       {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
-      left={<BarItem glyph="health" n={`${hp}/${most}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${most}`} tip={{ title: `Health ${hp} of ${most}`, line: "At 0 the run is over." }} />}
+      left={<BarItem glyph="health" n={`${come.hp}/${most}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${most}`} tip={{ title: `Health ${hp} of ${most}`, line: "At 0 the run is over." }} />}
       right={
         <>
-          <BarItem glyph="gold" n={gold} valueOf="gold" label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent between fights." }} />
-          <BarItem glyph="deck" n={cards} valueOf="deck" label={`Deck ${cards}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }} />
+          <BarItem glyph="gold" n={come.gold} valueOf="gold" label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent between fights." }} />
+          <BarItem glyph="deck" n={come.cards} valueOf="deck" label={`Deck ${cards}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }} />
           <LanternItem o={kept} />
           <Held o={kept} />
           <BehindItem o={o} />
