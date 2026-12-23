@@ -17,7 +17,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
-import { sleeperWords } from "../course.tsx";
+import { sleeperWords } from "../den.tsx";
 import { type DenLook, den, hasHead } from "../skin/den.ts";
 import { courseOf, layoutOfModel, sceneOf } from "../table.tsx";
 import { type Row, foeFight } from "../../test/helpers/foe-fight.ts";

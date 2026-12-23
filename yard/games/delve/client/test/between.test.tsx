@@ -45,7 +45,7 @@ import { slice } from "../slice.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
-import { phoneNightRooms } from "../phone/pages.tsx";
+import { phoneNightRooms, phoneRestLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES } from "../phone/rect.tsx";
 import { liftWords } from "../table.tsx";
 import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
@@ -390,7 +390,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       return withOre({ ...s, inner: { ...s.inner, run: { ...s.inner.run, deck: Object.fromEntries(kinds.map((card, i) => [i + 1, { ...one, card, tier: 1, uid: i + 1 }])) } } } as unknown as DelveState, { "2": 99 });
     };
     // Cards with dig on; the same with three rows of tiles; a keepsake; cards under the next fight's line, no raise in reach.
-    const pages = [frame("reward"), many(frame("reward")), frame("reward-keepsake"), frame(FRAME.rewardWaits)];
+    const pages = [frame("reward"), many(frame("reward")), frame("reward-keepsake"), frame(FRAME.rewardOneWay)];
     expect(new Set(pages.map((s) => (engine.observe(s).next ?? null) === null)).size, "one names the next fight and one does not").toBe(2);
     for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720], [1024, 768]] as const) {
       const tops = pages.map((s) => forgeTopOf(pageOf(storeOf(s), boxOf(w, h))));
@@ -712,7 +712,8 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     }
     for (const size of PHONE_SIZES) {
       const rooms = phoneNightRooms(size);
-      pages.push({ name: `a phone, ${size.w}x${size.h}`, size: { w: size.w, h: size.h - BAR_H }, at: { ...rooms, y: rooms.y - BAR_H }, free: rooms.x + 3 * (rooms.w + rooms.gap) });
+      const forge = phoneRestLayout(size, { choosing: true, ways: 0, tiles: 7, leftover: 0 }).parts.find((p) => p.name === "forge")!.r;
+      pages.push({ name: `a phone, ${size.w}x${size.h}`, size: { w: size.w, h: size.h - BAR_H }, at: { ...rooms, y: rooms.y - BAR_H }, free: forge.x - rooms.gap });
     }
     for (const { name, size, at, free } of pages) {
       const { of } = painted("fell", size, roomsOn(size, at));
@@ -723,7 +724,8 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       // The bed's quilt; the raised card on the anvil; the fire.
       expect([room(0, INK.scarf) > 20, room(1, INK.bluesilver) > 10, room(1, INK.flame) > 5, room(2, INK.flame) > 5], `${name}: what stands in each room`).toEqual([true, true, true, true]);
       expect(of(INK.scarf).every((p) => p.x * size.w < at.x + at.w + at.gap), `${name}: one bed`).toBe(true);
-      const roof = of(INK.bark);
+      // Boards run down the page: a texel or two of their ink alone is the shade of something on the ground.
+      const roof = of(INK.bark).filter((p, _, all) => all.filter((q) => q.x === p.x).length > 2);
       expect(Math.min(...roof.map((p) => p.y)), `${name}: the roofs, under the page's top`).toBeGreaterThan(0.02);
       expect(Math.max(...roof.map((p) => p.x)) * size.w, `${name}: the roofs, left of the forge's list`).toBeLessThanOrEqual(free + at.gap);
       const words = at.y + at.h - at.words;

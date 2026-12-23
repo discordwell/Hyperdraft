@@ -9,6 +9,7 @@ import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import type { Hidden, Pay } from "../../../packages/wiki/src/plan/plan.ts";
 import { EVENTS, EVENT_BY_ID, walksOn } from "../content/events.ts";
 import { game } from "../content/index.ts";
+import { HARD_SAYS } from "../content/second.ts";
 import { cardData, caseData, placeOf } from "../mechanics/course/data.ts";
 import { outPayload } from "../mechanics/course/digsite.ts";
 import { forgePrice } from "../mechanics/course/forge.ts";
@@ -147,6 +148,7 @@ export const own: OwnPlan = {
     },
   },
   hidden: Object.fromEntries(ACTS.map((act) => [act, actSays(act)])),
+  joins: HARD_SAYS,
   fights: KEEPERS,
   // By then he holds ore of the last seams, so what a forge does with it is still offered (course/offers.ts).
   late: (run) => ({ ...run, mech: { ...run.mech, [COURSE]: { ore: { [metal(LAST)]: 1 } } satisfies CourseRun } }),

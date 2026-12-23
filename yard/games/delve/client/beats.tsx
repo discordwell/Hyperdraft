@@ -29,14 +29,17 @@ import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
-import { COURSE } from "../mechanics/types.ts";
+import { COURSE, NOISE } from "../mechanics/types.ts";
 import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
+import { heardBeats, noiseBeats } from "./heard.ts";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
 import { VILLAIN, courseOf } from "./table.tsx";
+import { gainBeats } from "./taken.tsx";
+import { walkBeats } from "./walk.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<DelveEvent>, { readonly t: "event" }>;
@@ -615,6 +618,7 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
 }
 
 function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
+  if (e.by === NOISE) return noiseBeats(e, at);
   if (e.by !== COURSE) return [];
   switch (e.ev) {
     case "fired":
@@ -635,7 +639,7 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const dig = before(cue)[0];
       // Her act is a dig already where her card is known (plays.ts): the pose is for a stage that plays none.
       const acted = dig?.e === "mech" && playOf(dig, placeOf(cue).list, at) !== null && !("level" in at && at.level === "off");
-      return dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" }, { beat: "hold", ms: HOLD.dig }] : [{ beat: "hold", ms: HOLD.dig }];
+      return [...(dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" } as const] : []), { beat: "hold", ms: HOLD.dig }, ...heardBeats(e, at)];
     }
     case "walled": {
       // Of several blows that come from both sides (2026-12-23) the wall's part is told with each, and held for on the last: a
@@ -667,7 +671,7 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     }
     case "rang": {
       const prev = before(cue)[0];
-      return prev !== undefined && isMech(prev, COURSE, "loosed") ? [] : [{ beat: "hold", ms: HOLD.ring }];
+      return [...(prev !== undefined && isMech(prev, COURSE, "loosed") ? [] : [{ beat: "hold", ms: HOLD.ring } as const]), ...heardBeats(e, at)];
     }
     case "beside": {
       const moved = movedBeside(cue, at);
@@ -718,6 +722,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   if (e.e === "row") return dropped || e.card === null || e.from === null || e.to === null ? [] : [{ beat: "card", uid: e.card, from: e.from, to: e.to }, ...(e.back ?? []).map((l): Beat => ({ beat: "card", uid: l.uid, from: ZONE.block(l.at), to: ZONE.hand }))];
   switch (e.e) {
+    case "walk":
+      return walkBeats(at.level ?? "light");
+    case "cardGained":
+    case "relic":
+      return gainBeats(e, at.before, at.level ?? "light");
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":

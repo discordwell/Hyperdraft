@@ -26,6 +26,7 @@ import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
+import { TURN_CSS, turn } from "./turns.ts";
 import { runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
@@ -113,6 +114,14 @@ export const words: GameWords = {
   },
 };
 
+// The turns' dress stands with the document, over whichever two pages turn.
+if (typeof document !== "undefined") {
+  const dress = document.createElement("style");
+  dress.dataset["turns"] = "";
+  dress.textContent = TURN_CSS;
+  document.head.append(dress);
+}
+
 export default defineGame<Shape>({
   id,
   ns: namespaceOf(id),
@@ -144,6 +153,8 @@ export default defineGame<Shape>({
   // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
   // player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click took one unread.
   settleMs: 500,
+  // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
+  turn,
   runSaid,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
   cover: { scene: Descent },

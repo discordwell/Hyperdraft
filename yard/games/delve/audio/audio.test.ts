@@ -16,7 +16,7 @@ import { COURSE, COURSE_EVENTS, NOISE, NOISE_EVENTS } from "../mechanics/types.t
 import { BEDS } from "./beds.ts";
 import { CREDITS, credits } from "./credits.ts";
 import type { DelveSound } from "./cues.ts";
-import { CUES, PAGE_BEDS, SOUNDS, beatSound, bedFor, fireSound, soundOf } from "./cues.ts";
+import { CUES, PAGE_BEDS, SOUNDS, beatSound, bedFor, fireSound, pageSound, soundOf, touchSound } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -159,7 +159,7 @@ describe("the cue table", () => {
     }
   });
 
-  test("every patch is played by some event or beat: none is left over", () => {
+  test("every patch is played by some event or beat, a page that turns, her walk or a press: none is left over", () => {
     const played = new Set<DelveSound>();
     for (const e of EVENTS) {
       const s = soundOf(e);
@@ -169,8 +169,17 @@ describe("the cue table", () => {
       const s = beatSound(b);
       if (s !== null) played.add(s);
     }
+    for (const a of PAGE_KINDS) for (const b of PAGE_KINDS) if (a !== b) played.add(pageSound(a, b) ?? "ui.full");
+    // Asked for by the client's own beats: her steps over the map (client/walk.tsx) and what is taken at a reward (client/taken.tsx).
+    for (const s of ["walk.step", "card.take"] as const) played.add(s);
+    for (const what of ["over", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
     // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
     expect(SOUNDS.filter((s) => !played.has(s) && !/^(swing|wind|body|move|king)\.|^hit\.(light|flung)$|^blow\.deep$/.test(s))).toEqual([]);
+  });
+
+  test("a press is heard by what it does where that has a sound of its own, and as a press where it has none", () => {
+    for (const id of ["takeCard:pick", "takeRelic:lantern", "travel:s4", "lay:3@0", "work"]) expect(touchSound("press", { kind: "control", id }), id).toBeNull();
+    for (const id of ["start", "new-run", "skipCard", "leave"]) expect(touchSound("press", { kind: "control", id }), id).toBe("ui.press");
   });
 
   test("a silent kind plays nothing, and the course's narration and the snap are heard through their own events", () => {

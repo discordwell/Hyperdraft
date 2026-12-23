@@ -685,11 +685,12 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
       </span>
       {/* As a foe standing shows it (ADDENDUM 10 item 4). */}
       {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === true ? { flees: true as const } : {}), lost: false, hit: null, back: [] }} won={false} justIn />}
-      {(t.from !== "cleared" || props.held) && (
+      {((t.from !== "cleared" && t.second === undefined) || props.held) && (
         // Over the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
-        // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health.
+        // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health. One whose
+        // sign says its turn needs none, and the count lay over the sign of who waits beside him.
         <div {...(props.held ? { "data-held-back": t.id } : {})} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 2, display: "flex", gap: 2, whiteSpace: "nowrap" }}>
-          {t.from !== "cleared" && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: 13, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
+          {t.from !== "cleared" && t.second === undefined && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: 13, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
           {props.held && <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />}
         </div>
       )}
@@ -717,7 +718,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   const won = props.after?.won === true;
   const clears = clearsRoom(props.after);
   const enc = encounterOf(page?.inner ?? null);
-  const cameIn = enc === null ? new Map<FigureId, Came>() : wavesCameIn(enc, props.after);
+  const cameIn = page === null || enc === null ? new Map<FigureId, Came>() : wavesCameIn(page.inner, enc, props.after);
   // With Names on, the chip's name stands on a plate of its own: at the rim's top it lay half on the Fell's pale sky band
   // and half on the heather, white, and could be read on neither (T7 r5 fixer, 2026-12-09, looker-first-timer F6).
   const names = useSnap().shell.settings.labels;
@@ -956,6 +957,8 @@ function Pile(props: { readonly glyph: string; readonly n: number | null; readon
 
 /** How far a hand card rises when picked up, and the layer a card under the pointer or picked up stands on over the fan. */
 const LIFT = 12;
+/** How far it stirs under the pointer (2026-12-23, as asked: "the card in the hand"), its place left where it was. */
+const STIRS = 7;
 const OVER_FAN = 100;
 
 /**
@@ -1030,6 +1033,8 @@ function HandCard(props: { /** Whether it is a card more than the last fight dea
       {...(props.more ? { "data-hand-more": "" } : {})}
       style={{ ...handCardBox(props.r, props.z, props.aimed || props.firing, over, props.full, props.order), ...(props.more && moves ? { animation: MORE_COMES } : {}) }}
     >
+      {/* The card stirs under the pointer; the place that answers it stands, so it never slides out from under it. */}
+      <div data-hand-stirs="" style={{ position: "relative", width: "100%", height: "100%", borderRadius: 9, transition: "transform var(--t-fast) ease-out, box-shadow var(--t-fast) ease-out", ...(over && moves && !props.aimed ? { transform: `translateY(${-STIRS}px)`, boxShadow: `0 ${STIRS}px 0 -1px rgb(0 0 0 / 0.28)` } : {}) }}>
       {props.order !== null && <LitRing order={props.order} radius={9} />}
       {props.chips.length > 0 && (
         <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 4px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
@@ -1039,6 +1044,7 @@ function HandCard(props: { /** Whether it is a card more than the last fight dea
       <Peekable card={props.card} uid={props.faced.face.uid} o={props.o} w={props.full.w} h={props.full.h} side="above">
         <Card face={props.faced.face} {...(props.ahead === undefined ? {} : { ahead: props.ahead })} w={props.full.w} h={props.full.h} zone={ZONE.hand} kindWord={false} playable={props.can} selected={props.aimed || props.firing} textLeast={props.full.w > HAND_WIDEST ? HAND_WORDS : undefined} onPointerDown={props.onDown} onClick={props.onPick} />
       </Peekable>
+      </div>
     </div>
   );
 }
@@ -1158,9 +1164,10 @@ function useDropKey(m: Model): ActionKey | null {
   return useSyncExternalStore(drags.subscribe, read, () => null);
 }
 
-/** A hand card dragged is under the pointer: its place in the hand is kept, faint, so the card is seen in one place. A phone's tab writes its own opacity. */
+/** A hand card dragged is under the pointer, and one nothing took is on its way home: its place in the hand is kept, faint, until it lies there, so the card is seen in one place. A phone's tab writes its own opacity. */
 export function LiftedFromHand() {
-  const uid = useDragged();
+  const away = () => (drags.get() ?? drags.getBack())?.uid ?? null;
+  const uid = useSyncExternalStore(drags.subscribe, away, away);
   return uid === null ? null : <style>{`[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"] { opacity: 0.3 !important; }`}</style>;
 }
 

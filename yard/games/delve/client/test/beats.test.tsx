@@ -30,6 +30,7 @@ const STATUSES = statusTableOf(game);
 /** The contract's fold (shape.tsx `DelveView`): a row event sets the row, a course fire counts, the rest folds into the pack's view. */
 function fold(v: DelveView, e: DelveEvent): DelveView {
   if (e.e === "row") return { ...v, row: e.row };
+  if (e.e === "walk") return v;
   if (e.e === "mech" && e.by === COURSE && e.ev === "fired") return { ...v, fired: v.fired + 1 };
   return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES) };
 }
