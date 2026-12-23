@@ -375,7 +375,7 @@ describe("the parts at work", () => {
     const says = lineView(p).ride;
     const r = endTurn(game, p, "ride");
     expect(r.state.run.hp).toBe(60 - says.takes);
-    expect(says.words).toContain(`${P.baldHealth}`);
+    expect(says.words).toContain(`you take ${says.takes}`);
     expect(flat(r.events as never).some((e) => e.e === "mech" && e.ev === "wipedOut")).toBe(false);
   });
 
