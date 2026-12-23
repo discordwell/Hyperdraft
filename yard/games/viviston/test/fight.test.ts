@@ -301,7 +301,7 @@ describe("found in play", () => {
   });
   // 2026-12-22: only what the wounds bled was asked about, and she played on at 0.
   it("blood that a foe's act takes counts at once", () => {
-    const s = board({ hand: ["palm"], foes: [{ kind: "greaser", acts: [{ t: "graze", n: 3, always: true }] }], blood: 3 });
+    const s = board({ hand: ["palm"], foes: [{ kind: "tick", acts: [{ t: "graze", n: 3, always: true }] }], blood: 3 });
     expect([night(s).over, night({ ...s, blood: 4 }).over]).toEqual(["lost", null]);
   });
   // 2026-12-22: "Next turn it fires 16", and 17 to 20 came: the sign left out the siege, and what had been taken off it.

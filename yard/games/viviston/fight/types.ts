@@ -53,7 +53,7 @@ export type Arm = { -readonly [K in keyof Card]: Card[K] } & {
   waits: string | null;
   /** It came while a turn was ending: it is there for the next one, empty or not. */
   fresh: boolean;
-  /** What it remembers until it is spent. `free` 1: it takes no place while it holds. */
+  /** What it remembers until it is spent. `free` 1: it takes no place while it holds. `stowed`: the cubicle it put something in, until it takes hold of something else; `stays` 1: it has done so this turn, and is not spent for being empty. */
   memo: Memo;
 };
 
@@ -149,7 +149,7 @@ export const NEVER = 90;
 export type Wound = { n: number; was: number; by: string | null };
 
 /** An act of hers. `on`: what it was done to. */
-export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop" | "use"; readonly hand: string; readonly on: string; readonly at: string | null };
+export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop" | "use" | "stow"; readonly hand: string; readonly on: string; readonly at: string | null };
 
 /** What has happened this turn, for parts that count. `let`: hands that have let go, each once. */
 export type Now = { let: number; threw: number; slip: number; broke: number; closed: number; wounded: number; bled: number };

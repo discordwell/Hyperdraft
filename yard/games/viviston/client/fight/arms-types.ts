@@ -60,6 +60,8 @@ export type Reach = {
   readonly lit: number;
   /** How plainly it is seen, 0 to 1: it steps back while something is read where it is. */
   readonly seen?: number;
+  /** In a fight an arm is seen over her back and under her belly and never between them, for her bays stand open: what goes past her goes behind her. True: that holds for the arm of this hand, that is on its way or goes with the pointer. False: it stays there or holds something, and its arm comes over her back to it (asked for so, 2026-12-23). */
+  readonly passes?: boolean;
   /** How far it has come out from behind her, 0 to 1: the whole arm slides, and what is still behind her line is not seen. Without it, wholly (asked for so, 2026-12-23). */
   readonly comes?: number;
   /** What people aboard have left on it (asked for by the lead, 2026-12-23): white chalk on its palm, a small steady warm light under its skin, a broad band of worn orange webbing round its wrist. */
