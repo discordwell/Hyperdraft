@@ -169,6 +169,7 @@
 .cats-wing { transform: scaleX(.42); }
 .cats-butterfly[data-stirs] .cats-wing { animation: cats-wing .16s ease-in-out 15 alternate; }
 .cats-ears[data-stirs] { animation: cats-peek 2.4s ease-in-out; }
+.cats[data-phone] .cats-ears { clip-path: inset(0 0 25%); } /* the hedge there is lower than they are high */
 .cats-ears .cats-ear-in { fill: #b9738a; }
 .cats-ears circle { fill: #ffe9a4; }
 
