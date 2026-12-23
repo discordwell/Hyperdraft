@@ -319,7 +319,7 @@ export const FALLS = {
     rolls(p, 0.3, 3, 0.24, 130, 0.7);
   }, 2),
   // An engine: her plates go, her steam goes, and she is off the road, over and over.
-  "falls.engine": fx(2900, 1, (s) => {
+  "falls.engine": fx(2900, 0, (s) => {
     const p = pressed(s, 1.8);
     push(p, 0, 170, 40, 0.5, 1.1);
     knock(p, 0, 1100, 1, 0.03);
@@ -338,7 +338,7 @@ export const FALLS = {
     hoot(s, 0.3, [196, 233.1], [[0, 1], [0.7, 0.94], [2.1, 0.56]], [[0, 0], [0.2, 0.32], [0.8, 0.26], [2.1, 0]], 0);
   }, 1),
   // The Devil: the ground he stood on closes, a bell, and it is quiet.
-  "falls.devil": fx(3600, 2, (s) => {
+  "falls.devil": fx(3600, 0, (s) => {
     const p = pressed(s, 1.8);
     push(p, 0, 150, 34, 1.2, 1.2);
     crunch(p, 0, 0.9, 1100, 120, 0.8);
@@ -372,7 +372,7 @@ function run(s: Synth, o: { readonly ms: number; readonly gather: number; readon
   const [from, to] = [PACES.run / BEAT, PACES.hard / BEAT];
   const speed = (t: number): number => (t < o.gather ? from + (to - from) * (t / o.gather) : t < o.gather + o.hold ? to : Math.max(from, to - ((to - from) * (t - o.gather - o.hold)) / (end - o.gather - o.hold - 0.25)));
   const loud = (t: number): number => Math.min(1, 0.35 + (t / o.gather) * 0.65) * Math.min(1, Math.max(0, (end - t) / 0.7));
-  for (let t = 0.02; t < end - 0.06; t += 1 / speed(t)) {
+  for (let t = 0; t < end - 0.06; t += 1 / speed(t)) {
     // Her own wheels, and a carriage's behind them.
     joint(p, t, 0.62 * loud(t), speed(t) / 2.5);
     joint(p, t + 0.44 / speed(t), 0.42 * loud(t), speed(t) / 2.5);
@@ -392,7 +392,7 @@ export const TRAIN = {
     s.chain(draught, s.swell(0, 0.8, 1.6, 2.1, 1));
   }, 1),
   // A carriage lost: the coupling snaps, she shrieks along the ballast, and wood and iron go under the wheels and away behind.
-  "train.torn": fx(1900, 2, (s) => {
+  "train.torn": fx(1900, 0, (s) => {
     const p = pressed(s, 1.9);
     // The coupling.
     knock(p, 0, 2000, 1, 0.014);
@@ -420,7 +420,7 @@ export const TRAIN = {
     s.chain(s.osc("sawtooth", s.vary(132, 0.04), 0.2, 0.6, 180), s.filter("bandpass", 1050, 9, { to: 1600, at: 0.2, until: 0.8 }), s.swell(0.2, 0.15, 0.15, 0.3, 0.7));
   }, 2),
   // The run lost: she stops. The last beats of her steam, each later than it should be, the rods, and what is left goes out of her.
-  "train.dies": fx(5200, 1, (s) => {
+  "train.dies": fx(5200, 0, (s) => {
     const p = pressed(s, 1.5);
     push(p, 0, 160, 38, 0.6, 1.1);
     struck(p, { at: 0, f: 214, peak: 0.7, ring: 0.6, dull: 0.75 });

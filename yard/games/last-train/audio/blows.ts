@@ -179,7 +179,7 @@ function steam(s: Synth, at: number, dur: number, freq: number, points: readonly
 }
 
 /** The ms of each at which its blow lands: the sound is laid so that this falls on the blow. */
-export const LANDS = { "by.iron": 90, "by.brow": 95, "by.hammer": 120, "by.steam": 110, "by.fire": 110, "by.shot": 95, "by.gun": 80, "by.jaws": 70, "by.club": 110, "by.whip": 120, "by.hook": 150, "by.stamp": 90 } as const;
+export const LANDS = { "by.iron": 90, "by.brow": 95, "by.hammer": 120, "by.steam": 110, "by.fire": 110, "by.shot": 95, "by.gun": 80, "by.jaws": 0, "by.club": 110, "by.whip": 120, "by.hook": 150, "by.stamp": 90 } as const;
 
 /** What crosses to the one struck, and touches it: over by the time the body of the blow is. */
 export const STRIKES = {
@@ -225,10 +225,10 @@ export const STRIKES = {
     crunch(s, 0.1, 0.22, 900, 300, 0.12, 0.03);
   }),
   // Jaws: teeth meet, and shake what they hold.
-  "by.jaws": fx(260, -5, (s) => {
-    for (const [at, k] of [[0.07, 1], [0.082, 0.7]] as const) s.modal(at, [{ f: s.vary(1720, 0.05), decay: 0.018, amp: 0.8 * k }, { f: s.vary(2950, 0.05), decay: 0.012, amp: 0.5 * k }]);
-    knock(s, 0.07, 1100, 0.8, 0.02);
-    for (const at of [0.12, 0.165, 0.21]) s.burst({ at: s.vary(at, 0.05), dur: 0.032, type: "bandpass", freq: s.vary(900, 0.15), q: 1.4, attack: 0.008, peak: 0.45 });
+  "by.jaws": fx(190, -5, (s) => {
+    for (const [at, k] of [[0, 1], [0.012, 0.7]] as const) s.modal(at, [{ f: s.vary(1720, 0.05), decay: 0.018, amp: 0.8 * k }, { f: s.vary(2950, 0.05), decay: 0.012, amp: 0.5 * k }]);
+    knock(s, 0, 1100, 0.8, 0.02);
+    for (const at of [0.05, 0.095, 0.14]) s.burst({ at: s.vary(at, 0.05), dur: 0.032, type: "bandpass", freq: s.vary(900, 0.15), q: 1.4, attack: 0.008, peak: 0.45 });
   }),
   // A club, a gate, a length of rail: swung.
   "by.club": fx(230, -6, (s) => {
@@ -238,7 +238,7 @@ export const STRIKES = {
   }),
   // A whip: it runs out, and cracks.
   "by.whip": fx(260, -5, (s) => {
-    swung(s, 0, 0.12, 900, 3800, 0.45);
+    swung(s, 0, 0.12, 900, 3800, 0.6);
     s.burst({ at: 0.12, dur: 0.012, type: "highpass", freq: 1300, q: 0.7, attack: 0.0003, peak: 1.2 });
     s.burst({ at: 0.128, dur: 0.07, type: "bandpass", freq: 1500, to: 700, q: 0.8, attack: 0.002, peak: 0.35 });
   }),

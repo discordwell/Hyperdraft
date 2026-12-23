@@ -285,7 +285,7 @@ export const PATCHES = {
   // A station's board: tin leaves that fall over each other. A name that comes on it, its letters turning till each is
   // there, the last ones by themselves; and one row that changes.
   "board.flap": fx(440, -8, (s) => {
-    for (let i = 0; i < 17; i++) leaf(s, i < 14 ? 0.0225 * i + s.between(0, 0.009) : [0.322, 0.352, 0.396][i - 14]!, i === 0 || i > 13 ? 0.95 : s.between(0.4, 0.75));
+    for (let i = 0; i < 17; i++) leaf(s, i < 14 ? 0.0225 * i + s.between(0, 0.009) : [0.322, 0.352, 0.396][i - 14]!, i === 0 ? 1.1 : i > 13 ? 0.95 : s.between(0.4, 0.75));
   }),
   "board.row": fx(90, -10, (s) => {
     leaf(s, 0, 1);
