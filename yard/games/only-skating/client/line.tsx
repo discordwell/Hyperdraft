@@ -918,6 +918,7 @@ export function LandMark(all: LandProps) {
   return <LandFace {...all} {...(props.end === end ? {} : { end: props.end, foeHp: props.foeHp, then: undefined })} fell={props.end === end ? fell : fells(props.end)} mark={box} />;
 }
 
+const ULTIMATE_ROW = 14;
 type LandProps = { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly rect: Rect; readonly foeHp: number; readonly name: (uid: number) => string; readonly hp?: number | null; readonly ringed?: boolean; readonly ready?: boolean; readonly phone?: boolean; /** Its place among them, the nearest foe first. */ readonly nth?: number };
 function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { readonly current: HTMLSpanElement | null } }) {
   const e = props.end;
@@ -955,13 +956,15 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   const told = (now: number | null, n: N | null): CSSProperties => (now === n ? {} : wouldCome(WOULD_ON_PAPER));
   const sign = (n: N | null): ReactNode => (n === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : n);
   const under = !phone && e.ultimates.length > 0 ? 1 : 0;
+  // On a phone the Ultimate's word is a row of the button's own, which stands that much taller for it.
+  const rect = phone && e.ultimates.length > 0 ? { ...props.rect, y: props.rect.y - ULTIMATE_ROW, h: props.rect.h + ULTIMATE_ROW } : props.rect;
   return (
     <ActionButton
       actionKey={e.key}
       tip={tip}
       // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
       attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), [ATTR.goesWith]: FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.ready === true ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
-      style={{ ...at(props.rect), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.fell ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(props.ready === true ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
+      style={{ ...at(rect), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.fell ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(props.ready === true ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
     >
       {props.ready === true && <style>{PULSE}</style>}
       <span ref={props.mark} hidden />

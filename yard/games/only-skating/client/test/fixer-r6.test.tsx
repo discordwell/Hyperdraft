@@ -108,9 +108,10 @@ describe("the stash's people (looker-rules 4)", () => {
     const people = tagsWith(html, "data-person");
     expect(people.length).toBe(2);
     for (const p of people) expect(p).toMatch(/pointer-events:auto/);
+    const px = (tag: string, of: string): number => Number(new RegExp(`[;"]${of}:(-?[\\d.]+)px`).exec(tag)?.[1]);
     const out = tagsWith(html, "data-region").find((t) => t.includes('data-region="tail"'))!;
-    expect(out).toMatch(/right:\d/);
-    expect(out).not.toMatch(/left:|width:100%/);
+    const { w, h } = desk(1440, 900).size, over = h - px(out, "bottom") - px(out, "height"), before = w - px(out, "right") - px(out, "min-width");
+    for (const p of people) expect(px(p, "top") + px(p, "height") <= over || px(p, "left") + px(p, "width") <= before, p).toBe(true);
   });
 });
 
