@@ -20,7 +20,7 @@ const WEB = [427, 236] as const;
 type Grip = { readonly wrist: readonly [number, number, number]; readonly whole: readonly [number, number, number]; readonly palm: readonly [number, number]; readonly wide: number; readonly hand: number; /** Its part, and what that does to a hull. */ readonly keeps?: Held };
 
 /** How far a hand hangs from the level that has nothing to do, and one that has a part; how far down one points that lifts a thing by its upper edge; how much one that holds something up leans to the side its arm comes from. In radians. */
-const HANGS = 0.36, KEEPS = 0.72, LIFTS = 0.5, UPHOLDS = 0.1;
+const HANGS = 0.36, KEEPS = 0.72, LIFTS = 0.3, UPHOLDS = 0.1;
 /** In halves of a palm: how deep behind her line an arm begins; how high it goes over her back with a hand that lies there, and how high where it comes down before her; how far from its palm its foot is at most when it has nothing to do. */
 const HIDDEN = 1.1, FOLDS = 3.4, OVER = 3, NEAR = 6;
 /** What goes into a hull and is not seen from there on, and how many dots of it are before that. */
@@ -98,7 +98,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   function figure(r: Reach, p: Pose): Spot {
     const u = p.unit, H = grips[p.hand]!, at = onHand(p, H.whole[0], H.whole[1]), { root } = r, dir = p.palm.x < root.x ? -1 : 1;
     if (p.free) return p.under ? { x: root.x - 20 * u * dir, y: edge(root.x, root.y, true) + 24 * u } : { x: root.x + 34 * u * dir, y: (at.y + edge(root.x, root.y, false)) / 2 + 6 * u };
-    if (r.on?.hull === 'up') return { x: at.x + 28 * u * dir, y: at.y }; if (r.on?.hull === 'edge') return { x: at.x - 30 * u * dir, y: at.y - 14 * u }; const long = away(at, p.palm) || 1, way = r.on?.is === 'wound' ? dir : 1, x = (p.palm.y - at.y) / long, y = -(p.palm.x - at.x) / long, side = Math.sign(x) === -way ? 1 : -1; return { x: at.x + side * x * 27 * u, y: at.y + side * y * 27 * u };
+    if (r.on?.hull === 'up') return { x: at.x + 28 * u * dir, y: at.y }; const long = away(at, p.palm) || 1, way = r.on?.is === 'wound' || r.on?.hull === 'edge' ? dir : 1, x = (p.palm.y - at.y) / long, y = -(p.palm.x - at.x) / long, side = Math.sign(x) === -way ? 1 : -1; return { x: at.x + side * x * 27 * u, y: at.y + side * y * 27 * u };
   }
 
   /** An arm whose hand the page lays over the end of it. */
