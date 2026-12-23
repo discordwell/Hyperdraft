@@ -121,11 +121,13 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
       for (const f of fights) {
         const l = layoutOf(box, f.foes);
         const drawn = drawnBoxes(l, f.foes);
+        // A crowd too wide for the window at the least a figure reads at stands closer than its rooms, each two fifths behind the next at the most (table.tsx `LEAST_TALLEST`): three of the largest men at 1024 wide.
+        const crowd = Math.max(l.hero.height, ...l.foes.map((x) => x.height)) <= Math.ceil(0.23 * box.size.h);
         for (const [i, d] of drawn.entries()) {
           expect(d.lo, `${f.name}: foe ${i + 1}'s left at ${size}`).toBeGreaterThanOrEqual(l.hero.feet.x);
           expect(d.hi, `${f.name}: foe ${i + 1}'s right at ${size}`).toBeLessThanOrEqual(box.size.w);
           // A swarm is a heap: its heaps, and the brood it calls in, stand close.
-          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi);
+          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi - (crowd ? 0.4 * (d.hi - d.lo) : 0));
         }
       }
   });

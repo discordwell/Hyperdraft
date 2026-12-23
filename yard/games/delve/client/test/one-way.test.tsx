@@ -207,12 +207,10 @@ describe("what a plain fight chosen on the map paid, on its reward", () => {
       if (pay !== null) {
         expect(a.after.paid).toEqual({ n: pay.n, says: plainPayWords(pay), metal: pay.metal });
         expect(paidWords(plainPayWords(pay))).toBe(`The fight paid ${plainPayWords(pay)} on top of what you dug.`);
-        // T7 r11 fixer, 2026-12-11 (looker-screen 2): the pay is the ore gained, on the line that says the fight was won:
+        // T7 r11 fixer, 2026-12-11 (looker-screen 2): the pay is the ore gained, with what the fight gave:
         // its number and its glyph in its metal's ink, no ring and no "Harder".
         const at = page.indexOf("data-paid");
-        const row = page.lastIndexOf('<span class="row"', page.indexOf("data-won"));
-        expect(at, "the pay is on the won line").toBeGreaterThan(page.indexOf("data-won"));
-        expect(page.indexOf("</h2>", row)).toBeLessThan(at);
+        expect(at, "the pay is with what the fight gave").toBeGreaterThan(page.indexOf('data-won=""'));
         const tag = page.slice(page.lastIndexOf("<span", at), page.indexOf("</span></span>", at));
         expect(tag).toContain(`data-pay="${pay.n}"`);
         expect(tag).toContain(`aria-label="${html(paidWords(plainPayWords(pay)))}"`);

@@ -2,7 +2,7 @@
 // the acts' seams and the bosses' openings make of a run, through the core's own run layer.
 
 import { describe, expect, it } from "vitest";
-import type { GameState, MapState } from "../../../packages/core/src/index.ts";
+import type { Difficulty, GameState, MapState } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP,
   NEW_PROFILE,
@@ -125,12 +125,15 @@ describe("the plan of every act (synthesis 12.1)", () => {
   });
 
   // A4 (2026-12-18): the meadow has three cold opens; a player's first run meets the first listed (rule 150), so the
-  // first minute's fight stays the first run's first.
-  it("the first minute's fight stays a first run's first: the first choice made, the run goes straight into Wolves at the Door", () => {
-    const s = intoFirstFight(game, newRun(game, { seed: seed(3), difficulty: "hard", profile: NEW_PROFILE }));
-    if (s.screen.screen !== "encounter") throw new Error("not a fight");
-    expect(s.screen.enc.caseId).toBe(fightId(1));
-    expect(caseDef(game.content, fightId(1)).name).toBe("Wolves at the Door");
+  // first minute's fight stays the first run's first. On Hard no run opens with the wolves (2026-12-23), a first one neither.
+  it("the first minute's fight stays a first run's first: the first choice made, the run goes straight into Wolves at the Door, but never on Hard", () => {
+    const opens = (difficulty: Difficulty, n: number): string => {
+      const s = intoFirstFight(game, newRun(game, { seed: seed(n), difficulty, profile: NEW_PROFILE }));
+      if (s.screen.screen !== "encounter") throw new Error("not a fight");
+      return caseDef(game.content, s.screen.enc.caseId).name;
+    };
+    expect(opens("regular", 3)).toBe("Wolves at the Door");
+    for (let n = 1; n <= 12; n++) expect(opens("hard", n), `seed ${n}`).not.toBe("Wolves at the Door");
   });
 
   it("an act has three middle fights, no two with the same foes, An Old Tunnel the meadow's first", () => {

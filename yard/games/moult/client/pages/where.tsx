@@ -3,9 +3,10 @@
 // round them as in a fight.
 
 import type { EventAt } from "../../mechanics/road.ts";
-import { GROUNDS } from "../book/pictures.ts";
+import { Painting } from "../book/Painting.tsx";
+import { GROUNDS, ON_FOOT } from "../book/pictures.ts";
 import { INK } from "../inks.ts";
-import { Beside, onPhone, type Props } from "./page.tsx";
+import { Beside, onPhone, pictureOf, type Props } from "./page.tsx";
 import { PAINTED } from "./pictures.ts";
 import { beast, painted, person, type Room, type Stands } from "./figures.tsx";
 
@@ -52,26 +53,37 @@ function Placed(props: { readonly of: Where; readonly room: Room; readonly rim: 
   const half = room.w / (2.97 * room.h * near) / 2, at = Math.min(1 - half, Math.max(half, of.at));
   return (
     <div className="m-place" data-alone={of.who === undefined || of.who.every((one) => paintedAs(one.of)?.drawn !== false) ? "" : undefined} style={{ ["--rim" as string]: `${props.rim}px` }}>
-      <img src={GROUNDS[`ground/${of.ground}`]} alt="" draggable={false} style={{ height: `${100 * near}%`, translate: `${-100 * at}% 0` }} />
+      <Painting url={GROUNDS[`ground/${of.ground}`]!} lies={ON_FOOT} style={{ height: `${100 * near}%`, aspectRatio: "auto 2.97", translate: `${-100 * at}% 0` }} />
       {(of.who ?? []).map((one, i) => {
         const it = paintedAs(one.of);
         if (it === undefined || it.drawn) return null;
         const high = Math.min((one.high ?? 1) * room.h, (0.9 * room.w) / it.wide);
-        return <img key={i} className="m-who" src={it.url} alt="" draggable={false} style={{ height: high, left: (one.x ?? 0.5) * room.w, bottom: (one.up ?? 0.035) * room.h, scale: `${one.turned === true ? -1 : 1} ${one.over === undefined ? 1 : -1}`, rotate: `${one.over ?? 0}deg` }} />;
+        return <Painting key={i} className="m-who" url={it.url} lies={{ fit: "fill" }} style={{ height: high, left: (one.x ?? 0.5) * room.w, bottom: (one.up ?? 0.035) * room.h, scale: `${one.turned === true ? -1 : 1} ${one.over === undefined ? 1 : -1}`, rotate: `${one.over ?? 0}deg` }} />;
       })}
     </div>
   );
 }
 
+/** Every address an event's picture is made of. */
+export function madeOf(id: string): readonly (string | undefined)[] {
+  const of = EVENTS[id];
+  return PAINTED.has(`event/${id}`) ? [pictureOf(`event/${id}`)] : of === undefined ? [] : [GROUNDS[`ground/${of.ground}`], ...(of.who ?? []).map((one) => paintedAs(one.of)).filter((it) => it?.drawn === false).map((it) => it!.url)];
+}
+
+/** The shape of a painted one's frame, its width for its height: that of most of them. */
+const TALL = 0.58;
+
 /** The picture beside an event, and beside what came of it. */
 export function WhereAt(props: { readonly id: EventAt["id"]; readonly box: Props["box"]; readonly act: number }) {
   const { id, box, act } = props, of = EVENTS[id], own = PAINTED.has(`event/${id}`);
-  return <Beside box={box} act={act} whole picture={own ? `event/${id}` : undefined} {...(own || of === undefined ? {} : { placed: (room: Room) => <Placed of={of} room={room} rim={onPhone(box) ? 1 : 2} /> })} from={1196} fromPhone={592} under={50} />;
+  return <Beside box={box} act={act} {...(own ? { picture: `event/${id}`, shape: TALL } : of === undefined ? {} : { placed: (room: Room) => <Placed of={of} room={room} rim={onPhone(box) ? 1 : 2} /> })} from={1018} fromPhone={592} under={50} />;
 }
 
 /** The leaf is left bare round them, as in a fight (stage/paint.ts, SPARED). */
 const RIM = [["var(--rim)", "0"], ["calc(-1 * var(--rim))", "0"], ["0", "var(--rim)"], ["0", "calc(-1 * var(--rim))"]].map(([x, y]) => `drop-shadow(${x} ${y} 0 ${INK.chalk})`).join(" ");
 export const WHERE_CSS = `
+.m-beside:not([data-drawn]) > .m-picture[data-of^="event/"] { object-fit: contain; }
+.m-beside > .b-floor + .m-picture { translate: 0 calc(-10 * var(--u)); } [data-form="phone"] .m-beside > .b-floor + .m-picture { translate: 0 -3px; } [data-form="phone"] .m-beside > .b-floor:has(+ .m-picture) { height: 26px; background-size: auto 26px; }
 .m-place { overflow: hidden; }
 .m-place > img { position: absolute; left: 50%; bottom: 0; width: auto; max-width: none; user-select: none; }
 /* Behind somebody a ground is washed pale (tools/plates.mjs). With nobody before it, most of that is taken off again. */

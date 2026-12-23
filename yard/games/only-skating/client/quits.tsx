@@ -85,8 +85,10 @@ export function WantsOut(props: { readonly relic: string; readonly x: number; re
       <QuitterFigure relic={props.relic} tall={tall} />
       {props.says && (
         <span className="col" style={{ gap: phone ? 1 : 3, alignSelf: "center", minWidth: 0, textShadow: `0 1px 2px ${POCKET.shade}` }}>
-          <span className="display" style={{ alignSelf: "flex-start", transform: "rotate(-3deg)", color: SIGN_RED, border: `2px solid ${SIGN_RED}`, borderRadius: 3, padding: phone ? "0 5px" : "1px 8px", background: POCKET.shade, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.25, whiteSpace: "nowrap" }}>Wants out</span>
-          <span className="display" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>{q.name}</span>
+          <span style={{ display: "flex", flexDirection: phone ? "column" : "row", alignItems: phone ? "flex-start" : "center", gap: phone ? 1 : 10 }}>
+            <span className="display" style={{ flex: "none", transform: "rotate(-3deg)", color: SIGN_RED, border: `2px solid ${SIGN_RED}`, borderRadius: 3, padding: phone ? "0 5px" : "1px 8px", background: POCKET.shade, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.25, whiteSpace: "nowrap" }}>Wants out</span>
+            <span className="display" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>{q.name}</span>
+          </span>
           {!phone && <span style={{ fontSize: "var(--fs-sm)", lineHeight: 1.25 }}>{q.words}</span>}
         </span>
       )}
