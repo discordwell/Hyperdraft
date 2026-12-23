@@ -18,6 +18,7 @@ import { game } from "../content/index.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
+import { CARD_WORDS } from "./cardwords.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
@@ -43,8 +44,8 @@ const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the game's own id. */
 const id = env["VITE_YARD_GAME"] ?? "last-train";
 
-/** The skin with what is pinned on a card, which the game's own art draws (skin.tsx stands under the art). */
-const worn = { ...nightLine, card: { pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
+/** The skin with a card's words in their parts, and with what is pinned on a card, which the game's own art draws (skin.tsx stands under the art). */
+const worn = { ...nightLine, card: { ...CARD_WORDS, pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
 const skin: SkinSet = { skins: [worn], pick: () => worn };
 
 export const client: GameClient<Shape> = {

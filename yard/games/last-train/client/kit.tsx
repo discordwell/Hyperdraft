@@ -13,7 +13,6 @@
 
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { CUT_WIDE } from "./letters.ts";
 
 /** What a button does: moves on, is one of several, goes back. */
 export type Press = "next" | "choice" | "back";
@@ -106,7 +105,9 @@ const ROUND = (() => {
 
 export const KIT_CSS = `
 :root { --track-display: .005em; }
-${PLAIN} { position: relative; isolation: isolate; background: none; border-color: transparent; color: ${PLUM}; --edge: 3.5px; --under: 5px; --corner: 6px; --ground: ${BONE}; line-height: 1; padding: 7px 18px; }
+/* Letters that lean and stand close want their words a little farther apart than their own space sets them. */
+.display { word-spacing: .08em; }
+${PLAIN} { position: relative; isolation: isolate; background: none; border-color: transparent; color: ${PLUM}; --edge: 3.5px; --under: 5px; --corner: 6px; --ground: ${BONE}; line-height: 1; padding: 7px 18px; word-spacing: .08em; }
 ${PLAIN}::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(${LEAN}deg); background: var(--ground); border: var(--edge) solid ${DEEP}; border-radius: var(--corner); box-shadow: 0 var(--under) 0 ${DEEP}; transition: background-color 80ms ease-out, translate 80ms ease-out, box-shadow 80ms ease-out; }
 ${PLAIN}${LIT} { --ground: ${LEMON}; --edge: 4.5px; --under: 7px; --corner: 8px; }
 ${PLAIN}${SHADE} { --ground: ${DEEP}; color: ${BONE}; }
@@ -138,7 +139,7 @@ ${PLAIN}:disabled::before { box-shadow: none; opacity: .8; }
 [data-form="phone"] :is([data-tag], [data-count]) { height: 24px; padding: 0 8px; font-size: 15.5px; }
 [data-form="phone"] [data-tag]::before { border-width: 2px; border-radius: 3px; box-shadow: 0 2px 0 ${DEEP}; }
 [data-form="phone"] [data-count] { height: 19px; padding: 0 5px; font-size: 14px; }
-[data-cut] { margin: 0; color: ${BONE}; line-height: 1.04; word-spacing: .07em; letter-spacing: .012em; --round: max(2.5px, .1em); --under: max(2px, .085em); text-shadow: ${ROUND}; }
+[data-cut] { margin: 0; color: ${BONE}; line-height: 1.04; letter-spacing: .012em; --round: max(2.5px, .1em); --under: max(2px, .085em); text-shadow: ${ROUND}; }
 [data-cut="own"] { text-transform: none; }
 [data-say] { position: relative; box-sizing: border-box; width: max-content; background: ${DEEP}; color: ${BONE}; font-family: var(--font-body); font-size: 26px; line-height: 1.2; letter-spacing: normal; padding: 12px 18px 14px; border-radius: 6px; }
 [data-say]::after { content: ""; position: absolute; left: var(--mouth); width: 26px; height: 24px; background: inherit; }
@@ -149,6 +150,3 @@ ${PLAIN}:disabled::before { box-shadow: none; opacity: .8; }
 [data-form="phone"] [data-say] { font-size: 13.5px; padding: 6px 10px 7px; border-radius: 4px; }
 [data-form="phone"] [data-say]::after { width: 14px; height: 13px; }
 `;
-
-/** A card's name, narrower than other titles. */
-export const NAME: CSSProperties = { fontStretch: CUT_WIDE.name };

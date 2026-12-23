@@ -37,7 +37,7 @@ export function drawerFace(box: DesignBox): { readonly w: number; readonly h: nu
 export const OUT_FACE = { desk: { w: TAKE_OUT_FACES.desk.small.w, h: Math.round(TAKE_OUT_FACES.desk.small.w * FACE_RATIO) }, phone: { w: TAKE_OUT_FACES.phone.small.w, h: 108 } } as const;
 
 /** A card on the Cash Cow's crate at its full size, and a fitting's width beside it; the crate shrinks both to fit a narrow page. */
-export const SHOP_CARD = { w: 150, h: 212 } as const;
+export const SHOP_CARD = { w: 150, h: 220 } as const;
 export const SHOP_RELIC = 150;
 
 /**

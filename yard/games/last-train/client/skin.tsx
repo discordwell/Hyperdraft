@@ -19,6 +19,7 @@
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import type { Paint } from "../mechanics/types.ts";
+import { CARD_CSS } from "./cardwords.ts";
 import { KIT_CSS } from "./kit.tsx";
 import { FAMILY, loadLetters } from "./letters.ts";
 
@@ -128,7 +129,7 @@ export const nightLine: Skin = {
     faces: { display: FAMILY.cut, body: FAMILY.words, mono: "Menlo, Consolas, monospace", card: FAMILY.words },
     load: loadLetters,
   },
-  css: KIT_CSS,
+  css: KIT_CSS + CARD_CSS,
   game: {
     // ---- the paints (shape.tsx `paintToken`: `var(--game-paint-<paint>)`) ----
     ...Object.fromEntries(Object.entries(PAINT).map(([k, v]) => [`paint-${k}`, v])),
