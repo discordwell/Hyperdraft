@@ -537,7 +537,7 @@ describe("END TURN, the slips and the turn's end say one number for a Clerk", ()
             }, pack));
             const drawn = page(f);
             const at = `turn ${turn}, ${hard ? "hard" : "regular"}, ${n} of ${uids.length} in, ${bars} bars`;
-            const said = /data-costs="press".*?−<\/span>(?:<span data-value-of="costs:press">(\d+)<\/span>)?(<span[^>]*>\+?\?)?/.exec(drawn);
+            const said = /data-costs="press"[^]*?−<\/span>(?:<span data-value-of="costs:press">(\d+)<\/span>)?(<span[^>]*>\+?\?)?/.exec(drawn);
             const end = press(f);
             const cuts = end.signs.reduce((sum, x) => sum + (x.kind === "cuts" ? (x.n ?? 0) * ((x.on as { readonly cards?: readonly unknown[] }).cards?.length ?? 0) : 0), 0);
             // In the dark rooms END TURN says the part he can know, "+?" after it, or "?" alone where he can know none: the cuts.
