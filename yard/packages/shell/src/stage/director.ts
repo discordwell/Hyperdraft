@@ -167,6 +167,8 @@ const LIES = { turn: 78 * DEG, light: 0.42 } as const;
 const LIES_ON = { still: 700, fades: 400 } as const;
 /** One felled by a blow built up to is thrown this share of his height for the biggest of them, and lifted this share on the way. */
 const THROWN = { far: 0.6, up: 0.2 } as const;
+/** Whoever ends a fight goes on past the one it struck, this share of his height, and rolls to a stop there. */
+const PAST = { far: 0.9, ms: 620 } as const;
 /** After the pause of its blow a figure comes back up out of it once, over this long. */
 const RISES_MS = 240;
 /** A hit figure's drawing keeps this far inside the stage's edge behind it, past its idle's sway. */
@@ -379,6 +381,8 @@ export type Rig = {
   strikes: number;
   /** A sweep: it swept once and stays forward for the rest of its hits. */
   swept: boolean;
+  /** Its last blow ends the fight: it goes on past whom it strikes (game.ts Beat "attack" `past`). */
+  past: boolean;
   /** The blows landed on it in a row: the knock builds 1, 1.5, 2 times while one attacker keeps hitting. */
   chain: { readonly by: FigureId | null; readonly n: number; readonly until: number };
   /** The last hit it took, so a fall in the same moment makes it a killing blow's. */
@@ -521,6 +525,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     targets: [],
     strikes: 0,
     swept: false,
+    past: false,
     chain: { by: null, n: 0, until: Number.NEGATIVE_INFINITY },
     took: null,
     struck: null,
@@ -1189,6 +1194,7 @@ export class Director {
     r.coil = null;
     r.approach = 0;
     r.swept = false;
+    r.past = b.past === true;
     r.targets = b.at;
     r.strikes = b.hits;
     r.throws = b.hits > 0 ? b.swing : null;
@@ -1861,6 +1867,12 @@ export class Director {
       else if (a.approach <= 0) a.leap.to(t + dur, LEAP_MS, 0, ease.inOut);
     }
     const reach = this.overIt(a, v, a.pose.at(t)) ?? (v !== undefined ? this.meet(a, v, t) : null) ?? this.blowReach(a, v, a.pose.at(t));
+    if (a.past && !more) {
+      a.lunge.set(t, reach).to(t + hs, PAST.ms, reach + PAST.far * (v?.height ?? a.height), ease.out);
+      const move = this.moveAt(a, t - 1);
+      if (move !== undefined && !move.even) move.end = move.t1 = Math.max(move.t1, t + hs + PAST.ms);
+      return;
+    }
     const back = a.approach + (reach - a.approach) * (whole ? 0.44 : 0.6);
     a.lunge.set(t, reach);
     // The recoil runs on, fast then slow, until the hit's window ends and it goes home: it never stands at the end of

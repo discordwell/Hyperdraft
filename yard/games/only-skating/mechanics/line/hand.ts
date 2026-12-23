@@ -10,6 +10,7 @@ import { capitalize, emitMech, gainGold } from "../../../../packages/core/src/in
 import type { LineState, LineTuning } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { numberWord } from "./say.ts";
+import { counts } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What the hand does, by the name of its moment on the stage. */
@@ -22,8 +23,8 @@ export function handAt(t: LineTuning, tricks: number): Hand | null {
   return tricks < asks ? null : { greeting: tricks === asks ? "high_five" : "fist_bump", tricks, coin };
 }
 
-/** The tricks a landing now would count for the longest line of the run: its cards that are not plain and were in no landing before. */
-export const tricksIn = (s: LineState): number => s.cards.filter((c) => !c.plain && c.kept !== true).length;
+/** The tricks a landing now would count for the longest line of the run: its cards that are not plain, count for something, and were in no landing before. */
+export const tricksIn = (s: LineState): number => s.cards.filter((c) => !c.plain && c.kept !== true && counts(c)).length;
 
 /** What the line would be given, landed now: nothing unless it is longer than every line she has landed in this run. */
 export function handFor(es: EncSim, s: LineState): Hand | null {

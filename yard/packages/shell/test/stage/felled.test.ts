@@ -59,6 +59,23 @@ describe("whoever takes a blow", () => {
   });
 });
 
+describe("whoever ends the fight", () => {
+  it("goes on past the one it struck and stays there, with nothing after its blow waiting for it to come home", () => {
+    const strike = (past: boolean) => {
+      const m = mount(CAST, { motion: "full", prune: false });
+      m.play([{ block: "act", label: "hero", children: [{ e: "strike", who: "hero", at: ["e1"], hits: 1, swing: "blow", ...(past ? { past: true as const } : {}) }, { e: "fell", who: "e1", amount: 12 }] }, { e: "count", ms: 100 }]);
+      m.settle();
+      const at = (beat: string) => m.cues.find((c) => c.d.beats.some((b) => b.beat === beat))!;
+      return { hit: at("hit").t, then: at("hold").t, x: (t: number) => m.look("hero", t)!.x, foe: m.look("e1", at("hit").t - 1)!.x };
+    };
+    const past = strike(true), home = strike(false);
+    expect(past.then - past.hit).toBeLessThan(home.then - home.hit);
+    expect(past.x(past.hit + 1200)).toBeGreaterThan(past.x(past.hit) + 100);
+    expect(past.x(past.hit + 1200)).toBeGreaterThan(past.foe);
+    expect(home.x(home.hit + 3000)).toBeLessThan(home.x(home.hit));
+  });
+});
+
 describe("the one a blow fells", () => {
   const FELL = [{ e: "fell", who: "e1", amount: 12 }, [{ e: "fall", who: "e1", how: "fall" }]] as const;
 
