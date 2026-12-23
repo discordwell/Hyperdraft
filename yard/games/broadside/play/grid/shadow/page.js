@@ -71,7 +71,6 @@ function pulls(t, m) {
 function ice(t, rubble, me) {
   const { low } = t.scene; t.scene.mass(t.seen.mass?.at ?? null); if (t.seen.mass) pulls(t, t.seen.mass)
   t.scene.heaps(...rubble) // blocks of ice and rock, on these cells and nowhere else: ../pieces/ridges.js
-  t.scene.opens(me.wake, me.shadow.filter((c) => !has(me.cells, c))) // her wake is the lane she leaves in the ice: the ice draws it, ../her/ring.js
   pane(t, me, EDGE, HERPANE, 1)
 }
 /** Where a great ship can be in the next two turns, as one pane that starts before its bow and widens (the lead, 2026-12-23: "the picture of the game"). Full where it goes for certain with End turn, faint where a swing decides it; a swing that is ordered leaves
@@ -103,7 +102,7 @@ function marks(t, future) {
   const first = early(t); for (const c of now.me.bays) bay(t, now.me, leaves(c), shot.get(c.bay), HERS, first)
   if (turn.over !== 'lost') soon(t, now.me, future.turns[1])
   tries(t, now)
-  for (const [side, o] of [['port', -1], ['starboard', 1]]) if (now.me.full?.[side]) { for (let k = -3; k <= 3; k++) sc.high.line([sc.flat(from(now.me, k - 0.5, o * 1.52)), sc.flat(from(now.me, k + 0.5, o * 1.52))], now.me.fires ? 10 : 6, GOLD, now.me.fires ? 1 : 0.7, { y: sc.UP + 0.4 }); t.tag(sc.flat(from(now.me, -4.3, o * 1.5)), 0, '×2', 'fullside') }
+  for (const [side, o] of [['port', -1], ['starboard', 1]]) if (now.me.full?.[side]) { for (let k = -3; k <= 3; k++) sc.high.line([sc.flat(from(now.me, k - 0.5, o * 1.52)), sc.flat(from(now.me, k + 0.5, o * 1.52))], now.me.fires ? 10 : 6, GOLD, now.me.fires ? 1 : 0.7, { y: sc.UP + 0.4 }); t.tag(sc.flat(from(now.me, -4.3, o * 1.5)), 0, '+1 each', 'fullside') }
   if (now.him) { const holds = !!t.held; armor(t, now.him, false, holds); armor(t, now.me, true, false) }
   // whom she comes down on is marked even when she is lost before she goes
   const goes = future.turns.at(-1).over === 'lost' && rules.afloat ? coming(rules, rules.afloat(future.state), 2) : future
@@ -190,7 +189,8 @@ function bay(t, me, c, shot = null, tone = HERS, first = null) {
   const at = sc.flat(c.at), to = sc.flat([c.at[0] - o * me.facing[1] * 0.75, c.at[1] + o * me.facing[0] * 0.75]), dir = holds === 'home' ? [to, at] : [at, to]
   if (holds !== 'gun') { sc.high.line(dir, 3, tone, 0.9, { y: sc.UP + 0.4 }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, sc.UP + 0.5) }
   const stuck = c.out && !c.next, early = first?.has(c.bay) // it would leave, and somebody is in the way; early: it is shot out of its bay before its turn to fire comes
-  t.tag(at, sc.UP + 6, `<i>${short(id)}${stuck ? '<em>way blocked</em>' : early ? '<em>lost before it fires</em>' : ''}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `chip ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}${tone === THEIRS ? ' his' : ''}`).style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8')
+  const tag = t.tag(at, sc.UP + 6, `<i>${short(id)}${stuck ? '<em>way blocked</em>' : early ? '<em>lost before it fires</em>' : ''}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `chip ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}${tone === THEIRS ? ' his' : ''}`), late = sc.until(tone === THEIRS ? 'him' : 'me', c.bay); tag.style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8')
+  if (late) tag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: late * 1000, fill: 'backwards' }) // the thing itself is seen going in, and then its name
 }
 /** Which of her bays is hit in the turn after this one, as things stand: the rows at the left say the side and no more (a stranger, 2026-12-23). Dashed and pale beside what is hit now. */
 function soon(t, me, turn) {

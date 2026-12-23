@@ -22,7 +22,7 @@ export const CARDS = {
   slow: { cost: 1, torp: 1, run: 2, hits: 8, hull: 2 }, // hull: the first shot does not stop it
   mine: { cost: 0, mine: 1, hits: 4 },
   spread: { cost: 1, torp: 1, run: 3, hits: 2, side: 1 },
-  gun: { cost: 1, gun: 1, brings: 2 },
+  gun: { cost: 1, gun: 1, brings: 3 },
   long: { cost: 2, gun: 1, brings: 4, through: 1 },
   close: { cost: 1, gun: 1, brings: 3, itself: 1 }, // itself: no Fire is needed, and it stays loaded
   // orders

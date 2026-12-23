@@ -79,7 +79,7 @@ At least half of all cards are things that go out and stay.
 - Fighters and Bombers have fuel for so many turns. Not aboard when it is gone, they are lost.
 - **Five ships out at most.** Parts change that.
 - **Torpedoes** leave straight out from their bay when the turn ends, run so many spaces a turn, and hit the first thing in their way, yours too. Where and when each arrives stands on the board. Whoever lies right before a bay, yours or theirs, keeps a torpedo or a mine in it, and a ship of yours keeps a gun from firing: so torpedoes are for what is further off, and guns for what lies beside her.
-- **Guns** are few and heavy. One lies loaded in its bay until she fires. Fire costs an order and sets off every loaded gun, each at the first foe that comes past its bay within four spaces. A side with three loaded guns counts double. A bay that has fired is shut for a turn. (First all six were: a turn with five cards and three orders had nothing to do in it.)
+- **Guns** are few and heavy. One lies loaded in its bay until she fires. Fire costs an order and sets off every loaded gun, each at the first foe that comes past its bay within four spaces. When to let them go is the question, for a loaded gun takes the shot that is meant for her hull. Three loaded guns on a side bring 1 more each. (Until 23 December a Gun brought 2 and a full side counted double: two of three guns never fired.) A bay that has fired is shut for a turn. (First all six were: a turn with five cards and three orders had nothing to do in it.)
 
 Several ways to win come out of this, and no card names one: the swarm, a few great escorts, torpedoes that all arrive in one turn, the ram, the full side.
 
