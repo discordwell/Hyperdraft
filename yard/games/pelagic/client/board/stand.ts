@@ -404,6 +404,12 @@ export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : m.hunter;
 }
 
+/** What the water still shows of one that has dived, its back along the foot of it: its middle, and how large that is. */
+export function seenOf(b: Pick<Board, "hunter">, m: Measure): Pt & Size {
+  const { w, h } = hunterSize(b);
+  return { x: den(b, m).x - w * 0.32, y: m.H - h * 0.16, w: w * 1.36, h: h * 0.32 };
+}
+
 /** Where her strikes come to the hunter: his jaws, or the back of one that lies under the foot of the water. */
 export function struckAt(b: Pick<Board, "hunter">, m: Measure, w: number): Pt {
   const lair = den(b, m);
