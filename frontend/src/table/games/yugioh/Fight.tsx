@@ -47,6 +47,6 @@ export function useLoss(side: Side): { by: number; open: boolean } | null {
     return change?.by ? { by: change.by, open: !preview.sure } : change?.unsure ? { by: 0, open: true } : null;
   }
   if (!clash || !fight || board.chain.length > 0 || (aimed && aimed.kind !== 'attack') || (sent && !aimed)) return null;
-  const by: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe', n = by === side ? clash.to_attacker : clash.to_target;
+  const by: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe', n = Math.min(board[side].life, (by === side ? clash.to_attacker : clash.to_target) ?? 0); // no more than is left, as the look at it said
   return n ? { by: -n, open: true } : null;
 }

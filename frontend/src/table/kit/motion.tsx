@@ -155,6 +155,9 @@ class Mover extends Component<Drawn & { play: Play }> {
     const { step, board, play } = this.props;
     const held = prev.board === board ? null : document.querySelector<HTMLElement>('.t-held[data-card]:not([hidden])'), rect = held?.querySelector('.t-held-card')?.getBoundingClientRect();
     if (rect?.width) play.landed.current = { id: held!.dataset.card!, rect };
+    // A game that draws what is held by itself says where (`data-hangs`): turned or not, it leaves from there as large as it is.
+    const hangs = prev.board === board ? null : document.querySelector<HTMLElement>('[data-hangs]'), at = hangs?.getBoundingClientRect();
+    if (at?.width) play.landed.current = { id: hangs!.dataset.hangs!, rect: new DOMRect(centre(at).x - hangs!.offsetWidth / 2, centre(at).y - hangs!.offsetHeight / 2, hangs!.offsetWidth, hangs!.offsetHeight) };
     if (!prev.step || !step || prev.board === board || still()) return null;
     const fates = fatesOf(prev.board, board, play.game.dies ?? diesByDefault);
     const stood: Map<string, Stood> = new Map();
@@ -292,7 +295,9 @@ class Mover extends Component<Drawn & { play: Play }> {
     const card = board.cards[id], heavy = play.game.heavy?.(card, id, board) ?? heavyOf(card);
     const { frames, ms, lands } = goesDown(x, y, grown, heavy);
     el.animate(frames, { duration: ms });
+    el.dataset.lands = ''; // on its way down
     setTimeout(() => {
+      delete el.dataset.lands;
       if (!el.isConnected) return;
       const thud = document.createElement('span');
       thud.className = 't-thud';
