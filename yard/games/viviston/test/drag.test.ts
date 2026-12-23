@@ -385,7 +385,7 @@ test("what is hers is counted as it is paid: a wreck in The Shy One twice", () =
 
 test("a hand that took something this turn and is brought to a ship says that it can throw it next turn, and it can", () => {
   // Player four let the turn end and thought the throw was laid on (2026-12-22).
-  const s = step(K, board({ hand: ["bigLoudOne:9", "palm"], foes: ["picket"], crates: 2, turn: 3 }), "grab:a0:c1").state, f = s as unknown as Fight;
+  const s = step(K, board({ hand: ["hug:9", "palm"], foes: ["picket"], crates: 2, turn: 3 }), "grab:a0:c1").state, f = s as unknown as Fight;
   expect(keys(K, s).some((k) => k.startsWith("throw:c1:"))).toBe(false);
   expect(rules.refuses(f, "a0", "f1")?.text).toBe("It can throw this next turn.");
   const next = step(K, s, "end").state;

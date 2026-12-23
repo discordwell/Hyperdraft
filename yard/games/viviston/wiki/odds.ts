@@ -5,7 +5,7 @@
 import type { Book, Range } from "../rules/book.ts";
 import type { Die } from "../rules/dice.ts";
 import { loose } from "../rules/dice.ts";
-import { costless, mayCome } from "../rules/stock.ts";
+import { costless, mayCome, metIn } from "../rules/stock.ts";
 import type { Rank, Shown, StopKind } from "../rules/types.ts";
 
 type Lists = Omit<Book, "door">;
@@ -49,6 +49,9 @@ export const peopleOf = (b: Lists): string[] => Object.keys(b.people).filter((id
 export const groupsOf = (b: Lists, act: number, rank: Rank): string[] => Object.keys(b.groups).filter((id) => b.groups[id]?.act === act && b.groups[id]?.rank === rank);
 /** By act, how often none, one, two or three of its fights stand where only some groups may (`soft`; `gentle` in rules/chart.ts). Counted on 10,000 to 30,000 charts of the rules; test/wiki.test.ts draws some and compares. */
 export const BESIDE: readonly (readonly number[])[] = [[0, 0, 0, 1], [0.337, 0.503, 0.152, 0.008], [0.337, 0.503, 0.152, 0.008]];
+/** How often a group that stands late (`late`) is dealt to a fight, against one that may stand anywhere but beside the way in. Counted as the numbers above are. */
+export const LATE = 0.23;
+const oftenOf = (b: Lists, group: string): number => (b.groups[group]?.late === undefined ? 1 : LATE);
 const besideIn = (act: number): readonly number[] => BESIDE[act - 1] ?? [];
 /** How many fights an act has, and how often. */
 const fightsIn = (b: Lists): readonly (readonly [n: number, p: number])[] => {
@@ -153,6 +156,12 @@ function meanProduct(q: readonly number[], j: number): number {
   return e[n] as number;
 }
 
+/** The same where each is drawn as often as its weight says. */
+function meanWeighed(q: readonly number[], w: readonly number[], j: number): number {
+  const n = Math.min(j, q.length), all = (of: readonly number[]): number => of.reduce((e, x) => e.map((y, k) => y + (k > 0 ? (e[k - 1] as number) * x : 0)), Array.from({ length: n + 1 }, (_, k): number => (k === 0 ? 1 : 0)))[n] as number;
+  return all(q.map((x, i) => x * (w[i] as number))) / all(w);
+}
+
 /** How likely it is that `k` of `draws` are good ones, out of `all` that hold `good`. */
 function hyper(all: number, good: number, draws: number): number[] {
   const of = (n: number, k: number): number => { let x = k < 0 || k > n ? 0 : 1; for (let i = 0; i < k && x > 0; i++) x = (x * (n - i)) / (i + 1); return x; };
@@ -208,34 +217,38 @@ const boatsAhead = (b: Lists, turns: readonly Turn[]): number[] => turns.map((t,
 });
 
 /**
- * The strangers of a route, those who cost nothing and those who do: of each kind any one is as likely as another, so it is enough to
- * count how many of each were met. `strange`: the chance that a hard ship frees one.
+ * The strangers of a route. Any two who both cost nothing, or both do, and are met in the same acts are as likely as each other, so it
+ * is enough to count how many of each such kind are left. `strange`: the chance that a hard ship frees one.
  */
-export function strangersOn(b: Lists, turns: readonly Turn[], means: Means, strange: (t: Turn) => number): { readonly costless: Chance; readonly dear: Chance } {
-  const plain = peopleOf(b), n = [plain.filter((id) => costless(b, id)).length, plain.filter((id) => !costless(b, id)).length] as const;
-  const ahead = boatsAhead(b, turns), can = within(b.numbers.port.person, means.containers), met = [0, 0] as [number, number], could = [0, 0] as [number, number];
-  const lines = [0, 1].map(() => ({ seen: [] as number[], able: [] as number[] })) as [{ seen: number[]; able: number[] }, { seen: number[]; able: number[] }];
-  /** How likely it is that so many of each are still to be met. */
-  let left = new Map<string, readonly [number, number, number]>([["", [n[0], n[1], 1]]]);
+export function strangersOn(b: Lists, turns: readonly Turn[], means: Means, strange: (t: Turn) => number): ReadonlyMap<string, Chance> {
+  const kinds = new Map<string, string[]>();
+  for (const id of peopleOf(b)) { const key = `${costless(b, id)} ${b.people[id]?.acts ?? ""}`; kinds.set(key, [...(kinds.get(key) ?? []), id]); }
+  const alike = [...kinds.values()], ahead = boatsAhead(b, turns), can = within(b.numbers.port.person, means.containers), sum = (n: readonly number[]): number => n.reduce((x, y) => x + y, 0);
+  const lines = alike.map((ids) => ({ ids, free: costless(b, ids[0] as string), met: 0, could: 0, seen: [] as number[], able: [] as number[] }));
+  /** How likely it is that so many of each kind are still to be met. */
+  let left = new Map<string, { readonly n: readonly number[]; readonly p: number }>([["", { n: alike.map((ids) => ids.length), p: 1 }]]);
   for (const [i, t] of turns.entries()) {
     const comes = (chance: number, share: number, kept: boolean): void => {
-      const next = new Map<string, readonly [number, number, number]>();
-      const add = (a: number, z: number, p: number): void => { if (p > 0) next.set(`${a} ${z}`, [a, z, p + (next.get(`${a} ${z}`)?.[2] ?? 0)]); };
-      for (const [a, z, p] of left.values()) {
-        const one = kept && a > 0 ? 1 : a > (ahead[i] as number) ? a / (a + z) : 0, other = z > 0 ? 1 - one : 0;
-        add(a - 1, z, p * chance * one);
-        add(a, z - 1, p * chance * other);
-        add(a, z, p * (1 - chance * (one + other)));
-        for (const [k, of] of [one, other].entries()) { met[k as 0 | 1] += p * chance * of; could[k as 0 | 1] += p * chance * of * share; }
+      const next = new Map<string, { readonly n: readonly number[]; readonly p: number }>();
+      const add = (n: readonly number[], p: number): void => { if (p > 0) next.set(n.join(" "), { n, p: p + (next.get(n.join(" "))?.p ?? 0) }); };
+      for (const { n, p } of left.values()) {
+        const here = n.map((x, k) => (metIn(b, alike[k]?.[0] as string, t.act) ? x : 0)), free = here.map((x, k) => (lines[k]?.free ? x : 0));
+        const pool = kept && sum(free) > 0 ? free : sum(free) > (ahead[i] as number) ? here : here.map((x, k) => x - (free[k] as number)), all = sum(pool);
+        for (const [k, line] of lines.entries()) {
+          const of = all > 0 ? (p * chance * (pool[k] as number)) / all : 0;
+          line.met += of; line.could += of * share;
+          add(n.map((x, m) => (m === k ? x - 1 : x)), of);
+        }
+        add(n, all > 0 ? p * (1 - chance) : p);
       }
       left = next;
     };
     if (t.kind === "hard") comes(strange(t), 1, false);
     if (t.kind === "lifeboat") for (let j = 0; j < b.numbers.lifeboat; j++) comes(1, 1, j === 0);
     if (t.kind === "port") for (let j = 0; j < b.numbers.port.deals.person; j++) comes(1, can, false);
-    for (const k of [0, 1] as const) { lines[k].seen.push(met[k] / Math.max(1, n[k])); lines[k].able.push(could[k] / Math.max(1, n[k])); }
+    for (const line of lines) { line.seen.push(line.met / line.ids.length); line.able.push(line.could / line.ids.length); }
   }
-  return { costless: lines[0], dear: lines[1] };
+  return new Map(lines.flatMap(({ ids, seen, able }) => ids.map((id) => [id, { seen, able }] as const)));
 }
 
 export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance> {
@@ -249,8 +262,8 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
   const isSoft = (g: string): boolean => b.groups[g]?.soft === true;
   /** What the unnamed fights of an act miss, when nobody is met twice: the one she makes first lies beside the way in. */
   const missing = (act: number, first: boolean, later: number, q: (g: string) => number): number => {
-    const all = open(act, "fight"), soft = all.filter(isSoft).map(q), hard = all.filter((g) => !isSoft(g)).map(q), one = first ? 1 : 0;
-    return softLater(b, act, soft.length, hard.length, first, later).reduce((sum, p, n) => sum + (p === 0 ? 0 : p * meanProduct(soft, one + n) * meanProduct(hard, later - n)), 0);
+    const all = open(act, "fight"), soft = all.filter(isSoft).map(q), others = all.filter((g) => !isSoft(g)), hard = others.map(q), often = others.map((g) => oftenOf(b, g)), one = first ? 1 : 0;
+    return softLater(b, act, soft.length, often.reduce((x, y) => x + y, 0), first, later).reduce((sum, p, n) => sum + (p === 0 ? 0 : p * meanProduct(soft, one + n) * meanWeighed(hard, often, later - n)), 0);
   };
   const ports = Array.from({ length: numbers.acts }, (_, i) => among(b, poolOf(b, "port", i + 1), numbers.port.deals.part));
   const graves = Array.from({ length: numbers.acts }, (_, i) => among(b, poolOf(b, "graveyard", i + 1), numbers.graveyard.parts));
@@ -306,8 +319,7 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
     const of = t.group === null ? open(t.act, "hard") : [t.group];
     return of.filter((g) => lockedIn(b, g) === null).length / Math.max(1, of.length);
   };
-  const strangers = strangersOn(b, turns, means, strange);
-  for (const id of peopleOf(b)) out.set(id, costless(b, id) ? strangers.costless : strangers.dear);
+  for (const [id, chance] of strangersOn(b, turns, means, strange)) out.set(id, chance);
 
   // Somebody only a signal brings.
   for (const id of Object.keys(b.people).filter((p) => b.people[p]?.tier === "signal")) {
@@ -353,7 +365,7 @@ const shuffled = <T>(d: Die, of: readonly T[]): T[] => {
 function asDealt(b: Lists, d: Die, act: number, all: readonly string[], soft: (g: string) => boolean, first: boolean): string[] {
   const pick = (of: readonly (readonly [number, number])[]): number => { let at = d() * of.reduce((x, [, p]) => x + p, 0); return (of.find(([, p]) => (at -= p) < 0) ?? of.at(-1))?.[0] ?? 0; };
   const near = pick(besideIn(act).map((p, n) => [n, first && n === 0 ? 0 : p] as const)), count = pick(fightsIn(b));
-  const beside = all.filter(soft).slice(0, near), others = shuffled(d, all.filter((g) => !beside.includes(g)));
+  const beside = all.filter(soft).slice(0, near), others = all.filter((g) => !beside.includes(g)).map((g) => ({ g, when: -Math.log(1 - d()) / oftenOf(b, g) })).sort((x, y) => x.when - y.when).map((x) => x.g);
   const met = [...(first ? beside.slice(1) : beside), ...others.slice(0, Math.max(0, count - beside.length))];
   return [...others.slice(Math.max(0, count - beside.length)), ...shuffled(d, met), ...(first ? beside.slice(0, 1) : [])];
 }
@@ -385,7 +397,7 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
         if (can && a[r] === NEVER) a[r] = i;
       };
       const meet = (can: () => boolean, kept = false): void => {
-        const first = kept ? folk.filter((id) => costless(b, id)) : [], pool = first.length > 0 ? first : mayCome(b, folk, ahead[i] as number);
+        const here = folk.filter((id) => metIn(b, id, t.act)), first = kept ? here.filter((id) => costless(b, id)) : [], pool = first.length > 0 ? first : mayCome(b, here, ahead[i] as number);
         const who = pool[Math.floor(d() * pool.length)];
         if (who === undefined) return;
         folk.splice(folk.indexOf(who), 1);

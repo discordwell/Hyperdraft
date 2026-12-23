@@ -12,8 +12,8 @@ import type { FightAct, FightResult } from "./fight-door.ts";
 import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
 import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
-import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWrecks, mayRefuse, show, shownAt, somebody } from "./stock.ts";
-import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
+import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWrecks, mayRefuse, prisoner, show, shownAt, somebody } from "./stock.ts";
+import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
 
 export type Run = {
   newRun(setup: { readonly seed: number; readonly difficulty: Difficulty }): RunState;
@@ -646,9 +646,8 @@ class Work {
 
   /** Whoever was locked up in a ship she has opened. A hard one always held somebody. */
   freed(rank: "hard" | "boss", group: string): void {
-    const { s, book } = this;
-    const who = (book.groups[group] as Group).foes.map((f) => book.foes[f]?.frees).find((p) => p !== undefined && !s.shown.people.includes(p));
-    if (who !== undefined) this.askAboard([who], rank);
+    const id = prisoner(this.book, this.s, rank, group)?.id ?? null;
+    if (id !== null) this.askAboard([id], rank);
     else if (rank === "hard") this.stranger("hard");
   }
 

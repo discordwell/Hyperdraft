@@ -410,26 +410,20 @@ export const PEOPLE = {
     fight: rule({ n: {}, text: "As a turn ends, each empty hand hits the ship with the least hull for its grip.", on: { empty: (c, a) => { const f = c.weakest(), x = c.power(a); if (f && x > 0) c.hurt(f, x, a); } } }),
   },
   ifeoma: {
-    tier: "plain", looks: "eye",
+    // Not in the first act: asked for so by the lead, 2026-12-23. Hauling Hook grown to Second Cast stands there too, and would rest every other turn.
+    tier: "plain", looks: "eye", acts: [2, 3],
+    // Her words: asked for so by the lead, 2026-12-23. As often as every other turn, every other turn was one.
     fight: rule({
-      n: { turns: 1 }, text: "On a turn when none of your hands acts, no ship acts either.",
+      n: { quiet: 2 }, text: "The first {quiet:word} turns of a fight on which none of your hands acts, no ship acts and no wound bleeds.",
       on: {
         ends: (c, _a, n) => {
-          const [turn, times] = String(c.noted("ifeoma", "rested") ?? "").split(":");
-          if (c.s.did.some((d) => d.verb !== "drop") || (turn === `${c.s.turn - 1}` && Number(times) > c.holders("qifeoma").length)) return;
+          const had = Number(c.noted("ifeoma", "had") ?? 0);
+          if (c.noted("ifeoma", "quiet") === c.s.turn || c.s.did.some((d) => d.verb !== "drop") || had >= n.quiet + c.holders("qifeoma").length) return;
           c.note("ifeoma", "quiet", c.s.turn);
-          for (const f of c.s.foes) c.still(f, n.turns);
+          c.note("ifeoma", "had", had + 1);
+          for (const f of c.s.foes) c.still(f, 1);
         },
-      },
-      asks: {
-        text: "Not again on the very next turn.",
-        on: {
-          ends: (c) => {
-            if (c.noted("ifeoma", "quiet") !== c.s.turn) return;
-            const [turn, times] = String(c.noted("ifeoma", "rested") ?? "").split(":");
-            c.note("ifeoma", "rested", `${c.s.turn}:${turn === `${c.s.turn - 1}` ? Number(times) + 1 : 1}`);
-          },
-        },
+        bleeds: (c, _a, _n, b) => (c.noted("ifeoma", "quiet") === c.s.turn ? 0 : b),
       },
     }),
   },

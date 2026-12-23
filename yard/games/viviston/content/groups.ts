@@ -12,7 +12,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // One fires while the other loads: the same hand can't sleep on either.
   lanesTurnAbout: soft(1, "picket", "picket"),
   // Two that must be hit, and one who keeps what is thrown until a hand is on it.
-  lanesSaucepans: fight(1, "bumboat", "greaser", "greaser"),
+  // With a find from one wreck the quick player (fight/players.ts) still loses it more than one time in three (asked for so, 2026-12-23).
+  lanesSaucepans: { ...fight(1, "bumboat", "greaser", "greaser"), late: 2 },
   // The Limpet wants a hand prised free, the Tagalong wants the Picket held, and the Picket says when.
   lanesStuck: fight(1, "limpet", "picket", "tagalong"),
   // What stops the Picket's shot is what the Bailiff takes. Hold the big one and the small one is in reach.
@@ -28,7 +29,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // It takes hands to free a hand, and one gun or the other fires every turn.
   lanesShortHanded: fight(1, "limpet", "picket", "picket"),
   // Throwing needs hands and the Limpet has the best one.
-  lanesButterfingers: fight(1, "limpet", "greaser", "greaser"),
+  // With a find from one wreck the quick player loses it every second time (asked for so, 2026-12-23).
+  lanesButterfingers: { ...fight(1, "limpet", "greaser", "greaser"), late: 2 },
   // Hold the harmless one or throw nothing; hold the big one or reach nobody.
   lanesNothingToday: soft(1, "bumboat", "picket", "tagalong"),
   // What holds the Picket still is what the Bailiff takes, and the Greaser can't be held at all.

@@ -91,6 +91,8 @@ export type Person<U extends Use = Use> = {
   readonly looks: string;
   /** One of the few who change a whole run. */
   readonly great?: true;
+  /** The acts they can be met in; absent, all. */
+  readonly acts?: readonly number[];
   readonly fight?: Worded;
   readonly run?: RunRule<U>;
 };
@@ -111,6 +113,8 @@ export type Foe = {
   /** Who is locked up in it. A hard ship that names nobody frees a stranger. */
   readonly frees?: string;
 };
+/** Who is locked up in the ships of a stop. `id` null: a stranger, and who it is, nobody knows yet. */
+export type Prisoner = { readonly id: string | null };
 
 export type Rank = "fight" | "hard" | "boss";
 
@@ -119,6 +123,8 @@ export type Group = {
   readonly rank: Rank;
   /** Mild enough to stand next to the gate. */
   readonly soft?: boolean;
+  /** So many fights at least lie before it on every way there. */
+  readonly late?: number;
   /** Foe ids. */
   readonly foes: readonly string[];
 };

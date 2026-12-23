@@ -57,9 +57,12 @@ export const partWorth = (s: RunState, c: CardOffer, h: Habits): number => havin
 const bestPart = (s: RunState, cards: readonly CardOffer[], h: Habits): { card: CardOffer; worth: number } | null =>
   cards.map((card) => ({ card, worth: partWorth(s, card, h) })).sort((a, b) => b.worth - a.worth)[0] ?? null;
 
-/** The part that gains most by growing further, and which way. */
+/** Whether somebody aboard gives a second one of each part that grows further. */
+const twins = (s: RunState): boolean => s.people.some((p) => book.people[p.id]?.run?.when?.some((w) => w.on === "furthered" && w.does.some((u) => u.v === "twin")));
+/** The part that gains most by growing further, and which way. A second one that comes of it is a part like any other: a good one is a gift, a poor one is in the way. */
 export function bestFurther(s: RunState, h: Habits): { uid: string; way: Way; worth: number } | null {
-  return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).map((way) => ({ uid: c.uid, way, worth: having(s, { ...c, way }, h) - having(s, c, h) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
+  const again = twins(s);
+  return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).filter((way) => way !== c.way).map((way) => ({ uid: c.uid, way, worth: having(s, { ...c, way }, h) - having(s, c, h) + (again ? partWorth(s, { id: c.id, level: c.level, way: c.way }, h) : 0) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
 }
 const worst = (s: RunState, h: Habits): CardInDeck => {
   const of = h.taste === "known" ? saves : looks;

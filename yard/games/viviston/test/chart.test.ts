@@ -33,7 +33,7 @@ function exact(c: Chart): number {
 
 describe("the chart", () => {
   test("keeps every promise about days, first stops, hard fights, kinds and havens", () => {
-    for (const { act, chart } of charts) expect(faults(chart, soft, act)).toEqual([]);
+    for (const { act, chart } of charts) expect(faults(chart, book.groups, act)).toEqual([]);
   });
 
   // A run ended in its second fight, on day 4 (2026-12-22).
@@ -44,6 +44,22 @@ describe("the chart", () => {
       expect(fights.filter((s) => soft(s.group ?? "")).length).toBeGreaterThanOrEqual(3);
       for (const s of hard) expect(fights.filter((x) => soft(x.group ?? "") && far(x) <= far(s)).length).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  // Two of the first act's fights took a new captain's whole blood every second time, and she could meet them first (2026-12-23).
+  test("a group that stands late is met after as many fights as it asks for, whichever way she goes", () => {
+    const peaceful = (s: Stop): boolean => pass(s) && s.kind !== "fight" && s.kind !== "hard";
+    let met = 0;
+    for (let seed = 1; seed <= 600; seed++) {
+      const { stops } = drawChart(loose(seed), book, 1), gate = stops[0]?.id as string, fights = stops.filter((s) => s.kind === "fight" || s.kind === "hard");
+      for (const s of fights) {
+        const late = book.groups[s.group ?? ""]?.late ?? 0;
+        if (late > 0) met++;
+        if (late > 0) expect(ways({ stops }, gate, peaceful).has(s.id), `chart ${seed}: no fight before ${s.group}`).toBe(false);
+        if (late > 1) for (const one of fights) if (one !== s) expect(ways({ stops }, gate, (x) => x === one || peaceful(x)).has(s.id), `chart ${seed}: only ${one.group} before ${s.group}`).toBe(false);
+      }
+    }
+    expect(met).toBeGreaterThan(0);
   });
 
   test("holds the stops of an act, and the boss is farthest right", () => {
