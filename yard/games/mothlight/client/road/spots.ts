@@ -37,7 +37,7 @@ export const SPOTS: Readonly<Record<string, Spots>> = {
   moths: { gives: water(520, 824), from: { x: 560, y: 340 }, takes: { give: { x: 560, y: 330 } } },
   rope: { gives: water(420, 800), from: { x: 560, y: 700 }, takes: { tie: { x: 560, y: 560 } } },
   // Midnight Sound
-  shark: { gives: water(400, 836), burns: { x: 236, y: 716, into: "mouth" }, from: { x: 250, y: 712 } },
+  shark: { gives: water(236, 196), burns: { x: 338, y: 296, into: "mouth" }, from: { x: 338, y: 296 } },
   keeper: { gives: { x: 860, y: 806, into: "stone" }, from: { x: 732, y: 566 }, flame: { x: 732, y: 566 }, out: ["take"], takes: { give: { x: 500, y: 560 } } },
   slack: { gives: water(700, 560), from: { x: 540, y: 720 } },
   voice: { gives: water(600, 570), from: { x: 560, y: 700 } },

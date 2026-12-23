@@ -9,6 +9,7 @@ import { endsOf, lostTo } from "../road/ending.tsx";
 import { pictureOf } from "../road/place.tsx";
 import { before, castIn, fileOf } from "../road/skin/pictures/cast.ts";
 import { paintings, picture } from "../road/skin/pictures/index.ts";
+import { livesOf } from "../road/skin/pictures/lives.ts";
 
 const files = new URL("../pictures/cast/", import.meta.url);
 const all = paintings.map(([id, act]) => ({ id, act, svg: picture(id, act) }));
@@ -31,7 +32,10 @@ describe("who stands in the paintings", () => {
     expect(new Set(stands("lost").flat())).toEqual(new Set(["fallen"]));
     const dark = all.filter(({ id }) => !["cove", "shop", "trader", "traderLit", "traderFire", "sea", "wreck", "mark"].includes(id) && !/^(won|lost)/.test(id));
     expect(dark.length).toBeGreaterThan(15);
-    expect(dark.filter(({ svg }) => !castIn(svg)?.figures.some((f) => f.who === "pip")).map(({ id }) => id)).toEqual([]);
+    // From the bottom of the shark's sea he is only his light.
+    const unseen = dark.filter(({ svg }) => !castIn(svg)?.figures.some((f) => f.who === "pip"));
+    expect(unseen.map(({ id }) => id)).toEqual(["shark"]);
+    expect(unseen.map(({ svg }) => livesOf(svg)?.pip?.lamp)).not.toContain(undefined);
   });
 
   it("stands every foe of the crossing over Pip on the last page, behind him, and the Whale for what is inside it", () => {
