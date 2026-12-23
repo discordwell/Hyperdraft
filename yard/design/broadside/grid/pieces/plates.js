@@ -79,6 +79,8 @@ function goes(at) {
     if (d > 6 + 9 * chance(x, z, 16)) continue; broken.set(k, { t: clock, in: d < -4 }); if (!wet(x, z)) plate(x, z, 'met')
   }
 }
+/** Something goes off in the ice: what lies there is thrown outwards. Says how high the ice lies on which she leaves her mark */
+let level = 0; export function bursts(x, z, r) { for (const p of all) { const X = p.x - x, Z = p.z - z, d = Math.hypot(X, Z) || 1; if (d > r * 1.3 || clock < p.t0) continue; const f = (r * 1.5 - d) * (1.1 + 0.8 * p.tone); p.vx = X / d * f; p.vz = Z / d * f; p.spin += (p.high - 0.5) * 0.6; p.load *= 0.4; p.blown = 0; p.how = 'blown' } last = Math.max(last, clock); return level }
 /** A whole side: she leans away from it, and the ice under her other flank takes it. side: 1 when starboard has fired, -1 port; k: how much of a whole side it is; wait: seconds until the first gun */
 export function leans(side, k, wait) {
   if (still || !was) return; last = clock + wait + 3; press = { t0: clock + wait + 0.5, side, k }; const c = Math.cos(was.a), n = Math.sin(was.a)
@@ -89,7 +91,7 @@ export function leans(side, k, wait) {
 const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), Q1 = new T.Quaternion(), S = new T.Vector3(), UP = new T.Vector3(0, 1, 0), AX = new T.Vector3()
 /** she: where she is. floor: how high the ice lies on which she leaves her mark. feel: what goes through the ice there (../board/sea.js) */
 export function frame(seconds, { she, floor = 0, feel }) {
-  const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; group.visible = !!she; if (!she) return; foot = she.foot
+  const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; level = floor; group.visible = !!she; if (!she) return; foot = she.foot
   const at = { x: she.position.x, z: she.position.z, a: -she.rotation.y }, by = was ? Math.atan2(Math.sin(at.a - was.a), Math.cos(at.a - was.a)) : 9, far = was ? Math.hypot(at.x - was.x, at.z - was.z) : 999, moved = far > 1e-3 || Math.abs(by) > 1e-5
   const u = shapes[0].material.uniforms; u.uFloor.value = floor; if (light) u.uSun.value.copy(light.position).sub(light.target.position).normalize(); u.uWarm.value = she.house ? 0.5 * (she.house[0] + she.house[1]) : 1; if (fog) { const v = fog.material.uniforms; fog.position.set(at.x, 0, at.z); fog.rotation.y = -at.a; v.uT.value = still ? 40 : clock + 40; v.uHigh.value = floor + 7; v.uWarm.value = u.uWarm.value }
   if (still || far > 60 || Math.abs(by) > 0.5) { if (moved || !was) { fresh(at); settle(at, 9, 0, 0, 0); draw(floor) } was = at; return }

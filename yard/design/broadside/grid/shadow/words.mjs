@@ -18,10 +18,10 @@ export const WORDS = {
     echo: card('echo', GOLD), gust: card('gust', VIOLET), hook: card('hook', VIOLET), shutter: card('shutter', GREEN), deep: card('deepNote', VIOLET, { short: 'Deep' }),
     anchor: card('anchor', GOLD), winch: card('winch', VIOLET),
     tug: card('tug', BLUE), fighters: card('fighters', BLUE), bombers: card('bombers', BLUE), torpedo: card('torpedo', BLUE),
-    // Nine for the road (23 December). Each shows a picture that is there already, until it has one of its own.
-    cold: card('coldWater', RED, { short: 'Cold', pic: 'charge' }), lids: card('closedLids', RED, { short: 'Lids', pic: 'drill' }), watches: card('bothWatches', GOLD, { short: 'Watches', pic: 'volunteers' }),
-    mine: card('mine', BLUE), powder: card('powderTug', BLUE, { short: 'Powder', pic: 'tug' }), every: card('everyBoat', BLUE, { short: 'Every', pic: 'rollCall' }),
-    water: card('waterline', VIOLET, { short: 'Water', pic: 'scattershot' }), swing: card('hardOver', VIOLET, { short: 'Over' }), frost: card('hardFrost', VIOLET, { short: 'Frost', pic: 'stand' }),
+    // Nine for the road (23 December).
+    cold: card('coldWater', RED, { short: 'Cold' }), lids: card('closedLids', RED, { short: 'Lids' }), watches: card('bothWatches', GOLD, { short: 'Watches' }),
+    mine: card('mine', BLUE), powder: card('powderTug', BLUE, { short: 'Powder' }), every: card('everyBoat', BLUE, { short: 'Every' }),
+    water: card('waterline', VIOLET, { short: 'Water' }), swing: card('hardOver', VIOLET, { short: 'Over', pic: 'overAndFire' }), frost: card('hardFrost', VIOLET, { short: 'Frost' }),
     petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
   },
   parts: given.parts,

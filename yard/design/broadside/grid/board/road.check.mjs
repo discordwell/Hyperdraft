@@ -79,7 +79,8 @@ async function sail(toy, size, touch) {
     const tried = new Set()
     for (let i = 0; i < 6; i++) { const key = (await page.evaluate(() => window.buttons().map((b) => b.key))).find((k) => !/^(next|after|side|view|sail|look|off|not)/.test(k) && !tried.has(k.split(':')[0])); if (!key) break; tried.add(key.split(':')[0]); await press(`.road [data-road="${key}"]`, at) }
     for (let i = 0; i < 12; i++) {
-      const { asks, want, off } = await page.evaluate(() => { const r = window.table.road, v = r.rules.see(r.state); return { asks: v.asks, want: r.state.want, off: r.rules.legal(r.state).find((k) => k.key.startsWith('off:'))?.key } }); if (!asks && !want.further) break
+      const { asks, want, off } = await page.evaluate(() => { const r = window.table.road, v = r.rules.see(r.state); return { asks: v.asks, want: r.state.want, off: r.rules.legal(r.state).find((k) => k.key.startsWith('off:'))?.key } }); if (!asks && !want.further && !want.again) break
+      if (want.again) { await press('.road [data-road="ask"]', at); continue } // three others for goodwill: the big button says so in the place of Sail
       if (want.further) { await press('.road [data-road="look"]', at); continue }
       const lane = s.at === 0 && want.next === undefined ? `next:${way[0]}` : `after:${way[s.at + 1]}`; await view(asks === 'course' ? 'chart' : 'stop')
       await press(asks === 'course' ? `.stop[data-road="${lane}"]` : asks === 'off' ? `[data-road="${off}"]` : { card: '[data-road^="card:"]', answer: '[data-road^="answer:"]', drill: '[data-road^="drill:"]', keep: `[data-road="keep:${s.here?.finds?.findIndex((_, k) => want.keep?.[k] === undefined)}"]` }[asks], `${at}, asked for ${asks}`)
