@@ -95,7 +95,7 @@ export function entrySpots(form: Written["form"], n: number, room: number, h: nu
 }
 
 /** A slip pointed at is large enough to read from a chair; one held hides less of the page. Its width, its words, and the highest it stands, px. */
-export const SLIP = { read: { w: 258, px: [20, 18.5, 17], most: 316 }, held: { w: 226, px: [16.6], most: 258 }, phone: { w: 186, px: [14.5], most: 200 } } as const;
+export const SLIP = { read: { w: 258, px: [20, 18.5, 17], most: 316, out: null }, held: { w: 226, px: [16.6], most: 258, out: 26 }, phone: { w: 186, px: [14.5], most: 200 } } as const;
 
 /** How a slip is written: as wide as it is told, and as long as its words. */
 export type SlipLaid = { readonly w: number; readonly h: number; readonly px: number; readonly name: number; readonly line: number; readonly initial: number; readonly head: number; readonly mini: number; readonly words: number; readonly foot: number };
@@ -111,6 +111,20 @@ export function slipOf(face: { readonly title: string; readonly text: string }, 
 export function slipAs(face: { readonly title: string; readonly text: string }, w: number, as: { readonly px: readonly number[]; readonly most: number }, foot: string | undefined, measure: Measure): SlipLaid {
   const laid = as.px.map((px) => slipOf(face, w, px, as.most, foot, measure));
   return laid.find((l) => l.mini > 0) ?? laid.at(-1)!;
+}
+type Over = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+/**
+ * Where a slip lies and how it is written: on the foot of the hand, over its card, and never on what stands under the picture
+ * (`plates`): a player weighs the card against that number. Under a plate it begins where the hand does, its miniature as high as
+ * is left; where its words alone are too long for that it is wider.
+ */
+export function slipLies(face: { readonly title: string; readonly text: string }, w: number, as: { readonly px: readonly number[]; readonly most: number; /** How far one taken up stands out of its row at the least; null: it lies in it. */ readonly out: number | null }, foot: string | undefined, on: { readonly hand: Over; /** The middle of its card. */ readonly mid: number; /** The page, from and to. */ readonly page: readonly [number, number]; readonly plates: readonly Over[] }, measure: Measure): { readonly laid: SlipLaid; readonly rect: Over } {
+  const end = on.hand.y + on.hand.h + 5, [from, to] = on.page;
+  const lie = (laid: SlipLaid, out: number | null) => ({ laid, rect: { x: Math.max(from + 4, Math.min(to - laid.w - 4, on.mid - laid.w / 2)), y: Math.min(end - laid.h, out === null ? end : on.hand.y - out), w: laid.w, h: laid.h } });
+  const high = lie(slipAs(face, w, as, foot, measure), as.out), { rect: r } = high;
+  if (r.y >= on.hand.y || !on.plates.some((p) => p.x < r.x + r.w && p.x + p.w > r.x)) return high;
+  const low = [0, 44, 88, 132, 176].map((more) => lie(slipAs(face, w + more, { ...as, most: end - on.hand.y }, foot, measure), as.out === null ? null : 0)), fit = low.filter((l) => l.rect.y >= on.hand.y);
+  return fit.find((l) => l.laid.mini > 0) ?? fit[0] ?? low.at(-1)!;
 }
 /** The size of what is written at its foot. */
 export const footPx = (px: number): number => px * 1.02;

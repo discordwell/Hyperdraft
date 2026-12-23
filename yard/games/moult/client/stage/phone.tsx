@@ -269,10 +269,10 @@ ${F} [data-plate-owner="enemy"] > span { gap: 1px 3px !important; }
 ${F} [data-plate-owner="enemy"] > span > .display { font-size: 16px !important; line-height: 1.1 !important; }
 ${F} [data-plate-owner="enemy"] [data-hp-bar] { height: 6px !important; }` : ""}
 ${F} [data-hp-bar] { flex: 1 1 24px !important; min-width: 20px !important; height: 10px !important; }
-${F} [data-intent-of] { flex-wrap: wrap; justify-content: center; gap: 2px !important; width: max-content; max-width: ${slot}px; scale: none !important; }
+${F} [data-intent-of] { justify-content: center; gap: 3px !important; width: max-content; scale: none !important; }
+${F} :not([data-over]) > [data-intent-of] { flex-wrap: wrap; max-width: ${slot}px; }
 ${F} [data-intent-of][style*="outline"] { outline-width: 2px !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px var(--paper) !important; }
-${F} span:has(> [data-region="other-blow"]) { left: 0 !important; bottom: auto !important; top: calc(100% + 3px) !important; }
-${F} [data-region="other-blow"] { padding: 1px 5px !important; font-size: 15px !important; }
+${F} [data-region="other-blow"] { padding: 1px 5px !important; font-size: 16px !important; }
 ${F} [data-region="moult"] { gap: 5px !important; padding: 5px 7px 7px !important; height: ${p.shell.h}px !important; box-sizing: border-box; justify-content: space-between; }
 ${F} [data-region="shell"] .display { font-size: 34px !important; }
 ${F} [data-region="shell"] .display > span[style*="fs-lg"] { font-size: 16px !important; }

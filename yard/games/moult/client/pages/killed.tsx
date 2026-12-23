@@ -127,13 +127,13 @@ async function paints(foes: readonly string[], to: HTMLCanvasElement, { w, h }: 
   return true;
 }
 
-/** What has been killed, in the room it is given: with `most`, all of them on one ground, none larger than so many px to her height; without, the one there is, as large as it goes, and `his` while what his prize is made of is on him still. */
-export function Bodies(props: { readonly foes: readonly string[]; readonly room: Room; readonly most?: number; readonly his?: boolean }) {
-  const { foes, room: { w, h }, most } = props, on = useRef<HTMLCanvasElement>(null), his = useRef<HTMLCanvasElement>(null), [there, setThere] = useState(false), key = foes.join();
+/** What has been killed, in the room it is given: with `most`, all of them on one ground, none larger than so many px to her height; without, the one there is, as large as it goes, and `his` while what his prize is made of is on him still. `small`: as a strip has them. */
+export function Bodies(props: { readonly foes: readonly string[]; readonly room: Room; readonly most?: number; readonly small?: boolean; readonly his?: boolean }) {
+  const { foes, room: { w, h }, most, small = false } = props, on = useRef<HTMLCanvasElement>(null), his = useRef<HTMLCanvasElement>(null), [there, setThere] = useState(false), key = foes.join();
   useLayoutEffect(() => {
     let here = true;
     const per = Math.min(2, on.current!.getBoundingClientRect().width / w || 1) * devicePixelRatio;
-    void Promise.resolve().then(() => paints(foes, on.current!, { w, h }, per, most !== undefined, most === undefined ? great({ w, h }) : strewn({ w, h }, most), his.current)).then((ok) => here && setThere(ok), () => undefined);
+    void Promise.resolve().then(() => paints(foes, on.current!, { w, h }, per, small, most === undefined ? great({ w, h }) : strewn({ w, h }, most), his.current)).then((ok) => here && setThere(ok), () => undefined);
     return () => void (here = false);
   }, [key, w, h, most]);
   const style = { width: w, height: h, visibility: there ? "visible" : "hidden" } as const;
@@ -145,12 +145,12 @@ export function Bodies(props: { readonly foes: readonly string[]; readonly room:
   );
 }
 
-/** A great one as he fell, and she before him. */
-export function Killed(props: { readonly foe: string; readonly her: Stands | undefined; readonly room: Room; readonly his: boolean }) {
-  const { foe, her, his, room: { w, h } } = props, tall = HER * h, from = her === undefined ? 0 : tall * her.wide + 0.02 * w;
+/** Whoever fell, and she before them: a great one as large as there is room, the others as large as they were to her. */
+export function Killed(props: { readonly foes: readonly string[]; readonly her: Stands | undefined; readonly room: Room; readonly his: boolean }) {
+  const { foes, her, his, room: { w, h } } = props, one = greatOne(foes), tall = HER * h, from = her === undefined ? 0 : tall * her.wide + 0.02 * w;
   return (
     <div className="m-standing m-killed" aria-hidden="true" style={{ width: w, height: h }}>
-      <Bodies foes={[foe]} room={{ w: w - from, h: h * 0.94 }} his={his} />
+      <Bodies foes={one === null ? foes : [one]} room={{ w: w - from, h: h * (one === null ? 0.86 : 0.94) }} {...(one === null ? { most: tall } : { his })} />
       {her !== undefined && <span className="m-figure" style={{ height: tall }}><img src={her.url} alt="" draggable={false} /></span>}
     </div>
   );
