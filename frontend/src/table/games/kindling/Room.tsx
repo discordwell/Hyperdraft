@@ -34,13 +34,13 @@ export function Candles({ who, board }: { who: Who; board: KinBoard }) {
   const now = board[who].candles;
   const then = known((preview?.board as KinBoard | undefined)?.[who].candles) ?? now;
   return (
-    <div className="kin-candles" ref={bind(`kin:candles:${who}`)} role="img" aria-label={`${who === 'you' ? 'Your' : 'Their'} candles: ${now} of ${MOST_CANDLES} burn`}>
+    <div className="kin-candles" data-who={who} ref={bind(`kin:candles:${who}`)} role="img" aria-label={`${who === 'you' ? 'Your' : 'Their'} candles: ${now} of ${MOST_CANDLES} burn`}>
       {half.candles.map((h, i) => {
         // The one nearest the middle goes first.
         const n = MOST_CANDLES - 1 - i;
         const state = n < Math.min(now, then) ? 'burns' : n < now ? 'goes' : n < then ? 'comes' : 'out';
         return (
-          <span key={i} className="kin-candle" data-state={state} ref={bind(`kin:candle:${who}:${n}`)}
+          <span key={i} className="kin-candle" data-state={state} data-n={n} ref={bind(`kin:candle:${who}:${n}`)}
             style={{ ...at(plan, half.candle(i)), width: u(plan.wax * 2), height: u(h + plan.wax), '--i': i } as CSSProperties}>
             <Candle h={h} w={plan.wax} i={i} cold={who === 'foe'} />
             <i className="kin-halo" />
