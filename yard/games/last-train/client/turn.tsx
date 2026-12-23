@@ -51,8 +51,12 @@ const FIGHT = ['="fight"'];
  * goes on. Regression (a film, 2026-12-23): it faded over itself, and the foe who had just been thrown stood twice.
  */
 const PIECES = { out: '[data-region="fight"]', ground: '[data-region="band"]', hand: '[data-zone="hand"]', lever: '[data-region="lever"]' } as const;
-/** The page of what the fight paid has the same lever in the same place, and there it stands still. */
-const toward = (piece: string): readonly string[] | undefined => (piece === "lever" ? ['="ending"'] : undefined);
+/**
+ * The page of what the fight paid has the same lever in the same place: there it is one piece of both pages, over all that
+ * goes down behind it, and only its faces change.
+ */
+const PAID = ['="reward"'];
+const goesFor = (piece: string): readonly string[] | undefined => (piece === "lever" ? ['="ending"'] : undefined);
 
 /** A picture with a hole in it that opens round a place: what comes is seen through it. */
 const opensAt = (x: string, y: string): string => {
@@ -69,11 +73,14 @@ export const TURNS_CSS = `
 @keyframes lt-lever { 65%, to { translate: 10% 60% } }
 @keyframes lt-late { from, 70% { opacity: 0 } }
 @keyframes lt-hole { from { --hole: 0px } to { --hole: 130vmax } }
-${Object.entries(PIECES).map(([name, on]) => `${over(` ${on}`, "goes", toward(name))} { view-transition-name: lt-${name} }`).join("\n")}
+${Object.entries(PIECES).map(([name, on]) => `${over(` ${on}`, "goes")} { view-transition-name: lt-${name} }`).join("\n")}
+${over(` ${PIECES.lever}`, "turn", PAID)} { view-transition-name: lt-lever }
 /* The lever hangs from a point: a picture is taken of what has a size, so it is the whole page's while one is. */
-${over(` ${PIECES.lever}`, "goes", toward("lever"))} { width: 100%; height: 100% }
+${over(` ${PIECES.lever}`, "goes")}, ${over(` ${PIECES.lever}`, "turn", PAID)} { width: 100%; height: 100% }
+${over("::view-transition-group(lt-lever)", "turn", PAID)} { z-index: 1 }
+${["old", "new"].map((which) => over(`::view-transition-${which}(lt-lever)`, "turn", PAID)).join(", ")} { animation-duration: calc(var(--turn-ms) * 0.4) }
 ${over("::view-transition-old(root)")} { animation: lt-gone var(--turn-ms) both }
-${Object.keys(PIECES).map((name) => `${over(`::view-transition-old(lt-${name})`, "turn", toward(name))} { animation: lt-${name} var(--turn-ms) cubic-bezier(.5, 0, .9, .6) both }`).join("\n")}
+${Object.keys(PIECES).map((name) => `${over(`::view-transition-old(lt-${name})`, "turn", goesFor(name))} { animation: lt-${name} var(--turn-ms) cubic-bezier(.5, 0, .9, .6) both }`).join("\n")}
 /* A card or a fitting that has set off to the bar (going.ts) is not in the picture of the page it was on. */
 html[data-goes-from] [data-took] { view-transition-name: lt-took }
 ::view-transition-old(lt-took) { animation: lt-gone var(--turn-ms) both }

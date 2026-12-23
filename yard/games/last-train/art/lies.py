@@ -20,7 +20,7 @@ FOES = json.loads((GAME / 'client/rail/foes.json').read_text())
 SIDE, ROOF = 84, 177
 BACK = 135
 TURN = {
-    'heeler': 0, 'cow_tipper': 60, 'auditor': 76, 'sawyer': -84, 'slag_ladle': 115, 'hound': 117,
+    'heeler': 0, 'cow_tipper': 60, 'auditor': 76, 'yard_bull': -84, 'sawyer': -50, 'slag_ladle': ROOF, 'turntable': 130, 'hound': 117,
     'coyote': BACK, 'devil': BACK, 'devil_rider': BACK, 'night_rider': BACK,
     'night_herd': ROOF, 'rail_gang': ROOF, 'outrider': 0, 'ramrod': 0,
 }
@@ -32,7 +32,7 @@ def lies(foe):
     roof = row['gait'] in ('wheels', 'air') and foe not in ('hangmans_widow', 'turntable', 'chair')
     turn, cut = TURN.get(foe, ROOF if roof else SIDE), CUT.get(foe, 0)
     im = Image.open(ART / f'char.{foe}.hit.webp').convert('RGBA')
-    if row.get('mirrored'):
+    if row.get('round'):
         im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     w, h = im.size
     a = im.getchannel('A')
