@@ -31,7 +31,7 @@ export function Skateboard({ at, long }: { readonly at: End; readonly long: numb
   );
 }
 
-/** The bowl: its water stands level, however the piano leans. ../client/moving.ts turns it (`data-water`) as the piano goes. */
+/** The bowl: its water stands level, however the piano leans, which no picture of it can, so here it is always drawn. ../client/moving.ts turns it (`data-water`) as the piano goes. */
 const Bowl = ({ leans }: { readonly leans: number }) => (
   <g>
     <clipPath id="pid-bowl"><path d="M22 14Q2 34 4 58Q8 92 50 98Q92 92 96 58Q98 34 78 14Z" /></clipPath>
@@ -66,7 +66,7 @@ export function Things({ lid, long, leans, k, falls }: { readonly lid: readonly 
         return (
           <g key={id} data-thing={id} style={{ transformBox: "fill-box", transformOrigin: "50% 100%", ...(id === "cake" ? { transform: bears(k), transition: "transform 160ms ease-out" } : {}) }}>
             <ellipse cx={left + w / 2} cy={-BACK - 1} rx={w * 0.52} ry={5} fill={INK.lacquer} opacity={0.35} />
-            {url !== null ? <image href={url} x={left} y={-BACK - h} width={w} height={h} /> : id === "bowl" ? <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none"><Bowl leans={leans} /></svg> : <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: shapeOf(`relic/${id}`) }} />}
+            {url !== null && id !== "bowl" ? <image href={url} x={left} y={-BACK - h} width={w} height={h} /> : id === "bowl" ? <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none"><Bowl leans={leans} /></svg> : <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: shapeOf(`relic/${id}`) }} />}
             {id === "cake" && falls && <g data-cake-falls="" transform={`translate(${left + w / 2} ${-BACK - h - 36})`}><rect x={-62} width={124} height={28} rx={8} fill="var(--hot)" /><text className="display" y={20} textAnchor="middle" fontSize={18} fill={INK.ivory}>SLIDES OFF</text></g>}
           </g>
         );
