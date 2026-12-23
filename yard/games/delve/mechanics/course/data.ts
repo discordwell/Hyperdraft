@@ -176,7 +176,7 @@ function wallFields(wall: Obj, where: string, out: string[]): void {
 export function parseCaseData(v: Json | undefined, where = "mech.course"): { readonly data: CourseCaseData | null; readonly problems: readonly string[] } {
   const out: string[] = [];
   if (!isObj(v)) return { data: null, problems: [`${where} is missing: a fight names its place`] };
-  strays(v, ["place", "seam", "litWhen", "over", "asks"], where, out);
+  strays(v, ["place", "seam", "litWhen", "over", "noHole", "asks"], where, out);
   if (!one(PLACES, v["place"])) out.push(`${where}.place is not one of ${PLACES.join(", ")}`);
   const seam = v["seam"];
   if (seam !== undefined) {
@@ -185,6 +185,7 @@ export function parseCaseData(v: Json | undefined, where = "mech.course"): { rea
   }
   if (v["litWhen"] !== undefined && typeof v["litWhen"] !== "string") out.push(`${where}.litWhen is not a flag`);
   if (v["over"] !== undefined && v["over"] !== "last") out.push(`${where}.over is not "last"`);
+  if (v["noHole"] !== undefined && v["noHole"] !== true) out.push(`${where}.noHole is not true`);
   const asks = v["asks"];
   if (asks !== undefined && !(isObj(asks) && Object.values(asks).every((k) => typeof k === "string"))) out.push(`${where}.asks does not name a question for each kind of foe`);
   return out.length === 0 ? { data: v as unknown as CourseCaseData, problems: [] } : { data: null, problems: out };
