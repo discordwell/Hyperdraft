@@ -1,3 +1,4 @@
+import type { Piece } from '../alive.ts'
 import type { Animal } from '../figures.ts'
 import type { Place } from '../places.ts'
 import { outline, p, sequence, type Act } from '../palette.ts'
@@ -10,7 +11,7 @@ import { frame } from './frame.ts'
 
 /** The picture an Unknown opens on (frame.ts). Only the water, and what swims off into it, goes on beyond x 1340. */
 const { w: W, h: H } = frame
-export type Picture = () => string
+export type Picture = () => readonly Piece[]
 
 const { round, hypot, atan2, cos, sin, PI } = Math
 
