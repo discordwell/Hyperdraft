@@ -14,8 +14,8 @@ const STEP = 0.008, GAP = 0.25;
 const FALLS = 0.3;
 /** The cosine of the furthest it swings from where it belongs, about 50 degrees. */
 const NO_FURTHER = 0.64;
-/** What is cloth of all that hangs, and what of that is her coat's skirts, whose hems hang `HEM` of a bone under their joints. */
-const CLOTH = /^(skirt|hang-tail)/, SKIRT = /^skirt/, HEM = 1.25;
+/** What of it is her coat's skirts, whose hems hang `HEM` of a bone under their joints. */
+const SKIRT = /^skirt/, HEM = 1.25;
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -56,7 +56,7 @@ export function swinging(hangs: Readonly<Record<string, Hangs>>, bones: Readonly
       it.to.copy(to);
       const out = tip.clone().sub(piece.at).normalize();
       if (out.dot(way) < NO_FURTHER) out.copy(way).multiplyScalar(0.9).add(tip.clone().sub(piece.at).normalize()).normalize();
-      if (CLOTH.test(name)) lies(out, (ground + 0.055 * tall - piece.at.y) / long);
+      lies(out, (ground + 0.055 * tall - piece.at.y) / long);
       if (SKIRT.test(name)) lies(out, -Math.max(0.1, (piece.at.y - ground - 0.015 * tall) / (HEM * long)));
       piece.turn.premultiply(new THREE.Quaternion().setFromUnitVectors(it.way.clone().applyQuaternion(turn), out));
     }
