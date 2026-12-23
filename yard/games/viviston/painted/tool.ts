@@ -47,6 +47,8 @@ export async function hideFrom(url: string, long: number, off: number): Promise<
 /** Something that changes her flank. x: along her; s: over the flank from its middle line, up is plus; both in units. */
 export type Set1 = { is: 'rib'; x: number; lean: number; wide: number; high: number } | { is: 'hold'; x: number; s: number; w: number; h: number; deep: number } | { is: 'wound'; x: number; s: number; w: number; h: number; turn: number } | { is: 'swell'; x: number; s: number; r: number; high: number } | { is: 'seat'; x: number; s: number; w: number; h: number; high: number };
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+/** How far aside a rib is that high on her, -1 her belly line and 1 her back line: it leans, and both its ends bend forward. */
+export const bent = (lean: number, t: number): number => lean * t + 0.16 * t * t;
 export type At = { p: V; n: V; T: V; U: V; r: number };
 export class Solid {
   readonly hide: Hide; readonly deep: number; readonly sets: readonly Set1[];
@@ -70,7 +72,7 @@ export class Solid {
   relief(x: number, a: number): readonly [number, number, number] {
     let d = 0, hole = 9, cut = 9, rib = 9; const h = this.half(x), s = a * h; if (Math.abs(a) > 1.6) return [0, 9, 9];
     for (const q of this.sets) {
-      if (q.is === 'rib') { const e = (x - q.x - q.lean * Math.sin(a) - 0.16 * Math.sin(a) ** 2) / (q.wide * (0.75 + 0.25 * Math.cos(a))); rib = Math.min(rib, (Math.abs(e) - 1.25) * q.wide); if (Math.abs(e) < 1.6) d += q.high * smooth(1.1, 0.62, Math.abs(e)) * smooth(1.80, 1.55, Math.abs(a)); }
+      if (q.is === 'rib') { const e = (x - q.x - bent(q.lean, Math.sin(a))) / (q.wide * (0.75 + 0.25 * Math.cos(a))); rib = Math.min(rib, (Math.abs(e) - 1.25) * q.wide); if (Math.abs(e) < 1.6) d += q.high * smooth(1.1, 0.62, Math.abs(e)) * smooth(1.80, 1.55, Math.abs(a)); }
       else if (q.is === 'hold') { const r = 0.09, ax = Math.abs(x - q.x) - q.w / 2 + r, ay = Math.abs(s - q.s) - q.h / 2 + r, e = Math.max(Math.hypot(Math.max(ax, 0), Math.max(ay, 0)) + Math.min(0, Math.max(ax, ay)) - r, -rib); hole = Math.min(hole, e); d += 0.035 * smooth(0.14, 0.05, e) * smooth(-0.02, 0.02, e); if (e < 0.02) d -= q.deep * smooth(0.0, -0.045, e); }
       else if (q.is === 'wound') { const c = Math.cos(q.turn), i = Math.sin(q.turn), X = (x - q.x) * c + (s - q.s) * i, Y = -(x - q.x) * i + (s - q.s) * c, w = q.w * (1 + 0.25 * Math.sin(Y * 23) + 0.15 * Math.sin(Y * 41)), e = (Math.hypot(X / w, Y / q.h) - 1) * Math.min(w, q.h); cut = Math.min(cut, e); d += 0.030 * smooth(0.13, 0.03, e) * smooth(-0.02, 0.02, e) - 0.05 * smooth(0.0, -0.05, e); }
       else if (q.is === 'seat') { const ex = Math.abs(x - q.x) / (q.w / 2), ey = Math.abs(s - q.s) / (q.h / 2), e = ((ex ** 3 + ey ** 3) ** (1 / 3) - 1) * Math.min(q.w, q.h) * 0.5; if (e < 0.14 && hole > 0.02) d = Math.max(d, q.high * smooth(0.13, -0.03, e)); }

@@ -22,7 +22,7 @@ function posed(r: Reach, now: number, calm: boolean): Limb {
   const thick = on === null ? 0 : on.r * (on.is === 'ship' ? 0.40 : 0.52), far = on === null ? 0 : Math.hypot(on.x - palm[0], on.y - palm[1]) + thick, big = holds ? Math.min(1.3, Math.max(1, far / ((KNUCKLES + FINGERS) * plain))) : 1, s = plain * big, reach = holds ? Math.min(1.9, Math.max(0.8, (far * 1.08) / s / FINGERS - KNUCKLES / FINGERS)) : 1;
   const edge = [palm[0] + Math.cos(points) * far, palm[1] + Math.sin(points) * far, points - Math.PI / 2, 5 * s] as const;
   // One that goes up lies on her flank, and comes out of it there.
-  const deep = k * (dy < 0 ? 100 : 24), root = [r.root.x - (r.out?.x ?? 0) * deep, r.root.y - (r.out?.y ?? 1) * deep] as const, pale = 0.35 * r.tired, lit = 1 + 0.13 * r.lit, black: readonly [number, number, number] = r.metal ? [0.60, 0.55, 0.64] : [1, 1, 1];
+  const deep = k * (dy < 0 ? 118 : 24), root = [r.root.x - (r.out?.x ?? 0) * deep, r.root.y - (r.out?.y ?? 1) * deep] as const, pale = 0.35 * r.tired, lit = 1 + 0.13 * r.lit, black: readonly [number, number, number] = r.metal ? [0.60, 0.55, 0.64] : [1, 1, 1];
   return {
     root, foot: skin.at(root[0], root[1]), wrist: [palm[0] - Math.cos(middle) * to * s, palm[1] - Math.sin(middle) * to * s], k, bend: side > 0 ? -1 : 1, hand, aim, over, light: 1, big, reach, ...(holds ? { under: edge } : {}),
     grip: on === null ? 0.1 + 0.15 * r.shut : 0.12 + 0.12 * r.shut, tint: [black[0] * lit, black[1] * lit, black[2] * lit], haze: [0.62, 0.56, 0.60, pale],
