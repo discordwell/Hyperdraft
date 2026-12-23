@@ -8,6 +8,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | --- | --- | --- |
 | Point at a thing for its words, press it for its page, right click or hold to keep the words open | `terms`, and `useTip` on what it draws itself | [pointing.md](pointing.md) |
 | A rule book inside the game, a box to ask it, a short guide in the first fight | the folder `games/<id>/wiki/`, `wiki` and `tutorial` | [wiki.md](wiki.md) |
+| A first lesson, before a first run | one of `lesson`, `boards` and `coached` | [wiki.md](wiki.md) |
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
 | A picture for a phone held upright | `cover` | `src/app/Upright.tsx` |
@@ -19,6 +20,9 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A hand that is read from a chair, its pictures kept | `roomyRow` and `textLeast` | [pages.md](pages.md) |
 | Words on a card that stay large whatever it costs the picture | `textLeast` with `wordsFirst` | [pages.md](pages.md) |
 | Wins in a row, his best, his last runs and what beat him | `runSaid`, and three small components on pages the game draws itself | [pages.md](pages.md) |
+| Where the run he left stands, under CONTINUE | nothing, or `goesOn`; `<GoesOn>` in the button of a title the game draws itself | [pages.md](pages.md) |
+| A bar, an ending or a map of the game's own, with the shell's buttons in it | `<SettingsButton>`, `<RulesButton>` and `<AgainButton>` with its drawing inside, `useCourse` for the plotted way | `src/ui/RunBar.tsx`, `Again.tsx`, `RunMap.tsx` |
+| The settings on a thing of the game's own: a lamp room, a tape deck | `views.settings`, hung with the rows and ways of `useSettings()` | [pages.md](pages.md) |
 | The title and the new-run page before the script has come | nothing, while the page can be drawn in Node | [pages.md](pages.md) |
 | A new run on the newest build, in a tab he left open too | nothing | [pages.md](pages.md) |
 | Pictures no larger than they are drawn, fetched before they are needed | `sent` and `nextPictures`, or nothing | [pages.md](pages.md) |

@@ -19,7 +19,7 @@ import { FROM_HAND, TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { stepsAt } from "../tiers.ts";
 import { counted } from "../standing.ts";
-import { leftInHand } from "./counts.ts";
+import { leftInHand, reachedAtLeaf } from "./counts.ts";
 import { REACHED, is } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 
@@ -204,9 +204,9 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
         x.port.emit("edgesUp", n, { card: x.s.uid, block: x.b });
       });
     },
-    words: (op, s) => `after a Work with an edge ${op.at === "next" ? "next to it" : "to its right"}, your edges fire ${tiersWord(s.n(op.n))} higher all fight`,
+    words: (op, s) => `after a Work with ${op.at === "next" ? "an edge next to it" : "a later edge"}, edges gain ${tiersWord(s.n(op.n))} all fight`,
     // Its tiers on the edges a later Work lays anywhere, while a block is free to its right for the edge that earns them.
-    worth: (op, _n, thing, r) => (rightAtLeaf(thing.at, thing.width, r.c.len) === 0 ? 0 : FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * r.c.len),
+    worth: (op, _n, thing, r) => (reachedAtLeaf(op.at, thing, r.c.len) === 0 ? 0 : FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * r.c.len),
     scales: () => [],
   },
   // Edge on Edge (2026-12-22, from the boards of forced edge decks: from turn three a row holds two things and two edges,

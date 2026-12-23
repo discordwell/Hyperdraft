@@ -1,7 +1,7 @@
 // The fight's stage over a whole Work, with no browser: the shell's own replayer drives it, and the page places its
 // figures at every step, as skin/theatre.tsx does.
 
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Beat } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
@@ -11,10 +11,13 @@ import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts
 import { stage as table } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
+import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
+import { REST } from "../skin/wren.ts";
+import { takeBeds } from "../skin/quiet.ts";
 import { FightStage } from "../skin/stage.ts";
 import { layoutOfModel, sceneOf } from "../table.tsx";
 
@@ -125,23 +128,21 @@ describe("the ring of Standing Stones as it turns", () => {
 });
 
 // 2026-12-23, as asked: "As her turn two starts one board falls, as turn three starts the other, and something looks out."
+// Blows come from there from turn two since later that day, so one board is down before the fight.
 describe("the hole behind her", () => {
   const eel: readonly FoePut[] = [{ key: "eel", move: "Bite" }], wall: Row = [{ stands: { kind: "wall", tier: 4, health: 200 } }];
   const on = (turn: number, opts: Parameters<typeof foeFight>[2] = {}): DelveState => ({ inner: foeFight(eel, wall, { hard: true, lit: true, before: (es) => void (es.enc.turn = turn), ...opts }).s, row: [] });
 
-  it("has two boards over it, one from turn 2 and none from turn 3, each seen to fall as her turn starts", () => {
+  it("has one board over it, seen to fall as her turn two starts, and then something looks out", () => {
     const page = standing(on(1));
-    expect(page.stage.behindHer()).toEqual({ boards: 2, falls: 0, out: 0, reach: 0 });
-    let s = on(1);
-    for (const boards of [1, 0]) {
-      s = page.works(s, () => {});
-      const looks: NonNullable<ReturnType<FightStage["behindHer"]>>[] = [];
-      page.rests((stage) => looks.push(stage.behindHer()!));
-      expect(looks.every((l) => l.boards === boards)).toBe(true);
-      expect(looks[0]!.falls).toBeLessThan(0.1);
-      expect(looks.some((l) => l.falls > 0.3 && l.falls < 0.7 && l.out === 0)).toBe(true);
-      expect(looks.at(-1)).toEqual({ boards, falls: 1, out: boards === 0 ? 1 : 0, reach: 0 });
-    }
+    expect(page.stage.behindHer()).toMatchObject({ boards: 1, out: 0, reach: 0 });
+    page.works(on(1), () => {});
+    const looks: NonNullable<ReturnType<FightStage["behindHer"]>>[] = [];
+    page.rests((stage) => looks.push(stage.behindHer()!));
+    expect(looks.every((l) => l.boards === 0)).toBe(true);
+    expect(looks[0]!.falls).toBeLessThan(0.1);
+    expect(looks.some((l) => l.falls > 0.3 && l.falls < 0.7 && l.out === 0)).toBe(true);
+    expect(looks.at(-1)).toEqual({ boards: 0, falls: 1, out: 1, reach: 0 });
   });
 
   it("is not there on Regular, in Act 1 or at a boss", () => {
@@ -155,13 +156,13 @@ describe("the hole behind her", () => {
       const hit = seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "hit" && b.who === HERO ? [{ t: c.t, n: b.amount, blocked: b.blocked, toward: b.toward }] : [])));
       return { out, hit: hit.map(({ t: _, ...h }) => h), apart: hit.length < 2 ? 0 : hit[1]!.t - hit[0]!.t };
     };
-    expect(blows(2)).toEqual({ out: 0, hit: [{ n: 17, blocked: true, toward: undefined }], apart: 0 });
-    const third = blows(3);
-    expect(third.hit).toEqual([{ n: 9, blocked: true, toward: undefined }, { n: 8, blocked: false, toward: 1 }]);
-    expect(third.out).toBeGreaterThan(0.9);
+    expect(blows(1)).toEqual({ out: 0, hit: [{ n: 17, blocked: true, toward: undefined }], apart: 0 });
+    const second = blows(2);
+    expect(second.hit).toEqual([{ n: 9, blocked: true, toward: undefined }, { n: 8, blocked: false, toward: 1 }]);
+    expect(second.out).toBeGreaterThan(0.9);
     // One after the other, and read as two.
-    expect(third.apart).toBeGreaterThan(200);
-    expect(third.apart).toBeLessThan(600);
+    expect(second.apart).toBeGreaterThan(200);
+    expect(second.apart).toBeLessThan(600);
   });
 
   it("of three blows each is two, and the three are done in a little over two seconds", () => {
@@ -232,10 +233,32 @@ describe("the marks of a foe that is felled and has one last thing to do", () =>
   });
 });
 
+describe("one who steps in during her Work", () => {
+  // Regression (2026-12-23, first seen as "the foes' plates gone for about 0.35 s as a new foe steps in"): his plate waited until he
+  // stood, and her next blow had landed on him by then.
+  it("has his plate with him before her next blow lands on him, and nobody who stands there loses his", () => {
+    const f = foeFight([{ key: "hallminer", hp: 1 }, { key: "stowe", full: 300, hp: 226 }], ["pick", "pick", "pick", "pick"], { hard: true, lit: true, len: 5 });
+    const shown = new Map<string, number>(), lost: string[] = [];
+    const standsYet = (stage: FightStage, who: string): boolean => {
+      const rig = stage.driver.director.rigs.get(who);
+      return rig?.kind === "fighter" && rig.leaveAt === null;
+    };
+    const { seen } = played(lay(f), (stage, t) => {
+      const there = new Set<string>(stage.present());
+      for (const who of there) if (!shown.has(who)) shown.set(who, t);
+      for (const who of shown.keys()) if (!there.has(who) && !stage.leaving().has(who) && standsYet(stage, who)) lost.push(who);
+    });
+    const came = seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "arrive" ? [b.who] : []))), struck = came.map((who) => hits(seen, (id) => id === who)[0]);
+    expect(struck.some((t) => t !== undefined)).toBe(true);
+    for (const [i, who] of came.entries()) expect(shown.get(who)!, who).toBeLessThan((struck[i] ?? Infinity) - 200);
+    expect(lost).toEqual([]);
+  });
+});
+
 describe("The King's fight", () => {
   const KINGS: readonly FoePut[] = [{ key: "hallminer" }, { key: "stowe" }];
   const own = (seen: ReturnType<typeof played>["seen"]) => seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("king-") ? [b.move] : [])));
-  const whole = (s: DelveState): DelveState => ({ inner: { ...s.inner, run: { ...s.inner.run, hp: 70 } }, row: [] });
+  const whole = (s: DelveState): DelveState => ({ inner: { ...s.inner, run: { ...s.inner.run, hp: 500, maxHp: 500 } }, row: [] });
 
   // 2026-12-22, the coordinator: "make each of his five moves a thing of its own that is read without words".
   it("makes each of his five turns its own, with the hall dark for the one after he put its lamps out", () => {
@@ -259,8 +282,8 @@ describe("The King's fight", () => {
   });
 
   // 2026-12-23, as asked: "seen on the stage a turn before it lands."
-  it.each([["at her where nothing stands", [], KING_HEAVES], ["under a wall that holds it", [null, { stands: { kind: "wall", health: 60 } }], KING_HELD]] as const)("brings his blow up through the block, %s, and strikes for the rest of his move after it", (_, row, is) => {
-    const f = foeFight([{ key: "stowe", move: "Blow" }], row, { hard: true, lit: true, len: 5, before: (_es, c) => void (Object.values(c.foes!)[0]!.at = 1) }), high: number[] = [];
+  it.each([["at her where nothing stands", [], 0, KING_HEAVES], ["under a wall that holds it", [null, { stands: { kind: "wall", health: 60 } }], 0, KING_HELD], ["through a wall that holds a part of it", [null, { stands: "wall" }], 2, KING_HEAVES]] as const)("brings his blow up through the block, %s, and strikes for the rest of his move after it", (_, row, deep, is) => {
+    const f = foeFight([{ key: "stowe", move: "Blow" }], row, { hard: true, lit: true, len: 5, before: (_es, c) => void Object.assign(Object.values(c.foes!)[0]!, { at: 1, own: { deep } }) }), high: number[] = [];
     const { seen } = played({ inner: f.s, row: [] }, (stage) => void high.push(stage.shaken().get(1)?.up ?? 0));
     expect(own(seen).slice(0, 2)).toEqual([is, KING_STRIKES]);
     const beats = seen.flatMap((c) => c.beats), strikes = beats.flatMap((b) => (b.beat === "attack" && b.who === foeFigure(f.foes[0]!) ? [b.hits] : []));
@@ -399,12 +422,126 @@ describe("A boss's fall", () => {
   it.each([["stowe", "hallminer"], ["maren", "watch"], ["tor", "wolf"]] as const)("is %s's own, takes three seconds at most, and a press goes past it", (key, other) => {
     const f = foeFight([{ key, hp: 2 }, { key: other }], [null, null, null, null, "pick"], { lit: true, len: 5 }), boss = foeFigure(f.foes[0]!);
     let down = false;
+    // His fight's music ends with the blow that fells him, once, and not before.
+    const ends: boolean[] = [];
+    takeBeds({ sink() {}, end: () => void ends.push(down), again() {}, play() {} });
     const { seen, stage } = played(lay(f), (st) => void (down ||= st.boss.down(boss)));
-    const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), first = seen.find(falls)!, over = seen[seen.findLastIndex(falls) + 1]!;
+    expect(ends).toEqual([false]);
+    const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), over = seen[seen.findLastIndex(falls) + 1]!;
+    const fell = seen.filter((c) => c.beats.some((b) => b.beat === "own" && b.move === BOSS_FALLS)), first = fell[0]!;
     expect(down).toBe(true);
-    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "own", move: BOSS_FALLS }));
-    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "ends" }));
+    // Regression (a film of each boss's last blow, 2026-12-23): he stood there whole again for 300 ms and more before he fell.
+    expect(fell).toHaveLength(1);
+    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hit", who: boss }));
+    // Regression (the joined game played through, 2026-12-23): the hand lay there until the page turned.
+    expect(seen.flatMap((c) => handSinksAfter(c.beats) ?? []).filter((ms) => first.t + ms + 460 < over.t)).toHaveLength(1);
+    expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "over" }));
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
+  });
+});
+
+// 2026-12-23, as asked of a lost run: "Let the music go down with the blow and nothing sound until the page."
+describe("The blow that takes her last health", () => {
+  it("ends the music as it lands, and one she lives through does not", () => {
+    const f = lay(foeFight([{ key: "wolf" }], ["brace"], { lit: true })), at = (hp: number): DelveState => ({ ...f, inner: { ...f.inner, run: { ...f.inner.run, hp } } });
+    let now = 0;
+    const ends: number[] = [];
+    takeBeds({ sink: () => {}, end: () => void ends.push(now), again: () => {}, play: () => {} });
+    const works = (s: DelveState) => played(s, (_, t) => void (now = t)).seen;
+    works(at(70));
+    expect(ends).toEqual([]);
+    const lost = works(at(1)), blow = hits(lost, (who) => who.startsWith(HERO));
+    expect(ends).toHaveLength(1);
+    expect(Math.abs(ends[0]! - blow.at(-1)!)).toBeLessThanOrEqual(2 * STEP);
+  });
+});
+
+// 2026-12-23, as asked of a fight won: "The music stops with the blow. He hits the ground, then the chime. The lamps flare, the hand sinks away. The page turns 1.5 s after the blow."
+describe("the last foe of a fight falls", () => {
+  const heardAt = (seen: ReturnType<typeof played>["seen"], sound: string) => seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === sound ? [c.t + (b.after ?? 0)] : [])));
+  const cutAt = (seen: ReturnType<typeof played>["seen"]) => seen.find((c) => c.beats.some((b) => b.beat === "cut"))!.t;
+  /** The fight worked to its end: what was told, and when its music ended. */
+  function won(foes: readonly FoePut[], row: Row) {
+    let now = 0;
+    const ends: number[] = [];
+    takeBeds({ sink: () => {}, end: () => void ends.push(now), again: () => {}, play: () => {} });
+    const { state, seen } = played(lay(foeFight(foes, row, { lit: true, len: 5 })), (_, t) => void (now = t));
+    expect(engine.observe(state).inner.screen.view).not.toBe("encounter");
+    return { seen, ends };
+  }
+  const near = (t: number, to: number) => expect(Math.abs(t - to), `${t} beside ${to}`).toBeLessThanOrEqual(2 * STEP);
+
+  it("ends the music with the blow, is on the ground before the one chime, and turns the page 1.5 s after the blow", () => {
+    const { seen, ends } = won([{ key: "wolf", hp: 2 }], ["pick"]), [blow] = hits(seen, (who) => !who.startsWith(HERO)), chimes = heardAt(seen, "fight.won");
+    expect(ends).toHaveLength(1);
+    near(ends[0]!, blow!);
+    expect(chimes).toHaveLength(1);
+    expect(chimes[0]!).toBeGreaterThan(heardAt(seen, "foe.fall")[0]!);
+    near(cutAt(seen), blow! + 1500);
+  });
+
+  it("does so for the last of several, and for none before him", () => {
+    const { seen, ends } = won([{ key: "wolf", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", "pick"]), blows = hits(seen, (who) => !who.startsWith(HERO));
+    expect(blows).toHaveLength(2);
+    expect(ends).toHaveLength(1);
+    near(ends[0]!, blows[1]!);
+    expect(heardAt(seen, "fight.won")).toHaveLength(1);
+    near(cutAt(seen), blows[1]! + 1500);
+  });
+
+  it.each([["crawler", [null, null, null, "pick"]], ["eel", [null, "brace", "brace", "pick"]], ["watch", ["pick", null, null, null, "brace"]]] as const)("lets a %s do the last thing it does before the chime, and turns the page no later for it than its act takes", (key, row) => {
+    const { seen, ends } = won([{ key, hp: 2 }], row), blow = hits(seen, (who) => !who.startsWith(HERO)).at(-1)!, chimes = heardAt(seen, "fight.won");
+    near(ends[0]!, blow);
+    expect(ends).toHaveLength(1);
+    expect(chimes).toHaveLength(1);
+    for (const t of hits(seen, (who) => who.startsWith(HERO))) expect(chimes[0]!).toBeGreaterThan(t);
+    expect(cutAt(seen)).toBeGreaterThanOrEqual(chimes[0]!);
+    expect(cutAt(seen) - blow).toBeLessThanOrEqual(2600);
+  });
+});
+
+// 2026-12-23, as asked: "Under a third she stoops, her helmet lamp gutters." Before: 9 of 70 looked like 70.
+describe("Wren with little health left", () => {
+  // No canvas in Node: a picture holds nothing.
+  beforeAll(() => {
+    const ctx = { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => {} };
+    vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+  /** How high she stands and what is drawn of her, over a breath and more. */
+  function stands(hp: number) {
+    const f = lay(foeFight([{ key: "wolf" }], ["brace"], { lit: true })), { stage, rests } = standing({ ...f, inner: { ...f.inner, run: { ...f.inner.run, hp } } });
+    const high: number[] = [];
+    rests((s) => {
+      const her = s.draw(() => {}, { level: "light", frozen: false } as never).facts.figures.find((x) => x.id === HERO)!;
+      high.push(her.box!.h);
+    });
+    return { stage, high };
+  }
+  it("stoops under a third of it, and at a third stands as ever", () => {
+    const most = engine.observe(lay(foeFight([{ key: "wolf" }], ["brace"]))).inner.run.maxHp, third = Math.ceil(most / 3);
+    const whole = stands(most).high, low = stands(third - 1).high;
+    expect(stands(third).high).toEqual(whole);
+    expect(Math.max(...low)).toBeLessThan(Math.min(...whole));
+  });
+
+  it("has her lamp low, and at times out, but never dark for a whole second", () => {
+    const at = Array.from({ length: 6000 }, (_, i) => gutters(i * 10));
+    expect(new Set(at)).toEqual(new Set([0.5, 0, 1]));
+    for (let i = 0; i + 100 <= at.length; i += 10) expect(at.slice(i, i + 100).some((x) => x < 1)).toBe(true);
+  });
+
+  // 2026-12-23, as asked: "Near death it is breath and lamp, no heart".
+  it("is heard as she is seen: a breath in as her chest begins to rise, one out before the next, and the flame as her lamp begins to flicker", () => {
+    const bowed = (t: number) => stooped(REST, 1, t).lean, steps = Array.from({ length: 240 }, (_, n) => n), when = (sound: string, moves = true) => steps.filter((n) => heardAt(n, moves).includes(sound as never));
+    const lowest = steps.filter((n) => bowed(n * BEAT) > bowed(n * BEAT - 50) && bowed(n * BEAT) > bowed(n * BEAT + 50));
+    expect(when("hero.breath.in")).toEqual(lowest);
+    expect(when("hero.breath.out")).toEqual(lowest.map((n) => n + 1));
+    const flickers = steps.filter((n) => Array.from({ length: 50 }, (_, i) => gutters(n * BEAT + i * 10)).some((x) => x !== 0.5));
+    expect(when("hero.lamp").length).toBeGreaterThan(20);
+    expect(new Set(when("hero.lamp").flatMap((n) => [n, n + 1]))).toEqual(new Set(flickers));
+    expect(when("hero.lamp", false)).toEqual([]);
+    expect(when("hero.breath.in", false)).toEqual(lowest);
   });
 });

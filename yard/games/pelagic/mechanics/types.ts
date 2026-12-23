@@ -109,11 +109,11 @@ export type Cause = { readonly by: "card" | "follower" | "keepsake" | "foe" | "r
 
 /**
  * Everything that can happen, and be heard by a line (rules 12). The first block is about a creature, the second about her
- * turn; the third serves one card each. `starts` and `ends` are her turn's.
+ * turn; the third serves one card each. `starts` and `ends` are her turn's, and it is the hunter that `bleeds`: from anything, `n` at once.
  */
 export type What =
   | "joins" | "leaves" | "lifted" | "sinks" | "eats" | "strikes" | "hurts" | "struck" | "kills" | "stung" | "dazzled"
-  | "plays" | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends"
+  | "plays" | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends" | "bleeds"
   | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike" | "guards";
 
 /**

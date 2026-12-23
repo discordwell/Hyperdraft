@@ -20,6 +20,8 @@ export type LoyRule =
   | { readonly is: "runs" }
   | { readonly is: "copies"; readonly on: string; readonly times: number }
   | { readonly is: "mended" }
+  /** A hit of his that misses is struck again, once (moult.ts `missesOf`). */
+  | { readonly is: "again" }
   | { readonly is: "sits" };
 
 const maxOf = (a: At, id: string): number => enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, id as never));
@@ -34,6 +36,8 @@ const broken = (a: At, of: readonly string[]): string => `loy_${of.find((id) => 
  */
 function out(a: At, fallen: FallenFoe, inCast: boolean): void {
   const loy = a.s.beasts.loy!, running = (a.e.enemy as string) === OPEN;
+  // It lies there: to Try His On and And the One Behind Him he is one they have killed. A cast of hers is none, or she would put it on him for ever.
+  if (!running && !inCast) a.s.broke = { foe: a.e.uid };
   if (!inCast) loy.at += 1;
   const next = loy.shells[loy.at];
   if (next === undefined) {
@@ -55,8 +59,8 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
   up.e.maxHp = maxOf(a, next);
   say(up, "shellBroken", loy.at, broke);
 }
-/** The rest of the blow that broke his shell is lost, whatever he is in by then; the next card's is not. */
-const lost = (a: At): boolean => a.s.beasts.loy?.broke === true;
+/** The rest of the blow that broke his shell is lost, whatever he is in by then, but for a card that says where it goes; the next card's is not. */
+const lost = (a: At): boolean => a.s.beasts.loy?.broke === true && a.s.broke?.on !== true;
 const blowOver = (a: At): void => void delete a.s.beasts.loy?.broke;
 
 /** The move of a shell that has still to come down on her. */
@@ -72,16 +76,17 @@ export const runsFor = (es: EncSim, loy: Beasts["loy"]): { readonly shell: strin
 /** The shell he gets into when he is out of the one he is in, or as he runs. */
 export const nextOf = (es: EncSim, loy: Beasts["loy"]): string | null => loy?.shells[loy.at + (es.enc.enemies.some((x) => (x.enemy as string) === OPEN) ? 0 : 1)] ?? null;
 
-/** The Shell in the cast he would take: the biggest she has left, as long as one lies there. */
-const castFor = (a: At): number => (a.s.cast > 0 ? Math.max(a.s.cast, a.s.beasts.loy?.big ?? 0) : 0);
-/** She has left another. */
-const seesCast = (a: At): void => void (a.s.beasts.loy !== null && (a.s.beasts.loy.big = castFor(a)));
+/**
+ * The Shell in the cast he would take: the biggest she has left, as long as one lies there, and what is still in it. One she has pushed
+ * over, eaten or broken up is not left: a sign said he ran for 66 where 14 lay there, and he would have had them (2026-12-23, by hand).
+ */
+const castFor = (a: At): number => (a.s.cast > 0 ? Math.max(a.s.cast, a.s.under ?? 0) : 0);
 /** He pulls on the first that is to hand: her cast if it lies there, or else the next of his own. */
 function dresses(a: At): void {
   const { s, e } = a, loy = s.beasts.loy!, cast = castFor(a), into = cast > 0 ? CAST : loy.shells[loy.at]!;
   if (cast > 0) {
     loy.left = e.hp;
-    loy.big = 0;
+    s.under = 0;
     s.cast = 0;
   }
   if (cast > 0) becomes(a.es, e, into, cast);
@@ -105,12 +110,11 @@ export const LOY: Table<LoyRule> = {
     settled: blowOver,
     turn: blowOver,
     acted: (a) => void delete a.s.beasts.loy!.falls,
-    moulted: seesCast,
     gone: (a, r, was) => void (was.was.hp <= 0 && out(a, was, r.light === true)),
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
   runs: {
-    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell, down to a quarter of it. Loy does not hit you, unless your cast lies there: then that is the next shell, and the boathook comes with it." },
+    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell, down to a quarter of it." },
     live: true,
     begins: comes,
     // A cast is the nearest, so near that the boathook comes the same turn: a small one left there each turn kept Loy from
@@ -121,7 +125,6 @@ export const LOY: Table<LoyRule> = {
     instead: (a) => (a.e.block === 0 && a.e.hp <= atLeast(a.e) ? "Down to a quarter: it takes no more." : null),
     settled: blowOver,
     turn: blowOver,
-    moulted: seesCast,
     gone: (a, _r, was) => void (was.was.hp <= 0 && out(a, was, false)),
     // His health now is the next shell's: it is told as good as gone, for what it will do to her.
     toCome: (a) => [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: 1 }, ...rest(a)],
@@ -133,7 +136,8 @@ export const LOY: Table<LoyRule> = {
     marks(a) {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];
       if (next === undefined) return [];
-      return [a.s.cast > 0 ? { id: "toCast", name: `Runs for your cast, ${castFor(a)} Shell`, says: "It is the nearest. If you have left several, Loy takes the biggest." } : { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: "It starts with the health Loy has left now." }];
+      const says = `Loy gets into it as ${comesDown(loy) === "tumbles_king" ? "your next" : "this"} turn ends.`;
+      return [a.s.cast > 0 ? { id: "toCast", name: `Runs for ${castFor(a) > a.s.cast ? "the biggest cast you left" : "your cast"}, ${castFor(a)} Shell`, says } : { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says }];
     },
   },
   // What she does, he does: the third of his turns is a moult and a Crusher.
@@ -149,6 +153,8 @@ export const LOY: Table<LoyRule> = {
     turn: (a) => void (a.mine.done = false),
     marks: (a) => (a.mine.done ? [] : [{ id: "half", name: "First hit", says: "Not hit yet this turn." }]),
   },
+  // 2026-12-23, the lead: whoever lives by misses won this fight without being asked anything. A shell takes his hits as before.
+  again: { words: { name: "Hits again", says: () => "When a hit of Loy's misses, Loy hits again, once." } },
   // n: the turn he sat down in; done: what happens now is not her doing, and does nothing to him.
   // 2026-12-23, the lead: "Nobody spares him without choosing." She has one whole turn with him sitting there, after the one
   // his last shell broke in; if she ends it and has not hit him, he puts the old gauntlet down and goes. On that turn he shows it,

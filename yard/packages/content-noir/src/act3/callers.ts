@@ -35,7 +35,7 @@ const caller = (c: Omit<CallerDef, "act">): CallerDef => ({ act: 3, ...c });
 
 export const act3Callers: readonly CallerDef[] = [
   caller({
-    id: "the_morning_after", name: "The Morning After", by: "bust/tuesday", says: "There's somebody in every mirror in the building, Sloane.", on: { act: 3, day: 1 },
+    id: "the_morning_after", name: "The Morning After", by: "bust/tuesday", at: "dayoff/mirrors", says: "There's somebody in every mirror in the building, Sloane.", on: { act: 3, day: 1 },
     ways: [
       way("cover", "Cover the mirrors", [], [lends(blackCloth, 90)]),
       way("coat", "Pawn the good coat", [{ maxHp: 6 }], [gold(90)]),
@@ -43,7 +43,7 @@ export const act3Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_rent", name: "The Rent", by: "bust/ezra_lott",
+    id: "the_rent", name: "The Rent", by: "bust/ezra_lott", at: "dayoff/rent_call",
     ways: [
       way("days", "Pay him in days", [{ days: 2 }], [{ heal: "all" }]),
       way("friend", "\"Ask somebody who owes me\"", [{ favor: "first" }], [{ bossRelics: true }]),
@@ -69,7 +69,7 @@ export const act3Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "big_sal_on_the_landing", name: "Big Sal on the Landing", by: "bust/big_sal", says: "There's a man in my window with a lamp, Sloane. I live on the fourth floor.",
+    id: "big_sal_on_the_landing", name: "Big Sal on the Landing", by: "bust/big_sal", at: "dayoff/sal_landing", says: "There's a man in my window with a lamp, Sloane. I live on the fourth floor.",
     ways: [
       way("in", "Let him in", [], [{ favors: [SAL_OWES] }, lends(lampMan, -42)]),
       way("coat", "Twenty, and your other coat", [gold(20)], [piece({ kind: "bell", name: "The bell off Big Sal's door" }, { kind: "candle", name: "Big Sal's mother's candle" })]),
@@ -78,7 +78,7 @@ export const act3Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_lit_window", name: "The Lit Window", by: "bust/the_other_sloane", needs: { open: THE_OTHER_MR_SLOANE },
+    id: "the_lit_window", name: "The Lit Window", by: "bust/the_other_sloane", at: "dayoff/lit_window", needs: { open: THE_OTHER_MR_SLOANE },
     ways: [
       way("watch", "Watch him back", [{ maxHp: 8 }], [{ work: "remove", n: 2 }]),
       way("light", "Put your light out", [], [lends(darkWindow, 40)]),
@@ -87,7 +87,7 @@ export const act3Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_mirror_in_the_hall", name: "The Mirror in the Hall", by: "bust/housekeeper",
+    id: "the_mirror_in_the_hall", name: "The Mirror in the Hall", by: "bust/tuesday", at: "dayoff/mirrors",
     ways: [
       way("look", "Look in it", [{ holds: CHALKED_PALM }], [{ work: "copy" }]),
       way("break", "Break it", [{ hp: 10 }], [lends(brokenMirror, 90)]),
@@ -95,7 +95,7 @@ export const act3Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "dot_wants_to_come", name: "Dot Wants to Come Along", by: "bust/dot",
+    id: "dot_wants_to_come", name: "Dot Wants to Come Along", by: "bust/dot", at: "dayoff/dot_stairs",
     ways: [
       way("come", "Let her come", [], [lends(dotAlong, 60)]),
       way("show", "\"Show me how you do a lock\"", [], [lends(dotsFingers, 45)]),

@@ -14,6 +14,7 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { CourseState, FoeSign } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
+import { alone } from "./alone.ts";
 import { courseIn, edit, flat, noneSleeps, raise, read, work } from "./course-fixture.ts";
 
 /** A foe by its key, with the move it makes this turn by name (its first when not given), and its health where the example gives one: `full` its whole health, where the example is worked at another than Hard's now. */
@@ -44,7 +45,7 @@ export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly har
     return [{ card: kindId(kindOf(x.thing)), upgraded: tier > 0, tier }];
   });
   const spare = Array.from({ length: 6 }, () => ({ card: kindId("brace"), upgraded: true, tier: 1 }));
-  const s0 = encounterState(game, { caseId: opts.room === undefined ? fightId(opts.meadow === true ? 4 : 9) : (opts.room as ReturnType<typeof fightId>), difficulty: opts.hard === true ? "hard" : "regular", soured: false, deck: [...deck, ...spare], relics: [], flags: [], hp: 70 }, 1);
+  const s0 = alone(encounterState(game, { caseId: opts.room === undefined ? fightId(opts.meadow === true ? 4 : 9) : (opts.room as ReturnType<typeof fightId>), difficulty: opts.hard === true ? "hard" : "regular", soured: false, deck: [...deck, ...spare], relics: [], flags: [], hp: 70 }, 1));
   const cards = (Object.keys(s0.run.deck).map(Number) as CardUid[]).sort((a, b) => a - b);
   let k = 0;
   const uids = cells.map((x) => (x === null ? null : cards[k++]!));

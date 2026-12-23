@@ -30,6 +30,7 @@ import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
 import { isGuarded, swallowReleaseClick } from "./click.ts";
 import { eventNow, whenHeld } from "./hold.ts";
+import { ATTR } from "../page.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
 import type { CardFace, Namespace } from "../game.ts";
@@ -154,7 +155,9 @@ export function actsOf(el: Element, acts?: boolean): boolean {
 export const TAP_WHOLE = "data-tap-whole";
 
 /** Whether an anchor is a control that does nothing now (disabled): its words say why. */
-const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true";
+const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true" || saysWhy(el);
+/** Whether it says why where it is pressed (ui/refused.ts), itself or what it stands in. */
+const saysWhy = (el: Element): boolean => el.closest?.(`[${ATTR.whyNot}]`) != null;
 
 /** The attribute an anchor carries where it says whether it acts (`useTip`'s `acts`); none where it leaves it to its kind. */
 const TIP_ACTS = "data-tip-acts";
@@ -188,6 +191,8 @@ export class Tips {
    * came down. `ev` is the press's event, which every anchor the press bubbles through hands in.
    */
   private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly off: () => void } | null = null;
+  /** The press whose hold opened a control's words before its finger was heard to lift: the lift may still say that it was a tap (`touchUp`). */
+  private told: { readonly id: number; readonly pointerId: number; readonly at: number; readonly untook: () => void } | null = null;
   /** Whether a tap of the press under way may open words (`holdOnly`: a tap during a replay the player did not start skips it). */
   private tapsOpen = true;
   private readonly on: TipsOn;
@@ -488,6 +493,7 @@ export class Tips {
   touchDown(p: Press, e: TouchAt, ev: object = e): void {
     if (this.pressing?.ev === ev) return;
     this.dropPress();
+    this.told = null;
     // The hold is timed from the press itself, not from when a busy page got round to it (`touchUp` decides by it too).
     // Regression (delve-phone's second player, 2026-12-20): timed from the handler, a finger held 400 ms on a page busy
     // as it landed lifted before the timer ran, read as a tap, and the control under it acted.
@@ -498,6 +504,7 @@ export class Tips {
       if (!p.from.isConnected) return;
       this.take(p, e.pointerId);
       this.show(p.id, p.words(), p.el, true, p.from);
+      if (p.acts && p.untook !== undefined && this.open?.id === p.id) this.told = { id: p.id, pointerId: e.pointerId, at, untook: p.untook };
     });
     this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at, off };
   }
@@ -510,8 +517,23 @@ export class Tips {
    * A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1); at or past
    * the hold's time from the press, its words open, whether or not its timer has run (a page busy through the hold).
    * The second of two quick taps, once the first put another page under the finger, opens none (ui/click.ts).
+   *
+   * Where the hold was told already, the lift's own time still decides: a control's tap is its own however late the page
+   * hears of it. Its words close and its click goes to it. Regression (a film by finger on a slow machine, 2026-12-23): the
+   * lift of a tap on a title's button came later than the `HEAR_MS` the timer waits for it, so the tap opened the button's
+   * words and began no run.
    */
   touchUp(e: TouchAt): void {
+    const told = this.told;
+    if (told !== null && told.pointerId === e.pointerId) {
+      this.told = null;
+      if (e.timeStamp !== undefined && e.timeStamp - told.at < TIP_PRESS_MS) {
+        told.untook();
+        this.taken = this.heldPress = null;
+        this.hide(told.id);
+        return;
+      }
+    }
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
     this.dropPress();
@@ -529,6 +551,7 @@ export class Tips {
   /** The browser took the finger (a scroll, a gesture of its own): the press is over. */
   touchCancel(e: TouchAt): void {
     if (this.pressing?.pointerId === e.pointerId) this.dropPress();
+    if (this.told?.pointerId === e.pointerId) this.told = null;
     if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = null;
   }
   /**
@@ -557,6 +580,7 @@ export class Tips {
    */
   lifted(pointerId: number): void {
     if (this.pressing?.pointerId === pointerId) this.dropPress();
+    if (this.told?.pointerId === pointerId) this.told = null;
     // Its release click goes to no anchor now (ui/drag.ts swallows a lifted press's click). Regression (shell-touch
     // verify, 2026-12-19): a hold that opened a card's words and then dragged it left the card taking the next click, so
     // on a device with a finger and a mouse the card's next mouse click or Enter was lost.
@@ -625,7 +649,9 @@ export class Tips {
    * pressed with a still mouse, over the foes' statuses and the forecast, after 56 of 66 Works at 1024 by 768. On a
    * control that does nothing now, whose words say why (a card that costs more energy than is left), they stay open, or
    * open at once: the press asked. Regression (the kit's look at a train game, 2026-12-22): a click on such a card took
-   * its words away and did nothing else.
+   * its words away and did nothing else. So it is where the press falls on a word of such a card: the card's own words open
+   * in place of the word's (a lead's look, 2026-12-23: there it said nothing). What says why where it is pressed
+   * (ui/refused.ts) has said it: nothing opens for it, and what is open stays.
    */
   pressed(e: PointerAt & Partial<TouchAt>): void {
     // Every press starts with its tap free to open words (`holdOnly` takes that from it).
@@ -638,8 +664,10 @@ export class Tips {
     this.last = { x: e.clientX, y: e.clientY };
     this.disarm();
     const on = this.innermost();
-    if (on !== undefined && refuses(on.el) && !this.hushed) {
-      if (this.open === null) this.show(on.id, on.words(), on.anchor(), false, on.el);
+    const shut = on !== undefined && (refuses(on.el) || !actsOf(on.el)) ? this.hovered.filter((x) => x.el.isConnected && refuses(x.el)).at(-1) : undefined;
+    if (shut !== undefined && !this.hushed) {
+      if (saysWhy(shut.el)) this.waiting = this.open === null ? shut.id : null;
+      else if (this.open?.id !== shut.id && this.open?.pinned !== true) this.show(shut.id, shut.words(), shut.anchor(), false, shut.el);
       return;
     }
     if (this.open !== null && !this.open.pinned) this.clear();
@@ -944,10 +972,11 @@ const PRESSED_BY = `[data-card], ${ACTING}`;
 /**
  * Whether a mouse's click on an anchor goes to its page (rule 6): the anchor is the innermost under the click, acts on
  * no click itself, and stands in nothing that does (a word inside a hand card is the card's to pick up; LN503, the owner
- * could not play a card picked up by a click).
+ * could not play a card picked up by a click), nor in what has just said why it takes no press (ui/refused.ts): a click on
+ * a thing in a shop that is too dear opened the rules at one of its words (a player's film, 2026-12-23).
  */
 export function clickGoesToPage(el: HTMLElement, target: Element, acts?: boolean): boolean {
-  if (target.closest("[data-tip]") !== el) return false;
+  if (target.closest("[data-tip]") !== el || saysWhy(target)) return false;
   if (actsOf(el, acts) || el.parentElement?.closest(PRESSED_BY) != null) return false;
   const actor = target.closest(PRESSED_BY);
   return actor === null || actor === el || !el.contains(actor);

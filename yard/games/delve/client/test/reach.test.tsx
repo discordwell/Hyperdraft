@@ -22,6 +22,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { alone } from "../../test/helpers/alone.ts";
 import { courseOf, marksOf, pastWalls, reachingMoves } from "../table.tsx";
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
@@ -37,7 +38,7 @@ function render(state: DelveState): string {
 
 function fight(caseId: string, cards: readonly string[], difficulty: Difficulty = "hard"): DelveState {
   const deck = cards.map((k) => ({ card: kindId(k as never) as never, upgraded: true, tier: 1 }));
-  return { inner: encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77), row: [] };
+  return { inner: alone(encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77)), row: [] };
 }
 
 function press(s: DelveState, key: string): DelveState {
@@ -77,10 +78,10 @@ describe("a foe whose hits pass walls", () => {
     const struck = press(laid, KEY.work);
     expect(built).toHaveLength(2);
     expect(walls(struck), "the walls stand as the Work built them").toEqual(built);
-    expect(laid.inner.run.hp - struck.inner.run.hp, "a hit past them for each light in its sack, on Hard").toBe(THIEF.opens * THIEF.snatch[1]);
+    expect(laid.inner.run.hp - struck.inner.run.hp, "a hit past them for each light in its sack, on Hard as many as it strikes at most").toBe(Math.min(THIEF.opens[1], THIEF.most[1]) * THIEF.snatch[1]);
     // The badge over each wall, while the thief stands there.
     const page = render(struck);
-    // Then, on Hard from turn 3 on, what of every blow comes from behind her.
+    // Then, on Hard from turn 2 on, what of every blow comes from behind her.
     const said = pastWalls(engine.observe(struck))!;
     expect(said).toMatch(/^But the Lamp-thief's Snatch reaches past it\./);
     expect(page).toContain(html(wallLine(said)));

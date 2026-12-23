@@ -543,6 +543,8 @@ describe("authoring lints (part 1 section 5)", () => {
     for (const c of cases) {
       once(`case ${c.id} scene`, c.scene.pattern);
       for (const { where, op } of rewritesIn(c)) {
+        // The open step, whichever it is: there is always one while the case goes on, or he does nothing.
+        if (op.step.step === "open") continue;
         const owners = where.startsWith("enemy ") ? c.enemies.filter((s) => where.startsWith(`enemy ${s.enemy} `)) : [];
         const key = op.step.step === "key" ? op.step.key : owners[0]?.ownStep ?? null;
         const index = caseSteps(c).findIndex((s) => s.key === key);
@@ -766,7 +768,7 @@ describe("section 6.1 to 6.3 tables", () => {
 
   it("section 6.3: relic rarities", () => {
     expect(Object.fromEntries(Object.values(content.relics).filter((r) => SAMPLE_RELICS.has(r.id)).map((r) => [r.id, r.rarity]))).toEqual({
-      brass_knuckles: "common", pocket_loupe: "common", rap_sheet: "uncommon", matchbook: "common", little_black_book: "rare",
+      brass_knuckles: "common", pocket_loupe: "common", rap_sheet: "uncommon", matchbook: "uncommon", little_black_book: "rare",
       press_card: "uncommon", hip_flask: "common", iron_liver: "uncommon", gin_mill: "boss", desk_sergeants_ledger: "boss",
     });
   });

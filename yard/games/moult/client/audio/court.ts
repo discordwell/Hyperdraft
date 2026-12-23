@@ -24,6 +24,14 @@ export const COURT = {
     t.creak(0, 0.3, { slips: [40, 90], body: horn(270, 0.04), peak: 0.5, rise: 0.5, fall: 0.1 });
     t.band(0.33, 0.34, { f: [3200, 1500], q: 0.7, peak: 0.9, rough: 0.3, shape: (u) => swell(u, 0.06, 0.4) });
   }),
+  /** Struck, it goes off at once (stage/told.ts SQUIRTS): no creak before it, a short wet spurt 150 ms in, and at 300 it is on her shell and bites into the wax. */
+  "vinegaroon.squirts": fx(600, -7, 3, (t) => {
+    t.band(0.145, 0.16, { f: [2300, 1100], q: 0.7, peak: 0.8, rough: 0.6, shape: (u) => swell(u, 0.06, 0.5) });
+    t.wet(0.15, 0.15, { f: [900, 520], peak: 0.7, bubbles: 7, shape: (u) => swell(u, 0.08, 0.5) });
+    t.strike(0.3, [{ f: 240, t: 0.02, a: 1 }, { f: 690, t: 0.012, a: 0.7 }], 0.5, 0.004, 0.5);
+    t.wet(0.3, 0.1, { f: [1300, 700], peak: 0.7, bubbles: 6 });
+    seethes(t, 0.31, 0.24, 0.22);
+  }),
   /** It has landed, and goes on working. */
   "vinegaroon.burns": fx(1050, -4, 2, (t) => {
     t.band(0, 0.09, { f: [1900, 700], q: 0.6, peak: 0.8, shape: (u) => (1 - u) ** 1.5 });

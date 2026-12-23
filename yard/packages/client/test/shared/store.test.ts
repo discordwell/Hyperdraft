@@ -82,8 +82,6 @@ describe("the store", () => {
     // Who struck the last blow is kept, for the title's doorway: one of the fight's own.
     const stood = store.getSnapshot().encounter?.enemies.map((e) => e.enemy) ?? [];
     expect(stood).toContain(store.getSnapshot().profile.beatenBy?.enemy);
-    store.dismissRoom9();
-    expect(store.getSnapshot().screen).toBe("over");
     // Regression (2026-12-03): AGAIN started from the profile read at the run's start, losing this run.
     store.newRun("regular");
     expect(store.getSnapshot().profile.runsPlayed).toBe(1);

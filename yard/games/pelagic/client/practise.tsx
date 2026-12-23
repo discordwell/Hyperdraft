@@ -7,6 +7,7 @@ import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
 import { FALL } from "../mechanics/types.ts";
@@ -59,7 +60,7 @@ export function PractiseButton(props: ViewProps<Shape>) {
   const l = stopLayout(props.box, o, true);
   if (!can && o.run.gold >= price) return null;
   return (
-    <div data-region="removal" className="col" {...(can ? {} : { "data-short": "" })} style={{ alignItems: "center", gap: 2 }}>
+    <div data-region="removal" className="col" {...(can ? {} : { "data-short": "", ...whyNot(shortOf(price, o.run.gold)) })} style={{ alignItems: "center", gap: 2 }}>
       <UiButton control={CONTROL.removal} tip={tip} label={PRACTISE_WORDS.title} disabled={!can} onClick={() => props.send({ kind: "local", msg: { t: "removal", open: true } })} style={{ minHeight: l.tap, display: "inline-flex", alignItems: "center", gap: 10 }}>
         <span>{PRACTISE_WORDS.practise}</span>
         <Cost n={price} on={cards.map((c) => c.key)} />

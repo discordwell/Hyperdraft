@@ -139,7 +139,7 @@ describe("scales: what each train card grows with (12.6)", () => {
     const hopper = arms.find((a) => a.arm.startsWith("hopper"))!.game;
     expect(cardTextAt({ game: hopper, combat: null }, hopper.content.cards[card("ash_hopper")]!, 0)).toBe("Play: Burn every Cinder in your hand. Deal 18 damage for each; without one, deal 6. Couple: Burn a Cinder in your hand to deal 15 damage.");
     const dining = arms.find((a) => a.arm.startsWith("dining-car"))!.game;
-    expect(cardTextAt({ game: dining, combat: null }, dining.content.cards[card("dining_car")]!, 0)).toContain("Couple: Whenever you draw your third card this turn past your hand, gain 1 energy.");
+    expect(cardTextAt({ game: dining, combat: null }, dining.content.cards[card("dining_car")]!, 0)).toContain("Couple: Whenever you draw your third extra card this turn, gain 1 energy.");
     expect(trainScales(dining, dining.content.cards[card("dining_car")]!)).toEqual([SCALE_COUNTS.drawn]);
   });
 
@@ -177,9 +177,9 @@ describe("breaks of the train's statement and words", () => {
     expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-missed cards.${card("coal_shovel")}`]);
   });
 
-  it("break: a scaler's words lose their count (Bellows without \"if the carriage ahead made Heat this pass\"), caught by the agreement example and by mechanic.scales-said", async () => {
-    const flat = wordsGame(trainWith({ cardText: (g, c, tier) => (c.id === card("bellows") ? (cardWords(g, c, tier) ?? "").replace(/, and \d+ more if the carriage ahead made Heat this pass/, "") : cardWords(g, c, tier)) }));
-    expect(disagreements(flat)).toEqual(["Bellows at tier 0: states Heat the preceding carriage made this pass, says Heat your train made this pass", "Bellows at tier 1: states Heat the preceding carriage made this pass, says Heat your train made this pass"]);
+  it("break: a scaler's words lose their count (Bellows without \"if the carriage ahead generated Heat this pass\"), caught by the agreement example and by mechanic.scales-said", async () => {
+    const flat = wordsGame(trainWith({ cardText: (g, c, tier) => (c.id === card("bellows") ? (cardWords(g, c, tier) ?? "").replace(/, and \d+ more if the carriage ahead generated Heat this pass/, "") : cardWords(g, c, tier)) }));
+    expect(disagreements(flat)).toEqual(["Bellows at tier 0: states Heat the carriage ahead generated this pass, says Heat your train generated this pass", "Bellows at tier 1: states Heat the carriage ahead generated this pass, says Heat your train generated this pass"]);
     const v = await saidCheck.run(flat, ctx);
     expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-stray cards.${card("bellows")}`]);
   });

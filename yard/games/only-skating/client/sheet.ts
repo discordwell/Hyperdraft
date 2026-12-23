@@ -43,6 +43,13 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${TITLE} :is([data-control="new-run"], [data-control="continue"]) { margin-top: 8px; height: 46px; font-size: ${gothic(26)}; }
 [data-form="phone"] ${TITLE} .col > button:first-child { width: 210px; font-size: ${gothic(32)}; }
 [data-form="phone"] ${TITLE}::before { height: 2px; }
+/* Under CONTINUE stands where her run does, and beside the last row how many she has won: neither had room (2026-12-23). */
+${TITLE} button:has(> [data-region="goes-on"]) { line-height: 1; }
+[data-form="phone"] ${TITLE} button:has(> [data-region="goes-on"]) { height: 50px !important; font-size: ${gothic(27)} !important; }
+[data-form="phone"] ${TITLE} [data-region="goes-on"] { font-size: 14px; line-height: 16px; }
+[data-form="phone"] ${TITLE}::after, [data-form="phone"] ${TITLE} [data-region="last-runs"] { display: none !important; }
+[data-form="phone"] ${TITLE} [data-region="past"] { order: 4; flex: none; align-items: center !important; align-self: center !important; margin: 0; }
+[data-form="phone"] ${TITLE} [data-region="past"] p { font: 400 14px/20px var(--font-body) !important; }
 `;
 
 /** The new-run page: how hard in bare letters, the one she chose with a stroke of the can under it, and START on the plate where no control of the title stood. */

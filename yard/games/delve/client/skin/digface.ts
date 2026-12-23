@@ -141,7 +141,7 @@ const line = (x0: number, y0: number, x1: number, y1: number): (readonly [number
 };
 /** The arrow, pointing down. */
 const arrow = (r: Raster, x: number, y: number) => chalk(r, x, y, I.rime, [...line(11, 20, 11, 4), ...line(11, 3, 4, 10), ...line(11, 3, 18, 10)], 3);
-/** An M, as Marl signs; or four claws down the stone. */
+/** An M, a miner's mark; or four claws down the stone. */
 const mark = (r: Raster, x: number, y: number, is: "true" | "den") =>
   is === "true"
     ? chalk(r, x, y, I.rime, [...line(5, 4, 5, 18), ...line(5, 18, 11, 10), ...line(11, 10, 17, 18), ...line(17, 18, 17, 4)], 3)

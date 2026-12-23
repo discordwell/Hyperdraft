@@ -210,6 +210,7 @@ describe("a hint done stays done over a reload", () => {
     const store = fresh();
     store.newRun("regular", { seed: 1 });
     store.closeIntro();
+    store.leaveBoards();
     const press = (key: string) => {
       expect(store.press(key)).toBeNull();
       store.settleNow();
@@ -248,6 +249,7 @@ describe("a hint done stays done on the device", () => {
     const toFirstFight = (store: Store<Shape>, seed: number) => {
       store.newRun("regular", { seed });
       store.closeIntro();
+      store.leaveBoards();
       const skip = store.obs()!.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard");
       if (skip !== undefined) expect(store.press(skip.key)).toBeNull();
       store.settleNow();

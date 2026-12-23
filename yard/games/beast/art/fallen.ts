@@ -45,7 +45,7 @@ export const LIKED_MOST = 300;
 const SPOTS: readonly number[] = [0.06, 0.28, 0.5, 0.72, 0.94];
 const JITTER = 0.02;
 
-/** Invented names: none is the Foundation's, the cast's (Nan, Gus, Ruth) or on the research's belongs lists. */
+/** Invented names: none is the Foundation's, the cast's (Gus, Ruth) or on the research's belongs lists. */
 const SURNAMES: readonly string[] = [
   "Pell", "Haskell", "Okafor", "Venn", "Marsh", "Doyle", "Kowalczyk", "Brennan", "Adeyemi", "Holt", "Sato", "Ferreira",
   "Lund", "Whitlock", "Nakamura", "Abbott", "Moreau", "Petrov", "Varga", "Ibarra", "Tull", "Grieve", "Osei", "Hardy",
