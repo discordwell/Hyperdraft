@@ -41,8 +41,8 @@ function wall(pen: Pen): void {
   for (let at = -1880; at < 1920; at += 170) { b.rect(at, 520, 92, 104, "#1a1c48"); b.rect(at + 6, 526, 80, 92, "#5c5aa0"); for (let y = 536; y < 616; y += 12) b.rect(at + 6, y, 80, 3, "#2c2e68"); }
   dusk(pen, "13 14 40", { x, y: 330, w: 400, h: 420 }, { top: 0.4, low: 0.42, side: 0.14, most: 0.86 });
   // The light at its foot, straight up.
-  pen.save(); pen.globalCompositeOperation = "lighter"; b.shape(b.shade(0, FLOOR, `${light}18`, `${light}58`), [x - 330, -10], [x + 330, -10], [x + 60, FLOOR], [x - 60, FLOOR]); pen.restore();
-  b.glow(x, 640, 330, 220, `${signal}48`);
+  pen.save(); pen.globalCompositeOperation = "lighter"; b.shape(b.shade(0, FLOOR, `${light}10`, `${light}30`), [x - 330, -10], [x + 330, -10], [x + 60, FLOOR], [x - 60, FLOOR]); pen.restore();
+  b.glow(x, 650, 330, 180, `${signal}38`);
   b.rect(x - 15, -10, 30, FLOOR + 10, "#0e1030"); b.rect(x - 10, -10, 20, FLOOR + 10, b.across(x - 10, x + 10, "#a8a0d0", "#ffffff", "#8880b8"));
   // Worn bright where it holds on, all the way down.
   for (let y = 60; y < 620; y += 52) b.stroke("#6058a0", 5, [x - 9, y + 10], [x + 9, y]);

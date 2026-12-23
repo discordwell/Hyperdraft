@@ -3,13 +3,16 @@ import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.t
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
-// The Tenant (2026-12-23): a cell somebody has made himself at home in. He has kept every paper: eleven stacks, one for each year.
+// The Tenant (2026-12-23): a cell somebody has made himself at home in. He has kept every paper: eleven stacks, one for each year. He is behind the last of
+// them, and has not looked up.
 // The moon comes in by the curtain, through a hole with wings.
 
 const { deep, light, signal } = ROOM_INKS.paper_cell;
 
 /** The window, by its middle and top; the hole in its curtain, by its middle. */
 const WINDOW = { x: 330, top: 84, w: 400, h: 372 } as const, HOLE = { x: 330, y: 262 } as const;
+/** Where he sits. */
+const READER = 1270;
 /** The eleven stacks: their middles, how wide, how tall. */
 const STACKS = [[-1790, 190, 610], [-1560, 176, 500], [-1330, 196, 566], [-1100, 170, 430], [-880, 186, 520], [-650, 178, 376], [-420, 190, 470], [-180, 172, 300], [80, 180, 170], [580, 186, 206], [860, 176, 402]] as const;
 
@@ -68,12 +71,29 @@ function stack(b: Brush, random: () => number, x: number, w: number, h: number):
   b.form("#c8483a", "M0 0C-26 -22 -30 4 0 0C26 -22 30 4 0 0Z", x, y + 2, 1, ["#24100e", 4]);
 }
 
+/** Him, at the far end, by a lamp of his own: a chair, two feet in slippers, two hands, and the rest is paper. */
+function reader(b: Brush, pen: Pen): void {
+  const x = READER, ink = "#24100e";
+  b.round(x - 128, 372, 256, 316, 62, ink); b.round(x - 120, 380, 240, 300, 56, b.across(x - 120, x + 120, "#5c7a4c", "#48643e", "#2e4430"));
+  for (const [dx, y] of [[-60, 420], [0, 408], [60, 420]] as const) b.oval(x + dx, y, 6, 6, "#24341f");
+  for (const s of [-1, 1]) { b.round(x + s * 128 - 38, 526, 76, 172, 30, ink); b.round(x + s * 128 - 31, 533, 62, 158, 24, b.shade(533, 690, "#6c8a58", "#38502f")); b.rect(x + s * 128 - 10, 690, 20, 18, ink); }
+  // One leg over the other, and the slipper on that one hangs by its toe.
+  b.stroke(ink, 50, [x + 50, 618], [x + 60, 690]); b.stroke("#7a5a78", 37, [x + 50, 618], [x + 60, 688]); b.round(x + 34, 680, 72, 27, 12, ink); b.round(x + 39, 684, 61, 17, 8, "#c8483a");
+  b.stroke(ink, 50, [x + 62, 612], [x - 40, 628], [x - 66, 652]); b.stroke("#8c6a88", 37, [x + 62, 612], [x - 40, 628], [x - 66, 652]); b.form("#f0c0a0", "M-10 -12L14 8L-2 22L-20 6Z", x - 78, 660, 1, [ink, 6]); b.form("#c8483a", "M-52 4C-50 -14 -30 -20 -12 -8L4 6L-6 22C-24 30 -46 24 -52 4Z", x - 82, 674, 1, [ink, 7]);
+  // The paper, open, as wide as he is, with somebody's fingers round either edge.
+  b.shape(ink, [x - 150, 398], [x, 414], [x + 150, 398], [x + 142, 602], [x, 618], [x - 142, 602]); b.shape(b.across(x - 142, x, "#fff4dc", "#d8c8a4"), [x - 142, 406], [x - 2, 421], [x - 2, 609], [x - 135, 595]); b.shape(b.across(x, x + 142, "#e8d8b4", "#c0ac84"), [x + 2, 421], [x + 142, 406], [x + 135, 595], [x + 2, 609]);
+  for (const s of [-1, 1]) { b.shape("#3a2c28", [x + s * 14, 438], [x + s * 128, 426], [x + s * 127, 446], [x + s * 14, 458]); for (let k = 0; k < 7; k++) for (const [d0, d1] of [[14, 64], [76, 126]] as const) if (!(s < 0 && d0 > 20 && k < 4)) b.stroke("#8a7860", 4, [x + s * d0, 480 + k * 17 - d0 * 0.09], [x + s * d1, 480 + k * 17 - d1 * 0.09]); }
+  b.shape("#7a6a5c", [x - 126, 464], [x - 76, 470], [x - 76, 532], [x - 126, 527]);
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { b.round(x + s * 143 - 17, 478 + k * 17, 34, 17, 8, ink); b.round(x + s * 143 - 13, 481 + k * 17, 26, 11, 5, "#f0c0a0"); }
+}
+
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.paper_cell), random = randomSource(167);
   paper(b, pen);
   b.rect(-1920, FLOOR - 40, 3840, 40, "#5a2a1c"); b.rect(-1920, FLOOR - 40, 3840, 5, "#c87844");
   for (const [x, w, h] of STACKS) stack(b, random, x, w, h);
-  dusk(pen, "26 11 16", { x: HOLE.x, y: 280, w: 420, h: 330 }, { top: 0.5, low: 0.36, side: 0.14, most: 0.88 });
+  reader(b, pen);
+  dusk(pen, "26 11 16", [{ x: HOLE.x, y: 280, w: 420, h: 330 }, { x: READER, y: 500, w: 230, h: 220, full: 0.5 }], { top: 0.5, low: 0.36, side: 0.14, most: 0.88 });
   b.glow(HOLE.x, 280, 480, 330, `${signal}30`);
   window(b, pen);
   b.rect(-1920, 620, 3840, 88, b.shade(620, FLOOR, `${deep}00`, `${deep}80`));

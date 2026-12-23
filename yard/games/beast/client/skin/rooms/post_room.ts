@@ -9,7 +9,7 @@ import { dusk, placed } from "./strokes.ts";
 const { deep, light, signal } = ROOM_INKS.post_room;
 
 /** The parcel under the lamp: the middle of its foot, its half width, how tall; the bench it stands on. */
-const BOX = { x: -478, foot: 598, half: 168, tall: 250 } as const, LAMP = { x: -478, y: 178 } as const;
+const BOX = { x: -546, foot: 598, half: 168, tall: 250 } as const, LAMP = { x: -546, y: 178 } as const;
 /** Where the tail comes out, and how long a piece of it is. */
 const TAIL = { x: BOX.x + 128, y: BOX.foot - 150 } as const;
 

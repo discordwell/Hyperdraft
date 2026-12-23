@@ -10,7 +10,7 @@ import { TAU, dusk } from "./strokes.ts";
 const { deep, light, signal } = ROOM_INKS.quiet;
 
 /** The shelf, under the counters and over the heads; and what stands on it, by its middle: the gramophone is the lit one. */
-const SHELF = 540, HORN = 942, BELL = 372, TRUMPET = -500;
+const SHELF = 560, HORN = 942, BELL = 372, TRUMPET = -500;
 /** A block of foam, and the ridges on it. */
 const FOAM = { w: 132, h: 118, ridges: 3 } as const;
 

@@ -4,12 +4,12 @@ import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
 // The Service Lift (2026-12-23): an iron tower with a car in it no larger than a cupboard, up through every floor of the block.
-// On each landing stands something he would like. It climbs as far as it is pushed, stays there a moment, and comes down.
+// On each landing stands something he would like. It climbs as far as it is pushed, never quite to the next of them, and comes down.
 
 const { deep, light, signal } = ROOM_INKS.service_lift;
 
 /** The tower: its two posts; the car in it, and how low and high its floor goes; the landings, by their floor. */
-const TOWER = { x0: 208, x1: 532 } as const, MID = (TOWER.x0 + TOWER.x1) / 2, CAR = { w: 268, h: 232, low: 452, high: 372 } as const, LANDINGS = [252, 480] as const;
+const TOWER = { x0: 208, x1: 532 } as const, MID = (TOWER.x0 + TOWER.x1) / 2, CAR = { w: 268, h: 232, low: 552, high: 494 } as const, LANDINGS = [252, 480] as const;
 
 function bricks(b: Brush, pen: Pen, random: () => number): void {
   b.rect(-1920, 0, 3840, 1080, b.shade(0, FLOOR, "#8a96a4", "#a4aeb8", "#5e6874"));
@@ -71,10 +71,10 @@ function wall(pen: Pen): void {
   bricks(b, pen, random);
   for (const y of LANDINGS) landing(b, pen, y);
   wants(b, pen);
-  dusk(pen, "13 17 25", { x: MID, y: 330, w: 330, h: 330 }, { top: 0.48, low: 0.38, side: 0.16, most: 0.89 });
+  dusk(pen, "13 17 25", { x: MID, y: 420, w: 330, h: 330 }, { top: 0.48, low: 0.38, side: 0.16, most: 0.89 });
   b.rect(TOWER.x0, 0, TOWER.x1 - TOWER.x0, FLOOR, b.shade(0, FLOOR, "#120e14", "#1e181e", "#120e14"));
   iron(b, pen, TOWER.x0 + 40, TOWER.x1 - 40, false);
-  b.glow(MID, 340, 420, 330, `${signal}30`);
+  b.glow(MID, 430, 420, 330, `${signal}30`);
   b.rect(-1920, 620, 3840, 88, b.shade(620, FLOOR, `${deep}00`, `${deep}90`));
 }
 
@@ -95,7 +95,7 @@ export const service_lift: Room = {
   lives({ patch, picture, soft }) {
     const paper = (w: number, h: number, draw: (b: Brush, pen: Pen) => void) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => draw(brush(pen, ROOM_INKS.service_lift), pen)) });
     const { w, h, low, high } = CAR, room = { x: TOWER.x0 - 26, w: TOWER.x1 - TOWER.x0 + 52 };
-    const ropes = patch({ x: MID - 12, y: -10, w: 24, h: 200 }, 1, paper(24, 200, (b) => { for (const x of [3, 15]) { b.rect(x, 0, 7, 200, "#0c0a0e"); b.rect(x + 2, 0, 3, 200, "#a89a90"); } }));
+    const ropes = patch({ x: MID - 12, y: -10, w: 24, h: 330 }, 1, paper(24, 200, (b) => { for (const x of [3, 15]) { b.rect(x, 0, 7, 200, "#0c0a0e"); b.rect(x + 2, 0, 3, 200, "#a89a90"); } }));
     const cabin = patch({ x: MID - w / 2, y: low - h, w, h }, 2, paper(w, h, (b) => car(b)));
     patch({ x: room.x, y: 0, w: room.w, h: FLOOR }, 3, paper(room.w, FLOOR, (b, pen) => iron(b, pen, 26, room.w - 26, true)));
     const glow = patch({ x: MID - 380, y: 0, w: 760, h: 640 }, 4, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));

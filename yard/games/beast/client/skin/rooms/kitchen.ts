@@ -9,7 +9,7 @@ import { TAU, dusk, placed } from "./strokes.ts";
 const { deep, light, signal } = ROOM_INKS.kitchen;
 
 /** The pot: the middle of its foot, half its width, how tall; the range it stands on. */
-const POT = { x: 884, foot: 452, half: 172, tall: 212 } as const, RANGE = { x0: 540, x1: 1270, top: 470 } as const;
+const POT = { x: 884, foot: 488, half: 172, tall: 204 } as const, RANGE = { x0: 540, x1: 1270, top: 506 } as const;
 const RIM = POT.foot - POT.tall;
 
 function tiles(b: Brush, pen: Pen, random: () => number): void {
@@ -50,7 +50,7 @@ function range(b: Brush, pen: Pen): void {
   b.round(x0 - 8, top - 8, x1 - x0 + 16, FLOOR - top + 8, 10, "#1c0c14");
   b.round(x0, top, x1 - x0, FLOOR - top - 14, 8, b.shade(top, FLOOR, "#e8ddd4", "#b8a8a4", "#7a6a6c"));
   b.rect(x0, top, x1 - x0, 14, "#3a2630"); b.rect(x0, top + 14, x1 - x0, 3, "#ffffff80");
-  for (const [x, w] of [[x0 + 26, 208], [x0 + 260, 208], [x0 + 494, 208]] as const) { b.round(x, top + 78, w, 134, 10, "#2a1a22"); b.round(x + 5, top + 83, w - 10, 124, 8, b.shade(top + 83, top + 207, "#d8ccc6", "#9a8a8a")); b.round(x + 20, top + 96, w - 40, 11, 5, "#5a484e"); }
+  for (const [x, w] of [[x0 + 26, 208], [x0 + 260, 208], [x0 + 494, 208]] as const) { b.round(x, top + 74, w, 108, 10, "#2a1a22"); b.round(x + 5, top + 79, w - 10, 98, 8, b.shade(top + 79, top + 177, "#d8ccc6", "#9a8a8a")); b.round(x + 20, top + 91, w - 40, 11, 5, "#5a484e"); }
   for (let k = 0; k < 7; k++) { const x = x0 + 70 + k * 98; b.oval(x, top + 44, 17, 17, "#2a1a22"); b.oval(x, top + 43, 13, 13, k === 3 ? "#e85a3c" : "#6a585e"); b.rect(x - 2, top + 31, 4, 13, "#f4ecea"); }
   // The flame, all round under the pot.
   for (const [n, r, h, c] of [[15, POT.half + 4, 40, "#2f6af0"], [15, POT.half - 4, 30, "#58b0ff"], [13, POT.half - 14, 18, "#dff6ff"]] as const) {
@@ -96,8 +96,8 @@ function wall(pen: Pen): void {
   // The hood over the range, black with years of it.
   b.shape("#1c0c14", [RANGE.x0 + 90, -10], [RANGE.x1 - 90, -10], [RANGE.x1 + 34, 92], [RANGE.x0 - 34, 92]);
   b.shape(b.shade(0, 90, "#5a444c", "#8a747a"), [RANGE.x0 + 98, -10], [RANGE.x1 - 98, -10], [RANGE.x1 + 20, 84], [RANGE.x0 - 20, 84]);
-  dusk(pen, "28 11 20", { x: POT.x, y: 330, w: 400, h: 290 }, { top: 0.5, low: 0.38, side: 0.13, most: 0.89 });
-  b.glow(POT.x, 330, 470, 310, `${light}34`);
+  dusk(pen, "28 11 20", { x: POT.x, y: 366, w: 400, h: 290 }, { top: 0.5, low: 0.38, side: 0.13, most: 0.89 });
+  b.glow(POT.x, 366, 470, 310, `${light}34`);
   range(b, pen);
   b.form(b.shade(RANGE.top + 20, FLOOR, "#1c0c1420", "#1c0c14a0"), `M${RANGE.x0} ${RANGE.top + 20}H${RANGE.x1}V${FLOOR}H${RANGE.x0}Z`, 0, 0, 1);
   pot(b, pen);
