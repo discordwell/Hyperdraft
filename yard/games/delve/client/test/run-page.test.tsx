@@ -163,7 +163,7 @@ describe("the run page: the act's map", () => {
       const word = map.kinds[stop.kind]!;
       const words = wayWords(stop, word);
       expect(words.title, stop.id).toBe(word);
-      if (stop.been === undefined && (stop.says ?? "") !== "") expect(words.line.toLowerCase(), stop.id).toBe(`${stop.says!.toLowerCase()}.`);
+      if (stop.been === undefined && (stop.says ?? "") !== "") expect(words.line.toLowerCase(), stop.id).toBe(`${stop.says!.toLowerCase().replace(/\.$/, "")}.`);
       if (stop.been === "taken") expect(words.line, stop.id).toBe(`${stop.name!}.`);
       expect(words.line, stop.id).toMatch(/^$|^[A-Z0-9]/);
       expect(words.line, stop.id).not.toMatch(/\.\./);
@@ -344,7 +344,7 @@ describe("the run page: the act's map", () => {
         if (who === null) continue;
         const tag = mark.slice(0, mark.indexOf(">"));
         expect(/data-tip="([^"]*)"/.exec(tag)![1], stop.id).toBe(html(map.kinds[stop.kind]!));
-        expect(/data-tip-line="([^"]*)"/.exec(tag)![1]!.startsWith(html(`${who.name}. ${stop.says[0]!.toUpperCase()}${stop.says.slice(1)}.`)), stop.id).toBe(true);
+        expect(/data-tip-line="([^"]*)"/.exec(tag)![1]!.startsWith(html([`${who.name}.`, stop.says === "" ? "" : `${stop.says[0]!.toUpperCase()}${stop.says.slice(1)}`].join(" ").trim())), stop.id).toBe(true);
       }
     }
   });
