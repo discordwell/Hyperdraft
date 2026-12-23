@@ -40,6 +40,12 @@ export type Blow = {
   readonly frees?: true;
   /** How far what he carries runs back through his hand by the time it lands, in his heights: a long thing ends where he strikes and not behind it. */
   readonly slides?: number;
+  /** How much of the way he is carried in his back foot comes along with him over the floor: 0 for one who pushes off with it, more on felt. */
+  readonly drags?: number;
+  /** How much of the way up to one who stands higher than he is his by how he lays what he carries, 0 to 1: the rest his hands go up. */
+  readonly tips?: number;
+  /** The other hand goes to this thing that hangs on him, by its joint's name (joints.ts `Hangs`), and hitches it up as the blow lands. */
+  readonly takes?: string;
 };
 
 const foot = (ahead: number, heel = 0, up = 0): Foot => ({ ahead, up, heel });
@@ -99,8 +105,8 @@ export const BLOWS = {
   },
   /** A pole as long as he is, with a hook to it, from where it lies on his shoulder once over his head and down on her, and hauled in: it is drawn back as he stands, so he only rises under it. */
   crook: {
-    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 50 }, trunk: { bent: -10, turned: -22 }, head: { faces: 26, down: 2 }, front: foot(0.14), back: foot(-0.15), hand: hand(38, 0.9, 0.04), holds: 128, other: hand(2, 0.85) },
-    lands: { hips: { ahead: 0.05, down: 0.1, faces: 34 }, trunk: { bent: 30, turned: 30 }, head: { faces: 18, down: -4 }, front: foot(0.19), back: foot(0, 30), hand: hand(8, 1, 0.08), holds: -12, other: hand(-120, 0.7, 0.08) },
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 50 }, trunk: { bent: -10, turned: -22 }, head: { faces: 26, down: 2 }, front: foot(0.14), back: foot(-0.15), hand: hand(38, 0.9, 0.04), holds: 128, other: hand(-38, 0.55) },
+    lands: { hips: { ahead: 0.05, down: 0.1, faces: 34 }, trunk: { bent: 30, turned: 30 }, head: { faces: 18, down: -4 }, front: foot(0.19), back: foot(0, 30), hand: hand(8, 1, 0.08), holds: -12, other: hand(-100, 0.5, 0.04) },
     hangs: { hips: { ahead: -0.08, down: 0.04 }, trunk: { bent: -22, turned: -14 }, hand: { at: -12, out: -0.25 }, holds: 6 },
     slides: 0.138,
   },
@@ -109,6 +115,27 @@ export const BLOWS = {
     drawn: { hips: { ahead: -0.05, down: 0.1, faces: 62 }, trunk: { bent: 14, turned: -48 }, head: { faces: 26, down: 0 }, front: foot(0.16), back: foot(-0.2), hand: hand(-168, 0.95), holds: -168, other: hand(-20, 0.8) },
     lands: { hips: { ahead: 0.06, down: 0.15, faces: 18 }, trunk: { bent: 34, turned: 46 }, head: { faces: 12, down: -10 }, front: foot(0.24), back: foot(-0.2, 26), hand: hand(-36, 1.05), holds: -14, other: hand(160, 0.8, 0.06) },
     hangs: { hips: { down: 0.02, faces: -10 }, trunk: { turned: 14, bent: 4 }, holds: 4 },
+  },
+  /** With a scraper as long as he is, in both fists before him: its blade drawn back behind his heels, along the floor and up at her. He keeps his front to the one who plays: it is his arms that swing it and not his back. */
+  scrape: {
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 54 }, trunk: { bent: -9, turned: -8 }, head: { faces: 44, down: 0 }, front: foot(0.09), back: foot(-0.11), hand: hand(-28, 0.56), holds: -130, other: hand(10, 0.6) },
+    lands: { hips: { ahead: 0.05, down: 0.06, faces: 62 }, trunk: { bent: 17, turned: -6 }, head: { faces: 36, down: -6 }, front: foot(0.11), back: foot(-0.02, 24), hand: hand(-46, 0.86), holds: 3, other: hand(-60, 0.6) },
+    hangs: { hips: { ahead: 0.02, down: 0.01 }, trunk: { bent: 4 }, holds: 5 },
+    drags: 0.8, tips: 0.8,
+  },
+  /** The same along the ground to her wheels, and drawn back to him with his weight on it: what lay before him comes away. */
+  wipe: {
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 54 }, trunk: { bent: -5, turned: -8 }, head: { faces: 42, down: 4 }, front: foot(0.09), back: foot(-0.11), hand: hand(-30, 0.56), holds: -122, other: hand(10, 0.6) },
+    lands: { hips: { ahead: 0.06, down: 0.08, faces: 60 }, trunk: { bent: 24, turned: -6 }, head: { faces: 34, down: 2 }, front: foot(0.13), back: foot(-0.03, 26), hand: hand(-34, 0.95), holds: -21, other: hand(-60, 0.6) },
+    hangs: { hips: { ahead: -0.07, down: 0.01 }, trunk: { bent: -13 }, hand: { at: -14, out: -0.4 }, holds: -8 },
+    drags: 0.8, tips: 0.8,
+  },
+  /** The scraper in one fist, the other hand gone to the coil of rope on his shoulder. */
+  rope: {
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 58 }, trunk: { bent: -10, turned: -6 }, head: { faces: 52, down: 8 }, front: foot(0.08), back: foot(-0.1), hand: hand(-30, 0.6), holds: -118, other: hand(10, 0.6) },
+    lands: { hips: { ahead: 0.04, down: 0.05, faces: 62 }, trunk: { bent: 9, turned: -4 }, head: { faces: 34, down: -4 }, front: foot(0.11), back: foot(-0.03, 20), hand: hand(-40, 0.92), holds: -4, other: hand(-60, 0.6) },
+    hangs: { hips: { ahead: 0.01 }, trunk: { bent: -7 }, head: { down: -4 }, holds: 4 },
+    drags: 0.8, tips: 0.8, takes: "hang-rope",
   },
   /** Something thrown: the arm far behind, and the whole of him over his front foot after it. */
   throw: {
@@ -133,8 +160,8 @@ export const BLOWS = {
   },
   /** The same with what he carries left lying on his shoulder. */
   hoof: {
-    drawn: { hips: { ahead: -0.03, down: 0.02, faces: 46 }, trunk: { bent: 4, turned: -8 }, head: { faces: 22, down: 4 }, front: foot(0.02, 10, 0.17), back: foot(-0.06), hand: hand(-10, 0.6), holds: 156, other: hand(-30, 0.75) },
-    lands: { hips: { ahead: 0.1, down: 0.03, faces: 26 }, trunk: { bent: -20, turned: 8 }, head: { faces: 14, down: 12 }, front: foot(0.52, -62, 0.36), back: foot(0), hand: hand(18, 0.65), holds: 166, other: hand(-6, 0.85, 0.1) },
+    drawn: { hips: { ahead: -0.03, down: 0.02, faces: 46 }, trunk: { bent: 4, turned: -8 }, head: { faces: 22, down: 4 }, front: foot(0.02, 10, 0.17), back: foot(-0.06), hand: hand(-16, 0.4), holds: 160, other: hand(-60, 0.36) },
+    lands: { hips: { ahead: 0.1, down: 0.03, faces: 26 }, trunk: { bent: -20, turned: 8 }, head: { faces: 14, down: 12 }, front: foot(0.52, -62, 0.36), back: foot(0), hand: hand(0, 0.46), holds: 168, other: hand(-34, 0.5, 0.04) },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -4 } },
     ends: "foot", frees: true,
   },

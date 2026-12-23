@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import type { Told } from "../../stage/director.ts";
 import type { Blow, Foot, Hand, Pose, Sinks } from "./blows.ts";
+import { BLOWS } from "./blows.ts";
 import type { Limb, Stands } from "./limbs.ts";
 import { REACH, bends, limbOf, move, put, standsOf } from "./limbs.ts";
 import { LEGS } from "./legs.ts";
@@ -72,6 +73,11 @@ const HURT: Sinks = { hips: { ahead: -0.05, down: 0.05 }, trunk: { bent: -24, tu
 /** And how far that is turned as it goes up, towards upright, degrees. */
 const THROWS_UP = 38;
 
+/** What hangs on him that his other hand goes to in a blow (blows.ts `Blow.takes`), and how far it is hitched up now, 0 to 1. */
+type Taken = { readonly thing: string; readonly pulls: number };
+/** How far up that is, in his heights. */
+const HITCH = 0.07;
+
 export type Struck = {
   /** Has him as far into a blow that hit him as `far` says, 0 to 1. */
   takes(far: number): void;
@@ -91,6 +97,8 @@ type Of = {
   readonly ground: number;
   readonly front: number;
   readonly looks: number;
+  /** How much of what a pose takes his hips down is his (read.ts `Figure`). */
+  readonly crouch: number;
 };
 
 /**
@@ -99,7 +107,7 @@ type Of = {
  */
 export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, hold: (bone: THREE.Object3D) => { readonly at: THREE.Vector3; readonly turn: THREE.Quaternion }, down: () => number): Struck {
   settle(root);
-  const { height: tall, ground } = is, boneOf = (name: string): THREE.Object3D | null => model.getObjectByName(name) ?? null;
+  const { height: tall, ground, crouch } = is, boneOf = (name: string): THREE.Object3D | null => model.getObjectByName(name) ?? null;
   const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
   const about = (axis: THREE.Vector3, angle: number): THREE.Quaternion => new THREE.Quaternion().setFromAxisAngle(axis, angle);
   /** A way in the picture's plane: `angle` over level towards whom he strikes. */
@@ -187,6 +195,8 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   const gripOf = (arm: Arm | null): Stands | null => (arm === null ? null : arm.as === "bends" ? arm.limb.rest[2] : arm.rest);
   const grip = gripOf(striking), weapon = grip === null || weaponBone === null ? null : farOf(grip.at), weaponRest = weaponBone === null ? null : standsOf(weaponBone, root);
   const second = gripOf(idle), both = idle !== null && idle.as === "bends" && weaponRest !== null && near(idle) < 0.07 * tall ? idle : null;
+  /** He stands with it set on the floor before him, and holds on to it. */
+  const planted = weapon !== null && grip !== null && Math.abs(grip.at.y + weapon.end.y - ground) < 0.03 * tall;
   const heldAt = both === null || weaponRest === null ? null : second!.at.clone().sub(weaponRest.at).applyQuaternion(weaponRest.turn.clone().invert());
   const twists = striking === null ? 1 : -striking.side;
 
@@ -205,7 +215,8 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     return out.lengthSq() < 1e-8 ? out.set(0, 0, 0) : out.normalize();
   };
 
-  const bones = [...new Set([...spine, ...(crown === null ? [] : [crown]), ...(weaponBone === null ? [] : [weaponBone]), ...arms.flatMap((arm) => (arm.as === "bends" ? arm.limb.bones : [arm.bone])), ...legs.flatMap((leg) => (leg.as === "bends" ? leg.limb.bones : [leg.bone]))])];
+  const hung = Object.values(BLOWS).flatMap((blow: Blow) => (blow.takes === undefined ? [] : (boneOf(blow.takes) ?? [])));
+  const bones = [...new Set([...hung, ...spine, ...(crown === null ? [] : [crown]), ...(weaponBone === null ? [] : [weaponBone]), ...arms.flatMap((arm) => (arm.as === "bends" ? arm.limb.bones : [arm.bone])), ...legs.flatMap((leg) => (leg.as === "bends" ? leg.limb.bones : [leg.bone]))])];
   const held = bones.map((bone) => ({ bone, was: hold(bone) }));
   const headRest = crown === null ? null : standsOf(crown, root).turn;
 
@@ -223,17 +234,31 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   /** The same, its angles counted the way round that is nearest to where a blow has them. */
   const restsBy = (pose: Pose): Pose => ({ ...rests, hand: { ...rests.hand, at: nearest(rests.hand.at, pose.hand.at) }, holds: nearest(rests.holds, pose.holds), other: { ...rests.other, at: nearest(rests.other.at, pose.other.at) } });
 
+  /** How far his trunk is turned from how he stands. */
+  const leant = (): THREE.Quaternion => standsOf(spine.at(-1) ?? model, root).turn.multiply(chest.turn.clone().invert());
   /** Where an arm's hand is to be. */
   const handAt = (arm: Arm, { at, out, aside, up }: Hand): THREE.Vector3 => {
     const from = shoulderOf(arm);
     return from.clone().addScaledVector(way(at), out * longOf(arm)).addScaledVector(outward(from), aside * tall).addScaledVector(Y, up * tall);
+  };
+  /** How far his hand is to him or from him out of the picture's plane as he stands, which no pose says, as his trunk has it now. */
+  const outOfPlane = new Map(arms.map((arm) => [arm, arm.as === "bends" ? arm.limb.rest[2].at.clone().sub(handAt(arm, handOf(arm))) : new THREE.Vector3()]));
+  /** Whether his file names his joints (joints.ts): then he stands in it as he was posed, and his elbows and knees bend the way they do there, whatever he does. */
+  const posed = legs.some((leg) => leg.as === "bends" && leg.limb.bones[0].userData["joint"] !== undefined);
+  /** Where a limb's middle joint goes for that, from `from` to `to`: off its line as it stands at rest, brought there the shortest way, so that no limb is ever twisted inside out. `turned`: what it hangs on, from how that stands at rest. */
+  const bentAs = ({ rest: [upper, middle, end] }: Limb, from: THREE.Vector3, to: THREE.Vector3, turned: THREE.Quaternion): THREE.Vector3 => {
+    const line = end.at.clone().sub(upper.at), was = line.clone().applyQuaternion(turned).normalize(), off = middle.at.clone().sub(upper.at.clone().add(end.at).multiplyScalar(0.5));
+    // One that is all but straight as he stands says nothing of it: a knee goes to the front.
+    if (off.clone().addScaledVector(line, -off.dot(line) / line.lengthSq()).length() < 0.05 * line.length()) off.set(0, 0, line.length()).applyQuaternion(about(Y, is.front));
+    off.applyQuaternion(turned);
+    return off.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(was, to.clone().sub(from).normalize())).add(from.clone().add(to).multiplyScalar(0.5));
   };
   /** Bends an arm's elbow or turns it whole, so that its hand is at `to`. */
   function reaches(arm: Arm, to: THREE.Vector3, at: number): void {
     const from = shoulderOf(arm);
     if (arm.as === "bends") {
       // The elbow hangs under the line from shoulder to hand, a little out from his side.
-      const elbow = from.clone().add(to).multiplyScalar(0.5).add(way(at - 90).multiplyScalar(0.5 * tall)).addScaledVector(outward(from), 0.2 * tall);
+      const elbow = posed ? bentAs(arm.limb, from, to, leant()) : from.clone().add(to).multiplyScalar(0.5).add(way(at - 90).multiplyScalar(0.5 * tall)).addScaledVector(outward(from), 0.2 * tall);
       const { bones: [, , fist], rest } = arm.limb;
       put(fist, bends(arm.limb, to, elbow, root).multiply(rest[2].turn), root);
       return;
@@ -248,12 +273,14 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     move(arm.bone, from.addScaledVector(goes, more), root);
   }
 
-  /** Lays what he carries so that its far end is `angle` over level ahead of where it is held, and that far (`slid`, in his heights) back through his hand. */
-  function lays(angle: number, slid: number): void {
+  /** Lays what he carries so that its far end is `angle` over level ahead of where it is held, and that far (`slides`, in his heights) back through his hand. */
+  function lays(angle: number, slides: number): void {
     if (striking === null || weapon === null || grip === null || striking.as === "hangs") return;
     const bone = striking.as === "bends" ? striking.limb.bones[2] : striking.bone, now = standsOf(bone, root).turn;
     const lies = weapon.end.clone().normalize().applyQuaternion(now.clone().multiply(grip.turn.clone().invert()));
     put(bone, new THREE.Quaternion().setFromUnitVectors(lies, way(angle, 0)).multiply(now), root);
+    // What would go through the floor runs up through his hands instead, its end along the floor.
+    const under = ground - standsOf(bone, root).at.y - Math.sin(rad(angle)) * weapon.end.length(), slid = under > 0 && angle < 0 && Math.sin(rad(angle)) < -0.3 ? Math.max(slides, under / -Math.sin(rad(angle)) / tall) : slides;
     if (slid !== 0 && weaponBone !== null && weaponBone !== bone) move(weaponBone, standsOf(weaponBone, root).at.addScaledVector(way(angle), -slid * tall), root);
     if (weaponBone === null || weaponRest === null || weaponBone === bone || holdsWeapon(striking)) return;
     // What hangs on a bone beside the hand goes with the hand.
@@ -271,7 +298,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
       // Further off than his leg is long it comes along on the floor, and never leaves it.
       const from = standsOf(leg.limb.bones[0], root).at, most = (leg.limb.long[0] + leg.limb.long[1]) * REACH, level = Math.sqrt(Math.max(0, most * most - (to.y - from.y) ** 2 - (z - from.z) ** 2));
       to.x = from.x + THREE.MathUtils.clamp(to.x - from.x, -level, level);
-      const knee = from.clone().add(to).multiplyScalar(0.5).add(new THREE.Vector3(0, 0, 1).applyQuaternion(about(Y, faces)).multiplyScalar(0.5 * tall)).add(way(20).multiplyScalar(0.2 * tall));
+      const knee = posed ? bentAs(leg.limb, from, to, turned) : from.clone().add(to).multiplyScalar(0.5).add(new THREE.Vector3(0, 0, 1).applyQuaternion(about(Y, faces)).multiplyScalar(0.5 * tall)).add(way(20).multiplyScalar(0.2 * tall));
       bends(leg.limb, to, knee, root);
       put(leg.limb.bones[2], about(Z, -toward * -heel).multiply(turned).multiply(leg.limb.rest[2].turn), root);
       return;
@@ -295,18 +322,18 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     return Math.min(ONE.sinks * tall, Math.max(0, up - Math.sqrt(Math.max(0, most * most - across * across))));
   };
 
-  /** Puts him there. `on`: how much of it is not how he stands, 0 to 1; `walks`: how much of his legs is his walk's; `slid`: how far what he carries has run back through his hand. */
-  function pose(p: Pose, frees: boolean, on: number, walks: number, slid = 0): void {
+  /** Puts him there. `on`: how much of it is not how he stands, 0 to 1; `walks`: how much of his legs is his walk's; `slid`: how far what he carries has run back through his hand; `own`: his hands and feet as near to him and from him as he has them himself, for a pose that is near to how he stands. */
+  function pose(p: Pose, frees: boolean, on: number, walks: number, slid = 0, own = false, takes: Taken | null = null): void {
     round.rotation.y += toward * rad(rests.hips.faces - p.hips.faces);
     const facing = round.rotation.y;
     const shift = (ahead: number, by: number): void => {
       model.position.add(new THREE.Vector3(toward * ahead * tall, -by, 0).applyQuaternion(about(Y, -facing)).divideScalar(round.scale.x));
       settle(root);
     };
-    shift(p.hips.ahead * (1 - walks), p.hips.down * tall * (1 - walks));
+    shift(p.hips.ahead * (1 - walks), p.hips.down * crouch * tall * (1 - walks));
     const under = (leg: Leg): number => {
       const hip = standsOf(leg.as === "bends" ? leg.limb.bones[0] : leg.bone, root).at.z;
-      return lerp(footAt(leg).z, hip * 1.25, on);
+      return own ? footAt(leg).z : lerp(footAt(leg).z, hip * 1.25, on);
     };
     const feet = [...(front ? [[front, p.front, under(front)] as const] : []), ...(back ? [[back, p.back, under(back)] as const] : [])];
     if (walks < 1) shift(0, Math.max(0, ...feet.map(([leg, foot, z]) => tooHigh(leg, foot, z))) * (1 - walks));
@@ -322,21 +349,31 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
         // How much higher they go is beside how far they can be pushed out.
         const at = standsOf(striking.bone, root).at, high = (one ? p.other : p.hand).up * tall, by = to.sub(at).setY(to.y - high);
         move(striking.bone, at.add(by.clampLength(0, 1.5 * ONE.out * tall)).setY(at.y + high), root);
-      } else reaches(striking, to, p.hand.at);
-      lays(one ? p.other.at : p.holds, slid);
+      } else if (own && planted) reaches(striking, gripOf(striking)!.at, p.hand.at);
+      else reaches(striking, posed ? to.add(outOfPlane.get(striking)!.clone().applyQuaternion(leant()).multiplyScalar(own ? 1 : 1 - on)) : to, p.hand.at);
+      lays(one ? p.other.at : own && planted ? rests.holds : p.holds, slid);
     }
     if (idle !== null) {
-      const free = both === null || frees ? 1 : 0, to = handAt(idle, p.other);
+      const free = both === null || frees ? 1 : 0, to = handAt(idle, p.other), thing = takes === null ? null : boneOf(takes.thing);
       if (both !== null && weaponBone !== null && heldAt !== null && (free === 0 || on < 1)) {
         const now = standsOf(weaponBone, root), grips = heldAt.clone().applyQuaternion(now.turn).add(now.at);
         to.lerp(grips, free === 0 ? 1 : 1 - on);
       }
+      if (thing !== null) {
+        // Up and to him by a hitch, and his hand with it.
+        const at = standsOf(thing, root), hitch = new THREE.Vector3(toward * 0.02, HITCH, 0).multiplyScalar(tall * takes!.pulls);
+        move(thing, at.at.clone().add(hitch), root);
+        to.lerp(at.at.add(hitch).addScaledVector(way(0), 0.02 * tall).add(new THREE.Vector3(0, -0.1, 0.07).multiplyScalar(tall)), on);
+      }
+      if (posed && free === 1) to.add(outOfPlane.get(idle)!.clone().applyQuaternion(leant()));
       reaches(idle, to, free === 0 ? angleOf(to.clone().sub(shoulderOf(idle))) : p.other.at);
+      // Round it, his fist is turned as it is.
+      if (posed && free === 0 && thing === null && idle.as === "bends" && weaponBone !== null && weaponRest !== null) put(idle.limb.bones[2], standsOf(weaponBone, root).turn.multiply(weaponRest.turn.clone().invert()).multiply(idle.limb.rest[2].turn), root);
     }
     if (walks < 1) for (const [leg, foot, z] of feet) {
       const bones = leg.as === "bends" ? leg.limb.bones : [leg.bone], were = bones.map((b) => b.quaternion.clone()), stood = bones[0]!.position.clone();
       // The foot he steps out with points where he goes; the other stays as it stood.
-      treads(leg, foot, lerp(is.front, facing, leg === front ? 1 : 0.4), z);
+      treads(leg, foot, own ? facing : lerp(is.front, facing, leg === front ? 1 : 0.4), z);
       if (walks > 0) bones.forEach((b, i) => b.quaternion.slerp(were[i]!, walks));
       if (walks > 0 && leg.as === "hangs") {
         leg.bone.scale.y = lerp(leg.bone.scale.y, 1, walks);
@@ -361,9 +398,10 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
       return { pose: between(rest, blow.drawn, () => k), on: k };
     }
     // The foot he pushed off with stays where it stood as he set out, and both where they stand from the blow on, however the stage carries him.
-    const behind = blow.drawn.back.ahead - went, stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
+    const behind = blow.drawn.back.ahead - went * (1 - (blow.drags ?? 0)), stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
     const u = at * 2 - 1, lands = sunk(sunk(blow.lands, blow.hangs, (1 - (1 - held) ** 2) * (1 - off)), THROWN, off), up = THREE.MathUtils.clamp(rises * AIMS, -MOST_UP, MOST_UP);
-    const to = stays({ ...lands, hand: { ...lands.hand, up }, other: { ...lands.other, up }, front: { ...lands.front, up: lands.front.up + (blow.ends === "foot" ? up / 2 : 0) } });
+    const lays = weapon === null ? 0 : up * (blow.tips ?? 0), raised = up - lays, holds = lands.holds + deg(Math.asin(THREE.MathUtils.clamp((lays * tall) / (weapon?.end.length() ?? tall), -0.7, 0.7)));
+    const to = stays({ ...lands, hand: { ...lands.hand, up: raised }, other: { ...lands.other, up: raised }, holds, front: { ...lands.front, up: lands.front.up + (blow.ends === "foot" ? up / 2 : 0) } });
     if (left >= 1) return { pose: between(blow.drawn, to, (name) => (name === "hand" || name === "holds" ? part(u, ...STRIKES[name]) ** 1.6 : soft(part(u, ...STRIKES[name])))), on: 1, slid: (blow.slides ?? 0) * soft(part(u, 0.4, 1)) };
     const g = 1 - left, home = between(to, rest, (name) => soft(part(g, ...GATHERS[name])));
     // He takes the foot up to set it back under him.
@@ -375,11 +413,13 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     strikes(blow, swing, legs) {
       const { pose: p, on, slid } = poseAt(blow, swing);
       settle(root);
-      pose(p, blow.frees === true, on, 1 - legs, slid);
+      const { held = 0, left } = swing;
+      // One pull, up at once and let go by the time he is let go.
+      pose(p, blow.frees === true, on, 1 - legs, slid, false, blow.takes === undefined ? null : { thing: blow.takes, pulls: Math.sin(Math.PI * Math.sqrt(held)) * left });
     },
     takes(far) {
       settle(root);
-      pose(sunk(rests, { ...HURT, holds: rests.holds > 90 ? -THROWS_UP : THROWS_UP }, far), false, Math.min(1, far), 0);
+      pose(sunk(rests, { ...HURT, holds: rests.holds > 90 ? -THROWS_UP : THROWS_UP }, far), false, Math.min(1, far), 0, 0, true);
     },
     steps: legs.length === 2 && legs.every((leg) => leg.as === "bends") ? (stride) => {
       settle(root);
