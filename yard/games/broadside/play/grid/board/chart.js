@@ -69,7 +69,7 @@ function captains(ship, count) {
 }
 
 /** table.scene.lend((s) => chart(s, ...)). rows: how many stops before the end, abreast: how many lanes, act: 0 to 2. phone: a finger, and a small page. */
-export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0, calm = false, phone = false, shows = () => {} }) {
+export function chart({ R, cam, space, ship, her, flies = () => false }, { rows, abreast = 3, act = 0, calm = false, phone = false, shows = () => {} }) {
   const WIDE = LANES[abreast] ?? 540, small = HIM * (abreast > 3 ? 0.88 : 1)
   const big = MASS[act] ?? MASS[0], mid = (rows + 1.72) * STEP + big // where the middle of it is, on the axis of the act
   /** Where a stop lies: before the first row at 0, then the rows, then the end. lane: null is the middle, whatever number of lanes there is. A row is a piece of an orbit, and the lanes bow outward between the beginning and the end. */
@@ -122,14 +122,14 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
     /** She goes there in so many seconds, and her line grows behind her. */
     sails(from, to, seconds) { goes = { f: course(from, to), seconds, t0: null, end: to }; grows.draw([{ way: line(from, to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }]); grows.u.uRun.value = 0; grows.m.visible = true },
     /** The eye stands close to her first and draws back to the whole chart. */
-    draws() { if (!calm) from = { x: her.at0.x + 60, z: her.at0.z - 40, far: 1150 } },
+    draws() { if (!calm && !flies() /* it comes from the first page: that is its way in */) from = { x: her.at0.x + 60, z: her.at0.z - 40, far: 1150 } },
     /** each is told the seconds that have gone by, picture for picture; after so many of them, end. One at a time. */
     plays(seconds, each, end) { play = { seconds, each, end, t0: null } }, stops() { play = null },
     /** Whatever goes on is over. */
     now() { from = null; t0 = null; if (goes) { const [x, z] = goes.f(1); put(x, z, wayOf(goes.f, 1)); goes = null; grows.u.uRun.value = 1 } stand(eye); aim(); stale = true },
     frame(dt, time) {
       if (play) { const { seconds, each, end } = play, t = time - (play.t0 ??= time); each?.(Math.min(t, seconds)); if (t >= seconds) { play = null; return end() } }
-      if (rests()) return; stale = moves()
+      if (rests() && !flies()) return; stale = moves() || flies() // flies: the eye is still on its way here (flight.js), and the picture after it is one more
       clock = time; if (from) { t0 ??= clock; const q = (clock - t0) / NEARS, k = slowly(q); stand({ x: lerp(from.x, eye.x, k), z: lerp(from.z, eye.z, k), far: from.far * (eye.far / from.far) ** k }); if (q >= 1) { from = null; t0 = null; stand(eye) } aim() }
       if (goes) { goes.t0 ??= clock; const q = clamp((clock - goes.t0) / goes.seconds), k = slowly(q) * 0.55 + smooth(0, 1, q) * 0.45, [x, z] = goes.f(k); put(x, z, wayOf(goes.f, k)); grows.u.uRun.value = k; if (q >= 1) goes = null }
       for (const o of scene.children) if (o.visible && !o.isLight && !hers.has(o)) { o.visible = false; away.add(o) }

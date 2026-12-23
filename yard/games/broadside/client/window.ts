@@ -1,6 +1,12 @@
 // The window the game's page runs in, as the shell's side knows it (play.tsx opens it, menu.tsx asks it for its pages).
 
+import type { Settings } from "../../../packages/shell/src/game.ts";
 import type { Run } from "../play/run/road.mjs";
+
+/** What a player sets for the page: how loud she is and how loud the room round her, 0 to 1, and whether a turn plays quicker. */
+export type Tuned = { readonly ship: number; readonly room: number; readonly quick: boolean };
+/** The shell keeps it, under its own names. */
+export const tunedOf = ({ effects, music, speed }: Settings): Tuned => ({ ship: effects, room: music, quick: speed !== "normal" });
 
 /** What the page may ask of whoever holds the run (play/grid/board/road.js, `table.host`). */
 export type Host = {
@@ -15,6 +21,7 @@ export type Host = {
   /** Whether sound is on; and the page's own key for it. */
   loud(): boolean;
   sound(on: boolean): void;
+  tuned(): Tuned;
   /** Whether the title stands: no run is open. */
   front(): boolean;
   /** The first page is drawn, and the picture of it may go. */
@@ -22,7 +29,7 @@ export type Host = {
 };
 
 /** What the shell asks of the page. `goesOn`: from the first page into the run; it is there once the first page is drawn. */
-export type Table = { readonly road: { back(): boolean } | null; hear(on: boolean): void; how(): void; lesson: (() => void) | null; goesOn?: () => void };
+export type Table = { readonly road: { back(): boolean } | null; hear(on: boolean): void; tune(is: Tuned): void; pressed(): void; how(): void; lesson: (() => void) | null; goesOn?: () => void };
 export type PageWindow = Window & { host?: Host; table?: Table };
 
 let page: PageWindow | null = null;

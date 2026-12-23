@@ -4,7 +4,7 @@
 import { BANK, RATE, TAIL, tail } from './metal.js'
 
 let A = null, told = null, on = false, made = {}, last = {} // told: the second it is, where the clock of the context does not say so (play/_bench/sound.mjs)
-let master, bed, page, acts, act = 0 // acts: two of them, so that what is cut off dies in the one while the next begins in the other
+let master, hers, bed, page, acts, act = 0, set = [1, 1] // hers: all that is heard but the bed; set: how loud whoever plays has made it, and the bed.   acts: two of them, so that what is cut off dies in the one while the next begins in the other
 const now = () => told ?? A.currentTime, r = Math.random, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const gain = (k, to) => { const g = A.createGain(); g.gain.value = k; if (to) g.connect(to); return g }
 
@@ -30,8 +30,8 @@ export function build(ctx, { at = null, work = slowly } = {}) {
   // One limiter for everything, and behind it a wall: whatever still comes over 0.8 is bent, and nothing leaves above 0.95
   const press = A.createDynamicsCompressor(), wall = A.createWaveShaper(), N = 2049; press.threshold.value = -5; press.knee.value = 3; press.ratio.value = 20; press.attack.value = 0.002; press.release.value = 0.16
   wall.curve = Float32Array.from({ length: N }, (_, i) => { const v = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(v); return Math.sign(v) * (a < 0.8 ? a : 0.8 + 0.15 * Math.tanh((a - 0.8) / 0.15)) }); const deep = A.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 36; deep.Q.value = 0.7; deep.connect(press); master = gain(0, deep); press.connect(gain(0.5 * UNDO, wall)); wall.connect(A.destination)
-  acts = [0, 1].map(() => { const out = gain(1, master), room = A.createConvolver(), steel = A.createBiquadFilter(); steel.type = 'highpass'; steel.frequency.value = 95; steel.Q.value = 0.5; steel.connect(room); room.normalize = false; room.connect(gain(0.42, out)); return { out, into: gain(1, out), steel, room, live: new Set() } })
-  bed = gain(1, master); page = { into: gain(1, master), live: new Set(), get steel() { return acts[act].steel } }; if (told !== null) { on = true; master.gain.value = LOUD }
+  hers = gain(set[0], master); acts = [0, 1].map(() => { const out = gain(1, hers), room = A.createConvolver(), steel = A.createBiquadFilter(); steel.type = 'highpass'; steel.frequency.value = 95; steel.Q.value = 0.5; steel.connect(room); room.normalize = false; room.connect(gain(0.42, out)); return { out, into: gain(1, out), steel, room, live: new Set() } })
+  bed = gain(set[1], master); page = { into: gain(1, hers), live: new Set(), get steel() { return acts[act].steel } }; if (told !== null) { on = true; master.gain.value = LOUD }
   const t = tail(), jobs = BANK.map(({ name, make }) => { const all = make(), step = () => { const { done, value: x } = all.next(); if (!done) return void jobs.unshift(step); const b = A.createBuffer(1, x.length, RATE); b.copyToChannel(x, 0); (made[name] ??= []).push(b); if (LAYERS[name]) begins(name, b) }; return step })
   jobs.splice(20, 0, ...t.jobs, () => { const b = A.createBuffer(2, Math.round(TAIL * A.sampleRate), A.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), x = t.out[c], k = RATE / A.sampleRate; for (let i = 0; i < d.length; i++) { const u = i * k, j = Math.floor(u); d[i] = ((x[j] ?? 0) * (1 - u + j) + (x[j + 1] ?? 0) * (u - j)) * Math.sqrt(k) } } for (const a of acts) a.room.buffer = b })
   work(jobs); return master
@@ -41,8 +41,13 @@ export const tell = (t) => { told = t }
 const UNDO = 10 ** (-4.75 * 0.6 / 20)
 /** a few milliseconds at a time, so that no picture waits for it */
 function slowly(jobs) { const stop = performance.now() + 5; while (jobs.length && performance.now() < stop) jobs.shift()(); if (jobs.length) setTimeout(slowly, 12, jobs) }
+const C = globalThis.AudioContext ?? globalThis.webkitAudioContext
+/** All of it is made, and nothing is heard yet: so the first press is heard already. A browser keeps it silent until then in any case */
+export function ready() { if (A || !C) return; build(new C()); document.addEventListener('visibilitychange', wake) }
+/** How loud she is, and how loud the bed: 0 to 1 each, as a slider goes */
+export function loud(she, room) { set = [she, room].map((v) => clamp(v) ** 2); if (A) for (const [i, g] of [hers, bed].entries()) g.gain.setTargetAtTime(set[i], now(), 0.03) }
 export function hear(yes) {
-  const C = globalThis.AudioContext ?? globalThis.webkitAudioContext; on = !!yes && !!C; if (!A && on) { build(new C()); document.addEventListener('visibilitychange', wake) } if (!A) return
+  on = !!yes && !!C; if (on) ready(); if (!A) return
   master.gain.setTargetAtTime(on ? LOUD : 0, now(), 0.03); wake()
 }
 /** A page nobody looks at is silent, and one that is switched off costs nothing */
