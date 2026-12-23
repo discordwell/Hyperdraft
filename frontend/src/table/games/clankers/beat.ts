@@ -35,8 +35,32 @@ export interface Blow {
   broken?: string[];
 }
 
-/** Seconds from the start of a blow until it is there, and until what is left of it has set off and come to the workshop. */
-export const HITS = 0.16, GOES_ON = 0.26, ARRIVES = 0.5;
+/** When the parts of a blow fall, in ms from its start. One clock for the figures, the pieces, the numbers and the sounds. */
+export interface Clock {
+  /** Until then it draws back; a gun fires then. */
+  winds: number;
+  /** It is there, and the picture stands still for a moment. */
+  hits: number;
+  /** Who is hit gives way, loses what is shot off, breaks; what is left of the hit sets off for the workshop. */
+  gives: number;
+  /** And is there. */
+  arrives: number;
+  ends: number;
+}
+/** The clock of a blow that has `ms` in all. A crowd's and the fast pace's are shorter in every part. */
+export function clockOf(ms: number): Clock {
+  const all = Math.max(220, Math.min(1000, ms)), winds = Math.min(180, all * 0.19), hits = winds + Math.min(95, all * 0.105), gives = hits + Math.max(24, Math.min(80, all * 0.085));
+  return { winds, hits, gives, arrives: gives + all * 0.22, ends: all * 0.96 };
+}
+/** Somebody who stands in the hall goes at somebody: the others are only what comes of it, or of a card. */
+export const isBlow = (b: Beat | null, board: Clankers): b is Beat & Blow => !!b && /^(clash|blow|shot)$/.test(b.kind) && !!b.source && !!b.targets?.length
+  && (sideOf(board, b.source) !== null || b.source === board.you.core || b.source === board.foe.core);
+/** The clock of any beat. `board`: as it was before it. What nobody strikes for is there at once. */
+export function timesOf(b: Beat, board: Clankers, ms: number): Clock {
+  const clock = clockOf(ms);
+  if (b.kind === 'repair') return { ...clock, winds: 0, hits: 0, gives: 0, arrives: 0 };
+  return isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
+}
 
 const name = (board: Clankers, id: string | undefined): string => {
   const card = id ? board.cards[id] : undefined;
@@ -44,7 +68,7 @@ const name = (board: Clankers, id: string | undefined): string => {
 };
 const comeOff = (board: Clankers, parts: readonly string[]) => `${parts.map((p) => name(board, p)).join(', ')} ${parts.length > 1 ? 'come' : 'comes'} off`;
 const SHOP: Record<Who, string> = { you: 'your workshop', foe: 'their workshop' };
-const sideOf = (board: Clankers, id: string): Who | null => (board.you.robots.includes(id) ? 'you' : board.foe.robots.includes(id) ? 'foe' : null);
+export const sideOf = (board: Clankers, id: string): Who | null => (board.you.robots.includes(id) ? 'you' : board.foe.robots.includes(id) ? 'foe' : null);
 
 export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<Clankers>): (Beat & Blow) | null {
   const e = raw as unknown as Told, then = step.board;

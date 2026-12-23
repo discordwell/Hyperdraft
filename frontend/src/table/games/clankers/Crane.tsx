@@ -2,10 +2,12 @@
  * The crane over the hall. It carries whatever you hold: over the floor, and down onto the mount it would be welded on. Its
  * sign says whose hands are on it, and asks what a card asks.
  */
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { say } from '../../audio';
 import { usePlay } from '../../kit';
-import { cutOf, hangOf } from './art';
-import { across, sizeOf, type Hall, type Spot } from './layout';
+import { still } from '../../kit/motion';
+import { bodyOf, cutOf, hangOf } from './art';
+import { across, placesOf, sizeOf, type Hall, type Spot } from './layout';
 import { bolted, Cutout, Duo, hung, partsOf, type Way } from './Machine';
 import { Sign } from './signs';
 import { isPart, type Clankers, type Robot } from './types';
@@ -19,89 +21,165 @@ interface Goal {
   flip: boolean;
 }
 
+interface Load {
+  id: string;
+  over: string | null;
+  theirs: boolean;
+}
+
 /** Which card the crane has, and the robot it is over. */
-function useLoad(board: Clankers): { id: string; over: string | null; theirs: boolean } | null {
-  const { hold, aim, table, by, sent } = usePlay<Clankers>();
+function useLoad(board: Clankers): Load | null {
+  const { hold, aim, table } = usePlay<Clankers>();
   if (hold?.source) {
     const card = board.cards[hold.source];
     if (!card || !(board.you.hand.includes(hold.source) || board.yard.includes(hold.source))) return null;
     const picked = [...hold.picked].reverse().find((p) => p.startsWith('thing:'));
-    const over = aim?.startsWith('thing:') ? aim.slice(6) : picked?.slice(6) ?? null;
-    void by;
-    void sent;
-    return { id: hold.source, over, theirs: false };
+    return { id: hold.source, over: aim?.startsWith('thing:') ? aim.slice(6) : picked?.slice(6) ?? null, theirs: false };
   }
   const { coming } = table;
-  if (coming && /^(weld|yard)$/.test(coming.kind) && coming.source && coming.targets[0]) return { id: coming.source, over: coming.targets[0], theirs: coming.by === 'foe' };
-  return null;
+  if (!coming?.source || coming.by !== 'foe') return null;
+  if (/^(weld|yard)$/.test(coming.kind) && coming.targets[0]) return { id: coming.source, over: coming.targets[0], theirs: true };
+  return coming.kind === 'build' && coming.board.cards[coming.source]?.kind === 'chassis' ? { id: coming.source, over: null, theirs: true } : null;
 }
+
+/** The crane from one picture to the next. The load is where it is wanted; the trolley runs after it, and the chain leans between them. */
+interface Hangs { x: number; y: number; v: number; cart: number; ran: number; said: number }
+
+/** So far the chain may lean. */
+const LEANS = 0.42;
+/** So far the trolley runs from one tooth of its rail to the next, and no quicker is it heard. */
+const TOOTH = 44, QUICK = 58;
 
 export function Crane({ board, hall, places, aside }: { board: Clankers; hall: Hall; places: Map<string, Spot>; aside: boolean }) {
   const play = usePlay<Clankers>();
-  const { pointer, by, table, aim } = play;
+  const { pointer, by, table, aim, sent, landed } = play;
   const load = useLoad(board);
-  const card = load ? board.cards[load.id] ?? table.coming?.board.cards[load.id] : undefined;
+  const card = load ? table.coming?.board.cards[load.id] ?? board.cards[load.id] : undefined;
   const { s, phone } = hall;
   const trolley = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLElement>(null);
   const hook = useRef<HTMLDivElement>(null);
   const hung_ = useRef<HTMLDivElement>(null);
+  const shade = useRef<HTMLElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const now = useRef({ x: hall.mid + (phone ? 60 : 250), y: phone ? 70 : 205, swing: 0 });
+  const now = useRef<Hangs>({ x: hall.mid + (phone ? 60 : 250), y: phone ? 70 : 205, v: 0, cart: hall.mid + (phone ? 60 : 250), ran: 0, said: 0 });
 
   let goal: Goal | null = null;
   const cut = card ? cutOf(card) : null;
   const way: Way = load?.theirs ? 1 : -1;
+  const flipped = !!card && !!cut && !isPart(card) && bodyOf(card).looks !== way;
+  // A robot of theirs is carried to where it will stand.
+  const stands = useMemo(() => {
+    const then = table.coming?.board;
+    return load?.theirs && !load.over && then ? placesOf(hall, then, (who) => then[who].robots).get(load.id) : undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load?.id, load?.theirs, load?.over, hall]);
   if (card && load?.over && isPart(card) && places.has(load.over)) {
     const robot = board.cards[load.over] as Robot, spot = places.get(load.over)!, { w, h } = sizeOf(robot, spot);
     const on = board.you.robots.includes(load.over) ? -1 : 1;
     const at = bolted(robot, [...partsOf(board, robot), { id: load.id, card }], w, h, on).pop()!;
-    goal = { x: spot.x - w / 2 + at.x, y: spot.y - h + at.y, w: at.w, turn: at.turn, flip: at.flip };
+    goal = { x: spot.x - w / 2 + at.x, y: spot.y - h + at.y - (load.theirs ? (phone ? 14 : 34) : 0), w: at.w, turn: at.turn, flip: at.flip };
   } else if (card && load?.over && places.has(load.over)) {
     const spot = places.get(load.over)!;
     goal = { x: spot.x, y: spot.y - spot.h * 1.05, w: phone ? 74 : 130, turn: 0, flip: false };
+  } else if (card && stands) {
+    const { w, h } = sizeOf(card, stands);
+    goal = { x: stands.x, y: stands.y - h / 2 - (phone ? 22 : 54), w, turn: 0, flip: flipped };
   }
-  const free = card && !goal;
   const wide = goal?.w ?? (!card ? 0 : isPart(card) ? (phone ? 104 : 190) * (hangOf(card).size ?? 1) : cut ? (phone ? 118 : 215) : phone ? 92 : 150);
   const high = cut ? (wide * cut.h) / cut.w : wide * 0.86;
-  const turned = goal ?? (card && isPart(card) ? hung(card, way) : { turn: 0, flip: !!card && !!cut && !isPart(card) && false });
-  const live = useRef({ goal, high, free, by, load, aside });
-  live.current = { goal, high, free: !!free, by, load, aside };
+  const turned = goal ?? (card && isPart(card) ? hung(card, way) : { turn: 0, flip: flipped });
+  const live = useRef({ goal, high, by, load, aside });
+  live.current = { goal, high, by, load, aside };
+
+  // It is taken up where it lies: out of your hand, off the yard, or from their store at the back.
+  const { el } = play;
+  const lifted = load && `${load.id}${load.theirs}`;
+  useLayoutEffect(() => {
+    const held = live.current.load, box = root.current?.getBoundingClientRect(), at = now.current;
+    if (!held || !box) return;
+    const from = el(`thing:${held.id}`)?.getBoundingClientRect(), pic = hung_.current?.firstElementChild;
+    if (from?.width) Object.assign(at, { x: (from.left + from.width / 2 - box.left) / s, y: (from.top + from.height / 2 - box.top) / s, v: 0 });
+    else if (held.theirs) Object.assign(at, { x: phone ? 40 : hall.mid - 540 * hall.k, y: phone ? 60 : 160, v: 0, cart: phone ? 40 : hall.mid - 540 * hall.k });
+    if (still()) return;
+    const grown = from?.width ? Math.min(1.1, (from.height * 0.8) / (live.current.high * s)) : 0.4;
+    pic?.animate?.([{ scale: String(grown) }, { scale: '1.07', offset: 0.6 }, { scale: '1' }], { duration: held.theirs ? 260 : 170, easing: 'ease-out' });
+    if (held.theirs) say('chain', { pan: ((at.x / hall.w) * 2 - 1) * 0.7, theirs: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lifted]);
+
+  // Not played, it goes home from where the crane had it.
+  const had = useRef<{ id: string; rect: DOMRect } | null>(null);
+  useLayoutEffect(() => {
+    const pic = hung_.current?.firstElementChild;
+    if (load && !load.theirs && pic) had.current = { id: load.id, rect: pic.getBoundingClientRect() };
+    const was = had.current;
+    if (load || !was) return;
+    had.current = null;
+    const home = el(`thing:${was.id}`), inner = home?.querySelector<HTMLElement>('.clk-lies, .clk-fig'), to = inner?.getBoundingClientRect();
+    if (sent || !inner?.animate || !to?.width || still()) return;
+    const [x, y] = [was.rect.left + was.rect.width / 2 - to.left - to.width / 2, was.rect.top + was.rect.height / 2 - to.top - to.height / 2];
+    inner.animate([{ transform: `translate(${x}px, ${y}px) scale(${Math.min(1.6, was.rect.width / to.width)})` }, { transform: 'none' }], { duration: Math.min(300, 170 + Math.hypot(x, y) * 0.16), easing: 'cubic-bezier(.3,.7,.3,1)' });
+  });
 
   useEffect(() => {
-    let frame = 0, last = performance.now();
+    let frame = 0, last = performance.now(), length = -1;
+    const calm = still();
     const tick = (t: number) => {
-      const dt = Math.min(0.05, (t - last) / 1000), l = live.current, at = now.current, box = root.current?.getBoundingClientRect();
+      const dt = Math.min(0.05, (t - last) / 1000), l = live.current, at = now.current, box = root.current?.getBoundingClientRect(), was = at.cart;
       last = t;
-      let x: number, y: number, quick = 0.0001;
-      if (l.goal) [x, y] = [l.goal.x, l.goal.y];
-      else if (l.free && l.by !== 'tap' && box) [x, y, quick] = [(pointer.current.x - box.left) / s, (pointer.current.y - box.top) / s, 1e-9];
-      else if (l.free) [x, y] = [hall.mid + (phone ? 50 : 150), phone ? hall.wall + 60 : 330];
-      else [x, y] = [hall.mid + (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k, phone ? 74 : 205]; // out of the way of the sign's words
-      const soft = 1 - Math.pow(quick, dt), was = at.x;
-      at.x += (x - at.x) * soft;
-      at.y += (y - at.y) * soft;
-      at.swing += ((at.x - was) * 0.9 - at.swing) * (1 - Math.pow(0.002, dt));
-      const lean = l.goal ? 0 : Math.max(-9, Math.min(9, at.swing)) + Math.sin(t / 900) * (l.free ? 0.8 : 1.6);
-      const top = l.goal || l.free ? at.y - l.high / 2 - (phone ? 16 : 40) : at.y;
-      if (trolley.current) trolley.current.style.transform = `translateX(${at.x * s}px)`;
-      if (line.current) {
-        line.current.style.transform = `translateX(${at.x * s}px)`;
-        line.current.style.height = `${Math.max(0, top - hall.girder - (phone ? 6 : 12)) * s}px`;
+      const near = (quick: number) => (calm ? 1 : 1 - quick ** dt);
+      const held = !!l.load && !l.load.theirs && l.by !== 'tap' && !!box;
+      if (held) { // in your hand: at the pointer, or right on the mount it would be welded on
+        const [x, y] = l.goal ? [l.goal.x, l.goal.y] : [(pointer.current.x - box.left) / s, (pointer.current.y - box.top) / s];
+        at.x += (x - at.x) * near(l.goal ? 1e-7 : 1e-10);
+        at.y += (y - at.y) * near(l.goal ? 1e-7 : 1e-10);
+        at.v = 0;
+        at.cart += (at.x - at.cart) * near(0.0006);
+      } else { // by itself: the trolley runs there, what hangs on it swings after it, and is let down at the end
+        const x = l.goal?.x ?? hall.mid + (l.load ? (phone ? 50 : 150) : (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k); // empty: out of the way of the sign's words
+        const y = l.goal ? l.goal.y - (Math.abs(x - at.x) > (phone ? 26 : 70) ? (phone ? 40 : 110) : 0) : l.load ? (phone ? hall.wall + 60 : 330) : phone ? 74 : 205;
+        at.cart += (x - at.cart) * near(0.004);
+        at.v += ((at.cart - at.x) * 85 - at.v * 8) * dt;
+        at.x = calm ? at.cart : at.x + at.v * dt;
+        at.y += (y - at.y) * near(0.0006);
       }
-      if (hook.current) hook.current.style.transform = `translate(${at.x * s}px, ${top * s}px)`;
-      if (hung_.current) hung_.current.style.transform = `translate(${at.x * s}px, ${at.y * s}px) rotate(${lean.toFixed(2)}deg)`;
+      const top = l.load ? at.y - l.high / 2 - (phone ? 16 : 40) : at.y, drop = Math.max(30, top - hall.girder - (phone ? 6 : 12));
+      at.cart = Math.max(at.x - drop * LEANS, Math.min(at.x + drop * LEANS, at.cart));
+      const lean = (-Math.atan2(at.x - at.cart, drop) * 180) / Math.PI, sways = calm || (held && l.goal) ? 0 : Math.sin(t / 900) * (l.load ? 0.8 : 1.6);
+      at.ran += Math.abs(at.cart - was);
+      if (at.ran > TOOTH) {
+        if (t - at.said > QUICK) {
+          say('tick', { pan: ((at.cart / hall.w) * 2 - 1) * 0.7, gain: l.load ? 0 : -5, theirs: !!l.load?.theirs });
+          at.said = t;
+        }
+        at.ran %= TOOTH;
+      }
+      if (trolley.current) trolley.current.style.transform = `translateX(${at.cart * s}px)`;
+      if (line.current) {
+        line.current.style.transform = `translateX(${at.cart * s}px) rotate(${lean.toFixed(2)}deg)`;
+        const long = Math.round(Math.hypot(drop, at.x - at.cart) * s);
+        if (long !== length) line.current.style.height = `${(length = long)}px`;
+      }
+      if (hook.current) hook.current.style.transform = `translate(${at.x * s}px, ${top * s}px) rotate(${lean.toFixed(2)}deg)`;
+      if (hung_.current) hung_.current.style.transform = `translate(${at.x * s}px, ${at.y * s}px) rotate(${(l.goal ? lean * 0.35 : lean * 0.8 + sways).toFixed(2)}deg)`;
+      if (shade.current) { // the nearer the floor, the darker
+        const over = hall.bench - (phone ? 30 : 66) - at.y - l.high / 2;
+        shade.current.style.transform = `translateX(${at.x * s}px)`;
+        shade.current.style.opacity = !l.load || over < -40 ? '0' : Math.max(0.12, 0.62 - Math.max(0, over) / (phone ? 420 : 720)).toFixed(2);
+      }
+      // What they have on the hook is set down from there.
+      if (l.load?.theirs && hung_.current?.firstElementChild) landed.current = { id: l.load.id, rect: hung_.current.firstElementChild.getBoundingClientRect() };
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [hall, s, phone, pointer]);
+  }, [hall, s, phone, pointer, landed]);
 
   // What has been let go lands from where the crane had it.
-  const { sent, landed } = play;
   useLayoutEffect(() => {
-    const el = hung_.current?.firstElementChild;
-    if (sent && el && live.current.load && !live.current.load.theirs) landed.current = { id: live.current.load.id, rect: el.getBoundingClientRect() };
+    const pic = hung_.current?.firstElementChild;
+    if (sent && pic && live.current.load && !live.current.load.theirs) landed.current = { id: live.current.load.id, rect: pic.getBoundingClientRect() };
   }, [sent, landed]);
 
   const cost = card && load && !load.theirs
@@ -109,6 +187,7 @@ export function Crane({ board, hall, places, aside }: { board: Clankers; hall: H
   const sling = high / 2 + (phone ? 12 : 34);
   return (
     <div ref={root} className="clk-crane" aria-hidden>
+      <i ref={shade} className="clk-shade" style={{ top: (hall.bench - (phone ? 30 : 66)) * s, width: wide * 0.9 * s, height: (phone ? 12 : 30) * s, marginLeft: -wide * 0.45 * s }} />
       <i ref={line} className="clk-chain" style={{ left: 0, top: (hall.girder + 2) * s }} />
       <div ref={trolley} className="clk-trolley" style={{ top: hall.girder * s, fontSize: (phone ? 15 : 31) * s }}><Trolley /></div>
       {card && (

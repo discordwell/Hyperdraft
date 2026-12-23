@@ -183,7 +183,7 @@ export function Sign({ kind, n, next, gone = false, off, turns, side = 1, size, 
 }
 
 /** A number as it is seen: one that a blow changes stays what it was for `late` ms, until the blow is there. */
-function useArrived(n: unknown, late: number): unknown {
+export function useArrived<T>(n: T, late: number): T {
   const shown = useRef(n);
   const [, arrive] = useState(0);
   useEffect(() => {
@@ -200,16 +200,16 @@ function useArrived(n: unknown, late: number): unknown {
   return late ? shown.current : n;
 }
 
-/** A sign that reads its number off the board by its path: a previewed move shows in chalk, and a change flies off it. */
+/** A sign that reads its number off the board by its path: a previewed move shows in chalk, and a change flies off it, `late` ms
+ * after the beat began. */
 export function Live({ of, n, next, good, late = 0, ...rest }: SignProps & { of: string; good?: 'up' | 'down'; late?: number }) {
   const { bind, preview } = usePlay();
   const change = preview?.change(of);
-  const seen = useArrived(n, late);
   const ref = bind(`stat:${of}`);
   const own = useCallback((el: HTMLElement | null) => ref(el), [ref]);
   return (
     <span ref={own} className="clk-live" data-good={good} data-late={late || undefined}>
-      <Sign {...rest} n={seen} next={next !== undefined ? next : change ? change.to : undefined} />
+      <Sign {...rest} n={n} next={next !== undefined ? next : change ? change.to : undefined} />
     </span>
   );
 }
