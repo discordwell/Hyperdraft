@@ -1,40 +1,42 @@
 import * as THREE from "three";
 import { arch, legs, shades, walls } from "./drawn-room.ts";
 
-export function containment(paint: CanvasRenderingContext2D) {
+/** `onWall`: a wall as a texture, painted by its own px (world.ts). */
+export function containment(onWall: (paint: (pen: CanvasRenderingContext2D) => void) => THREE.CanvasTexture) {
   const root = new THREE.Group();
-  if (paint.canvas.width < 3840) root.scale.x = 1.32;
-  const fills: Record<string, CanvasGradient> = {};
-  for (const [name,[a,b,...colors]] of Object.entries(shades)) {
-    const gradient = paint.createLinearGradient(0,a,0,b);
-    colors.forEach((c,i) => gradient.addColorStop(i/(colors.length-1),c));
-    fills[name] = gradient;
-  }
-  walls((d,fill) => {
-    paint.fillStyle = fills[fill] ?? fill;
-    paint.fill(new Path2D(d));
-  }, (x,y,rx,ry,color,opacity) => {
-    paint.save();
-    paint.translate(x,y);
-    paint.scale(rx,ry);
-    const g = paint.createRadialGradient(0,0,0,0,0,1);
-    g.addColorStop(0,color);
-    g.addColorStop(1,color+"00");
-    paint.fillStyle = g;
-    paint.globalAlpha = opacity;
-    paint.globalCompositeOperation = "lighter";
-    paint.fillRect(-1,-1,2,2);
-    paint.restore();
+  const map = onWall((paint) => {
+    const fills: Record<string, CanvasGradient> = {};
+    for (const [name,[a,b,...colors]] of Object.entries(shades)) {
+      const gradient = paint.createLinearGradient(0,a,0,b);
+      colors.forEach((c,i) => gradient.addColorStop(i/(colors.length-1),c));
+      fills[name] = gradient;
+    }
+    walls((d,fill) => {
+      paint.fillStyle = fills[fill] ?? fill;
+      paint.fill(new Path2D(d));
+    }, (x,y,rx,ry,color,opacity) => {
+      paint.save();
+      paint.translate(x,y);
+      paint.scale(rx,ry);
+      const g = paint.createRadialGradient(0,0,0,0,0,1);
+      g.addColorStop(0,color);
+      g.addColorStop(1,color+"00");
+      paint.fillStyle = g;
+      paint.globalAlpha = opacity;
+      paint.globalCompositeOperation = "lighter";
+      paint.fillRect(-1,-1,2,2);
+      paint.restore();
+    });
+    // The near walls disappear into shadow beyond the lights, even at the widest aspect ratios.
+    const shade = paint.createLinearGradient(-1920, 0, 1920, 0);
+    for (const t of [0, 1]) {
+      shade.addColorStop(t, "#0a1626");
+      shade.addColorStop(t ? .87 : .13, "#0a162600");
+    }
+    paint.fillStyle = shade;
+    paint.fillRect(-1920, 0, 3840, 1080);
   });
-  // The near walls disappear into shadow beyond the lights, even at the widest aspect ratios.
-  const shade = paint.createLinearGradient(-1920, 0, 1920, 0);
-  for (const t of [0, 1]) {
-    shade.addColorStop(t, "#0a1626");
-    shade.addColorStop(t ? .87 : .13, "#0a162600");
-  }
-  paint.fillStyle = shade;
-  paint.fillRect(-1920, 0, 3840, 1080);
-  const map = new THREE.CanvasTexture(paint.canvas);
+  if (map.image.width < 3840) root.scale.x = 1.32;
   map.colorSpace = THREE.SRGBColorSpace;
   // Overscan for very wide phones. Clamp the edges of the same reduced texture.
   const plane = new THREE.PlaneGeometry(75.6,10.8);

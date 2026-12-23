@@ -7,7 +7,8 @@ import { Application, RendererType } from "pixi.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StageApp } from "../../src/stage/app.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
-import { graphicsOf } from "../../src/stage/graphics.ts";
+import { graphicsOf, keepPainted } from "../../src/stage/graphics.ts";
+import { textureOf } from "../../src/stage/kept-texture.ts";
 import { SIZE, canvasOf, depsOf, made, run } from "./stage-app.ts";
 
 beforeEach(() => {
@@ -81,5 +82,47 @@ describe("the wait for graphics the browser took (stage/graphics.ts)", () => {
       g.gone();
     }
     expect(g.gone()).toBe(true);
+  });
+});
+
+// Regression (filmed 2026-12-23): a browser that takes the graphics takes the pictures painted in 2D as well, and what is
+// painted once stayed empty when it gave them back.
+describe("a picture painted once, given back empty", () => {
+  const lose = (canvas: EventTarget): void => {
+    canvas.dispatchEvent(new Event("contextlost"));
+    canvas.dispatchEvent(new Event("contextrestored"));
+  };
+
+  it("is painted again before its texture takes it over, and has the stage that stands drawn", () => {
+    vi.stubGlobal("HTMLCanvasElement", class { static [Symbol.hasInstance] = (x: object): boolean => "getContext" in x; });
+    const told: string[] = [];
+    const picture = canvasOf(), surface = canvasOf();
+    const stop = keepPainted(picture, () => told.push("painted"));
+    textureOf(picture).source.on("update", () => told.push("texture"));
+    const stage = graphicsOf(surface, { now: () => 0 }, () => told.push("stage"));
+    expect(told).toEqual(["painted"]);
+
+    told.splice(0);
+    lose(picture);
+    expect(told).toContain("stage");
+    expect(told.indexOf("painted")).toBe(0);
+    expect(told.indexOf("texture")).toBeGreaterThan(0);
+
+    // A stage whose own graphics are away is drawn as they come back, and not before.
+    told.splice(0);
+    surface.dispatchEvent(new Event("webglcontextlost"));
+    lose(picture);
+    expect(told).not.toContain("stage");
+    surface.dispatchEvent(new Event("webglcontextrestored"));
+    expect(told.at(-1)).toBe("stage");
+
+    // One that is gone is not drawn, and a picture let go is not painted.
+    told.splice(0);
+    stage.stop();
+    lose(picture);
+    expect(told).toEqual(["painted", "texture"]);
+    stop();
+    lose(picture);
+    expect(told.filter((x) => x === "painted")).toHaveLength(1);
   });
 });

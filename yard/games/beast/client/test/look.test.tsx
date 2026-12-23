@@ -572,6 +572,9 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(smudges(at("scene/a3-boss"))).toEqual(["smudge-gate"]);
     expect(smudges(at("scene/a3-end"))).toEqual(["smudge-caged"]);
     expect(at("scene/a3-end")).toContain("data-lock");
+    // The same page where the run shut none of them in: the cage open, and nobody in it.
+    const loose = at("scene/a3-end-loose");
+    expect([smudges(loose), who(loose), loose.includes("data-lock"), loose.includes("data-open")]).toEqual([[], ["player"], false, true]);
     expect(smudgeIn(sceneOf("scene/a2-late"))).toBe("lens");
     const it3125 = art.standIn(SMUDGE)(STAND_IN_BOX);
     expect(it3125).not.toContain(`stroke="${PALETTE.ink}"`);
