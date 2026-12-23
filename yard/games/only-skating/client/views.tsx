@@ -44,7 +44,7 @@ import { PhoneFight } from "./phone/fight.tsx";
 import { PHONE_PAGES } from "./phone/pages.tsx";
 import type { CloseUp } from "./closer.tsx";
 import { BARE, LETTER, LookAt, WithCloser } from "./closer.tsx";
-import { ZineMap, lastDoor, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
+import { ZineMap, lastDoor, layerOf, mapGlyphs, readsOf, stopsOpen } from "./grid.tsx";
 import { Offer, blessingCloser, deckTricks } from "./offer.tsx";
 import type { Beaten, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, PLATE, TERM, VALUE, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
@@ -226,7 +226,7 @@ function Run(props: Props) {
     <>
       <Bar {...props} map={false} />
       <div data-region="run" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
-        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} />}
+        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o.run)} />}
         {o !== null && (
           <div style={{ position: "absolute", left: 16, top: 12 }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} />
@@ -244,7 +244,7 @@ function MapDrawer(props: Props) {
   const map = layerOf(props.model).map;
   if (o === null || map === undefined) return null;
   // The drawer is a column at the page's side (the shell's Drawer, at most 384 wide): the act runs down it.
-  return <ZineMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} act={o.run.act} />;
+  return <ZineMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} act={o.run.act} reads={readsOf(o.run)} />;
 }
 
 // ---- a Rest: rest, or fix a card --------------------------------------------------------------------------------------------

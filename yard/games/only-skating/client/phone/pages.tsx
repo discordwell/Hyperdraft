@@ -27,7 +27,8 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
-import { MapKey, ZineMap, keyFaces, lastDoor, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
+import type { Reads } from "../grid.tsx";
+import { MapKey, ZineMap, keyFaces, lastDoor, layerOf, readsOf, stopsOpen, zineGeometry } from "../grid.tsx";
 import { EndingPage } from "../end.tsx";
 import { Offer, WalkOn, blessingCloser, deckTricks, offerParts } from "../offer.tsx";
 import { FixNotes, OfferNotes, offerNotes, PartNote } from "../pops.tsx";
@@ -233,7 +234,7 @@ const ZINE_MOST = { w: 1400, h: 640 } as const;
  * The act's page in a box of `room` that scrolls both ways where the page is larger (zineSize), brought on its first
  * draw to the stops open now (else where she stands), so the ways on are in sight.
  */
-function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly act: number }) {
+function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const { map } = props;
   // The key stands under the page's box, whole and in the window, never along the page's foot (grid.tsx `MapKey`).
@@ -283,7 +284,7 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
     <div style={{ width: room.w, height: props.room.h, flex: "none", display: "flex", flexDirection: "column" }}>
       <div style={{ position: "relative", width: room.w, flex: "1 1 0", minHeight: PHONE.tap, display: "flex", flexDirection: "column" }}>
         <div ref={ref} data-region="map-scroll" onScroll={(e) => setRight(e.currentTarget.scrollLeft + e.currentTarget.clientWidth < e.currentTarget.scrollWidth - 2)} style={{ width: room.w, flex: "1 1 0", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" }}>
-          <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} keyApart />
+          <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} keyApart />
         </div>
         <ScrollMore list={ref} name="map-scroll" />
         {/* The page goes on to the right: a chevron at the box's right edge says so (looker-screen 1: only the down chevron
@@ -321,7 +322,7 @@ function PhoneRun(props: Props) {
     <Page {...props} region="run" map={false}>
       {o !== null && map !== undefined && (
         <div style={{ position: "relative" }}>
-          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} />
+          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o.run)} />
           <div style={{ position: "absolute", left: 6, top: 4 }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} phone />
           </div>
@@ -337,7 +338,7 @@ function PhoneMapDrawer(props: Props) {
   const map = layerOf(props.model).map;
   if (o === null || map === undefined) return null;
   const sheet = Math.max(360, Math.round(props.box.size.w * 0.64));
-  return <ZineBox map={map} open={{}} room={{ w: sheet - 2 * PHONE.edge - 4, h: props.box.size.h - 72 }} act={o.run.act} />;
+  return <ZineBox map={map} open={{}} room={{ w: sheet - 2 * PHONE.edge - 4, h: props.box.size.h - 72 }} act={o.run.act} reads={readsOf(o.run)} />;
 }
 
 // ---- a Rest: rest, or fix a card --------------------------------------------------------------------------------------------

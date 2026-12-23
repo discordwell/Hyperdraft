@@ -30,6 +30,7 @@ import { parties, story } from "../bible/story.ts";
 import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
+import { rowOf } from "../mechanics/line/spots.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "./keys.ts";
 import { levelled } from "./level.ts";
@@ -332,15 +333,15 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
 };
 
 /**
- * A fight's line data (types.ts `CaseLine`): its spot's shape and kinds, the Ultimate bonus where it stands, the Last
- * Park. A spot whose first kind is not its shape's, or that wears a kind twice, fails as the pack loads.
+ * A fight's line data (types.ts `CaseLine`): its spot's shape and kinds, the spot's own trick where an ordinary fight has
+ * a row in the table (mechanics/line/spots.ts), the Ultimate bonus where it stands, the Last Park. A spot whose first kind is not its shape's, or that wears a kind twice, fails as the pack loads.
  */
 export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KINDS[key]): CaseLine {
   const f = FIGHTS[key];
   if (f === undefined || kinds === undefined) throw new Error(`content: no fight or no spot kinds for ${key}`);
   if (kinds[0] !== SHAPE_KIND[f.spot] || new Set(kinds).size !== kinds.length) throw new Error(`content: ${key}'s spot is a ${f.spot}, whose first kind is ${SHAPE_KIND[f.spot]}; it wears ${kinds.join(", ")}`);
   if (f.act === 4) return { spot: f.spot, kinds, ultimate: "always", park: true };
-  return { spot: f.spot, kinds };
+  return { spot: f.spot, kinds, ...(f.tier === "normal" && rowOf(key) !== null ? { trick: key } : {}) };
 }
 
 // ---- a fight's way in (LN548; story 7: "every way in is one spoken line or a zine note") ---------------------------------
