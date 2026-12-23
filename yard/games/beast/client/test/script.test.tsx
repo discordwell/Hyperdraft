@@ -5,13 +5,15 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
 import { AFTER_FIVE, CLOSING, FIGHT_TURNS, SCRIPT } from "../../content/act3/script.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { Timed } from "../script-lines.ts";
-import { lettersAt, linesAt, readsIn, sceneAt, sceneHold, timed } from "../script-lines.ts";
-import { LineIn, ScriptAt, heardBetween, scriptBeats, scriptSpots } from "../script-stage.tsx";
-import { cutOf, scriptNow } from "../script-shots.ts";
+import { CLOSE, CLOSES_ON, closePart, lettersAt, linesAt, readsIn, sceneAt, sceneHold, timed } from "../script-lines.ts";
+import { CloseAt, LineIn, ScriptAt, heardBetween, scriptBeats, scriptSpots } from "../script-stage.tsx";
+import { audioOf } from "../audio.ts";
+import { ENTER_KEY, closing, cutOf, scriptNow } from "../script-shots.ts";
 import type { CageTold, Model } from "../shape.tsx";
 import { lidOf } from "../skin/lid.ts";
 import { toldAfter } from "../slice.tsx";
@@ -37,6 +39,9 @@ function whole(lines: readonly Timed[], least = 450): readonly ScriptLine[] {
   for (let ms = 0; ms <= end; ms += 25) for (const { line } of lines) if (drawn(lines, ms).some((d) => d.by === line.by && d.text === line.text)) since.set(line, (since.get(line) ?? 0) + 25);
   return [...since].filter(([, n]) => n >= least).map(([l]) => l);
 }
+
+/** The page's model with as much of the script told. */
+const told = (script: CageTold["script"], speed: "normal" | "instant" = "normal"): Model => ({ obs: null, shown: null, told: { ran: [], burst: false, script }, shell: { replayKind: "other", settings: { motion: "full", speed } } }) as unknown as Model;
 
 /** Where the script stands as the replay of a turn's end has told as much. */
 const now = (told: CageTold | null) => scriptNow({ obs: null, shown: null, told, shell: { replayKind: "other" } });
@@ -91,13 +96,17 @@ describe("the last room's lines", () => {
       SCRIPT[t]!.forEach((_l, i) => {
         told = toldAfter(told, { cue: { t: "event", event: { e: "mech", by: CAGE, ev: "script", n: t } }, at: 1000 * i } as never);
         const is = now(told)!;
-        const beats = scriptBeats(t, i, false);
+        const beats = scriptBeats(t, i);
         if (is.held === null) {
           expect(is.turn).toBe(t);
           expect(beats).toEqual([{ beat: "hold", ms: 0 }]);
           return;
         }
-        expect(is.held).toEqual({ turn: t, line: i });
+        expect(is.held).toEqual({ turn: t, line: i, part: "still" });
+        // What is told along with it does not take it off the page.
+        expect(now(toldAfter(told, { cue: { t: "event", event: { e: "turnStarted" } }, at: 1000 * i } as never))).toEqual(is);
+        // The close is one hold, and says both its lines.
+        if (t === CLOSES_ON) return void held.push(...sceneAt(t));
         expect(beats).toContainEqual({ beat: "hold", ms: sceneHold(t, i), press: "ends" });
         const line = sceneAt(t)[i]!;
         expect(sceneHold(t, i)).toBeGreaterThanOrEqual(readsIn(line.text));
@@ -105,11 +114,8 @@ describe("the last room's lines", () => {
       });
       expect([...held, ...linesAt(t, held.length > 0)], `T${t}`).toEqual(SCRIPT[t]);
       expect(linesAt(t, false)).toEqual(SCRIPT[t]);
-      // What follows the last of them takes a scene off the page, and what is told along with it does not.
-      const last = 1000 * (SCRIPT[t]!.length - 1);
-      const beside = toldAfter(told, { cue: { t: "event", event: { e: "turnStarted" } }, at: last } as never);
-      expect(now(beside)!.held === null).toBe(linesAt(t, true).length > 0);
-      told = toldAfter(told, { cue: { t: "event", event: { e: "turnStarted" } }, at: last + 1 } as never);
+      // What follows the last of them does.
+      told = toldAfter(told, { cue: { t: "event", event: { e: "turnStarted" } }, at: 1000 * SCRIPT[t]!.length } as never);
       expect(now(told)).toEqual({ turn: t, held: null });
     }
   });
@@ -132,8 +138,8 @@ describe("the last room's lines", () => {
 
   it("cut the camera to who says a scene's line at the end of T5, with the line whole beside them", () => {
     const stage = { x: 10, y: 66, w: 1708, h: 510 };
-    const model = (line: number, motion: "full" | "reduced"): Model => ({ obs: null, shown: null, told: { ran: [], burst: false, script: { turn: 6, line, at: 0 } }, shell: { replayKind: "other", settings: { motion, speed: "normal" } } }) as unknown as Model;
-    const cuts = AFTER_FIVE.map((_l, i) => cutOf(model(i, "full"), stage, DESK.him, DESK.her)!);
+    const model = (line: number, speed: "normal" | "instant" = "normal"): Model => told({ turn: 6, line, at: 0 }, speed);
+    const cuts = AFTER_FIVE.map((_l, i) => cutOf(model(i), stage, DESK.him, DESK.her)!);
     expect(cuts.map((c) => c.shot.who)).toEqual([["hero"], ["e9"]]);
     cuts.forEach((cut, i) => {
       const { part } = cut.shot;
@@ -142,8 +148,35 @@ describe("the last room's lines", () => {
       const x = timed(AFTER_FIVE)[i]!;
       expect(renderToStaticMarkup(createElement(LineIn, { cut, x, ms: x.at + 400, px: 38, onPress: () => {} }))).toContain(x.line.text);
     });
-    expect(cutOf(model(0, "reduced"), stage, DESK.him, DESK.her)).toBeNull();
-    expect(cutOf(model(AFTER_FIVE.length, "full"), stage, DESK.him, DESK.her)).toBeNull();
+    expect(cutOf(model(0, "instant"), stage, DESK.him, DESK.her)).toBeNull();
+    expect(cutOf(model(AFTER_FIVE.length), stage, DESK.him, DESK.her)).toBeNull();
+  });
+
+  // 2026-12-23, as asked: the room goes still, the dialog stands with the sentence whole, her finger comes down on ENTER,
+  // and then nothing for a full second, at Fast too. One press ends all of it.
+  it("close in one hold: the sentence whole, her finger with its line, the key, and a second of nothing", () => {
+    const beats = scriptBeats(CLOSES_ON, 0);
+    expect(beats.every((b) => b.beat === "hold" && b.press === "ends")).toBe(true);
+    const lasts = (factor: number): number => Math.max(...beats.map((b) => (b.beat !== "hold" ? 0 : b.real === true ? b.ms : b.ms * factor)));
+    for (const factor of [speedFactor.normal, speedFactor.fast]) expect(lasts(factor) - CLOSE.down * factor).toBe(1000);
+    const stage = { x: 10, y: 66, w: 1708, h: 510 };
+    const [asks, finger] = timed(CLOSING);
+    const texts = [CLOSING[0]!.text, CLOSING[1]!.text];
+    const seen = (ms: number, inCut: boolean) => {
+      const m = told({ turn: CLOSES_ON, line: 0, at: 0, part: closePart(ms) });
+      const cut = inCut ? cutOf(m, stage, DESK.him, DESK.her) : null;
+      const page = renderToStaticMarkup(createElement(CloseAt, { asks: asks!, finger: finger!, ms, still: false, cut, px: 38 }));
+      return { cut: cut?.shot.who ?? null, still: closing(m) !== "finger", beds: audioOf({}).hush!("fight", null, m) === 0, says: texts.map((t) => page.replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'").includes(t)) };
+    };
+    expect(seen(0, true)).toEqual({ cut: null, still: true, beds: false, says: [false, false] });
+    expect(seen(CLOSE.asks, true)).toEqual({ cut: null, still: true, beds: false, says: [true, false] });
+    expect(seen(CLOSE.finger, true)).toEqual({ cut: [ENTER_KEY.id], still: false, beds: false, says: [false, true] });
+    expect(seen(CLOSE.down, true)).toEqual({ cut: [ENTER_KEY.id], still: true, beds: false, says: [false, false] });
+    expect(audioOf({}).hush!("fight", null, told({ turn: CLOSES_ON, line: 1, at: 0 }))).toBe(0);
+    // Where no camera can cut to her finger, her line stands under the dialog.
+    expect(seen(CLOSE.finger, false).says).toEqual([true, true]);
+    expect(CLOSE.finger - CLOSE.asks).toBeGreaterThanOrEqual(readsIn(texts[0]!));
+    expect(CLOSE.down - CLOSE.finger).toBeGreaterThanOrEqual(readsIn(texts[1]!));
   });
 
   it("leave their end on her laptop: his percent as a bar, and the dialog once it asks", () => {

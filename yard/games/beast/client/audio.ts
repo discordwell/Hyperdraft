@@ -11,6 +11,7 @@ import type { AudioBed, AudioSound, BedAt, GameAudio, SoundAsk } from "../../../
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
+import { closing } from "./script-shots.ts";
 import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -69,11 +70,11 @@ function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: Beast
 }
 const asked = (sound: BeastSound | null) => (sound === null ? null : { sound });
 
-/** What is heard as one page, or what lies over it, becomes the next, both by the shell's names; null for a turn with no sound of its own. */
+/** What is heard as one page, or what lies over it, becomes the next, both by the shell's names; null for a turn with no sound of its own (the title's sheet has the press's). */
 function turnSound(from: string, to: string, lost = false): SoundAsk | null {
   const [a, b] = [endOf(from), endOf(to)];
   const move = a === null || b === null ? null : moveOf(a, b, lost);
-  return move === null ? null : TURN_SOUND[move];
+  return move === null || move === "leaf" ? null : TURN_SOUND[move];
 }
 
 /** The bed of SCP-3125's field, under the last fight's while its part stands (2026-12-23). */
@@ -124,6 +125,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const page = o?.screen.view === "encounter" ? "fight" : "run";
       return turnSound(from ?? page, to ?? page);
     },
+    // The room is still at the close of the last room's script: the beds are gone, in dB no one hears.
+    hush: (_page, _obs, m) => (m !== null && closing(m) !== null ? 80 : 0),
     model: (from, to) => {
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       if (rewardPart(from.obs) === "card" && rewardPart(to.obs) === "trophy") return TURN_SOUND.swing;

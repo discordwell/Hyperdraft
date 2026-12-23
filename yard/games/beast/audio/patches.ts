@@ -441,6 +441,48 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     thump(s, 0.21, 150, 0.06, 1);
     thump(s, 0.36, 95, 0.08, 1);
   }, 2),
+  // The Doorman's cell is opened from inside (client/unlocks.ts): the lock turns right over, and its whole front is thrown
+  // back on its hinge and rings.
+  "gate.unlocks": fx(1400, -1, (s) => {
+    latch(s, 0, 1);
+    scrape(s, 0.05, 0.15, 500, 1100, 0.6);
+    thump(s, 0.22, 90, 0.2, 0.6);
+    steel(s, 0.22, s.vary(480, 0.03), 1, 1);
+    steel(s, 0.24, s.vary(1010, 0.03), 0.8, 0.9);
+    scrape(s, 0.3, 0.5, 1700, 900, 0.35);
+    steel(s, 0.56, s.vary(352, 0.03), 0.8, 0.6);
+  }, 1),
+  // His line comes up in it. No voice (the top of the file): two low notes, one under the other, as far down as he goes.
+  "line.door": fx(620, -5, (s) => {
+    for (const [at, f, to] of [[0, 147, 131], [0.17, 110, 98]] as const) {
+      const o = s.osc("sawtooth", s.vary(f, 0.02), at, 0.36, to);
+      s.chain(o, s.filter("lowpass", 620, 3, { to: 260, at, until: at + 0.36 }), s.swell(at, 0.03, 0.12, 0.2, 0.8));
+      s.tone({ type: "sine", freq: f / 2, to: to / 2, at, dur: 0.34, attack: 0.02, peak: 0.6 });
+    }
+  }, 1),
+  // And he changes there: his livery tears, what is under it growls up from below, the cell gives way round it, and the
+  // pieces come down.
+  "gate.changes": fx(1500, 0, (s) => {
+    s.grains({ at: 0, span: 0.3, count: 60, dur: [0.004, 0.012], freq: [1400, 4200], q: 2, db: [-16, -5] });
+    s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 1500, to: 3600, q: 1.4, attack: 0.02, peak: 0.6 });
+    const o = s.osc("sawtooth", s.vary(46, 0.03), 0.05, 1.1, 92);
+    s.chain(o, s.filter("lowpass", 160, 2, { to: 1100, at: 0.05, until: 0.7 }), s.swell(0.05, 0.5, 0.25, 0.35, 0.9));
+    growl(s, 0.2, 0.9, 210, 0.7);
+    thump(s, 0.26, 74, 0.3, 1);
+    for (const [at, f, peak] of [[0.26, 331, 0.9], [0.33, 248, 0.6], [0.72, 415, 0.45], [0.86, 292, 0.4]] as const) steel(s, at, s.vary(f, 0.04), 0.4, peak);
+  }, 1),
+  // The door of SCP-3125's room opens by itself (client/room-door.ts): a bolt lets go inside it, a heavy leaf turns on a dry
+  // hinge, and what lights the room behind it is heard with it, five thin tones a step apart that do not settle.
+  "room.opens": fx(1900, -2, (s) => {
+    thump(s, 0, 82, 0.16, 0.9);
+    latch(s, 0.05, 0.7);
+    const hinge = s.osc("sawtooth", s.vary(92, 0.03), 0.16, 0.85, 61);
+    s.chain(hinge, s.filter("bandpass", 620, 5, { to: 410, at: 0.16, until: 1 }), s.swell(0.16, 0.08, 0.55, 0.2, 0.7));
+    for (let i = 0; i < 5; i++) {
+      const tone = s.osc("triangle", 1244 * 2 ** (i * 0.2) * (1 + 0.004 * i), 0.3 + 0.09 * i, 1.4 - 0.09 * i);
+      s.chain(tone, s.swell(0.3 + 0.09 * i, 0.35, 0.45, 0.5, 0.17));
+    }
+  }, 1),
   // A cell set down in its place: the weight of it on the floor, and its frame settling.
   "cell.sits": fx(420, -5, (s) => {
     thump(s, 0, 62, 0.16);
@@ -806,6 +848,13 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     key(s, 0, 850, 1);
     thump(s, 0.004, 120, 0.07, 0.6);
     key(s, 0.085, 1250, 0.35);
+  }),
+  // The one that ends it: the key goes down hard, and the room under it.
+  "term.sends": fx(620, -2, (s) => {
+    key(s, 0, 760, 1.3);
+    thump(s, 0.004, 175, 0.13, 0.8);
+    thump(s, 0.02, 96, 0.28, 0.4);
+    key(s, 0.16, 1150, 0.4);
   }),
 
   // ---- The interface
