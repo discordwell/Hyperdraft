@@ -24,5 +24,5 @@ Burn Out of the Dark or Smoke Bomb first. Red Sky Dragon waits for the turn when
 
 ## Traps
 
-- The clock is against you: matches that end within seven turns each you win two in three, those of ten turns each and more three in ten. Hit the hero whenever the trade is not clearly good.
+- The clock is against you: matches that end within seven turns each you win two in three, those of ten turns each and more one in three. Hit the hero whenever the trade is not clearly good.
 - Do not take back more than you can play in the turn: each one is a mana less.

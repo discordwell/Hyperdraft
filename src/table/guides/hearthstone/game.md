@@ -19,7 +19,7 @@ A minion cannot attack in the turn it arrives (Rush: it can attack minions; Char
 
 ## Against Mage
 
-It loses six in ten of the matches that end within seven turns each, so hurry. Your minions with 1 or 2 health die to what it burns. Sky Dancer scatters 3 damage with every burn and Mirror Twin doubles each Ember: kill them first. Rising Tide costs 6 and takes 4 off everything: from then on keep two minions back. Falling Star is 6 to your face. The Moon Queen becomes a stone again when she dies, so she comes a second time: send her home or take her over, if you can.
+It wins six in ten of the matches that last longer than seven turns each, so hurry. Your minions with 1 or 2 health die to what it burns. Sky Dancer scatters 3 damage with every burn and Mirror Twin doubles each Ember: kill them first. Rising Tide costs 6 and takes 4 off everything: from then on keep two minions back. Falling Star is 6 to your face. The Moon Queen becomes a stone again when she dies, so she comes a second time: send her home or take her over, if you can.
 
 ## Against Warrior
 
@@ -39,7 +39,7 @@ Hurry: of the matches that end within seven turns each it wins one in four, of t
 
 ## Against Rogue
 
-Last out: it wins two in three of the matches that end within seven turns each and three in ten of those of ten turns each and more. Its strong turn needs many cheap cards: count its hand and the stones that cost 0 or 1. Smoke Bomb returns your dearest minion, so two middling ones are better than a large one. Its power swaps a stone for a card of its hand every turn, so any stone can be played at once and any Ember happens again. Night Smuggler makes each of them 2 cheaper: kill it. Out of the Dark brings a Shade with Charge for every card it has taken back: count `taken_back`.
+Last out: it wins two in three of the matches that end within seven turns each and one in three of those of ten turns each and more. Its strong turn needs many cheap cards: count its hand and the stones that cost 0 or 1. Smoke Bomb returns your dearest minion, so two middling ones are better than a large one. Its power swaps a stone for a card of its hand every turn, so any stone can be played at once and any Ember happens again. Night Smuggler makes each of them 2 cheaper: kill it. Out of the Dark brings a Shade with Charge for every card it has taken back: count `taken_back`.
 
 ## Against Shaman
 
