@@ -1010,10 +1010,12 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const enemyOf = new Map(placesOf(m).map((x) => [thingFigure(x.uid), x.enemy] as const));
     const hero = l.stands.get(HERO)!;
     const g = gameAt(o);
-    // The Extra Dog sits as long as it will (its sign, mechanics/cage/foes/extra_dog.ts), and is on its feet once it will
-    // not. Its home is as tall as it stands, so its next move is over its head either way.
     const turn = turnShown(m);
-    const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !turn.signs.some((x) => x.kind === "sits" && x.foe === uid);
+    const held = m.play == null ? null : (turn?.previews[m.play] ?? null);
+    // The Extra Dog sits as long as it will (its sign, mechanics/cage/foes/extra_dog.ts), and is on its feet once it will
+    // not, and while a card is held that leaves it nobody (2026-12-23). Its home is as tall as it stands, so its next move
+    // is over its head either way.
+    const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !(held ?? turn).signs.some((x) => x.kind === "sits" && x.foe === uid);
     const now = (uid: number): CageThing | null => lineOf(turn?.cage ?? cageOf(o), uid);
     const room = roomNow(m);
     const bursting = (turn?.cage ?? cageOf(o))?.door.press === "burst" && m.told?.burst !== true && m.told?.shut === undefined;
@@ -1024,7 +1026,6 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const goes = m.play != null && m.obs?.turn?.previews[m.play]?.things[String(uid)]?.inCage === true;
       return at < 0 || goes || row[at]!.inCage || row[at]!.plain === true ? null : (row.slice(at + 1).find((x) => !x.inCage)?.uid ?? null);
     };
-    const held = m.play == null ? null : (turn?.previews[m.play] ?? null);
     // SCP-173 while his last card was aimed at it, or the card held is: his eyes stay on it (mechanics/cage/foes/scp_173.ts; 2026-12-23).
     const watched = (turn?.cage ?? cageOf(o))?.things.some((x) => {
       const move = held?.things[String(x.uid)]?.move;
