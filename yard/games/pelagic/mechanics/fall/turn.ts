@@ -12,13 +12,14 @@ import { allMine } from "./floor.ts";
 import { sureDraw } from "./hand.ts";
 import { turnOver } from "./ledger.ts";
 import { refillMana } from "./mana.ts";
-import { ownHears } from "./own.ts";
+import { CLEAN, SHE_BLED, ownHears } from "./own.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { askLooks } from "./verbs/card.ts";
 
 /** Everything that was for one turn ends, she may be asked again, and her side is ready. */
 function rests(s: FallState): void {
   turnOver(s.ledger);
+  s.flags[CLEAN] = (s.flags[SHE_BLED] ?? 0) > 0 ? 0 : 1;
   for (const k of Object.keys(s.flags)) if (k.startsWith("turn.")) delete s.flags[k];
   s.orders = [];
   s.floorPump = { power: 0, toughness: 0 };

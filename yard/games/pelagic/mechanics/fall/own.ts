@@ -45,8 +45,6 @@ type Moments = {
   readonly sank: readonly [f: Follower];
   /** It has fallen and risen again, and ate the `kin` that stood by it, `power` in all. */
   readonly rose: readonly [kin: number, power: number];
-  /** A strike of the hunt's has reached her, for `lost` health. */
-  readonly reached: readonly [lost: number];
   /** The round is over. */
   readonly over: readonly [];
 };
@@ -285,13 +283,11 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     later: (own, at) => `At ${at(own.at)} health his pack goes mad: it bites you both every turn.`,
     now: ({ s }) => (s.flags[TURNED] === undefined ? null : "His pack is mad: it bites you both every turn."),
     figure: ({ s }) => (s.flags[TURNED] === undefined ? 0 : 1),
-    hurt: ({ es, s, e, own }, lost) => {
-      s.flags[HE_BLED] = (s.flags[HE_BLED] ?? 0) + lost;
+    hurt: ({ es, s, e, own }) => {
       if (s.flags[TURNED] !== undefined || e.hp > onHealth(es, e, own.at)) return;
       turnsHunt(es, s);
       tell(es, s, FALL_EV.mad, 0, { who: { e: e.uid }, cause: ruleCause("own") });
     },
-    reached: ({ s }, lost) => void (s.flags[SHE_BLED] = (s.flags[SHE_BLED] ?? 0) + lost),
     goesAt: ({ es, s }) => {
       const [she, he] = [s.flags[SHE_BLED] ?? 0, s.flags[HE_BLED] ?? 0];
       const mad = es.enc.turn >= (s.flags[TURNED] ?? Infinity);
@@ -342,6 +338,8 @@ const charges = (es: EncSim, s: FallState, own: { readonly every: number }, turn
 /** The flags that keep how much the hunter and Maren have lost since her turn started. */
 export const HE_BLED = "turn.hebled";
 export const SHE_BLED = "turn.shebled";
+/** 1 when the turn before cost her no health. */
+export const CLEAN = "clean";
 /** The flag that keeps which follower has his sword, by its id; one that leaves and joins again has it still (join.ts). */
 export const HOLDER = "own.holder";
 /** The flags that keep how many kin he ate as he fell, their power for the turn he fell in, and what his meals have added to his strikes now. */

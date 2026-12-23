@@ -16,7 +16,7 @@ import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, 
 import { foeCause, foeGrows, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
-import { HOLDER, floorNow, ownHears, ownKeeps } from "../own.ts";
+import { CLEAN, HOLDER, floorNow, ownHears, ownKeeps } from "../own.ts";
 import type { Named } from "../queue.ts";
 import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
@@ -146,6 +146,7 @@ function hadKeywords(es: EncSim, s: FallState, f: Follower): void {
 function hasJoined(es: EncSim, s: FallState, f: Follower, cause: Cause, named?: Named): void {
   // "All followers join Quick" (The Night Rise): from her hand, again, off a host's back, or grown up.
   if (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0) f.quick = true;
+  if (s.flags[CLEAN] === 1 && keepsakeStatic(es, s, "clean_quick") > 0) f.quick = true;
   const who = { f: f.id };
   tell(es, s, FALL_EV.join, f.id, { who, cause, was: lastOf(es, s, f) });
   happen(es, s, { what: "joins", who, n: s.ledger.turn.joined + 1, cause }, { body: f, ...(named === undefined ? {} : { named }) });
