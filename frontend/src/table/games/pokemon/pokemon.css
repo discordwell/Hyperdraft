@@ -80,10 +80,12 @@
 .pk-hp[data-health=worn] { --hp: #e6a700; }
 .pk-hp[data-health=low] { --hp: #dc3a34; }
 .pk-hp b { min-width: 1.6em; font-size: calc(20 * var(--u)); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.pk-hp s { min-width: 0; font-size: calc(14 * var(--u)); font-weight: 700; line-height: 1; opacity: .55; text-decoration-thickness: .14em; }
-.pk-hp em { font-size: calc(15 * var(--u)); font-weight: 800; font-style: normal; line-height: 1; color: var(--t-bad); }
-.pk-hp[data-change=bad] b { color: var(--t-bad); }
-.pk-hp[data-change=good] b { color: var(--t-good); }
+.pk-hp[data-came] b { animation: t-counts .22s; }
+/* what it will be: beside the number until the blow */
+.pk-hp em { flex: none; padding: .08em .38em .1em; border-radius: .5em; background: var(--t-bad); color: #fff; font-size: calc(17 * var(--u)); font-weight: 800; font-style: normal; line-height: 1; font-variant-numeric: tabular-nums; }
+.pk-hp[data-change=good] em { background: var(--t-good); }
+.pk-hp em[data-last] { font-size: calc(21 * var(--u)); }
+.pk-hp em[data-went] { animation: t-goes-in .2s ease-in both; }
 .pk-hp-bar { position: relative; flex: 1; height: 38%; border-radius: 9px; background: #d9dfe6; overflow: hidden; }
 .pk-hp:not([data-change]) .pk-hp-bar i { transition-delay: .2s; } /* first the number, then what it takes */
 .pk-hp-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--hp); transition: width .35s; }
@@ -97,8 +99,8 @@
 .pk-active[data-side=foe] > .pk-hp { left: 9%; }
 .pk-active > .pk-hp { bottom: calc(100% + 8 * var(--u)); height: calc(46 * var(--u)); border-radius: calc(23 * var(--u)); padding: 0 calc(16 * var(--u)); gap: calc(12 * var(--u)); }
 .pk-active > .pk-hp b { font-size: calc(39 * var(--u)); min-width: 1.7em; }
-.pk-active > .pk-hp s { font-size: calc(25 * var(--u)); }
-.pk-active > .pk-hp em { font-size: calc(26 * var(--u)); margin-left: calc(-6 * var(--u)); }
+.pk-active > .pk-hp em { font-size: calc(29 * var(--u)); }
+.pk-active > .pk-hp em[data-last] { font-size: calc(37 * var(--u)); }
 .pk-active > .pk-hp .pk-worth i { width: calc(15 * var(--u)); height: calc(22 * var(--u)); }
 
 .pk-beads { position: absolute; left: 0; right: 0; bottom: calc(-9 * var(--u)); display: flex; justify-content: center; gap: calc(3 * var(--u)); pointer-events: none; z-index: 2; }
@@ -411,8 +413,7 @@
   .pk-front[data-who=foe] { right: calc(14 * var(--p)); }
   .pk-mon { --turn: 0deg !important; }
   .pk-disc { width: 112%; height: calc(58 * var(--p)); bottom: calc(-25 * var(--p)); }
-  .pk-active > .pk-hp s { font-size: calc(14 * var(--p)); }
-  .pk-active > .pk-hp em { font-size: calc(15 * var(--p)); }
+  .pk-active > .pk-hp em { font-size: calc(18 * var(--p)); } .pk-active > .pk-hp em[data-last] { font-size: calc(23 * var(--p)); }
   .pk-hp:is([data-change], :has(em)) .pk-worth { display: none; }
   .pk-benched .pk-hp:is([data-change], :has(em)) .pk-hp-bar { display: none; }
   .pk-active > .pk-hp { bottom: calc(100% + 4 * var(--p)); height: calc(29 * var(--p)); }

@@ -10,7 +10,7 @@
 import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
-import { copyOf, still, within } from '../../kit/motion';
+import { beside, copyOf, still, within } from '../../kit/motion';
 import { bake, baked } from './bake';
 import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, meltedOf, type Doing } from './doing';
 import { shining } from './Hearth';
@@ -46,9 +46,10 @@ function says(hero: HTMLElement | null, gem: string, by: number, late: number) {
   Object.assign(float.dataset, { of, by: String(n), way: n > 0 ? 'good' : 'bad' });
   float.className = 't-float';
   float.textContent = `${n > 0 ? '+' : '\u2212'}${Math.abs(n)}`;
-  Object.assign(float.style, { left: `${at.left + at.width / 2}px`, top: `${at.top + at.height / 2}px`, animationDelay: `${late}ms` });
+  Object.assign(float.style, { top: `${at.top + at.height / 2}px`, animationDelay: `${late}ms` });
   float.onanimationend = () => float.remove();
   over.append(float);
+  float.style.left = `${beside(at, hero!.getBoundingClientRect(), float.offsetWidth)}px`;
   within(float);
 }
 
