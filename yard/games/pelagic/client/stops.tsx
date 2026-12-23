@@ -13,7 +13,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Point } from "../../../packages/shell/src/page.ts";
 import { useRef } from "react";
-import type { Action, CardDef, CardFaceView, CardId, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
+import type { Action, CardDef, CardFaceView, CardId, HubView, Observation } from "../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, relicsOffered, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -33,17 +33,17 @@ import { terms } from "../wiki/terms.ts";
 import { FALL } from "../mechanics/types.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
 import { RunBar, barHeight, lostNow } from "./bar.tsx";
-import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
-import { StaysHome } from "./deck.tsx";
+import { faceOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
 import { LINE_W } from "./frame.ts";
 import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
+import { YardPage, learners } from "./yard.tsx";
 import { Place } from "./place.tsx";
 import { SaidLine } from "./said.tsx";
 import type { Out } from "./reward.tsx";
-import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
+import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
 import { footTaken } from "./stays.tsx";
 
@@ -74,7 +74,8 @@ export const STOP_WORDS = {
   restTip: (n: number) => (n > 0 ? { title: `Rest: heal ${n}`, line: `Sleep in the den and get ${n} health back.` } : { title: "Rest", line: "You are at full health: a rest heals nothing." }),
   practiseLine: "Improve a card",
   practiseTip: { title: "Practise", line: "Improve one card of the gang. Each is shown beside what it becomes." },
-  practiseLeft: (n: number) => (n === 1 ? "Pick a card to improve." : `Pick ${n} cards to improve.`),
+  /** That a press does it, and to one card alone, was not seen from the page (a stranger's look, 2026-12-23). */
+  practiseLeft: (n: number) => `Look at each, then press one to practise it.${n === 1 ? "" : ` ${n} to go.`}`,
   takeCard: (name: string) => ({ title: `Take ${name}`, line: "It joins the gang's deck." }),
   takeKeepsake: (name: string) => ({ title: `Take ${name}`, line: "A keepsake works for the rest of the run." }),
   skipTip: { title: "Skip", line: "Take no card, and go on." },
@@ -82,11 +83,10 @@ export const STOP_WORDS = {
   doneTip: { title: "Done", line: "Go on from the den." },
   backTip: { title: "Back", line: "Back to rest or practise: nothing is improved." },
   /** An Unknown's step after a way that asks a card, by the step (mechanics/fall/gang.ts `pendingOffers`). */
-  step: { give: "Pick one to give up.", practise: "Pick a card to practise.", out: "Pick a card to leave out.", take: "Pick a card to take." } as Readonly<Record<string, string>>,
+  step: { give: "Pick one to give up.", practise: "Look at each, then press one to practise it.", out: "Pick a card to leave out.", take: "Pick a card to take." } as Readonly<Record<string, string>>,
   // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
   // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
   // to the whale.").
-  like: (n: number) => `1 of ${n}`,
   oneOf: (names: readonly string[]) => `one of ${names.slice(0, -1).join(", ")}${names.length > 1 ? " or " : ""}${names.at(-1) ?? ""}`,
   wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: `${price === "free" ? "Free" : `Costs ${price}`}.${gives === undefined || gives === "" ? "" : ` ${gives[0]!.toUpperCase()}${gives.slice(1)}${/[.!?]$/.test(gives) ? "" : "."}`}` }),
 } as const;
@@ -151,25 +151,21 @@ export function stopLayout(box: DesignBox, o: Observation | null, foot: boolean)
  * The faces of `n` things offered on this page: on a desk, the largest at which all of them stand in the body at once,
  * between the printed size and `LARGE_H`; a deck too long for that takes the printed size (a step larger on a wide
  * desk), and the body scrolls. `under`: what else the body holds beside them, in px; `each`: what stands under each
- * card; `pair`: each is two faces with an arrow between.
+ * card.
  */
-export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { readonly under?: number; readonly each?: number; readonly pair?: boolean } = {}): Size {
+export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { readonly under?: number; readonly each?: number } = {}): Size {
   if (box.form === "phone") return l.card;
   const w = l.body.w - 2 * (l.pad + l.side);
   const h = l.body.h - 2 * l.pad - l.head - l.gap - (opts.under ?? 0);
   for (let face = LARGE_H; face >= CARD.h; face -= 4) {
     const size = sized(face);
-    const across = (opts.pair === true ? 2 * size.w + PAIR_ROOM : size.w) + l.gap;
-    const down = face + (opts.each ?? 0) + (opts.pair === true ? PAIR_EDGE : 0) + l.gap;
+    const across = size.w + l.gap;
+    const down = face + (opts.each ?? 0) + l.gap;
     const rows = Math.ceil(n / Math.max(1, Math.floor((w + l.gap) / across)));
     if (across - l.gap <= w && rows * down - l.gap <= h) return size;
   }
   return sized(isWide(box) ? 256 : CARD.h);
 }
-/** A pair's arrow over "1 of 3", its gaps and its button's edge, beside its two faces. */
-const PAIR_ROOM = 72;
-/** What its button's edge adds to its height, above and below. */
-const PAIR_EDGE = 10;
 
 export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
 
@@ -553,7 +549,7 @@ export function Unknown(props: Props) {
       </StopPage>
     );
   }
-  const faces = facesFor(props.box, l, now === null ? 0 : now.step === "practise" ? kindsOf(now.cards, (c) => c.face).length : now.cards.length, { under: 24 + l.gap, pair: now?.step === "practise" });
+  const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap });
   // On a ground of its own: the picture behind it has bright things anywhere.
   const head = (
     <div className="plate col" style={{ alignItems: "center", gap: 0, padding: phone ? "2px 16px" : "4px 24px 8px" }}>
@@ -561,9 +557,11 @@ export function Unknown(props: Props) {
       {now !== null && now.step !== null && <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>{STOP_WORDS.step[now.step] ?? ""}</p>}
     </div>
   );
+  const met = piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } };
+  if (now?.step === "practise") return <YardPage m={m} box={props.box} send={props.send} region="unknown" zone="unknown" all={learners(now.cards)} title={head} under={24 + l.gap} foot={foot} {...met} />;
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={head} {...(piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } })}>
-      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} deck={o.run.deck} size={faces} gap={l.gap} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
+    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={head} {...met}>
+      {now !== null && now.cards.length > 0 && <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />}
     </StopPage>
   );
 }
@@ -603,58 +601,3 @@ function WayFaces(props: { readonly cards: readonly CardFaceView[] }) {
   );
 }
 const SMALL_TIP: Size = sized(196);
-
-/**
- * One of each kind of card, and how many of it there are: three Rockfish to practise are one pair, and "1 of 3" says so. One
- * that differs from its like (a Greenland Shark grown for the run) is a kind of its own. Eleven pairs, five of them the same,
- * stood in cards too small for words of 16 px (2026-12-23).
- */
-export function kindsOf<T>(cards: readonly T[], face: (c: T) => CardFaceView): readonly { readonly one: T; readonly n: number }[] {
-  const kinds = new Map<string, { readonly one: T; n: number }>();
-  for (const c of cards) {
-    const kind = JSON.stringify(faceOf(face(c), 0));
-    const has = kinds.get(kind);
-    if (has === undefined) kinds.set(kind, { one: c, n: 1 });
-    else has.n += 1;
-  }
-  return [...kinds.values()];
-}
-
-/** An Unknown's practice: each kind of card beside what it becomes, as the Rest's practice shows it. */
-export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly deck: readonly CardView[]; readonly size: Size; readonly gap: number }) {
-  const like = (c: CardView): number => props.deck.filter((x) => x.card === c.card && x.tier === c.tier).length;
-  return (
-    <div className="row" data-zone="unknown" style={{ gap: props.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
-      {kindsOf(props.cards, (c) => c.face).map(({ one: c }) => {
-        const up = upgradesOf(faceOf(c.face, c.uid))?.[0];
-        const was = c.face as CardView;
-        return up === undefined ? (
-          <Offered key={c.key} zone="unknown" size={props.size} gap={props.gap} cards={[{ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }]} />
-        ) : (
-          <PracticePair key={c.key} was={was} up={up} k={c.key} name={c.name} size={props.size} like={like(was)} />
-        );
-      })}
-    </div>
-  );
-}
-
-/** `like`: how many of this card she owns at this tier: a practice is of one. */
-function PracticePair(props: { readonly was: CardView; readonly up: PgFace; readonly k: ActionKey; readonly name: string; readonly size: Size; readonly like: number }) {
-  const tip = useTip({ title: props.name, line: props.up.text }, { page: THING.card(props.was.card) });
-  const tips = useForm() !== "phone";
-  return (
-    <span style={{ display: "inline-flex" }}>
-      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
-        <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
-          <span aria-hidden="true" className="display">
-            →
-          </span>
-          {props.like > 1 && <span style={{ fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>{STOP_WORDS.like(props.like)}</span>}
-        </span>
-        <StaysHome uid={props.was.uid} />
-        <Card face={betterThan(props.up, props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
-      </ActionButton>
-    </span>
-  );
-}

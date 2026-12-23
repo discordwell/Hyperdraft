@@ -1,6 +1,6 @@
 // The hand as this client lays it (table.tsx `slotsOf`; the T7 fight unit, round 1, 2026-12-20; side by side always since
 // 2026-12-22): a hand of twelve (she ends a turn with eight, and draws and rises past it) stands inside the hand's row at
-// every size of both forms, no card over another, each with its picture, its cost, its name whole and a fish its numbers.
+// every size of both forms, no card over more of another than its edge, each with its picture, its cost, its name whole and a fish its numbers.
 // A slot draws only a card (ask T7-hand-wells: a well the size of a card
 // read as a missing card). Each card that can be played says it leaves the hand on its plays, and the engine's step
 // holds it to that. From yard/:
@@ -16,6 +16,8 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { compiledTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
@@ -23,10 +25,11 @@ import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
-import { playsIn } from "../hand.tsx";
+import { meant, playsIn } from "../hand.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { headOf } from "../cards.tsx";
+import { rulesTexts } from "../words.ts";
 import { layoutFor, slotsOf } from "../table.tsx";
 
 type State = Shape["state"];
@@ -64,7 +67,7 @@ const GRIDS: readonly { readonly form: "desk" | "phone"; readonly sizes: readonl
 ];
 
 describe("a hand of the most cards the game holds", () => {
-  it("stands inside its row at every size of both forms, side by side, no card over another and each a finger wide", () => {
+  it("stands inside its row at every size of both forms, side by side, no card over more than the edge of another and each a finger wide", () => {
     const m = storeOf(firstFight()).getSnapshot().model;
     const most = MOST;
     for (const { form, sizes } of GRIDS)
@@ -81,7 +84,8 @@ describe("a hand of the most cards the game holds", () => {
           if (form === "desk") expect(s.x + s.w, at).toBeLessThanOrEqual(laid.hand.w + 0.5);
           expect(s.w, at).toBeGreaterThanOrEqual(PHONE.tap);
         }
-        for (let i = 1; i < slots.length; i++) expect(slots[i]!.x, at).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w);
+        // A desk's full hand closes up over the frame of each card and the room inside it (9 px), and over none of its words.
+        for (let i = 1; i < slots.length; i++) expect(slots[i]!.x, at).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w - (form === "desk" ? 9 : 0));
       }
   });
 
@@ -195,5 +199,34 @@ describe("a hand that the turn itself fills past its limit", () => {
       return [/data-draws="(\d+)"/.exec(page)?.[1], /data-going="(\d+)"/.exec(page)?.[1]];
     };
     expect([backs([], false), backs([]), backs([nip])]).toEqual([[undefined, undefined], ["1", "1"], ["1", "0"]]);
+  });
+});
+
+describe("the tooltip of a card", () => {
+  const said = (text: string): string => meant(compiledTerms(client.words.terms, client.words.title), text);
+  it("says what the words mean that are the card's own, with its own number, and no more than three", () => {
+    expect(said("Drop 1 food, then Vent 1. Do it again.").split("\n").map((l) => l.split(":")[0])).toEqual(["Drop 1 food", "Vent 1", ""]);
+    const all = rulesTexts(game).map(said);
+    expect(all.filter((l) => l !== "").length).toBeGreaterThan(all.length * 0.9);
+    expect(Math.max(...all.map((l) => l.split("\n").length - 1))).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("a card carried", () => {
+  it("over a foe is drawn small with its picture and its name, and the page stands", () => {
+    // Regression (2026-12-23): the first card carried to a foe took the whole page down.
+    const store = storeOf(firstFight());
+    const m = store.getSnapshot().model;
+    const box = boxOf(1728, 934, "desk");
+    const uid = (m.obs as unknown as { screen: { hand: { uid: number }[] } }).screen.hand[0]!.uid;
+    const page = (over: string | null): string => {
+      drags.set({ uid, from: "hand", x: 900, y: 300, grab: { x: 60, y: 60 }, w: 190, h: 240, over });
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: m, send: () => null, box }))));
+    };
+    try {
+      for (const over of [null, "foe:1", "maren"]) expect(page(over), String(over)).toContain(`data-drag-ghost="${uid}"`);
+    } finally {
+      drags.set(null);
+    }
   });
 });

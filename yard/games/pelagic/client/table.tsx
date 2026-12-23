@@ -9,6 +9,7 @@
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Intent, IntentChip, Rect, StageFigure, StageScene, StatusChip } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { NARROW_UNDER } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
@@ -30,29 +31,34 @@ export { TERM, isBoss, isHunter, statusLine, termShort, weightOf };
 
 /** The parts' sizes by form, in design px. `end` is END TURN's shell (L61). */
 const SIZES = {
-  desk: { band: 200, left: 100, right: 352, card: { w: 140, h: 170 }, widest: 140, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 126, h: 46 }, math: { w: 84, h: 34 } },
-  phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, widest: 104, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 0, h: 0 } },
+  desk: { band: 200, left: 72, right: 352, card: { w: 140, h: 170 }, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 132, h: 46 }, math: { w: 84, h: 34 } },
+  phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 0, h: 0 } },
 } as const;
 
-/** The least size a card's words are drawn at on a desk, whatever it costs its picture, in design px. */
-export const HAND_WORDS = 14;
+/**
+ * The least size a card's words are drawn at on a desk, whatever it costs its picture, in design px. 2026-12-23, the lead:
+ * nothing one has to read stands under 16 at 1728 wide, in the hand too.
+ */
+export const HAND_WORDS = 16;
 
 /** The form a box is laid out for. */
 export const formOf = (box: DesignBox): "desk" | "phone" => (box.form === "phone" ? "phone" : "desk");
 
-/** The least a desk's window is high for a taller hand, and how high it has all of it: the player's own window. */
-const TALL = { from: 800, to: 934 } as const;
+/** The least a desk's page is high for a taller hand, and how high it has all of it: the player's own window, whose px are 1.038 of the page's. */
+const TALL = { from: 800, to: 900 } as const;
 
 /**
  * The sizes the layout of a box uses: the cards', the controls'. A desk's hand grows with the window: at 170 high a card
- * with four lines of words had a strip of 14 for its picture, while the water had room to spare (seen 2026-12-22).
+ * with four lines of words had a strip of 14 for its picture, while the water had room to spare (seen 2026-12-22). With
+ * the height for UNDO to stand under what END TURN comes to, and in a narrow window, the bowl gives the cards some width.
  */
 export function sizesOf(box: DesignBox) {
   if (formOf(box) === "phone") return SIZES.phone;
   const more = Math.min(1, Math.max(0, (box.size.h - TALL.from) / (TALL.to - TALL.from)));
+  const narrow = 1 - Math.min(1, Math.max(0, (box.size.w - 1024) / 256));
   const grown = (least: number, by: number): number => Math.round(least + by * more);
-  const { band, card, widest, ...rest } = SIZES.desk;
-  return { ...rest, band: grown(band, 36), card: { w: grown(card.w, 6), h: grown(card.h, 36) }, widest: grown(widest, 26) };
+  const { band, card, right, undo, ...rest } = SIZES.desk;
+  return { ...rest, band: grown(band, 64), right: Math.round(right - 50 * Math.max(more, narrow)), card: { w: grown(card.w, 48), h: grown(card.h, 64) }, undo: { w: undo.w, h: grown(undo.h, 10) } };
 }
 
 /**
@@ -77,17 +83,15 @@ export function layoutOf(box: DesignBox, opts: { readonly window?: Rect; readonl
     const handX = win.x + z.left + 6;
     return { stage, bandTop, math, verdict: null, endTurn, undo, piles: null, sources: { x: win.x + 4, y, w: z.left - 4, h: 50 }, hand: { x: handX, y: bandTop + 2, w: undo.x - 8 - handX, h: z.card.h } };
   }
-  // A small window gives the hand what its two sides can spare, so seven cards and eight keep their words.
-  const wide = Math.min(1, Math.max(0, (W - 1024) / 256));
-  const left = Math.round(z.left - 20 * (1 - wide));
-  const end = Math.round(z.right - 48 * (1 - wide));
-  const x0 = right - end;
+  const x0 = right - z.right;
   const pad = 12;
   const endTurn: Rect = { x: right - pad - z.end.w, y: bandTop + z.band - pad - z.end.h, ...z.end };
-  const undo: Rect = { x: right - pad - z.undo.w, y: bandTop + pad, ...z.undo };
-  const verdict: Rect = { x: x0 + pad, y: bandTop + pad, w: undo.x - 8 - (x0 + pad), h: z.undo.h };
-  const sources: Rect = { x: x0 + pad, y: undo.y + undo.h + pad, w: endTurn.x - pad - (x0 + pad), h: bandTop + z.band - pad - (undo.y + undo.h + pad) };
-  return { stage, bandTop, math, verdict, endTurn, undo, sources, piles: { x: win.x + 12, y: bandTop + 16, w: left - 20, h: z.band - 32 }, hand: { x: win.x + left, y: bandTop + 16, w: win.w - end - left, h: z.card.h } };
+  const undo: Rect = { x: right - pad - z.undo.w, y: endTurn.y - pad - z.undo.h, ...z.undo };
+  const over = { x: x0 + pad, y: bandTop + pad, h: 46 };
+  const verdict: Rect = { ...over, w: (undo.y >= over.y + over.h ? right - pad : undo.x - 8) - over.x };
+  const cupTop = verdict.y + verdict.h + pad;
+  const sources: Rect = { x: x0 + pad, y: cupTop, w: endTurn.x - pad - (x0 + pad), h: bandTop + z.band - pad - cupTop };
+  return { stage, bandTop, math, verdict, endTurn, undo, sources, piles: { x: win.x + 12, y: bandTop + 16, w: z.left - 12, h: z.band - 32 }, hand: { x: win.x + z.left, y: bandTop + 16, w: win.w - z.right - z.left, h: z.card.h } };
 }
 
 /** The layout of a fight page, or null off one. */
@@ -99,22 +103,35 @@ export function layoutFor(m: Pick<Model, "obs" | "shown">, box: DesignBox, windo
 /** The narrowest a card is drawn whole: past it its rules are read in the look; and the narrowest it is drawn, a finger's width. */
 const WHOLE = 118;
 const SLOT_LEAST = PHONE.tap;
+/** The narrowest a desk's cards are drawn before they lie over one another. */
+const ROOMY = 146;
+/** How far one of them lies over the one before it: over its frame and the room inside that, and no word. */
+const CLOSE = 8;
 
 /**
- * The hand's slots for `n` cards inside the layout's hand: always side by side, no card over another, as wide as leaves
- * each its room, so every card shows its picture and a fish its numbers however many are held (Pelagic's screen,
- * 2026-12-22: past eight on a desk the row was laid as a fan, and all but the last card were white strips). A desk's row
- * keeps `least` slots' places, so a card played moves few of the others. Past a finger's width each, the row scrolls
- * along, and says so.
+ * The least size the words of a card so large are drawn at: 14 where it is narrow, for which the shell has no name in
+ * larger letters (its name.ts), and in a low window, where 16 left most cards no picture and the longest rules at 9.
+ */
+export const wordsAt = (card: { readonly w: number; readonly h: number } | undefined): number => (card === undefined || card.w < NARROW_UNDER || card.h < LOW_CARD ? 14 : HAND_WORDS);
+const LOW_CARD = 200;
+
+/**
+ * The hand's slots for `n` cards inside the layout's hand: side by side, as wide as leaves each its room, so every card
+ * shows its picture and a fish its numbers however many are held (Pelagic's screen, 2026-12-22: past eight on a desk the
+ * row was laid as a fan, and all but the last card were white strips). A desk's cards come closer first, then narrower,
+ * and before they are too narrow for words of `HAND_WORDS` the next lies over the edge of each, by no more than `CLOSE`.
+ * A desk's row keeps `least` slots' places, so a card played moves few of the others. Past a finger's width each, the
+ * row scrolls along, and says so.
  */
 export function slotsOf(box: DesignBox, l: Pick<FightLayout, "hand">, n: number): readonly HandSpot[] {
   const z = sizesOf(box);
   const phone = formOf(box) === "phone";
   const k = phone ? Math.max(1, n) : Math.max(1, n, z.least);
-  const gap = 4;
-  const eased = Math.floor((l.hand.w - z.gap * (k - 1)) / k);
-  const w = eased > z.card.w ? Math.min(z.widest, eased) : Math.max(SLOT_LEAST, Math.min(z.card.w, Math.floor((l.hand.w - gap * (k - 1)) / k)));
-  const between = k < 2 ? 0 : Math.max(gap, Math.min(z.gap, (l.hand.w - w * k) / (k - 1)));
+  /** As wide as `k` cards are with `gap` between each two. */
+  const fit = (gap: number): number => Math.floor((l.hand.w - gap * (k - 1)) / k);
+  const closed = phone ? SLOT_LEAST : Math.max(SLOT_LEAST, Math.min(ROOMY, fit(-CLOSE)));
+  const w = Math.min(z.card.w, Math.max(fit(4), closed));
+  const between = k < 2 ? 0 : Math.max(phone ? 4 : -CLOSE, Math.min(z.gap, (l.hand.w - w * k) / (k - 1)));
   const x0 = phone ? 0 : Math.max(0, (l.hand.w - w * k - between * (k - 1)) / 2);
   return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * (w + between)), y: 0, w, h: z.card.h, narrow: phone || w < WHOLE, inSight: w }));
 }

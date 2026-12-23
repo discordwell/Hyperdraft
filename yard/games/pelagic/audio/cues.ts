@@ -13,7 +13,8 @@ import type { Beat, BedAt, PageKind } from "../../../packages/shell/src/game.ts"
 import type { Colour, FallEv, ToldOf, Was } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
 import { HEAVY } from "../client/blow.ts";
-import type { BedId } from "./beds.ts";
+import type { BedId, Voice } from "./beds.ts";
+import { VOICE_IDS, isHunted } from "./beds.ts";
 
 export const RUNGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 export type Rung = (typeof RUNGS)[number];
@@ -68,7 +69,7 @@ export const HANDS = [
 export type Hand = (typeof HANDS)[number];
 
 /** The places she stops at, heard while she looks round and nothing is pressed (murmurs.ts says where and how often): what lives there, and the sea beyond. */
-export const MURMURS = ["place.picks", "place.nips", "place.jaw", "place.bubbles", "place.sleeps", "place.hoop", "place.settles", "place.old", "place.whale"] as const;
+export const MURMURS = ["place.picks", "place.nips", "place.jaw", "place.bubbles", "place.hoop", "place.settles", "place.old", "place.whale"] as const;
 export type Murmur = (typeof MURMURS)[number];
 
 export type Cue = Ladder | One;
@@ -330,13 +331,55 @@ export const cueOfBeat = (b: Beat): One | null => (b.beat === "own" && Object.ha
 
 // ---- the beds ------------------------------------------------------------------------------------------------------------
 
-const DEPTH = { 1: { calm: "blue", fight: "blue-fight", boss: "broadbill" }, 2: { calm: "sparks", fight: "sparks-fight", boss: "glim" }, 3: { calm: "bottom", fight: "bottom-fight", boss: "carmine" } } as const satisfies Record<number, Record<"calm" | "fight" | "boss", BedId>>;
+const DEPTH = { 1: { calm: "blue", lost: "blue-lost", fight: "blue-fight", boss: "broadbill" }, 2: { calm: "sparks", lost: "sparks-lost", fight: "sparks-fight", boss: "glim" }, 3: { calm: "bottom", lost: "bottom-lost", fight: "bottom-fight", boss: "carmine" } } as const satisfies Record<number, Record<"calm" | "lost" | "fight" | "boss", BedId>>;
 
 /** The beds of the bosses who share a depth with its first, by the enemy's key. */
 const OTHER: Readonly<Record<string, BedId>> = { hunter_boss_1b: "gloves", hunter_boss_2b: "holdfast" };
 
-/** The water at the depth the run stands at: calm between fights, tenser in one, and each boss's own. Before a run, the top's. */
-export function bedFor(page: PageKind, at: BedAt): BedId {
+/** Where a page stands, beside its kind: which of the services it is, and how the run ended (client/audio.ts `bedAt`). */
+export type Place = "shop" | "unknown" | "won" | "lost";
+/** What the client reads of the run for its music (the shell's `BedAt`, and more). */
+export type Where = BedAt & {
+  readonly place?: Place;
+  /** In a hunt, the hunter's stage: it circles, it hunts, it frenzies. */
+  readonly stage?: 1 | 2 | 3;
+  /** END TURN as the turn stands would take her last arm. */
+  readonly dies?: boolean;
+};
+
+/**
+ * The music of a page, by which she would know with closed eyes where she is: the depth's own water on its slope and
+ * after a hunt, and in a hunt a tenser one or a boss's own; the title, the cleaners, the den and an Unknown each their
+ * own piece; and of a run's end the depth's tune once, alone, or the light. Before a run, the title's.
+ */
+export function bedFor(page: PageKind, at: Where): BedId {
   const d = DEPTH[at.act === 2 || at.act === 3 ? at.act : 1];
-  return page !== "fight" ? d.calm : at.boss ? (OTHER[at.who ?? ""] ?? d.boss) : d.fight;
+  switch (page) {
+    case "title":
+    case "newRun":
+      return "title";
+    case "fight":
+      return at.boss ? (OTHER[at.who ?? ""] ?? d.boss) : d.fight;
+    case "service":
+      return at.place === "shop" || at.place === "unknown" ? at.place : d.calm;
+    case "rest":
+      return "den";
+    case "ending":
+      return at.place === "won" ? "won" : d.lost;
+    case "run":
+    case "reward":
+      return d.calm;
+  }
 }
+
+const voiceOf = (id: BedId, voices: readonly Voice[]): readonly BedId[] => (isHunted(id) ? voices.map((v) => `${id}-${v}` as const) : []);
+
+/** All a page plays together: its piece, and in a hunt a voice more as the hunter hunts, one as it frenzies, and one while the turn as it stands would take her last arm. */
+export const bedsFor = (page: PageKind, at: Where): readonly [BedId, ...BedId[]] => {
+  const id = bedFor(page, at);
+  const stage = at.stage ?? 1;
+  return [id, ...voiceOf(id, [...(stage > 1 ? (["hunts"] as const) : []), ...(stage > 2 ? (["frenzies"] as const) : []), ...(at.dies === true ? (["dies"] as const) : [])])];
+};
+
+/** What will be wanted next, to have ready: on the slope the depth's hunt, in a hunt all its voices. */
+export const bedsNext = (page: PageKind, at: Where): readonly BedId[] => (page === "fight" ? voiceOf(bedFor(page, at), VOICE_IDS) : page === "run" ? [bedFor("fight", { act: at.act, boss: false })] : []);

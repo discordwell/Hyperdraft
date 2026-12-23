@@ -12,7 +12,7 @@ import { faceOf } from "./cards.tsx";
 import { apartMs, comesMs, goesMs, landed, nudge, paceOf, swim } from "./offered.tsx";
 import type { Model } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
-import { HAND_WORDS, encounterOf } from "./table.tsx";
+import { encounterOf, wordsAt } from "./table.tsx";
 
 /** The water between what she looks at as she picks: from the end of her life to the first of the kin, and down to the food. */
 export type Clear = { readonly from: number; readonly to: number; readonly foot: number };
@@ -91,7 +91,7 @@ function One(props: { readonly card: Stands; readonly nth: number; readonly pace
   useLayoutEffect(() => () => moves.current?.cancel(), []);
   return (
     <div ref={el} data-region="spent-open" style={{ ...at(rect), zIndex: "var(--z-live)", ...(here ? {} : { pointerEvents: "none" }) }}>
-      <Card face={faceOf(card.face, card.uid)} w={rect.w} h={rect.h} zone={ZONE.discard} playable kindWord={false} brief={rect.w < 92 ? "cut" : false} textLeast={HAND_WORDS} wordsFirst />
+      <Card face={faceOf(card.face, card.uid)} w={rect.w} h={rect.h} zone={ZONE.discard} playable kindWord={false} brief={rect.w < 92 ? "cut" : false} textLeast={wordsAt(rect)} wordsFirst />
     </div>
   );
 }

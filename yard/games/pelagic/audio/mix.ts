@@ -16,6 +16,7 @@ export const MIX = {
   truePeak: -4,
   gain: { master: 7.5, music: -8.5, effects: 0, ui: 0 },
   giveWay: 0,
-  // One water gives way to another; it is never cut.
+  // One water gives way to another; it is never cut. The next is up while the last still sounds, so there is no hole between them.
   crossfadeMs: 2600,
+  riseMs: 1400,
 } as const satisfies AudioMix;

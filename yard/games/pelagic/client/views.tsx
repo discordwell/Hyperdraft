@@ -30,13 +30,14 @@ import { Fight, fightKeys, sceneOf } from "./later.tsx";
 import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
-import { useHuntReady } from "./ready.ts";
+import { useHerReady, useHuntReady } from "./ready.ts";
 import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
 import { Reward } from "./reward.tsx";
 import { NarrowSlope, SCROLL_BAR, Slope } from "./slope.tsx";
 import { footTaken } from "./stays.tsx";
-import { Treasure, Unknown, isWide } from "./stops.tsx";
+import { Treasure, Unknown, isWide, unknownNow } from "./stops.tsx";
+import { YARD } from "./turns.ts";
 import { Title } from "./title.tsx";
 
 type Props = ViewProps<Shape>;
@@ -66,7 +67,7 @@ function choosing(o: Observation): "either" | "prize" | null {
  * chosen at (the Rest page, and its practice after it) and at an Unknown (its ways). A reward of the Treasure's
  * keepsakes is the Treasure's page.
  */
-export function route(m: Pick<Model, "obs" | "shown">): Route {
+export function route(m: Pick<Model, "obs" | "shown"> & Partial<Pick<Model, "local">>): Route {
   const o = pageObs(m);
   if (o === null) return { view: "run" };
   const s = o.screen;
@@ -76,14 +77,14 @@ export function route(m: Pick<Model, "obs" | "shown">): Route {
     case "reward":
       return s.choice.choice === "prizeRelic" ? { view: "service", service: SERVICE.treasure } : { view: "reward", ...(s.choice.choice === "card" ? {} : { part: "keepsake" }) };
     case "fence":
-      return { view: "service", service: SERVICE.fence };
+      return { view: "service", service: SERVICE.fence, ...(m.local?.removal === true ? { part: YARD } : {}) };
     case "study":
-      return { view: "rest" };
+      return { view: "rest", part: YARD };
     case "over":
       return { view: "ending" };
     case "board": {
       const at = choosing(o);
-      return at === "either" ? { view: "rest" } : at === "prize" ? { view: "service", service: SERVICE.unknown } : { view: "run" };
+      return at === "either" ? { view: "rest" } : at === "prize" ? { view: "service", service: SERVICE.unknown, ...(unknownNow(o)?.step == null ? {} : { part: YARD }) } : { view: "run" };
     }
   }
 }
@@ -184,6 +185,9 @@ function leaves(m: Model): boolean {
 const stop = (V: (p: Props) => ReactNode) =>
   function Stop(p: Props) {
     const stood = useRef(p.model.legal);
+    const o = pageObs(p.model);
+    const heals = o?.screen.view === "board" ? o.screen.restHeals : 0;
+    useHerReady(o?.run.act, heals > 0 ? [lostNow(p.model), lostNow(p.model, heals)] : [lostNow(p.model)]);
     if (leaves(p.model)) return <V {...p} model={{ ...p.model, legal: stood.current }} />;
     stood.current = p.model.legal;
     return <V {...p} />;

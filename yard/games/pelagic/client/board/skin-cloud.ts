@@ -166,10 +166,10 @@ export function flash(g: G, m: Measure, t: number): void {
 }
 
 /** Where an animal's near eye is in the water; its middle, where the drawing has none to see. */
-export function eyeOn(a: { readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly rot: number; readonly f: number }): Pt {
+export function eyeOn(a: { readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll?: number }): Pt {
   const e = eyeAt(a.art);
   if (e === null) return a;
-  const [x, y] = [a.f * e.x * a.w, e.y * a.h];
+  const [x, y] = [a.f * e.x * a.w, e.y * a.h * Math.cos(Math.PI * clamp(a.roll ?? 0, 0, 1.12))];
   return { x: a.x + x * Math.cos(a.rot) - y * Math.sin(a.rot), y: a.y + x * Math.sin(a.rot) + y * Math.cos(a.rot) };
 }
 
