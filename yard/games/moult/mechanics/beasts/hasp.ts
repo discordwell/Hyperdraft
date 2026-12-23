@@ -222,7 +222,7 @@ export const HASP: Table<HaspRule> = {
     instead: (a, r) => (shows(a.e) === r.on ? "The door is shut: it does nothing." : null),
     size: (a, r, move, n) => (move === "comes" ? n + r.each * a.mine.n : n),
     card: (a, r) => void (shows(a.e) === r.on && (a.mine.n += 1)),
-    acted: (a, r, move) => void (move !== r.on && (a.mine.n = 0)),
+    acted: (a, _r, move) => void (move === "comes" && (a.mine.n = 0)),
     marks: (a, r) => (shows(a.e) === r.on || a.mine.n > 0 ? [{ id: "counted", name: "Cards counted", n: a.mine.n, says: `${r.each * a.mine.n} more when it comes out.` }] : []),
   },
   // n: health it has lost this turn; more: cards it has the use of that lie elsewhere.

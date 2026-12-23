@@ -1,0 +1,57 @@
+// A blow drawn back stays drawn. A moult on the turn a foe winds up drew its lunge and put the blow off, so that a player
+// on Hard broke the Stag in three turns and never saw it throw (2026-12-23). Every foe that winds up is met here, on the
+// turn it does, by one who climbs out.
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { game as moult } from "../content/index.ts";
+import { fight } from "../content/foes/kit.ts";
+import { drawsBack } from "../mechanics/beasts.ts";
+
+const enc = (state: GameState) => {
+  if (state.screen.screen !== "encounter") throw new Error("the fight is over");
+  return state.screen.enc;
+};
+function act(game: typeof moult, state: GameState, t: "mech" | "endTurn") {
+  const found = legalActions(game, state).find(({ action }) => action.t === t);
+  if (found === undefined) throw new Error(`no ${t}`);
+  const done = step(game, state, found.action);
+  if (!done.ok) throw new Error(`refused: ${t}`);
+  return done;
+}
+const shown = (game: typeof moult, state: GameState) => {
+  const o = observe(game, state);
+  if (o.screen.view !== "encounter") throw new Error("no fight");
+  const { intent } = o.screen.enemies[0]!;
+  return { move: intent!.action as string, next: intent!.parts.flatMap((p) => (p.part === "mech" && (p.ev === "winds" || p.ev === "steps") ? [p.n] : [])), hits: intent!.parts.filter((p) => p.part === "hit").length };
+};
+
+/** Every foe that winds up, the move it does it in, and the blow that move is for. */
+const DRAWERS = Object.values(moult.content.enemies).flatMap((def) => {
+  const { actions, opener, then } = def.pattern, order = [...opener, ...(then.kind === "cycle" ? [...then.order, then.order[0]!] : [])];
+  return order.slice(0, -1).flatMap((id, i) => (drawsBack(actions.find((a) => a.id === id)!) ? [{ foe: def.id as string, winds: id as string, blow: order[i + 1]! as string }] : []));
+});
+
+describe("a blow drawn back stays drawn", () => {
+  it("has the bosses, Loy and the rest", () => expect(DRAWERS.length).toBeGreaterThan(20));
+  it.each(DRAWERS)("$foe: a moult as it $winds, and the $blow comes the turn after", ({ foe, winds, blow }) => {
+    const alone = fight(3, "a3_alone", "Alone", "normal", `${foe}@${winds}`);
+    const game = { ...moult, content: { ...moult.content, cases: { ...moult.content.cases, [alone.id]: alone } } };
+    let state = newRun(game, { seed: seed(5), difficulty: "hard", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
+    Object.assign(state.run, { act: 3, hp: 900, maxHp: 900 });
+    startEncounter({ game, state, log: createLog(false) }, { caseId: alone.id, soured: false, street: null });
+    enc(state).player.block = 12;
+    expect(shown(game, state).move).toBe(winds);
+
+    state = act(game, state, "mech").state;
+    const now = shown(game, state);
+    // The page shows both: what it does now, and what is still to come.
+    expect(now.next).toHaveLength(1);
+    state = act(game, state, "endTurn").state;
+    enc(state).player.block = 30;
+    expect(shown(game, state).move).toBe(blow);
+    const { events } = act(game, state, "endTurn");
+    expect(JSON.stringify(events)).toContain('"e":"hit","target":{"unit":"player"}');
+  });
+});

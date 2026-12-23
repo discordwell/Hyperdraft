@@ -139,8 +139,8 @@ export const beasts3: EnemyDef[] = [
   beast("lord_claw", "Lord at the Claw", {
     acts, hp: 86, role: "elite",
     moves: [move("lifts", "Lifts the claw", null, winds()), move("falls", "Lets it fall", "club", strikes(30))],
-    put: [move("pulls", "Pulls", "club", strikes(15)), move("kneels", "Is on its knees", null, does("still"))],
-    rules: [{ is: "levers", n: 15, grows: { falls: 4 } }],
+    put: [move("pulls", "Pulls", "club", strikes(15), winds()), move("kneels", "Is on its knees", null, does("still"))],
+    rules: [{ is: "levers", n: 15, grows: { falls: 4 }, draws: true }],
   }),
   beast("lord_legs", "Lord at the Legs", {
     acts, hp: 86, role: "elite",
@@ -160,7 +160,7 @@ export const beasts3: EnemyDef[] = [
   beast("loy_king", "Loy in the King's shell", {
     acts, hp: 200, role: "boss",
     moves: [move("drags", "Drags a leg", "club", strikes(24)), move("lifts", "Lifts the arm", null, winds()), move("arm", "The arm", "club", strikes(64))],
-    lunge: move("lunge", "Lets go of the arm", "club", strikes(30)),
+    lunge: move("lunge", "Swings a leg", "club", strikes(30)),
     rules: [{ is: "wears" }], grows: { drags: 8, arm: 8 },
   }),
   beast("loy_number_nine", "Loy in Number Nine", {

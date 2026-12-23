@@ -8,6 +8,8 @@ import { MOULT } from "../kinds.ts";
 import type { Fight } from "../moult.ts";
 import { TUNING } from "../moult.ts";
 
+/** Said of every foe that draws a blow back. */
+export const STAYS_DRAWN = "A blow it has drawn back stays drawn.";
 /** Words on a beast's hit: it goes past Shell; it is the fall, which is as deep as the Shell she wears; it is the bang after the fist. */
 export const PAST = "past", FALL = "fall", BANG = "bang";
 
@@ -44,6 +46,8 @@ export type At = {
   readonly show: () => void;
   /** The move its order stands at, `ahead` turns from the one it shows. */
   readonly order: (ahead?: number) => string;
+  /** Its order had it draw a blow back, this turn or so many ago: that blow comes the turn after, whatever she does. */
+  readonly drew: (ago?: number) => boolean;
   /** It has become another beast (`e.enemy`): nothing is kept of what it was. */
   readonly anew: (e: EnemyState) => At;
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */

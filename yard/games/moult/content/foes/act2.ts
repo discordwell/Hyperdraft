@@ -76,7 +76,7 @@ export const beasts2: EnemyDef[] = [
   beast("thumb_splitter", "Thumb-splitter", {
     acts, hp: 195, role: "elite",
     moves: [move("jab", "Fist, bang", "fist", strikes(9), bang(9)), move("folds", "Folds the arm back", null, winds()), move("blow", "Fist, bang", "fist", strikes(18), bang(18))],
-    lunge: move("lunge", "Throws it early", "fist", strikes(16)),
+    lunge: move("lunge", "The other fist", "fist", strikes(16)),
     rules: [{ is: "bangs" }], grows: { jab: 3, blow: 3 },
   }),
   ...SUITS.map(([id, name, hp, hit], at) => beast(id, name, {

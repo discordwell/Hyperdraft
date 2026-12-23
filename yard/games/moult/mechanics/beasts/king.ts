@@ -5,7 +5,7 @@ import { addBlock, applyStatus, dealHit, defOf, defeatEnemies, enemyByUid, healE
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PLAYER, SELF, comeIn, might, nameOf, pick, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PLAYER, SELF, STAYS_DRAWN, comeIn, might, nameOf, pick, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -36,7 +36,7 @@ export type KingRule =
   | { readonly is: "climbsOut"; readonly into: string | null; readonly leaves: string | null }
   | { readonly is: "empty" }
   | { readonly is: "suit"; readonly shell: number }
-  | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>> };
+  | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>>; /** Its lever draws a blow back. */ readonly draws?: true };
 
 /** A Courser that looks and sees her with nothing on, or did. */
 const seesYou = (a: At, on: string): boolean => a.mine.in || (shows(a.e) === on && soft(a.es));
@@ -305,9 +305,10 @@ export const KING: Table<KingRule> = {
   },
   // in: they all pull; flat: it is on its knees.
   levers: {
-    words: { name: "Three levers", says: (r) => `If you moult, every lord pulls at once: ${r.n} each, in place of what it was doing. Next turn the suit is on its knees: no lord moves, and each is Cracked 2.` },
+    words: { name: "Three levers", says: (r) => `If you moult, every lord pulls at once: ${r.n} each, in place of what it was doing. Next turn the suit is on its knees: no lord moves, and each is Cracked 2.${r.draws === true ? ` ${STAYS_DRAWN}` : ""}` },
     live: true,
-    put: (a) => (a.mine.in ? "pulls" : a.mine.flat ? "kneels" : null),
+    // The claw that was lifted last turn comes down, whoever pulls and whoever kneels.
+    put: (a) => (a.drew(1) ? null : a.mine.in ? "pulls" : a.mine.flat ? "kneels" : null),
     size: (a, r, move, n) => n + (r.grows[move] ?? 0) * Math.floor((a.es.enc.turn - 1) / 4),
     moulted(a) {
       if (a.mine.in || a.mine.flat) return;
@@ -316,7 +317,11 @@ export const KING: Table<KingRule> = {
       if (yourTurn(a.es)) a.show();
     },
     turn: (a) => void (a.mine.flat && applyStatus(a.es, unit(a.e), "exposed", 2, SELF)),
-    acted: (a, _r, move) => void Object.assign(a.mine, { in: false, flat: move === "pulls" }),
+    acted(a, _r, move) {
+      Object.assign(a.mine, { in: false, flat: a.mine.in });
+      // On its knees it has not come to its next move.
+      if (move === "kneels") a.e.cursor.taken -= 1;
+    },
     marks: ({ mine }) => (mine.flat ? [{ id: "knees", name: "On its knees", says: "It makes no move this turn." }] : []),
     worth: ({ mine }) => (mine.flat ? 6 : 0),
   },

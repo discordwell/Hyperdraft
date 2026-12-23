@@ -4,7 +4,7 @@
 import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Rule } from "../../mechanics/beasts.ts";
-import { BANG, FALL, GUARDS, PAST, does, traitsOf } from "../../mechanics/beasts.ts";
+import { BANG, FALL, GUARDS, PAST, STAYS_DRAWN, does, drawsBack, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
@@ -53,14 +53,22 @@ function nose(b: Beast): TraitDef[] {
   const times = typeof op.times === "number" && op.times > 1 ? (op.times === 2 ? ", twice" : `, ${op.times} times`) : "";
   const more = b.grows?.["lunge"] !== undefined || b.rules?.some((r) => r.is === "waits" || r.is === "buries" || r.is === "loads") === true;
   const past = op.flags?.includes(PAST) === true ? ", past Shell" : "";
-  return [{ id: "smells_moult", name: "Smells a moult", says: `If you moult while it is not attacking, it drops that and comes for you: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.` }];
+  return [{ id: "smells_moult", name: "Smells a moult", says: `If you moult while it is not attacking, it drops that and comes for you: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.${b.moves.some(drawsBack) ? ` ${STAYS_DRAWN}` : ""}` }];
+}
+
+/** The lunge. That of a foe which draws a blow back shows the blow that is still to come: whatever else it does that is no attack, it cannot smell her in. */
+function lungeOf(id: string, b: Beast): readonly ActionDef[] {
+  if (b.lunge === undefined) return [];
+  const quiet = b.moves.filter((m) => !m.effect.some((o) => o.op === "attack") && b.blind?.includes(m.id) !== true), draws = quiet.filter(drawsBack);
+  if (draws.length > 0 && draws.length < quiet.length) throw new Error(`${id}: one that winds up has no other quiet move`);
+  return [{ ...b.lunge, id: actionId("lunge"), effect: [...b.lunge.effect, ...(draws.length > 0 ? [winds()] : [])] }];
 }
 
 /** A beast: its health is Hard's. */
 export function beast(id: string, name: string, b: Beast): EnemyDef {
   const order: Order = b.order ?? { cycle: b.moves.map((m) => m.id) };
   const pattern: PatternDef = {
-    actions: [...b.moves, ...(b.put ?? []), ...(b.lunge === undefined ? [] : [{ ...b.lunge, id: actionId("lunge") }])] as unknown as PatternDef["actions"],
+    actions: [...b.moves, ...(b.put ?? []), ...lungeOf(id, b)] as unknown as PatternDef["actions"],
     opener: (order.opener ?? []).map((m) => actionId(m)) as unknown as PatternDef["opener"],
     then: { kind: "cycle", order: order.cycle.map((m) => actionId(m)) as unknown as Extract<PatternDef["then"], { kind: "cycle" }>["order"] },
     swaps: [],

@@ -3,7 +3,7 @@
 // take a limb or the cast. A move a rule puts in is put in at once, on the screen, and every number shown is the one that
 // lands.
 
-import type { ActionId, CardUid, EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, FoeAttack, FoeTrait, IncomingHit, Json, LandedOnYou, Mechanic, Op, TraitDef } from "../../../packages/core/src/index.ts";
+import type { ActionDef, ActionId, CardUid, EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, FoeAttack, FoeTrait, IncomingHit, Json, LandedOnYou, Mechanic, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import {
   actionId, addBlock, applyStatus, computeHit, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, faceOf, isFavor, loseBlock, opsIn, showMove, toExhausted,
 } from "../../../packages/core/src/index.ts";
@@ -14,14 +14,14 @@ import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS } from "./beasts/loy.ts";
 import type { At, Beasts, Coming, DeedOf, Own, RuleOf, S, Table } from "./beasts/own.ts";
-import { BANG, FALL, PAST, PLAYER, SELF, might, shows, unit, yourTurn } from "./beasts/own.ts";
+import { BANG, FALL, PAST, PLAYER, SELF, STAYS_DRAWN, might, shows, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS } from "./beasts/wood.ts";
 import type { Fight } from "./moult.ts";
 import { LUNGE, holdsNow } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
 
-export { BANG, FALL, GRUB, GUARDS, PAST };
+export { BANG, FALL, GRUB, GUARDS, PAST, STAYS_DRAWN };
 export type Rule = WoodRule | HaspRule | KingRule | LoyRule;
 
 /** A beast's own data, under `mech.moult`: its rules, what each of its moves grows by, and the moves in which it cannot smell. */
@@ -47,6 +47,8 @@ export function insteadOf(es: EncSim, foe: EnemyUid): string | null {
 const DEEDS = { ...WOOD_DEEDS, ...HASP_DEEDS, ...KING_DEEDS, ...LOY_DEEDS };
 export type Deed = keyof typeof DEEDS;
 export const does = (ev: Deed, n = 0): Op => ({ op: "mech", id: MOULT, ev, n });
+/** A move that only draws back the blow of the turn after it, and shows what that will be. */
+export const drawsBack = (move: ActionDef): boolean => opsIn(move.effect).some((o) => o.op === "mech" && (o.ev === "winds" || o.ev === "steps"));
 const isDeed = (ev: string): ev is Deed => ev in DEEDS;
 const deedOf = (ev: Deed): DeedOf => DEEDS[ev];
 
@@ -60,6 +62,7 @@ const about = (es: EncSim, s: S, e: EnemyState, mine: Own): At => ({
   es, s, e, mine,
   show: () => show(es, s),
   order: (ahead = 0) => ordered(enemyDef(es.game.content, e.enemy), e, ahead),
+  drew: (ago = 0) => { const def = enemyDef(es.game.content, e.enemy); return e.cursor.taken > ago && def.pattern.actions.some((x) => (x.id as string) === ordered(def, e, -ago) && drawsBack(x)); },
   anew: (now) => about(es, s, now, (s.beasts.foes[now.uid] = fresh(es, now))),
   hits: (move) => hitsOf(es, s, e, move),
   after: (id) => comingAfter(es, s, { ...e, enemy: id as EnemyId }),
@@ -190,8 +193,8 @@ function acted(es: EncSim, s: S, e: EnemyState): void {
   const move = shows(e), a = at(es, s, e);
   if (move === null) return;
   a.mine.made[move] = (a.mine.made[move] ?? 0) + 1;
-  // A wind-up she broke is begun again; what it only does as the fight opens is not.
-  if (move.startsWith(LUNGE) && e.cursor.taken > enemyDef(es.game.content, e.enemy).pattern.opener.length) e.cursor.taken -= 1;
+  // What she kept it from is begun again: but not a blow it has drawn back, which comes when it said, nor what it only does as the fight opens.
+  if (move.startsWith(LUNGE) && !a.drew() && e.cursor.taken > enemyDef(es.game.content, e.enemy).pattern.opener.length) e.cursor.taken -= 1;
   ask(a, (rule, r) => rule.acted?.(a, r, move));
 }
 
