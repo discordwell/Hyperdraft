@@ -56,6 +56,8 @@ it("keeps its ladder: the heaviest blow, a heavy one, what is won, a plain blow,
   for (const id of ["swing.pick", "swing.throw", "swing.light"] as const) over("hers of 9", id, 1);
   for (const id of ["wind.snarl", "wind.arm", "wind.stone", "wind.shell"] as const) over("his of 9", id, 1);
   over("his of 15", "wind.boss", 1);
+  // 2026-12-23, as asked of what lives at a stall: "under everything else".
+  for (const id of ["stall.sways", "stall.cloth", "dog.tag", "dog.tail"] as const) for (const hers of ["stall.lift", "stall.coin", "stall.slot"] as const) over(hers, id, 0);
   // Her work: each block over the one before it, the last the fullest, and none as soft as a card drawn.
   over("block 2", "block 1", 0);
   for (const [a, b] of [["block 4", "block 2"], ["block 7", "block 4"], ["last of 3", "block 2"], ["last of 8", "block 7"], ["last of 8", "last of 3"], ["block 1", "card.draw"]] as const) over(a, b, 0.5);

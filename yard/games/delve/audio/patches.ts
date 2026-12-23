@@ -657,6 +657,29 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0, 340, 0.035, 0.7);
     swish(s, 0.008, 0.1, 700, 1900, 0.5);
   }),
+  // A ware hung under the cart, set swinging: it knocks on its hook, and once more as it comes back.
+  "stall.sways": fx(720, -17.5, (s) => {
+    for (const [at, peak] of [[0, 1], [0.54, 0.4]] as const) {
+      knock(s, at, 290, 0.07, 0.8 * peak);
+      iron(s, at + 0.012, 1050, 0.11, 0.3 * peak);
+    }
+  }),
+  // A gust along the cloth: it fills, its hem flaps, and it hangs again.
+  "stall.cloth": fx(1700, -25, (s) => {
+    for (const [f, q] of [[430, 0.9], [950, 1.1]] as const) s.chain(s.noise(0, 1.7), s.filter("bandpass", s.vary(f, 0.08), q), s.swell(0, 0.6, 0.15, 0.9, f < 500 ? 0.8 : 0.35));
+    for (const at of [0.5, 0.68, 0.83, 1.02]) s.burst({ at: s.vary(at, 0.03), dur: 0.07, type: "lowpass", freq: s.vary(900, 0.12), q: 0.8, attack: 0.008, peak: 0.9 - 0.45 * at });
+  }),
+  // The carter's dog lifts his head, and the tag at his neck tells of it.
+  "dog.tag": fx(300, -23, (s) => {
+    for (const [at, f, peak] of [[0, 3900, 0.7], [0.055, 4350, 1], [0.13, 3700, 0.5], [0.2, 4200, 0.25]] as const) s.modal(at, [{ f: s.vary(f, 0.02), decay: 0.07, amp: peak * 0.6 }, { f: s.vary(f * 1.52, 0.02), decay: 0.04, amp: peak * 0.25 }]);
+  }),
+  // His tail on the ground as he wags, each time it comes down (client/skin/stall-things.ts `mindsAt`: every fourth step), softer and softer.
+  "dog.tail": fx(1130, -18, (s) => {
+    for (const [i, peak] of [1, 0.75, 0.5, 0.3].entries()) {
+      thump(s, i * 0.333, 125, 0.08, 0.9 * peak);
+      s.burst({ at: i * 0.333, dur: 0.05, type: "lowpass", freq: s.vary(700, 0.1), q: 0.7, attack: 0.002, peak: 0.5 * peak });
+    }
+  }),
   // A card pushed through the slot of the honesty box: its paper over the wood, and its edge on the box's floor.
   "stall.slot": fx(240, -5, (s) => {
     s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: s.vary(1900, 0.06), q: 1.3, attack: 0.0006, peak: 0.6 });
@@ -786,7 +809,7 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
  */
 const THROWS: { readonly [K in DelveSound]?: number } = {
   "card.shuffle": 1, "card.over": 2, "card.home": 1, "card.spent": 4, "course.quiet": 2, "course.frost": 2, "ore.lands": 1, "noise.stirs": 2, "fire.stone": 16, "noise.tell": 1, "hit.guarded": 5, "hero.lamp": 5, "foe.climbs": 1,
-  "foe.flee": 1, "swing.light": 2, "wind.arm": 2, "wind.shell": 10, "body.man": 6, "blow.deep": 1, "move.dig": 1, "night.lamp": 4, "night.burn": 2, "walk.step": 2, "ui.over": 2,
+  "foe.flee": 1, "swing.light": 2, "wind.arm": 2, "wind.shell": 10, "body.man": 6, "blow.deep": 1, "move.dig": 1, "night.lamp": 4, "night.burn": 2, "stall.sways": 1, "walk.step": 2, "ui.over": 2,
 };
 
 export const PATCHES = Object.fromEntries(

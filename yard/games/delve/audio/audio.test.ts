@@ -269,6 +269,7 @@ describe("the mechanic's own sounds", () => {
     "a fight won": ["gold.lands", "ore.lands", "course.dug", "slab.stands", "course.broke", "card.take", "walk.step"],
     "Wren near death": ["hero.breath.in", "hero.breath.out", "hero.lamp"],
     "far off": ["far.owl", "far.drip", "far.stone", "far.knock"],
+    "what lives at the stall": ["stall.sways", "stall.cloth", "dog.tag", "dog.tail", "stall.lift", "stall.coin"],
     "the stall": ["stall.lift", "stall.slot", "stall.coin", "stall.mill", "card.gain", "keepsake.take"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
