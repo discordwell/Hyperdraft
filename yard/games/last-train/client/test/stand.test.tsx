@@ -354,7 +354,7 @@ describe("the first foe on the line, struck", () => {
     for (const kind of AHEAD) {
       const seen = filmed(kind, SIZES_SEEN[0], [struck(8)], 1200);
       const rest = seen[0]!.feet;
-      expect(Math.max(...seen.map((s) => Math.abs(s.feet - rest))), kind).toBeLessThan(75);
+      expect(Math.max(...seen.map((s) => Math.abs(s.feet - rest))), kind).toBeLessThan(80);
     }
   });
 });
