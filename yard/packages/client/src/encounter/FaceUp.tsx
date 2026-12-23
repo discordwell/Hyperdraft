@@ -14,7 +14,6 @@ import { cardWords } from "../shared/ui/card/words.ts";
 import type { EncounterModel } from "./model.ts";
 import { tabLines } from "./PhoneHand.tsx";
 import { at } from "./place.ts";
-import { lineOver } from "./Says.tsx";
 
 /** A card's shape, and how tall one stands in the clear stage between you and them. */
 const SHAPE = 0.72;
@@ -34,10 +33,7 @@ export function FaceUp(props: { readonly m: EncounterModel }) {
   const from = Math.max(gap.x, ...m.layout.favors.map((r) => r.x + r.w + GAP));
   const mid = { ...gap, x: from, w: Math.max(0, gap.x + gap.w - from) };
   const phone = m.layout.phone === true;
-  // Through its first turn the rule's line lies across the picture's foot, and they stand clear of it: it is about them.
-  const line = lineOver(m, mid.x + mid.w / 2, mid.w / 2);
-  const foot = Math.min(mid.y + mid.h, line === null ? Infinity : line - 6);
-  const topOf = (tall: number): number => Math.max(mid.y, Math.min(mid.y + (mid.h - tall) * 0.5, foot - tall));
+  const topOf = (tall: number): number => mid.y + Math.max(0, (mid.h - tall) * 0.5);
   if (phone && cards.length > 1) {
     const w = Math.min(TAB.w, (mid.w - GAP * (cards.length - 1)) / cards.length);
     const left = mid.x + (mid.w - cards.length * w - (cards.length - 1) * GAP) / 2;
@@ -51,7 +47,7 @@ export function FaceUp(props: { readonly m: EncounterModel }) {
     );
   }
   // As tall as the stage lets them stand, and never wider together than the gap they lie in.
-  const h = Math.min(mid.h * (phone ? TALL.phone : TALL.desk), foot - mid.y, m.layout.card.h, (mid.w - GAP * (cards.length - 1)) / cards.length / SHAPE);
+  const h = Math.min(mid.h * (phone ? TALL.phone : TALL.desk), m.layout.card.h, (mid.w - GAP * (cards.length - 1)) / cards.length / SHAPE);
   const w = h * SHAPE;
   const all = cards.length * w + (cards.length - 1) * GAP;
   const [x, y] = [mid.x + (mid.w - all) / 2, topOf(h)];

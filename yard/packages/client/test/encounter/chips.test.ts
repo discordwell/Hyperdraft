@@ -284,13 +284,37 @@ describe("a Rewrite a wave brings as it comes in", () => {
       { family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
     ]);
     expect(chips[1]!.tip.line).toContain("It will need 6 symbols instead of 5.");
-    expect([...comingRewrites({ enc: e }, e.scene.intent, tell)]).toEqual([["before_the_next_stop", 1]]);
+    expect([...comingRewrites({ enc: e }, [e.scene.intent], tell)]).toEqual([["before_the_next_stop", 1]]);
     const markup = render(store);
     expect(tagsWith(markup, { "data-rewrite-coming": "+1" })).toHaveLength(1);
     // The tell's row's first two chips: the door, then the pencil and its "+1".
     const row = markup.slice(markup.indexOf(`data-tell-wave="${tell.wave}"`));
     const drawn = [...row.matchAll(/data-chip-sym="([a-z]+)"(?: data-chip-n="([^"]*)")?/g)].slice(0, 2).map((x) => [x[1], x[2] ?? null]);
     expect(drawn).toEqual([["arrive", String(tell.arrivals.reduce((n, a) => n + a.count, 0))], ["rewrite", "+1"]]);
+  });
+});
+
+describe("a man who goes for the case", () => {
+  /** What his chip draws on turn 1, its words, and what the step's own tile says is coming. */
+  async function goes(kase: string, action: string) {
+    const { firstTurnSession } = await import("../../src/shared/hooks/fixtures.ts");
+    const { comingRewrites } = await import("../../src/encounter/band.ts");
+    const o = firstTurnSession(noir, kase as never).obs();
+    if (o.screen.view !== "encounter") throw new Error("not an encounter");
+    const e = o.screen; const him = e.enemies.find((x) => x.intent?.action === action)!;
+    const chip = intentChips(him.intent!, { actor: him.statuses, you: e.statuses, meter: e.meter, steps: e.beats.flatMap((b) => b.steps) }).find((c) => c.sym === "rewrite")!;
+    return { n: chip.n, takes: chip.takes, line: chip.tip.line, tile: [...comingRewrites({ enc: e }, [him.intent], null).values()] };
+  }
+  it("says how many more the step will ask, on him and on the step", async () => {
+    expect(await goes("coffee_in_the_jungle_act3", "answers_for_tuesday")).toMatchObject({ n: "+2", tile: [2] });
+  });
+  it("says what will come off the step, with nothing on the step's tile while nothing stands there", async () => {
+    expect(await goes("the_raid_wagon_act2", "strikes_it_out")).toMatchObject({ n: "−2", line: expect.stringMatching(/^2 come off ".+"\.$/), tile: [null] });
+    expect(await goes("glass_plates", "puts_the_light_on")).toMatchObject({ n: "all", line: expect.stringMatching(/^Everything on ".+" comes off\.$/), tile: [null] });
+  });
+  it("draws the symbols the step will take where he turns it round, and no number", async () => {
+    const { n, takes, tile } = await goes("the_funhouse", "turns_the_glass_round");
+    expect({ n, takes: [...takes!].sort(), tile }).toEqual({ n: null, takes: ["book", "boot", "lips"], tile: [null] });
   });
 });
 

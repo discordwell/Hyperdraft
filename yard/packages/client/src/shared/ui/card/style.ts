@@ -13,7 +13,7 @@ export const CARD_CSS = `
 .enc-cost[data-playable="false"] { background: var(--card); color: var(--on-card); border: var(--stroke-hair) dashed var(--cost-ring); }
 .enc-type-tag {
   position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); white-space: nowrap;
-  font-size: var(--fs-2xs); line-height: 13px; height: 13px; padding: 0 6px;
+  font-size: var(--fs-2xs); line-height: 1.18em; height: 1.18em; padding: 0 6px;
 }
 .enc-band {
   position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; align-items: center; justify-content: space-between;

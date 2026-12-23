@@ -4,10 +4,10 @@
 //
 //   node scripts/tables.ts < {"hashes": …, "manifest": …} > {"first": …, "rest": …, "opens": …}
 //
-// `opens` is the pictures of the scene a first run opens on. A process of its own: the client's modules read the lists of bodies as they load.
+// `opens` is the pictures of the scene a new player opens on: the lesson. A process of its own: the client's modules read the lists of bodies as they load.
 
 import { readFileSync } from "node:fs";
-import { noir } from "@yard/content-noir";
+import { LESSON_CASE, noir } from "@yard/content-noir";
 import { nameOf } from "../src/shared/assets/carried.ts";
 import type { ArtStatus } from "../src/shared/assets/catalog.ts";
 import type { ArtJson, Tables } from "../src/shared/assets/tables.ts";
@@ -51,4 +51,4 @@ const half = (i: 0 | 1): Tables => {
   const own = art === null ? null : { ...(i === 0 ? more : { hub }), characters: art.characters[i], people: art.people[i], backgrounds: art.backgrounds[i] };
   return { hashes: h[i], manifest: own, tiny: tiny[i], shapes: shapes[i], outlines: outlines[i], made: made[i], poses: poses[i], people: people[i], faces: faces[i], bodies: bodies[i], cases: i === 0 ? openingCases(noir.content) : null };
 };
-process.stdout.write(JSON.stringify({ first: half(0), rest: half(1), opens: sceneKeys(noir.content, noir.content.acts[0].firstRun ?? noir.content.acts[0].coldOpens[0]).opens }));
+process.stdout.write(JSON.stringify({ first: half(0), rest: half(1), opens: sceneKeys(noir.content, LESSON_CASE).opens }));

@@ -23,14 +23,14 @@ const caller = (c: Omit<CallerDef, "act">): CallerDef => ({ act: 1, ...c });
 
 /** What he wants on the day, and who is waiting with the boss if he doesn't get it. */
 const salCollects = (id: string, from: string, due: number): CallerDef => ({
-  id, act: 2, name: "Big Sal's Terms", by: "bust/big_sal", says: `${due}, Sloane.`,
+  id, act: 2, name: "Big Sal's Terms", by: "bust/big_sal", at: "dayoff/sals_table", says: `${due}, Sloane.`,
   on: { act: 2, day: SAL.day, answered: { caller: "big_sals_terms", way: from } },
   ways: [way("pay", "Count it out", [gold(due)], []), way("not_today", "\"I haven't got it\"", [], [{ sends: TORPEDO }])],
 });
 
 export const act1Callers: readonly CallerDef[] = [
   caller({
-    id: "the_sealed_letter", name: "The Sealed Letter", by: "bust/telegram_boy",
+    id: "the_sealed_letter", name: "The Sealed Letter", by: "bust/telegram_boy", at: "dayoff/doorstep",
     ways: [
       way("keep", "Keep it shut", [{ holds: SEALED_LETTER }], [], "It opens on Act 3's first morning: 1 of 3 rare cards, upgraded."),
       way("open", "Open it now", [], [{ cards: "any", better: true }]),
@@ -46,7 +46,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_barber_on_ninth", name: "The Barber on Ninth", by: "bust/carmine", at: "bg/case/ninth_street_shakedown",
+    id: "the_barber_on_ninth", name: "The Barber on Ninth", by: "bust/carmine", at: "dayoff/barber",
     ways: [
       way("trim", "A trim, and you say where", [gold(40)], [{ work: "remove" }]),
       way("trust", "\"Whatever you think\"", [], [{ cuts: "oldAndNew" }]),
@@ -62,7 +62,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "friday_money", name: "Friday Money", by: "bust/desk_sergeant", at: "bg/case/captain_royce", says: "It's your cut of the Friday money, Augie. You never came for it.",
+    id: "friday_money", name: "Friday Money", by: "bust/desk_sergeant", at: "dayoff/precinct", says: "It's your cut of the Friday money, Augie. You never came for it.",
     ways: [
       way("take", "Take the envelope", [{ holds: STATEMENT }], [gold(80)]),
       way("give", "Give it to a family in the book", [], [{ favors: [KID_DONNELLY, MR_PLUMB, SPARROW_QUINN, MRS_SABO, EMIL_OSTROW] }]),
@@ -70,7 +70,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "irma_krantz", name: "Irma Krantz, Tattoos", by: "bust/irma_krantz",
+    id: "irma_krantz", name: "Irma Krantz, Tattoos", by: "bust/irma_krantz", at: "dayoff/tattoos",
     ways: [
       way("arm", "A matching pair", [{ maxHp: 5 }], [{ work: "copy" }]),
       way("cover", "Cover up an old one", [{ maxHp: 3 }], [{ work: "remove" }]),
@@ -79,7 +79,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "felds_shelf", name: "Feld's Shelf", by: "bust/cobbler", says: "Forty pairs of shoes, and nobody came back for them.",
+    id: "felds_shelf", name: "Feld's Shelf", by: "bust/cobbler", at: "dayoff/cobbler", says: "Forty pairs of shoes, and nobody came back for them.",
     ways: [
       way("pair", "Take a pair. They pinch", [{ maxHp: 6 }], [{ relics: 2 }]),
       way("names", "Pay for three pairs, and hear the names", [gold(40)], [{ heal: 6 }, { exhibit: FELDS_NAMES }], "In Act 3 it fills 1 symbol of \"Serve the papers\"."),
@@ -87,7 +87,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "big_sals_terms", name: "Big Sal's Terms", by: "bust/big_sal", at: "bg/case/big_sals_back_office", needs: { open: BIG_SAL_OFFICE },
+    id: "big_sals_terms", name: "Big Sal's Terms", by: "bust/big_sal", at: "dayoff/sals_table", needs: { open: BIG_SAL_OFFICE },
     ways: [
       way("big", "The thick envelope", [], [gold(SAL.big)], `On day ${SAL.day} of Act 2 he wants ${SAL.bigDue}. Without it, one of his men is in that act's boss fight.`),
       way("small", "The thin one", [], [gold(SAL.small)], `On day ${SAL.day} of Act 2 he wants ${SAL.smallDue}, or the man is there just the same.`),

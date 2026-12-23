@@ -45,6 +45,16 @@ export function standAt(picture: Rect, mark: Mark, rise = 0): Stand {
   return { x: picture.x + markX(mark) * picture.w, y: picture.y + (STAGE.feet - up) * picture.h, scale: Math.max(MIN_SCALE, 1 - up / DEPTH) };
 }
 
+/** The smallest one with a seat is drawn, beside his own size, so that his head stays under `top`; what is still over it moves him down off his seat. */
+const SEAT_LEAST = 0.8;
+
+/** Where one of `height` sits with his seat at `mark` (assets/acts/look.ts `seats`), his head no higher than `top`. */
+export function seatAt(picture: Rect, mark: Mark, height: number, top: number): { readonly x: number; readonly y: number; readonly height: number } {
+  const y = picture.y + (STAGE.feet - markLift(mark)) * picture.h;
+  const drawn = Math.min(height, Math.max(SEAT_LEAST * height, y - top));
+  return { x: picture.x + markX(mark) * picture.w, y: Math.max(y, top + drawn), height: drawn };
+}
+
 /**
  * A standing figure's box on screen from its feet and drawn height: the art's canvas shape where the manifest has
  * one (its alpha is about the middle 80% of the canvas's width), else a figure 0.4 as wide as tall.

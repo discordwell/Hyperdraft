@@ -113,7 +113,7 @@ const table: Row[] = [
   { id: "mop_the_floor", rarity: "uncommon", cost: 1, type: "habit", symbols: ["wild"], text: "Whenever an enemy is defeated or flees on your turn, deal 5 damage to all enemies.", upgraded: "Deal 5 damage to all enemies. Whenever an enemy is defeated or flees on your turn, deal 5 damage to all enemies." },
   { id: "one_for_the_road", rarity: "uncommon", cost: 0, type: "attack", symbols: ["boot", "lips"], text: "Deal 7 damage. Gain 1 Grit. Drink.", upgraded: "Deal 7 damage twice. Gain 1 Grit. Drink." },
   { id: "last_man_standing", rarity: "rare", cost: 2, type: "habit", symbols: ["boot", "key"], text: "At the end of your turn, deal damage to all enemies equal to your Block.", upgraded: "Gain 10 Block. At the end of your turn, deal damage to all enemies equal to your Block." },
-  { id: "hard_boiled", rarity: "rare", cost: 2, type: "habit", symbols: ["book", "wild"], text: "At the start of your turn, if you have 5 or more Grit, Fill 1.", upgraded: "Gain 3 Grit. At the start of your turn, if you have 5 or more Grit, Fill 1." },
+  { id: "hard_boiled", rarity: "rare", cost: 2, type: "habit", symbols: ["book", "wild"], text: "Gain 3 Grit. At the start of your turn, if you have 5 or more Grit, Fill 1.", upgraded: "Gain 5 Grit. At the start of your turn, if you have 5 or more Grit, Fill 1." },
   { id: "kick_him_when_down", rarity: "common", cost: 1, type: "attack", symbols: ["lips"], text: "Deal 6 damage. If the target has half its health or less, deal 6 damage twice more.", upgraded: "Deal 6 damage. If the target has half its health or less, deal 6 damage twice more. Otherwise, apply 6 Bleeding." },
   { id: "bad_alibi", rarity: "common", cost: 1, type: "skill", symbols: ["lips"], text: "Apply 2 Exposed. Draw 1 card.", upgraded: "Apply 2 Exposed to all enemies. Draw 2 cards." },
   { id: "spill_it", rarity: "common", cost: 1, type: "skill", symbols: ["lips", "key"], text: "Draw 1 card, plus 1 for each different status on the target.", upgraded: "Apply 1 Shaken. Draw 1 card, plus 1 for each different status on the target." },
@@ -442,9 +442,9 @@ describe("Bruiser, the doubled pool", () => {
     const s = end(G, withGrit(play(G, begin("bg_arena", ["hard_boiled"]), 1), g));
     expect([enc(s).turn, caseShape(s)]).toEqual([2, shape]);
   });
-  it("Hard-Boiled upgraded gains 3 Grit as it lands, which with 2 already held opens its Fill the next turn", () => {
-    const at2 = (u: boolean) => end(G, play(G, withGrit(begin("bg_arena", [at("hard_boiled", u)]), 2), 1));
-    expect([me(at2(false)).statuses.grit, caseShape(at2(false)), me(at2(true)).statuses.grit, caseShape(at2(true))]).toEqual([2, ["0/40"], 5, ["1/40"]]);
+  it("Hard-Boiled gains 3 Grit as it lands, a little short of its own 5; upgraded it gains the 5", () => {
+    const next = (u: boolean, g: number) => end(G, play(G, withGrit(begin("bg_arena", [at("hard_boiled", u)]), g), 1));
+    expect([next(false, 0), next(false, 2), next(true, 0)].map((s) => [me(s).statuses.grit, caseShape(s)])).toEqual([[3, ["0/40"]], [5, ["1/40"]], [5, ["1/40"]]]);
   });
 });
 

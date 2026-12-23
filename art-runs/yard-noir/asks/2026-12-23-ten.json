@@ -1,0 +1,172 @@
+{
+ "how": "Ten pictures, all for what a player meets in the first half hour of a run or just after: eight rooms for fights that borrow another fight's room today, then two people who are drawn as somebody else. In this order. `what` is the thing, `where` is where it stands on the screen, `cut_out` says whether it stands on a transparent ground, `hand` is the key picture to send first, for the way it is painted. The rooms are painted as all our rooms are: the upper two fifths in one clear flat ground colour with the light and the focal point in it, and from 42% of the height down one wide band of a second, deeper colour, plain and unlit, where people stand. No text, letters or numbers in any picture, and no people in the rooms.",
+ "cut_out_says": "Cut out: only the figure, on a fully transparent ground, no floor, no shadow, no light round it.",
+ "subjects": [
+  {
+   "key": "bg.case.mrs_abernathy_goes_in",
+   "what": "The hidden back bar of a waterfront tavern, one low room behind a false wall, at night in 1931. A bare bulb in a white tin shade at the upper left is the one light source and throws a clear cream light along the top shelf. In the middle of the back wall, above the band, a very wide old bar mirror in a carved frame with one hatchet stuck in it and long cracks running out from the blade; it reflects nothing. It is the focal point. On both sides of it are shelves of plain bottles, half of them broken off at the neck. Below, a short zinc counter runs along the back of the band with one round-bellied glass standing alone on it, dark, in the band's own shade. At the right, a narrow iron door with a round peephole, its top above the band. The ground colour is a strong clear coral pink: the plaster above the band. The band below is a rich, saturated deep emerald green at middle depth, plainly green, never near black. Bare wet boards run straight across the bottom in the band's green. No words on anything.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane.",
+   "cut_out": false,
+   "hand": "bg.case.closing_time_at_the_anchor",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Mrs. Abernathy Goes In (Act 1): an old lady with a hatchet goes for whoever holds the drink. Today it borrows the Anchor's own front room."
+  },
+  {
+   "key": "bg.case.five_on_the_stairs",
+   "what": "The iron stairs of an elevated railway station, seen from the side, at night in 1931, in a dry wind. A station lamp with a flat iron shade at the upper left is the one light source, throwing a clear warm-white light on the nearest treads. One long iron stair, no wider than one man, climbs from the lower left to the upper right through the whole picture, above and behind the band, its open treads and its thin rail black against the sky; it is the focal point. At its top, at the upper right, a small station hut with a pointed roof. At the far left, a tall iron gate shut with a chain, its top above the band. Behind the stair, the underside of the tracks and one tenement wall with a row of dark windows. Low in the band, iron columns and the foot of the stair, unlit. The ground colour is a strong clear turquoise: the night sky. The band below is a rich, saturated oxblood red at middle depth, plainly red, never near black. Paving runs straight across the bottom in the band's red. No words on anything.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane. The chained gate stands at about 10% of the width.",
+   "cut_out": false,
+   "hand": "bg.case.twelve_dollars_and_a_watch",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Five on the Stairs (Act 1): five men come at you one behind the other, and only the front one can reach you. Today it borrows the street of Twelve Dollars and a Watch, turned round."
+  },
+  {
+   "key": "bg.case.down_in_the_third",
+   "what": "A small smoky fight hall on a Saturday night in 1931, seen from inside the ring. One big square ring lamp with a green tin shade hangs at the upper left, the one light source, and throws a hard clear cream light across the smoke. In the middle, above the band, a balcony with a rail of iron bars full of people, painted only as one row of plain dark hats and caps with no faces; in the middle of the rail hangs a very big plain round clock without numbers, one hand pointing to the right; the clock is the focal point. Three thick white ropes run from side to side low in the band, and at the right a padded ring post with a stool and a tin bucket beside it, all unlit, in the band's own shade. The ground colour is a strong clear sulphur yellow: the lit smoke and the hall's wall above the band. The band below is a rich, saturated ultramarine blue at middle depth, plainly blue, never near black. The ring's canvas runs straight across the bottom in the band's blue. No words, no numbers.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane.",
+   "cut_out": false,
+   "hand": "bg.case.soldier_dace",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Down in the Third (Act 1): a boxer is paid to fall in the third round. Today it borrows the training gym of Soldier Dace, a later fight."
+  },
+  {
+   "key": "bg.case.four_pieces_of_a_letter",
+   "what": "The yard behind a big hotel at night in 1931, where the ash cans stand. A lamp in an iron cage over the hotel's back door at the upper left is the one light source, throwing a clear cream light down the brick. In the middle, above the band, the open mouth of a tall brick furnace with an iron door swung back, its fire one flat plain shape of red and yellow that lights nothing else, and a few scraps of burning paper going up from it into its chimney; it is the focal point. Left of it a fire escape zigzags up the hotel's back wall past dark windows with drawn blinds; right of it a high board fence with washing lines above it. Along the back of the band stand five dented ash cans with lids and a coal shovel, unlit, in the band's own shade. The ground colour is a strong clear periwinkle: the painted brick above the band. The band below is a rich, saturated deep maroon at middle depth, plainly red-brown, never near black. Cobbles run straight across the bottom in the band's maroon. No words on anything.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane. The furnace's mouth is at about 55% of the width and 30% of the height.",
+   "cut_out": false,
+   "hand": "bg.case.the_ice_house",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Four Pieces of a Letter (Act 1): the letter is torn in four and a janitor burns the trash, and with it your cards. Today it has only the street of Lantern Row."
+  },
+  {
+   "key": "bg.case.bennys_envelope",
+   "what": "A private dining room upstairs in a grand speakeasy, late at night in 1931. A lamp with a pleated red silk shade on a wall bracket at the upper left is the one light source, throwing a clear cream light across the wallpaper. In the middle of the back wall, above the band, a huge gilt birdcage as tall as a man hangs from the ceiling, its little door open and nobody in it; it is the focal point. At the right, an archway with a heavy curtain drawn half aside and two steps up to it, dark behind; somebody will stand on the steps. Low along the back of the band, a round table laid with a white cloth painted in the band's own shade, one plate, one fat plain envelope leaning on a glass, and four empty chairs, all unlit. The ground colour is a strong clear peacock blue: the patterned wallpaper above the band. The band below is a rich, saturated deep burgundy at middle depth, plainly wine red, never near black. A carpet runs straight across the bottom in the band's burgundy. No words on anything.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane. The curtained archway is at 88% of the width, its floor 8% of the height above the others' floor.",
+   "cut_out": false,
+   "hand": "bg.case.last_call_at_the_gilded_bell",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Benny's Envelope (Act 2, a hard case): policemen come for their weekly money and Benny waits on the steps. Today it borrows the bar room of Last Call at the Gilded Bell."
+  },
+  {
+   "key": "bg.case.the_raid_wagon_act2",
+   "what": "A narrow street behind a speakeasy during a police raid at night in 1931, dry. A street lamp on an iron bracket at the upper left is the one light source, throwing a clear cream light across the upper wall. In the middle, above the band, the speakeasy's back wall with a pair of tall cellar doors broken open and one long fireman's axe left standing in the wood; the doors are the focal point. Barrels with their tops stove in lie along the back of the band, unlit, in the band's own shade, and a dark plain pool spreads from them. At the right, the back of the police wagon seen from behind, its two doors standing open on a black inside and one iron step under them; men will come out of it. The ground colour is a strong clear apricot pink: the plastered wall above the band. The band below is a rich, saturated deep bottle green at middle depth, plainly green, never near black. Cobbles run straight across the bottom in the band's green. No words on anything.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane. The wagon's open back is at 76% of the width, its floor 10% of the height above the street.",
+   "cut_out": false,
+   "hand": "bg.case.the_paddy_wagon_act1",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Raid Wagon (Act 2): the dry squad raids Rosa's place and more men come out of the wagon. Today it borrows the rainy street of The Paddy Wagon, an Act 1 fight."
+  },
+  {
+   "key": "bg.case.rye_on_the_trolley_act2",
+   "what": "The inside of a night trolley in 1931, seen from the side as if its near wall were taken away. A round frosted ceiling lamp at the upper left is the one light source, throwing a clear warm-white light along the curved ceiling. Above the band, five wide windows in a row, and in them the city going past at night as a few slanted flat strokes of roofs, chimneys and one lit clock without numbers; the middle window is the focal point. From a brass rail above the windows a row of leather straps hangs, all swinging the same way. Below the windows one long wooden bench runs along the back of the band with six suitcases pushed under it, unlit, in the band's own shade, and one suitcase standing open with the necks of bottles in it. At the right, the trolley's folding door with a step, its top above the band. The ground colour is a strong clear jade green: the painted ceiling and window frames. The band below is a rich, saturated deep violet plum at middle depth, plainly violet, never near black. Ribbed floor boards run straight across the bottom in the band's plum. No words on anything.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane. The folding door is at 86% of the width, its floor 12% of the height above the others' floor.",
+   "cut_out": false,
+   "hand": "bg.case.taken_for_a_ride",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Rye on the Trolley (Act 2): bootleggers carry their suitcases by streetcar. Today it borrows the trolley seen from the street, of Dips on the Trolley."
+  },
+  {
+   "key": "bg.case.rye_under_the_bread_act2",
+   "what": "A baker's delivery truck gone through the rail of a lake pier and sinking, at dawn in 1931, seen from the side at the water's level. The low sun behind a bank of cloud at the upper left is the one light source, throwing a clear pale light on the truck's roof. In the middle, above the band, the truck's tall closed cab with its side window and door above the water, its box body tilted back and half under; it is the focal point. The cab is empty. Left of it, the piles of the pier and an iron ladder going up out of the picture. Loaves of bread float in a line on the water and, between them, the necks of a few plain bottles. The far shore is a flat low line of factory roofs. The ground colour is a strong clear shell pink: the dawn sky. The band below is the lake, a rich, saturated deep petrol blue at middle depth, plainly blue, never near black; the drowned part of the truck shows in it only as a plain darker shape. The water runs straight across the bottom in the band's blue. No words on the truck.",
+   "where": "The whole screen, behind everybody. People stand in a row on the floor from 8% to 95% of the width, their feet at about 80% of the height and their heads at about 47%, so the band behind them has to be darker and plainer than they are. The bottom 18% is under the cards: one plain dark plane. The cab's door and window are at 49% of the width; the driver is drawn in the window by the game, his head at about 40% of the height. The ladder is at 16% of the width.",
+   "cut_out": false,
+   "hand": "bg.case.sluice_gate_nine",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Rye Under the Bread (Act 2): a bread truck full of rye is in the lake with its driver in it. Today it borrows the dry pier of A Truck Off Pier Nine."
+  },
+  {
+   "key": "char.stumpy_regan.idle",
+   "what": "Stumpy Regan, a dock tough of about forty-five in a waterfront tavern: very short and very wide, a barrel chest in a tight striped sailor's jersey of dull red and cream, sleeves pushed up over thick forearms, braces, heavy brown trousers tucked into sea boots, a flat broken nose, a day's beard, a knitted cap on the back of his head. He faces screen-left with his weight forward, both fists up and wide apart, ready for one great round swing. Sour, not comic.",
+   "where": "On the floor in the right half of the screen, one of three.",
+   "cut_out": true,
+   "hand": "char.goon.idle",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn_height": 640,
+   "for": "Mrs. Abernathy Goes In (Act 1); today a man who owes money stands in for him",
+   "note": "drawn_height is his height as he stands. Fists and forearms clear of the body: the game moves them."
+  },
+  {
+   "key": "char.cable_street_heavy.idle",
+   "what": "One of the Ragman's street boys, the big one: about twenty-five, tall and heavy, a long thick coat of dusty plum buttoned wrong, a scarf the colour of brick wound twice round his neck, a cloth cap pulled down, a length of iron pipe held low in his right hand. He faces screen-left and leans a little forward as a man does who comes down a stair one step at a time. His mouth is shut and his eyes are on you.",
+   "where": "On the floor in the right half of the screen, one behind another in a row of five; he comes twice.",
+   "cut_out": true,
+   "hand": "char.goon.idle",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn_height": 760,
+   "for": "Five on the Stairs (Act 1); today the picture of another gang's man stands in for him",
+   "note": "drawn_height is his height as he stands. The pipe and both arms clear of the body: the game moves them."
+  }
+ ]
+}

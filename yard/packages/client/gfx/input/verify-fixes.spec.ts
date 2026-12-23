@@ -117,16 +117,16 @@ test("Enter walks the beat when that is the only thing to do", async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-// Defect 2: the guided cellar only printed an action code. (Defect 1, margin notes that never showed, went with the
+// Defect 2: the lesson only printed an action code. (Defect 1, margin notes that never showed, went with the
 // notes themselves: screen R4, 2026-12-05, made what they taught the tooltips of the symbols they were about.)
-test("the guided cellar points at its next move", async ({ page }) => {
+test("the lesson points at its first move", async ({ page }) => {
   const errors = await open(page, { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }, true);
 
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await page.locator("[data-control=guided]").click();
   await waitIdle(page);
-  await expect(page.locator("[data-region=guide]")).toContainText("Play Jab on Sewer Rat 1.");
+  await expect(page.locator("[data-region=guide]")).toContainText("Drag Jab onto it.");
   await expect(page.locator('[data-guide="play"]')).toHaveCount(1);
   await expect(page.locator('[data-enemy-uid="1"][data-guide="target"]')).toHaveCount(1);
   await expect(page.locator("[data-region=guide]")).not.toContainText("#");

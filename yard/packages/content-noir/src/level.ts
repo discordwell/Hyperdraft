@@ -4,7 +4,7 @@
 //
 //   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks
 //   GROWS  the health the days add, for whoever is walked in on late, on both settings (core `CaseDef.grows`)
-//   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready
+//   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready (a boss: his own, in MEN)
 //   HARD   what else Hard adds, in every act (economy.ts)
 //
 // Every number a player reads is the raised one: a hit is an effect on Hard (core `hardEffect`), so the figure over his
@@ -21,7 +21,7 @@ type Who = "ordinary" | "hard" | "boss";
 export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
   2: {
     ordinary: { hp: 1, hit: 1.5, asks: 1.5 },
-    hard: { hp: 1.2, hit: 1.2, asks: 1.2 },
+    hard: { hp: 1.2, hit: 1.4, asks: 1.2 },
     boss: { hp: 1.15, hit: 1.2, asks: 1.15 },
   },
   3: {
@@ -52,28 +52,30 @@ const held = (ids: readonly string[], own: Own): Record<string, Own> => Object.f
 export const MEN: Readonly<Record<string, Own>> = {
   // The line that is read before the first card says what he hits for, 8 for each you owe.
   mr_pope: { hit: 1 },
+  // He never swings, and pulling a plug is no blow.
+  cyril_voss: { meanwhile: 0 },
   // To be kept alive, or not to be hit at all.
   agnes_bloor: { hp: 1, hit: 1 }, ore_car_man: { hp: 1, hit: 1 }, jimmy_zelenko: { hp: 1, hit: 1 }, miss_vera_toole: { hp: 1, hit: 1 }, old_tuesday: { hp: 1, hit: 1 },
   // His health is traded for yours.
   man_in_the_glass: { hp: 1 },
   // What they gather up as they go, or who comes to them, does the rest.
-  soldier_dace: { hp: 1.1, hit: 1, meanwhile: 0 }, lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.15 }, amos_crale: { hp: 1.3 },
+  soldier_dace: { hp: 1.1, hit: 1.3, meanwhile: 12 }, lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.5 }, amos_crale: { hp: 1.3 },
   // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands.
-  ezra_lott: { hp: 1.9, hit: 1.35 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 }, the_other_sloane: { hit: 1.35 },
+  ezra_lott: { hp: 1.9, hit: 1.6 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 }, the_other_sloane: { hit: 1.35 },
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
   // Six asleep, and she is the seventh.
   matron_pruce: { hit: 1.15 },
   // Alone at the end, or slow to start: a deck has time for them.
-  benny_lusk: { hp: 1.5, hit: 1.2 }, gus: { hp: 1.4, hit: 1.2 }, mayor_hale: { hp: 1.25, hit: 1.25 }, graves: { hit: 1.3 },
-  // Each piece you carried in turns one of his moves into a small one, so the small ones have to count, and so does what he does behind the glass.
-  ashworth: { hit: 1.5, meanwhile: 10 },
+  benny_lusk: { hp: 1.5, hit: 1.5 }, gus: { hp: 1.4, hit: 1.7, meanwhile: 14 }, mayor_hale: { hp: 1.25, hit: 1.4, meanwhile: 10 }, graves: { hit: 1.6, meanwhile: 18 },
+  // Each piece you carried in turns one of his moves into a small one, so the small ones have to count, and so does what he does behind the glass. His was the cheapest of the last three.
+  ashworth: { hit: 2, meanwhile: 16 },
   // Who stands beside a boss: the boss is the fight.
   ...held(["caspar_lund_masked", "big_sal_masked", "the_conductor", "gallery_guest", "nell_asleep", "doc_asleep", "rosa_asleep", "tuesday_asleep", "ida_asleep"], { hp: 1.1, hit: 1.4 }),
   // People whose rooms are dear already.
   ...held(["dedrick_loom", "night_sorter", "guest_on_the_stairs", "mrs_van_alst", "mr_thorne"], { hit: 1.4 }),
-  // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline.
-  ashworth_in_court: { hp: 1.1, hit: 1.5 }, ashworth_at_the_top: { hit: 1.4 },
+  // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline, who hits from behind his friends too.
+  ashworth_in_court: { hp: 1.1, hit: 1.6 }, ashworth_at_the_top: { hit: 1.6, meanwhile: 18 },
 };
 
 const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
@@ -96,15 +98,17 @@ function harder(effect: Effect, hit: number, hp: number): Effect {
   });
 }
 
-/** A move that hits nobody: it makes somebody on his side stronger, or your deck worse. */
+/** A move that hits nobody: it makes somebody on his side stronger, or your deck or your case worse. */
 const onlyGetsReady = (effect: Effect): boolean =>
-  effect.length > 0 && effect.every((o) => o.op === "advance" || o.op === "gainBlock" || o.op === "addJunk" || (o.op === "applyStatus" && o.status === "grit"));
+  effect.length > 0 && effect.every((o) => o.op === "advance" || o.op === "rewriteStep" || o.op === "gainBlock" || o.op === "addJunk" || (o.op === "applyStatus" && o.status === "grit"));
 
 function harderMoves(pattern: PatternDef, hit: number, hp: number, meanwhile = 0): PatternDef {
+  // What he is at as you walk in is on turn 1, and nobody swings on it.
+  const walkedInOn = pattern.atIt !== true ? null : pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : null);
   const actions = pattern.actions.map((a): ActionDef => {
     // A move with numbers of its own for Hard keeps them (dsl.ts `onHard`): its fight's line gives them.
     const raisedMove = harder(a.effect, hit, hp);
-    const effect = a.hardEffect ?? (meanwhile > 0 && onlyGetsReady(a.effect) ? [attack(meanwhile), ...raisedMove] : raisedMove);
+    const effect = a.hardEffect ?? (meanwhile > 0 && a.id !== walkedInOn && onlyGetsReady(a.effect) ? [attack(meanwhile), ...raisedMove] : raisedMove);
     return same(effect, a.effect) ? a : { ...a, hardEffect: effect };
   }) as unknown as NonEmpty<ActionDef>;
   return { ...pattern, actions };
@@ -144,7 +148,7 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   the_night_exchange: { asks: 1 }, the_judges_private_bottle: { asks: 1 },
   // Full rooms: a turn more in them costs a third of your health.
   rosa_hears_things: { asks: 1.1 }, the_breakwater_light: { asks: 1, grows: from(10000, 15000) }, knock_three_times: { asks: 1.35 }, nobody_move: { asks: 1.15 },
-  down_number_nine: { asks: 1, grows: from(8000, 12000) }, the_wire_chief: { asks: 1.15 },
+  down_number_nine: { asks: 1, grows: from(7000, 10000) }, the_wire_chief: { asks: 1.15 },
   crates_off_the_molly_b: { asks: 1.1 }, the_leagues_free_clinic: { asks: 1 }, forty_men_at_the_pay_window: { asks: 1 }, the_undertaker: { asks: 1.1 },
   // A strong deck is through these before anybody has swung twice.
   the_last_car_up_the_hill_act3: { asks: 1.6, grows: from(11500, 15500) },

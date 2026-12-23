@@ -51,7 +51,7 @@ function Tag(props: { readonly heart: Heart; readonly u: number; readonly reduce
     heart.unknown.length === 0
       ? undefined
       : heart.unknown.map((x, i) => <Sym key={i} name={x.why === "unseenCard" ? "deck" : "hidden"} size={17 * u} style={{ color: "var(--glyph)" }} />);
-  return <HeartTag loss={heart.loss} gold={heart.gold} causes={causes} label={`${heart.tip.title}. ${heart.tip.line}`} scale={u} attrs={{ ...tip, "data-heart-unknown": heart.unknown.map((x) => x.why).join(" ") || undefined }} />;
+  return <HeartTag loss={heart.loss} then={heart.then} gold={heart.gold} causes={causes} label={`${heart.tip.title}. ${heart.tip.line}`} scale={u} attrs={{ ...tip, "data-heart-unknown": heart.unknown.map((x) => x.why).join(" ") || undefined }} />;
 }
 
 export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart: Heart | null; readonly after: PlayAfter | null; readonly reduced: boolean }) {
@@ -61,7 +61,8 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
   const u = layout.u;
   const hp = snap.view?.hp ?? obs.run.hp;
   const max = obs.run.maxHp;
-  const loss = heart?.loss ?? 0;
+  // What is coming is not drawn over what is happening.
+  const loss = snap.busy ? 0 : (heart?.loss ?? 0);
   const drinking = enc.drinking;
   const drink = after !== null && after.drunk !== pv.drunk ? after : null;
   const d = drunkChip(drinking, pv.drunk);
@@ -103,7 +104,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>
         {pv.block > 0 && <BlockShield m={m} n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
         <HpNumbers hp={hp} max={max} u={u} attr="data-hp" />
-        <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}`} />
+        <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}${heart?.then == null ? "" : `, then ${heart.then}`}`} />
         {heart !== null && <Tag heart={heart} u={u} reduced={props.reduced} />}
       </span>
       <StatusRow statuses={pv.statuses} u={u} room={Math.max(layout.playerPlate.w, (layout.enemyPlates[0]?.x ?? layout.backdrop.w) - 10 * u - layout.playerPlate.x)} reduced={props.reduced} extra={extra} extras={`${pv.drunk}|${drinking.next?.drunk ?? ""}|${drink?.drunk ?? ""}|${d.chances?.miss ?? 0},${d.chances?.dead ?? 0}|${enc.nextTurn.length}`} />

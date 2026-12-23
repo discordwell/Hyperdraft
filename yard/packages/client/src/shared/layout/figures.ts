@@ -4,12 +4,13 @@
 // heads from these, and the stage and its DOM fallback draw at the layout's
 // heights, so a bubble and a head never disagree.
 
-import type { CaseId, Content, EnemyId } from "@yard/core";
+import type { CaseId, Content, EnemyId, Mark } from "@yard/core";
 import { enemiesOfCase } from "@yard/core";
 import { artManifest, personEntry } from "../assets/resolve.ts";
 import { artIdOf, keepsPose, standsAsHimself } from "../assets/catalog.ts";
 import { looks } from "../../assets/acts/index.ts";
 import { DRAWN_AS_ENEMY } from "../../assets/cast.ts";
+import type { EncounterCounts } from "./encounter.ts";
 import { STAGE } from "./encounter.ts";
 
 /**
@@ -36,10 +37,16 @@ function heightShare(id: string, role: string): number {
   return role === "swarm" ? SWARM : 1;
 }
 
+/** Under this share of the detective's height a foe is down on the floor (it crawls, or goes on all fours), and he goes down to hit it: his painted `low`. */
+export const ON_THE_FLOOR = 0.55;
+
 /** An enemy kind's height share, its role read from content. */
 export function enemyShare(content: Content, id: string): number {
   return heightShare(id, content.enemies[id as EnemyId]?.role ?? "minion");
 }
+
+/** How tall the detective stands in a fight he is dressed otherwise for (`ActLook.dressed`), beside himself in his coat. */
+export const dressShare = (id: string): number => heightShare(id, "augie");
 
 /** A bystander's height share (rule 184): the manifest's figure where the finals have one, else a little under the detective. */
 export function personShare(who: string): number {
@@ -50,9 +57,12 @@ export function personShare(who: string): number {
   return h === undefined ? 0.93 : h / (STAGE.feet - STAGE.head);
 }
 
-/** What the encounter layout reads of the figures: each enemy's share by its kind (null, unknown, stands as the detective), and the case's tallest. */
-export function figureCounts(content: Content, caseId: string, kinds: readonly (string | null)[]): { readonly heights: readonly number[]; readonly tallest: number } {
-  return { heights: kinds.map((k) => (k === null ? 1 : enemyShare(content, k))), tallest: tallestOfCase(content, caseId) };
+/** Who sits over the floor, by case and by enemy (assets/acts/look.ts `seats`). */
+const SEATS: Readonly<Record<string, Readonly<Record<string, Mark>>>> = Object.assign({}, ...looks.map((l) => l.seats ?? {}));
+
+/** What the encounter layout reads of the figures: each enemy's share by its kind (null, unknown, stands as the detective), who of them has a seat, and the case's tallest. */
+export function figureCounts(content: Content, caseId: string, kinds: readonly (string | null)[]): Pick<EncounterCounts, "heights" | "seats" | "tallest"> {
+  return { heights: kinds.map((k) => (k === null ? 1 : enemyShare(content, k))), seats: kinds.map((k) => SEATS[caseId]?.[k ?? ""] ?? null), tallest: tallestOfCase(content, caseId) };
 }
 
 /**

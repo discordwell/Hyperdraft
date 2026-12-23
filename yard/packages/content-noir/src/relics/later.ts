@@ -7,7 +7,8 @@ import { caseId } from "@yard/core";
 
 /** Each relic that waits, and the hard fight that has it, where one does. */
 const FROM_ACT_2: Readonly<Record<string, CaseId | null>> = {
-  // The scries, and what they pay for: Corner Booth, Long Way Round, Second Look and Dead to Rights are met before them.
+  // The scries, and what they pay for: Corner Booth, Second Look and Dead to Rights are met before them (Long Way Round,
+  // the other half of Corner Booth, is a rare card).
   field_glasses: caseId("the_wire_chief"),
   bar_mirror: caseId("pour_night"),
   // Grit: Brass Knuckles, Working Stiff, Bad Temper, Mean Drunk.

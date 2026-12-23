@@ -1,7 +1,7 @@
 // The `fill` operation (bible part 1 section 8; V15). Unit: case track (U3).
 // Execute: Rule 38: spend.fillWilds with the evaluated amount, on the case or the optional step.
 // Text, for example: fill 1; fill 2 on the optional step; fill 1 for each different symbol among the other cards in your hand;
-// in combat, fill 0 on the optional step when none is open
+// in combat, no optional step to fill when none is open
 
 import type { OpModule } from "@yard/core";
 import { eachPhrase, evalAmount, shownAmount } from "@yard/core";
@@ -18,6 +18,7 @@ export const fill: OpModule<"fill"> = {
     if (shown !== null && (shown !== 0 || typeof op.n === "number" || op.on === "optional")) {
       // In combat, only what the optional step has room for.
       const n = op.on === "optional" && tc.combat !== null ? Math.min(shown, optionalRoom(tc.combat.es)) : shown;
+      if (op.on === "optional" && n === 0) return "no optional step to fill";
       return `fill ${n}${where}${tc.inHand !== true || typeof op.n === "number" ? "" : ` (${op.n.base === 0 ? "" : `${op.n.base}, plus `}${op.n.per} for each ${eachPhrase(tc, op.n.of)})`}`;
     }
     if (typeof op.n === "number") return `fill ${op.n}${where}`;

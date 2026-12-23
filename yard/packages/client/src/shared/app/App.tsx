@@ -5,6 +5,7 @@
 
 import type { HTMLAttributes } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { beatOf } from "./seam.ts";
 import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
@@ -14,6 +15,9 @@ import { BETWEEN, FIGHT, OPENING, PICTURES, WIKI } from "./parts.ts";
 import { ahead } from "../assets/ahead.ts";
 import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import { undoes } from "./keys.ts";
+import { pageHeld, setPace } from "./pace.ts";
+import { speedFactor } from "../timeline/durations.ts";
+import { motionLevel } from "../../stage/level.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
@@ -22,10 +26,10 @@ import { useGlide } from "../ui/glide.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
+import { LampUp } from "../ui/LampUp.tsx";
 import { TipLayer } from "../ui/TipLayer.tsx";
 import { ComingFight } from "../../stage/SoftPlace.tsx";
-import { NewRun } from "../../run/NewRun.tsx";
-import { Title } from "../../run/Title.tsx";
+import { Front } from "../../run/Title.tsx";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
 import { skin } from "../theme/skin.ts";
 import { wantPages } from "../wiki/pages.ts";
@@ -57,18 +61,17 @@ const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebo
 export function Screen(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const frame = props.frame;
-  const guided = snap.mode === "guided" && snap.screen !== "encounter";
-  const run = useLater(BETWEEN, guided || !["encounter", "title", "newRun"].includes(snap.screen));
+  // A lesson's fight stands as its last moment left it until the player goes on (run/teach/Teach.tsx).
+  const onFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title" && snap.screen !== "newRun");
+  const run = useLater(BETWEEN, !onFight && !["title", "newRun"].includes(snap.screen));
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
-  const fight = useLater(FIGHT, snap.screen === "encounter" ? placeHere : !["title", "newRun"].includes(snap.screen));
+  const fight = useLater(FIGHT, onFight ? placeHere : !["title", "newRun"].includes(snap.screen));
   // The opening's pictures are known from the start; a run gone on with waits for the others to be.
-  const unknown = snap.screen === "encounter" && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
+  const unknown = onFight && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
   useLater(PICTURES, unknown);
-  if (guided) return run === null ? null : <run.GuidedEnd />;
-  if (snap.screen === "encounter") return fight === null || unknown ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
-  if (snap.screen === "title") return <Title />;
-  if (snap.screen === "newRun") return <NewRun />;
+  if (onFight) return fight === null || unknown ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
+  if (snap.screen === "title" || snap.screen === "newRun") return <Front />;
   if (run === null) return null;
   switch (snap.screen) {
     case "board":
@@ -136,6 +139,10 @@ export function App() {
   }, [ask !== null]);
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, snap.settings.speed !== "instant" && snap.settings.motion !== "reduced" && !(snap.settings.motion === "system" && systemReduced()));
+
+  // How fast whatever moves between fights moves (pace.ts): not at all where nothing does.
+  const pace = pageHeld() || motionLevel(snap.settings.motion, systemReduced()) === "off" ? 0 : speedFactor[snap.settings.speed];
+  useLayoutEffect(() => setPace(pace), [pace]);
 
   useEffect(() => {
     document.body.dataset["screen"] = snap.screen;
@@ -238,6 +245,13 @@ export function App() {
     return () => { gone = true; };
   }, [freezes, fight === null]);
   const opening = useLater(OPENING, snap.prologue !== null && (stands || !freezes));
+  // The fight the opening ends on is lit as every place is that he comes to.
+  const opened = useRef(snap.prologue);
+  const [lit, setLit] = useState(0);
+  useLayoutEffect(() => {
+    if (snap.prologue === null && opened.current !== null && opened.current.replay !== true) setLit((n) => n + 1);
+    opened.current = snap.prologue;
+  }, [snap.prologue]);
   const run = useLater(BETWEEN, snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
   useEffect(() => (box.current === null ? undefined : aim.watch(box.current)), [framed === null]);
   // One page after another, though what is under a picture or a drawer stood there all along: it has only now come.
@@ -308,20 +322,22 @@ export function App() {
   };
   return (
     <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on}>
-      <div inert={wikiOpen} style={{ display: "contents" }}>
+      <div inert={wikiOpen} data-opening={snap.prologue === null ? undefined : "true"} style={{ display: "contents" }}>
       <Screen frame={f} />
       {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
       {snap.prologue !== null && (opening !== null && (stands || !freezes) ? <opening.Prologue p={snap.prologue} /> : (
-        // Until then the scene is only looked at: a press goes on, as on any beat of the opening.
-        <div data-region="prologue" data-phase="coming" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => store.advancePrologue()} />
+        // Until then it is dark there: a press goes on, as on any beat of the opening.
+        <div data-region="prologue" data-phase="coming" className="dark" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => store.advancePrologue()} />
       ))}
-      {fight !== null && snap.actCard !== null && <fight.ActCard card={snap.actCard} />}
-      {/* Rule 186 between two acts: the heal, the act card's hold, then the opening; any cutscene over all. */}
-      {run !== null && snap.seam?.phase === "heal" && snap.seam.plan.heal !== null && <run.HealBeat {...snap.seam.plan.heal} before={snap.seam.plan.before} next={() => store.advanceSeam()} />}
-      {run !== null && snap.seam?.phase === "act" && <run.ActBeat next={() => store.advanceSeam()} />}
-      {run !== null && snap.cutscene !== null && <run.CutscenePlayer scene={snap.cutscene} next={() => store.advanceCutscene()} />}
-      {run !== null && snap.drawer !== null && <run.Drawers kind={snap.drawer} />}
+      {lit > 0 && <LampUp key={lit} />}
+      {fight !== null && snap.actCard !== null && snap.seam === null && <fight.ActCard card={snap.actCard} />}
+      {/* Rule 186 between two acts: the heal, the act's card, then the opening; any cutscene over all. */}
+      {run !== null && <run.Beats beat={beatOf(snap.seam, snap.cutscene)} next={() => (snap.cutscene !== null ? store.advanceCutscene() : store.advanceSeam())} />}
+      {run !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}
+      {run !== null && snap.screen !== "encounter" && <run.Flights />}
+      {run !== null && snap.screen !== "encounter" && <run.Stamped />}
+      {run !== null && <run.GoThere frame={f} />}
       </div>
       {wikiPart !== null && <wikiPart.WikiLayer />}
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
