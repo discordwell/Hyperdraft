@@ -30,6 +30,7 @@ import { C, dark, type Face, NAMES, NAMES_PHONE, UNDER, drop, even, fold, font, 
 import { city, ray } from "./city.ts";
 import { among, type Grasp, grasp, PLACED, sized, strewn } from "./grasp.ts";
 import { Clasps } from "./clasps.ts";
+import { ringed } from "./ring.ts";
 import { broad, icon, lay, type Stands, type Token, turns } from "./tokens.ts";
 import { Flights, type Hit } from "./flights.ts";
 import { type Gift, gifts, Givers } from "./given.ts";
@@ -687,7 +688,7 @@ export class Stage {
   /** Lays icons at a ship; the one pointed at is a little brighter. */
   private puts(t: CanvasRenderingContext2D, f: { readonly id: string }, all: readonly (Token & { readonly says: string })[], at: Spot, align: "left" | "center" | "right" = "center", px = this.iconPx()): readonly Stands[] {
     const on = this.hot === f.id ? this.iconAt(this.mouse) : undefined, boxes = lay(t, all.map((q) => (on?.id === f.id && on.says === q.says ? { ...q, color: q.color ?? "#fff" } : q)), at, px, align);
-    boxes.forEach((q, i) => this.icons.push({ ...q, id: f.id, says: all[i]!.says })); return boxes;
+    boxes.forEach((q, i) => { const { icon, says } = all[i]!, /* a number alone is met a little beside it too */ off = icon === undefined ? 0.5 * px : 0; this.icons.push({ ...q, x: q.x - off, w: q.w + 2 * off, id: f.id, says }); }); return boxes;
   }
   /** How high the number at an icon is: on a phone the icon is 18 pixels high, and no smaller anywhere. */
   private iconPx(): number { return this.phone ? 14 : Math.max(15, fine(false, this.z, 21)); }
@@ -697,7 +698,7 @@ export class Stage {
   private loosens(f: Foe, next: Next | null, end: readonly Ev[] | undefined): (Token & { readonly says: string }) | null {
     const free = next?.free.get(f.id); if (free === undefined) return null;
     if (end?.some((e) => e.t === "letgo" && e.from === f.id && e.why === "made") === true) return { icon: "loose", color: WARN, says: "Tears loose as the turn ends." };
-    return { icon: "catch", n: free.grip === null || free.pull === null ? undefined : `${free.grip}/${free.pull}`, dots: 1, color: WARN, says: `Free next turn${free.grip === null || free.pull === null ? "." : `: grip ${free.pull} holds it, and our hands will have ${free.grip}.`}` };
+    return { ...(free.grip === null || free.pull === null ? { icon: "loose" as const } : { n: `${free.grip}/${free.pull}` }), dots: 1, color: WARN, says: `Free next turn${free.grip === null || free.pull === null ? "." : `: grip ${free.pull} holds it, and our hands will have ${free.grip}.`}` };
   }
   private get trial(): boolean { return this.o.her.rests === true; }
   /** Where that is which blocks for a rib: on trial in the row of its own, over the bay beside it (`look/stand.ts`; asked for so, 2026-12-23). */
@@ -2008,7 +2009,7 @@ export class Stage {
       // What it scrapes off her is written while it will: not of one that breaks this turn (asked for so by the lead, 2026-12-22).
       const scrapes = this.rakes(f, end?.state ?? null);
       /* the great one of an act has its name as it comes, and not after */ const beside = this.great(f) && this.inRow(f) && (!this.iconic || untouched(v)); if (beside) { const m = this.mark(f), px = fine(this.phone, z), name = rules.who(f.kind); write(t, name, m.x, m.y + 36 * z, px, C.bone, "center", "sans", 400); t.font = font(px, "sans"); const w = t.measureText(name).width; this.titled.set(f.id, { x: m.x - w / 2, y: m.y + 36 * z - 0.6 * px, w, h: 1.2 * px }); } else this.titled.delete(f.id);
-      if (this.iconic && !DRAWN.has(f.kind)) { if (scrapes > 0) this.puts(t, f, [{ icon: "burn", n: scrapes, color: "#ffb3a5", says: rules.means(v, f, "burn") }], this.burns(f)); t.restore(); continue; }
+      if (this.iconic && !DRAWN.has(f.kind)) { if (scrapes > 0) this.puts(t, f, [{ icon: "burn", n: scrapes, color: "#ffb3a5", says: rules.means(v, f, "burn") }], this.burns(f), "center", /* few ships burn her, and those are to be seen (asked for so, 2026-12-23) */ 1.35 * this.iconPx()); t.restore(); continue; }
       tag(t, f, beside || this.covered(f) ? "" : rules.who(f.kind), from?.turn === v.turn ? from.by : null, handsOn(v, f.id).length > 0, scrapes, this.phone, eye, busy ? null : (rules.reach(v, f)?.says ?? null), this.lifted.get(f.id));
       // One that is held before a rib has no room for its name under it.
       if (moved(f) && handsOn(v, f.id).length > 0 && !this.onlyShip(f, false)) { const c = this.catchAt(f); write(t, rules.who(f.kind), c.x, c.y - (this.phone ? 13 : 20 * z), fine(this.phone, z), C.bone, "center", "sans", 400); }
@@ -2210,8 +2211,9 @@ export class Stage {
       // It shuts once as the ship is caught, and fills notch by notch as a hand closes.
       const since = this.now - (this.locked.get(f.id) ?? -9), shuts = caught ? Math.max(0, 1 - since / 0.16) : 0, lit = caught ? pull : this.clasps.ring(f.id, Math.min(pull, grip), this.passed, this.o.calm);
       const rr = r + (15 + 26 * shuts) * z, gap = Math.min(0.06, 0.9 / pull);
-      t.lineCap = "butt"; t.save(); if (this.trial) this.openRing(t, f, end);
-      for (let i = 0; i < pull; i++) { const a = -Math.PI / 2 + (i / pull) * Math.PI * 2, on = caught || i < lit, fresh = caught ? shuts : on && lit < Math.min(pull, grip) + 0.01 && i >= lit - 1.5 && lit < grip ? 1 : 0; t.strokeStyle = i < grip && i >= will && (freed || !caught) ? WARN : caught && !freed ? (free !== undefined && i >= (free.grip ?? 0) ? WARN : C.good) : on ? (fresh > 0 ? "#fff6ea" : C.flesh) : "rgba(235,228,216,.24)"; t.lineWidth = (on ? 8 + 6 * fresh : 4) * z; t.beginPath(); t.arc(p.x, p.y, rr, a + gap, a + (Math.PI * 2) / pull - gap); t.stroke(); }
+      t.lineCap = "butt"; t.save(); if (this.trial && !this.iconic) this.openRing(t, f, end);
+      if (this.iconic) ringed(t, p, r + 15 * z, z, { pull, lit: this.clasps.ring(f.id, Math.min(pull, grip), this.passed, this.o.calm), grip, will, caught, freed, stays: free === undefined ? undefined : (free.grip ?? 0), since: this.o.calm ? 9 : since, warn: WARN }, () => { if (this.trial) this.openRing(t, f, end); });
+      else for (let i = 0; i < pull; i++) { const a = -Math.PI / 2 + (i / pull) * Math.PI * 2, on = caught || i < lit, fresh = caught ? shuts : on && lit < Math.min(pull, grip) + 0.01 && i >= lit - 1.5 && lit < grip ? 1 : 0; t.strokeStyle = i < grip && i >= will && (freed || !caught) ? WARN : caught && !freed ? (free !== undefined && i >= (free.grip ?? 0) ? WARN : C.good) : on ? (fresh > 0 ? "#fff6ea" : C.flesh) : "rgba(235,228,216,.24)"; t.lineWidth = (on ? 8 + 6 * fresh : 4) * z; t.beginPath(); t.arc(p.x, p.y, rr, a + gap, a + (Math.PI * 2) / pull - gap); t.stroke(); }
       t.restore();
     }
     // What it takes to catch it stands on its ring (asked for so by the lead, 2026-12-22), and says what it is a number of: grip that
@@ -2250,7 +2252,7 @@ export class Stage {
   /** What it takes to catch a ship, or that it is caught, or cannot be, and beside that what becomes of it. */
   private holdsAt(t: CanvasRenderingContext2D, f: Foe, how: { readonly caught: boolean; readonly far: boolean; readonly pull: number | null; readonly need: number | null; readonly grip: number; readonly will: number; readonly warns: boolean; readonly loosens: (Token & { readonly says: string }) | null; readonly only: boolean }): void {
     const { rules } = this.o, v = this.view as Fight, { caught, far, need, grip, will } = how, never = this.uncatchable(f), at = this.catchAt(f), m = this.mark(f), z = this.z;
-    const is: (Token & { readonly says: string }) | null = never ? { icon: "never", says: rules.means(v, f, "never") } : far ? { icon: "far", dots: rules.reach(v, f)?.by == null ? 1 : 0, says: rules.means(v, f, "far") } : caught ? { icon: "caught", color: C.good, says: rules.means(v, f, "caught") } : how.pull === null ? null : { icon: "catch", n: will !== grip ? `${grip}→${will}/${need}` : grip > 0 ? `${grip}/${need}` : `${need}`, ...(how.warns ? { color: WARN } : {}), says: rules.means(v, f, "catch") };
+    const is: (Token & { readonly says: string }) | null = never ? { icon: "never", says: rules.means(v, f, "never") } : far ? { icon: "far", dots: rules.reach(v, f)?.by == null ? 1 : 0, says: rules.means(v, f, "far") } : caught ? { icon: "caught", color: HERS, says: rules.means(v, f, "caught") } : how.pull === null ? null : /* the ring with its number is the sign, and no fist beside it (the owner's choice, asked for so, 2026-12-23) */ { n: will !== grip ? `${grip}→${will}/${need}` : grip > 0 ? `${grip}/${need}` : `${need}`, ...(how.warns ? { color: WARN } : {}), says: rules.means(v, f, "catch") };
     const more = [...(how.loosens === null ? [] : [how.loosens]), ...(this.besides_.get(f.id) ?? [])];
     // One that blocks for her has nothing on it: what is said of it stands before its number.
     if (how.only) { if (more.length > 0) this.puts(t, f, more, { x: m.x - (this.rakes(f, null) > 0 ? 100 : 42) * z, y: m.y }, "right"); return; }
