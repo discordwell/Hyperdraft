@@ -23,7 +23,7 @@ from .routes import (
 from .routes.draft import router as draft_router
 from .routes.table import router as table_router
 from .routes.wiki import router as wiki_router
-from . import auto_repair, pictures, spectator, strategy_doc
+from . import auto_repair, bot_room, pictures, spectator, strategy_doc
 from .client_pages import add_client_pages
 from . import guests
 from .ask import AskSettings
@@ -111,19 +111,23 @@ async def join_match(sid, data):
         # room emit on bot_vs_bot to avoid leaking hidden-info (the AI's
         # perspective of a human-vs-bot match would expose the human's hand
         # to anyone in the room).
-        async def on_state_change(pid, state):
-            state['state_seq'] = session.next_state_seq()
+        async def send(pid, state):
             socket_id = session.player_sockets.get(pid)
             if socket_id:
                 await sio.emit('game_state', state, to=socket_id)
             if session.mode == "bot_vs_bot":
                 await sio.emit('game_state', state, room=f"match_{match_id}")
 
+        server = asyncio.get_running_loop()
+
+        async def on_state_change(pid, state):
+            state['state_seq'] = session.next_state_seq()
+            await bot_room.at(server, send, pid, state)  # the sockets are the server's
+
         session.on_state_change = on_state_change
 
         # Send current game state
-        state = session.get_client_state(player_id)
-        state.state_seq = session.next_state_seq()
+        state = await bot_room.at(session.home, session.next_state, player_id)
         await sio.emit('game_state', state.model_dump(), to=sid)
 
         # Notify room
@@ -191,13 +195,12 @@ async def player_action(sid, data):
             action_kind=data.get('action_kind'),
         )
 
-        success, message = await session.handle_action(action)
+        success, message = await bot_room.at(session.home, session.handle_action, action)
 
         if success:
             # Broadcast updated state to all players in match
-            for pid, socket_id in session.player_sockets.items():
-                state = session.get_client_state(pid)
-                state.state_seq = session.next_state_seq()
+            for pid, socket_id in list(session.player_sockets.items()):
+                state = await bot_room.at(session.home, session.next_state, pid)
                 await sio.emit('game_state', state.model_dump(), to=socket_id)
         else:
             await sio.emit('action_error', {
@@ -229,7 +232,7 @@ async def spectate_game(sid, data):
     from .routes.bot_game import active_bot_games
     session = active_bot_games.get(game_id)
     if session:
-        state = session.get_client_state()
+        state = await bot_room.at(session.home, session.get_client_state)
         await sio.emit('game_state', state.model_dump(), to=sid)
     else:
         await sio.emit('error', {'message': 'Game not found'}, to=sid)

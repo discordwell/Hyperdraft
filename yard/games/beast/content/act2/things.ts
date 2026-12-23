@@ -162,14 +162,18 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // for every card it copies (mechanics/cage/foes/copy.ts), so its own push is 3, from 6, and its hits 4 (2026-12-22).
   copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 3, cls: "euclid", moves: [hit("Everybody Back In", "fist", 4), hit("Hold Out a Hand", "fist", 4)] },
   // SCP-049 (LN703): he diagnoses the Pestilence, cures one more of the staff (a call: the cured one gets up as his
-  // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 12 and 6.
+  // patient and joins the fight), then his touch and his bone saw, round and round. 9, nothing, then 16 and 14.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 46/17 to 160/24.
   // 2026-12-22, the Hard tuning: 160 to 140 (154 on Hard), hits 15 and 4 twice to 12 and 3 twice.
   // 43 arrivals: 67% won to 93%, 26 health lost to 20. It was the one that beat a healthy deck.
+  // 2026-12-23, his slip (mechanics/cage/foes/scp_049.ts): each of his hits 4 more (5, 12 and 3 twice before), for a full
+  // slip stops his move. With four signs and a new slip each turn, on 24 doors of real Hard runs at 45 health or more: who
+  // minds the slip loses 11 to the room and who never looks at it 24, where everyone lost 15; one and two of the 24 end
+  // there, one before.
   scp_049: {
     name: "SCP-049", role: "elite", nerve: 140, push: 24, cls: "euclid",
-    opener: [hit("Diagnose", "reach", 5), calls("The Cure", 0)],
-    moves: [hit("His Touch", "reach", 12), hit("Bone Saw", "knife", 3, 2)],
+    opener: [hit("Diagnose", "reach", 9), calls("The Cure", 0)],
+    moves: [hit("His Touch", "reach", 16), hit("Bone Saw", "knife", 7, 2)],
   },
   // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8. It steps in front of him, and
   // in the cage it pushes only with its panic (mechanics/cage/foes/patient.ts), so its own push is 0, from 7 (2026-12-22).

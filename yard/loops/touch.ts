@@ -5,7 +5,7 @@
 //
 //   pnpm yard touch --game ID [--at URL] [--tree DIR] [--card NAME]... [--asks] [--minutes 4] [--out FILE]
 //
-// --at URL   a page served somewhere, in place of the build in packages/shell/dist (`pnpm client:build --game ID` makes it)
+// --at URL   a page served somewhere, in place of the build in packages/shell/dist (made first where it is older than the checkout)
 // --tree DIR another checkout, whose pack says what cards there are: for a page built from it
 // --card     only these, by name; `Name+` is the upgraded one
 // --asks     only whether what each card asks can be answered: the one thing `pnpm yard playable` holds a build for
@@ -29,6 +29,7 @@ import { cardSel } from "../packages/shell/gfx/hand-walk.ts";
 import { type CardRead, FAULTS, Toucher } from "../packages/shell/gfx/touch.ts";
 import type { TouchPage } from "../packages/shell/gfx/touch-page.ts";
 import { graphicsOf } from "./client.ts";
+import { nowBuilt } from "./now-built.ts";
 import { anyPick, fightOf, type S } from "./own-player.ts";
 import { ownGame } from "./own-walk.ts";
 import { MACHINE_EXIT, needClient } from "./steps.ts";
@@ -292,7 +293,8 @@ export async function main(argv: readonly string[]): Promise<number> {
     console.log(`touch ${m.id}: its client is an app of its own, not drawn by the shell: nothing used`);
     return 0;
   }
-  const dist = graphicsOf(m, c).dist;
+  // `yard playable` (--asks) has just made the build it asks about.
+  const dist = v.at === undefined && !v.asks ? await nowBuilt(m, "touch") : graphicsOf(m, c).dist;
   if (v.at === undefined && !existsSync(join(dist, "index.html"))) throw new Error(`no build of ${m.id} at ${dist}: pnpm client:build --game ${m.id} first`);
   const asked = Date.now();
   return withBrowser(`touch of ${m.id}`, async (env) => {

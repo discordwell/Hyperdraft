@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { cardTextAt, observe } from "../../../packages/core/src/index.ts";
+import { cardTextAt, forecastTurn, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { STARTER, card } from "../content/keys.ts";
@@ -312,6 +312,24 @@ describe("flip", () => {
   it("Ghost Ride: does the trick before it again, each ride", () => {
     const s = ride(ride(played(["kickflip", "ghost_ride"])));
     expect([line(s).trickPoints, line(s).cards.map((c) => c.key)]).toEqual([9 + 2 + 9 + 9, ["kickflip", "ghost_ride", "kickflip", "kickflip"]]);
+  });
+  // Regression (2026-12-23): the rest of what the trick does waited until after the next draw, so END TURN said 0 where a
+  // ride took 7 of her health, and its Block met no hit.
+  it("Ghost Ride: all the trick does is done as she rides, its price told and its Block up before they close in", () => {
+    // Nobody swings, so only the closing-in hit comes, on a line ridden a few times.
+    const quiet = (keys: readonly CardKey[]): GameState =>
+      edit(game, played(keys), (es) => {
+        es.enc.enemies[0]!.intent!.hesitate = true;
+        lineOf(es)!.closing = 4;
+      });
+    const told = (s: GameState): number => forecastTurn(read(game, s), { payload: "ride" }).lost;
+    const lost = (s: GameState): number => s.run.hp - ride(s).run.hp;
+    const lines = ([["overrotate", "ghost_ride"], ["overrotate", "kickflip"], ["smith", "ghost_ride"], ["smith", "kickflip"]] as const).map(quiet);
+    const [pays, paid, guards, guarded] = lines.map(lost);
+    expect(lines.map(told)).toEqual([pays, paid, guards, guarded]);
+    expect(pays).toBe(paid! + 3);
+    // Smith's own 3 Block, and 3 for the grind it puts on the bar.
+    expect(guards).toBe(guarded! - 6);
   });
   it("Kitchen Sink: one of each kind the bar was missing, a Hands with its Grip", () => {
     const s = played(["kickflip", "kitchen_sink"]);
