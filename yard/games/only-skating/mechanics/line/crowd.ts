@@ -4,8 +4,8 @@
 // gets a little. The Receiver's reach into a riding line takes the other kinds' tricks first (`foes.ts`, `pocket`).
 //
 // The call is one act of the turn (core `Acts`), and the last fight starts with it: until she has called, no card is
-// played, so nobody skates the fight without having been asked. A turn ended without a word is answered for her, with the
-// kind her deck holds most of. A call is undone like a card.
+// played and no turn ends, so nobody skates the fight without having been asked and nobody answers for her. A call is
+// undone like a card.
 
 import type { Acts, EncSim } from "../../../../packages/core/src/index.ts";
 import { capitalize, defOf, emitMech } from "../../../../packages/core/src/index.ts";
@@ -65,12 +65,6 @@ const callable = (es: EncSim, s: LineState): readonly { readonly kind: Kind; rea
 function callKind(es: EncSim, s: LineState, kind: Kind, says: string): void {
   s.called = kind;
   emitMech(es, LINE, LINE_EV.called, KINDS.indexOf(kind), () => says);
-}
-
-/** She ended the turn without a word: they take the kind her deck holds most of. */
-export function crowdPicks(es: EncSim, s: LineState): void {
-  const kind = callable(es, s)[0]!.kind;
-  callKind(es, s, kind, `You say nothing. The crowd picks ${KIND_WORD[kind].many}.`);
 }
 
 export const crowdActs: Acts<LineState> = {

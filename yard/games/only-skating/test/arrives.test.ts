@@ -1,12 +1,12 @@
 // What whoever steps into a cleared room of Act 3 does as he comes (mechanics/line/arrives.ts): the sign of who is next in and
 // the landing's words say it before, and her next turn has it, whatever Block she landed with.
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
-import { legalActions } from "../../../packages/core/src/index.ts";
+import type { GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import { caseId, createLog, legalActions, startEncounter } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
-import { STARTER, fight } from "../content/keys.ts";
-import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { FIGHTS, FIGHT_KEYS, STARTER, fight } from "../content/keys.ts";
+import { edit, endTurn, fightOf, flat, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { lineFor, spotFight, standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
@@ -54,10 +54,13 @@ describe("First Night", () => {
     const next = clear(three);
     expect([next.run.hp, piles(next).hand.length]).toEqual([999, piles(S).hand.length - 3]);
   });
-  it("and the Critic after him goes by the first landing too", () => {
-    const second = lineFor(clear(lineFor(S, 600)), 9000);
-    expect(does(second)).toEqual(["lift", 2]);
-    expect(piles(clear(second)).hand).toHaveLength(piles(S).hand.length - 2);
+  it("whichever landing lets him in, by the first; the Critic after him only hits", () => {
+    const small = clear(lineFor(S, 600));
+    const [critic] = uids(small) as [number];
+    expect(standing(small)).toHaveLength(1);
+    expect(viewOf(lineFor(small, 9000)).nextDoes).toBeNull();
+    expect(viewOf(small).nextSwing).toBeGreaterThan(0);
+    expect(piles(endTurn(game, lineFor(small, 9000), `land:${critic}`).state).hand).toHaveLength(piles(S).hand.length);
   });
 });
 
@@ -113,6 +116,17 @@ it("The Ditch: a landing goes no further than the one she lands on", () => {
   expect(uids(clear(s))).toEqual([b]);
 });
 
+it("nobody who steps in in Acts 2 and 3 has less health than the least of those who stand in his act's rooms from the start", () => {
+  const cases = Object.entries(FIGHTS).flatMap(([key, { act }]) => { const c = game.content.cases[fight(key)]; return c === undefined ? [] : [{ key, act, c }]; });
+  const health = (slot: { readonly enemy: string; readonly hp?: number }): number => slot.hp ?? Number(game.content.enemies[slot.enemy as never]!.hp);
+  // Act 1's numbers are the ones a kind is written with.
+  for (const { key, act, c } of cases.filter((x) => x.act > 1)) {
+    const least = Math.min(...cases.filter((x) => x.act === act).flatMap((x) => x.c.enemies.map(health)));
+    for (const slot of c.waves.flatMap((w) => w.enemies)) expect(health(slot), `${key}: ${slot.enemy}`).toBeGreaterThanOrEqual(least);
+  }
+  expect(standing(clear(lineFor(unhurt(spotFight("a3-early")), 9000))).map((e) => e.hp), "the Bailiff who comes last, as he comes").toEqual([160]);
+});
+
 it("The Bailiffs: the one who has come about spins takes 2 health for each she lands to let him in", () => {
   const S = unhurt(spotFight("a3-early"));
   const s = withBlock(tricksFor(S, [[600, "spin"], [600, "spin"], [900, "hands"]]), 50);
@@ -128,4 +142,15 @@ it("The Bailiffs: one who has had his trick lands his hook though the landing fe
   const lost = (s: GameState): number => s.run.hp - endTurn(game, s, `land:${grind}`).state.run.hp;
   expect([lost(S), lost(given), lost(withBlock(given, 50))]).toEqual([0, 10, 0]);
   expect(wordsOf(given, grind)).toContain("the hook lands all the same, for 10.");
+});
+
+// Regression (2026-12-23, a fresh player): the spoken line said a Bailiff came with 20 health, and he had 160.
+it("whoever stands in a room as its fight opens is told with the health he has", () => {
+  for (const key of FIGHT_KEYS) {
+    const state = structuredClone(fightOf(game, fight(key), STARTER, { difficulty: "hard", act: FIGHTS[key]!.act, hp: 60 }));
+    const log = createLog(true);
+    startEncounter({ game, state, log }, { caseId: caseId(fight(key)), soured: false, street: null });
+    const told = flat(log.take() as unknown as LogEntry[]).flatMap((e) => (e.e === "arrived" ? [[e.enemy as number, e.hp]] : []));
+    expect(told, key).toEqual(standing(state).map((e) => [e.uid, e.hp]));
+  }
 });

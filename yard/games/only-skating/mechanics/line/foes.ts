@@ -143,7 +143,7 @@ export const FOE_EV = {
   aimBroken: "aimBroken",
   /** The Receiver keeps the cards of the landing that put it down; n: how many. */
   kept: "kept",
-  /** A foe took a card of her next draw; n: 1. */
+  /** A foe took cards of her next draw; n: how many. */
   lifted: "lifted",
   /** A foe took the Block she had left; n: how much. */
   collected: "collected",
@@ -222,11 +222,9 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         if (by !== null) collect(es, by);
         return;
       case "lift":
-        if (by === null) return;
-        for (let i = 0; i < k; i++) {
-          s.lifted.push(by as number);
-          emitMech(es, LINE, FOE_EV.lifted, 1, () => `${foeName(es, by)} takes a card: you draw 1 fewer next turn.`, { foe: by });
-        }
+        if (by === null || k === 0) return;
+        for (let i = 0; i < k; i++) s.lifted.push(by as number);
+        emitMech(es, LINE, FOE_EV.lifted, k, () => `${foeName(es, by)} takes ${k === 1 ? "a card" : `${k} cards`}: you draw ${k} fewer next turn.`, { foe: by });
         return;
       case "aim":
         // Its turn has come, so the aim held (`breakAims`): the hit beside this word is what it does.

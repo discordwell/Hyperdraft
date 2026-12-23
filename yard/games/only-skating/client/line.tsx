@@ -258,7 +258,7 @@ const EACH_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "fee"]);
 /**
  * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
  * them, so she knows it before she spends a huge one on what stands now. Under it, who comes after those: how long the
- * road is. `short`, on a phone: how many, and who they are a tap away; three names lay across what each foe is about to do.
+ * road is. `short`, on a phone: how many, "3+3", and who they are a tap away; three names lay across what each foe is about to do.
  */
 export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">; readonly style: CSSProperties; readonly short?: true }) {
   const { next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes } = props.line;
@@ -275,7 +275,7 @@ export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextThen
   const much = nextDoes === null || !COUNTED_DEEDS.has(nextDoes.does) ? 0 : nextDoes.n * (EACH_DEEDS.has(nextDoes.does) ? next.reduce((n, x) => n + x.n, 0) : 1);
   return (
     <span {...tip} {...attrs} data-next-in="" className="display" style={{ position: "absolute", padding: "4px 8px", background: "var(--ink)", color: "var(--paper)", fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...props.style }}>
-      Next in: {props.short === true ? `${heads([next])}${nextThen.length === 0 ? "" : `, then ${heads(nextThen)}`}` : who}
+      Next in: {props.short === true ? `${heads([next])}${nextThen.length === 0 ? "" : `+${heads(nextThen)}`}` : who}
       {first > 0 && (
         <span data-next-hits={first} style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
           <Glyph name={nextNoHit ? "health" : "hit"} size={size} /> {nextNoHit && props.short !== true ? `−${first}` : first}
@@ -1208,11 +1208,15 @@ const KEPT_BADGES: readonly GlyphName[] = ["closing", "wipeout", "grip", "held"]
  * Why she cannot ride, in two or three words drawn over the sticker while it is off (Whistled, or the pack's own
  * refusal): a disabled control that moves the turn on says why on the screen, not only in its tooltip (L100).
  */
-export function offWords(line: Pick<LineView, "marks"> | null, choosing = false): string {
+export function offWords(line: (Pick<LineView, "marks"> & Partial<Pick<LineView, "crowd">>) | null, choosing = false): string {
   if (choosing) return "Finish choosing first";
+  if (asksFirst(line)) return "Answer them first";
   if (line?.marks.whistled === true) return "Whistled: land the line";
   return "Can't ride: land the line";
 }
+
+/** Whether somebody waits for her answer before anything else is done (the last fight's crowd). */
+export const asksFirst = (line: Partial<Pick<LineView, "crowd">> | null): boolean => (line?.crowd?.asks ?? null) !== null;
 
 /** How a turn with a line open ends while she cannot ride: the line landed on one of them. */
 export const LAND_TO_END = `Drag your line onto one of them, or press ${LAND} at its feet, to end your turn.`;
@@ -1234,7 +1238,7 @@ const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_
  * While the turn she ended plays out (`playing`) it says nothing of what comes after, whether that is her next turn or
  * the fight won: it is drawn quiet, without a number, and with no turn to come it is a picture of itself alone.
  */
-export function Sticker(props: { readonly turn: LineTurn | null; /** What the ride would come to with the card looked at (`LandMark`). */ readonly then?: EndNumbers | null | undefined; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly choosing?: boolean; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
+export function Sticker(props: { readonly turn: LineTurn | null; /** What the ride would come to with the card looked at (`LandMark`). */ readonly then?: EndNumbers | null | undefined; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly choosing?: boolean; /** Somebody waits for her answer (`asksFirst`). */ readonly asked?: boolean; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
   const whyId = useId();
   const key = props.turn?.sticker ?? null;
   const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
@@ -1242,7 +1246,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
   const over = props.over === true && key === null;
   const quiet = over || props.playing === true;
   const why = props.turn?.noRide ?? "You can't ride now.";
-  const off = quiet ? null : key === null && props.choosing === true ? "Finish choosing first, then ride or land." : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
+  const off = quiet ? null : key === null && props.choosing === true ? "Finish choosing first, then ride or land." : key === null && props.asked === true ? why : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
   const hp = props.hp ?? null;
   const trick = props.lead === undefined || props.lead === null ? null : RIDE_TRICK(props.lead);
   const goesDown = end?.after !== null && end?.after !== undefined && hp !== null && hp > 0 && (end.after.takes >= hp || end.after.bail !== undefined) ? ` ${afterLine(end, hp)}` : "";

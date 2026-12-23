@@ -63,7 +63,7 @@ export type Playback = {
 const FIRST_MS = 320;
 const CLOSES = 0.88;
 const LEAST_MS = 110;
-const LINE_MS = 1500;
+const LINE_MS = 1440;
 /** From so many tricks on there is a sum to wait for. */
 const BREATH_FROM = 3;
 /** From the sum said to the blow: a small landing's, and what the biggest adds. The number flies with her for the last of it. */

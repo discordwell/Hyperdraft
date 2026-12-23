@@ -4,8 +4,8 @@
 
 import type { Share } from "./shape.tsx";
 
-/** One thing's moment: how far along, or how long it is to take by the stage's own clock; and where, for one that goes to somebody. */
-export type Played = { readonly at: number; readonly where?: Share } | { readonly seconds: number; readonly where?: Share };
+/** One thing's moment: how far along, or how long it is to take by the stage's own clock, from where to where; and where, for one that goes to somebody. */
+export type Played = { readonly at: number; readonly where?: Share } | { readonly seconds: number; readonly from: number; readonly to: number; readonly where?: Share };
 
 const now = new Map<string, Played>();
 
@@ -14,9 +14,11 @@ export function play(name: string, at: number, where?: Share): void {
   now.set(name, where === undefined ? { at } : { at, where });
 }
 
-/** Plays the thing's whole move by the stage's clock. A stage that stands still (motion off) shows it done. */
-export function run(name: string, seconds: number, where?: Share): void {
-  now.set(name, where === undefined ? { seconds } : { seconds, where });
+/** Plays the thing's move by the stage's clock till it is `to` of the way through: from its beginning, or down from where it stands past that. A stage that stands still (motion off) shows it there. */
+export function run(name: string, seconds: number, where?: Share, to = 1): void {
+  const last = now.get(name), stood = last === undefined ? 0 : "at" in last ? last.at : last.to;
+  const way = { seconds, from: stood > to ? stood : 0, to };
+  now.set(name, where === undefined ? way : { ...way, where });
 }
 
 /** What was asked of each thing last, for the stage. */
