@@ -187,7 +187,7 @@ export type StopNow = Moving & { open: number; fish: number; way: Way | null; re
 /** A mote of what happens. */
 export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string };
 /** A number that flies: what a blow takes, or what is gained. `count`: a long chain's, which goes on adding up. */
-export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** What is written over it, which it does not go up behind. */ readonly under?: number; /** Where it makes room for those after it (numbers.ts). */ to?: Pt; /** It beat the hunter. */ last?: true };
+export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** It is what a guard stopped, and none of it a loss. */ readonly held?: true; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** What is written over it, which it does not go up behind. */ readonly under?: number; /** Where it makes room for those after it (numbers.ts). */ to?: Pt; /** It beat the hunter. */ last?: true };
 
 /** What a chain's numbers are numbers of. */
 export type Tally = "grow" | "hit" | "hurt" | "food";

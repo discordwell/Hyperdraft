@@ -201,8 +201,8 @@ const sets = (level: MotionLevel | undefined, who: FigureId, foe: number, w: num
 /** All is quiet as a boss is about to come (looms.ts): who is there with it and what is shuffled meanwhile are not heard. */
 const QUIET: readonly Beat[] = [{ beat: "sound", sound: "boss.hush" satisfies LoomSound, instead: true }];
 /** What a beat of a blow says beside the shell's own: what it weighs (blow.ts `Heft`). */
-type Blow = Extract<Beat, { readonly beat: "own" }> & Partial<Pick<Heft, "w" | "felt">>;
-export const heftOf = (b: Blow): Heft => heft(b.n ?? 0, b.w, b.felt);
+type Blow = Extract<Beat, { readonly beat: "own" }> & Partial<Pick<Heft, "w" | "felt" | "held">>;
+export const heftOf = (b: Blow): Heft => ({ ...heft(b.n ?? 0, b.w, b.felt), ...(b.held === undefined ? {} : { held: b.held }) });
 const own = (level: MotionLevel | undefined, move: Move, who: FigureId, more: { readonly to?: string } & Partial<Heft> = {}, k = 1): Beat => ({ beat: "own", move, who, ms: Math.round(MS[move][level === "off" ? "off" : "on"] * k), ...more });
 
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? FIG.hero : FIG.foe(u.uid as number));
@@ -536,9 +536,12 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
   };
 
   /** How hard the strike is that meets a guard at `i`: all of it but what those before took. */
-  const comesTo = (i: number): number => {
-    const s = theirs.find((q) => q.met.some((x) => x.i === i));
-    return s === undefined ? mechOf(kids[i])!.n : s.met.reduce((left, x) => left - (x.i < i ? x.n : 0), s.hard);
+  const comesTo = (i: number): number => ownOf(mechOf(kids[i])!).strike?.left ?? mechOf(kids[i])!.n;
+  /** Whether that guard lives through it: it has not sunk before the next strike comes. */
+  const holds = (i: number): boolean => {
+    const id = mechOf(kids[i])!.about?.block;
+    const next = theirs[theirs.findIndex((s) => s.met.some((x) => x.i === i)) + 1]?.first ?? kids.length;
+    return !kids.slice(i + 1, next).some((x) => isEv(x, FALL_EV.sink, FALL_EV.swallowed) && mechOf(x)!.about?.block === id);
   };
 
   /** Whether the hit at `i` is a guard's own, back at the one whose strike it met. */
@@ -826,7 +829,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case FALL_EV.grown:
         return fish === null ? [] : [own(lv, "grown", fish)];
       case FALL_EV.guard:
-        return fish === null || foe === undefined ? [] : [...struck(lv, fish, foe, heft(e.n), goesOn(i)), { beat: "sound", ...heardOnGuard(force(comesTo(i)), landedBefore(i)), instead: true }];
+        return fish === null || foe === undefined ? [] : [...struck(lv, fish, foe, { ...heft(e.n), ...(holds(i) ? { held: comesTo(i) } : {}) }, goesOn(i)), { beat: "sound", ...heardOnGuard(force(comesTo(i)), landedBefore(i)), instead: true }];
       case FALL_EV.bitten:
         return fish === null || foe === undefined ? [] : struck(lv, fish, foe, heft(e.n), goesOn(i));
       case FALL_EV.missed:
