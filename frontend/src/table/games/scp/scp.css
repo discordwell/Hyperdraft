@@ -215,6 +215,10 @@
 
 .t-table:has(.scp) .t-announce-words { margin-top: 16px; border-radius: 4px; }
 
+/* whoever steps into the drain is seen in the water */
+.scp-person::before { content: ''; position: absolute; left: 50%; bottom: calc(-7 * var(--u)); width: 96%; height: calc(22 * var(--u)); margin-left: -48%; border: calc(2 * var(--u)) solid rgb(226 250 244 / .8); border-radius: 50%; box-shadow: inset 0 0 0 calc(5 * var(--u)) rgb(226 250 244 / .0), inset 0 0 0 calc(7 * var(--u)) rgb(226 250 244 / .45); opacity: 0; pointer-events: none; animation: scp-ripple .95s .12s cubic-bezier(.1, .6, .4, 1); }
+@keyframes scp-ripple { 0% { opacity: 0; transform: scale(.2); } 18% { opacity: .9; } 100% { opacity: 0; transform: scale(1.7, 1.9); } }
+
 /* ---- a card */
 .scp-card { container-type: inline-size; width: 100%; aspect-ratio: 5 / 7; }
 .scp-card-in { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 3.4cqw; background: #f3efe2; box-shadow: 0 5px 12px rgb(0 0 0 / .4); color: #26241c; font-family: var(--t-display); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; text-align: left; }
