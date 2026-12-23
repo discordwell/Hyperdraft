@@ -92,9 +92,9 @@ describe("a card's words, read from its operations", () => {
         const text = textAt(k, tier);
         expect([k, tier, text]).toEqual([k, tier, expect.stringMatching(/^[A-Z].*\.$/)]);
         expect([k, tier, text.split(/(?<=\.) /).filter((s) => s.replace(/[.\s]/g, "") === "")]).toEqual([k, tier, []]);
-        // Encore's better face says "as loud as your loudest card", the one place a Loud is a word and no number; "already
-        // aimed at it" is Got You Again's own sentence, and the bare word is the cage's.
-        expect(text.replace("as loud as", "")).not.toMatch(/not built|undefined|NaN|\[object|\b(aimed(?! at it)|dared|loud)\b/);
+        // Encore's better face says "as loud as your loudest card", the one place a Loud is a word and no number; "aimed
+        // at" is said of the thing, and the bare word is the cage's.
+        expect(text.replace("as loud as", "")).not.toMatch(/not built|undefined|NaN|\[object|\b(aimed(?! at)|dared|loud)\b/);
         expect([k, tier, text.endsWith(LOUD_BY[k]?.[tier] ?? ` ${loudSaid(faceOf(k, tier).loud)}`) || text === loudSaid(faceOf(k, tier).loud)]).toEqual([k, tier, true]);
       }
     }
@@ -148,11 +148,11 @@ describe("a card's words, read from its operations", () => {
   });
 
   // The coordinator, 2026-12-22: "A word with a popout of its own is not explained again on the card", so what a mark does
-  // stands in its term, and Thumbnail Face keeps its picture. A prize is no word a game uses for this, so its one maker says it (2026-12-23).
+  // stands in its term, and Thumbnail Face keeps its picture. A prize is no word a game uses for this, so its two makers say it (as asked, 2026-12-23).
   it("a mark is named on a card and explained in its popout alone", () => {
     const marks = ["Spooked", "Starstruck", "On Camera", "Chills", "prize"];
     const explained = new RegExp(`\\b(?:${marks.join("|")})(?: twice)?:`);
-    for (const k of KEYS.filter((x) => x !== "prize")) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier)]).toEqual([k, tier, expect.not.stringMatching(explained)]);
+    for (const k of KEYS.filter((x) => x !== "prize" && x !== "house")) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier)]).toEqual([k, tier, expect.not.stringMatching(explained)]);
     const says = Object.fromEntries(terms.terms.map((t) => [t.name, t.short]));
     expect(marks.map((m) => says[m])).toEqual([
       "Every Loud lands on it one more time, until a door shuts on it.",
@@ -186,8 +186,8 @@ describe("a card's words, read from its operations", () => {
     expect(textAt("read_rules", 0)).toBe("Discard as many as 2 cards. Draw as many, +1. Quiet.");
     expect(textAt("take_cover", 1)).toBe("Gain 7 Block, then half as much as you have. What is left stays for next turn. Quiet.");
     // A3 r1: the dares' numbers are P-dares'; the order (the dare first, the cage's words, Used up, the Loud) is the cage's.
-    expect(textAt("last_to_leave", 0)).toBe(`Dare: your next door shuts on ${num("last_to_leave", 0, "bet")} or more. Put up ${num("last_to_leave", 0, "bars")} bars. Quiet.`);
-    expect(textAt("double_dare", 0)).toBe(`Dare: your next door shuts on ${num("double_dare", 0, "bet")} or more. Gain ${num("double_dare", 0, "hype")} Hype. ${loudSaid(faceOf("double_dare", 0).loud)}`);
+    expect(textAt("last_to_leave", 0)).toBe(`Dare: the next door shuts on ${num("last_to_leave", 0, "bet")} or more. Put up ${num("last_to_leave", 0, "bars")} bars. Quiet.`);
+    expect(textAt("double_dare", 0)).toBe(`Dare: the next door shuts on ${num("double_dare", 0, "bet")} or more. Gain ${num("double_dare", 0, "hype")} Hype. ${loudSaid(faceOf("double_dare", 0).loud)}`);
   });
 
   it("A Hundred Days says the owner's hundred from the tuning (LN7), and that the bars stay up (LN249)", () => {

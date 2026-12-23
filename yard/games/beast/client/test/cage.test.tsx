@@ -615,7 +615,8 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     expect(drawn(him).desk.toSorted()).toEqual([...all, "guest "].toSorted());
     expect(drawn(him).phone.toSorted()).toEqual([...all, "guest null"].toSorted());
     // A title says what the sign does ("Takes 3 more Fright ..."), and a click opens the sign's page, not the first word's.
-    expect(drawn(him).pages).toEqual({ creeped: "t:chills", guest: "t:counts-as-2", jittery: "t:more-fright", onCamera: "t:on-camera", spooked: "t:spooked" });
+    // The fifth sign has no room of its own here: it stands in the list behind "+1".
+    expect(drawn(him).pages).toEqual({ creeped: "t:chills", guest: "t:counts-as-2", jittery: "t:more-fright", spooked: "t:spooked" });
     expect(drawn(bare).desk).toEqual(["creeped 2"]);
     // Under the Bed held over the bare moth: the first card's gift lands with it, and four more stay for the turns to come.
     const key = observe(game, s).legal.find((l) => l.action.t === "play" && l.action.target === bare && c !== null && s.run.deck[l.action.card]!.card === kindId("under_bed"))!.key as string;

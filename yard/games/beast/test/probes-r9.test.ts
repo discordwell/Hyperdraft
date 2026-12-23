@@ -143,7 +143,7 @@ describe("T5 r9: the defects this round's lookers found", () => {
   // cards round (2026-12-22) gave both a job of their own: Block that stays, and a count of the turn's cards.
   it("R7: Take Cover and Lean on It are priced at what a plain scare's place buys", () => {
     expect(words("take_cover")).toBe("Gain 7 Block, and what is left of your Block stays for next turn. Quiet.");
-    expect(words("lean_on_it")).toBe("Gain 1 Block and put up 1 bar for each card played this turn, this too. Quiet.");
+    expect(words("lean_on_it")).toBe("Gain 1 Block and 1 bar for each card played this turn, this one too. Quiet.");
   });
 
   // Looker-screen S1: with a hold and a burst on the control, Incoming read the burst ("15, 10 after Block") and did not
