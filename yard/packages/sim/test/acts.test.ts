@@ -2,7 +2,7 @@
 // engine's events in fights written by hand.
 
 import { describe, expect, it } from "vitest";
-import type { Action, CardId, CardUid, Game, GameState, Mechanic, Sim } from "@yard/core";
+import type { Action, CardId, CardUid, EncSim, EnemyUid, Game, GameState, Mechanic, Sim } from "@yard/core";
 import { cardId, caseId, cloneState, createLog, dealHit, emitMech, legalActions, newRun, observe, relicId, seed, startEncounter, step } from "@yard/core";
 import type { Did, TurnRow } from "../src/acts.ts";
 import { ActsRecord } from "../src/acts.ts";
@@ -133,5 +133,55 @@ describe("a game that lays its cards at the turn's end, its module working throu
     expect(one).toMatchObject({ done: 1, self: 0 });
     expect(one!.by).toBeUndefined();
     expect(two).toMatchObject({ done: 0, self: 1, by: { [strike]: { self: 1 } } });
+  });
+});
+
+describe("what a module does with nobody's name on it, by its own words", () => {
+  type Says = (es: EncSim, foe: EnemyUid, hit: () => void) => void;
+  const relic = "hand_bell";
+  /** One turn, with nothing laid, whose end hits the front foe for all it has. */
+  const one = (says: Says): TurnRow => {
+    const module: Mechanic = {
+      ...cairn,
+      hooks: {
+        ...cairn.hooks,
+        turnEnd: (es) => {
+          const { uid, hp } = es.enc.enemies[0]!;
+          says(es, uid, () => dealHit(es, { src: "module", id: "cairn", attack: false } as never, { unit: "player" }, { unit: "enemy", uid }, hp, true));
+        },
+      },
+    };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { ...fixture.rules.mechanics, defining: module } } };
+    const before = newRun(game, { seed: seed(5), difficulty: "regular" });
+    const begin = (sim: Sim): void => startEncounter(sim, { caseId: caseId("scaffold_first"), soured: false, street: null });
+    const record = new ActsRecord(game);
+    record.opens(before, begin);
+    const state = cloneState(before);
+    begin({ game, state, log: createLog(false) });
+    record.step(state, observe(game, state), { t: "endTurn", payload: "" });
+    return record.finish().turns[0]!;
+  };
+
+  it("a relic named before the blow has the blow, and works by itself", () => {
+    const row = one((es, foe, hit) => (emitMech(es, "cairn", "bell", 1, undefined, { relic: relicId(relic), foe }), hit()));
+    expect(row).toMatchObject({ self: 1, by: { [`relic:${relic}`]: { dead: 1, self: 1 } } });
+  });
+
+  it("a relic named after the blow has it as well", () => {
+    const row = one((es, foe, hit) => (hit(), emitMech(es, "cairn", "bell", 1, undefined, { relic: relicId(relic), foe })));
+    expect(row.by).toMatchObject({ [`relic:${relic}`]: { dead: 1 } });
+  });
+
+  it("a blow shared among cards is theirs by share, and nothing did it by itself", () => {
+    let cards: string[] = [];
+    const row = one((es, foe, hit) => {
+      const [a, b] = es.enc.piles.hand.map((h) => h.uid);
+      cards = [a!, b!].map((uid) => `card:${es.run.deck[uid]!.card}`);
+      emitMech(es, "cairn", "landed", 1, undefined, { foe, shares: [{ card: a!, share: 3 }, { card: b!, share: 1 }] });
+      hit();
+    });
+    const dead = cards.reduce((n, c) => n + (row.by?.[c]?.dead ?? 0) * (cards[0] === cards[1] ? 0.5 : 1), 0);
+    expect(dead).toBe(1);
+    expect(row.self).toBe(0);
   });
 });

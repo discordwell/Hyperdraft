@@ -159,10 +159,19 @@ export class ActsRecord {
   private selves = new Set<string>();
   private saved = new Set<string>();
   private began = false;
-  /** Cards laid at this turn's end; what a module says first of a card so laid as it does its work; and of which card it said so last. */
+  /** Cards laid at this turn's end, and what a module says first of a card so laid as it does its work. */
   private laid = new Set<number>();
   private readonly works = new Set<string>();
+  /**
+   * Outside of a card's play a module does things with no operation's source, and says whose doing they are: `noted`, the
+   * thing it named last; `after`, its next word, where it speaks once a thing is done (`late`); `shares`, the cards that
+   * made what lands. And where each card lies.
+   */
   private noted: Thing | null = null;
+  private after: GameEvent | null = null;
+  private late = false;
+  private shares: { readonly by: string; readonly of: readonly { readonly card: number; readonly share: number }[] } | null = null;
+  private readonly lies = new Map<number, string>();
   /** What could be played or pressed at some time in this turn. */
   private readonly playable = new Set<number>();
   private readonly pressable = new Set<string>();
@@ -205,6 +214,7 @@ export class ActsRecord {
       return;
     }
     this.began = false;
+    this.shares = this.noted = null;
     this.walk(heard.events, "other", before);
     this.look(heard.state);
   }
@@ -274,11 +284,20 @@ export class ActsRecord {
   // ---- the events ---------------------------------------------------------------------------------------------------
 
   private walk(entries: readonly LogEntry[], where: Where, before: GameState): void {
+    const words = entries.flatMap((x) => (isBlock(x) || x.e !== "mech" ? [] : [x]));
+    this.late = this.works.size === 0 && speaksAfter(entries, (e) => this.named(e, before) !== null, (e) => this.ears.by.get(e) !== undefined);
     for (const x of entries) {
+      if (words[0] === x) words.shift();
+      this.after = words[0] ?? null;
       if (!isBlock(x)) this.event(x, where, before);
-      else if (x.block === "enemyTurn") this.theirTurn(x, before);
-      else if (x.block === "endTurn") this.work(x.children, before);
-      else this.walk(x.children, x.block === "play" ? "play" : x.block === "turnStart" ? "start" : where, before);
+      else {
+        const phase = PHASES.get(x.block);
+        if (phase !== undefined) this.noted = null;
+        if (phase === "foe") this.theirTurn(x, before);
+        else if (phase === "end") this.work(x.children, before);
+        else this.walk(x.children, phase ?? where, before);
+        if (phase !== undefined) this.noted = null;
+      }
     }
   }
 
@@ -290,13 +309,12 @@ export class ActsRecord {
   private work(entries: readonly LogEntry[], before: GameState): void {
     const met = new Set<number>();
     for (const e of flat(entries)) {
-      const card = cardOf(e);
+      const card = aboutOf(e)?.card;
       if (card === undefined || met.has(card)) continue;
       met.add(card);
       if (this.laid.has(card)) this.works.add(wordOf(e));
     }
     this.walk(entries, "end", before);
-    this.noted = null;
     this.laid.clear();
   }
 
@@ -315,8 +333,39 @@ export class ActsRecord {
         return null;
       default:
         // A module's own act, or what no operation did: while something is being played, it is that thing's.
-        return where === "play" ? this.current : where === "end" && this.noted !== null ? this.noted : source?.src === "module" ? { key: `rule:${source.id}`, uid: null } : null;
+        return (where === "play" ? this.current : this.said(e, where, state)) ?? (source?.src === "module" ? { key: `rule:${source.id}`, uid: null } : null);
     }
+  }
+
+  /** The thing a module's word names as the one that did what it tells: a relic of the run's, or a card. */
+  private named(e: GameEvent, state: GameState): Thing | null {
+    const about = aboutOf(e);
+    if (e.e !== "mech") return null;
+    const relic = about?.relic ?? state.run.relics.find((r) => e.told?.startsWith(`${this.game.content.relics[r]?.name}:`));
+    if (relic !== undefined) return { key: `relic:${relic}`, uid: null };
+    return about?.card === undefined ? null : { key: cardKey(this.cardAt(about.card, state)), uid: about.card };
+  }
+
+  /** Whose doing something with no source is by what its module says beside it. */
+  private said(e: GameEvent, where: Where, state: GameState): Thing | null {
+    if (e.e === "mech") return this.named(e, state) ?? this.noted;
+    // What lies on somebody and what every turn begins with are nobody's doing in it.
+    if ((e.e === "hp" && e.cause === "bleeding") || ((e.e === "energy" || e.e === "cardMoved") && where !== "end")) return null;
+    const foe = "unit" in e && typeof e.unit === "object" && e.unit.unit === "enemy" ? e.unit.uid : undefined;
+    if (!this.late) return this.noted;
+    return foe !== undefined && this.after !== null && aboutOf(this.after)?.foe === foe ? this.named(this.after, state) : null;
+  }
+
+  /** A word of a module: whose doing what follows is, and by whom that lands which has no one maker. */
+  private hears(e: Extract<GameEvent, { readonly e: "mech" }>, where: Where, state: GameState): void {
+    const its = this.named(e, state);
+    const about = aboutOf(e);
+    if (about?.shares !== undefined) this.shares = { by: e.by, of: about.shares };
+    else if (its !== null || this.shares?.by !== e.by) this.shares = null;
+    if (where === "play") return;
+    // Where cards are laid, a card at work has all that follows till the next one's word.
+    if (this.works.size === 0) this.noted = its ?? { key: `rule:${e.by}`, uid: null };
+    else if (its !== null && (its.uid === null || this.works.has(wordOf(e)))) this.noted = its;
   }
 
   private readonly ids = new Map<number, string>();
@@ -334,10 +383,7 @@ export class ActsRecord {
     if (e.e === "hp" && e.unit.unit === "player" && this.fight !== null) this.health = e.after;
     if (e.e === "encounterStarted") return this.enterEvents(e.case, state);
     if (this.fight === null) return;
-    if (where === "end" && this.works.has(wordOf(e))) {
-      const uid = cardOf(e);
-      if (uid !== undefined) this.noted = { key: cardKey(this.cardAt(uid, state)), uid };
-    }
+    if (e.e === "mech") this.hears(e, where, state);
     if (e.e === "turnStarted") return this.openRow(e.turn);
     const { row } = this;
     if (e.e === "cardRemoved") this.hand.delete(e.card);
@@ -354,6 +400,7 @@ export class ActsRecord {
       return;
     }
     if (e.e === "cardMoved") {
+      this.lies.set(e.card, e.to);
       if (e.from === "hand") this.hand.delete(e.card);
       if (e.to !== "hand" || this.hand.has(e.card)) return;
       this.hand.add(e.card);
@@ -393,12 +440,12 @@ export class ActsRecord {
         const all = [...over.values()].reduce((s, n) => s + n, 0);
         for (const [key, n] of over) {
           share(key, (-e.delta * n) / all);
-          if (!this.saved.has(`over time ${key}`)) {
-            this.saved.add(`over time ${key}`);
-            if (this.row !== null) add((this.row.by ??= {}), key, "self", n / all);
-          }
+          this.saves(`over time ${key}`, key, n / all);
         }
         this.itself("over time");
+      } else if (this.shares !== null && e.cause === "damage") {
+        const all = this.shares.of.reduce((s, x) => s + x.share, 0);
+        for (const x of this.shares.of) share(cardKey(this.cardAt(x.card, state)), (-e.delta * x.share) / all);
       } else share(by?.key ?? "nobody", -e.delta);
     }
     if (e.e === "status" && e.unit.unit === "enemy" && e.delta > 0 && by !== null && this.overTime.has(e.status)) {
@@ -409,12 +456,29 @@ export class ActsRecord {
       const foe = (e as { readonly about?: { readonly foe?: number } }).about?.foe;
       if (foe !== undefined) this.toldOf.set(foe, by.key);
     }
-    if (by === null || !this.earlier(by) || !didSomething(e)) return;
-    this.itself(by.key);
-    if (!this.saved.has(by.key)) {
-      this.saved.add(by.key);
-      if (this.row !== null) add((this.row.by ??= {}), by.key, "self", 1);
-    }
+    // What a module does of a word that shares it among cards is theirs, and goes on by nobody's self.
+    const theirs = this.shares !== null && by?.key === `rule:${this.shares.by}`;
+    const doer = e.e === "mech" ? this.ofItself(e, where, state) : by !== null && !theirs && this.earlier(by) && didSomething(e) ? by : null;
+    if (doer === null) return;
+    this.itself(copyOf(doer));
+    this.saves(copyOf(doer), doer.key, 1);
+  }
+
+  /** Of a module's word: the thing that did something by itself, if it tells of one. */
+  private ofItself(e: Extract<GameEvent, { readonly e: "mech" }>, where: Where, state: GameState): Thing | null {
+    const its = this.named(e, state);
+    if (e.n <= 0) return null;
+    // Where no word names a thing, its operation's source does.
+    if (its === null) return where === "foe" ? null : ((by) => (by !== null && this.ears.by.get(e) !== undefined && this.earlier(by) ? by : null))(this.of(e, where, state));
+    if (its.uid === null) return its;
+    if (where === "play" || !this.earlier(its) || !this.playedOn.has(its.uid)) return null;
+    return this.works.size > 0 ? (this.works.has(wordOf(e)) ? its : null) : OFF_TABLE.has(this.lies.get(its.uid) ?? "") ? null : its;
+  }
+
+  private saves(id: string, key: string, n: number): void {
+    if (this.saved.has(id) || this.row === null) return;
+    this.saved.add(id);
+    add((this.row.by ??= {}), key, "self", n);
   }
 
   private overTimeOf: ReadonlySet<string> | null = null;
@@ -426,16 +490,16 @@ export class ActsRecord {
     return this.overTimeOf;
   }
 
-  private itself(key: string): void {
-    if (this.row === null || this.selves.has(key)) return;
-    this.selves.add(key);
+  private itself(id: string): void {
+    if (this.row === null || this.selves.has(id)) return;
+    this.selves.add(id);
     this.row.self++;
   }
 
   private credit(t: Thing, what: keyof Did, n: number): void {
     if (this.row === null) return;
     add((this.row.by ??= {}), t.key, what, n);
-    if (this.earlier(t)) this.itself(t.key);
+    if (this.earlier(t)) this.itself(copyOf(t));
   }
 
   private intent(e: Extract<GameEvent, { readonly e: "intent" }>, uid: number, where: Where, state: GameState): void {
@@ -548,7 +612,7 @@ export class ActsRecord {
     this.energy = 0;
     this.current = null;
     this.foes = [];
-    for (const m of [this.playedOn, this.heldBy, this.toldOf, this.hurtBy, this.laidOn]) m.clear();
+    for (const m of [this.playedOn, this.heldBy, this.toldOf, this.hurtBy, this.laidOn, this.lies]) m.clear();
     this.fallen.clear();
   }
 
@@ -636,9 +700,25 @@ export class ActsRecord {
   }
 }
 
-/** The card a module's word is about, and which word it is. */
-const cardOf = (e: GameEvent): number | undefined => (e.e === "mech" ? (e as { readonly about?: { readonly card?: number } }).about?.card : undefined);
+type About = { readonly card?: number; readonly foe?: number; readonly relic?: string; readonly shares?: readonly { readonly card: number; readonly share: number }[] };
+/** What a module's word is about, and which word it is. */
+const aboutOf = (e: GameEvent): About | undefined => (e.e === "mech" ? (e as unknown as { readonly about?: About }).about : undefined);
 const wordOf = (e: GameEvent): string => (e.e === "mech" ? `${e.by} ${e.ev}` : "");
+const copyOf = (t: Thing): string => (t.uid === null ? t.key : `${t.key} ${t.uid}`);
+/** The parts of a step, by the engine's own names. */
+const PHASES: ReadonlyMap<string, Where> = new Map([["play", "play"], ["turnStart", "start"], ["endTurn", "end"], ["enemyTurn", "foe"]]);
+/** Where a card lies that is not at work. */
+const OFF_TABLE: ReadonlySet<string> = new Set(["", "hand", "discard", "unseen", "window", "revealed", "taken", "gone", "deck"]);
+
+/** Whether a module here tells of harm to a foe once it is done: a foe is hurt before the first word that names a thing. */
+function speaksAfter(entries: readonly LogEntry[], names: (e: GameEvent) => boolean, sourced: (e: GameEvent) => boolean): boolean {
+  for (const x of entries) {
+    if (isBlock(x)) continue;
+    if (x.e === "hp" && x.unit.unit === "enemy" && x.cause === "damage" && !sourced(x)) return true;
+    if (names(x) || aboutOf(x)?.shares !== undefined) return false;
+  }
+  return false;
+}
 
 /** The id of a move that is none: what a foe does that rests by its own order. */
 const HESITATES = "hesitate";
