@@ -56,7 +56,7 @@ function ring(layer: HTMLElement, at: { x: number; y: number }, wide: number, co
 }
 
 /** It comes down: dust goes out to both sides, and what it stands on answers. One the frame does not lay down gives by itself. */
-function comeDown(layer: HTMLElement, mon: HTMLElement, type: Type, gives: boolean) {
+export function comeDown(layer: HTMLElement, mon: HTMLElement, type: Type, gives: boolean) {
   const r = mon.getBoundingClientRect();
   if (!r.width || typeof mon.animate !== 'function') return;
   if (gives) mon.querySelector<HTMLElement>('.pk-stand')?.animate([{ scale: '1' }, { scale: '1.05 .93', translate: '0 3%', offset: 0.3 }, { scale: '.985 1.025', offset: 0.62 }, { scale: '1' }], { duration: 300, easing: 'ease-out' });
