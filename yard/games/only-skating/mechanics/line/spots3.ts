@@ -231,15 +231,13 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: "Once, while both of them stand. Ride on as the Picture Framer is about to frame, and your best trick goes in his frame, where it scores only in a landing on him. That landing counts its points twice, and the card has as many points more for the rest of the run.",
     name: "Through the frame",
     thing: "frame",
-    pays: [{ pays: "here", says: "the points again, for good" }],
+    pays: [],
     counts: (_, foe, card) => (card.framed !== undefined && card.framed === foe ? 2 : 1),
     does: ({ s }, end) => {
       const hung = end.t === "land" ? framedBy(s, end.foe) : undefined;
-      return hung === undefined ? null : { n: hung.points, says: "Through the frame: twice its points, now and for good." };
-    },
-    did: ({ es, s }, end) => {
-      const hung = end.t === "land" ? framedBy(s, end.foe) : undefined;
-      if (hung !== undefined && es.run.deck[hung.uid as keyof typeof es.run.deck]?.lifetime === "run") s.notches = { ...s.notches, [hung.uid]: (s.notches[hung.uid] ?? 0) + hung.points };
+      if (hung === undefined) return null;
+      const kind = KINDS.find((k) => hung.put[k] > 0);
+      return { n: hung.points, says: "Through the frame: twice its points, now and for good.", pays: [{ pays: "better", n: hung.points, of: hung.uid, ...(kind === undefined ? {} : { kind }) }] };
     },
     note: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? "he has one up" : null),
     worth: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? 0.5 : 0),
@@ -249,7 +247,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: "All fight: end your turn on a ride, and if none of their hits takes your health, the Long Mask is out of the fight as your next turn begins. After a landing he stays, hurt or not.",
     name: "He gives up",
     thing: "letter",
-    pays: [{ pays: "here", says: "the Long Mask, gone" }],
+    pays: [],
     allFight: true,
     turnStarts: ({ es, s }) => {
       const him = kindOf(es, "seer")[0];
