@@ -31,7 +31,7 @@
 
 ### What `see(state)` gives
 
-- `ships`: `[{ id, kind, card, name, cell, face, hull, of, fuel, move, sent, on, bay, next, does, work, hit, ends, cells, foes, bays }]`
+- `ships`: `[{ id, kind, card, name, cell, face, hull, of, fuel, move, sent, on, next, does, work, hit, ends, cells, foes, bays }]`
   - `card` the id of its card, `kind` the same without the upgrade; `hull` of `of`; `fuel` the turns it has left (`null`: it needs none; at 1 it must come aboard this turn).
   - `canTwice`: one order, `twice:<id>`, and it works twice this turn, and that does something as things stand. `twice`: it has that order; `work` then holds both blows, `does` their sum. `rests`: it worked twice the turn before and does nothing now.
   - `sent`: it has been sent this turn and cannot be sent again. `on`: the foe it stays with, or null.
@@ -71,7 +71,7 @@
 
 ### For the foes' hand
 
-`state.ships`: `[{ id, kind, card, x, y, face, hull, fuel, sent, on, bay, keep, ... }]`. In `grid(s)` she is 1, rubble with nobody in it 2, the mass 5, foe i is 10 + i, ship i of hers 40 + i, torpedo i 70 + i. A shot that meets a ship: `hurt(s, s.ships[v - 40], n, by)` from `ships.mjs`. A shot at her: `hitHer`, which gives it to what lies in that bay. A foe that is shoved has so many spaces less to go this turn (`f.slow`), one that is held cannot go. A foe goes only where a way is free: ships can box it in.
+`state.ships`: `[{ id, kind, card, x, y, face, hull, fuel, sent, on, keep, ... }]`. In `grid(s)` she is 1, rubble with nobody in it 2, the mass 5, foe i is 10 + i, ship i of hers 40 + i, torpedo i 70 + i. A shot that meets a ship: `hurt(s, s.ships[v - 40], n, by)` from `ships.mjs`. A shot at her: `hitHer`, which gives it to what lies in that bay. A foe that is shoved has so many spaces less to go this turn (`f.slow`), one that is held cannot go. A foe goes only where a way is free: ships can box it in.
 
 ## Rubble
 
