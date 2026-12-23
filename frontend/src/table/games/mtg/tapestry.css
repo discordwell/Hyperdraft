@@ -55,6 +55,9 @@
 .ty-worn { position: absolute; right: -4%; top: 22%; display: grid; gap: calc(var(--u) * 6); }
 .ty-badge { width: calc(var(--u) * 46); height: calc(var(--u) * 46); border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), 0 0 0 calc(var(--u) * 5) var(--gold), 0 0 0 calc(var(--u) * 6.5) var(--ink); }
 
+/* What they play is held up between their flags and whoever stands there, not over a life. */
+@media (min-width: 700px) { .t-table[data-game=mtg] .t-announce-card { left: 13.8vw; } }
+
 /* ---- numbers and signs, over everything woven */
 .ty-plates { left: 0; top: 0; z-index: 2; width: 0; height: 0; pointer-events: none; }
 .ty-plate { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform .42s cubic-bezier(.2, .8, .25, 1); }
