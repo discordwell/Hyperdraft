@@ -311,7 +311,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a3-first-shells": { name: "Giant Isopod", health: 74,
     own: { word: "curls", says: "Strike it, and nothing hurts it in your next turn." },
     turns: [[grow(1)], [heavy(8), light(5)], [heavy(11), light(6), light(3)], [heavy(9), light(6), light(3)], [heavy(12), light(7), light(3)]],
-    frenzy: [[heavy(10), light(6), light(3)]], grows: 2 },
+    frenzy: [[heavy(12), light(7), light(3)]], grows: 2 },
   // Guards you can do without next turn: a thin one that sinks, where a thick one is what any other hunt wants there.
   "a3-first-frozen": { name: "Frozen Squid", health: 84, how: "reach",
     own: { word: "hooks", says: "Whoever guards against it stays tapped in your next turn." },
