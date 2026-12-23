@@ -101,6 +101,46 @@ export function flings(rest: HTMLElement, to: { x: number; y: number }, pile: DO
   ], { duration: all, delay: -late, fill: 'forwards' }).onfinish = () => rest.remove();
 }
 
+/** When a card that is pulled out of your hand is with the one who takes it, and until when it is held there to be known, ms. */
+export const PULL = { lifts: 150, there: 400, held: 880, over: 1080 };
+/** It is pulled up out of the hand to whoever takes it, is seen there, and is gone into them. */
+export function pulls(rest: HTMLElement, to: DOMRect): void {
+  for (const a of rest.getAnimations()) {
+    a.onfinish = a.oncancel = null;
+    a.cancel();
+  }
+  const r = rest.getBoundingClientRect(), { lifts, there, held, over } = PULL, by = to.left + to.width / 2 < window.innerWidth / 2 ? 1 : -1; // beside its taker, on the side with room
+  const dx = to.left + to.width / 2 + by * (to.width + r.width) * 0.42 - r.left - r.width / 2, dy = Math.max(r.height * 0.56 + 40, to.top + to.height * 0.62) - r.top - r.height / 2;
+  const pose = (ms: number, transform: string, more: Keyframe = {}): Keyframe => ({ offset: ms / over, transform, opacity: 1, ...more });
+  rest.dataset.flung = '';
+  rest.style.zIndex = '45';
+  rest.animate([
+    pose(0, 'none', { easing: 'cubic-bezier(.2,.7,.3,1)' }), pose(lifts, `translate(${dx * 0.03}px, ${-r.height * 0.3}px) rotate(${by * 3}deg) scale(1.04)`, { easing: 'cubic-bezier(.6,0,.2,1)' }),
+    pose(there, `translate(${dx}px, ${dy}px) rotate(${by * -4}deg)`, { easing: 'linear' }), pose(held, `translate(${dx}px, ${dy - 5}px) rotate(${by * -3}deg)`, { easing: 'cubic-bezier(.6,0,1,.6)' }),
+    pose(over, `translate(${to.left + to.width / 2 - r.left - r.width / 2}px, ${to.top + to.height / 2 - r.top - r.height / 2}px) scale(.12)`, { opacity: 0.4 }),
+  ], { duration: over, fill: 'forwards' }).onfinish = () => rest.remove();
+}
+
+/** How long one that is sent home is on its way, ms. */
+export const HOME = 480;
+/** It is plucked off the cloth and gone into the hand it belongs to, where a card more lies from then on. `after`: nothing before that. */
+export function goesHome(rest: HTMLElement, card: HTMLElement, after: number): void {
+  for (const a of rest.getAnimations()) {
+    a.onfinish = a.oncancel = null;
+    a.cancel();
+  }
+  const r = rest.getBoundingClientRect(), to = card.getBoundingClientRect(), small = to.width / r.width, plucked = 0.24, way = { dx: to.left + to.width / 2 - r.left - r.width / 2, dy: to.top + to.height / 2 - r.top - r.height / 2, high: 26 };
+  rest.style.zIndex = '45';
+  rest.animate([
+    { transform: 'none', easing: 'cubic-bezier(.2,.8,.3,1)' },
+    ...Array.from({ length: PARTS + 1 }, (_, i): Keyframe => {
+      const t = i / PARTS, [x, y] = at(way, t);
+      return { offset: plucked + (1 - plucked) * t, transform: `translate(${x}px, ${y - 16 * (1 - t)}px) rotate(${(way.dx < 0 ? -1 : 1) * (4 + 10 * t)}deg) scale(${1.07 + (small - 1.07) * t ** 1.3})` };
+    }),
+  ], { duration: HOME, delay: after, fill: 'forwards' }).onfinish = () => rest.remove();
+  card.animate([{ opacity: 0, offset: 0 }, { opacity: 0, translate: '0 18%', offset: 0.99 }, { opacity: 1, translate: '0 18%', offset: 1 }], { duration: after + HOME }).onfinish = () => card.animate([{ translate: '0 18%' }, { translate: '0 0' }], { duration: 160, easing: 'ease-out' });
+}
+
 /** What a spell counters is cut in two where it lies, and its halves fall apart. */
 export function cuts(rest: HTMLElement, after: number): void {
   for (const a of rest.getAnimations()) {

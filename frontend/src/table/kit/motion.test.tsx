@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
 import type { Beat, Board, Move, Step } from '../types';
 import { Choice } from './Choice';
-import { Motion, type Blow } from './motion';
+import { fromNow, Motion, type Blow } from './motion';
 import { swingOf } from './strike';
 
 afterEach(() => vi.restoreAllMocks());
@@ -136,4 +136,40 @@ it('what is taken out of a choice comes to the hand from where it lay there', ()
   view.rerender(page(step(1, was), was, false)); // the answer is on its way
   view.rerender(page(step(2, now), now, false));
   expect(ways.map(([from]) => from.translate)).toEqual(['500px 0px']);
+});
+
+// A large card came up to 0.15 s after the sound and the number of its own blow: the browser counts from when it first draws it (2026-12-23, Nine Fires, Yu-Gi-Oh!).
+it('a movement begins when it is called, and not when it is first drawn', () => {
+  const moves = { startTime: null } as unknown as Animation, clock = vi.spyOn(performance, 'now').mockReturnValue(4000);
+  vi.stubGlobal('document', { timeline: { currentTime: 3990 } });
+  expect(fromNow(moves).startTime).toBe(4000);
+  vi.unstubAllGlobals();
+  clock.mockRestore();
+});
+
+/** The critic, 2026-12-23: a creature out of a graveyard and what it made were simply there. */
+it('what nobody played flies out of where its game says it was, and goes on when the next step moves its place', () => {
+  const things = new Map<string, HTMLElement>(), ways: { id: string; frames: Keyframe[]; more: KeyframeAnimationOptions }[] = [], x: Record<string, number> = { 'zone:foe.grave': 900, 'thing:ox': 100, 'thing:imp': 300 };
+  const board = (row: string[], grave: string[]) => ({ turn: 1, you: {}, foe: { row, grave }, cards: { ox: { name: 'Ox' }, ...(row.includes('imp') && { imp: { name: 'Imp' } }) } }) as unknown as Board;
+  const thing = (key: string) => (el: HTMLElement | null) => {
+    if (!el) return void things.delete(key);
+    things.set(key, el);
+    el.getBoundingClientRect = () => new DOMRect(x[key] - (el.dataset.moved ? 60 : 0), 0, 100, 100);
+    el.animate = ((frames: Keyframe[], more: KeyframeAnimationOptions) => { ways.push({ id: key, frames, more }); return {}; }) as unknown as typeof el.animate;
+    el.getAnimations = () => [];
+  };
+  const page = (n: number, row: string[], grave: string[]) => {
+    const now = board(row, grave), step = { n, kind: 'resolve', by: 'foe', source: 'ox', targets: [], placement: null, beats: [], board: now } as unknown as Step;
+    const play = { game: { Face: () => null, outOf: (id: string) => (id === 'imp' ? 'thing:ox' : 'zone:foe.grave') }, table: { step, beat: null }, board: now, landed: { current: null }, keys: () => things.keys(), el: (key: string) => things.get(key) ?? null } as unknown as Play;
+    return <Here.Provider value={play}><i ref={thing('zone:foe.grave')} />{row.map((id) => <i key={id} ref={thing(`thing:${id}`)} data-moved={(row.length > 1 && id === 'ox') || undefined /* its place moves up for the newcomer */} />)}<Motion /></Here.Provider>;
+  };
+  const view = render(page(1, [], ['ox']));
+  view.rerender(page(2, ['ox'], []));
+  expect(ways.map(({ id, frames }) => [id, frames[0].translate])).toEqual([['thing:ox', '800px 0px']]);
+  expect(things.get('thing:ox')!.dataset.lands).toBeDefined();
+  ways.length = 0;
+  view.rerender(page(3, ['ox', 'imp'], []));
+  const [ox, imp] = ways;
+  expect([ox.id, ox.more.composite]).toEqual(['thing:ox', 'add']); // still in the air
+  expect([imp.id, imp.frames[0].translate, Number(imp.more.delay) > 0]).toEqual(['thing:imp', '-260px 0px', true]); // out of who made it, once that one stands
 });

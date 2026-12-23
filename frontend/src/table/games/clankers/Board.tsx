@@ -8,12 +8,13 @@ import { benchOf, hallOf } from './art';
 import { Bench } from './Bench';
 import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
 import { Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
-import { isBlow, timesOf, type Blow, type Clock as Times } from './beat';
+import { isBlow, setsOut, styleOf, timesOf, type Blow, type Clock as Times } from './beat';
 import { foresee } from './foresee';
-import { hallFor, homeward, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Spot } from './layout';
+import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { fetchForMatch, fetchPrograms } from './pictures';
 import { Smash } from './Smash';
+import { isShot } from './strike';
 import { isDead, shopOf, type Clankers, type Robot } from './types';
 
 function useHall(): [(el: HTMLElement | null) => void, Hall] {
@@ -55,11 +56,12 @@ function useStanding(board: Clankers, { beat, beatMs }: BoardProps<Clankers>['ta
 }
 
 /** Where a part sat on the robot that has just lost it. */
-function tornFrom(id: string, { board, places }: { board: Clankers; places: Map<string, Spot> }): Torn | null {
+function tornFrom(id: string, { board, places }: { board: Clankers; places: Map<string, Spot> }, met: ReadonlyMap<string, Meets>): Torn | null {
   if (board.yard.includes(id)) return null;
   for (const who of ['you', 'foe'] as const) {
-    const robotId = board[who].robots.find((r) => (board.cards[r] as Robot).parts.includes(id)), spot = robotId && places.get(robotId);
-    if (!robotId || !spot) continue;
+    const robotId = board[who].robots.find((r) => (board.cards[r] as Robot).parts.includes(id)), home = robotId && places.get(robotId);
+    if (!robotId || !home) continue;
+    const spot = grownSpot(home, met.get(robotId)); // in a fight, from where it fights
     const robot = board.cards[robotId] as Robot, { w, h } = sizeOf(robot, spot), p = bolted(robot, partsOf(board, robot), w, h, who === 'you' ? -1 : 1).find((o) => o.id === id);
     if (p) return { x: spot.x - w / 2 + p.x, y: spot.y - h + p.y, w: p.w, turn: p.turn, way: who === 'you' ? 1 : -1 };
   }
@@ -83,7 +85,26 @@ function asks(board: Clankers, yours: boolean): string | null {
   if (board.question) return board.question.side === 'you' ? board.question.words : null;
   if (board.phase === 'mulligan' && yours) return 'Mark what you do not want: you draw as many new';
   if (board.phase === 'blocks' && board.to_move === 'you' && yours) return 'Put a robot in the way?';
+  if (board.phase === 'attacking' && board.attack?.by === 'foe') return 'They attack'; // from the first one that revs up
   return null;
+}
+
+/** Ms for which an order stays on the sign once its card has come. */
+const LASTS = 3000;
+/** What they have built or welded stays to be read while the hall goes on, until the sign is wanted for something else (`gives`): reading it costs nobody time. */
+function useLasting<T extends { id: string }>(order: T | null, gives: boolean): T | null {
+  const last = useRef<T | null>(null), [, over] = useState(0), id = order?.id;
+  if (order) last.current = order;
+  else if (gives) last.current = null;
+  useEffect(() => {
+    if (id || !last.current) return;
+    const timer = setTimeout(() => {
+      last.current = null;
+      over((n) => n + 1);
+    }, LASTS);
+    return () => clearTimeout(timer);
+  }, [id]);
+  return last.current;
 }
 
 export function Board({ board: now, table }: BoardProps<Clankers>) {
@@ -97,23 +118,27 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
 
   const on = (who: Who) => (board === now ? zone(`${who}.robots`) : board[who].robots.map((id) => ({ id, ghost: false })));
   const you = on('you'), foe = on('foe');
-  const key = [...you.map((c) => c.id), '|', ...foe.map((c) => c.id)].join();
+  const key = [...you.map((c) => c.id), '|', ...foe.map((c) => c.id)].join(), kept = useRef<Homes>();
   const sets = table.lookingBack ? null : sending(table.steps, table.step?.n);
   // While their crane still has a new one on its hook, the others make room for it.
   const { coming } = table, comes = coming?.by === 'foe' && coming.kind === 'build' && !table.beats.length && !board.attack && !still() ? coming.board : null;
-  const laid = useMemo(
+  const { laid, homes } = useMemo(
     () => {
-      const zoneOf = (who: Who) => (who === 'you' ? you : foe).map((c) => c.id);
+      const zoneOf = (who: Who) => (who === 'you' ? you : foe).map((c) => c.id), all = withGhosts(board, preview as Preview | null), at = homesOf(hall, all, zoneOf, kept.current);
       if (comes) {
-        const then = placesOf(hall, comes, (who) => comes[who].robots), now_ = placesOf(hall, board, zoneOf);
-        return new Map([...now_].map(([id, spot]) => [id, then.get(id) ?? spot]));
+        const zoneThen = (who: Who) => comes[who].robots, then = placesOf(hall, comes, zoneThen, homesOf(hall, comes, zoneThen, at)), now_ = placesOf(hall, board, zoneOf, at);
+        return { laid: new Map([...now_].map(([id, spot]) => [id, then.get(id) ?? spot])), homes: at };
       }
-      return sets && board.attack ? settingOut(hall, board, sets, zoneOf) : placesOf(hall, withGhosts(board, preview as Preview | null), zoneOf);
+      return { laid: sets && board.attack ? settingOut(hall, board, sets, zoneOf, at) : placesOf(hall, all, zoneOf, at), homes: at };
     },
     // `key` says who stands there.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [hall, board, key, sets, comes],
   );
+  // Whoever has come keeps the place he got. One that is only held over the floor has none yet; and what one looks back at has long been.
+  useLayoutEffect(() => {
+    if (!table.lookingBack && ![...you, ...foe].some((c) => c.ghost)) kept.current = homes;
+  });
   // While blow falls upon blow everybody stays where the first one found him; the gaps are closed once, when all is told.
   const found = useRef(laid), stay = happening && [...laid.keys()].every((id) => found.current.has(id)), places = stay ? found.current : laid;
   useLayoutEffect(() => {
@@ -133,6 +158,13 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
     fetchPrograms(steps.slice(known.current ? known.current : -1).map((step) => step.board));
     known.current = steps.length;
   }, [steps]);
+  // Who strikes in this beat and who stands in the way, at the contact; and those of a crowd who are on their way meanwhile. As it stood when the beat began.
+  const { met, sets: setting } = useMemo(() => {
+    const out = new Map<string, Meets>(), b = struck?.blow ? struck.beat : null, at = b?.targets?.[0], sets_ = b && at ? setsOut(b, table.beatMs, Math.max(0.6, Math.min(1, (table.pace || 1300) / 1300))) : null;
+    if (b?.source && at) for (const id of [b.source, ...(sets_?.keys() ?? [])]) for (const [who, one] of meets(hall, board, places, cores, id, at, isShot(styleOf(board, id)))) out.set(who, one);
+    return { met: out, sets: sets_ };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [struck, hall]);
   const last = useRef({ board, places });
   // The fight is over: they walk home one after another, and the frame leaves that to us (`data-own-way`, only while this is drawn for the first time).
   // One is lifted out of the hall: the others close its gap once it hangs over their heads.
@@ -160,14 +192,6 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       if (from && Math.hypot(x!, y!) > 2) el(`thing:${id}`)?.animate?.([{ translate: `${x}px ${y}px`, scale: String(from.h / to.h) }, { translate: '0 0', scale: '1' }], { duration: 280, delay: 130, fill: 'backwards', easing: 'cubic-bezier(.3,.1,.2,1)' });
     }
   }, [begun, places, lying, el, s]);
-  // Who strikes in this beat, and from there to whom.
-  const strikesAt = (id: string) => {
-    const from = places.get(id), at = struck?.beat.targets?.[0];
-    if (!struck?.blow || struck.beat.source !== id || !from || !at) return null;
-    const spot = places.get(at), side = at === board.you.core ? 'you' : 'foe';
-    const to = spot ? { x: spot.x, y: spot.y, wide: sizeOf(board.cards[at], spot).w } : { ...cores[side], wide: hall.phone ? 100 : 236 };
-    return { x: to.x - from.x, y: to.y - from.y, wide: to.wide };
-  };
   const shops: Record<Who, ReturnType<typeof shopOf>> = { you: shopOf(board.cards[board.you.core]?.name), foe: shopOf(board.cards[board.foe.core]?.name) };
   const mine = hold?.source ? board.you.robots.includes(hold.source) : false;
   const lifts = hold?.source ? board.you.hand.includes(hold.source) || board.yard.includes(hold.source) : !!table.coming && /^(weld|yard)$/.test(table.coming.kind);
@@ -177,7 +201,9 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   // The sign has the face of whose turn it is: glad of a hit on the other's workshop, and not of one on its own.
   const eyes = table.over ? (table.over.won ? '^' : 'x') : there && struck?.beat.through ? (struck.beat.side === board.active ? 'x' : '^') : board.active === 'you' ? 'o' : 'O';
-  const words = asks(board, table.yours), load = useLoad(board);
+  const words = happening ? null : asks(board, table.yours), load = useLoad(board);
+  const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, card = comes_ && (comes_.cards[load!.id] ?? board.cards[load!.id]);
+  const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow);
   const half = (who: Who) => (
     <>
       <div className="clk-half" data-side={who} data-rests={(table.over && !table.lookingBack ? isDead(table.over, who) : board.phase !== 'mulligan' && board.active !== who) ? '' : undefined}
@@ -189,7 +215,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       </div>
       {(who === 'you' ? you : foe).map(({ id, ghost }) => {
         const spot = places.get(id);
-        return spot ? <RobotAt key={`${id}${ghost ? ' ghost' : ''}`} id={id} ghost={ghost} who={who} board={board} spot={spot} hall={hall} seen={seen} struck={struck} goes={strikesAt(id)} home={home?.get(id)} /> : null;
+        return spot ? <RobotAt key={`${id}${ghost ? ' ghost' : ''}`} id={id} ghost={ghost} who={who} board={board} spot={spot} hall={hall} seen={seen} struck={struck} meets={met.get(id)} sets={setting?.get(id)} home={home?.get(id)} /> : null;
       })}
     </>
   );
@@ -200,14 +226,14 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
         <Place name="over" exact className="clk-over" data-hand={sent ? '' : undefined}>{half('foe')}</Place>
         {half('you')}
         <Chalk hall={hall} goes={goes} places={places} seen={seen} cores={cores} />
-        {board.yard.map((id, i) => <YardAt key={id} id={id} board={board} at={lying[i]} hall={hall} taken={hold?.source === id || (table.coming?.kind === 'yard' && table.coming.source === id)} torn={struck ? tornFrom(id, last.current) : null} />)}
+        {board.yard.map((id, i) => <YardAt key={id} id={id} board={board} at={lying[i]} hall={hall} taken={hold?.source === id || (table.coming?.kind === 'yard' && table.coming.source === id)} torn={struck ? tornFrom(id, last.current, met) : null} />)}
       </Place>
       <div className="clk-bench-top" style={{ top: (hall.bench - 8) * s, backgroundImage: `url(${benchOf(hall.phone)})` }} />
       <TheirStore board={board} hall={hall} />
       <Clock board={board} hall={hall} />
-      <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} />
-      <Plate hall={hall} words={words} eyes={eyes} shop={shops[board.active]} />
-      <Crane board={board} hall={hall} places={places} aside={!!words} load={load} />
+      <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} met={met} />
+      <Plate hall={hall} words={words} eyes={eyes} shop={shops[order ? 'foe' : board.active]} order={order} />
+      <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} />
       <Bench board={board} hall={hall} />
     </div>
   );

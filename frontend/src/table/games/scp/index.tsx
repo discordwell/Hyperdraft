@@ -1,14 +1,17 @@
-import { defineGame } from '../../module';
+import { useMaybePlay } from '../../here';
+import { defineGame, type FaceProps } from '../../module';
 import { Table } from './Board';
 import { Ending } from './Ending';
-import { Face } from './Face';
+import { Back, Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { Story } from './Story';
 import { Curtained } from './Suspects';
-import { TERMS, aboutCard, beat, cause, tell } from './words';
-import type { Scp } from './types';
+import { beat, goesOn, lands, leaves } from './sent';
+import { TERMS, aboutCard, cause, tell } from './words';
+import type { Card, Scp } from './types';
 import lesson from './lesson.json';
 import './scp.css';
+import './read.css';
 import './lesson.css';
 
 const Credit = () => (
@@ -17,6 +20,12 @@ const Credit = () => (
     <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. What this game makes of it is shared under the same licence.
   </>
 );
+
+/** A back of which nobody says whose it is: the frame turns it over to what is held up, which is theirs, or deals it to you. */
+function Turned({ size }: Pick<FaceProps<Card>, 'size'>) {
+  const board = useMaybePlay()?.board as Scp | undefined;
+  return <Back side={board?.[size === 'large' ? 'foe' : 'you'].side} />;
+}
 
 export default defineGame<Scp>({
   id: 'scp',
@@ -30,12 +39,14 @@ export default defineGame<Scp>({
     '--t-display': "'Adventor', 'ITC Avant Garde Gothic', 'Century Gothic', Futura, sans-serif", '--t-font': "'Lato', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif",
   },
   Board: Table,
-  Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : <Face {...p} />),
+  Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : p.card ? <Face {...p} /> : <Turned size={p.size} />),
   Story,
   Ending,
   Picture: DoorPicture,
   DeckFace: DeckPicture,
   terms: TERMS,
+  says: (card, where) => (where === 'hand' ? ['name'] : where === 'table' && card.hidden && card.laid ? ['line', 'text'] : []), // at a desk the curtain itself says what it could be
+  plain: ['heat', 'lie', 'burn', 'burns', 'laid', 'locked up', 'lock it up', 'closed', 'wrecked', 'office'], // what the two pages are about, and what the house shows
   about: aboutCard,
   reminder: 'Heat makes a lie burn more',
   calmDeck: true,
@@ -46,8 +57,11 @@ export default defineGame<Scp>({
   lesson,
   tell,
   beat,
+  lands,
+  goesOn,
+  leaves,
   cause,
-  ends: () => 1750, // until the crew is off with the box, or the water has closed over them (`data-won`)
+  ends: () => 1900, // until the crew is off with the box, or every ladder is shut and the water has closed over them (`data-won`, `Fallen`)
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   banner: () => 'Your turn',
   pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),

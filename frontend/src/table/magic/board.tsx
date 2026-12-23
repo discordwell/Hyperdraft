@@ -348,6 +348,13 @@ function Says({ of, text }: { of: string; text: string }) {
 
 // ------------------------------------------------------------------------------------------------ the hand and its questions
 
+/** The card that has just left their hand and is held up to be read. Until it lies on the table their hand is as large as it was: one card
+ *  of it is not to be seen (`data-leaves`), and what is held up comes from there. */
+export function useLeaving(): string | null {
+  const { board, table: { coming, shows } } = usePlay<MagicBoard>();
+  return coming?.by === 'foe' && shows && coming.board.foe.hand_size < board.foe.hand_size && (!(shows.id in board.cards) || board.foe.hand.includes(shows.id)) ? shows.id : null;
+}
+
 /** Cards that can be used from a graveyard or from exile, or aimed at there: they come up when they matter. Those to be aimed at
  *  lie at the side, theirs over yours as the piles do, all of them in view, and leave the middle to the fight they decide. */
 export function Buried() {
@@ -490,7 +497,7 @@ function asked({ board, table, card }: Play<MagicBoard>): ReactNode {
   const ends = table.moves.filter((m) => m.placement !== null && m.placement in TO);
   if (ends.length) return <LookedAt moves={ends} />;
   return (
-    <div className="mx-asked" data-kind={ask.kind}>
+    <div className="mx-asked" data-asks="" data-kind={ask.kind}>
       {source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
       <div>
         {!!ask.prompt && <p>{withSigns(asking(ask.prompt, source?.text))}{(ask.most ?? 1) > 1 && ask.kind === 'target' && <Count of={ask.most!} got={ask.picked.length} />}</p>}
@@ -613,19 +620,19 @@ function fallen(fight: Combat | null, beats: readonly Beat[], flying: readonly H
 }
 
 function Table({ board, table }: BoardProps<MagicBoard>) {
-  const { name: dress, Ground } = useContext(Worn);
+  const { name: dress, Ground, Tells } = useContext(Worn);
   const { preview, hold, card } = usePlay<MagicBoard>(), soon = useSoon() as unknown as Play;
   const page = table.page!;
   const now = fightOf(board);
   const fight = fallen(weighed(now, (preview?.board as MagicBoard | undefined)?.combat ?? null), table.beats, useFlying());
   const seen = usePlay<MagicBoard>(), rows = { you: rowOf(seen, 'you', now, fight), foe: rowOf(seen, 'foe', now, fight) }, aside = now && asideOf(seen, rows, now, fight!);
   const attacking = hold?.source && !hold.picked.length && has(board.cards[hold.source], 'Creature') ? hold.source : null;
-  const known = board.foe.hand.length;
+  const leaving = useLeaving(), hidden = Math.max(0, board.foe.hand_size - board.foe.hand.length), unseen = leaving !== null && !board.foe.hand.includes(leaving);
   /** A deck named by its colours says them from the start; another shows them as its lands come. */
   const colours = (who: Who): Colour[] => (/^[WUBRG]{1,5}$/.test(page.decks[who].id) ? [...page.decks[who].id] as Colour[]
     : COLOURS.filter((c) => board[who].lands.some((l) => landColour(board.cards[l]?.name) === c)));
-  // What is in your hand, and what is a spell until it stands, has its painting ready for the table.
-  const comes = [...board.you.hand, ...board.stack.flatMap((it) => (it.kind === 'spell' && it.card ? [it.card] : []))].join();
+  // What is in your hand, what is a spell until it stands, and what may come back from a pile has its painting ready for the table.
+  const comes = [...board.you.hand, ...[board.you, board.foe].flatMap((side) => [...side.graveyard, ...side.exile]), ...board.stack.flatMap((it) => (it.kind === 'spell' && it.card ? [it.card] : []))].join();
   useEffect(() => {
     for (const id of comes.split(',')) {
       const card = board.cards[id]; // nothing in the hand and no spell: no card
@@ -647,8 +654,8 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
         <Here.Provider value={soon}><Player who="foe" name={page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name} fight={fight} /></Here.Provider>
         <Horizon who="foe" />
         <div className="mx-backs" aria-label={`${board.foe.hand_size} cards in hand`}>
-          {Array.from({ length: Math.max(0, board.foe.hand_size - known) }, (_, i) => <CardBack key={i} className="mx-back" />)}
-          {board.foe.hand.map((id) => <Thing key={id} id={id} className="mx-back"><Face id={id} card={card(id)} size="tiny" /></Thing>)}
+          {Array.from({ length: hidden }, (_, i) => <CardBack key={hidden - i} className="mx-back" leaves={unseen && !i} />)}
+          {board.foe.hand.map((id) => <Thing key={id} id={id} className="mx-back" data-leaves={id === leaving ? '' : undefined}><Face id={id} card={card(id)} size="tiny" /></Thing>)}
         </div>
         <Mana who="foe" />
         <Heaps who="foe" side={board.foe} />
@@ -674,6 +681,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
       <Hand className="mx-hand" fan={9}>{(c) => <Face id={c.id} card={card(c.id)} size="hand" />}</Hand>
       <Buried />
       <Buttons />
+      {Tells && !page.watch && <Tells asked={board.ask?.kind === 'mulligan'} />}
       {board.ask?.kind === 'mulligan' ? !page.watch && <p className="mx-opens">{board.ask.prompt}</p> : <Asked />}
       <Uses />
     </div>

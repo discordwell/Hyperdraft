@@ -6,8 +6,10 @@
 import type { Cue, Palette, Voice } from '../../audio';
 import { drone, thud as weight } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
+import { still } from '../../kit/motion';
 import type { Beat, Step } from '../../types';
-import { MOBS, blasts, known, type McBoard, type McCard } from './board';
+import { COMING_MS, MOBS, TOSS_MS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from './board';
+import { OPENS, ROARS, STANDS } from './scene/giants';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
 
@@ -74,7 +76,15 @@ const more = (n: number) => Math.min(5, Math.max(-3, (n - 3) * 1.2));
 /** Somebody blows itself up: the ground, and the fire after it. */
 const BLAST: Cue[] = [{ voice: 'slam', gain: 2 }, { voice: 'burn', gain: 3 }];
 
-/** The Warden roars before each of its blows, as it comes and as it strikes, and they are the heaviest there are. */
+/** The largest of all come in a way of their own (`scene/giants.ts`): the ground breaks open, or wings come down, or a weight does. */
+function giantHeard(card: McCard, id: string, way: Coming, pan: number): Cue[] {
+  const at = (k: number) => (k * COMING_MS[way] * (card.side === 'you' ? 0.8 : 1)) / 1000;
+  const roar: Cue[] = /^(Warden|Ender Dragon)$/.test(card.name) ? [{ voice: 'roar', after: at(ROARS), pan, gain: 1, pitch: card.name === 'Warden' ? 0 : 5 }] : [];
+  if (way === 'ground') return [{ voice: 'crumble', gain: -5, pan }, { voice: 'chip', gain: -2, after: at(OPENS / 2), pan }, { voice: 'slam', gain: 2, after: at(OPENS), pan }, { voice: 'land', gain: 2, after: at(STANDS.ground), pan }, ...roar];
+  return [{ voice: 'land', gain: 4, touch: id, after: at(STANDS[way]), pan }, ...(way === 'falls' ? [{ voice: 'slam', after: at(STANDS.falls), pan }] : []), ...roar];
+}
+
+/** The Warden roars before each of its blows, and they are the heaviest there are. */
 const isWarden = (card: McCard | undefined) => known(card) && card.name === 'Warden';
 
 function ofBeat(step: Step<McBoard>, beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[] | undefined {
@@ -82,7 +92,7 @@ function ofBeat(step: Step<McBoard>, beat: Beat, before: McBoard, after: McBoard
   const source = step.source ?? '';
   if (!isWarden(before.cards[source] ?? after.cards[source])) return heard;
   const pan = panOf(after, source);
-  if (beat.kind === 'come' || beat.kind === 'strike' || beat.kind === 'swing') return [...(heard ?? []), { voice: 'roar', pan }];
+  if (beat.kind === 'strike' || beat.kind === 'swing') return [...(heard ?? []), { voice: 'roar', pan }];
   if (beat.kind !== 'hurt') return heard;
   return [{ voice: 'slam', gain: 1, pan: step.kind === 'play' ? pan : panOf(before, beat.targets?.[0]) }, ...(heard ?? []).filter((c) => !/^(slam|hit|graze)$/.test(c.voice))];
 }
@@ -106,18 +116,18 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
     }
     case 'die': {
       const gone = Object.keys(before.cards).filter((k) => beat.set && standsIn(before, k) && !standsIn(after, k)).map((k) => before.cards[k])[0];
-      if (gone?.keywords?.includes('Bed')) return [{ voice: 'splinter' }, { voice: 'slam', gain: -3 }]; // nobody wakes in it any more
+      if (gone?.keywords?.includes('Bed')) return [{ voice: 'splinter', gain: 3 }, { voice: 'slam', gain: 1 }]; // nobody wakes in it any more; what comes then the board says itself (`toll`, `rend`)
       return [...blast, { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
     }
     case 'dark': return blast.length ? blast : [{ voice: 'snuff' }];
-    case 'light': return [{ voice: 'kindle' }];
+    case 'light': return [{ voice: 'kindle', after: still() ? 0 : TOSS_MS / 1000 }]; // where it was thrown
     case 'burn': return [{ voice: 'burn', pan }];
     case 'frozen': return [{ voice: 'frost', pan }];
     case 'oil': return [{ voice: 'drip', pan }, ...(beat.last ? [{ voice: 'last' }] : [])];
     case 'heal': return [{ voice: 'heal', pan }];
     case 'wake': return [{ voice: 'wake', pan }];
     case 'sky': return [{ voice: after.clock.fog && !before.clock.fog ? 'mist' : after.clock.now === 'night' ? 'dusk' : 'dawn' }];
-    case 'come': return [arrives(before, after)];
+    case 'come': return arrives(before, after);
     case 'step': return [{ voice: 'steps' }];
     case 'gain': return [{ voice: 'dig', pan }];
     case 'wear': return [{ voice: 'gear', pan }];
@@ -127,16 +137,17 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
 const standsIn = (board: McBoard, id: string): boolean => (['you', 'foe'] as const).some((who) => board[who].base.some((q) => q.piece === id) || board.lanes.some((l) => l[who].mobs.includes(id)));
 
 /** What has just come to stand somewhere is heard by what it is and how heavy, when the ground has it. */
-function arrives(before: McBoard, after: McBoard): Cue {
+function arrives(before: McBoard, after: McBoard): Cue[] {
   const id = Object.keys(after.cards).find((k) => standsIn(after, k) && !standsIn(before, k));
   const card = id ? after.cards[id] : undefined;
-  if (!known(card)) return { voice: 'drop' };
+  if (!known(card)) return [{ voice: 'drop' }];
   const pan = card.side === 'you' ? -0.35 : 0.35;
-  const when = { pan, touch: id, after: 0.21 };
-  if (card.name === 'Torch') return { voice: 'kindle', ...when };
-  if (isStone(card)) return { voice: 'set', ...when };
-  if (isBuilt(card)) return { voice: 'build', ...when };
-  return { voice: card.kind === 'monster' ? 'rise' : 'land', gain: Math.min(4, ((card.attack ?? 0) + (card.health ?? 0) - 6) / 2), ...when };
+  const when = { pan, touch: id, after: 0.21 }, way = comingOf(card);
+  if (way) return giantHeard(card, id!, way, pan);
+  if (card.name === 'Torch') return [{ voice: 'kindle', ...when, after: still() ? 0 : 0.5 }]; // it is thrown there
+  if (isStone(card)) return [{ voice: 'set', ...when }];
+  if (isBuilt(card)) return [{ voice: 'build', ...when }];
+  return [{ voice: card.kind === 'monster' ? 'rise' : 'land', gain: Math.min(4, ((card.attack ?? 0) + (card.health ?? 0) - 6) / 2), ...when }];
 }
 
 export default {
@@ -176,6 +187,16 @@ export default {
     // what goes
     fall: voice(520, -5, (s) => { s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 900, to: 300, q: 0.8, attack: 0.05, peak: 0.5 }); thud(s, 0.17, 0.5); }),
     splinter: voice(340, -5, (s) => { wood(s, 0, 300, 1); weight(s, 0, 128, 0.14, 0.7); s.grains({ at: 0.005, span: 0.2, count: 14, dur: [0.004, 0.014], freq: [900, 3400], q: 2.2, db: [-14, -3], accel: 1.4 }); wood(s, 0.09, 210, 0.6); }, 2),
+    /** The heart of whoever has no Bed any more: one dry crack in the stillness. */
+    rend: voice(420, -6, (s) => { stone(s, 0, 1, 0); s.burst({ at: 0, dur: 0.05, type: 'highpass', freq: 2100, q: 0.7, attack: 0.0006, peak: 0.8 }); s.modal(0, [{ f: 640, decay: 0.09, amp: 0.7 }, { f: 1510, decay: 0.05, amp: 0.4 }]); s.grains({ at: 0.03, span: 0.12, count: 9, dur: [0.003, 0.01], freq: [1500, 4600], q: 2.2, db: [-12, -3], accel: 0.8 }); weight(s, 0.1, 118, 0.2, 0.5); }, 1),
+    /** A Bed is broken: it goes over the whole land, as from very far and very large. */
+    toll: voice(3000, -4, (s) => s.hall(1.9, 900, -9, () => {
+      s.through([s.filter('lowpass', 1300, 0.8, { to: 380, at: 0, until: 1.5 })], () => {
+        for (const [f, at, dur, peak] of [[73.4, 0, 2.1, 0.9], [110, 0.02, 1.9, 0.75], [174.6, 0.05, 1.6, 0.6], [146.8, 0.42, 2, 0.8], [220, 0.46, 1.5, 0.34]] as const) for (const off of [1, 1.006]) s.chain(s.osc('sawtooth', f * off * 1.03, at, dur, f * off), s.swell(at, 0.07, 0.25, dur - 0.34, peak * 0.42));
+      });
+      weight(s, 0, 88, 0.5, 0.9);
+      s.burst({ at: 0, dur: 1.1, type: 'lowpass', freq: 480, to: 120, attack: 0.03, peak: 0.6 });
+    }), 1),
     last: voice(1500, -3, (s) => { s.tone({ type: 'sine', freq: 98, to: 41, at: 0, dur: 1.1, attack: 0.004 }); s.tone({ type: 'triangle', freq: 240, to: 110, at: 0, dur: 0.6, attack: 0.004, peak: 0.5 }); s.burst({ at: 0.55, dur: 0.3, type: 'lowpass', freq: 700, q: 0.7, attack: 0.002, peak: 0.8 }); s.grains({ at: 0.58, span: 0.5, count: 16, dur: [0.01, 0.03], freq: [400, 1800], q: 1.2, db: [-22, -10] }); }, 1),
     // what comes
     steps: voice(420, -14, (s) => { for (const [i, at] of [0, 0.13, 0.27].entries()) { s.burst({ at, dur: 0.04, type: 'lowpass', freq: s.vary(1100, 0.15), q: 0.8, attack: 0.002, peak: 0.8 - i * 0.12 }); s.grains({ at, span: 0.05, count: 3, dur: [0.005, 0.012], freq: [1500, 3200], q: 1.4, db: [-22, -12] }); } }),
@@ -274,7 +295,7 @@ export default {
 function ofLanding(kind: string, before: McBoard, after: McBoard, usual: Cue[]): Cue[] | undefined {
   if (/^(mine|work|step|strike|hit|end_turn)$/.test(kind)) return usual.filter((c) => c.voice === 'draw');
   const cues: Cue[] = [];
-  if (Object.keys(after.cards).some((id) => standsIn(after, id) && !standsIn(before, id))) cues.push(arrives(before, after));
+  if (Object.keys(after.cards).some((id) => standsIn(after, id) && !standsIn(before, id))) cues.push(...arrives(before, after));
   if (after.lanes.some((l, n) => l.torch && !before.lanes[n].torch)) cues.push({ voice: 'kindle' });
   for (const who of ['you', 'foe'] as const) if (JSON.stringify(after[who].gear) !== JSON.stringify(before[who].gear)) cues.push({ voice: 'gear' });
   return cues.length ? [...cues, ...usual.filter((c) => c.voice === 'draw')] : undefined;

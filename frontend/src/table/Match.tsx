@@ -147,7 +147,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           <Motion />
           <Sounds covered={covered} opens={opens} ends={ended !== 'no'} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
-          {!covered && <YourTurn table={table} game={game} opens={opens} />}
+          <YourTurn table={table} game={game} opens={opens} covered={covered} />
           <Announce />
           <Held />
           <AskedChoice />
@@ -164,7 +164,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           )}
           {panel === 'call' && callOf(page) && <CallBack name={page.guest!.name!} words={callOf(page)!} onClose={() => setPanel(null)} />}
           {empty && <Connect words={guestWords(page.guest!.code!)} onLeave={() => go(doorOf(game.id))} />}
-          {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} onLesson={teach} />}
+          {panel === 'intro' && !empty && (game.Intro ? <game.Intro onClose={closeIntro} /> : <Intro game={game} onClose={closeIntro} onLesson={teach} />)}
           {(ended === 'told' || ended === 'again') && over && (
             <End
               seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
@@ -365,25 +365,32 @@ function comesDown(): number {
   return Math.max(0, ...left);
 }
 
-function YourTurn({ table, game, opens }: { table: Table; game: GameModule; opens: boolean }) {
+/** Calls your turn, once each turn: not behind the rules or the page before, and not again when the book is closed in the middle of it. */
+function YourTurn({ table, game, opens, covered }: { table: Table; game: GameModule; opens: boolean; covered: boolean }) {
   const [words, setWords] = useState<string | null>(null);
   const last = useRef<number | null>(null), first = useRef(opens);
   const turn = table.board?.turn ?? 0;
   useEffect(() => {
-    if (!table.yours || last.current === turn) return;
+    if (covered || !table.yours || last.current === turn) return;
     const say = game.banner ? game.banner(table.board!) : 'Your turn';
     if (say === null) return; // you only answer: the turn is still to be called out
+    const before = last.current;
+    let called = false;
     last.current = turn;
     setWords(null);
     // What they brought last is still coming down: it is seen to lie there before you are called.
     const timer = setTimeout(() => {
+      called = true;
       setWords(say);
       if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
       first.current = false;
-    }, Math.min(LIES_MS, table.pace * 0.3, comesDown()));
-    return () => clearTimeout(timer);
+    }, Math.max(table.rests(), Math.min(LIES_MS, table.pace * 0.3, comesDown())));
+    return () => {
+      clearTimeout(timer);
+      if (!called) last.current = before; // the book was opened first: it is called when that is closed
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table.yours, turn, game]);
+  }, [table.yours, turn, game, covered]);
   // A card that broke is told where the person looks.
   const { note } = usePlay();
   const { step } = table;

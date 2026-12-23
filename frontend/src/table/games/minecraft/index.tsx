@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { slug } from '../../kit/Inspect';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
-import { beat, tell } from './beats';
+import { beat, goesOn, tell } from './beats';
 import { STUFFS, type Kind, type McBoard } from './board';
 import { Ending } from './Ending';
 import { Face } from './Face';
@@ -13,6 +13,7 @@ import { World } from './World';
 import words from './words.json';
 import lesson from './lesson.json';
 import './minecraft.css';
+import './read.css';
 import './lesson.css';
 
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
@@ -101,6 +102,7 @@ export default defineGame<McBoard>({
   Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
   terms: words.keywords,
+  says: (_, where) => (where === 'hand' ? ['name'] : []),
   spoken: words.spoken,
   wiki: true,
   about: (card) => ({
@@ -121,6 +123,7 @@ export default defineGame<McBoard>({
     { title: 'Then night falls', text: 'Monsters come where it is dark and empty, inside your base too. A torch keeps them out until somebody strikes it. They are after your Bed: it is your second life.', picture: <Night /> },
   ],
   beat,
+  goesOn,
   lesson,
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),

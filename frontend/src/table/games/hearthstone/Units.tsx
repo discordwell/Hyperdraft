@@ -10,7 +10,7 @@ import { at } from './Hearth';
 import type { Layout } from './layout';
 import { Pane, Picture, useScale } from './Pane';
 import { JEWELS, Mark, lasting } from './signs';
-import { known, type Hearthstone, type Side } from './types';
+import { arrived, known, type Hearthstone, type Side } from './types';
 
 type Who = 'you' | 'foe';
 const edgeOf = (who: Who) => (who === 'you' ? 'warm' : 'cool');
@@ -43,7 +43,7 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
   const has = (w: string) => (words.includes(w) ? (then && Array.isArray(then.keywords) && !then.keywords.includes(w) ? 'goes' : '') : undefined);
   return (
     <Thing
-      id={id} ghost={ghost} className="hs-minion" data-own={id} data-own-way={comes ? '' : undefined} data-who={who} data-lit={lit ? '' : undefined} data-taunt={has('Taunt')} data-shield={has('Shield')}
+      id={id} ghost={ghost} className="hs-minion" data-own={id} data-own-way={comes ? '' : undefined} data-who={who} data-lit={lit ? '' : undefined} data-new={!ghost && arrived(board, who, card) ? '' : undefined} data-taunt={has('Taunt')} data-shield={has('Shield')}
       data-stealth={has('Stealth')} data-frozen={cold ? '' : undefined}
     >
       {words.includes('Taunt') && <Iron />}
@@ -60,7 +60,7 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
         </span>
       )}
       <Gem kind="attack" of={`${id}.attack`} className="hs-attack" label="Attack" printed={card.printed_attack} floats={false} falls={fate === 'dies'} />
-      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} falls={fate === 'dies'} printed={card.max_health === card.printed_health ? undefined : card.printed_health} />
+      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} floats={false} falls={fate === 'dies'} printed={card.max_health === card.printed_health ? undefined : card.printed_health} />
     </Thing>
   );
 }

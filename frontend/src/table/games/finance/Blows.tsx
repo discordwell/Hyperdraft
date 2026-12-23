@@ -1,10 +1,11 @@
 /** What is seen to happen. How each animal strikes: a bull charges, a hawk dives, a shark bites. And Debt, on its way to the one who owes it. */
-import { useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { imageOf, picture, sprite } from './art';
 import { fly, spray } from './bits';
+import { letsLoose } from './Breath';
 import { blowOf, FLIES_MS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import { POPS, SWELLS, type Stood } from './Sky';
@@ -159,15 +160,15 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
       waits?.querySelector('.fi-waiting')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.95 }, { opacity: 1 }], { ...when, fill: 'backwards' });
       letsGo(box, from, at.h, u, 60);
     });
-    const goal = el(`thing:${String(beat.to)}`)?.getBoundingClientRect();
-    if (!goal || !paid.length) return;
-    const to = { x: goal.left + goal.width / 2 - base.left, y: goal.top + Math.min(goal.height * 0.5, 120) - base.top };
+    if (!paid.length) return;
     const owes = paid, all = owes.reduce((sum, o) => sum + o.n, 0), most = Math.min(30, all);
     let k = 0;
     for (const { id, n } of owes) {
       const now = el(`thing:${id}`)?.getBoundingClientRect(), was = stood.current.get(id);
       const at = now ? { x: now.left - base.left, y: now.top - base.top, w: now.width, h: now.height } : was;
-      if (!at) continue;
+      const goal = el(`thing:${was?.who ?? String(beat.to)}`)?.getBoundingClientRect(); // two who die of one another owe two banners
+      if (!at || !goal) continue;
+      const to = { x: goal.left + goal.width / 2 - base.left, y: goal.top + Math.min(goal.height * 0.5, 120) - base.top };
       for (let i = 0; i < Math.max(1, Math.round(n * most / all)); i++, k++) {
         const from = { x: at.x + at.w * (0.3 + 0.4 * ((i * 0.38) % 1)), y: at.y + at.h * (now ? 0.92 : 0.5) };
         const over = { x: from.x + (to.x - from.x) * 0.3 + ((k * 37) % 60) - 30, y: Math.min(from.y, to.y + 60) - 50 - (k * 23) % 50 };
@@ -192,21 +193,62 @@ function letsGo(box: HTMLElement, { x, y }: { x: number; y: number }, tall: numb
   fly(box, string, [{ translate: `${x}px ${y}px`, rotate: '3deg', opacity: 1 }, { translate: `${x}px ${y + 14 * u}px`, rotate: '-10deg', scale: '1 .8', opacity: 1, offset: 0.25, easing: 'cubic-bezier(.5,0,1,.8)' }, { translate: `${x + 30 * u}px ${y + 330 * u}px`, rotate: '34deg', scale: '1 .5', opacity: 0 }], { duration: 640, delay: wait, fill: 'both' });
 }
 
-/** A Trader that becomes one with another goes into it. */
+/** Two Traders become one: the second is breathed in like air, its numbers with it, and the first swells with every stroke of it, once too far;
+ *  from then on it is as large as the two together (`grown` in Trader.tsx). */
 export function Joins() {
-  const { table: { beat }, el } = usePlay<FinanceBoard>();
+  const { table: { beat, beatMs }, el } = usePlay<FinanceBoard>();
   useLayoutEffect(() => {
-    const it = beat?.kind === 'join' && !still() ? el(`thing:${String(beat.joins)}`) : undefined, into = el(`thing:${String(beat?.into)}`);
+    const it = beat?.kind === 'join' && !still() ? el(`thing:${String(beat.joins)}`) : undefined, into = el(`thing:${String(beat?.into)}`), box = into?.closest<HTMLElement>('.fi')?.querySelector<HTMLElement>('.fi-coins') ?? null;
     if (!it || !into || typeof it.animate !== 'function') return;
-    const a = it.getBoundingClientRect(), b = into.getBoundingClientRect();
-    const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top - a.top + (b.height - a.height) / 2;
+    const a = it.getBoundingClientRect(), b = into.getBoundingClientRect(), base = box?.getBoundingClientRect(), ms = Math.max(360, Math.min(640, beatMs));
+    const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top - a.top + (b.height * 0.45 - a.height / 2), lean = Math.sign(x || 1);
     it.animate([
-      { translate: '0 0', scale: '1', zIndex: 40 }, { translate: `${-x * 0.12}px -24px`, scale: '1.12', offset: 0.35, easing: 'cubic-bezier(.6,0,1,.7)', zIndex: 40 },
-      { translate: `${x}px ${y}px`, scale: '.55', opacity: 1, offset: 0.9, zIndex: 40 }, { translate: `${x}px ${y}px`, scale: '.3', opacity: 0, zIndex: 40 },
-    ], { duration: 520, fill: 'forwards' });
+      { translate: '0 0', rotate: '0deg', scale: '1', zIndex: 40, easing: 'ease-out' }, { translate: `${-x * 0.1}px -18px`, rotate: `${-10 * lean}deg`, scale: '1.12 1.06', offset: 0.26, easing: 'cubic-bezier(.5,0,.9,.6)', zIndex: 40 },
+      { translate: `${x * 0.42}px ${y * 0.42 - 26}px`, rotate: `${16 * lean}deg`, scale: '1.02 .56', offset: 0.6, zIndex: 40 }, { translate: `${x * 0.8}px ${y * 0.8}px`, rotate: `${10 * lean}deg`, scale: '.5 .3', opacity: 1, offset: 0.86, zIndex: 40 },
+      { translate: `${x}px ${y}px`, rotate: '0deg', scale: '.12', opacity: 0, zIndex: 40 },
+    ], { duration: ms, fill: 'forwards' });
+    const air = into.querySelector('.fi-air'), all = ms + 620, k = (after: number) => (ms + after) / all;
+    air?.animate([
+      { scale: '1' }, { scale: '.93 .96', offset: ms * 0.3 / all, easing: 'ease-in-out' }, { scale: '1.05 1.02', offset: ms * 0.8 / all, easing: 'ease-in' }, { scale: '1.34 1.3', offset: k(130), easing: 'ease-in-out' },
+      { scale: '1.29 1.34', offset: k(220), easing: 'ease-in-out' }, { scale: '.94 .97', offset: k(370), easing: 'ease-in-out' }, { scale: '1.05 1.02', offset: k(500), easing: 'ease-in-out' }, { scale: '1' },
+    ], { duration: all });
+    if (base) spray(box, 'dust', { x: b.left + b.width / 2 - base.left, y: b.top + b.height * 0.45 - base.top, dx: lean, dy: -0.2, spread: 3, n: 7, size: base.width < 700 ? 14 : 24, speed: base.width < 700 ? 200 : 330, wait: ms, ms: 420 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
   return null;
+}
+
+/** A number that flies off a Trader's stays beside it, Attack on the left and Health on the right, wherever that Trader goes: while it strikes, gives way, or moves up as another has gone. */
+export function Numbers() {
+  const { el } = usePlay<FinanceBoard>(), own = useRef<HTMLElement>(null), find = useRef(el);
+  find.current = el;
+  useEffect(() => {
+    const over = own.current?.closest('.t-table')?.querySelector('.t-moving');
+    if (!over || still() || typeof MutationObserver === 'undefined') return;
+    const all = new Map<HTMLElement, { stat: Element; side: 1 | -1; half: number }>();
+    let frame = 0;
+    const follow = () => {
+      for (const [number, { stat, side, half }] of all) {
+        const r = stat.getBoundingClientRect();
+        if (!number.isConnected) all.delete(number);
+        else if (r.width) Object.assign(number.style, { left: `${Math.max(half, Math.min(window.innerWidth - half, r.left + r.width / 2 + side * (r.width / 2 + half)))}px`, top: `${r.top + r.height / 2}px` });
+      }
+      frame = all.size ? requestAnimationFrame(follow) : 0;
+    };
+    const comes = new MutationObserver((changes) => {
+      for (const number of changes.flatMap((c) => [...c.addedNodes])) {
+        const of = number instanceof HTMLElement && number.matches('.t-float') ? number.dataset.of ?? '' : '', stat = of.startsWith('stat:') ? find.current(of) : undefined;
+        if (stat?.closest('.fi-trader')) all.set(number as HTMLElement, { stat, side: of.endsWith('.attack') ? -1 : 1, half: (number as HTMLElement).offsetWidth * 0.62 });
+      }
+      if (all.size && !frame) follow();
+    });
+    comes.observe(over, { childList: true });
+    return () => {
+      comes.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return <i ref={own} hidden />;
 }
 
 /** Capital that is paid, or lost without a blow: the banner jerks on its pole as the piece is torn off it. What ends the match falls as hard as a last blow. */
@@ -263,24 +305,23 @@ export function Blows() {
     const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect(), off = { x: way.left - a.left, y: way.top - a.top };
     const middle = { x: b.left + b.width / 2, y: b.top + (side ? b.height * 0.62 : Math.min(b.height * 0.45, 140)) };
     let x = middle.x - a.left - a.width / 2, y = middle.y - a.top - a.height * 0.45, lean = Math.sign(x || 1);
-    if (!side && street.dataset.phone === undefined) {
-      // Two who fight stand side by side, not one over the other: both and their numbers are seen.
-      const half = [by, at].reduce((sum, it) => sum + (it.querySelector('.fi-drawn') ?? it).getBoundingClientRect().width / 2, 0) * 0.72, reach = x;
-      if (Math.abs(x) < 40) lean = middle.x < base.left + base.width / 2 ? -1 : 1; // straight at it: from the middle of the street
-      const beside = () => (reach - lean * half) / 0.88;
-      const out = a.left + beside() < base.left || a.right + beside() > base.right;
-      if (out) lean = -lean;
-      [x, y] = [beside(), y / 0.88];
+    const wide = (it: HTMLElement) => (it.querySelector('.fi-drawn') ?? it).getBoundingClientRect().width / 2;
+    if (side) x = (x - lean * (wide(by) * 0.8 - b.width * 0.2)) / 0.88; // until his horns are in the cloth
+    else {
+      // The two stand side by side (`street` in layout.ts): he goes as far as the other's skin.
+      x = lean * Math.max(b.width * 0.2, Math.abs(x) - (wide(by) + wide(at)) * 0.72) / 0.88;
+      y /= 0.88;
       middle.x -= lean * b.width * 0.24;
     }
-    const goes = by.animate(path(drew, x, y, blow, lean).map((f, i) => ({ ...f, zIndex: 40, ...(!i && { translate: `${off.x}px ${off.y}px` }) })), { duration: ms });
+    const goes = by.animate(path(drew, x, y, blow, lean, side !== null).map((f, i) => ({ ...f, zIndex: 40, ...(!i && { translate: `${off.x}px ${off.y}px` }) })), { duration: ms });
     goes.id = 'blow';
+    letsLoose(String(beat.striker), by.querySelector<HTMLElement>('.fi-air'), blow);
     by.dataset.ownWay = ''; // the frame would slide it home over its own blow
     goes.onfinish = () => delete by.dataset.ownWay;
     void goes.ready.then(sounds, () => {});
     if (side) swings(at, x, dealt, lands, holds);
     else {
-      const { frames, ms: gone } = gives(street.dataset.phone === undefined ? lean * Math.abs(y) * 2 : x, y, dealt, blow);
+      const { frames, ms: gone } = gives(x, y * 0.4, dealt, blow);
       at.animate(frames, { duration: gone, delay: lands });
       if (back) by.querySelector('.fi-air')?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.7)', offset: 0.2 }, { filter: 'brightness(1)' }], { duration: 220, delay: lands });
     }

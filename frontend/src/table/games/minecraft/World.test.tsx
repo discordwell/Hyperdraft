@@ -1,5 +1,5 @@
 /** The world's board in the page, on the day a match is opened in the person's own turn. */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { played } from '../../beats';
@@ -11,6 +11,7 @@ import { tellingOf } from '../../pace';
 import type { Move, Page, Step } from '../../types';
 import type { Ground, McBoard, Side } from './board';
 import minecraft from './index';
+import { bedPieces } from './scene/stage';
 import sound from './sound';
 
 vi.mock('../../module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
@@ -43,11 +44,15 @@ const page: Page = {
   ],
 };
 
-async function open(page: Page) {
+function show(page: Page) {
   vi.mocked(loadGame).mockResolvedValue(minecraft as never);
   markIntro('minecraft');
   vi.stubGlobal('fetch', async () => new Response(JSON.stringify(page)));
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+}
+
+async function open(page: Page) {
+  show(page);
   await screen.findByLabelText('Craft: Torch');
   await waitFor(() => expect(document.querySelector('[data-thing="torch"]')?.getAttribute('data-can')).toBe('use'));
 }
@@ -66,8 +71,28 @@ it('a monster that a torch keeps out lights that torch, and no other', async () 
   const card = document.querySelector('[data-thing="z"]')!;
   document.elementFromPoint = () => card;
   for (const type of ['pointerdown', 'pointerup']) fireEvent(card, new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1 }));
-  await screen.findByText('Too bright');
-  expect(lit()).toEqual(['torch2']);
+  await screen.findByText('Too bright'); // on what is read of it, and not a second time beside it
+  await waitFor(() => expect(lit()).toEqual(['torch2']));
+});
+
+it('who struck last comes out of where it stood to the last page, number and all, and is not there a second time', async () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, side: 'you' as const, lane: 'forest', attack: 5, health: 7, max_health: 7, keywords: [], says: '', text: '' };
+  const strike = (board: McBoard, by: 'you' | 'foe') => ({
+    ...page, last: 1, turn: null, ask: null, moves: [], over: { won: by === 'you', cause: 'health', turns: 1 },
+    steps: [{ ...page.steps[0], board }, { ...page.steps[0], n: 1, by, kind: 'strike', label: 'Iron Golem strikes', source: 'g', board }],
+  }) as unknown as Page;
+  const out = async () => {
+    await waitFor(() => expect(document.querySelector('.mc-end')).not.toBeNull(), { timeout: 3000 });
+    expect(document.querySelectorAll('.mc-end img')).toHaveLength(0);
+    return [...document.querySelectorAll<HTMLElement>('.mc-body[data-out]')].map((e) => e.dataset.thing);
+  };
+  const cards = { ...world.cards, g: golem, w: { ...golem, name: 'Wolf Pack' } };
+  show(strike({ ...world, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g', 'w'] } })), foe: { ...world.foe, health: 0, bed: null }, cards }, 'you'));
+  expect(await out()).toEqual(['g']);
+  cleanup();
+  const inMyBase: McBoard = { ...world, you: { ...world.you, health: 0, base: world.you.base.map((q, n) => (n === 8 ? { ...q, piece: 'g' } : q)) }, cards: { ...cards, g: { ...golem, side: 'foe', lane: null, square: 8 } } };
+  show(strike(inMyBase, 'foe'));
+  expect(await out()).toEqual(['g']);
 });
 
 it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {
@@ -151,6 +176,60 @@ it('the Warden roars before its blow, as it comes and as it strikes, and nothing
   expect([comes, all]).toEqual([expect.arrayContaining(['roar']), ['slam']]);
   const [strikes, met] = heard('strike', stands(['w']), [{ is: 'strike', id: 'w', target: 'z', n: 6 }, hurt]);
   expect([strikes, met]).toEqual([expect.arrayContaining(['roar']), ['slam']]);
+});
+
+it('a Bed that breaks is gone up to as the blow begins, and the world stands still for half a second before the rest of that blow is told', () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, attack: 5, health: 7, max_health: 7, lane: 'hills', keywords: [], says: '', text: '' };
+  const wall = { name: 'Wall', kind: 'block' as const, side: 'you' as const, health: 1, max_health: 4, square: 1, keywords: [], says: '', text: '' };
+  for (const by of ['foe', 'you'] as const) {
+    const [who, bed] = by === 'foe' ? ['you', 't1'] as const : ['foe', 't2'] as const, walled = by === 'foe';
+    const before: McBoard = {
+      ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, [by]: { ...l[by], mobs: ['g'] } } : l)), cards: { ...world.cards, g: { ...golem, side: by }, w: wall },
+      ...(walled && { you: { ...world.you, base: world.you.base.map((s, q) => (q === 1 ? { ...s, piece: 'w' } : s)) } }),
+    };
+    const beats = [{ is: 'strike', id: 'g', target: 'base', n: 5 }, ...(walled ? [{ is: 'hurt', id: 'w', n: 1, left: 0 }, { is: 'die', id: 'w' }] : []), { is: 'hurt', id: bed, n: 2, left: 0 }, { is: 'die', id: bed }, { is: 'player', side: who, n: 2, left: 18 }];
+    const step = { ...page.steps[0], n: 1, by, kind: 'strike', source: 'g', board: before, beats };
+    const told = tellingOf([{ ...page.steps[0], board: before }, step] as unknown as Step[], 1, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+    const all = told.inside.map(({ beat }) => beat), last = all.length - 1;
+    expect(all.map((b) => !!b.bed)).toEqual([...Array(last).fill(true), false]); // and with the rest of the blow time goes on
+    expect(all.map((b) => !!b.breaks)).toEqual(all.map((_, i) => i === last - 1));
+    expect(all[0].bed).toEqual({ who, q: 7 });
+    expect(all.map((b) => b.drives ?? null)).toEqual(all.map((_, i) => (walled && i === 2 ? 'g' : null))); // past what stood in the way, into the Bed
+    expect(told.beats[last - 1] * 1300).toBeGreaterThan(600);
+    expect((told.inside[last - 1].board as McBoard)[who].bed).toBeNull();
+  }
+});
+
+it('they put up torches in one row, a quarter of a second apart, and it is seen who throws them', () => {
+  const torch = { name: 'Torch', kind: 'building' as const, health: 1, max_health: 1, side: 'foe' as const, lit: true, keywords: [], says: '', text: '' };
+  const steps = [0, 2, 3, 5].reduce<Step<McBoard>[]>((all, q, i) => {
+    const { board } = all[i], id = `t1${i}`;
+    const next = { ...board, foe: { ...board.foe, base: board.foe.base.map((s, k) => (k === q ? { ...s, piece: id } : s)) }, cards: { ...board.cards, [id]: torch } };
+    return [...all, { ...page.steps[0], n: i + 1, by: 'foe', kind: 'craft', source: 'torch', placement: `sq${q}`, board: next, beats: [{ is: 'come', id, name: 'Torch', side: 'foe', place: `foe${q}` }] } as unknown as Step<McBoard>];
+  }, [{ ...page.steps[0] } as unknown as Step<McBoard>]);
+  let waited = 0;
+  const each = steps.slice(1).map((_, i) => {
+    const told = tellingOf(steps, i + 1, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited });
+    const lasts = told.before + told.stands + told.beats.reduce((a, b) => a + b, 0);
+    waited += lasts;
+    expect(told.inside.map(({ beat }) => beat.source)).toEqual(['p2']);
+    return lasts * 1300;
+  });
+  for (const ms of each.slice(1)) {
+    expect(ms).toBeGreaterThan(180);
+    expect(ms).toBeLessThan(290);
+  }
+});
+
+it('a heart without a Bed has a crack, and one with a Bed has none', async () => {
+  await open({ ...page, steps: [{ ...page.steps[0], board: { ...world, foe: { ...world.foe, bed: null } } }] });
+  expect([...document.querySelectorAll<HTMLElement>('.mc-life:has(.mc-heart[data-broken])')].map((e) => e.dataset.who)).toEqual(['foe']);
+});
+
+it('a Bed flies into its own colours, blue on your side and red on theirs', () => {
+  const [blue, red] = (['you', 'foe'] as const).map((who) => bedPieces(who, 36).filter((hex) => Math.max(hex >> 16, hex & 255) > 1.6 * Math.min(hex >> 16, hex & 255) && Math.abs((hex >> 16) - (hex & 255)) > 90).map((hex) => ((hex & 255) > hex >> 16 ? 'blue' : 'red')));
+  expect(new Set(blue)).toEqual(new Set(['blue']));
+  expect(new Set(red)).toEqual(new Set(['red']));
 });
 
 it('a blow of theirs at you is on its way as long as one at your mob, however long their turn has been', () => {

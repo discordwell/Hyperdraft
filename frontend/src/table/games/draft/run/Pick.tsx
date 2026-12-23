@@ -5,6 +5,8 @@ import { Back, Booster, Cloth, Disc, PeopleDefs, Person, Tag } from '../car';
 import { say } from '../../../audio';
 import { Theirs } from './Theirs';
 import { Wrap } from '../wrap';
+import { PASSES } from '../intro';
+import { introSeen } from '../../../memory';
 import { draft, type Picking } from './api';
 import { atHand, foil, pan, still, useCovered } from './feel';
 import { Slices } from './piles';
@@ -212,6 +214,7 @@ function Packet({ run, onOpen }: { run: Picking; onOpen: () => void }) {
   const [torn, setTorn] = useState(false);
   const rip = useRef({ part: 0, way: 1, x: null as number | null, pulled: false, frame: 0 });
   const covered = useCovered();
+  const [isNew] = useState(() => run.round === 1 && !introSeen('draft'));
   useEffect(() => { if (!covered) say('laid', { after: 0.23, gain: 2 }); }, [covered]);
   useEffect(() => () => cancelAnimationFrame(rip.current.frame), []);
   /** The top is off as far as `part`, 0 to 1. */
@@ -249,6 +252,7 @@ function Packet({ run, onOpen }: { run: Picking; onOpen: () => void }) {
   };
   return (
     <div className="dr-packet-place">
+      {isNew && <p className="dr-tells">{PASSES}</p>}
       <button ref={own} type="button" className="dr-wrap" data-wrap="" data-alive="" data-torn={torn ? '' : undefined}
         onClick={() => { if (!rip.current.pulled) goes(); rip.current.pulled = false; }}
         onPointerDown={(e) => {

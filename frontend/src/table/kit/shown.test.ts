@@ -5,7 +5,7 @@ import { comesFrom, comesUp } from './shown';
 afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
 
 const at = (el: Element, left: number, top: number, width: number, height: number) => { el.getBoundingClientRect = () => new DOMRect(left, top, width, height); };
-const play = (things: Record<string, Element>, let_go: Play['landed']['current'] = null) => ({ el: (key: string) => things[key] ?? null, landed: { current: let_go } }) as unknown as Pick<Play, 'el' | 'landed'>;
+const play = (things: Record<string, Element>, let_go: Play['landed']['current'] = null) => ({ el: (key: string) => things[key] ?? null, landed: { current: let_go }, board: { cards: { b: {} }, foe: { graveyard: ['b'] } } }) as unknown as Pick<Play, 'el' | 'landed' | 'board'>;
 
 it('a card held up comes from where it was let go, else from where it lies, else with its back up from the hand that plays it', () => {
   document.body.innerHTML = '<i id="lies"></i><div class="t-table"><div data-their-hand><i></i></div></div>';
@@ -16,6 +16,11 @@ it('a card held up comes from where it was let go, else from where it lies, else
   expect(comesFrom(play({ 'thing:a': lies }, { id: 'a', rect: new DOMRect(300, 400, 100, 140) }), 'a', 'foe', 250)).toEqual({ x: 350, y: 470, w: 100, hidden: false });
   expect(comesFrom(play({ 'thing:a': lies }), 'a', 'foe', 250)).toEqual({ x: 140, y: 160, w: 80, hidden: false });
   expect(comesFrom(play({}), 'a', 'foe', 250)).toEqual({ x: 620, y: 30, w: 40, hidden: true });
+  bunch.children[0].insertAdjacentHTML('afterend', '<b data-leaves></b>');
+  at(bunch.children[1], 700, -10, 40, 60);
+  expect(comesFrom(play({}), 'a', 'foe', 250)).toEqual({ x: 720, y: 20, w: 40, hidden: true, seen: true }); // the very card that is gone from there while it is held up
+  at(lies, 20, 20, 60, 84);
+  expect(comesFrom(play({ 'zone:foe.graveyard': lies }), 'b', 'foe', 250)).toEqual({ x: 50, y: 62, w: 60, hidden: false }); // played out of a pile where everybody saw it
   bunch.remove();
   expect(comesFrom(play({}), 'a', 'foe', 250).y).toBeLessThan(0); // nothing says where they hold their cards: over the edge
 });

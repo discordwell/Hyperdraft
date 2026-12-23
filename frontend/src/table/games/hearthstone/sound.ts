@@ -7,7 +7,7 @@ import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { bell, chain, creak, drone, embers, flame, glass, knock, MODES, note, paper, scrape, shatter, slap, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
-import { ARMED, BLOW, BORN, CAST, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, meltedOf, setsIn, slowness, type Doing } from './doing';
+import { BLOW, BORN, CAST, SWALLOWED, THEIRS_BORN, armedAt, cardIn, doingOf, lookOf, meltedOf, setsIn, slowness, type Doing } from './doing';
 import { shining } from './Hearth';
 import type { Look } from './paint/blow';
 import { known, type Hearthstone } from './types';
@@ -456,6 +456,7 @@ export function cuesOf(d: Doing): Cue[] {
     if (board[by].face_down.includes(d.born)) put('trap', (by === 'you' ? BORN : THEIRS_BORN) * slow - 120);
     else put('stone', (by === 'you' ? BORN : THEIRS_BORN) * slow, 0, -0.2);
   }
+  for (const [id, lies] of d.ashes) { put('burnCold', lies - THEIRS_BORN * slow, 0, side(d, id)); put('stone', lies, 0, -0.2); }
   if (d.set) {
     const c = cardIn(d, d.set), weight = ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35;
     put(SETS.find(([least]) => weight >= least)![1], setsIn(by) * slow, 0, side(d, d.set));
@@ -505,7 +506,8 @@ export function cuesOf(d: Doing): Cue[] {
   for (const who of ['you', 'foe'] as const) {
     const was = before[who], now = board[who], left = was.hearth.filter((id) => !now.hearth.includes(id));
     if (now.armor > was.armor) put('block', d.kind === 'power' ? 90 : 0);
-    if (now.weapon && now.weapon !== was.weapon) put('arm', (d.kind === 'power' || spell ? 100 : 0) + ARMED - 150);
+    const armed = armedAt(d, who);
+    if (armed) put('arm', armed.at - 150);
     if (left.some((id) => now.hand.includes(id)) || (left.length && who === 'foe' && now.hand_size > was.hand_size)) put('take', 0, 0, -0.2);
     else if (left.length && d.kind !== 'trap' && !d.threw && (!d.rises.size || meltedOf(d, who).length)) put('melt', meltedOf(d, who).length ? d.melts : 0);
     if (now.dim_next > was.dim_next || now.dim_now > was.dim_now) put('dim', 160);
@@ -595,7 +597,7 @@ export default {
   hears(m) {
     if (m.is === 'move') return begins(m);
     const { step, beat } = m, nth = beat ? step.beats.indexOf(beat) : step.beats.length, slow = still() ? 0 : slowness(m.theirs);
-    const what = beat ? { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: step.by } : step;
+    const what = beat ? { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: step.by, board: step.board } : step;
     return cuesOf(doingOf(m.before, m.after, what, beat, !beat && nth > 0, step.beats[nth - 1]?.kind === 'stone', slow));
   },
 } satisfies Palette<Hearthstone>;

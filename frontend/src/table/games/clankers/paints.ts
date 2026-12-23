@@ -56,6 +56,9 @@ export interface Hit {
   seed: number;
 }
 
+/** How far the star of a hit reaches, in its sizes. */
+export const reachOf = (hard: number): number => (0.62 + 0.3 * hard) * 1.16;
+
 /** A hit: one hard star that stands still for a moment, then rough strokes, sparks, and bits of what was hit, the way the blow went. */
 export function burst(at: At, { size, hard, way, paint = '#8f7469', floor, holds, seed }: Hit): Paint {
   const R = dice(seed), turn = R() * TAU;
@@ -80,12 +83,12 @@ export function burst(at: At, { size, hard, way, paint = '#8f7469', floor, holds
     g.save();
     g.translate(at.x, at.y);
     if (t0 < holds + 0.05) { // one picture, the brightest there is
-      const k = t0 < holds ? 1 : 1.12, r = size * (0.62 + 0.3 * hard) * k;
+      const k = t0 < holds ? 1 : 1.12, r = size * reachOf(hard) * k;
       g.globalAlpha = t0 < holds ? 1 : 0.55;
-      g.fillStyle = '#3a1410'; star(g, r * 1.16, 13, turn + 0.12, 0.4);
-      g.fillStyle = '#d9471c'; star(g, r * 1.04, 13, turn, 0.42);
-      g.fillStyle = '#ffb63c'; star(g, r * 0.76, 11, turn + 0.3, 0.46);
-      g.fillStyle = '#fffdf0'; star(g, r * 0.56, 9, turn + 0.6, 0.56);
+      g.fillStyle = '#3a1410'; star(g, r, 13, turn + 0.12, 0.4);
+      g.fillStyle = '#d9471c'; star(g, r * 0.9, 13, turn, 0.42);
+      g.fillStyle = '#ffb63c'; star(g, r * 0.655, 11, turn + 0.3, 0.46);
+      g.fillStyle = '#fffdf0'; star(g, r * 0.483, 9, turn + 0.6, 0.56);
     }
     const t = t0 - holds;
     if (t >= 0) {
