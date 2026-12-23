@@ -6,7 +6,7 @@
 import { fresh, pairs, road } from '../../run/road.mjs'
 import { ACTS, CAPTAIN, END, FIGHT, QUIET, REGULAR, SIGNALS, told, TURNED, WRECK, YARD } from '../../run/table.mjs'
 import { tokens } from '../pieces/palette.js'
-import { brief, cardFace, counted, spread } from './card.js'
+import { brief, cardFace, counted, spread, dots } from './card.js'
 import { chart as space } from './chart.js'
 import { mark } from './marks.js'
 import { take } from './take.js'
@@ -49,7 +49,7 @@ export function makeRoad(table, toy, words) {
   /** A card as it is and as it would be: wherever its words change the old ones stand over the new. (The Mac's list, 2026-12-23: "Old words above new. Pressed, the old are struck out (150 ms), the new stamped in (300). The card flies.") */
   function change(id) {
     const a = card(id), b = card(R.refitted(id)), says = (w) => brief(w) || w.text, line = pairs(says(a), says(b)).map(([old, now]) => (now === undefined ? esc(old) : now ? `<span class="turns">${old ? `<s>${esc(old)}</s>` : ''}<ins>${esc(now)}</ins></span>` : `<s>${esc(old)}</s>`)).join(' ')
-    return cardFace(R.refitted(id), { ...b, cost: a.cost === b.cost ? b.cost : `<s>${a.cost}</s> \u2192 ${b.cost}` }, { cls: ' refitted', line, foot: esc(b.goes ?? '') })
+    return cardFace(R.refitted(id), { ...b, cost: a.cost === b.cost ? b.cost : `${dots(a.cost)}<b>\u2192</b>${dots(b.cost)}` }, { cls: ' refitted', line, foot: esc(b.goes ?? '') })
   }
   const face = (id, more = '') => cardFace(id, card(id), { cls: plainOf[id] ? ' refitted' : '', line: line(id), foot: `${esc(card(id).goes ?? '')}${more}` })
   const partFace = (id, more = 'On her hull') => cardFace(id, { tone: 'var(--bay)', ...part(id) }, { cls: ' part', foot: more })

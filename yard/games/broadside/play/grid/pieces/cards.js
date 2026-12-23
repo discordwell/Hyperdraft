@@ -70,6 +70,16 @@ const PICTURES = {
   over: [0, 58, (a) => { a.her({ turn: 0.62 }); const p = (t, r = 214) => [Math.cos(t) * r, 0, Math.sin(t) * r]; for (let i = 0; i < 7; i++) a.line(p(-0.42 + i * 0.125), p(-0.29 + i * 0.125), 13, INK.hersShot, 1); a.flame(p(0.40, 214), p(0.62, 212), 26) }],
 }
 
+// ---------------------------------------------------------------- the things as they stand on her lifts, in the hand (../board/lift.js)
+const UP = [0, PI / 2, PI / 2] // nose up, in a tube, its back to whoever looks
+/** id: [turned so, f(a)]: the same thing as on its card, with nothing that burns. What stands in a tube stands on its tail. Orders have none */
+const STANDS = {
+  ...Object.fromEntries(Object.entries({ fighters: 'fighters', lead: 'leadFlight', bombers: 'bombers', drones: 'drones', guard: 'guardFlight', corvette: 'corvette', tug: 'tug', boat: 'boardingBoat', frigate: 'frigate', tender: 'tender', destroyer: 'destroyer' }).map(([id, name]) => [id, [20, (a) => a.ship(name)]])),
+  layer: [20, (a) => { a.ship('minelayerOurs'); a.ship('mineOurs', { at: [-17, 0, 0] }) }],
+  torpedo: [0, (a) => a.ship('torpedoOurs', { turn: UP })], slow: [0, (a) => a.ship('slowTorpedo', { turn: UP })], mine: [20, (a) => a.ship('mineOurs')], decoy: [0, (a) => a.ship('decoy', { turn: UP })], spread: [0, (a) => { for (const i of [-1, 0, 1]) a.ship('smallTorpedo', { at: [i * 9, i ? -3 : 0, 0], turn: UP }) }],
+  gun: [28, (a) => a.steel(turret(2, 2.7, 26))], long: [24, (a) => a.steel(turret(1, 3.6, 62, 20))], close: [28, (a) => a.steel(turret(4, 2.2, 9, 32))],
+}
+
 /** draw(id, w, h): a canvas with the picture on it, w by h points, or null. ids(): the pictures there are. above(list, w, h, upright): herself with her parts */
 export function makeCards({ R }) {
   let set = null
@@ -85,9 +95,10 @@ export function makeCards({ R }) {
     R.setRenderTarget(rt); const made = R.compileAsync(scene, cam); R.setRenderTarget(on); await made; all.removeFromParent(); rt.dispose()
   }
   const picture = (pic, w, h, ROOM) => {
-    if (!pic) return null; const { scene, sun, light, cam } = set ??= stage(), [round, up, f] = pic, all = new T.Group(), gone = [], shine = [], far = []; scene.add(all) // far: how far its flames go
+    if (!pic) return null; const { scene, sun, light, cam } = set ??= stage(), [round, up, f] = pic, all = new T.Group(), after = [], gone = [], shine = [], far = []; scene.add(all) // far: how far its flames go
     const put = (o, { at = [0, 0, 0], turn = 0, k = 1 } = {}) => { o.position.set(...at); o.rotation.set(...(Array.isArray(turn) ? turn : [0, -turn, 0])); o.scale.setScalar(k); all.add(o); o.updateMatrixWorld(true); return o }
     const a = {
+      turn(deg) { all.rotation.y = deg * PI / 180 },
       steel(shape, o = {}) { const geo = bake(shape, 6, 1.2); gone.push(geo); return put(metal(geo, o.run), o) },
       /** a part, with what burns of it, and whoever is out in a fight stands in it */
       fit(id) { const { make, engines = [], jets = [] } = FIT[id]; a.steel((g) => { g.card = g.home = true; make(g) }, { run: 1 }); for (const [x, y, z, r] of engines) a.flame([x, y, z], [x - 44, y, z], r); for (const [x, y, z, r] of jets) a.flame([x, y, z], [x, y, z + 40], r) },
@@ -108,15 +119,17 @@ export function makeCards({ R }) {
     const [t, e] = [round, up].map((d) => d * PI / 180), way = V(Math.sin(t) * Math.cos(e), Math.sin(e), Math.cos(t) * Math.cos(e)), THERE = V(...SHOULDER).applyAxisAngle(V(0, 1, 0), t).normalize(), box = new T.Box3().setFromObject(all, true), mid = box.getCenter(V()), size = box.getSize(V()).length()
     cam.position.copy(mid).addScaledVector(way, 2000); cam.lookAt(mid); cam.updateMatrixWorld(true); const see = new T.Box2(), p = V(), inv = cam.matrixWorldInverse.copy(cam.matrixWorld).invert()
     all.traverse((m) => { if (!m.isMesh || !m.visible) return; const q = m.geometry.attributes.position, n = m.isInstancedMesh ? m.count : 1, M = new T.Matrix4(); for (let j = 0; j < n; j++) { if (m.isInstancedMesh) m.getMatrixAt(j, M); for (let i = 0; i < q.count; i += 1) { p.fromBufferAttribute(q, i); if (m.isInstancedMesh) p.applyMatrix4(M); p.applyMatrix4(m.matrixWorld).applyMatrix4(inv); see.expandByPoint(p) } } })
-    for (const q of far) see.expandByPoint(p.set(...q).applyMatrix4(inv)); const c = see.getCenter(new T.Vector2()), s = see.getSize(new T.Vector2()), one = Math.max(s.x / (w * ROOM.wide), s.y / (h * ROOM.high)) // units to a point of the picture
-    cam.left = c.x - ROOM.at[0] * w * one; cam.right = cam.left + w * one; cam.top = c.y + ROOM.at[1] * h * one; cam.bottom = cam.top - h * one; cam.updateProjectionMatrix()
+    for (const q of far) see.expandByPoint(p.set(...q).applyMatrix4(inv)); const c = see.getCenter(new T.Vector2()), s = see.getSize(new T.Vector2()), { stands } = ROOM, foot = stands && p.set(mid.x, box.min.y, mid.z).applyMatrix4(inv).y
+    const one = Math.max((ROOM.turns ? see.max.x - p.set(0, 0, 0).applyMatrix4(inv).x : 0) / (w * (1 - ROOM.at[0]) * 0.98), s.x / (w * ROOM.wide), stands ? (see.max.y - foot) / (h * stands * 0.97) : ROOM.high ? s.y / (h * ROOM.high) : 0, stands ? (foot - see.min.y) / (h * (1 - stands) * 0.97) : 0) // units to a point of the picture
+    cam.left = (ROOM.turns ? p.set(0, 0, 0).applyMatrix4(inv).x : c.x) - ROOM.at[0] * w * one; cam.right = cam.left + w * one; cam.top = stands ? foot + stands * h * one : ROOM.top != null ? see.max.y + Math.max(ROOM.top, 1 - 0.78 * s.y / (h * one)) * h * one /* a short one looks out of its tube, and does not float over it */ : c.y + ROOM.at[1] * h * one; cam.bottom = cam.top - h * one; cam.updateProjectionMatrix()
     sun.position.copy(mid).addScaledVector(THERE, size * 2); sun.target.position.copy(mid); sun.target.updateMatrixWorld(); const sc = sun.shadow.camera; sc.left = sc.bottom = -size * 0.6; sc.right = sc.top = size * 0.6; sc.near = 0.1; sc.far = size * 4; sc.updateProjectionMatrix(); sun.shadow.normalBias = size * 0.002
+    if (stands) { const m = new T.Mesh(new T.PlaneGeometry(size * 6, size * 6), new T.ShadowMaterial({ opacity: 0.62 })); m.rotation.x = -PI / 2; m.position.set(mid.x, box.min.y - 0.02 * size, mid.z); m.receiveShadow = true; all.traverse((q) => { if (q.isMesh && q.visible) q.castShadow = true }); m.updateMatrixWorld(true); scene.add(m); after.push(() => { m.removeFromParent(); m.geometry.dispose() }) } // the floor it stands on is the lift's: here is only its shadow
     // the board has a sun of its own, and a clock: both are as they were when this is done
     const suns = [U.uSun.value.clone(), SUN.value.clone()], on = R.getRenderTarget(), auto = R.shadowMap.autoUpdate, was = R.getClearColor(new T.Color()), alpha = R.getClearAlpha(), rt = new T.WebGLRenderTarget(w, h, { samples: 4 }), bytes = new Uint8Array(w * h * 4)
     U.uSun.value.copy(THERE); SUN.value.copy(THERE); R.shadowMap.autoUpdate = true; light.begin(); for (const q of shine) q(); light.end(0)
-    R.setRenderTarget(rt); R.setClearColor(new T.Color().setStyle(INK.space, T.LinearSRGBColorSpace), 1); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, w, h, bytes)
-    R.setRenderTarget(on); R.setClearColor(was, alpha); R.shadowMap.autoUpdate = auto; U.uSun.value.copy(suns[0]); SUN.value.copy(suns[1]); rt.dispose(); all.removeFromParent(); for (const q of gone) q.dispose(); all.traverse((m) => m.isInstancedMesh && m.dispose())
-    const cv = document.createElement('canvas'), ctx = cv.getContext('2d'); cv.width = w; cv.height = h; const px = ctx.createImageData(w, h); for (let y = 0; y < h; y++) px.data.set(bytes.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); ctx.putImageData(px, 0, 0); return cv
+    R.setRenderTarget(rt); R.setClearColor(new T.Color().setStyle(INK.space, T.LinearSRGBColorSpace), ROOM.bare ? 0 : 1); if (ROOM.bare) R.setClearColor(0, 0); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, w, h, bytes)
+    R.setRenderTarget(on); R.setClearColor(was, alpha); R.shadowMap.autoUpdate = auto; U.uSun.value.copy(suns[0]); SUN.value.copy(suns[1]); rt.dispose(); all.removeFromParent(); for (const q of after) q(); for (const q of gone) q.dispose(); all.traverse((m) => m.isInstancedMesh && m.dispose())
+    const cv = document.createElement('canvas'), ctx = cv.getContext('2d'); cv.width = w; cv.height = h; const px = ctx.createImageData(w, h); for (let y = 0; y < h; y++) px.data.set(bytes.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); if (ROOM.bare) for (let i = 0, d = px.data; i < d.length; i += 4) { const k = Math.max(d[i + 3], d[i], d[i + 1], d[i + 2]); if (k && k < 255) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] * 255 / k; d[i + 3] = k } /* its edges were mixed with nothing */ ctx.putImageData(px, 0, 0); return cv
   }
   const draw = (id, w, h) => picture(PICTURES[id], w, h, CARD)
   /** She herself from above, as she is now: list: her parts, [{ id, bay }]. Bow to the right, or upright: ahead. She fills the picture */
@@ -124,5 +137,7 @@ export function makeCards({ R }) {
     const turn = upright ? -PI / 2 : 0, cv = picture([0, 72, (a) => a.her({ parts: list, turn })], w, h, { at: [0.5, 0.5], wide: 0.98, high: 0.98 })
     cv.bays = BAYS.map(({ x, s }) => { const p = V(x, 12, s * 36).applyAxisAngle(V(0, 1, 0), -turn).project(set.cam); return [(1 + p.x) / 2, (1 - p.y) / 2] }); return cv // where on the picture each bay lies, in parts of its width and height: her page puts names and presses there
   }
-  return { draw, above, ready, ids: () => Object.keys(PICTURES) }
+  /** The thing alone, as it stands on a lift, w by h points, or null. tube: it stands in one with its nose up, and the picture ends at the rim; else its foot stands so far down in the picture. turns: it stands on a round mount, left of the middle. up: from how high it is looked at. */
+  const stand = (id, w, h, { up = 32, tube = false, foot = 0.6, wide = 0.8, turns = false } = {}) => { const q = STANDS[id]; return q ? picture([0, up, (a) => { a.turn(q[0]); q[1](a) }], w, h, { at: [turns ? 0.4 : 0.5], turns, wide, bare: true, ...(tube ? { top: 0.03 } : { stands: foot }) }) : null }
+  return { draw, above, stand, ready, ids: () => Object.keys(PICTURES) }
 }
