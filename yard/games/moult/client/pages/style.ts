@@ -109,7 +109,7 @@ const FRONT = `
 const TOLD = `
 .m-plate { position: absolute; z-index: 2; color: ${INK.iron}; }
 .m-told .m-plate { left: calc(96 * var(--u)); right: calc(64 * var(--u)); bottom: calc(34 * var(--u)); height: calc(200 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(48 * var(--u)); }
-body:has(.m-told, .m-front) [data-region="page-rules"], .m-told [data-control="rules"], [data-region^="drawer-"]:not([data-region="drawer-settings"]) [data-control="rules"] { display: none; }
+body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-control="rules"], [data-region^="drawer-"]:not([data-region="drawer-settings"]) [data-control="rules"] { display: none; }
 /* What lies under an open drawer is shut to the hand; it does not go pale for that. */
 [inert] .m-page button:not(:disabled) { opacity: 1; }
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
@@ -427,29 +427,34 @@ const DECK = `
 .m-means dt { display: inline; font-weight: 700; margin-right: 6px; }
 .m-means dd { display: inline; margin: 0; }
 
-.m-end-how { position: absolute; z-index: 2; left: calc(56 * var(--u)); top: calc(540 * var(--u)); width: calc(980 * var(--u)); box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(34 * var(--u));  }
+.m-end-side { position: absolute; z-index: 2; left: calc(56 * var(--u)); top: calc(26 * var(--u)); bottom: calc(30 * var(--u)); width: calc(762 * var(--u)); display: flex; flex-direction: column; gap: calc(22 * var(--u)); }
+.m-end-side > * { flex: none; }
+.m-end-how { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(30 * var(--u)); }
 .m-end-how > :not(h1) { grid-column: 2; }
 .m-end-how h1 { font-size: calc(92 * var(--u)); line-height: 1; }
 .m-end-how p { text-align: left !important; }
 .m-where { margin-top: calc(6 * var(--u)); font-size: max(15px, calc(29 * var(--u))); line-height: 1.25; text-wrap: balance; }
-.m-numbers { position: absolute; z-index: 2; left: calc(56 * var(--u)); bottom: calc(122 * var(--u)); width: calc(980 * var(--u)); box-sizing: border-box; display: grid; grid-template-columns: repeat(4, auto) 1.9fr; border: solid ${INK.line}; border-width: 1.5px 0; }
-.m-numbers > div { padding: calc(12 * var(--u)) calc(22 * var(--u)) calc(16 * var(--u)); border-left: 1.5px solid ${INK.line}; }
-.m-numbers > div:first-child { border-left: none; }
-.m-numbers b { display: block; font-family: var(--font-display); font-weight: 700; font-size: calc(62 * var(--u)); line-height: 1; }
+.m-numbers { display: grid; grid-template-columns: repeat(4, auto) 1.9fr; border: solid ${INK.line}; border-width: 1.5px 0; }
+.m-numbers > div { padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); border-left: 1.5px solid ${INK.line}; }
+.m-numbers > div:first-child { border-left: none; padding-left: 0; }
+.m-numbers b { display: block; font-family: var(--font-display); font-weight: 700; font-size: calc(50 * var(--u)); line-height: 1; }
 .m-numbers span { font-size: max(13px, calc(21 * var(--u))); line-height: 1.2; white-space: nowrap; }
 .m-numbers [data-blow] { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(18 * var(--u)); }
-.m-numbers [data-blow] b { color: ${INK.lobster}; font-size: calc(92 * var(--u)); }
+.m-numbers [data-blow] b { color: ${INK.lobster}; font-size: calc(78 * var(--u)); }
 .m-numbers [data-blow] span { white-space: normal; }
 .m-numbers small { display: block; margin-top: calc(4 * var(--u)); font-size: .92em; color: ${INK.umber}; }
-.m-end nav { position: absolute; z-index: 2; left: calc(56 * var(--u)); bottom: calc(34 * var(--u)); display: flex; align-items: stretch; justify-content: flex-start; gap: calc(20 * var(--u)); }
+.m-end nav { display: flex; align-items: stretch; justify-content: flex-start; gap: calc(12 * var(--u)); }
 .m-end nav .m-way { white-space: nowrap; font-size: max(17px, calc(28 * var(--u))); }
-.m-end nav .m-way.m-main { font-size: max(19px, calc(34 * var(--u))); }
-.m-end-deck { z-index: 2; position: absolute; right: 0; top: 0; bottom: 0; width: calc(660 * var(--u)); background: ${INK.chalk}; padding: calc(46 * var(--u)) calc(30 * var(--u)) calc(30 * var(--u)); box-sizing: border-box; display: flex; flex-direction: column; gap: calc(20 * var(--u)); }
-.m-end-deck h2 { font-size: calc(38 * var(--u)); white-space: nowrap; }
-.m-end-deck .m-kept { display: flex; flex: none; flex-wrap: wrap; row-gap: 6px; }
-/* The whole deck by name, down two columns; more than there is room for turns with the wheel or a finger. */
-.m-end-deck ul { list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: calc(26 * var(--u)); border-top: calc(2 * var(--u)) solid ${INK.iron}; }
-.m-end-deck li { display: flex; align-items: center; gap: calc(10 * var(--u)); height: max(24px, calc(38 * var(--u))); border-bottom: 1px solid ${INK.line}; font-size: max(15px, calc(21 * var(--u))); line-height: 1.1; white-space: nowrap; }
+.m-end nav .m-way.m-main { font-size: max(19px, calc(32 * var(--u))); }
+.m-end-side > .m-end-deck { flex: 1 1 0; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / auto 1fr; align-items: center; gap: calc(10 * var(--u)) calc(24 * var(--u)); }
+.m-end-deck h2 { font-size: calc(32 * var(--u)); white-space: nowrap; }
+.m-end-deck .m-kept { display: flex; flex-wrap: wrap; row-gap: 6px; }
+/* Every card of the deck with its painting: in one column, or in two, and as high as there is room for; more than that turns with the wheel or a finger. */
+.m-end-deck ul { grid-column: 1 / -1; align-self: stretch; list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; display: grid; grid-auto-rows: minmax(calc(40 * var(--u)), calc(60 * var(--u))); align-content: start; column-gap: calc(26 * var(--u)); border-top: calc(2 * var(--u)) solid ${INK.iron}; }
+.m-end-deck[data-many] ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.m-end-deck li { display: flex; align-items: center; gap: calc(12 * var(--u)); min-width: 0; padding: calc(4 * var(--u)) 0; box-sizing: border-box; border-bottom: 1px solid ${INK.line}; font-size: max(15px, calc(24 * var(--u))); line-height: 1.1; white-space: nowrap; }
+.m-end-deck[data-many] li { font-size: max(15px, calc(21 * var(--u))); }
+.m-end-deck li [data-art] { flex: none; outline: 1.5px solid ${INK.iron}; outline-offset: -1.5px; }
 .m-end-deck li i { flex: none; display: grid; place-items: center; width: max(18px, calc(27 * var(--u))); height: max(18px, calc(27 * var(--u))); background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-style: normal; font-weight: 600; }
 .m-end-deck li span { overflow: hidden; text-overflow: ellipsis; } .m-end-deck li b { margin-left: auto; font-weight: 600; }
 ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-kind="${k}"] { --kind: ${MANNER.book.initial[k]}; }`).join(" ")}
