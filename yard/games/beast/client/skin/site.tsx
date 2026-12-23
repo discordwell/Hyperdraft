@@ -9,6 +9,8 @@ const SITE = later(() => import("./theatre.tsx"));
 
 export const Theatre = laterTheatre(SITE, (m) => m.Theatre);
 export const Broadcast = laterPicture(SITE, (m) => m.Broadcast);
+/** A floor's corridor, painted as the stage paints its wall, for a page with no fight behind it (room-behind.tsx). */
+export const Corridor = laterPicture(SITE, (m) => m.Corridor);
 export const stills = laterStills(SITE, (m) => m.stills);
 /** The cards' pictures (stills.ts), by a card's key. */
 export const shots = laterStills(SITE, (m) => m.shots);

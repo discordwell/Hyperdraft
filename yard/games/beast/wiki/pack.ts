@@ -2,7 +2,6 @@
 // questions (questions.ts) both say. Nothing here is typed that the game's content or its mechanics' tuning holds, so a
 // tuned number changes the page and the answer together, and test/wiki-questions.test.ts plays the answer again.
 
-import type { CardId, RelicId } from "../../../packages/core/src/index.ts";
 import { goldText } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
@@ -105,11 +104,18 @@ const kinds = content.map!.kinds;
 export const hardAnAct = numberWord(content.map!.counts!["hard"]!.most!);
 export const storesOffer = numberWord((kinds["stores"]!.does as { readonly relics: number }).relics);
 
-/** The trophies that come only to a run that holds a maker of their mark (mechanics/cage/offers.ts), each with the mark and its makers: cards by name, then trophies. */
+/** The rarities a card is offered at, commonest first. */
+const OFTEN: readonly string[] = ["common", "uncommon", "rare"];
+/**
+ * The trophies that come only to a run that holds something they act on (mechanics/cage/offers.ts), each with what that is
+ * and everything that brings it by name, cards first; `some` is three of them, the commonest cards and a trophy last.
+ */
 export const waiting = Object.keys(WAITS_FOR).map((key) => {
   const id = trophyId(key as TrophyKey);
   const { mark, cards, relics } = makersFor(game, id)!;
-  return { key, id, name: content.relics[id]!.name, mark, cards, relics, makers: [...cards.map((c) => content.cards[c as CardId]!.name), ...relics.map((r) => content.relics[r as RelicId]!.name)] };
+  const trophies = relics.map((r) => content.relics[r]!.name);
+  const often = [...cards].sort((a, b) => OFTEN.indexOf(content.cards[a]!.rarity) - OFTEN.indexOf(content.cards[b]!.rarity)).map((c) => content.cards[c]!.name);
+  return { key, id, name: content.relics[id]!.name, mark, makers: [...cards.map((c) => content.cards[c]!.name), ...trophies], some: [...often.slice(0, trophies.length > 0 ? 2 : 3), ...trophies.slice(0, 1)] };
 });
 /** What makes a mark that some trophy waits for, by name. */
-export const makersOf = (mark: string): readonly string[] => waiting.find((w) => w.mark === mark)!.makers;
+export const makersOf = (mark: (typeof waiting)[number]["mark"]): readonly string[] => waiting.find((w) => w.mark === mark)!.makers;

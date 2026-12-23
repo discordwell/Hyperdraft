@@ -696,7 +696,16 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   // Each of these comes once the run holds any one of what its answer names (test/trophy-offers.test.ts), and here none before.
   ...Object.fromEntries(
-    ([["velvet_rope", "Plus One, Knitted for You or Name Tags"], ["collector_shelf", "Plus One, Knitted for You or Name Tags"], ["seekers_lamp", "Peekaboo or Musical Chairs"]] as const).map(([key, makers]): [string, Proof] => [
+    (
+      [
+        ["velvet_rope", "Plus One, Knitted for You or Name Tags, "],
+        ["collector_shelf", "Plus One, Knitted for You or Name Tags, "],
+        ["seekers_lamp", "Peekaboo or Musical Chairs, "],
+        ["night_vision", "a card or a trophy that makes things Creeped Out, "],
+        ["gaffer", "a card that is used up or uses up others, "],
+        ["foam_finger", "a card or a trophy that uses Hype, "],
+      ] as const
+    ).map(([key, makers]): [string, Proof] => [
       comesId(key),
       {
         says: "fact",
@@ -704,7 +713,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         plays: [],
         holds: () => {
           for (const difficulty of ["regular", "hard"] as const) expect(relicPool(game, newRun(game, { seed: seed(7), difficulty }).run, ["common", "uncommon", "rare", "boss"])).not.toContain(trophyId(key));
-          expect(answer(comesId(key))).toContain(`once you have ${makers}, `);
+          expect(answer(comesId(key))).toContain(`once you have ${makers}`);
         },
       },
     ]),

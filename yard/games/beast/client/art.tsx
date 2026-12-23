@@ -1604,6 +1604,8 @@ export const stage: StageTable = {
   backdrop: (key) => (FINALS[key.replaceAll("/", ".")] !== undefined ? { picture: key } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
   pool: "rings",
+  // The fight's picture stays standing under what a won fight pays (room-behind.tsx).
+  pages: ["fight", "reward", "service"],
 };
 
 /**
@@ -1664,6 +1666,10 @@ export const look: Look = {
     caseId === BOSSES_LATER.cases.gate && (stage === "part" || stage === "script" || stage === "done")
       ? CONTAINMENT
       : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
+  corridor: (act) => {
+    const plate = ACT_PLATE[act];
+    return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? ART.hall : plate;
+  },
   cage: openCage,
   gate,
   star,
