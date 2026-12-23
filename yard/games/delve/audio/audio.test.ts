@@ -197,7 +197,7 @@ describe("the cue table", () => {
     played.add("ui.purse");
     for (const what of ["over", "down", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
     // What comes in on the page after a fight won (client/won.tsx).
-    for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
+    for (const s of ["gold.lands", "ore.lands", "card.laid", "slab.stands"] as const) played.add(s);
     played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
     for (const id of ["foe:e1", "big:e3"]) played.add(touchSound("over", { kind: "thing", id }) ?? "ui.full");
     // Nobody asks for the night's (client/audio.ts `far`).
@@ -266,7 +266,7 @@ describe("the mechanic's own sounds", () => {
     "the hand": ["row.lay", "row.lift", "card.draw"],
     "a Work": ["fire.wood", "fire.stone", "fire.metal", "course.dug", "course.quiet", "course.rang", "course.loosed", "course.walled", "course.built", "course.nothing", "course.beside", "course.shied", "course.stoned", "course.flat", "course.broke", "hit.foe", "hit.guarded"],
     "between fights": ["forge.raise", "card.gain", "keepsake.take", "kit.take", "ore.pay"],
-    "a fight won": ["gold.lands", "ore.lands", "card.laid"],
+    "a fight won": ["gold.lands", "ore.lands", "course.dug", "slab.stands", "course.broke", "card.take", "walk.step"],
     "Wren near death": ["hero.breath.in", "hero.breath.out", "hero.lamp"],
     "far off": ["far.owl", "far.drip", "far.stone", "far.knock"],
     "the stall": ["stall.lift", "stall.slot", "stall.coin", "stall.mill", "card.gain", "keepsake.take"],

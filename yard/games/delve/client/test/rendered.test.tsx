@@ -28,12 +28,12 @@ import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, handFull, handSlots, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
+import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
 import { NEXT_TITLE, PICK_KEYS, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
-import { movesLine, movesOfKind, waitingOf } from "../table.tsx";
+import { encounterOf, movesLine, movesOfKind, playedGame, waitingOf } from "../table.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
 import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
@@ -1281,19 +1281,14 @@ describe("a crowded hand", () => {
   // T7 r2 fixer, 2026-12-09: a fan of ten at 1024 by 768 keeps every card's numbers clear of the next card by drawing the
   // cards smaller (fight.test.tsx "a full hand"); laid out at that smaller width, "Swing Through" and "Read the Grain"
   // lost their last word and "Lampstone" broke inside the word. Each card is laid out at its full size and scaled.
-  it("lays each card out at its full size, scaled to its place", () => {
+  it("lays each card out no narrower than its words need, scaled to its place", () => {
     const s = frame("hall-8");
     const page = render(s, 1024, 768);
-    const b = boxFor({ w: 1024, h: 768 });
-    if (!b.ok) throw new Error("no box");
-    const l = fightLayout(b.box, [], 0, 8);
     const cards = tagsWith(page, { "data-card-zone": ZONE.hand });
-    const full = handFull(l, handSlots(l, cards.length)[0]!, false);
-    // No narrower than its widest at 1440, where every card's picture is whole (face-room.test.tsx).
-    expect(full.w).toBe(HAND_WIDEST);
+    const slots = cards.map((c) => Number(/[;"]width:(\d+)px/.exec(c)![1]));
     // A3 r1 caps 2 and B12 (P-rules): the hand has no top, and found cards draw more; at the widest course it holds ten or more.
     expect(cards.length).toBeGreaterThanOrEqual(10);
-    for (const c of cards) expect(c, c.slice(0, 80)).toContain(`width:${full.w}px`);
+    for (const w of slots) expect(w).toBeGreaterThanOrEqual(HAND_LAID[1].w);
     expect(page).toMatch(/transform:scale\(0\.[6-9]\d*\)/);
   });
 });
@@ -1513,7 +1508,10 @@ describe("the one more foe of a fight on Hard", () => {
     const waiting = waitingOf({ obs: engine.observe(s), shown: null, view: null } as never);
     expect(waiting.map((w) => [w.from, w.second?.turn])).toEqual([["wave", 2], ["cleared", undefined]]);
     const line = (id: string) => tagsWith(page, { "data-figure-tip": id })[0]!;
-    expect(line("wave0")).toContain(`${waiting[0]!.hp} health. It opens with`);
+    // Where a fight says what he does first, the sign says that and not his kind's first move.
+    const own = playedGame(engine.observe(s).inner).content.cases[encounterOf(engine.observe(s).inner)!.case.id]!.hardWaves![0].enemies[0], kind = playedGame(engine.observe(s).inner).content.enemies[own.enemy]!;
+    expect(own.opensWith?.[0]).toBeDefined();
+    expect(line("wave0")).toContain(`${waiting[0]!.hp} health. It opens with ${kind.pattern.actions.find((a) => a.id === own.opensWith![0])!.name}.`);
     expect(line("wave1")).toContain(`It comes in once every foe in the room has fallen, with ${waiting[1]!.hp} health.`);
   });
 });
