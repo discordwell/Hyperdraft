@@ -59,7 +59,7 @@ const holds = (plate: Element, el: Element): boolean => [...plate.querySelectorA
 const wordsOf = (s: string): string[] => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => !/^(it|this|that|the|an?)$/.test(w));
 const sentencesOf = (s: string): string[] => s.match(/[^.!?\n]+[.!?]*\s*/g) ?? [];
 /** One sentence of what is told says it too, in whatever order. */
-const saidIn = (what: string, told: string): boolean => sentencesOf(told).some((one) => {
+export const saidIn = (what: string, told: string): boolean => sentencesOf(told).some((one) => {
   const there = new Set(wordsOf(one));
   return wordsOf(what).every((w) => there.has(w));
 });
@@ -71,7 +71,7 @@ const numberIn = (plate: Element): string => {
 };
 const numbersOf = (s: string): string[] => s.match(/\d+/g) ?? [];
 /** The number that stands on a sign, where its sentence does not have it: "1 money." before "It pays for cards", and "Their library: 50." as it is. */
-function numberFirst(name: string, text: string, drawn: string): string {
+export function numberFirst(name: string, text: string, drawn = ''): string {
   const [, what, count, then = ''] = name.match(/^(.*?)\s+[+−-]?(\d+)(, .*)?$/) ?? [], number = count ?? numbersOf(name)[0];
   if (!number || numbersOf(text).includes(number)) return '';
   if (name.includes(':')) return `${name}. `; // a count, though it is drawn as so many matches or in the glass of a gem
@@ -145,13 +145,21 @@ export function toldAt(root: Element, x: number, y: number, touch: boolean, isCa
   for (const el of drawn) {
     const card = cardOf(el, isCard);
     if (card) return { ...card, on: el };
-    if (el.closest('button, a') || el.closest(PANEL)) break;
+    if (el.closest(PANEL)) break;
+    if (el.matches('[data-own-touch][data-say]')) return { sign: el as HTMLElement };
+    if (el.closest('button, a')) break;
     if (!small(el) || !tells(el, touch) || !shows(el)) continue;
     if (saidOf(el)) return { sign: fuller((number && el.contains(number) ? number : el) as HTMLElement) };
     number ??= el;
   }
   const sign = signAbout(root, top, x, y, touch, isCard);
   return sign && { sign: fuller(sign) };
+}
+
+/** The sign on a card that was pointed at, if it says what it means. */
+export function signOn({ at, on }: Card & { on: Element }): Element | null {
+  for (let el: Element | null = on; el && el !== at; el = el.parentElement) if (saidOf(el)) return el;
+  return null;
 }
 
 /** What the signs a card wears say that `told` of it does not say yet: a sentence each; and the words among them that the game explains. A word alone
