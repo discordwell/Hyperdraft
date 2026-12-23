@@ -2,7 +2,9 @@
 // press away. The cards are a press away too.
 
 import type { CSSProperties } from "react";
-import type { RunView } from "../../../../packages/core/src/index.ts";
+import { useEffect } from "react";
+import type { Observation, RunView } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Send } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
@@ -15,9 +17,10 @@ import { game } from "../../content/index.ts";
 import type { Shape } from "../engine.tsx";
 import { useArrival } from "./arrive.ts";
 import { standsOver } from "./figure.ts";
-import { FerryIn } from "./ferry.tsx";
+import { FerryIn, HER_LAYERS } from "./ferry.tsx";
 import { DealMarks } from "./offered.tsx";
-import { Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
+import type { Picture } from "./place.tsx";
+import { Place, Quiet, paint, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 import { wayStyle } from "./skin/way-line.ts";
 import type { RoadView } from "./view.ts";
@@ -79,6 +82,22 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
 
 /** The last page's picture of a run that was lost: with the foe that ended it over Pip, where it is drawn. */
 export const lostTo = (foe: string | null): string => (standsOver(foe) ? `lost:${foe}` : "lost");
+
+/** Every picture the last page may stand on if the run ends in a fight with `foes`; `last`: it is the run's last fight. */
+export const endsOf = (foes: readonly string[], act: number, last: boolean): readonly Picture[] => [...new Set(foes)].map((foe) => pictureOf(lostTo(foe), act)).concat(last ? [pictureOf("won", act), ...HER_LAYERS] : []);
+
+/** Those, painted while the fight goes on (a film of a run's end, 2026-12-23: the page stood empty for four seconds). */
+export function EndAhead({ o }: { readonly o: Observation | null }) {
+  const at = o?.run.map?.stops.find((s) => s.id === o.run.map!.at)?.kind, act = o?.run.act ?? 1;
+  const foes = o?.screen.view === "encounter" ? o.screen.enemies.map((e) => e.enemy).join() : "", last = act === 3 && at === LAST_STOP;
+  useEffect(() => {
+    if (foes === "") return;
+    // The chart has painted what they stand in; the foes have come up out of the sea by then.
+    const t = setTimeout(() => endsOf(foes.split(","), act, last).forEach((of) => void paint(of).catch(() => {})), 1500);
+    return () => clearTimeout(t);
+  }, [foes, act, last]);
+  return null;
+}
 
 /** Where the line of lamps hangs: in front of the water, under the beacons, the ferry and whoever ended the run. */
 const LINE_TOP = 446;
