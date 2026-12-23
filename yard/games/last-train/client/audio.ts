@@ -36,7 +36,7 @@ function eventSound(e: LtEvent): Sound | null {
 }
 
 /** What client/heard.ts has a body, a voice or a ring for: the beat alone says nothing. */
-const TOLD: ReadonlySet<Beat["beat"]> = new Set(["hit", "guard", "defeat"]);
+const TOLD: ReadonlySet<Beat["beat"]> = new Set(["hit", "guard", "defeat", "heal", "status"]);
 
 const onCar = (zone: string): boolean => zone.startsWith("car:");
 

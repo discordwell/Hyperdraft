@@ -6,8 +6,10 @@ import type { Beat, CueTable, FigureId, SoundAsk } from "../../../packages/shell
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { LANDS } from "../audio/blows.ts";
 import type { Size, Stuff } from "../audio/blows.ts";
+import type { Mark } from "../audio/marks.ts";
 import type { Fall, Voice } from "../audio/voices.ts";
 import { SPEAKS_MS } from "../audio/voices.ts";
+import { STRENGTH } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
@@ -223,8 +225,11 @@ function foeActs(who: FigureId, at: At, hits: boolean): readonly Beat[] {
   const strike = by === "ram" ? ask("train.couple", { lands: 0, rate: 0.72, gain: -4 }) : ask(by, { lands: LANDS[by] });
   if (it.voice === "voice.devil") return [{ beat: "hold", ms: SILENCE.ms }, ask(it.voice, { dip: SILENCE.dip }), ...SILENCE.again.map((after) => ask(it.voice, { after, gain: -24, dip: SILENCE.dip })), strike];
   // His cue is as long as it takes to hear who he is, however slowly he says it.
-  return [{ beat: "hold", ms: SPEAKS_MS }, ask(it.voice, { lands: SPEAKS_MS * rate, rate, dip: 3 }), strike];
+  return [{ beat: "hold", ms: SPEAKS_MS }, ask(it.voice, { lands: SPEAKS_MS * rate, rate, gain: 2.5, dip: 3 }), strike];
 }
+
+/** What is laid on a figure, by its glyph; anything else is harm. */
+const MARK: Readonly<Record<string, Mark>> = { heat: "mark.heat", drag: "mark.drag", [STRENGTH]: "mark.strong" };
 
 /** Which of the cue's own sounds stand no longer: what this file says in their place. */
 const REPLACED: ReadonlySet<string> = new Set(["hit.attack", "hit.blocked"] satisfies Sound[]);
@@ -238,6 +243,10 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     if (b.beat === "sound" && REPLACED.has(b.sound)) {
       // How loud and how high this one is to be, by how often the train has gone by already (beats.tsx `hurried`).
       how = { ...(b.rate === undefined ? {} : { rate: b.rate }), ...(b.gain === undefined ? {} : { gain: b.gain }) };
+      continue;
+    }
+    if (b.beat === "sound" && b.sound === "status.bleed") {
+      out.push({ ...b, sound: "mark.heals" satisfies Sound });
       continue;
     }
     // A carriage torn off is no card put away.
@@ -256,6 +265,8 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
       if (!isFoe(b.who)) out.push(...trainStrikes(b, beats));
     }
     if (b.beat === "guard") out.push(ask(`plates.${b.amount >= 13 ? 2 : b.amount >= 6 ? 1 : 0}`, isFoe(b.who) ? { rate: 0.84, gain: -5 } : {}));
+    if (b.beat === "heal") out.push(ask("mark.heals"));
+    if (b.beat === "status" && b.delta > 0) out.push(ask(MARK[b.glyph] ?? "mark.harm"));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);
       out.push(ask(it.falls, { rate: it.rate ?? 1, dip: b.weight === "boss" ? 14 : 8 }));
