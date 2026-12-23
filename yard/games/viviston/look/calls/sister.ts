@@ -4,7 +4,7 @@ import { standsOf } from '../stand.ts';
 import { bowed, type Call, hairline, hung, onThem } from './call.ts';
 
 /** The surgeon, seen the other way round, 889 dots wide. In dots of her: the hollow in her case, all round, where something lies in it, and her own free hand. */
-const HIGH = 456, SHE = { desk: { cut: 'whole-surgeon', at: [866, 62, HIGH], turned: 889 }, phone: { cut: 'whole-surgeon', at: [424, 32, 0.44 * HIGH], turned: 889 } } as const;
+const HIGH = 432, SHE = { desk: { cut: 'whole-surgeon', at: [872, 62, HIGH], turned: 889 }, phone: { cut: 'whole-surgeon', at: [424, 32, 0.44 * HIGH], turned: 889 } } as const;
 const HOLLOW = [[352, 692], [420, 688], [560, 684], [622, 668], [664, 628], [720, 616], [786, 618], [836, 640], [838, 684], [800, 716], [700, 722], [600, 734], [480, 762], [356, 782], [338, 760]] as const, IN = [590, 712] as const, HERS = [300, 640] as const;
 /** The tag: where its wire goes round the wrist. */
 const TAG = { hole: [42, 42], k: 0.36 } as const;

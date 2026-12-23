@@ -17,7 +17,7 @@ export type Painted = { readonly globe: HTMLImageElement; readonly ring: HTMLIma
 let have: Painted | null = null;
 /** Those that are here already. */
 export const painted = (): Painted | null => have;
-export async function paintings(): Promise<Painted> { const [globe, ring, ...moons] = await Promise.all(['corrigan', 'corrigan-rings', 'moon-crater', 'moon-ice'].map(picture)); return (have = { globe: globe!, ring: ring!, moons }); }
+export async function paintings(): Promise<Painted> { const [globe, ring, ...moons] = await Promise.all(['corrigan', 'corrigan-rings', 'moon-crater', 'moon-ice', 'moon-lump', 'moon-mine'].map(picture)); return (have = { globe: globe!, ring: ring!, moons }); }
 
 /** In the paintings: how many radii of the planet its picture is wide, and those of a moon; where the ring begins, in shares of its outer edge. */
 const WIDE = { globe: 2.008, moon: 2.5 } as const, HOLE = 0.461;
@@ -27,6 +27,8 @@ function globe(g: G, { x, y, r, roll, behind }: Body, im: HTMLImageElement): voi
   if (behind) return eclipse(g, x, y, r);
   // Its bands lie as its ring does.
   const w = WIDE.globe * r; g.save(); g.translate(x, y); g.rotate(roll); g.imageSmoothingQuality = 'high'; g.drawImage(im, -w / 2, -w / 2, w, w); g.restore();
+  // It is the largest thing on its page and the quietest: away from the sun it sinks into its night, and all that is read stands out before it.
+  const night = g.createLinearGradient(x - 0.62 * r, y - 0.78 * r, x + 0.5 * r, y + 0.8 * r); night.addColorStop(0, `rgba(${DARK},.18)`); night.addColorStop(0.4, `rgba(${DARK},.5)`); night.addColorStop(0.75, `rgba(${DARK},.78)`); night.addColorStop(1, `rgba(${DARK},.9)`); g.fillStyle = night; g.beginPath(); g.arc(x, y, r * 1.002, 0, TAU); g.fill();
 }
 
 /** It stands before the sun: all of it is night, and along its upper left edge the light comes round it through its air. */
@@ -41,9 +43,13 @@ function eclipse(g: G, x: number, y: number, r: number): void {
 /** The ring from straight above, as wide as it is painted, and as broad as it is here: `hole` is where it begins, in shares of its outer edge. */
 const broad = new Map<string, HTMLCanvasElement>();
 function above(im: HTMLImageElement, hole: number): HTMLCanvasElement {
-  const key = hole.toFixed(3), had = broad.get(key); if (had !== undefined) return had; const S = im.width, C = S / 2, from = sheet(S, S), to = sheet(S, S); from.drawImage(im, 0, 0); const a = new Uint32Array(from.getImageData(0, 0, S, S).data.buffer), out = to.createImageData(S, S), b = new Uint32Array(out.data.buffer), more = (1 - HOLE) / (1 - hole);
-  // Turned half round, so that its braid lies before the planet and in the light.
-  for (let v = 0; v < S; v++) for (let u = 0; u < S; u++) { const x = u + 0.5 - C, y = v + 0.5 - C, r = Math.hypot(x, y), t = r / C; if (t <= hole || t >= 1) continue; const k = (HOLE + (t - hole) * more) / t; b[v * S + u] = a[Math.floor(C - y * k) * S + Math.floor(C - x * k)]!; }
+  const key = hole.toFixed(3), had = broad.get(key); if (had !== undefined) return had; const S = im.width, C = S / 2, from = sheet(S, S), to = sheet(S, S); from.drawImage(im, 0, 0); const a = from.getImageData(0, 0, S, S).data, out = to.createImageData(S, S), b = out.data, more = (1 - HOLE) / (1 - hole);
+  // Turned half round, so that its braid lies before the planet and in the light. Each dot is mixed from the four it falls between: taken from the nearest, rows and columns stood out as a net.
+  for (let v = 0; v < S; v++) for (let u = 0; u < S; u++) {
+    const x = u + 0.5 - C, y = v + 0.5 - C, t = Math.hypot(x, y) / C; if (t <= hole || t >= 1) continue;
+    const k = (HOLE + (t - hole) * more) / t, p = C - x * k - 0.5, q = C - y * k - 0.5, i = Math.min(S - 2, Math.max(0, Math.floor(p))), j = Math.min(S - 2, Math.max(0, Math.floor(q))), e = p - i, f = q - j, at = 4 * (j * S + i), to4 = 4 * (v * S + u), much = [(1 - e) * (1 - f), e * (1 - f), (1 - e) * f, e * f], from4 = [at, at + 4, at + 4 * S, at + 4 * S + 4];
+    let all = 0; const mixed = [0, 0, 0]; for (let n = 0; n < 4; n++) { const w = much[n]! * a[from4[n]! + 3]!; all += w; for (let c = 0; c < 3; c++) mixed[c]! += w * a[from4[n]! + c]!; } if (all <= 0) continue; for (let c = 0; c < 3; c++) b[to4 + c] = mixed[c]! / all; b[to4 + 3] = all;
+  }
   to.putImageData(out, 0, 0); broad.set(key, to.canvas); return to.canvas;
 }
 /** Half of the ring, that behind the planet or that before it, on a sheet of its own. */
@@ -52,12 +58,12 @@ function ring(of: G, body: Body, before: boolean, im: HTMLImageElement): void {
   /** How far down on the page, from the middle, what lies so far towards us is. */ const down = (z: number): number => (z * tilt * (1 + bow * Math.max(0, z / R))) / (1 - z / far);
   // It is squeezed by halves first, for each line of the page is many of its own.
   let flat = above(im, i0 / i1); const S = flat.width; for (let high = 2 * outer * tilt * dots; flat.height > 3 * high; ) { const half = sheet(S, flat.height / 2); half.drawImage(flat, 0, 0, S, half.canvas.height); flat = half.canvas; }
-  g.save(); g.translate(X, Y); g.rotate(roll);
-  const [top, foot] = before ? [0, down(outer)] : [down(-outer), 0], step = 1 / dots, z = (y: number): number => { let [a, b] = [-outer, outer]; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (down(m) < y) a = m; else b = m; } return (a + b) / 2; };
-  for (let y = top, z0 = z(top); y < foot; y += step) { const z1 = z(Math.min(foot, y + step)), near = 1 / (1 - (z0 + z1) / 2 / far), per = flat.height / (2 * outer); g.drawImage(flat, 0, (z0 + outer) * per, S, Math.max(0.5, (z1 - z0) * per), -outer * near, y, 2 * outer * near, step * 1.02); z0 = z1; }
-  g.restore();
+  // Laid flat row by row on a sheet that is not turned, for turned rows leave seams between them.
+  const [top, foot] = before ? [0, down(outer)] : [down(-outer), 0], rows = Math.ceil((foot - top) * dots), wide = outer / (1 - outer / far), laid = sheet(2 * wide * dots, rows), z = (y: number): number => { let [a, b] = [-outer, outer]; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (down(m) < y) a = m; else b = m; } return (a + b) / 2; }; laid.imageSmoothingQuality = 'high';
+  for (let n = 0, z0 = z(top); n < rows; n++) { const z1 = z(Math.min(foot, top + (n + 1) / dots)), near = 1 / (1 - (z0 + z1) / 2 / far), per = flat.height / (2 * outer); laid.drawImage(flat, 0, (z0 + outer) * per, S, Math.max(0.5, (z1 - z0) * per), (wide - outer * near) * dots, n, 2 * outer * near * dots, 1); z0 = z1; }
+  g.save(); g.translate(X, Y); g.rotate(roll); g.drawImage(laid.canvas, -wide, top, laid.canvas.width / dots, rows / dots); g.restore();
   // The light comes from the upper left and behind us: to the right it goes out, and behind the planet its shadow lies on the ring.
-  g.globalCompositeOperation = 'source-atop'; const falls = g.createLinearGradient(X - outer, 0, X + outer, 0); falls.addColorStop(0, 'rgba(255,214,190,.26)'); falls.addColorStop(0.3, `rgba(${DARK},0)`); falls.addColorStop(0.62, `rgba(${DARK},.62)`); falls.addColorStop(1, `rgba(${DARK},.86)`); g.fillStyle = falls; g.fillRect(X - 2 * outer, -4000, 4 * outer, 9000);
+  g.globalCompositeOperation = 'source-atop'; const falls = g.createLinearGradient(X - outer, 0, X + outer, 0); falls.addColorStop(0, `rgba(${DARK},.12)`); falls.addColorStop(0.3, `rgba(${DARK},.32)`); falls.addColorStop(0.62, `rgba(${DARK},.68)`); falls.addColorStop(1, `rgba(${DARK},.88)`); g.fillStyle = falls; g.fillRect(X - 2 * outer, -4000, 4 * outer, 9000);
   if (!before) for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(${DARK},.36)`; g.beginPath(); const wide = (0.94 + 0.03 * i) * R; [[-0.6, -0.8, 0], [-0.6, -0.8, 1], [0.6, 0.8, 1], [0.6, 0.8, 0]].forEach(([sx, sz, out], n) => { const X = sx! * wide + out! * 0.8 * 5 * R, Z = sz! * wide - out! * 0.6 * 5 * R, [x, y] = there(body, Math.hypot(X, Z), Math.atan2(Z, X)); if (n === 0) g.moveTo(x, y); else g.lineTo(x, y); }); g.closePath(); g.fill(); }
   of.save(); of.setTransform(1, 0, 0, 1, 0, 0); of.drawImage(g.canvas, 0, 0); of.restore();
 }

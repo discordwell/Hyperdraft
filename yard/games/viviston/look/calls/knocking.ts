@@ -8,7 +8,7 @@ import { bowed, type Call, hung } from './call.ts';
 const BOX = { w: 900, h: 350, k: 0.56, seam: [853, 46, 312], marks: [735, 170] } as const;
 export const knocking: Call = {
   pictures: () => ['box-knocked'], box: true,
-  desk: { mid: [960, 228], unit: 1, her: lies, words: 480, answers: { open: { at: [1240, 138, 372], thing: [1140, 126, 90, 206, 0] }, supper: { at: [276, 290, 400], thing: [706, 126, 430, 206, 0], right: true } } },
+  desk: { mid: [960, 228], unit: 1, her: lies, words: 480, answers: { open: { at: [1240, 138, 372], thing: [1140, 126, 90, 206, 0] }, supper: { at: [130, 256, 420], thing: [706, 126, 430, 206, 0], right: true } } },
   phone: { mid: [470, 92], unit: 0.42, answers: { open: { at: [598, 52, 214], thing: [548, 46, 48, 96, 0] }, supper: { at: [402, 142, 200], thing: [356, 46, 190, 96, 0] } } },
   at({ mid, unit, now, of, box }, t, moved) {
     const from = of(box.id), rack = from === null ? mid : { x: from.x, y: from.y - 0.8 * from.r }, small = from === null ? 130 * unit : (from.r / 0.6) * 2.33, large = BOX.w * BOX.k * unit, tall = (large * BOX.h) / BOX.w;

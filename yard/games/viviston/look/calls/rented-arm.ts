@@ -7,7 +7,7 @@ import { type Call, hung, onThem, placed } from './call.ts';
 /** The crane, in its own dots: its arm is drawn 1.25 dots for one of its picture and begins at 100, the grab hangs on two cables from there to there. */
 const CRANE = { k: 0.36, mid: [610, 320], more: 1.25, x: 100, cables: [[168, 104], [212, 106]], grab: [0, 229], eyes: [[166, 240], [213, 240]], hand: [187, 420], thick: 52 } as const, AWAY = [430, -120] as const;
 /** The dock master, and the middle of the hand he holds out, in dots of him. */
-const HE = { desk: { cut: 'whole-dock-master', at: [570, 66, 452] }, phone: { cut: 'whole-dock-master', at: [322, 34, 178] } } as const, HIS = [272, 664] as const;
+const HE = { desk: { cut: 'whole-dock-master', at: [576, 66, 426] }, phone: { cut: 'whole-dock-master', at: [322, 34, 178] } } as const, HIS = [272, 664] as const;
 export const rentedArm: Call = {
   pictures: () => ['crane-arm', 'crane-grab'],
   desk: { mid: onThem(HE.desk, HIS), side: [1416, 236], unit: 1, who: HE.desk, her: standsOf, words: 480, answers: { hire: { at: [938, 118, 252], thing: [580, 70, 320, 420, 0] }, along: { at: [1352, 372, 270], thing: [1186, 180, 140, 240, 0] } } },
