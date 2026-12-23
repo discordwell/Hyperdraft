@@ -73,9 +73,13 @@ describe("a fight's start on the stage", () => {
     expect(xAt(d, "e1", now)).toBeGreaterThan(1400);
     expect(d.rigs.get("e1")!.alpha.at(now)).toBeLessThan(0.1);
     now += 2;
-    s.place(alone, false, false, false, true);
-    expect([...d.rigs.keys()]).toEqual(["hero"]);
     expect(xAt(d, "hero", now)).toBe(HERO.x);
+    // His first foe has the id of one of them, and no frame came since that one went: it walks in as its own.
+    d.arrive("e1", "right", now);
+    s.place(scene([{ id: "e1" }]), false, true);
+    expect(xAt(d, "e1", now)).toBeGreaterThan(1440);
+    expect(d.rigs.get("e1")!.alpha.at(now + 1)).toBe(1);
+    expect(d.rigs.get("e1")!.leaveAt).toBeNull();
   });
 
   // Regression (ask T7-presence-walk, the second game's slice, 2026-12-09): a figure stayed present through a walk to a

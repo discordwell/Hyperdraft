@@ -665,8 +665,6 @@ export class Director {
    * runs off (`CLEARS`).
    */
   place(scene: StageScene, t: number, playing = false, clears = false): void {
-    // One gone since the last frame is gone, though no frame came to take it off: another may come in under its id.
-    for (const [who, r] of this.rigs) if (r.leaveAt !== null && t >= r.leaveAt) this.rigs.delete(who);
     if (this.placedOnce && (scene.rect.w !== this.width || scene.rect.h !== this.height)) this.relayout(scene);
     this.width = scene.rect.w;
     this.height = scene.rect.h;
@@ -2170,7 +2168,10 @@ export class Director {
    */
   arrive(who: FigureId, from: "left" | "right" | "floor", t: number, out?: WayOut, by?: OwnMove): void {
     const r = this.rigs.get(who);
-    if (r === undefined) {
+    // One that had gone by then is another's, though no frame came yet to take it off (the lesson's foe, and his first).
+    const gone = r !== undefined && from !== "floor" && r.leaveAt !== null && t >= r.leaveAt;
+    if (gone) this.rigs.delete(who);
+    if (r === undefined || gone) {
       this.arrivals.set(who, { t, from, out, by });
       return;
     }
