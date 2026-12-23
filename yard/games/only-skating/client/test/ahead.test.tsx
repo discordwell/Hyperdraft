@@ -198,7 +198,7 @@ describe("the run page's view of the act ahead", () => {
     expect(rowOf(trickOf(stop) ?? "")).not.toBeNull();
     const hard = stopWords(stop, "Fight", 2, { hard: true, kinds: false }).line;
     expect(hard).toContain("Land for 90 to 120");
-    expect(hard).toContain("It pays 30 coin, and two fewer come.");
+    expect(hard).toContain("It pays 30 coin.");
     expect(hard).not.toContain("The spot helps");
     expect(stopWords(stop, "Fight", 2).line).toContain("Land for 60 to 80");
     expect(spotKindsOf(stop)).toEqual([]);

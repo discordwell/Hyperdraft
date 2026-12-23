@@ -39,6 +39,7 @@ export const ENCOUNTER_CSS = `
 /* The odd rule (Says.tsx): a comic page's caption, so it is never taken for somebody's speech. */
 .enc-says { padding: 0.2em 0.7em 0.26em; background: var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; border: 2px solid var(--ink); box-shadow: var(--shadow-hard); }
 .enc-says-short { flex-basis: 100%; font-family: var(--font-body); font-weight: 700; line-height: 1.15; color: var(--spot-on-ink); }
+.enc-on-him { position: absolute; display: grid; place-items: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); box-shadow: 0 0 0 3px var(--ink), 0 0 18px 6px color-mix(in srgb, var(--spot) 70%, transparent); pointer-events: none; }
 .enc-says-left { display: inline-flex; gap: 0.3em; margin-left: 0.5em; vertical-align: baseline; }
 .enc-says-left i { width: 0.62em; height: 0.62em; border-radius: 50%; border: 2px solid currentColor; background: currentColor; }
 .enc-says-left i[data-spent] { background: transparent; opacity: 0.6; }
@@ -143,6 +144,8 @@ export const ENCOUNTER_CSS = `
 .enc-tab-n { font-size: calc(19 * var(--u)); line-height: 1; padding-right: calc(3 * var(--u)); }
 .enc-tab-life { background: var(--chip-harm); color: var(--on-chip-harm); border-color: var(--chip-harm-rim); --cut: var(--chip-harm); --glyph: var(--on-chip-harm); font-size: calc(17 * var(--u)); line-height: 1; padding-right: calc(6 * var(--u)); }
 .enc-tile-mark { position: absolute; right: calc(-6 * var(--u)); top: calc(-8 * var(--u)); display: inline-flex; padding: calc(1 * var(--u)); background: var(--step-now); color: var(--on-step-now); --cut: var(--step-now); border: calc(1.5 * var(--u)) solid var(--step-ring); border-radius: calc(3 * var(--u)); }
+/* The mark stands on the tile's top corner, and the name ends short of it. */
+.enc-tile:has(> .enc-tile-mark) .enc-tile-name { padding: 0 calc(8 * var(--u)); }
 /* Rule 193 (Her Mark 4c, K4): the kit's piece a step is worked with, in its tile's bottom left corner beside the pips,
    clear of the step's name and its symbol (at the top left it covered the name's first letter at 1024; outside the corner
    the band's edge cut it). */
