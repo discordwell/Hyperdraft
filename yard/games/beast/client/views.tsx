@@ -1350,7 +1350,7 @@ function Study(props: Dressed) {
                 ))}
               </div>
             </div>
-            <ScrollMore list={list} name="study" />
+            <ScrollMore list={list} name="study" bare />
             <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
           </>
         );
