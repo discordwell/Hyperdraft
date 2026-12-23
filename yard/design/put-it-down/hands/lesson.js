@@ -17,7 +17,7 @@ function lessonState() {
 }
 function teach(i) {
   if (i === 0) { S = lessonState(); $('#done').style.display = 'none'; past = []; sel = null; scene() }
-  lesson = { i, keep: S }; past = []; refresh(); sayLesson(LESSON[i].say)
+  lesson = { i, keep: S }; fit(); past = []; refresh(); sayLesson(LESSON[i].say)
 }
 function sayLesson(t) { const n = $('#say'); n.className = 'teach'; n.innerHTML = `${lesson.i + 1}/${LESSON.length} &nbsp;${t}<button id="skip">Skip</button>`; $('#skip').onclick = stopLesson }
 function stopLesson() { lesson = null; try { localStorage.setItem('updown-lesson', '1') } catch {} $('#say').className = ''; $('#say').textContent = ''; begin() }

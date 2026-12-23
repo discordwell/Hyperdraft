@@ -1,5 +1,5 @@
 // Who plays it by itself. A plan is the keys before 'end'. The lazy ones know one thing; the looker weighs plans one, two or three turns ahead.
-//   node players.mjs [fights each] [fight,...] [deck,...]
+//   node players.mjs [fights each] [fight,...] [deck,...] [turns looked at,...]     (1: this turn; 2: and the next; 3: and the one after)
 import { start, legal, step, FIGHTS, DECKS, CARDS } from './rules.mjs'
 import { pathToFileURL } from 'node:url'
 

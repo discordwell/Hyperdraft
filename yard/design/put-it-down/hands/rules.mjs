@@ -21,17 +21,17 @@ export const CARDS = {
   hum: { name: 'Hum', hands: { ida: 1 }, calm: 6, text: 'Calm 6.' },
   spit: { name: 'Breather', hands: { bo: 1 }, floor: true, rest: { ida: 2, bo: 4 }, text: 'Standing only. Arms: Bo +4, Ida +2.' },
   // keep it up
-  instep: { name: 'In step', arms: { ida: 1, bo: 1 }, stay: 'instep', text: 'Until it is set down, every walking card goes 2 further.' },
+  instep: { name: 'In step', arms: { ida: 1, bo: 1 }, stay: 'instep', big: '▶ +2', text: 'Until it is set down, every walking card goes 2 further.' },
   wind: { name: 'Second wind', arms: { ida: 0, bo: 0 }, steps: 1, wind: 3, text: 'Walk 1. If you walked 5 this turn: arms +3 each.' },
-  straps: { name: 'Straps', hands: { ida: 1, bo: 1 }, stay: 'straps', text: 'Stays. Holding costs each 1 arm less.' },
+  straps: { name: 'Straps', hands: { ida: 1, bo: 1 }, stay: 'straps', big: 'hold −1', text: 'Stays. Holding costs each 1 arm less.' },
   // leave it standing
-  tea: { name: 'Tea', hands: { ida: 1 }, floor: true, stay: 'tea', text: 'Stays. Every turn that ends standing: all beside, want -3.' },
+  tea: { name: 'Tea', hands: { ida: 1 }, floor: true, stay: 'tea', big: '−3 all', text: 'Stays. Each turn it ends standing.' },
   ask: { name: 'Ask help', hands: { ida: 1 }, on: 'beside', want: 3, help: true, text: 'One beside: want -3. If that ends it, he helps: Ida has a hand more.' },
   round: { name: 'Talk round', hands: { ida: 2 }, floor: true, all: 4, text: 'Standing only. All beside: want -4.' },
   // up and down
   letgo: { name: 'Let go', arms: { ida: 0, bo: 0 }, slam: 4, text: 'Set it down hard: all beside want -4, back 2.' },
   andup: { name: 'And up', hands: {}, floor: true, lift: true, draw: 1, text: 'Lift it, no hands needed. Draw 1.' },
-  louder: { name: 'Louder', hands: { bo: 1 }, stay: 'louder', text: 'Stays. Each time it goes up or down: all beside, want -2.' },
+  louder: { name: 'Louder', hands: { bo: 1 }, stay: 'louder', big: '−2 all', text: 'Stays. Each time it goes up or down.' },
   // between two
   three: { name: 'On three', hands: { ida: 1, bo: 1 }, floor: true, lift: true, steps: 4, text: 'Lift it and walk 4.' },
   lid: { name: 'Bang the lid', hands: { bo: 1 }, floor: true, all: 3, text: 'Standing only. All beside: want -3.' },
