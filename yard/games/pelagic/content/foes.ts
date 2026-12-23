@@ -131,6 +131,35 @@ type HunterSpec = {
   readonly how?: ActionDef["how"];
 };
 
+/** A strike that goes through her biggest crowd. */
+const charge = (n: number): Strike => heavy(n, "through", "charge");
+const thr = (n: number): Strike => heavy(n, "through");
+const throwsSay = "She throws every guard she hits back to your hand.";
+const crowdSay = "It charges your biggest crowd: strikers, guards or eaters.";
+/** Scratch: rivals of boss-1, by the env BB. */
+const RIVALS: Readonly<Record<string, HunterSpec>> = {
+  t1: { name: "Dolphin", health: 60,
+    own: { word: "throws", at: 8, hand: true, says: throwsSay },
+    turns: [[grow(1)], [light(3), light(2)], [heavy(7), light(3)], [light(4), light(3), light(3)], [heavy(9), light(4), light(3)], [light(5), light(4), light(4)], [heavy(11), light(4), light(4)]],
+    frenzy: [[heavy(9), light(5), light(5)]],
+    turned: { turns: [[heavy(7), light(5), light(4)]], frenzy: true } },
+  t2: { name: "Dolphin", health: 66,
+    own: { word: "throws", at: 8, says: "She throws every guard she hits: it leaves and joins again." },
+    turns: [[grow(1)], [light(3), light(2)], [thr(7), light(3)], [light(5), light(4), light(3)], [thr(10), light(4)], [light(6), light(5), light(4)], [thr(12), light(5)]],
+    frenzy: [[thr(9), light(6), light(5)]],
+    turned: { turns: [[thr(8), light(5), light(4)]], frenzy: true } },
+  t3: { name: "Dimples", health: 58,
+    own: { word: "throws", at: 8, says: "She throws every guard she hits: it leaves and joins again." },
+    turns: [[grow(1)], [light(3), light(2)], [thr(7), light(3)], [light(5), light(4), light(3)], [thr(10), light(4), light(3)], [light(6), light(5), light(4)], [thr(12), light(5), light(4)]],
+    frenzy: [[thr(9), light(6), light(5)]],
+    turned: { turns: [[thr(7), light(5), light(4)]], frenzy: true } },
+  c1: { name: "Devil Ray", health: 60,
+    own: { word: "crowd", at: 0, says: crowdSay },
+    turns: [[grow(1)], [charge(4), light(2)], [charge(7), light(2)], [charge(9), light(3)], [charge(11), light(3)], [charge(13), light(3)]],
+    frenzy: [[charge(12), charge(8), light(4)]] },
+};
+const RIVAL = RIVALS[process.env["BB"] ?? ""];
+
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 1, the Blue. The bite is on turns 4 and 5 (a hard hunt's on 6 too), one strike more than a new floor has guards
@@ -195,7 +224,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[heavy(7), light(4), light(3)]] },
   // Which guard is to live through his sword, and on which turn: it is 2 heavier each turn, and so is what the guard gets.
   // Then many small guards, or an end to him.
-  "boss-1": { name: "Broadbill", health: 66,
+  "boss-1": RIVAL ?? { name: "Broadbill", health: 66,
     own: { word: "sword", says: "A guard that lives through his sword keeps it, and he frenzies." },
     turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(9), light(2)], [sword(11), light(2)], [sword(13), light(2)]],
     frenzy: [[sword(15), light(3)]],

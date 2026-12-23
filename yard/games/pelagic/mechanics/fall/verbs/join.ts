@@ -16,7 +16,7 @@ import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, 
 import { foeCause, foeGrows, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
-import { HOLDER, floorNow, ownHears, ownKeeps } from "../own.ts";
+import { HOLDER, floorNow, ownHears, ownKeeps, ownThrows, throwsOne } from "../own.ts";
 import type { Named } from "../queue.ts";
 import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
@@ -200,6 +200,7 @@ function swimOn(es: EncSim, s: FallState, host: Follower, guests: readonly Follo
 /** It dies: its card to the spent pile, food for its printed toughness (three at most), its guests swim on, and it sinks and leaves for all who hear. */
 export function sink(es: EncSim, s: FallState, f: Follower, cause: Cause): void {
   if (!stands(s, f) || es.enc.outcome !== null) return;
+  if (byHunter(es, cause) && ownThrows(es, s)) return throwsOne(es, s, f, cause);
   const ward = cause.key === "room" ? undefined : wardOf(es, s, f);
   if (ward !== undefined) {
     const back = ownStatic(es, s, ward, "ward") >= 2;
@@ -383,6 +384,7 @@ export function lift(es: EncSim, s: FallState, who: Follower, cause: Cause, off?
     if (off !== undefined && off.n > 0) cheaper(es, s, f.card, off);
   }
   goes(es, s, f, cause);
+  if (byHunter(es, cause)) ownHears(es, s, "thrown");
   if (f.card !== null) happen(es, s, { what: "lifted", who: { f: f.id }, n: 1, cause }, { body: f });
   swimOn(es, s, f, guests, cause);
   return true;

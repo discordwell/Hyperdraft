@@ -7,7 +7,7 @@
 
 import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packages/core/src/index.ts";
 import { actionDef, enemyByUid, enemyDef, patternOf } from "../../../../packages/core/src/index.ts";
-import type { FallState, Follower, OwnRule, OwnWord } from "../types.ts";
+import type { Cause, FallState, Follower, OwnRule, OwnWord } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf } from "./data.ts";
 import { struck } from "./block.ts";
@@ -15,13 +15,13 @@ import { foeMark, foeRead, lastOf, leftOf, theHunter } from "./floor.ts";
 import { HUNTS, TURNED, foeGrows, huntLeaves, joinsHunt, onHealth, ruleCause, showMarks, shownAction, turnsHunt } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
-import { eatsSmallest, frees, goesIn, heldAtFirst, swimOut } from "./verbs/join.ts";
+import { eatsSmallest, frees, goesIn, heldAtFirst, lift, rejoin, swimOut } from "./verbs/join.ts";
 import { numberWord } from "./words.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
 type At<R> = { readonly es: EncSim; readonly s: FallState; readonly e: EnemyState; readonly own: R };
 /** What the rule counts, as the plate shows it: 5 of 7 food; 8 food where there is no end to it (`of` null). `each`: how much health one of them is, where they are of its health. */
-export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "arms" | "breaths" | "damage" | "health to go"; readonly each?: number };
+export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "arms" | "breaths" | "damage" | "throws" | "health to go"; readonly each?: number };
 
 /** The moments its rule may do something at, and what each hands it. */
 type Moments = {
@@ -45,6 +45,8 @@ type Moments = {
   readonly sank: readonly [f: Follower];
   /** It has fallen and risen again, and ate the `kin` that stood by it, `power` in all. */
   readonly rose: readonly [kin: number, power: number];
+  /** A guard was thrown back to her hand. */
+  readonly thrown: readonly [];
   /** The round is over. */
   readonly over: readonly [];
 };
@@ -89,6 +91,8 @@ type Word<R> = {
   readonly bitten?: true;
   /** Whether it has room to swallow whole what it sinks next, and hold it. */
   readonly keeps?: (at: At<R>) => boolean;
+  /** Whether what it would sink goes back to her hand. */
+  readonly throws?: (at: At<R>) => boolean;
 } & { readonly [M in keyof Moments]?: (at: At<R>, ...x: Moments[M]) => void };
 
 /** The flag that keeps what the hunter has eaten in the fight, for a rule that counts it. */
@@ -244,6 +248,23 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       tell(es, s, FALL_EV.sword, n, { who: { f: g.id }, foe: { e: e.uid }, cause: ruleCause("own") });
     },
   },
+  throws: {
+    count: ({ s, own }) => (s.flags[TURNED] === undefined ? { n: s.flags[THROWN] ?? 0, of: own.at, what: "throws" } : null),
+    later: (own) => `After ${own.at} throws she is bored: she bites, and frenzies.`,
+    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "She is bored, and bites."),
+    figure: ({ s }) => (s.flags[TURNED] === undefined ? 0 : 1),
+    throws: ({ es, s }) => es.enc.turn < (s.flags[TURNED] ?? Infinity),
+    met: ({ es, s, e }, g) => {
+      if (es.enc.turn < (s.flags[TURNED] ?? Infinity) && s.followers.includes(g)) throwsOne(es, s, g, { by: "foe", key: e.enemy, id: e.uid as number });
+    },
+    thrown: ({ es, s, own }) => {
+      s.flags[THROWN] = (s.flags[THROWN] ?? 0) + 1;
+      if (s.flags[THROWN]! >= own.at) turnsHunt(es, s);
+    },
+  },
+  crowd: {
+    later: () => "Later.",
+  },
   mouth: {
     count: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? { n: Math.max(0, e.hp - onHealth(es, e, own.at)), of: e.maxHp - onHealth(es, e, own.at), what: "health to go" } : null),
     later: (own, at) => `At ${at(own.at)} health it goes out: all she holds swim out, and she frenzies.`,
@@ -312,6 +333,17 @@ function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest"
   if (es.enc.turn >= (s.flags[TURNED] ?? Infinity)) return own.risen + pack;
   return pack > 0 ? 0 : 1;
 }
+/** She throws it: it leaves and joins again, or, of one that throws to the hand, goes back there. */
+export function throwsOne(es: EncSim, s: FallState, f: Follower, cause: Cause): void {
+  const own = ownNow(es, s)!.at.own as Extract<OwnRule, { readonly word: "throws" }>;
+  if (own.hand === true) lift(es, s, f, cause);
+  else {
+    ownHears(es, s, "thrown");
+    oneThing(es, s, () => void rejoin(es, s, f, { cause }));
+  }
+}
+/** The flag that keeps how many of hers she has thrown. */
+export const THROWN = "own.thrown";
 /** The flag that keeps how much toughness of hers the hunter holds, and one for each it swallowed: which it was, by its card, and its toughness. */
 export const HELD = "own.held";
 const INSIDE = "own.inside ";
@@ -378,6 +410,11 @@ export const ownBitten = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.w
 export function ownKeeps(es: EncSim, s: FallState): boolean {
   const r = ownNow(es, s);
   return r?.word.keeps?.(r.at) ?? false;
+}
+/** Whether what it would sink goes back to her hand. */
+export function ownThrows(es: EncSim, s: FallState): boolean {
+  const r = ownNow(es, s);
+  return r?.word.throws?.(r.at) ?? false;
 }
 /** Whether the hunter's strikes hang on her orders now. */
 export function ownHeeds(es: EncSim, s: FallState): boolean {

@@ -321,6 +321,16 @@ function beckoned(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[]
   return [f, ...set.filter((x) => x.id !== f.id)];
 }
 
+/** Her biggest crowd: those who struck, those who guard or those who ate, whichever are most; of two alike the first said. */
+export function crowdOf(es: EncSim, s: FallState): readonly Follower[] {
+  const of = (test: (o: Order) => boolean): readonly Follower[] => {
+    const ids = new Set(s.orders.filter(test).map((o) => o.follower));
+    return s.followers.filter((f) => ids.has(f.id)).sort((a, b) => a.joined - b.joined);
+  };
+  const all = [of((o) => o.kind === "s"), of((o) => o.guards !== undefined && o.kind !== "s"), of((o) => o.kind === "e")];
+  return all.reduce((a, x) => (x.length > a.length ? x : a));
+}
+
 /** The flag that keeps how hard the strike that comes now is, before any guard. */
 const COMES = "turn.comes";
 /** The strike that comes now, for what is told of it. A kin may have sunk on its guard by then. */
@@ -404,7 +414,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   const tuning = fallTuning(es.game);
   const threads = foeData(es, e)?.threads ?? (word("sting") ? tuning.threads : 0);
   let met = 0;
-  for (const { id } of word("beckon") ? beckoned(es, s, ref) : guardsOn(es, s, ref)) {
+  for (const { id } of word("charge") ? crowdOf(es, s) : word("beckon") ? beckoned(es, s, ref) : guardsOn(es, s, ref)) {
     // What the guard before it set off may have taken it off the floor.
     const g = byId(s, id);
     if (g === null || n <= 0) continue;
