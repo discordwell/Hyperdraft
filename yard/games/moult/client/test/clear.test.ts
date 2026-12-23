@@ -42,3 +42,21 @@ describe.each([["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as 
     }
   });
 });
+
+// The Dubber's tools lie open before him, and were drawn over the number of his health (a still at 1728 px, 2026-12-23).
+describe.each([["desk", 1728, 934], ["desk", 1366, 768], ["phone", 844, 390]] as const)("nobody's feet, nor what lies before them, reach down into the words there: %s %i", (form, w, h) => {
+  const at = boxFor({ w, h }, form, client.fillsWindow);
+  if (!at.ok) throw new Error("no box");
+  it.each(Object.keys(game.content.cases))("%s", (caseId) => {
+    const state = newRun(game, { seed: seed(1), difficulty: "regular" });
+    startEncounter({ game, state, log: createLog(false) }, { caseId: caseId as never, soured: false, street: null });
+    const obs = observe(game, state), enc = encounterOf(obs)!, company = new Company();
+    company.place(sceneOf({ shown: null, obs, view: { hp: 70, encounter: { ...enc, statuses: {} } } } as never, at.box, null)!, 0, false);
+    const foes = company.at(5000).looks.filter((k) => k.who !== HERO && k.who !== CAST);
+    expect(foes.length).toBeGreaterThan(0);
+    for (const k of foes) {
+      const dir = k.pic.slice(0, k.pic.lastIndexOf("/") + 1);
+      for (const [pic, p] of Object.entries(PICTURES)) if (pic.startsWith(dir) && !pic.endsWith("/dead")) expect((1 - p.foot[1]) * p.tall * k.tall, pic).toBeLessThan(5);
+    }
+  });
+});

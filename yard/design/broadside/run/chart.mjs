@@ -1,7 +1,7 @@
 // One seed, one chart. Lanes she can always go straight on in, and water to cross over by. What stands on it is dealt from the table and never rolled.
 // `node chart.mjs [seed]` draws the three charts of a run; `node chart.mjs passes [seeds]` counts what one way through them can meet.
 import { dice } from './dice.mjs'
-import { POOLS, ROADS, RUNNING } from './table.mjs'
+import { ALONE, POOLS, ROADS, RUNNING } from './table.mjs'
 
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 export const FIGHTS = ['fight', 'hard']
@@ -38,14 +38,28 @@ function stands(kinds, chart, road) {
   }
   return true
 }
+/** The water between the rows: straight on always, and here and there one way across, so that hardly an order has only one answer (`ALONE`). */
+function crossings(R, die) {
+  const lanes = range(R.abreast), alone = (cross, r, l) => on({ cross }, r, l).length === 1
+  for (;;) {
+    const cross = []; let met = lanes.map(() => 0) // how many such orders lie behind her at most when she comes to each lane
+    for (const r of range(R.rows - 1)) {
+      do cross[r] = range(R.abreast - 1).map(() => (die() < R.crossings ? die.of([1, -1]) : 0)); while (lanes.every((l) => alone(cross, r, l)) || (r && lanes.some((l) => alone(cross, r - 1, l) && alone(cross, r, l))))
+      met = lanes.map((to) => Math.max(...lanes.filter((l) => on({ cross }, r, l).includes(to)).map((l) => met[l] + alone(cross, r, l))))
+    }
+    if (Math.max(...met) <= ALONE.most) return cross
+  }
+}
 /** `road`: 0, 1 or 2. `gone`: the machines this run has shown, which do not come again. */
 export function chart(seed, road, gone = []) {
   const R = ROADS[road], die = dice(seed, R.id), rows = range(R.rows), free = rows.filter((r) => !(r === 0 && R.first) && r !== R.rows - 1)
   const bag = Object.entries(R.holds).flatMap(([kind, n]) => Array(n).fill(kind))
   for (;;) {
-    const cross = rows.slice(1).map(() => range(R.abreast - 1).map(() => (die() < R.crossings ? die.of([1, -1]) : 0)))
-    const dealt = die.shuffle(bag), kinds = rows.map((r) => (free.includes(r) ? dealt.splice(0, R.abreast) : r === 0 ? Array(R.abreast).fill(R.first) : [...R.last]))
-    if (stands(kinds, { cross, rows: kinds }, R)) return { road: R.id, name: R.name, cross, rows: filled(kinds, cross, R, die, gone), end: R.end }
+    const cross = crossings(R, die)
+    for (const _ of range(100)) { // the water holds for a hundred deals of what stands on it
+      const dealt = die.shuffle(bag), kinds = rows.map((r) => (free.includes(r) ? dealt.splice(0, R.abreast) : r === 0 ? Array(R.abreast).fill(R.first) : [...R.last]))
+      if (stands(kinds, { cross, rows: kinds }, R)) return { road: R.id, name: R.name, cross, rows: filled(kinds, cross, R, die, gone), end: R.end }
+    }
   }
 }
 /** Whose fights they are, dealt like cards from a pile with as many of each trade: no two abreast are alike while there is another, and of a hundred such deals the one that mixes them best on every way. */

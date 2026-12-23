@@ -1,0 +1,40 @@
+// The words of the game: ../names/shadow.json, with the color of each card. brief: one sentence, true by itself, for the face of the card; text: the whole rule. short: the name where there is little room.
+import given from '../names/shadow.json' with { type: 'json' }
+import { CARDS, plain } from './cards.mjs'
+import { RULES } from './core.mjs'
+import { INK } from '../pieces/palette.js'
+
+const toneOf = (K) => (K.order ? INK.order : !K.ship ? INK.ordnance : K.fly ? INK.craft : INK.escort)
+const foe = (id, more = {}) => { const { name, who, text, piece, falls, acts } = given.foes[id]; return { name, who, text, piece, falls, acts, ...more } }
+
+export const NOTES = given.notes
+/** { id: its upgrade } */
+export const DRILLED = Object.fromEntries(Object.keys(CARDS).filter((id) => CARDS[id].of).map((id) => [CARDS[id].of, id]))
+const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
+  if (id === 'jammed') return [id, { name: 'Jammed', text: 'Does nothing. Cover clears it.', brief: 'Does nothing. Cover clears it.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
+  if (id === 'claw') return [id, { name: given.cards.grapple.name, text: 'It holds the great ship it hangs on. Any hit breaks it.', brief: 'It holds the great ship it hangs on.', goes: 'On a great ship', tone: toneOf(CARDS.grapple), pic: 'grapple', cost: 0 }] // no card: what a Grapple is while it hangs there
+  const { name, text, drilled, brief, drilledBrief, goes, short } = given.cards[plain(id)]
+  return [id, { name, text: K.of ? drilled : text, brief: K.of ? drilledBrief : brief, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { was: { text, brief, cost: CARDS[K.of].cost } /* what it said before it was refitted: ../board/weld.js */ }) }]
+}))
+export const WORDS = {
+  title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'hull', hullOne: 'hull', first: given.first, offer: given.offer, turn: given.turn, match: given.match.map((l) => l.replace('{ram}', RULES.ram).replaceAll('{cost}', RULES.ramCost)), // match: what is new against a captain
+  decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
+  cards, parts: given.parts, ground: given.ground, // ground: of each act, in a sentence
+  /** How a match ends that nobody wins outright, said where it is seen: v is what `see` gives. of: the last turn. half: with so much hull left he is beaten. here: said at the wall in his hull behind which nothing need be taken, and in the last three turns it stands there by itself (now). gone: what End turn says on the last turn.
+   *  soon: what End turn says in the two before it, the turn as it would leave him: 'away in 3', 'beaten in 3' (the lead's words, 2026-12-23). A short fight has a last turn too, and no wall. One who stays has none of it: null. */
+  half: (hull) => Math.floor(hull / 2), here: (turn) => `At this line when turn ${turn} ends, he is beaten.`, // (the lead's words, 2026-12-23, letter 42: "Down to here by turn 12 and he is beaten" was not true in turn 10)
+  lasts(v) {
+    if (v.left == null) return null
+    const of = v.turn + v.left - 1, half = v.him ? this.half(v.him.hullMax) : 0, near = v.left > 1 && v.left <= 3
+    return { of, half, near: v.left <= 4, now: v.left <= 3, ...(v.him && { here: this.here(of), when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? `they break off in ${v.left}` : `${hull <= half ? 'beaten' : 'away'} in ${v.left}`) }
+  },
+  most: (n) => `One turn costs at most ${n} hull: as far as the yellow mark.`, // Bulkheads, his or hers
+  gone: { won: 'He breaks off, beaten', away: 'He gets away' },
+  ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
+  rubble: given.rubble, mass: given.mass, kinds: {
+    her: { name: 'She', text: 'Three bays a side. None at her ends.' },
+    ...Object.fromEntries(Object.keys(given.foes).map((id) => [id, foe(id)])),
+    ...Object.fromEntries(Object.keys(CARDS).filter((id) => given.cards[id]?.piece).map((id) => [id, { name: given.cards[id].name, text: given.cards[id].text, piece: given.cards[id].piece }])),
+    torpedo: { name: given.cards.torpedo.name, who: given.things.theirTorpedo.who, text: given.things.theirTorpedo.text, piece: 'torpedo' },
+  },
+}
