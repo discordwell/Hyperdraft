@@ -225,6 +225,20 @@ test('Side Plates, Mine Rack and Deck Guard do what they say', () => {
   assert.equal(rules.step({ ...guard, parts: ['rail'] }, 'end').events.filter((e) => e.t === 'hit' && e.by === 'rail').length, 1); assert.ok(!bare.some((e) => e.by === 'rail'))
 })
 
+test('whoever has rammed lies still the whole next turn: no Full Burn takes him into her again before a swing of hers is done', () => { // the lead by hand and a fresh player, 2026-12-23: rammed for 7, he burned, rammed for 7, lost from whole in two turns, and no order could save her
+  const s = rules.start(3, 'match.headlong'), h = s.him; Object.assign(s, { helm: null, rubble: [], face: 0 }); Object.assign(h, { face: 1, x: s.x, y: s.y - 6, hand: [], deck: ['ahead', 'ahead2', 'ahead', 'ahead2', 'ahead'], pile: [] })
+  let { state, events } = rules.step(press(s, 'his'), 'end'); assert.ok(events.some((e) => e.t === 'ram' && e.by === 'him' && e.to === 'me'))
+  const his = rules.turned(state), at = [state.him.x + state.ox, state.him.y + state.oy]; assert.ok(his.hand.length && his.hand.every((c) => c.id.startsWith('ahead')))
+  assert.ok(!rules.legal(his).some((k) => (k.key ?? k).startsWith('card:')), 'he cannot burn'); assert.ok(rules.refuses(his, his.hand[0].uid).every((q) => /lies still/.test(q.why)), 'and it says why')
+  const next = rules.step(press(state, 'his'), 'end'); assert.ok(!next.events.some((e) => e.t === 'ram')); assert.deepEqual([next.state.him.x + next.state.ox, next.state.him.y + next.state.oy], at)
+})
+
+test('whoever lies in wait comes, from the turn he has or as soon as she is near', () => { // the players hand, 2026-12-23: Ambush went along behind his rubble and got away in 10 of 18 matches
+  const { then } = rules.CAPTAIN_OF['match.ambush'], far = rules.start(3, 'match.ambush'), near = rules.start(3, 'match.ambush'); far.him.y += 14; near.him.x = near.x + then.near; assert.ok(then.from > 2)
+  const on = (s) => rules.step(press(s, 'his'), 'end').state; assert.notDeepEqual(rules.see(on(far)).him.temper, then.temper); assert.deepEqual(rules.see(on(near)).him.temper, then.temper)
+  let s = far; while (s.turn < then.from) s = on(s); assert.deepEqual(rules.see(s).him.temper, then.temper)
+})
+
 test('what a side hits is told when the guns of that bay have fired, one bay after the other', () => { // 2026-12-23: how strong a shot was stood in the place of when it lands, and three bays of his were hit in one moment
   const s = rules.start(5, 'match.headlong'), h = s.him, gun = { card: 'gun', what: 'gun', hull: 1 }; Object.assign(s, { helm: null, rubble: [], face: 0, bays: [null, null, null, { ...gun }, { ...gun }, { ...gun }] }); Object.assign(h, { helm: null, face: 2, x: s.x, y: s.y + 5, bays: [null, null, null, { card: 'torpedo', what: 'torpedo', hull: 1 }, { card: 'corvette', what: 'out', hull: 2 }, { ...gun }], hand: [], deck: [], dash: 0 })
   const before = press(press(s, 'his'), 'fire'), side = acts(rules.step(before, 'end').events, bodies(rules.see(before))).find((a) => a.do === 'side' && a.id === 'me'), hits = side.does.filter((d) => d.t === 'hit')

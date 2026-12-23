@@ -106,7 +106,7 @@ export function refuses(s, id) {
     const K = CARDS[c.id], poor = s.orders < costs(s, c) ? (s.orders ? `Costs ${costs(s, c)}, and ${s.orders} is left` : 'No orders left') : null
     if (!K.order) for (let b = 0; b < 6; b++) no(b, poor ?? (K.ship && !fits(s, c.id, b) ? crowd(s) : null) ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : 'No gun lies on the Launch Rail'), !K.gun)
     else {
-      const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', seal: 'They are sealed already', hold: s.fire ? 'Fire is ordered' : 'They aim already', ahead: s.dash ? 'She does already' : 'She has a swing ordered', over: 'She has a swing ordered' }[plain(c.id)]
+      const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', seal: 'They are sealed already', hold: s.fire ? 'Fire is ordered' : 'They aim already', ahead: s.dash ? 'She does already' : s.still === 1 ? 'She lies still after the ram' : 'She has a swing ordered', over: 'She has a swing ordered' }[plain(c.id)]
       if (K.order === 'foe' && s.him) {
         for (const at of PARTS_OF) for (const c of partCells(s.him, at)) list.push({ to: { cell: c }, why: poor ?? 'Too heavy: it holds small ships' })
         for (const q of s.him.ships) if (q.bay === null && (poor || !to.includes(sid(q)))) list.push({ to: { cell: [q.x, q.y] }, why: poor ?? ((q.held ?? 0) >= K.turns ? 'It is held already' : inRubble(s, q.x, q.y) ? 'It lies in rubble' : 'Too far from her') })
@@ -274,7 +274,7 @@ function greatOf(s, a, his) {
   const ways = !his && s.him && !over(s) ? cone(s, lies(s, a)) : null, me = { shape: 'her', at: [s.x, s.y], face: s.face }, orders = [], go = course(heaved(s, a, his ? 'him' : 'me')), to = his ? a.after.him : a.after, then = { shape: 'her', at: [to.x + a.dx, to.y + a.dy], face: to.face }
   const no = s.helm && stopped(his ?? s, s.helm.in, his); if (s.helm && !(his && s.helm.in >= 2)) orders.push({ text: no ?? `${his ? 'swings' : 'she swings'} to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in, by: no ? 0 : s.helm.by })
   if (s.rung || s.dash) orders.push({ text: `${his ? 'goes' : 'she goes'} ${s.dash || s.speed} ahead`, in: 1 })
-  if (s.still === 1 && !s.dash) orders.push({ text: `${his ? 'lies' : 'she lies'} still after the ram`, in: 1 })
+  if (s.still === 1) orders.push({ text: `${his ? 'lies' : 'she lies'} still after the ram`, in: 1 })
   if (s.fire) orders.push({ text: 'every loaded gun fires', in: 1 })
   if (s.seal) orders.push({ text: `${CARDS.seal.armor} more armor on every side${s.seal === 1 ? ', nothing leaves the bays' : ''}`, in: 1 })
   if (s.aim) orders.push({ text: 'next turn the guns stay loaded when they fire', in: 1 })

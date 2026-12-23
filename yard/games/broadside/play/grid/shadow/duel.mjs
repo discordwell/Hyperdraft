@@ -32,10 +32,10 @@ export const open = (s) => (sealed(s) ? { ...s, him: { ...s.him, helm: null } } 
 export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; c.seed = 1; return c }
 
 /** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. */
-export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', great = '', stays = 0, far = 3, last = null, orders = RULES.orders }) {
+export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', great = '', stays = 0, far = 3, last = null, then = null, orders = RULES.orders }) {
   const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {} }
-  s.mates = []; s.chair = 0; s.captain = { name, great, temper, stays, far, last, deck: deck.slice() }; s.waits = 1
+  s.mates = []; s.chair = 0; s.captain = { name, great, temper, stays, far, last, then, deck: deck.slice() }; s.waits = 1
   them(s, () => draw(s, RULES.hand))
 }
 
@@ -45,6 +45,8 @@ function judge(s) {
   for (const [id, q] of [['him', s.him], ['me', s]]) if (q.lights <= 0) { s.over = id === 'me' ? 'lost' : 'won'; say({ t: 'gone', id, at: [q.x, q.y], why: 'destroyed' }) }
   return !!s.over
 }
+/** Whoever lies in wait has waited long enough: from that turn on, or as soon as she is that near, he is another (captains.mjs, `then`). */
+function springs(s) { const { from, near, temper } = s.captain.then; if (s.turn >= from || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) <= near) s.captain = { ...s.captain, temper, then: null } }
 /** Whoever stays has kept away long enough: from turn 12 on he comes at her, and every turn it matters more to him; from turn 16 on he makes one space more than she does, for of two that are as fast the one who runs is never met.
  *  (On Regular one Carrier stood at turn 40 with 5 hull, 23 December.) */
 function comes(s) {
@@ -62,6 +64,7 @@ export function match(s, weigh) {
   s.turn++; both(s, () => { s.aimed = s.aim; s.aim = 0; s.seal = 0; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.took = {}; s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); reloads(s); s.orders = s.crew; if (s.still) s.still-- })
   if (!s.captain.stays && (s.turn > RULES.lasts || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) > RULES.apart)) { const beaten = s.turn > RULES.lasts && s.him.lights * 2 <= s.him.lightsMax; s.over = beaten ? 'won' : 'away'; say({ t: 'away', beaten }) } // he breaks off, and with half his hull gone he is beaten
   if (s.over || weigh) return s
+  if (s.captain.then) springs(s)
   if (s.captain.last && s.turn >= RULES.lasts) comes(s)
   if (s.captain.stays && s.turn >= RULES.lasts && s.turn % 2 === 0) them(s, () => { if (out(s) < mayOut(s)) shipIn(s, 'corvette', cell(s, -5, 0)) }) // never more than he may have out
   theyAim(s)
@@ -143,6 +146,6 @@ export function also(s, at) {
   for (const by of [-1, 1]) if (quick(then, by)) add(by, 0, ['mass'])
   for (const by of [-1, 1]) { if (tugs) add(by, 0, ['bowTugs']); if (over) add(by, 0, [over]) }
   if (h.parts.includes('telegraph') && !at.still) for (const go of [h.speed - 1, h.speed + 1]) if (go >= slow && go <= fast) { for (const { by } of sure) add(by, go, ['telegraph']); if (over) for (const by of [-1, 1]) add(by, go, ['telegraph', over]) }
-  if (dash) { const { go } = CARDS[dash]; add(0, go, [dash]); if (over) for (const by of [-1, 1]) add(by, go, [dash, over]) }
+  if (dash && !at.still) { const { go } = CARDS[dash]; add(0, go, [dash]); if (over) for (const by of [-1, 1]) add(by, go, [dash, over]) }
   return out
 }
