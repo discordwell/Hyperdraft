@@ -20,7 +20,7 @@ export function waitingOn(v: MoultView, enc: Pick<EncounterView, "nextTurn">): S
   if (v.next.hits > 1) out.push(chip("wTwice", v.next.hits, "More hits", `Your next attack hits ${v.next.hits} times.`));
   if (v.slip > 0) out.push(chip("slip", v.slip, "Misses", more(v.slip, "The next hit on you misses.", "The next % hits on you miss.")));
   if (v.decoys > 0) out.push(chip("decoy", v.decoys, "An empty shell", more(v.decoys, "The next hit that would reach you finds an empty shell.", "The next % hits that would reach you find an empty shell.")));
-  if (v.better > 0) out.push(chip("wBetter", v.better, "Better a limb", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.")));
+  if (v.better > 0) out.push(chip("wBetter", v.better, "A limb instead", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.")));
   if (v.halved) out.push(chip("wHalf", 1, "Under the door", "This turn foes do half damage.", true));
   if (v.roped) out.push(chip("wRope", 1, "Tied to the cast", "Your attacks hit twice while the cast stands.", true));
   if (v.boundless) out.push(chip("wBoundless", 1, "No end to it", "Your shell holds any amount.", true));

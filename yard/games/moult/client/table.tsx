@@ -4,7 +4,7 @@
 // table, so a plate always stands under its figure.
 
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
-import { cardLabel } from "../../../packages/core/src/index.ts";
+import { cardLabel, coming } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandLay, HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
@@ -16,9 +16,8 @@ import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { glyphOf, spokenText, terms } from "./pack.tsx";
 import { beastOf } from "./stage/beasts.ts";
-import { tallOf } from "./stage/outline.ts";
+import { reachOf, tallOf } from "./stage/outline.ts";
 import { CAST_AT } from "./stage/told.ts";
-import { PICTURES } from "./stage/pictures.ts";
 import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
 
 export const HERO: FigureId = "player";
@@ -96,14 +95,6 @@ export function standing(enc: EncounterView, v: View["encounter"] | null): reado
 type Foe = { readonly uid: number; readonly enemy: string };
 /** The foes a fight began with, by its case: each keeps its place when another falls. */
 const began = (caseId: string): readonly Foe[] => ((game.content.cases as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] } | undefined>>)[caseId]?.enemies ?? []).map((e, i) => ({ uid: i + 1, enemy: e.enemy }));
-/** How far a beast reaches before its feet and behind them, for its height, by its picture at rest. */
-function girth(enemy: string): readonly [before: number, behind: number] {
-  const p = PICTURES[`foe/${enemy.replaceAll("_", "-")}/rest`];
-  if (p === undefined) return [0.76, 0.76];
-  const wide = (p.w / p.h) * p.tall;
-  return [wide * p.foot[0], wide * (1 - p.foot[0])];
-}
-
 /**
  * The fight's layout for a box and the foes standing now, left to right. `framed`: the window the page stands in and
  * the bar's height over it, for a game with a frame (dress.tsx); without one, the whole page under the bar. The stage
@@ -136,7 +127,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const top = ground - win.y - 52;
   const sized = row.map((e) => {
     const hangs = beastOf(e.enemy).hangs;
-    const height = Math.min(hangs === undefined ? top : top / (1.03 + hangs), she * tallOf(e.enemy)), [before, behind] = girth(e.enemy).map((n) => n * height) as [number, number];
+    const height = Math.min(hangs === undefined ? top : top / (1.03 + hangs), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // All of each is in the page, side by side with a leg's length between: smaller where there are more of them.
@@ -237,7 +228,7 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
   });
 
 /** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
-const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either" };
+const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended" };
 
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
 export function traitChips(e: EnemyView): StatusChip[] {
@@ -260,9 +251,9 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
     case "hit":
       return { glyph: "hit", n: p.perHit, times: p.hits, tip: said(p.hits > 1 ? `${p.hits} hits of ${p.perHit}` : `${p.perHit} damage`) };
     case "block":
-      return { glyph: "guard", n: p.amount, times: 1, tip: said(p.to === "self" ? `gains ${p.amount} Block` : `gives ${p.amount} Block to the enemy on its left`) };
+      return { glyph: "guard", n: p.amount, times: 1, tip: said(p.to === "self" ? `gains ${p.amount} Shell` : `gives ${p.amount} Shell to the foe on its left`) };
     case "status":
-      return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every enemy"}`) };
+      return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every foe"}`) };
     case "arrives":
     case "call":
       return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length} more come in`) };
@@ -324,7 +315,7 @@ type Presented = NonNullable<View["encounter"]>;
 
 /** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him, and pointing at it says the number. */
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false): PlateModel {
-  const loses = Math.min(hp, enc.incoming.afterBlock);
+  const loses = Math.min(hp, coming(enc.incoming).afterBlock);
   const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? "If you end the turn now you die." : `If you end the turn now you have ${hp - loses}.`;
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc))], intent: null, ...(turn ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
 }

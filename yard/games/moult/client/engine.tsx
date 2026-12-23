@@ -117,13 +117,16 @@ const drew = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMove
 /** A count one of the game's modules keeps (core `CountDef`: its `counts`), as it stands: one number, or one on each foe by uid. */
 export type Count = { readonly id: string; readonly name: string; readonly says: string; readonly of: number | null; readonly n: number | Readonly<Record<number, number>> };
 
+/** One blow and how often it comes. */
+export type Blows = { readonly n: number; readonly times: number };
+
 /**
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
  * the health of every foe, by action key and foe. `counts`: every count the game's modules declare. `climb`: the fight
  * after a moult now. `otherwise`: the fight as it would stand if she had no Shell on, or, where she has none,
  * had some, and the foes whose move would then be another.
  */
-export type Tried = Observation & { readonly otherwise?: Otherwise | null; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null };
+export type Tried = Observation & { /** Of a card that strikes a foe more than once with the same blow: how hard, and how many times. */ readonly blows?: Readonly<Record<string, Readonly<Record<number, Blows>>>>; readonly otherwise?: Otherwise | null; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null };
 
 /**
  * The fight as it would stand if she moulted now, played on a copy: every foe's new intent, what is then coming, and what
@@ -164,20 +167,28 @@ function countsOf(state: GameState): readonly Count[] {
   return modulesOf(es.game).flatMap((m) => (m.counts ?? []).map((c) => ({ id: c.id, name: c.name, says: c.says, of: c.of ?? null, n: c.read(es, mechState(es, m)) })));
 }
 
-function triesOf(state: GameState): Tried["tries"] {
-  if (state.screen.screen !== "encounter") return {};
+/** The blows of a play that strikes one foe more than once, all of them alike, by foe. */
+function blowsIn(events: readonly LogEntry[]): Readonly<Record<number, Blows>> {
+  const on = new Map<number, number[]>();
+  walk(events, (e) => { if (e.e === "hit" && e.target.unit === "enemy") on.set(e.target.uid as number, [...(on.get(e.target.uid as number) ?? []), e.amount]); return false; });
+  return Object.fromEntries([...on].flatMap(([uid, all]) => (all.length > 1 && all.every((n) => n === all[0]) ? [[uid, { n: all[0]!, times: all.length }]] : [])));
+}
+
+function triesOf(state: GameState): Required<Pick<Tried, "tries" | "blows">> {
+  if (state.screen.screen !== "encounter") return { tries: {}, blows: {} };
   const g = played(state);
   const before = observe(g, state);
-  const out: Record<string, Record<number, number>> = {};
+  const out: Record<string, Record<number, number>> = {}, blows: Record<string, Readonly<Record<number, Blows>>> = {};
   for (const l of before.legal) {
     if (l.action.t !== "play") continue;
     const r = step(g, state, l.action);
     // A play that draws is not told: what comes off the pile is not hers to know yet.
     if (!r.ok || walk(r.events, drew)) continue;
     const after = observe(g, r.state).screen;
+    blows[l.key as string] = blowsIn(r.events);
     out[l.key as string] = Object.fromEntries((before.screen as Extract<Observation["screen"], { view: "encounter" }>).enemies.map((e) => [e.uid, after.view === "encounter" ? (after.enemies.find((x) => x.uid === e.uid)?.hp ?? 0) : 0]));
   }
-  return out;
+  return { tries: out, blows };
 }
 
 const played = (state: GameState) => gameForRun(game, state.run);
@@ -194,7 +205,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), climb: climbOf(state), otherwise: otherwiseOf(state), event: eventAt(played(state), state) }) as Observation,
+  observe: (state) => ({ ...observe(played(state), state), ...triesOf(state), counts: countsOf(state), climb: climbOf(state), otherwise: otherwiseOf(state), event: eventAt(played(state), state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.

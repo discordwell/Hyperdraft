@@ -9,6 +9,7 @@ import type { Legal } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { coming } from "../../../../packages/core/src/index.ts";
 import { RULES, TUNING } from "../../mechanics/moult.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
 import type { Shape } from "../engine.tsx";
@@ -26,12 +27,12 @@ const said = (id: string): string => RULES.find((r) => r.id === id)?.text ?? "";
 export function climbWords(v: MoultView, now: EncounterView, then: EncounterView | null): string {
   if (v.moult.why !== null) return v.moult.why;
   const after = v.moult.after > 0 ? `, ${v.moult.after} Shell back at once` : "";
-  const gives = `${v.shell} Shell off, ${v.moult.might} Might (1 for every ${TUNING.per})${after}. Her shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
+  const gives = `${v.shell} Shell off, ${v.moult.might} Might (1 for every ${TUNING.per})${after}. Your shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
   if (then === null) return gives;
   const turned = then.enemies.filter((e) => v.moult.smells.includes(e.uid));
-  const smell = turned.map((e) => `${e.name} smells it: ${(e.intent?.text ?? "it goes for her").replace(/\.$/, "")}.`).join(" ");
-  const cost = then.incoming.afterBlock;
-  const was = now.incoming.afterBlock;
+  const smell = turned.map((e) => `${e.name} smells it: ${(e.intent?.text ?? "it goes for you").replace(/\.$/, "")}.`).join(" ");
+  const cost = coming(then.incoming).afterBlock;
+  const was = coming(now.incoming).afterBlock;
   return `${gives}${smell === "" ? "" : ` ${smell}`} End the turn then and you lose ${cost}${was === cost ? "" : `, not ${was}`}.`;
 }
 

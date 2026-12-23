@@ -10,6 +10,7 @@ import type { Burst } from "./bits.ts";
 import { lasts } from "./bits.ts";
 import type { Blow } from "./blows.ts";
 import { lead } from "./blows.ts";
+import { outlineOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
@@ -62,10 +63,13 @@ type Knock = {
 };
 const knockEnds = (k: Knock): number => k.t + k.stop + Math.max(k.ms, k.driven ?? 0);
 type Swell = { readonly t: number; readonly ms: number; readonly to: Bent };
-type Step = { readonly to: number; readonly stride: number };
+/** How far to it, px; how much of that she has come by the top of the wind-up; how high over the ground she ends, px. */
+type Step = { readonly to: number; readonly stride: number; readonly up: number };
+/** On a beast's back, a share of its height: where she comes down on one. */
+const BACK = 0.6;
 
 type Doing =
-  | { readonly is: "blow"; readonly t: number; readonly blow: Blow; readonly step: Step; hits: number[]; readonly quiet: boolean; readonly from: Sample; /** How far down she bends to it, and how high over the ground it lands, px. */ readonly dip: number; readonly high: number; /** Who it was struck at first, and the next it goes on into. */ readonly at: FigureId | null; on: { readonly t: number; readonly to: number } | null }
+  | { readonly is: "blow"; readonly t: number; readonly blow: Blow; readonly step: Step; hits: number[]; readonly quiet: boolean; readonly from: Sample; /** How far down she bends to it, and how high over the ground it lands, px. */ readonly dip: number; readonly high: number; /** Who it was struck at first, and the next it goes on into. */ readonly at: FigureId | null; on: { readonly t: number; readonly from: number; readonly to: number; readonly up: number } | null }
   | { readonly is: "moult"; readonly t: number; readonly m: Moulting; readonly from: Sample }
   | { readonly is: "enter"; readonly t: number; readonly ms: number; readonly how: "side" | "ground" }
   | { readonly is: "fall"; readonly t: number; readonly from: Sample }
@@ -114,8 +118,8 @@ const FLINCHES = new Set(["hurt", "guard", "slip"]);
 
 /** How high what she strikes with is in a picture, a share of her height. */
 const TIPS: Readonly<Record<string, number>> = { "hero/crush": 0.52, "hero/jab": 0.82, "hero/soft-crush": 0.71, "hero/soft-jab": 0.61, "hero/guard": 0.5, "hero/idle": 0.86 };
-const picOf = (key: string) => PICTURES[key];
-const has = (key: string): boolean => PICTURES[key] !== undefined;
+const picOf = (key: string) => PICTURES[key] ?? outlineOf(key);
+const has = (key: string): boolean => picOf(key) !== undefined;
 
 export class Company {
   private readonly actors = new Map<FigureId, Actor>();
@@ -275,18 +279,20 @@ export class Company {
         const a = this.actors.get(b.who);
         if (a === undefined) return;
         if (b.how === "flee") a.doing = { is: "leave", t, ms: 380 };
-        else {
-          const f = a.beast!.falls;
-          a.fallen = true;
-          a.doing = { is: "fall", t, from: this.sample(a, t) };
-          if ([...this.actors.values()].some((x) => x.kind === "foe" && !x.fallen && !x.gone)) a.leaves = t + f.ms + LIES_MS;
-          this.feel(t + f.ms * f.lands, f.force >= 0.5 ? 8 * f.force : 0, 0.02 * f.force, 0, a.x, a.y);
-          if (f.force > 0.1) this.kicks(t + f.ms * f.lands, a.x, a.y, 0, f.force, a.tall);
-        }
+        else this.falls(a, t);
         return;
       }
       default: return;
     }
+  }
+
+  private falls(a: Actor, t: number): void {
+    const f = a.beast!.falls;
+    a.fallen = true;
+    a.doing = { is: "fall", t, from: this.sample(a, t) };
+    if ([...this.actors.values()].some((x) => x.kind === "foe" && !x.fallen && !x.gone)) a.leaves = t + f.ms + LIES_MS;
+    this.feel(t + f.ms * f.lands, f.force >= 0.5 ? 8 * f.force : 0, 0.02 * f.force, 0, a.x, a.y);
+    if (f.force > 0.1) this.kicks(t + f.ms * f.lands, a.x, a.y, 0, f.force, a.tall);
   }
 
   private own(b: Extract<Beat, { beat: "own" }>, t: number): void {
@@ -303,6 +309,7 @@ export class Company {
       return;
     }
     switch (b.move) {
+      case "falls": return this.falls(a, t);
       case "moult": case "moult.first": {
         const m = b.move === "moult" ? MOULT.again : MOULT.first;
         a.doing = { is: "moult", t, m, from: this.sample(a, t) };
@@ -327,7 +334,7 @@ export class Company {
       case "bare": {
         if (this.soft) return;
         this.soft = true;
-        this.burst({ kind: "chips", t, x: a.x, y: a.y - a.tall * 0.6, dir: -1, force: 1, size: a.tall, of: "hero/idle", floor: a.y, n: 11 });
+        this.burst({ kind: "chips", t, x: a.x + this.sample(a, t).gx, y: a.y - a.tall * 0.6, dir: -1, force: 1, size: a.tall, of: "hero/idle", floor: a.y, n: 11 });
         return;
       }
       case "broken": return this.burst({ kind: "chips", t, x: a.x, y: a.y - a.tall * 0.5, dir: 1, force: 0.8, size: a.tall, of: this.picture(a, a.pose), floor: a.y, n: 7 });
@@ -364,14 +371,14 @@ export class Company {
     if (v !== undefined && blow.step > 0) {
       const mine = this.front(a, this.picture(a, blow.poses[1])) + (blow.hit.reach ?? 0) * a.tall * 0.8 + (blow.hit.lean ?? 0) * a.tall * blow.at * 0.8;
       const it = this.target(v);
-      far = Math.max(a.tall * 0.05, (it.x - a.x) * a.face - mine - it.front * 0.5) * blow.step;
+      far = blow.onto === true ? (it.x - a.x) * a.face : Math.max(a.tall * 0.05, (it.x - a.x) * a.face - mine - it.front * 0.5) * blow.step;
     }
     const quiet = blow.mark === "none";
     // She bends to what is lower than her arm: the blow goes into it and not over its back.
     const tip = a.kind === "hero" && v !== undefined && blow.step > 0 && blow.leap < 0.2 ? TIPS[this.picture(a, blow.poses[1])] : undefined;
     const reach = tip === undefined ? 0 : tip * this.size(a), dip = tip === undefined ? 0 : clamp((reach - v!.tall * (0.72 + (v!.beast?.hangs ?? 0))) / a.tall, 0, 0.4);
     const high = tip === undefined ? 0 : reach * (1 - 0.35 * dip) - 0.62 * a.tall * Math.sin(0.9 * dip);
-    const doing: Extract<Doing, { is: "blow" }> = { is: "blow", t, blow, step: { to: far * a.face, stride: quiet || blow.leap > 0.2 ? 0 : clamp((blow.wind + blow.wait - 60) / 260) * STRIDE }, hits: [], quiet, from, dip, high, at: to, on: null };
+    const doing: Extract<Doing, { is: "blow" }> = { is: "blow", t, blow, step: { to: far * a.face, stride: quiet || blow.leap > 0.2 ? 0 : clamp((blow.wind + blow.wait - 60) / 260) * STRIDE, up: blow.onto === true && v !== undefined ? v.tall * BACK : 0 }, hits: [], quiet, from, dip, high, at: to, on: null };
     a.doing = doing;
     a.put = null;
     this.last = { who: a.who, blow, doing };
@@ -424,7 +431,10 @@ export class Company {
     v.knocks.push({ t, stop, ms: 300 + 360 * force, force, dir, held: b.blocked, drive, driven: 420 + 460 * force });
     if (drive > 0.05) for (const lag of [40, 150]) this.kicks(t + stop + lag, v.x + dir * v.tall * (0.2 + drive * (lag / 150)), v.y + 4, dir, 0.2 + force * 0.3, v.tall);
     // Through the first and into the next: she goes on to it.
-    if (by !== null && striker !== null && by.blow.through === true && by.doing.at !== b.who && by.doing.on === null) by.doing.on = { t, to: Math.max(by.doing.step.to * striker.face, (v.x - striker.x) * striker.face - this.front(striker, this.picture(striker, by.blow.poses[1])) - this.front(v, this.picture(v, v.pose)) * 0.4) * striker.face };
+    if (by !== null && striker !== null && by.blow.through === true && by.doing.at !== b.who) {
+      const far = (v.x - striker.x) * striker.face - (by.blow.onto === true ? 0 : this.front(striker, this.picture(striker, by.blow.poses[1])) + this.front(v, this.picture(v, v.pose)) * 0.4), was = by.doing.on?.to ?? by.doing.step.to;
+      by.doing.on = { t, from: was, to: Math.max(was * striker.face, far) * striker.face, up: by.blow.onto === true ? v.tall * BACK : 0 };
+    }
     if (v.kind === "hero" && !b.blocked) v.put = { pose: "hurt", from: t, to: t + stop + 200 + 160 * force };
     const at = by?.blow.at ?? 0.5;
     const high = by?.doing.high ?? 0;
@@ -673,7 +683,7 @@ export class Company {
       const k = (u - top) / b.go, h = b.leap > 0.2 ? k : ease.hurl(k);
       const across = to * (stride + (1 - stride) * h);
       const speed = Math.abs(to) * (1 - stride) * (b.leap > 0.2 ? 16 / b.go : clamp(48 / b.go));
-      return { pose: k > 0.42 ? b.poses[1] : b.poses[0], s: mix(from, hit, h), gx: across, gy: b.leap * a.tall * 4 * k * (1 - k), smear: Math.min(b.leap > 0.2 ? 26 : 120, speed) * Math.sin(Math.PI * clamp(k * 0.8 + 0.1)) };
+      return { pose: k > 0.42 ? b.poses[1] : b.poses[0], s: mix(from, hit, h), gx: across, gy: b.leap * a.tall * 4 * k * (1 - k) + d.step.up * k, smear: Math.min(b.leap > 0.2 ? 26 : 120, speed) * Math.sin(Math.PI * clamp(k * 0.8 + 0.1)) };
     }
     if (u < end) {
       // Again and again: drawn a little way back and in once more, landing on each cue.
@@ -685,15 +695,16 @@ export class Company {
       let back = 0;
       if (done >= 1 && since > 70 && n < 0 && end - u > 0 && last - land >= 0 && since < 200 && d.hits.length > 1) back = 0;
       if (since > b.stop) add(s, { x: 0, sy: 1 / (hit.sy || 1), sx: 1 / (hit.sx || 1) }, 0.35 * part(since, b.stop, b.stop + Math.max(60, b.stay)));
-      const on = d.on === null ? 0 : part(t, d.on.t - 40, d.on.t + 50), far = d.on === null ? to : to + (d.on.to - to) * ease.out(on);
-      return { pose: b.poses[1], s, gx: far - Math.sign(to) * back, gy: 0, smear: 70 * Math.sin(Math.PI * on) };
+      const on = d.on === null ? 0 : part(t, d.on.t - 40, d.on.t + 50), far = d.on === null ? to : d.on.from + (d.on.to - d.on.from) * ease.out(on);
+      const high = d.on === null ? d.step.up : d.step.up + (d.on.up - d.step.up) * on;
+      return { pose: b.poses[1], s, gx: far - Math.sign(to) * back, gy: high + (high > 0 ? 0.3 * a.tall * 4 * on * (1 - on) : 0), smear: 70 * Math.sin(Math.PI * on) };
     }
     const k = part(u, end, end + b.back);
     if (k >= 1) return { pose: d.quiet ? b.poses[1] : a.pose, s: rest, gx: 0, gy: 0, smear: 0 };
     const e = ease.both(k);
     const s = mix(hit, rest, e);
     if (k > 0.3) add(s, { sy: 0.955, sx: 1.025 }, settle((k - 0.3) / 0.7, 1));
-    return { pose: k < 0.3 || d.quiet ? b.poses[1] : a.pose, s, gx: (d.on?.to ?? to) * (1 - e), gy: a.tall * 0.025 * Math.abs(Math.sin(e * Math.PI * 2)) * clamp(Math.abs(to) / 200), smear: 0 };
+    return { pose: k < 0.3 || d.quiet ? b.poses[1] : a.pose, s, gx: (d.on?.to ?? to) * (1 - e), gy: (d.on?.up ?? d.step.up) * (1 - ease.in(clamp(k * 1.6))) + a.tall * 0.025 * Math.abs(Math.sin(e * Math.PI * 2)) * clamp(Math.abs(to) / 200), smear: 0 };
   }
 
   /** She sets her feet and hunches, it splits down the back, she tugs herself out of it backwards, and shoulders past it to her place. */

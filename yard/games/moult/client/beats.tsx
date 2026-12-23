@@ -121,15 +121,21 @@ function kills(e: GameEvent, uid: number, within: Within): boolean {
   return next?.e === "defeated" && next.how === "killed";
 }
 
+/** Whether the same card strikes somebody else after this: the blow goes on, and does not wait for the one that falls. */
+function goesOn(e: GameEvent, within: Within): boolean {
+  const play = within.find((b) => b.block === "play"), all = play === undefined ? [] : flat(play);
+  return all.slice(all.indexOf(e) + 1).some((x) => x.e === "hit" && x.target.unit === "enemy");
+}
+
 function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
   switch (e.e) {
     case "hit": {
       // All of it taken by Shell and a module's share is a blocked hit (core's `absorbed` is at most the amount).
-      const through = reached(e), blow = blowOf(within, at), force = blow?.force ?? 0;
+      const through = reached(e), blow = blowOf(within, at), force = blow?.force ?? 0, on = e.target.unit === "enemy" && goesOn(e, within);
       // What her cast had all of is said there.
       if (e.target.unit === "player" && through <= 0 && (e.taken ?? 0) >= e.amount && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "castHit" && (x.about as { readonly foe?: number } | undefined)?.foe === undefined))) return [];
-      const hit: Beat = { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: force >= 0.7 ? "heavy" : force >= 0.35 ? "medium" : null, ...(force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) };
-      if (e.target.unit !== "enemy" || at.level === "off" || !kills(e, e.target.uid, within)) return [hit];
+      const hit: Beat = { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: on || force < 0.35 ? null : force >= 0.7 ? "heavy" : "medium", ...(!on && force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) };
+      if (e.target.unit !== "enemy" || at.level === "off" || on || !kills(e, e.target.uid, within)) return [hit];
       const held = LAST[weightAt(enemyId(e.target.uid), at) ?? "medium"] ?? 0;
       return held === 0 ? [hit] : [hit, own("last", enemyId(e.target.uid), held + 200, { n: held })];
     }
@@ -145,6 +151,7 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "arrived":
       return [{ beat: "arrive", who: enemyId(e.enemy), from: "right" }];
     case "defeated":
+      if (e.how !== "fled" && goesOn(e, within)) return [own("falls", enemyId(e.enemy), at.level === "off" ? 0 : 90)];
       return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at) }];
     case "cardMoved": {
       const from = ZONE[e.from];

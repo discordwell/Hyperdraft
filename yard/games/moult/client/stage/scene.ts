@@ -18,6 +18,9 @@ export function groundOf(enc: EncounterView): string {
   return PICTURES[own] === undefined ? "ground/hanger-wood" : own;
 }
 
+/** The state of a beast that has a picture of its own, by the trait that says it is in it. */
+const STATES: Readonly<Record<string, readonly [trait: string, pose: string]>> = { squire: ["cast", "dressed"], ked: ["on", "on"], chinch: ["full", "full"], blackbeetle: ["headless", "headless"], doorhead: ["openDoor", "open"] };
+
 /** The picture a beast waits in: by the move it shows, and by what is left of it. */
 function waits(e: EnemyView): string {
   const live = (id: string): number | undefined => (e.traits ?? []).find((t) => t.id === id)?.n;
@@ -26,8 +29,9 @@ function waits(e: EnemyView): string {
     const left = live("bodiesLeft") ?? 0;
     return left === 0 ? "bare" : left <= 2 ? "half" : "";
   }
-  if (e.enemy === "squire" && (e.traits ?? []).some((t) => t.id === "cast")) return "dressed";
-  if (e.enemy === "ked" && (e.traits ?? []).some((t) => t.id === "on")) return "on";
+  const state = STATES[e.enemy as string];
+  if (state !== undefined && (e.traits ?? []).some((t) => t.id === state[0])) return state[1];
+  if (e.intent?.action === "shut" && (e.enemy === "number_nine" || e.enemy === "loy_number_nine")) return "shut";
   return own ?? "";
 }
 
