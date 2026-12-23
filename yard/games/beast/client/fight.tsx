@@ -1147,6 +1147,19 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
   );
 }
 
+/** Whether a face `w` wide has a Loud chip with no room for it beside its title: it stands over the picture (`LoudOver`). */
+const loudOff = (f: CardFace, w: number): boolean => loudFace(f).cost !== null && (f.cost === null || !loudBesideTitle(f.title, w, f.upgraded));
+
+/** A card in the air, drawn as it lies in the hand. Regression (2026-12-23): its Loud chip stood by its title in the air, and jumped to its picture as it landed. */
+const inTheAir = (f: CardFace, w: number, h: number): ReactNode => {
+  const face = loudOff(f, w) ? { ...f, cost: null } : f;
+  return (
+    <LoudOver face={face} w={w} h={h}>
+      <Card face={face} w={w} h={h} kindWord={false} textLeast={wordsLeast(w)} />
+    </LoudOver>
+  );
+};
+
 /** A hand card at a card's size whose title does not stand beside its Loud chip: its rules kept, its Loud chip over the picture. */
 export function LoudOffCard(props: { readonly face: CardFace; readonly w: number; readonly h: number; readonly playable: boolean; readonly selected: boolean; readonly spine: boolean | undefined; readonly says?: Says | null; readonly onPointerDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined }) {
   const f = props.face;
@@ -2551,7 +2564,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const down = plays.length > 0 ? startCardDrag(h.uid) : undefined;
             const drawn = narrowCard ? (
               <NarrowCard face={whole} numbers={handNumbers(o, h)} w={r.w} h={r.h} playable={playable} selected={aim === h.uid} says={says} onPointerDown={down} />
-            ) : loudFace(whole).cost !== null && !r.spine && (whole.cost === null || !loudBesideTitle(whole.title, r.w, whole.upgraded)) ? (
+            ) : !r.spine && loudOff(whole, r.w) ? (
               <LoudOffCard face={whole} w={r.w} h={r.h} playable={playable} selected={aim === h.uid} spine={r.spine} says={says} onPointerDown={down} />
             ) : (
               // A spine's name and numbers are drawn by `SpineMarks`, so the shell's own spine name is not asked for (no
@@ -2689,6 +2702,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <UndoButton style={{ ...at(l.undo), padding: 0, minHeight: 0, borderRadius: "50%", background: INKS.steel, color: "var(--chip)", border: "3px solid var(--chip)" }} />
       <DragLayer
         // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23).
+        draw={inTheAir}
         clear={(over) => (over !== null && over !== DROP.stage ? 0.72 : false)}
         faceOf={(uid) => {
           const h = held.hand.find((x) => x.uid === uid);

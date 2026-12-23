@@ -253,7 +253,13 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const notesR: Rect = noted && b.dare !== null ? { ...l.notes, h: 24 } : l.notes;
   const daresR: Rect = noted ? { ...l.dares, y: l.dares.y + 26, h: Math.max(24, l.dares.h - 26) } : l.dares;
   return (
-    <div data-region="fight" data-form-phone="" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...inCut(cut) }}>
+    <div
+      data-region="fight"
+      data-form-phone=""
+      style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...inCut(cut) }}
+      // A card picked is put down by a tap on nothing at all, as on a desk (2026-12-23).
+      onClick={(e) => e.target === e.currentTarget && b.choice === null && aim !== null && drop()}
+    >
       <PhoneStyle />
       <FightBar bits={b} />
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
