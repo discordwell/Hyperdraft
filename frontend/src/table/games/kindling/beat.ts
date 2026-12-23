@@ -45,6 +45,13 @@ function sendsAfter(b: Told, board: KinBoard, all: Told[]): { from: string; to: 
   return from ? { from, to } : null;
 }
 
+/** What flies in a moment of `ms`: when it sets off, so that it is there at the end, and how long it is on its way. Late in a long turn a
+ * moment is shorter than the way: then it sets off at once. (Their charm asked for a time below nothing, and the table was gone, 2026-12-23.) */
+export function flight(ms: number, part: number, least: number, most: number): { sets: number; takes: number } {
+  const takes = Math.min(ms, Math.max(least, Math.min(most, ms * part)));
+  return { sets: ms - takes, takes };
+}
+
 export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
   const b = changed(raw, board, step);
   const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : LASTS[b?.kind ?? ''] ?? 1;
