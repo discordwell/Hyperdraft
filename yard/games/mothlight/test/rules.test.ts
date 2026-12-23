@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
 import { lanternOf, wickOf } from "../mechanics/wick.ts";
-import { legalAction, mechOfferCards, offerTier, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
+import { endTurnPlan, legalAction, mechOfferCards, offerTier, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { createLog } from "../../../packages/core/src/index.ts";
 import { begin, cocoon, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
@@ -30,7 +30,7 @@ describe("1. Lights", () => {
     expect([hands("1_pier", 0), hands("2_pier", 1), hands("2_pier", 0), hands("3_pier", 0)]).toEqual([[5, 5], [5, 5], [4, 5], [4, 5]]);
   });
 
-  // Regression (a reading of 60 runs, 2026-12-23): it won 0 of the 8 that took it, and paid for the dark in every fight.
+  // Regression (2026-12-23): its fights began with a card fewer and against stronger foes, for a dark its holder cannot leave.
   it("costs nothing to whoever holds the Dark Lantern, which can be nothing else", () => {
     const starts = (relics: string[]) => {
       const s = fight(Array.from({ length: 20 }, () => "fold"), { room: "3_pier", lit: 0, relics });
@@ -487,8 +487,8 @@ describe("8. What is set for next turn", () => {
     expect(page(s).nextTurn).toHaveLength(2);
     const next = play(quiet(s), "endTurn:");
     const [wave] = nums("ripples") as [number];
-    // Ending on 1 energy gave 2 Flame.
-    expect(lost(next)).toEqual([wave + 2 * (wave + 2)]);
+    // The first came as it was set for the turn after, with nothing left to light the wick.
+    expect(lost(next)).toEqual([3 * wave]);
     expect(page(next).hand).toHaveLength(7);
     const dial = play(fight(["ripples", "ripples", "fold", ...FILL, ...FILL], { relics: ["dial"] }), "play:1", "play:2", "play:3");
     expect([lost(dial), page(dial).nextTurn.length]).toEqual([[3 * wave], 2]);
@@ -501,9 +501,10 @@ describe("8. What is set for next turn", () => {
     enc(s).enemies[0]!.intent = null;
     const next = play(s, "endTurn:");
     expect(page(next)).toMatchObject({ energy: 4 });
-    expect(page(next).hand).toHaveLength(8);
+    expect(page(next).hand).toHaveLength(7);
     enc(next).player.energy = 1;
-    expect(page(play(next, "endTurn:")).energy).toBe(5);
+    const paid = page(play(next, "endTurn:"));
+    expect([paid.energy, paid.hand.length]).toEqual([4, 8]);
   });
 });
 
@@ -743,9 +744,19 @@ describe("13. Marks", () => {
 });
 
 describe("14. Prices other than energy", () => {
-  it("strikes twice with an upgraded Sea Wall when the turn ends on 1 energy", () => {
-    const ends = (...keys: string[]) => lost(play(fight(["wall+", "fold", "fold", ...FILL], { relics: ["star"] }), "play:1", ...keys, "endTurn:"));
-    expect([ends(), ends("play:2")]).toEqual([[nums("wall+")[0]!], [2 * (nums("wall+")[0]! + cocoon())]]);
+  // It threw all your Block before a foe had struck, and blocking was all there was to do (three guests of three, 2026-12-23).
+  it("throws the Block the foes leave as a turn starts, twice where the Sea Wall is upgraded, and says beforehand how much", () => {
+    for (const [up, times] of [["", 1], ["+", 2]] as const) {
+      const s = play(fight(["wall" + up, ...FILL], { relics: ["star"], room: "1_steps", foes: [400] }), "play:1", "play:2", "play:3");
+      const has = nums("wall")[0]! + 2 * cocoon();
+      const incoming = endTurnPlan(game, s, "")!.total;
+      expect(incoming, "a blow that leaves some of it").toBeGreaterThan(0);
+      expect(incoming).toBeLessThan(has);
+      for (const [state, left] of [[s, has - incoming], [quiet(structuredClone(s)), has]] as const) {
+        expect(page(state).habits[0]!.text).toContain(`the Block you have left (${left} now)`);
+        expect(lost(play(state, "endTurn:"))).toEqual([times * left]);
+      }
+    }
   });
 
   it("refuses a card whose price is not there", () => {
