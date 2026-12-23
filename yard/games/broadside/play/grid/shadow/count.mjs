@@ -46,8 +46,8 @@ const JOBS = {
   fight: ({ who, how, lineup, deck, parts = [], lights, of, at, act, seed }) => slim(fight(R.start(seed, lineup, 'hard', { deck, parts, lights, of, at, act }), who, how)),
   run({ who, how, plan, seed }) {
     const W = road(R), sails = sailor(W, R, plan), stops = []; let s = W.start(seed)
-    while (!s.end) { if (s.place !== 'fight') { s = sails(s); continue } const { at, fighting, districts, act = 1 } = s, { kind } = W.stopAt(s), f = fight(s.fight, who, how); stops.push({ act, at, kind, id: fighting, had: districts, deck: s.deck.length, parts: s.parts.length, ...slim(f) }); if (f.stalled) { return { seed, plan, end: 'stalled', stops } } s = W.stands(s, f.state, true) }
-    return { seed, plan, end: s.end, left: s.districts, deck: s.deck, parts: s.parts, stops }
+    while (!s.end) { if (s.place !== 'fight') { s = sails(s); continue } const { at, fighting, hull } = s, act = s.act + 1, { kind } = W.stopAt(s), f = fight(s.fight, who, how); stops.push({ act, at, kind, id: fighting, had: hull, deck: s.deck.length, parts: s.parts.length, ...slim(f) }); if (f.stalled) { return { seed, plan, end: 'stalled', stops } } s = W.stands(s, f.state, true) }
+    return { seed, plan, end: s.end, left: s.hull, deck: s.deck, parts: s.parts, stops }
   },
 }
 answers((j) => JOBS[j.job](j))

@@ -33,7 +33,7 @@ export const CARDS = {
   rerun: { cost: 1, order: 'me' },
   ahead: { cost: 1, order: 'me', go: 4 },
   over: { cost: 2, order: 'wheel' }, // once a fight
-  petition: { cost: 0, order: 'none' }, // it only lies in a hand, for as long as the run still puts it into decks (../../run/road.mjs)
+  jammed: { cost: 0, order: 'none' }, // a hold that was hit and does not open: it only lies in a hand (../../run/road.mjs)
 }
 /** The upgrade: the same card, and one new thing. `of`: the card it is in everything else. */
 const up = (id, more) => { CARDS[`${id}2`] = { ...CARDS[id], of: id, ...more } }
