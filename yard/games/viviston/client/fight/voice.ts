@@ -7,7 +7,7 @@ import type { How } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
 import type { Weapon } from "../weapons.ts";
 import { takesOf, weaponOf } from "../weapons.ts";
-import type { Ev, Fight } from "./seam.ts";
+import type { Ev, Fight, Thing } from "./seam.ts";
 
 /** Between two lights that go out together. */
 const LIGHT = 450;
@@ -15,6 +15,9 @@ const LIGHT = 450;
 const ONE = 900;
 /** What a ship does to her hands with an edge or a weight, by the name of the act (content/foes). */
 const EDGES: Readonly<Record<string, Weapon>> = { snip: "shears", needles: "saw", squeeze: "press", tidy: "blade" };
+
+/** Who sent a missile is known of it, though nothing that is drawn asks for it. */
+type Sent = Thing & { readonly by?: string | null };
 
 export type Voice = { readonly knows: (f: Fight) => void; readonly say: (e: Ev) => void };
 export function voice(): Voice {
@@ -39,6 +42,11 @@ export function voice(): Voice {
     if (id[0] === "f") sound.through();
     sound.grip({ ...whose(id), after: id[0] === "f" ? 160 : 0 });
   };
+  /** From here on `id` is heard as `from` is. */
+  const alike = (id: string | null | undefined, from: string | null | undefined): void => {
+    const kind = kinds.get(from ?? "");
+    if (id != null && kind !== undefined) kinds.set(id, kind);
+  };
   const says = (e: Ev): void => {
     const n = e.n ?? 0, id = e.id ?? e.to ?? "";
     switch (e.t) {
@@ -46,7 +54,7 @@ export function voice(): Voice {
       case "touch": return sound.take();
       // A tired hand is asked for more; a ship that is pressed is only being read.
       case "refused": return id[0] === "a" ? sound.no() : undefined;
-      case "grab": case "pass": case "snatch": return holds(id);
+      case "grab": case "pass": return holds(id);
       case "squeeze": return sound.squeeze(n, whose(id));
       case "caught": return sound.caught(whose(id));
       case "strike": return sound.arm({ gain: 3 });
@@ -100,13 +108,15 @@ export function voice(): Voice {
   return {
     knows: (f) => {
       for (const x of f.foes) kinds.set(x.id, x.kind);
-      for (const x of f.things) if (x.of) kinds.set(x.id, x.of);
+      const things: readonly Sent[] = f.things;
+      for (const x of things) if (x.of) kinds.set(x.id, x.of); else alike(x.id, x.by);
       sound.creeps(creeping(f));
     },
     say: (e) => {
       if (e.t === "enter" && e.id !== undefined && e.kind !== undefined) kinds.set(e.id, e.kind);
-      const was = e.t === "break" ? kinds.get(e.id ?? "") : undefined;
-      if (e.wreck && was !== undefined) kinds.set(e.wreck, was);
+      if (e.t === "break") alike(e.wreck, e.id);
+      if (e.t === "snatch") alike(e.id, e.from);
+      if (e.t === "lob") alike(e.id, e.by);
       says(e);
     },
   };
