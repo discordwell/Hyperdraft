@@ -11,7 +11,7 @@ import { unavailable } from "./available.ts";
 import { type Easel, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
 import { paintedTexture } from "./painted-texture.ts";
-import { holdShaders } from "./shaders.ts";
+import { askAll, holdShaders } from "./shaders.ts";
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
@@ -385,6 +385,8 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     seaCamera.setViewOffset(w,h,x,y,wide,tall);
   }
   const seen = new Set<string>();
+  /** Whether something stands here whose shaders have not been asked for. */
+  let unasked = true;
   function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
     seen.add(id);
     let figure = cast.get(id);
@@ -394,6 +396,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
       figure = actor(key,style);
       actors.add(figure.group);
       cast.set(id,figure);
+      unasked = true;
       if (act !== null && !figure.plays(act.name)) act = null;
     }
     const group = figure.group;
@@ -488,6 +491,10 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
       positions.setXYZ(index, Math.sin(phase) * camera.right + .17*Math.sin(phase+time), ((index*.613 + time*(.05+index%5*.016))%5)-2.5, Math.cos(phase)*2);
     }
     positions.needsUpdate = true;
+    if (unasked) {
+      unasked = false;
+      askAll(renderer,[sky,seaCamera],[actors,camera]);
+    }
     drawFront();
     renderer.clear();
     renderer.render(sky,seaCamera);
