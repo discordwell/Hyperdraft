@@ -701,13 +701,16 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   }
 }
 
+/** When a card on its way to a block is heard to land, ms after it leaves: the shell flies it 200 (stage/timing.ts `card`), and it is on the stone a frame or two before the end. 2026-12-23: it was heard as it left the hand. */
+const LANDS = 170;
+
 /** Whether the step being laid out now is a drop's. */
 let dropped = false;
 
 /**
  * Makes a drop's step (`act`, which lays its replay out before it returns). The card, the row and the forecast stand as
  * the drop leaves them already (the page's what-if), so its replay has no beat: a flight from the hand would show the
- * row and its numbers as they were before the drop for a third of a second. Its sound is the event's, and is heard.
+ * row and its numbers as they were before the drop for a third of a second. It is on the stone, and is heard at once.
  */
 export function setDown(act: () => void): void {
   dropped = true;
@@ -720,7 +723,12 @@ export function setDown(act: () => void): void {
 
 function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
-  if (e.e === "row") return dropped || e.card === null || e.from === null || e.to === null ? [] : [{ beat: "card", uid: e.card, from: e.from, to: e.to }, ...(e.back ?? []).map((l): Beat => ({ beat: "card", uid: l.uid, from: ZONE.block(l.at), to: ZONE.hand }))];
+  if (e.e === "row") {
+    if (e.card === null || e.from === null || e.to === null) return [];
+    const laid = (after: number): readonly Beat[] => (e.to?.startsWith("block:") === true ? [{ beat: "sound", sound: "row.lay", after }] : []);
+    if (dropped) return laid(0);
+    return [{ beat: "card", uid: e.card, from: e.from, to: e.to }, ...laid(at.level === "off" ? 0 : LANDS), ...(e.back ?? []).map((l): Beat => ({ beat: "card", uid: l.uid, from: ZONE.block(l.at), to: ZONE.hand }))];
+  }
   switch (e.e) {
     case "walk":
       return walkBeats(at.level ?? "light");

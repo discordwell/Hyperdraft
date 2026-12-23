@@ -120,7 +120,7 @@ describe("delve's cue table", () => {
     const lay: RowEvent = { e: "row", row: [{ uid: 7, at: 2 }], card: 7, from: ZONE.hand, to: ZONE.block(2) };
     const lift: RowEvent = { e: "row", row: [], card: 7, from: ZONE.block(2), to: ZONE.hand };
     const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 };
-    expect(beatsAt([rowBlock(lay)], lay, view, null)).toEqual([{ beat: "card", uid: 7, from: "hand", to: "block:2" }]);
+    expect(beatsAt([rowBlock(lay)], lay, view, null)).toEqual([{ beat: "card", uid: 7, from: "hand", to: "block:2" }, { beat: "sound", sound: "row.lay", after: expect.any(Number) }]);
     expect(beatsAt([rowBlock(lift)], lift, view, null)).toEqual([{ beat: "card", uid: 7, from: "block:2", to: "hand" }]);
   });
 

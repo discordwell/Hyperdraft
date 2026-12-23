@@ -75,16 +75,28 @@ function goalOf(took: Took): Goal | null {
   return took.relic === null || el === more ? { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height, answers: el } : { x: r.right + r.height, y: r.top + r.height / 2, h: r.height, answers: null };
 }
 
+/** A picture's own copy over the page, where it stands: a keepsake leaves the box it was offered in, whose words stay and sink. */
+function liftedOff(picture: Element, app: HTMLElement, k: number): HTMLElement {
+  const copy = picture.cloneNode(true) as HTMLElement, r = picture.getBoundingClientRect(), b = app.getBoundingClientRect();
+  Object.assign(copy.style, { position: "absolute", left: `${(r.left - b.left) / k}px`, top: `${(r.top - b.top) / k}px`, width: `${r.width / k}px`, height: `${r.height / k}px`, margin: "0", pointerEvents: "none" });
+  copy.setAttribute("aria-hidden", "true");
+  copy.setAttribute("data-flies", "");
+  app.append(copy);
+  return copy;
+}
+
 /** Sends what was taken on its way, on the page it was offered on. The run bar's own place for it answers as it lands. */
 export function Taken(props: { readonly model: Model }): null {
   const took = props.model.took ?? null, lively = useLively(), pace = speedFactor[useSnap().shell.settings.speed];
   useLayoutEffect(() => {
     if (took === null || !lively) return;
     const to = goalOf(took);
-    const app = document.querySelector<HTMLElement>('[data-region="app"]'), things = from(took).filter((el) => el !== null);
+    const app = document.querySelector<HTMLElement>('[data-region="app"]'), taken = from(took).filter((el) => el !== null);
     if (to === null || app === null || typeof app.animate !== "function") return;
     const k = app.offsetWidth === 0 ? 1 : app.getBoundingClientRect().width / app.offsetWidth, runs: Animation[] = [];
     const run = (el: Element, frames: Keyframe[], o: KeyframeAnimationOptions) => runs.push(el.animate(frames, { fill: "both", ...o, duration: Number(o.duration) * pace, delay: (o.delay ?? 0) * pace }));
+    const copies = took.relic === null ? [] : taken.map((el) => liftedOff(el, app, k)), things = took.relic === null ? taken : copies;
+    if (copies.length > 0) for (const el of taken) run(el, [{ opacity: 0 }, { opacity: 0 }], { duration: LEAVE });
     things.forEach((el, i) => {
       const r = el.getBoundingClientRect(), dx = (to.x - r.left - r.width / 2) / k, dy = (to.y - r.top - r.height / 2) / k;
       const small = Math.max(0.08, to.h / r.height), turn = dx < 0 ? -9 : 9;
@@ -106,6 +118,7 @@ export function Taken(props: { readonly model: Model }): null {
     return () => {
       for (const a of runs) a.cancel();
       for (const el of things) (el as HTMLElement).style.zIndex = "";
+      for (const el of copies) el.remove();
     };
   }, [took]);
   return null;

@@ -45,10 +45,8 @@ const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { ea
 
 /**
  * The client's own row event (engine.tsx `rowBlock`) has no cue of the engine's, and `soundOf` reads only the engine's
- * (it throws on this one). A card laid from the hand on a block, or lifted back, is heard by its row event, as the
- * beat of that move would say it (`beatSound`); the row emptied by a Work or another step says nothing. Regression (the
- * join of block world's two lines, 2026-12-13): answered null, a lay's sound came from its beat alone, and the shell's
- * audio spec (gfx/input/audio.spec.ts) found no step of a fight's first action whose sound an event named.
+ * (it throws on this one). A card lifted back to the hand is heard by its row event; one laid on a block by a beat of its
+ * own as it lands (2026-12-23); the row emptied by a Work or another step says nothing.
  */
 export function eventSound(e: DelveEvent): DelveSound | null {
   // A fight's blows, and what the course and the foes do, are asked for by the cue's own beats (blow-sounds.ts), each on the millisecond it is seen (2026-12-23).
@@ -56,8 +54,7 @@ export function eventSound(e: DelveEvent): DelveSound | null {
   // Her steps over the map are its beats' (walk.tsx), and a card or a keepsake is heard as it comes where it is kept (taken.tsx).
   if (e.e === "walk" || e.e === "left" || e.e === "cardGained" || e.e === "relic") return null;
   if (e.e !== "row") return soundOf(e as GameEvent);
-  // A card moved along the course is heard as it is set down.
-  if (e.to?.startsWith("block:") === true) return "row.lay";
+  // A card laid or moved along the course is heard as it lands there (beats.tsx).
   if (e.from?.startsWith("block:") === true && e.to === "hand") return "row.lift";
   return null;
 }
