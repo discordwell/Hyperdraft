@@ -201,9 +201,20 @@ export const HUB_CSS = `
 .prologue[data-phase="black"], .prologue[data-phase="panel"] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 .prologue .freeze-line { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; text-align: center; }
 .prologue { container-type: size; }
-/* As wide as the frame allows with room under it for two lines and their faces (panel 4: Ida's, then Augie's). */
-.prologue .panel-pic { width: min(max(1100px, 74cqw), 90cqw, calc((100cqh - 230px) * 16 / 9)); border: var(--stroke) solid var(--paper); overflow: hidden; }
+.prologue[data-phase="black"], .prologue[data-phase="panel"] { padding: 12px 16px; }
+/* A picture as large as the window leaves room for over its lines, the opening's and those between acts alike. */
+.pic-room { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
+.pic-room > * { position: relative; box-sizing: border-box; width: min(100cqw, calc(100cqh * 16 / 9)); aspect-ratio: 16 / 9; border: var(--stroke) solid var(--paper); overflow: hidden; }
+.go-on { position: absolute; right: 14px; bottom: 14px; width: 26px; height: 26px; color: var(--paper); filter: drop-shadow(0 0 3px var(--ink)); pointer-events: none; animation: yard-go-on 1.4s ease-in-out 700ms infinite alternate both; }
+@keyframes yard-go-on { from { opacity: 0.25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .go-on { animation: none; } }
 .prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
+/* On a phone two who speak stand side by side, so the picture keeps the height. */
+[data-form="phone"] .prologue .panel-lines { flex-direction: row; gap: 20px; padding: 0 36px; max-width: none; }
+[data-form="phone"] .prologue[data-phase="black"] .panel-lines { flex-direction: column; }
+[data-form="phone"] .prologue[data-phase="panel"] .panel-face, [data-form="phone"] .cutscene .cutscene-face { width: 44px; height: 44px; }
+[data-form="phone"] .prologue[data-phase="panel"] .panel-line, [data-form="phone"] .cutscene .cutscene-line { font-size: var(--fs-md); line-height: 1.25; }
+[data-form="phone"] .cutscene .cutscene-lines { flex-wrap: nowrap; gap: 20px; padding: 0 36px; }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
 /* A second speaker who comes in a moment after the first. */
 .prologue .panel-said[data-late] { animation: yard-late 500ms var(--ease-out) 1000ms both; }
@@ -213,10 +224,9 @@ export const HUB_CSS = `
 .prologue .panel-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); text-align: left; }
 
 /* The cutscenes between acts (rule 186, K1): built from the opening's player, on the same near-black. */
-.cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 12px 16px; }
 .cutscene::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
-.cutscene .cutscene-pic { border: var(--stroke) solid var(--paper); overflow: hidden; flex: none; }
-.cutscene .cutscene-lines { display: flex; gap: 36px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+.cutscene .cutscene-lines { max-width: 1240px; display: flex; gap: 36px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
 .cutscene .cutscene-said { display: flex; gap: 14px; align-items: center; }
 .cutscene .cutscene-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
 .cutscene .cutscene-said .cutscene-line { text-align: left; }

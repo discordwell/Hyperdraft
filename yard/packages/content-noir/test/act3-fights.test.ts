@@ -362,11 +362,16 @@ describe("Act 3's elites", () => {
     expect(now - end(s).run.hp).toBe(3 * 8);
   });
 
-  it("the Other Mr. Sloane goes first: as turn 1 ends the best cover in your draw pile is his, and nothing lands on you", () => {
+  it("the Other Mr. Sloane goes first: as turn 1 ends he takes the best cover in your draw pile and stands behind it, and put down he gives it back", () => {
     const s = start("the_other_mr_sloane", HEAVY);
     const t = end(s);
-    expect([foe(s, "The Other Mr. Sloane")[0]!.block, foe(t, "The Other Mr. Sloane")[0]!.block, t.run.hp]).toEqual([0, 5, s.run.hp]);
-    expect(seen(t).discard.length - seen(end(start("the_other_mr_sloane", NOTHING))).discard.length).toBe(1);
+    const him = (x: GameState) => foe(x, "The Other Mr. Sloane")[0]!;
+    expect([him(s).block, him(t).block, t.run.hp]).toEqual([0, 5, s.run.hp]);
+    const his = him(t).holds!.map((c) => c.uid);
+    expect(his).toHaveLength(1);
+    (t.screen as unknown as { enc: { enemies: { hp: number; block: number }[] } }).enc.enemies[0]!.hp = 1;
+    const down = punch(t, him(t).uid);
+    expect(seen(down).hand.find((c) => c.uid === his[0])).toMatchObject({ cost: 0 });
   });
 
   it("the Bailiff: the newest relic is off, reading the writ brings it back, and with his last tag he leaves with one", () => {
