@@ -10,6 +10,7 @@ import { AIR, airOf } from "../audio/beds.ts";
 import { MIX } from "../audio/mix.ts";
 import type { SkateSound } from "../audio/patches.ts";
 import { PATCHES } from "../audio/patches.ts";
+import { FIGHTS } from "../content/keys.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder } from "./shape.tsx";
 import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
@@ -57,7 +58,7 @@ export const audio: GameAudio<Shape> = {
   sounds: { ...Object.fromEntries(FIRST.map((id) => [id, sounds[id]!])), ...sounds },
   beds: { ...AIR, ...shared.beds },
   // `part`: below the city's streets, where the act's own air does not reach.
-  at: (o) => ({ act: o.run.act, boss: false, part: isUnder(o) ? 1 : 0 }),
+  at: (o) => ({ act: o.run.act, boss: false, part: isUnder(o) || (o.screen.view === "encounter" && FIGHTS[o.screen.case.id.replace(/_/g, "-")]?.under === true) ? 1 : 0 }),
   bed: (page, at) => [airOf(at.act, at.part === 1), ...[shared.bed(page, at) ?? []].flat()],
   mix: MIX,
   page: turned,
