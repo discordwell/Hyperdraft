@@ -49,13 +49,17 @@ export function say(sound: Sound, how: How = {}): void {
 // Her heart, which goes on for as long as somebody says how much blood she has.
 
 let share: number | null = null;
+/** What her open wounds take each turn, those with a hand on them not counted. */
+let leaks = 0;
 let beating: ReturnType<typeof setTimeout> | undefined;
 function beat(): void {
   if (share === null) return;
   // Full, it is every four seconds and hardly there. Nearly empty, it is all there is.
   const low = (1 - share) ** 1.6;
   say("heart", { gain: mix(-11, 1, low), rate: mix(0.94, 1.1, low) });
-  beating = setTimeout(beat, mix(4100, 860, low) * (0.97 + Math.random() * 0.06));
+  // An open wound is a rush under every beat, until a hand is on it.
+  if (leaks > 0) say("rush", { after: 40, gain: mix(-9, 0, Math.min(1, leaks / 14)) });
+  beating = setTimeout(beat, mix(4100, 860, low) * (leaks > 0 ? 0.72 : 1) * (0.97 + Math.random() * 0.06));
 }
 
 const size = (n: number, some: number, much: number): 1 | 2 | 3 => (n >= much ? 3 : n >= some ? 2 : 1);
@@ -75,6 +79,8 @@ export const sound = {
     clearTimeout(beating);
     beating = setTimeout(beat, was === null ? 900 : 350);
   },
+  /** What her open wounds take each turn, without those a hand is on: a rush in her ears with each beat, until it is told 0. */
+  open: (now: number): void => void (leaks = now),
   breath: (how?: How): void => say("breath", how),
   groan: (how?: How): void => say("groan", how),
   // Her hands.
@@ -87,8 +93,13 @@ export const sound = {
   wound: (harm = 8, how: How = {}): void => say("wound", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 4 : 0, ...how }),
   shut: (how?: How): void => say("shut", how),
   seal: (how?: How): void => say("seal", how),
+  /** She holds her breath: somebody is about to fire. */
+  brace: (how?: How): void => say("brace", how),
   // Her containers.
   leaves: (how?: How): void => say("leaves", how),
+  /** One is put on its rack. */
+  rack: (how?: How): void => say("rack", how),
+  /** She throws. */
   tumble: (how?: How): void => say("tumble", how),
   burst: (harm = 12, how: How = {}): void => say("burst", { gain: [-5, -2, 0][size(harm, 8, 18) - 1]!, dip: 5, ...how }),
   // What she becomes.
@@ -96,17 +107,32 @@ export const sound = {
   grow: (how: How = {}): void => say("grow", { dip: 3, ...how }),
   aboard: (how: How = {}): void => say("aboard", { dip: 5, ...how }),
   home: (how: How = {}): void => say("home", { dip: 6, ...how }),
-  // The Orders. `harm`: what the gun does.
-  bell: (how?: How): void => say("bell", how),
-  clicks: (how?: How): void => say("clicks", how),
-  chord: (how?: How): void => say("chord", how),
+  // Them, and their shields. `harm`: what it does.
+  /** What is fast slides off a shield. */
+  slides: (how?: How): void => say("slides", how),
+  /** A hand goes slowly through one. */
+  through: (how?: How): void => say("through", how),
+  /** One dies in the grip. */
+  dies: (how: How = {}): void => say("dies", { dip: 3, ...how }),
   gun: (harm = 8, how: How = {}): void => say(`gun.${size(harm, 7, 15)}`, { dip: harm >= 7 ? 4 : 0, ...how }),
+  /** They burn her, being so near. */
+  burn: (how?: How): void => say("burn", how),
+  clicks: (how?: How): void => say("clicks", how),
+  /** One of them comes alongside. */
+  comes: (how?: How): void => say("comes", how),
   /** Something lands on them, and they hold: what it took off the hull. */
   dent: (harm = 8, how: How = {}): void => say("dent", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 3 : 0, ...how }),
   /** A ship is held fast, and does nothing now. */
   caught: (how: How = {}): void => say("caught", { dip: 4, ...how }),
   hull: (how: How = {}): void => say("hull", { dip: 6, ...how }),
   dreadnought: (how: How = {}): void => say("dreadnought", { dip: 5, ...how }),
+  // Old names, kept for whoever still calls them.
+  bell: (how?: How): void => say("brace", how),
+  chord: (how?: How): void => say("comes", how),
+  // The radio.
+  radio: (how?: How): void => say("radio", how),
+  /** One word: a quarter of the city is about to fire. */
+  word: (how?: How): void => say("word", how),
   // The page.
   take: (how?: How): void => say("take", how),
   lay: (how?: How): void => say("lay", how),

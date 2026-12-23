@@ -1,11 +1,12 @@
-// Her. An animal the size of a harbour that was built as a ship: every sound of hers has something wet in it, something
-// that weighs a great deal, and, a long way in, people. Nothing of hers keeps time.
+// Her. One body, bone and tendon and skin, larger than anything of the same strength: every sound of hers is something
+// that weighs a great deal, felt from within, and, a long way in, people. Nothing of hers keeps time.
 
 import type { Hum, Sung } from "./choir.ts";
 import { BEFORE } from "./choir.ts";
 import type { Points } from "./kit.ts";
 import type { Bench, Struck } from "./kit.ts";
-import { BAR, DISH, PLATE, fall, line, mix, struck, wave } from "./kit.ts";
+import { BAR, fall, line, mix, radio, struck, wave } from "./kit.ts";
+import type { Instrument } from "./records.ts";
 
 export type Draw = (b: Bench, take: number, out: AudioNode) => void;
 export type Drawn = { readonly bus: "effects" | "ui"; readonly takes: number; readonly ms: number; readonly level: number; readonly draw: Draw };
@@ -43,19 +44,30 @@ export function gust(b: Bench, points: Points, type: "bandpass" | "lowpass", fre
   if (typeof freq !== "number") line(f.frequency, freq);
   b.noise(points[0]![0], points.at(-1)![0] + 0.01, f);
 }
-/** A bubble: a small round note that rises as it goes. */
-function bubble(b: Bench, at: number, f: number, loud: number, to: AudioNode): void {
-  const long = Math.min(0.16, 14 / f + 0.02);
-  const g = b.gain(0, to);
-  line(g.gain, [[at, 0], [at + 0.003, loud], [at + long * 0.4, loud * 0.4], [at + long, 0]]);
-  const o = b.osc("sine", f, at, at + long, g);
-  line(o.frequency, [[at, f], [at + long, f * b.between(1.25, 1.8)]]);
+/** One of the beds' own instruments (records.ts), once. */
+export function hit(b: Bench, kind: Instrument, note: number, at: number, loud: number, to: AudioNode, rate = 1): void {
+  b.later({ of: "struck", kind, note, take: Math.floor(b.rng() * 4) }, ([one]) => b.play(one!, at, b.gain(loud, to), rate));
 }
-function bubbles(b: Bench, from: number, to: number, n: number, low: number, high: number, loud: number, out: AudioNode): void {
-  for (let i = 0; i < n; i++) bubble(b, mix(from, to, b.rng() ** 0.8), low * (high / low) ** b.rng(), loud * b.between(0.3, 1), out);
+/** Many small hard things, `n` of them, thick at first and then thin (`thin` 1: even): each a knock of its own size against bone. */
+export function grains(b: Bench, from: number, to: number, n: number, low: number, high: number, loud: number, out: AudioNode, thin = 2, ring = 0.03): void {
+  const one = struck(b, { freq: 600, ratios: [1, 1.61, 2.43], ring, secs: Math.min(0.3, ring * 2 + 0.02), hard: 0.5 });
+  for (let i = 0; i < n; i++) {
+    const x = b.rng() ** thin;
+    b.play(one, mix(from, to, x), b.gain(loud * b.between(0.25, 1) * (1 - 0.6 * x), out), (low * (high / low) ** b.rng()) / 600);
+  }
+}
+/** Her blood in her own ears: a rush that swells with each beat. */
+export function rush(b: Bench, points: Points, every: number, to: AudioNode): void {
+  const from = points[0]![0], until = points.at(-1)![0];
+  const swell = b.gain(1, to);
+  const beats: [number, number][] = [[from, 0.55]];
+  for (let t = from; t < until; t += every) beats.push([t + 0.09, 1], [t + every * 0.55, 0.5], [t + every * 0.98, 0.42]);
+  line(swell.gain, beats);
+  gust(b, points, "bandpass", 420, 0.7, swell);
+  gust(b, points.map(([t, v]) => [t, v * 0.4] as const), "bandpass", 1150, 0.9, swell);
 }
 /** Flesh against flesh: noise through a mouth that never holds still. */
-function wet(b: Bench, from: number, to: number, low: number, high: number, loud: number, out: AudioNode): void {
+export function wet(b: Bench, from: number, to: number, low: number, high: number, loud: number, out: AudioNode): void {
   for (const [q, l] of [[3.5, 1], [6, 0.7]] as const) {
     const where: [number, number][] = [];
     const much: [number, number][] = [];
@@ -71,7 +83,7 @@ function wet(b: Bench, from: number, to: number, low: number, high: number, loud
   }
 }
 /** Something stretched until it slips: hundreds of small slips, `pull` of them a second. */
-function stretch(b: Bench, at: number, secs: number, freq: number | Points, pull: Points, loud: number, out: AudioNode): void {
+export function stretch(b: Bench, at: number, secs: number, freq: number | Points, pull: Points, loud: number, out: AudioNode): void {
   const one = struck(b, { freq: 300, ratios: [1, 2.1, 3.4], ring: 0.035, secs: 0.06, hard: 0.35 });
   const by = (p: Points, t: number): number => {
     const i = p.findIndex(([x]) => x >= t);
@@ -100,8 +112,8 @@ export function moan(b: Bench, path: Points, loud: Points, mouth: readonly (read
     b.noise(from, until, b.filter("lowpass", 9, 0.7, b.into(path[0]![1] * rough, o.frequency)), 0.4);
   }
 }
-/** Some of the people, near enough to hear. */
-export function people(b: Bench, at: number, song: Sung, loud: number, how: Partial<Hum> & { readonly unit: number }, to: AudioNode): void {
+/** Some of the four hundred, near enough to hear. */
+export function some(b: Bench, at: number, song: Sung, loud: number, how: Partial<Hum> & { readonly unit: number }, to: AudioNode): void {
   const all: Hum = { singers: 12, vowel: "mm", loose: 0.05, breath: 1, ...how };
   const start = at + song[0]![0] * how.unit - BEFORE;
   b.later({ of: "hum", song, how: all, take: Math.floor(b.rng() * 1e9) }, (ears) => {
@@ -114,7 +126,7 @@ export function people(b: Bench, at: number, song: Sung, loud: number, how: Part
   });
 }
 /** What is inside her answers: long, dark, and close. */
-const inside = (b: Bench, wetness: number, out: AudioNode): AudioNode => b.room("ribs", wetness, b.filter("lowpass", 900, 0.5, out));
+export const inside = (b: Bench, wetness: number, out: AudioNode): AudioNode => b.room("ribs", wetness, b.filter("lowpass", 900, 0.5, out));
 
 // ---------------------------------------------------------------------------
 // Her sounds.
@@ -122,18 +134,18 @@ const inside = (b: Bench, wetness: number, out: AudioNode): AudioNode => b.room(
 export const FLESH = {
   /** One breath, in and out. It takes a while: there is a harbour of it. */
   breath: {
-    bus: "effects", takes: 2, ms: 7200, level: -9,
+    bus: "effects", takes: 2, ms: 6900, level: -9,
     draw: (b, take, out) => {
-      const hall = inside(b, 0.5, out);
       const g = b.gain(1, out);
-      g.connect(hall);
+      g.connect(inside(b, 0.5, out));
       const s = take === 0 ? 1 : 0.9;
-      gust(b, [[0.05, 0], [0.7 * s, 0.2], [2.0 * s, 0.55], [2.35 * s, 0.2], [2.6 * s, 0]], "bandpass", [[0, 210], [2.0, 640], [2.6, 480]], 0.9, g);
-      gust(b, [[0.2, 0], [1.9 * s, 0.1], [2.5 * s, 0]], "bandpass", [[0.2, 900], [2.4, 1900]], 1.4, g);
-      gust(b, [[2.95 * s, 0], [3.7 * s, 0.7], [4.6 * s, 0.45], [6.6 * s, 0]], "bandpass", [[3, 520], [4, 330], [6.4, 150]], 0.8, g);
+      gust(b, [[0.05, 0], [0.7 * s, 0.2], [2.0 * s, 0.55], [2.35 * s, 0.2], [2.6 * s, 0]], "bandpass", [[0, 210], [2.0, 560], [2.6, 420]], 0.9, g);
+      gust(b, [[0.2, 0], [1.9 * s, 0.07], [2.5 * s, 0]], "bandpass", [[0.2, 900], [2.4, 1500]], 1.4, g);
+      // Ribs that open for it.
+      stretch(b, 0.5 * s, 1.6 * s, [[0, 120], [1.6, 175]], [[0, 4], [0.9, 15], [1.6, 5]], 0.12, g);
+      gust(b, [[2.95 * s, 0], [3.7 * s, 0.7], [4.6 * s, 0.45], [6.5 * s, 0]], "bandpass", [[3, 480], [4, 310], [6.4, 140]], 0.8, g);
       gust(b, [[3.0 * s, 0], [3.9 * s, 0.3], [6 * s, 0]], "lowpass", 150, 0.7, g);
-      moan(b, [[3.05 * s, 46], [4, 43], [6.2 * s, 36]], [[3.05 * s, 0], [4, 0.42], [5, 0.25], [6.2 * s, 0]], [[110, 1.5, 0.4], [270, 2, 1], [640, 3, 0.5]], g, 0.06);
-      bubbles(b, 4.6, 6.2, 8, 140, 380, 0.09, g);
+      moan(b, [[3.05 * s, 46], [4, 43], [6.2 * s, 38]], [[3.05 * s, 0], [4, 0.36], [5, 0.22], [6.2 * s, 0]], [[110, 1.5, 0.4], [270, 2, 1], [640, 3, 0.4]], g, 0.04);
     },
   },
   /** One beat, from inside. `blood` asks for it, sooner and louder the less she has. */
@@ -148,106 +160,117 @@ export const FLESH = {
       gust(b, [[0.36, 0], [0.5, 0.07], [0.95, 0]], "bandpass", [[0.36, 190], [0.95, 320]], 1.6, out);
     },
   },
-  /** Between a hull and a whale: one of each, and one that is both. */
+  /** What goes with a beat while a wound is open and no hand is on it: the rush of it in her own ears. */
+  rush: {
+    bus: "effects", takes: 2, ms: 1500, level: -10,
+    draw: (b, take, out) => {
+      gust(b, [[0.02, 0], [0.14, 0.7], [0.5, 0.42], [1.42, 0]], "bandpass", [[0.02, 330], [0.16, 560 - take * 50], [1.42, 260]], 0.7, out);
+      gust(b, [[0.04, 0], [0.16, 0.3], [0.7, 0.1], [1.2, 0]], "bandpass", [[0.04, 900], [0.16, 1500], [1.2, 800]], 0.9, out);
+    },
+  },
+  /** All of her stretches: a tendon the length of a street, the weight that hangs from it, and a joint that goes home. */
   groan: {
-    bus: "effects", takes: 3, ms: 5200, level: -5,
+    bus: "effects", takes: 2, ms: 4900, level: -5,
     draw: (b, take, out) => {
       const g = b.gain(1, out);
       g.connect(inside(b, 0.8, out));
-      const mouth = [[140, 1.6, 0.55], [340, 2.2, 1], [780, 3, 0.75], [1500, 4, 0.2]] as const;
-      if (take !== 1) moan(b, take === 0 ? [[0, 52], [0.9, 63], [2.1, 78], [2.8, 74], [4.2, 41]] : [[0.2, 82], [0.8, 74], [1.7, 97], [2.4, 92], [3.9, 55]], [[take === 0 ? 0 : 0.2, 0], [0.8, 0.6], [2.2, 1], [3.1, 0.6], [4.2, 0]], mouth, g, 0.03);
-      if (take !== 0) {
-        const steel = b.gain(1, g);
-        stretch(b, 0.1, 3.3, [[0, 190], [1.6, 262], [3.3, 170]], [[0, 9], [0.8, 46], [1.8, 74], [2.6, 30], [3.3, 7]], 0.55, steel);
-        strike(b, 2.75, 0.3, { freq: 71, ratios: PLATE, ring: 2.4, secs: 2.2, hard: 0.12 }, g);
-      }
-      bubbles(b, 1.5, 4, 5, 120, 260, 0.08, g);
+      moan(b, take === 0 ? [[0, 49], [0.9, 52], [2.1, 58], [2.8, 56], [4.1, 44]] : [[0.2, 62], [0.8, 60], [1.7, 67], [2.4, 65], [3.9, 52]], [[take === 0 ? 0 : 0.2, 0], [0.8, 0.45], [2.2, 0.8], [3.1, 0.5], [4.1, 0]], [[140, 1.6, 0.6], [330, 2.2, 1], [700, 3, 0.4]], g, 0.02);
+      stretch(b, 0.1, 3.3, [[0, 150], [1.6, 214 + take * 26], [3.3, 140]], [[0, 7], [0.8, 34], [1.8, 62], [2.6, 24], [3.3, 6]], 0.5, g);
+      thud(b, 2.78 - take * 0.2, 96, 50, 0.24, 0.55, g);
+      strike(b, 2.78 - take * 0.2, 0.2, { freq: 190, ratios: BAR, ring: 0.12, secs: 0.2, hard: 0.2 }, g);
     },
   },
-  /** An arm goes out. */
+  /** An arm goes out: the shoulder takes the weight, everything along it draws tight, and it is there. */
   arm: {
-    bus: "effects", takes: 3, ms: 1500, level: -5,
+    bus: "effects", takes: 3, ms: 1300, level: -5,
     draw: (b, take, out) => {
       const top = [0.42, 0.5, 0.36][take]!;
-      gust(b, [[0, 0], [top, 0.8], [top + 0.25, 0.3], [1.05, 0]], "bandpass", [[0, 110], [top, 420], [1.05, 140]], 1.1, out);
-      wet(b, 0.02, 0.95, 260, 1300, 0.85, out);
-      stretch(b, 0.03, 0.6, [[0, 210], [0.6, 330]], [[0, 22], [0.4, 70], [0.6, 10]], 0.2, out);
-      for (let i = 0; i < 3; i++) thud(b, 0.1 + i * b.between(0.13, 0.2), 120, 66, 0.09, 0.22, out);
-      bubbles(b, 0.1, 1.05, 12, 190, 720, 0.2, out);
-      thud(b, top + 0.28, 88, 40, 0.3, 0.6, out);
+      thud(b, 0.01, 92, 50, 0.2, 0.45, out);
+      gust(b, [[0, 0], [top, 0.7], [top + 0.25, 0.25], [1.05, 0]], "bandpass", [[0, 100], [top, 330], [1.05, 120]], 1, out);
+      stretch(b, 0.03, top + 0.2, [[0, 180], [top + 0.2, 330]], [[0, 22], [top, 88], [top + 0.2, 12]], 0.34, out);
+      wet(b, 0.06, 0.8, 220, 820, 0.35, out);
+      for (let i = 0; i < 3; i++) thud(b, 0.12 + i * b.between(0.1, 0.16), 118, 68, 0.09, 0.2, out);
+      thud(b, top + 0.24, 88, 42, 0.28, 0.6, out);
     },
   },
-  /** A grip closes: it goes on closing after you think it has. */
+  /** A grip closes: skin, then tendon, tighter and tighter after you think it has, until it holds and everything is still. */
   grip: {
     bus: "effects", takes: 3, ms: 1500, level: -3,
     draw: (b, take, out) => {
       const g = b.gain(1, out);
-      g.connect(inside(b, 0.3, out));
-      wet(b, 0, 0.42, 220, 900, 0.8, g);
-      stretch(b, 0.04, 0.82, [[0, 170], [0.82, 300 + take * 30]], [[0, 26], [0.45, 90], [0.7, 130], [0.82, 30]], 0.5, g);
-      for (const [at, l] of [[0.16, 0.45], [0.33, 0.6], [0.86, 1]] as const) thud(b, at + take * 0.012, 112, 44, 0.26, l * 0.85, g);
-      strike(b, 0.87, 0.34, { freq: 96 + take * 9, ratios: PLATE, ring: 0.7, secs: 0.6, hard: 0.16 }, g);
-      bubbles(b, 0.1, 0.9, 7, 160, 420, 0.16, g);
+      g.connect(inside(b, 0.25, out));
+      thud(b, 0.01, 120, 62, 0.16, 0.5, g);
+      gust(b, [[0, 0], [0.03, 0.55], [0.2, 0.2], [0.42, 0]], "bandpass", [[0, 620], [0.42, 260]], 0.9, g);
+      wet(b, 0.02, 0.4, 210, 640, 0.4, g);
+      // Slower to give the tighter it is.
+      stretch(b, 0.05, 0.9, [[0, 150], [0.9, 300 + take * 26]], [[0, 24], [0.35, 84], [0.62, 128], [0.8, 52], [0.9, 14]], 0.62, g);
+      for (const [at, l] of [[0.34, 0.4], [0.62, 0.5]] as const) thud(b, at + take * 0.014, 104, 52, 0.2, l, g);
+      thud(b, 0.96 + take * 0.012, 98, 43, 0.3, 1, g);
+      strike(b, 0.962 + take * 0.012, 0.22, { freq: 168 + take * 14, ratios: BAR, ring: 0.14, secs: 0.24, hard: 0.18 }, g);
     },
   },
-  /** And presses: plate that was flat gives a little, and says so. */
+  /** And presses: whatever is in it gives a little, and so does she. */
   squeeze: {
     bus: "effects", takes: 3, ms: 1100, level: -4,
     draw: (b, take, out) => {
       const g = b.gain(1, out);
       g.connect(inside(b, 0.2, out));
       thud(b, 0.02, 104, 50, 0.24, 0.6, g);
-      stretch(b, 0, 0.62, [[0, 150 + take * 14], [0.4, 236 + take * 20], [0.62, 205]], [[0, 40], [0.3, 120], [0.62, 26]], 0.7, g);
-      wet(b, 0, 0.34, 220, 760, 0.5, g);
+      stretch(b, 0, 0.66, [[0, 150 + take * 14], [0.42, 250 + take * 20], [0.66, 215]], [[0, 40], [0.3, 120], [0.66, 20]], 0.7, g);
+      wet(b, 0, 0.34, 220, 700, 0.35, g);
+      // What is in the hand bends, and does not sing.
       const bend = b.gain(0, g);
-      line(bend.gain, [[0.06, 0], [0.24, 0.5], [0.5, 0.3], [0.66, 0]]);
-      for (const [r, l] of [[1, 1], [1.48, 0.7], [2.31, 0.45], [3.43, 0.2]] as const) line(b.osc("triangle", 118, 0.06, 0.67, b.gain(l * 0.45, bend)).frequency, [[0.06, (118 + take * 9) * r], [0.3, (104 + take * 9) * r], [0.66, (109 + take * 9) * r]]);
-      strike(b, 0.5, 0.4, { freq: 104 + take * 11, ratios: PLATE, ring: 0.5, secs: 0.55, hard: 0.2 }, g);
+      line(bend.gain, [[0.06, 0], [0.24, 0.5], [0.46, 0.3], [0.58, 0]]);
+      for (const [r, l] of [[1, 1], [1.62, 0.6], [2.7, 0.3]] as const) line(b.osc("triangle", 112, 0.06, 0.59, b.gain(l * 0.45, bend)).frequency, [[0.06, (112 + take * 9) * r], [0.3, (96 + take * 9) * r], [0.58, (90 + take * 9) * r]]);
+      grains(b, 0.3, 0.62, 9, 260, 800, 0.4, g, 1);
+      thud(b, 0.55, 110, 58, 0.18, 0.55, g);
     },
   },
-  /** And opens: one sucker after another, and the arm falls back. */
+  /** And opens: skin comes away a finger at a time, and all that was tight lets go. */
   letGo: {
-    bus: "effects", takes: 2, ms: 1500, level: -6,
+    bus: "effects", takes: 2, ms: 1400, level: -6,
     draw: (b, take, out) => {
       let t = 0.02;
-      for (let i = 0; i < 6; i++) {
-        bubble(b, t, b.between(210, 330) * (1 + i * 0.09), 0.2, out);
-        gust(b, [[t, 0], [t + 0.004, 0.5], [t + 0.035, 0]], "bandpass", b.between(600, 1100), 1.4, out);
-        t += b.between(0.05, 0.1) * (1 - i * 0.08);
+      for (let i = 0; i < 5; i++) {
+        gust(b, [[t, 0], [t + 0.005, 0.5], [t + 0.045, 0]], "bandpass", b.between(420, 760), 1.1, out);
+        thud(b, t, 150 + i * 9, 96, 0.07, 0.3, out);
+        t += b.between(0.06, 0.1) * (1 - i * 0.08);
       }
-      gust(b, [[t, 0], [t + 0.16, 0.34], [t + 0.75, 0]], "bandpass", [[t, 460], [t + 0.75, 120]], 1, out);
-      wet(b, t, t + 0.4, 180, 620, 0.4, out);
-      people(b, t + 0.14, [[0, 57 - take * 2, 1], [1, 52 - take * 2, 1.2]], 0.3, { unit: 0.3, vowel: "ah", singers: 10, loose: 0.06, breath: 2 }, out);
+      stretch(b, t, 0.5, [[0, 270], [0.5, 130]], [[0, 70], [0.2, 30], [0.5, 5]], 0.3, out);
+      gust(b, [[t, 0], [t + 0.16, 0.34], [t + 0.8, 0]], "bandpass", [[t, 400], [t + 0.8, 120]], 0.9, out);
+      some(b, t + 0.14, [[0, 57 - take * 2, 1], [1, 52 - take * 2, 1.2]], 0.24, { unit: 0.3, vowel: "oh", singers: 10, loose: 0.06, breath: 2 }, out);
     },
   },
-  /** A wound opens. Everybody in her draws breath at once. */
+  /** A wound opens: a blow in the bone, and then her blood, which is suddenly all there is to hear. */
   wound: {
-    bus: "effects", takes: 3, ms: 1700, level: -2,
+    bus: "effects", takes: 3, ms: 1900, level: -2,
     draw: (b, take, out) => {
       const g = b.gain(1, out);
-      g.connect(inside(b, 0.35, out));
-      thud(b, 0, 150, 48, 0.24, 0.9, g);
-      for (let i = 0; i < 7; i++) {
-        const t = 0.015 + i * b.between(0.026, 0.042);
-        gust(b, [[t, 0], [t + 0.004, 0.75 - i * 0.07], [t + 0.03, 0]], "bandpass", b.between(650, 1700), 1.3, g);
+      g.connect(inside(b, 0.3, out));
+      thud(b, 0, 150, 46, 0.3, 1, g);
+      strike(b, 0.002, 0.3, { freq: 150 + take * 12, ratios: BAR, ring: 0.16, secs: 0.26, hard: 0.25 }, g);
+      for (let i = 0; i < 6; i++) {
+        const t = 0.02 + i * b.between(0.026, 0.042);
+        gust(b, [[t, 0], [t + 0.004, 0.6 - i * 0.07], [t + 0.03, 0]], "bandpass", b.between(500, 1200), 1.2, g);
       }
-      wet(b, 0.05, 0.6, 240, 1400, 0.8, g);
-      gust(b, [[0.16, 0], [0.4, 0.42], [0.46, 0.3], [0.5, 0]], "bandpass", [[0.16, 800], [0.46, 1500]], 1.5, g);
-      people(b, 0.52, [[0, 62 - take, 1], [1, 57 - take, 1.5]], 0.5, { unit: 0.28, vowel: "oh", singers: 14, loose: 0.05, low: 0.5, rough: 0.5, breath: 1.4 }, g);
-      bubbles(b, 0.5, 1.5, 16, 170, 520, 0.2, g);
+      wet(b, 0.05, 0.5, 240, 1000, 0.55, g);
+      rush(b, [[0.1, 0], [0.42, 0.72], [1.1, 0.5], [1.85, 0]], 0.62 - take * 0.04, g);
+      some(b, 0.5, [[0, 62 - take, 1], [1, 57 - take, 1.5]], 0.3, { unit: 0.28, vowel: "oh", singers: 12, loose: 0.05, low: 0.5, rough: 0.3, breath: 1.4 }, g);
     },
   },
-  /** Held shut with a hand: the leak stops, and somebody's jaw is set. */
+  /** Held shut with a hand: the rush is under it, and goes further and further away, and is gone. */
   shut: {
-    bus: "effects", takes: 2, ms: 1300, level: -6,
+    bus: "effects", takes: 2, ms: 1400, level: -6,
     draw: (b, take, out) => {
       const g = b.gain(1, out);
       g.connect(inside(b, 0.25, out));
-      bubbles(b, 0, 0.22, 6, 260, 620, 0.3, g);
-      thud(b, 0.2, 130, 58, 0.2, 0.9, g);
-      wet(b, 0.12, 0.42, 200, 620, 0.7, g);
-      stretch(b, 0.22, 0.75, [[0, 240], [0.75, 205]], [[0, 90], [0.3, 60], [0.75, 14]], 0.34, g);
-      people(b, 0.28, [[0, 50 + take * 2, 2.6]], 0.42, { unit: 0.28, vowel: "mm", singers: 8, loose: 0.03, low: 0, breath: 0.4 }, g);
+      const lid = b.filter("lowpass", 3000, 0.6, g);
+      line(lid.frequency, [[0, 3000], [0.2, 2600], [0.5, 420], [0.85, 130]]);
+      rush(b, [[0, 0], [0.05, 0.6], [0.3, 0.6], [0.95, 0]], 0.5, lid);
+      thud(b, 0.2, 130, 56, 0.24, 1, g);
+      wet(b, 0.14, 0.42, 200, 560, 0.45, g);
+      stretch(b, 0.22, 0.75, [[0, 220], [0.75, 260]], [[0, 90], [0.3, 60], [0.75, 8]], 0.4, g);
+      some(b, 0.3, [[0, 50 + take * 2, 2.6]], 0.34, { unit: 0.28, vowel: "mm", singers: 8, loose: 0.03, low: 0, breath: 0.4 }, g);
     },
   },
   /** Sealed: it closes from one end to the other, and she lets out what she was holding. */
@@ -256,102 +279,112 @@ export const FLESH = {
     draw: (b, take, out) => {
       const g = b.gain(1, out);
       g.connect(inside(b, 0.4, out));
-      stretch(b, 0, 0.72, [[0, 520], [0.72, 230]], [[0, 40], [0.36, 85], [0.72, 34]], 0.42, g);
-      wet(b, 0, 0.74, 300, 1100, 0.5, g);
+      stretch(b, 0, 0.72, [[0, 460], [0.72, 210]], [[0, 40], [0.36, 85], [0.72, 24]], 0.42, g);
+      wet(b, 0, 0.74, 260, 800, 0.4, g);
       thud(b, 0.74, 104, 52, 0.26, 0.8, g);
-      gust(b, [[0.8, 0], [1.02, 0.4], [2, 0]], "bandpass", [[0.8, 620], [2, 220]], 0.9, g);
-      people(b, 0.92, [[0, take === 0 ? 57 : 59, 1.6], [1.6, 62, 2.2]], 0.5, { unit: 0.3, vowel: "mm", singers: 14, loose: 0.07, low: 0.35 }, g);
+      gust(b, [[0.8, 0], [1.02, 0.4], [2, 0]], "bandpass", [[0.8, 520], [2, 200]], 0.9, g);
+      some(b, 0.92, [[0, take === 0 ? 57 : 59, 1.6], [1.6, 62, 2.2]], 0.5, { unit: 0.3, vowel: "mm", singers: 14, loose: 0.07, low: 0.35 }, g);
     },
   },
-  /** A container out of its rack: four locks, the drag, and the place where it was. */
+  /** Before they fire: she holds her breath, and all that can be tightened is. */
+  brace: {
+    bus: "effects", takes: 2, ms: 1700, level: -9,
+    draw: (b, take, out) => {
+      gust(b, [[0, 0], [0.2, 0.3], [0.38, 0.6], [0.42, 0]], "bandpass", [[0, 380], [0.4, 860 + take * 90]], 1, out);
+      stretch(b, 0.3, 0.95, [[0, 170], [0.95, 262 + take * 20]], [[0, 16], [0.5, 62], [0.8, 90], [0.95, 10]], 0.5, out);
+      thud(b, 0.43, 84, 48, 0.24, 0.7, out);
+      thud(b, 0.71, 96, 56, 0.18, 0.42, out);
+    },
+  },
+  /** A container out of its rack: the ribs that held it open one after another, it drags, and there is the place where it was. */
   leaves: {
-    bus: "effects", takes: 2, ms: 1700, level: -4,
+    bus: "effects", takes: 2, ms: 1500, level: -4,
     draw: (b, take, out) => {
-      for (const [i, at] of [0, 0.07, 0.19, 0.24].entries()) strike(b, at, 0.5, { freq: 240 + i * 22 + take * 14, ratios: BAR, ring: 0.16, secs: 0.24, hard: 0.55 }, out);
-      thud(b, 0.25, 96, 42, 0.3, 0.6, out);
+      for (const [i, at] of [0, 0.08, 0.2, 0.26].entries()) {
+        thud(b, at, 160 + i * 9, 90, 0.08, 0.5, out);
+        strike(b, at, 0.3, { freq: 230 + i * 22 + take * 14, ratios: BAR, ring: 0.09, secs: 0.16, hard: 0.35 }, out);
+      }
       const box = b.filter("peaking", 210, 2, out, 6);
-      gust(b, [[0.27, 0], [0.42, 0.6], [0.86, 0.75], [0.95, 0]], "bandpass", [[0.27, 420], [0.9, 760]], 1.6, box);
-      stretch(b, 0.28, 0.64, [[0, 380], [0.64, 520]], [[0, 50], [0.64, 95]], 0.32, box);
-      strike(b, 0.94, 0.75, { freq: 74, ratios: PLATE, ring: 1.1, secs: 0.75, hard: 0.3 }, out);
-      wet(b, 0.95, 1.35, 200, 560, 0.35, out);
+      gust(b, [[0.27, 0], [0.42, 0.5], [0.86, 0.6], [0.95, 0]], "bandpass", [[0.27, 340], [0.9, 560]], 1.2, box);
+      stretch(b, 0.28, 0.64, [[0, 300], [0.64, 420]], [[0, 50], [0.64, 95]], 0.4, box);
+      thud(b, 0.95, 88, 41, 0.34, 0.9, out);
+      wet(b, 0.96, 1.3, 190, 460, 0.25, out);
     },
   },
-  /** End over end, with somebody's belongings in it. */
-  tumble: {
-    bus: "effects", takes: 3, ms: 1700, level: -6,
+  /** And one onto its rack: its weight, the bone that takes it, and four ribs that close. */
+  rack: {
+    bus: "effects", takes: 2, ms: 1200, level: -6,
     draw: (b, take, out) => {
-      const every = [0.27, 0.24, 0.3][take]!;
-      for (let i = 0; i < 5; i++) {
-        const t = 0.03 + i * every;
-        const l = 1 - i * 0.12;
-        gust(b, [[t, 0], [t + every * 0.45, 0.65 * l], [t + every * 1.05, 0]], "bandpass", [[t, 150], [t + every * 0.45, 430], [t + every, 170]], 1.3, out);
-        thud(b, t + every * 0.3, 122, 60, 0.13, 0.55 * l, out);
-        for (let k = 0; k < 3; k++) strike(b, t + every * 0.3 + b.between(0, 0.09), 0.2 * l * b.rng(), { freq: b.between(260, 700), ratios: b.chance(0.5) ? DISH : BAR, ring: 0.12, secs: 0.2, hard: 0.35 }, out);
+      thud(b, 0.01, 104, 42, 0.36, 1, out);
+      strike(b, 0.012, 0.3, { freq: 128 + take * 12, ratios: BAR, ring: 0.26, secs: 0.4, hard: 0.2 }, out);
+      stretch(b, 0.12, 0.5, [[0, 210], [0.5, 165]], [[0, 60], [0.5, 9]], 0.3, out);
+      for (const [i, at] of [0.36, 0.44, 0.56, 0.61].entries()) {
+        thud(b, at, 170 - i * 8, 96, 0.07, 0.42, out);
+        strike(b, at, 0.22, { freq: 250 + i * 20 + take * 14, ratios: BAR, ring: 0.07, secs: 0.12, hard: 0.35 }, out);
       }
     },
   },
-  /** It bursts on something. What was in it: tins; crockery; somebody's piano. */
-  burst: {
-    bus: "effects", takes: 3, ms: 3000, level: 0,
+  /** She throws: the back, the shoulder, the wrist; and once it has left her hand there is nothing to hear. */
+  tumble: {
+    bus: "effects", takes: 3, ms: 1200, level: -5,
     draw: (b, take, out) => {
-      const g = b.gain(1, out);
-      g.connect(b.room("water", 0.3, out));
-      thud(b, 0, 165, 46, 0.36, 0.85, b.strain(1.6, g));
-      gust(b, [[0, 0], [0.004, 1], [0.09, 0.45], [0.5, 0]], "lowpass", [[0, 4200], [0.5, 500]], 0.7, g);
-      strike(b, 0.003, 0.55, { freq: 69, ratios: PLATE, ring: 1, secs: 1.2, hard: 0.5 }, g);
-      strike(b, 0.06, 0.36, { freq: 97, ratios: PLATE, ring: 0.8, secs: 1, hard: 0.5 }, g);
-      stretch(b, 0.04, 0.4, 310, [[0, 130], [0.4, 24]], 0.4, g);
-      if (take === 2) {
-        // A chord nobody played, and the strings going on after the wood has stopped.
-        for (const [i, n] of [98, 116.5, 146.8, 185, 233, 311, 370, 440, 587].entries()) strike(b, 0.08 + i * 0.011 + b.between(0, 0.03), 0.5, { freq: n, ratios: [1, 2.003, 3.01, 4.03, 5.06, 6.1], ring: 2.6, secs: 2.7, hard: 0.42 }, g);
-        for (let i = 0; i < 5; i++) strike(b, 0.7 + i * b.between(0.12, 0.2), 0.2, { freq: b.between(420, 1100), ratios: [1, 2, 3.02, 4.05], ring: 1, secs: 1, hard: 0.4 }, g);
-      } else
-        for (let i = 0; i < 17; i++) {
-          const t = 0.12 + 1.5 * b.rng() ** 1.7;
-          strike(b, t, (take === 0 ? 0.62 : 0.46) * (1 - t * 0.4), take === 0 ? { freq: b.between(330, 820), ratios: BAR, ring: 0.14, secs: 0.22, hard: 0.5 } : { freq: b.between(1150, 2300), ratios: DISH, ring: 0.22, secs: 0.32, hard: 0.6 }, g);
-        }
+      const go = [0.4, 0.36, 0.44][take]!;
+      stretch(b, 0, go, [[0, 140], [go, 360]], [[0, 30], [go * 0.7, 120], [go, 150]], 0.55, out);
+      gust(b, [[0, 0], [go * 0.9, 0.6], [go, 1], [go + 0.05, 0]], "bandpass", [[0, 110], [go, 420]], 0.9, out);
+      thud(b, go * 0.45, 100, 56, 0.16, 0.4, out);
+      thud(b, go, 170, 48, 0.32, 1, out);
+      // The skin of the palm, as the last corner leaves it.
+      gust(b, [[go, 0], [go + 0.004, 0.7], [go + 0.05, 0]], "bandpass", [[go, 1100], [go + 0.05, 500]], 1, out);
+      stretch(b, go + 0.1, 0.42, [[0, 190], [0.42, 120]], [[0, 36], [0.42, 5]], 0.2, out);
     },
   },
-  /** She eats a wreck. Short, and one should not have been listening. */
+  /** It bursts, out there, without a sound; what was in it comes against her skin: the air first, one soft push, and then all the rest. */
+  burst: {
+    bus: "effects", takes: 3, ms: 2300, level: -1,
+    draw: (b, take, out) => {
+      const g = b.gain(1, out);
+      g.connect(inside(b, 0.22, out));
+      thud(b, 0, 118, 40, 0.42, 1, b.strain(1.4, g));
+      gust(b, [[0, 0], [0.012, 0.9], [0.12, 0.4], [0.5, 0]], "lowpass", [[0, 1500], [0.5, 240]], 0.7, g);
+      grains(b, 0.05, 1.9, 34 + take * 8, 230, 1500, 0.85, g, 2.1, [0.03, 0.045, 0.022][take]!);
+      for (let i = 0; i < 4; i++) {
+        const t = b.between(0.12, 0.85);
+        thud(b, t, b.between(120, 190), 70, 0.12, b.between(0.25, 0.5), g);
+      }
+    },
+  },
+  /** She feeds on a wreck: it is ground small, and goes down. */
   eat: {
-    bus: "effects", takes: 3, ms: 3100, level: -2,
+    bus: "effects", takes: 2, ms: 3000, level: -3,
     draw: (b, take, out) => {
       const g = b.gain(1, out);
       g.connect(inside(b, 0.3, out));
-      // Two bites through plate and frames.
-      for (const at of take === 1 ? [0, 0.34, 0.62] : [0, 0.42]) {
-        thud(b, at, 120, 46, 0.2, 0.8, g);
-        strike(b, at + 0.01, 0.4, { freq: b.between(80, 120), ratios: PLATE, ring: 0.3, secs: 0.4, hard: 0.36 }, g);
-        for (let i = 0; i < 9; i++) gust(b, [[at + i * 0.021, 0], [at + i * 0.021 + 0.003, b.between(0.3, 0.75)], [at + i * 0.021 + 0.022, 0]], "bandpass", b.between(420, 1900), 1.4, g);
-        wet(b, at + 0.08, at + 0.34, 240, 1000, 0.7, g);
+      for (const at of take === 1 ? [0, 0.38, 0.7] : [0, 0.46]) {
+        thud(b, at, 116, 46, 0.24, 0.8, g);
+        grains(b, at + 0.01, at + 0.34, 16, 260, 1000, 0.8, g, 1.2);
+        stretch(b, at + 0.02, 0.3, [[0, 150], [0.3, 110]], [[0, 90], [0.3, 20]], 0.4, g);
       }
-      // Down.
-      const s = 0.98;
-      for (const [f, z, l] of [[330, 92, 0.75], [495, 140, 0.25]] as const) {
-        const v = b.gain(0, g);
-        line(v.gain, [[s, 0], [s + 0.03, l], [s + 0.2, l * 0.7], [s + 0.3, 0]]);
-        const o = b.osc("sine", f, s, s + 0.31, v);
-        line(o.frequency, [[s, f], [s + 0.09, f * 1.12], [s + 0.3, z]]);
+      for (const [at, l] of [[1.12, 0.8], [1.34, 0.5]] as const) {
+        thud(b, at, 88, 44, 0.34, l, g);
+        gust(b, [[at, 0], [at + 0.1, 0.3 * l], [at + 0.4, 0]], "bandpass", [[at, 300], [at + 0.4, 120]], 0.9, g);
       }
-      bubbles(b, s + 0.12, s + 0.7, 9, 130, 330, 0.34, g);
-      // Several hundred people, on the whole, enjoyed that.
-      people(b, 1.62, take === 2 ? [[0, 57, 1], [1, 62, 0.7], [1.7, 57, 2]] : [[0, 57, 1.2], [1.2, 62 - take * 3, 0.5], [1.7, 54, 2]], 0.62, { unit: 0.26, vowel: "mm", singers: 22, loose: 0.05, low: 0.4, breath: 0.8 }, g);
-      if (take === 1) moan(b, [[2.35, 88], [2.5, 104], [2.8, 62]], [[2.35, 0], [2.4, 0.7], [2.62, 0.5], [2.8, 0]], [[190, 1.6, 1], [420, 2, 0.8], [900, 3, 0.2]], g, 0.12);
+      // It is warm, and everybody feels it.
+      some(b, 1.72, take === 1 ? [[0, 57, 1], [1, 62, 3]] : [[0, 57, 1.2], [1.2, 59, 2.8]], 0.5, { unit: 0.26, vowel: "mm", singers: 18, loose: 0.07, low: 0.45, breath: 0.8 }, g);
     },
   },
   /** A part grows in: it finds the place, it takes, and there is one more of them. */
   grow: {
-    bus: "effects", takes: 3, ms: 3200, level: -4,
+    bus: "effects", takes: 3, ms: 3000, level: -4,
     draw: (b, take, out) => {
       const g = b.gain(1, out);
       g.connect(inside(b, 0.45, out));
-      stretch(b, 0, 1.25, [[0, 150], [1.25, 420]], [[0, 12], [0.7, 58], [1.15, 105], [1.25, 50]], 0.4, g);
-      wet(b, 0.1, 1.3, 230, 1250, 0.6, g);
-      for (let i = 0; i < 14; i++) bubble(b, 0.15 + i * 0.078 + b.between(0, 0.03), 190 * 1.1 ** i, 0.16, g);
-      for (const at of [1.02, 1.12, 1.28]) strike(b, at, 0.36, { freq: 410 + take * 40, ratios: [1, 2.4, 4.1], ring: 0.06, secs: 0.1, hard: 0.6 }, g);
-      thud(b, 1.28, 108, 50, 0.34, 0.75, g);
+      stretch(b, 0, 1.25, [[0, 130], [1.25, 350]], [[0, 10], [0.7, 50], [1.12, 105], [1.25, 40]], 0.45, g);
+      wet(b, 0.1, 1.25, 220, 820, 0.4, g);
+      gust(b, [[0.1, 0], [1.1, 0.3], [1.28, 0]], "bandpass", [[0.1, 160], [1.2, 480]], 0.9, g);
+      for (const at of [0.98, 1.1]) strike(b, at, 0.24, { freq: 210 + take * 20, ratios: BAR, ring: 0.08, secs: 0.14, hard: 0.3 }, g);
+      thud(b, 1.28, 104, 46, 0.36, 0.9, g);
       const root = [50, 55, 52][take]!;
-      for (const [i, n] of [root, root + 7, root + 12, root + 16].entries()) people(b, 1.2 + i * 0.16, [[0, n, 1.35]], 0.36, { unit: 1, vowel: "oo", singers: 7, loose: 0.05, low: 0, breath: 0.6 }, g);
+      for (const [i, n] of [root, root + 7, root + 12, root + 14].entries()) some(b, 1.2 + i * 0.16, [[0, n, 1.2]], 0.36, { unit: 1, vowel: "oo", singers: 7, loose: 0.05, low: 0, breath: 0.6 }, g);
     },
   },
   /** Somebody comes aboard: they hum along, a little late, and then they are not late. */
@@ -361,21 +394,24 @@ export const FLESH = {
       const g = b.gain(1, out);
       g.connect(inside(b, 0.5, out));
       const one = [62, 57, 66][take]!;
-      people(b, 0.75, [[0, 57, 1], [1, 62, 5]], 0.4, { unit: 0.45, singers: 16, loose: 0.09, low: 0.4 }, g);
-      people(b, 1.15, [[0, one - 2, 0.7], [0.7, one, 4.2]], 0.42, { unit: 0.45, singers: 1, loose: 0, low: 0, wide: 0 }, g);
+      some(b, 0.75, [[0, 57, 1], [1, 62, 5]], 0.4, { unit: 0.45, singers: 16, loose: 0.09, low: 0.4 }, g);
+      some(b, 1.15, [[0, one - 2, 0.7], [0.7, one, 4.2]], 0.42, { unit: 0.45, singers: 1, loose: 0, low: 0, wide: 0 }, g);
     },
   },
-  /** Somebody goes home: one voice goes on by itself, and walks off with the end of the line. */
+  /** Somebody goes home: one voice goes on by itself, and for the end of the line it is on the radio. */
   home: {
     bus: "effects", takes: 2, ms: 4300, level: -8,
     draw: (b, take, out) => {
       const g = b.gain(1, out);
-      g.connect(b.room("quay", 0.5, out));
-      people(b, 0.7, [[0, 57, 1], [1, 62, 1.6]], 0.4, { unit: 0.45, singers: 14, loose: 0.08, low: 0.4 }, g);
-      const off = b.gain(1, g);
-      line(off.gain, [[0, 1], [2, 1], [4.1, 0.12]]);
-      people(b, 0.7, [[0, 57, 1], [1, 62, 1.7], [2.7, take === 0 ? 64 : 66, 0.9], [3.6, 62, 2.6]], 0.46, { unit: 0.45, singers: 1, loose: 0, low: 0, wide: 0 }, off);
+      g.connect(inside(b, 0.4, out));
+      some(b, 0.7, [[0, 57, 1], [1, 62, 1.6]], 0.4, { unit: 0.45, singers: 14, loose: 0.08, low: 0.4 }, g);
+      const here = b.gain(1, g), there = b.gain(0, radio(b, out));
+      line(here.gain, [[0, 1], [1.9, 1], [2.3, 0]]);
+      line(there.gain, [[2.05, 0], [2.3, 1.5], [3.7, 1.2], [4.05, 0]]);
+      const own: Sung = [[0, 57, 1], [1, 62, 1.7], [2.7, take === 0 ? 64 : 66, 0.9], [3.6, 62, 2.6]];
+      const split = b.gain(1, here);
+      split.connect(there);
+      some(b, 0.7, own, 0.46, { unit: 0.45, singers: 1, loose: 0, low: 0, wide: 0 }, split);
     },
   },
 } as const satisfies Record<string, Drawn>;
-

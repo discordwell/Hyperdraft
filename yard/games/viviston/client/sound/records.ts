@@ -1,8 +1,8 @@
-// What the beds are played on, besides her choir (choir.ts): her own guts and hull, the city's lamps, the port's
-// squeeze-box, and the Orders' clockwork. Each note is worked out once as numbers (`make`) and then played like a record.
+// What the beds are played on, besides her choir (choir.ts): her own tendon and bone, long lines under tension, a great
+// weight that rings, cold things that tick, and the radio. Each note is worked out once as numbers (`make`) and then played like a record.
 
-import type { Hum, Mass, Sung } from "./choir.ts";
-import { RATE, TURN, hum, humSecs, mass } from "./choir.ts";
+import type { Hum, Mass, Sung, Talk } from "./choir.ts";
+import { RATE, TURN, hum, humSecs, mass, talk } from "./choir.ts";
 import type { Points, Rng, Struck } from "./kit.ts";
 import { dice, hz, metal, seedOf } from "./kit.ts";
 
@@ -82,14 +82,57 @@ const INSTRUMENTS = {
       ease(d, 0.006, 1.5);
     },
   },
-  // A buoy, or a bell on a wall over the water.
-  buoy: {
+  // A line a long way off that is as long as a street and very tight, plucked once. Its high notes run along it faster
+  // than its low ones, so every pluck arrives as a small fall.
+  wire: {
     secs: 6,
     fill: (d, rng, n) => {
       const f = hz(n);
-      for (const [r, l, s] of [[0.5, 0.3, 6], [1, 0.36, 4.5], [1.19, 0.17, 3.2], [1.504, 0.1, 2.4], [2.01, 0.16, 2], [2.66, 0.06, 1], [3.02, 0.04, 0.8]] as const) ring(d, f * r * (1 + (rng() - 0.5) * 0.002), l, s, rng() * 6);
-      puff(d, rng, 0.1, 0.008, 1400);
-      ease(d, 0.004, 1.5);
+      for (let k = 1; k <= 46; k++) {
+        const at = f * k * Math.sqrt(1 + 0.0009 * k * k);
+        if (at > 3800) break;
+        ring(d, at * (1 + (rng() - 0.5) * 0.0008), (0.3 * Math.sin(k * 0.41 + 0.25)) / k ** 0.55, 6.5 / (1 + 0.17 * k), 0);
+      }
+      ease(d, 0.003, 1.8);
+    },
+  },
+  // Something of a great weight that was touched, and goes on ringing: no edge at its beginning, and in tune with itself.
+  slab: {
+    secs: 9,
+    fill: (d, rng, n) => {
+      const f = hz(n);
+      for (const [r, l, s] of [[1, 0.4, 10], [1.0032, 0.3, 9], [2.25, 0.16, 6.5], [3, 0.24, 5.5], [3.009, 0.12, 5], [4.5, 0.11, 3.2], [6.01, 0.06, 2]] as const) ring(d, f * r, l, s, rng() * 6);
+      puff(d, rng, 0.7, 0.06, 150);
+      ease(d, 0.09, 2.5);
+    },
+  },
+  // Something cold that has shrunk by a hair.
+  tick: {
+    secs: 0.3,
+    fill: (d, rng) => {
+      const f = 760 * 2 ** (rng() * 1.5);
+      ring(d, f, 0.34, 0.05);
+      ring(d, f * 1.63, 0.16, 0.03);
+      ring(d, 205, 0.12, 0.07);
+      puff(d, rng, 0.3, 0.0015, 2600);
+      ease(d, 0.0008, 0.1);
+    },
+  },
+  // A breath of hers as it is felt from within: in, held, and out.
+  air: {
+    secs: 7.5,
+    fill: (d, rng) => {
+      let a = 0, c = 0, e = 0;
+      for (let i = 0; i < d.length; i++) {
+        const t = i / RATE, x = t < 2.7 ? t / 2.7 : 0, y = t > 3.1 ? (t - 3.1) / 4.3 : 0;
+        const loud = x > 0 && x < 1 ? Math.sin(Math.PI * x ** 1.5) : y > 0 && y < 1 ? 1.25 * Math.sin(Math.PI * y ** 0.55) ** 1.3 : 0;
+        const top = x > 0 ? 260 + 380 * x : 430 - 250 * y, w = rng() * 2 - 1;
+        a += (1 - Math.exp((-6.283 * top) / RATE)) * (w - a);
+        c += (1 - Math.exp((-6.283 * top) / RATE)) * (a - c);
+        e += (1 - Math.exp((-6.283 * 95) / RATE)) * (c - e);
+        d[i] = (c - e) * loud * 2.6;
+      }
+      ease(d, 0.05, 0.3);
     },
   },
   // Her own sinew, plucked with a thumb.
@@ -227,28 +270,11 @@ const INSTRUMENTS = {
       ease(d, 0.004, 0.2);
     },
   },
-  // A drop into still water, inside something.
-  drip: {
-    secs: 0.5,
-    fill: (d, rng, n) => {
-      const f = hz(n);
-      let p = 0;
-      for (let i = 0; i < d.length; i++) {
-        const t = i / RATE;
-        p += (6.283 * f * (1 + 0.5 * Math.min(1, t / 0.09))) / RATE;
-        d[i] = Math.sin(p) * 0.4 * Math.min(1, t / 0.004) * Math.exp(-t / 0.045);
-      }
-      puff(d, rng, 0.05, 0.003, 3000);
-      ease(d, 0.001, 0.1);
-    },
-  },
 } as const satisfies Record<string, Made>;
 export type Instrument = keyof typeof INSTRUMENTS;
 
 /** Held notes: how loud each overtone is, and how the hand on it moves. */
 const HELD = {
-  /** The port's squeeze-box: two reeds that never quite agreed. */
-  squeeze: { up: 0.09, down: 0.16, reeds: [-5, 4], over: (k: number, f: number) => k ** -0.75 / (1 + ((k * f) / 1500) ** 2), sway: 0.12 },
   /** The Orders' own organ: one reed, no feeling. */
   regal: { up: 0.05, down: 0.12, reeds: [0], over: (k: number, f: number) => (k % 2 === 1 ? 1 : 0.35) * k ** -0.8 / (1 + ((k * f) / 1100) ** 2), sway: 0 },
   /** Gut under a bow the size of an oar. */
@@ -259,16 +285,18 @@ const HELD = {
 export type Ask =
   | { readonly of: "struck"; readonly kind: Instrument; readonly note: number; readonly take: number }
   | { readonly of: "held"; readonly kind: keyof typeof HELD; readonly note: number; readonly secs: number }
-  /** Something very big, a long way down, saying one thing: `path` in half steps by the second. */
-  | { readonly of: "whale"; readonly note: number; readonly path: Points; readonly secs: number }
+  /** A note that goes somewhere, `path` in half steps by the second: `turn` is her own weight shifting, `line` something long and tight under a bow. */
+  | { readonly of: "bend"; readonly kind: keyof typeof BENDS; readonly note: number; readonly path: Points; readonly secs: number }
   | { readonly of: "mass"; readonly note: number; readonly how: Mass }
   | { readonly of: "hum"; readonly song: Sung; readonly how: Hum; readonly take: number }
+  /** Somebody talking, too far off for the words. */
+  | { readonly of: "talk"; readonly how: Talk; readonly secs: number; readonly take: number }
   /** Metal struck once. */
   | { readonly of: "metal"; readonly s: Struck; readonly seed: number }
   /** The dreadnought's note: two seconds of it that go round for ever, exact to the last overtone. */
   | { readonly of: "steady"; readonly hz: number; readonly secs: 2 }
-  /** Noise that goes round without a seam: `deep` is water against a hull heard from within, `open` the surface. */
-  | { readonly of: "wash"; readonly kind: "deep" | "open"; readonly secs: number; readonly take: number };
+  /** Noise that goes round without a seam: `deep` is her own blood, `static` what is on the radio when nobody is. */
+  | { readonly of: "wash"; readonly kind: "deep" | "static"; readonly secs: number; readonly take: number };
 
 /** How long a record lasts, known before it is made. */
 export function lasts(a: Ask): number {
@@ -293,12 +321,13 @@ export function make(a: Ask): readonly Float32Array[] {
   const seed = seedOf(JSON.stringify(a));
   if (a.of === "mass") return [mass(a.note, a.how, seed)];
   if (a.of === "hum") return hum(seed, a.song, a.how);
+  if (a.of === "talk") return [talk(seed, a.secs, a.how)];
   if (a.of === "metal") return [metal(a.s, dice(a.seed), RATE)];
   const d = new Float32Array(Math.round(lasts(a) * RATE));
   if (a.of === "struck") (INSTRUMENTS[a.kind] as Made).fill(d, dice(seed), a.note, a.take);
   else if (a.of === "held") held(d, a.kind, a.note);
   else if (a.of === "steady") for (const [k, l] of [[1, 0.44], [2, 0.36], [3, 0.34], [4, 0.2], [6, 0.13], [5, 0.05], [8, 0.04], [9, 0.02]] as const) ring(d, a.hz * k, l * 0.6, Number.POSITIVE_INFINITY, k);
-  else if (a.of === "whale") whale(d, a.note, a.path, a.secs);
+  else if (a.of === "bend") bend(d, a.kind, a.note, a.path, a.secs);
   else wash(d, a.kind, dice(seed));
   return [d];
 }
@@ -312,7 +341,12 @@ function held(d: Float32Array, kind: keyof typeof HELD, note: number): void {
     drawn(d, f, over, (t) => off + (how.sway > 0 ? 2.5 * Math.sin(t * 5 + off) : 0), (t) => ramp(t, how.up, all, how.down) * (1 - how.sway + how.sway * Math.sin(Math.min(1, t / all) * Math.PI)));
 }
 
-function whale(d: Float32Array, note: number, path: Points, secs: number): void {
+const BENDS = {
+  turn: { over: [0.4, 0.42, 0.4, 0.3, 0.18, 0.16, 0.08, 0.05, 0.03], reeds: [-9, 8], sway: 14, loud: (x: number) => Math.sin(x * Math.PI) ** 1.4 },
+  line: { over: Array.from({ length: 16 }, (_, i) => (0.62 * Math.abs(Math.sin((i + 1) * 0.62 + 0.4))) / (i + 1) ** 0.7), reeds: [-4, 3], sway: 2.5, loud: (x: number) => Math.min(1, x / 0.3) ** 1.5 * Math.min(1, (1 - x) / 0.42) ** 1.6 },
+} as const;
+function bend(d: Float32Array, kind: keyof typeof BENDS, note: number, path: Points, secs: number): void {
+  const how = BENDS[kind];
   const at = (t: number): number => {
     const i = path.findIndex(([x]) => x > t);
     if (i <= 0) return path[i === 0 ? 0 : path.length - 1]![1];
@@ -321,12 +355,12 @@ function whale(d: Float32Array, note: number, path: Points, secs: number): void 
     const x = (t - a) / (z - a);
     return u + (v - u) * x * x * (3 - 2 * x);
   };
-  for (const off of [-9, 8]) drawn(d, hz(note), [0.4, 0.42, 0.4, 0.3, 0.18, 0.16, 0.08, 0.05, 0.03], (t) => at(t) * 100 + off + 14 * Math.sin(t * 2.3 + off), (t) => 0.3 * Math.sin(Math.min(1, t / secs) * Math.PI) ** 1.4 * (0.8 + 0.2 * Math.sin(t * 9)));
+  for (const off of how.reeds) drawn(d, hz(note), how.over, (t) => at(t) * 100 + off + how.sway * Math.sin(t * 2.3 + off), (t) => 0.3 * how.loud(Math.max(0, Math.min(1, t / secs))) * (0.85 + 0.15 * Math.sin(t * (kind === "turn" ? 9 : 1.7) + off)));
 }
 
-function wash(d: Float32Array, kind: "deep" | "open", rng: Rng): void {
-  const low = 1 - Math.exp((-2 * Math.PI * (kind === "deep" ? 90 : 420)) / RATE);
-  const mid = 1 - Math.exp((-2 * Math.PI * (kind === "deep" ? 380 : 2600)) / RATE);
+function wash(d: Float32Array, kind: "deep" | "static", rng: Rng): void {
+  const low = 1 - Math.exp((-2 * Math.PI * (kind === "deep" ? 90 : 600)) / RATE);
+  const mid = 1 - Math.exp((-2 * Math.PI * (kind === "deep" ? 380 : 2300)) / RATE);
   const white = Float32Array.from(d, () => rng() * 2 - 1);
   let a = 0;
   let c = 0;
@@ -335,6 +369,7 @@ function wash(d: Float32Array, kind: "deep" | "open", rng: Rng): void {
     for (let i = 0; i < d.length; i++) {
       a += low * (white[i]! - a);
       c += mid * (white[i]! - c);
-      d[i] = kind === "deep" ? a * 2.6 + c * 0.4 : a * 0.8 + c * 0.35;
+      // What is on the radio comes and goes a little.
+      d[i] = kind === "deep" ? a * 2.6 + c * 0.4 : (c - a) * (0.7 + 0.3 * Math.sin((2 * Math.PI * 3 * i) / d.length) * Math.sin((2 * Math.PI * 7 * i) / d.length + 1));
     }
 }
