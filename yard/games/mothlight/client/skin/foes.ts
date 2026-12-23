@@ -35,6 +35,7 @@ import { snuffer } from "./foes/snuffer.ts";
 import { sprat } from "./foes/sprat.ts";
 import { urchin } from "./foes/urchin.ts";
 import { verger } from "./foes/verger.ts";
+import { whale } from "./foes/whale.ts";
 import { pane, rose } from "./foes/window.ts";
 
 type Made = Build | { readonly build: Build; readonly ragged?: boolean; readonly inside?: boolean };
@@ -51,6 +52,7 @@ const BODIES: Readonly<Record<string, Made>> = {
   weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true }, nautilus: { build: nautilus, inside: true },
   ring: diamondRing, total: totality, last: { build: lastDark, ragged: true },
   light: { build: deadLight, inside: true }, keeper: { build: keeper, inside: true }, lit: { build: deadLightLit, inside: true },
+  whale: { build: whale, inside: true },
 };
 
 export function makeFoe(key: string): Model {

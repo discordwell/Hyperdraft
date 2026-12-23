@@ -7,6 +7,7 @@ const STAND_IN: Readonly<Record<string, Body>> = {
   bell: "boss", organ: "boss", pipe: "jelly", organist: "ray",
   drop: "jelly", angler: "ray", gloam: "jelly", urchin: "jelly", weight: "crab", lamprey: "ray", dial: "boss", mourner: "gull", nautilus: "crab",
   ring: "boss", total: "boss", last: "boss", light: "crab", keeper: "crab", lit: "crab",
+  whale: "ray", rib: "crab", heart: "jelly",
 };
 
 /** Which of the five a foe goes by, by its id ("moth_2_beadle"), or null for a key that is no foe's. */
