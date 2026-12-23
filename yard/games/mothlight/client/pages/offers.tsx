@@ -2,23 +2,26 @@
 // offered is the page, as large as the window lets it be; what it means stands beside it in a few words.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { ActionKey, CardFace, Legal } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Model, Shape } from "../engine.tsx";
 import { ASKS, LanternStand } from "../lantern.tsx";
 import { lanternFire } from "../relic-art/lanterns.ts";
+import { paceOf } from "../pace.ts";
 import { useSea } from "../sea.tsx";
 import type { ShoreProps } from "../shore.tsx";
 import { Shore, unitOf } from "../shore.tsx";
 import { PHONE_LEAST, plainFace } from "../phone/face.tsx";
 import { useReading } from "../phone/sheet.tsx";
-import { barOf, faceOf, upgradesOf } from "../table.tsx";
+import { HERO, barOf, faceOf, upgradesOf } from "../table.tsx";
+import { pour } from "../taken.ts";
 import { PHONE_SIDE, lampOn, otherOf, sideOf } from "../water.ts";
 import { Pile, pilesOf } from "./deck.tsx";
 
@@ -83,9 +86,9 @@ export function roomOf(box: Box, sides: boolean, strip = !sides, sea = false): {
 
 /**
  * `copies`: what taking each of the same cards under this one does. `deed`, `now`: what a phone's sheet says takes the
- * card, and the card as it is where the face is its upgrade (phone/sheet.tsx).
+ * card, and the card as it is where the face is its upgrade (phone/sheet.tsx). `sold`: its place is empty.
  */
-export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly copies?: readonly (ActionKey | null)[]; readonly deed?: ReactNode; readonly now?: CardFace | undefined };
+export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly copies?: readonly (ActionKey | null)[]; readonly deed?: ReactNode; readonly now?: CardFace | undefined; readonly sold?: boolean };
 
 /** Cards laid out to choose from, each its own button. */
 export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit }) {
@@ -96,7 +99,7 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
   return (
     <div className="deal" data-zone={props.zone} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 40 : 1) }}>
       {props.cards.map((c, n) => (
-        <div key={c.face.uid} style={{ "--n": n } as CSSProperties}>
+        <div key={c.face.uid} data-sold={c.sold === true ? "" : undefined} style={{ "--n": n } as CSSProperties}>
           <Pile of={1 + (c.copies?.length ?? 0)} {...(c.copies === undefined || reads ? {} : { keys: c.copies })}>
             <DealCard {...c} at={face} size={size} zone={props.zone} />
           </Pile>
@@ -110,7 +113,7 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
 type FaceAt = { readonly face: CardFace; readonly at: Fit["face"]; readonly size: number; readonly zone: string; /** No word of its rule is laid out smaller. */ readonly least?: number };
 
 /** One of them: its tooltip says how to see it upgraded, where it can be. */
-function DealCard({ k, deed, now, ...f }: FaceAt & Omit<Dealt, "under" | "copies">) {
+function DealCard({ k, deed, now, ...f }: FaceAt & Omit<Dealt, "under" | "copies" | "sold">) {
   const store = useStore();
   const better = (upgradesOf(f.face)?.length ?? 0) > 0;
   const touch = useInputKind() === "touch";
@@ -170,26 +173,35 @@ export function Reward(props: PageProps) {
   );
 }
 
+/** What was last seen to go to the run bar. */
+let poured: Model["paid"] = null;
+
 /** What the fight just won paid, before anything is chosen: gold, and the health won back. */
 function Paid({ model }: { readonly model: Model }) {
-  const { paid } = model;
+  const { paid } = model, ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Once for a fight: the next choice of the same reward stands on a page of its own.
+    if (paid === null || paid === poured) return;
+    poured = paid;
+    for (const coin of ref.current?.querySelectorAll<HTMLElement>("[data-pours]") ?? []) pour(coin, coin.dataset["pours"]!, paceOf(model), 420);
+  }, [paid]);
   if (paid === null) return null;
   return (
-    <div className="stand" data-region="paid">
+    <div ref={ref} className="stand" data-region="paid">
       <div className="paid">
-        {paid.gold > 0 && <PaidRow art="found/coins" n={paid.gold} says={`${paid.gold} gold`} />}
-        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health back`} at={1} />}
+        {paid.gold > 0 && <PaidRow art="found/coins" n={paid.gold} says={`${paid.gold} gold`} to="gold" />}
+        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health back`} to={valueField.hp(HERO)} at={1} />}
       </div>
       <div className="stand-words" />
     </div>
   );
 }
 
-function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; readonly at?: number }) {
+function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; /** Its number on the run bar. */ readonly to: string; readonly at?: number }) {
   const tip = useTip({ title: `+${props.says}`, line: "For winning the fight." });
   return (
     <span className="paid-row" {...tip} role="img" aria-label={props.says} style={{ "--n": props.at ?? 0 } as CSSProperties}>
-      <i>
+      <i data-pours={props.to}>
         <Art artKey={props.art} w={72} h={72} fit="contain" />
       </i>
       <span>+{props.n}</span>

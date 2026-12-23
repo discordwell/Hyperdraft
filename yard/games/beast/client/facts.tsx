@@ -28,7 +28,7 @@ import type { CardId, CaseDef, EnemyView, Game, GameState, Observation, PartView
 import { LAST_STOP, createLog, dealsOf, endTurnPlan, finishEndedEncounters, newRun, observe, seed, startEncounter, stateUnder, step, travel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FigureFacts, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { introScreens } from "../../../packages/shell/src/game.ts";
-import { DEALS_TAG, INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, FRESH_DEAL_TAG, INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { FightKey } from "../content/keys.ts";
@@ -1326,10 +1326,13 @@ export function script(variant: string | null = null): { readonly frames: readon
   });
 
   // His sponsors (deals.tsx; 2026-12-22), as a player who has won on Hard meets them: the contracts on the new-run page,
-  // a run that plays one, its lost ending, and the end card of a run won on Hard under another.
+  // a run that plays one, its lost ending, and the end card of a run won on Hard under another; and the lost ending of a
+  // run that came as far as the front gate, with the first contract it brought him.
   moment("the sponsors", () => {
-    const [first, second] = dealsOf(game);
+    const named = (id: string) => dealsOf(game).find((d) => d.id === id);
+    const [first, second] = [named("enormous-trousers"), named("same-again-porridge")];
     if (first === undefined) return;
+    push("ending-lost-contract", stateUnder(game, lostAtGate(null), null, "hard"), [FRESH_DEAL_TAG]);
     out.push({ id: "new-run-deals", tags: ["page:newRun", DEALS_TAG], save: null });
     const opened = pastScenes(engine.newRun({ seed: RUN_SEED, difficulty: "hard", variant: first.tuning }, engine.profiles.fresh));
     push("fight-deal", opened);
@@ -1337,10 +1340,9 @@ export function script(variant: string | null = null): { readonly frames: readon
     // Two of a hand of a whole deck played, so its places and its count are read part full; and under the deal that loses
     // a found card, the hand after one is gone, its starters marked.
     push("fight-deal-played", play(play(enter(fight("moths"), { variant: first.tuning, seed: RUN_SEED, difficulty: "hard" }), "Put Up Bars"), "Put Up Bars"));
-    const loses = dealsOf(game).find((d) => d.id === "same-again-porridge");
-    if (loses !== undefined) push("fight-deal-better", play(enterHolding(fight("moths"), { variant: loses.tuning, difficulty: "hard", deck: [...STARTER, "bump"] }, ["Bump in the Night", "Duck"]), "Bump in the Night"));
+    if (second !== undefined) push("fight-deal-better", play(enterHolding(fight("moths"), { variant: second.tuning, difficulty: "hard", deck: [...STARTER, "bump"] }, ["Bump in the Night", "Duck"]), "Bump in the Night"));
     // The deal that holds one card, as far in as Buffering may be the next: its odds stand where the free cards are counted.
-    const holds = dealsOf(game).find((d) => d.id === "one-more-crisp");
+    const holds = named("one-more-crisp");
     if (holds !== undefined) {
       const next = (s: S): S => {
         const l = packObs(s).legal.find((x) => x.action.t === "play");
@@ -1417,14 +1419,26 @@ function atLastStop(s: S): S {
 }
 
 /**
- * Won: SCP-173's room, with its three moths, played out by `turnBy` with a deck of plain finds that put bars up and give
- * Block, its cells kept; then the run moved to Act 3 (acts.ts `atAct`) and on to the front gate from the row before it, won as the
- * core closes a won fight (`gateWon`).
+ * The front gate: SCP-173's room, with its three moths, played out by `turnBy` with a deck of plain finds that put bars up
+ * and give Block, its cells kept; then the run moved to Act 3 (acts.ts `atAct`) and on to the gate from the row before it.
  */
-export function endingWon(variant: string | null): S {
+function atGate(variant: string | null): S {
   const room = fightOut(enter(fight("room_173"), { variant, seed: RUN_SEED, deck: WINNING_DECK }));
   if (room.screen.screen !== "reward") throw new Missed(`SCP-173's room ended on ${room.screen.screen}`);
-  const s = gateWon(atLastStop(atAct(room, 3)));
+  return atLastStop(atAct(room, 3));
+}
+
+/** Lost in Act 3: the front gate, every turn ended with nothing played until he falls. */
+export function lostAtGate(variant: string | null): S {
+  let s = pastScenes(atGate(variant));
+  for (let i = 0; i < 40 && inFight(s); i++) s = press(s, PRESS);
+  if (s.screen.screen !== "over" || s.screen.result !== "lost") throw new Missed("he never fell at the front gate");
+  return s;
+}
+
+/** Won: the front gate, won as the core closes a won fight (`gateWon`). */
+export function endingWon(variant: string | null): S {
+  const s = gateWon(atGate(variant));
   if (s.screen.screen !== "over" || s.screen.result !== "won") throw new Missed(`the front gate ended on ${s.screen.screen}`);
   return s;
 }

@@ -54,8 +54,8 @@ export const event: PlacePage<"event"> = {
     if (s.place.at === "fight") s.place.then = gain;
     else w.say(gain);
   },
-  see: (book, _s, { id }, can) => ({
+  see: (book, s, { id }, can) => ({
     at: "event", id,
-    choices: choicesOf(book, id).map((c) => ({ id: c.id, price: book.tongue.words(c.price), gain: book.tongue.words(c.gain), pays: c.price, gives: c.gain, open: can.has(`choose:${c.id}`) })),
+    choices: choicesOf(book, id).map((c) => ({ id: c.id, price: book.tongue.words(c.price), gain: book.tongue.words(c.gain), pays: c.price, gives: c.gain, open: can.has(`choose:${c.id}`), shut: book.tongue.shut([...c.price, ...c.gain], lookOf(book, s)) })),
   }),
 };

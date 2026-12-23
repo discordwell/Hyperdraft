@@ -101,6 +101,7 @@ import {
   offerWords,
   overOf,
   owedNow,
+  lockerSign,
   rewardHeading,
   rewardParts,
   route,
@@ -859,8 +860,16 @@ describe("the storeroom and the machine", () => {
     expect(rewardHeading(page("prizeRelic"))?.words).toMatch(/^The Stores/);
   });
 
+  it("stands every trophy that is offered in lockers under the sign of their place: the Stores', a Hard fight's", () => {
+    for (const [p, sign] of [["opening", "LOW SECURITY"], ["prizeRelic", "THE STORES"], ["eliteRelic", "HIGH SECURITY"]] as const) {
+      const o = page(p);
+      expect(lockerSign(o), p).toBe(sign);
+      expect(renderPage(PAGES.get(p)!).split("data-locker=").length - 1, p).toBe(rewardParts(modelOf(o)).trophies.length);
+    }
+  });
+
   it("drops the shutters of the others as he takes one, and none before", () => {
-    const shutters = (taken: number | null): readonly string[] => [...renderToStaticMarkup(createElement(Lockers, { w: 1000, h: 500, taken, still: true, children: [1, 2, 3].map((k) => createElement("i", { key: k })) })).matchAll(/data-shutter="([a-z]+)"/g)].map((m) => m[1]!);
+    const shutters = (taken: number | null): readonly string[] => [...renderToStaticMarkup(createElement(Lockers, { sign: "LOW SECURITY", w: 1000, h: 500, taken, still: true, children: [1, 2, 3].map((k) => createElement("i", { key: k })) })).matchAll(/data-shutter="([a-z]+)"/g)].map((m) => m[1]!);
     expect(shutters(null)).toEqual(["up", "up", "up"]);
     expect(shutters(1)).toEqual(["down", "up", "down"]);
   });
@@ -1419,6 +1428,11 @@ describe("the pages between fights", () => {
     expect(markup).toContain(">Take one card out of your deck<");
     expect(markup).toContain(">KEEP THEM ALL<");
     expect(markup).not.toMatch(/better<|REMOVECARD/);
+    // His whole deck stands there. Regression (2026-12-23): the last Hello, Everybody! was left off the page, and nothing said why.
+    expect(parts.cards.map((c) => c.uid).sort()).toEqual(obsOf(state).run.deck.map((c) => c.uid).sort());
+    const kept = parts.cards.filter((c) => c.k === null);
+    expect(kept.map((c) => c.card.name)).toContain("Hello, Everybody!");
+    for (const c of kept) expect(html2text(markup)).toContain(`${c.card.name}. ${keptWhy(c.card, null, true)}`);
   });
 
   // Regression (a first-time player, 2026-12-22, shots 0143 and 0144): a card made better left the row, and the cards after

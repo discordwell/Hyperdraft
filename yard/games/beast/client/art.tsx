@@ -28,7 +28,7 @@
 //
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
 
-import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
+import type { ArtTable, Drawn, Rect, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { CageBent, FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
@@ -53,6 +53,7 @@ import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen } f
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
+import { actOneThingId } from "../content/act1/things.ts";
 import { game as pack } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -1065,6 +1066,7 @@ const STAGED: Readonly<Record<string, Staging>> = {
 function panel(key: string): Drawn {
   if (key === ART.endCard) return endCard;
   if (key === ART.reading) return reading;
+  if (key === ART.together) return together;
   const redrawn = REDRAWN[key];
   const painting = redrawn === undefined ? undefined : FINALS[redrawn.painting];
   if (redrawn !== undefined && painting !== undefined) {
@@ -1198,6 +1200,25 @@ const endCard: Drawn = (size) => {
   const him = painted(HERO_ART, "idle", w * 0.52, h * 0.92, storyScale(h, 0.56));
   out += `<g data-who="player">${him ?? ""}</g>`;
   return svg(size, out, `0 0 ${w} ${h}`, "xMinYMax slice");
+};
+
+/** Where the shut cell of the lesson's last picture stands in it, its feet with his. */
+export const togetherCell = ({ w, h }: Size): Rect => {
+  const ch = h * 0.56, cw = Math.min(ch * 1.3, w * 0.42);
+  return { x: w * 0.71 - cw / 2, y: h * NEAR_FOOT - ch, w: cw, h: ch };
+};
+
+/** The lesson's end (`ART.together`): the hall, two Little Bears in one shut cell, and him with his camera on himself and his thumb up. */
+const together: Drawn = (size) => {
+  const { w, h } = size;
+  const place = "panel-together", foot = h * NEAR_FOOT, s = storyScale(h, 0.74);
+  const at = togetherCell(size);
+  const bear = `enemy/${actOneThingId("bear")}`;
+  const bears = [0.35, 0.66].map((x) => drawnFigure(bear, at.x + at.w * x, foot - at.h * 0.05, at.h * 0.72, true)).join("");
+  const fx = whole(HERO_ART, "host", w * 0.28, w, s, false);
+  const him = painted(HERO_ART, "host", fx, foot, s) ?? drawnFigure("hero", fx, foot, h * 0.74, false);
+  const out = drawSet("hall", place, size) + shadowUnder(place, at.x + at.w / 2, foot, at.w * 0.5) + bears + `<g data-lock="" transform="translate(${n(at.x)} ${n(at.y)})">${inner(cell({ w: at.w, h: at.h }))}</g>` + shadowUnder(place, fx, foot, h * 0.3) + `<g data-who="player">${him}</g>` + edgesOver(place, size);
+  return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
 /**

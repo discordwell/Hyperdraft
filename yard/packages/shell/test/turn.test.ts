@@ -2,7 +2,7 @@
 // that goes, what a turn is called and how long it takes, and when there is none.
 
 import { describe, expect, it, vi } from "vitest";
-import type { GameClient } from "../src/game.ts";
+import type { GameClient, Route, ShellState } from "../src/game.ts";
 import { TURN_MS, installTurns, standing, turnOf } from "../src/app/turn.ts";
 import type { TurnWorld } from "../src/app/turn.ts";
 import { BrowserClock } from "../src/stage/clock.ts";
@@ -58,6 +58,15 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
 }
 
 describe("a turn of the page", () => {
+  it("names both ends on the page's root only as it changes, so the game's sheet moves nothing of the page that goes before its picture is taken", async () => {
+    // Regression (2026-12-23, filmed): a page that comes in from the side had the page that goes photographed out there too, so an empty window went.
+    const t = turning();
+    t.store.openNewRun();
+    expect([t.store.turning, t.dressed]).toEqual(["goes", []]);
+    await t.picture();
+    expect([t.store.turning, t.dressed]).toEqual(["comes", [`title > newRun ${TURN_MS.page}`]]);
+  });
+
   it("is drawn from the page on the glass until the browser has its picture, then from the newest", async () => {
     const t = turning();
     t.store.openNewRun();
@@ -83,8 +92,10 @@ describe("a turn of the page", () => {
     // The first one's end is not the second's.
     t.begun[0]!.gone(true);
     await settled();
-    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["goes", `newRun > title ${TURN_MS.page}`]);
+    // The page that goes stands still for its picture, whatever brought it.
+    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["goes", null]);
     await t.picture();
+    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["comes", `newRun > title ${TURN_MS.page}`]);
     await t.gone(true);
     expect([t.on(), t.store.turning, t.clock.stands]).toEqual(["title", null, 0]);
   });
@@ -130,6 +141,14 @@ describe("what a turn is called, and how long it takes", () => {
     expect(of(page("newRun"), over("fight", "intro"))).toEqual({ from: "newRun", to: "intro", ms: TURN_MS.page });
     expect(of(over("fight", "over:scene"), over("reward", "over:scene"))).toEqual({ from: "fight", to: "reward", ms: TURN_MS.page });
     expect([of(page("fight"), page("fight")), of(over("fight", "intro"), over("fight", "intro"))]).toEqual([null, null]);
+  });
+
+  // Asked by a game's lead, 2026-12-23: a fight's card gave way to its trophy by a cut, both on the page of rewards.
+  it("goes from part to part of one page, where the game's route says which part stands there", () => {
+    const stands = (route: Route) => standing({ route: () => route, over: () => null }, { shell: { screen: "game", drawer: null, intro: false } as ShellState, model: null });
+    expect(turnOf({}, stands({ view: "reward", part: "card" }), stands({ view: "reward", part: "trophy" }), "normal")).toEqual({ from: "reward:card", to: "reward:trophy", ms: TURN_MS.page });
+    expect(turnOf({}, stands({ view: "reward", part: "card" }), stands({ view: "reward", part: "card" }), "normal")).toBeNull();
+    expect([stands({ view: "service", service: "shop", part: "deck" }).page, stands({ view: "reward" }).page]).toEqual(["service:shop:deck", "reward"]);
   });
 
   it("goes by the game's word, the shell's where it has none, and by the player's speed", () => {

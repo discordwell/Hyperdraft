@@ -100,15 +100,18 @@ export function carriedOn(page: string, { w, h }: Size, view: View): string {
   const EDGE = 2;
   // Each strip lies this far over the painting: laid edge to edge, a thin line showed between them.
   const LAP = 1;
-  // `at`: where the strip lies; `of`: the edge of the page it carries on.
-  const strip = (side: string, at: View, of: View): string =>
-    at.w <= 0 || at.h <= 0 ? "" : `<svg data-carried-on="${side}" x="${n(at.x)}" y="${n(at.y)}" width="${n(at.w)}" height="${n(at.h)}" viewBox="${n(of.x)} ${n(of.y)} ${n(of.w)} ${n(of.h)}" preserveAspectRatio="none"><use href="#the-page"/></svg>`;
+  // `at`: where the strip lies; `of`: the edge of `what` it carries on.
+  const strip = (side: string, what: string, at: View, of: View): string =>
+    at.w <= 0 || at.h <= 0 ? "" : `<svg data-carried-on="${side}" x="${n(at.x)}" y="${n(at.y)}" width="${n(at.w)}" height="${n(at.h)}" viewBox="${n(of.x)} ${n(of.y)} ${n(of.w)} ${n(of.h)}" preserveAspectRatio="none"><use href="#${what}"/></svg>`;
+  // Its sides first, then its head and its foot as wide as it is with them, so that no corner is left bare.
+  const across = { x: -left, w: left + w + right };
   return (
-    `<g id="the-page">${page}</g>` +
-    strip("over", { x: 0, y: -over, w, h: over && over + LAP }, { x: 0, y: 1, w, h: EDGE }) +
-    strip("under", { x: 0, y: h - LAP, w, h: under && under + LAP }, { x: 0, y: h - EDGE - 1, w, h: EDGE }) +
-    strip("left", { x: -left, y: 0, w: left && left + LAP, h }, { x: 1, y: 0, w: EDGE, h }) +
-    strip("right", { x: w - LAP, y: 0, w: right && right + LAP, h }, { x: w - EDGE - 1, y: 0, w: EDGE, h })
+    `<g id="the-page-wide"><g id="the-page">${page}</g>` +
+    strip("left", "the-page", { x: -left, y: 0, w: left && left + LAP, h }, { x: 1, y: 0, w: EDGE, h }) +
+    strip("right", "the-page", { x: w - LAP, y: 0, w: right && right + LAP, h }, { x: w - EDGE - 1, y: 0, w: EDGE, h }) +
+    "</g>" +
+    strip("over", "the-page-wide", { ...across, y: -over, h: over && over + LAP }, { ...across, y: 1, h: EDGE }) +
+    strip("under", "the-page-wide", { ...across, y: h - LAP, h: under && under + LAP }, { ...across, y: h - EDGE - 1, h: EDGE })
   );
 }
 

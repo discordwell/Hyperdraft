@@ -268,6 +268,12 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }),
 
   // ---- His scare, and what it does to a thing
+  // He sets out for it: big feet, and the air going with him up to where he crouches.
+  "beast.leaps": fx(300, -8, (s) => {
+    s.tone({ type: "sine", freq: s.vary(120, 0.05), to: 62, at: 0, dur: 0.09, attack: 0.002 });
+    s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 700, q: 0.9, attack: 0.001, peak: 0.6 });
+    s.burst({ at: 0.04, dur: 0.22, type: "bandpass", freq: s.vary(520, 0.06), to: 1500, q: 0.9, attack: 0.13, peak: 0.8 });
+  }),
   // He scares: a clown's squeeze horn, twice, as a host would.
   "beast.honk": fx(360, -3, (s) => {
     const f = s.vary(330, 0.04);
@@ -312,6 +318,14 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 260, to: 1700, q: 1.8, attack: 0.004 });
     growl(s, 0.02, 0.32, 170, 0.6);
   }),
+  // It gathers itself for a blow to come: wound up a notch at a time, each higher, over a growl that swells.
+  "thing.winds": fx(560, -5, (s) => {
+    for (let i = 0; i < 6; i++) {
+      s.burst({ at: i * 0.07, dur: 0.012, type: "bandpass", freq: 1500 + i * 260, q: 3, attack: 0.0005, peak: 0.4 + i * 0.08 });
+      s.modal(i * 0.07, [{ f: s.vary(300 + i * 55, 0.02), decay: 0.05, amp: 0.35 + i * 0.05 }]);
+    }
+    growl(s, 0.05, 0.45, 95, 0.45);
+  }),
   // Cornered: it got out, and it hisses at him with its back to the wall.
   "status.cornered": fx(460, -5, (s) => {
     s.burst({ at: 0, dur: 0.4, type: "highpass", freq: 2600, q: 0.8, attack: 0.002 });
@@ -336,6 +350,12 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }, 1),
 
   // ---- The cage's bars
+  // One that ran in is up against them: a body's thud, and the whole row rings and chatters in its frame.
+  "cage.rattle": fx(520, -4, (s) => {
+    thump(s, 0, 88, 0.12, 0.9);
+    for (const [i, f] of [310, 437, 372, 506].entries()) steel(s, i * s.vary(0.045, 0.15), s.vary(f, 0.03), 0.3 - 0.05 * i, 0.7 - 0.13 * i);
+    s.grains({ at: 0.02, span: 0.24, count: 14, dur: [0.003, 0.007], freq: [900, 2600], q: 4, db: [-20, -8] });
+  }),
   // A bar up: dropped into its slot, a clank and its ring.
   "bars.up": fx(420, -3, (s) => {
     steel(s, 0, s.vary(520, 0.05), 0.32);
@@ -415,6 +435,18 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     thump(s, 0.17, 120, 0.07, 0.7);
     thump(s, 0.33, 105, 0.08, 0.9);
   }, 2),
+  // A cell set down in its place: the weight of it on the floor, and its frame settling.
+  "cell.sits": fx(420, -5, (s) => {
+    thump(s, 0, 62, 0.16);
+    steel(s, 0.012, s.vary(236, 0.03), 0.22, 0.6);
+    s.grains({ at: 0.05, span: 0.1, count: 6, dur: [0.003, 0.006], freq: [500, 1500], q: 3, db: [-22, -12] });
+  }),
+  // One more of the prices a cell pays, on its tag: a key of the till, and its small bell.
+  "price.counts": fx(260, -5, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 2100, q: 1.6, attack: 0.0004, peak: 0.7 });
+    bell(s, 0.004, 1318.5, 0.24, 0.8);
+    bell(s, 0.004, 2637, 0.12, 0.3);
+  }),
   // A thing caged: one more subscribed, the bell rings (style packet 2: the bell's count is the caged).
   "cell.head": fx(620, -5, (s) => {
     const f = s.vary(1568, 0.04);
@@ -646,6 +678,49 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
       s.chain(o, s.filter("lowpass", 3000, 0.8, { to: 200, at: 0, until: 1.2 }), s.env(0, 0.004, 1.3, 0.4));
     }
     s.burst({ at: 1.25, dur: 0.01, type: "bandpass", freq: 1500, q: 2, attack: 0.0005, peak: 0.5 });
+  }, 1),
+
+  // ---- How one page becomes the next (client/turns.ts): what is heard is his camera
+  // It swings round: the air past it, its head turning, and the stop.
+  "turn.swing": fx(300, -7, (s) => {
+    swish(s, 0, 0.12, 500, s.vary(2300, 0.06), 0.7);
+    swish(s, 0.09, 0.13, s.vary(2300, 0.06), 600);
+    latch(s, 0.21, 0.4);
+  }, 2),
+  // The shutter: its leaves meet, and part.
+  "turn.shutter": fx(190, -7, (s) => {
+    latch(s, 0, 0.7);
+    s.burst({ at: 0.012, dur: 0.03, type: "bandpass", freq: s.vary(2900, 0.05), q: 1.4, attack: 0.0006, peak: 0.6 });
+    latch(s, 0.092, 1);
+    s.burst({ at: 0.1, dur: 0.045, type: "bandpass", freq: s.vary(1900, 0.05), q: 1.1, attack: 0.0006, peak: 0.7 });
+  }, 2),
+  // The room's strip lights: the switch, a stutter, and the hum as they stay on.
+  "turn.lights": fx(420, -7, (s) => {
+    latch(s, 0, 0.8);
+    buzz(s, 0.06, 0.05, 0.9);
+    buzz(s, 0.14, 0.22, 0.6);
+    bell(s, 0.14, s.vary(2960, 0.02), 0.16, 0.25);
+  }, 2),
+  // The lens opens: its small motor running up, and the beep that says it is recording.
+  "turn.opens": fx(420, -8, (s) => {
+    const o = s.osc("sawtooth", 190, 0, 0.24, 430);
+    s.chain(o, s.filter("bandpass", 1300, 1.6, { to: 2100, at: 0, until: 0.24 }), s.swell(0, 0.03, 0.17, 0.05, 0.8));
+    beep(s, 0.27, 2093, 0.09, 0.7);
+  }, 1),
+  // He drops it: the air as it goes, the floor, and twice more as it settles.
+  "turn.falls": fx(720, -4, (s) => {
+    swish(s, 0.02, 0.24, 1900, 500, 0.6);
+    thump(s, 0.28, 96, 0.16);
+    steel(s, 0.28, 620, 0.2, 0.5);
+    latch(s, 0.28, 1);
+    latch(s, 0.43, 0.6);
+    latch(s, 0.52, 0.35);
+  }, 1),
+  // The lens shuts: its leaves home, and the motor's last knock.
+  "turn.shuts": fx(340, -8, (s) => {
+    scrape(s, 0, 0.17, 3000, 900, 0.6);
+    thump(s, 0.17, 150, 0.12, 0.9);
+    latch(s, 0.17, 0.7);
   }, 1),
 
   // ---- The interface
