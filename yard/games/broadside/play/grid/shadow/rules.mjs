@@ -79,6 +79,8 @@ const nameOf = (s, id) => { if (id === 'him') return s.captain?.name || 'other s
 // ---------------------------------------------------------------- what can be done
 const SHUT = { taken: 'That bay is taken: it stays shut for the rest of the fight', steam: 'That bay has just fired: it opens next turn', hit: 'That bay was hit: it opens next turn', boarded: 'A Boarder holds that bay shut' }
 const full = (s, b) => { const c = s.bays[b]; return !c ? null : c.what === 'home' ? `${NAMES[c.card]} comes aboard at that bay` : `${NAMES[c.card]} lies in that bay` }
+/** No more of hers may be out. (The lead's words, 2026-12-23.) */
+const crowd = (s) => `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][out(s)]} ships are out${out(s) < mayOut(s) ? `, ${mayOut(s)} may be, and these are two` : ''}. One has to come home first.`
 /** Why Fire cannot be ordered, in a few words, or null. */
 const silent = (s) => (s.fire || canFire(s) ? null : s.aim === 1 ? 'the guns aim' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : s.orders ? 'Close Guns fire by themselves' : 'no orders left')
 /** Why a lifted card, or a ship that was picked up, cannot go somewhere: no press is swallowed. */
@@ -95,7 +97,7 @@ export function refuses(s, id) {
     }
   } else if (c) {
     const K = CARDS[c.id], poor = s.orders < costs(s, c) ? (s.orders ? `Costs ${costs(s, c)}, and ${s.orders} is left` : 'No orders left') : null
-    if (!K.order) for (let b = 0; b < 6; b++) no(b, poor ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : K.ship ? `${out(s)} ships are out, ${mayOut(s)} may be` : 'No gun lies on the Launch Rail'), !K.gun)
+    if (!K.order) for (let b = 0; b < 6; b++) no(b, poor ?? (K.ship && !fits(s, c.id, b) ? crowd(s) : null) ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : 'No gun lies on the Launch Rail'), !K.gun)
     else {
       const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', seal: 'They are sealed already', hold: s.fire ? 'Fire is ordered' : 'They aim already', ahead: s.dash ? 'She does already' : 'She has a swing ordered', over: 'She has a swing ordered' }[plain(c.id)]
       if (K.order === 'foe' && s.him) {

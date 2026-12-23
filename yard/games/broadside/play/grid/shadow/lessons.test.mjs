@@ -1,12 +1,20 @@
-// Every lesson can be got right and can be got wrong, and what it says came of it did: node grid/shadow/lessons.test.mjs. A second.
+// Every lesson can be got right by its orders and End turn alone, what can go wrong in it does, and what it says came of it did: node grid/shadow/lessons.test.mjs. A second.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { given, opens } from '../board/refresher.js'
 import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 
-const after = (l, key) => [key, ...l.then(key)].reduce((s, k) => (rules.legal(s).some((q) => q.key === k) ? rules.step(s, k).state : s), l.state)
+/** Every way through a lesson: [orders, the state at its end]. */
+function* ways(l, s = l.state, keys = []) {
+  if (rules.see(s).waits) s = rules.step(s, 'his:').state
+  const open = rules.legal(s).map((k) => k.key).filter((k) => opens(l, s, k)); if (!open.length) return yield [keys, s]
+  for (const k of open) yield* ways(l, rules.step(s, k).state, [...keys, k])
+}
 for (const l of lessons) test(l.over, () => {
-  const keys = rules.legal(l.state).map((k) => k.key).filter(l.open), good = keys.filter(l.right), bad = keys.filter((k) => !l.right(k)); assert.ok(good.length && bad.length, 'one can be right and one can be wrong')
-  const loses = /She lost (\d)/.exec(l.wrong); if (loses) for (const k of bad) assert.equal(rules.see(l.state).me.hull - rules.see(after(l, k)).me.hull, Number(loses[1]), k)
-  if (/lost nothing/.test(l.answer)) for (const k of good) assert.equal(rules.see(after(l, k)).me.hull, rules.see(l.state).me.hull, k)
+  const all = [...ways(l)], good = all.filter(([, s]) => l.good(s, l.state)), bad = all.filter(([, s]) => !l.good(s, l.state)), lost = ([, s]) => rules.see(l.state).me.hull - rules.see(s).me.hull
+  assert.ok(good.length, 'it can be got right'); assert.equal(bad.length > 0, !!l.wrong, `it says what went wrong when something can: ${bad.map(([k]) => k)}`)
+  for (const q of all) assert.equal(q[0].filter((k) => k === 'end').length, rules.over(q[1]) ? q[0].filter((k) => k === 'end').length : l.then.length, 'every turn is ended by hand')
+  for (const q of good) assert.equal(lost(q), 0, `${q[0]}: right, and it costs nothing`)
+  assert.ok(!given(l, l.state)); if (l.over === 'Fire') assert.ok(bad.every(([, s]) => rules.see(s).foes[0].again === 2), 'the Chaser was hit for 2 and stands there whole')
 })
