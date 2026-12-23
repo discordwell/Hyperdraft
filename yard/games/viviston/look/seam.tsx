@@ -20,12 +20,12 @@ import { AHEAD, paintAhead } from './seam-sky.ts';
 
 /** She goes on to the right, a little under the ring. */
 const flies = (page: DesignBox): Stand => (page.form === 'phone' ? { x: 250, y: 290, w: 400 } : { x: 505, y: 676, w: 850 });
-/** A piece of the ship that lay across her way: its picture, where its middle lies, how wide it is, how it is turned, and how far it turns yet. Of the plates: which of the fourteen. */
+/** A piece of the ship that lay across her way: its picture, where its middle lies, how wide it is, how it is turned, and how far it turns yet. Of the plates: which of the fourteen. None drifts through the act's name. */
 type Piece = { readonly src: string; readonly at: readonly [x: number, y: number]; readonly wide: number; readonly turn: number; readonly by: number; readonly plate?: number };
-const PLATES: readonly Piece[] = ([[2, 610, 200, 44, 20], [0, 455, 420, 52, 80], [9, 700, 330, 32, -60], [5, 410, 165, 34, 10], [12, 30, 520, 60, -30], [7, 760, 250, 22, 120], [3, 330, 520, 40, 50]] as const).map(([plate, x, y, wide, turn]) => ({ src: 'harrow-plates', at: [x, y] as const, wide, turn, by: turn > 30 ? 70 : -60, plate }));
+const PLATES: readonly Piece[] = ([[2, 660, 200, 44, 20], [0, 455, 420, 52, 80], [9, 700, 330, 32, -60], [5, 670, 150, 34, 10], [12, 30, 520, 60, -30], [7, 760, 250, 22, 120], [3, 330, 520, 40, 50]] as const).map(([plate, x, y, wide, turn]) => ({ src: 'harrow-plates', at: [x, y] as const, wide, turn, by: turn > 30 ? 70 : -60, plate }));
 const BEHIND: Readonly<Record<1 | 2, readonly Piece[]>> = {
-  1: [{ src: 'harrow-hull', at: [190, 330], wide: 640, turn: 13, by: -7 }, { src: 'harrow-bow', at: [560, 300], wide: 150, turn: 64, by: 24 }, { src: 'harrow-tine', at: [650, 420], wide: 96, turn: -38, by: 50 }, { src: 'harrow-tine', at: [500, 190], wide: 80, turn: 120, by: -44 }, ...PLATES],
-  2: [{ src: 'adrift-garden', at: [330, 330], wide: 236, turn: -16, by: 14 }, { src: 'adrift-stern', at: [110, 300], wide: 270, turn: 158, by: -20 }, { src: 'adrift-reel', at: [560, 400], wide: 250, turn: 32, by: 34 }, { src: 'adrift-bow', at: [600, 210], wide: 270, turn: -34, by: -30 }],
+  1: [{ src: 'harrow-hull', at: [190, 330], wide: 640, turn: 13, by: -7 }, { src: 'harrow-bow', at: [560, 300], wide: 150, turn: 64, by: 24 }, { src: 'harrow-tine', at: [650, 420], wide: 96, turn: -38, by: 50 }, { src: 'harrow-tine', at: [730, 176], wide: 80, turn: 120, by: -44 }, ...PLATES],
+  2: [{ src: 'adrift-garden', at: [330, 330], wide: 236, turn: -16, by: 14 }, { src: 'adrift-stern', at: [110, 376], wide: 270, turn: 158, by: -20 }, { src: 'adrift-reel', at: [560, 400], wide: 250, turn: 32, by: 34 }, { src: 'adrift-bow', at: [644, 216], wide: 270, turn: -34, by: -30 }],
 };
 /** So many quarters of the city come on one after the other, ms apart; and when her blood goes up, ms. */
 const LIGHTS = 38, HEALS = 2700;
