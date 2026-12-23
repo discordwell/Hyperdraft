@@ -249,8 +249,8 @@ ${WRITTEN}
 [data-form="phone"] > .h-cut, [data-form="rows"] > .h-cut { left: -6px; right: -6px; top: -5px; }
 .h-cut > .m-slip.m-slip, .h-slip > .m-slip.m-slip { left: 0; top: 0; width: 100%; height: 100%; opacity: 1; }
 [data-hand-card] { transition: opacity .1s; }
-/* While a card is read its slip says why it cannot be played, and no tip lies over it. */
-:root:has([data-slip="read"]) #yard-tip:not([data-pinned]) { display: none !important; }
+/* While a card is read its slip says why it cannot be played, and no tip lies over it. Out of sight, but there: one that opened in that moment with no size got no place, and stayed unseen for as long as the pointer rested on its thing (2026-12-23). */
+:root:has([data-slip="read"]) #yard-tip:not([data-pinned]) { visibility: hidden !important; }
 /* The keys' place is told by a gold line. */
 [data-hand-card]:has(.h-entry) > button { outline: none !important; translate: none; }
 [data-hand-card]:has([data-fan]:focus-visible) .h-name { text-decoration: underline 3px ${fillet.gold}; text-underline-offset: 3px; }
