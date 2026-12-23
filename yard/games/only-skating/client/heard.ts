@@ -7,7 +7,7 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable, Settings, SoundAsk, Weight } from "../../../packages/shell/src/game.ts";
-import { ACT_LEAD, stepOutMs, windowPause } from "../../../packages/shell/src/stage/weight.ts";
+import { ACT_LEAD, windowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { NOTE_HZ, SWINGS } from "../audio/patches.ts";
 import type { SkateSound } from "../audio/patches.ts";
 import { game } from "../content/index.ts";
@@ -21,8 +21,8 @@ import { crowdSound, debtSound } from "./sounds.ts";
 
 /**
  * How long a ms at Normal lasts at the speed the player has set, half of one at Fast. The shell hurries when a sound
- * begins (`SoundAsk.after`) and not the sound, and tells a cue table nothing of it (asked of the shell, 2026-12-23), so
- * audio.ts says it here: what must end as a blow lands is picked and begun by it.
+ * begins (`SoundAsk.after`) and not the sound, and tells a cue table nothing of it, so audio.ts says it here: a landing's way
+ * up is picked and begun by it, for its cue goes on past the blow it leads to (and `SoundAsk.lands` counts from a cue's end).
  */
 let pace = 1;
 export const goesAt = (speed: Settings["speed"]): void => void (pace = speed === "fast" ? 0.5 : 1);
@@ -178,16 +178,6 @@ const SIZE: Readonly<Record<Weight, 1 | 2 | 3 | 4>> = { small: 1, medium: 2, hea
 /** How much of a blow on her it is, 1 to 3, against the health she has in all. */
 export const hurtOf = (amount: number, most: number): 1 | 2 | 3 => (amount >= Math.max(16, most * 0.24) ? 3 : amount >= Math.max(7, most * 0.1) ? 2 : 1);
 
-/**
- * How long the swing of one who comes for her is on its way, ms: his wind-up, and the steps to her from his place in the
- * row, which the stage measures and tells nobody (asked of the shell, 2026-12-23): the first of them stands some 290 px
- * short of her at 1440 wide, each after him 270 further. With no motion nobody steps and nothing swings.
- */
-function onHisWay(b: BeatOf<"attack">): number {
-  const place = Math.min(3, Math.max(0, Number(/\d+$/.exec(b.who)?.[0] ?? 1) - 1));
-  return ACT_LEAD[b.weight] + stepOutMs(b.weight, 290 + 270 * place);
-}
-
 /** The foes of the fight, by what each is. */
 const foeAt = (at: At, who: string): string | undefined => {
   const screen = (at.before ?? at.obs)?.screen;
@@ -205,11 +195,8 @@ function shotAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly As
 /** The least the Pay Wagon's own gun does (content/act1.ts `cannon`). */
 const CANNON = 8;
 
-/** A swing of a size that ends as a blow lands, `lands` ms at Normal after its cue: the quicker he is, the quicker it goes by. */
-function swingAsk(size: 1 | 2 | 3 | 4, lands: number): Ask {
-  const rate = Math.min(1.6, Math.max(1, SWINGS[size] / (lands * pace)));
-  return { sound: `foe.swing.${size}`, after: Math.max(0, lands - SWINGS[size] / (rate * pace)), ...(rate === 1 ? {} : { rate }) };
-}
+/** A swing of a size, at its loudest as the cue it is laid on ends: with the blow, however far he has to come for it. */
+const swingAsk = (size: 1 | 2 | 3 | 4): Ask => ({ sound: `foe.swing.${size}`, lands: SWINGS[size] });
 
 /** One comes for her: his boots, and what he swings, at its loudest as it lands; or he shoots, and it is heard as it leaves. */
 function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly Ask[] {
@@ -217,7 +204,7 @@ function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly A
   const size = SIZE[b.weight];
   // One who does not strike only moves.
   if (b.hits === 0) return [{ sound: `foe.comes.${size}`, gain: -3 }];
-  return [{ sound: `foe.comes.${size}` }, ...(at.level === "off" ? [] : [swingAsk(size, onHisWay(b))])];
+  return [{ sound: `foe.comes.${size}` }, ...(at.level === "off" ? [] : [swingAsk(size)])];
 }
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -355,9 +342,9 @@ function offered(at: At): number {
 
 /** They close in on her as she rides by: one boot, and a fist that ends as it lands. Her ride is held as long as that takes (beats.tsx `HOLD.ride`). */
 function closeIn(cue: EventCue, beats: readonly Beat[]): readonly Ask[] {
-  const [next] = besideOf(cue).after, held = beats.find((b) => b.beat === "hold");
-  if (held?.beat !== "hold" || next === undefined || !("e" in next) || next.e !== "hit") return [];
-  return [{ sound: "foe.comes.1", after: 40, gain: -3 }, swingAsk(1, held.ms)];
+  const [next] = besideOf(cue).after;
+  if (heldFor(beats) === 0 || next === undefined || !("e" in next) || next.e !== "hit") return [];
+  return [{ sound: "foe.comes.1", after: 40, gain: -3 }, swingAsk(1)];
 }
 
 const isBoss = (caseId: string): boolean => game.content.cases[caseId as keyof typeof game.content.cases]?.tier === "boss";

@@ -149,7 +149,7 @@ function comes(s: Synth, w: number): void {
   iron(s, 0.02, [820 - 260 * w, 1310 - 380 * w, 2140 - 500 * w], 0.07 + 0.07 * w, 0.09 + 0.08 * w);
 }
 
-/** How long before it lands each size of swing begins, ms: heard.ts asks for it so much before the blow. */
+/** The moment each size of swing is at its loudest, ms: heard.ts has it fall on the blow (`SoundAsk.lands`). */
 export const SWINGS = { 1: 100, 2: 100, 3: 180, 4: 220 } as const;
 
 /** What he swings, `w` of him: it comes up to her, and the blow is its end. */
