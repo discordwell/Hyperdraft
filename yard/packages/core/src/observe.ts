@@ -37,7 +37,7 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, HubHeal, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -483,6 +483,8 @@ export type EncounterView = {
    * there only the statics count: 0. The screen's "3/3" is `energy` over this.
    */
   readonly energyPerTurn: number;
+  /** Rule 18: how many cards your hand holds at most. */
+  readonly handCap: number;
   /** There is no energy: `energy` is your gold, and a card's `cost` is so much of it (content `DealRules` goldForEnergy). */
   readonly paysGold?: true;
   /** One store of energy for the whole fight: `energyPerTurn` is what a turn adds to it, not what it starts with. */
@@ -1229,7 +1231,10 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   // next falls (rule 79), so what they do is part of what the clear brings: Gold Tooth's Fill on the last kill may fill
   // a step that closes the case or brings a wave. Only the last kill's meet the wave a clear brings (the doubled pool's
   // review, 2026-12-20: felled together, two enemies beside Mop the Floor sent both kills' hits onto the wave).
+  // Down, as a blow leaves him: what a room does for a man beaten and not for one who left asks his health (Grudge Night's
+  // brothers, 2026-12-23: the page promised the case passed, and the next one came in).
   for (const e of [...sim.enc.enemies]) {
+    e.hp = 0;
     defeatEnemies(sim, [e.uid], "killed");
     drive(sim);
   }
@@ -1468,8 +1473,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const covered = front.unit === "enemy" && front.uid !== e.uid;
     // The move he shows does nothing at all (a man asleep).
     const still = e.intent !== null && !e.intent.hesitate && actionDef(def.pattern, e.intent.action, es.run.difficulty).effect.length === 0;
-    // Rule 188: its kind's traits, from turn 1, with no count.
-    const own = [...(def.traits ?? []).filter((t) => t.while === undefined || (t.while === "covered" ? covered : still)).map((t): TraitView => ({ id: t.id, name: t.name, says: es.run.difficulty === "hard" ? (t.hardSays ?? t.says) : t.says })), ...getsUpTrait(es, e), ...mechFoeTraits(es, e.uid)];
+    // Rule 188: its kind's traits, from turn 1, with no count, until a module says one is over.
+    const over = mechFoeTraitsOver(es, e.uid);
+    const own = [...(def.traits ?? []).filter((t) => !over.includes(t.id) && (t.while === undefined || (t.while === "covered" ? covered : still))).map((t): TraitView => ({ id: t.id, name: t.name, says: es.run.difficulty === "hard" ? (t.hardSays ?? t.says) : t.says })), ...getsUpTrait(es, e), ...mechFoeTraits(es, e.uid)];
     const traits = own.length === 0 ? {} : { traits: own };
     const hiddenNow = intentHidden(es, e.uid);
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
@@ -1568,6 +1574,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     case: { id: enc.caseId, name: kase.name },
     turn: enc.turn,
     energy: enc.player.energy,
+    handCap: game.content.economy.handCap,
     // As engine/turn.ts startPlayerTurn sets it (protocol/test/truth/turn-energy.test.ts holds the two together).
     energyPerTurn: Math.max(0, (mechKeepsEnergy(es) ? 0 : game.content.economy.energy) + staticTotal(es, "energyPerTurn")),
     ...(mechKeepsEnergy(es) ? { oneStore: true as const } : {}),

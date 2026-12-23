@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { BLESSINGS } from "../../mechanics/types.ts";
 import type { SpotShape } from "../shape.tsx";
-import { ART, END, GLYPHS, HUB, KINDS, PARTY_FACES, PLACES, PLATE, SET, TERM, foeOfFigure, FIG, godGlyph, heroArt, heroGodsOf, kindGlyph, partyOfMark, placeOfFight, readEnd, readHub, ultimatesOn } from "../shape.tsx";
+import { ART, END, GLYPHS, HUB, KINDS, PARTY_FACES, PLACES, PLATE, SET, TERM, countryOf, foeOfFigure, FIG, godGlyph, heroArt, heroGodsOf, kindGlyph, partyOfMark, placeOfFight, readEnd, readHub, ultimatesOn } from "../shape.tsx";
 import { PARK } from "../../content/park.ts";
 import { fight } from "../../content/keys.ts";
 import { look } from "../art.tsx";
@@ -75,7 +75,8 @@ describe("the client's contract", () => {
     expect([...PLACES].sort()).toEqual([...lookPlaces].sort());
     for (const p of PLACES) expect(PLATE[p]).toMatch(/^bg\/[a-z]+\/[a-z]+$/);
     expect(new Set(Object.values(PLATE)).size).toBe(Object.keys(PLATE).length);
-    expect(placeOfFight(1, "a1_orders")).toBe("holy-ground");
+    expect(placeOfFight(1, "a1_orders"), "a spot of its own").toBe("parade");
+    expect(countryOf(placeOfFight(1, "a1_orders"))).toBe("holy-ground");
     expect(placeOfFight(2, "x")).toBe("no-mans-land");
     expect(placeOfFight(3, "x")).toBe("deep-end");
     expect(placeOfFight(3, PARK)).toBe("last-park");

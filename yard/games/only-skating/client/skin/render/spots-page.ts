@@ -14,7 +14,7 @@ import { vigil } from '../theatre.tsx';
 import { makeWorld } from '../world.ts';
 
 const CASES = game.content.cases as unknown as Readonly<Record<string, { readonly act: number; readonly enemies: readonly (string | { readonly enemy: string })[] }>>;
-type Ask = { readonly fight: string; readonly w: number; readonly h: number; readonly foes?: readonly string[]; readonly time: number; readonly plays: readonly (readonly [string, number])[]; readonly bare: boolean; readonly old: boolean };
+type Ask = { readonly fight: string; readonly w: number; readonly h: number; readonly foes?: readonly string[]; readonly time: number; readonly plays: readonly (readonly [string, number, { readonly x: number; readonly y: number } | null])[]; readonly bare: boolean; readonly old: boolean };
 
 let scene: ReturnType<typeof world> | null = null;
 
@@ -46,7 +46,7 @@ async function draw(a: Ask) {
   canvas.style.cssText = `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;display:block`;
   page.append(canvas); root.replaceChildren(page);
   const began = performance.now(), s = scene = world(canvas, vigil, PLATE[place]), built = performance.now()-began;
-  for (const [name, at] of a.plays) play(name, at);
+  for (const [name, at, where] of a.plays) play(name, at, where ?? undefined);
   s.size(box.scale, box.form);
   const unit = 5/r.h, marks: string[] = [];
   const figures = [{ id: FIG.hero, art: heroArt([]), feet: l.hero.feet, height: l.hero.height }, ...l.foes.map((f, i) => ({ id: FIG.foe(f.uid), art: ART.foe(kinds[i]!), feet: f.feet, height: f.height }))];
@@ -62,6 +62,8 @@ async function draw(a: Ask) {
   const sign = (p: { x: number; y: number }) => `<rect x="${p.x-23}" y="${p.y-26}" width="46" height="26" rx="4" fill="#171b25" stroke="#434d61"/><text x="${p.x}" y="${p.y-7}" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="18">6</text>`;
   if (!a.bare) page.insertAdjacentHTML('beforeend', `<svg style="position:absolute;inset:0" width="${box.size.w}" height="${box.size.h}"><rect y="${l.bandTop}" width="${box.size.w}" height="${box.size.h-l.bandTop}" fill="#171b25"/>${[l.hero.plate, ...l.foes.map((f) => f.plate), l.line].map(plate).join('')}${l.foes.map((f) => sign(f.intent)).join('')}${marks.join('')}</svg>`);
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-  return { place, built: Math.round(built), set: weigh(PLATE[place]), act: weigh(PLATE[countryOf(place)]) };
+  const share = (n: number, of: number) => Math.round(1000*n/of)/1000;
+  const stand = l.foes.map((f) => ({ feet: share(f.feet.x-r.x, r.w), number: share(f.intent.y-r.y, r.h) }));
+  return { place, stand, built: Math.round(built), set: weigh(PLATE[place]), act: weigh(PLATE[countryOf(place)]) };
 }
 Object.assign(window, { __spots: { draw } });

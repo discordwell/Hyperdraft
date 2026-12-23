@@ -215,7 +215,7 @@ describe("a Bailiff's size (promise 45)", () => {
     expect(bailiffOf(fixture, next, "grind")).toBeDefined();
   });
 
-  it("a god's Bailiff the room places is the act's: its health and its first hit, doubling each turn he stands", () => {
+  it("a god's Bailiff the room places is the act's: its health and its first hit, turn 1 waited out, then doubling each turn he stands", () => {
     const room = withContent((c) => {
       const id = caseId(FX.rail);
       return { ...c, cases: { ...c.cases, [id]: { ...c.cases[id]!, enemies: [{ enemy: FOE.bailiff.grind, cast: null, ownStep: null }, { enemy: FOE.plain, cast: null, ownStep: null }] } } };
@@ -230,7 +230,7 @@ describe("a Bailiff's size (promise 45)", () => {
       read(room, s).enc.player.block = 999;
       s = endTurn(room, s, "ride").state;
     }
-    expect(hits).toEqual([1, 2, 4].map((x) => x * T.hit[0]!));
+    expect(hits).toEqual([1, 1, 2].map((x) => x * T.hit[0]!));
   });
 
   it("promise 45: bailiffSize counts only the blessings taken before his debt", () => {

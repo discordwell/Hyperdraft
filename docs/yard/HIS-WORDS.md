@@ -59,9 +59,15 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "Too many of the enemies are the generic monster guy." (12-21)
 - "The enemies are bit too goofy! They should look more alien." (12-22) A foe's look and name belong to the setting. In a serious one the
   jokes are the people's, never the monsters'.
+- The world's one idea is how its main thing is drawn: "really just think bioengineering that is how you draw the main ship". (12-23) "Half
+  the art looked like ships, like sailing ships, it just didn't fit my sci-fi bioengineering concept."
 
 **The story**
 - A world we choose: "just don't use the same tired AI tropes of dreams and light". (12-22)
+- "Roguelikes are usually better with a story that is invisible if you have to have one." (12-23) "A lot of the story is told in the gameplay."
+- Of two games: "There are a lot of words and they just mean nothing." (12-23) No line whose only work is to sound.
+- "There's a concept of having an explanation for something and not needing to say it." (12-23) Of a person who only hands out the first
+  relic: "What is she doing?" It is "fine if you pick one up from a low-security area".
 - "Go very light on essential story beats." (12-02)
 - "You're kind of like a dungeon master and whatever track the players went on ends up being the right one." (12-07)
 - Between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Short: "I kinda skip through it to get straight to the gameplay." (12-20)

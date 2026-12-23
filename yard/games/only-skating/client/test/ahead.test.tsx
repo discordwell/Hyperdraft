@@ -15,6 +15,8 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { rowOf, spotSays } from "../../mechanics/line/spots.ts";
 import { layerOf, mapGlyphs, marksOf, spotKindsOf, stopWords, trickOf, zineGeometry } from "../grid.tsx";
+import { spotsAhead } from "../sets-ahead.ts";
+import { spotOfFight } from "../spots.ts";
 import type { Model } from "../shape.tsx";
 import { partyGlyph } from "../shape.tsx";
 
@@ -130,6 +132,17 @@ describe("the run page's view of the act ahead", () => {
   });
 
   // The verifier's finding 12: a Shop not reached yet was drawn in her pen's rose, the ink of a way on.
+  // A fight waits for its place's set when it is not here, so the page fetches the set of every fight the map offers.
+  it("knows the place of every fight open now, before she goes there", () => {
+    for (const s of [ways, hard]) {
+      const map = mapOf(s), next = map.next ?? [], dealt = new Map((s.run.map?.stops ?? []).map((x) => [x.id, x.case]));
+      const ahead = spotsAhead(map.stops, Object.fromEntries(next.map((id) => [id, true])), s.run.act);
+      const fights = next.flatMap((id) => dealt.get(id) ?? []);
+      expect(fights.length).toBeGreaterThan(0);
+      for (const f of fights) expect(ahead, String(f)).toContain(spotOfFight(String(f).replaceAll("_", "-")));
+    }
+  });
+
   it("draws a Shop's wheel in her rose only while it is open now", () => {
     const html = renderState(client, ways, [1440, 900]);
     const map = mapOf(ways);

@@ -22,10 +22,11 @@ export const DEBT_TUNING: DebtTuning = {
   // them, none 35); two at the door, small, were felled with the room. Large and together they are the price (2026-12-23).
   // `room`: those a fight has in its own room come for no debt, and three of them stand in *The Bailiffs*, so they are
   // smaller. Regression (2026-12-23, a fresh player owing nothing): sized as a debt's own, they hit for 90 on turn 1 of a
-  // plain fight, all the health there was.
+  // plain fight, all the health there was. At 360 and 14 six decks of nine out of whole runs still fell there at 60
+  // health; at 160 and 10, turn 1 waited out, the fight costs about 5.
   // Act 4's hits less than Act 3's: the last two gifts, which the secret ending needs, are taken at the pump room, and
   // their Bailiffs come at the park, where she needs the turns to build an 8x4.
-  bailiff: { hp: [20, 180, 600, 500], hit: [2, 10, 30, 12], perBlessing: 1, times: 2, door: [1, 2, 3, 4], room: { hp: [20, 100, 360, 320], hit: [2, 6, 14, 6] } },
+  bailiff: { hp: [20, 180, 600, 500], hit: [2, 10, 30, 12], perBlessing: 1, times: 2, door: [1, 2, 3, 4], room: { hp: [20, 60, 160, 160], hit: [2, 6, 10, 6] } },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
   // A Bailiff on her side hits for this much for each trick of his god's kind she has landed this fight, by act: next to

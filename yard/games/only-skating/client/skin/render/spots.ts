@@ -4,12 +4,13 @@
 //   node games/only-skating/client/skin/render/spots.ts <fight,fight,...> [--size 1728x934,1024x768,844x390]      from yard/
 //        [--sharp 0.4]              a quick look: fewer pixels
 //        [--foes knight,trooper]    other foes than the fight's own
-//        [--play bell-1:0.4,...]    a thing that moves, so far along
+//        [--play bell-1:0.4,...]    a thing that moves, so far along; fall-1:1@0.56/0.733 at a man's feet there
 //        [--time 2.5]               the stage's clock
 //        [--bare]                   the set alone, nobody on it
 //        [--old]                    the act's own place, as a fight with no spot has it
 //
-// A picture each in /tmp/spots/<fight>.<size>.png, and what the set weighs beside the act's own place.
+// A picture each in /tmp/spots/<fight>.<size>.png; where each foe's feet and number stand, as shares; and what the set
+// weighs beside the act's own place.
 
 import { mkdirSync } from "node:fs";
 import { openStudio } from "./studio.ts";
@@ -21,7 +22,10 @@ const arg = (name: string): string | null => {
 const fights = (process.argv[2] ?? "").split(",").filter((f) => f !== "" && !f.startsWith("--"));
 const sizes = (arg("size") ?? "1728x934").split(",").map((s) => s.split("x").map(Number) as [number, number]);
 const foes = arg("foes")?.split(","), sharp = arg("sharp"), OUT = "/tmp/spots";
-const plays = (arg("play") ?? "").split(",").filter((p) => p !== "").map((p) => [p.split(":")[0]!, Number(p.split(":")[1])] as const);
+const plays = (arg("play") ?? "").split(",").filter((p) => p !== "").map((p) => {
+  const [name, rest = "1"] = p.split(":") as [string, string?], [at, where] = rest.split("@") as [string, string?], [x, y] = (where ?? "").split("/").map(Number);
+  return [name, Number(at), where === undefined ? null : { x: x!, y: y! }] as const;
+});
 
 mkdirSync(OUT, { recursive: true });
 const studio = await openStudio("spots.html", `${OUT}/.vite-cache`, "only-skating spots");

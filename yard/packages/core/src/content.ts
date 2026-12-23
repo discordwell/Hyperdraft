@@ -1426,10 +1426,11 @@ export type MapRules = {
   /**
    * No fight stands beside one with the same foes on its row, or right after one with the same foes on a road, whatever
    * stands between them that is no fight. The foes are the case's own as the room opens, so two cases of one room are
-   * the same fight here. A stop dealt as it is entered keeps to it too; `mapFaults` names a map that does not. Absent:
-   * cases are told apart by their id alone.
+   * the same fight here. "foe": and no foe of one comes again in the next on a road, whoever else stands there (Moult,
+   * 2026-12-23: one beast came twice running in two line-ups). A stop dealt as it is entered keeps to it too; `mapFaults`
+   * names a map that does not. Absent: cases are told apart by their id alone.
    */
-  readonly apart?: true;
+  readonly apart?: true | "foe";
   /**
    * The stops that wait for the player's press when one is the one way on, and are not taken as the row comes
    * (run/map.ts `waitsAt`; days.ts `startDay`, `goOnFromBoard`): "last", the act's last fight, so the map is shown before
@@ -1507,7 +1508,8 @@ export type KindCount = {
  * A scene played as the run comes to a row of an act's map (run/map.ts): as the row's day starts, after the act's
  * calendar sets its flags and before the row's stops are chosen, so every route sees it whatever stop it takes. It
  * shows until the player's next action, so a save taken on it resumes on it. Two at one row play in the order listed.
- * A scene on a row of one stop plays before that stop, which the run then goes straight on to.
+ * A scene on a row of one stop plays before that stop, which the run then goes straight on to. The one the run's first
+ * choice names (`FirstChoice.scene`) plays there, and not at its row.
  */
 export type RowScene = {
   /** The game's name for it (its story's id for the scene), which the text game and a save carry. */
@@ -1515,11 +1517,6 @@ export type RowScene = {
   readonly act: ActNo;
   /** The row, counted from 0 as the spacing counts (`MapSpacing`); the map shows it as row + 1, the run's day. */
   readonly row: number;
-  /**
-   * It plays as the run's own first choice opens (`FirstChoice`) and not as a row's day starts, whatever its row: a scene
-   * that brings in whoever stands at that choice is seen before the player chooses.
-   */
-  readonly at?: "firstChoice";
   /** Its pictures, each the first choice whose conditions hold (rule 105), as an act's cutscenes are. */
   readonly panels: readonly EndingSlot[];
   /**
@@ -1847,6 +1844,12 @@ export type FirstChoice = {
    * Absent: all are drawn alike.
    */
   readonly sureRelics?: readonly RelicId[];
+  /**
+   * On a map: the scene of the act (`MapRules.scenes`, by its id) that plays as the choice opens, over its page, and so not
+   * as the run comes to its row. It shows until the player's next action, as a row's does. Absent: none (the Beast,
+   * 2026-12-23: Nan offered her trophies, and only once one was taken did a scene say who she is and "Take one.").
+   */
+  readonly scene?: string;
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */

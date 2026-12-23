@@ -119,18 +119,19 @@ const set: SpotSet = {
         for (const [a, c] of [[-6, 14], [6, 14], [-6, 3], [6, 3], [0, -15]] as const) egg(boots, P.nickel, s*34+a, 42+c, 160, 2.2);
       }
       boots.visible = false;
-      return { at, pin, body, tongue, boots };
+      return { at, pin, body, tongue, boots, down: false };
     });
     const ringing = (i: number): Move => (t) => { swing[i] = t<=0 || t>=1 ? 0 : .3*Math.sin(t*19)*(1-t)*(1-t); };
     const falling = (i: number): Move => (t, where) => {
       const b = hung[i]!, to = where ?? { x: b.at.x, y: floor };
+      // With nobody named it comes down on the bare floor under it, and there are no boots.
       // Down in the first half, faster and nearer as it comes; one hop; then it only hums.
       const down = Math.min(1, t/.5)**2, hop = t<=.5 ? 0 : 26*Math.abs(Math.sin((t-.5)*4*Math.PI))*Math.max(0, 1-(t-.5)*2.4);
       k.move(b.pin, { x: b.at.x+(to.x-b.at.x)*down, y: b.at.y+(to.y-b.at.y)*down-hop/1000 });
       b.pin.children.forEach((g) => g.scale.set(1+.42*down, 1+.68*down, 1+.42*down));
       b.body.position.y = SIZE*(1+.68*down);
       b.body.rotation.z = t<=0 ? 0 : .05*Math.sin(t*9)*(1-t);
-      b.boots.visible = t>=.5;
+      b.down = t>0; b.boots.visible = t>=.5 && where !== undefined;
     };
     return {
       play: {
@@ -139,7 +140,7 @@ const set: SpotSet = {
         'fall-1': falling(0), 'fall-2': falling(1), 'fall-3': falling(2),
       },
       idle(time) {
-        hung.forEach((b, i) => { if (b.boots.visible) return; const wind = time === 0 ? 0 : .014*Math.sin(time*.9+i*1.7); b.body.rotation.z = wind+swing[i]!; b.tongue.rotation.z = -1.7*swing[i]!; });
+        hung.forEach((b, i) => { if (b.down) return; const wind = time === 0 ? 0 : .014*Math.sin(time*.9+i*1.7); b.body.rotation.z = wind+swing[i]!; b.tongue.rotation.z = -1.7*swing[i]!; });
         washing.rotation.x = .1+(time === 0 ? 0 : .13*Math.sin(time*2.1)+.06*Math.sin(time*5.3));
       },
     };

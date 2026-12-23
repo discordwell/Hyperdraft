@@ -22,6 +22,7 @@ import { caseDefOf, firstsOf } from "../content/act1.ts";
 import { FIGHTS, FIGHT_KEYS, NEWCOMER, fight } from "../content/keys.ts";
 import { act4 } from "../content/park.ts";
 import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STASH, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
+import { game as pack } from "../content/index.ts";
 
 /** The four acts: the story's fights as cases (their rooms are the pack's), each act's first fights and boss, and Act 4's one road. */
 function onPage(rules: MapRules): Game {
@@ -335,7 +336,7 @@ describe("the scenes by row (story 7)", () => {
     ]);
     expect(MAP.scenes).toBe(SCENES);
     // Velvet is met before she has sold anything: her scene waits for the stash, not for the map after it.
-    expect(SCENES.filter((s) => s.at === "firstChoice").map((s) => s.id)).toEqual(["a1-home"]);
+    expect(pack.content.firstChoice?.scene).toBe("a1-home");
   });
 
   // T2 round 2 (LN494): the midpoints' zine notes went, since their pictures show the same thing; a way in that the

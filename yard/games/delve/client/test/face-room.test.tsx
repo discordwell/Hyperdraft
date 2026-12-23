@@ -1,0 +1,136 @@
+// No card gives its picture away to its signs, and no sign is cut, wherever a face is drawn small: her pack at the
+// trader's, Keld's lists, the hand and the course (the coordinator, 2026-12-22, after a fresh player's page at Tansy's in
+// Act 2: Landslide's picture was a grey line and its "all" was cut, and a laid Raise the Fold's was a sliver).
+//
+// The shell fits a face in the browser (Card.tsx `fitText`): the words step down to their least size, then the picture
+// gives them its height. This works the same sum out from the widths of the signs, as they were read off the page that
+// day, so a card whose signs are too many or too wide is named here and not by a player.
+
+import { describe, expect, it } from "vitest";
+import type { Rarity } from "../../../../packages/core/src/index.ts";
+import { cloneState, observe } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { TEXT_SIZES, windowGap, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { NAME_INK, NAME_LINE, nameSteps } from "../../../../packages/shell/src/ui/card/name.ts";
+import { rarityCornerRoom } from "../../../../packages/shell/src/ui/card/rarity.tsx";
+import { fightId } from "../../content/fights.ts";
+import { game } from "../../content/index.ts";
+import { cardData } from "../../mechanics/course/data.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
+import { courseTuning } from "../../mechanics/course/tuning.ts";
+import { LAID_TEXT, laidBox, rowFace } from "../course.tsx";
+import type { DelveObs } from "../shape.tsx";
+import { HAND_WIDEST, HAND_WORDS, cellAt, faceLine, fightLayout, handFull, handSlots } from "../table.tsx";
+import { turnOf } from "../turn.tsx";
+import { SMALL_LAYOUT } from "../views.tsx";
+
+type Size = { readonly w: number; readonly h: number };
+
+/** How wide each letter of a face's line and of a title stands, in ems, as the page drew them (Liberation Sans, which stands in for Avenir Next where the machine has none). */
+const LINE_EMS: Readonly<Record<string, number>> = { "+": 0.584, "-": 0.333, "/": 0.278, ":": 0.278, "=": 0.584, a: 0.556, f: 0.261, l: 0.222, r: 0.333, "|": 0.26, "½": 0.834, "×": 0.584, "←": 1, "→": 1, "↷": 0.84, "↻": 0.84, "−": 0.584, "≤": 0.549, " ": 0.278, "\u00a0": 0.278 };
+const NAME_EMS: Readonly<Record<string, number>> = { " ": 0.283, "'": 0.196, "-": 0.338, A: 0.672, B: 0.672, C: 0.727, D: 0.727, E: 0.672, F: 0.616, G: 0.783, H: 0.727, I: 0.283, J: 0.505, K: 0.672, L: 0.561, M: 0.838, N: 0.727, O: 0.783, P: 0.672, Q: 0.783, R: 0.727, S: 0.672, T: 0.616, U: 0.727, V: 0.672, W: 0.949, Y: 0.672, Z: 0.616 };
+/** A glyph in a line (Card.tsx `TextGlyph`), and the line it stands in. */
+const GLYPH_EM = 1.15;
+const LINE_EM = 1.22;
+
+const ems = (s: string, table: Readonly<Record<string, number>>): number => [...s].reduce((n, c) => n + (table[c] ?? (/\d/.test(c) ? 0.556 : 0.6)), 0);
+
+/** How many lines words of these widths take, a space between two on a line. */
+function linesOf(widths: readonly number[], space: number, room: number): number {
+  let n = 1;
+  let x = 0;
+  for (const w of widths) {
+    if (x > 0 && x + space + w > room) (n++, (x = 0));
+    x += (x > 0 ? space : 0) + w;
+  }
+  return n;
+}
+
+/** The largest size a face's words stand at whole with its picture window uncut; null where none of the sizes from `least` up holds them. */
+function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string }, size: Size, least: number): number | null {
+  const narrow = size.w < 136;
+  const pad = narrow ? 5 : 7;
+  const room = size.w - 2 * pad;
+  const across = room - 4 - rarityCornerRoom(face.rarity, size.w);
+  const words = face.title.toUpperCase().split(" ").map((w) => ems(w, NAME_EMS));
+  const step = nameSteps(narrow, words.length > 1).find((s) => {
+    const at = words.map((w, i) => (w + 0.03 * face.title.split(" ")[i]!.length) * s.px);
+    const n = linesOf(at, 0.31 * s.px, across);
+    return Math.max(...at) <= across && n <= (s.syllables === true ? 3 : s.wrap ? 2 : 1);
+  })!;
+  const nameLines = step.wrap ? linesOf(words.map((w, i) => (w + 0.03 * face.title.split(" ")[i]!.length) * step.px), 0.31 * step.px, across) : 1;
+  const bar = Math.max(narrow ? 22 : 26, (nameLines * NAME_LINE + 2 * NAME_INK) * step.px);
+  const picture = windowWhole(size.w, size.h);
+  const left = size.h - 2 * pad - bar - picture - windowGap(picture) - 2 * (narrow ? 2 : 3);
+  const groups = face.text.split(" ").map((g) => {
+    const glyphs = [...g.matchAll(/\{glyph:[^}]+\}/g)].length;
+    return glyphs * GLYPH_EM + ems(g.replaceAll(/\{glyph:[^}]+\}/g, ""), LINE_EMS);
+  });
+  // A sign wider than the face at the least size asked for is fitted as if none had been asked (Card.tsx `fitText`).
+  const from = Math.max(...groups) * least > room ? 0 : least;
+  return TEXT_SIZES.filter((px) => px >= from).find((px) => Math.max(...groups) * px <= room && linesOf(groups.map((g) => g * px), 0.278 * px, room) * LINE_EM * px <= left) ?? null;
+}
+
+const t = courseTuning(game);
+const KEYS = (Object.keys(KINDS) as KindKey[]).filter((k) => cardData(game, kindId(k)) !== null);
+/** Stone to roots-metal, and a tier past it, where a keepsake takes a card (Night's Bargain). */
+const TIERS = [1, 2, 3, 4, 5];
+
+/** Every card at every tier as the hand, an offer and her pack draw it. */
+const PRINTED = KEYS.flatMap((k) =>
+  TIERS.map((tier) => {
+    const def = game.content.cards[kindId(k)]!;
+    const data = cardData(game, def.id)!;
+    return { k, tier, title: def.name, rarity: def.rarity, text: faceLine(data, tier, def.type === "junk" ? 1 : data.kind === "spike" ? t.spikeWidth : def.base.cost, t) };
+  }),
+);
+
+/** The windows the page is drawn at: the grid's, and the owner's. */
+const WINDOWS = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
+  const b = boxFor({ w, h }, "desk", true);
+  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+  return { name: `${w} by ${h}`, l: fightLayout(b.box, [1], 0, 4) };
+});
+
+const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string }[], size: Size, least: number): string[] => faces.filter((f) => wholeAt(f, size, least) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
+
+describe("no card gives its picture away to its signs", () => {
+  it("in her pack, in Keld's lists and wherever else a card is drawn small", () => {
+    expect(PRINTED.length).toBeGreaterThan(400);
+    expect(lost(PRINTED, SMALL_LAYOUT, 11)).toEqual([]);
+  });
+
+  it("in a hand of one to ten at every window", () => {
+    const sizes = new Map<string, Size>();
+    for (const { l } of WINDOWS) for (let n = 1; n <= 10; n++) for (const slot of handSlots(l, n)) ((s) => sizes.set(`${s.w} by ${s.h}`, s))(handFull(l, slot, false));
+    for (const [name, size] of sizes) expect(lost(PRINTED, size, size.w > HAND_WIDEST ? HAND_WORDS : 11), name).toEqual([]);
+  });
+
+  it("laid alone, after a Cairn and between a wall and a card beside it, at every window", () => {
+    const laid = KEYS.flatMap((k) =>
+      TIERS.slice(0, 4).flatMap((tier) => {
+        const def = game.content.cards[kindId(k)]!;
+        const after = 1 + (def.type === "junk" ? 1 : def.base.cost);
+        const rows: readonly (readonly (readonly [KindKey, number])[])[] = [[[k, 1]], [["cairn", 0], [k, 1]], [["wall", 0], [k, 1], ["brace", after]]];
+        return rows.map((row) => ({ k, tier, title: def.name, rarity: def.rarity, ...onCourse(row, k, tier) }));
+      }),
+    );
+    for (const { name, l } of WINDOWS)
+      for (const width of new Set(laid.map((x) => x.width))) expect(lost(laid.filter((x) => x.width === width), laidBox(cellAt(l.course, 1, width)), LAID_TEXT), `${name}, ${width} wide`).toEqual([]);
+  });
+});
+
+/** The line of `k`, at `tier`, on the course in this row, laid from the hand in the meadow's first fight; and its width. */
+function onCourse(row: readonly (readonly [KindKey, number])[], k: KindKey, tier: number): { readonly text: string; readonly width: number } {
+  const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: row.map(([c]) => ({ card: kindId(c), upgraded: true, tier: c === k ? tier : 1 })), relics: [], flags: [], hp: 70 }, 7));
+  if (s.screen.screen !== "encounter") throw new Error("no fight");
+  for (const e of s.screen.enc.enemies) e.hp = 999;
+  const free = s.screen.enc.piles.hand.map((h) => h.uid as unknown as number);
+  const lays = row.map(([c, at]) => ({ c, at, uid: free.splice(free.findIndex((u) => s.run.deck[u as never]?.card === kindId(c)), 1)[0]! }));
+  const uid = lays.findLast((x) => x.c === k)!.uid;
+  const o = { inner: observe(game, s), row: lays, turn: turnOf(game, s, lays) } as unknown as DelveObs;
+  return { text: rowFace(o, uid)!.face.text, width: o.turn!.widths[uid]! };
+}
