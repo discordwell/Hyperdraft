@@ -140,6 +140,8 @@ export const sound = {
   grow: (how: How = {}): void => say("grow", { dip: 3, ...how }),
   aboard: (how: How = {}): void => say("aboard", { dip: 5, ...how }),
   home: (how: How = {}): void => say("home", { dip: 6, ...how }),
+  /** Her voices close on one chord. */
+  chord: (how: How = {}): void => say("chord", how),
   // Shields.
   /** Something fast stops dead at one. */
   stops: (how?: How): void => say("stops", how),
@@ -187,6 +189,8 @@ export const sound = {
   day: (how?: How): void => say("day", how),
   choice: (how?: How): void => say("choice", how),
   no: (how?: How): void => say("no", how),
+  /** The music goes, over so many ms, and none comes until another page brings its own. The shell cannot be asked for that yet: nothing happens. */
+  still: (_over: number): void => {},
   /** The act was skipped: what sounds stops (the heart goes on). */
   hush: (): void => mouth?.skip(),
 } as const;

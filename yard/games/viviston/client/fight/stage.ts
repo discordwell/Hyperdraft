@@ -27,7 +27,7 @@ import { type Gift, gifts, Givers } from "./given.ts";
 import type { Playing } from "./play.ts";
 import { play } from "./play.ts";
 import type { Finale } from "./ends.ts";
-import { STILL, golden, wide } from "./ends.ts";
+import { golden, wide } from "./ends.ts";
 import { Seats } from "./seats.ts";
 import type { Act, Ev, Fight, Foe, Hand, Move, Next, Refusal, Rules, Thing, Told, Tried } from "./seam.ts";
 import type { Eye, Plate } from "./kinds.ts";
@@ -265,7 +265,7 @@ export class Stage {
       for (const e of s.played.events) if (e.t === "drops" && e.id != null && e.by != null) this.dropped.set(e.by, { what: e.id, turn: (s.next ?? s.see).turn });
       const to = s.next ?? s.see, less = s.played.events.filter((e) => e.t === "room" && (e.n ?? 0) < 0);
       if (s.played.key === "end") this.short = less.length === 0 ? null : { turn: to.turn, n: less.reduce((n, e) => n - (e.n ?? 0), 0), by: [...new Set(less.map((e) => this.o.rules.took(to, String(e.by ?? ""))))].filter((q) => q !== "").join(", ") };
-      this.playing = play(s.played.events, this.at());
+      this.playing = play(s.played.events, s.see.rank === "boss");
       if (s.played.key !== "end") for (const g of gifts(s.played.events)) this.given.set(g.thing, to.turn);
       this.idle = null;
       // When the fight is over the page may have no board after it: then it says at least that.
@@ -1509,13 +1509,15 @@ export class Stage {
   falls(id: string, after: number): void { if (!this.o.calm) this.hulls?.falls?.(id, after); }
   /** It breaks: for a moment everything stands still, and the hands that were on it are thrown open. What is left of it is at first as large as it was. `last`: no other is left. */
   breaks(id: string, into: string | null, last = false): void {
-    const f = foeOf(this.view as Fight, id), boss = this.view?.rank === "boss"; if (last) { this.finale = { from: this.now, boss, kind: f?.kind ?? "", at: this.p(id), r: this.radius(id) }; this.voice({ t: "last", id, ...(boss ? { why: "boss" } : {}) }); }
+    if (last) this.finale = { from: this.now, boss: this.view?.rank === "boss", kind: foeOf(this.view as Fight, id)?.kind ?? "", at: this.p(id), r: this.radius(id) };
     this.hulls?.breaks(id, into); if (into !== null) this.pieces.set(into, { r: this.radius(id), from: this.now }); if (this.o.calm) return;
-    this.stop = { left: last ? STILL[boss ? "boss" : "last"] : HALT, owes: 0 }; const p = this.p(id);
+    this.halt(HALT); const p = this.p(id);
     for (const a of handsOn(this.view as Fight, id)) { const q = this.pos.get(a.id), at = this.p(a.id), long = Math.hypot(at.x - p.x, at.y - p.y) || 1; this.opens(a.id); if (q !== undefined) { q.vx += ((at.x - p.x) / long) * 620 * this.z; q.vy += ((at.y - p.y) / long) * 620 * this.z; } }
   }
   /** The last ship has broken. */
   private finale: Finale | null = null;
+  /** So many seconds nothing on the board moves. */
+  halt(secs: number): void { if (!this.o.calm) this.stop = { left: secs, owes: this.stop.owes }; }
   private stop = { left: 0, owes: 0 }; private readonly pieces = new Map<string, { readonly r: number; readonly from: number }>();
   /** Time on the board stands nearly still while something breaks, and makes good for it at once afterwards. */
   private halts(dt: number): number {

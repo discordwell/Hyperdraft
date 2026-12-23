@@ -89,7 +89,14 @@ export function voice(): Voice {
         if (e.by === thrown && thrown?.[0] === "f") sound.blow("ram", n, { ...whose(thrown), gain: -3 });
         return sound.dent(n, whose(id));
       }
-      case "break": return sound.hull(whose(id));
+      // The last of them is about to break: nothing sounds.
+      case "still": sound.still(60); return sound.hush();
+      // The last one is the loudest thing there is, and then her voices close; for a boss there are more of them, and lower.
+      case "break": {
+        sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
+        if (e.why !== undefined) sound.chord({ after: 420 });
+        return e.why === "boss" ? sound.chord({ after: 330, rate: 0.75, gain: -2 }) : undefined;
+      }
       case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
       case "wound": strikes(e.by, n); return sound.wound(n, { after: 80 });
@@ -97,8 +104,7 @@ export function voice(): Voice {
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
       case "enter": return sound.comes(whose(id));
-      // It is over: she lets her breath go. Or her heart stands still.
-      case "won": return sound.breath({ gain: -2 });
+      // Her heart stands still.
       case "lost": sound.blood(null); sound.open(0); return sound.groan({ after: 160, rate: 0.92 });
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);

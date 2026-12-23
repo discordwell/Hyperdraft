@@ -1,6 +1,6 @@
 // The last ship of a fight has broken: what is seen of it on the board, by the seconds since (`t`). The board says where everything is (stage.ts), the voice what is heard (voice.ts).
 
-/** Seconds the board stands still before it comes apart, and before a boss does. */
+/** Seconds in which nothing moves and nothing is heard before it breaks, and before a boss does. */
 export const STILL = { last: 0.16, boss: 0.3 } as const;
 export type Finale = { readonly from: number; readonly boss: boolean; readonly kind: string; readonly at: { readonly x: number; readonly y: number }; readonly r: number };
 

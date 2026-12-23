@@ -369,6 +369,15 @@ export const FLESH = {
       for (const [i, n] of [root, root + 7, root + 12, root + 14].entries()) some(b, 1.2 + i * 0.16, [[0, n, 1.2]], 0.36, { unit: 1, vowel: "oo", singers: 7, loose: 0.05, low: 0, breath: 0.6 }, g);
     },
   },
+  /** It is over, and they know it: four of her voices come in one after another, as her hands open, each a step beside its note, and close on one chord. */
+  chord: {
+    bus: "effects", takes: 1, ms: 2900, level: -9,
+    draw: (b, _take, out) => {
+      const g = b.gain(1, out);
+      g.connect(inside(b, 0.5, out));
+      for (const [i, [beside, note]] of ([[48, 50], [55, 57], [60, 62], [67, 66]] as const).entries()) some(b, 0.08 + i * 0.11, [[0, beside, 0.34], [0.34, note, 1.3 - i * 0.11]], [0.5, 0.42, 0.4, 0.34][i]!, { unit: 1, vowel: "oh", singers: 6, loose: 0.03, low: i === 0 ? 0.5 : 0, breath: 0.7 }, g);
+    },
+  },
   /** Somebody comes aboard: they hum along, a little late, and then they are not late. */
   aboard: {
     bus: "effects", takes: 2, ms: 3600, level: -7,
