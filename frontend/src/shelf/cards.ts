@@ -19,23 +19,23 @@ export interface CardGame {
   news?: News;
 }
 
-export const CARD_GAMES: readonly CardGame[] = [
+const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
     news: { said: 'Polish: every blow winds up, lands and breaks glass', at: '2026-12-23T06:52:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Izzet Lessons stands a chance.', at: '2026-12-23T02:00:00Z' } },
+    news: { said: 'Polish: blows land, and the dead come unravelled.', at: '2026-12-23T07:15:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'See what their spell will do', at: '2026-12-23T02:40:00Z' } },
+    news: { said: 'Polish: a blow is felt, the dead are torn.', at: '2026-12-23T07:15:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Polish: a stone lands with its weight', at: '2026-12-23T06:54:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'New: a first lesson on the table', at: '2026-12-23T07:00:00Z' } },
+    news: { said: 'Polish: blows land hard, and the fallen burn', at: '2026-12-23T07:10:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Polish: Energy flies to its Pokémon and lands', at: '2026-12-23T06:50:00Z' } },
+    news: { said: 'Polish: big hits land hard, Knock Outs fall over', at: '2026-12-23T07:04:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'Polish: the land is there when you arrive', at: '2026-12-23T06:51:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
@@ -51,6 +51,10 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'Polish: blows tear the banners, and balloons burst', at: '2026-12-23T06:59:00Z' } },
 ];
+
+/** What the frame all of them share has brought: said over every game whose own news is older. */
+const SHARED: News = { said: 'Polish: cards lift, lean and land', at: '2026-12-23T07:00:00Z' };
+export const CARD_GAMES: readonly CardGame[] = GAMES.map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box
  * by that alone; one that is still being built is in neither. */
