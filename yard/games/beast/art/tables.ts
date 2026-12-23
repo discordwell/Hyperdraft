@@ -339,8 +339,8 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a2_head: actThing({
     name: "Head of the Table", act: 2, height: 0.8, noun: "thing",
     kind: "the thing at the head of a meeting table, which says the meeting is not over",
-    look: "A wide, heavy, grey thing with no neck and a broad flat face with small eyes and a long thin mouth, squeezed into a suit jacket and a tie far too small for it. It holds a wooden gavel in one hand and a fat sheaf of minutes in the other. It is read by its silhouette: a wide neckless thing in a tight jacket with a gavel",
-    caged: "sitting very upright in the cage with its gavel held up as if about to call the meeting to order, its minutes on its knees, sulking",
+    look: "A wide, heavy thing in a suit jacket and a tie too small for it, with a broad grey slab where its head should be and no face: one seam runs all the way across the slab. It holds a steel gavel in one hand and a fat sheaf of minutes in the other. It is read by its silhouette: a wide slab on a tight jacket, with a gavel",
+    caged: "standing quite still close behind the bars, its slab turned to whoever looks, its gavel down",
   }),
   beast_a2_vents: actThing({
     name: "The One from the Vents", act: 2, height: 0.9, noun: "thing",

@@ -740,7 +740,7 @@ function labRat(kit: Kit) {
 function headOfTable(kit: Kit) {
   const { body, joint, move } = kit;
   kit.turn(.29);
-  const grey = 0xc9d2d5, crease = 0x84959f, worsted = 0x192f50, tie = 0x00835c;
+  const grey = 0xb4bec3, gap = coat(0x060b13, 0, 0), worsted = 0x192f50, tie = 0x00835c;
   for (const side of sides) {
     body.box(worsted, side * 18, -33, 0, 29, 22, 31);
     body.box(ink, side * 19, -47, 4, 32, 5, 39);
@@ -749,15 +749,12 @@ function headOfTable(kit: Kit) {
   const chair = joint(body);
   chair.ball(worsted, 0, -10, 0, 41, 24, 27);
   chair.box(white, 0, -12, 21, 31, 36, 11);
-  // The jowls sit right on the shoulders, with no neck between them.
-  chair.box(grey, 0, 27, 1, 84, 45, 48);
-  chair.ball(grey, 0, 11, 9, 35, 10, 17);
-  const stare = joint(chair, 0, 31.5, 24.7);
-  kit.eyes(stare, 0, 0, 16, 4.35, false, 0xaebbc1);
-  chair.box(ink, 0, 19.7, 25, 57, 1.75, 2.3);
+  // The slab sits right on the shoulders, with no neck between them, in two halves with the seam between.
+  chair.box(grey, 0, 12, 1, 84, 15, 48);
+  chair.box(gap, 0, 19.6, 0, 80, 3.4, 45);
+  const top = joint(chair, 0, 20.2, -22);
+  top.box(grey, 0, 15.2, 23, 84, 30, 48);
   for (const side of sides) {
-    chair.ball(crease, side * 16, 35.2, 25.7, 8.5, 1.6, 2.4, side * .09);
-    chair.cord(crease, .74, [side * 29, 21, 24.5], [side * 28, 19.5, 25], [side * 29, 17.3, 24.4]);
     chair.ball(night, side * 35, -2, 0, 15, 13, 17);
     const panel = joint(chair, side * 15, 3, 22);
     panel.box(night, side * 1.3, -16, 0, 33, 34, 11);
@@ -804,18 +801,17 @@ function headOfTable(kit: Kit) {
     const up = kit.stands('order', time) * (1 - attack);
     // Before a blow it is back over his shoulder.
     const back = kit.stands('cocks', time) * (1 - up);
-    const breath = sin(time * 2.2), tap = (.5 + .5 * cos(time * 7)) ** 2 * (1 - up) * (1 - back);
+    const breath = sin(time * 1.1);
     chair.position.set(-6 * attack + 6 * hit, .7 * breath - 1.6 * attack, 0);
     chair.rotation.z = .135 * attack - .105 * hit;
-    stare.scale.y = .73 - .11 * attack;
-    fist.position.set(-48 - 10 * attack - 7 * up - 4 * back, -6 + 1.5 * tap - 14.5 * attack + 7 * hit + (50 + 1.4 * sin(time * 2.4)) * up + 36 * back, 27 + 5 * attack - 9 * up - 6 * back);
+    top.rotation.x = -.2 * attack - .07 * Math.max(up, back) - .03 * hit;
+    fist.position.set(-48 - 10 * attack - 7 * up - 4 * back, -6 - 14.5 * attack + 7 * hit + (50 + 1.4 * sin(time * 2.4)) * up + 36 * back, 27 + 5 * attack - 9 * up - 6 * back);
     fist.rotation.z = .08 + .83 * attack - .26 * hit - 1.05 * back;
-    gavel.rotation.z = .31 + .17 * tap * (1 - attack) + .14 * attack - .16 * up;
-    gavel.position.y = 3.8 * tap * (1 - attack);
+    gavel.rotation.z = .31 + .14 * attack - .16 * up;
     minutes.position.set(49 + 3 * attack, -6 + breath + 2 * attack, 25);
     minutes.rotation.z = -.24 + .06 * breath - .37 * attack - .29 * hit;
-    loose.position.y = 1.3 * sin(time * 6.8) + 2 * hit;
-    loose.rotation.z = .08 * cos(time * 6.8) - .14 * hit;
+    loose.position.y = 2 * hit;
+    loose.rotation.z = -.14 * hit;
   });
   for (const side of sides) {
     const arm = span(kit, chair, [side * 35, 0, 1], side < 0 ? fist : minutes, [side * 3, -4, 0], 26);
