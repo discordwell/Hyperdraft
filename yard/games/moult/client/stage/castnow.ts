@@ -3,11 +3,13 @@
 // `castNow`: what the cast before her has lost in the step that plays: the page's own number of it is the step's first until the step
 // is over, and the plate under it counts down as each blow lands.
 
-let lost = 0;
+let lost = 0, place: "lies" | "stands" | null | undefined;
 const heard = new Set<() => void>();
 
 export const castNow = {
   get: (): number => lost,
+  /** Where it is in the step that plays, null when it has left her: its number is written nowhere else. Undefined while none plays. */
+  place: (): typeof place => place,
   subscribe: (f: () => void): (() => void) => {
     heard.add(f);
     return () => void heard.delete(f);
@@ -17,6 +19,11 @@ export const castNow = {
     const next = n === null ? 0 : lost + n;
     if (next === lost) return;
     lost = next;
+    for (const f of heard) f();
+  },
+  is(now: typeof place): void {
+    if (now === place) return;
+    place = now;
     for (const f of heard) f();
   },
 };

@@ -98,7 +98,8 @@ export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["c
   const { cast, stand } = props.v;
   const tip = useTip({ title: stand === null ? `The cast: ${cast} Shell in it` : `The cast stands: ${stand.hp} of ${stand.of}`, line: said("moult.cast") });
   const lost = useSyncExternalStore(castNow.subscribe, castNow.get, castNow.get);
-  if (cast === 0 && stand === null) return null;
+  const place = useSyncExternalStore(castNow.subscribe, castNow.place, castNow.place);
+  if ((cast === 0 && stand === null) || (place !== undefined && place !== (stand === null ? "lies" : "stands"))) return null;
   const r = stand === null ? props.at.lies : props.at.stands, small = r.w < 100;
   const { feet, height } = props.her, x = feet.x + (stand === null ? CAST_AT.lies : CAST_AT.stands) * height;
   return (

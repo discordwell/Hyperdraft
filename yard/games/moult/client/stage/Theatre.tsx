@@ -143,7 +143,7 @@ function Stage(props: StageProps) {
       const playing = replay.progress() !== null;
       company.place(p.scene, time.now(), playing);
       if (!company.won) alone.set(false);
-      if (!playing) castNow.loses(null);
+      if (!playing) { castNow.loses(null); castNow.is(undefined); }
       if (p.frozen && !playing && p.holding?.() !== true) company.snap();
       // Whoever the fight begins with is fetched before the step has brought them on, how they wait before how they strike.
       const arts = [...new Set([...p.scene.figures.map((f) => f.art), ...began(wordAt(p.scene.figures.find((f) => f.id === "player")?.mood?.["fight"]).split(":")[2] ?? "").map((e) => `enemy/${e.enemy}`)])];
@@ -151,6 +151,7 @@ function Stage(props: StageProps) {
       for (const pic of theirs.sort((a, b) => Number(/\/(idle|rest)$/.test(b)) - Number(/\/(idle|rest)$/.test(a)))) paint.want(pic);
       paint.want("cast/stand");
       paint.want("cast/front");
+      paint.want("cast/fallen");
       safely();
     };
     update.current();
@@ -164,6 +165,7 @@ function Stage(props: StageProps) {
       spoken.heard(clock.now());
       did.seen(clock.now());
       quiet.plays(replay.progress() !== null);
+      if (replay.progress() !== null) castNow.is(company.castIs(time.now()));
       if (company.moving(time.now()) || facts.moving || (!p.frozen && !company.still && clock.now() - drawn >= IDLE_MS)) end.ask();
       return active;
     });

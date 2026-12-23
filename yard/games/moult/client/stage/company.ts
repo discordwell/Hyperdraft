@@ -156,6 +156,8 @@ type Cast = {
   /** A dead beast's, and not one of hers. */
   beasts?: boolean;
 };
+/** Pushed over: how long it tips, and how long it lies whole before it goes to pieces. */
+const TOPPLES = { tips: 230, lies: 1000 } as const;
 const NO_CAST: Cast = { is: "none", t: Number.NEGATIVE_INFINITY, tall: 0, knocks: [], from: 0, onto: 0, over: Number.NEGATIVE_INFINITY };
 
 /** The dead beast she drags over, stood on end, and how it stands. */
@@ -630,6 +632,11 @@ export class Company {
       case "toppled": {
         const to = b.to === undefined ? null : this.actors.get(b.to);
         this.cast = { ...this.cast, is: "falls", t, onto: (to?.x ?? a.x + 500) - a.x };
+        const down = t + TOPPLES.tips, x = a.x + this.toppledTo(a);
+        this.kicks(down, x, a.y, 0, 0.7, a.tall);
+        this.feel(down, 6, 0, 0, x, a.y);
+        this.burst({ kind: "chips", t: down, x, y: a.y - a.tall * 0.3, dir: 1, force: 0.5, size: a.tall, of: "cast/stand", floor: a.y, n: 5 });
+        this.burst({ kind: "chips", t: down + TOPPLES.lies, x, y: a.y - a.tall * 0.3, dir: 1, force: 0.35, size: a.tall, of: "cast/stand", floor: a.y, n: 12, big: true });
         return;
       }
       case "eats": {
@@ -1293,6 +1300,19 @@ export class Company {
     return { who: CAST, pic: this.turned(s, worn ? 1 - part(k, 0.1, 0.7) : 1), x: a.x + from + (to - from) * q, y: a.y - 8 * (1 - q), tall: c.tall, face: 1, s, flash: 0, dark: 0, smear: worn ? 0 : 34 * Math.sin(Math.PI * q), swing: 0, shade: 1 };
   }
 
+  /** Where it comes down when she pushes it over, from where she stands: half way to the first of them. */
+  private toppledTo(a: Actor): number {
+    const stands = this.standsAt(a);
+    return stands + (this.cast.onto - stands) * 0.5;
+  }
+  /** Where her cast is; null once what is in it is no longer hers: thrown, climbed into, pushed over, broken, or taken. */
+  castIs(t: number): "lies" | "stands" | null {
+    const c = this.cast;
+    if (t >= (c.taken ?? Number.POSITIVE_INFINITY)) return null;
+    if (c.is === "lies" || c.is === "stands") return c.is;
+    return going(c.is) && t < c.t ? (c.stood === true ? "stands" : "lies") : null;
+  }
+
   private castLook(a: Actor, t: number): Look | null {
     const c = this.cast;
     if (going(c.is)) return this.castGoes(a, c, t);
@@ -1317,10 +1337,14 @@ export class Company {
       smear = 60 * Math.sin(Math.PI * k);
     }
     if (c.is === "falls") {
-      const k = part(t, c.t, c.t + 300);
-      if (k >= 1) return null;
-      add(s, { rot: 1.45 * ease.in(k) });
-      x += (c.onto - stands) * 0.55 * ease.in(k);
+      const k = part(t, c.t, c.t + TOPPLES.tips), down = c.t + TOPPLES.tips;
+      if (t >= down + TOPPLES.lies) return null;
+      x += (this.toppledTo(a) - stands) * ease.in(k);
+      if (k >= 1) {
+        add(s, { sy: 0.9, sx: 1.05 }, settle(part(t, down, down + 260), 2));
+        return { who: CAST, pic: has("cast/fallen") ? "cast/fallen" : "cast/stand", x: a.x + x, y: a.y + y, tall: c.tall, face: 1, s, flash: 0, dark: 0, smear: 0, swing: 0, shade: 1 };
+      }
+      add(s, { rot: 0.7 * ease.in(k) });
     }
     if (c.is === "breaks" && c.stood === false) {
       const bites = Math.floor((t - c.t) / 150);
@@ -1414,7 +1438,7 @@ export class Company {
     this.table = this.table.filter((f) => t < f.t + 420);
     this.bursts = this.bursts.filter((b) => b.lies === true || t < b.t + lasts(b));
     const c = this.cast;
-    return this.table.length > 0 || this.due.length > 0 || t < this.plated + 400 || t < this.tint.t + TINTS_MS + LINES_MS || t < this.fell.t + FALLS_MS || this.bursts.some((b) => t < b.t + lasts(b)) || (c.is !== "none" && (t < c.t + 500 || t < c.over + 300)) || c.knocks.some((k) => t < k.t + k.stop + k.ms);
+    return this.table.length > 0 || this.due.length > 0 || t < this.plated + 400 || t < this.tint.t + TINTS_MS + LINES_MS || t < this.fell.t + FALLS_MS || this.bursts.some((b) => t < b.t + lasts(b)) || (c.is !== "none" && (t < c.t + (c.is === "falls" ? TOPPLES.tips + TOPPLES.lies : 500) || t < c.over + 300)) || c.knocks.some((k) => t < k.t + k.stop + k.ms);
   }
   /** Who acts now, for the page. */
   acting(): FigureId | null {
