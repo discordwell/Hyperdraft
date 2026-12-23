@@ -48,7 +48,7 @@ const LOST: Readonly<Record<'desk' | 'phone', Drifts>> = {
   desk: { her: { x: 0.545, y: 0.30, w: 0.60 }, trail: [[0.43, 0.60], [0.28, 0.66], [0.13, 0.56], [0.085, 0.33]], wide: 0.05, long: 96, low: 0.685, cargo: [0.034, 0.725], road: [[0.034, 0.862], [0.85, 0.815]], bow: 0.03, stop: 31, city: { x: 0.905, y: 0.725, w: 0.135 }, lights: [0.905, 0.80] },
   phone: { her: { x: 0.56, y: 0.285, w: 0.56 }, trail: [[0.42, 0.58], [0.3, 0.62], [0.2, 0.55], [0.17, 0.42]], wide: 0.05, long: 44, low: 0.64, cargo: [0.03, 0.665], road: [[0.03, 0.82], [0.83, 0.79]], bow: 0.02, stop: 17, city: { x: 0.91, y: 0.70, w: 0.12 }, lights: [0.91, 0.785] },
 }, WON: Readonly<Record<'desk' | 'phone', Stands>> = {
-  desk: { her: { x: 0.285, y: 0.515, w: 0.45 }, pile: [0.53, 0.782], long: 76, across: 6, cargo: [0.495, 0.755], road: [[0.034, 0.885], [0.85, 0.855]], bow: 0.014, stop: 29, city: { x: 0.59, y: 0.425, w: 0.82 }, lights: [0.925, 0.755] },
+  desk: { her: { x: 0.285, y: 0.528, w: 0.45 }, pile: [0.53, 0.782], long: 76, across: 6, cargo: [0.495, 0.755], road: [[0.034, 0.885], [0.85, 0.855]], bow: 0.014, stop: 29, city: { x: 0.59, y: 0.425, w: 0.82 }, lights: [0.925, 0.755] },
   phone: { her: { x: 0.30, y: 0.485, w: 0.42 }, pile: [0.53, 0.735], long: 34, across: 6, cargo: [0.495, 0.705], road: [[0.03, 0.835], [0.85, 0.805]], bow: 0.012, stop: 15, city: { x: 0.60, y: 0.40, w: 0.76 }, lights: [0.925, 0.70] },
 };
 const layOf = (box: DesignBox, won: boolean): Lay => (won ? WON : LOST)[isPhone(box) ? 'phone' : 'desk'];
@@ -56,11 +56,11 @@ const along = ([a, b, c, d]: readonly [At, At, At, At], t: number): At => { cons
 
 /** Where each container comes to be, the first to go the farthest: a loose string of them, none over another, nor over what is written under them, nor over the names of so many guests. */
 function berths(many: number, box: DesignBox, guests: number): readonly Berth[] {
-  const { trail, wide, long, low } = LOST[isPhone(box) ? 'phone' : 'desk'], { w, h } = box.size, under = guests > 3 && !isPhone(box) ? 0.45 : 0.37;
+  const { trail, wide, long, low } = LOST[isPhone(box) ? 'phone' : 'desk'], { w, h } = box.size, under = guests > 3 && !isPhone(box) ? 426 : h * 0.37;
   const all = inTurn(many).map((i, nth) => { const t = many === 1 ? 0.45 : 1 - (0.92 * nth) / (many - 1), [x, y] = along(trail, t), side = (nth % 2 === 0 ? 1 : -1) * hash(`side ${i}`) * wide * w * Math.min(1, many / 5); return { x: x * w + side * 0.5, y: y * h + side, long: long * (0.74 + 0.48 * hash(`near ${i}`)) }; });
   for (let turn = 0; turn < 60; turn++) {
     for (const a of all) for (const b of all) { const dx = (b.x - a.x) || 0.1, dy = b.y - a.y, far = Math.hypot(dx, dy), least = 0.62 * (a.long + b.long); if (a === b || far >= least) continue; const by = (least - far) / far / 5; a.x -= dx * by; a.y -= dy * by; b.x += dx * by; b.y += dy * by; }
-    for (const a of all) { a.x = Math.max(a.long * 0.6, a.x); a.y = Math.min(h * low, Math.max(h * (a.x < w * 0.3 ? under : 0.235), a.y)); }
+    for (const a of all) { a.x = Math.max(a.long * 0.6, a.x); a.y = Math.min(h * low, Math.max(a.x < w * 0.3 ? under : h * 0.235, a.y)); }
   }
   return all.map(({ x, y, long: l }) => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y, long: l * box.scale }));
 }
@@ -129,7 +129,7 @@ function Guest({ id, size, named }: { readonly id: string; readonly size: number
 /** Even rows of them, `most` beside one another; so many that their names have no room in these `rows` say them when they are pointed at. In one row over her raised hands a name has one line (`wide`). */
 function Guests({ people, phone, most, rows, wide: line }: { readonly people: Observation['people']; readonly phone: boolean; readonly most: number; readonly rows: number; readonly wide: number }) {
   const n = people.length, named = n <= rows * most, k = phone ? 0.56 : 1, size = (n <= most ? 64 : 48) * k, wide = named ? line : 64 * k; if (n === 0) return null;
-  return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${Math.min(n, named ? most : rows > 1 ? 5 : 10)}, ${wide}px)`, marginLeft: /* a long name keeps off the edge of a phone */ Math.max((size - wide) / 2, phone ? -7 : -Infinity) }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
+  return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${Math.min(n, named ? most : rows > 1 ? 4 : 10)}, ${wide}px)`, marginLeft: /* a long name keeps off the edge of a phone */ Math.max((size - wide) / 2, phone ? -7 : -Infinity) }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
 }
 
 /** The city she has come to, behind her and her arms: its quarters come on from the heart out. */
