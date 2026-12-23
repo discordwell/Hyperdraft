@@ -16,6 +16,7 @@ import { steel } from './steel.js'
 import { makeSky } from './sky.js'
 import { calm, late } from './weight.js'
 import { burning, fitted } from './fit.js'
+import { FOLDS, hinge, lies as rests } from './tube.js'
 import { goes, hangs, HOLDS, ORDER, SLABS, SWINGS } from './bow.js'
 import { BREAKS, DIES, ends, lies, LONG, mends, ready, RUNS } from './wreck.js'
 
@@ -133,15 +134,31 @@ function load(p, b, name, holds) {
   const it = boatOf(name, p.side), w = it.swarm, g = new T.Group(), k = holds === 'torpedo' ? 1.9 : Math.min(1.4, 32 / it.long, 38 / it.wide), hull = body(name, it); if (w) hull.fly?.(0, 0, 1); hull.scale.setScalar(k); g.add(hull)
   g.position.set(b.x, p.build.floor + (holds === 'torpedo' ? 3 : 1.4 * k), b.s * Math.max(p.build.back + 3 + it.long * k / 2, 44)); g.way = [holds === 'home' ? b.s * 78 : b.s * 2, g.position.z]; g.rotation.y = -b.s * Math.PI / 2 * (holds === 'home' ? -1 : 1); p.sway.add(g); return g
 }
+// ---------------------------------------------------------------- the mouth in its bow (tube.js)
+/** What lies in it, as see(state) says it of a bay: { holds, id }, or null: a Torpedo, a Slow one, or the three of a Spread side by side. The leaves fold out, it comes up from below, and its nose looks out until it leaves. quiet: at once */
+export function tubed(p, q, { quiet = false } = {}) {
+  const t = p.tube, name = q?.holds ? hullOf(String(q.kind ?? q.card ?? q.id ?? 'torpedo').match(/^[a-zA-Z]+/)?.[0], p.side) ?? (p.side === 'you' ? 'torpedoOurs' : 'theirTorpedo') : null; if (quiet) t.left = -9; if (name === t.has) { if (quiet) t.open = name ? 1 : 0; return }
+  t.what?.removeFromParent(); t.what = null; t.has = name; t.came = quiet ? -9 : clock; if (quiet) t.open = name ? 1 : 0; if (!name) return
+  const it = boatOf(name, p.side), n = /small/i.test(name) ? 3 : 1, k = Math.min(1.9, 2 * t.wide / it.wide / n), g = t.what = new T.Group(); for (let i = 0; i < n; i++) { const m = body(name, it); m.scale.setScalar(k); m.position.set(n > 1 && i !== 1 ? -5 : 0, 0, (i - (n - 1) / 2) * 2 * t.wide / n); g.add(m) } g.long = it.long * k; p.sway.add(g); if (!quiet) voice.lies('torpedo', aside(p, t.x, 0))
+}
+/** It leaves: a thrust that fills the tube, and then the leaves close. Gives where its nose was, in the world: from there on it is a ship like any other */
+export function fires(p) { const t = p.tube, at = world(p, t.x, 0); if (clock - t.left < 0.4) return at /* the second and third of a Spread */; t.what?.removeFromParent(); t.what = null; t.has = null; t.left = clock; voice.leaves('torpedo', aside(p, t.x, 0)); return at }
+const FOLD = new T.Quaternion(), ALONG = V(1, 0, 0)
+function tubes(p, dt) {
+  const t = p.tube, by = dt * (t.has ? 3.4 : 1.8), to = t.has || clock - t.left < 0.5 ? 1 : 0; t.open = Math.abs(to - t.open) <= by ? to : t.open + Math.sign(to - t.open) * by
+  for (const [i, s] of [1, -1].entries()) { const m = p.moves[`leaf${i}`]; m.now.setXYZW(0, 0, -1, 0, 1); m.setMatrixAt(0, M.compose(AT.set(...hinge(t, s)), FOLD.setFromAxisAngle(ALONG, FOLDS * slowly(t.open)).premultiply(s > 0 ? AHEAD : PORT), ONE.set(1, 1, 1))) }
+  if (t.what) { const k = clamp((clock - t.came - 0.14) / 0.42), [x, y] = rests(t, t.what.long, 1 - (1 - k) ** 3); t.what.position.set(x, y, 0) }
+  const age = clock - t.left; if (age < 0.5) { const k = 1 - smooth(0.12, 0.5, age), at = (x) => p.sway.localToWorld(V(x, t.y + 6, 0)), tone = p.side === 'you' ? INK.hersShot : INK.foeShot; light.streak(at(t.x + 34 * k), at(t.x - 46), 30 * k, tone, 1, 0.05); light.streak(at(t.x + 12 * k), at(t.x - 44), 17 * k, INK.fire, 1, 0.05) }
+}
 // ---------------------------------------------------------------- the ship itself
 /** Her shape, or that of another one, made before anybody stands there: it is the longest part of `make`. */
 export const shapes = (kind) => void GREATS[kind].build.shapes()
 export function make(kind, { side: whose = 'you', square = S } = {}) {
-  const p = new T.Group(), { build } = GREATS[kind], { at: bow, ...g } = build.shapes(), uni = ownU(), part = steel(uni, build, 'PART', whose)
+  const p = new T.Group(), { build } = GREATS[kind], { at: bow, mouth: tube, ...g } = build.shapes(), uni = ownU(), part = steel(uni, build, 'PART', whose)
   const set = (geo) => { const m = new T.InstancedMesh(geo.clone(), part, 6); m.now = new T.InstancedBufferAttribute(new Float32Array(24), 4); m.geometry.setAttribute('now', m.now); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m }
   p.sway = new T.Group(); p.sway.name = kind; p.add(p.sway); p.rotation.order = 'YXZ'; const hull = new T.Mesh(g.hull, steel(uni, build)); hull.castShadow = hull.receiveShadow = true; hull.frustumCulled = false; p.hull = hull; p.bare = g.hull; p.more = burning([])
-  p.moves = Object.fromEntries(Object.entries(g).filter(([k]) => k !== 'hull').map(([k, geo]) => [k, set(geo)])); p.sway.add(hull, ...Object.values(p.moves)); for (const k in p.moves) if (/slab|bare/.test(k)) for (let i = 0; i < 6; i++) p.moves[k].setMatrixAt(i, NIL) // there is one of each
-  Object.assign(p, { kind, build, uni, part, bow, slabs: bow.map(() => ({ on: true, t0: null, to: 0 })), slots: [0, 1, 2, 3], side: whose, square, u: square / S, bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, theirs: 0, out: 0, gun: 0, back: 0, draw: 0, dead: 0, soot: 0, hot: 0, held: -9, torn: false, rise: 0, rails: 0, bars: 0, lit: 0, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, slide: 0, slideV: 0, spin: 0, runs: 0, was: null, lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
+  p.moves = Object.fromEntries(Object.entries(g).filter(([k]) => k !== 'hull').map(([k, geo]) => [k, set(geo)])); p.sway.add(hull, ...Object.values(p.moves)); for (const k in p.moves) if (/slab|bare|leaf/.test(k)) for (let i = 0; i < 6; i++) p.moves[k].setMatrixAt(i, NIL) // there is one of each
+  Object.assign(p, { kind, build, uni, part, bow, tube: { ...tube, open: 0, has: null, what: null, came: -9, left: -9 }, slabs: bow.map(() => ({ on: true, t0: null, to: 0 })), slots: [0, 1, 2, 3], side: whose, square, u: square / S, bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, theirs: 0, out: 0, gun: 0, back: 0, draw: 0, dead: 0, soot: 0, hot: 0, held: -9, torn: false, rise: 0, rails: 0, bars: 0, lit: 0, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, slide: 0, slideV: 0, spin: 0, runs: 0, was: null, lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.scale.setScalar(p.u); ships.add(p); return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); if (o.sunk === false) mends(p); else if (o.sunk && !p.end) ends(p, p.met ?? MET[p.side] ?? { x: -14, z: 24 }, clock - LONG); return put(p) }
@@ -205,7 +222,7 @@ export function frame(camera, seconds) {
   U.uHush.value += (hush - U.uHush.value) * (1 - Math.exp(-dt * (hush ? 5 : 1.4))); if (ships.size) shadows(); light.end(seconds)
 }
 /** shadows are painted again when a great ship, the light, a lid or a gun has moved */
-function shadows() { const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, ...[...ships].flatMap((p) => [p.hull.geometry.id * 9, p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 140, p.sway.position.z * 4, p.lay ?? 0, p.sway.children.length, ...p.bays.flatMap((b) => [b.lid * 40, (b.out - b.back) * 40, b.rise * 20, b.what ? b.what.position.z : 0]), ...p.slabs.map((q) => (q.on ? -1 : q.t0 == null ? 0 : clock * 9))]), adrift.size ? clock * 9 : 0], clock, 5) }
+function shadows() { const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, ...[...ships].flatMap((p) => [p.hull.geometry.id * 9, p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 140, p.sway.position.z * 4, p.lay ?? 0, p.sway.children.length, ...p.bays.flatMap((b) => [b.lid * 40, (b.out - b.back) * 40, b.rise * 20, b.what ? b.what.position.z : 0]), p.tube.open * 40, p.tube.what ? p.tube.what.position.x * 4 : 0, ...p.slabs.map((q) => (q.on ? -1 : q.t0 == null ? 0 : clock * 9))]), adrift.size ? clock * 9 : 0], clock, 5) }
 function step(p) { const a = p.act; if (!a) { for (const b of p.bays) b.draw = 0; return put(p) } a.t0 ??= clock; const t = clock - a.t0; if (t < a.len) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 function live(p, dt) {
   step(p); sway(p, late(p, dt), dt)
@@ -224,6 +241,7 @@ function doors(p, dt) {
     set(lid, 0, B.lid.y, lerp(B.lid.in, B.lid.shut, e)); set(gate, 0, lerp(B.gate.down, B.gate.up, e), B.gate.z); if (besides) set(besides, 0, B.besides.y, B.besides.in + (out - kick) * B.besides.out); const muzzle = B.great.in + (out - kick) * B.great.out; set(great, 0, B.great.y - 26 * (1 - slowly(b.rise)), muzzle, b.rise <= 0.01 || b.torn ? 0 : 1, clamp((muzzle - 8) / B.great.tail, 0.3, 1)); /* run in, a gun is shorter: it never reaches into the bay across */ set(rail, 0, B.floor + 0.2, lerp(22, 57, slowly(b.bars)), b.bars > 0.01 ? 1 : 0)
     if (b.what) { b.what.visible = b.lid < 0.98; const t = clamp((clock - b.came - (b.rails ? 0.12 : 0)) / 0.45), [from, to] = b.what.way; b.what.position.z = lerp(from, to, 1 - (1 - t) ** 3) }
   }
+  tubes(p, dt)
   for (const m of Object.values(p.moves)) { m.instanceMatrix.needsUpdate = true; m.now.needsUpdate = true }
 }
 /** What is heavy goes on by itself: she leans out of a swing and comes back when it is long over. A side of hers is slower still: she lies furthest over when the last gun is long quiet, and takes seven seconds to come up again */
