@@ -914,7 +914,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const at = letGoOn.current;
     if (!at || !table.yours || !table.step || table.step.n <= at.n) return;
     letGoOn.current = null;
-    if (game.asking?.(board) !== at.source) return;
+    if (game.asking?.(board, at.on) !== at.source) return;
     const meant = moves.filter((m) => can(m) && m.source === null && m.targets.length === 1 && m.targets[0] === at.on);
     if (meant.length === 1) make(meant[0]);
   }, [table.yours, table.step, moves, board, game, make]);

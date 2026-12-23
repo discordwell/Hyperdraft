@@ -64,7 +64,7 @@ export function amongOf(at: Box, own: { width: number; height: number }, others:
   const close = ([['below', at.top + at.height + joined], ['above', at.top - joined - h]] as const).map(([side, top]) => ({ side, left, top, width: w, height: h }));
   const free = close.find((b) => fits(b) && !covered(b, all));
   if (free) return free;
-  const to = clearOf(close[0], all, room);
+  const to = clearOf({ ...close[0], top: within(close[0].top, room.top, room.top + room.height - h) }, all, room); // from a place that is in the window
   if (!covered(to, all)) return { ...to, side: to.top + h <= at.top ? 'above' : to.left >= at.left + at.width ? 'right' : to.left + w <= at.left ? 'left' : 'below' };
   return besideOf(at, own, others, room);
 }
