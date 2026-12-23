@@ -1,7 +1,6 @@
 // A place's picture behind a page (skin/stops/), or an Unknown's (skin/unknowns/), alive where it has parts that move and the
 // page moves (skin/alive.ts), and still with motion off, on a page that is held, or where it only lies dim behind another
-// page. What of it is a thing of
-// its own can be taken out of it (homing.tsx). A place she is at is heard, too (murmur.ts).
+// page. What of it is a thing of its own can be taken out of it (homing.tsx). A place she is at is heard, too (murmur.ts).
 
 import type { CSSProperties } from "react";
 import { memo } from "react";
