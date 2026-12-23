@@ -75,11 +75,21 @@ const SMALL = { w: 108, h: 151 } as const;
 /** The gap between offered cards, and the most to a row. */
 const CARD_GAP = 12;
 const ROW_MOST = 8;
-/** The cards of a Fix as large as `n` of them fit the page's room with a row of buttons under them, at most eight to a row. */
-export function fixCards(n: number, r: Size): { readonly size: Size; readonly width: number } {
-  const row = (c: Size): number => Math.min(ROW_MOST, Math.max(1, Math.floor((r.w + CARD_GAP) / (c.w + CARD_GAP))));
-  const size = [CARD, SHOP_CARD, SMALL].find((c) => Math.ceil(n / row(c)) * (c.h + CARD_GAP) + 64 <= r.h) ?? SMALL;
-  return { size, width: row(size) * (size.w + CARD_GAP) };
+/** What stands over and under the cards of a Fix: the row of buttons with its gap and the notes' own, and what is asked of her, where something is. */
+const FIX_REST = 80;
+const ASKED_H = 52;
+/**
+ * The cards of a Fix as large as `n` of them fit the page's room: at most eight to a row, and for a deck too big for that
+ * as many as the page is wide. Regression (2026-12-23, a run of 37 cards at 1728 by 934): eight to a row whatever the
+ * page put "Take one out" up under the bar and Done off the lower edge.
+ */
+export function fixCards(n: number, r: Size, asked: boolean): { readonly size: Size; readonly width: number } {
+  // The page may stand half into its own edge, over and under.
+  const room = r.h + PAD - FIX_REST - (asked ? ASKED_H : 0);
+  const across = (c: Size): number => Math.max(1, Math.floor((r.w + CARD_GAP) / (c.w + CARD_GAP)));
+  const tries = [ROW_MOST, Infinity].flatMap((most) => [CARD, SHOP_CARD, SMALL].map((size) => ({ size, row: Math.min(most, across(size)) })));
+  const { size, row } = tries.find((x) => Math.ceil(n / x.row) * (x.size.h + CARD_GAP) - CARD_GAP <= room) ?? { size: SMALL, row: across(SMALL) };
+  return { size, width: row * (size.w + CARD_GAP) };
 }
 
 /** Whether a legal action is one of the gods' offer's acts, which offer.tsx draws. */
@@ -614,7 +624,7 @@ function Fix(props: Props) {
   const back = study?.back === true;
   const finish = legal.find((l) => l.action.t === "finishStudy");
   const r = under(props);
-  const fit = fixCards(study?.upgrades.length ?? 0, r);
+  const fit = fixCards(study?.upgrades.length ?? 0, r, study?.paid === true && study.left > 0);
   return (
     <>
       <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="study" />
