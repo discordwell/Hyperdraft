@@ -21,14 +21,12 @@ import { OVER, SPARES, acts, bad, callOff, costs, figure, goes, heHitsHer, isHar
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
 
-/** The kinds the Play asks for: the first tricks she landed in her last fight. */
-const PLAYED: readonly Kind[] = ["spin", "grind", "flip"];
-const asked = (s: LineState): readonly Kind[] => ((s.record?.firsts ?? []).length === 0 ? PLAYED : s.record!.firsts);
-/** How many of them the line has, in that order from its first trick: none once it has a trick that is not the next of them. */
-function begun(s: LineState, kinds: readonly Kind[]): number {
-  const line = tricksOf(s);
-  return line.length <= kinds.length && line.every((c, i) => c.put[kinds[i]!] > 0) ? line.length : 0;
-}
+/** The acts of the Play, each of another kind. */
+const ACTS = 3;
+/** Whether each of them can be of a kind that none of the others is. */
+const eachItsOwn = (tricks: Readonly<LineState["cards"]>, had: readonly Kind[] = []): boolean => tricks.length === 0 || KINDS.some((k) => tricks[0]!.put[k] > 0 && !had.includes(k) && eachItsOwn(tricks.slice(1), [...had, k]));
+/** How many of them the line has: none once two of its tricks are of a kind, or it has one too many. */
+const actsOn = (s: LineState): number => (tricksOf(s).length <= ACTS && eachItsOwn(tricksOf(s)) ? tricksOf(s).length : 0);
 
 /** The one who steps in does her landing over again, badly: so many tricks of it cost her a health. */
 const AGAIN = 2;
@@ -150,18 +148,17 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ s }) => (s.rode && s.cards.length > 0 ? 1 : 0),
   },
   "a3-first-play": {
-    says: "Land only the first three tricks of your last fight again, in order.",
-    rule: `Once, while both of them stand: land a line of tricks of the kinds of the first three you landed in your last fight, in the same order, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in does your landing over again: you lose 1 health for every ${numberWord(AGAIN)} tricks on it.`,
-    name: "Same again",
+    says: "Land three tricks, each of another kind, and no more: one of them goes.",
+    rule: `Once, while both of them stand: land a line of three tricks, each of another kind, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in does your landing over again: you lose 1 health for every ${numberWord(AGAIN)} tricks on it.`,
+    name: "Three acts",
     thing: "sea",
-    sign: (_, at) => figure(`${at === null ? 0 : begun(at.s, asked(at.s))}/${at === null ? PLAYED.length : asked(at.s).length}`, [{ does: "out", n: "1" }]),
+    sign: (_, at) => figure(`${at === null ? 0 : actsOn(at.s)}/${ACTS}`, [{ does: "out", n: "1" }], { bad: at !== null && actsOn(at.s) < tricksOf(at.s).length }),
     pays: [{ pays: "here", says: "one foe fewer" }, { pays: "coin", n: 20 }],
     does: ({ es, s }, end) => {
-      const kinds = asked(s);
-      if (end.t !== "land" || begun(s, kinds) < kinds.length) return null;
+      if (end.t !== "land" || actsOn(s) < ACTS) return null;
       const up = leftUp(es, end);
-      if (up.length === 0) return { n: kinds.length, ends: true, says: "Just as it was: nobody else comes." };
-      return { n: kinds.length, foe: up.find((uid) => uid !== end.foe) ?? up[0]!, says: "Just as it was: one of them goes." };
+      if (up.length === 0) return { n: ACTS, ends: true, says: "Three acts: nobody else comes." };
+      return { n: ACTS, foe: up.find((uid) => uid !== end.foe) ?? up[0]!, says: "Three acts: one of them goes." };
     },
     before: ({ es }, did) => {
       if (did.ends === true) callOff(es);
@@ -169,13 +166,12 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     did: ({ es }, _, did) => {
       if (did.foe !== undefined) goes(es, did.foe);
     },
-    asks: ({ s }) => asked(s).map((kind, i) => ({ kind, has: i < begun(s, asked(s)) })),
     swings: ({ s }) => {
       const n = Math.floor(tricksOf(s).length / AGAIN);
       return { n, noHit: true, says: n === 0 ? "" : `Who steps in does it over again, and you lose ${n} health.` };
     },
-    things: ({ s }) => Object.fromEntries(asked(s).map((_, i) => [`sun-${i + 1}`, i < begun(s, asked(s)) ? 1 : 0])),
-    worth: ({ s }) => (begun(s, asked(s)) / asked(s).length) * 0.5,
+    things: ({ s }) => Object.fromEntries(Array.from({ length: ACTS }, (_, i) => [`sun-${i + 1}`, i < actsOn(s) ? 1 : 0])),
+    worth: ({ s }) => (actsOn(s) / ACTS) * 0.5,
   },
   "a3-ledges": {
     says: (h) => `Land exactly six tricks. Each one over or short of it costs you ${ledge(h)} health.`,

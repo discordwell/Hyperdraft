@@ -48,16 +48,16 @@ describe("Attendants", () => {
 });
 
 describe("The Play", () => {
-  const S = edit(game, unhurt(spotFight("a3-first-play")), (es) => void (lineIn(game, es.state).record = { best: 0, firsts: ["flip", "spin", "hands"] }));
+  const S = unhurt(spotFight("a3-first-play"));
   const right = [[10, "flip"], [10, "spin"], [10, "hands"]] as const;
-  it("asks for the first three kinds of her last fight, in order and nothing else: one of them goes, and 20 coin", () => {
+  it("asks for three tricks, each of another kind, in any order and nothing else: one of them goes, and 20 coin", () => {
     const [a, b] = uids(S) as [number, number];
-    for (const wrong of [[[9, "grind"], ...right], [...right, [9, "grind"]], [right[1], right[0], right[2]], right.slice(0, 2)] as const) expect(landing(tricksFor(S, wrong as never), a).landing.trick).toBeUndefined();
+    for (const wrong of [[[9, "grind"], ...right], [...right, [9, "hands"]], [right[0], right[1], right[0]], right.slice(0, 2)] as const) expect(landing(tricksFor(S, wrong as never), a).landing.trick).toBeUndefined();
+    for (const order of [right, [right[2], right[0], right[1]], [[10, "grind"], right[1], right[2]]] as const) expect(landing(tricksFor(S, order as never), a).landing.trick?.foe).toBe(b);
+    const sign = (tricks: readonly (readonly [number, Kind])[]) => viewOf(tricksFor(S, tricks as never)).spot.trick!.sign;
+    expect([right, right.slice(0, 1)].map((x) => sign(x).n)).toEqual(["3/3", "1/3"]);
+    expect([sign([[10, "flip"], [9, "flip"]]).n, sign([[10, "flip"], [9, "flip"]]).bad], "it is spoiled").toEqual(["0/3", true]);
     const s = tricksFor(S, right);
-    expect(viewOf(s).spot.trick!.asks.map((x) => x.has)).toEqual([true, true, true]);
-    expect(viewOf(tricksFor(S, [[10, "flip"]])).spot.trick!.asks.map((x) => x.has)).toEqual([true, false, false]);
-    expect(viewOf(tricksFor(S, [[10, "flip"], [9, "grind"]])).spot.trick!.asks.map((x) => x.has), "it is spoiled").toEqual([false, false, false]);
-    expect(landing(s, a).landing.trick?.foe).toBe(b);
     const { state, events } = endTurn(game, s, `land:${a}`);
     expect(uids(state)).toEqual([a]);
     expect(paid(events)).toBe(20);
@@ -67,14 +67,6 @@ describe("The Play", () => {
     const [a] = uids(S) as [number];
     expect(landing(s, a).landing.endsFight).toBe(true);
     expect(over(endTurn(game, s, `land:${a}`).state)).toBe(true);
-  });
-  it("remembers how she began the fight before", () => {
-    const last = tricksFor(unhurt(spotFight("a3-lost")), [[900, "grind"], [900, "hands"], [900, "grind"], [900, "flip"]]);
-    let s = endTurn(game, last, `land:${uids(last)[0]!}`).state;
-    s = tricksFor(s, spins(3).map(([, k]) => [900, k] as const));
-    while (!over(s)) s = endTurn(game, lineFor(s, 9000), `land:${uids(s)[0]!}`).state;
-    const next = nextFight(game, s, fight("a3-first-play"));
-    expect(viewOf(next).spot.trick!.asks.map((x) => x.kind)).toEqual(["grind", "hands", "grind"]);
   });
 });
 

@@ -104,14 +104,15 @@ function useTaken(now: string, takes: Takes | undefined, box: RefObject<HTMLElem
   return on ?? now;
 }
 /** A number by itself that comes to its new value so. */
-export function Taking(props: { readonly now: string; readonly takes: Takes; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties }) {
+export function Taking(props: { readonly now: string; readonly unseen?: boolean; readonly takes: Takes; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties }) {
   const box = useRef<HTMLSpanElement>(null);
   return (
-    <span ref={box} {...props.attrs} {...useSaid()} style={{ display: "inline-block", ...props.style }}>
+    <span ref={box} {...props.attrs} {...useSaid()} style={{ display: "inline-block", ...props.style, ...(props.unseen === true ? UNSEEN : {}) }}>
       {useTaken(props.now, props.takes, box)}
     </span>
   );
 }
+const UNSEEN: CSSProperties = { visibility: "hidden" };
 /** A whole number as the page writes it, its sign aside; null for one written shorter. */
 const wholeIn = (text: string): number | null => (/^[+×−]?[\d,]+$/.test(text) ? Number(text.replace(/[^\d]/g, "")) : null);
 
@@ -132,9 +133,10 @@ export function useLater<T>(value: T, key: string, ms: number): T {
  * A number, `now` as the page writes it. `would`: what it would be, as the page would write it; the same or none changes
  * nothing. `anew`: what stands before it changes, so it is told again though it reads the same. `size`: the px it is
  * written at with the card, where it is not the size it has. `holds`: another number stands right after it, so it takes
- * the room of the longer of the two.
+ * the room of the longer of the two. `unseen`: there is nothing it is the number of now, so nothing stands there, whatever
+ * it is on its way to; what a card looked at would make it still does.
  */
-export function Num(props: { readonly now: string; readonly would?: string | undefined; readonly by: Aside; readonly anew?: boolean; /** How it comes to a new `now`; absent, it is there at once. */ readonly takes?: Takes | undefined; /** The sign that goes aside with it, where it changes too. */ readonly sign?: ReactNode; readonly ink?: string; readonly size?: number; readonly holds?: boolean; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties; readonly children?: ReactNode }) {
+export function Num(props: { readonly now: string; readonly would?: string | undefined; readonly by: Aside; readonly anew?: boolean; /** How it comes to a new `now`; absent, it is there at once. */ readonly takes?: Takes | undefined; /** The sign that goes aside with it, where it changes too. */ readonly sign?: ReactNode; readonly ink?: string; readonly size?: number; readonly holds?: boolean; readonly unseen?: boolean; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties; readonly children?: ReactNode }) {
   const { would, by, ink = WOULD_INK } = props;
   const box = useRef<HTMLSpanElement>(null);
   const now = useTaken(props.now, props.takes, box);
@@ -144,7 +146,7 @@ export function Num(props: { readonly now: string; readonly would?: string | und
   const from = props.holds === true || by.to === "left" ? ({ left: 0, justifyContent: "flex-start" } as const) : ({ left: "50%", justifyContent: "center" } as const);
   return (
     <span ref={box} style={{ position: "relative", display: "inline-block", whiteSpace: "nowrap", ...(props.holds === true && changes && would !== UNSURE ? { minWidth: `${Math.max(now.length, would.length)}ch` } : {}), ...props.style }}>
-      <span {...props.attrs} {...stands} {...(changes ? { "data-was": by.to } : {})} style={{ position: "relative", display: "inline-block", ...(changes ? { ...aside(by), opacity: 0.8 } : {}) }}>
+      <span {...props.attrs} {...stands} {...(changes ? { "data-was": by.to } : {})} style={{ position: "relative", display: "inline-block", ...(changes ? { ...aside(by), opacity: 0.8 } : {}), ...(props.unseen === true ? UNSEEN : {}) }}>
         {changes && props.sign}
         {now}
       </span>

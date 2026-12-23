@@ -59,6 +59,7 @@ import type { Aside, N, Takes, Worse } from "./num.tsx";
 import { ARROW, Foretold, Num, ON_PAPER, UNSURE, WORSE_INK, WORSE_ON_PAPER, WOULD_GO, WOULD_INK, useLater, wayInk, wouldCome } from "./num.tsx";
 import { PACE, comesDown, pageRate } from "./pace.ts";
 import { markGlyph, payMark, thingGlyph } from "./place-marks.ts";
+import { marginOf } from "./margins.ts";
 import type { EndNumbers, Numbers } from "./would.ts";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
 import { ART, CONTROL, DROP, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph } from "./shape.tsx";
@@ -238,16 +239,16 @@ export function lotsIn(l: NextLine, room: number, phone: boolean): number {
   return 0;
 }
 
-/** Who is next in along a desk's top: how near the page's edge, how far down it reaches, the least and the most it takes on a narrow page and on a wide one; how high a foe's signs stand over their foot and what his debt asks over those, and how far they reach to a side where they are four; in px. */
-const NEXT_IN = { edge: 16, down: 53, room: [226, 283], row: 27, asks: 24, half: 104 } as const;
+/** Who is next in along a desk's top: how far down it reaches, the least and the most it takes on a narrow page and on a wide one; how high a foe's signs stand over their foot and what his debt asks over those, and how far they reach to a side where they are four; in px. */
+const NEXT_IN = { down: 53, room: [226, 283], row: 27, asks: 24, half: 104 } as const;
 /**
  * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there. At
  * the page's right; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
  * debt asks). `from`: where the place's sentence ends while it stands.
  */
-export function nextAt(wide: number, foes: FightLayout["foes"], next: NextLine | null, from: number = NEXT_IN.edge): { readonly right: number; readonly room: number } {
+export function nextAt(wide: number, foes: FightLayout["foes"], next: NextLine | null, from: number = marginOf(wide, false)): { readonly right: number; readonly room: number } {
   const [few, most] = NEXT_IN.room, has = Math.round(Math.max(few, Math.min(most, few + ((wide - 1024) * (most - few)) / 704)));
-  let end = wide - NEXT_IN.edge;
+  let end = wide - marginOf(wide, false);
   if (next === null || next.next.length === 0) return { right: wide - end, room: Math.min(has, end - from) };
   const least = nextWide(next, 0, false), high = foes.filter((f) => f.intent.y - NEXT_IN.row - (f.asks === true ? NEXT_IN.asks : 0) < NEXT_IN.down).map((f) => f.intent.x);
   for (const x of high.sort((a, b) => b - a)) {
@@ -427,6 +428,11 @@ export function MoreChip(props: { readonly cards: readonly LineChip[]; readonly 
 export const sumOf = (v: Pick<LineView, "times" | "points">): { readonly points: number; readonly times: number; readonly plain: number } => ({ points: v.points.tricks, times: v.times.n, plain: v.points.plain });
 /** Whether the points the multiplier works on are written: not in a line of plain cards alone. */
 export const showsTricks = (s: Pick<ReturnType<typeof sumOf>, "points" | "times" | "plain">): boolean => s.points > 0 || s.times !== 1 || s.plain === 0;
+/**
+ * Whether there is nothing the points are the sum of: then no number stands there. Regression (2026-12-23): a yellow 0
+ * stood alone in the middle of the wall, and after a landing the sum that was, for as long as the page took to draw.
+ */
+export const noSum = (v: Pick<LineView, "cards" | "points">): boolean => v.cards.length === 0 && v.points.tricks === 0;
 /** The line's sum in words, as the bar writes it, and what it lands for where every foe would take the same: "9 ×2.33 +4 = 25". */
 export function sumWords(v: Pick<LineView, "times" | "points" | "lands">): string {
   const s = sumOf(v);
@@ -460,11 +466,11 @@ const overIt = (px: number): Aside => ({ to: "over", size: (OVER.size * COUNT_PX
 
 /** The tricks' points, in the size and the gold of the multiplier that takes them: the two are read as one. */
 function Tricks(props: { readonly line: LineView; readonly then: N | undefined }) {
-  const { points: n, times, plain } = sumOf(props.line), look = timesLook(times, TIMES_PX.least, TIMES_PX.most);
+  const { points: n, times, plain } = sumOf(props.line), look = timesLook(times, TIMES_PX.least, TIMES_PX.most), none = noSum(props.line);
   const { tip, attrs } = useTermTip(TERM.line, () => ({ title: "The line", line: `What your tricks add up to: ${n}${times === 1 ? "" : `, times ${figure(times)}`}.${plain > 0 ? ` Your plain cards put ${plain} damage on top.` : ""} Nothing hits until you land it.` }));
   return (
-    <span {...tip} {...attrs} role="img" aria-label={`The line: ${n}`} className="display" style={{ fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
-      <Num now={figure(n)} would={written(props.then)} by={overIt(look.px)} takes={RUNS_UP} ink={wayInk(n, props.then)} holds attrs={{ "data-value-of": wholeFigure(n) ? VALUE.line : undefined }} />
+    <span {...tip} {...attrs} role="img" aria-label={`The line: ${n}`} className="display" style={{ fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)", ...(none ? { pointerEvents: "none" } : {}) }}>
+      <Num unseen={none} now={figure(n)} would={written(props.then)} by={overIt(look.px)} takes={RUNS_UP} ink={wayInk(n, props.then)} holds attrs={{ "data-value-of": wholeFigure(n) ? VALUE.line : undefined }} />
     </span>
   );
 }
@@ -487,7 +493,7 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
 }
 
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer. */ readonly line?: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
 
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
@@ -925,6 +931,9 @@ export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
   const t = e.took.find((x) => x.uid === e.foe);
   return t === undefined ? hp : t.falls ? 0 : Math.max(0, hp - t.hp - (t.healed ?? 0));
 };
+
+/** What a landing leaves each of the others it runs on to at, by uid: the rest of a hit after a kill, and whatever else reaches them. */
+export const runsOnTo = (e: End | undefined, hpOf: (uid: number) => number): ReadonlyMap<number, number> => new Map((e?.took ?? []).flatMap((t) => (t.uid === e!.foe || t.hp <= 0 ? [] : [[t.uid, leavesAt({ took: e!.took, foe: t.uid }, hpOf(t.uid))] as const])));
 
 /** Whether the foe an end is on is out of the fight with it though he hasn't fallen (`Took.goes`): what he has left says nothing then. */
 export const goesWith = (e: Pick<End, "foe" | "took">): boolean => e.took.some((t) => t.uid === e.foe && t.goes === true);
@@ -1450,6 +1459,16 @@ export const LAND_TO_END = `Drag your line onto one of them, or press ${LAND} by
 /** The god trick a ride takes, by the line's lead (2.5; line/words.ts `GOD_TRICK_NAME`), named on the sticker's tooltip: spin's, the 720, is a landing's. */
 const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_NAME[GOD_TRICK_OF[k]]);
 
+/** Why she can't ride on: its picture over the button that is off, with the button's own words. */
+function OffSign(props: { readonly id: string; readonly glyph: GlyphName; readonly says: string; readonly size: number; readonly style: CSSProperties }) {
+  const tip = useTip({ title: "Not now", line: props.says }, { focusable: false });
+  return (
+    <span {...tip} id={props.id} data-off-sign={props.glyph} role="img" aria-label={props.says} style={props.style}>
+      <Glyph name={props.glyph} size={props.size} />
+    </span>
+  );
+}
+
 /**
  * The kicktail sticker: the end of the turn that is not a landing, riding on. It carries `turn.sticker` (the newest
  * turn's: the control is what is legal now), says "Ride on" and, in one number and the sign a landing's is in, all the
@@ -1530,9 +1549,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** Those who s
     <span style={{ position: "relative", display: "inline-flex" }}>
       {button}
       {props.offSign !== null && (
-        <span id={whyId} data-off-sign={props.offSign ?? "land"} role="img" aria-label={off} style={{ position: "absolute", ...(props.noteBeside === undefined ? { right: 0, bottom: "calc(100% + 8px)", padding: "2px 8px" } : { right: props.noteBeside.right, bottom: `calc(100% + ${props.noteBeside.gap}px)`, padding: "1px 5px" }), display: "inline-flex", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 6 }}>
-          <Glyph name={props.offSign ?? "land"} size={props.noteBeside === undefined ? 26 : 16} />
-        </span>
+        <OffSign id={whyId} glyph={props.offSign ?? "land"} says={off} size={props.noteBeside === undefined ? 26 : 16} style={{ position: "absolute", ...(props.noteBeside === undefined ? { right: 0, bottom: "calc(100% + 8px)", padding: "2px 8px" } : { right: props.noteBeside.right, bottom: `calc(100% + ${props.noteBeside.gap}px)`, padding: "1px 5px" }), display: "inline-flex", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 6 }} />
       )}
     </span>
   );

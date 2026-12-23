@@ -36,6 +36,8 @@ import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
 import { godName } from "./offer.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { STICKER_W } from "./line.tsx";
+import { NARROW, WALL_FOOT, marginOf } from "./margins.ts";
 import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
@@ -55,12 +57,14 @@ export { MECH_GLYPH, MECH_NUMBERED, partyOf } from "./foe-signs.ts";
 // ---- sizes, in design px ------------------------------------------------------------------------------------------------
 
 /** The hand's band along the bottom, under the kerb: a card's height, its margins, and the room the dearest stands taller by. */
-export const BAND_H = 240;
+export const BAND_H = WALL_FOOT;
 /** The kerb over the band, as the page is 900 high, and the least share of it a lower page has: the iron the line runs on, and the stone under it. */
 const KERB = { iron: 54, stone: 96, at: 900, least: 0.85 } as const;
-/** The band's left column (Energy and the piles) and its right column (UNDO and the sticker). */
+/** The band's left column (Energy and the piles), and its right one inside the margin (UNDO beside the sticker). */
 export const COUNTERS_W = 150;
-export const END_W = 246;
+const END = STICKER_W + 12 + 56 + 8;
+/** On a narrow page UNDO stands over the sticker: her hand has the room beside them, about the page's middle. */
+export const endW = (wide: number): number => marginOf(wide, false) + (wide < NARROW ? STICKER_W + 8 : END);
 /** The slots the hand always lays, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
@@ -80,7 +84,6 @@ const FOES_FROM = 0.44;
 const PERCH_REACH = 0.08;
 /** How far along the iron the line reaches, as a share of the width: what the crowd and her board say and her parts come after it. */
 const LINE_TO = 0.7;
-const EDGE = 16;
 const GAP = 12;
 const PLATE_W = 210;
 /**
@@ -97,7 +100,7 @@ const PLATE_HOLDS = 118;
 const THEIRS = { from: 0.48, narrow: FOES_FROM, under: 1190, reach: 62 } as const;
 const theirsFrom = (w: number, place: FightPlace): number => Math.round(Math.min(w * (w < THEIRS.under ? THEIRS.narrow : THEIRS.from), ...SET[place].perches.map((p) => p.x * w - (w < THEIRS.under ? THEIRS.reach : PLATE_W / 2))));
 /** Where the line starts on the iron: past the act and its place, on a page that has the room to say them. */
-const LINE_FROM = { act: 176, narrow: 12, under: 1300 } as const;
+const LINE_FROM = { act: 176, narrow: 6, under: NARROW } as const;
 
 // ---- the foes as the story draws them ---------------------------------------------------------------------------------
 
@@ -324,7 +327,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const perchY = set.perches.map((p) => on(p).y);
   const unit = SCUFF_SHARE * stage.h;
   const from = Math.round(W * Math.min(FOES_FROM, ...set.perches.map((p) => p.x - PERCH_REACH)));
-  const to = W - EDGE;
+  const to = W - marginOf(W, false);
   const part = to - from;
   // Each foe's drawn height at its party's size, and its drawing's reach either side of its feet (spans by its height).
   const drawnWanted = foes.map((f) => unit * scaleOf(f.enemy));
@@ -449,9 +452,9 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
       };
     }),
     line: { x: lineX, y: kerb.y, w: Math.round(W * LINE_TO) - lineX, h: kerb.iron },
-    hand: { x: COUNTERS_W, y: bandTop + BAND_H - SLOT_MOST.h - 8, w: W - COUNTERS_W - END_W, h: SLOT_MOST.h + 8 },
+    hand: { x: COUNTERS_W, w: W - COUNTERS_W - endW(W), y: bandTop + BAND_H - SLOT_MOST.h - 8, h: SLOT_MOST.h + 8 },
     counters: { x: 0, y: bandTop, w: COUNTERS_W, h: BAND_H },
-    endColumn: { x: W - END_W, y: bandTop, w: END_W, h: BAND_H },
+    endColumn: { x: W - endW(W), y: bandTop, w: endW(W), h: BAND_H },
   } satisfies FightLayout;
 };
 
@@ -463,8 +466,8 @@ const INTENT_HALF = 90;
  * shortest of the cast, stands under it.
  */
 export function saidRect(l: Pick<FightLayout, "stage" | "foes">, box: DesignBox): Rect {
-  const to = Math.round(Math.min(box.size.w * FOES_FROM, ...l.foes.map((f) => Math.min(f.plate.x, f.feet.x - INTENT_HALF)))) - GAP;
-  return { x: EDGE, y: l.stage.y + GAP, w: Math.max(0, to - EDGE), h: Math.round(l.stage.h * 0.3) };
+  const to = Math.round(Math.min(box.size.w * FOES_FROM, ...l.foes.map((f) => Math.min(f.plate.x, f.feet.x - INTENT_HALF)))) - GAP, x = marginOf(box.size.w, false);
+  return { x, y: l.stage.y + GAP, w: Math.max(0, to - x), h: Math.round(l.stage.h * 0.3) };
 }
 
 /**
@@ -483,7 +486,9 @@ const IN_PLAY_H = 30;
 export const saidUnder = (r: Rect, n: number, h: number): Rect => ({ ...r, y: n === 0 ? r.y : r.y + IN_PLAY_H + GAP, h });
 
 /** How the desk's hand lies in the layout's `hand` (hand-row.ts): laid for SLOTS at least, so it stands the same each turn; one looked at grows as high as the landing signs hang (line.tsx `landRect`). */
-export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, gap: SLOT.gap, lap: 24, grows: 1.1, large: 172, least: SLOTS };
+export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, sight: 40, gap: SLOT.gap, lap: 24, grows: 1.1, large: 172, least: SLOTS };
+/** The same in a fight's layout, about the page's middle. */
+export const handRules = (l: Pick<FightLayout, "hand" | "stage">): HandRules => ({ ...HAND_ROW, middle: l.stage.w / 2 - l.hand.x });
 
 // ---- what the fight shows now -------------------------------------------------------------------------------------------
 
@@ -540,7 +545,7 @@ export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
   const place = placeIn(enc);
   const here = foesLaid(enc);
   const owed = (enc.mech as Partial<FightMech> | undefined)?.debt?.owed ?? [];
-  const asked = (l: FightLayout): FightLayout => (owed.some((d) => d.stands !== null) ? { ...l, foes: l.foes.map((f) => (owed.some((d) => d.stands === f.uid) ? { ...f, asks: true } : f)) } : l);
+  const asked = (l: FightLayout): FightLayout => (box.form !== "phone" && owed.some((d) => d.stands !== null) ? { ...l, foes: l.foes.map((f) => (owed.some((d) => d.stands === f.uid) ? { ...f, asks: true } : f)) } : l);
   if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return asked(of(box, here, place));
   // Where each man keeps his place, the room is laid out as it stood when they came in, and the ones who are gone leave a gap.
   const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => here.find((h) => h.uid === i + 1) ?? { uid: i + 1, enemy: e.enemy as string });
@@ -1056,8 +1061,8 @@ function waitOf(e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">): { 
 /** A just-in foe's chips open with this: what it does now, before the move it shows. */
 export const JUST_IN = "Just in: it waits out their next turn. Then:";
 
-/** A foe who has lost its turn already, before hers is over. */
-const LOST_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "It has lost its turn." };
+/** A foe who has lost its turn already, before hers is over, or would by the end of hers that is pointed at. */
+export const LOST_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "It has lost its turn." };
 
 /** The mark a just-in foe's intent opens with: it waits this turn. */
 export const WAITS_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "Just in: it waits out their next turn. The move beside this mark is the one after." };

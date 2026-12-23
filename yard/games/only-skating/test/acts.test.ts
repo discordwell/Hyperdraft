@@ -418,7 +418,8 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const [privateer] = foesOn(s0);
     const s = setPlayer(tricks(next(only(s0, [privateer!]), privateer!, says(LINE, "fee")), 2), 99);
     expect(gold(endTurn(game, s, "ride").state)).toBe(gold(s) - 8);
-    expect(gold(endTurn(game, s, `land:${privateer}`).state)).toBe(gold(s));
+    // What his licence pays, and no charge.
+    expect(gold(endTurn(game, s, `land:${privateer}`).state)).toBe(gold(s) + 15);
   });
 
   it("the Licensed and the Critic: a card fewer in her next hand (a2-seal, a3-review)", () => {
