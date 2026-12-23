@@ -391,8 +391,6 @@ button.m-choice.m-choice:disabled { opacity: 1; cursor: default; }
 .m-did-better > :not(:last-child) { opacity: .72; }
 .m-did-better > svg { width: calc(30 * var(--u)); min-width: 18px; flex: none; }
 .m-did[data-goes] .m-face { opacity: .28; filter: grayscale(1); transform: translateY(6%) rotate(-3deg); }
-.m-came .m-did[data-goes] .m-face { animation: m-card-scrape ${TAKES_MS.goes}ms ease-out both; }
-@keyframes m-card-scrape { from { opacity: .72; filter: saturate(.8); clip-path: inset(0); transform: translateY(0); } to { opacity: .16; filter: grayscale(1); clip-path: inset(0 0 100% 0); transform: translateY(9%); } }
 .m-not { margin-top: auto; font-family: var(--font-body); font-weight: 700; font-size: max(13px, calc(22 * var(--u))); }
 `;
 
@@ -420,28 +418,20 @@ const DECK = `
 .m-spread-list[data-more]::-webkit-scrollbar { display: none; }
 .m-spread-card { position: relative; scroll-snap-align: start; }
 .m-spread > .m-more, .m-spread > .m-more:hover { position: absolute; z-index: 2; right: calc(6 * var(--u)); bottom: calc(14 * var(--u)); display: flex; align-items: center; gap: calc(12 * var(--u)); min-height: 44px; padding: calc(8 * var(--u)) calc(22 * var(--u)) calc(11 * var(--u)); font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(30 * var(--u))); line-height: 1; }
-.m-upgrade-pick { display: block; }
-.m-upgrade-pair { display: inline-flex; align-items: flex-end; gap: calc(12 * var(--u)); padding: calc(12 * var(--u)); background: ${INK.flake}; box-shadow: 0 2px 0 ${INK.line}; }
-.m-upgrade-pair:hover { box-shadow: 0 4px 0 ${INK.horn}; }
-.m-upgrade-side { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(7 * var(--u)); }
-.m-upgrade-side > i { font-family: var(--font-display); font-style: normal; font-size: max(14px, calc(24 * var(--u))); line-height: 1; }
-.m-upgrade-old { opacity: .63; filter: saturate(.62); }
-.m-upgrade-new { color: ${INK.verdigris}; }
-.m-upgrade-new .m-face { outline: calc(3 * var(--u)) solid ${INK.horn}; outline-offset: calc(4 * var(--u)); }
-.m-upgrade-arrow { align-self: center; color: ${INK.hornDark}; font-family: var(--font-display); font-size: max(24px, calc(54 * var(--u))); line-height: 1; }
-.m-upgrade-stage { flex: 1; display: grid; place-items: center; min-height: 0; }
-.m-upgrade-stage > .m-upgrade-confirm { position: absolute; bottom: calc(24 * var(--u)); left: 50%; transform: translateX(-50%); }
-.m-upgrade-stage .m-upgrade-pair { gap: calc(34 * var(--u)); padding: calc(26 * var(--u)); background: transparent; box-shadow: none; }
-.m-upgrade-stage .m-upgrade-side > i { font-size: max(18px, calc(32 * var(--u))); }
-.m-upgrade-stage[data-upgrading] .m-upgrade-old { animation: m-upgrade-scrape 250ms ease-out both; }
-.m-upgrade-stage[data-upgrading] .m-upgrade-new { animation: m-upgrade-write 450ms 250ms ease-out both; }
-.m-upgrade-stage[data-upgrading] .m-upgrade-new .m-face { animation: m-upgrade-gild 150ms 700ms ease-out both; }
-@keyframes m-upgrade-scrape { from { opacity: .76; filter: saturate(.7); } to { opacity: .08; filter: grayscale(1); } }
-@keyframes m-upgrade-write { from { opacity: 0; transform: translateY(10px); clip-path: inset(0 100% 0 0); } to { opacity: 1; transform: none; clip-path: inset(0); } }
-@keyframes m-upgrade-gild { from { outline-color: transparent; box-shadow: none; } to { outline-color: ${INK.horn}; box-shadow: 0 0 0 calc(8 * var(--u)) color-mix(in srgb, ${INK.horn} 32%, transparent); } }
+.m-rewrite { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(30 * var(--u)); }
+.m-pair { display: flex; align-items: center; gap: calc(38 * var(--u)); }
+.m-becomes { flex: none; width: calc(64 * var(--u)); min-width: 26px; color: ${INK.iron}; }
+.m-was, .m-is { position: relative; display: block; }
+/* What goes has the scribe's dots under it. */
+.m-was > .m-face:first-child .card-new { color: inherit; background: none; text-decoration: underline dotted ${INK.hornDark} .13em; text-underline-offset: .16em; }
+.m-was > .m-face:first-child .card-cost[data-new] { box-shadow: none; }
+.m-rewrite[data-going] .m-ask { pointer-events: none; }
+.m-bared { position: absolute; pointer-events: none; }
+.m-anew { position: absolute; inset: 0; }
+.m-tool { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; transform-origin: 0 0; }
+.m-gilt { position: absolute; inset: calc(-8 * var(--u)); padding: calc(7 * var(--u)); border: 1.6px solid ${INK.iron}; background: linear-gradient(115deg, ${INK.horn} 42%, #fbeeb9 50%, ${INK.horn} 58%) 0 0 / 300% 100%; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .m-many { position: absolute; right: calc(-8 * var(--u)); bottom: calc(-10 * var(--u)); min-width: calc(48 * var(--u)); padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)); text-align: center; font-family: var(--font-display); font-weight: 600; font-size: max(15px, calc(26 * var(--u))); line-height: 1; }
-.m-out { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: ${INK.chalk}; color: ${INK.iron}; animation: m-leaf-cut 260ms ease-out both; transform-origin: 50% 100%; }
-@keyframes m-leaf-cut { from { clip-path: inset(100% 0 0); opacity: .2; transform: translateY(10px); } to { clip-path: inset(0); opacity: 1; transform: none; } }
+.m-out { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: ${INK.chalk}; color: ${INK.iron}; }
 .m-out .m-top { justify-content: flex-start; align-items: center; min-height: calc(98 * var(--u)); }
 .m-out .m-top p { font-size: max(14px, calc(24 * var(--u))); }
 /* What goes is at the left, and the ways on stay at the right, however long its name is. */

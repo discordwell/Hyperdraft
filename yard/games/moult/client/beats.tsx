@@ -289,8 +289,9 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "relic": case "cardGained": case "favor":
       if (at.level === "off" || !["fence", "reward"].includes(within[0]?.block ?? "")) return [];
       return [{ beat: "hold", ms: atOyster(at.before) ? SHUTS_MS : TAKES_MS.goes + TAKES_MS.lands }];
+    // One she works on herself is seen being written anew (pages/rewrite.tsx).
     case "cardUpgraded":
-      return at.level === "off" ? [] : [{ beat: "hold", ms: UPGRADE_MS, press: "ends" }];
+      return at.level === "off" || at.before?.screen.view !== "study" ? [] : [{ beat: "hold", ms: UPGRADE_MS, press: "ends" }];
     case "encounterStarted":
     case "encounterEnded":
     case "day":
