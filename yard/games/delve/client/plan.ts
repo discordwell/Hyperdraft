@@ -60,8 +60,8 @@ export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "
 /** The ground a fight stands on: its place's, but in the Thaw's cave, where it is ice, and in the rooms under the meadow (skin/under.ts), where it is bare rock. */
 export type Ground = Place | "ice" | "rock";
 export const groundOf = (place: Place, hour: Hour): Ground => (hour.round === "ice" ? "ice" : hour.round === "tunnel" || hour.round === "ring" ? "rock" : place);
-/** The place whose rock a ground lies on: ice in the caves' blue, and under the meadow its own. */
-export const bedrockOf = (ground: Ground): Place => (ground === "ice" ? "salt" : ground === "rock" ? "fell" : ground);
+/** The rock a ground lies on: ice in the caves' blue, any other its own. */
+export const bedrockOf = (ground: Ground): Exclude<Ground, "ice"> => (ground === "ice" ? "salt" : ground);
 export const DUSK: Hour = { gone: 0, round: "meadow" };
 
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */

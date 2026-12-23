@@ -2,7 +2,7 @@
 // Stone Ring (a ring of standing stones in a round cave)"): the map has these stops under the grass, and the fights stood
 // out on it, under the moon. Rock all round, roots through the roof, and no sky.
 
-import { INK as I } from "../skin.tsx";
+import { GROUND, INK as I } from "../skin.tsx";
 import { groundAt } from "./land.ts";
 import type { Raster } from "./voxels.ts";
 import { noise } from "./voxels.ts";
@@ -10,7 +10,7 @@ import { noise } from "./voxels.ts";
 export type Under = "tunnel" | "ring";
 
 /** The meadow's own rock, from what is lit to what is far. */
-const ROCK = { near: "#506F68", far: "#345567", deep: "#24424F" } as const;
+const ROCK = { near: GROUND.rock.top, far: GROUND.rock.far, deep: GROUND.rock.under } as const;
 
 /** The back wall and the roof over it: `roof` is how far up (a share of the stage) the rock hangs down at a share of its width, `wall` how far up the nearer ledges reach. */
 function cave(r: Raster, roof: (f: number) => number, wall: (f: number) => number) {
@@ -45,7 +45,7 @@ function props(r: Raster, x: number, z: number, wide: number, high: number, lean
 }
 
 /** Where the rails go into the rock, and where the lamp hangs, in shares of the stage. */
-const WAY = .7, HOOK = .5;
+const WAY = .7, HOOK = .455;
 
 /** What stands behind the floor: a gallery in timber, dark where it goes on, and the lamp that somebody left on a hook there. */
 function tunnel(r: Raster) {
@@ -65,9 +65,6 @@ function tunnel(r: Raster) {
     const {x,z}=groundAt(r,r.w*f,14,1);
     props(r,x-wide/2,z,wide,high,lean);
   }
-  // What came down where a prop slipped.
-  const heap=groundAt(r,r.w*.585,13,1);
-  for (let i=0;i<8;i++) r.box(heap.x-14+(i*7)%22,i>5?6:-1,heap.z-(i%3)*3,6+i%4,6+i%3,7,i%2 ? ROCK.near : I.granite,"rock",-1-i%2,i);
   const {x,z}=hook;
   r.box(x,48,z,1,8,1,I.iron,"steel",-2);
   r.box(x-3,46,z-2,7,2,5,I.brass,"steel");
