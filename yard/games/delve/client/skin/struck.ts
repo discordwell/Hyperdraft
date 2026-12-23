@@ -95,8 +95,8 @@ const FELLS: Readonly<Record<Exclude<From, "held">, Motion>> = {
     [1, { nod: 9, lean: 0, twist: -6, gx: -9, gy: 7, shut: 1 }],
   ] },
 };
-/** How long she takes to lie there, ms, and how far into it she meets the ground. */
-export const LIES = { ms: 820, down: .52 } as const;
+/** How long she takes to lie there, ms, how far into it she meets the ground, and the room she needs to the picture's edge behind her, of her height. */
+export const LIES = { ms: 820, down: .52, room: .87 } as const;
 export type Fallen = { readonly from: Exclude<From, "held">; readonly t: number; readonly ms: number };
 /** Her body at `now` from the blow that fells her on: once she lies there she stays so. */
 export const fallenBody = (s: Fallen, now: number): Body => poseAt(FELLS[s.from], Math.min(1, Math.max(0, now-s.t)/s.ms));
