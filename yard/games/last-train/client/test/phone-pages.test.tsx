@@ -250,7 +250,9 @@ describe("the pages between fights on a phone", () => {
         expect(tagsWith(markup, { "data-region": region }).length, where).toBeGreaterThan(0);
         // At the shop a card's removal and its sale are drawn only once the deck is open and the card picked (LN539; shop-removal.test.tsx, stop.test.tsx).
         const hidden = new Set(model.legal.filter((l) => (gestures(l, pageObs(model)!) as { readonly via?: readonly string[] }).via !== undefined).map((l) => l.key));
-        for (const l of model.legal) if (!hidden.has(l.key)) expect(markup, `${where}: ${l.key}`).toContain(`data-action-key="${l.key}"`);
+        // Copies of a card are drawn once in the shed: the control is the one a player presses for the act (gestures.tsx).
+        const controlOf = (l: (typeof model.legal)[number]): string => /data-action-key="[^"]+"/.exec(JSON.stringify(gestures(l, pageObs(model)!)).replace(/\\"/g, '"'))?.[0] ?? `data-action-key="${l.key}"`;
+        for (const l of model.legal) if (!hidden.has(l.key)) expect(markup, `${where}: ${l.key}`).toContain(controlOf(l));
         // No word a player reads is under the phone's least, and none is the workshop's.
         expect(smallText(markup, 11), where).toEqual([]);
         expect(workshopWord(readable(markup)), where).toBeNull();

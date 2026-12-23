@@ -108,7 +108,12 @@ function changesAt(gone: readonly Token[], come: readonly Token[], put: (close: 
     if (old.length === 0 && now.length === 0) return;
     // A comma in the place of an "and" changes nothing that is read.
     if (onlyStops(now) && now.length > 0) put(true, [{ text: said(now) }]);
-    else if (now.length > 0 || !onlyStops(old)) put((now[0] ?? old[0])!.close, [{ was: onlyStops(old) ? "" : said(old), now: said(now) }]);
+    else if (now.length > 1 && now[0]!.close) {
+      // Words added after a comma: the comma is the sentence's, and the words are what is new.
+      if (!onlyStops(old)) put(false, [{ was: said(old), now: "" }]);
+      put(true, [{ text: now[0]!.text }]);
+      put(false, [{ was: "", now: said(now.slice(1)) }]);
+    } else if (now.length > 0 || !onlyStops(old)) put((now[0] ?? old[0])!.close, [{ was: onlyStops(old) ? "" : said(old), now: said(now) }]);
     now = [];
   };
   for (const t of come) {
@@ -125,12 +130,35 @@ function changesAt(gone: readonly Token[], come: readonly Token[], put: (close: 
   phrase(was);
 }
 
+type Run = readonly Change[];
+const inWords = (c: Change): boolean => !("text" in c) && !/^\d*$/.test(c.now + c.was);
+const asNow = (run: Run): string => run.map((c) => ("text" in c ? c.text : c.now)).join("");
+/** More places than this where a sentence's words change, and it is not the old sentence with a change in it. */
+const REWRITTEN = 2;
+
+/** A sentence whose words change in so many places is written as it now is: one mark, from the first of them to the last. */
+function rewritten(sentence: readonly Run[]): readonly Run[] {
+  const at = sentence.flatMap((run, i) => (run.some(inWords) ? [i] : []));
+  if (sentence.flat().filter(inWords).length <= REWRITTEN) return sentence;
+  const [first, last] = [at[0]!, at.at(-1)!];
+  return [...sentence.slice(0, first), [{ was: "", now: sentence.slice(first, last + 1).map(asNow).filter((x) => x !== "").join(" ").replace(/ (?=[.,;:!?])/g, "") }], ...sentence.slice(last + 1)];
+}
+
 /**
  * A text and what an upgrade makes of it, written once: runs of pieces with no space between them, the words that stay and
- * each change in its place (`CardFace.was.inPlace`). A sentence more than half of which is another is no change of the old
- * one's: it is written as it now is, its new words marked.
+ * each change in its place (`CardFace.was.inPlace`).
  */
-export function changeIn(before: string, after: string): readonly (readonly Change[])[] {
+export function changeIn(before: string, after: string): readonly Run[] {
+  const sentences: Run[][] = [[]];
+  for (const run of changesOf(before, after)) {
+    sentences.at(-1)!.push(run);
+    if (/[.!?]$/.test(asNow(run))) sentences.push([]);
+  }
+  return sentences.flatMap(rewritten);
+}
+
+/** The runs of `changeIn`, each change on its own. */
+function changesOf(before: string, after: string): readonly Run[] {
   const [a, b] = [tokensOf(before), tokensOf(after)];
   const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) lcs[i]![j] = inNumber(a[i]!.text, b[j]!.text) ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
