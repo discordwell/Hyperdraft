@@ -1,8 +1,9 @@
 // The end of a run: what killed her and where, the hardest blow she struck and the one there is to beat, the deck it was
-// done with, and the next run in one press. A run that is won is told to its end first.
+// done with, and the next run in one press. A run that is won is told to its end first (views.tsx `over`), and its numbers
+// count up as the leaf of the last picture is off them.
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useRef } from "react";
 import type { EndingPanel, Observation } from "../../../../packages/core/src/index.ts";
 import { useStore, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
@@ -18,29 +19,28 @@ import { featsOf } from "./feats.ts";
 import type { Stands } from "./figures.tsx";
 import { Fallen } from "./fallen.tsx";
 import { Before, Figures, beast, painted } from "./figures.tsx";
+import { useCounts } from "./goes.tsx";
 import type { Last } from "./more.ts";
 import { moreOf } from "./more.ts";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { Picture, onPhone, pageObs, sized, unitOf } from "./page.tsx";
 import type { Shown } from "./scene.tsx";
-import { Scene, tells } from "./scene.tsx";
+import { tells } from "./scene.tsx";
 import { frontAt } from "./title.tsx";
 
 /** The engine's panels as the scene page draws them. */
 export const panelsOf = (panels: readonly EndingPanel[]): readonly Shown[] => panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })).filter(tells);
 
-export function Ending(props: Props) {
+/** `under`: the story's pictures lie over it. */
+export function Ending(props: Props & { readonly under: boolean }) {
   const store = useStore();
   useSnap();
-  const [at, setAt] = useState(0);
   const o = pageObs(props.model);
   const over = o?.screen.view === "over" ? o.screen : null;
   const u = unitOf(props.box);
   const phone = onPhone(props.box);
   const won = over?.result === "won";
-  const told = over === null ? [] : panelsOf(over.ending);
-  if (at < told.length) return <Scene box={props.box} pictures={told} at={at} onGo={() => setAt(at + 1)} onSkip={() => setAt(told.length)} />;
   const { last, tally } = moreOf(o);
   // Nobody struck her down: it was her own card, a jar or a leak. Her shell is dug in, and nobody stands over it.
   const alone = !won && (last?.by ?? null) === null;
@@ -58,7 +58,7 @@ export function Ending(props: Props) {
           <p className="m-where">{lineOf(won, last, o === null ? "" : howFar(o, { one: "stop", many: "stops" }))}</p>
           <EndLine />
         </section>
-        {tally !== null && <Numbers tally={tally} feats={featsOf(props.model)} />}
+        {tally !== null && <Numbers tally={tally} feats={featsOf(props.model)} counts={won && !props.under} />}
         <section className="m-end-deck" data-many={piles.length > ONE_ROW ? "" : undefined}>
           <h2>{deck.length} cards</h2>
           {relics.length > 0 && <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>}
@@ -92,16 +92,18 @@ const victor = (cast: Tally["cast"]): readonly Stands[] => [...painted("her", "h
 const down = (worn: boolean): readonly Stands[] => painted("her", worn ? "hero/down" : "hero/soft-down");
 
 /** What the run comes to, side by side: nothing there was none of. The hardest blow last and largest, with the one there is to beat. */
-function Numbers(props: { readonly tally: Tally; readonly feats: ReturnType<typeof featsOf> }) {
+function Numbers(props: { readonly tally: Tally; readonly feats: ReturnType<typeof featsOf>; /** They count up now. She who died has them at once: her page is quiet. */ readonly counts: boolean }) {
+  const row = useRef<HTMLDivElement>(null);
+  useCounts(row, props.counts);
   const { blow, ...tally } = props.tally, { best, was } = props.feats;
-  const cell = (n: number, one: string, many: string): ReactNode => n > 0 && <div key={many}><b>{n}</b><span>{n === 1 ? one : many}</span></div>;
+  const cell = (n: number, one: ReactNode, many: ReactNode = one): ReactNode => n > 0 && <div><b>{n}</b><span>{n === 1 ? one : many}</span></div>;
   const beat = was.n === 0 ? "" : blow.n < best.n ? `Your hardest is ${best.n}${withCard(best)}` : `Your hardest yet${was.n < blow.n ? `: it was ${was.n}` : ""}`;
   return (
-    <div className="m-numbers" data-region="beat">
+    <div ref={row} className="m-numbers" data-region="beat">
       <div><b>{tally.fights}</b><span>{tally.fights === 1 ? "fight won" : "fights won"}</span></div>
       {cell(tally.turns, "turn", "turns")}
       {cell(tally.moults, "moult", "moults")}
-      {cell(tally.might, "Might at once", "Might at once")}
+      {cell(tally.might, <>Might <br />at once</>)}
       {blow.n > 0 && blow.card !== null && <div data-blow=""><b>{blow.n}</b><span>hardest blow{withCard(blow)}{beat !== "" && <small>{beat}</small>}</span></div>}
     </div>
   );

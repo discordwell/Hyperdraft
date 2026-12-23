@@ -57,6 +57,8 @@ export type FightResult = {
   readonly carry: Readonly<Record<string, Json>>;
   /** What each person counts now, by their id. */
   readonly counts: Readonly<Record<string, Record<string, number>>>;
+  /** How deep her wound at each rib is as it ended, bow to stern. */
+  readonly wounds: readonly number[];
 };
 
 /** `F` is the fight's state: plain JSON. Every function is pure. */

@@ -6,7 +6,9 @@ export const STILL = { last: 0.16, boss: 0.3 } as const;
 export type Leaves = keyof typeof STILL;
 
 /** She dies: milliseconds after her last wound has bled. Her heart beats twice, then nothing is heard and nothing moves for 800, and then she goes. */
-export const DEATH = { beats: [80, 780], goes: 2080, over: 3280 } as const;
+export const DEATH = { beats: [80, 780], goes: 2080, over: 3480 } as const;
+/** The arms she fought with go into the dark: seconds after she went, and how many it takes. Only then do her own hang under her, and nobody sees the one become the other. */
+export const DARK = { from: 0.7, takes: 0.45 } as const;
 /** Seconds in which her hands open, from the stern to the bow: when the nth of so many does. */
 export const letsGo = (n: number, all: number): number => n * Math.min(0.11, 0.7 / Math.max(1, all - 1));
 
@@ -27,3 +29,7 @@ export const wide = (n: number, t: number): number => {
 export const noted = (n: number, t: number): number => 1 - smooth(-0.16, -0.02, t) * (1 - smooth(1.35, 1.7, t - FIRST - n * EACH));
 /** Seconds until the nth of so many containers on her back turns gold, from the stern to the bow: the last at half a second, however many. */
 export const golden = (n: number, all: number): number => n * Math.min(0.075, 0.5 / Math.max(1, all - 1));
+/** Seconds the light needs to go over one of them, and a wreck from her hand to her ribs. */
+export const GOLD = 0.24, STOWS = 0.55;
+/** Milliseconds until all that she takes along is hers, so many containers on her back: then the page turns. */
+export const homes = (all: number): number => 1000 * Math.max(STOWS, golden(all - 1, all) + GOLD) + 120;

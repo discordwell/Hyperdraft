@@ -126,6 +126,8 @@ export const HASP: Table<HaspRule> = {
     live: true,
     put: (a) => (!a.mine.in ? null : intoWhom(a) === null ? "kicks" : "blunders"),
     open: (a) => !a.mine.in,
+    // What is left of the hits that felled it finds it on its feet again, and does nothing to it.
+    takes: (a, _r, n) => (a.mine.in ? 0 : n),
     gone(a, r, was) {
       if (was.was.hp > 0 || a.mine.in) return;
       const mine = yourTurn(a.es);
