@@ -84,7 +84,7 @@ void main(){
   vec3 p = position, n = normalize(normal);
   int part = int(anim.w*255.+.5); float own = anim.y, u = anim.x;
   vec4 st = texelFetch(states, ivec2(part,0), 0), root = texelFetch(states, ivec2(part,1), 0), push = texelFetch(states, ivec2(part,2), 0);
-  float away0 = 0., raw = 0.;
+  float away0 = 0., raw = 0., open1 = .85;
   if (part > 0) {
     vec4 lid = texelFetch(states, ivec2(part,3), 0), age = texelFetch(states, ivec2(part,5), 0); vec3 d = p-root.xyz;
     if (made > .5 && age.z > .5) { // metal comes in out of the dark, turning, and seats
@@ -97,8 +97,8 @@ void main(){
       #ifdef SHEET
       g = clamp((g-.36)/.64, 0., 1.);
       #endif
-      float u1 = clamp(g*1.7 - far*.7, 0., 1.), e = u1 >= 1. ? 1. : 1. - exp(-6.5*u1)*cos(8.*u1), k = mix(1., e, own); vec3 l = d - lid.xyz*dot(d,lid.xyz);
-      p = mix(root.xyz + l/max(1., length(l)/lid.w), p, k); n = normalize(mix(lid.xyz, n, clamp(k,.03,1.))); away0 = own*(1.-smoothstep(.1,.6,e));
+      float u1 = clamp(g*1.7 - far*.7, 0., 1.), e = u1 >= 1. ? 1. : 1. - exp(-6.5*u1)*cos(8.*u1), o1 = age.x < 2.2 ? own : smoothstep(.5,.95,own), k = mix(1., e, o1); vec3 l = d - lid.xyz*dot(d,lid.xyz);   // what only folds away leaves the swelling it came out of
+      p = mix(root.xyz + l/max(1., length(l)/lid.w) - lid.xyz*(age.x < 2.2 ? 0. : .45), p, k); if (age.x < 2.2) n = normalize(mix(lid.xyz, n, clamp(k,.03,1.))); away0 = own*(1.-smoothstep(.1,.6,e)); if (age.x >= 2.2) { away0 = smoothstep(.2,.5,own)*(1.-smoothstep(.1,.6,e)); open1 = .10; }   // folded away, it is a shut fold with no light in it
       raw = own*smoothstep(.04,.3,u1)*(1.-smoothstep(.95,2.05, age.x - far*.12));
     }
     p = mix(p, root.xyz, st.z*.22*own);
@@ -120,7 +120,7 @@ void main(){
   p += n*u*breathe*.16*sin(time*1.7 + p.x*3.1 + p.y*2.3);
   #endif
   p = whole(p);
-  vPos = position; vW = p; vN = n; vQ = q; vMat = mix(mat, vec4(.1,0.,0.,0.), away0); vBake = mix(bake, vec4(.85,.1,.5,0.), away0); vGone = away0; vRaw = raw; vMine = spot < .5 ? 1. : float(part) == spot ? own : 0.; vState = vec4(u, st.y, st.z, st.w)*vec4(1.,own,own,own);
+  vPos = position; vW = p; vN = n; vQ = q; vMat = mix(mat, vec4(.1,0.,0.,0.), away0); vBake = mix(bake, vec4(open1,.1,.5,0.), away0); vGone = away0; vRaw = raw; vMine = spot < .5 ? 1. : float(part) == spot ? own : 0.; vState = vec4(u, st.y, st.z, st.w)*vec4(1.,own,own,own);
   gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
 }`;
 
@@ -270,7 +270,7 @@ void main(){
   float rough = skin*(.50 - .10*dark + .16*(po-.4)) + wet*.26 + bone*(.46+.2*(fi-.5)) + ten*.36 + metal*(.30+.35*(sc-.35)+.2*sat(1.-ao));
   rough = mix(rough, .10+.12*mid, mirror*metal); rough = mix(rough, .24+.30*worn, brass*metal);
   rough = clamp(rough, .08, .9);
-  float gloss = (skin*(.80+.15*dark) + wet*1.25 + ten*.8 + bone*.25 + metal*.10)*(.45+.8*smoothstep(.36,.58,fine*.4+mid*.6));
+  float gloss = (skin*(.80+.15*dark) + wet*1.25 + ten*.8 + bone*.25 + metal*.10)*(.45+.8*smoothstep(.36,.58,fine*.4+mid*.6)); if (vGone > .2 && vBake.x < .5) gloss = 0.;
   // at her outline the light changes within one dot: it is taken for the whole of the dot, or a row of white specks runs along every edge
   float rimmed = .7*fwidth(dot(N0,V)), nv = sat(max(dot(N,V), rimmed));
   vec3 oil = .5+.5*cos(6.283*(vec3(.02,.30,.56) + nv*.9 + big*1.6));
