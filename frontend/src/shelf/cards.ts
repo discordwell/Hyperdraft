@@ -30,7 +30,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'A phone shows twelve creatures a side', at: '2026-12-23T16:36:17Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'What a creature asks stands beside your hand', at: '2026-12-23T15:23:04Z' } },
+    news: { said: 'The card you take flies to your pile whole', at: '2026-12-23T17:52:02Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'The strongest monsters crack the court as they land', at: '2026-12-23T17:43:44Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
@@ -44,7 +44,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'The crew they hire rises out of the water', at: '2026-12-23T17:34:44Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'Your robots keep their places as more are built', at: '2026-12-23T16:54:05Z' } },
+    news: { said: 'The heaviest blow of an attack hits the hardest', at: '2026-12-23T17:52:51Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'After a Merger the first one is bigger', at: '2026-12-23T16:19:12Z' } },
 ];
