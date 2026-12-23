@@ -4,3 +4,4 @@ pokemon phone: "moves": 51, "over": { "won": false, "cause": "prizes", "turns": 
 yugioh desk: "moves": 46, "over": { "won": false, "cause": "no life points left", "turns": 19, "broke": false }, "pressed": 56, "previews": 95, "preview_ms": { "median": 72, "worst": 108 }, "wrong": {}}
 clankers desk: "moves": 31, "over": { "won": false, "cause": "Joyful Walker", "turns": 9, "broke": false }, "pressed": 84, "previews": 58, "preview_ms": { "median": 65, "worst": 76 }, "wrong": {}}
 yugioh phone: "moves": 46, "over": { "won": false, "cause": "no life points left", "turns": 23, "broke": false }, "pressed": 61, "previews": 100, "preview_ms": { "median": 65, "worst": 78 }, "wrong": {}}
+depths desk: "moves": 28, "over": { "won": false, "cause": "The Flagship was sunk by Night Hunter", "turns": 9, "broke": false }, "pressed": 69, "previews": 86, "preview_ms": { "median": 68, "worst": 89 }, "wrong": {}}
