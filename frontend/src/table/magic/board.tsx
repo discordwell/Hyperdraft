@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { Here, type Play } from '../here';
 import type { Beat, Move, Who } from '../types';
 import type { BoardProps } from '../module';
-import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, unpack, usePlay, type Preview } from '../kit';
+import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, unpack, useArrival, usePlay, type Preview } from '../kit';
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { Blows } from './Blows';
@@ -165,9 +165,8 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
   const { board, preview, table } = usePlay<MagicBoard>();
   const { Life, Portrait } = useContext(Worn);
   const side = board[who];
-  const after = fight?.result?.[who];
-  const [least, most] = fight?.result?.between?.[who] ?? [after, after];
-  const showAfter = least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !preview?.change(`${who}.life`);
+  const [least, most] = fight?.result?.between?.[who] ?? [fight?.result?.[who], fight?.result?.[who]];
+  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !preview?.change(`${who}.life`) ? { least, most } : null, 0), after = will ?? went;
   const waits = board.ask?.kind === 'mulligan' ? board.active === who : who === 'you' && table.yours; // before the first turn, who begins
   return (
     <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name}>
@@ -175,10 +174,10 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
       <span className="mx-who">{name}</span>
       <span className="mx-life">
         <Life
-          who={who} now={<Stat of={`${who}.life`} label="Life" late={table.beat?.kind === 'blow' ? Math.round(clockOf(table.beatMs, table.beat).felt) : undefined} />}
-          after={showAfter && (
-            <em data-way={least < side.life ? 'bad' : 'good'} data-dead={most <= 0 ? '' : undefined} title={least < most ? 'It depends on what is still to be chosen' : undefined}>
-              {least <= 0 ? <Skull /> : least}{most > Math.max(0, least) && <><i>–</i>{most}</>}
+          who={who} now={<Stat of={`${who}.life`} label="Life" held late={table.beat?.kind === 'blow' ? Math.round(clockOf(table.beatMs, table.beat).felt) : undefined} />}
+          after={after && (
+            <em data-way={after.least < side.life ? 'bad' : 'good'} data-dead={after.most <= 0 ? '' : undefined} data-went={will ? undefined : ''} title={after.least < after.most ? 'It depends on what is still to be chosen' : undefined}>
+              {after.least <= 0 ? <Skull /> : after.least}{after.most > Math.max(0, after.least) && <><i>–</i>{after.most}</>}
             </em>
           )}
         />
@@ -509,17 +508,17 @@ function Felt({ board, table }: BoardProps<MagicBoard>) {
   useEffect(() => {
     if (!flying.length) before.current = board;
   }, [flying, board]);
-  const held = useMemo(() => (now === board ? play : { ...play, board: now, card: (id: string) => now.cards[id] ?? play.card(id) }), [play, now, board]);
+  const held = useMemo(() => (table.beat?.kind !== 'blow' ? play : { ...play, board: now, lands: play.lands && 0, card: (id: string) => now.cards[id] ?? play.card(id) }), [play, now, table.beat]);
   return <Here.Provider value={held as unknown as Play}><Table board={now} table={table} /></Here.Provider>;
 }
 
-/** Once the blows fall nothing is foretold: who is struck down falls then, and a life goes down blow by blow. */
+/** Once the blows fall, whoever has struck has nothing more that gets through. What was foreseen stays until each blow is felt. */
 function fallen(fight: Combat | null, beats: readonly Beat[], flying: readonly Hit[]): Combat | null {
   const blows = beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : []));
   if (!fight || !blows.length) return fight;
   const landed = blows.filter((h) => !flying.some(([by, to]) => by === h[0] && to === h[1]));
-  const down = new Set(landed.map(([, to]) => to)), spent = new Set(landed.map(([by]) => by));
-  return { ...fight, result: null, lanes: fight.lanes.map((l) => ({ ...l, dies: l.dies && down.has(l.attacker), kills: l.kills.filter((id) => down.has(id)), maybe: undefined, ...(spent.has(l.attacker) ? { through: 0, most: 0 } : {}) })) };
+  const spent = new Set(landed.map(([by]) => by));
+  return { ...fight, result: fight.result && { ...fight.result, comes: undefined }, lanes: fight.lanes.map((l) => ({ ...l, maybe: undefined, ...(spent.has(l.attacker) ? { through: 0, most: 0 } : {}) })) };
 }
 
 function Table({ board, table }: BoardProps<MagicBoard>) {

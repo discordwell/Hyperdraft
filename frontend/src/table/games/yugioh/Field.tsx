@@ -69,12 +69,18 @@ export function useBlock(): (id: string) => Block | null {
 
 export const NOBODY = [null, null, null, null, null];
 
+/** Where a life stands on the page: its middle, and how large it is. */
+export function lifeAt(court: ReturnType<typeof useCourt>, side: Side): { x: number; y: number; w: number; h: number } {
+  const [a, b, c, d] = flat(court, court.life[side]);
+  return { x: (a[0] + b[0] + c[0] + d[0]) / 4, y: (a[1] + c[1]) / 2, w: b[0] - a[0], h: c[1] - a[1] };
+}
+
 /** How far the attacker goes from its place, in pixels, to stand before what it attacks. */
 export function reach(court: ReturnType<typeof useCourt>, from: Block, to: Block | null, side: Side): [number, number] {
   const a = flat(court, from, from.h), [x, top, bottom] = [(a[0][0] + a[1][0] + a[2][0] + a[3][0]) / 4, a[0][1], a[2][1]];
-  if (!to) { // before the player: past the empty row of theirs, or up to your cards that lie
-    const z = side === 'you' ? court.monster('foe', 0, NOBODY, 'atk', 0).z : court.back('you', 0, NOBODY, true).z;
-    return [(court.W / 2 - x) * 0.4, court.project(0, 0, z)[1] - (top + bottom) / 2];
+  if (!to) { // before the life of the player itself, close enough to run into it
+    const life = lifeAt(court, side === 'you' ? 'foe' : 'you'), half = (a[2][0] - a[3][0]) / 2 + 6 * court.s, gap = 14 * court.s;
+    return [Math.max(half, life.x) - x, side === 'you' ? life.y + life.h * 0.42 + gap - top : life.y - life.h * 0.42 - gap - bottom];
   }
   const t = flat(court, to, to.h), gap = 12 * court.s;
   return [(t[0][0] + t[1][0] + t[2][0] + t[3][0]) / 4 - x, side === 'you' ? t[2][1] + gap - top : t[0][1] - gap - bottom];
@@ -86,14 +92,14 @@ function useCarry(id: string, block: Block, side: Side, fight: Fight | null, gho
   const court = useCourt(), { hold, by, pointer, sent, ways, aim } = usePlay<DuelBoard>(), blockOf = useBlock();
   const held = !ghost && hold?.source === id, goes = fight?.a === id;
   const follows = held && !goes && !sent && !ways && by !== 'tap' && hold!.picked.length === 0 && aim !== 'table';
-  const wasAt = useRef(false);
+  const wasAt = useRef<'thing' | 'life' | false>(false);
   const [dx, dy] = goes ? reach(court, block, fight.t ? blockOf(fight.t) : null, side) : held ? [0, -10 * court.s] : [0, 0];
   useLayoutEffect(() => {
     const el = own.current;
     if (!el) return;
     if (!follows) {
-      el.style.transition = wasAt.current && !goes ? 'transform .34s cubic-bezier(.4, 0, .2, 1) .1s' : ''; // it looks on what it has done, and goes home
-      wasAt.current = goes;
+      el.style.transition = wasAt.current && !goes ? `transform .34s cubic-bezier(.4, 0, .2, 1) ${wasAt.current === 'life' ? 0.3 : 0.1}s` : ''; // it looks on what it has done, and goes home
+      wasAt.current = goes && (fight.t ? 'thing' : 'life');
       el.style.transform = dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` : '';
       return;
     }

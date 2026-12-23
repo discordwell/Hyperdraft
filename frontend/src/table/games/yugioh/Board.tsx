@@ -26,7 +26,7 @@ import type { DuelBoard } from './types';
 const FLOORS = { court: noon, 'court-phone': low };
 
 function Scene({ board, court }: { board: DuelBoard; court: Court }) {
-  const { table, hold, sent, looking, zone } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
+  const { table, hold, sent, looking, zone, landed } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
   const asked = answers.length > 0;
   // While an answer does its work it stands in the middle, turned up, with the light behind it.
   const turned = !!board.chain.length && table.beats.some((b) => (b as { what?: string }).what === 'answer') ? board.chain[board.chain.length - 1].by : undefined;
@@ -62,6 +62,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
         </>
       )}
       <Sinks asked={asked} />
+      <Slides board={board} landed={landed} />
       <Tray />
       <Felt />
       <div className="yg-grit" data-of="chips" aria-hidden />
@@ -89,6 +90,24 @@ class Sinks extends Component<{ asked: boolean }> {
     const goes = hand.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 70%', opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.5, 0, .9, .5)' });
     goes.onfinish = goes.oncancel = () => hand.remove();
   }
+
+  render() {
+    return null;
+  }
+}
+
+/** A card they lay face-down goes out of their hand to its place: the last one that is held there. The frame moves it, from `landed`. */
+class Slides extends Component<{ board: DuelBoard; landed: { current: { id: string; rect: DOMRect } | null } }> {
+  getSnapshotBeforeUpdate({ board: was }: { board: DuelBoard }) {
+    const { board, landed } = this.props;
+    if (was === board) return null;
+    const lie = (b: DuelBoard) => [...b.foe.backs, ...b.foe.monsters].filter((id): id is string => id !== null), before = lie(was);
+    const id = lie(board).find((c) => board.cards[c]?.hidden && !before.includes(c) && !was.cards[c]?.up), hand = document.querySelectorAll('.yg-theirs-card');
+    if (id && hand.length) landed.current = { id, rect: hand[hand.length - 1].getBoundingClientRect() };
+    return null;
+  }
+
+  componentDidUpdate() { /* what it saw is for the frame */ }
 
   render() {
     return null;
@@ -136,12 +155,12 @@ function HandCard({ id }: { id: string }) {
   return <span className="yg-held" data-able={able ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></span>;
 }
 
-/** Whether what the frame would hold up is no news: a card you put down yourself, which lies where you let it go, and one more that
- *  is laid face-down. That is held up the first time, with the rule. */
+/** Whether what the frame would hold up is no news: a card you put down yourself, which lies where you let it go, and the back of a
+ *  card of theirs, which goes straight to its place (`Slides`). */
 export function isDull({ shows, coming, page }: Pick<Shown<DuelBoard>, 'shows' | 'coming' | 'page'>): boolean {
   if (!shows || !coming) return false;
   if (coming.by === 'you' && !page?.watch && ['set', 'summon'].includes(coming.kind)) return true;
-  return !shows.fresh && !!(coming.board.cards[shows.id] as { hidden?: true } | undefined)?.hidden;
+  return !!(coming.board.cards[shows.id] as { hidden?: true } | undefined)?.hidden;
 }
 
 export function Table({ board }: BoardProps<DuelBoard>) {
