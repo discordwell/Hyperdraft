@@ -25,7 +25,7 @@ export const CARDS: Readonly<Record<string, readonly number[]>> = {
   tinder: [-3.8, -3, 1.6, 7.7],
   cinders: [-2.3, 1.1, 6, 7.3],
   ashmoths: [6.7, 8.6, 4.2, 6.6],
-  boats: [-0.8, 23.9, 2.6, 15.6],
+  boats: [-4.8, 7.5, -1.6, 9],
   salt: [3.1, 7.1, 2.7, 5.3],
   rust: [5.8, 7.3, 1.9, 1.9],
   buoy: [0.2, 3.2, -1.7, 0],
