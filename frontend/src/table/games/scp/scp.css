@@ -315,7 +315,6 @@
 .scp-controls .t-end[data-quiet] { background: #cfc9ae; }
 .scp-controls .t-undo { flex: 0 0 auto; }
 .scp-controls .t-end { flex: 1 1 0; min-width: 0; padding: 0 .3em; font-size: calc(17.5 * var(--u)); line-height: 1.08; white-space: normal; text-wrap: balance; }
-.scp-controls .t-undo small { display: none; }
 .scp-near .scp-controls[data-waits] { visibility: hidden; } /* they are on their way in: what can be done there is shown there */
 .scp-late { position: absolute; right: 0; bottom: calc(100% + 8 * var(--u)); display: inline-flex; align-items: center; gap: .2em; font-size: calc(22 * var(--u)); line-height: 1; pointer-events: auto; }
 .scp-late .scp-sign g { fill: currentColor; stroke: none; }
@@ -912,9 +911,6 @@
 .scp[data-phone] .scp-bait { font-size: calc(19 * var(--u)); }
 .scp[data-phone] .scp-seen-hand .t-thing { width: calc(18 * var(--u)); height: calc(24 * var(--u)); }
 
-/* what a number on the wall is, for whoever points at it (`Says`) */
-.scp-says p { position: absolute; z-index: 60; width: max-content; max-width: 270px; margin: 0; padding: 9px 13px; translate: -50% -100%; border-radius: 5px; background: #f6f2e6; box-shadow: 0 2px 3px rgb(0 0 0 / .3), 0 10px 26px rgb(0 0 0 / .4); color: #2b2a25; font: 500 15px/1.35 var(--t-font); text-wrap: balance; pointer-events: none; animation: scp-in .12s; }
-.scp-says p[data-under] { translate: -50% 0; }
 .scp-money .t-stat { font-variant-numeric: proportional-nums; }
 .scp-price em { font-size: .62em; }
 

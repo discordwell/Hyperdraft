@@ -29,7 +29,7 @@ export function shareOut(count: Record<Colour, number>, panes: number): Record<C
 }
 
 export function Window({ count, lit, left, right }: { count: Record<Colour, number>; lit?: boolean; left?: ReactNode; right?: ReactNode }) {
-  const phone = usePhone();
+  const phone = !!usePhone();
   const panes = phone ? 8 : 16;
   const share = shareOut(count, panes);
   const row = COLOURS.flatMap((c) => Array.from({ length: share[c] }, (_, i) => ({ of: c, count: count[c] && i === (share[c] - 1) >> 1 ? count[c] : undefined })));
