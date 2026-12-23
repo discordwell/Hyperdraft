@@ -877,11 +877,14 @@ function PileSection(props: { readonly words: { readonly title: string; readonly
 
 // ---- the ending -----------------------------------------------------------------------------------------------------
 
-/** What his block's side of a phone's ending has: its width beside a contract, the card's most height, and the air round both. */
-export const PHONE_BLOCK = { w: BLOCK_W + 40, h: 190, pad: 8 } as const;
+/** The column at the right of a phone's ending picture: his block's card, as wide as the desk's, or what beat him; the card's most height, and the air round what is pinned there. */
+export const PHONE_BLOCK = { w: BLOCK_W, h: 190, pad: 8 } as const;
 
-/** The least a contract lies wide on a phone's lost ending, its lines whole; what stands beside it on the picture has the rest (views.tsx `Ending`). */
-export const PHONE_CONTRACT_W = 172;
+/**
+ * A contract on a phone's lost ending, its two sides beside each other: so low that it lies along the picture's foot under
+ * his face. Regression (2026-12-23): it stood at the picture's left, as tall as the picture, over all of him.
+ */
+export const PHONE_CONTRACT = { w: 372, h: 94 } as const;
 
 /** What a tap on his block lists: each cell the card draws by its words (grid.tsx `cellTip`), and the cells past it. */
 export function blockRows(block: BeastObs["block"], h: number): readonly Listed[] {
@@ -901,9 +904,9 @@ export function blockRows(block: BeastObs["block"], h: number): readonly Listed[
 export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /** How tall the card may be. */ readonly h: number; readonly lit: Lit }) {
   const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, props.h), "ending-block"), { acts: false });
   return (
-    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", right: PHONE_BLOCK.pad, top: PHONE_BLOCK.pad, width: BLOCK_W }}>
+    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", right: PHONE_BLOCK.pad, top: PHONE_BLOCK.pad, width: PHONE_BLOCK.w }}>
       <div style={{ pointerEvents: "none" }}>
-        <BlockCard block={props.block} w={BLOCK_W} h={props.h} lit={props.lit} />
+        <BlockCard block={props.block} w={PHONE_BLOCK.w} h={props.h} lit={props.lit} />
       </div>
     </div>
   );
