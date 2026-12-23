@@ -50,8 +50,9 @@ function linesOf(widths: readonly number[], space: number, room: number): number
 }
 
 /** The largest size a face's words stand at whole with its picture window uncut, or lower by so many of the shell's steps; null where none of the sizes from `least` up holds them. */
-function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string }, size: Size, least: number, step: 0 | 1 | 2): number | null {
+function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }, size: Size, least: number, step: 0 | 1 | 2): number | null {
   const narrow = size.w < 136;
+  const signs = face.signs ?? signSize(face.text);
   const pad = narrow ? 5 : 7;
   const room = size.w - 2 * pad;
   const across = room - 4 - rarityCornerRoom(face.rarity, size.w);
@@ -70,8 +71,8 @@ function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readon
     return glyphs * GLYPH_EM + ems(g.replaceAll(/\{glyph:[^}]+\}/g, ""), LINE_EMS);
   });
   // A sign wider than the face at the least size asked for is fitted as if none had been asked (Card.tsx `fitText`).
-  const from = (Math.max(...groups) * least * signSize(face.text)) / 100 > room ? 0 : least;
-  return TEXT_SIZES.filter((px) => px >= from).map((px) => (px * signSize(face.text)) / 100).find((px) => Math.max(...groups) * px <= room && linesOf(groups.map((g) => g * px), 0.278 * px, room) * LINE_EM * px <= left) ?? null;
+  const from = (Math.max(...groups) * least * signs) / 100 > room ? 0 : least;
+  return TEXT_SIZES.filter((px) => px >= from).map((px) => (px * signs) / 100).find((px) => Math.max(...groups) * px <= room && linesOf(groups.map((g) => g * px), 0.278 * px, room) * LINE_EM * px <= left) ?? null;
 }
 
 const t = courseTuning(game);
@@ -95,7 +96,7 @@ const WINDOWS = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
   return { name: `${w} by ${h}`, l: fightLayout(b.box, [1], 0, 4) };
 });
 
-const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string }[], size: Size, least: number, step: 0 | 1 | 2 = 0): string[] => faces.filter((f) => wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
+const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }[], size: Size, least: number, step: 0 | 1 | 2 = 0): string[] => faces.filter((f) => wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
 
 describe("no card gives its picture away to its signs", () => {
   // 2026-12-23, off a film: the signs stand half as large again, and a long line's less, so that this still holds.
@@ -133,7 +134,7 @@ describe("no card gives its picture away to its signs", () => {
 });
 
 /** The line of `k`, at `tier`, on the course in this row, laid from the hand in the meadow's first fight; and its width. */
-function onCourse(row: readonly (readonly [KindKey, number])[], k: KindKey, tier: number): { readonly text: string; readonly width: number } {
+function onCourse(row: readonly (readonly [KindKey, number])[], k: KindKey, tier: number): { readonly text: string; readonly signs: number; readonly width: number } {
   const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: row.map(([c]) => ({ card: kindId(c), upgraded: true, tier: c === k ? tier : 1 })), relics: [], flags: [], hp: 70 }, 7));
   if (s.screen.screen !== "encounter") throw new Error("no fight");
   for (const e of s.screen.enc.enemies) e.hp = 999;
@@ -141,5 +142,6 @@ function onCourse(row: readonly (readonly [KindKey, number])[], k: KindKey, tier
   const lays = row.map(([c, at]) => ({ c, at, uid: free.splice(free.findIndex((u) => s.run.deck[u as never]?.card === kindId(c)), 1)[0]! }));
   const uid = lays.findLast((x) => x.c === k)!.uid;
   const o = { inner: observe(game, s), row: lays, turn: turnOf(game, s, lays) } as unknown as DelveObs;
-  return { text: rowFace(o, uid)!.face.text, width: o.turn!.widths[uid]! };
+  const { text, pinned } = rowFace(o, uid)!.face;
+  return { text, signs: Number(pinned!.split(" ")[1]), width: o.turn!.widths[uid]! };
 }
