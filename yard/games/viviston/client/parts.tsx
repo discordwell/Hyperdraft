@@ -2,14 +2,14 @@
 // step back, and the things that can be chosen.
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { book, tongue } from "../content/game.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { Can, Observation, Room } from "../rules/observe.ts";
 import { SIEGE, harderAt } from "../rules/siege.ts";
 import type { CardOffer, Held } from "../rules/types.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -33,6 +33,7 @@ import type { MarkName } from "./marks.tsx";
 import { Box, Face, Figure, Mark } from "./marks.tsx";
 import { useNumbers } from "./move/arrive.tsx";
 import { leaving } from "./move/leave.ts";
+import { Picked } from "./picked.tsx";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Collars, Station } from "./station.tsx";
@@ -170,18 +171,20 @@ function nearest(uids: readonly string[], el: HTMLElement): string | null {
   return uids.reduce<string | null>((best, uid) => (best === null || far(uid) < far(best) ? uid : best), null);
 }
 
+/** Whether this is what is pointed at. */
+const usePointed = (el: RefObject<HTMLElement | null>): boolean => useSyncExternalStore(point.subscribe, () => { const at = point.get().el; return at !== null && at === el.current; });
+
 /**
  * One thing to choose, which says all of itself on its face and so has no tooltip: pointing at it shows it on her and
  * shows what it leaves on the bar, a press takes it, a right click on a part shows both ways it can grow. A finger points
- * with its first tap and takes with its second.
+ * with its first tap and takes with its second; so does a mouse under which the page has changed: no press takes what is not shown yet.
  */
-export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean; /** What she has too few of to do it, where the reason alone does not say. */ readonly short?: string | undefined; /** What is told of it beside the pointer. */ readonly tip?: TipProps; /** It stands for all of these cards of hers: the one nearest to it is shown. */ readonly alike?: readonly string[] }) {
+export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean; /** What she has too few of to do it, where the reason alone does not say. */ readonly short?: string | undefined; /** Pointing at it picks it, and its name is the button then (`picked.tsx`): not before the first press where Undo cannot bring back what it does. */ readonly picks?: boolean; /** What is told of it beside the pointer. */ readonly tip?: TipProps; /** It stands for all of these cards of hers: the one nearest to it is shown. */ readonly alike?: readonly string[] }) {
   const { can, card, who, send } = props;
-  const touch = useInputKind() === "touch";
   const el = useRef<HTMLSpanElement>(null);
   const peek = (props.peek === true && card !== undefined) || who !== undefined;
   // What cannot be had promises nothing: it only shows what it is.
-  const over: Over = can?.open === false ? {} : props;
+  const over: Over = can?.open === false ? {} : props, picked = usePointed(el) && can?.open !== false && props.picks !== false;
   const { will } = over;
   const shows = peek || over.maybe !== undefined || will !== undefined || props.lit !== undefined;
   const enter = (): void => {
@@ -195,12 +198,14 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
     <span
       ref={el} className="hf-choice" data-solid="" data-can={can?.open !== false} data-why={can?.open === false ? (can.why ?? undefined) : undefined} data-short={props.short} style={props.style}
       onPointerEnter={(e: PointerEvent) => { if (e.pointerType !== "touch") enter(); }}
+      /* The browser does not say that a page came under a mouse that stood still. */
+      onPointerMove={(e: PointerEvent) => { if (e.pointerType !== "touch" && e.buttons === 0 && shows && point.get().el !== el.current) enter(); }}
       onPointerLeave={(e: PointerEvent) => { if (e.pointerType !== "touch") point.leave(el.current); }}
       onFocus={(e) => { if ((e.target as Element).matches(":focus-visible")) enter(); }}
-      onClickCapture={(e: MouseEvent) => { if (touch && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); } }}
+      onClickCapture={(e: MouseEvent) => { if (e.detail > 0 && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); } }}
       onContextMenu={(e: MouseEvent) => { if (card !== undefined && send !== undefined) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); } }}
     >
-      <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={props.tip ?? null}>{props.children}</ActionButton>
+      <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={props.tip ?? null}><Picked.Provider value={picked}>{props.children}</Picked.Provider></ActionButton>
       {why !== undefined && props.quiet !== true && <small className="hf-why">{why}</small>}
     </span>
   );

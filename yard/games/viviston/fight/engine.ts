@@ -1853,8 +1853,9 @@ export class Fight implements C {
         }
         const x = this.thing(who) as Thing;
         this.stow(x, Number(to), hand);
-        this.grip(hand, -Math.min(RULES.stowing, Math.max(0, hand.grip - 1)));
-        this.moment("stowed", hand, x, undefined, "otherStowed");
+        const lost = Math.min(RULES.stowing, Math.max(0, hand.grip - 1));
+        this.grip(hand, -lost);
+        this.moment("stowed", hand, x, lost, "otherStowed");
         return;
       }
       case "sit": {

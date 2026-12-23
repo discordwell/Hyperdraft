@@ -6,7 +6,7 @@ import * as GROWN from "../content/parts/grown.ts";
 import { keys } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import { textOf } from "../fight/words.ts";
-import { allowed, ask, board, end, K, night, press } from "./board.ts";
+import { allowed, ask, board, end, K, night, press, stowKey } from "./board.ts";
 
 const arm = (s: State, id: string) => s.arms.find((a) => a.id === id);
 const cards = (s: State, card: string) => s.arms.filter((a) => a.card === card);
@@ -169,11 +169,11 @@ describe("Idle Hands", () => {
     const two = night(board({ hand: ["idleHands+own:1", "idleHands+own:1", "palm"], foes: [{}] }));
     expect(two.arms.map((a) => a.grip)).toEqual([1 + more, 1 + more, 3 + more]);
   });
-  it("Devil's Work: hits with all of it, is what it was again, and stays", () => {
-    const s = press(end(board({ hand: ["idleHands+metal"], foes: [{}] }), 2), "strike:a0:f1");
-    expect([hull(s), arm(s, "a0")?.grip]).toEqual([100 - (3 + 2 * more), 3]);
-    expect(arm(night(s), "a0")?.grip).toBe(3);
-    expect(arm(end(s, 2), "a0")?.grip).toBe(3 + more);
+  it("grown with metal: stows and has more grip after it, whatever it had", () => {
+    for (const grip of [1, 2, 9]) {
+      const s = board({ hand: [`idleHands+metal:${grip}`], foes: [{}], things: [{ kind: "wreck", n: 5, in: "a0" }] }), t = press(s, stowKey(s, "k2"));
+      expect([arm(t, "a0")?.grip, arm(end(t), "a0")?.grip, arm(end(t, 2), "a0")?.grip]).toEqual([grip + more, grip + more, grip + 2 * more]);
+    }
   });
 });
 

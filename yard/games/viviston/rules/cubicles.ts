@@ -28,6 +28,8 @@ export const TURNS: readonly number[] = [0, 1, 2, 3].flatMap((round) => STACKING
 export const cradlesOf = (racks: number): number => Math.max(0, racks - FIRST.length - PLATED.length);
 /** The cubicles that are open to her, in the order in which parts take them. */
 const openIn = (racks: number): readonly number[] => [...FIRST, ...PLATED].slice(0, racks);
+/** The cubicle that the next part takes. */
+export const nextOf = (racks: number, parts: number): number | undefined => openIn(racks)[parts];
 /** All twenty, by their number. A part that finds the sixteen taken goes into one that a find has opened. */
 export function cubiclesOf(racks: number, parts: number): readonly Cubicle[] {
   const open = openIn(racks), all: Cubicle[] = Array.from({ length: BAYS * IN_BAY }, () => ({ is: "shut" }));

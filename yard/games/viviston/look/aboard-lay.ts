@@ -40,7 +40,7 @@ function together(all: readonly One[], { size: { w, h }, form }: DesignBox, bar:
   const foot = phone ? 40 + (refuse ? /* on a phone both are in one line */ 36 : 18) : 46 + 40 + (refuse ? 54 : 0), size = phone ? 12 : 17, /* of her back so much is always seen */ shown = phone ? 26 : 50;
   const at = (high: number): { readonly high: number; readonly cols: readonly number[]; readonly under: number; readonly answers: number } => {
     const cols = all.map((one) => Math.max(least, high * one.aspect)), under = bar + high + (phone ? 6 : 16), tall = Math.max(...all.map(({ says }, i) => (phone ? 34 : 64) + size * (phone ? 1.18 : 1.3) * sum(says.map((p) => rowsOf(p, 0.88 * (cols[i]! - (phone ? 34 : 60)), size)))));
-    return { high, cols, under, answers: under + tall + (phone ? 6 : 14) };
+    return { high, cols, under, answers: under + tall + /* the last line touches no button */ (phone ? 11 : 20) };
   };
   // As high as they can be side by side, with everything that stands under them still on the page.
   let it = at((h - bar) * (phone ? 0.36 : 0.5)); while (it.high > 60 && (sum(it.cols) > room + 1 || it.answers + foot > h - (phone ? shown : 0))) it = at(it.high - 2);

@@ -183,8 +183,8 @@ export const giveAHand = part({
   metal: { name: "Common Reflex", grip: 5, text: "While this hand holds, any empty hand can throw another one so." },
 });
 
-/** It is empty and has not let go: it is still waiting, or has only just hit. */
-const waiting = (c: C, a: Hand): boolean => a.on === null && (!a.limp || a.memo["hit"] === c.s.turn);
+/** It is empty and has not let go. */
+const waiting = (a: Hand): boolean => a.on === null && !a.limp;
 /** One night, one gain, however many hands are catching. */
 const gains = (c: C, a: Hand, x: number): void => {
   if (a.acted || a.limp || a.memo["idle"] === c.s.turn) return;
@@ -196,24 +196,18 @@ export const idleHands = part({
   text: "While it is empty it stays and gains {more} grip a turn. Once it lets go, its grip is {start} again.",
   job: "better for every turn it is left alone",
   on: {
-    stays: (c, a) => waiting(c, a),
+    stays: (c, a) => waiting(a),
     empty: (c, a, n) => {
-      if (!waiting(c, a)) return;
+      if (!waiting(a)) return;
       gains(c, a, n.more);
       if (has(a, "idleHands", "own")) for (const b of c.emptyHands()) if (!b.fresh && b.stuck === null && b.out <= 0) gains(c, b, n.more);
     },
   },
-  own: { name: "All Tendons", text: "All other empty hands stay and gain so, too.", on: { staysOther: (c, a, _n, b) => waiting(c, a) && b.on === null && !b.acted && !b.limp } },
+  own: { name: "All Tendons", text: "All other empty hands stay and gain so, too.", on: { staysOther: (c, a, _n, b) => waiting(a) && b.on === null && !b.acted && !b.limp } },
   metal: {
-    name: "Open Swing", grip: 3, n: { start: 3 }, text: "Can hit a ship for all its grip. Then its grip is {start} again, and it stays.",
-    on: {
-      strike: (c, a, n, id) => {
-        const f = c.foe(id);
-        if (f) c.hurt(f, c.power(a), a);
-        c.memo(a, "hit", c.s.turn);
-        c.grip(a, n.start + a.plus - a.grip);
-      },
-    },
+    // Stowing is no letting go, so it keeps what it has stored (asked for so, 2026-12-23).
+    name: "Loaded Tendon", grip: 3, n: { start: 3 }, text: "When it stows, it gains {more} grip instead of losing any.",
+    on: { stowed: (c, a, n, _x, lost) => c.grip(a, lost + n.more) },
   },
 });
 

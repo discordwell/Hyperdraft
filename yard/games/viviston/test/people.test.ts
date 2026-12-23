@@ -13,7 +13,7 @@ import { copy, forecast, keys, lay, start, step } from "../fight/engine.ts";
 import { tell } from "../fight/words.ts";
 import type { Act, Foe, State } from "../fight/types.ts";
 import { resultOf } from "../fight/door.ts";
-import { allowed, ask, board, type Board, end, K, night, press } from "./board.ts";
+import { allowed, ask, board, type Board, end, K, night, press, stowKey } from "./board.ts";
 import * as run from "./quick.ts";
 
 const POST = { hull: 100, pull: 99 };
@@ -97,6 +97,11 @@ describe("pim", () => {
     expect(press(board(o), "grab:a0:c0", "throw:c0:f1").foes[0]?.hull).toBe(93);
     expect(allowed(press(board({ ...o, people: [] }), "grab:a0:c0"), "throw:c0:f1")).toBe(false);
     expect(allowed(press(board({ ...o, foes: [{ hull: 50, pull: 1 }, POST] }), "grab:a0:f1"), "throw:f1:f2")).toBe(false);
+  });
+  it("lets any hand stow a wreck the turn it grabs it", () => {
+    const at = (people: string[]) => press(board({ ...o, people, things: [{ kind: "wreck", n: 5 }] }), "grab:a1:k2"), s = at(["pim"]), id = s.things.find((x) => x.kind === "wreck")!.id;
+    expect(press(s, stowKey(s, id)).arms[1]).toMatchObject({ on: null, limp: false, acted: true, grip: 1 });
+    expect(stowKey(at([]), id)).toContain("no hand can");
   });
   it("takes nothing out of a hand: a container is held as long as its grip lasts", () => {
     const s = press(board(o), "grab:a0:c0");
