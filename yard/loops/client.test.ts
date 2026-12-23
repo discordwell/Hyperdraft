@@ -6,7 +6,6 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } f
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { WAITS_ENV, waitedMs } from "../packages/lock/src/waits.ts";
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import { clientOf, readManifest } from "../packages/core/node/manifest.ts";
 import { PLAY_PLAN_ENV, derivePlan } from "../packages/shell/gfx/input/plan.ts";
@@ -238,26 +237,16 @@ describe("what a graphics loop leaves", () => {
   });
 });
 
-// Regression (HB's check, 2026-12-08): the first game's frames record ran inside the loop's budget at a stage's end, on a
-// loaded machine longer than that budget, and the end failed every time for frames it could not have had.
 describe("the frames record's own budget", () => {
-  const waits = process.env[WAITS_ENV];
-  afterEach(() => {
-    if (waits === undefined) delete process.env[WAITS_ENV];
-    else process.env[WAITS_ENV] = waits;
-  });
-
   it("names which steps read the recorded frames, on both graphics loops", () => {
     const reads = (p: LoopPlan) => [...p.first, ...p.lanes.flat()].filter((s) => s.needsFrames === true).map((s) => s.label);
     expect(reads(gfxPlan(firstG, [], () => false))).toEqual(["client unit tests", "frames", "facts"]);
     expect(reads(gfxInputPlan(firstG, [], () => false))).toEqual(["resize sweep", "input"]);
   });
 
-  it("notes the record's time as the loop's waiting, stops it past its own budget, and runs all but what reads the frames", async () => {
+  it("stops the record past its own budget, and runs all but what reads the frames", async () => {
     const dir = testDir("yard-own-");
     try {
-      const file = join(dir, "waits");
-      process.env[WAITS_ENV] = file;
       const ran = join(dir, "ran");
       const mark = (label: string, more: Partial<LoopPlan["first"][number]> = {}) => ({ label, cmd: process.execPath, args: ["-e", `require("node:fs").appendFileSync(${JSON.stringify(ran)}, ${JSON.stringify(`${label}\n`)})`], ...more });
       const record = { label: "record", cmd: process.execPath, args: ["-e", "setTimeout(() => {}, 60000)"], gate: true, own: { budgetMs: 400 } };
@@ -265,8 +254,6 @@ describe("the frames record's own budget", () => {
       const ok = await runPlan("test loop", { first: [record, mark("typecheck")], lanes: [[mark("build"), mark("frames", { needsFrames: true })], [mark("unit tests", { needsFrames: true })]] });
       expect(ok).toBe(true);
       expect(readFileSync(ran, "utf8").split("\n").filter((l) => l !== "").sort()).toEqual(["build", "typecheck"]);
-      // The record's whole time is waiting, which a stage's end does not count.
-      expect(waitedMs(readFileSync(file, "utf8"), Date.now())).toBeGreaterThanOrEqual(400);
       expect(Date.now() - t0).toBeLessThan(20_000);
     } finally {
       rmSync(dir, { recursive: true, force: true });

@@ -17,7 +17,7 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { EAR_TAG, game } from "../../content/index.ts";
-import { wordCount } from "../../../../harness/checks/content/card-words.check.ts";
+import { wordCount } from "../../../../packages/lint/src/card-words.ts";
 import { TARGETS } from "../../../../harness/targets.ts";
 import type { Shape } from "../shape.tsx";
 import { ZONE } from "../shape.tsx";

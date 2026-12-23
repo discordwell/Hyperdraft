@@ -14,8 +14,7 @@
 // A game's page may open other stages by its address, as its hooks name them (`stageTheatres`, `stagePlant`): the
 // frame's fixture draws its fight on a 3D stage of boxes made with the shell's cinema route, so the route a game's own
 // stage takes is held on every run of the suite, and names a plant the spec must catch. The readings are gfx/stage-contract.ts's, whose plants are its
-// unit tests (gfx/test/stage-contract.test.ts). It runs in `pnpm gfx:input`, the step every stage end of a game with a
-// client runs (harness/jobs/head.ts).
+// unit tests (gfx/test/stage-contract.test.ts). It runs in `pnpm gfx:input`.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";

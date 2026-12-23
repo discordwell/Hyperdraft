@@ -10,7 +10,7 @@ import type { Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { makeBot } from "@yard/sim";
 import { LIMITS } from "../../../harness/targets.ts";
-import { walkStep } from "../../../harness/stop/balance.ts";
+import { walkStep } from "../src/walk-step.ts";
 import type { Gauntlet, Pilot } from "../src/index.ts";
 import { Lab, Pool, rewardPool, startOf } from "../src/index.ts";
 import type { StrengthLine, StrengthMeasured } from "../src/strength.ts";
