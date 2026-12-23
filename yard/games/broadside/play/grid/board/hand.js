@@ -24,7 +24,7 @@ export function dealer(hand, { sound, her, below, over: glass }) {
   /** What was laid leaves its platform for the place it was laid in, and the platform goes down empty. */
   const leaves = ({ card, from, to }) => {
     const slot = hand.children[card.at], e = card.e.cloneNode(true), thing = e.querySelector('.thing'); e.classList.remove('up', 'away', 'off'); e.classList.add('goes')
-    if (from?.width && to) { const f = document.createElement('i'); f.className = 'flies'; f.dataset.thing = e.dataset.thing; f.style.cssText = `left:${from.x}px;top:${from.y}px;width:${from.width}px;height:${from.height}px`; glass.append(f); const [x, y] = mid(from), far = Math.hypot(to[0] - x, to[1] - y); go(f, [{}, { opacity: 1, offset: 0.75 }, { translate: `${to[0] - x}px ${to[1] - y}px`, scale: 0.34, opacity: 0 }], { duration: Math.min(260, 90 + far * 0.35), easing: 'cubic-bezier(.4,.1,.5,1)' }, () => f.remove()) }
+    if (from?.width && to) { const f = document.createElement('i'); f.className = 'tb-flier'; f.dataset.thing = e.dataset.thing; f.innerHTML = thing?.innerHTML ?? ''; f.style.cssText = `left:${from.x}px;top:${from.y}px;width:${from.width}px;height:${from.height}px`; glass.append(f); const [x, y] = mid(from), far = Math.hypot(to[0] - x, to[1] - y); go(f, [{}, { opacity: 1, offset: 0.75 }, { translate: `${to[0] - x}px ${to[1] - y}px`, scale: 0.34, opacity: 0 }], { duration: Math.min(260, 90 + far * 0.35), easing: 'cubic-bezier(.4,.1,.5,1)' }, () => f.remove()) }
     if (!slot?.classList.contains('shut')) return; if (thing) thing.style.visibility = 'hidden'; slot.append(e)
     go(e, [UP, DOWN], { duration: 230, delay: 60, easing: EASE.down, fill: 'both' }, () => e.remove()); lid(slot, false, 230)
   }
