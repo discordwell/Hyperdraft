@@ -4,35 +4,53 @@ import { FLOOR, type Room } from "../room.ts";
 import { TAU, disc, dusk } from "./strokes.ts";
 
 // Two Guards (2026-12-23): where the block goes round a corner. The alarm is going, for he is out; and in its light, large on
-// the wall, one sees who comes round next: two caps, two nets.
+// the wall, one sees who comes for him next, at a run: two caps, two nets.
 
 const { deep, light, signal } = ROOM_INKS.corner;
 
-/** The corner's edge: right of it the wall is near and dark, left of it the way goes off behind it and is lit. A phone's first number stands at it, and they walk left of that. */
+/** The corner's edge: right of it the wall is near and dark, left of it the way goes off behind it and is lit. A phone's first number stands at it, and they run left of that. */
 const EDGE = -404, LIT = { x0: -1270, x1: EDGE } as const;
 /** The alarm, on a bracket over the corner. */
 const ALARM = { x: EDGE - 40, y: 118 } as const;
 
-/** A night guard's shadow, his feet at 0, 0: cap, coat, and a net on a pole held out before him, to the left. */
-function guard(b: Brush, tall: number): void {
+/**
+ * A night guard's shadow running to the left, his feet at 0, 0: cap, coat with its tails behind him, and his own net, held
+ * out before him or `over` his head. `stride`: which of the two steps of his run. Regression (the coordinator, 2026-12-23):
+ * they stood upright, the second a head shorter with the pole at his arm, and read as a grown-up and a child hand in hand.
+ */
+function guard(b: Brush, pen: Pen, tall: number, over: boolean, stride: 0 | 1): void {
   const k = tall / 100, ink = "#2a0716";
-  b.form(ink, "M-9 -100C-4 -106 10 -106 14 -99L15 -94C16 -93 15 -92 13 -92L-13 -91C-18 -90 -18 -93 -12 -95ZM-7 -92H11C13 -84 9 -78 3 -77C-4 -77 -9 -82 -9 -87ZM-3 -79H7V-73C15 -71 19 -66 20 -58L23 -38L19 -36L16 -48L18 -30L12 -29L16 -4L21 0H8L3 -26L-3 -8L-10 0L-16 -4L-11 -8L-6 -30H-10L-7 -56L-15 -48L-26 -50V-54L-16 -55L-7 -68C-5 -71 -3 -72 -3 -73Z", 0, 0, k);
-  b.stroke(ink, 2.6 * k, [24 * k, -34 * k], [-22 * k, -53 * k], [-52 * k, -78 * k]);
+  const limb = (width: number, ...points: readonly (readonly [number, number])[]): void => b.stroke(ink, width * k, ...points.map(([x, y]) => [x * k, y * k] as const));
+  // One leg reaches and the other pushes off; or one takes his weight and the other is folded up behind.
+  if (stride === 0) { limb(9, [2, -45], [-18, -35]); limb(7.5, [-18, -35], [-13, -14], [-21, -11]); limb(9, [4, -45], [17, -26]); limb(7.5, [17, -26], [32, -9], [27, -3]); }
+  else { limb(9, [2, -45], [-9, -25]); limb(7.5, [-9, -25], [-6, -4], [-15, -3]); limb(9, [4, -45], [9, -26]); limb(7.5, [9, -26], [28, -27], [31, -20]); }
+  // He leans into it: the coat from the shoulders to the seat, its tails in the air.
+  b.form(ink, "M-20 -77C-15 -84 -3 -83 3 -77C9 -69 13 -57 14 -48L31 -45C29 -39 24 -36 19 -34C11 -33 -1 -35 -7 -38C-9 -48 -17 -62 -20 -77Z", 0, 0, k);
+  // Head down between the shoulders, the cap's peak before him.
+  b.oval(-19 * k, -86 * k, 8.4 * k, 9 * k, ink);
+  b.form(ink, "M-29 -89C-30 -99 -21 -104 -13 -101C-6 -99 -4 -93 -6 -88L-27 -86L-37 -84C-39 -86 -36 -89 -29 -89Z", 0, 0, k);
+  // His free arm is behind him, bent.
+  limb(7, [0, -73], [15, -65], [20, -53]);
+  // The other has the net.
+  const [hx, hy, u, v, a] = over ? [-25, -109, -13, -132, 0.95] : [-37, -66, -64, -83, 0.62];
+  limb(7, [-13, -74], over ? [-29, -92] : [-24, -58], [hx, hy]);
+  limb(2.6, over ? [-31, -97] : [-12, -50], [hx, hy], [u, v]);
+  net(b, pen, u * k, v * k, k, a);
 }
-/** What is on the pole's end: a hoop, and the net hanging from it. */
-function net(b: Brush, pen: Pen, x: number, y: number, k: number): void {
-  const ink = "#2a0716", at = (u: number, v: number): readonly [number, number] => [x + u * k, y + v * k];
+/** What is on the pole's end: a hoop, and the net that trails back from it by `a`. */
+function net(b: Brush, pen: Pen, x: number, y: number, k: number, a: number): void {
+  const ink = "#2a0716", at = (u: number, v: number): readonly [number, number] => [u * k, v * k];
   pen.save();
   pen.translate(x, y);
-  pen.rotate(-0.5);
+  pen.rotate(-a);
   pen.strokeStyle = ink;
   pen.lineWidth = 2.6 * k;
   pen.beginPath();
-  pen.ellipse(0, 0, 17 * k, 7 * k, 0, 0, TAU);
+  pen.ellipse(0, 0, 15 * k, 5.5 * k, 0, 0, TAU);
   pen.stroke();
+  for (let n = 0; n < 6; n++) { const u = -13 + n * 5.2; b.stroke(ink, 0.9 * k, at(u, 4), at(u * 0.8, 18), at(u * 0.24, 33)); }
+  for (const v of [10, 17, 24, 30]) { const r = 13.4 - v * 0.33; b.stroke(ink, 0.9 * k, at(-r, v - 1), at(0, v + 2), at(r, v - 1)); }
   pen.restore();
-  for (let n = 0; n < 6; n++) { const u = -14 + n * 5.6; b.stroke(ink, 0.9 * k, at(u, 8 - n * 3), at(u * 0.8 + 1, 24 - n), at(3 + (u + 14) * 0.12, 42)); }
-  for (const v of [14, 22, 30, 37]) b.stroke(ink, 0.9 * k, at(-13 + v * 0.36, v + 1), at(1, v + 3), at(14 - v * 0.24, v - 5));
 }
 
 function wall(pen: Pen): void {
@@ -111,11 +129,12 @@ export const corner: Room = {
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   lives({ patch, picture, soft }) {
-    // Their shadows, as one picture that slides behind the corner's edge: out, a look, and back a step.
-    const w = LIT.x1 - LIT.x0, h = 640, map = picture(w, h, (pen) => {
+    // Their shadows, the two steps of their run side by side in one picture.
+    const w = LIT.x1 - LIT.x0, h = 640, map = picture(w * 2, h, (pen) => {
       const b = brush(pen, ROOM_INKS.corner);
-      for (const [x, tall] of [[528, 530], [752, 440]] as const) { pen.save(); pen.translate(x, h); guard(b, tall); net(b, pen, -0.55 * tall, -0.8 * tall, tall / 100); pen.restore(); }
+      for (const stride of [0, 1] as const) for (const [x, over] of [[500, false], [718, true]] as const) { pen.save(); pen.translate(x + stride * w, h - (stride === 1 ? 0 : 8)); guard(b, pen, 404, over, over ? ((1 - stride) as 0 | 1) : stride); pen.restore(); }
     });
+    map.repeat.x = 0.5;
     const shadows = patch({ x: LIT.x0, y: 40, w, h }, 1, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.86 }));
     const glow = patch({ x: ALARM.x - 620, y: ALARM.y - 420, w: 1240, h: 900 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     patch({ x: ALARM.x - 80, y: ALARM.y - 90, w: 160, h: 180 }, 3, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(160, 180, (pen) => { pen.translate(80, 90); alarm(brush(pen, ROOM_INKS.corner)); }) }));
@@ -124,9 +143,9 @@ export const corner: Room = {
       const beat = 0.5 + 0.5 * Math.sin(time * 2.2);
       glow.material.opacity = 0.16 + 0.12 * beat;
       turn.material.opacity = 0.35 + 0.45 * beat;
-      const t = time % 9, out = t < 2.4 ? t / 2.4 : t < 6.6 ? 1 : 1 - (t - 6.6) / 2.4, step = Math.abs(Math.sin(time * 4.2)) * (t < 2.4 || t > 6.6 ? 1 : 0);
-      map.offset.x = time > 0 ? -0.3 * (1 - out * out * (3 - 2 * out)) : 0;
-      shadows.position.y = (540 - 40 - h / 2 + 7 * step) / 100;
+      // They run and run; the light they run before throws them a little on and a little back.
+      map.offset.x = (Math.floor(time * 5.5) % 2) * 0.5 - (0.014 * Math.sin(time * 0.9)) / 2;
+      shadows.position.y = (540 - 40 - h / 2) / 100;
     };
   },
 };
