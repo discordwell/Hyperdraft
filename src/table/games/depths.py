@@ -38,6 +38,24 @@ def _printed(card: Card) -> dict[str, Any]:
             "text": card.text, "art": card.art}
 
 
+def _there(sea: Sea, held: Held, me: int) -> list[Optional[dict[str, Any]]]:
+    """What a boat of my hand will be at each depth once it is launched there, by all that I know: its power, its hull, and
+    whether its torpedo lies ready. None where it cannot go. A shape that I do not know tells nothing."""
+    there: list[Optional[dict[str, Any]]] = []
+    for depth in C.DEPTHS:
+        if not held.card.top <= depth <= held.card.floor or not sea.has_room(me, depth):
+            there.append(None)
+            continue
+        after, boat = sea, Boat(held.id, held.card, me, depth)
+        if any(b.side != me and b.known and b.depth == depth and "visitor" in b.card.on for b in sea.boats.values()):
+            after = sea.copy()
+            after.boats = {i: b for i, b in after.boats.items() if b.side == me or b.known}
+            boat = after.put(me, held.card, depth, held.id)
+        gone = after is not sea and boat.id not in after.boats
+        there.append({"power": after.power(boat), "left": 0 if gone else max(0, boat.left), "loaded": boat.loaded})
+    return there
+
+
 def _waits(sea: Sea, boat: Boat) -> bool:
     """Whether its torpedo lies ready and may not be fired yet: it was launched this turn. On the other side's turn it may guard."""
     return boat.card.kind == C.BOAT and boat.loaded and sea.active == boat.side and boat.fresh and not boat.has("quick")
@@ -94,6 +112,12 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
         cards[h.id] = {**_printed(h.card), "price": [h.card.torpedoes, h.card.sonar], "waits": h.card.kind == C.BOAT and "quick" not in h.card.keys}
         return h.id
 
+    def in_hand(h: C.Held) -> str:
+        held(h)
+        if h.card.kind == C.BOAT:
+            cards[h.id]["there"] = _there(sea, h, me)
+        return h.id
+
     def floating(b: Boat) -> str:
         known, seen = b.side == me or b.known, sea.seen(b)
         shown: dict[str, Any] = {"depth": b.depth, "seen": seen, "known": known, "contact": b.contact, "damage": b.damage,
@@ -117,7 +141,7 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
         s, flag = sea.sides[i], sea.flagship(i)
         return {"flagship": flag.id, "hull": max(0, flag.left), "hull_max": flag.card.hull, "torpedoes": s.torpedoes,
                 "sonar": s.sonar, "torpedoes_a_turn": C.TORPEDOES, "sonar_a_turn": C.SONAR,
-                "hand": [held(h) for h in s.hand] if i == me else [], "hand_size": len(s.hand), "library": len(s.library),
+                "hand": [in_hand(h) for h in s.hand] if i == me else [], "hand_size": len(s.hand), "library": len(s.library),
                 "boats": [floating(b) for b in sea.of(i)], "standing": [held(h) for h in s.standing],
                 "wreck": [held(h) for h in s.wreck], "shots": s.shots, "unguarded": s.unanswerable}
 
@@ -126,7 +150,7 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
     depths = [{"name": DEPTH_NAMES[d], "lit": d <= sea.light or d in flares, "look": 0 if sea.lit[1 - me][d] else max(1, d - sea.light) + 2 * cold[d].count("foe"),
                "cold": cold[d], "flare": d in flares} for d in C.DEPTHS]
     return {"turn": sea.turn, "round": sea.round, "active": "you" if sea.active == me else "foe", "depths": depths,
-            "light": sea.light, "light_sinks_in": C.LIGHT_EVERY - (sea.round - 1) % C.LIGHT_EVERY if sea.light < C.CRUSH else None,
+            "light": sea.light, "light_sinks_in": sea.sinks_in(),
             "room": C.ROOM, "cap": C.CAP, "you": side(me), "foe": side(1 - me), "shot": _shot(sea, me), "cards": cards}
 
 
@@ -468,7 +492,16 @@ class Depths(TableGame):
             elif "side" in e:
                 e["who"] = "you" if e.pop("side") == me else "foe"
             hidden.append(e)
-        return hidden
+        return _together(hidden)
+
+
+def _together(said: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The boats that one order sends down go down together: what comes of it for each of them is told when all are on their way."""
+    down = [e for e in said if e["kind"] == "moves"]
+    if len(down) < 2:
+        return said
+    first = said.index(down[0])
+    return [*said[:first], *down, *(e for e in said[first:] if e["kind"] != "moves")]
 
 
 def _under_way(before: Sea, after: DepthsGame) -> list[dict[str, Any]]:

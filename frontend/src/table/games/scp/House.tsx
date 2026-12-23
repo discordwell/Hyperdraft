@@ -79,11 +79,11 @@ const refusedAt = (moves: readonly Move[], kind: string, placement: string) => m
 /** What a break-in stakes, over the curtain before the match is spent. What it could meet is in the corridor (`Suspects`). */
 function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
   const { board } = usePlay<Scp>();
-  if (cell === board.office) return <span className="scp-stake"><small>One of their {board.foe.hand_size} cards, at random</small></span>;
+  if (cell === board.office) return <span className="scp-stake"><b><Sign is="card" />1<i>/{board.foe.hand_size}</i></b></span>;
   if (known(card) && card.kind === 'monster') return <span className="scp-stake" data-sure=""><b><Sign is="open" />+{card.worth}</b></span>;
   return (
     <span className="scp-stake">
-      <small>{known(card) ? 'A lie' : 'If it is a lie'}</small>
+      <Sign is="lie" />
       <Takes lies={cell.lies} most={cell.lie_burns ?? 0} hand={board.you.hand_size} mine={false} />
     </span>
   );
@@ -227,7 +227,7 @@ function Upstairs({ s }: { s: Site }) {
         <>
           {h.deck && <Label r={h.deck} say={SAYS.deck(who === 'you' ? 'Your' : 'Their')}><Sign is="deck" /><Stat of={`${who}.library`} floats={false} /></Label>}
           <Label r={h.gone} say={SAYS.gone}><Sign is="gone" /><Stat of={`${who}.graveyard`} floats={false} /></Label>
-          <Label r={[h.vault[0][0], 0, h.vault[h.vault.length - 1][2], h.vault[0][3]]} say={SAYS.lockedUp(side.target)} wide><Sign is="lock" /><span className="scp-word">Locked up</span><Stat of={`${who}.score`} /><i>/{side.target}</i></Label>
+          <Label r={[h.vault[0][0], 0, h.vault[h.vault.length - 1][2], h.vault[0][3]]} say={SAYS.lockedUp(side.target)} wide><Sign is="lock" /><Stat of={`${who}.score`} /><i>/{side.target}</i></Label>
         </>
       )}
     </>

@@ -101,13 +101,13 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
   /** Whom a charm or a power is for: its light goes to them, and is there when the first of it is told. */
   const reaches = () => {
     const those = all.slice(at + 1).filter((x) => !/^(draw|take|regain|candles|relight|place|turn|attack)$/.test(x.kind)).map((x) => x.to ?? x.id);
-    return [...new Set(those)].filter((x) => x !== id && sideOf(board, x)).slice(0, 5);
+    return [...new Set(those)].filter((x): x is string => x !== id && !!sideOf(board, x)).slice(0, 5);
   };
-  /** What a card of theirs is burnt on: the one creature of theirs it does something to, as it stands there, or the matches they get by it. */
-  const burnsOn = (): string | undefined => {
+  /** What a card of theirs is burnt on: whichever creatures of theirs it does something for, as they stand there, or the matches they get by it. */
+  const burnsOn = (): string[] | 'matches' | undefined => {
     if (who !== 'foe') return undefined;
-    const to = /^(rage|guard|heal|light|dye)$/.test(after?.kind ?? '') ? after.to ?? after.id : undefined;
-    if (to && sideOf(board, to) === who && reaches().length === 1) return to;
+    const those = /^(rage|guard|heal|light|unlight|dye)$/.test(after?.kind ?? '') ? reaches() : [];
+    if (those.length && those.every((x) => sideOf(board, x) === who)) return those;
     return (step.board[who].cards_to_feed ?? 0) > (me.cards_to_feed ?? 0) ? 'matches' : undefined;
   };
   /** One of the matches is gone with what is fed. */

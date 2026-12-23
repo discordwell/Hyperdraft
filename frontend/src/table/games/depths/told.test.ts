@@ -152,3 +152,14 @@ it('lets a mine strike once, and go to the boat she takes', () => {
   expect((told[0].set as Record<string, unknown>).m1).toMatchObject({ kind: 'mine', seen: true, depth: 1 }); // from here on it is seen what it was
   expect(told[1].set).toEqual({ 'foe.boats': [foe] });
 });
+
+// On 2026-12-23 Dive Order took two and a half seconds, because one boat after another went down.
+it('sends the boats of one order down nearly together', () => {
+  const before = steps[3].board, side = before.you, ids = ['a', 'b', 'c', 'd'];
+  const fleet = (deeper: number) => ({ ...before, you: { ...side, boats: [side.flagship, ...ids] }, cards: { ...before.cards, o: { name: 'Dive Order', kind: 'order', price: [0, 2] }, ...Object.fromEntries(ids.map((id) => [id, { ...before.cards[side.flagship], flagship: false, name: id, depth: 1 + deeper }])) } });
+  const dives = { n: 1, by: 'you', kind: 'play', label: 'Play Dive Order', source: null, targets: [], placement: null, undoes: null, board: fleet(1), beats: [{ kind: 'play', source: 'o', card: 'Dive Order' }, ...ids.map((target) => ({ kind: 'moves', target, depth: 2 }))] };
+  const { beats } = tellingOf([{ ...steps[3], n: 0, board: fleet(0) }, dives] as unknown as Step[], 1, game, { others: (step) => step?.by === 'foe', read: () => true, waited: 0 });
+  const [, one, two, three, last] = beats.map((part) => part * 1.3); // seconds, at the common pace
+  for (const wait of [one, two, three]) expect(wait).toBeLessThan(0.15);
+  expect(last).toBeGreaterThan(0.3); // she is on her way before anything comes of it
+});

@@ -1,6 +1,7 @@
 import { defineGame } from '../../module';
 import { PACE_MS } from '../../pace';
 import { MagicFace, magic, magicTable, outOf, type MagicBoard } from '../../magic';
+import { blinks } from '../../magic/strikes';
 import { DoorTop, Picture } from './door';
 import { Ending } from './Ending';
 import { intro } from './intro';
@@ -25,7 +26,10 @@ export default defineGame<MagicBoard>({
   outOf,
   drifts: 'heavy', // level, as what goes by a window: the card and its words are one
   // Who makes others sends them out one after the other, and all of them lie there before anything else is done.
-  leaves: ({ board }, before) => {
+  // Who has left and comes back at once stands again.
+  leaves: ({ kind, board }, before) => {
+    const top = kind === 'resolve' ? before.stack[0] : undefined;
+    if (blinks(top, before.cards[top?.card ?? ''])) return 0.45;
     const made = Object.keys(board.cards).filter((id) => board.cards[id].token && !(id in before.cards)).length;
     return made ? (480 + 85 * made) / PACE_MS : 0;
   },

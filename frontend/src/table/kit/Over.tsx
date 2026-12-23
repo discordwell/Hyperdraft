@@ -5,7 +5,7 @@ import { aboutOf } from '../module';
 import type { Step } from '../types';
 import { played as playedOf } from '../beats';
 import { TABLE, refusalOf, thing } from './acting';
-import { clearOf, covered, type Box } from './clear';
+import { clearOf, covered, leavesAt, upFrom, type Box } from './clear';
 import { GONE, UNSEEN, zonesOf } from './compare';
 import { goesFar, wayOf, LATE_MS, type Point, type Way } from './drift';
 import { follow, lean, type Carried } from './carry';
@@ -13,6 +13,8 @@ import { within } from './flies';
 import { awayBy, copyOf, still } from './motion';
 import { CardBack } from './face';
 import { asPlayed, comesFrom, comesUp, type Up } from './shown';
+import { roomIn } from './Inspect';
+import { neededOf } from './signs';
 import { Words } from './Words';
 
 /** The middle of the side of a box that faces a point: a line that ends there leaves what is inside to be read. */
@@ -137,9 +139,10 @@ export function Held() {
   );
 }
 
-/** A line that swells from its start and ends in a point; it follows the pointer until it has an end. */
-function Line({ from, to, follow = false, sure = false, good = false, quiet = false }: {
-  from: () => DOMRect | null; to: () => DOMRect | null; follow?: boolean; sure?: boolean; good?: boolean; quiet?: boolean;
+/** A line that swells from its start and ends in a point; it follows the pointer until it has an end. `under`: the parts of the card held up
+ * that it comes from; it begins at their edge and lies under them. */
+function Line({ from, to, under, follow = false, sure = false, good = false, quiet = false }: {
+  from: () => DOMRect | null; to: () => DOMRect | null; under?: () => DOMRect[]; follow?: boolean; sure?: boolean; good?: boolean; quiet?: boolean;
 }) {
   const { pointer } = usePlay();
   const own = useRef<SVGSVGElement>(null);
@@ -148,8 +151,8 @@ function Line({ from, to, follow = false, sure = false, good = false, quiet = fa
   const out = useRef<SVGPathElement>(null);
   const line = useRef<SVGGElement>(null);
   const mask = useId();
-  const ends = useRef({ from, to });
-  ends.current = { from, to };
+  const ends = useRef({ from, to, under });
+  ends.current = { from, to, under };
   useEffect(() => {
     let frame = 0;
     let was: string | null = null, lay = '';
@@ -159,13 +162,15 @@ function Line({ from, to, follow = false, sure = false, good = false, quiet = fa
       const p = pointer.current;
       if (own.current) own.current.style.visibility = a0 && (b0 || follow) ? '' : 'hidden';
       if (a0 && (b0 || (follow && p))) {
-        const a = middle(a0);
+        const parts = (b0 && ends.current.under?.()) || [];
+        own.current?.toggleAttribute('data-under', parts.length > 0);
+        const a = b0 && parts.length ? leavesAt(parts, middle(b0)) : middle(a0);
         const b = b0 ? edge(b0, a) : { x: p!.x, y: p!.y };
         const far = Math.hypot(b.x - a.x, b.y - a.y);
         const ux = far ? (b.x - a.x) / far : 0;
         const uy = far ? (b.y - a.y) / far : 0;
         // out of the source's edge, up to the target's
-        const start = Math.min(far * 0.4, Math.min(a0.width, a0.height) * 0.42);
+        const start = parts.length ? 0 : Math.min(far * 0.4, Math.min(a0.width, a0.height) * 0.42);
         const s = { x: a.x + ux * start, y: a.y + uy * start };
         const bend = Math.min(70, far * 0.16) * (b.x >= a.x ? -1 : 1);
         const c = { x: (s.x + b.x) / 2 - uy * bend, y: (s.y + b.y) / 2 + ux * bend };
@@ -208,11 +213,23 @@ export function Arrow({ from, to, good }: { from: string; to: string; good?: boo
 }
 
 /** Where a thing held up over the table may be: under the strip, and never over your hand. */
-function roomFor(box: HTMLElement, height: number): Box {
+export function roomFor(box: HTMLElement, height: number): Box {
   const table = box.closest('.t-table'), strip = table?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
   const hand = table?.querySelector('.t-play [data-hand]')?.getBoundingClientRect(), foot = hand?.width && hand.top > window.innerHeight * 0.6 ? hand.top : window.innerHeight;
   return { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(height, foot - strip - 14) };
 }
+
+/** Where something will stand, measured while it is still on its way there. */
+function atRest<T>(it: HTMLElement, measure: () => T): T {
+  const comes = (it.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime }));
+  for (const { a } of comes) a.currentTime = 1e5;
+  const is = measure();
+  for (const { a, at } of comes) a.currentTime = at;
+  return is;
+}
+
+/** What is seen of what is held up: its face, and its words, which may be wider than it is, or hang out of its face, or a game hides them. */
+const partsOf = (box: HTMLElement | null): DOMRect[] => [...(box?.children ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
 
 /** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it, and then over as little as may be of the `rest` of the table. Where it stands then, with its words. */
 export function standClear(box: HTMLElement, about: DOMRect[], rest: DOMRect[] = []): Box {
@@ -220,7 +237,7 @@ export function standClear(box: HTMLElement, about: DOMRect[], rest: DOMRect[] =
   for (const { a } of comes) a.currentTime = 1e5;
   Object.assign(box.style, { left: '', top: '', right: '', bottom: '', translate: '' });
   delete box.dataset.beside;
-  const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width); // its words may be wider than it is, or hang out of its face, or a game hides them
+  const own = box.getBoundingClientRect(), parts = partsOf(box);
   if (!parts.length) parts.push(own);
   const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
   const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top }, room = roomFor(box, home.height);
@@ -358,7 +375,8 @@ export function Announce() {
         </div>
       )}
       {lines.map((spot) => (
-        <Line good={beat?.good} key={`${coming.n}.${beats.length}${spot}`} sure to={() => el(spot)?.getBoundingClientRect() ?? null} from={() => origin()?.getBoundingClientRect() ?? null} />
+        <Line good={beat?.good} key={`${coming.n}.${beats.length}${spot}`} sure to={() => el(spot)?.getBoundingClientRect() ?? null} from={() => origin()?.getBoundingClientRect() ?? null}
+          under={() => (card.current && origin() === card.current ? partsOf(box.current) : [])} />
       ))}
       {beat?.words && <Said key={`${coming.n}.${beats.length}`} words={beat.words} good={beat.good} at={spots.length ? spots : from !== null ? [thing(from)] : []} />}
     </>
@@ -389,18 +407,59 @@ function place(box: HTMLElement, at: DOMRect | undefined) {
   box.style.top = `${Math.max(48, y)}px`;
 }
 
+/** Under a finger a card taken up covers nothing of what its move needs (`upFrom`). At a desk it stands as the board's style has it. */
+function standsUp(card: HTMLElement, about: readonly Box[]) {
+  const from = getComputedStyle(card).transform;
+  Object.assign(card.style, { transition: 'none', transform: '' }); // measured as it will stand, not on its way there
+  const now = card.getBoundingClientRect(), style = getComputedStyle(card), by = new DOMMatrix(style.transform), [ox, oy] = style.transformOrigin.split(' ').map(parseFloat);
+  const w = card.offsetWidth, h = card.offsetHeight, dx = w / 2 - ox, dy = h / 2 - oy;
+  const x = now.left + now.width / 2 - by.e - (by.a - 1) * dx, y = now.top + now.height / 2 - by.f - (by.a - 1) * dy; // its middle without any transform
+  const slot = { left: x - w / 2, top: y - h / 2, width: w, height: h }, to = upFrom(now, slot, about, { left: 4, top: 0, width: window.innerWidth - 8, height: window.innerHeight }), size = to.width / w;
+  card.style.transform = from;
+  card.getBoundingClientRect(); // it goes there from where it is
+  Object.assign(card.style, { transition: '', transform: to === now ? '' : `translate(${to.left + to.width / 2 - x - (size - 1) * dx}px, ${to.top + to.height / 2 - y - (size - 1) * dy}px) scale(${size})` });
+}
+
+/** The card of the hand that is taken up, on a phone; whoever draws the hand. */
+export function TakenUp() {
+  const play = usePlay(), { raised, hold, by, asked, ways, el, pointer } = play;
+  useLayoutEffect(() => {
+    const board = el('zone:board'), card = pointer.current.touch ? board?.querySelector<HTMLElement>('.t-hand-card:is([data-raised], [data-held=tap])') : null;
+    if (!board || !card) return;
+    standsUp(card, neededOf(play, board));
+    return () => { card.style.transform = ''; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raised, hold?.source, by, asked, ways]);
+  return null;
+}
+
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
 export function Notes() {
-  const { notes, el, pointer, looking, hold, table } = usePlay();
-  const said = !!notes && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id) === notes.words; // it stands on what is read already, and is stressed there
+  const play = usePlay(), { game, notes, note, el, keys, pointer, looking, hold, table } = play;
+  const said = !!notes && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id, game.refusal) === notes.words; // it stands on what is read already, and is stressed there
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
     if (!box || !notes) return;
     const p = pointer.current;
-    const at = notes.at === POINTER ? new DOMRect(p.x, p.y - 12, 0, 0) : notes.at ? el(notes.at)?.getBoundingClientRect() : undefined;
+    const about = notes.at && notes.at !== POINTER ? el(notes.at) : null;
+    // A card of the hand that a finger has let go is still up over the table: it is said where it goes back to.
+    const at = notes.at === POINTER ? new DOMRect(p.x, p.y - 12, 0, 0) : !about ? undefined : p.touch ? atRest(about, () => about.getBoundingClientRect()) : about.getBoundingClientRect();
     place(box, at);
-  }, [notes, el, pointer]);
+    // On a phone everything stands close: it goes to the nearest place where it lies on no card of the table, no button and no number of yours.
+    const board = box.closest('.t-table')?.querySelector('.t-board');
+    if (!p.touch || !at || !board) return;
+    const cards = keys().filter((key) => key.startsWith('thing:')).flatMap((key) => el(key) ?? []), rects = (hand: boolean) => cards.filter((e) => !!e.closest('[data-hand]') === hand).map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+    const home = { left: parseFloat(box.style.left), top: parseFloat(box.style.top), width: box.offsetWidth, height: box.offsetHeight }, to = clearOf(home, [...neededOf(play, board), ...rects(false)], roomIn(box.closest('.t-table')), rects(true));
+    if (to !== home) Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
+  }, [notes, el, keys, pointer]);
+  // It goes with the next touch, wherever that is.
+  useEffect(() => {
+    if (!notes) return;
+    const touched = (e: PointerEvent) => e.pointerType !== 'mouse' && note(null);
+    window.addEventListener('pointerdown', touched, true);
+    return () => window.removeEventListener('pointerdown', touched, true);
+  }, [notes, note]);
   return (
     <div role="status" aria-live="polite">
       {notes && !said && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}

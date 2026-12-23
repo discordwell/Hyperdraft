@@ -70,6 +70,16 @@ What the module says:
 
 On an element: `data-small` holds a large thing up with its picture all the same (a shadow that will be somebody), `data-small="no"` never; `data-says="name"` is `says` for this one; `data-asks` on a question of yours keeps the strip off it.
 
+**A sign that is no card** (an icon, a number, a pile, a place, a button without words) is explained on the same strip by whoever rests a mouse or a finger on where it is drawn. A game has three things to say, on the element that draws it:
+
+- `data-say` (or `title`): what it means, in one or two plain sentences with its number in it. Every word of `terms` in it is explained in turn. No hover handlers and no `note` for that: `note` is only for why something cannot be done.
+- `aria-label`: what it is called, with its number ("Their deck: 23"); it is the strip's heading. A bare number is no name.
+- `data-own-touch` beside `data-say`: a sign on a card that is told of by itself. Every other sign on a card belongs to that card, whose `about().now` says it.
+
+A finger that has rested as long as one that asks plays, answers and presses nothing when it is lifted, whatever lies under it; a card taken up before stays taken up.
+
+On a phone a card taken up out of the hand covers none of these signs, no number of yours (`stat:you.…`), no button and no place it can go to: it rises less there, or stands aside (`upFrom` in `kit/clear.ts`).
+
 ## Panels
 
 What opens over the board (an open pile, a choice, what happened, the menu, the first pages, any `<Sheet>`) is made of the same stuff as the strip a card's words are on. All have the class **`t-stuff`**: your `games/<id>/read.css` says there what it is, its ground, edge, corners, its `font` and the colour of its letters; `.t-read-words` adds only its room, and **`.t-stuff.t-large`** what is larger on something as large as a table (a plank, a lead bar, a screw). `--rim` is the room at the edge of a small one, and `--key`, `--key-ink`, `--key-edge`, `--key-round` are what can be pressed on it: a slab, a strip of tape, a pane. `--mine` and `--theirs` are the marks of the two sides in what happened, if the theme's are lost on your ground; `--rim-phone` is the edge of a large one on a phone.
@@ -101,11 +111,11 @@ Every `Thing`, and every card of a `<Hand>`, has this without asking; a game tha
 
 - `source` is what is picked up; then `placement`, then each of `targets` in order, is asked for one at a time; then `modes` or `x`, if several moves are left, in a Choice.
 - A move with a source and nothing else is played by dropping the card anywhere on the open board. Beside other moves that need a place (burn it in the hearth), the open board still means this one.
-- **One thing with several uses** (attack, line up, borrow 1, borrow 2, an ability): what can be aimed at lights up, and the rest is listed beside the thing, those that cannot be made now with their `why_not`.
+- **One thing with several uses** (attack, line up, borrow 1, borrow 2, an ability): what can be aimed at lights up, and the rest is listed beside the thing, those that cannot be made now with their `why_not`. A thing on the board whose one use is drawn on it (a hero's power): `again` in `index.tsx`, and a finger touches it twice instead, the first time to see what it does.
 - **A `placement` no `Place` or `Row` stands for is a choice in words**: "Summon" or "Set face-down", which colour a land gives. So leave such a place out, or draw it as a `Place` and it is dragged to.
 - A target that stands nowhere on the board (a card of a used pile) is asked for in a Choice of those cards' faces, after the answers before it; what they all come to alike is previewed before that.
 - A move with no source and a place or target lights that place or thing directly.
-- A disabled move's `why_not` is what the person reads when they touch the thing, or let its card go over the target or `Place` it names.
+- A disabled move's `why_not` is what the person reads when they touch the thing, or let its card go over the target or `Place` it names. Several uses with several reasons: each with its reason, or the one your `refusal` picks. It goes with the next touch.
 - **A click or a tap never spends a card.** It takes a thing up, and again on the thing or over the hand puts it back; a drag into play or a second click there makes the move. A thing on the table with one use that needs no target has that use listed beside it. Something that is asked for is pointed out by the first click and given by a second (never two quick ones) or by the big button: a move with no source, or one of kind `pick`, `choose`, `open`, `promote` or `drop` whose `source` is the card that answers ("Which of them do you burn?"). That card's `placement` lights up too, and a drag or a click there gives it as well; one that could go to several places is taken up instead. Name a question's moves so, and nothing else. Only marks that can be taken back (`toss`, `mark`, `stop`) go at once. A board that listens to the pointer itself keeps to this.
 - **One move at a time.** `table.act` answers when the server has: a move the line loses is sent again until then, and nothing else is made meanwhile. A thing clicked in that time, or the end button, has its turn afterwards; a card dragged while only your own last move is still being shown ends the showing and is taken up at once; dragged and let go before the server has answered, it says that the last move is not over yet. While a move is on its way `table.moves` is empty.
 - **One pointer acts at a time.** A board that listens to the pointer itself compares `pointerId`: on a phone another finger may rest on it.
@@ -174,7 +184,7 @@ A click goes on at once. Do not draw the words on your `large` face as well. In 
 ## Rules
 
 - Never call the server or invent a move: use `play.make(move)` with a move from `table.moves`.
-- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`). With `data-leap={60}` it jumps there, 60 pixels high, instead of sliding. A number whose blow takes a while to get there says so in ms with `data-late` on its `stat:` element: the change flies off it then. What a person drags goes back where the board marks an area with `data-hand` (their own half of the floor, say).
+- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`). With `data-leap={60}` it jumps there, 60 pixels high, instead of sliding. A number whose blow takes a while to get there says so in ms with `data-late` on its `stat:` element: the change flies off it then. One that goes back to what it was by itself (a bonus of the turn has run out) has `data-fades` on it in the moment it changes: no number flies, and nobody seems hit. What a person drags goes back where the board marks an area with `data-hand` (their own half of the floor, say).
 - While something is aimed at a thing, `play.zone` gives no ghosts, so that nothing slides away under the pointer; only a unit put down first stands where it was put. A card that will die has its skull and no forecast numbers.
 - State is on the element for your CSS: `data-can="use|spot|held|no"`, `data-aimed`, `data-held`, `data-fate="dies|perhaps|moves"`, `data-ghost`, `data-acting` (the opponent is using it), `data-struck`.
 - `table.lookingBack` is true when an old step is on the screen, `table.coming` is the opponent's step being announced.

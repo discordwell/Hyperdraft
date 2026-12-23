@@ -54,6 +54,18 @@ it('a friend who is brought runs in, and nobody else who comes to lie there does
   here['you.couch'] = [];
 });
 
+it('nobody on a couch lies over its edge, where the house rule hangs and the points stand', () => {
+  for (const where of ['you', 'foe'] as const) {
+    here[`${where}.couch`] = ['kevin', 'tabitha', 'phantom', 'bun', 'pomf', 'knives', 'biscuit'];
+    for (const [w, h] of [[1728, 894], [390, 800], [360, 596]]) {
+      const page = layoutOf(w, h), { x, w: wide } = page[where].couch, sit = renderHook(() => useSpots(page, null, false)).result.current.filter((s) => s.place === 'couch' && s.who === where);
+      expect(sit).toHaveLength(7);
+      for (const { box } of sit) expect([box.x >= x - 0.5, box.x + box.w <= x + wide + 0.5]).toEqual([true, true]);
+    }
+    here[`${where}.couch`] = [];
+  }
+});
+
 it('nobody who eats lies half out of a phone', () => {
   here['you.bowl'] = ['kevin', 'tabitha', 'phantom', 'bun'];
   const phone = layoutOf(390, 800), eats = renderHook(() => useSpots(phone, null, false)).result.current.filter((s) => s.place === 'bowl');

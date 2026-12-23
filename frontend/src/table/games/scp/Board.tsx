@@ -15,7 +15,6 @@ import { Filters, Sign } from './marks';
 import { Near } from './Near';
 import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
-import { Says } from './Says';
 import { Sends, useSent } from './Sent';
 import { Burns, useSpent } from './Spent';
 import { emptied } from './sent';
@@ -52,7 +51,7 @@ function Asks() {
         <span data-look={q.card}><Face id={q.card} card={card} size="tiny" /></span>
         <div>
           <p><b>{card?.name}</b>{answers.length ? 'What do they get?' : card?.text}</p>
-          {answers.length > 0 && <div className="scp-answers">{answers.map((m) => <MoveButton key={m.id} move={m} twice className="scp-tape"><Sign is={m.placement ? 'eye' : 'coin'} />{m.label}</MoveButton>)}</div>}
+          {answers.length > 0 && <div className="scp-answers">{answers.map((m) => <span key={m.id} className="scp-way"><MoveButton move={m} twice className="scp-tape"><Sign is={m.placement ? 'eye' : 'coin'} />{m.label}</MoveButton></span>)}</div>}
         </div>
       </div>
     );
@@ -197,7 +196,6 @@ export function Table({ board, table }: BoardProps<Scp>) {
       {(burning || beat?.kind === 'show') && <Spread cards={(beat!.cards as string[]) ?? []} burning={burning} />}
       {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} s={s} inside={board.run !== null} />}
       <Asks />
-      <Says board={board} />
     </div>
   );
 }

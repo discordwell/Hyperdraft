@@ -22,3 +22,39 @@ export function clearOf(home: Box, about: readonly Box[], room: Box, rest: reado
     .map((box) => ({ box, over: covered(box, about), costs: costs(box) }))
     .reduce((best, one) => (one.over < best.over || (one.over === best.over && one.costs < best.costs) ? one : best)).box;
 }
+
+const ASIDE = [0, 0.12, -0.12, 0.25, -0.25, 0.4, -0.4, 0.55, -0.55]; // of its own width
+const SHRINKS = 6; // px at a time
+
+/** How a card of the hand stands that is taken up: as the board's style has it (`home`), or, where that lies over something its move needs
+ * (`about`), as large and as near to that as lies over none of it: it rises less, or stands aside. `slot`: where it lies in the hand. */
+export function upFrom(home: Box, slot: Box, about: readonly Box[], room: Box): Box {
+  if (!covered(home, about)) return home;
+  const high = home.height / home.width, at = home.left + home.width / 2, foot = home.top + home.height, low = Math.max(foot, slot.top + slot.height);
+  let best = home, least = Infinity;
+  for (let wide = home.width; ; wide = Math.max(slot.width, wide - SHRINKS)) {
+    for (const bottom of new Set([foot, (foot + low) / 2, low])) for (const aside of ASIDE) {
+      const left = Math.max(room.left, Math.min(room.left + room.width - wide, at + aside * slot.width - wide / 2)), box = { left, top: bottom - wide * high, width: wide, height: wide * high };
+      const costs = covered(box, about) * 10 + (home.width - wide) + 0.7 * Math.abs(left + wide / 2 - at) + 0.3 * (bottom - foot);
+      if (costs < least) [best, least] = [box, costs];
+    }
+    if (wide <= slot.width) return best;
+  }
+}
+
+const middle = (b: Box) => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
+const CORNER = 0.12; // of its width a line keeps from the corner of what it comes out of
+
+/** Where a line toward `to` comes out of what is held up, a card and its words: at the foot for all that lies lower, at the head for what lies
+ * higher, else at the side that faces it. It comes out of the part that is nearest, so that no word is crossed while it is read. */
+export function leavesAt(parts: readonly Box[], to: { x: number; y: number }): { x: number; y: number } {
+  const off = (b: Box) => Math.hypot(Math.max(b.left - to.x, 0, to.x - b.left - b.width), Math.max(b.top - to.y, 0, to.y - b.top - b.height));
+  const b = parts.reduce((near, one) => (off(one) < off(near) ? one : near)), at = middle(b), foot = b.top + b.height;
+  if (!off(b)) return at;
+  if (to.y >= b.top && to.y <= foot) {
+    const x = to.x < at.x ? b.left : b.left + b.width;
+    return { x, y: at.y + ((to.y - at.y) * (x - at.x)) / (to.x - at.x) };
+  }
+  const y = to.y > foot ? foot : b.top, x = at.x + ((to.x - at.x) * (y - at.y)) / (to.y - at.y), most = b.width * (0.5 - CORNER);
+  return { x: Math.max(at.x - most, Math.min(at.x + most, x)), y };
+}

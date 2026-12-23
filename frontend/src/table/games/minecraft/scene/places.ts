@@ -14,6 +14,8 @@ export interface Places {
   w: number;
   h: number;
   phone: boolean;
+  /** Two side by side have no room for the signs beside their numbers. */
+  tight: boolean;
   L: Layout;
   cam: Camera;
   /** Where the painting of the empty land lies that stands there first. */
@@ -115,7 +117,7 @@ export function placesOf(w: number, h: number): Places {
     return hull([...ground, ...far]);
   };
   return {
-    w, h, phone, L, cam, size: set.size, painted: paintedBox(w, h),
+    w, h, phone, tight: phone ? w <= 380 : h <= LOW, L, cam, size: set.size, painted: paintedBox(w, h),
     square: (who, q) => L.square(side(who), q),
     mob: (who, lane, i, n, joined = false) => {
       const rows = phone && joined ? PHONE.joined : set.mobs;

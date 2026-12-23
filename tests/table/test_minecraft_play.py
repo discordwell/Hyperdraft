@@ -248,3 +248,35 @@ def test_a_strike_that_shows_a_card_of_theirs_cannot_be_taken_back(known):
     assert match.act(strike.id) is None
     assert match.board()["foe"]["graveyard"][-1] == lost
     assert (match.undo_refusal is None) == known
+
+
+# ── what the page paints is what the rules then do ──────────────────────────
+
+def seen_by_me(w: C.World) -> dict:
+    return GAME.board(port.MinecraftGame(w), SEATS[ME])
+
+
+@pytest.mark.parametrize("name, place, night, struck", [
+    (None, "", False, True), ("Panda Forager", "lane2", False, False), ("Panda Forager", "lane0", False, True),
+    ("Iron Golem", "lane0", False, False),  # guards from another lane
+    ("The Man from the Fog", "lane2", True, True),  # stands there, and in the dark guards nobody
+])
+def test_who_is_painted_as_open_in_a_lane_is_who_can_be_struck_there(name, place, night, struck):
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("builder", "raider"), 4 if night else 0, {**bare, "out": 2}, bare, [(ME, name, place, 3, False)] if name else [], (False,) * 3)
+    zombie = C.raise_token(w, FOE, "Zombie", "lane2")
+    zombie.fresh = False
+    said = seen_by_me(w)["you"]["open"]
+    w.me = FOE
+    assert (("strike", zombie.id, "you") in C.legal(w)) == struck == said
+
+
+@pytest.mark.parametrize("inside", [None, "Zombie", "Sleep-Stealer"])
+def test_the_heart_says_whether_they_wake_at_0(inside):
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("horrors", "builder"), 4, bare, {**bare, "hp": 1}, [(FOE, "Bed", "sq7", 6, False)] + ([(ME, inside, "foe5", 2, False)] if inside else []), (False,) * 3)
+    awake = seen_by_me(w)["foe"]["kept_awake_by"]
+    assert (awake and w.pieces[awake].card.name) == (inside if inside == "Sleep-Stealer" else None)
+    w.seats[FOE].hp = 0
+    C._settle(w)
+    assert (w.over == ME) == bool(awake) and (w.seats[FOE].hp == C.HEALTH) == (not awake)
