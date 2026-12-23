@@ -44,6 +44,9 @@ export const LISTED = { w: 160, h: 224 } as const satisfies Size;
 /** The least a strip is tall, and wide with its words beside its picture; its picture's width, its name's size and its words', and the frame and room beside its words, in px. */
 export const STRIP = { least: 64, wide: 240, pic: 54, name: 15, words: 15.5, round: 20 } as const;
 
+/** A strip's picture, beside its words or, `narrow`, under a phone's thumb over them. */
+export const stripPic = (narrow: boolean): Size => (narrow ? { w: 44, h: 44 } : { w: STRIP.pic, h: STRIP.least });
+
 /** What a card's face says: its first thing, and the rest. */
 type Words = Pick<CardFace, "first" | "text">;
 /** A run of a listed card's words: said today and after a raise, said today alone, or said after it alone; `strong`: of the first thing the card does. */
@@ -101,7 +104,7 @@ function Says(props: { readonly says: readonly Say[]; readonly done?: boolean })
 export function Strip(props: { readonly card: CardView; readonly o: Observation; readonly says?: readonly Say[]; readonly done?: boolean; readonly alike?: number; readonly aside?: ReactNode; readonly rarity?: boolean; readonly dim?: boolean; readonly narrow?: boolean; readonly style?: CSSProperties; readonly children?: ReactNode }) {
   const { card: c, narrow = false, alike = 1 } = props;
   const { face } = faceOf(c, c.uid as unknown as number, props.o);
-  const says = props.says ?? changed(face, face), pic = narrow ? { w: 44, h: 44 } : { w: STRIP.pic, h: STRIP.least };
+  const says = props.says ?? changed(face, face), pic = stripPic(narrow);
   const words = (
     <span data-words="rules" style={{ display: "grid", fontFamily: "var(--font-body)", fontWeight: 500, fontSize: STRIP.words, lineHeight: 1.18, ...(narrow ? { padding: "2px 6px 4px" } : {}) }}>
       {props.done === true && <span aria-hidden="true" style={{ gridArea: "1/1", visibility: "hidden" }}><Says says={says} /></span>}

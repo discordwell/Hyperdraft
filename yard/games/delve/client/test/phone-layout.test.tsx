@@ -391,26 +391,24 @@ describe("the pages on a phone", () => {
   });
 
   it("keeps the trader whole, her wares at the read face's least, a finger's press each", () => {
-    // Four cards to trade for, her own two and three keepsakes; the pack beside them, from one card to a long run's; why
+    // Four cards to trade for, her own two and three keepsakes, the pack scrolling beside them (stall.tsx `PackStrip`); why
     // a card trades for nothing over them, as each case says it, and a way on more than Leave. An old visit's stall holds three or five.
     const lines = ["", ...STALL_WHYS];
     for (const s of SIZES)
       for (const line of lines)
-        for (const [first, own] of [[4, 2], [5, 2], [3, 0]] as const)
-          for (const pack of [1, 11, 40]) {
-            const t = phoneTraderLayout(s, { first, own, keepsakes: 3, pack, line, leftover: 1 });
-            keep(t, `the trader, "${line}", ${first} to trade for, a pack of ${pack}`);
-            expect(t.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
-            for (const w of t.wares) expect(Math.min(w.r.w, w.r.h)).toBeGreaterThanOrEqual(TAP);
-            // A shelf wider than the room is cut through a ware, so it says it goes on.
-            const room = t.parts.find((p) => p.name === "shop")!.r;
-            const cut = t.wares.find((w) => w.r.x + w.r.w > room.x + room.w + 0.5);
-            expect(cut !== undefined, at(s)).toBe(t.shelfScrolls);
-            if (cut !== undefined) expect([room.x + room.w - cut.r.x >= SHELF_CUT.shown, cut.r.x + cut.r.w - room.x - room.w >= SHELF_CUT.hidden], `${at(s)}, ${first} to trade for`).toEqual([true, true]);
-            // Two cards of hers and two of the pack stand whole unscrolled on the shortest phone.
-            const whole = (of: RegExp) => t.parts.filter((p) => of.test(p.name)).length;
-            expect([whole(/^first \d+$/) >= 2, whole(/^pack \d+$/) >= Math.min(pack, 2)], at(s)).toEqual([true, true]);
-          }
+        for (const [first, own] of [[4, 2], [5, 2], [3, 0]] as const) {
+          const t = phoneTraderLayout(s, { first, own, keepsakes: 3, line, leftover: 1 });
+          keep(t, `the trader, "${line}", ${first} to trade for`);
+          expect(t.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
+          for (const w of t.wares) expect(Math.min(w.r.w, w.r.h)).toBeGreaterThanOrEqual(TAP);
+          // A shelf wider than the room is cut through a ware, so it says it goes on.
+          const room = t.parts.find((p) => p.name === "shop")!.r;
+          const cut = t.wares.find((w) => w.r.x + w.r.w > room.x + room.w + 0.5);
+          expect(cut !== undefined, at(s)).toBe(t.shelfScrolls);
+          if (cut !== undefined) expect([room.x + room.w - cut.r.x >= SHELF_CUT.shown, cut.r.x + cut.r.w - room.x - room.w >= SHELF_CUT.hidden], `${at(s)}, ${first} to trade for`).toEqual([true, true]);
+          // Two cards of hers stand whole unscrolled on the shortest phone.
+          expect(t.parts.filter((p) => /^first \d+$/.test(p.name)).length, at(s)).toBeGreaterThanOrEqual(2);
+        }
   });
 
   it("keeps the title and the drawers whole", () => {

@@ -868,11 +868,11 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
     }
   });
 
-  it("captions her own shelf in one line over it", () => {
+  it("captions her own shelf in one line over the first of its cards, whole while the second is out of sight", () => {
     for (const s of PHONES) {
       const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, line: "", leftover: 0 });
       expect(l.caption).not.toBeNull();
-      expect(wrap(OWN_CAPTION, 12, l.caption!.w).lines, at(s)).toBe(1);
+      expect(wrap(OWN_CAPTION, 12, l.face.w - 16).lines, at(s)).toBe(1);
     }
   });
 

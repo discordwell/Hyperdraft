@@ -563,8 +563,8 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
   );
 }
 
-/** The caption of the two for gold on a phone, at rest over them: where they come from, in the words the desk's tooltip says. */
-export const OWN_CAPTION = "Only at a stall: no fight gives these.";
+/** The caption of the two for gold on a phone, over the first of them and no wider, since the shelf shows one of the two before the other. */
+export const OWN_CAPTION = "No fight gives these.";
 
 /**
  * The trader on a phone (stall.tsx has what is traded and why; ADDENDUM-12, LN538, LN541): the cart's shelf across the
@@ -610,7 +610,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
           {l.caption !== null && (
-            <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", textAlign: "center", ...ON_TAG, padding: 0 }}>
+            <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", ...ON_TAG, padding: "0 8px", boxSizing: "border-box" }}>
               {OWN_CAPTION}
             </span>
           )}
