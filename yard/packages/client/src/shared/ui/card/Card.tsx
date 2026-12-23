@@ -238,7 +238,7 @@ const nameLines = (wordless: boolean): number => (wordless ? 3 : 2);
  * and upgraded, stands on it whole (gfx/drawn/faces.spec.ts measures them). On a smaller one they are left out, on every
  * card of the hand alike, and its cost, its name and its picture have the room; the card that stands up says them.
  */
-export const wordsStand = (w: number, h: number): boolean => w >= (h < 200 ? 114 : 108);
+export const wordsStand = (w: number, h: number): boolean => w >= (h < 200 ? 118 : 108);
 /** Whether a card `w` wide takes the smaller type and marks. */
 const narrowAt = (w: number): boolean => w < 136;
 /** How tall the band of symbols at a card's foot is, and how far over its edge it stands (style.ts `.enc-band`). */

@@ -5,25 +5,31 @@
 // Asked for by the owner of every game, 2026-12-23: "how cards display in the hand". Regression (played, 2026-12-23): the
 // chain took the press on the edge of the card beside it.
 
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { waitIdle } from "./drive.ts";
 import { hooks, watchErrors } from "./helpers.ts";
 
 test.use({ viewport: { width: 1728, height: 934 } });
 
 type Box = { readonly uid: string; readonly up: boolean; readonly l: number; readonly t: number; readonly r: number; readonly b: number };
 
-test("one card at a time stands up under the pointer, and a chain takes no press", async ({ page }) => {
-  const errors = watchErrors(page);
-  // Nothing takes time on a frozen page: a card stands where it goes at once.
-  await page.goto("index.html?hooks=1&frozen=1");
+/** The first hand of a case in which two cards hang on a chain. */
+async function chained(page: Page, query: string): Promise<Locator> {
+  await page.goto(`index.html?hooks=1${query}`);
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
   const tie = page.locator("[data-pair-tie]");
-  for (let seed = 1; seed <= 12; seed++) {
+  for (let seed = 1; seed <= 12 && (await tie.count()) === 0; seed++)
     await page.evaluate((seed) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ firstTurn: "somebodys_been_in_her_room", hard: true, seed, cards: ["blackjack"] }), seed);
-    if ((await tie.count()) > 0) break;
-  }
   await expect(tie.first()).toBeVisible();
+  return tie.first();
+}
+
+test("one card at a time stands up under the pointer, and none is covered more for it", async ({ page }) => {
+  const errors = watchErrors(page);
+  // Nothing takes time on a frozen page: a card stands where it goes at once.
+  await chained(page, "&frozen=1");
 
   const boxes = (): Promise<readonly Box[]> =>
     page.locator("[data-hand-uid]").evaluateAll((all) =>
@@ -62,14 +68,21 @@ test("one card at a time stands up under the pointer, and a chain takes no press
   }
   expect(wrong).toEqual([]);
 
-  // Either half of the chain: the card that stands up under the pointer is the one a press takes.
+  expect(errors).toEqual([]);
+});
+
+test("a press on the chain between two cards is that of the card under the pointer", async ({ page }) => {
+  const errors = watchErrors(page);
+  const tie = await chained(page, "&sharp=0.4");
+  await waitIdle(page);
   for (const share of [0.2, 0.8]) {
-    await point(5, 5);
-    const t = (await tie.first().boundingBox())!;
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(400);
+    const t = (await tie.boundingBox())!;
     const [x, y] = [t.x + share * t.width, t.y + t.height / 2];
-    await point(x, y);
-    const up = page.locator('[data-hand-uid][data-up="true"]');
-    const uid = await up.getAttribute("data-hand-uid");
+    await page.mouse.move(x, y);
+    await page.waitForTimeout(400);
+    const uid = await page.locator('[data-hand-uid][data-up="true"]').getAttribute("data-hand-uid");
     await page.mouse.click(x, y);
     await expect(page.locator('[data-hand-uid][data-selected="true"]')).toHaveAttribute("data-hand-uid", uid!);
     await page.keyboard.press("Escape");

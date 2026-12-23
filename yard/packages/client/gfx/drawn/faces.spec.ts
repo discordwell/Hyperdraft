@@ -21,7 +21,7 @@ for (const look of ["B", "A"] as const) test(`every card's name, text and + fit 
   await page.evaluate(() =>
     (window as unknown as { __yard: { gallery(s: readonly { w: number; h: number }[]): Promise<void> } }).__yard.gallery([
       { w: 152, h: 212 },
-      { w: 114, h: 180 },
+      { w: 118, h: 180 },
       { w: 243, h: 339 },
       { w: 108, h: 212 },
       { w: 71, h: 188 },
