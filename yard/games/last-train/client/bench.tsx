@@ -138,7 +138,7 @@ export function Bench(props: {
       </span>
     );
   const said = going?.take?.gone !== undefined && going.take.gone !== "" ? going.take.gone : props.under;
-  const rows = L.rolls === null ? <div data-zone={props.zone}>{things.map(kind)}</div> : null;
+  const rows = L.rolls === null ? <div data-zone={props.zone} data-lies="">{things.map(kind)}</div> : null;
   return (
     <div ref={page} data-region="bench" data-bench={props.what} role={works === undefined ? "dialog" : undefined} aria-label={props.title} onClick={beside} style={{ position: "absolute", inset: 0 }}>
       {props.car !== false && (
@@ -146,7 +146,7 @@ export function Bench(props: {
           <NearCar r={L.car} />
         </div>
       )}
-      <div style={{ position: "absolute", left: L.title.x, top: L.title.y, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: L.phone ? 0 : 8 * L.s, zIndex: 1, pointerEvents: "none" }}>
+      <div data-head="" style={{ position: "absolute", left: L.title.x, top: L.title.y, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: L.phone ? 0 : 8 * L.s, zIndex: 1, pointerEvents: "none" }}>
         <span style={{ display: "flex", alignItems: "center", gap: ".6em", fontSize: L.title.px / 2.4 }}>
           <CutTitle px={L.title.px}>{props.title}</CutTitle>
           <span style={{ pointerEvents: "auto" }}>{props.price}</span>
@@ -181,7 +181,7 @@ function BackWay(props: { readonly L: BenchLay; readonly back: Parameters<typeof
   if (back.key === null) return null;
   const r = back.onward === true ? L.on : L.back;
   const style: CSSProperties = { ...placed(r), width: "auto", minWidth: r.w, padding: "0 .8em", minHeight: 0, fontSize: L.phone ? 18 : Math.round(27 * L.s), whiteSpace: "nowrap" };
-  const attrs = press(back.onward === true ? "choice" : "back");
+  const attrs = { ...press(back.onward === true ? "choice" : "back"), "data-head": "" };
   // On a phone the button that takes a card has the lower right corner: a way on goes to the left of it for as long.
   const side: CSSProperties = back.onward === true ? { ...style, left: "auto", right: `calc(100% - ${r.x + r.w}px)` } : style;
   return (
@@ -210,7 +210,7 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
     <span data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ...rise }}>
       {t.uid < 0 ? <Fitting face={face} w={r.w} h={r.h} phone={phone} /> : <Card face={face} w={r.w} h={r.h} zone={props.zone} pick tips={!phone} kindWord={false} />}
       {t.billed === true && <BillOn h={r.h} tips={false} />}
-      <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s) }} />
+      <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
       {t.berth !== undefined && <BerthMark flatcar={t.berth} name={face.title} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
       {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -10 : 8 * s), translate: "-50% 0" }}>{t.foot}</span>}
     </span>

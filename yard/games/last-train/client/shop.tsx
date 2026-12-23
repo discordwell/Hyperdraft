@@ -20,7 +20,8 @@ import { SHE_BUYS } from "../mechanics/road/shop.ts";
 import { TrainBar } from "./chart.tsx";
 import { GOES, paceOf } from "./going.ts";
 import { Tag, PriceTag, press } from "./kit.tsx";
-import { shopLay } from "./near.ts";
+import { kindsOf } from "./bench.tsx";
+import { PLATE, benchLay, shopLay } from "./near.ts";
 import { NearCar, Rolls, Trader, WARE, comeTo, placed, useArrives } from "./near.tsx";
 import { RemovalBench, SaleBench, removalOf, sellsOf } from "./outs.tsx";
 import type { Model, Shape } from "./shape.tsx";
@@ -53,12 +54,18 @@ export function Shop(props: Props) {
   const s = o.screen;
   const { gold } = o.run;
   const key = (t: string, test: (a: Record<string, unknown>) => boolean): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && test(l.action.action as unknown as Record<string, unknown>))?.key ?? null;
-  const L = shopLay(props.box, s.cards.length, s.relics.length);
+  const L = shopLay(props.box, s.cards.length, s.relics);
   const removal = removalOf(m);
   const sells = sellsOf(m);
   const open = m.removing === true && removal !== null ? "out" : m.removing === "sell" && sells.length > 0 ? "sale" : null;
   const leave = key("leaveFence", () => true);
   const px = (n: number) => Math.round(n * L.s);
+  const off = (away: boolean) => {
+    const ms = GOES.falls * paceOf(m.shell);
+    return { translate: away ? "104vw 0" : "0 0", visibility: away ? "hidden" : "visible", transition: `translate ${ms}ms cubic-bezier(.5, 0, .3, 1), visibility 0s ${away ? ms : 0}ms` } as const;
+  };
+  // Over one row of cards the Cash Cow looks on; two rows would leave her legs alone in sight.
+  const covered = open !== null && benchLay(props.box, open === "out" ? kindsOf(pageObs(m)!, o.run.deck.map((c) => c.uid as unknown as number)).length : sells.length, "shop").rows > 1;
   const at = L.rolls === null ? { x: 0, y: 0 } : { x: 0, y: L.rolls.y };
   const cards = s.cards.map((c, i) => {
     const r = L.cards[i]!;
@@ -69,11 +76,15 @@ export function Shop(props: Props) {
     <>
       <div ref={page} data-region="shop" style={{ position: "absolute", inset: 0 }}>
         <div data-rolls="" style={{ position: "absolute", inset: 0 }}>
-          {!L.phone && <Trader r={L.trader} model={m} />}
+          {!L.phone && (
+            <div style={{ position: "absolute", inset: 0, pointerEvents: "none", ...off(covered) }}>
+              <Trader r={L.trader} model={m} />
+            </div>
+          )}
           <NearCar r={L.car} />
-          {L.phone && L.trader.y - L.deck > 6 && <Trader r={L.trader} model={m} />}
-          {/* What she sells goes off to the right while the car is her deck's, and comes back as it was. */}
-          <div inert={open !== null} data-goods="" style={{ position: "absolute", inset: 0, translate: open === null ? "0 0" : "104vw 0", visibility: open === null ? "visible" : "hidden", transition: `translate ${GOES.falls * paceOf(m.shell)}ms cubic-bezier(.5, 0, .3, 1), visibility 0s ${open === null ? 0 : GOES.falls * paceOf(m.shell)}ms` }}>
+          {/* What she sells goes off to the right while the car is her deck's, and comes back as it was; so does she, where a phone has her before the car. */}
+          <div inert={open !== null} data-goods="" style={{ position: "absolute", inset: 0, ...off(open !== null) }}>
+            {L.phone && L.trader.y > L.deck && <Trader r={L.trader} model={m} />}
             {L.rolls === null ? (
               <div data-zone={ZONE.shop}>{cards}</div>
             ) : (
@@ -83,7 +94,7 @@ export function Shop(props: Props) {
             )}
             {s.relics.map((r, i) => {
               const f = L.fittings[i]!;
-              return <FittingWare key={r.relic} relic={r} r={f.r} picture={f.picture} plate={f.plate} tag={{ x: f.price.x - f.r.x, y: f.price.y - f.r.y }} price={r.price} gold={gold} actionKey={r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic)} sold={r.sold} phone={L.phone} s={L.s} />;
+              return <FittingWare key={r.relic} relic={r} r={f.r} picture={f.picture} plate={f.plate} tag={{ x: f.price.x - f.r.x, y: f.price.y - f.r.y }} price={r.price} gold={gold} actionKey={r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic)} sold={r.sold} px={f.px} phone={L.phone} s={L.s} />;
             })}
             {removal !== null ? (
               <Opens r={L.remove} px={L.phone ? 17 : px(28)} control={TAKE_OUT.open} words={{ title: `Remove a card: ${removal.price}`, line: "Open your deck and pick a card: she takes it off your hands for good." }} onOpen={() => props.send(OPEN_REMOVAL)}>
@@ -197,8 +208,8 @@ function CardWare(props: { readonly face: CardFaceView; readonly uid: number; re
 }
 
 /** A fitting: the thing itself on the deck, its price on the edge, and its plate under that, read before it is bought. On a phone the three stand in one row. */
-function FittingWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly r: Rect; readonly picture: Rect; readonly plate: Rect; readonly tag: { readonly x: number; readonly y: number }; readonly price: number; readonly gold: number; readonly actionKey: ActionKey | null; readonly sold: boolean; readonly phone: boolean; readonly s: number }) {
-  const { relic, r, picture, plate, price, gold, phone, s } = props;
+function FittingWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly r: Rect; readonly picture: Rect; readonly plate: Rect; readonly tag: { readonly x: number; readonly y: number }; readonly price: number; readonly gold: number; readonly actionKey: ActionKey | null; readonly sold: boolean; readonly px: { readonly name: number; readonly words: number }; readonly phone: boolean; readonly s: number }) {
+  const { relic, r, picture, plate, price, gold, phone, s, px } = props;
   const can = props.actionKey !== null;
   const page = { page: `r:${relic.relic}` };
   const buy = useTip({ title: `Buy ${relic.name} for ${price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }, page);
@@ -207,11 +218,11 @@ function FittingWare(props: { readonly relic: { readonly relic: string; readonly
   const inside = (
     <>
       {!phone && <FittingPicture relic={relic.relic} r={picture} />}
-      <span data-fitting-plate="" style={{ ...placed(plate), ...PLATE, ...(phone ? { padding: "3px 5px 2px 62px" } : { padding: `${Math.round(24 * s)}px ${Math.round(10 * s)}px 6px`, borderWidth: 3 }) }}>
-        <span className="display" style={{ display: "block", fontSize: phone ? 14 : Math.max(15, Math.round(21 * s)), lineHeight: 1.05, marginBottom: phone ? 1 : 4 }}>
+      <span data-fitting-plate="" style={{ ...placed(plate), ...ON_PLATE, ...(phone ? { padding: `${PLATE.phone.top}px ${PLATE.phone.right}px 0 ${PLATE.phone.left}px` } : { padding: `${Math.round(PLATE.desk.top * s)}px ${Math.max(3, Math.round(16 * s - 6))}px 0`, borderWidth: PLATE.desk.border }) }}>
+        <span className="display" style={{ display: "block", fontSize: px.name, lineHeight: 1.05, marginBottom: phone ? 1 : 4 }}>
           {relic.name}
         </span>
-        <span data-words="rules" style={{ display: "block", fontSize: phone ? 12 : Math.max(12, Math.min(15.5, 15.5 * s)), lineHeight: phone ? 1.08 : 1.2 }}>
+        <span data-words="rules" style={{ display: "block", fontSize: px.words, lineHeight: PLATE.line }}>
           <RulesText text={relic.text} size={14} tips={!phone} />
         </span>
       </span>
@@ -231,7 +242,7 @@ function FittingWare(props: { readonly relic: { readonly relic: string; readonly
     </ActionButton>
   );
 }
-const PLATE = { boxSizing: "border-box", overflow: "hidden", background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "2px solid var(--game-ink-plum-deep)", borderRadius: 6, whiteSpace: "normal", fontFamily: "var(--font-body)", letterSpacing: "normal", wordSpacing: "normal", textTransform: "none" } as const;
+const ON_PLATE = { boxSizing: "border-box", overflow: "hidden", background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "2px solid var(--game-ink-plum-deep)", borderRadius: 6, whiteSpace: "normal", fontFamily: "var(--font-body)", letterSpacing: "normal", wordSpacing: "normal", textTransform: "none" } as const;
 
 const FittingPicture = (props: { readonly relic: string; readonly r: Rect }) => (
   <span data-forward="" aria-hidden="true" style={{ position: "absolute", left: props.r.x, top: props.r.y, width: props.r.w, height: props.r.h, ["--rises" as string]: "-10px" }}>
