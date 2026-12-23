@@ -8,7 +8,8 @@ import { game } from "../../content/index.ts";
 import { ART_STEPS, GLYPH_WINDOW, NARROW_UNDER, windowHeight } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { bareFrom, cardPicture } from "../pictured.tsx";
 import { keyOf } from "../skin/acts.ts";
-import { SHOTS, shotOf } from "../skin/shots.ts";
+import { pictureOf } from "../skin/pictures.ts";
+import { BY_FOOT, BY_TOP, SHOTS, shotOf } from "../skin/shots.ts";
 import { STAGED } from "../skin/staged.ts";
 import { shots } from "../skin/stills.ts";
 
@@ -34,6 +35,24 @@ describe("the cards' pictures", () => {
       const { kind, things } = shotOf(card);
       if (kind === "scare") expect([1, 3], card).toContain(things.length);
     }
+  });
+
+  // Regression (a phone's hand, 2026-12-23): its windows are lower than the pictures, and Duck's face was under his marks.
+  it("shows the end of a picture where its one thing stands, in a window that is too low for all of it", () => {
+    const at = (card: string): string => {
+      const window = document.createElement("span"), picture = document.createElement("img");
+      window.className = "card-window";
+      picture.dataset["art"] = pictureOf(card);
+      window.append(picture);
+      document.body.append(window);
+      const place = getComputedStyle(picture).getPropertyValue("object-position");
+      window.remove();
+      return place;
+    };
+    expect(["beast_duck", "beast_surprise", "beast_selfie"].map(at)).toEqual(["50% 100%", "50% 0%", "50% 38%"]);
+    const placed = [...BY_TOP, ...BY_FOOT];
+    expect(placed.filter((card) => !CARDS.map(keyOf).includes(card))).toEqual([]);
+    expect(new Set(placed).size).toBe(placed.length);
   });
 
   it("leaves a card its sign where the page draws no 3D", () => {

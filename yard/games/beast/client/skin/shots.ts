@@ -64,6 +64,24 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   gift_card: ["gift", { things: [], face: [0.46, 0.33], view: 0.72, marks: [["stars", 0.8, 0.5, 0.6]] }],
 };
 
+/**
+ * The cards whose one thing stands by the top of their picture, and by its foot. A window that is lower than its picture, on
+ * a phone and on a card of many words, shows that end of it and not the middle (../pictured.tsx). Regression (a phone's
+ * hand, 2026-12-23): Duck showed his hair, with his face under the card's marks, and on some thirty more the title lay on
+ * the eyes.
+ */
+export const BY_TOP: readonly string[] = [
+  "found_you", "jump_scare", "look_behind", "gift_card", "bump", "scaffolding", "slam", "trick_or_treat", "premiere",
+  "give_away", "crowd_barrier", "giveaway", "eleven", "jumble_sale", "triple_dog", "winner_takes", "read_rules",
+  "cold_spot", "mixed_company", "monster_vents", "bargain_bin", "plus_one", "carry_set", "lean_on_it", "bars_house",
+  "go_viral", "surprise", "front_row", "speaker_stack", "hype_man", "put_up_bars", "creepy_mask", "lights_out", "shout_out",
+  "wait_for_it", "reaction_shot", "double_up", "last_to_leave", "over_shoulder", "ghost_story",
+];
+export const BY_FOOT: readonly string[] = [
+  "duck", "under_bed", "under_covers", "ringing_ears", "lights_low", "bring_friend", "nightmare_fuel", "warehouse",
+  "got_you",
+];
+
 /** How a card's picture is taken, by its key in the pool; a card with no row yet is a scare. */
 export function shotOf(card: string): Shot {
   const staged = STAGED[card];

@@ -351,7 +351,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   },
   // From the ground at its foot: a tower of planks, and him on top of it.
   scaffolding: {
-    kind: "bars", tone: 2, eye: { from: [0.35, -0.85, 2.1], to: [0, 1.15, 0], sees: 56 }, middle: [0.5, 0.4], floor: null,
+    kind: "bars", tone: 2, eye: { from: [0.35, -0.85, 2.1], to: [0, 1.42, 0], sees: 60 }, middle: [0.5, 0.45], floor: null,
     him: { at: [0, 2.2, 0.1], size: 1.7, stance: { nod: 0.7, bow: 0.4, jaw: 0.8, near: [40, 30, 20], far: [-34, 0, 26] } },
     things: [{ name: "tower", at: [0, 0.05, 0] }],
   },
