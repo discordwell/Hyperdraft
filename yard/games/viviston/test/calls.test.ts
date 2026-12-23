@@ -8,7 +8,7 @@ import { faceOf, named } from "../client/face.ts";
 import { rowsOf } from "../client/fit.ts";
 import { signalWords } from "../client/say.ts";
 import { CALLS } from "../look/calls/index.ts";
-import { fitted } from "../look/calls/call.ts";
+import { fitted, onThem } from "../look/calls/call.ts";
 import { quick, begin } from "./quick.ts";
 
 vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS, body: { high: 0.37, rise: () => 0 } }));
@@ -31,7 +31,20 @@ function placesOf(id: string, box: DesignBox): readonly Rect[] {
   });
 }
 
+/** The head of whoever stands there cut free, or the whole of a painting that fills the page's left side: no word lies on that. */
+function whoOf(id: string, box: DesignBox): readonly Rect[] {
+  const lay = CALLS[id]![box.form === "phone" ? "phone" : "desk"], { who } = lay, { box: on } = fitted(box, lay); if (who === undefined) return [];
+  const [x, y, w, h] = "to" in who ? [0, 0, who.to, on.size.h] : (([left, top] = onThem(who, who.turned === undefined ? [120, 0] : [420, 0]), k = who.at[2] / 1000) => [left, top, 300 * k, 300 * k])();
+  return [{ what: `${id}: who has come`, x: on.offset.x + x * on.scale, y: on.offset.y + y * on.scale, right: on.offset.x + (x + w) * on.scale, foot: on.offset.y + (y + h) * on.scale }];
+}
+
 describe("a signal played by hand", () => {
+  // Three answers and what has come share the room over her back.
+  for (const [w, h] of WINDOWS) test(`says nothing over other words or over who has come, ${w} by ${h}`, () => {
+    const got = boxOf({ w, h }, ["desk", "phone"], undefined, true); if (!got.ok) throw new Error(got.reason);
+    const out = Object.keys(CALLS).flatMap((id) => { const words = placesOf(id, got.box).filter((r) => r.what.endsWith("its words")), all = [...words, ...whoOf(id, got.box)]; return words.flatMap((a, i) => all.slice(i + 1).filter((b) => a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.foot - 1 && b.y < a.foot - 1).map((b) => `${a.what} / ${b.what}`)); });
+    expect(out).toEqual([]);
+  });
   for (const [w, h] of WINDOWS) test(`lies whole in a window of ${w} by ${h}`, () => {
     const got = boxOf({ w, h }, ["desk", "phone"], undefined, true); if (!got.ok) throw new Error(got.reason);
     const out = Object.keys(CALLS).flatMap((id) => placesOf(id, got.box)).filter((r) => !(r.x >= 0 && r.y >= 0 && r.right <= w && r.foot <= h));

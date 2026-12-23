@@ -19,10 +19,13 @@ import { says, wasTold } from '../client/signals/happens.tsx';
 import { toldAt } from '../client/signals/table.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { SIGNAL } from '../client/words.ts';
+import { url } from './art.ts';
 import { Calling, type Taken } from './calling.ts';
-import { type Fitted, fitted } from './calls/call.ts';
+import { type Fitted, fitted, type Somebody } from './calls/call.ts';
 import { CALLS } from './calls/index.ts';
 import { whale } from './index.ts';
+import { shotOf } from './people.ts';
+import { Painting } from './somebody.tsx';
 
 type Open = { readonly page: { readonly id: string; readonly choices: readonly { readonly id: string; readonly open: boolean }[] }; readonly obs: Observation };
 const answerAt = (e: PointerEvent): HTMLButtonElement | null => document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLButtonElement>('.lk-answer:not(:disabled)') ?? null;
@@ -83,8 +86,15 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
   return { layer, out };
 }
 
-/** Where the words begin, from the page's left and from under its bar. */
-const HEAD = { desk: [54, 26], phone: [14, 4] } as const;
+/** Where the words begin, from the page's left, from under its bar, and from the edge of a painting. */
+const HEAD = { desk: [54, 26, 40], phone: [14, 4, 14] } as const;
+/** Who has come, behind her hands (`Somebody`). `foot`: how high the page is under its bar. */
+function Comes({ who, scene: { x, y, k }, rest, foot }: { readonly who: Somebody; readonly scene: Fitted; readonly rest: number; readonly foot: number }) {
+  if ('cut' in who) { const [left, top, high] = who.at; return <img className="lk-call-who" src={url(who.cut)} alt="" draggable={false} decoding="sync" data-cut="" style={{ left: x + k * left, top: y - rest + k * top, height: k * high, ...(who.turned === undefined ? {} : { transform: 'scaleX(-1)' }) }} />; }
+  // As high as the page: in a narrow one it goes out over the left edge, and never ends below the bar or before the foot.
+  const shot = shotOf(who.id); if (shot === null) return null; const w = Math.max(k * who.to, (foot * shot.size[0]) / shot.size[1]);
+  return <span className="lk-call-who" style={{ left: k * who.to - w, top: 0, width: w, height: foot }}><Painting id={who.id} shot={shot} /></span>;
+}
 /** The signals that have no page in this look yet keep the one they had. */
 export function CallPage(props: Props) {
   const page = placeOf(props, 'signal'); return page !== null && page.id in CALLS ? <Called {...props} /> : <SignalPage {...props} />;
@@ -92,12 +102,13 @@ export function CallPage(props: Props) {
 function Called(props: Props) {
   const { box, send, model: { obs, legal } } = props, page = placeOf(props, 'signal'), root = useRef<HTMLElement>(null), call = page === null ? undefined : CALLS[page.id], lay = call?.[isPhone(box) ? 'phone' : 'desk'], scene = lay === undefined ? null : fitted(box, lay);
   const { layer, out } = useCalling(root, props, page === null || obs === null ? null : { page, obs }, scene); if (page === null || obs === null || lay === undefined || scene === null) return null;
-  const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1, { k } = scene;
+  const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1, { k } = scene, { who } = lay, /* beside a painting the words begin where it ends */ from = who !== undefined && 'to' in who ? k * who.to + HEAD[phone ? 'phone' : 'desk'][2] : HEAD[phone ? 'phone' : 'desk'][0];
   return (
     <Page {...props} at="signal" made="call" bare rest={rest} stand={scene.stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
+      {who !== undefined && <Comes who={who} scene={scene} rest={rest} foot={box.size.h - rest} />}
       <article ref={root} className="lk-call" style={{ left: scene.x, top: scene.y - rest, width: scene.box.size.w, height: scene.box.size.h, scale: `${k}`, '--k': k } as CSSProperties}>
         {/* The words stay in the corner of the page. */}
-        <header style={{ width: lay.words, left: (HEAD[phone ? 'phone' : 'desk'][0] - scene.x) / k, top: (rest + HEAD[phone ? 'phone' : 'desk'][1] - scene.y) / k }}><h1>{words.name}</h1>{words.says.map((line) => <p key={line}>{line}</p>)}</header>
+        <header style={{ width: lay.words, left: (from - scene.x) / k, top: (rest + HEAD[phone ? 'phone' : 'desk'][1] - scene.y) / k }}><h1>{words.name}</h1>{words.says.map((line) => <p key={line}>{line}</p>)}</header>
         {page.choices.map((c) => {
           const { at: [x, y, w], thing, right } = lay.answers[c.id]!, { card, who } = named(c.gives), face = card === undefined ? null : faceOf(card), short = c.open ? null : shortOf(obs, c.pays);
           return (

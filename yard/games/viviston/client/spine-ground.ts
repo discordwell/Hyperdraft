@@ -6,7 +6,7 @@ import { toPage } from "./orbit.ts";
 import type { Place } from "./place.ts";
 import { dealt } from "./shapes.ts";
 import { HAND } from "./spine.ts";
-import { corrigan, moon } from "../look/corrigan.ts";
+import { type Painted, corrigan, moon } from "../look/corrigan.ts";
 import { wanted } from "../look/wanted.ts";
 
 const TAU = Math.PI * 2;
@@ -36,8 +36,8 @@ function ball(g: CanvasRenderingContext2D, at: At, r: number, [light, body, shad
 }
 
 export type Behind = { readonly w: number; readonly h: number; readonly act: number; readonly key: string; readonly place: Place; readonly head: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null };
-/** Paints it over a canvas with `sharp` pixels of its own to each of the page's. */
-export function paintBehind(canvas: HTMLCanvasElement, sharp: number, { w, h, act, key, place, head }: Behind): void {
+/** Paints it over a canvas with `sharp` pixels of its own to each of the page's. `by`: the paintings, if they are there. */
+export function paintBehind(canvas: HTMLCanvasElement, sharp: number, { w, h, act, key, place, head }: Behind, by: Painted | null): void {
   canvas.width = Math.round(w * sharp);
   canvas.height = Math.round(h * sharp);
   const g = canvas.getContext("2d");
@@ -67,8 +67,9 @@ export function paintBehind(canvas: HTMLCanvasElement, sharp: number, { w, h, ac
   g.restore();
   // The first act has it painted (asked for so, 2026-12-23).
   if (wanted && act === 1) {
-    corrigan(g, { x: focus.x, y: focus.y, r: R, roll, tilt, far: Infinity, bow: 0, ring: [inner, outer] });
-    moons.forEach((m, i) => { const at = toPage(view, { x: Math.cos(m.at) * m.orbit, y: Math.sin(m.at) * m.orbit }); moon(g, at.x, at.y, m.r, HAND.moons[i % HAND.moons.length]!, `moon${i}`); });
+    if (by === null) return;
+    corrigan(g, { x: focus.x, y: focus.y, r: R, roll, tilt, far: Infinity, bow: 0, ring: [inner, outer] }, by);
+    moons.forEach((m, i) => { const at = toPage(view, { x: Math.cos(m.at) * m.orbit, y: Math.sin(m.at) * m.orbit }); moon(g, at.x, at.y, m.r, by.moons[i % by.moons.length]!); });
     return;
   }
   // The wider the ring lies under the chart, the nearer it is to empty space.

@@ -2,6 +2,7 @@
 import { comes, mix, rings, soft } from '../../client/signals/scene.ts';
 import { sound } from '../../client/sound/mouth.ts';
 import type { P } from '../ships.ts';
+import { lies } from '../stand.ts';
 import { bowed, type Call, hairline, hung, placed } from './call.ts';
 
 /** In dots of the ship: its size, how large a dot is, where a hand of hers lies on it, half as thick as it is there; where his deck is free, and the seam that is lit. */
@@ -12,7 +13,7 @@ export const asleep: Call = {
   pictures: () => ['sentry', 'lance'],
   // He breathes, once her hand has lain on him for a while.
   hears: [{ at: 2280, say: () => sound.sleeper() }],
-  desk: { mid: [1204, 176], unit: 1, answers: { blanket: { at: [1296, 256, 352], thing: [790, 96, 850, 130, -3.2] }, gun: { at: [600, 262, 462], thing: [590, 206, 250, 50, -3.2] } } },
+  desk: { mid: [1204, 176], unit: 1, her: lies, answers: { blanket: { at: [1296, 256, 352], thing: [790, 96, 850, 130, -3.2] }, gun: { at: [96, 226, 462], thing: [590, 206, 250, 50, -3.2] } } },
   phone: { mid: [620, 86], unit: 0.44, answers: { blanket: { at: [662, 116, 176], thing: [440, 52, 380, 62, -3.2] }, gun: { at: [288, 122, 212], thing: [340, 92, 120, 32, -3.2] } } },
   at({ mid, unit, now }, t, moved) {
     // What is done to him rocks him a little, and he lies still again.
@@ -21,9 +22,9 @@ export const asleep: Call = {
     const on = placed(at, turn, k, middle), hold = on(...SHIP.hold), thick = SHIP.thick * k, lance = on(LANCE.at[0] + LANCE.hand[0], LANCE.at[1] + LANCE.hand[1]);
     return {
       // One hand lies on it, so that it does not drift against her and wake him.
-      hands: [{ near: hold.x - 150 * unit, does: (lies, rest) => {
-        const go = soft(700, 1180, t), size = lies.size * mix(1, 1.3, go), there = { x: hold.x - 6 * unit, y: hold.y + thick + 0.5 * size };
-        return { ...lies, size, palm: bowed(rest.palm, there, go, 30 * unit), on: go > 0.9 ? { ...hold, r: thick, is: 'ship', hull: 'over' } : null, lit: go > 0.02 && go <= 0.9 ? 1 : 0 };
+      hands: [{ near: hold.x - 150 * unit, does: (own, rest) => {
+        const go = soft(700, 1180, t), size = own.size * mix(1, 1.3, go), there = { x: hold.x - 6 * unit, y: hold.y + thick + 0.5 * size };
+        return { ...own, size, palm: bowed(rest.palm, there, go, 30 * unit), on: go > 0.9 ? { ...hold, r: thick, is: 'ship', hull: 'over' } : null, lit: go > 0.02 && go <= 0.9 ? 1 : 0 };
       } }],
       deeds: { blanket: { takes: 'box', to: on(...SHIP.deck), turn, wide: 128 * unit, ms: 520, rests: 520 }, gun: { takes: 'thing', from: lance, r: 9 * k, hangs: true, to: { x: lance.x - 40 * unit, y: lance.y + 150 * unit }, ms: 900, rests: 420, heavy: 150, heard: 'iron' } },
       draw(g, art, _web, near) {
