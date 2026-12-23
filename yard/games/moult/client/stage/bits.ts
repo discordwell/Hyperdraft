@@ -38,11 +38,16 @@ const STEAM: Ink = [0.93, 0.9, 0.78, 0.85];
 /** What lies about on each ground, to be thrown up off it. */
 type Litter = { readonly leaf: boolean; readonly bits: readonly Ink[]; readonly dust: Ink };
 const WOOD: Litter = { leaf: true, bits: [[0.55, 0.36, 0.18, 1], [0.44, 0.28, 0.15, 1], [0.64, 0.45, 0.25, 1], [0.36, 0.25, 0.16, 1], [0.7, 0.55, 0.35, 1]], dust: [0.72, 0.65, 0.54, 1] };
+const STONE: Litter = { leaf: false, bits: [[0.74, 0.7, 0.62, 1], [0.6, 0.56, 0.49, 1], [0.86, 0.82, 0.74, 1]], dust: [0.88, 0.85, 0.79, 1] };
 export const LITTER: Readonly<Record<string, Litter>> = {
   "ground/hanger-wood": WOOD, "ground/hollow-beech": WOOD,
   "ground/fallen-oak": { leaf: false, bits: [[0.45, 0.4, 0.34, 1], [0.33, 0.28, 0.23, 1], [0.6, 0.55, 0.47, 1]], dust: [0.74, 0.7, 0.62, 1] },
   "ground/sand-pit": { leaf: false, bits: [[0.82, 0.71, 0.5, 1], [0.7, 0.58, 0.38, 1], [0.88, 0.79, 0.6, 1]], dust: [0.86, 0.77, 0.58, 1] },
   "ground/chalk-hole": { leaf: false, bits: [[0.9, 0.89, 0.85, 1], [0.76, 0.75, 0.71, 1], [0.6, 0.58, 0.53, 1]], dust: [0.9, 0.89, 0.86, 1] },
+  // A town: chips of its pale stone; splinters and dust off boards; and on wet flags drops, and hardly any dust.
+  "ground/hasp-street": STONE, "ground/hasp-front": STONE,
+  "ground/hasp-stair": { leaf: false, bits: [[0.6, 0.53, 0.44, 1], [0.46, 0.4, 0.33, 1], [0.72, 0.66, 0.57, 1]], dust: [0.82, 0.79, 0.73, 1] },
+  "ground/hasp-kitchen": { leaf: false, bits: [[0.8, 0.87, 0.9, 0.85], [0.66, 0.75, 0.79, 0.8], [0.52, 0.56, 0.58, 1]], dust: [0.84, 0.88, 0.9, 0.55] },
 };
 /** How long a burst can go on, ms. */
 export const lasts = (b: Burst): number => (b.kind === "litter" ? 3600 : 1400);
