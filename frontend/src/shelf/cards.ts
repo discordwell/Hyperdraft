@@ -27,7 +27,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Polish: hear the loom, the shears and the fire.', at: '2026-12-23T07:45:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Polish: hear the rails, the china and the cards.', at: '2026-12-23T07:45:00Z' } },
+    news: { said: 'Polish: tear the packs, drag your picks, hear them.', at: '2026-12-23T08:05:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Polish: blows you see, hear and feel', at: '2026-12-23T07:15:00Z' } },
