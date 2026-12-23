@@ -158,12 +158,13 @@ export type PhoneFightBits = {
   readonly burst: boolean;
   /** The counting of what a cell just shut pays, and the observation the bar's counts are drawn from as it is counted. */
   readonly tally: Tally | null;
+  /** What the bar reads, and its dress: its counts wait until the fight is won. */
   readonly barObs: BeastObs;
-  /** The things still to come (table.tsx `comingOf`), and every thing of the fight, those among them. */
+  readonly barDress: Dress | null;
+  /** The things still to come (table.tsx `comingOf`). */
   readonly coming: ReturnType<typeof comingOf>;
   /** The same with whoever steps in at the side door as the step plays (table.tsx `comersOf`). */
   readonly comers: ReturnType<typeof comersOf>;
-  readonly total: number;
   readonly played: Game;
   readonly theatre: boolean;
   readonly lens: LensSpot | null;
@@ -400,13 +401,8 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <GateSays m={m} l={l} px={14} w={230} />
       <RoomLight m={m} l={l} />
       <Lamps m={m} l={l} />
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: l.phone.timeline.y + 3, pointerEvents: "none", zIndex: 1 }}><Rail w={l.phone.timeline.w} h={10} /></div>
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: l.phone.rail.y + 3, pointerEvents: "none", zIndex: 1 }}><Rail w={l.phone.rail.w} h={10} /></div>
       <Tape m={m} kase={enc.case.id as string} />
-      {dress?.timeline !== undefined && (
-        <div aria-hidden="true" style={{ ...box(l.phone.timeline), pointerEvents: "none", zIndex: 1 }}>
-          <div style={{ position: "absolute", left: 0, top: l.phone.timeline.h / 2, width: l.phone.timeline.w, transform: "scaleY(0.3)" }}>{dress.timeline((b.cage?.caged ?? b.caged.length) / Math.max(1, b.total), l.phone.timeline.w, b.inCage / Math.max(1, b.total), b.total, b.coming.length)}</div>
-        </div>
-      )}
       {/* The columns a tap reads, and plays a picked card on. */}
       <div data-at-once="" style={{ display: "contents" }}>
         <Columns bits={b} picked={aim !== null ? inHand(aim) : null} heroX={hero.feet.x} thingCol={thingCol} act={act} chips={(uid) => chipsFor(b, uid, blockWords)} />
@@ -488,7 +484,7 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
       <PhoneFinder
         size={l.size}
         live={heroModel.hp > 0}
-        channel={dress === null ? null : (phoneDress(dress, props.bits.barObs, true).items[0] ?? null)}
+        channel={props.bits.barDress === null ? null : (phoneDress(props.bits.barDress, props.bits.barObs, true).items[0] ?? null)}
         plate={{ ...heroModel, statuses: [] }}
         variant={o.run.tuning?.name ?? null}
         money={{ gold: o.run.gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}

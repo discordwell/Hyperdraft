@@ -89,7 +89,7 @@ function partChips(p: PartView): Chip[] {
       return [{ glyph: "mend", n: p.amount === 0 ? null : p.amount, times: 1 }];
     case "arrives":
     case "call":
-      return [{ glyph: "call", n: p.arrivals.length, times: 1 }];
+      return [{ glyph: "call", n: p.arrivals.length === 1 ? null : p.arrivals.length, times: 1 }];
     default:
       return [];
   }

@@ -159,17 +159,24 @@ const PAPER: CSSProperties = { display: "inline-flex", alignItems: "center", bac
 const WOULD: CSSProperties = { border: `2px dashed ${PALETTE.pink}` };
 const inkOf = (now: "lit" | "held" | "off"): CSSProperties => ({ borderRadius: 4, border: now === "held" ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent", ...(now === "lit" ? { background: PALETTE.pink } : {}) });
 
-/** One sign of the cage's tag: what it pays over a dot for each head it asks, or over the push it asks. */
+/** One head as the tag counts it: a small figure. As asked, 2026-12-23: a row of dots under a prize was not read as anybody. */
+const Head = (props: { readonly h: number }) => (
+  <svg data-head="" aria-hidden="true" width={props.h * 0.8} height={props.h} viewBox="0 0 8 10" style={{ display: "block", flex: "none" }}>
+    <circle cx="4" cy="2.4" r="2.3" fill={PALETTE.ink} />
+    <path d="M0.3 10V9a3.7 3.7 0 0 1 7.4 0v1Z" fill={PALETTE.ink} />
+  </svg>
+);
+
+/** One sign of the cage's tag: what it pays over a small figure for each head it asks, or over the push it asks. */
 function TagRung(props: { readonly r: Rung; readonly now: "lit" | "held" | "off"; readonly phone: boolean }) {
   const { r, now, phone } = props;
   const tip = useTip(rungTip(r, null), { focusable: false });
-  const dot = phone ? 3 : 5;
   return (
     <span {...tip} role="img" aria-label={`${rungTip(r, null).title}: ${rungPays(r)}`} data-rung={r.push ?? r.heads} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "3px 6px", ...inkOf(now) }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}><Pays r={r} size={phone ? 16 : 30} /></span>
       <span aria-hidden="true" style={{ display: "inline-flex", gap: phone ? 1 : 3 }}>
         {r.push !== undefined && <><Glyph name="push" size={phone ? 9 : 16} /><span style={{ fontSize: phone ? 10 : 17 }}>{r.push}</span></>}
-        {Array.from({ length: r.heads ?? 0 }, (_, i) => <span key={i} style={{ width: dot, height: dot, borderRadius: "50%", background: PALETTE.ink }} />)}
+        {Array.from({ length: r.heads ?? 0 }, (_, i) => <Head key={i} h={phone ? 7 : 12} />)}
       </span>
     </span>
   );

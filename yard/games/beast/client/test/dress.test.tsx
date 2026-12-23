@@ -16,6 +16,7 @@ import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { DressMark } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -26,7 +27,7 @@ import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { story } from "../../bible/story.ts";
-import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack } from "../dress.tsx";
+import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, countsWait, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack } from "../dress.tsx";
 import type { BeastObs, CageTold, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
@@ -132,22 +133,21 @@ describe("beast's dress is never a control", () => {
     const parts = { chapter: markup(DRESS.middle!(o)), play: markup(play), next: markup(next) };
     for (const [name, html] of Object.entries(parts)) for (const p of PRESSABLE) expect(`${name}: ${p.test(html) ? html : ""}`).toBe(`${name}: `);
     expect(parts.chapter).toContain('data-dress="item"');
-    // Regression (the lookers, T7 r6, 2026-12-12; LN26): the fight read as a game with counters, "a thin bar and one
-    // line". The timeline is a video's, in chapters, one for each thing in the room, and the picture darkens toward its
-    // foot. Both are pictures with nothing to press and no words.
-    const extra = { timeline: markup(DRESS.timeline!(1 / 3, 600, 1 / 3, 3)), foot: markup(DRESS.foot!(600)) };
-    for (const [name, html] of Object.entries(extra)) {
-      for (const p of PRESSABLE) expect(`${name}: ${p.test(html) ? html : ""}`).toBe(`${name}: `);
-      expect(html, name).toContain('data-dress="item"');
-      expect(tokens(html.replace(/<[^>]+>/g, " ")), name).toEqual([]);
-    }
-    expect([...extra.timeline.matchAll(/data-chapter-gap/g)].length).toBe(2);
-    expect(markup(DRESS.timeline!(0, 600, 0, 1))).not.toContain("data-chapter-gap");
+    // The picture darkened toward its foot: nothing to press and no words.
+    const foot = markup(DRESS.foot!(600));
+    for (const p of PRESSABLE) expect(p.test(foot) ? foot : "").toBe("");
+    expect(foot).toContain('data-dress="item"');
+    expect(tokens(foot.replace(/<[^>]+>/g, " "))).toEqual([]);
   });
-  it("loads the timeline ahead only as far as the open cage holds, never past the whole", () => {
-    expect(markup(DRESS.timeline!(0.5, 600, 0.25, 4))).toContain('data-timeline-held="0.25"');
-    expect(markup(DRESS.timeline!(0.75, 600, 0.5, 4))).toContain('data-timeline-held="0.25"');
-    expect(markup(DRESS.timeline!(1.4, 600, 0.5, 4))).toContain('data-timeline="1.00"');
+  // As asked, 2026-12-23: three numbers less to read while he fights. They keep their room, so nothing beside them moves.
+  it("draws none of its counts while they wait, and keeps their room", () => {
+    const { items } = countsWait(DRESS).bar({ ...o, inCells: 2 } as Observation);
+    expect(items.map((it) => [it.glyph, it.waits])).toEqual([["watching", true], ["liked", true], ["subscribed", true]]);
+    for (const item of items) {
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }) as unknown as Store<GameShape> }, createElement(DressMark, { item })));
+      expect(html).toMatch(/^<span aria-hidden="true"[^>]*visibility:hidden/);
+      expect(html).not.toMatch(/data-value-of|data-tip/);
+    }
   });
 });
 
@@ -293,7 +293,7 @@ describe("no dress ink is red or orange", () => {
   });
   it("holds every ink of the dress and every colour its parts draw", () => {
     const o = opening();
-    const drawn = [markup(play), markup(next), markup(<SubscribeJoke beside />), markup(<SubscribeJoke beside={false} />), markup(DRESS.middle!(o)), markup(DRESS.timeline!(0.5, 600, 0.25, 3)), markup(DRESS.foot!(600))].join("");
+    const drawn = [markup(play), markup(next), markup(<SubscribeJoke beside />), markup(<SubscribeJoke beside={false} />), markup(DRESS.middle!(o)), markup(DRESS.foot!(600))].join("");
     const all = [...Object.values(INKS), ...colours(drawn)];
     expect(all.length).toBeGreaterThan(Object.keys(INKS).length);
     expect(all.filter(redOrOrange)).toEqual([]);

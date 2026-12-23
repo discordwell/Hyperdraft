@@ -47,11 +47,18 @@ function drawn(room: string, w: number, h: number, form?: "phone", difficulty?: 
 // Regression (the first player, 2026-12-22): in the laundry two moths stood, the bar over the hand had two parts, and
 // with both shut in a third moth came: nothing had said the room was not over.
 describe("a room with more to come", () => {
-  it("names who comes next where it stands, and gives it a dark part of the bar", () => {
+  it("names who comes next where it stands in the dark, and puts no sign over it", () => {
     const page = drawn("laundry", 1728, 934);
     expect(page).toContain('data-tip="Next: Hall Moth"');
-    expect(page).toMatch(/data-chapters-coming="1"/);
-    expect(page).toMatch(/data-room-bar[^>]*data-tip-line="[^"]*1 still to come|data-tip-line="[^"]*1 still to come[^"]*"[^>]*data-room-bar/);
+    for (const [w, h, form] of [[1728, 934, undefined], [712, 300, "phone"]] as const) {
+      expect(drawn("laundry", w, h, form)).not.toContain('data-glyph="waits"');
+      const { model } = opened(roomOf("laundry")).getSnapshot();
+      const b = form === undefined ? boxFor({ w, h }) : boxFor({ w, h }, form);
+      if (!b.ok) throw new Error("no box");
+      const next = comingOf(model).map((c) => thingFigure(c.uid));
+      expect(next.length).toBeGreaterThan(0);
+      for (const f of sceneWith(DRESS)(model, b.box)!.figures) expect([f.id, f.dark], `${w} by ${h}`).toEqual([f.id, next.includes(f.id)]);
+    }
   });
 
   it("gives who comes next a place of its own to tap on a phone", () => {
@@ -139,7 +146,7 @@ describe("one who comes in as the room is cleared", () => {
 
 // The coordinator, 2026-12-23: whoever waits at the side door on Hard is seen to open it and step in as the next turn starts.
 describe("one who waits at the side door", () => {
-  it("waits behind it, then steps out of the open door to its place, its signs over it, with the door's own sound", () => {
+  it("waits behind it, then steps out of the open door to its place, its sign over it, with the door's own sound", () => {
     for (const room of ["a2_meeting", "a3_dogs"]) {
       const { from, to, events } = coming(room, false, "hard");
       const e = client.engine;
@@ -153,7 +160,7 @@ describe("one who waits at the side door", () => {
         const figuresAt = (m: Model) => sceneWith(DRESS)(m, b.box)!.figures;
         const signs = (m: Model): string => {
           const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => {}, box: b.box, dress: DRESS })));
-          return /<span style="position:absolute;left:([-\d.]+px;top:[-\d.]+px)[^>]*><span[^>]*>(?:(?!<span style="position:absolute).)*?data-coming-of/.exec(page)?.[1] ?? "none";
+          return /<span style="position:absolute;left:([-\d.]+px;top:[-\d.]+px)[^>]*><span[^>]*>(?:(?!<span style="position:absolute).)*?data-coming-hit/.exec(page)?.[1] ?? "none";
         };
         const start = e.present(from);
         const before = at(start);

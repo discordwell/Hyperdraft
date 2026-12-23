@@ -2139,6 +2139,8 @@ export type DressItem = {
   readonly field?: string;
   /** What pointing at it says, as a bar item's tooltip does (ask T7-dress-tips); it is still never a control. */
   readonly tip?: { readonly title: string; readonly line: string };
+  /** It is not drawn now and keeps its room, so that what stands beside it is where it was when it is. */
+  readonly waits?: true;
 };
 
 /**

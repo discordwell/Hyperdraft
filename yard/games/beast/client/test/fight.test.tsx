@@ -1087,6 +1087,8 @@ describe("the Doorman's moves on his plate", () => {
   // run had walked past was coming in on the next turn.
   it("shows who All Doors Open lets in, first in line, and nobody where no one waits", () => {
     const open = [{ part: "mech", id: "cage", ev: "open", n: 3, text: "" }];
+    const calls = (n: number) => chips([{ part: "call", arrivals: Array.from({ length: n }, () => "beast_moth") }], []).map((c) => [c.glyph, c.n]);
+    expect([calls(1), calls(2)], "one is the sign itself").toEqual([[["call", null]], [["call", 2]]]);
     expect(chips(open, ["SCP-173", "SCP-096"])).toEqual([{ glyph: "call", n: null, times: 1, tip: "All Doors Open: SCP-173 comes in, unless three things are out already." }]);
     expect(chips(open, [])).toEqual([]);
   });
