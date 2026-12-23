@@ -2,6 +2,7 @@
 // on the quay between fights (shore.tsx), where the reward's page says what the fight just won did to it.
 
 import type { CSSProperties } from "react";
+import { buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import { KEEP_IT_LIT } from "../deals/keep-it-lit.ts";
 import { beaconRule, carryRule, darkRule, darkShort, flameOf, neverRule } from "../mechanics/wick.ts";
@@ -39,7 +40,7 @@ export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "
 
 export function stakeTip(wick: WickView | null): { readonly title: string; readonly line: string } {
   const won = wick?.won ?? null, kept = won !== null && keeps(won), beacon = (wick?.beacon ?? 0) > 0;
-  const pays = won !== null && won.pays > 0 ? ` You pay ${won.pays} gold.` : "";
+  const pays = won !== null && won.pays > 0 ? ` You pay ${buttons(won.pays)}.` : "";
   return { title: !kept ? "Win with exactly 1 energy left" : beacon ? "Win now and the beacon takes your lights" : "Win now and the lantern stays lit", line: `${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : carryRule} ${darkRule}`}${pays}` };
 }
 

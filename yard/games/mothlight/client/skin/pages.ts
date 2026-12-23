@@ -131,6 +131,10 @@ ${cornerStyle}
 .paid { display: flex; flex-direction: column; gap: ${u(4)}; align-items: flex-start; }
 .paid-row { display: flex; align-items: center; justify-content: flex-start; gap: ${u(10, 5)}; font-family: var(--font-display); font-size: ${u(34, 17)}; line-height: 1; }
 .paid-row i { display: block; width: ${u(68, 32)}; height: ${u(68, 32)}; }
+.paid-row i[data-counted] { display: flex; align-items: center; width: auto; }
+.paid-row i[data-counted] b { display: block; width: ${u(40, 20)}; height: ${u(40, 20)}; }
+.paid-row i[data-counted] b + b { margin-left: ${u(-8, -4)}; }
+.paid-row i[data-counted] b:nth-child(even) { translate: 0 ${u(9, 4)}; }
 
 /* Things to choose, standing on the quay with their words under them */
 .things { display: flex; justify-content: center; gap: ${u(18, 6)}; width: 100%; }
@@ -352,7 +356,7 @@ ${PANEL_CSS}
 /* It says what the card held would make of the turn's end: ringed as what the card does is, over the plates. */
 [data-control="end-turn"][data-would] { border: 2px solid var(--focus); }
 /* A button gives under the finger. */
-:is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):active:not(:disabled) { translate: 0 2px; }
+:is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):is(:active, [data-down]):not(:disabled) { translate: 0 2px; }
 [data-form="desk"] [data-region="band"] [data-control="undo"] { border-radius: 12px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
 [data-form="desk"] [data-region="band"] [data-control="undo"]:hover:not(:disabled) { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
 [data-form="desk"] [data-region="band"] [data-control="undo"]:disabled { border-style: solid; }
