@@ -57,6 +57,8 @@ export type At = {
   readonly anew: (e: EnemyState) => At;
   /** What another kind is still to be, after it. */
   readonly after: (id: string) => readonly Coming[];
+  /** A move of another kind it may become, or that kind's first, as it would land next turn: its name, its first hit and how many. */
+  readonly opens: (id: string, move?: string) => { readonly name: string; readonly n: number; readonly times: number };
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
@@ -88,6 +90,10 @@ export type RuleOf<R> = {
   /** The same of any hit, a relic's too, as it lands: no forecast asks. */
   readonly bears?: (a: At, r: R, n: number) => number;
   readonly more?: (a: At, r: R) => number;
+  /** The health no hit takes it below now; null where there is none. */
+  readonly floor?: (a: At, r: R) => number | null;
+  /** The rule holds no longer, and its words go. */
+  readonly over?: (a: At, r: R) => boolean;
   /** What a hit of hers does there now in place of any harm, said on the card. */
   readonly instead?: (a: At, r: R) => string | null;
   /** Whether she can hit it at all; whether it keeps her from every other foe. */
@@ -165,6 +171,8 @@ export const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: n
 export const PLAYER: UnitRef = { unit: "player" };
 export const unit = (e: Pick<EnemyState, "uid">): UnitRef => ({ unit: "enemy", uid: e.uid });
 export const yourTurn = (es: EncSim): boolean => es.enc.phase === "player";
+/** The quarter of its health that some keep whatever she deals them. */
+export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.maxHp / 4);
 /** She has a limb to spare. */
 export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs - 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
