@@ -29,6 +29,14 @@ export const WOULD_ON_PAPER = "color-mix(in srgb, var(--hot) 46%, #000)";
 /** A number the card makes worse for her. */
 export const WORSE_INK = SIGN_RED;
 export const WORSE_ON_PAPER = `color-mix(in srgb, ${SIGN_RED} 70%, #000)`;
+/** Which way a number is the worse for her: Block, Grip and the line as they go down, a hit, a hit held and the sand as they go up. */
+export type Worse = "less" | "more";
+/** The colour a number comes in with the card: one for whatever gets worse, wherever on the page it stands. */
+export function wayInk(now: number, then: N | undefined, worse: Worse = "less", on: { readonly would: string; readonly worse: string } = ON_IRON): string {
+  return typeof then === "number" && (worse === "less" ? then < now : then > now) ? on.worse : on.would;
+}
+const ON_IRON = { would: WOULD_INK, worse: WORSE_INK } as const;
+export const ON_PAPER = { would: WOULD_ON_PAPER, worse: WORSE_ON_PAPER } as const;
 /** A sign that comes with the card. */
 export const wouldCome = (ink: string = WOULD_INK): CSSProperties => ({ color: ink, animation: `skate-would ${PACE} ease-out` });
 /** What the card would take away: struck out where it stands. */
