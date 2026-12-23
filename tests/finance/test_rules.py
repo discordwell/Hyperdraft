@@ -215,6 +215,16 @@ def test_gear_goes_to_the_discard_with_its_wearer():
     assert sorted(card.name for _, card in f.seats[0].discard) == ["Forced Sale", "Fox", "Rocket Boots"]
 
 
+def test_both_seats_see_the_gear_that_is_put_on():
+    """The other side was told that an Umbrella was put on, and never shown the card."""
+    f = table([("Fox", 2)], hand=["Umbrella"])
+    umbrella = f.seats[0].hand[0][0]
+    do(f, "play", "Umbrella", "Fox")
+    for seat in SEATS:
+        card = table_game("finance").board(f, seat)["cards"][umbrella]
+        assert (card["name"], card["on"]) == ("Umbrella", at(f, "Fox").id)
+
+
 def test_swapping_the_opening_hand():
     f = C.new_floor(5, (deck("Old Money"), deck("Bull Run")), 0)
     away = [cid for cid, _ in f.seats[0].hand[:2]]

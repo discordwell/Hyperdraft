@@ -7,7 +7,7 @@ import { Here, type Play } from '../../here';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
 import { Blows, Dues, Joins, Losses, Throws } from './Blows';
-import { pumped } from './blow';
+import { letGo, pumped } from './blow';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
 import { layoutOf, spots } from './layout';
@@ -175,7 +175,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   /** The weather is the day's Rate. But whoever wins has the sun, and whoever is out the rain. */
   const rate = won === true ? 0 : won === false ? 3 : Math.min(3, rateOn(then?.tape?.[0]) ?? rateOn(board.tape[0]) ?? 1);
 
-  const beat = table.beat;
+  const { beat, coming } = table;
   const burst = useMemo(() => (beat && Array.isArray(beat.burst) ? { ids: list(beat.burst), n: table.beats.length } : null), [beat, table.beats.length]);
 
   // Where each balloon stood last: its scraps fly from there.
@@ -232,10 +232,16 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     say('bell', { pan: 0.6 });
     ring((n) => n + 1);
   };
+  useLayoutEffect(() => {
+    const id = play.sent && play.hold?.source, places = id ? [document.querySelector('.t-held'), play.el(`thing:${id}`)] : [];
+    const from = places.map((it) => it?.querySelector('.fi-waiting-air .fi-fitted')?.getBoundingClientRect()).find((r) => r?.width);
+    if (id && from) Object.assign(letGo, { draw: board.cards[id]?.draw, from });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [play.sent]);
   const theirs = board.phase !== 'deal' && board.active === 'foe';
   return (
     <Here.Provider value={play as unknown as Play}>
-    <div ref={own} className="fi" data-own-light="" data-own-shown="" data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
+    <div ref={own} className="fi" data-own-light="" data-own-shown="" data-mine={coming?.by === 'you' && coming.source === table.shows?.id && !table.page?.watch ? '' : undefined} data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
       {[0, 1, 2, 3].map((r) => <Weathered key={r} on={r === rate} src={picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)} />)}
       <Crowd key={rate} lay={lay} rate={rate} />
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />
