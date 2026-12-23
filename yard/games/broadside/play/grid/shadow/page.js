@@ -11,6 +11,7 @@ import { NOTES, WORDS } from './words.mjs'
 import { burns, ghosted, plan, track } from '../board/plan.js'
 import { cross, signs, taken } from '../board/signs.js'
 import { aims, lines, volley } from '../board/guns.js'
+import { box, drawn, icon, ICONS, small } from '../board/icons.js'
 import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, PALE, PLATE, THEIRS, THEN } from '../board/tones.js'
 import CSS from './page.css?inline'
 
@@ -20,20 +21,37 @@ const same = (a, b) => String(a) === String(b), short = (id) => (/[.]$/.test(car
 let foes = new Map() // who stood on the board when the turn ended
 let was = null // what stood there when the turn ended, for as long as it plays: { me, then, bays }
 
-/** Once in a run, and for the whole of that turn: what a player is told when it is first seen. */
-const said = new Map(), stamp = (t) => { const live = t.road?.on && t.road.state; return { run: live ? `run ${live.seed}` : `${t.choice.lineup} ${t.choice.seed}`, now: `${live?.at} ${t.seen.turn}` } }
-const may = (t, what) => { const s = stamp(t), q = said.get(what); return q?.run !== s.run || q.now === s.now }, once = (t, what) => { if (!may(t, what)) return false; said.set(what, stamp(t)); return true }
+/** Once ever on this device, and for the whole of that turn: what a player is told when it is first seen. Afterwards it stands behind "?" (legend). (The owner, 2026-12-23: a page is made for the tenth hour; until then each stood there once in a run.) */
+const TIPS = 'broadside.shadow.tips', said = new Map(), stamp = (t) => { const live = t.road?.on && t.road.state; return `${live ? `run ${live.seed} ${live.at}` : `${t.choice.lineup} ${t.choice.seed}`} ${t.seen.turn}` }
+const heard = (() => { try { return new Set(JSON.parse(localStorage.getItem(TIPS)) ?? []) } catch { return new Set() } })()
+const may = (t, what) => !heard.has(what) || said.get(what) === stamp(t), once = (t, what) => { if (!may(t, what)) return false; if (!heard.has(what)) { heard.add(what); said.set(what, stamp(t)); try { localStorage.setItem(TIPS, JSON.stringify([...heard])) } catch { /* it is told again when the page is opened again */ } } return true }
 /** The line over the hand: a flight whose way home closes, then what is told once, then what the rules note. */
 let home = null; const homeward = (t) => (home?.state === t.state ? home : home = { state: t.state, all: rules.homeward(t.state) }).all
 const names = (all) => [...new Set(all.map((q) => cards[q.card].name))].join(' and ')
 function note(t) {
   const all = homeward(t), now = all.filter((q) => q.bays.length), near = all.filter((q) => q.nearer.length), late = all.filter((q) => !q.bays.length && !q.nearer.length), at = now.length ? ['home', now] : near.length ? ['nearer', near] : late.length ? ['stay', late] : null
-  return at ? NOTES[at[0]].replace('{}', names(at[1])) : flown(t) ? NOTES.flown /* the lead's words, 2026-12-23, once in a run */ : lazy(t).length && once(t, 'idle') ? NOTES.idle /* the lead's words, 2026-12-23, once in a run */ : (t.seen.me.armor?.bow.off || t.seen.him?.armor.bow.off) && once(t, 'plate') ? NOTES.plate : t.seen.foes.some((q) => q.again) && once(t, 'whole') ? NOTES.whole : !t.guided && t.seen.hand.length && (t.seen.turn > 1 || t.seen.crew?.[0] === 0) && once(t, 'spent') ? t.seen.piles.note : null
+  return at && once(t, at[0]) ? NOTES[at[0]].replace('{}', names(at[1])) : flown(t) ? NOTES.flown /* the lead's words, 2026-12-23 */ : lazy(t).length && once(t, 'idle') ? NOTES.idle /* the lead's words, 2026-12-23 */ : (t.seen.me.armor?.bow.off || t.seen.him?.armor.bow.off) && once(t, 'plate') ? NOTES.plate : t.seen.foes.some((q) => q.again) && once(t, 'whole') ? NOTES.whole : !t.guided && t.seen.hand.length && (t.seen.turn > 1 || t.seen.crew?.[0] === 0) && once(t, 'spent') ? t.seen.piles.note : t.seen.note && once(t, 'last') ? t.seen.note : ''
 }
-/** The first torpedo of a run that will come through while a flight of hers could take it out. */
+/** The first torpedo that will come through while a flight of hers could take it out. */
 const flown = (t) => {
   const { me, hand, ships = [], small = [] } = t.seen, runs = (id) => small.some((q) => q.id === id && !q.ship), flight = (d) => /^fighters/.test(d.card ? hand.find((c) => c.uid === d.card)?.id : ships.find((p) => p.id === d.ship)?.card)
   return may(t, 'flown') && Object.values(me.armor ?? {}).some((q) => q.hull && q.by.some((b) => runs(b.id))) && comes(t).some((q) => q.hurts > 0 && runs(q.id) && q.by.some((d) => !d.lost && flight(d))) && once(t, 'flown')
+}
+/** What stands behind "?": the signs that can be on this board now, by where one sees them, each in a line; and what was told once. */
+function legend(t) {
+  const v = t.seen, him = v?.him, less = (text, cls = '') => `<i class="tag less${cls}">${text}</i>`, line = (id, says = ICONS[id].says, n = null, how = {}) => [icon(id, n, { ...how, on: true }), says], ring = (cls) => `<i class="way ${cls}"></i>`
+  return [
+    { title: 'On the board', rows: [
+      [ring('hers'), 'Where she goes this turn; pale, where a swing would take her. What is still there is crushed.'], ...(him ? [[ring('his'), 'Where he goes, and pale, where he may lie the turn after.']] : []), [ring('place'), 'Somebody comes there.'],
+      [less('−4', ' harm'), 'What this turn takes off that side of her, or off a ship of hers.'], [less('−4'), him ? 'What it takes off him, or off a ship of his.' : 'What it takes off a ship of theirs.'], [less('3 of 5'), 'So much of what breaks it in one turn. Less than all of it does nothing.'],
+      [icon('breaks', null, { harm: true, on: true }) + icon('breaks', null, { on: true }), 'It is gone when this turn is over: red hers, pale theirs.'],
+      ...(him?.easy ? [line('sinkable')] : []), ...(v?.rubble.length ? [line('rock')] : []),
+    ] },
+    { title: 'On a bay of hers', rows: [line('blocked'), line('waits', 'As many small ships are out as can be. It goes by itself when there is room.'), line('early'), line('shut')] },
+    { title: 'Fire and End turn', rows: [line('hull', 'What her hull loses with this End turn.', '−4', { harm: true }), line('coming', ICONS.coming.says, '−3', { harm: true }), line('stops'), ...(him || v?.mass ? [line('held', 'She does not go and does not swing, now or in so many turns.')] : []), ...(him && t.lasts ? [line('beaten', 'He breaks off in so many turns, and as things stand he is beaten.', null, { turns: 3 }), line('leaves', 'He gets away in so many turns, and nobody has won.', null, { turns: 3 })] : him ? [] : [line('leaves', 'Whoever is left breaks off in so many turns, and she has won.', null, { turns: 3 })])] },
+    { title: 'At the edge', rows: [line('hull', 'Hull: what is left, of what a whole ship has. At 0 she is lost.', '9/12'), line('turn', 'This turn, and the last one.', '3/12'), ['<span class="pips"><i class="on"></i><i class="on"></i><i></i></span>', 'Orders: what she can still do this turn. A card costs its dots, a swing one, Fire one.'], line('out', ICONS.out.says, '3/5'), line('draw', 'Cards still to draw. When none is left, the used ones are mixed in again.', 9), line('used', 'Cards that were played, or not kept at End turn.', 4)] },
+    { title: 'Told once', rows: [NOTES.idle, NOTES.thrown, NOTES.whole, NOTES.flown, ...(him ? [NOTES.plate] : []), 'A bay with a dashed frame: a flight can come home there this turn, and not later.'].map((l) => ['', l]) },
+  ]
 }
 /** The bays a flight can come home to now and next turn no more, and the places from where it still can. */
 function ways(t) {
@@ -109,7 +127,7 @@ function marks(t, future) {
   if (now.him) captain(t, now.him, turn)
   ahead(t, future); plan(t, future, idles(t, now)); crossed = signs(t, future, t.seen.ships?.some((q) => q.id === t.held) ? undefined /* it says itself what it does, where it is held */ : remains(t)); stopping(t, future); could(t); meets(t, now, turn)
   const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'me' && h.bay >= 0 && (h.dmg || h.lost)) shot.set(h.bay, { lost: h.lost || shot.get(h.bay)?.lost })
-  const leaves = (c) => ({ ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) })
+  const leaves = (c) => leaving(c, turn)
   const first = early(t); for (const c of [...now.me.bays, now.me.tube]) bay(t, now.me, leaves(c), shot.get(c.bay), HERS, first)
   if (turn.over !== 'lost' && t.atEnd) soon(t, now.me, future.turns[1])
   tries(t, now); rounds(t, now, turn); bars(t, now)
@@ -231,6 +249,11 @@ function bars(t, now) {
     if (!told.has(id)) { told.add(id); t.tag([u, w], 6, inWay([q]), `inway${t.scene.px([u, w], 6)[1] < t.scene.px([x, z], UP)[1] ? ' above' : ''}`) } // beyond the ship, so that the line is seen
   }
 }
+/** What keeps a thing in her bays from doing what it was laid there for, as the sign that says it. (As many are out as may be: it lies in its bay until there is room, and goes by itself then: the lead, 2026-12-23.) first: the bays whose gun is lost before it fires. */
+const full = (t, c) => c.waits && !c.next && c.holds === 'out' && (!t.seen.out || t.seen.out[0] >= t.seen.out[1]), lame = (t, c, first = early(t)) => (full(t, c) ? ['waits'] : c.out && !c.next && c.shut !== 'boarded' ? ['blocked'] : first?.has(c.bay) ? ['early'] : c.shut === 'boarded' ? ['shut'] : [])
+const leaving = (c, turn) => ({ ...c, out: !turn?.over && ['torpedo', 'mine', 'out'].includes(c.holds) })
+/** The signs that stand on a bay of hers or on him, for the box of that thing. */
+const marked = (t, f, what) => { const [k, b] = what.split(':'), c = k === 'bay' && (b === 'bow' ? f.seen.me.tube : f.seen.me.bays[b]); return c ? lame(t, leaving(c, f.turns[0])).map((id) => ({ id })) : what === 'him' && t.root.querySelector('.tag.sinkable') ? [{ id: 'sinkable' }] : [] }
 const BESIDE = [1.35, 2.1] // spaces from his bay to its line: past his rail, and past whoever lies along it
 /** What one has to act on stands on the board; what is only good to know shows when one points at the thing. (The lead, 2026-12-23, letter 36.) So what lies in her bays is seen there and has its name when she or the bay is pointed at, and what cannot leave has a bar before it.
  *  What he does this turn stands beside him and never on him, one line for each: a gun that is loaded, whatever comes out. (The lead, 2026-12-23, letter 35: "who does what, next to him and not on him, one line each".) shot: what comes at the bay this turn. */
@@ -244,16 +267,16 @@ function bay(t, me, c, shot = null, tone = HERS, first = null) {
     const gun = c.empty ?? id, tag = t.tag(...his ? [aside(), 0] : [sc.flat(c.at), sc.UP + 6], lies?.load ? `<button data-key="load:${c.bay}">Load<small>${short(gun)}</small></button>` : `<i>${short(gun)}<em>empty</em></i>`, `${his ? 'line' : 'chip'} empty${lies?.load ? ' loads' : ''}`); tag.style.setProperty('--tone', cards[gun]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay; return
   }
   if (!id) return
-  const waits = c.waits && !c.next && c.holds === 'out' && (!t.seen.out || t.seen.out[0] >= t.seen.out[1]) /* as many are out as may be: it lies in its bay until there is room, and goes by itself then (the lead, 2026-12-23: 'waits') */, stuck = c.out && !c.next && c.shut !== 'boarded', early = first?.has(c.bay) // it would leave, and somebody is in the way; early: it is shot out of its bay before its turn to fire comes
+  const waits = full(t, c), stuck = c.out && !c.next && c.shut !== 'boarded', early = first?.has(c.bay) // it would leave, and somebody is in the way; early: it is shot out of its bay before its turn to fire comes
   const at = sc.flat(c.at), out = c.side === 'bow' ? c.at.map((n, i) => n + me.facing[i] * 0.75) : [c.at[0] - o * me.facing[1] * 0.75, c.at[1] + o * me.facing[0] * 0.75], swings = me.then && me.then.face !== me.face && !stuck /* what goes out in the turn she swings leaves from where that bay is then (a fresh player, 2026-12-23: the arrow pointed away from him, and the torpedo hit) */, dir = swings ? [c.at, out].map((q) => sc.flat(goes(t, me, q))) : [at, sc.flat(out)]
   if (stuck && !waits) { const [[x, z], [u, w]] = dir, d = Math.atan2(w - z, u - x), r = sc.S * 0.34; sc.high.line(dir, 3, PALE, 0.9, { y: sc.UP + 0.4 }); sc.high.line([-1, 1].map((k) => [u - Math.sin(d) * r * k, w + Math.cos(d) * r * k]), 6, PALE, 1, { y: sc.UP + 0.5 }) }
   if (holds === 'mine' && c.lies) { // she chose how far out it lies: it stands there as it will, and the arrow goes from the bay as far as that (the lead, 2026-12-23, letter 44)
     const to = sc.flat(c.lies), f = sc.face(me.face), [u] = sc.seat(c.bay), w = o * 0.9, [mx, mz] = sc.flat(me.at), [x, z] = swings ? dir[0] : sc.flat(sc.cellUnder(...sc.px([mx + (Math.cos(f) * u - Math.sin(f) * w) * sc.S, mz + (Math.sin(f) * u + Math.cos(f) * w) * sc.S], sc.UP))) /* it is seen to begin at the mine in its bay, which stands high */, d = Math.atan2(to[1] - z, to[0] - x), on = (k) => [to[0] - Math.cos(d) * sc.S * k, to[1] - Math.sin(d) * sc.S * k]; ghosted(sc, 'mine', c.lies, me.face, tone, 0.8); const over = swings ? sc.low : sc.high; over.line([[x, z], on(0.52)], 3, tone, 0.9, { y: 1.3 }); over.tip(on(0.36), d, 17, tone, 1, 1.4)
   } else if (holds !== 'gun' && !stuck) { const y = swings ? 1.3 : sc.UP + 0.4; sc.high.line(dir, 3, tone, 0.9, { y }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, y + 0.1) }
   if (tone === HERS && !stuck && !early && t.over?.startsWith('card:') && t.over.split(':')[2] === String(c.bay)) return // the card beside it has the name; when it is let go the thing goes in, and then its name
-  if (!asked && tone === HERS && stuck && !waits) t.tag(at, sc.UP + 6, '<i><em>way blocked</em></i>', 'chip stuck').style.setProperty('--tone', '#3f6fa8') // an order is spent, and nothing will go: that is said unasked (act 1 by hand, 2026-12-23: the torpedo lay a turn behind her own Corvette, and a thin white line was all there was)
+  if (!asked && tone === HERS && stuck && !waits) t.tag(at, sc.UP + 6, icon('blocked', null, { on: true }), 'chip stuck').style.setProperty('--tone', '#3f6fa8') // an order is spent, and nothing will go: that is said unasked (act 1 by hand, 2026-12-23: the torpedo lay a turn behind her own Corvette, and a thin white line was all there was)
   if (!asked) return // what goes for her there has its cross (signs.js), and its name where one points
-  const tag = t.tag(...his ? [aside(), 0] : [at, sc.UP + 6], `<i><span>${short(id)}</span>${waits ? '<em class="stays">waits</em>' : stuck ? '<em>way blocked</em>' : early ? '<em>lost before it fires</em>' : c.shut === 'boarded' ? '<em>held shut</em>' : ''}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `${his ? 'line' : 'chip'} ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}`), late = sc.until(tone === THEIRS ? 'him' : 'me', c.bay); tag.style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay
+  const tag = t.tag(...his ? [aside(), 0] : [at, sc.UP + 6], `<i><span>${short(id)}</span></i>${his ? '' : lame(t, c, first).map((q) => icon(q, null, { on: true })).join('')}${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `${his ? 'line' : 'chip'} ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}`), late = sc.until(tone === THEIRS ? 'him' : 'me', c.bay); tag.style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay
   if (late) tag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: late * 1000, fill: 'backwards' }) // the thing itself is seen going in, and then its name
 }
 /** Which of her bays is hit in the turn after this one, as things stand: the rows at the left say the side and no more (a stranger, 2026-12-23). Dashed and pale beside what is hit now. */
@@ -384,10 +407,10 @@ function adds(t, { can }, { me, ships }) {
   for (const c of can) if (c.id !== 'fire') { const p = ships.find((q) => q.id === c.id); if (p) light([p.cell], p.cell, c.n, '') }
   if (can.some((c) => c.id === 'fire')) for (const { bay: b, met } of volley(firing(t), 'me')) { const n = met.flatMap((m) => m.hits).filter((e) => e.to === 'him' && e.side === t.flank).reduce((n, e) => n + e.n, 0); if (n) light(me.bays[b].cells, me.bays[b].at, n, ' gun') }
 }
-/** On Regular one word stands at his hull when all of it on one side would sink him. On Hard nothing says so: finding it is the game. (The lead, 2026-12-23.) */
+/** On Regular one sign stands at his hull when all of it on one side would sink him. On Hard nothing says so: finding it is the game. (The lead, 2026-12-23.) */
 function sinkable(t, him, all) {
   const lost = (side) => him.armor[side].hull ?? 0, sides = Object.keys(all), sum = sides.reduce((n, q) => n + lost(q), 0)
-  if (him.easy && !(him.most < him.hull) && sides.some((q) => all[q].through + sum - lost(q) >= him.hull)) t.tag(t.scene.flat(him.at), 0, 'sinkable', 'sinkable')
+  if (him.easy && !(him.most < him.hull) && sides.some((q) => all[q].through + sum - lost(q) >= him.hull)) t.tag(t.scene.flat(him.at), 0, icon('sinkable', null, { on: true }), 'sinkable')
 }
 function armor(t, g, mine, points = null, all = null, turn = null) {
   if (!g.armor) return
@@ -444,14 +467,14 @@ const asks = new Map([...CAPTAINS.flat(), ...AGAIN].map((c) => [c.id, c.asks])),
 function him(t) {
   const q = t.seen.him, n = q.armor, esc = t.esc
   const own = (q.parts ?? []).map((p) => WORDS.parts?.[p.id ?? p]).filter(Boolean), says = (w) => esc(w.his ?? w.brief ?? w.text)
-  return `<h3>${esc(q.name || 'The captain')}<span>${q.hull} of ${q.hullMax}</span></h3>${askOf(q) ? `<p class="does">${esc(askOf(q))}</p>` : ''}${(q.later?.parts ?? []).map((id) => WORDS.parts[id]).map((w) => `<p><b>From turn ${q.later.from} on: ${esc(w.name)}.</b> ${says(w)}</p>`).join('')}${n ? `<p>Armor: bow ${n.bow.plates < n.bow.of ? `${n.bow.armor} of ${n.bow.of}` : n.bow.armor}, sides ${n.port.armor === n.starboard.armor ? n.port.armor : `${n.port.armor} and ${n.starboard.armor}`}, stern ${n.stern.armor || 'none'}. It takes that much off what hits a side in one turn.</p>` : ''}${own.length > 3 ? `<p><b>${own.map((w) => esc(w.name)).join(', ')}.</b> Press his name to read them.</p>` /* with eight parts the box ran on behind the hand of cards (23 December) */ : own.map((w) => `<p><b>${esc(w.name)}.</b> ${says(w)}</p>`).join('')}`
+  return `${box(marked(t, t.future, 'him'))}<h3>${esc(q.name || 'The captain')}<span>${q.hull}/${q.hullMax}</span></h3>${askOf(q) ? `<p class="does">${esc(askOf(q))}</p>` : ''}${(q.later?.parts ?? []).map((id) => WORDS.parts[id]).map((w) => `<p>${q.later.in ? icon('part', null, { turns: q.later.in, pic: small(q.later.parts[0], true), on: true }) : ''} <b>From turn ${q.later.from} on: ${esc(w.name)}.</b> ${says(w)}</p>`).join('')}${n ? `<p>Armor: bow ${n.bow.plates < n.bow.of ? `${n.bow.armor} of ${n.bow.of}` : n.bow.armor}, sides ${n.port.armor === n.starboard.armor ? n.port.armor : `${n.port.armor} and ${n.starboard.armor}`}, stern ${n.stern.armor || 'none'}. It takes that much off what hits a side in one turn.</p>` : ''}${own.length > 3 ? `<p><b>${own.map((w) => esc(w.name)).join(', ')}.</b> Press his name to read them.</p>` /* with eight parts the box ran on behind the hand of cards (23 December) */ : own.map((w) => `<p><b>${esc(w.name)}.</b> ${says(w)}</p>`).join('')}`
 }
 /** Who comes, and where. In the picture the dashed place is enough, and the words stand there while one points at it; is it outside the picture, who comes and when stands at the rim, with an arrow. (The captains' hand, 2026-12-23, letter 43c: "Railgun in 2" was a small red triangle and nothing else.) */
 function due(t, v, future) {
   const sc = t.scene, now = (future.turns[0].events ?? []).filter((e) => e.t === 'new' && e.due).map(({ piece: p }) => ({ kind: p.kind, in: 1, size: p.size ?? p.hull, cells: p.cells })), later = (v.comes ?? []).filter((q) => q.in > 1 || !now.length)
   for (const q of now) if (!v.comes.some((c) => c.in === 1 && c.kind === q.kind)) { const i = later.findIndex((c) => c.kind === q.kind); if (i >= 0) later.splice(i, 1) }
-  const L = v.him?.later; if (L?.told) for (const id of L.parts) t.tag(sc.flat(v.him.at), sc.UP, `<b>${WORDS.parts[id].name}</b> in ${L.in}`, 'later') // what he has from then on, told as long before as whoever comes (letter 36 of the lead, 23 December)
-  for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, THEIRS, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${name(q)}<em>in ${q.in}</em></span><u>${name(q)} in ${q.in}</u>`, `needs comes over${t.focus === q.id ? '' : ' quiet'}`, true) }
+  const L = v.him?.later; if (L?.told) for (const id of L.parts) t.tag(sc.flat(v.him.at), sc.UP, icon('part', null, { turns: L.in, pic: small(id, true), on: true }), 'later') // what he has from then on, told as long before as whoever comes (letter 36 of the lead, 23 December)
+  for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, THEIRS, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${name(q)}<em>in ${q.in}</em></span><u>${icon('comes', null, { turns: q.in, pic: small(q.kind, true), name: name(q), says: `It comes ${q.in === 1 ? 'at the end of this turn' : 'when these turns are over'}, where the arrow points. ${kinds[q.kind]?.text ?? ''}` })}</u>`, `needs comes over${t.focus === q.id ? '' : ' quiet'}`, true) }
 }
 /** Does it hit her, as things stand? on: she lies there when it comes. off: whoever sent it is gone by then. */
 function strikes(c, { seen, turns }) {
@@ -467,17 +490,17 @@ const way = (f) => losses(f).flatMap(({ sides, lost }, i) => [
   ...sides.flatMap((q) => (q.side.startsWith('falls') ? [{ text: `${kinds[q.side.slice(6)]?.falls ?? kinds[q.side.slice(6)]?.name}: −${q.n}`, harm: true }] : [q.n && { text: `${q.side} −${q.n}: ${crowd(q.by)}`, harm: true }, q.out.length && { text: `${q.side}: ${q.out.map((c) => cards[c]?.name ?? c).join(', ')} lost` }])),
   lost && { text: 'She is lost', harm: true },
 ].filter(Boolean).map((q) => ({ in: i + 1, ...q })))
-/** Under End turn when it is the end of her: what does it, 'a torpedo at her bow', and whether anything of hers can still stop it; which, one finds by pointing. (The lead's words, 2026-12-23.) */
+/** On End turn when it is the end of her: the cross with whoever does it, and whether anything of hers can still stop it; which, one finds by pointing. (The lead, 2026-12-23.) */
 let live = null
 const many = (word) => `${word.replace(/o$/, 'oe').replace(/s$/, '')}s`
 const some = (all) => { const [k] = all, n = all.length, name = (kinds[k]?.name ?? k).toLowerCase(); return k === 'gun' ? 'his guns' : k === 'ram' ? 'the ram' : k === 'rubble' ? 'rubble' : n > 1 ? `${n} ${many(name)}` : /s$/.test(name) ? name : `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}` }
 function undone(t, f, now) {
-  const [q] = losses(f); if (!q?.lost) return []
-  let hull = f.seen.me.hull; const out = []; for (const s of q.sides.filter((s) => s.n).sort((a, b) => b.n - a.n)) { if (hull <= 0) break; hull -= s.n; out.push(s.side.startsWith('falls') ? (kinds[s.side.slice(6)]?.falls ?? kinds[s.side.slice(6)]?.name) : `${[...new Set(s.by)].map((k) => some(s.by.filter((b) => b === k))).join(' and ')} at ${/^(port|star)/.test(s.side) ? s.side : `her ${s.side}`}`) }
-  return [out.join(', '), now && live?.state === t.state && live.all.length && 'something can still stop it'].filter(Boolean)
+  const [q] = losses(f), who = new Set()
+  let hull = f.seen.me.hull; const out = []; for (const s of (q?.lost ? q.sides : []).filter((s) => s.n).sort((a, b) => b.n - a.n)) { if (hull <= 0) break; hull -= s.n; for (const k of s.side.startsWith('falls') ? [s.side.slice(6)] : s.by) who.add(k); out.push(s.side.startsWith('falls') ? (kinds[s.side.slice(6)]?.falls ?? kinds[s.side.slice(6)]?.name) : `${[...new Set(s.by)].map((k) => some(s.by.filter((b) => b === k))).join(' and ')} at ${/^(port|star)/.test(s.side) ? s.side : `her ${s.side}`}`) }
+  return [icon('breaks', null, { harm: true, pic: drawn('breaks') + [...who].slice(0, 2).map((k) => drawn({ ram: 'ram', rubble: 'rock' }[k]) || small(k, true)).join(''), name: 'She is lost', says: `Her hull is gone when this turn is over${out.length ? `: ${out.join(', ')}` : ''}.` }), now && live?.state === t.state && live.all.length && icon('stops', null, { name: 'Not yet', says: 'Something of hers can still stop it.' })].filter(Boolean)
 }
 /** Under End turn, on the second line: what is on its way already and will strike at the END after this one if nobody gives another order; nothing where nothing is. What he COULD bring is no number there: no guess at that came true, and it stands on whoever could bring it (stopping). (The lead's words, 2026-12-23, letter 42: "already coming: −6", "already coming: her end".) */
-const then = (f) => { const q = losses(f)[1]; return q?.lost ? 'already coming: her end' : q?.n ? `already coming: −${q.n}` : '' }
+const then = (f) => { const q = losses(f)[1]; return q?.lost ? icon('coming', null, { harm: true, more: 'It would be her end.' }) + drawn('breaks') : q?.n ? icon('coming', `−${q.n}`, { harm: true }) : '' }
 /** Who keeps her from going or from swinging, at this END and at the one after: [now, next]. Rammed, she lies still a turn; his hull or the dark mass can lie where hers would come. */
 const held = (f) => { if (!f.seen.him && !f.seen.mass) return []; return [0, 1].map((i) => { const was = i ? f.turns[0]?.state : f.state, by = was?.grip && !f.turns[i]?.events.some((e) => e.id === 'me' && (e.t === 'go' || e.t === 'turn')) ? (i ? null : 'the Grapple') /* two turns, and the board shows it: said once */ : was?.still === 1 && !was.dash ? 'the ram' : f.turns[i]?.events.find((e) => e.t === 'held' && e.id === 'me')?.by; return by === 'him' ? f.seen.him.name || 'the captain' : by === 'mass' ? 'the dark mass' : by }) }
 const band = (t, c, k) => { const { low } = t.scene; for (const q of c.cells) low.hatch(t.scene.poly(q), HARM, (c.in === 1 ? 0.8 : 0.55) * k, 0.66); t.outline(low, c.cells, HARM, k, { w: k === 1 ? 3.6 : 2, dash: c.in === 1 ? 0 : 9, y: 0.82 }) }
@@ -514,23 +537,25 @@ function barred(t) {
 const inWay = (all) => (all.length > 1 ? `${all.length} of your ships are in the way` : `${all[0].name} is in the way`)
 /** The same for the box of that gun. */
 const quiet = (t, b) => { const by = barred(t).get(b); return by ? inWay(t.seen.ships.filter((q) => by.includes(q.id))) : null }
-/** What comes of it, thing by thing, as Fire says it: whom it hits, and what that does. What breaks goes first, then the captain. */
-function struck(turn) {
-  const body = new Map(bodies(turn.before).map((q) => [q.id, q])), all = new Map(), out = new Map(), word = (q) => cards[q?.card]?.name ?? kinds[q?.kind]?.name ?? 'something'
+/** What comes of it, thing by thing, as Fire shows it: a small picture of whoever is hit, and what that does. What breaks goes first, then the captain. */
+function struck(turn, him) {
+  const body = new Map(bodies(turn.before).map((q) => [q.id, q])), all = new Map(), out = new Map()
   for (const m of volley(turn, 'me').flatMap((g) => g.met)) { const q = all.get(m.id) ?? { hits: [] }; all.set(m.id, q); q.hits.push(...m.hits) }
   for (const [id, { hits }] of all) {
-    const q = body.get(id), dmg = hits.reduce((n, e) => n + e.dmg, 0), foe = turn.before.foes.find((f) => f.id === id), lost = hits.filter((e) => e.lost).map((e) => cards[e.card]?.name ?? e.card), last = turn.events.findLast((e) => e.t === 'hit' && e.to === id), good = turn.gone.some((e) => e.id === id && e.why === 'destroyed')
-    const text = id === 'him' ? (dmg ? `The captain −${dmg}` : lost.length ? `his ${lost[0]} breaks` : 'his armor stops it') : good ? `${word(q)} breaks` : foe ? `${word(q)} ${last.took} of ${last.size}` : dmg ? `${word(q)} −${dmg}` : `${word(q)} holds`, k = out.get(text) ?? { text, n: 0, good, rank: good ? 0 : id === 'him' ? 1 : 2, word: word(q) }; k.n++; out.set(text, k)
+    const q = body.get(id), dmg = hits.reduce((n, e) => n + e.dmg, 0), foe = turn.before.foes.find((f) => f.id === id), lost = hits.filter((e) => e.lost).map((e) => e.card), last = turn.events.findLast((e) => e.t === 'hit' && e.to === id), good = turn.gone.some((e) => e.id === id && e.why === 'destroyed'), kind = q?.card ?? q?.kind, word = cards[kind]?.name ?? kinds[kind]?.name ?? 'Something'
+    const [n, does, says] = id === 'him' ? (dmg ? [`−${dmg}`, '', `Takes ${dmg} off his hull.`] : lost.length ? ['', 'breaks', `Breaks the ${cards[lost[0]]?.name ?? lost[0]} in his bay.`] : ['', 'stops', 'His armor takes all of it.']) : good ? ['', 'breaks', 'It breaks.'] : foe ? [`${last.took} of ${last.size}`, '', `${last.took} of the ${last.size} that break it in one turn.`] : dmg ? [`−${dmg}`, '', `Takes ${dmg} off it.`] : ['', 'stops', 'It holds.']
+    const thing = id === 'him' ? (lost.length && !dmg ? lost[0] : null) : kind, k = `${thing} ${n} ${does}`; const p = out.get(k) ?? { n: 0, good, rank: good ? 0 : id === 'him' ? 1 : 2, sign: (many) => icon(does || 'hull', n || null, { his: id === 'him' && !does, pic: `${many > 1 ? `<b>${many}</b>` : ''}${thing ? small(thing, true) : drawn('hull')}${does ? drawn(does) : ''}`, name: id === 'him' ? him?.name || 'The captain' : word, says: many > 1 ? says.replace(/^It breaks/, 'They break') : says }) }; p.n++; out.set(k, p)
   }
-  return [...out.values()].sort((a, b) => a.rank - b.rank).map((q) => (q.n > 1 ? { ...q, text: q.text.replace(q.word, `${q.n} ${many(q.word)}`).replace(/breaks$/, 'break') } : q))
+  return [...out.values()].sort((a, b) => a.rank - b.rank)
 }
+/** The lever, with what comes of it as signs. With nobody in reach it is dark, and why stands under the pointer. (The owner, 2026-12-23: "an icon with numbers is all you need".) */
 function fires(t, v) {
   const b = root.querySelector('[data-key="fire"]'); if (!b) return
-  const say = (text, cls = '') => { const k = b.querySelector('kbd'); b.className = `fire ${cls}`; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: text }), k) }
-  const turn = firing(t, v); if (!turn) return say(`Fire<small>${v.me.silent ?? ''}</small>`)
-  const all = struck(turn), ward = !all.length && turn.events.find((e) => e.t === 'work' && e.how === 'guard' && e.his && e.by === 'me') /* they go off, and his flight takes it: that is worth an order, for it stops one a turn. The button said that a ship of hers was in the way, and refused (act 1 by hand, 2026-12-23) */, by = new Set([...barred(t).values()].flat()), own = by.size ? inWay(v.ships.filter((q) => by.has(q.id))) : ''
-  // the lead's words, 2026-12-23, letter 42: "Gunship breaks", "The captain −3", "nobody in reach", "at End turn"
-  say(`Fire${v.me.fires ? ' at End turn' : ''}<small>${all.length ? all.slice(0, 2).map((q) => q.text).join(', ') + (all.length > 2 ? `, ${all.length - 2} more` : '') : ward ? `his ${cards.guard.name} stops it` : early(t).size ? `lost before ${early(t).size > 1 ? 'they fire' : 'it fires'}` : own || (unblocked(t, v) ? 'rubble in the way' : 'nobody in reach')}</small>`, v.me.fires ? 'told' : all.some((q) => q.good) ? 'good' : all.length || ward ? '' : 'early') // early: a press is a No and no order (press.js)
+  const say = (signs, cls, id, how = {}) => { const k = b.querySelector('kbd'); b.className = `fire ${cls}`; for (const q of ['icon', 'name', 'says', 'more']) delete b.dataset[q]; Object.assign(b.dataset, { icon: id, ...how }); b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: `Fire${signs ? `<small>${signs}</small>` : ''}` }), k) }
+  const turn = firing(t, v), silent = v.me.silent && `${v.me.silent[0].toUpperCase()}${v.me.silent.slice(1)}.`; if (!turn) return say('', '', 'fire', silent ? { more: silent } : {})
+  const all = struck(turn, v.him), ward = !all.length && turn.events.find((e) => e.t === 'work' && e.how === 'guard' && e.his && e.by === 'me') /* they go off, and his flight takes it: that is worth an order, for it stops one a turn. The button said that a ship of hers was in the way, and refused (act 1 by hand, 2026-12-23) */, by = new Set([...barred(t).values()].flat()), own = v.ships.filter((q) => by.has(q.id)), lost = !all.length && !ward && early(t).size, told = v.me.fires ? { more: 'It is ordered.' } : {}
+  const signs = all.length ? all.slice(0, 3).map((q) => q.sign(q.n)).join('') : ward ? icon('stops', null, { pic: small('guard', true) + drawn('stops'), name: cards.guard.name, says: 'His flight takes it. It stops one each turn.' }) : lost ? icon('early', lost > 1 ? lost : null) : own.length ? icon('blocked', null, { pic: small(own[0].card) + drawn('blocked'), says: `${inWay(own)}.` }) : unblocked(t, v) ? icon('rock', null, { more: 'It lies before her loaded guns.' }) : ''
+  say(signs, v.me.fires ? 'told' : all.some((q) => q.good) ? 'good' : all.length || ward ? '' : 'early' /* a press is a No and no order (press.js) */, signs ? 'fire' : 'none', told)
 }
 
 // ---------------------------------------------------------------- while a turn plays
@@ -597,7 +622,7 @@ const slowly = (it, on = () => true) => new Promise((done, fails) => {
 const thinks = (s) => slowly(captaining(rules.veiled(rules.turned(s)))).then((keys) => `his:${keys.join(';')}`, (e) => { console.warn('the captain gave no orders this turn', e); return 'his:' })
 /** In a quiet moment: what could still stop what comes, and what would still save her. */
 function* weighing(t) { while (!reads(t)) yield; return yield* rules.saving(t.state) }
-const { host } = window, form = (id) => { const c = CARDS[id]; return !c || c.order ? 'plate' : c.torp || /^(mine|decoy)/.test(id) ? 'tube' : c.ship ? 'ship' : 'mount' } /* what a lift of the hand looks like: ../board/lift.js */, options = { host, form, meets: straight, sign, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, taps, flank, told, flies, near, takes, finds, undone, quiet, rests: (t) => { if (t.busy) return; apart(t); if (t.guided || live?.state === t.state) return; const now = live = { state: t.state, all: [] }; void slowly(weighing(t), () => live === now && t.state === now.state && !t.busy).then((all) => { if (all?.length) { now.all = all; t.costs() } else if (!all && live === now) live = null }) }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
+const { host } = window, form = (id) => { const c = CARDS[id]; return !c || c.order ? 'plate' : c.torp || /^(mine|decoy)/.test(id) ? 'tube' : c.ship ? 'ship' : 'mount' } /* what a lift of the hand looks like: ../board/lift.js */, options = { host, form, marked, legend, meets: straight, sign, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, taps, flank, told, flies, near, takes, finds, undone, quiet, rests: (t) => { if (t.busy) return; apart(t); if (t.guided || live?.state === t.state) return; const now = live = { state: t.state, all: [] }; void slowly(weighing(t), () => live === now && t.state === now.state && !t.busy).then((all) => { if (all?.length) { now.all = all; t.costs() } else if (!all && live === now) live = null }) }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 /** The ship of the run that waits behind Continue, for the first page: what is left of her, and her parts where they sit. (The list of 23 December, 10.) */
