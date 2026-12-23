@@ -12,7 +12,7 @@ import { follow, lean, type Carried } from './carry';
 import { within } from './flies';
 import { awayBy, copyOf, still } from './motion';
 import { CardBack } from './face';
-import { comesFrom, comesUp, type Up } from './shown';
+import { asPlayed, comesFrom, comesUp, type Up } from './shown';
 import { Words } from './Words';
 
 /** The middle of the side of a box that faces a point: a line that ends there leaves what is inside to be read. */
@@ -315,12 +315,12 @@ export function Announce() {
   }, [coming?.n, shows?.id]);
   if (!coming) return null;
   const id = coming.source;
-  const face = shows ? coming.board.cards[shows.id] ?? board.cards[shows.id] : undefined;
+  const { card: face, board: then } = shows ? asPlayed(shows.id, board, coming.board) : { card: undefined, board };
   const { Face } = game;
   const held = shows && (face || !el(thing(shows.id))) ? shows : null; // one nobody may know is held up as its back, unless it stands there
   const played = held?.id === id;
   const own = coming.by === 'you' && !table.page?.watch && played; // your own card: you know what it says
-  const about = held && face && !own ? aboutOf(game, face, held.id, coming.board) : undefined;
+  const about = held && face && !own ? aboutOf(game, face, held.id, then) : undefined;
   const text = about?.announced === undefined ? about?.text : about.announced;
   const spots = beat ? (beat.targets ?? []).map(thing)
     : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [placeOf(coming)] : [])];

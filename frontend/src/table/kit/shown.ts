@@ -7,6 +7,7 @@ import { GONE, zonesOf } from './compare';
 import { still } from './motion';
 import { thing } from './acting';
 import type { Drifts, Point, Way } from './drift';
+import type { Board } from '../types';
 
 const DEEP = 'perspective(900px)';
 
@@ -36,6 +37,13 @@ export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: strin
   const hand = [holds, ...(holds?.children ?? [])].map((e) => e?.getBoundingClientRect()).find(seen); // a bunch may have no size of its own
   if (seen(hand)) return middle(hand, Math.min(hand.width, hand.height * 0.72), true);
   return { x: innerWidth / 2, y: by === 'foe' ? -60 : innerHeight + 60, w: w * 0.4, hidden: true };
+}
+
+/** The card as whoever uses it has it, where it lies and stays: what comes of it is seen on the board, when it happens. One that is played or
+ * turned up, or becomes another, is known only from what the step makes of it. */
+export function asPlayed(id: string, before: Board, after: Board): { card: Board['cards'][string] | undefined; board: Board } {
+  const was = before.cards[id], is = after.cards[id];
+  return was && (!is || (was.name === is.name && zonesOf(before).get(id) === zonesOf(after).get(id))) ? { card: was, board: before } : { card: is, board: after };
 }
 
 /** What is moved: the box that stands on the page, the card in it, and its back. */
