@@ -30,7 +30,7 @@ export const SHELL = {
   /** What she walks into a fight with: plate after plate from her feet up, the small ones last (company.ts, 420 ms). */
   "shell.climbs": fx(620, -7, 3, (t) => [300, 342, 390, 446, 520, 610].forEach((f, i) => seat(t, Math.max(0, 0.072 * i + t.between(-0.006, 0.006)), t.vary(f, 0.03), 0.95 - 0.09 * i))),
   /** What she has put on since her last turn dries on her, from the feet up, and the gold along its edges last (stage/told.ts HARDENS). Heard at every turn: small. */
-  "shell.dries": fx(430, -15, 5, (t) => {
+  "shell.dries": fx(430, -11, 5, (t) => {
     const all = HARDENS.ms / 1000, blue = HARDENS.blue / 1000;
     t.creak(0, blue, { slips: [44, 120], body: plate(t.vary(560, 0.05), 0.016), peak: 0.45, rise: 0.3, fall: 0.5, loose: 0.5 });
     for (let k = 0; k < 6; k++) t.strike(blue * ((k + t.between(0.1, 0.9)) / 6), horn(t.vary(1150 + 210 * k, 0.06), 0.012), 0.55 - 0.05 * k, 0.0003, 0.5);
@@ -199,7 +199,7 @@ export const SHELL = {
     t.breath(0.075, 0.28, { peak: 0.3, voice: 0.07 });
     t.trunks(-20);
   }),
-  "hurt.3": fx(680, 1, 2, (t) => {
+  "hurt.3": fx(680, -1, 2, (t) => {
     t.thump(0, 68, 0.3, 1.2);
     t.crack(0, { f: 420, bits: 5, spread: 0.06, peak: 0.5, give: 1 });
     t.band(0, 0.12, { f: [640, 220], q: 0.7, peak: 0.8, shape: (u) => swell(u, 0.02, 0.92) });

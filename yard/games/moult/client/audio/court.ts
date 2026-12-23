@@ -304,7 +304,7 @@ export const COURT = {
     t.throat(0.56, 0.12, { f: [128, 112], mouth: 430, peak: 0.3 });
     t.throat(0.7, 0.16, { f: [162, 140], mouth: 520, peak: 0.3 });
   }),
-  "levers.claw": fx(740, 2, 1, (t) => {
+  "levers.claw": fx(740, 0, 1, (t) => {
     t.thump(0, 46, 0.5, 1.4);
     t.strike(0, hollow(84, 0.24), 1.2, 0.003);
     t.strike(0.004, plate(230, 0.1), 0.8, 0.001);
@@ -343,7 +343,7 @@ export const COURT = {
     for (let i = 0; i < 3; i++) t.creak(0.34 * i, 0.3, { slips: [36, 58], body: [{ f: 340, t: 0.02, a: 1 }, { f: 790, t: 0.012, a: 0.7 }], peak: 0.5, loose: 0.3 });
     t.creak(0.5, 1.1, { slips: [6, 13], body: hollow(58, 0.4), peak: 0.9, rise: 0.7, fall: 0.2 });
   }),
-  "loy.arm": fx(1700, 4, 1, (t) => {
+  "loy.arm": fx(1700, 1, 1, (t) => {
     t.thump(0, 38, 0.9, 2);
     t.strike(0, hollow(56, 0.4), 1.3, 0.005);
     t.strike(0.006, ground(58), 1, 0.006);
