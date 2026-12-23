@@ -145,8 +145,20 @@ export type Stop = {
   readonly offers?: readonly Offer[];
   /** No one of `Act.who` stands at this kind of stop twice in an act. */
   readonly once?: true;
+  /** It may pay more than `Act.pays` counts of it, by what he does there or by what it turns out to be: what a way pays in all names it. */
+  readonly mayPay?: true;
   /** What the page keeps shut of it. `offers`: those it makes that the page tells only there; the odds count them all the same. */
   readonly hidden?: readonly (Hidden & { readonly offers?: readonly Offer[] })[];
+};
+
+/** So much of a game's money, or of any other thing that is counted: `{ what: "gold", least: 10, most: 20 }`. */
+export type Pay = {
+  /** Its name as it stands after a number: "gold", "lake-iron ore". */
+  readonly what: string;
+  readonly least: number;
+  readonly most: number;
+  /** Some that may stand at the stop pay otherwise, which `Stop.gives` says of each. */
+  readonly but?: true;
 };
 
 /** Something the page keeps shut until he presses it: the title says what is behind, and gives none of it away. */
@@ -211,6 +223,8 @@ export type Act = {
   readonly where?: readonly string[];
   /** Ways through the act that the game really deals, a kind for each stop: the usual one first, then others by name ("Most hard fights"). */
   readonly ways: readonly { readonly name: string; readonly stops: readonly StopId[] }[];
+  /** What a stop of a kind pays here, for the sum of a way; one that is not named pays nothing, or cannot say what (`Stop.mayPay`). */
+  readonly pays?: Readonly<Record<StopId, readonly Pay[]>>;
   /** Who stands at a kind of stop in this act. */
   readonly who?: Readonly<Record<StopId, readonly Who[]>>;
   readonly hidden?: readonly Hidden[];
@@ -314,6 +328,11 @@ export function planFaults(plan: RunPlan): string[] {
     for (const o of laidAt(s)) {
       offer(s.name, o);
       for (const act of o.acts ?? []) if ((plan.acts[act - 1]?.holds[s.id]?.most ?? 0) === 0) out.push(`${s.name} offers something in act ${act}, where it never stands`);
+    }
+  for (const a of plan.acts)
+    for (const [stop, pays] of Object.entries(a.pays ?? {})) {
+      if (!stops.has(stop)) out.push(`${a.name} says what a ${stop} pays, which is no stop of the plan`);
+      for (const p of pays) if (!(p.least >= 0 && p.least <= p.most)) out.push(`a ${stop} of ${a.name} pays ${p.least} to ${p.most} ${p.what}`);
     }
   for (const k of plan.kinds) {
     const most = Math.max(0, ...plan.things.filter((t) => t.kind === k.id).map((t) => t.forms.length));

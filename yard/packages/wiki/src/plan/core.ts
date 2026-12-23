@@ -7,7 +7,7 @@
 // (core-deal.ts) deals runs by core's own functions, and the game's test holds the plan against ten thousand of them.
 
 import * as core from "@yard/core";
-import type { ActNo, CaseDef, CaseId, CaseTier, Game, PayWay, PlayableCardDef, RelicDef, RunState, StopPay } from "@yard/core";
+import type { ActNo, CaseDef, CaseId, CaseTier, Game, ModulePay, PayWay, PlayableCardDef, RelicDef, RunState, StopKindDef, StopPay } from "@yard/core";
 import {
   andList,
   capitalize,
@@ -55,7 +55,7 @@ import { BOSS, eachKind, stopGroups, waitsFor } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
 import { numberWord, shareWords, upgradeWord } from "./core-words.ts";
 import { laidAt } from "./odds.ts";
-import type { Act, Draw, Foes, Form, Hidden, Kind, Luck, Offer, Pool, Rarity, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
+import type { Act, Draw, Foes, Form, Hidden, Kind, Luck, Offer, Pay, Pool, Rarity, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 
 export { coreDeal } from "./core-deal.ts";
 export { numberWord, shareWords } from "./core-words.ts";
@@ -101,7 +101,9 @@ export type OwnPlan = {
    * offers beside core's. Where the map hides several kinds under one word they are one stop, `hidden`, and what is said
    * of each kind by its own id stands behind the press.
    */
-  readonly stops?: Readonly<Record<StopId, Partial<Pick<Stop, "name" | "as" | "gives" | "offers" | "hidden" | "once">> & { readonly instead?: true }>>;
+  readonly stops?: Readonly<Record<StopId, Partial<Pick<Stop, "name" | "as" | "gives" | "offers" | "hidden" | "once" | "mayPay">> & { readonly instead?: true }>>;
+  /** What a stop of a kind pays in an act beside core's money, as numbers for the sum of a way (`Act.pays`): Delve!'s ore, by its metal. More of what core or a module pays there already is added to it. */
+  readonly pays?: (stop: StopId, act: ActNo) => readonly Pay[];
   /** What a run is given before its first stop, beside core's first choice. */
   readonly opens?: readonly Offer[];
   /** What the page says openly of an act under its map, after where its stops stand, a line each, by the act's number: what its dark does. One that every act says alike stands once over them all. */
@@ -572,6 +574,41 @@ type Fights = ReadonlyMap<StopId, ReadonlyMap<number, readonly CaseId[]>>;
 /** Whether a boss gives back all he has lost, whichever act it opens: the little that every fight heals is then no news of it. */
 const healsAll = (game: Game): boolean => healsBetween(game).every((h) => h.share.regular >= ALL);
 
+const goldIn = (game: Game, tier: CaseTier, act: ActNo, times: number, stop: StopPay | undefined): { readonly lo: number; readonly hi: number } =>
+  goldRange(game.content.economy, tier, times, game.content.acts.find((a) => a.act === act), stop?.gold);
+const goldTimes = (game: Game, id: CaseId): number => (game.content.cases[id] as { readonly goldTimes?: number }).goldTimes ?? 1;
+
+/** What the stops of a kind pay in an act, as numbers (`Act.pays`): a fight's money and what the game's modules pay for it, from the least any fight there pays of it to the most, a prize's money, and the game's own. */
+function paysIn(r: Reader, stop: StopId, does: StopKindDef["does"], act: ActNo, cases: readonly CaseId[]): readonly Pay[] {
+  const { game } = r;
+  const money = moneyWord(wordsOf(game));
+  const out: Pay[] = [];
+  const add = (p: Pay): void => {
+    const at = out.findIndex((o) => o.what === p.what);
+    if (at < 0) out.push(p);
+    else out[at] = { ...out[at]!, ...p, least: out[at]!.least + p.least, most: out[at]!.most + p.most };
+  };
+  if (does.does === "fight" && cases.length > 0) {
+    const times = new Set(cases.map((id) => goldTimes(game, id)));
+    const { lo, hi } = goldIn(game, does.tier, act, times.size === 1 ? [...times][0]! : 1, does.pays);
+    const otherwise = times.size > 1 || cases.some((id) => game.content.cases[id]!.pays !== undefined) || (does.tier === "normal" && game.content.jobs !== undefined);
+    if (hi > 0) add({ what: money, least: lo, most: hi, ...(otherwise ? { but: true as const } : {}) });
+    const each = cases.map((id) => modulePays(game, id));
+    // "3 bluesilver ore" is so many of "bluesilver ore".
+    const named = (p: ModulePay): string => (p.words.startsWith(`${p.n} `) ? p.words.slice(`${p.n} `.length) : p.what);
+    for (const what of new Set(each.flat().map(named))) {
+      const paid = each.map((all) => all.reduce((n, p) => n + (named(p) === what ? p.n : 0), 0));
+      add({ what, least: Math.min(...paid), most: Math.max(...paid) });
+    }
+  }
+  if (does.does === "prize" && (does.gold ?? 0) > 0) add({ what: money, least: does.gold!, most: does.gold! });
+  r.own.pays?.(stop, act).forEach(add);
+  return out;
+}
+
+/** Whether what a stop pays hangs on what he picks there, or on what it is (`Stop.mayPay`): money among the things of a prize, a surprise. */
+const mayPay = (g: StopGroup): boolean => g.as === "event" || (g.def.does.does === "prize" && g.def.does.oneOf?.of.some((t) => t.gives === "gold") === true);
+
 /** What a fight of a tier pays and heals, in lines; `stop`: what its kind of stop pays in the tier's place. `bossless`: the last act's boss pays nothing, so its line stands apart. */
 function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readonly CaseId[]>, stop?: StopPay): Required<Pick<Stop, "gives">> & Pick<Stop, "hidden"> {
   // A boss that heals all there is to heal needs no line for the little every fight does.
@@ -580,13 +617,15 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
   const w = wordsOf(game);
   const money = moneyWord(w);
   const out: string[] = [];
-  const timesOf = (id: CaseId): number => (game.content.cases[id] as { readonly goldTimes?: number }).goldTimes ?? 1;
+  const timesOf = (id: CaseId): number => goldTimes(game, id);
   const all = [...cases.values()].flat();
   // Fights that all pay so many times over say so once, in what they pay.
   const every = all.length > 0 && all.every((id) => timesOf(id) === timesOf(all[0]!)) ? timesOf(all[0]!) : 1;
-  const range = goldRange(eco, tier, 1, undefined, stop?.gold);
-  const [lo, hi] = [range.lo * every, range.hi * every];
-  if (hi > 0) out.push(`Pays ${lo === hi ? lo : `${lo} to ${hi}`} ${money}.`);
+  // Regression (2026-12-22): every act was said to pay what the first does, and Harrow's later acts pay more by their own table (`ActDef.gold`).
+  const gold = [...cases.keys()].map((act) => ({ act, range: goldIn(game, tier, act as ActNo, every, stop) }));
+  const hi = Math.max(0, ...gold.map((g) => g.range.hi));
+  const amounts = gold.map((g) => (g.range.lo === g.range.hi ? String(g.range.lo) : `${g.range.lo} to ${g.range.hi}`));
+  if (hi > 0) out.push(new Set(amounts).size === 1 ? `Pays ${amounts[0]!} ${money}.` : `Pays ${andList(amounts.map((a, i) => `${a}${i === 0 ? ` ${money}` : ""} in Act ${gold[i]!.act}`))}.`);
   if (tier === "normal") out.push(...stamped(game));
   // What the game's modules pay for it, act by act where they differ.
   const pays = [...cases].flatMap(([act, ids]) => {
@@ -814,7 +853,11 @@ function actOf(r: Reader, act: ActNo, laid: Laid, groups: readonly StopGroup[], 
   hidden.push(...(r.own.hidden?.[act] ?? []));
   const { met: _met, behind: _behind, ...rest } = laid;
   const where = [...(rest.where ?? []), ...(r.own.acts?.[act] ?? [])];
-  return { name: `Act ${act}: ${def.name}`, ...rest, ...(where.length > 0 ? { where } : {}), ...(Object.keys(who).length > 0 ? { who } : {}), ...(hidden.length > 0 ? { hidden } : {}) };
+  const at = (id: StopId): readonly CaseId[] => cases.get(id)?.get(act) ?? [];
+  // The last fight of all pays nothing.
+  const kinds: readonly (readonly [StopId, StopKindDef["does"]])[] = [...groups.filter((g) => g.behind === undefined && laid.holds[g.id] !== undefined).map((g) => [g.id, g.def.does] as const), ...(last ? [] : [[BOSS, { does: "fight", tier: "boss" } as unknown as StopKindDef["does"]] as const])];
+  const pays = Object.fromEntries(kinds.map(([id, does]) => [id, paysIn(r, id, does, act, at(id))] as const).filter(([, all]) => all.length > 0));
+  return { name: `Act ${act}: ${def.name}`, ...rest, ...(Object.keys(pays).length > 0 ? { pays } : {}), ...(where.length > 0 ? { where } : {}), ...(Object.keys(who).length > 0 ? { who } : {}), ...(hidden.length > 0 ? { hidden } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -854,7 +897,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   for (const g of eachKind(groups)) if (g.def.does.does === "prize" && g.def.does.cards !== undefined) pools[`at:${g.id}`] = { holds: g.def.does.cards.map((id) => ({ id: cardId(id) })) };
   const laid = map === undefined ? layBoards(game) : layActs(game);
   const cases: Fights = new Map([...eachKind(groups).map((g) => g.id), BOSS].map((id) => [id, new Map([...laid].flatMap(([act, l]) => (l.met.has(id) ? [[act as number, [...l.met.get(id)!.keys()]] as const] : [])))]));
-  const stops = [...groups.filter((g) => [...laid.values()].some((l) => l.holds[g.id] !== undefined)).map((g) => (g.behind === undefined ? stopOf(r, g, cases) : hiddenStop(r, g, g.behind, cases, laid))), bossStop(r, map?.last.word ?? "Boss", cases.get(BOSS)!)].map((s) => withOwn(s, own));
+  const stops = [...groups.filter((g) => [...laid.values()].some((l) => l.holds[g.id] !== undefined)).map((g) => ({ ...(g.behind === undefined ? stopOf(r, g, cases) : hiddenStop(r, g, g.behind, cases, laid)), ...(mayPay(g) ? { mayPay: true as const } : {}) })), bossStop(r, map?.last.word ?? "Boss", cases.get(BOSS)!)].map((s) => withOwn(s, own));
   const plans = acts(game).map((a) => actOf(r, a, laid.get(a)!, groups, cases));
   const opens = [...opensOf(r), ...(own.opens ?? [])];
   // Only the pools an offer draws from, and only the things a pool holds, that he starts with, or that the game speaks of.
