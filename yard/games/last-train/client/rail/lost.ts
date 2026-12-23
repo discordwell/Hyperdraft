@@ -1,28 +1,35 @@
 // A carriage coming onto the train and one going off it, whole. As a card couples, its carriage comes down out of a puff
 // of steam onto the flatcar that waits for it (ride.ts `drops`). One that a blow takes is torn off as the blow lands: it
-// goes up and over behind the train, breaks where it comes down, and the land carries its scraps away, while its flatcar
-// goes on empty. One a hook takes hangs from the hook until the hook lets it go. The page's train has already changed when
+// goes up and over to the train's far side, comes down there on its roof, and the land carries it away behind the others,
+// while its flatcar goes on empty. One a hook takes is held askew on its rail, reeled in on the chain (drives.ts), and
+// hangs from the hook until the hook lets it go. The page's train has already changed when
 // any of this is seen, so each is a second drawing of the carriage, off the picture the stage has in hand.
 
 import { Container, Sprite } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { DROPS_MS } from "../blow.ts";
+import { DROPS_MS, HANGS_MS } from "../blow.ts";
 import { ART } from "../shape.tsx";
 import { DRAW } from "../skin.tsx";
-import type { Marks } from "./marks.ts";
-import { out, over, scrap, star, thud } from "./marks.ts";
+import type { Point } from "./marks.ts";
+import { Marks, out, over, scrap, star, thud } from "./marks.ts";
 import type { Outlines } from "./outline.ts";
 import type { Standing } from "./parts.ts";
 
 /** Whether a picture is a bare flatcar's: there is no carriage to tear off it. */
 const bare = (art: string): boolean => art === ART.flat || art === ART.empty;
-/** One torn off is held in the blow, goes over, and is broken where it comes down. */
+/** One torn off is held in the blow, and goes over. */
 const HELD_MS = 70;
 const OVER_MS = 330;
 const SCRAPS_MS = 620;
-/** How long a carriage takes from its place on the train onto the hook, and how large it hangs, by the hook's own breadth. */
-const ONTO_HOOK_MS = 240;
+/** How far it is turned over as it comes down, and how high it went, as a share of its height. */
+const TURNED = 2.9;
+const HIGH = 1.7;
+/** A hook jerks a carriage so far along its rail, px at scale 1, and it hangs so far askew; then so long until it is in, and how large it hangs there, by the hook's own breadth. */
+const JERK = 20;
+const ASKEW = 0.13;
+const REELS_MS = 240;
 const HANGS = 0.5;
+const HUNG = 0.62;
 
 /** Where what a hook holds hangs from, by the picture shown: shares of the whole picture's width and height. */
 const HOOKS: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
@@ -31,15 +38,20 @@ const HOOKS: Readonly<Record<string, Readonly<Record<string, readonly [number, n
 };
 export const holdsOn = (art: string): boolean => HOOKS[art] !== undefined;
 
-type Copy = { readonly s: Sprite; readonly from: number; readonly to: number; readonly lay: (s: Sprite, t: number) => void };
+/** `lay` says no once it is off the page. */
+type Copy = { readonly s: Sprite; readonly from: number; readonly to: number; readonly lay: (s: Sprite, t: number) => boolean | void };
 
-/** What each crane holds: the carriages' pictures, and when and from where the last came, or null for one it holds as the page comes. */
-type Held = { readonly arts: readonly string[]; readonly came: { readonly at: number; readonly from: Standing } | null };
+/** What each crane holds: the carriages' pictures, and when the last is in, or null for one it holds as the page comes. */
+type Held = { readonly arts: readonly string[]; readonly came: number | null };
 
 export class Lost {
   /** Behind the figures, and before them. */
   readonly back = new Container();
   readonly front = new Container();
+  /** What comes off on the far side of the train. */
+  private readonly beyond = new Marks();
+  /** Where each crane's hook is drawn this frame, and how many stage px one of its drawing's is. */
+  private readonly hooks = new Map<FigureId, Point & { readonly unit: number; readonly w: number }>();
   private readonly outlines: Outlines;
   private readonly marks: Marks;
   private copies: Copy[] = [];
@@ -50,6 +62,12 @@ export class Lost {
   constructor(outlines: Outlines, marks: Marks) {
     this.outlines = outlines;
     this.marks = marks;
+    this.back.addChild(this.beyond.root);
+  }
+
+  /** Where `crane`'s hook hangs, on the stage. */
+  hangs(crane: FigureId): Point | null {
+    return this.hooks.get(crane) ?? null;
   }
 
   /** A second drawing of `art` as `at` stands, laid out by its middle; null while its picture is not in. */
@@ -98,35 +116,40 @@ export class Lost {
     thud(this.marks, lands, place, 2, k);
   }
 
-  /** A carriage is torn off by the blow that lands at `t`; `paint`: its card's own. `ground`: where it comes down. */
-  torn(at: Standing, t: number, paint: string, ground: number, k: number): void {
-    const breaks = t + HELD_MS + OVER_MS;
-    const far = 0.95 * at.w;
-    if (!bare(at.art))
-      this.copy(at.art, at, this.front, t, breaks, (s, now) => {
-        const u = over(now, t + HELD_MS, OVER_MS);
-        const held = over(now, t, HELD_MS);
-        const y0 = at.y - at.h / 2;
-        const drop = ground - at.y;
-        s.position.set(at.x + 9 * k * held + far * u, y0 - 7 * k * held - (0.55 * at.h + 0.5 * drop) * 4 * u * (1 - u) * 0.62 + drop * u * u);
-        s.rotation = 0.07 * held + 1.05 * u ** 1.3;
-      });
-    // Bits of it at once, and the rest where it breaks.
-    this.scraps(t, at.x, at.y - 0.4 * at.h, ground, 3, paint, k);
-    if (!bare(at.art)) {
-      this.scraps(breaks, at.x + far, ground - 0.2 * at.h, ground, 7, paint, k);
-      this.marks.add(breaks, breaks + 230, (pen, now) => {
-        const u = over(now, breaks, 230);
-        const r = 21 * k * (1 - u * u);
-        for (const [dx, dy] of [[-0.34, 0], [-0.1, -0.16], [0.16, -0.04], [0.38, 0.02]] as const) pen.at(at.x + far + dx * at.w * (0.7 + 0.6 * out(u)), ground - 0.12 * at.h + dy * at.h - 14 * k * u).puff([[0, 0, r], [r, r * 0.3, r * 0.7]], DRAW.wash, 2.6 * k);
-      });
-    }
+  /**
+   * A carriage is torn off by the blow that lands at `t`: over it goes, to the far side of the train, so it comes down on
+   * none of those beside it; `paint`: its card's own. `way`: how far the land has gone by at the rail, px on the stage, and
+   * `edge` the page's right side, where the land has carried it off.
+   */
+  torn(at: Standing, t: number, paint: string, way: () => number, edge: number, k: number): void {
+    const lands = t + HELD_MS + OVER_MS;
+    const far = 0.75 * at.w;
+    let from: number | null = null;
+    this.scraps(this.beyond, t, at.x, at.y - 0.4 * at.h, at.y, 4, paint, k);
+    if (bare(at.art)) return;
+    /** How far the land has carried it since it came down. */
+    const gone = (now: number): number => (now < lands ? 0 : way() - (from ??= way()));
+    this.copy(at.art, at, this.back, t, Number.POSITIVE_INFINITY, (s, now) => {
+      const held = over(now, t, HELD_MS), u = over(now, t + HELD_MS, OVER_MS);
+      const after = Math.max(0, now - lands);
+      const x = at.x + 9 * k * held + far * u + gone(now);
+      const hops = after === 0 ? 0 : 0.2 * at.h * Math.exp(-after / 170) * Math.abs(Math.sin(after / 75));
+      s.position.set(x, at.y - at.h / 2 - 7 * k * held * (1 - u) - HIGH * at.h * 4 * u * (1 - u) - hops);
+      s.rotation = 0.07 * held + TURNED * u ** 1.15 + (after === 0 ? 0 : 0.12 * Math.exp(-after / 170) * Math.sin(after / 60));
+      return x < edge + at.w;
+    });
+    this.scraps(this.beyond, lands, at.x + far, at.y - 0.5 * at.h, at.y, 6, paint, k);
+    this.beyond.add(lands, lands + 260, (pen, now) => {
+      const u = over(now, lands, 260);
+      const r = 21 * k * (1 - u * u);
+      for (const [dx, dy] of [[-0.42, 0], [-0.14, -0.16], [0.16, -0.08], [0.44, 0.02]] as const) pen.at(at.x + far + gone(now) + dx * at.w * (0.8 + 0.6 * out(u)), at.y - 0.2 * at.h + dy * at.h - 26 * k * u).puff([[0, 0, r], [r, r * 0.3, r * 0.7]], DRAW.wash, 2.6 * k);
+    });
   }
 
-  /** `n` scraps of iron, wood and paint, thrown up from a place and carried off along the ground. */
-  private scraps(t: number, x: number, y: number, ground: number, n: number, paint: string, k: number): void {
+  /** `n` scraps of iron, wood and paint, thrown up from a place and carried off along the ground, on this side of the train or `beyond` it. */
+  private scraps(marks: Marks, t: number, x: number, y: number, ground: number, n: number, paint: string, k: number): void {
     const inks = [DRAW.steel, paint, DRAW.iron, DRAW.wash] as const;
-    this.marks.add(t, t + SCRAPS_MS, (pen, now) => {
+    marks.add(t, t + SCRAPS_MS, (pen, now) => {
       const u = now - t;
       const f = u / SCRAPS_MS;
       for (let i = 0; i < n; i++) {
@@ -139,11 +162,50 @@ export class Lost {
     });
   }
 
-  /** The hook of `crane` takes a carriage off the train at `t`. */
-  hooked(crane: FigureId, at: Standing, t: number, paint: string, ground: number, k: number): void {
+  /**
+   * The hook of `crane` closes on a carriage at `t`, `pace` ms of the stage's time to one at Normal: it is jerked along its
+   * rail and hangs askew, and is reeled in. Gives where the hook has hold of it, when it is off the train and when it is in.
+   */
+  hooked(crane: FigureId, at: Standing, t: number, paint: string, ground: number, k: number, pace: number): { readonly hold: (now: number) => Point; readonly off: number; readonly there: number } {
     const had = this.held.get(crane)?.arts ?? [];
-    this.held.set(crane, { arts: [...had, at.art], came: { at: t, from: at } });
-    this.scraps(t, at.x, at.y - 0.3 * at.h, ground, 4, paint, k);
+    const off = t + HANGS_MS * pace, there = off + REELS_MS * pace;
+    this.held.set(crane, { arts: [...had, at.art], came: there });
+    this.scraps(this.marks, t, at.x, at.y - 0.3 * at.h, ground, 4, paint, k);
+    const o = this.outlines.of(at.art);
+    const toward = (this.hooks.get(crane)?.x ?? at.x) < at.x ? -1 : 1;
+    const lies = (now: number): Point & { readonly turn: number; readonly big: number } => {
+      const u = over(now, t, 60 * pace), since = Math.max(0, now - t - 60 * pace) / pace;
+      const rings = Math.exp(-since / 90) * Math.sin(since / 26);
+      const x = at.x + toward * JERK * k * (out(u) - 0.35 * rings), y = at.y - at.h / 2 - 7 * k * out(u);
+      const turn = toward * ASKEW * (out(u) - 0.45 * rings);
+      const hook = this.hooks.get(crane);
+      const v = over(now, off, there - off);
+      if (v <= 0 || hook === undefined || o === null) return { x, y, turn, big: 1 };
+      const { art: p } = o;
+      const goes = v * v * (3 - 2 * v), i = had.length;
+      const big = (((HANGS - 0.06 * i) * hook.w) / (p.right - p.left)) * hook.unit;
+      const [mx, my] = [0.34 * (p.right - p.left) * big, -0.12 * (p.bottom - p.top) * big];
+      const hung = HUNG + 0.1 * i;
+      const end = { x: hook.x + mx * Math.cos(hung) - my * Math.sin(hung), y: hook.y + mx * Math.sin(hung) + my * Math.cos(hung) };
+      return { x: x + (end.x - x) * goes, y: y + (end.y - y) * goes - 60 * k * goes * (1 - goes), turn: turn + (hung - turn) * goes, big: 1 + (big / (at.h / (p.bottom - p.top)) - 1) * goes };
+    };
+    if (!bare(at.art) && o !== null) {
+      const own = at.h / (o.art.bottom - o.art.top);
+      this.copy(at.art, at, this.front, t, there, (s, now) => {
+        const l = lies(now);
+        s.position.set(l.x, l.y);
+        s.rotation = l.turn;
+        s.scale.set(own * l.big);
+      });
+    }
+    return {
+      hold: (now) => {
+        const l = lies(now);
+        return { x: l.x + 0.34 * at.h * l.big * Math.sin(l.turn), y: l.y - 0.34 * at.h * l.big * Math.cos(l.turn) };
+      },
+      off,
+      there,
+    };
   }
 
   /** What each hook holds, as the fight has it now; what a replay has just hung there stays until the fight says it too. */
@@ -159,6 +221,9 @@ export class Lost {
   dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, t: number, moving: boolean, swing: number): void {
     const hook = HOOKS[at.art];
     if (hook === undefined) return;
+    const [px, py] = hook[at.pose] ?? hook["idle"]!;
+    const [tip, beside] = [this.front.toLocal({ x: px * at.w, y: py * at.h }, layer), this.front.toLocal({ x: px * at.w + 100, y: py * at.h }, layer)];
+    this.hooks.set(who, { x: tip.x, y: tip.y, unit: Math.hypot(beside.x - tip.x, beside.y - tip.y) / 100, w: at.w });
     const h = this.held.get(who);
     let on = this.loads.get(layer);
     if (h === undefined) {
@@ -167,33 +232,33 @@ export class Lost {
     }
     if (on === undefined) this.loads.set(layer, (on = layer.addChild(new Container())));
     on.visible = true;
-    const [px, py] = hook[at.pose] ?? hook["idle"]!;
     for (let i = 0; i < Math.max(h.arts.length, on.children.length); i++) {
       const art = h.arts[i];
       const o = art === undefined ? null : this.outlines.of(art);
       const s = (on.children[i] as Sprite | undefined) ?? on.addChild(new Sprite());
-      s.visible = o !== null;
-      if (o === null) continue;
+      // The last one hangs there once it is reeled in, and swings on.
+      const came = i === h.arts.length - 1 && moving ? h.came : null;
+      s.visible = o !== null && (came === null || t >= came);
+      if (o === null || !s.visible) continue;
       const { art: p } = o;
       // Hung by its front end; the one taken before hangs under it.
       s.texture = p.texture;
       s.anchor.set((p.left + (p.right - p.left) * 0.16) / p.texture.width, (p.top + (p.bottom - p.top) * 0.62) / p.texture.height);
-      const last = i === h.arts.length - 1 && h.came !== null && moving;
-      const u = last ? out(over(t, h.came!.at, ONTO_HOOK_MS)) : 1;
-      const big = ((HANGS - 0.06 * i) * at.w) / (p.right - p.left);
-      s.scale.set(big * (1 + 0.45 * (1 - u)));
+      s.scale.set(((HANGS - 0.06 * i) * at.w) / (p.right - p.left));
       s.position.set(px * at.w + i * 0.03 * at.w, py * at.h + i * 0.12 * at.h);
-      s.rotation = (0.62 + 0.1 * i) * u + (moving ? 0.05 * Math.sin(swing / 420 + i * 2) : 0);
+      s.rotation = HUNG + 0.1 * i + (moving ? 0.05 * Math.sin(swing / 420 + i * 2) : 0) + (came === null ? 0 : 0.22 * Math.exp(-(t - came) / 200) * Math.sin((t - came) / 60));
     }
   }
 
   clear(): void {
     this.held.clear();
+    this.hooks.clear();
     this.stop();
   }
 
   /** What is on its way is over. */
   stop(): void {
+    this.beyond.clear();
     for (const c of this.copies) this.drop(c);
     this.copies = [];
   }
@@ -204,6 +269,7 @@ export class Lost {
   }
 
   draw(t: number, moving: boolean): void {
+    this.beyond.draw(t, moving);
     if (!moving) return this.stop();
     if (this.copies.length === 0) return;
     this.copies = this.copies.filter((c) => {
@@ -211,9 +277,11 @@ export class Lost {
       this.drop(c);
       return false;
     });
-    for (const c of this.copies) {
+    this.copies = this.copies.filter((c) => {
       c.s.visible = t >= c.from;
-      if (c.s.visible) c.lay(c.s, t);
-    }
+      if (!c.s.visible || c.lay(c.s, t) !== false) return true;
+      this.drop(c);
+      return false;
+    });
   }
 }

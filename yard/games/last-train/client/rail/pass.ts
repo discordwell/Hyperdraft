@@ -15,6 +15,8 @@ import type { Going, Standing } from "./parts.ts";
 
 /** How long the light takes from one car to the next, and how a car's own light goes from its flare to its glow. */
 const GO_MS = 130;
+/** The light is at a carriage this share of the way into its cue at the latest, before what it throws leaves it. */
+const THERE_BY = 0.3;
 /** How long a blow stands before the light goes on from it. */
 const LEAVES_MS = 40;
 const FLARE_MS = 420;
@@ -53,8 +55,8 @@ export class Pass {
   private on = false;
   private since = 0;
   private ended = Number.NEGATIVE_INFINITY;
-  /** The car the light is at or going to, and where it set off from. */
-  private to: { readonly who: FigureId; readonly from: FigureId; readonly at: number } | null = null;
+  /** The car the light is at or going to, where it set off from, and how long it takes. */
+  private to: { readonly who: FigureId; readonly from: FigureId; readonly at: number; readonly goes: number } | null = null;
   /** The car whose turn comes next, while the one before it is at work. */
   private coming: FigureId | null = null;
 
@@ -71,27 +73,32 @@ export class Pass {
     this.clear();
     this.on = true;
     this.since = t;
-    this.to ??= { who: engine, from: engine, at: t };
+    this.to ??= { who: engine, from: engine, at: t, goes: GO_MS };
   }
 
   /** `who` comes next: before the run's first car the light sets out from the `engine` at once, else when the car at work has `shown` its own. */
   next(t: number, who: FigureId, engine: FigureId): void {
     if (this.on) this.coming = who;
-    else this.to = { who, from: engine, at: t };
+    else this.to = { who, from: engine, at: t, goes: GO_MS };
   }
 
   /** The car at work has landed its blow or shown its number. */
   shown(t: number): void {
     if (!this.on || this.coming === null) return;
-    this.to = { who: this.coming, from: this.to?.who ?? this.coming, at: t + LEAVES_MS };
+    this.to = { who: this.coming, from: this.to?.who ?? this.coming, at: t + LEAVES_MS, goes: GO_MS };
     this.coming = null;
   }
 
-  car(t: number, who: FigureId): void {
+  /** `who`'s turn, for `dur`: it is lit as the light gets there, which hurries if it set out late. */
+  car(t: number, who: FigureId, dur: number): void {
     // One it is not on its way to (the first of a run nothing led up to) is lit at once, the light seen to come.
-    if (this.to?.who !== who) this.to = { who, from: this.to?.who ?? who, at: t - GO_MS / 2 };
-    else if (t - this.to.at < GO_MS) this.to = { ...this.to, at: t - GO_MS };
-    this.light(who, t);
+    if (this.to?.who !== who) {
+      this.to = { who, from: this.to?.who ?? who, at: t - GO_MS / 2, goes: GO_MS };
+      return this.light(who, t);
+    }
+    const at = Math.min(this.to.at, t), by = Math.max(t, Math.min(at + GO_MS, t + THERE_BY * dur));
+    this.to = { ...this.to, at, goes: Math.max(1, Math.min(GO_MS, by - at)) };
+    this.light(who, by);
   }
 
   ran(t: number): void {
@@ -161,7 +168,7 @@ export class Pass {
     const go = this.to;
     const a = go === null ? undefined : at(go.from);
     const b = go === null ? undefined : at(go.who);
-    const u = go === null ? 1 : (t - go.at) / GO_MS;
+    const u = go === null ? 1 : (t - go.at) / go.goes;
     // Once there it waits at the car's coupling until its turn comes.
     const waits = b !== undefined && u >= 1 && !this.lit.has(go!.who);
     const flying = a !== undefined && b !== undefined && a !== b && u >= 0 && u < 1;

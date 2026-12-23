@@ -40,7 +40,7 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
   const cuts = props.part === undefined ? [] : Array.from({ length: Math.ceil(max / props.part) - 1 }, (_, i) => (i + 1) * props.part!);
   return (
     <span role="img" aria-label={props.label} data-hp-bar={props.owner} style={{ flex: 1, height: props.height, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: props.low === undefined ? 36 : 0, overflow: "hidden", ...(props.low === true ? { flex: "none", border: "none" } : {}) }}>
-      <Fill share={hp / max} sure={left / max} ink={`var(--hp-${props.owner})`} />
+      <Fill share={hp / max} sure={left / max} ink={`var(--hp-${props.owner})`} ends />
       {left < hp && <span data-hp-lost={hp - left} style={{ position: "absolute", left: `${(100 * left) / max}%`, top: 0, bottom: 0, width: `${(100 * (hp - left)) / max}%`, opacity: 0.6, background: `repeating-linear-gradient(-55deg, var(--hp-${props.owner}) 0 3px, transparent 3px 6px)` }} />}
       {props.soon !== undefined && (
         <span data-hp-soon={props.owner} style={{ position: "absolute", left: `${(100 * Math.max(0, props.soon.hp - props.soon.loses)) / max}%`, top: 0, bottom: 0, width: `${(100 * Math.min(props.soon.hp, props.soon.loses)) / max}%`, background: "repeating-linear-gradient(135deg, var(--hp-trough) 0 3px, transparent 3px 6px)" }} />

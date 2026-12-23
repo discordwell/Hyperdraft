@@ -21,7 +21,7 @@ import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
-import type { NumberLook } from "./stage/fx/numbers.ts";
+import type { NumberLook, StampLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
 import { loadsFinal } from "./art/names.ts";
@@ -723,8 +723,10 @@ export type Beat =
    * whom it struck and comes to a stop behind them.
    * `flies`: how long what a shot sends off is on its way, in ms at Normal: it leaves that much before its first blow lands, and
    * the attack takes that much longer; a stage that draws shots (cinema/scene.tsx `Shots`) shows it going. Absent: it lands as it leaves.
+   * `own`: the game's scenery moves it and draws what it strikes with (stage/scenery.ts `Carry`); the shell shows its poses alone,
+   * the attack's from when that leaves it (`flies`).
    */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number }
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly own?: true }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -745,7 +747,7 @@ export type Beat =
    * A status stamp slams onto the figure and drops to its plate. `by`: it comes across from the one who did it, and lands
    * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin.
    */
-  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly by?: FigureId; readonly pieces?: number }
+  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly ms?: number; readonly by?: FigureId; readonly pieces?: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body, or, with `by`, by a move of its own; or, one that fell, gets up `from` the floor where it lay. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut; readonly by?: OwnMove }
   /**
@@ -776,10 +778,10 @@ export type Beat =
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
   /**
    * A card flies between zones (page.ts `data-zone`). `quick`: one of a whole hand on the move, the next close behind it;
-   * `gap`: how soon the next sets out, ms at Normal, where that is not what the shell gives it. `behind`: what comes next
+   * `gap`: how soon the next sets out, ms at Normal, where that is not what the shell gives it, and `ms` how long it flies. `behind`: what comes next
    * does not wait till it is there. `turns`: it sets out face down and is turned up on its way.
    */
-  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string; readonly quick?: boolean; readonly gap?: number; readonly behind?: true; readonly turns?: true }
+  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string; readonly quick?: boolean; readonly gap?: number; readonly ms?: number; readonly behind?: true; readonly turns?: true }
   /**
    * The picture changes: a dip to dark while the stage is set again, and the page is drawn from what the step came to.
    * `same`: the picture stays and nothing waits for it; only the page is drawn anew (a card played is in its place).
@@ -1049,6 +1051,16 @@ export type StageTable = {
      * under it, and back to its own the same way: past whoever stands on its line, never through them.
      */
     readonly leaps?: true | "swerves";
+    /**
+     * Its attack picture is of the blow as it lands, the burst painted in: it stands this many ms from the contact, and the
+     * figure goes there, winds up and comes home in its rest picture. Absent: it is held through the wind-up and the blow.
+     */
+    readonly bursts?: number;
+    /**
+     * Carried off as it falls (`slides`, `tumbles`), its plate stays where it stood this long after the blow, in ms at
+     * Normal, so its health is seen to run out. Absent: the plate is gone as it starts to go.
+     */
+    readonly plateStays?: number;
   };
   /** A backdrop by key: a picture from the art table, or a drawing made in code (blocks, ground, a room dug out). */
   backdrop(key: string): {
@@ -1428,6 +1440,8 @@ export type ArtTable = {
   painted?(art: string): Painted | null;
   /** Which way a figure's picture in a pose is painted facing: the stage draws it left for right where the scene has it face the other way (`StageFigure.faces`). Absent, or null: as painted, whichever way it faces. */
   drawnFacing?(art: string, pose: string): "left" | "right" | null;
+  /** Where the middle of a figure's foot is in a pose's picture, as a share of its width, where what else reaches the ground in it would be read as the foot (a weapon brought down). Absent, or null: read off the picture (stage/drawing.ts `measure`). */
+  footAt?(art: string, pose: string): number | null;
   /**
    * Where a picture has what it is of, in shares of its width and height, [x, y]: a frame of another shape than the
    * picture's cuts it so that this point stays in it, at the same share of the frame. Absent, or null: at its middle.
@@ -1931,6 +1945,8 @@ export type GameClient<G extends GameShape> = {
    * shell's, which rise from the plate and are gone after `POP_MS`.
    */
   readonly numbers?: NumberLook;
+  /** The game's own picture of a status gained, in place of the shell's stamp (stage/fx/numbers.ts). */
+  readonly stamps?: StampLook;
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
