@@ -5,7 +5,7 @@ import type { CardId, EncSim, EnemyUid } from "../../../../packages/core/src/ind
 import { actionId, enemyByUid } from "../../../../packages/core/src/index.ts";
 import { letGo } from "../debt/fight.ts";
 import { debtOf, debtsOwed } from "../state.ts";
-import type { Kind, LineState, SpotPay } from "../types.ts";
+import type { Kind, Landing, LineState, SpotPay } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
 import { lastTrick } from "./effects.ts";
@@ -15,9 +15,15 @@ import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
 import { goes, holdsMark, isHard, kindOf, mark, moved, onlyCome, placeHits, placeHitsHer, theirs, waits, walkOff } from "./spot-verbs.ts";
 
-/** The Flyover's gap: from one lip to the other, by what a landing deals. */
+/** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
 const gap = (hard: boolean): readonly [number, number] => (hard ? GAP.hard : GAP.regular);
+/** How far a line goes by itself. What a part or a blessing adds to every landing is no part of it: a good one would put the far lip behind her for good. */
+const goesFar = (l: Pick<Landing, "trickPoints" | "times" | "plainPoints">): number => Math.floor(l.trickPoints * l.times + l.plainPoints);
+/** The same of the line as it stands. */
+const farNow = ({ es, s }: SpotAt): number => (s.cards.length === 0 || theirs(es).length === 0 ? 0 : goesFar(landingOf(es, s, theirs(es)[0]!)));
+/** The lamps over the gap: the last lights as she is over. */
+const LAMPS = 7;
 
 /** The tricks of the line, its plain cards left out. */
 const tricksOf = (s: LineState) => s.cards.filter((c) => !c.plain);
@@ -341,13 +347,23 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-gap": {
     says: (h) => `Land for ${gap(h)[0]} to ${gap(h)[1]} and you're over the gap. More is too far.`,
-    rule: (h) => `Land for ${gap(h)[0]} to ${gap(h)[1]} in all, until one of them falls: 30 coin at once, and the two still to come stay on their side.`,
+    rule: (h) => `Land a line worth ${gap(h)[0]} to ${gap(h)[1]} by itself, until one of them falls: 30 coin at once, and the two still to come stay on their side. What your parts and blessings add to the landing isn't counted.`,
     name: "Over the gap",
     thing: "gap",
     pays: [{ pays: "coin", n: 30 }, { pays: "fewer", n: 2 }],
     does: ({ es }, end) => {
       const [from, to] = gap(isHard(es));
-      return end.t === "land" && end.landing.deals >= from && end.landing.deals <= to ? { n: end.landing.deals, says: "Over the gap: nobody else comes." } : null;
+      const far = end.t === "land" ? goesFar(end.landing) : 0;
+      return far >= from && far <= to ? { n: far, says: "Over the gap: nobody else comes." } : null;
+    },
+    chalked: gap,
+    note: (at) => {
+      const far = farNow(at);
+      return far === 0 ? null : far > gap(isHard(at.es))[1] ? `${far} now: too far` : `${far} now`;
+    },
+    at: (at) => {
+      const [far, [, to]] = [farNow(at), gap(isHard(at.es))];
+      return at.now.state === "gone" || far > to ? 0 : Math.min((LAMPS - 1) / LAMPS, far / to);
     },
   },
 };
