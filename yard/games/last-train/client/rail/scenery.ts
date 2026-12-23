@@ -15,6 +15,8 @@ import type { Size } from "../blow.ts";
 import { LAYS_MS, shotOf, sizeOf } from "../blow.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { PAINT, DRAW } from "../skin.tsx";
+import type { Comer } from "../arrival.ts";
+import { Arrival } from "./arrival.ts";
 import { Bearing } from "./bearing.ts";
 import { Cows } from "./cows.ts";
 import { Fires } from "./fire.ts";
@@ -125,8 +127,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const plates = new Plates(marks);
   const lost = new Lost(outlines, marks);
   const bearing = new Bearing();
+  const arrival = new Arrival(atlas);
   back.addChild(land.back, light.root, under.root, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
-  front.addChild(pass.front, fires.front, cows.front, wide.front, lost.front, marks.root, land.front, smoke.front);
+  front.addChild(pass.front, fires.front, cows.front, wide.front, lost.front, marks.root, land.front, smoke.front, arrival.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the plates on it, the flames on it, who rides it, what it holds. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container }>();
 
@@ -157,6 +160,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (n !== null) return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, stage, f.value ?? 1) };
     if (f.id === FIG.hero || f.rides !== undefined) return null;
     const own = ride.foe(f.id, f.art, f.height, saltOf(f.id));
+    if (own !== null && arrival.comes(f.id)) return arrival.carry(own, travel.clock);
     return own === null ? null : bearing.carry(f, own, stage, foes());
   };
   const foes = (): readonly StageFigure[] => scene?.figures.filter((f) => f.id !== FIG.hero && f.rides === undefined && place(f.id) === null) ?? [];
@@ -266,6 +270,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const was = running;
       const first = scene === null;
       const now = first || !moving || snapped;
+      const still = snapped;
       snapped = false;
       scene = s;
       view = v;
@@ -282,7 +287,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         wide.settle();
         lost.clear();
         bearing.clear();
+        arrival.clear();
       }
+      arrival.place((running.comes ?? null) as Comer | null, s.figures, v, travel.clock, !still);
       plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, figure(FIG.engine));
       lost.holds(running.hooked === undefined ? {} : (JSON.parse(running.hooked) as Readonly<Record<string, readonly string[]>>), !now);
       const stands = now || was.page !== "fight" || was.fight !== running.fight;
@@ -361,6 +368,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       marks.clear();
       lost.stop();
       bearing.clear();
+      arrival.clear();
       fires.settle();
       cows.settle();
       wide.settle();
@@ -378,6 +386,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         for (const x of due) this.beat(x.b, stage, 0);
         // As a highball lets go, the cars run up on each other, front to back.
         if (hard && !travel.hard) ride.jolt(7);
+        if (arrival.heaved(travel.clock)) ride.jolt(5, running.flatcars + 1);
         ride.step(stage);
         ride.boards(scene.figures);
         heat += (running.heat - heat) * (1 - Math.exp(-f.dt / 260));
@@ -418,6 +427,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       cows.draw(going, (card) => fires.hotOf(card));
       light.draw(going, night);
       smoke.draw(going);
+      arrival.draw(going, view.height);
       lost.draw(stage, moving);
       marks.draw(stage, moving);
     },
@@ -466,6 +476,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       atlas.destroy();
       under.destroy();
       pass.destroy();
+      arrival.destroy();
       marks.root.destroy({ children: true });
       back.destroy({ children: true });
       front.destroy({ children: true });

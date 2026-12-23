@@ -52,20 +52,15 @@ const sceneOfCase = (caseId: string) => {
   return key === undefined ? undefined : story.scenes.find((s) => s.key === key);
 };
 
-/** The fights whose foe comes alongside, says his line and only then lets the train run: each act's boss. */
-const BOSSES: ReadonlySet<string> = new Set(FIGHT_KEYS.filter((k) => FIGHTS[k].tier === "boss").map((k) => fight(k) as string));
+const ofTier = (tier: "boss" | "elite"): ReadonlySet<string> => new Set(FIGHT_KEYS.filter((k) => FIGHTS[k].tier === tier).map((k) => fight(k) as string));
+/** The fights whose foe comes alongside, says his line and only then lets the train run: each act's boss; and an act's hard fights. */
+export const BOSSES = ofTier("boss");
+export const HARD = ofTier("elite");
 
 /** The opening line of the fight a case plays, in caption breaths; none for a case that opens with nobody speaking. */
 export function openingOf(caseId: string): readonly Said[] {
   const line = sceneOfCase(caseId)?.opening;
   return line === undefined || line.text === "" ? [] : captionBreaths(castName(line.by), line.text);
-}
-
-/** How long a boss's line is held before the train runs, in ms: as long as it takes to hear it said. None elsewhere. */
-export function lineHold(caseId: string): number {
-  if (!BOSSES.has(caseId)) return 0;
-  const words = openingOf(caseId).flatMap((s) => wordsIn(s.text)).length;
-  return words === 0 ? 0 : 900 + 260 * words;
 }
 
 /** What a foe says as it falls (the last boss alone): his scene's line for it, by his case; null for any other fight. */

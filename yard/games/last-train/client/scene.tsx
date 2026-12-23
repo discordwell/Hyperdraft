@@ -18,7 +18,8 @@ import type { Aspect, FoeSpot, LayoutInput, LtObs, LtView, Model, Spot, TrainLay
 import type { DrawnTrain } from "./road.tsx";
 import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow, trainWon } from "./road.tsx";
 import { ART, FIG, cardKind, pageObs } from "./shape.tsx";
-import { holdsFor, hookedBy, layoutInputOf, weightOf } from "./table.tsx";
+import { comingIn } from "./arrival.ts";
+import { encounterOf, holdsFor, hookedBy, layoutInputOf, weightOf } from "./table.tsx";
 import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
@@ -92,22 +93,28 @@ export type Running = {
   readonly block?: number;
   /** The carriages each foe's hook holds, by its figure, in JSON (rail/lost.ts `holds`); absent for none. */
   readonly hooked?: string;
+  /** How the boss comes who is on his way (arrival.ts `Coming.how`); absent for none. */
+  readonly comes?: string;
   /** The kinds of the cards laid, whose carriages come as the turn ends: their pictures are fetched before; absent for none. */
   readonly laid?: string;
 };
 
 /** The scene for a model at a box with the given pictures' aspects: null off a fight, and until the replay has folded the fight in. */
-export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen" | "brief">>, box: DesignBox, aspect: Aspect): StageScene | null {
+export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen" | "brief" | "shell">>, box: DesignBox, aspect: Aspect): StageScene | null {
   const input = layoutInputOf(m);
   const o = pageObs(m);
   if (input === null || o === null || o.fight === null || m.view?.inner.encounter == null) return null;
   const l = (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
   const marked = markedOf(l, o.fight.aimed);
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o) };
+  // A boss is on his way until the first turn begins, or a press has him there at once (rail/arrival.ts).
+  const enc = encounterOf(o);
+  const coming = enc === null || m.shell === undefined || m.view.inner.encounter.turn > 0 || m.shell.hurried === true ? null : comingIn({ shell: m.shell }, enc, o.inner.run.day);
+  const brought = coming === null || coming.beside === 0 ? {} : { comes: coming.beside };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
-  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))), ...bills], acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
+  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...bills], acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
 }
 
 /** What the scenery reads of a fight's Block, its hooks and what is laid (`Running`), each left out where there is none. */

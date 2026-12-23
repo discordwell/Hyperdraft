@@ -18,6 +18,7 @@ import { nearEnd } from "./beds.ts";
 import { LAYS_MS, sizeOf, sizeTold } from "./blow.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
+import { BOSSES } from "./said.ts";
 
 type Table = CueTable<Shape>;
 type At = Parameters<Table["beats"]>[1];
@@ -137,6 +138,15 @@ function foeOf(who: FigureId, at: At): { readonly enemy: string; readonly action
     if (e !== undefined) return { enemy: e.enemy, action: e.intent?.action ?? null };
   }
   return null;
+}
+
+/** The case of the fight a step is in, or "". */
+const caseOf = (at: At): string => (at.obs?.inner.screen.view === "encounter" ? (at.obs.inner.screen.case.id as string) : "");
+
+/** A foe's own voice. */
+export function voiceOf(enemy: string, how: Omit<SoundAsk, "sound"> = {}): SoundAsk {
+  const it = FOES[enemy] ?? MAN;
+  return { sound: it.voice, rate: it.rate ?? 1, ...how };
 }
 
 const isFoe = (who: FigureId): boolean => /^e\d+$/.test(who);
@@ -265,10 +275,8 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
       const it = kindOf(b.who, at);
       out.push(ask(it.falls, { rate: it.rate ?? 1, dip: b.weight === "boss" ? 14 : 8 }));
     }
-    if (b.beat === "arrive" && isFoe(b.who)) {
-      const it = kindOf(b.who, at);
-      out.push(ask(it.voice, { rate: it.rate ?? 1, gain: -4 }));
-    }
+    // A boss is heard as he stands beside her, which the page knows (board.tsx).
+    if (b.beat === "arrive" && isFoe(b.who) && !(at.view.inner.encounter?.turn === 0 && BOSSES.has(caseOf(at)))) out.push({ beat: "sound", ...voiceOf(foeOf(b.who, at)?.enemy ?? "", { gain: -4 }) });
     if (b.beat === "scenery" && b.cue === "highball") out.push(ask("train.clatter", { after: (b.after ?? 0) + 60, real: true }));
     if (b.beat === "scenery" && b.cue === "wide") out.push(ask("train.roar", { after: 260, real: true }));
   }

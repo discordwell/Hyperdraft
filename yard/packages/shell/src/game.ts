@@ -259,6 +259,8 @@ export type ShellState = {
   readonly boards?: BoardsNow | null;
   /** The step of the lesson on the page (`GameClient.coached`), from 0, and how often he went wrong at it; null outside it. */
   readonly coached: CoachedAt | null;
+  /** The player pressed to go on while the replay waited for its scene (`Waiting.hurried`): until the next step. Absent: he has not. */
+  readonly hurried?: true;
 };
 
 /** Where the lesson stands: its step from 0, of how many, and the wrong tries at it. */
@@ -873,6 +875,12 @@ export type StageFigure = {
    * the scene first names this one, where that one is in the scene no more. Absent: it is new to the stage, and walks in.
    */
   readonly was?: FigureId;
+  /**
+   * The game's own drawing brings it to its place (`Scenery.carry`), and it is there once this long has gone by since it
+   * came to the scene, in ms: its plate and all that waits for it (`Views.waits`) wait until then. A scene that says it
+   * no more has it there at once. With motion off it stands there from the first. Absent: it walks in.
+   */
+  readonly comes?: number;
   /** How bright a fighter is drawn, 1 (absent) as its picture is: less for one out of the turn's work (a car that sits out). */
   readonly value?: number;
   /**

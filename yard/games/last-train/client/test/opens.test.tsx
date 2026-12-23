@@ -26,7 +26,8 @@ import { gameWith } from "../../test/helpers/own-cards.ts";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { seamPictures } from "../pages.tsx";
-import { lastWordsOf, lineHold } from "../said.ts";
+import { comingOf } from "../arrival.ts";
+import { lastWordsOf } from "../said.ts";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 import { FIG, layKey } from "../shape.tsx";
 import { RUN } from "../sheet/layout.ts";
@@ -172,13 +173,11 @@ describe("a fight opens once it can be seen", () => {
     store.setPresent([FIG.hero, ...foesShown(store)]);
     const enc = store.getSnapshot().model.shown?.inner.screen ?? store.getSnapshot().model.obs!.inner.screen;
     if (enc.view !== "encounter") throw new Error("no fight");
-    const line = lineHold(enc.case.id as string);
-    expect(line).toBeGreaterThan(1000);
     await run(4000);
     expect(turnShown(store)).toBeGreaterThan(0);
   });
 
-  it("holds the boss's line for as long as it takes to say when nobody presses", async () => {
+  it("goes on a moment after the boss stands there when nobody presses", async () => {
     const { state, key } = beforeBoss();
     const { store, run } = opened(state);
     store.press(key);
@@ -187,8 +186,7 @@ describe("a fight opens once it can be seen", () => {
     store.setPresent([FIG.hero, ...foesShown(store)]);
     const enc = store.getSnapshot().model.shown?.inner.screen ?? store.getSnapshot().model.obs!.inner.screen;
     if (enc.view !== "encounter") throw new Error("no fight");
-    const line = lineHold(enc.case.id as string);
-    await run(line - 200);
+    await run(comingOf(enc, store.getSnapshot().shell.settings, false)!.holds - 200);
     expect(turnShown(store)).toBe(0);
     await run(4000);
     expect(turnShown(store)).toBeGreaterThan(0);

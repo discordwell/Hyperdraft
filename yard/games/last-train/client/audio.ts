@@ -21,6 +21,7 @@ import { bedAt, bedsAhead, bedsUnder } from "./beds.ts";
 import { kindOf } from "./going.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
+import { bedHand } from "./heard-now.ts";
 import { hand } from "./touch.ts";
 
 /** Every sound the game has. */
@@ -104,6 +105,7 @@ export const audio: GameAudio<Shape> = {
   soon: (page, at) => here(bedsAhead(page, at)),
   event: eventSound,
   beat: beatSound,
+  bedHand,
   touch: hers.touch,
   // Iron under iron, a blow of the middle size: what a volume let go in the settings is tried by.
   blow: { sound: "iron.2" satisfies Sound },

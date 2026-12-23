@@ -535,6 +535,7 @@ export class Store<G extends GameShape> {
       introAt: this.introOpen ? this.introAt : 0,
       boards: this.board?.now ?? null,
       coached: this.coached === null ? null : { at: this.coached.at, wrong: this.coached.wrong },
+      ...(this.hurried ? { hurried: true } : {}),
     };
   }
 

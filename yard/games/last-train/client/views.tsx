@@ -12,7 +12,7 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { giftOver } from "./gift.tsx";
 import { DeckDrawer, Ending, Rest, Reward, Shed, Shop, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
-import { lineHold } from "./said.ts";
+import { comingIn } from "./arrival.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, FIG, pageObs } from "./shape.tsx";
 import { StartPage, startPage } from "./start.tsx";
@@ -41,8 +41,8 @@ function onStart(run: View<Shape>): View<Shape> {
 }
 
 /**
- * A fight opens on its foes, drawn: nothing of it is played until every one of them stands in his place, and a boss has
- * said the line he comes with (a press goes on from the line, never from a foe not yet there). Regression (two players'
+ * A fight opens on its foes, drawn: nothing of it is played until every one of them stands in his place, and a boss stood
+ * beside her for a moment (a press has him there at once: scene.tsx). His line is said over the first turn. Regression (two players'
  * looks, 2026-12-21): foes stood on the board as bare plates for up to five seconds, and the Devil had lost a fifth of
  * his health before he was seen at all.
  */
@@ -52,7 +52,7 @@ function fightWaits(m: Model, at: Waiting): boolean {
   if (v === null || enc === null || v.turn !== 0 || v.enemies.length === 0 || v.enemies.length < foesOf(enc, m.brief).length) return false;
   const stood = v.enemies.map((e) => at.stood(FIG.foe(e.uid as number)));
   if (stood.some((ms) => ms === null)) return true;
-  return !at.hurried && Math.min(...stood.map((ms) => ms!)) < lineHold(enc.case.id as string);
+  return !at.hurried && Math.min(...stood.map((ms) => ms!)) < (comingIn(m, enc, pageObs(m)!.inner.run.day)?.holds ?? 0);
 }
 
 /** The figures the next fight may stand: this act's foes, the train and what the deck couples on it. Asked for between fights. */
