@@ -2,13 +2,21 @@
 // (the shell's cinema/later.tsx). One stage of it lies under every page of the game (views.tsx `behind`). Until it is here
 // the title stands on its painted sky and the pages on a painted coast (shore.tsx), and a fight says it is loading.
 
+import { useSyncExternalStore } from "react";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { laterTheatre } from "../../../packages/shell/src/cinema/later.tsx";
+import { onSeaDrawn, seaDrawn } from "./drawn.ts";
 
 const SEA = later(() => import("./crossing.tsx"));
 
 export const Crossing = laterTheatre(SEA, (m) => m.Crossing);
+
+/** Whether it has been drawn once: its script comes some while before its first picture does. */
+export function useSeaDrawn(): boolean {
+  const drawn = useSyncExternalStore(onSeaDrawn, seaDrawn, seaDrawn);
+  return useSea() && drawn;
+}
 
 /** Whether the sea itself is drawn behind the page now, so the page paints no coast of its own. */
 export function useSea(): boolean {
