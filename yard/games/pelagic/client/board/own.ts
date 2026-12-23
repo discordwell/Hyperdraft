@@ -32,6 +32,8 @@ export type Own = {
   readonly later: string | null;
   readonly turned: boolean;
   readonly turns: boolean;
+  /** The health at which it does, where that is what turns it; null once it has. */
+  readonly at: number | null;
 };
 /** Whom of hers will stay tapped by the plan: each that struck, under a tail nobody can guard; or each that guards and lives, on its hooks. */
 export type Tail = { readonly by: "tail" | "hooks"; readonly on: readonly number[] };
@@ -59,7 +61,7 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const holds = own.inside.map((key) => figureOf("follower", key));
   const adds = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.swallowed && t.was !== undefined ? [figureOf("follower", t.was.key)] : []));
   const turned = own.turned !== null;
-  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null };
+  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at };
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
   // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").

@@ -7,8 +7,11 @@ import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
 import { held, rolls } from "../../../packages/wiki/src/plan/held.ts";
 import { oddsAlong } from "../../../packages/wiki/src/plan/odds.ts";
 import { planFaults, usualRoute } from "../../../packages/wiki/src/plan/plan.ts";
+import { cardTextAt } from "../../../packages/core/src/index.ts";
 import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { freeCards } from "../mechanics/cage/bag.ts";
+import { cardDataOf } from "../mechanics/cage/data.ts";
 import { waiting } from "../wiki/pack.ts";
 import { oneHandPays } from "../wiki/parts.ts";
 import { own } from "../wiki/plan.ts";
@@ -45,6 +48,16 @@ describe("the plan of a run", () => {
     expect(gives).toContain(`${stand} Hard fights stand in the three acts and one way passes ${least} to ${most} of them, so at least ${stand - most} go on ahead.`);
     // And at the last boss, where another reader looked for them the same day.
     expect(plan.stops.find((s) => s.id === "boss")!.gives).toContain(`${stand} Hard fights stand before the last boss. The ones you went past, ${stand - most} to ${stand - least} of them, wait at the front gate and join his fight.`);
+  });
+
+  // Regressions (2026-12-23), from two Hard runs planned from this page: neither knew of the 25 cards, nor what a card at work is.
+  it("tells of the last boss's look into the deck in the open, and of his keys behind the press", () => {
+    expect(open).toContain(`The last boss counts your deck, ${game.content.cards[game.content.hardJunk]!.name} too on Hard: for each card over ${freeCards(game)}, each of its hits lands 1 harder.`);
+    const powers = Object.values(game.content.cards).filter((c) => cardDataOf(game, c)?.power === true);
+    expect(powers.length).toBeGreaterThan(0);
+    for (const c of powers) expect(cardTextAt({ game, combat: null }, c, 0), c.name).toMatch(/^This fight, /);
+    expect(plan.acts.at(-1)!.hidden!.flatMap((h) => h.lines).join(" ")).toContain('A card at work is one you played that says "This fight".');
+    expect(open).not.toContain("card at work");
   });
 
   // Regression (the same reader): every Unknown was given a choice of cards, and these rooms' own prizes stood nowhere.

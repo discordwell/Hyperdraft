@@ -20,8 +20,8 @@ const hunt: Record<string, Animal> = {
   hunter_a2_seal: 'hooded_seal', hunter_a2_oarfish: 'oarfish', hunter_a2_cookies: 'big_cookiecutter', kin_cookie: 'cookiecutter',
   hunter_a2_blackfish: 'blackfish', hunter_a2_swallower: 'swallower', hunter_a2_phronima: 'pram_bug', kin_barrel: 'barrel',
   hunter_a3_rattails: 'rattails', hunter_a3_lizardfish: 'mud_lizardfish', hunter_a3_wavers: 'mop_crab', hunter_a3_carrier: 'carrier_crab',
-  // Act 1's other boss is not drawn yet (content/keys.ts `undrawn`): it stands here as the animal nearest it.
-  hunter_boss_1b: 'blue_shark', kin_silky: 'blue_shark',
+  // Act 1's other boss and his pack.
+  hunter_boss_1b: 'gloves', kin_silky: 'silky',
   hunter_a3_brisinga: 'brisinga', hunter_a3_goosebeak: 'goosebeak', hunter_a3_phantom: 'phantom_jelly', kin_waver: 'waver', kin_sponge: 'sponge',
 }
 

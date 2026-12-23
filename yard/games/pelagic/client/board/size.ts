@@ -16,10 +16,11 @@ const BODY: Readonly<Record<Role, { readonly body: number; readonly w: number; r
   boss: { body: 268, w: 410, h: 246 },
 };
 
-/** Those whose drawing is not all body: Broadbill's sword is as long again as he is, Glim's lamp stands off her, and Mother Holdfast is mostly arms. */
+/** Those whose drawing is not all body: Broadbill's sword is as long again as he is, Glim's lamp stands off her, Gloves' two fins hang as deep under him as he is high, and Mother Holdfast is mostly arms. */
 const OF_THEIR_OWN: Readonly<Record<string, Partial<Record<Role, (typeof BODY)[Role]>>>> = {
   broadbill: { boss: { body: 330, w: 560, h: 246 } },
   glim: { boss: { body: 330, w: 410, h: 276 } },
+  gloves: { boss: { body: 316, w: 430, h: 288 } },
   holdfast: { boss: { body: 400, w: 480, h: 320 } },
 };
 

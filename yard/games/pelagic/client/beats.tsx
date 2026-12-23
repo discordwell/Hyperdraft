@@ -103,6 +103,9 @@ const MS = {
   meal: { on: 760, off: 240 },
   clasp: { on: 520, off: 180 },
   letsGo: { on: 760, off: 260 },
+  bite: { on: 260, off: 180 },
+  circles: { on: 460, off: 200 },
+  mad: { on: 1300, off: 300 },
 } as const;
 type Move = keyof typeof MS;
 
@@ -351,6 +354,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     switch (e.e) {
       case "hit": {
         const n = through(e);
+        // One of his own pack bites the hunter: that says it, with whose teeth they are.
+        if (act && e.target.unit === "enemy" && (e.target.uid as number) === hunterOf(at) && kids.slice(i + 1).some((x) => isEv(x, FALL_EV.blood))) return [];
         if (e.target.unit === "player") return act ? (n > 0 && actor !== null ? [own(lv, "struck", FIG.hero, { to: FIG.foe(actor), n })] : []) : [{ beat: "hit", who: FIG.hero, amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
         // A guard's own blow, back at the kin it stands against.
         if (act && kids.slice(i + 1, i + 3).some((x) => isEv(x, FALL_EV.blow))) return [own(lv, "back", by, { to: whoOf(e.target), n }, (e.target.uid as number) === hunterOf(at) ? 3.6 : 1)];
@@ -521,6 +526,13 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return foe === undefined ? [] : [own(lv, "arms", FIG.foe(foe), { n: e.n })];
       case FALL_EV.unfound:
         return fish === null || foe === undefined ? [] : [own(lv, "unfound", fish, { to: FIG.foe(foe) })];
+      // Gloves' pack: `about.foe` is the one that bites him, or that goes round and bites nobody.
+      case FALL_EV.blood:
+        return foe === undefined ? [] : [own(lv, "bite", FIG.foe(foe), { to: FIG.foe(hunterOf(at) ?? 0), n: e.n })];
+      case FALL_EV.circles:
+        return foe === undefined ? [] : [own(lv, "circles", FIG.foe(foe))];
+      case FALL_EV.mad:
+        return [own(lv, "mad", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];
       // A creature that answers stirs, so it is seen whose doing the next thing is.
       case FALL_EV.sounds:
         return cause?.by === "follower" ? [own(lv, "stir", by)] : [];
@@ -546,7 +558,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
   if (raked >= 0) put(raked - 1, own(lv, "rake", FIG.foe(actor!), { n: mechOf(kids[raked])!.n }));
   // Each strike of the hunt's draws back before it comes: the first as the act starts, or as what it did before it is done (it ate, its tail came down); the next as the one before it lands.
   const before = (i: number): boolean => [...plan.keys()].some((j) => j < i);
-  if (act && actor !== null) strikesIn(kids).forEach((s, i) => put(i === 0 && !before(s.first) ? -1 : s.first - 1, own(lv, "wind", FIG.foe(actor), { to: String(s.ref) })));
+  // One that goes for nobody does not draw back at all.
+  if (act && actor !== null) strikesIn(kids).filter((s) => !isEv(kids[s.first], FALL_EV.circles)).forEach((s, i) => put(i === 0 && !before(s.first) ? -1 : s.first - 1, own(lv, "wind", FIG.foe(actor), { to: String(s.ref) }, isEv(kids[s.first], FALL_EV.blood) ? 0.76 : 1)));
   if (act && actor !== null && strikesIn(kids).length === 0 && kids.some((x) => !isBlock(x) && x.e === "hit" && x.target.unit === "player")) put(-1, own(lv, "wind", FIG.foe(actor), {}));
   if (play) {
     const card = playedCard(b, at);
