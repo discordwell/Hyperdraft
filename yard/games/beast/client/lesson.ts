@@ -79,7 +79,7 @@ const cardOf = (s: Seen, k: KindKey, or: string): string => {
 /** With his bars picked up. */
 const CAGE_NEXT = "Now the cage.";
 // As asked, 2026-12-23: a "bar" is only ever one of the cage's.
-const FILL = "Frighten it until it breaks: it runs into your cage.";
+const FILL = "Frighten it until it runs into your cage.";
 
 /** The card he has picked up is of this kind. */
 const held = (s: Seen, k: KindKey): boolean => encounterOf(s.obs)?.hand.some((h) => h.uid === s.model.aim && isKind(h, k)) ?? false;
