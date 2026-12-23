@@ -20,7 +20,7 @@
 // credits, then the title.
 
 import type { CSSProperties, ComponentType, ReactNode } from "react";
-import { createElement, useRef } from "react";
+import { createElement, memo, useEffect, useRef } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -60,7 +60,7 @@ import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
-import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
+import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, paintDigAhead, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
 import { ACTS } from "./skin/lastdig.ts";
 import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, Shape } from "./shape.tsx";
@@ -1147,6 +1147,37 @@ const SET_DOWN = "@keyframes delve-set-down { from { transform: translateY(-48px
 /** The credits of a won run (screens.json, Winning: "The Last Block, then the credits, then the title"). */
 export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
 
+/** The run's end as its page lays it out. */
+function useLastDig(o: DelveObs | null, box: Props["box"]) {
+  const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
+  const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular");
+  // The wager a run lost in Act 3 laid out (the coordinator, 2026-12-23): over the way to the next run with none, which
+  // stays first and waits for nothing. It is set down there once, a moment after the page.
+  const fresh = useFreshDeal(), laid = offer || fresh !== null;
+  const { size } = box, form = box.form ?? "desk";
+  const dug = o === null ? null : dugOf(o), reached = won ? ACTS - 1 : (dug?.hollows.at(-1)?.act ?? (o?.inner.run.act ?? 1) - 1);
+  const room = digRoom({ w: size.w, h: size.h - (form === "phone" ? PHONE.bar : BAR) }, form, reached, laid);
+  return { won, offer, fresh, laid, dug, room, measure: useDigFrame(room, form, reached) };
+}
+
+/** The last page's picture, painted under the last turn of the run's last fight. */
+const EndingAhead = memo(function EndingAhead(props: { readonly obs: DelveObs; readonly box: Props["box"] }) {
+  const { dug, measure } = useLastDig(props.obs, props.box);
+  useEffect(() => {
+    if (dug !== null && measure !== null) paintDigAhead(measure, dug);
+  });
+  return null;
+});
+function FightPage(props: Props) {
+  const { obs } = props.model;
+  return (
+    <>
+      <Fight {...props} />
+      {obs?.inner.screen.view === "over" && <EndingAhead obs={obs} box={props.box} />}
+    </>
+  );
+}
+
 /**
  * The run's end: won or lost, and the way back to the title, with a tooltip as every control of the game's has (T7 r9
  * fixer, 2026-12-11, the verifier's finding 2: it was the one control of delve's pages with none).
@@ -1163,15 +1194,8 @@ function Ending(props: Props) {
   const store = useStore();
   const tip = useTip({ title: "Back to the title", line: "Leave the ending." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
-  const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
-  const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular");
-  // The wager a run lost in Act 3 laid out (the coordinator, 2026-12-23): over the way to the next run with none, which
-  // stays first and waits for nothing. It is set down there once, a moment after the page.
-  const fresh = useFreshDeal(), laid = offer || fresh !== null;
+  const { won, offer, fresh, laid, dug, room, measure } = useLastDig(o, props.box);
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone";
-  const dug = o === null ? null : dugOf(o), reached = won ? ACTS - 1 : (dug?.hollows.at(-1)?.act ?? (o?.inner.run.act ?? 1) - 1);
-  const room = digRoom({ w: size.w, h: size.h - (phone ? PHONE.bar : BAR) }, form, reached, laid);
-  const measure = useDigFrame(room, form, reached);
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   // Closed rock under each of the quieter ways, so its words stand clear of the picture.
   const quiet: CSSProperties = { ...QUIET, background: RUN.shut[2], color: "var(--paper)", ...(phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {}) };
@@ -1684,7 +1708,7 @@ export const views: Views<Shape> = {
   newRun: () => <AtTheEntrance><NewRun /></AtTheEntrance>,
   run: byForm(Run, PhoneRun),
   layer: layerOf,
-  fight: byForm(Fight, Fight),
+  fight: byForm(FightPage, FightPage),
   reward: byForm(Reward, PhoneReward),
   rest: byForm(Rest, PhoneRest),
   services: { fence: byForm(Trader, PhoneTrader), event: byForm(EventPage, PhoneEvent) },
