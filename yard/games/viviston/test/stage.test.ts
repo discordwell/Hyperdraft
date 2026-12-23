@@ -679,6 +679,26 @@ test("what a gun will fire next turn has one place at its ship, whatever holds t
   }
 });
 
+test("a container that does not hold is gone in the picture in which it is struck, and the rest of the blow is in her soon after", async () => {
+  // It stood there whole with a 0 on it for a quarter of a second (asked for so, 2026-12-23).
+  for (const calm of [false, true]) {
+    const s = board({ hand: ["palm:3"], foes: [{ kind: "monitor", hull: 40, acts: [{ t: "shot", n: 12, rib: 1 }] }], crates: 3, on: { a0: "c0" }, turn: 2 }), box = s.things.find((q) => q.id === "c0")!; Object.assign(box, { rib: 1, home: null });
+    const r = step(K, s, "end"), stage = up(1728, 934, false, calm), see = (q: State): Fight => q as unknown as Fight, played = { n: 1, key: "end", events: r.events as readonly Ev[] };
+    expect((r.events as readonly Ev[]).filter((e) => ["block", "gone", "wound"].includes(e.t)).map((e) => [e.t, e.n])).toEqual([["block", box.n], ["gone", undefined], ["wound", 12 - box.n]]);
+    let t = 0, struck = Infinity, open = Infinity, at = { x: 0, y: 0 };
+    stage.show({ see: see(s), next: see(s), played: null, clock: () => null, legal: new Set(keys(K, s)) }); await opens(stage); frame?.(16);
+    stage.show({ see: see(s), next: see(r.state), played, clock: () => t, legal: new Set() });
+    for (; t <= lasts(played.events); t += 16) {
+      frame?.(16 + t); const there = stage.view?.things.some((q) => q.id === "c0") === true;
+      if (written.some((q) => q.s === `−${box.n}`)) struck = Math.min(struck, t); if ((stage.view?.wounds[1]?.n ?? 0) > 0) open = Math.min(open, t);
+      expect(there, `${calm} ${t}`).toBe(struck === Infinity); if (there) at = (stage as unknown as { p(id: string): Spot }).p("c0");
+      expect(written.filter((q) => q.s === "0" && Math.hypot(q.x - at.x, q.y - at.y) < 160)).toEqual([]);
+    }
+    expect(open - struck).toBeGreaterThan(60); expect(open - struck).toBeLessThan(180);
+    stage.dispose();
+  }
+});
+
 test("a ship that was caught before the drag shows no shot in it, and one that the drag catches shows it pale", async () => {
   for (const on of [{ a0: "f1" }, {}]) {
     const s = board({ hand: ["palm:9", "palm:2"], foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", n: 13, rib: 2 }] }], on, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; incoming: ReadonlyMap<string, Spot> };
