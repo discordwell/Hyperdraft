@@ -148,6 +148,20 @@ describe("the page of a run's dig", () => {
     }
   });
 
+  it("answers before the picture is there, won or lost, at each size", () => {
+    for (const s of [won, lost])
+      for (const b of BOXES) {
+        const page = pageOf(s, b);
+        expect(page).toContain('data-region="last-dig"');
+        expect(page).not.toContain("data-drawn");
+        for (const control of ["again", "choose-run", CONTROL.toTitle]) {
+          const tag = [...page.matchAll(/<button[^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(`data-control="${control}"`));
+          expect(tag, control).toHaveLength(1);
+          expect(tag[0]).not.toContain("disabled");
+        }
+      }
+  });
+
   // Regression (a film of a lost run and of a won one, 2026-12-23): the page stood about a second as four flat bands of
   // colour before its picture came. The fight's last turn paints it (views.tsx `EndingAhead`).
   it("stands whole from the first frame where the last turn had time to paint it", () => {
@@ -166,20 +180,6 @@ describe("the page of a run's dig", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-
-  it("answers before the picture is there, won or lost, at each size", () => {
-    for (const s of [won, lost])
-      for (const b of BOXES) {
-        const page = pageOf(s, b);
-        expect(page).toContain('data-region="last-dig"');
-        expect(page).not.toContain("data-drawn");
-        for (const control of ["again", "choose-run", CONTROL.toTitle]) {
-          const tag = [...page.matchAll(/<button[^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(`data-control="${control}"`));
-          expect(tag, control).toHaveLength(1);
-          expect(tag[0]).not.toContain("disabled");
-        }
-      }
   });
 });
 
