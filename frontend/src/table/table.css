@@ -163,8 +163,8 @@
 /* A game's own last page (`Ending`): the board's box, clear. Under the sheets a person opens from the strip. Its buttons come bare: the game dresses them. */
 .t-ending { position: fixed; inset: var(--t-strip) 0 0; z-index: 55; overflow: clip; color: var(--t-ink); font-family: var(--t-font); }
 .t-table:has(.t-ending) .t-controls { visibility: hidden; } /* nothing is to be ended or taken back any more */
-.t-ending h2, .t-ending p { margin: 0; }
-.t-ending :is(.t-end-again, .t-end-decks, .t-end-back) { min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; line-height: 1.1; cursor: pointer; }
+.t-ending :where(h2, p) { margin: 0; }
+.t-ending :where(.t-end-again, .t-end-decks, .t-end-back) { min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; line-height: 1.1; cursor: pointer; }
 .t-ending button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 .t-ending > .t-end-failed { left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 2; translate: -50% 0; padding: 8px 14px; border-radius: var(--t-radius); background: var(--t-panel); color: var(--t-panel-ink); }
 .t-over { width: min(460px, 100%); align-items: center; text-align: center; padding: 28px; }

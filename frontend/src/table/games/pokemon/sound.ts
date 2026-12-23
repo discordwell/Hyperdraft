@@ -6,7 +6,8 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { creak, drone, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import { BEAD_MS, DEALT, DEAL_EVERY_MS, THEN_MS, USED_MS, energyCame, handCame, usedUp, uses, usesPower } from './arrive';
+import { BEAD_MS, DEALT, DEAL_EVERY_MS, THEN_MS, TURNED_MS, USED_MS, energyCame, handCame, usedUp, uses, usesPower } from './arrive';
+import { still } from './strikes';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -130,7 +131,7 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
     case 'status': return [{ voice: 'status', pan }];
     case 'shrug': case 'well': return [{ voice: 'heal', pan, gain: -4 }];
     case 'ko': return [{ voice: 'fall', pan }];
-    case 'prize': return [{ voice: 'prize', after: 0.05 }, ...((b.n ?? 1) > 1 ? [{ voice: 'prize', after: 0.17, gain: 1 }] : [])];
+    case 'prize': return [...(b.last && b.seat === 'you' ? [{ voice: 'last', after: still() ? 0.05 : TURNED_MS / 1000 }] : []), { voice: 'prize', after: 0.05 }, ...((b.n ?? 1) > 1 ? [{ voice: 'prize', after: 0.17, gain: 1 }] : [])];
     case 'flip': return [{ voice: 'coin' }, { voice: b.heads ? 'heads' : 'tails', after: 0.56 }];
     case 'draw': return draws(b.n ?? 1);
     case 'find': case 'recover': case 'look': case 'mulligan': return [{ voice: 'spread' }];
@@ -200,6 +201,11 @@ export default {
       s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 700, to: 1900, q: 0.9, attack: 0.06, peak: 0.25 });
     }, 2),
     prize: voice(620, -7, (s) => { swish(s, 0, 0.12, 1500, 3000, 0.5); s.modal(0.08, [{ f: s.vary(988, 0.004), decay: 0.4, amp: 0.6 }, { f: 1482, decay: 0.32, amp: 0.4 }, { f: 2964, decay: 0.16, amp: 0.14 }]); card(s, 0.08, 0.2, 0.4); }, 2),
+    last: voice(1700, -4, (s) => { // it is the last one, and all have seen it
+      crowd(s, 0, 0.14, 0.7, 0.86, 720, 1);
+      thump(s, 0, 98, 0.32, 0.6);
+      for (const [i, f] of [587, 740, 880, 1175].entries()) glass(s, i * 0.05, f, 0.7, 0.5 - i * 0.07);
+    }, 1),
     // blows
     graze: voice(230, -7, (s) => { s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1700, 0.08), to: 800, q: 0.9, attack: 0.0008, peak: 0.8 }); thump(s, 0, 165, 0.12); }),
     hit: voice(380, -3, (s) => { thump(s, 0, 116, 0.22); s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1500, 0.08), q: 0.8, attack: 0.0006, peak: 0.8 }); s.grains({ at: 0.05, span: 0.26, count: 12, dur: [0.008, 0.03], freq: [400, 1700], q: 0.9, db: [-22, -11], accel: 1.5 }); }),

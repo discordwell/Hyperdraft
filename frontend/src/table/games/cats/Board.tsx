@@ -15,8 +15,9 @@ import { layoutOf, poseAt, ringOf, windowBox, type Area, type HouseAt, type Layo
 import { PlainRoom } from './Plain';
 import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
+import { ROUND } from './Story';
 import { Paper, Patch, PlaceSign, Rivals, Score, Token } from './Signs';
-import { endScene, fightScene, overScene, sickScene, turnScene, wellScene } from './scene';
+import { WAVES, endScene, fightScene, overScene, sickScene, turnScene, wellScene } from './scene';
 import { moves } from './act';
 import { Stander, Z, isLong, useSpots } from './Stage';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type Part, type House, type PlaceName, type Trick, type Who } from './types';
@@ -109,7 +110,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   const beat = table.beat as CatBeat | null, { fight, struck } = useFight(at, board, beat?.kind === 'bout' ? beat : null, table.beatMs);
   const dealt = useDeal(table);
   useTurns(table, board, fx);
-  const [awake, wakes] = useState(0); // how much of the house that won has woken up at the end
+  const [awake, wakes] = useState(table.over ? WAVES : 0); // how much of the house that won has woken up at the end
   useScenes(at, board, table, beat, hold ? over : null, fx, wakes);
   const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0), leading = board.phase === 'lead' && hold !== null;
   const px = dense();
@@ -221,12 +222,14 @@ function useScenes(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['t
   }, [table.over !== null]);
 }
 
-/** Paint what is about to be wanted while nobody waits: how a cat hangs when it is taken up, jumps, and lies down; and in the last round how everybody sits who may wake up at its end. */
+/** Paint what is about to be wanted while nobody waits: how a cat hangs when it is taken up, jumps, and lies down; and in the last round how everybody sits who may wake up at its end, and what stands on the last page. */
 function useWarm(at: Layout, { you, foe, cards, turn, rounds }: CatsBoard) {
   const hand = you.hand.join();
   useEffect(() => {
     if (turn < rounds) return;
     for (const [house, { u }] of [[you, at.you], [foe, at.foe]] as const) for (const id of [...PLACES.flatMap((p) => house[p]), ...house.hand]) if (cards[id]) void bake(catJob(cards[id].key, 'sit', u * at.s), LATER);
+    for (const name of PLACES) void bake({ what: 'sign', name, px: pxFor(ROUND / 118) }, LATER);
+    void document.fonts?.load('800 40px Alegreya', 'You won lost 0123456789');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn >= rounds, at]);
   useEffect(() => {
@@ -272,7 +275,7 @@ function Neighbours({ at, board, dare }: { at: Layout; board: CatsBoard; dare: n
       {Array.from({ length: all - known }, (_, i) => {
         const n = known + i, x = at.ears.x + (n - (all - 1) / 2) * gap, w = 58 * at.ears.u * at.s * 1.5;
         return (
-          <svg key={n} className="cats-ears" data-may-stir="" data-look="foe_unseen" data-dares={dare === null ? undefined : (i * 3) % (all - known) < dares} viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * (at.phone ? 1.16 : 0.86), width: w, height: w, zIndex: Z.ears }} aria-hidden>
+          <svg key={n} className="cats-ears" data-their-hand="" data-may-stir="" data-look="foe_unseen" data-dares={dare === null ? undefined : (i * 3) % (all - known) < dares} viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * (at.phone ? 1.16 : 0.86), width: w, height: w, zIndex: Z.ears }} aria-hidden>
             <path d="M7 60C4 44 5 30 8 5L23 20Q30 18 37 20L52 5C55 30 56 44 53 60Z" />
             <path className="cats-ear-in" d="M12 15 20 23 13 30ZM48 15 40 23 47 30Z" />
             <circle cx="21" cy="37" r="3.6" /><circle cx="39" cy="37" r="3.6" />

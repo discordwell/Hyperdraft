@@ -110,6 +110,8 @@ class Finance(TableGame):
                          "dies_at_end_of_turn": C.ONE_DAY in p.words,
                          "gear": [_printed(g) for _, g, _ in p.gear],
                          "bet_against": called.get(p.link) if p.link else None}
+                for gid, g, _ in p.gear:   # it lies open on its Trader: whoever sees it put on is shown the card
+                    shown(gid, g, side=who[p.seat], on=p.id)
             if p.card.use is not None:
                 card |= {"used_this_turn": p.used, "holds_cash": p.mark if p.card.kind == C.FIXTURE else None}
             cards[p.id] = card
