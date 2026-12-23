@@ -56,6 +56,8 @@ export type Beast = {
   readonly hangs?: number;
   /** Its wings in its picture, beating: where they are hung, and their lower edge from one point to another (paint.ts). */
   readonly wings?: Wings;
+  /** Its parts on pins (limbs.ts), in the order of its picture's: how far each sways at rest, what a hit does to it, and where it hangs when it is dead; radians, up and forward. */
+  readonly limbs?: readonly { readonly sways: number; readonly struck: number; readonly hangs: number }[];
   /** What comes off it when it is hit. */
   readonly sheds?: "chips" | "wet" | "bodies";
 };

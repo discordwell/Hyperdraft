@@ -11,7 +11,8 @@ import { HUSK, beastOf } from "./beasts.ts";
 import type { Burst } from "./bits.ts";
 import { lasts } from "./bits.ts";
 import type { Blow } from "./blows.ts";
-import { lead } from "./blows.ts";
+import { CHIPS, ROCKS, ROCKS_MS, lead, weighs } from "./blows.ts";
+import { limbsOf } from "./limbs.ts";
 import { outlineOf, tallOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
 import { PARTS, SUIT, lordOf } from "./suit.ts";
@@ -68,7 +69,7 @@ export type Look = {
   /** A part of what is drawn already: seen by itself only where it is aimed at. */
   readonly inside?: true;
 };
-export type Arm = { readonly turn: number; readonly large: number };
+export type Arm = { readonly turn: number; readonly large: number; /** A foe's parts, each by itself (limbs.ts). */ readonly turns?: readonly number[] };
 export type Seen = {
   readonly looks: readonly Look[];
   /** The table's knock, px, and how much nearer it comes about a point. */
@@ -91,9 +92,9 @@ type Knock = {
   readonly t: number; readonly stop: number; readonly ms: number; readonly force: number; readonly dir: 1 | -1; readonly held: boolean;
   /** How far it is driven back over the ground before it steps home again, a share of its height, and how long that takes. */
   readonly drive?: number; readonly driven?: number;
-};
   /** How far it is rocked back on its feet, and home at once, a share of its height. */
   readonly rock?: number;
+};
 const knockEnds = (k: Knock): number => k.t + k.stop + Math.max(k.ms, k.driven ?? 0);
 type Swell = { readonly t: number; readonly ms: number; readonly to: Bent };
 /** How far to it, px; how much of that she has come by the top of the wind-up; how high over the ground she ends, px. */
@@ -848,13 +849,13 @@ export class Company {
     this.struckBy(t, force, b.amount, dir, x, y, weight);
   }
 
-  private guard(who: FigureId, amount: number, t: number): void {
   /** Where what strikes meets it: the tip of a claw, the front of whoever goes there itself; null where a thing flew. */
   private met(a: Actor | null, blow: Blow, t: number): number | null {
     if (a === null || blow.step === 0 || blow.flies !== undefined || blow.husk === true || this.still) return null;
     const claw = this.tipOf(a, blow), far = claw === null ? this.front(a, this.picture(a, blow.poses[1])) : claw.far * this.size(a);
     return this.stood(a, t) + this.sample(a, t).gx + a.face * far * 0.97;
   }
+  private guard(who: FigureId, amount: number, t: number): void {
     const a = this.actors.get(who);
     if (a === undefined) return;
     this.numbered(who, "guard", amount);
@@ -1019,7 +1020,8 @@ export class Company {
         if (k > 0 && k < 1) add(s, w.to, k < 0.22 ? ease.out(k / 0.22) : 1 - ease.both((k - 0.22) / 0.78));
       }
     }
-    return { pose, s, gx, gy, smear, ...(arm === null ? {} : { arm: arm.arm }) };
+    const turns = a.beast === null || this.still ? undefined : limbsOf(a.beast, { t, seed: a.seed, knocks: a.knocks, blow: d?.is === "blow" ? { of: d.blow, t: d.t, hits: d.hits } : null, falls: d?.is === "fall" ? d.t : a.fallen ? 0 : null });
+    return { pose, s, gx, gy, smear, ...(turns !== undefined ? { arm: { turn: 0, large: 1, turns } } : arm === null ? {} : { arm: arm.arm }) };
   }
 
   /**
@@ -1058,13 +1060,13 @@ export class Company {
       s.shake += 0.014 * power;
       return;
     }
-    if (k.drive !== undefined && k.drive > 0) {
-      // Driven back over the ground, its feet going, and a step at a time home.
     if (k.rock !== undefined) {
       const r = part(fresh, k.stop, k.stop + ROCKS_MS), out = r < 0.22 ? ease.out(r / 0.22) : 1 - ease.both((r - 0.22) / 0.78);
       s.x -= k.rock * out;
       s.rot -= 0.45 * k.rock * out;
     }
+    if (k.drive !== undefined && k.drive > 0) {
+      // Driven back over the ground, its feet going, and a step at a time home.
       const d = part(t, k.t + k.stop, k.t + k.stop + k.driven!);
       s.x -= k.drive * (d < 0.2 ? ease.out(d / 0.2) : 1 - ease.both((d - 0.2) / 0.8));
       if (d > 0.3 && d < 1) s.y += 0.018 * Math.abs(Math.sin((d - 0.3) * 9));

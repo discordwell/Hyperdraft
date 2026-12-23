@@ -655,7 +655,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
         const limb = textured(`${l.pic}#${i}`), wide = (def.tall * def.w) / def.h;
         if (!limb.ready) continue;
         g.bindTexture(g.TEXTURE_2D, limb.t);
-        g.uniform4f(kit.figure.u("uPin"), (a.pin[0] - def.foot[0]) * wide * (l.turned === true ? -l.face : l.face), (def.foot[1] - a.pin[1]) * def.tall, (l.arm?.turn ?? 0) * a.share, 1 + ((l.arm?.large ?? 1) - 1) * a.share);
+        g.uniform4f(kit.figure.u("uPin"), (a.pin[0] - def.foot[0]) * wide * (l.turned === true ? -l.face : l.face), (def.foot[1] - a.pin[1]) * def.tall, l.arm?.turns?.[i] ?? (l.arm?.turn ?? 0) * a.share, 1 + ((l.arm?.large ?? 1) - 1) * a.share);
         g.drawElements(g.TRIANGLES, COLS * ROWS * 6, g.UNSIGNED_SHORT, 0);
         count.draws += 1;
       }

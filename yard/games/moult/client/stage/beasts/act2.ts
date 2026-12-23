@@ -14,22 +14,25 @@ const queued = (force: number, heavy: number, fists = false): Beast => ({
 });
 
 export const ACT2: Readonly<Record<string, Beast>> = {
-  // From the wrists only. Hit, he looks at his apron; dead, he lies down tidily.
+  // From the elbow only, and never in a hurry. Hit, he sets his feet again; dead, he lies down tidily.
   victuallers_man: {
-    ...PLAIN, breath: [3200, 0.01], heavy: 0.9, hurt: { x: -0.08, bend: 0.2, sy: 0.97 }, falls: { ms: 900, to: { rot: -1.4, sy: 0.9 }, pose: "dead", lands: 0.7, force: 0.15 },
+    ...PLAIN, breath: [3200, 0.008], heavy: 0.9, hurt: { x: -0.1, rot: -0.09, sy: 0.98 }, falls: { ms: 900, to: { rot: -1.4, sy: 0.9 }, pose: "dead", lands: 0.7, force: 0.15 },
+    limbs: [{ sways: 0.03, struck: 0.55, hangs: 0.2 }, { sways: 0, struck: 0, hangs: 0 }],
     moves: {
-      sharpens: quiet({ wind: 420, stay: 240, draw: { bend: 0.1, lean: -0.03, shake: 0.012 }, hit: { bend: 0.1, shake: 0.008 } }),
-      opens: rush({ wind: 340, wait: 160, go: 80, stop: 150, draw: { x: -0.06, lean: -0.18, sy: 0.97 }, hit: { lean: 0.24, reach: 0.08, sy: 0.97 }, mark: "crush", at: 0.65, force: 0.6 }),
-      lunge: point({ wind: 60, wait: 0, go: 120, draw: {}, hit: { lean: 0.2, reach: 0.12 }, poses: ["rest", "strike"], mark: "snip", force: 0.35 }),
+      sharpens: point({ wind: 260, wait: 40, go: 90, stop: 70, stay: 90, back: 300, step: 0.8, draw: { x: -0.03, rot: -0.03 }, hit: { rot: 0.05, reach: 0.03 }, limbs: [[1.75, 0.75, 0.5]], mark: "snip", at: 0.55, force: 0.25 }),
+      opens: rush({ wind: 340, wait: 170, go: 80, stop: 150, stay: 110, back: 420, draw: { x: -0.06, rot: -0.08 }, hit: { rot: 0.1, lean: 0.05, sy: 0.98 }, limbs: [[2.3, 0.7, 0.35]], mark: "crush", at: 0.65, force: 0.6 }),
+      lunge: point({ wind: 70, wait: 0, go: 120, draw: { rot: -0.03 }, hit: { rot: 0.09, reach: 0.05 }, limbs: [[1.9, 0.9, 0.6]], poses: ["rest", "strike"], mark: "snip", force: 0.35 }),
     },
   },
   // Up on her toes, the needle comes under, and she leans on it. Hit, she is blown back a yard; dead, the drill holds her up.
   sabre_wasp: {
     ...PLAIN, breath: [1300, 0.012], heavy: 1.2, hurt: { x: -0.32, rot: -0.12, rear: 0.1 }, falls: { ms: 760, to: { rear: -0.18, sy: 0.9, bend: 0.14 }, pose: "dead", lands: 0.5, force: 0.1, stays: true },
+    limbs: [{ sways: 0.03, struck: 0.22, hangs: -0.3 }, { sways: 0.07, struck: 0.5, hangs: -0.25 }],
     moves: {
-      buffets: rush({ wind: 200, wait: 40, go: 110, draw: { rear: 0.14, y: 0.05, shake: 0.01 }, hit: { rear: -0.08, reach: 0.08 }, at: 0.65, force: 0.5 }),
-      feels: quiet({ wind: 480, stay: 260, draw: { reach: 0.1, lean: 0.06, shake: 0.008 }, hit: { reach: 0.15, lean: 0.09, shake: 0.006 } }),
-      drill: point({ wind: 380, wait: 120, go: 300, stop: 130, stay: 280, back: 420, draw: { sy: 1.1, rear: 0.1, bend: -0.06 }, hit: { lean: 0.16, bend: 0.2, shake: 0.022 }, at: 0.55, force: 0.75 }),
+      buffets: rush({ wind: 200, wait: 40, go: 110, draw: { rear: 0.14, y: 0.05, shake: 0.01 }, hit: { rear: -0.08, reach: 0.08 }, limbs: [[-0.3, 0.12, 0], [0.8, 0.3, 0.5]], at: 0.65, force: 0.5 }),
+      feels: quiet({ wind: 420, stay: 420, draw: { reach: 0.06, lean: 0.04 }, hit: { reach: 0.1, lean: 0.06, shake: 0.004 }, limbs: [[-0.25, -0.3, -0.35], [0.75, 0.2, 0.55]] }),
+      // The needle comes over her head and stands in the plate for as long as she leans on it.
+      drill: point({ wind: 460, wait: 120, go: 170, stop: 130, stay: 300, back: 520, step: 0.95, draw: { x: -0.05, sy: 0.95, rear: 0.06 }, hit: { sy: 1.04, lean: 0.05, shake: 0.014 }, limbs: [[-1.5, -3.32, -3.4], [0.5, 0.9, 0.9]], at: 0.55, force: 0.75 }),
       lunge: point({ wind: 70, wait: 0, go: 100, draw: {}, hit: { reach: 0.16, lean: 0.12, rot: 0.05 }, poses: ["rest", "strike"], force: 0.5 }),
     },
   },
@@ -43,44 +46,48 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   },
   // From below and quick, as one threads a needle. Hit, he covers his hands first; dead, he is on his knees, forward.
   dubber: {
-    ...PLAIN, breath: [2600, 0.012], heavy: 1.1, hurt: { x: -0.12, bend: 0.24, lean: 0.05 }, falls: { ms: 780, to: { sy: 0.62, bend: 0.34, lean: 0.28 }, pose: "dead", lands: 0.6, force: 0.15, how: "sits" },
+    ...PLAIN, breath: [2600, 0.01], heavy: 1.1, hurt: { x: -0.12, rot: -0.1, lean: -0.05 }, falls: { ms: 780, to: { sy: 0.62, bend: 0.34, lean: 0.28 }, pose: "dead", lands: 0.6, force: 0.15, how: "sits" },
+    limbs: [{ sways: 0.05, struck: 0.6, hangs: -0.9 }, { sways: 0.06, struck: -0.5, hangs: -0.7 }],
     moves: {
-      undoes: quiet({ wind: 360, stay: 220, draw: { sy: 0.92, lean: 0.12, bend: 0.1 }, hit: { lean: 0.2, reach: 0.12, bend: 0.06 }, poses: ["wind", "strike"] }),
-      bodkin: point({ wind: 140, wait: 50, go: 45, stop: 60, stay: 20, back: 220, draw: { sy: 0.85, bend: 0.12, x: -0.04 }, hit: { sy: 1.02, reach: 0.16, lean: 0.12 }, at: 0.32, force: 0.4 }),
-      picks: point({ wind: 170, wait: 70, go: 45, stop: 80, stay: 170, back: 260, draw: { sy: 0.83, bend: 0.14, x: -0.05 }, hit: { sy: 1, reach: 0.18, lean: 0.12, bend: -0.06 }, at: 0.32, force: 0.4 }),
-      lunge: point({ wind: 40, wait: 0, go: 90, draw: {}, hit: { reach: 0.2, lean: 0.2, rot: 0.04 }, poses: ["rest", "strike"], at: 0.4, force: 0.45 }),
+      undoes: quiet({ wind: 360, stay: 320, draw: { sy: 0.97, lean: 0.06 }, hit: { lean: 0.1, reach: 0.1 }, limbs: [[0.45, -0.35, 0.3], [-0.35, 0.4, -0.2]], poses: ["wind", "strike"] }),
+      bodkin: point({ wind: 160, wait: 60, go: 45, stop: 60, stay: 20, back: 240, draw: { sy: 0.95, x: -0.06, lean: -0.06 }, hit: { sy: 1.02, reach: 0.14, lean: 0.1 }, limbs: [[0.35, 0.1, 0], [0.85, -0.12, -0.3]], at: 0.32, force: 0.4 }),
+      picks: point({ wind: 190, wait: 80, go: 45, stop: 80, stay: 190, back: 280, draw: { sy: 0.94, x: -0.06, lean: -0.06 }, hit: { sy: 1.01, reach: 0.16, lean: 0.1 }, limbs: [[0.8, -0.1, 0.35], [0.85, -0.12, -0.4]], at: 0.32, force: 0.4 }),
+      lunge: point({ wind: 40, wait: 0, go: 90, draw: {}, hit: { reach: 0.18, lean: 0.14, rot: 0.04 }, limbs: [[0.4, 0, 0], [0.7, -0.1, -0.2]], poses: ["rest", "strike"], at: 0.4, force: 0.45 }),
     },
   },
   // A shiver, and it is over her; then it walks, taking its time. Dead, it folds straight down like a stool.
   spitter: {
     ...PLAIN, breath: [3800, 0.01], heavy: 0.8, hurt: { x: -0.05, rot: -0.06, shake: 0.01 }, falls: { ms: 520, to: { sy: 0.4, sx: 1.2 }, pose: "dead", lands: 0.6, force: 0.25 },
+    limbs: [{ sways: 0.05, struck: 0.4, hangs: -0.5 }, { sways: 0.06, struck: 0.5, hangs: -0.4 }],
     moves: {
-      spit: point({ wind: 260, wait: 60, go: 120, stop: 60, stay: 220, back: 260, step: 0, draw: { sy: 0.95, rear: 0.05 }, hit: { shake: 0.05, reach: 0.03 }, mark: "splash", at: 0.5, force: 0.35, flies: "spray" }),
-      walks_up: quiet({ wind: 720, stay: 200, draw: { x: 0.09, rot: 0.02 }, hit: { x: 0.17, rot: -0.02 }, poses: ["rest", "rest"] }),
-      bite: bite({ wind: 280, wait: 170, go: 110, stop: 120, draw: { x: -0.05, rear: 0.12, sy: 0.96 }, hit: { reach: 0.14, lean: 0.06, rear: -0.05 }, force: 0.65 }),
-      lunge: bite({ wind: 60, wait: 0, go: 120, draw: {}, hit: { reach: 0.16, rot: 0.05 }, poses: ["rest", "strike"], force: 0.5 }),
+      spit: point({ limbs: [[0.45, 0.55, 0.5], [0.4, 0.5, 0.45]], wind: 260, wait: 60, go: 120, stop: 60, stay: 220, back: 260, step: 0, draw: { sy: 0.95, rear: 0.05 }, hit: { shake: 0.05, reach: 0.03 }, mark: "splash", at: 0.5, force: 0.35, flies: "spray" }),
+      walks_up: quiet({ wind: 720, stay: 200, draw: { x: 0.09, rot: 0.02 }, hit: { x: 0.17, rot: -0.02 }, limbs: [[0.3, -0.15, 0.1], [-0.2, 0.25, 0]], poses: ["rest", "rest"] }),
+      bite: bite({ wind: 280, wait: 170, go: 110, stop: 120, draw: { x: -0.05, rear: 0.12, sy: 0.96 }, hit: { reach: 0.1, lean: 0.06, rear: -0.05 }, limbs: [[0.7, -0.35, -0.6], [0.65, -0.2, -0.45]], force: 0.65 }),
+      lunge: bite({ wind: 60, wait: 0, go: 120, draw: {}, hit: { reach: 0.12, rot: 0.05 }, limbs: [[0.5, -0.3, -0.4], [0.45, -0.15, -0.3]], poses: ["rest", "strike"], force: 0.5 }),
     },
   },
   // One leg comes down from far away and hooks. Hit, the body is a grey ring, and slows; dead, it hangs.
   long_legs: {
     ...PLAIN, breath: [2100, 0.02], heavy: 1.5, hurt: { x: -0.04, shake: 0.06, rot: 0.06 }, falls: { ms: 1000, reels: { shake: 0.05 }, to: { sy: 0.62, sx: 1.06 }, pose: "dead", lands: 0.7, force: 0.05 },
+    limbs: [{ sways: 0.03, struck: 0.18, hangs: -0.12 }, { sways: 0.04, struck: 0.25, hangs: -0.2 }],
     moves: {
-      reaches: point({ wind: 260, wait: 140, go: 90, step: 0.6, draw: { y: 0.04, rear: 0.08 }, hit: { reach: 0.34, lean: 0.06 }, at: 0.8, force: 0.35 }),
-      line: quiet({ wind: 440, stay: 200, draw: { lean: -0.07, rear: 0.08 }, hit: { lean: 0.09, reach: 0.12 } }),
-      hook: point({ wind: 330, wait: 210, go: 110, stop: 150, stay: 210, back: 520, step: 0.7, draw: { y: 0.05, rear: 0.12 }, hit: { reach: 0.38, lean: 0.1 }, mark: "rake", at: 0.7, force: 0.65 }),
+      reaches: point({ wind: 260, wait: 140, go: 90, step: 0.85, draw: { y: 0.02, rot: -0.03 }, hit: { x: 0.04, lean: 0.03 }, limbs: [[0.1, 0, 0], [0.95, 0.12, -0.1]], at: 0.8, force: 0.35 }),
+      line: quiet({ wind: 440, stay: 200, draw: { lean: -0.04 }, hit: { lean: 0.05 }, limbs: [[0.55, 0.1, 0], [0.7, 0.2, 0]] }),
+      hook: point({ wind: 330, wait: 210, go: 110, stop: 150, stay: 210, back: 520, step: 0.95, draw: { y: 0.03, rot: -0.05 }, hit: { x: 0.05, lean: 0.05 }, limbs: [[0.3, 0, 0], [1.25, 0.1, -0.25]], mark: "rake", at: 0.7, force: 0.65 }),
       lunge: rush({ wind: 90, wait: 0, go: 200, step: 0.9, leap: 0.25, draw: { y: 0.06 }, hit: { sy: 0.8, sx: 1.04 }, poses: ["rest", "strike"], mark: "press", at: 0.8, force: 0.5 }),
     },
   },
   // A rush, a stop, a rush. Hit, it turns on the spot and is somewhere else.
   blackbeetle: {
-    ...PLAIN, breath: [800, 0.01], heavy: 1.2, hurt: { x: -0.36, sx: 0.84, shake: 0.02 }, falls: { ...crumple, ms: 460 },
+    ...PLAIN, breath: [800, 0.01], heavy: 1.2, hurt: { x: -0.36, sx: 0.9, shake: 0.02 }, falls: { ...crumple, ms: 460 },
+    limbs: [{ sways: 0.1, struck: 0.7, hangs: -0.35 }, { sways: 0.12, struck: 0.8, hangs: -0.6 }],
     moves: {
-      bite: bite({ wind: 60, wait: 110, go: 80, stop: 50, back: 220, draw: { x: 0.1 }, hit: { reach: 0.08, lean: 0.05 }, at: 0.25, force: 0.35 }),
-      bites: bite({ wind: 60, wait: 110, go: 80, stop: 50, back: 220, draw: { x: 0.1 }, hit: { reach: 0.08, lean: 0.05 }, at: 0.25, force: 0.35 }),
-      feelers: quiet({ wind: 420, stay: 280, draw: { rear: 0.05, shake: 0.006 }, hit: { rear: 0.07, shake: 0.01 }, poses: ["rest", "rest"] }),
-      kicks: rush({ wind: 160, wait: 60, go: 90, draw: { x: -0.05, sy: 0.88 }, hit: { rear: -0.22, x: 0.06 }, mark: "butt", at: 0.3, force: 0.55 }),
+      bite: bite({ wind: 60, wait: 110, go: 80, stop: 50, back: 220, draw: { x: 0.1 }, limbs: [[0.5, 0.95, 0.6], [0.5, 1.1, 0.7]], hit: { x: 0.34, reach: 0.1, lean: 0.06 }, at: 0.25, force: 0.35 }),
+      bites: bite({ wind: 60, wait: 110, go: 80, stop: 50, back: 220, draw: { x: 0.1 }, limbs: [[0.5, 0.95, 0.6], [0.5, 1.1, 0.7]], hit: { x: 0.34, reach: 0.1, lean: 0.06 }, at: 0.25, force: 0.35 }),
+      feelers: quiet({ wind: 420, stay: 420, draw: { rear: 0.05 }, hit: { rear: 0.06, shake: 0.004 }, limbs: [[0.6, 0.05, 0.4], [-0.45, 0.35, -0.2]], poses: ["rest", "rest"] }),
+      kicks: rush({ wind: 160, wait: 60, go: 90, draw: { x: -0.05, sy: 0.88 }, hit: { rear: -0.22, x: 0.3 }, mark: "butt", at: 0.3, force: 0.55 }),
       blunders: quiet({ wind: 300, stay: 60, draw: { x: -0.12, rot: 0.05, shake: 0.02 }, hit: { x: 0.12, rot: -0.05, shake: 0.03 }, poses: ["rest", "rest"] }),
-      lunge: bite({ wind: 30, wait: 0, go: 120, draw: {}, hit: { reach: 0.1, lean: 0.08 }, poses: ["rest", "strike"], at: 0.3, force: 0.5 }),
+      lunge: bite({ wind: 30, wait: 0, go: 120, draw: {}, hit: { x: 0.34, reach: 0.12, lean: 0.08 }, limbs: [[0.2, 0.9, 0.5], [0.2, 1, 0.6]], poses: ["rest", "strike"], at: 0.3, force: 0.5 }),
     },
   },
   // A whole step and a swing from the hip. Hit, the claw comes across his face; dead, the claw lands first.
