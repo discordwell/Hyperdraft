@@ -10,11 +10,14 @@ import { foldTail } from "../../../packages/shell/src/audio/player.ts";
 import { Store } from "../../../packages/shell/src/app/store.ts";
 import type { ActionKey, AudioSound, GameAudio, GameClient } from "../../../packages/shell/src/game.ts";
 import { ManualClock } from "../../../packages/shell/src/stage/clock.ts";
+import { stepOutMs } from "../../../packages/shell/src/stage/weight.ts";
 import { createReplayer } from "../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { fight } from "../content/keys.ts";
-import { fightOf } from "../test/helpers/fight.ts";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { LINE } from "../mechanics/types.ts";
+import { edit, fightOf, play } from "../test/helpers/fight.ts";
 import type { Shape } from "../client/shape.tsx";
 import type { AirName } from "./beds.ts";
 
@@ -83,21 +86,44 @@ function pageContext(ctx: OfflineAudioContext, now: () => number, track: AudioBu
   }) as unknown as AudioContext;
 }
 
-/** A fight to be heard: where it is, what she holds, and what is pressed, each by the start of an action's key (the first legal one is taken; one that is not legal is left out). */
-export type Script = { readonly name: string; readonly fight: string; readonly act: 1 | 2 | 3 | 4; readonly deck: readonly string[]; readonly hp?: number; readonly press: readonly string[] };
+/**
+ * A fight to be heard: where it is, what she holds, and what is pressed, each by the start of an action's key (the first
+ * legal one is taken; one that is not legal is left out). `worth`: what each trick already on her line (`line` of them,
+ * played before anybody listens) counts for, so that a landing late in a run can be heard in a fight that begins here.
+ */
+export type Script = { readonly name: string; readonly fight: string; readonly act: 1 | 2 | 3 | 4; readonly deck: readonly string[]; readonly hp?: number; readonly line?: number; readonly worth?: number; readonly press: readonly string[] };
 
 export const SCRIPTS: readonly Script[] = [
   { name: "a-long-line", fight: "a2-boss", act: 2, deck: ["kickflip", "three_sixty", "fifty_fifty", "nose_grab", "kickflip", "ollie", "three_sixty", "fifty_fifty"], press: ["play:", "play:", "endTurn:ride", "play:", "play:", "play:", "endTurn:ride", "play:", "play:", "endTurn:land"] },
   { name: "a-hard-blow", fight: "a3-boss", act: 3, hp: 60, deck: ["kickflip", "three_sixty", "fifty_fifty", "nose_grab", "brace"], press: ["play:", "endTurn:ride", "play:", "endTurn:ride", "play:", "endTurn:land"] },
+  { name: "a-big-landing", fight: "a2-boss", act: 2, deck: ["kickflip", "three_sixty", "fifty_fifty", "nose_grab", "ollie"], line: 3, worth: 40, press: ["endTurn:land"] },
   { name: "a-turn", fight: "a1-first-boots", act: 1, deck: ["ollie", "kickflip", "three_sixty", "fifty_fifty", "nose_grab"], press: ["play:", "play:", "endTurn:ride", "play:", "play:", "play:", "endTurn:land"] },
 ];
+
+/** The fight as it is when somebody starts to listen. */
+function opened(script: Script): GameState {
+  let s = fightOf(game, fight(script.fight as Parameters<typeof fight>[0]), script.deck as readonly CardKey[], { act: script.act, ...(script.hp === undefined ? {} : { hp: script.hp }) });
+  for (let i = 0; i < (script.line ?? 0); i++) {
+    const { screen } = s, card = screen.screen === "encounter" ? screen.enc.piles.hand[0] : undefined;
+    if (card !== undefined) s = play(game, s, card.uid as number).state;
+  }
+  if (script.worth === undefined) return s;
+  const { worth } = script;
+  return edit(game, s, (es) => {
+    const line = es.enc.mech![LINE] as unknown as { trickPoints: number; cards: { points: number }[] };
+    for (const c of line.cards) c.points = worth;
+    line.trickPoints = worth * line.cards.length;
+  });
+}
 
 /** Plays one script and gives what the page sounded like, `seconds` of it at most. */
 async function played(client: GameClient<Shape>, Ctx: Offline, track: readonly Float32Array[] | null, script: Script, set: Played, seconds = 40): Promise<Turn> {
   const clock = new ManualClock();
   const store = new Store<Shape>({ game: client, clock, storage: null, strict: false, randomSeed: () => 1, replayer: createReplayer });
   store.setSettings({ sound: true, ...set });
-  store.loadFixture(fightOf(game, fight(script.fight as Parameters<typeof fight>[0]), script.deck as readonly CardKey[], { act: script.act, ...(script.hp === undefined ? {} : { hp: script.hp }) }) as Shape["state"]);
+  // The stage would measure how far each has to come; there is none here (heard.ts `onHisWay`).
+  store.replayer.setReach((who) => stepOutMs("medium", 290 + 270 * (Number(/\d+$/.exec(who)?.[0] ?? 1) - 1)));
+  store.loadFixture(opened(script) as Shape["state"]);
   store.settleNow();
   const ctx = new Ctx(2, seconds * RATE, RATE);
   let music: AudioBuffer | null = null;

@@ -68,6 +68,8 @@ function toFront(at: SpotAt, uid: number | null): void {
   }
 }
 
+/** How long it is: those who stand in it, and the one still to come. */
+const queue = (es: EncSim): number => theirs(es).length + es.enc.waves.filter((w) => w.came === 0).length;
 /** One waiting in it, with what he would hit for at the front; one who is just in says so himself. */
 function inLine({ es }: SpotAt, uid: number): readonly FoeTrait[] {
   if (enemyByUid(es, uid as EnemyUid)?.justIn === true) return [];
@@ -153,7 +155,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     does: ({ es, s }, end) => {
       if (end.t !== "land") return null;
       const left = lastReached(es, s, end);
-      return left === null ? null : { n: 1, step: true, foe: left, says: "He's roped off: he does nothing this turn, and you can't reach him next turn." };
+      return left === null ? null : { n: 1, step: true, foe: left, ...(left === end.foe ? {} : { name: "The other, roped off" }), says: "He's roped off: he does nothing this turn, and you can't reach him next turn." };
     },
     did: (at) => ropeOff(at),
     ended: (at, end) => {
@@ -182,7 +184,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     turnStarts: ({ now }) => void (now.n = 0),
     at: ({ now }) => (now.n > THIRD ? 1 : now.n === THIRD ? 0.45 : 0),
-    note: ({ now }) => (now.n === THIRD - 1 ? "the third is next" : now.n === THIRD ? "one more, and it's doubled" : null),
+    note: ({ now }) => (now.n === THIRD - 1 ? "the third is next" : now.n === THIRD ? "one more doubles it" : null),
   },
   "a3-ditch": {
     says: (h) => `Ride on: the flood hits you for ${flood(h)} and takes everyone you've landed on.`,
@@ -243,26 +245,26 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? 0.5 : 0),
   },
   "a3-blind": {
-    says: "Lose no health in one of their turns, and the Long Mask gives up.",
-    rule: "All fight: if none of their hits takes your health in their turn, the Long Mask is out of the fight as yours begins.",
+    says: "Ride on and lose no health in their turn: the Long Mask gives up.",
+    rule: "All fight: end your turn on a ride, and if none of their hits takes your health, the Long Mask is out of the fight as your next turn begins. After a landing he stays, hurt or not.",
     name: "He gives up",
     thing: "letter",
     pays: [{ pays: "here", says: "the Long Mask, gone" }],
     allFight: true,
     turnStarts: ({ es, s }) => {
       const him = kindOf(es, "seer")[0];
-      return es.enc.turn === 1 || s.scratched || him === undefined ? null : { n: 1, foe: him, says: "Not a scratch on her: he takes off his mask and goes." };
+      return es.enc.turn === 1 || !s.rode || s.scratched || him === undefined ? null : { n: 1, foe: him, says: "Not a scratch on her: he takes off his mask and goes." };
     },
     did: ({ es }, _, did) => goes(es, did.foe!),
     gone: ({ es, now }) => {
       if (kindOf(es, "seer").length === 0) now.state = "gone";
     },
-    stands: ({ es }, uid) => (kindOf(es, "seer").includes(uid) ? [{ id: "says_hurt", name: "Says you'll get hurt", says: "If none of their hits takes your health this turn, he is out of the fight." }] : []),
+    stands: ({ es }, uid) => (kindOf(es, "seer").includes(uid) ? [{ id: "says_hurt", name: "Says you'll get hurt", says: "Ride on, and if none of their hits takes your health, he is out of the fight." }] : []),
     who: ({ es }) => kindOf(es, "seer")[0] ?? null,
   },
   "a3-next": {
     says: "The first in line hits once for each of them. Land on another: he's first.",
-    rule: "The place does this by itself, all fight. Only the one at the front does anything, and he hits as many times over as there are of them standing. When he falls, the next is at the front at once. Land on the one behind and leave him up, and he is at the front instead.",
+    rule: "The place does this by itself, all fight. Only the one at the front does anything, and he hits once for each of them, the one still to come too. When he falls, the next is at the front at once. Land on the one behind and leave him up, and he is at the front instead.",
     name: "He's next",
     thing: "number",
     pays: [],
@@ -279,8 +281,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     does: (at, end) => (end.t === "land" && end.foe !== front(at) && theirs(at.es).includes(end.foe) && leftUp(at.es, end).includes(end.foe) ? { n: at.now.n, step: true, foe: end.foe, says: "He's at the front now." } : null),
     did: (at, _, did) => toFront(at, did.foe!),
-    attack: (at, uid, as) => (uid === front(at) ? { ...as, times: as.times * theirs(at.es).length } : null),
-    stands: (at, uid) => (!theirs(at.es).includes(uid) ? [] : uid === front(at) ? [{ id: "at_front", name: "At the front", says: "He hits once for each of them standing. The others do nothing until he falls, or until you land on one of them." }] : inLine(at, uid)),
+    attack: (at, uid, as) => (uid === front(at) ? { ...as, times: as.times * queue(at.es) } : null),
+    stands: (at, uid) => (!theirs(at.es).includes(uid) ? [] : uid === front(at) ? [{ id: "at_front", name: "At the front", says: "He hits once for each of them, the one still to come too. The others do nothing until he falls, or until you land on one of them." }] : inLine(at, uid)),
     at: ({ now }) => Math.min(1, now.n / 2),
   },
   "a3-bids": {
@@ -368,7 +370,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     came: ({ es, now }) => {
       if (!firstRoom(es)) now.state = "gone";
     },
-    note: ({ es }) => (theirs(es).length === 1 ? "one left: ride" : null),
+    note: ({ es }) => (theirs(es).length === 1 ? "one left" : null),
     worth: ({ es }) => (theirs(es).length === 1 ? 0.6 : 0),
   },
   "a3-famous": {
