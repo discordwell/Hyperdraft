@@ -2,7 +2,7 @@
 // What she grows has a rose edge, what she takes off a wreck a cold one.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { CardOffer } from "../rules/types.ts";
 import { partPicture } from "./art.ts";
 import { Piece } from "./craft.tsx";
@@ -35,8 +35,10 @@ export function Grip({ face, size, said = false }: { readonly face: PartFace; re
 const Name = ({ face, times = 1 }: { readonly face: PartFace; readonly times?: number }) => <b className="hf-card-name">{face.name}{times > 1 && <Times n={times} />}{face.way !== null && <i>{face.way}</i>}</b>;
 /** So many of the same. */
 const Times = ({ n }: { readonly n: number }) => <span className="hf-times"> &times;{n}</span>;
+/** Whether the parts shown here still lie in wrecks. */
+export const InWreck = createContext(false);
 /** Whose it was, and how rare it is. */
-export const Kin = ({ face }: { readonly face: Pick<PartFace, "id" | "rarity"> }) => <span className="hf-kin">{whose(face.id)}<Grain rarity={face.rarity} /></span>;
+export const Kin = ({ face }: { readonly face: Pick<PartFace, "id" | "rarity"> }) => <span className="hf-kin">{whose(face.id, useContext(InWreck))}<Grain rarity={face.rarity} /></span>;
 
 /** A whole card. */
 export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked, times = 1 }: { readonly card: CardOffer; readonly w: number; readonly foot?: ReactNode; readonly tall?: number; /** It lies on its side: the picture left, the words beside it. */ readonly wide?: boolean; /** Its letters, where they have been reckoned (`fit.ts`). */ readonly size?: number; /** It stands for so many of the same. */ readonly times?: number }) {

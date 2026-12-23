@@ -16,7 +16,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { crewRow, lightsCard } from "./bar.ts";
-import { Does, Grip, PartCard } from "./card.tsx";
+import { Does, Grip, InWreck, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
@@ -70,12 +70,11 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} band={view.band} />
       <Bar {...props} obs={obs} />
-      <main className="hf-main">{props.children}</main>
+      <InWreck.Provider value={at === "wrecks" || at === "graveyard"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
       {model.local.says !== null && model.local.scene === null && at !== "end" && at !== "chart" && <p className="hf-says">{model.local.says}</p>}
       {props.last !== true && <Undo />}
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
-      <Peeked box={box} />
       {!isPhone(box) && !["chart", "signal", "home", "room"].includes(at) && <Ways box={box} beside={at === "wrecks"} />}
     </div>
   );
