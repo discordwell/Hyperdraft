@@ -42,9 +42,10 @@ export const glowCards: CardDef[] = [
   habit("smoulder", "Smoulder", "rare", 0, () => [], (up) => [rule("asOne", 0), ...(up ? [] : [on("empty", [does("shadow")])])],
     ["0 energy counts as 1. Each time you come to 0, put a Shadow on top of your draw pile.",
     "0 energy counts as 1."]),
-  habit("everlamp", "Everburning Lamp", "rare", 2, () => [grit(3)], (up) => [on("catch", [does("burnTop"), oil(just(own(up ? "burntCost" : "burnt")))])],
-    ["Gain $0. Whenever the wick catches, burn the top card of your draw pile and gain 1 energy.",
-    "Gain $0. Whenever the wick catches, burn the top card of your draw pile and gain its cost in energy, at least 1."]),
+  // Each time, it made every card that costs 1 free from the turn it was played (a guest, 2026-12-22); so that is the upgrade.
+  habit("everlamp", "Everburning Lamp", "rare", 2, () => [grit(3)], (up) => [on("catch", [does("burnTop"), oil(just(own("burnt")))], up ? null : exactly(own("nth"), 1))],
+    ["Gain $0. The first time the wick catches each turn, burn the top card of your draw pile and gain 1 energy.",
+    "Gain $0. Whenever the wick catches, burn the top card of your draw pile and gain 1 energy."]),
   card("furnace", "White Flame", "rare", 1, (up) => [does("putOut", 99), grit(scale(own("out"), 5, 2 + up))],
     "Put out every light in your lantern. Gain $1.", { burns: true }),
 ];

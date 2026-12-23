@@ -143,7 +143,7 @@ function flagReads(): { flag: FlagId; where: string }[] {
 
 /** The exhibits a kind of lead turns up, whatever the case (content `jobs`). */
 /** Exhibits no case sets: a kind of lead's and a caller's. */
-const givenExhibits = [...cases.flatMap((c) => (c.pays ?? []).flatMap((w) => (w.gives ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : [])))), ...Object.values(content.jobs?.kinds ?? {}).flatMap((k) => (k.inKind ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : []))), ...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("exhibit" in g ? [g.exhibit] : []))))];
+const givenExhibits = [...cases.flatMap((c) => (c.pays ?? []).flatMap((w) => (w.gives ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : g.grant === "oneOf" ? g.of.flatMap((x) => (x.gives === "exhibit" ? [x.flag] : [])) : [])))), ...Object.values(content.jobs?.kinds ?? {}).flatMap((k) => (k.inKind ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : []))), ...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("exhibit" in g ? [g.exhibit] : []))))];
 
 /** The flags no operation sets: a caller's answer (content `CallerGift` sets), and a case's own rule (Old Tuesday taken off you). */
 const stringsIn = (x: unknown): string[] => (typeof x === "string" ? [x] : x !== null && typeof x === "object" ? Object.values(x).flatMap(stringsIn) : []);

@@ -410,6 +410,9 @@ describe("the parts at work", () => {
     // What she holds already changes what a part would do.
     expect(fit("twin_tail", {}, tricks)!.lit).toBe(1);
     expect(fit("twin_tail", { blessings: ["upTheSleeve"] }, tricks)!.lit).toBe(3);
+    // It goes by what she pays: under the Flat Bar nothing is free, and with something Up the Sleeve every first trick is.
+    expect(fit("twin_tail", { parts: ["flat_bar"] }, tricks)!.lit).toBe(0);
+    expect(fit("twin_tail", { parts: ["flat_bar"], blessings: ["upTheSleeve"] }, tricks)!.lit).toBe(tricks.length);
     expect(fit("bell_metal_bearings", { parts: ["locals_only"] }, ["ollie", "ollie", "fifty_fifty"])!.lit).toBe(3);
     // A share is said as a share, and nothing as nothing.
     expect(fit("gods_wheels", { blessings: ["edge", "again"] })!.now).toBe(`Now: +${200 * P.wheelsShare}%`);
@@ -542,7 +545,8 @@ describe("the parts at work", () => {
   });
 
   it("Crossed Ledger: a Bailiff's hit lands on the other foe with the most health, not on her, and the page says on whom before", () => {
-    const s = edit(game, at(["crossed_ledger"], [], { debt: owing }), (es) => es.enc.enemies.forEach((e) => ((e.hp = 200), (e.block = 0))));
+    // A Bailiff who opened the fight takes aim on its first turn, so this is one who swings.
+    const s = edit(game, at(["crossed_ledger"], [], { debt: owing }), (es) => es.enc.enemies.forEach((e) => ((e.hp = 200), (e.block = 0), (e.justIn = false))));
     const { enemies } = read(game, s).enc;
     const bailiff = enemies.find((e) => godOf(game.content.enemies[e.enemy]) !== null)!;
     const { sent } = lineView(s);
@@ -612,7 +616,7 @@ describe("the parts at work", () => {
     };
     for (const [times, over] of [[0.4, 0], [1, 1], [25.5, 25]] as const) {
       const { run, fired, words } = won(["hat_on_the_ground"], times);
-      const coin = P.hatPer * (1 + over);
+      const coin = P.hatWin + P.hatPer * over;
       expect(run.gold, `${times} times`).toBe(coin);
       expect(fired).toContainEqual(["hat_on_the_ground", coin]);
       expect(words).toContain(`${coin} coin in the hat.`);
@@ -620,9 +624,9 @@ describe("the parts at work", () => {
     // Without it the fight pays, and an offer of it says what that landing would have been worth.
     const { run } = won([], 25.5);
     expect(run.gold).toBeGreaterThan(0);
-    expect(run.gold).toBeLessThan(P.hatPer * 26);
+    expect(run.gold).toBeLessThan(P.hatPer * 25);
     const says = (of: typeof run) => fitOf(part("hat_on_the_ground"), heldBy(of), lineTuning(game))!.now;
-    expect(says(run)).toBe(`Last fight: +${P.hatPer * 26} coin`);
+    expect(says(run)).toBe(`Last fight: +${P.hatWin + P.hatPer * 25} coin`);
     expect(says(at([], []).run)).toBeNull();
   });
 

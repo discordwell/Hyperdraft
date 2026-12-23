@@ -142,7 +142,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hold-or-burst",
       q: "Should I hold the door or let the cage burst?",
-      a: `Holding the door costs ${doorPrice} health for each bar short, and what is in the cage is shut in. If the cage bursts, what gets out hits you, has to be caught again, and hits harder. The Hold Door button shows the health it takes, and the End Turn button shows the hits coming if the cage bursts.`,
+      a: `Holding the door costs ${doorPrice} health for each bar short, and what is in the cage is shut in. If the cage bursts, what gets out hits you, has to be caught again, and hits harder. The Hold Door button and the End Turn button each show all the health that end takes, the hits after it included.`,
       also: ["Is holding the door worth it?", "When should I hold the door?"],
     },
   ],

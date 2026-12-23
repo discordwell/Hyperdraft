@@ -79,9 +79,13 @@ export type Where = "next" | "right";
 
 /**
  * Which foes: the front one, the farthest, every one, every lit one, every night thing (2.11); A3 r1 (S44) every foe
- * that arrived this fight (the noise records each arrival's uid; Ambush).
+ * that came in this fight, however it did (course/foes/arrive.ts `cameLate`; Ambush).
  */
-export type Who = "front" | "farthest" | "every" | "lit" | "night" | "arrived";
+export type Who = "front" | "farthest" | "every" | FoeKind;
+
+/** The kinds of foe a card may name with none of them there. */
+export type FoeKind = "lit" | "night" | "arrived";
+export const FOE_KINDS: readonly FoeKind[] = ["lit", "night", "arrived"];
 
 /**
  * A whole number given for each tier, wood to roots-metal (2026-12-22, the rule for the forge: a raise changes every
@@ -156,8 +160,8 @@ export type TodayOp =
    * Hit foes once for a count times `per` (Burst the Vein: the ore dug; a spike: its own number). A3 r1 S15b: `per` is a
    * number or a Size read at the card's tier (Burst the Vein and Lamp in the Eyes M a count), and any `Count`. `after`: it
    * hits, and counts, after this Work (Burst the Vein: the digger on the face fires last). `climbs`: each of the count
-   * adds `per` more than the one before it, still in one hit (Burst the Vein; standing.ts `perCount`). `burns`: the ore of
-   * its Work goes up in the hit and is paid no more (Burst the Vein; ops/dig.ts `burnOre`).
+   * adds `per` more than the one before it, still in one hit (Burst the Vein; standing.ts `perCount`). `burns`: half the ore
+   * of its Work goes up in the hit and is paid no more (Burst the Vein; ops/dig.ts `burnOre`).
    */
   | { readonly op: "hitPer"; readonly who: Who; readonly count: Count; readonly per: number | Size; readonly after?: true; readonly climbs?: true; readonly burns?: true }
   /** Wren gains Guard. */
@@ -897,8 +901,6 @@ export type PoolPort = {
   readonly hush: (n: number) => void;
   /** Who this Work wakes, or who waited here, comes in a turn later (Brace the Door). */
   readonly holdBack: () => void;
-  /** The foes standing that arrived this fight. */
-  readonly arrived: () => readonly FoeRef[];
 };
 
 /** The port's verbs from before the pool. */
@@ -907,6 +909,8 @@ export type BasePort = {
   readonly foes: () => readonly FoeRef[];
   /** Whether a foe is a night thing (its `mech.course.night`). */
   readonly night: (foe: FoeRef) => boolean;
+  /** The foes standing that came in this fight, however they did: not there when it began. */
+  readonly arrived: () => readonly FoeRef[];
   /** What a foe snaps back for when a card's hit lands on it in the open (its `mech.course.snaps`); 0 for none. */
   readonly snaps: (foe: FoeRef) => number;
   /** The foe snaps back at Wren for `amount` at a hit of `card`'s: a hit of its own, through her Guard (core `dealHit` from the enemy). */
@@ -944,8 +948,8 @@ export type BasePort = {
    * tier of that fire. It is no fire more. What it deals until the next `acts` or `fired` is that fire's.
    */
   readonly acts: (at: number, card: number, tier: number, times: number) => void;
-  /** What the card firing now, or acting after this Work, read of a count (2026-12-22): the page's laid face shows it. A port that shows nothing has none. */
-  readonly counts?: (card: number, count: Count, n: number) => void;
+  /** What the card firing now, or acting after this Work, read of a count, or how many foes it found of a kind it names (2026-12-22): the page's laid face shows it. A port that shows nothing has none. */
+  readonly counts?: (card: number, count: Count | FoeKind, n: number) => void;
   /** The fight has ended (every foe down): the Work stops. */
   readonly over: () => boolean;
   /**

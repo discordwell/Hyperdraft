@@ -18,7 +18,7 @@ import type { Amount, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops
 import type { Sym } from "./symbols.ts";
 import type { StatusId, StatusStacks } from "./statuses.ts";
 import { statusKit, statusTableOf } from "./statuses.ts";
-import type { EncSim } from "./rules.ts";
+import type { EncSim, Game } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
 import { foeDeals, mechEnemyOpNow, mechEnemyOpText } from "./mechanic.ts";
@@ -35,9 +35,13 @@ import { hisCards, turned } from "./ops/playsYours.ts";
 import { nextToTag } from "./ops/tag.ts";
 import { tradedHealth } from "./ops/trade.ts";
 import { caseHere } from "./run/jobs.ts";
+import { enemyCount } from "./text/grammar.ts";
 
-/** Enemies of one type and how many (rules 54, 55, 179). */
-export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
+/** Enemies of one type and how many (rules 54, 55, 179). `said`: the two in words, "1 Goon", "2 Flatfoots on the Take", "Big Sal". */
+export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number; readonly said: string };
+
+/** So many of one type coming in. */
+export const arrivalOf = (game: Game, enemy: EnemyId, count: number): ArrivalView => ({ enemy, name: enemyDef(game.content, enemy).name, count, said: enemyCount({ game, combat: null }, enemy, count) });
 
 /**
  * Rule 47 made visible: a status a hit counts that is not what the screen
@@ -195,10 +199,6 @@ function actorStatuses(es: EncSim, ctx: EffectCtx): StatusStacks | null {
   return ctx.source.src === "enemy" ? (enemyByUid(es, ctx.source.enemy)?.statuses ?? null) : null;
 }
 
-function arrival(es: EncSim, enemy: EnemyId, count: number): ArrivalView {
-  return { enemy, name: enemyDef(es.game.content, enemy).name, count };
-}
-
 function partOf(at: PartsAt, said: Op): PartView | null {
   const { es, ctx } = at;
   const op = said.op === "attack" ? attackNow(es, said, ctx) : said;
@@ -245,7 +245,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "cuff":
       return { part: "cuff", n: (es.enc.cuffs ?? 0) + 1 };
     case "summon":
-      return { part: "arrives", arrivals: [arrival(es, op.enemy, arriving(es, op))] };
+      return { part: "arrives", arrivals: [arrivalOf(es.game, op.enemy, arriving(es, op))] };
     case "flee": {
       const leaving = selectEnemies(es, op.target, ctx).length;
       const who = op.target.sel === "self" ? "self" : op.target.sel === "named" ? op.target.enemy : "all";
@@ -411,11 +411,11 @@ function wavesUpTo(es: EncSim, n: number): ArrivalView[] {
     for (const a of wave) {
       const at = out.findIndex((x) => x.enemy === a.enemy);
       if (at === -1) out.push(a);
-      else out[at] = { ...out[at]!, count: out[at]!.count + a.count };
+      else out[at] = arrivalOf(es.game, a.enemy, out[at]!.count + a.count);
       standing += a.count;
     }
   }
-  return out.length > 0 ? out : (coming[0] ?? []).map((a) => ({ ...a, count: 0 }));
+  return out.length > 0 ? out : (coming[0] ?? []).map((a) => arrivalOf(es.game, a.enemy, 0));
 }
 
 /**
@@ -433,8 +433,8 @@ export function waveArrivals(es: EncSim, slots: readonly Pick<EnemySlot, "enemy"
     if (upTo !== undefined && now >= upTo) continue;
     standing.set(slot.enemy, now + 1);
     const at = out.findIndex((a) => a.enemy === slot.enemy);
-    if (at === -1) out.push(arrival(es, slot.enemy, 1));
-    else out[at] = { ...out[at]!, count: out[at]!.count + 1 };
+    if (at === -1) out.push(arrivalOf(es.game, slot.enemy, 1));
+    else out[at] = arrivalOf(es.game, slot.enemy, out[at]!.count + 1);
   }
   return out;
 }

@@ -653,7 +653,7 @@ export const terms: GameTerms = {
       page: ["One that comes in at the end of the enemy turn acts on the next one.", "One that comes in during your turn sits out the enemy turn that follows.", "Where it says up to a number, no more come once that many are standing."],
       rules: ["54", "55"],
     }),
-    row({ id: "just-in", short: "An enemy that came in during your turn. It doesn't act this turn.", page: ["The enemies a case opens with are just in too, so nobody hits you on turn 1.", "What it shows is what it will do the turn after.", "You can hit it now, before it has done anything."] }),
+    row({ id: "just-in", short: "An enemy that came in during your turn. It doesn't act or bleed this turn.", page: ["The enemies a case opens with are just in too, so nobody hits you on turn 1.", "What it shows is what it will do the turn after.", "You can hit it now, before it has done anything."] }),
     row({
       id: "wave",
       short: "A group of enemies. The later ones come in on their turn, when a step calls them, or as soon as the room is empty.",
@@ -743,7 +743,7 @@ export const terms: GameTerms = {
     row({
       id: "relic",
       short: "A thing you keep for the rest of the run. What it says always works.",
-      page: [`An elite case pays a choice of ${eco.eliteRelicOffer}.`, "The bosses of Acts 1 and 2 pay a choice of 3.", "The shop sells them too."],
+      page: [`An elite case pays a choice of ${eco.eliteRelicOffer}.`, "The bosses of Acts 1 and 2 pay a choice of 3.", "You can leave them where they are.", "The shop sells them too."],
     }),
     row({
       id: "card-reward",

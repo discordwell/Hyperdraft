@@ -49,16 +49,15 @@ export const oreDugOf = (c: CourseState): number => c.dug + c.loose;
 /** The ore this fight has won so far, paid as it is won: the seam's, the loose, and what a card put beside it. */
 export const oreWonOf = (c: { readonly dug: number; readonly loose: number; readonly extra?: number; readonly burnt?: number }): number => c.dug + c.loose + (c.extra ?? 0) - (c.burnt ?? 0);
 
-/** The ore dug or shaken loose this fight that no blast took. */
-export const hersOf = (c: CourseState): number => c.dug + c.loose - (c.burnt ?? 0);
-
 /**
- * The ore dug and shaken loose in a Work with Burst the Vein goes up in its blast. A second blast of the Work counts the
- * same ore, and takes no more; what earlier Works won stays hers, and counts again. Its price (2026-12-22): a fresh player
- * won an act by it alone, every fight over by the second turn, and kept all the ore for the forge.
+ * Half the ore dug and shaken loose in a Work with Burst the Vein, rounded up, goes up in its blast. A second blast of the
+ * Work counts the same ore, and takes no more; what earlier Works won stays hers, and counts again. Its price (2026-12-22):
+ * with none, a fresh player won an act by it alone, every fight over by the second turn, and kept all the ore for the
+ * forge; with all of it gone, a deck built round it won 6 of 44 Hard runs where it had won 18.
  */
 export function burnOre(x: FireCtx): void {
-  const { c } = x, n = hersOf(c) - x.w.hers;
+  const { c } = x, { ore, burnt } = x.w.before;
+  const n = Math.ceil((oreDugOf(c) - ore) / 2) - ((c.burnt ?? 0) - burnt);
   if (n <= 0) return;
   c.burnt = (c.burnt ?? 0) + n;
   x.port.emit("burnt", n, x.b < 0 ? { card: x.s.uid } : { card: x.s.uid, block: x.b });

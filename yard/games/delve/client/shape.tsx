@@ -358,6 +358,8 @@ export type CourseTurn = {
   /**
    * What each card reads of each count in the Work as laid, by its uid, at its last fire or after this Work (T7 r6 fixer,
    * 2026-12-09, looker-first-timer F4: Burst the Vein's ore; since 2026-12-22 every count, off the Work's own reading).
+   * And how many foes it finds of a kind it names, which a card still in the hand has too, as it would find them laid now
+   * (turn.tsx `wouldFind`; 2026-12-22, Ambush).
    */
   readonly counted: Readonly<Record<number, Counted>>;
   /**

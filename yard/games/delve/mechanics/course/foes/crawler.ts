@@ -10,6 +10,9 @@ import { go, ready, take, under } from "./place.ts";
 /** The blocks, from 0, that the fight's first two start over; any other starts over the last. */
 const OPENS = [3, 1] as const;
 
+/** The move it makes from over block 1, never one of its order (content/act2/foes.ts). */
+const DROP = "Drop";
+
 /** What it drops for as it falls, Regular and Hard: nothing on Regular. */
 export const FALL = [0, 5] as const;
 
@@ -22,6 +25,7 @@ export const crawler: Foe = {
     `On Hard, a card or a thing under it that fells it in your Work brings it down on you, for ${FALL[1]} past walls. Guard from a card further left meets it. Felled by a hit on every foe from a card that is not under it, by Cracks, in the foes' turn or with its move lost, it drops on nobody.`,
     "If it loses its move it does not crawl. Two Crawlers never hang over one block: the second takes the next one nearer to you.",
   ],
+  puts: { move: DROP, says: "It Drops when it is over block 1 as its turn comes." },
   enters: (x) => {
     x.me.hangs = true;
     // Core's origins: `s` is a place in the fight's own list, which stands as it opens.
@@ -48,6 +52,6 @@ export const crawler: Foe = {
     x.sign("drops", { foe: x.foe }, x.lands(n));
     x.strike(n, ["reach"]);
   },
-  shows: (x, picked) => (x.me.at === 0 ? "Drop" : picked),
+  shows: (x, picked) => (x.me.at === 0 ? DROP : picked),
   after: (x) => x.sign("comes", { block: go(x) }),
 };

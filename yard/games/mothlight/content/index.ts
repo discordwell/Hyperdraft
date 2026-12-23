@@ -22,7 +22,7 @@ const content: Content = {
   name: "mothlight", acts, cards: indexById(cards), relics: indexById(relics), enemies: indexById(enemies), cases: indexById(fights), leads: indexById(leads), flags: {}, people: {},
   firstChoice: { at: "start", relics: lanterns.map(lantern => lantern.id), drawRelics: 3 },
   starterDeck: ["beam", "beam", "beam", "wake", "wake", "fold", "fold", "fold", "fold", "dust"].map(cardKey), hardJunk: cardKey("soot"),
-  economy, map: road, leaveRelics: "any",
+  economy, map: road,
   tuning,
 };
 

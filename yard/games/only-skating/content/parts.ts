@@ -34,7 +34,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   folded_deck: { name: "Folded Deck", rarity: "uncommon" },
   slate_tape: { name: "Slate Tape", rarity: "common" },
   organ_trucks: { name: "Organ Trucks", rarity: "common", from: { fight: "a1-walker", too: true } },
-  // The owner's (LN603), these two: each arm's, by the blessings she holds.
+  // The owner's (LN603), these two: by the blessings she holds.
   gods_wheels: { name: "The Dark God's Wheels", rarity: "boss" },
   cracked_deck: { name: "Cracked Deck", rarity: "rare" },
   wire_pads: { name: "Wire Pads", rarity: "common" },

@@ -439,6 +439,24 @@ export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern"> & Partial<
   return [...out, ...changes(game, pattern, "enemy", said, told, calledBy(called, enemy.id), next !== undefined).sentences.map(plainSentence)].join(" ");
 }
 
+/**
+ * A foe's moves from the one it makes `next`, by name, `most` at the most: for a hover with no room for its whole order
+ * (`foeOrder`). The next alone where what follows can't be known: a pick at random, a room's rule, or a move that comes at
+ * two places of its order.
+ */
+export function movesAhead(game: Game, enemy: Pick<EnemyDef, "pattern">, next: ActionId, most: number): readonly string[] {
+  const { pattern } = enemy;
+  const { then } = pattern;
+  const name = (id: ActionId): string => actionOf(pattern, id).name;
+  if (pattern.ruled === true || then.kind !== "cycle") return [name(next)];
+  const opening = opensWith(game, pattern).find((ids) => ids.includes(next)) ?? [];
+  const all = [...opening, ...pattern.opener, ...then.order];
+  const at = all.indexOf(next);
+  if (at < 0 || all.lastIndexOf(next) !== at) return [name(next)];
+  const ahead = [...all.slice(at), ...then.order, ...then.order].slice(0, most).map(name);
+  return new Set(ahead).size === 1 ? ahead.slice(0, 1) : ahead;
+}
+
 /** What a foe does beside its moves: what a case's own step makes of them, and what it does as something happens. */
 export const besides = (game: Game, enemy: EnemyDef): Sentence[] => [...caseSwapSentences(game, enemy), ...enemy.triggers.map((t) => [triggerText(tcOf(game), t)])];
 
@@ -447,7 +465,7 @@ export const besides = (game: Game, enemy: EnemyDef): Sentence[] => [...caseSwap
  * is other (the hover has the run's own; until 2026-12-22 a page gave Regular's alone).
  */
 export const traitLines = (enemy: EnemyDef): string[] => {
-  const whole = (s: string): string => `${s}${/[.!?]$/.test(s) ? "" : "."}`;
+  const whole = (s: string): string => `${s}${/[.!?]["”]?$/.test(s) ? "" : "."}`;
   return (enemy.traits ?? []).map((t) => `${t.name}: ${whole(t.says)}${t.hardSays === undefined || t.hardSays === t.says ? "" : ` On Hard: ${whole(t.hardSays)}`}`);
 };
 

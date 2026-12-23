@@ -32,7 +32,7 @@ export const walkTuesdayHome: Fight = {
   kase: {
     id: CASE, name: "Walk Tuesday Home", act: 3, tier: "normal", street: false,
     mech: says("They only swing at Tuesday, and your Block covers him, not you. Hit one of them, and he swings at you.", "Your Block covers Tuesday", { rule: { id: "covers", who: HIM, falls: TUESDAY_TAKEN } }),
-    place: { plate: "bg/case/the_jungle_under_the_viaduct", mirror: false, ways: [] },
+    place: { plate: "bg/case/walk_tuesday_home", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: HIM }, says: "I'm not as fast as I was. I wasn't fast then." },
     people: [],
     enemies: [slot(HIM), slot(MAN)],
@@ -41,7 +41,7 @@ export const walkTuesdayHome: Fight = {
     scene: { name: "Under the Viaduct", pattern: null },
     beats: inOrder(
       step("keep_walking", "Keep walking", [symbols(5, "boot", "lips")], { at: 0.2, pose: "boot" }),
-      step("the_mission_door", "The mission door", [symbols(5, "key", "boot")], { at: 0.12, pose: "boot", faces: "left", subject: { thing: "the mission door", at: 0.03 } }),
+      step("the_mission_door", "The mission door", [symbols(5, "key", "boot")], { at: 0.17, pose: "boot", faces: "left", subject: { thing: "the mission door", at: 0.09 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{ when: [], says: "He's home", gold: { min: 10, max: 14 }, card: true, owes: OLD_TUESDAY }],
