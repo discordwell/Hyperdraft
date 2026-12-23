@@ -112,7 +112,7 @@ export type Held = { readonly id: number; readonly words: TipWords; readonly el:
 export type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean; readonly from?: HTMLElement; readonly by?: InputKind; readonly depth: number };
 
 /** An anchor under the mouse: the element that took the pointer, its words now, and the element its tooltip stands by. */
-export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean };
+export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean; /** A word in a sentence, which goes where its card goes. */ readonly word?: boolean };
 
 /** A pointer event as the tooltips read it. */
 type PointerAt = { readonly pointerType: string; readonly clientX: number; readonly clientY: number };
@@ -125,6 +125,9 @@ export const TIP_PRESS_MS = 400;
 
 /** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
 export const TIP_SLOP = 10;
+
+/** How far the mouse may drift, in the window's px, and still be pointing at a word that moved away under it. */
+const STILL_PX = 8;
 
 /** The open tooltip's element's id (the anchor's `aria-describedby`). */
 export const TIP_ID = "yard-tip";
@@ -211,6 +214,10 @@ export class Tips {
   private waiting: number | null = null;
   /** Where the mouse last was, in client px: a move to the same spot is the page's, not the player's. */
   private last: { readonly x: number; readonly y: number } | null = null;
+  /** The anchor `hoverTimer` waits for. */
+  private arming: number | null = null;
+  /** The anchor the mouse came to rest on, once the page has moved it away from under it, and where the mouse was. */
+  private kept: { readonly id: number; readonly x: number; readonly y: number } | null = null;
   /** A card is carried by the pointer (`lifted`): no hover opens and no right click holds until it is let go. */
   private carrying = false;
   /** The anchors a card was let go over: he put it there, so they say nothing until the mouse has left them. */
@@ -483,6 +490,7 @@ export class Tips {
   gone(id: number): void {
     this.hovered = this.hovered.filter((x) => x.id !== id);
     if (this.waiting === id) this.waiting = null;
+    if (this.kept?.id === id) this.kept = null;
     this.hide(id);
   }
   private clearPin(): void {
@@ -613,8 +621,12 @@ export class Tips {
    */
   hover(h: Hover): void {
     this.hovered = [...this.hovered.filter((x) => x.id !== h.id && x.el.isConnected), h];
-    this.disarm();
     this.waiting = h.id;
+    // Back under the mouse, it is pointed at as any other; another that came there by itself waits for the mouse to move on.
+    if (this.kept !== null && this.kept.id !== h.id) return;
+    if (this.kept !== null && (this.hoverTimer !== null || this.open?.id === h.id)) this.waiting = null;
+    else this.disarm();
+    this.kept = null;
   }
   /**
    * The mouse moves over an anchor it was never heard to enter: the page changed under it while it stood still, and the
@@ -636,6 +648,7 @@ export class Tips {
     }
     if (this.last !== null && this.last.x === e.clientX && this.last.y === e.clientY) return;
     this.last = { x: e.clientX, y: e.clientY };
+    if (this.stillAt(e)) return;
     // The open tooltip's anchor has left the page, and no leave came for it: it closes.
     const o = this.open;
     if (o !== null && (!o.el.isConnected || o.from?.isConnected === false)) this.clear();
@@ -654,6 +667,7 @@ export class Tips {
       return;
     }
     this.last = { x: e.clientX, y: e.clientY };
+    this.kept = null;
     this.disarm();
     if (this.open?.pinned === false) this.clear();
     this.waiting = this.hovered.filter((x) => x.el.isConnected).at(-1)?.id ?? null;
@@ -661,14 +675,34 @@ export class Tips {
   /**
    * The mouse left an anchor: its tooltip closes, and where the mouse is still over an outer anchor and nothing is open,
    * the outer's opens again as a hover does, on the mouse's move.
+   *
+   * It is not left where the page moved it away under a mouse at rest (`e`, where the mouse was last): a card stands up
+   * as it is pointed at and takes the word he read along, and the word still says what it is at the first try.
    */
-  unhover(id: number): void {
+  unhover(id: number, e?: Pick<PointerAt, "clientX" | "clientY">): void {
     this.dropped.delete(id);
+    const word = this.hovered.find((x) => x.id === id)?.word === true;
+    const armed = this.hoverTimer !== null && this.arming === id;
     this.hovered = this.hovered.filter((x) => x.id !== id && x.el.isConnected);
+    if (e !== undefined && this.stillAt(e)) return;
+    if (word && e !== undefined && this.last !== null && this.last.x === e.clientX && this.last.y === e.clientY && (armed || this.open?.id === id)) {
+      this.kept = { id, x: e.clientX, y: e.clientY };
+      this.waiting = this.hovered.at(-1)?.id ?? null;
+      return;
+    }
     this.disarm();
     if (this.open?.pinned !== true) this.hide(id);
     const outer = this.hovered.at(-1);
     this.waiting = this.open === null && outer !== undefined ? outer.id : null;
+  }
+  /** Whether the mouse still rests where a word was before the page moved it away; once it has gone on, the word is left. */
+  private stillAt(e: Pick<PointerAt, "clientX" | "clientY">): boolean {
+    if (this.kept === null) return false;
+    if (Math.hypot(e.clientX - this.kept.x, e.clientY - this.kept.y) <= STILL_PX) return true;
+    this.disarm();
+    this.hide(this.kept.id);
+    this.kept = null;
+    return false;
   }
   private arm(h: Hover): void {
     this.disarm();
@@ -677,6 +711,7 @@ export class Tips {
       if (this.quiet(h.el)) this.waiting = h.id;
       else if (h.el.isConnected && this.open?.pinned !== true && !this.carrying && !this.dropped.has(h.id)) this.show(h.id, h.words(), h.anchor(), false, h.el);
     };
+    this.arming = h.id;
     if (h.reduced) show();
     else
       this.hoverTimer = setTimeout(() => {
@@ -847,7 +882,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   useEffect(() => () => tips.gone(id.current), []);
   const held = (from: HTMLElement): Held => ({ id: id.current, words: wordsRef.current, el: opts.anchor?.() ?? from, from });
   if (within !== null) return inHeld(id.current, words, within, chain, held, by);
-  const hover = (el: HTMLElement): Hover => ({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
+  const hover = (el: HTMLElement): Hover => ({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true, ...(opts.word === true ? { word: true } : {}) });
   const page = pageNamed(words);
   return {
     tabIndex: opts.focusable === false ? -1 : 0,
@@ -860,7 +895,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       if (e.pointerType === "mouse") tips.hover(hover(e.currentTarget));
     },
     onPointerLeave: (e) => {
-      if (e.pointerType === "mouse") tips.unhover(id.current);
+      if (e.pointerType === "mouse") tips.unhover(id.current, e);
     },
     onPointerMove: (e) => {
       // The innermost anchor under the mouse only: an anchor inside another hears the move first.

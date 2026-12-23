@@ -1,6 +1,7 @@
-// Ruth's page, the cards she makes better (study.tsx; phone/views.tsx `PhoneStudy`). Regression (a fresh player on Hard,
-// 2026-12-22, shots 0084 and 0178): thirteen better faces stood 151 px wide, their words at 12 px, over a page two thirds
-// empty, and nothing on it said what a card is now, so they took Surprise! twice, as they could not read the rest.
+// Ruth's page, the cards she makes better (study.tsx; phone/views.tsx `PhoneStudy`): every card of the list read without
+// pointing, equal ones once, and the one pointed at large beside the list with the card it becomes (as asked, 2026-12-23).
+// Regression (a fresh player on Hard, 2026-12-22, shots 0084 and 0178): thirteen better faces stood 151 px wide, their words
+// at 12 px, and nothing said what a card is now, so they took Surprise! twice, as they could not read the rest.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/study.test.tsx
 
 import type { ReactElement } from "react";
@@ -20,9 +21,16 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { engine } from "../engine.tsx";
+import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
-import { STUDY_LEAST, STUDY_MOST, nowOf, nowTip, studyFit } from "../study.tsx";
+import { READ, readsAt } from "../skin.tsx";
+import { LIST } from "../list.tsx";
+import type { Stack } from "../study.tsx";
+import { LargeCard, facesOf, nowOf, stacked, studyLay } from "../study.tsx";
+import type { BeastFace } from "../table.tsx";
+import type { StudyPlace } from "../views.tsx";
+import { studyPlaces } from "../views.tsx";
 import { PhoneSheet } from "../phone/parts.tsx";
 import { holdOpens } from "../phone/press.ts";
 
@@ -53,59 +61,103 @@ const pageOf = (state: BeastState, box = boxAt(1728, 934)): string => inStore(st
 
 const text = (x: string): string => x.replace(/<[^>]*>/g, "").replaceAll("\u00a0", " ").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
 const marked = (x: string): readonly string[] => [...x.matchAll(/<mark class="card-new">(.*?)<\/mark>/g)].map((m) => text(m[1]!));
-/** Each card's part of the page's markup, from its button on, by its place. */
-const cardsOf = (markup: string): readonly string[] => markup.split("data-was=").slice(1);
-const widths = (markup: string): readonly number[] => [...markup.matchAll(/data-card-zone="study"[^>]*style="[^"]*width:(\d+)px/g)].map((m) => Number(m[1]));
+const widths = (markup: string, zone = "study"): readonly number[] => [...markup.matchAll(new RegExp(`data-card-zone="${zone}"[^>]*style="[^"]*width:(\\d+)px`, "g"))].map((m) => Number(m[1]));
+/** The page's places as it opens, and its list. */
+function listOf(state: BeastState): { readonly o: BeastObs; readonly places: readonly StudyPlace[]; readonly list: readonly Stack[] } {
+  const o = engine.observe(state) as BeastObs;
+  if (o.screen.view !== "study") throw new Error("no study page");
+  const places = studyPlaces([], o.screen.upgrades.map((c) => ({ card: c, uid: c.uid, k: `upgrade:${c.uid}` as never })), o);
+  return { o, places, list: stacked(places) };
+}
+const LAY = studyLay({ w: 1600, h: 680 }, true);
+/** The two large cards beside the list, for one of its stacks. */
+const largeOf = (state: BeastState, o: BeastObs, s: Stack): string => inStore(storeOf(state), createElement(LargeCard, { s, o, lay: LAY, pair: true }));
 
 afterEach(() => vi.useRealTimers());
 
-describe("the size of the cards on Ruth's page", () => {
-  it("is as large as the page allows for their number, in even rows", () => {
-    const thirteen = widths(pageOf(studyOf(PLAYERS.slice(0, 13))));
-    expect(thirteen).toHaveLength(13);
-    expect(thirteen[0]).toBeGreaterThanOrEqual(205);
-    const room = { w: 1676, h: 700 };
-    for (let n = 1; n <= 40; n++) {
-      const at = studyFit(n, room);
-      expect(at.w, `${n}`).toBeGreaterThanOrEqual(STUDY_LEAST);
-      expect(at.w, `${n}`).toBeLessThanOrEqual(STUDY_MOST);
-      expect(at.w, `${n}`).toBeLessThanOrEqual(studyFit(Math.max(1, n - 1), room).w);
-      expect(at.perRow * at.w, `${n}`).toBeLessThanOrEqual(room.w);
-      // A px wider and they would not stand whole.
-      if (!at.scrolls && at.w < STUDY_MOST) expect(Math.ceil(n / Math.floor((room.w + 10) / (at.w + 11))) * (((at.w + 1) * 17) / 12 + 20), `${n}`).toBeGreaterThan(room.h - 1);
+describe("the list on Ruth's page", () => {
+  it("stands its cards as large however many there are, their words read there, and scrolls past the room it has", () => {
+    for (const [w, h, perRow] of [[1728, 934, 6], [1440, 900, 5], [1024, 768, 3]] as const) {
+      const [few, many] = [5, 25].map((n) => pageOf(studyOf(PLAYERS.slice(0, n)), boxAt(w, h))) as [string, string];
+      const [card] = widths(few), scrolls = /data-study-list=""[^>]*overflow-y:auto/;
+      expect(new Set([...widths(few), ...widths(many)]), `${w}`).toEqual(new Set([card]));
+      expect(card, `${w}`).toBeGreaterThanOrEqual(LIST.listed.least);
+      for (const c of Object.values(game.content.cards)) expect(readsAt({ title: c.name, text: "Words." } as never, card!, Math.round((card! * 17) / 12))?.words).toBe(READ);
+      expect([scrolls.test(few), scrolls.test(many)], `${w}`).toEqual([false, true]);
+      const [large] = widths(few, "then");
+      expect(large, `${w}`).toBeGreaterThanOrEqual(LIST.large.least);
+      expect(large, `${w}`).toBeGreaterThan(card! * 1.1 - 20);
+      expect(perRow * card! + 2 * large!, `${w}`).toBeLessThanOrEqual(w);
     }
   });
 
-  it("goes no lower than the words are read at, and scrolls there", () => {
-    const small = boxAt(1024, 768);
-    const markup = pageOf(studyOf(PLAYERS.slice(0, 25)), small);
-    expect(new Set(widths(markup))).toEqual(new Set([STUDY_LEAST]));
-    expect(markup).toMatch(/overflow-y:auto[^>]*><div[^>]*data-zone="study"/);
-    expect(pageOf(studyOf(PLAYERS.slice(0, 5)), small)).not.toMatch(/overflow-y:auto[^>]*><div[^>]*data-zone="study"/);
+  it("shows equal cards once with their count, each as it is in his deck, and one large with what it becomes", () => {
+    const state = studyOf(STARTER.map(kindId));
+    const { o, places, list } = listOf(state);
+    expect(list.reduce((n, s) => n + s.n, 0)).toBe(places.length);
+    expect(list.length).toBe(new Set(places.map((p) => p.card.card)).size);
+    expect(list.length).toBeLessThan(places.length);
+    const markup = pageOf(state);
+    expect(widths(markup)).toHaveLength(list.length);
+    for (const s of list) {
+      expect(markup).toContain(`data-action-key="upgrade:${s.uid}"`);
+      if (s.n > 1) expect(markup).toContain(`data-copies-chip="${s.n}"`);
+    }
+    const [row, large] = markup.split("data-study-large=") as [string, string];
+    expect(marked(row)).toEqual([]);
+    expect(marked(large).length).toBeGreaterThan(0);
+    expect(large).toContain(`data-card="${nowOf(o, list[0]!.uid)!.title}"`);
+  });
+
+  // Regression (2026-12-23): equal cards stand once, and what is done to any but the first of them had no control on the page.
+  it("has a control for whatever may be done to any card of the deck: the first of its equals stands for it", () => {
+    const state = studyOf(STARTER.map(kindId)), markup = pageOf(state), o = engine.observe(state) as BeastObs;
+    const all = engine.legal(o).filter((l) => l.action.t === "upgrade");
+    expect(all.length).toBeGreaterThan(listOf(state).list.length);
+    for (const l of all) {
+      const key = /data-action-key="([^"]+)"/.exec((gestures(l as never, o) as { at: string }).at)![1]!;
+      expect(markup, l.key as string).toContain(`data-action-key="${key}"`);
+      const [to, of] = [key.split(":")[1], (l.action as { card: number }).card].map((uid) => o.run.deck.find((c) => c.uid === Number(uid))!);
+      expect([to!.card, to!.tier]).toEqual([of!.card, of!.tier]);
+    }
+  });
+
+  // Regression (a first-time player, 2026-12-22, shots 0143 and 0144): a card made better left the row, those after it slid
+  // into its place, and a second press at the same spot made another card better than the one meant.
+  it("keeps every stack's place as its cards are made better, one after another, and marks it", () => {
+    const { places, list } = listOf(studyOf(STARTER.map(kindId)));
+    const many = list.find((s) => s.n > 1)!, one = list.find((s) => s.n === 1)!;
+    const made = (uids: readonly number[]) => stacked(places.map((p) => (uids.includes(p.uid) ? { ...p, k: null, made: true } : p)));
+    const after = made([many.uid, one.uid]);
+    expect(after.map((s) => s.key)).toEqual(list.map((s) => s.key));
+    const of = (key: string) => after.find((s) => s.key === key)!;
+    expect(of(many.key)).toMatchObject({ n: many.n - 1, done: 1, made: false });
+    expect(of(many.key).uid).not.toBe(many.uid);
+    expect(of(one.key)).toMatchObject({ n: 1, done: 1, made: true, uid: one.uid });
   });
 });
 
 describe("what is new on a card Ruth would make better", () => {
   it("is marked on every one, its words and its Loud number, and on nothing that stays as it was", () => {
     const state = studyOf(PACK);
-    const o = engine.observe(state) as BeastObs;
-    const cards = cardsOf(pageOf(state));
-    if (o.screen.view !== "study") throw new Error("no study page");
-    expect(cards).toHaveLength(o.screen.upgrades.length);
-    o.screen.upgrades.forEach((c, i) => {
-      const now = nowOf(o, c.uid)!;
-      const news = marked(cards[i]!);
-      const loud = /data-loud="[^"]*"[^>]*data-new=""/.test(cards[i]!);
-      expect(news.length > 0, `${c.name}: ${now.text} -> ${c.text}`).toBe(now.text !== c.text);
-      expect(news.length > 0 || loud, `${c.name} says nothing new`).toBe(true);
-      // What is marked is on the better card, and with it gone the rest was there before.
-      for (const n of news) expect(text(cards[i]!), c.name).toContain(n);
-    });
-    const surprise = cards[o.screen.upgrades.findIndex((c) => c.card === kindId("surprise"))]!;
-    expect(marked(surprise).join(" ")).toMatch(/\d/);
+    const { o, list } = listOf(state);
+    expect(list).toHaveLength(PACK.length);
+    for (const s of list) {
+      const { now, then } = facesOf(s, o);
+      const [was, is] = largeOf(state, o, s).split('data-her-table=') as [string, string];
+      const news = marked(is);
+      expect(news.length > 0, `${s.card.name}: ${now!.text} -> ${then.text}`).toBe(now!.text !== then.text);
+      expect(news.length > 0 || /data-loud="[^"]*"[^>]*data-new=""/.test(is), `${s.card.name} says nothing new`).toBe(true);
+      expect(marked(was), s.card.name).toEqual([]);
+      // The noise is said by the mark over the picture, once (2026-12-23).
+      const said = (f: BeastFace): string => readsAt(f, LIST.large.least, 261)!.text;
+      expect(text(was), s.card.name).toContain(said(now!));
+      expect(text(is), s.card.name).toContain(said(then));
+      if (now!.loud !== null && now!.loud > 0) expect(was, s.card.name).toContain(`data-loud="${now!.loud}"`);
+    }
   });
 
-  it("is marked on the better card of a phone's sheet, and not on the card as it is", () => {
+  it("is marked on the better card of a phone's sheet, and not on the card as it is, whose words stand there once", () => {
     const state = studyOf([kindId("surprise"), kindId("duck")]);
     const o = engine.observe(state) as BeastObs;
     const card = o.run.deck[0]!;
@@ -113,37 +165,20 @@ describe("what is new on a card Ruth would make better", () => {
     const [asItIs, better] = markup.split('data-region="peek"') as [string, string];
     expect(marked(asItIs)).toEqual([]);
     expect(marked(better).length).toBeGreaterThan(0);
+    expect(text(asItIs).split("a thing 5").length - 1, "between the two cards it stood once more").toBe(1);
+    expect([asItIs.includes('data-loud="1"'), text(asItIs).includes("Loud 1")], "and its noise").toEqual([true, false]);
   });
 });
 
-describe("the card as it is now, on Ruth's page", () => {
-  it("stands beside the better one it is pointed at, whole and as large, each with its own Loud number", () => {
-    const state = studyOf(PLAYERS.slice(0, 13));
-    const o = engine.observe(state) as BeastObs;
-    if (o.screen.view !== "study") throw new Error("no study page");
-    const store = storeOf(state);
-    const [w] = widths(pageOf(state));
-    for (const c of o.screen.upgrades) {
-      const now = nowOf(o, c.uid)!;
-      const words = nowTip(now, { ...now, text: c.text }, w!, 290);
-      expect(words.title).toBe(`Now: ${now.title}`);
-      expect(words.line).toBe(`${now.text} Made better: ${c.text}`);
-      const drawn = inStore(store, words.beside!.node as ReactElement);
-      expect(drawn, c.name).toContain(`data-card="${now.title.replaceAll("'", "&#x27;")}"`);
-      expect(drawn, c.name).toMatch(new RegExp(`width:${w}px;height:290px`));
-      expect(text(drawn.split('data-words="rules"')[1]!.replace(/^[^>]*>/, "")).trim(), c.name).toBe(now.text);
-      expect(marked(drawn), c.name).toEqual([]);
-      const { loud } = now;
-      if (loud !== null && loud > 0) expect(drawn, c.name).toContain(`data-loud="${loud}"`);
-    }
-  });
-
-  it("leaves the press to the button that takes the card, and what is made better to say so", () => {
+describe("a press on Ruth's page", () => {
+  it("is the button's that takes the card, which says what it is and what it becomes", () => {
     const state = studyOf(PLAYERS.slice(0, 5));
     const markup = pageOf(state);
-    const o = engine.observe(state) as BeastObs;
-    expect([...markup.matchAll(/<button[^>]*data-was="[^"]*"/g)]).toHaveLength(5);
-    for (const l of engine.legal(o).filter((x) => x.action.t === "upgrade")) expect(markup).toContain(`data-action-key="${l.key}"`);
+    const { o, list } = listOf(state);
+    for (const s of list) {
+      const { now, then } = facesOf(s, o), button = markup.split("<button").find((b) => b.includes(`data-action-key="upgrade:${s.uid}"`))!;
+      expect(text(`<${button}`.replace(/^[^>]*aria-label="([^"]*)".*$/s, "$1"))).toBe(`${now!.title}. ${now!.text} Made better: ${then.text}`);
+    }
   });
 
   it("opens on a phone by a hold on its tab, in place of the tab's tooltip, and by nothing of a mouse's", () => {

@@ -47,6 +47,7 @@ export const HUB_CSS = `
    wide at 750 by 340). */
 [data-form="phone"] [data-region="calendar-big"] .cal-thumb { height: 44px; min-width: 44px; }
 [data-form="phone"] [data-region="calendar-big"] .cal-day > .cal-thumb { min-height: 44px; }
+.office-shade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: var(--ink); opacity: 0.46; }
 .office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
 /* A night ends (Dawn.tsx): the lamp goes out, grey comes up at the window, and the light over the room after it. */
 .dawn, .dawn > span { position: absolute; inset: 0; pointer-events: none; }
@@ -172,12 +173,6 @@ export const HUB_CSS = `
 .building .sign { display: flex; align-items: center; gap: 4px; background: var(--ink); color: var(--paper); border: 3px solid var(--spot); padding: 3px 8px; font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
 .building .sign:hover, .building .sign:focus-visible { border-color: var(--spot); outline: none; }
 .building .sign:disabled { opacity: 0.55; cursor: default; }
-/* The office's boot sign: the iron boot alone; OFFICE shows beside it under the pointer or on focus (W8). */
-/* A square hung sign like the buildings' (never round: a round ring is a pin). */
-.building .boot-sign { padding: 4px 6px; border-radius: 3px; }
-.building .boot-sign .sign-word { display: none; }
-.building .boot-sign:hover, .building .boot-sign:focus-visible { padding: 4px 8px; }
-.building .boot-sign:hover .sign-word, .building .boot-sign:focus-visible .sign-word { display: inline; }
 .building[data-dark="true"] .sign { filter: brightness(0.5); }
 .day-line-map { position: absolute; display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--ink) 78%, transparent); padding: 4px 10px; font-family: var(--font-type); font-size: var(--fs-sm); }
 .ahead-face { position: absolute; display: flex; gap: 8px; align-items: center; }
@@ -197,7 +192,7 @@ export const HUB_CSS = `
 .day-strip span[data-due="true"] { border: 3px solid var(--mark); border-radius: 11px; }
 .back { position: absolute; z-index: 7; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .back.file-way-on { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent); }
-.lead-pop { position: absolute; z-index: 6; }
+.lead-pop { position: absolute; z-index: 8; }
 /* A day off looked at before it is taken (the owner, 2026-12-06): Study, the Fence or Rest over the place. */
 /* One page laid over another (Laid.tsx). */
 .laid { position: absolute; inset: 0; overflow: hidden; z-index: var(--z-flight); }
@@ -251,7 +246,8 @@ export const HUB_CSS = `
 .close-card .handed { display: flex; gap: 12px; align-items: center; }
 .close-card .handed + .handed { margin-top: 8px; }
 .close-card .handed .lead-name { font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1.05; }
-.close-card .handed-only { align-self: center; }
+/* A lead told with nobody's words: its pin and its name on the picture, no paper, which looked like a button (12-23). */
+.close-card .words.handed-only { align-self: center; background: none; border: 0; color: var(--paper); text-shadow: 0 2px 6px var(--ink), 0 0 2px var(--ink); }
 .close-card .caret { display: inline-block; width: 0.5em; height: 1.05em; margin-left: 1px; vertical-align: text-bottom; background: currentColor; opacity: 0.55; }
 .close-card .drop-slot { width: 44px; height: 44px; flex: none; }
 /* The words box hugs its words: a short day-off line sits in a small card, not an empty 840-wide one (hub look, defect 10). */
@@ -292,7 +288,7 @@ export const HUB_CSS = `
 /* A picture as large as the window leaves room for over its lines, the opening's and those between acts alike. */
 .pic-room { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
 .pic-room > * { grid-area: 1 / 1; position: relative; box-sizing: border-box; width: min(100cqw, calc(100cqh * 16 / 9)); aspect-ratio: 16 / 9; border: var(--stroke) solid var(--paper); overflow: hidden; }
-.go-on { position: absolute; right: 14px; bottom: 14px; width: 26px; height: 26px; color: var(--paper); filter: drop-shadow(0 0 3px var(--ink)); pointer-events: none; animation: yard-go-on 1.4s ease-in-out 700ms infinite alternate both; }
+.go-on { position: absolute; right: 18px; bottom: 18px; width: 44px; height: 44px; color: var(--paper); filter: drop-shadow(0 0 3px var(--ink)); pointer-events: none; animation: yard-go-on 1.4s ease-in-out 700ms infinite alternate both; }
 @keyframes yard-go-on { from { opacity: 0.25; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .go-on { animation: none; } }
 .prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
@@ -384,6 +380,9 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .door-thing-sign { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; padding: 3px; border-radius: 5px; background: var(--ink); color: var(--paper); --cut: var(--ink); }
 .door-good .door-thing { height: 190px; aspect-ratio: 1.5; }
 .door-tag-price { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; }
+/* A price of three figures stays on its card on a small window too. */
+[data-form="desk"] .door-tag-price { font-size: min(var(--fs-xl), calc(var(--tag) * 0.17)); gap: min(6px, calc(var(--tag) * 0.03)); }
+[data-form="desk"] .door-tag-price svg { width: min(30px, calc(var(--tag) * 0.15)); height: auto; }
 .door-tag[data-short] .door-tag-price { color: var(--mark); }
 .at-the-door { left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: row; align-items: center; gap: 36px; padding: 24px 30px; max-width: calc(100% - 24px); }
 .at-the-door-who { flex: 0 0 260px; display: flex; flex-direction: column; gap: 12px; }

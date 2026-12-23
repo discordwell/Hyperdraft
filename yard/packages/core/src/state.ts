@@ -114,8 +114,8 @@ export type FoundPiece = KitPiece & { readonly from: CaseId | "caller" };
 /** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
 export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[] };
 
-/** The run's deal (run/deal.ts): its places by act, the cases the player's last run met, whose leads are drawn last, and the relics its first choice held (content `offersRelics`). */
-export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[]; readonly relics?: readonly RelicId[] };
+/** The run's deal (run/deal.ts): its places by act, the cases the player's last run met, whose leads are drawn last, the relics its first choice held (content `offersRelics`), and the fights it opened with, which stand on none of this one's first rows (content `MapRules.unlikeLast`). */
+export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[]; readonly relics?: readonly RelicId[]; readonly opened?: readonly CaseId[] };
 
 export type RunState = {
   readonly seed: Seed;
@@ -250,8 +250,8 @@ export type MapState = {
    */
   dealt?: Readonly<Record<StopId, CaseId>>;
   /**
-   * The scenes played as the run came to its row (content `MapRules.scenes`), or as its first choice opened
-   * (`FirstChoice.scene`), by id, showing until the player's next action (engine/step.ts): a save taken on them shows
+   * The scenes played as the run came to its row (content `MapRules.scenes`), as its first choice opened
+   * (`FirstChoice.scene`) or as a module had them play (mechanic.ts `HubActs.scenes`, `opens`), by id, showing until the player's next action (engine/step.ts): a save taken on them shows
    * them again. Absent when none shows.
    */
   scenes?: readonly string[];
@@ -373,8 +373,8 @@ export type SceneState = {
 };
 
 /** One step of the case as it now stands. A Rewrite (rule 44) replaces `def` and keeps `key`. */
-/** What gave a step symbols as the encounter started (rules 141, 193): a set flag, or a piece the kit held. */
-export type StartSource = { readonly flag: FlagId } | { readonly piece: PieceKind };
+/** What gave a step symbols as the encounter started (rules 141, 193): a set flag, a piece the kit held, or a relic of yours (the Press Card). */
+export type StartSource = { readonly flag: FlagId } | { readonly piece: PieceKind } | { readonly relic: RelicId };
 
 export type StepState = {
   readonly key: StepKey;
@@ -390,7 +390,7 @@ export type StepState = {
   /** Somebody's life (StepDef `life`) that his health fell past before their step was filled; absent otherwise. */
   lost?: true;
   /** Rules 141, 193: what gave it its start as the encounter started, in order, each once; absent when nothing did. */
-  readonly startedBy?: readonly StartSource[];
+  startedBy?: readonly StartSource[];
 };
 
 export type OptionalState = {
@@ -684,6 +684,8 @@ export type EncounterState = {
   cuffs?: number;
   /** It takes no day: the morning it began on goes on after it (content `CallerGift` tonight). */
   tonight?: true;
+  /** Your turn is over with every step filled: those who had a blow ready land it, and the case closes (content CaseDef `lastBlows`). Absent before that. */
+  closing?: true;
   /** The fight cost you a day: you wake with so much more health. */
   lostDay?: { heals: number };
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */

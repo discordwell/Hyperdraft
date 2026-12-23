@@ -26,7 +26,7 @@ import { sizeOf } from "../table.tsx";
 import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, LINE, MARK_W, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
+import { CAPTION_PX, LINE, MARK_W, READ_FACE_MOST, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand } from "../phone/fight.tsx";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { bagStep } from "../bag.tsx";
@@ -34,9 +34,10 @@ import type { Tagged } from "../in-locker.ts";
 import { TAKE, inLocker } from "../in-locker.ts";
 import { miniName } from "../trays.tsx";
 import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestLayout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, sheetParts } from "../phone/pages.tsx";
+import { cardFace } from "../wiki.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BONUS_PX, BONUS_REST } from "../phone/views.tsx";
-import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, lineH, meets, wrap } from "../phone/rect.tsx";
+import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 
 // ---- the boxes and the pool --------------------------------------------------------------------------------------
 
@@ -335,14 +336,24 @@ describe("the fight on a phone", () => {
     for (const beat of FIGHT_LINES.values()) expect(captionHolds(wide.phone.caption, beat.map((x) => (x.by === null ? x.text : `${x.by}: ${x.text}`)).join(" "))).toBe(CAPTION_PX);
   });
 
-  it("holds every card's whole words, made better or not, in the read band and the sheet, at 12 px at the least", () => {
+  it("holds every card's whole words, made better or not, in the read band at 12 px at the least, and on the sheet's cards at 13", () => {
     for (const s of SIZES) {
       const l = fightAt(s, 3, PATTERNS[0]!);
       const box = { x: 0, y: 0, w: s.w, h: s.h };
       for (const f of FACES) {
         for (const free of [false, true]) expect(bandHolds(phoneReadBand(l.phone.band, free).words, f.name, f.text), `${at(s)}: the band${free ? " with PLAY" : ""}, ${f.name}: ${f.text}`).not.toBeNull();
-        for (const act of [false, true]) expect(sheetHolds(phoneCardSheet(box, act).words, f.name, f.text), `${at(s)}: the sheet${act ? " with its act" : ""}, ${f.name}`).not.toBeNull();
       }
+      // On the sheet both cards say their words themselves (2026-12-23), large: their name, the mark over a picture at its lowest, and the words.
+      for (const act of [false, true])
+        for (const top of [0, BAR_H]) {
+          const { face, peek } = phoneCardSheet({ x: 0, y: top, w: s.w, h: s.h - top }, act);
+          expect([peek!.w, peek!.h, peek!.y], `${at(s)}: the card made better, as large`).toEqual([face.w, face.h, face.y]);
+          expect(face.w, at(s)).toBeGreaterThanOrEqual(READ_FACE_MOST.w);
+          for (const f of FACES) {
+            const [name, text] = [wrap(f.name, 14, face.w - 16, "display"), wrap(f.text, RULES_LEAST + 1, face.w - 16)];
+            expect(name.fits && text.fits && name.lines * 17 + 30 + text.lines * lineH(RULES_LEAST + 1) + 20 <= face.h, `${at(s)}: the sheet${act ? " with its act" : ""}, ${f.name}`).toBe(true);
+          }
+        }
       const sheet = phoneCardSheet(box, true);
       keep({ size: s, parts: sheetParts(sheet, 0) }, "a card's sheet");
       // Under TAKE and BUY stands what the card does to the bag (bag.tsx), on one line: seen over the button's edges at 132 (2026-12-22).
@@ -468,10 +479,12 @@ describe("the pages between fights on a phone", () => {
     for (const s of SIZES) {
       const shop = phoneShopLayout(s, { bar: RUN_BAR, trays: 5 });
       keep(shop, "the shop, five trays");
-      // A thing on a tray says its whole name at 12 px, its long words broken at their syllables.
+      // A thing on a tray says its whole name at 12 px, or smaller where one word is longer than a line of it. Regression
+      // (2026-12-23): "UNDER OBSER-VATION", a word broken in its middle.
       for (const name of [...Object.values(game.content.cards), ...Object.values(game.content.relics)].map((d) => d.name)) {
-        const said = miniName(name, shop.thing.w);
-        expect([name, said.fits, said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
+        const said = miniName(name, shop.thing.w), words = name.split(/ |(?<=-)/);
+        expect([name, words.every((x) => textW(x.length, said.px, "display") <= shop.thing.w - 8 + 0.01), said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
+        expect(said.px, `${at(s)}, ${name}`).toBeGreaterThanOrEqual(s.w >= 844 ? 11 : 8);
       }
       // A tray raised: its two things a read face's width, clear of each other, of BUY and of the close mark.
       const room = { x: 0, y: BAR_H, w: s.w, h: s.h - BAR_H };
@@ -479,7 +492,15 @@ describe("the pages between fights on a phone", () => {
       const [a, b] = [sheet.faces[0]!, sheet.faces[1]!];
       expect([a.x >= room.x, a.x + a.w <= b.x, b.x + b.w <= sheet.act.x, a.y + a.h <= room.y + room.h, sheet.close.y + sheet.close.h <= sheet.act.y], at(s)).toEqual([true, true, true, true, true]);
       expect(a.w, at(s)).toBeGreaterThanOrEqual(136);
-      for (const cards of [0, 5, 12, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards, reading: true, ways: 3 }), `Ruth's page, ${cards} cards`);
+      const says = Object.values(game.content.cards).map((c) => cardFace(c.id)!);
+      for (const n of [0, 5, 12, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards: says.slice(0, n), reading: true, ways: 3 }), `Ruth's page, ${n} cards`);
+      // Every card's words stand whole at 15 px, and at the least three cards are read before the list is scrolled.
+      const page = phoneStudyLayout(s, { bar: RUN_BAR, cards: says, reading: false, ways: 1 });
+      for (const [i, c] of says.entries()) {
+        const { w, h } = page.tabs[i]!, words = wrap(c.text, 15, w - 20);
+        expect([c.title, words.fits, words.lines * lineH(15) + lineH(14) + 10 <= h], at(s)).toEqual([c.title, true, true]);
+      }
+      expect(page.parts.filter((p) => p.name.startsWith("card ")).length, at(s)).toBeGreaterThanOrEqual(3);
     }
   });
 

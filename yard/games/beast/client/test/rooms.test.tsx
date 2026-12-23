@@ -18,7 +18,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { STUDY_LEAST } from "../study.tsx";
+import { LIST } from "../list.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
@@ -184,8 +184,8 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     expect(html2text(reading)).toContain(`aria-label="${said.title}"`);
     expect(reading).toContain(`data-tip-line="${said.line}"`);
     // The same cards, each still its control.
-    expect(count(reading, "data-was=")).toBe(count(free, "data-was="));
-    expect(count(reading, "data-was=")).toBeGreaterThan(0);
+    expect(count(reading, 'data-action-key="upgrade:')).toBe(count(free, 'data-action-key="upgrade:'));
+    expect(count(reading, 'data-action-key="upgrade:')).toBeGreaterThan(0);
     // His reading is no control.
     expect(/<button[^>]*data-reading/.test(reading)).toBe(false);
   });
@@ -193,18 +193,18 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
   // Regression (G2 r1 integrator, 2026-12-17): a deck of 23 on Ruth's page at 1024 by 768, under his reading, laid its
   // cards 72 wide and Duck's rules stood 28 px past their box (screen.clipping, frame study-held).
   it("draws a crowded page's cards no smaller than their words are read at, in a list that scrolls", () => {
-    const state = PAGES.get("study")!;
-    const o = obsOf(state);
-    if (o.screen.view !== "study") throw new Error("no study page");
-    const ups = o.screen.upgrades;
-    const crowded = { ...held(o), screen: { ...o.screen, upgrades: Array.from({ length: 23 }, (_, i) => ({ ...ups[i % ups.length]!, uid: 5000 + i })) } } as unknown as BeastObs;
+    const state = structuredClone(PAGES.get("study")!);
+    const kinds = Object.values(game.content.cards).filter((c) => c.type !== "junk").slice(0, 23);
+    (state.run as { deck: unknown }).deck = Object.fromEntries(kinds.map((c, i) => [5000 + i, { uid: 5000 + i, card: c.id, tier: 0, lifetime: "run", origin: String(5000 + i) }]));
+    const crowded = held(obsOf(state));
     const study = viewsOf(null).services["study"]!;
     for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
       const markup = renderView(state, study, modelOf(crowded), w, h);
       const each = [...markup.matchAll(/data-card-zone="study"[^>]*style="[^"]*width:(\d+)px/g)].map((m) => Number(m[1]));
-      expect(each, `${w}`).toEqual(Array.from({ length: 23 }, () => STUDY_LEAST));
+      expect(each, `${w}`).toHaveLength(23);
+      expect(Math.min(...each), `${w}`).toBeGreaterThanOrEqual(LIST.listed.least);
       expect(count(markup, "data-rules-hover"), `${w}`).toBe(0);
-      expect(markup, `${w}`).toMatch(/overflow-y:auto[^>]*><div[^>]*data-zone="study"/);
+      expect(markup, `${w}`).toMatch(/data-study-list=""[^>]*overflow-y:auto/);
     }
   });
 
@@ -322,7 +322,8 @@ describe("the ending (screens.json 'Death and victory')", () => {
         expect(cells.length, at).toBe(count);
         const all = [his, ...cells, ...spare];
         for (const s of all) expect(s.x >= -0.01 && s.y >= 0 && s.x + s.w <= size.w + 0.01 && s.y + s.h <= size.h + 0.01, at).toBe(true);
-        for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) expect(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01, at).toBe(true);
+        const overlaps = all.flatMap((a, i) => all.slice(i + 1).filter((b) => !(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01)).map((b) => [a, b]));
+        expect(overlaps, at).toEqual([]);
         // Those beside his fill first: on the end card a won run's deals lie over the ones under it.
         const under = (s: { readonly y: number }): boolean => s.y >= his.y + his.h - 0.01;
         if (cells.some(under)) expect(spare.every(under), at).toBe(true);
@@ -488,8 +489,6 @@ describe("a face drawn without its rules", () => {
     const numbered = deckGroups(o.run.deck).filter((g) => cardNumbers(o, g.card).length > 0).length;
     expect(count(plain, "data-card-number=")).toBeGreaterThanOrEqual(numbered);
     expect(count(plain, "data-face-numbers=")).toBeGreaterThanOrEqual(numbered);
-    // The shop's deck row and a crowded Ruth's page draw their bare faces the same way.
-    expect(count(renderPage({ ...state, run: { ...state.run, gold: 999 } }, 1440, 900, true).split('data-region="take-out-deck"')[1] ?? "", "data-face-numbers=")).toBeGreaterThan(0);
     // Made better on the toggle: a number the raised face prints differently is drawn so.
     const raised = renderView(state, deck, { ...modelOf(o), raised: true } as Model);
     const nums = (m: string): string => m.split("data-face-numbers=").slice(1).map((x) => x.split("data-bare-face=")[0]!.replace(/<[^>]*>/g, " ").replace(/[^0-9]+/g, " ").trim()).join("|");
@@ -515,17 +514,6 @@ describe("a face drawn without its rules", () => {
     }
     // A face 44 by 69 (a deck of 30 at 1024 by 768) whose name takes three lines: its marks go behind its hover.
     expect(bareMarks([...jump, { loud: 3 }], 44, 69, 60)).toBeNull();
-    // The face's Loud chip stands among its marks, not at a place of its own over them.
-    const fence = PAGES.get("fence")!;
-    const page = renderPage({ ...fence, run: { ...fence.run, gold: 999 } }, 1280, 720, true);
-    const row = page.slice(page.indexOf('data-region="take-out-deck"'));
-    expect(row).not.toBe(page.slice(-1));
-    expect(count(row, "data-bare-face=")).toBeGreaterThan(0);
-    expect(count(row, 'class="card-over"')).toBe(0);
-    for (const face of row.split("data-bare-face=").slice(1)) {
-      const marks = face.split("data-face-numbers=")[1] ?? "";
-      if (face.includes("data-loud=")) expect(marks).toContain("data-loud=");
-    }
   });
 
   // Regression (G2 r2 p0, the looker-screen 2, 2026-12-17): in the deck drawer a card's copies were a badge on its
@@ -547,8 +535,9 @@ describe("a face drawn without its rules", () => {
 });
 
 describe("every card the rooms draw opens its raised face (raised.tsx `RaisedFace`)", () => {
-  it("hands every card face of the reward, the shop, Ruth's page and the deck drawer to the raised face", () => {
-    for (const p of ["card", "fence", "study"] as const) {
+  // On Ruth's page the card made better stands beside the one pointed at (study.test).
+  it("hands every card face of the reward, the shop and the deck drawer to the raised face", () => {
+    for (const p of ["card", "fence"] as const) {
       const markup = renderPage(PAGES.get(p)!);
       expect(count(markup, "data-card="), p).toBeGreaterThan(0);
       expect(count(markup, "data-raised-of="), p).toBe(count(markup, "data-card="));

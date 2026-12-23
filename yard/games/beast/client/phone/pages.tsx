@@ -14,7 +14,7 @@ import { phoneBar } from "./bar.tsx";
 import type { CardSheet, PhoneFightLayout, ReadBand } from "./fight.tsx";
 import { GAP, READ_FACE_LEAST, READ_FACE_MOST, cornerOf, phoneCardSheet, phoneHandSlots, phoneReadBand } from "./fight.tsx";
 import type { Page, Part } from "./rect.tsx";
-import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
+import { BAR_H, FOOT, SAID_TAB, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import { takeInLocker } from "../in-locker.ts";
 import { lockersInside } from "../low-security.tsx";
 import { restBays } from "../rest-room.tsx";
@@ -61,10 +61,10 @@ export type FightNeeds = {
 export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { readonly handScrolls: boolean } {
   const { size } = l;
   const parts: Part[] = [...phoneBar(size, need.bar).parts];
-  // The stage's picture, his camera and the video's timeline: under every part of the page.
+  // The stage's picture, his camera and the hand's rail: under every part of the page.
   parts.push(part("stage", "picture", l.stage, { layer: -1 }));
   if (l.camera.w > 24) parts.push(part("camera", "picture", l.camera, { layer: -1 }));
-  parts.push(part("timeline", "picture", l.phone.timeline, { layer: -1 }));
+  parts.push(part("rail", "picture", l.phone.rail, { layer: -1 }));
   // A choice's prompt stands where the captions stand: the hand is its choices, and the lines wait.
   parts.push(need.choice ? part("prompt", "words", l.choice, { px: 13 }) : part("captions", "words", l.phone.caption, { px: 13 }));
   parts.push(part("hero", need.free ? "control" : "explain", l.phone.heroColumn));
@@ -117,8 +117,7 @@ export function sheetParts(s: CardSheet, layer: number): Part[] {
   return [
     part("sheet", "area", s.box, { layer }),
     part("face", "picture", s.face, { in: "sheet", layer }),
-    part("words", "words", s.words, { in: "sheet", layer, px: s.rulesPx, rules: true }),
-    part("peek", "control", s.peek, { in: "sheet", layer }),
+    ...(s.peek === null ? [] : [part("peek", "picture", s.peek, { in: "sheet", layer })]),
     part("close", "control", s.close, { in: "sheet", layer }),
     part("page", "control", s.page, { in: "sheet", layer, px: 14 }),
     ...(s.act === null ? [] : [part("act", "control", s.act, { in: "sheet", layer, px: 14 })]),
@@ -399,24 +398,32 @@ export function phoneTraySheet(room: Rect, things: number): { readonly faces: re
 /** A card of the deck as a tab (the deck's drawer, Ruth's page): its name in two lines at 12 px, its marks. */
 export const DRAWER_TAB = { least: 128, h: 56 } as const;
 
-/** Tabs of `n` cards in columns of `body`, as many rows as stand whole; the rest scroll in it. */
-function tabGrid(body: Rect, n: number, layer: number, inside: string): { readonly parts: Part[]; readonly cols: number; readonly scrolls: boolean } {
-  const cols = Math.max(1, Math.floor((body.w + GAP) / (DRAWER_TAB.least + GAP)));
-  const w = Math.floor((body.w - (cols - 1) * GAP) / cols);
-  const fit = Math.max(0, Math.floor((body.h + GAP) / (DRAWER_TAB.h + GAP)));
-  const parts: Part[] = [];
-  for (let k = 0; k < Math.min(n, cols * fit); k++) parts.push(part(`card ${k + 1}`, "control", { x: body.x + (k % cols) * (w + GAP), y: body.y + Math.floor(k / cols) * (DRAWER_TAB.h + GAP), w, h: DRAWER_TAB.h }, { in: inside, layer, px: 12 }));
-  return { parts, cols, scrolls: n > cols * fit };
+/** What a list says of a card. */
+export type Said = { readonly title: string; readonly text: string };
+
+/** Cards with their words whole, in columns of a list `w` wide, each as tall as the tallest of its row, however far that scrolls (as asked, 2026-12-23: every card of a list is read without a press). */
+export function saidTabs(cards: readonly Said[], w: number): { readonly tabs: readonly Rect[]; readonly h: number } {
+  const cols = Math.max(1, Math.floor((w + GAP) / (SAID_TAB.least + GAP))), tabW = Math.floor((w - (cols - 1) * GAP) / cols);
+  const room = tabW - 2 * SAID_TAB.side - 4;
+  const tall = cards.map((c) => Math.max(TAP, 12 + wrap(c.title, SAID_TAB.name, room - SAID_TAB.count, "display").lines * lineH(SAID_TAB.name) + wrap(c.text, SAID_TAB.words, room).lines * lineH(SAID_TAB.words)));
+  const tabs: Rect[] = [];
+  let y = 0;
+  for (let at = 0; at < cards.length; at += cols) {
+    const h = Math.max(...tall.slice(at, at + cols));
+    for (let k = 0; k < Math.min(cols, cards.length - at); k++) tabs.push({ x: k * (tabW + GAP), y, w: tabW, h });
+    y += h + GAP;
+  }
+  return { tabs, h: Math.max(0, y - GAP) };
 }
 
 // ---- Ruth's page ------------------------------------------------------------------------------------------------------
 
 /**
- * Ruth's page (a card made better): the heading, the cards of the deck she can make better as tabs (a tap raises the
- * card as it will be, the card as it was beside it, and MAKE BETTER), and in the column his own reading while she is
- * held, and the ways on (SKIP, SKIP THE REST, BACK).
+ * Ruth's page (a card made better): the heading, the cards of the deck she can make better with their words (a tap raises
+ * the card as it is, the card it becomes beside it, and MAKE BETTER), and in the column his own reading while she is
+ * held, and the ways on (SKIP, SKIP THE REST, BACK). `tabs`: every card's place in the list, from the list's own top.
  */
-export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; readonly cards: number; readonly reading: boolean; readonly ways: number }): Page & { readonly scrolls: boolean } {
+export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; readonly cards: readonly Said[]; readonly reading: boolean; readonly ways: number }): Page & { readonly scrolls: boolean; readonly tabs: readonly Rect[]; readonly tall: number } {
   const col = column(size);
   const ways = wayParts(col, Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`));
   const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts];
@@ -426,10 +433,12 @@ export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; rea
   }
   const c = content(size, true);
   parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: 32 }, { px: 18 }));
-  parts.push(part("cards", "area", { x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.h - 32 - GAP }));
-  const g = tabGrid({ x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.h - 32 - GAP }, need.cards, 0, "cards");
-  parts.push(...g.parts);
-  return { size, parts, scrolls: g.scrolls };
+  const body: Rect = { x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.h - 32 - GAP };
+  parts.push(part("cards", "area", body));
+  const { tabs, h: tall } = saidTabs(need.cards, body.w);
+  // Those in sight before it is scrolled.
+  parts.push(...tabs.flatMap((r, k) => (r.y + r.h <= body.h ? [part(`card ${k + 1}`, "control", { ...r, x: body.x + r.x, y: body.y + r.y }, { in: "cards", px: SAID_TAB.name })] : [])));
+  return { size, parts, scrolls: tall > body.h, tabs, tall };
 }
 
 // ---- the scene, the rest just taken, the ending, the title -------------------------------------------------------

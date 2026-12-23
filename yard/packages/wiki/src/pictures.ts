@@ -75,6 +75,12 @@ export function pointersNote(pointers: readonly string[]): string | null {
 /** A picture a game draws in code, by its art key, at a size: an SVG document (the shell's `ArtTable.standIn`). */
 export type Draw = (key: string, size: { readonly w: number; readonly h: number }) => string;
 
+/** The SVG document an address holds (shell art/seed.ts `svgUrl`), or null where it leads to a file. */
+export function svgOf(url: string): string | null {
+  const body = /^data:image\/svg\+xml[^,]*,([\s\S]*)$/.exec(url)?.[1];
+  return body === undefined ? null : decodeURIComponent(body);
+}
+
 /** What a card's face draws in its picture window (the shell's `CardFace`: `art`, else `glyph` on its ground). */
 export type FaceArt = { readonly art: string | null; readonly glyph: string | null };
 
