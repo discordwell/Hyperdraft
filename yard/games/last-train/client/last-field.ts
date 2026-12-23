@@ -34,6 +34,14 @@ let drawn = false;
 export const stageDrew = (): void => void (drawn = true);
 export const hasDrawn = (): boolean => drawn;
 
+/** Who stands in it, by their pictures: those who are there after every run, a cow of the herd wherever nobody rode, and whoever did. */
+export const fieldArts = (aboard: readonly { readonly key: string }[]): readonly string[] => ["player", "ox", "stoker", "herd", ...aboard.map((a) => a.key)];
+
+/** The stage's loading of it (rail/field.ts), and the page's asking for it while the story's last pictures still lie over the page: so she comes in as they go. */
+let loads: ((arts: readonly string[]) => void) | null = null;
+export const fieldLoads = (by: typeof loads): void => void (loads = by);
+export const fieldSoon = (arts: readonly string[]): void => loads?.(arts);
+
 /** Whether the stage has the field up, told to the page, whose own painting of it lies over the stage until then; and whether her train rolls into it, or stood there. */
 type Up = "no" | "stood" | "rolls";
 let up: Up = "no";

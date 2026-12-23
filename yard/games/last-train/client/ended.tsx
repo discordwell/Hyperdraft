@@ -32,7 +32,7 @@ import { landLay, lostUnder } from "./land.tsx";
 import { useStaged } from "./night.tsx";
 import { picturesOver, trainBuilt } from "./pages.tsx";
 import { sounds } from "./heard-now.ts";
-import { FIELD, ROLLS, fieldUp, hasDrawn } from "./last-field.ts";
+import { FIELD, ROLLS, fieldArts, fieldSoon, fieldUp, hasDrawn } from "./last-field.ts";
 import { FreshTicket, RunTicket } from "./punched.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName } from "./said.ts";
@@ -132,11 +132,11 @@ function Won(props: Props & { readonly o: Observation }) {
   // The stage has the field, and her train rolls into it (rail/field.ts). Until it does the page's own painting lies over
   // it, empty where she is about to come; and where no stage draws, or none has yet, everybody stands in it.
   const up = useSyncExternalStore(fieldUp.subscribe, fieldUp.get, (): "no" => "no");
-  const comesIn = hasDrawn() && moves(props.model);
+  const pace = speedFactor[props.model.shell.settings.speed];
+  const comesIn = hasDrawn() && moves(props.model) && pace > 0;
   useEffect(() => {
     if (up !== "rolls") return;
-    const k = speedFactor[props.model.shell.settings.speed];
-    for (const a of ROLLED) sounds({ ...a, after: a.after * k, real: true });
+    for (const a of ROLLED) sounds({ ...a, after: a.after * pace, real: true });
   }, [up]);
   const letters: CSSProperties = { fontSize: l.said.px, fontWeight: 600, lineHeight: 1.3 };
   const ran = useStore().past.last.length > 0;
@@ -271,6 +271,9 @@ export function Ending(props: Props) {
   const { left, right } = pastOf(props.box);
   // The last page waits until its pictures have been gone through: nothing of it shows under them as they come in.
   const waits = won && props.model.seamAt < picturesOver(props.model).length;
+  useEffect(() => {
+    if (waits) fieldSoon(fieldArts(pageObs(props.model)?.aboard ?? []));
+  }, [waits]);
   return (
     <>
       <div data-region="ending" data-ended={won ? "won" : "lost"} style={{ position: "absolute", top: 0, bottom: 0, left: -left, right: -right, overflow: "hidden" }}>

@@ -67,10 +67,12 @@ export function CutTitle(props: { readonly children: ReactNode; readonly px: num
   const As = props.as ?? "h2";
   const cut = `lt-cut-${Math.round(props.px * 10)}`;
   return (
-    <As data-cut={props.own === true ? "own" : ""} className="display" style={{ fontSize: props.px, textShadow: "none", filter: `url(#${cut})`, ...props.style }}>
+    <>
       <CutEdge id={cut} px={props.px} />
-      {props.children}
-    </As>
+      <As data-cut={props.own === true ? "own" : ""} className="display" style={{ fontSize: props.px, textShadow: "none", filter: `url(#${cut})`, ...props.style }}>
+        {props.children}
+      </As>
+    </>
   );
 }
 

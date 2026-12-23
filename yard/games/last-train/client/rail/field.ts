@@ -7,7 +7,7 @@ import { Container, Sprite, Texture } from "pixi.js";
 import { again } from "../../../../packages/shell/src/art/again.ts";
 import type { ArtTable, Rect } from "../../../../packages/shell/src/game.ts";
 import type { FieldSeen } from "../last-field.ts";
-import { FIELD, ROLLS, downAt, fieldUp } from "../last-field.ts";
+import { FIELD, ROLLS, downAt, fieldLoads, fieldUp } from "../last-field.ts";
 import type { Outlines } from "./outline.ts";
 
 export class Field {
@@ -33,6 +33,10 @@ export class Field {
     this.back.visible = this.front.visible = false;
     // They lie over each other as they stand, whoever came down first.
     this.front.sortableChildren = true;
+    fieldLoads((arts) => {
+      void this.load();
+      for (const a of arts) void this.outlines.load(a);
+    });
   }
 
   get on(): boolean {
@@ -115,6 +119,7 @@ export class Field {
 
   destroy(): void {
     this.stop();
+    fieldLoads(null);
     fieldUp.tell("no");
     if (this.painted) this.painting.texture.destroy(true);
     for (const x of this.herd) x.destroy();

@@ -23,7 +23,7 @@ import { panelKey, seamPictures } from "./pages.tsx";
 import { backdropOf, inShed } from "./scene.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { ART, atStation, pageObs } from "./shape.tsx";
-import { FIELD } from "./last-field.ts";
+import { FIELD, fieldArts } from "./last-field.ts";
 import { filesIn } from "./staged.tsx";
 import { STOP_LOW, stopStaging } from "./stop.tsx";
 import { ridersAt } from "./stopnow.ts";
@@ -101,9 +101,6 @@ export function stopOpens(act: number, stop: Pick<MapStop, "kind" | "row" | "mar
   }
 }
 
-/** Who stands in the last field whoever rode with her (ends.ts `wonLayout`). */
-const IN_FIELD = ["player", "ox", "stoker", "herd"] as const;
-
 /** The page itself, with nothing over it; none for one that stands on what the page before it drew. */
 function pageOpens(o: LtObs): readonly Picture[] {
   const { act } = o.inner.run;
@@ -115,7 +112,7 @@ function pageOpens(o: LtObs): readonly Picture[] {
   // A station is drawn in code: what stands behind it is the line.
   if (atStation(o)) return lineOf(act);
   // The last field, and whoever comes down into it.
-  if (view === "over" && o.inner.screen.result === "won") return [...pictured(FIELD), ...IN_FIELD.map(idle), ...(o.aboard ?? []).map((a) => idle(a.key))];
+  if (view === "over" && o.inner.screen.result === "won") return [...pictured(FIELD), ...fieldArts(o.aboard ?? []).map(idle)];
   const stop = view === "board" ? (o.road?.stop ?? null) : null;
   if (stop === null) return [];
   // Which figures and which picture, not where they stand: any window's do.
