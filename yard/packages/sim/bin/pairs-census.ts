@@ -38,6 +38,8 @@ export type Play = (round: string, units: readonly Unit[]) => Promise<readonly (
 
 export type Setting = {
   readonly things: readonly Thing[];
+  /** Only the pairs with one of these things in them: for a build in which these are what changed. */
+  readonly having?: readonly string[];
   readonly cases: readonly CaseSeen[];
   /** The act and tier each usual run was kept at, by its number. */
   readonly usual: readonly { readonly act: number; readonly tier: string }[];
@@ -190,14 +192,14 @@ export function fightsOf(cases: readonly CaseSeen[], perAct = 2): CaseSeen[] {
 
 const keyOf = (pair: readonly string[]): string => pair.join(" + ");
 
-/** Every two things, and each card with a second copy of itself. */
-export function pairsOf(things: readonly Thing[]): string[][] {
+/** Every two things, and each card with a second copy of itself; of those with one of `having` in them, if given. */
+export function pairsOf(things: readonly Thing[], having?: readonly string[]): string[][] {
   const out: string[][] = [];
   things.forEach((a, i) => {
     if (a.kind === "card") out.push([a.key, a.key]);
     for (const b of things.slice(i + 1)) out.push([a.key, b.key]);
   });
-  return out;
+  return having === undefined ? out : out.filter((p) => p.some((k) => having.includes(k)));
 }
 
 // ---- the rounds -----------------------------------------------------------------------------------------------------
@@ -258,7 +260,9 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   say(`tried in ${screens.map((x) => `${x.board.case} (${x.board.base === "start" ? "the starting deck" : "a usual deck"} loses ${Math.round(100 * x.rate)}% of its health a turn there)`).join(" and ")}`);
 
   // How dear the first round would be, by what a turn cost just now: past an hour of one processor it is searched thinner.
-  const pairs = pairsOf(s.things);
+  const pairs = pairsOf(s.things, s.having);
+  // Of a few pairs no larger a share goes on than of all.
+  const atMost = (n: number, share: number): number => (s.having === undefined ? n : Math.min(n, Math.ceil(share * pairs.length)));
   const bareFights = bare.flat();
   const dear = pairs.length * 5 * (total(bareFights.map((f) => f.seconds)) / Math.max(1, total(bareFights.map((f) => f.turns)))) > DEAR;
   // Every thing alone on both boards, then every pair. In the starting deck whatever is tried is played
@@ -309,9 +313,9 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const half = standOut(pairs.map((pair, i) => ({ pair, on: [once[i]!] })), Math.round(pairs.length * sizes.usual));
   const inUsual = await play("usual", half.map((t): Unit => ({ pair: t.pair, jobs: tries(t.pair, [1], [0], quitOf(t.pair)) })));
   // One shuffle is luck: those that stood out are played on two more before they are ranked again.
-  const some = standOut(half.map((t, i) => ({ pair: t.pair, on: [t.on[0]!, inUsual[i]!] })), sizes.more);
+  const some = standOut(half.map((t, i) => ({ pair: t.pair, on: [t.on[0]!, inUsual[i]!] })), atMost(sizes.more, 0.3));
   const more = await play("more", some.map((t): Unit => ({ pair: t.pair, jobs: tries(t.pair, BOTH, [1, 2], quitOf(t.pair)) })));
-  const second = standOut(some.map((t, i) => ({ pair: t.pair, on: perBoard(more[i]!).map((fs, k) => [...t.on[k]!, ...fs]) })), sizes.second).map((t) => t.pair);
+  const second = standOut(some.map((t, i) => ({ pair: t.pair, on: perBoard(more[i]!).map((fs, k) => [...t.on[k]!, ...fs]) })), atMost(sizes.second, 0.1)).map((t) => t.pair);
 
   // Fights on long boards are left once a quarter of the health is gone since the pair stood. One of the players searches
   // wider than the others, and each a step narrower where a turn is dear.
@@ -338,8 +342,10 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
     };
   };
   say(`${second.length} pairs stand out, and are played on`);
-  const singles2 = await play("alone2", keys.map((k) => unitOf([k])));
-  const one2 = new Map(keys.map((k, i) => [k, read(singles2[i]!)]));
+  // Of a few pairs' things only those: the rest are in no pair that goes on.
+  const keys2 = s.having === undefined ? keys : keys.filter((k) => second.some((p) => p.includes(k)));
+  const singles2 = await play("alone2", keys2.map((k) => unitOf([k])));
+  const one2 = new Map(keys2.map((k, i) => [k, read(singles2[i]!)]));
   const none2 = read((await play("bare2", [unitOf([])]))[0]!);
   const pairs2 = await play("second", second.map(unitOf));
   const ranked = second.map((pair, i) => {
@@ -355,7 +361,7 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   };
   // A board in three or more on which it did it and neither thing alone did, or three fifths of what is lost saved.
   const last = distinct([...pick((x) => (x.shown >= 0.3 ? x.shown : 0) + 0.3 * Math.max(0, x.rate), 0.18, 0.65), ...pick((x) => x.once, 0.19, 0.25), ...pick((x) => x.late, 0.15, 0.1)]);
-  const strong = keys.filter((k) => Math.max(one2.get(k)!.start, one2.get(k)!.once) >= 0.6).sort((x, y) => strength(one2.get(y)!) - strength(one2.get(x)!)).slice(0, 12);
+  const strong = keys2.filter((k) => Math.max(one2.get(k)!.start, one2.get(k)!.once) >= 0.6).sort((x, y) => strength(one2.get(y)!) - strength(one2.get(x)!)).slice(0, 12);
   say(`${last.length} pairs are played everywhere, and ${strong.length} things that may do it alone`);
 
   // Every boss and hard fight, in the starting deck and in usual ones; the first turns of the ordinary fights as well.

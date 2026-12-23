@@ -14,6 +14,8 @@
 //   --page FILE      the two lists, for the game's builders
 //   --beside FILE,.. the same census on other shuffles, ended: the page says of each pair in how many of them it was found
 //   --shuffles N     other shuffles with another number (default 0): the same command on others says how sure a list is
+//   --with ID,...    only the pairs with at least one of these in them, for a build that changed these: a card's or a relic's
+//                    id, or card:ID and relic:ID where the two share one
 //   --rows FILE,...  rows of bin/play-build.ts on the game: the health a run comes to a hard fight with is read from them
 //                    (without: four fifths of it)
 //   --workers W      processes at once (default: the machine's worker slots)
@@ -47,7 +49,7 @@ const HOSTED = "origin/main";
 
 class Say extends Error {}
 
-const TAKES = ["game", "commit", "out", "page", "shuffles", "beside", "rows", "workers", "read", "tell", "show", "case", "base", "who", "turns", "long"];
+const TAKES = ["game", "commit", "out", "page", "shuffles", "with", "beside", "rows", "workers", "read", "tell", "show", "case", "base", "who", "turns", "long"];
 type Args = Readonly<Record<string, string>>;
 
 function argsOf(argv: readonly string[]): Args {
@@ -106,7 +108,7 @@ function healthOf(files: readonly string[]): Record<number, number> {
 }
 
 type Row =
-  | { readonly v: 1; readonly row: "census"; readonly game: string; readonly commit: string; readonly pairs: string; readonly shuffles: number }
+  | { readonly v: 1; readonly row: "census"; readonly game: string; readonly commit: string; readonly pairs: string; readonly shuffles: number; readonly with?: readonly string[] }
   | { readonly v: 1; readonly row: "unit"; readonly round: string; readonly key: string; readonly pair: readonly string[]; /** Where each was fought and by whom; the first round's are all alike and are left out. */ readonly jobs?: readonly FightJob[]; readonly fights: readonly Fight[]; /** Seconds the census had taken by then, in all its goes. */ readonly t?: number }
   /** What the page needs of the game besides the fights. */
   | { readonly v: 1; readonly row: "game"; readonly title: string; readonly workers: number; readonly things: readonly Thing[]; readonly cases: readonly CaseSeen[]; /** The health its fights are begun with: kept, so that a census taken up again fights the same ones. */ readonly health?: Readonly<Record<number, number>> }
@@ -131,7 +133,7 @@ function read(a: Args): void {
     if (other.head.game !== head.game || other.head.commit !== head.commit) throw new Say(`${f} is no census of ${head.game} ${head.commit}`);
     return other.done.result;
   });
-  const text = page({ ...of, commit: head.commit, result: done.result, seconds: done.seconds, beside });
+  const text = page({ ...of, commit: head.commit, result: done.result, seconds: done.seconds, beside, ...(head.with === undefined ? {} : { having: head.with }) });
   if (a["page"] !== undefined) writeFileSync(resolve(a["page"]), text);
   else console.log(text);
 }
@@ -148,7 +150,8 @@ async function run(a: Args): Promise<void> {
   const out = resolve(file);
   const build = buildOf(a, game);
   const shuffles = count(a, "shuffles", 0);
-  const head: Row = { v: 1, row: "census", game, commit: build.commit, pairs: pairsHash(), shuffles };
+  const named = a["with"]?.split(",").map((s) => s.trim()).filter((s) => s !== "");
+  const head: Row = { v: 1, row: "census", game, commit: build.commit, pairs: pairsHash(), shuffles, ...(named === undefined ? {} : { with: named }) };
   mkdirSync(dirname(out), { recursive: true });
   const holds = holdFile(out);
   if (holds !== null) throw new Say(`${out} ${HELD} (process ${holds.heldBy})`);
@@ -198,7 +201,12 @@ async function run(a: Args): Promise<void> {
       say(`${round}: ${units.length} played, ${Math.round(units.reduce((s, _, i) => s + played.get(keys[i]!)!.reduce((x, f) => x + f.seconds, 0), 0))} s of one processor`);
       return keys.map((k) => played.get(k)!);
     };
-    const result = await census({ things, cases, usual, health, salt: shuffles, say }, play);
+    const having = named?.flatMap((id) => {
+      const of = things.filter((t) => t.key === id || t.key.slice(t.key.indexOf(":") + 1) === id).map((t) => t.key);
+      if (of.length === 0) throw new Say(`nothing that can be owned in ${game} is called ${id}`);
+      return of;
+    });
+    const result = await census({ things, ...(having === undefined ? {} : { having }), cases, usual, health, salt: shuffles, say }, play);
     appendFileSync(out, `${JSON.stringify({ v: 1, row: "done", seconds: seconds(), result } satisfies Row)}\n`);
     read({ ...a, read: out });
     say("done");

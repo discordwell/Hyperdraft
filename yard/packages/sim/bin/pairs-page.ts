@@ -13,6 +13,8 @@ export type PageOf = {
   readonly result: CensusResult;
   readonly seconds: number;
   readonly workers: number;
+  /** The things one of which each pair tried has in it, where not all were. */
+  readonly having?: readonly string[];
   /** The same census on other shuffles: a line says in how many of them its pair was found too. */
   readonly beside?: readonly CensusResult[];
 };
@@ -110,7 +112,7 @@ export function page(o: PageOf): string {
     "",
     "A very strong pair is not a fault. Only what stands under PLAYS ITSELF is worth a change: with it the same acts are right every turn and nothing is left to decide. What stands under ABSURD AND FUN is strong and still a game: leave it alone, whatever it costs and however early it comes.",
     "",
-    `Build ${o.commit.slice(0, 9)}. ${cards} cards and ${o.things.length - cards} relics, ${r.pairs} pairs, all tried; ${o.seconds} seconds with ${o.workers} processes.`,
+    `Build ${o.commit.slice(0, 9)}. ${cards} cards and ${o.things.length - cards} relics, ${o.having === undefined ? `${r.pairs} pairs, all tried` : `only the ${r.pairs} pairs with one of these in them: ${o.having.map((id) => o.things.filter((t) => t.key === id || t.key.endsWith(`:${id}`)).map((t) => t.name).join(", ")).join(", ")}`}; ${o.seconds} seconds with ${o.workers} processes.`,
     ...(r.none === undefined ? [] : [`With nothing added, the starting deck loses nothing in ${shareText(r.none.lock.start)} long fights and wins by turn ${AT_ONCE} in ${shareText(r.none.once.start)}; usual decks in ${shareText(r.none.lock.usual)} and ${shareText(r.none.once.usual)}.`]),
     ...(r.found.length > 0 ? [] : ["", `No pair locks a foe, wins at once or never runs out.${r.alone.length === 0 ? " Nor does any one thing alone." : ""}`]),
     ...(r.alone.length === 0 ? [] : [
