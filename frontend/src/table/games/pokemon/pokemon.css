@@ -389,6 +389,8 @@
 .pk[data-won=true] .pk-mon[data-side=foe] > .pk-stand, .pk[data-won=false] .pk-mon[data-side=you] > .pk-stand { animation: pk-bow .7s .1s cubic-bezier(.5, 0, .8, .5) forwards; }
 .pk[data-won] .pk-spot[data-n='1'] > .pk-mon > .pk-stand { animation-delay: .18s !important; }
 .pk[data-won] .pk-spot:is([data-n='2'], [data-n='3'], [data-n='4']) > .pk-mon > .pk-stand { animation-delay: .26s !important; }
+.pk-flashes { container-type: size; }
+.pk-flashes i { --s: max(100cqw / 1728, 100cqh / 894); position: absolute; left: calc(50cqw + var(--x) * var(--s)); top: calc(50cqh + var(--y) * var(--s)); width: calc(84 * var(--s)); height: calc(84 * var(--s)); margin: calc(-42 * var(--s)); background: radial-gradient(circle, #fff 9%, rgb(214 236 255 / .5) 20%, transparent 58%), radial-gradient(50% 3.5% at 50% 50%, #fff, transparent), radial-gradient(3.5% 50% at 50% 50%, #fff, transparent); animation: pk-flash .42s var(--late) both; }
 .pk-cheer { position: absolute; left: 50%; top: 42%; z-index: 44; pointer-events: none; }
 .pk-cheer i { position: absolute; width: calc(max(14px, 21 * var(--u)) * var(--s)); height: calc(max(21px, 31 * var(--u)) * var(--s)); margin: -14px -9px; border-radius: 2px; background: var(--colour); animation: pk-cheer 2.6s var(--late) both; }
 /* the last Prize card: from its place to the middle, large, and there it turns over */
@@ -574,6 +576,7 @@
 @keyframes pk-sky { from { transform: translateX(-2.5%); } to { transform: translateX(2.5%); } }
 @keyframes pk-spread { from { opacity: 0; transform: translateY(26px) scale(.965); } }
 @keyframes pk-bow { to { transform: perspective(900px) rotateX(64deg); filter: saturate(.35) brightness(.86); } }
+@keyframes pk-flash { 0% { transform: scale(.3); opacity: 0; } 14%, 30% { transform: none; opacity: 1; } 100% { transform: scale(.55); opacity: 0; } }
 @keyframes pk-cheer { 0% { transform: scale(.3); opacity: 0; animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 1% { opacity: 1; } 27% { transform: translate(var(--dx), var(--dy)) rotate3d(1, .4, .6, var(--turn)); animation-timing-function: cubic-bezier(.4, 0, .85, .75); } 85% { opacity: 1; } 100% { transform: translate(calc(var(--dx) * 1.12), calc(var(--dy) + 92vh)) rotate3d(1, .4, .6, calc(var(--turn) + 900deg)); opacity: 0; } }
 @keyframes pk-last-up { /* it turns its face at TURNED_MS (arrive.ts) */
   0% { transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--small, .3)) rotateY(180deg); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }

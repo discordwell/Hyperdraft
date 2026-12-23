@@ -175,8 +175,11 @@ function sink(copy: HTMLElement, to: { x: number; y: number }) {
   setTimeout(() => node.remove(), SINKS + delay);
 }
 
+/** It was held up, and goes from there (Passing.tsx). */
+const quiet = (copy: HTMLElement) => { copy.style.visibility = 'hidden'; };
+
 /** How what leaves the court goes: as the beat has it, or, after all of them, the used card itself. */
-const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? spend : fall)(node);
+const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? (node.dataset.away !== undefined ? quiet : spend) : fall)(node);
 
 export function Shards() {
   const { table } = usePlay<DuelBoard>(), beat = useRef<string>();

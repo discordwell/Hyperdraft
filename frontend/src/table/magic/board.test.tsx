@@ -75,6 +75,17 @@ describe('the draft', () => {
     await waitFor(() => expect(seer().dataset.fate).toBe('dies'));
   });
 
+  it('shows whose ability it is once: at its card while it is only watched, and beside it to be aimed at while you may answer', async () => {
+    await sit('draft', board(), [], 'foe');
+    await waitFor(() => expect(document.querySelector('.t-line[data-quiet]')).not.toBeNull());
+    // Whose card it is is known once that card stands on the table, one drawing after the first.
+    await waitFor(() => expect(document.querySelector('.mx-item')).toBeNull());
+    expect(document.querySelectorAll('[data-thing=gun]')).toHaveLength(1);
+    expect(document.querySelector('.mx-says')).toHaveTextContent('1 damage');
+    now = page('draft', board(), [PASS]);
+    await waitFor(() => expect(document.querySelectorAll('.mx-item[data-thing=s1]')).toHaveLength(1), { timeout: 4000 });
+  });
+
   it('marks the first of "up to two" and shows what it will get while the second is asked for', async () => {
     const pick = (id: string, targets: string[]): Move => ({ ...PASS, id, kind: 'choose', label: targets.length ? id : 'No more', targets });
     const ask = { kind: 'target', prompt: '+1/+1 counter on up to two creatures', source: null, options: [], picked: ['seer'], least: 0, most: 2 };

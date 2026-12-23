@@ -13,6 +13,7 @@ import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
 import { Mon, Scan, abilityAimed, ready } from './Mon';
+import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
 import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
@@ -21,6 +22,7 @@ import { Toss, useToss } from './Toss';
 import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
 import { TERMS } from './terms';
 import './pokemon.css';
+import './meadow.css';
 
 const PRIZES = 6;
 const BENCH = 5;
@@ -160,7 +162,8 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
   const name = place ? ((preview?.board as PokemonBoard | undefined)?.cards[place] ?? board.cards[place])?.name ?? null : null;
   return (
     <div className="pk" data-own-light="" data-own-blow="" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-under={preview && !aimed ? '' : undefined} data-toss={toss ? '' : undefined} data-won={won === null ? undefined : String(won)}>
-      <Court stadium={name} />
+      <Court stadium={name} glad={!!won && !still()} late={lateOf(board)} />
+      <Stir />
       <i className="pk-light" data-who="you" aria-hidden /><i className="pk-light" data-who="foe" aria-hidden />
       <div className="pk-field">
         <Prizes who="you" side={board.you} />

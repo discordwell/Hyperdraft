@@ -34,12 +34,15 @@ export function Crowd({ lay: { phone, W, H }, rate }: { lay: Layout; rate: numbe
       const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
       const x = Math.min(...xs), y = Math.min(...ys), wide = Math.max(...xs) - x, high = Math.max(...ys) - y;
       return {
-        left: x0 + x * k, top: y0 + y * k, width: wide * k, height: high * k, backgroundSize: `${w * k}px ${h * k}px`, backgroundPosition: `${-x * k}px ${-y * k}px`,
-        clipPath: `polygon(${points.map(([a, b]) => `${((a - x) / wide * 100).toFixed(1)}% ${((b - y) / high * 100).toFixed(1)}%`).join(', ')})`,
+        at: { left: x0 + x * k, top: y0 + y * k, width: wide * k, height: high * k },
+        cut: {
+          backgroundSize: `${w * k}px ${h * k}px`, backgroundPosition: `${-x * k}px ${-y * k}px`,
+          clipPath: `polygon(${points.map(([a, b]) => `${((a - x) / wide * 100).toFixed(1)}% ${((b - y) / high * 100).toFixed(1)}%`).join(', ')})`,
+        },
       };
     });
   }, [W, H, w, h, sides]);
-  return <>{cut.map((style, i) => <i key={i} className="fi-crowd" style={{ ...style, backgroundImage: `url(${src})` }} />)}</>;
+  return <>{cut.map(({ at, cut: own }, i) => <i key={i} className="fi-crowd" style={at}><i style={{ ...own, backgroundImage: `url(${src})` }} /></i>)}</>;
 }
 
 /** The light lies where the turn is: on your half of the street, or on theirs while yours is in the shade. */
