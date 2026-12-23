@@ -5,7 +5,7 @@
 
 import type { ActionDef, ActionId, CardUid, EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, FoeAttack, FoeTrait, IncomingHit, Json, LandedOnYou, Mechanic, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionId, addBlock, applyStatus, changeStacks, computeHit, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, faceOf, isFavor, loseBlock, opsIn, showMove, toExhausted,
+  actionId, addBlock, applyStatus, caseDef, changeStacks, computeHit, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, faceOf, isFavor, loseBlock, opsIn, showMove, toExhausted,
 } from "../../../packages/core/src/index.ts";
 import type { HaspRule } from "./beasts/hasp.ts";
 import { GRUB, HASP, HASP_DEEDS } from "./beasts/hasp.ts";
@@ -14,7 +14,7 @@ import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS, nextOf, runsFor } from "./beasts/loy.ts";
 import type { At, Beasts, Coming, DeedOf, Own, RuleOf, S, Table } from "./beasts/own.ts";
-import { ASIDE, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, might, say, shows, unit, yourTurn } from "./beasts/own.ts";
+import { ASIDE, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, might, pick, say, shows, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS } from "./beasts/wood.ts";
 import type { Fight } from "./moult.ts";
@@ -26,6 +26,11 @@ export type Rule = WoodRule | HaspRule | KingRule | LoyRule;
 
 /** A beast's own data, under `mech.moult`: its rules, what each of its moves grows by, and the moves in which it cannot smell. */
 export type BeastData = { readonly rules: readonly Rule[]; readonly grows: Readonly<Record<string, number>>; readonly blind: readonly string[] };
+
+/** Where a foe begins: on this move of its order, or on the first of it (null), or on that with none of the count of its own that it comes in with (0; `RuleOf.from`). */
+export type Begins = ActionId | 0 | null;
+/** A room's own data, under `mech.moult`: where each of its foes begins when the room opens the other way. */
+export type RoomData = { readonly or: readonly Begins[] };
 
 const RULES: Table<Rule> = { ...WOOD, ...HASP, ...KING, ...LOY };
 const answers = (r: Rule): RuleOf<Rule> => RULES[r.is] as unknown as RuleOf<Rule>;
@@ -92,6 +97,22 @@ const askAll = (es: EncSim, s: S, what: (rule: RuleOf<Rule>, r: Rule, a: At) => 
   }
 };
 const total = (a: At, of: (rule: RuleOf<Rule>, r: Rule) => number | undefined): number => dataOf(a.es, a.e.enemy).rules.reduce((n, r) => n + (of(answers(r), r) ?? 0), 0);
+
+/**
+ * 2026-12-23, the lead: a room that opens in two ways, one of them drawn from the run's seed as she walks in, before a foe shows
+ * its move. Every room showed the same moves on turns 1 to 4 in every run, and one met twice was known by heart.
+ */
+function opensEither(es: EncSim): Beasts["foes"] {
+  const or = (caseDef(es.game.content, es.enc.caseId).mech?.[MOULT] as unknown as RoomData | undefined)?.or;
+  if (or === undefined || !pick(es, "opens", [false, true])) return {};
+  return Object.fromEntries(or.map((begins, i) => {
+    const e = es.enc.enemies[i]!, { opener, then } = enemyDef(es.game.content, e.enemy).pattern;
+    const from = typeof begins === "string" ? [...opener, ...(then.kind === "cycle" ? then.order : [])].indexOf(begins) : 0;
+    if (from < 0) throw new Error(`${e.enemy} has no ${begins} in its order to begin on`);
+    e.cursor = { taken: from, ...(from === 0 ? {} : { from }), lastPick: null, prevPick: null };
+    return [e.uid, { ...fresh(es, e), ...(begins === 0 ? { n: 0 } : {}) }];
+  }));
+}
 
 // ---- the move it makes, and how hard --------------------------------------------------------------------------------
 
@@ -332,7 +353,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
     ...m,
     writes: [...m.writes, "enemies", "arrivals", "hand"],
     rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight every foe gains Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}.` }],
-    init: (es, run) => ({ ...(m.init!(es, run) as unknown as Fight), beasts: { foes: {}, fell: 0, missed: false, fewer: 0, found: 0, glued: [], undone: 0, last: null, sham: null, eaten: null, loy: null } satisfies Beasts }) as unknown as S & Json,
+    init: (es, run) => ({ ...(m.init!(es, run) as unknown as Fight), beasts: { foes: opensEither(es), fell: 0, missed: false, fewer: 0, found: 0, glued: [], undone: 0, last: null, sham: null, eaten: null, loy: null } satisfies Beasts }) as unknown as S & Json,
     acts: {
       ...m.acts!,
       menu: (es, s) => (rooted(es, s) === null ? m.acts!.menu(es, s) : []),
