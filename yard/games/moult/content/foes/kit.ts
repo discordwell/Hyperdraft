@@ -1,7 +1,7 @@
 // The words the foes are written in. A foe is its moves, the order they come in, the lunge it makes when it smells a
 // moult (mechanics/moult.ts), and the one rule it has of its own (mechanics/beasts.ts).
 
-import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, CaseDef, CaseTier, EnemyDef, EnemySlot, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Begins, RoomData, Rule } from "../../mechanics/beasts.ts";
 import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, smellsSays, traitsOf } from "../../mechanics/beasts.ts";
@@ -90,11 +90,13 @@ function placed(foe: string): { readonly enemy: EnemyDef["id"]; readonly at: str
   return { enemy: enemyId(who!), at };
 }
 
+const slot = (foe: string): EnemySlot => { const { enemy, at } = placed(foe); return { enemy, cast: null, ownStep: null, ...(at === undefined ? {} : { opensOn: actionId(at) }) }; };
+
 /** A fight: who stands there, each as `placed` reads it. */
 export const fight = (act: CaseDef["act"], id: string, name: string, tier: CaseTier, ...foes: string[]): CaseDef => ({
   id: caseId(id), name, act, tier, street: false,
   place: { plate: `bg/act/${act}`, mirror: false, ways: [] },
-  enemies: foes.map(placed).map(({ enemy, at }) => ({ enemy, cast: null, ownStep: null, ...(at === undefined ? {} : { opensOn: actionId(at) }) })),
+  enemies: foes.map(slot),
   opening: null, people: [], waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
 });
 
@@ -105,3 +107,10 @@ export function or(room: CaseDef, ...foes: string[]): CaseDef {
   const data: RoomData = { or: other.map(({ at }): Begins => (at === undefined ? null : at === "0" ? 0 : actionId(at))) };
   return { ...room, mech: { [MOULT]: data as unknown as Json } };
 }
+
+/** On Hard, more come in as turn 2 ends, however many are dead by then, where the room is met at the act's stop `from` or later (`RoomData.moreFrom`). */
+export const more = (room: CaseDef, from: number, first: string, ...others: string[]): CaseDef => ({
+  ...room,
+  hardWaves: [{ enemies: [slot(first), ...others.map(slot)], turn: 3, onItsTurn: true }],
+  mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), moreFrom: from } as unknown as Json },
+});
