@@ -151,7 +151,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
         has.forEach((q, j) => {
           const wants = /* somebody is brought down to her a little smaller */ (q.palm === true && up ? 0.86 : 1) * (q.grows ?? 1) * (q.id === near && lifted === null ? NEAR : 1) * (q.breathes === true && !still ? 1 + 0.05 * Math.sin(t / 900 + i) : 1), home = { x: q.thing.x * k + box.offset.x + (lifted === null || fronted || q.waits === true ? 0 : clear(arm, q.thing.x * k + box.offset.x, k)), y: q.thing.y * k + box.offset.y - (wants - 1) * long + sinksBy(q) * k + (still ? 0 : Math.sin(t / 1150 + i * 1.7) * 3.2 * k) }, had = seats.get(q.id);
           // It comes up from behind her in the hand that has it.
-          const from: Seat = still ? { ...home, s: wants } : had ?? { x: home.x, y: home.y + 190 * k, s: 0.8 }, to = up && at !== undefined ? at.current : home, a = share(up ? 26 : 9);
+          const from: Seat = still ? { ...home, s: wants } : had ?? { x: home.x, y: home.y + 190 * k, s: 0.8 }, to = up && at !== undefined ? /* somebody is held by the feet: the hand is where it is pulled, and they stand over it */ { x: at.current.x, y: at.current.y - (q.palm === true ? 0.4 * q.thing.h * k : 0) } : home, a = share(up ? 26 : 9);
           const p: Seat = { x: from.x + (to.x - from.x) * a, y: from.y + (to.y - from.y) * a, s: from.s + (wants - from.s) * share(9) };
           seats.set(q.id, p); sizes.set(q.id, q);
           if (fronted && !up && Math.hypot(p.x - home.x, p.y - home.y) < 24 * k) bring(null);
@@ -199,9 +199,9 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
     return (
       <span key={has[0].id} data-hand={arm} className="hf-hold-hand" {...(whole === null ? {} : { "data-whole": "" })} {...(has[0].palm === true ? { "data-palm": "" } : {})} {...(lit ? { "data-lit": "" } : lifted !== null ? { "data-off": "" } : quiet ? { "data-quiet": "" } : {})}>
         {arm >= 0 && whole !== null && has[0].becomes !== undefined && <img data-ghost="" src={whole.src} alt="" decoding="sync" />}
-        {arm >= 0 && <img src={whole?.src ?? (has[0].palm === true ? PALM.behind : handPicture(false))} alt="" decoding="sync" />}
+        {arm >= 0 && has[0].palm !== true && <img src={whole?.src ?? handPicture(false)} alt="" decoding="sync" />}
         {has.map((t) => <span key={t.id} data-find={t.id} className="hf-hold-seen" {...(lifted === t.id ? { "data-lit": "" } : {})} style={{ width: t.thing.w * box.scale, height: t.thing.h * box.scale, "--more": t.more ?? 1 } as CSSProperties}>{whole === null && t.looks}</span>)}
-        {arm >= 0 && whole === null && <img src={has[0].palm === true ? PALM.before : handPicture(true)} alt="" decoding="sync" />}
+        {arm >= 0 && whole === null && <img src={has[0].palm === true ? /* its back is towards us: whoever stands in it is behind all of it */ PALM.src : handPicture(true)} alt="" decoding="sync" />}
       </span>
     );
   }), host, String(i)));
