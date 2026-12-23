@@ -630,8 +630,11 @@ describe("END TURN, the slips and the turn's end say one number for a Clerk", ()
             const said = /data-costs="press"[^]*?−<\/span>(?:<span data-value-of="costs:press">(\d+)<\/span>)?(<span[^>]*>\+?\?)?/.exec(drawn);
             const end = press(f);
             const cuts = end.signs.reduce((sum, x) => sum + (x.kind === "cuts" ? (x.n ?? 0) * ((x.on as { readonly cards?: readonly unknown[] }).cards?.length ?? 0) : 0), 0);
-            // In the dark rooms END TURN says the part he can know, "+?" after it, or "?" alone where he can know none: the cuts.
-            expect(said?.[2] === undefined ? end.lost : cuts, `${at}: END TURN`).toBe(Number(said?.[1] ?? 0));
+            // In the dark rooms END TURN says the part he can know, "+?" after it, or "?" alone where he can know none: the cuts,
+            // and on Hard what the one who came in by the door hits for, whose sign is lit.
+            const { screen } = observe(f.game, f.s);
+            const lit = screen.view === "encounter" ? screen.incoming.total : 0;
+            expect(said?.[2] === undefined ? end.lost : cuts + lit, `${at}: END TURN`).toBe(Number(said?.[1] ?? 0));
             const slips = tagged(drawn, "data-cut").reduce((sum, x) => sum + Number(x.v), 0);
             expect(cuts, `${at}: the slips`).toBe(slips);
           }
