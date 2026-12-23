@@ -1,5 +1,5 @@
 /** The world's board in the page, on the day a match is opened in the person's own turn. */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { played } from '../../beats';
@@ -74,14 +74,24 @@ it('a monster that a torch keeps out lights that torch, and no other', async () 
   await waitFor(() => expect(lit()).toEqual(['torch2']));
 });
 
-it('who struck last comes out of its lane to the last page, number and all, and is not there a second time', async () => {
+it('who struck last comes out of where it stood to the last page, number and all, and is not there a second time', async () => {
   const golem = { name: 'Iron Golem', kind: 'folk' as const, side: 'you' as const, lane: 'forest', attack: 5, health: 7, max_health: 7, keywords: [], says: '', text: '' };
-  const board: McBoard = { ...world, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g', 'w'] } })), foe: { ...world.foe, health: 0, bed: null }, cards: { ...world.cards, g: golem, w: { ...golem, name: 'Wolf Pack' } } };
-  const strike = { ...page.steps[0], n: 1, by: 'you' as const, kind: 'strike', label: 'Iron Golem strikes their base', source: 'g', board };
-  show({ ...page, last: 1, steps: [{ ...page.steps[0], board }, strike], turn: null, ask: null, moves: [], over: { won: true, cause: 'health', turns: 1 } } as unknown as Page);
-  await waitFor(() => expect(document.querySelector('.mc-end')).not.toBeNull(), { timeout: 3000 });
-  expect(document.querySelectorAll('.mc-end img')).toHaveLength(0);
-  expect([...document.querySelectorAll<HTMLElement>('.mc-body[data-out]')].map((e) => e.dataset.thing)).toEqual(['g']);
+  const strike = (board: McBoard, by: 'you' | 'foe') => ({
+    ...page, last: 1, turn: null, ask: null, moves: [], over: { won: by === 'you', cause: 'health', turns: 1 },
+    steps: [{ ...page.steps[0], board }, { ...page.steps[0], n: 1, by, kind: 'strike', label: 'Iron Golem strikes', source: 'g', board }],
+  }) as unknown as Page;
+  const out = async () => {
+    await waitFor(() => expect(document.querySelector('.mc-end')).not.toBeNull(), { timeout: 3000 });
+    expect(document.querySelectorAll('.mc-end img')).toHaveLength(0);
+    return [...document.querySelectorAll<HTMLElement>('.mc-body[data-out]')].map((e) => e.dataset.thing);
+  };
+  const cards = { ...world.cards, g: golem, w: { ...golem, name: 'Wolf Pack' } };
+  show(strike({ ...world, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g', 'w'] } })), foe: { ...world.foe, health: 0, bed: null }, cards }, 'you'));
+  expect(await out()).toEqual(['g']);
+  cleanup();
+  const inMyBase: McBoard = { ...world, you: { ...world.you, health: 0, base: world.you.base.map((q, n) => (n === 8 ? { ...q, piece: 'g' } : q)) }, cards: { ...cards, g: { ...golem, side: 'foe', lane: null, square: 8 } } };
+  show(strike(inMyBase, 'foe'));
+  expect(await out()).toEqual(['g']);
 });
 
 it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {

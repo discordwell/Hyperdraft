@@ -13,6 +13,8 @@ const PLAN = 1365;
 export const GLARES = { known: 90, fresh: 400 };
 /** How much of its pace a beat takes for so much of the plan, theirs a little slower: what `lasts` of the fight is (beats.ts). */
 export const lastsOf = (glare: number, theirs: boolean): number => ((glare + PLAN) / 1000) * (theirs ? 2.28 : 1.7);
+/** How long who is sat on lies flat under a large cat, legs to both sides. */
+const FLAT = [560, 1080] as const;
 /** How long a hit is held. */
 const HOLD = 70;
 
@@ -23,6 +25,8 @@ export interface Bout {
   /** When each hit lands; the last is the one that decides. */
   hits: number[];
   hold: number;
+  /** From when until when who is hit lies under the other one, as flat as it goes. */
+  flat?: [from: number, until: number];
   best: Keyframe[];
   lost: Keyframe[];
   /** In the ring and back to where they sat, for one who has so far to go there, to the right; over `best` and `lost`, by properties of their own. */
@@ -73,11 +77,11 @@ export function boutOf(breed: Breed, away: number, hard: number, beatMs: number,
       };
     },
     fluffy: () => {
-      const hit = w(0.98, 16, 'scale(1.36, .68)'), flat = (n: number) => `scale(${1.14 + 0.2 * hard}, ${n - 0.14 * hard})`;
-      return {
+      const hit = w(0.98, 26, 'scale(1.3, .68)'), under = (n: number) => `scale(${(1.16 - 0.16 * n + 0.08 * hard).toFixed(3)}, ${n})`;
+      return { // it sits on the other one, once and again; under it that one is another picture, `flat`, until it jumps off
         best: [...crouch(230, 0.7).slice(0, -1), k(230, w(-0.06, 0, 'scale(1.18, .68)'), { easing: 'cubic-bezier(.1,.6,.5,1)' }), k(420, w(0.86, 176, 'scale(.95, 1.12)')), k(470, w(0.93, 184, 'scale(1.06, 1)'), strikes),
-          k(last, hit), k(held, hit, eases), k(730, w(0.98, 46 + 30 * hard, 'scale(.95, 1.1)'), falls), k(840, w(0.98, 24, 'scale(1.2, .84)'), eases), k(920, w(0.98, 28)), ...back(w(0.98, 28), 980)],
-        lost: [k(0, 'none'), k(430, 'scale(.96, 1.06)'), k(last - 1, 'scale(.96, 1.06)'), k(last, flat(0.56)), k(held, flat(0.56), eases), k(730, flat(0.66)), k(1040, flat(0.64), eases), k(1120, 'scale(.86, 1.2)'), k(1210, 'scale(1.1, .88)'), k(PLAN, 'scale(1.03, .92)')],
+          k(last, hit), k(held, hit, eases), k(730, w(0.98, 60 + 30 * hard, 'scale(.95, 1.1)'), falls), k(840, w(0.98, 34, 'scale(1.16, .84)'), eases), k(920, w(0.98, 40)), ...back(w(0.98, 40), 980)],
+        lost: [k(0, 'none'), k(430, 'scale(.96, 1.06)'), k(last - 1, 'scale(.96, 1.06)'), k(last, under(0.78)), k(held, under(0.78), eases), k(730, under(1.12), falls), k(840, under(0.84), eases), k(920, under(1)), k(1079, under(1)), k(1080, 'scale(1.2, .5)', eases), k(1140, 'scale(.86, 1.2)'), k(1215, 'scale(1.1, .88)'), k(PLAN, 'scale(1.03, .92)')],
       };
     },
     scrappy: () => {
@@ -105,7 +109,7 @@ export function boutOf(breed: Breed, away: number, hard: number, beatMs: number,
     const there = nearAt(x, grow), sat = nearAt(0, 1);
     return [{ offset: 0, ...there }, { offset: (1075 + glare) / WHOLE, ...there, easing: 'cubic-bezier(.4,0,.4,1)' }, { offset: (1290 + glare) / WHOLE, ...sat }, { offset: 1, ...sat }];
   };
-  return { ms: beatMs, met: glare * z, hits: HITS[breed].map((at) => (at + glare) * z), hold: HOLD * z, best: [...glares, ...way.best], lost: [...glares, ...way.lost], home };
+  return { ms: beatMs, met: glare * z, hits: HITS[breed].map((at) => (at + glare) * z), hold: HOLD * z, flat: breed === 'fluffy' ? [(FLAT[0] + glare) * z, (FLAT[1] + glare) * z] : undefined, best: [...glares, ...way.best], lost: [...glares, ...way.lost], home };
 }
 
 /** So far from where it sits, and so large there. */

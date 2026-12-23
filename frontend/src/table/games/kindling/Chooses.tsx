@@ -21,10 +21,10 @@ export function Chooses() {
     if (!who || still()) return;
     let n = 0, moves: (Animation | undefined)[] = [], next: ReturnType<typeof setTimeout>;
     const round = () => {
-      const much = Math.min(1, 0.4 + n * 0.25), turn = n++ % 2 ? -1 : 1;
+      const much = Math.min(1, 0.55 + n * 0.3), turn = n++ % 2 ? -1 : 1;
       say('stirs', { gain: much * 8 - 8, pan: 0.35 });
       moves = who.split(',').map((id, i) => el(`thing:${id}`)?.querySelector('.kin-paper')?.animate?.(
-        [{ translate: '0 0', rotate: '0deg', easing: 'ease-out' }, { translate: `0 ${(-9 * much).toFixed(1)}%`, rotate: `${(turn * 7 * much).toFixed(1)}deg`, offset: 0.45, easing: 'ease-in' }, { translate: '0 0', rotate: '0deg' }],
+        [{ translate: '0 0', rotate: '0deg', easing: 'ease-out' }, { translate: `0 ${(-16 * much).toFixed(1)}%`, rotate: `${(turn * 11 * much).toFixed(1)}deg`, offset: 0.45, easing: 'ease-in' }, { translate: '0 0', rotate: '0deg' }],
         { duration: ROUND * 0.75, delay: i * APART },
       ));
       next = setTimeout(round, ROUND);

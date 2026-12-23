@@ -638,7 +638,7 @@ export function frameOf(key: string, name: PoseName, mood: Mood = 'up'): Frame {
     tail: { x: P.tail.base[0] * (P.hang ? 1 : w), y: P.tail.base[1], front: !!P.tail.front, still: !!P.tail.still },
     tag: P.tag ? [P.tag[0] * w, P.tag[1] * h] : null,
     shadow: P.shadow ? [P.shadow[0] * w, P.shadow[1], P.shadow[2] * w, P.shadow[3]] : null,
-    blinks: mood !== 'sick' && !P.sleep && !P.down && !P.happy,
+    blinks: mood !== 'sick' && !P.sleep && !P.down && !P.happy && !P.dizzy,
     size: s.size ?? 1,
     pose: P,
   };
@@ -656,7 +656,7 @@ export function paintCat(key: string, name: PoseName, px: number, mood: Mood = '
     return L.c;
   };
   const sick = mood === 'sick', ears = mood === 'up' ? 'up' : 'back';
-  const open = face({ eyes: sick ? 'dizzy' : P.wide ? 'wide' : P.half ? 'half' : P.happy ? 'happy' : P.sleep || P.down ? 'shut' : 'open', ears, sick, cross: mood === 'cross' });
-  const shut = P.sleep || sick || P.down || P.happy ? open : face({ eyes: 'shut', ears });
+  const open = face({ eyes: sick || P.dizzy ? 'dizzy' : P.wide ? 'wide' : P.half ? 'half' : P.happy ? 'happy' : P.sleep || P.down ? 'shut' : 'open', ears, sick, cross: mood === 'cross' });
+  const shut = P.sleep || sick || P.dizzy || P.down || P.happy ? open : face({ eyes: 'shut', ears });
   return { box, body: body.c, tail: tail.c, open, shut };
 }
