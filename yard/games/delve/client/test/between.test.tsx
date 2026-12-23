@@ -738,7 +738,8 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       // The bed's quilt; the raised card on the anvil; the fire.
       expect([room(0, INK.scarf) > 20, room(1, INK.bluesilver) > 10, room(1, INK.flame) > 5, room(2, INK.flame) > 5], `${name}: what stands in each room`).toEqual([true, true, true, true]);
       expect(of(INK.scarf).every((p) => p.x * size.w < at.x + at.w + at.gap), `${name}: one bed`).toBe(true);
-      const roof = of(INK.bark);
+      // Boards run down the page: a texel or two of their ink alone is the shade of something on the ground.
+      const roof = of(INK.bark).filter((p, _, all) => all.filter((q) => q.x === p.x).length > 2);
       expect(Math.min(...roof.map((p) => p.y)), `${name}: the roofs, under the page's top`).toBeGreaterThan(0.02);
       expect(Math.max(...roof.map((p) => p.x)) * size.w, `${name}: the roofs, left of the forge's list`).toBeLessThanOrEqual(free + at.gap);
       const words = at.y + at.h - at.words;
