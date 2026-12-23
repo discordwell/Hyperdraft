@@ -35,6 +35,15 @@ export function door(r: Raster, [x, y, z]: At, w: number, h: number, ink: string
   on(wide-2, Math.round(high*.42), 1, 2, I.brass, light);
 }
 
+/** A window as it was in its wall, `w` by `h` with its frame and its sill, of `across` panes by `up`; `glass`: what is seen in them, and how much lighter it is. */
+export function sash(r: Raster, [x, y, z]: At, w: number, h: number, frame: string, light: number, [across, up]: readonly [number, number], glass: string, lit = 0) {
+  r.box(x, y+2, z, w, h-2, 3, frame, "grain", light, w);
+  r.box(x+2, y+4, z-.5, w-4, h-6, 1, glass, "rock", lit, h);
+  for (let i = 1; i < across; i++) r.box(x+Math.round(i*w/across), y+4, z-1, 1, h-6, 1, frame, "grain", light);
+  for (let j = 1; j < up; j++) r.box(x+2, y+2+Math.round(j*(h-2)/up), z-1, w-4, 1, 1, frame, "grain", light);
+  r.box(x-1, y, z-3, w+2, 2, 5, I.stone, "bed", light, w);
+}
+
 /** A ladder, leaning away from us by a quarter of its height. */
 export function ladder(r: Raster, [x, y, z]: At, high: number, light: number) {
   for (let i = 0; i < high; i += 4) {
