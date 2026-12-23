@@ -143,8 +143,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "strains": return isHarrow(id) ? sound.strains(strained++) : undefined;
       case "tears": if (!isHarrow(id)) return; flung = 0; return sound.tears();
       case "put": return id[0] === "c" ? sound.rack() : sound.lay();
-      // Put away. As she takes home what is hers after a fight it is there at once. In the middle of one a hand carries it in, which is quiet: it is heard as it stands ("stowed"), and after it the hand, which is weaker now (asked for so, 2026-12-23).
-      case "stow": return e.arm === undefined ? sound.stows(away(id)) : undefined;
+      // Put away. A hand carries a thing in, which is quiet: it is heard as it stands ("stowed"), and after it the hand, which is weaker now. What the words put into her is there at once (asked for so, 2026-12-23). What her hands still hold as a fight is won has no cubicle (`rib`): it is only laid by.
+      case "stow": return e.arm !== undefined ? undefined : e.rib != null ? sound.stows(away(id)) : id[0] === "c" ? sound.rack() : sound.lay();
       case "stowed": sound.stows(away(id)); return sound.letGo({ after: TIRED, gain: -8, rate: 0.88 });
       case "sit": return sound.lay();
       // Taken up, and put back where it was.
