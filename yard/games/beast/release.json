@@ -1,14 +1,14 @@
 {
- "commit": "d7687d82eafefae2b67434d95115c4b79b9d98ec",
+ "commit": "4d3f6e74385796e1b1d8f70197a8821e0fc491c7",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T00:08:11Z",
+ "moved": "2026-12-23T00:42:14Z",
  "news": {
-  "said": "SCP-079 remembers your cards",
-  "at": "2026-12-23T00:08:11Z"
+  "said": "The monsters are not funny now",
+  "at": "2026-12-23T00:42:14Z"
  }
 }
