@@ -72,7 +72,7 @@ const SHAPE = (k) => (k.startsWith("event/") || k === "page/shop-1" ? { size: "1
 /** Said anew for the new shapes, whole. */
 const ANEW = {
   "page/shop-1": "Hamo Pask, the dealer in old plate, a broad heavy man of about fifty with a wide patient face, small eyes and grey stubble, in his own thick brown shell like a shore crab's with a canvas coat over it, a pencil behind his ear, stands behind a plank on two trestles and holds up a steelyard with a pair of old breastplates of different colours hanging from its hook; he reads the weight and not the customer. Under the plank stand a row of stoppered jars and one odd armoured boot.",
-  "page/rest-1": "Dame Gunnora Tull has lain down for the night in the open wood, on her side on the bare ground, like a cow in a field, in her shell, her crusher claw under her head for a pillow, her eyes shut, her travelling bag beside her. No tent, no blanket, no fire. A big hedge snail as long as her arm has stopped beside her feet. One tree stands behind her.",
+  "page/rest-1": "Dame Gunnora Tull has lain down for the night in the open wood, on her side on the bare ground, like a cow in a field, in her shell, her crusher claw under her head for a pillow, her eyes shut, her travelling bag beside her. No tent and no blanket; a small fire of a few sticks, as on the road's own sign for a rest, burns low beside her. A big hedge snail as long as her arm has stopped beside her feet. One tree stands behind her.",
   "page/lost": "A shell lies on its side, ultramarine with ochre edges, split and broken open at the breast, the huge crusher claw torn off and lying a little way off; there is nobody in it. Two sexton beetles as big as dogs, black with ochre bands, true beetles, have begun to dig the ground away under one end of it, as they do with whatever is dead. Nobody else. No blood.",
 };
 /** Where the old pictures left room for words there is none now. */
@@ -87,7 +87,7 @@ function over(k, { as = k, more = "" } = {}) {
   const old = OLD.get(as);
   if (old === undefined) throw new Error(`no such picture: ${as}`);
   const kind = kindOf(k), soft = isSoft(k) || k === "hero/out" || old.prompt.includes(PALE), she = sheIn(as), loy = loyIn(k);
-  const card = k.startsWith("card/"), piece = k === "card/grit_in" || old.prompt.includes("The woman herself is not in the picture");
+  const card = k.startsWith("card/"), piece = k === "card/grit_in" || k === "page/lost" || old.prompt.includes("The woman herself is not in the picture");
   // hero/out has both of her: the finished shell and the unfinished woman.
   const face = !she ? "" : piece ? "Every blue thing in the picture is a piece of that woman's shell, ultramarine with ochre edges, as on her own sheet. The woman herself is not in the picture: no face, no figure." : card ? `If her face is to be seen at all, it is the one on the model sheet and no other. ${FACE.split(": ")[1].replace(/^./, (c) => `She is ${c}`)}` : FACE;
   const who = [face, she && !isSoft(k) && !soft && !card ? SHELL : "", card && she && !piece && !soft ? "Whatever is seen of her shell is ultramarine with ochre edges, the great claw on her right arm, the small slender one on her left." : "", soft ? BARE : "", loy ? LOYS : ""].join(" ");
