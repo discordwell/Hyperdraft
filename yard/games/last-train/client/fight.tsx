@@ -56,7 +56,7 @@ import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
 import type { LeverPlace } from "./layout.tsx";
-import { EDGE, HAND_LAY, INTENT, NUMBER, RACK, captionRoom, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRows, undoPlace } from "./layout.tsx";
+import { EDGE, HAND_LAY, INTENT, NUMBER, PLATE, RACK, captionRoom, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRows, plateRow, undoPlace } from "./layout.tsx";
 import type { LessonSees, Taken } from "./lesson.tsx";
 import { LessonOn } from "./lesson.tsx";
 import type { LaidPlace } from "./laid.tsx";
@@ -66,7 +66,7 @@ import { BILL } from "./road.tsx";
 import { BILL_IS_ON, BILL_WORDS } from "./stop.tsx";
 import { Lever } from "./lever.tsx";
 import { GroundCount, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, TAB_GHOST, Tab, tabSpots } from "./phone/band.tsx";
-import { BAR_PARTS, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneHandTabs, plateOver } from "./phone/fight.tsx";
+import { BAR_PARTS, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, PLATE_ROW, phoneHandTabs } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
 import { PhoneIntroRoom } from "./phone/intro.tsx";
@@ -389,27 +389,6 @@ export const HELD_AT_RULE = `[${HELD_AT}] .plate [data-tip]:not([data-action-key
 /** The control in it is a finger's size by itself: with the plate's own padding round it the plate grew over the hand. */
 const PLATE_HELD_AT: CSSProperties = { ...PLATE_LAYER, padding: 0 };
 
-/** Tells how tall what it holds is drawn, as it changes: a phone's plate takes a second line when its first is full. */
-function Measured(props: { readonly onHeight: (h: number) => void; readonly children: ReactNode }) {
-  const at = useRef<HTMLSpanElement | null>(null);
-  const tell = useRef(props.onHeight);
-  tell.current = props.onHeight;
-  useLayoutEffect(() => {
-    const el = at.current?.firstElementChild;
-    if (!(el instanceof HTMLElement)) return;
-    const read = () => tell.current(el.offsetHeight);
-    read();
-    const o = new ResizeObserver(read);
-    o.observe(el);
-    return () => o.disconnect();
-  }, []);
-  return (
-    <span ref={at} style={{ display: "contents" }}>
-      {props.children}
-    </span>
-  );
-}
-
 // ---- the train's parts ---------------------------------------------------------------------------------------------
 
 /** What keeps a carriage out of a pass, this turn's (`now`) or next turn's (`then`): Drag, or being told to miss one (its own Couple line, a foe that freezes it). */
@@ -679,8 +658,6 @@ export function Fight(props: Props) {
   const [rest, setRest] = useState<Rest | null>(null);
   const pointer = useRef<Point | null>(null);
   usePointerMoves((p) => void (pointer.current = p));
-  /** How tall each foe's plate is drawn, by its uid. */
-  const [tall, setTall] = useState<Readonly<Record<number, number>>>({});
   const [reads, setReads] = useState<Notch | null>(null);
   const sayingAt = useRef<{ readonly text: string; readonly at: Rect & { readonly px?: number; readonly lines?: readonly Said[] } } | null>(null);
   const present = useContext(PresenceContext);
@@ -708,6 +685,7 @@ export function Fight(props: Props) {
   }, []);
   if (o === null || enc === null || l === null || held === null) return null;
   const phone = isPhoneLayout(l) ? l : null;
+  const rowOf = (plate: Rect): Rect => plateRow(plate, phone === null ? PLATE.row : PLATE_ROW);
   const v = m.view?.inner.encounter ?? null;
   const run = o.inner.run;
   const alone = o.start !== undefined;
@@ -868,7 +846,7 @@ export function Fight(props: Props) {
     cards: speaks === "lay" ? held.hand.filter((h) => laysOf(m.legal, h.uid).some((x) => x.over !== true)).map((h) => h.uid) : [...new Set(aimed.map((x) => x.card))],
     free: cars.flatMap((f) => (f.coupled === null && f.marked === null && l.cars[f.flatcar - 1] !== undefined ? [{ deck: l.cars[f.flatcar - 1]!.box, room: l.cars[f.flatcar - 1]!.drop }] : [])),
     lever,
-    after: afterRect(l.hero.plate, phone !== null),
+    after: afterRect(rowOf(l.hero.plate)),
   };
   return (
     // No drag selects the page's text (T7 r1 p1, first-timer 18: a drag from the gap between two hand cards did).
@@ -904,7 +882,7 @@ export function Fight(props: Props) {
       {/* What the turn leaves everyone with is on their plates: no tooltip stands over one (ui/Tip.tsx `placeTip`), nor, but for its own, over the hand and UNDO. Regression (2026-12-23): kept off the hand it stands in, a card's word had its explanation cards away. */}
       {[l.hero.plate, ...l.foes.map((f) => f.plate)].map((r, i) => <span key={i} data-tip-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
       {besideLever.map((r, i) => <span key={i} data-tip-clear="others" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
-      <Plate plate={heroPlate(o.inner, enc, v, hp, turn)} name="Daisy" rect={l.hero.plate} style={PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
+      <Plate plate={heroPlate(o.inner, enc, v, hp, turn)} name="Daisy" rect={rowOf(l.hero.plate)} hung style={PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
       {captionAt !== null && (
         <Captions
           lines={captionAt.lines ?? opening}
@@ -929,7 +907,7 @@ export function Fight(props: Props) {
         const struck = meant.get(f.uid)!;
         const struckNow = now?.foes[String(f.uid)];
         const hooked = fight === null || holdsFor(String(e.enemy)) === null ? [] : hookedBy(fight.train, f.uid, String(e.enemy));
-        const plateAt = phone === null ? f.plate : plateOver(f.plate, phone.phone.band, tall[f.uid] ?? f.plate.h);
+        const plateAt = rowOf(f.plate);
         return (
           <div key={f.uid} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
             {falls && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}
@@ -944,9 +922,7 @@ export function Fight(props: Props) {
             {struckNow !== undefined && <NowHit n={struckNow.took} sure={struckNow.sure} falls={falls} over={f.box} />}
             {/* Its press moves the sight as the figure's does, so a rest on it says what the figure's does. */}
             <span style={{ display: "contents" }} {...(sightKey === null ? {} : { onPointerEnter: () => setRest({ on: "foe", uid: f.uid, sight: true }), onPointerLeave: () => setRest({ on: "foe", uid: f.uid }), onClick: () => taught.tell("sight") })}>
-              <Measured onHeight={(h) => setTall((t) => (t[f.uid] === h ? t : { ...t, [f.uid]: h }))}>
-                <Plate plate={sightKey === null ? plate : { ...plate, tip: `${plate.tip} ${AIM_HERE.mouse}` }} name={e.name} rect={plateAt} actionKey={key ?? sightKey} acts={phone === null && aims.size > 0 && sighted === f.uid ? true : undefined} style={phone !== null && key !== null ? PLATE_HELD_AT : PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
-              </Measured>
+                <Plate plate={sightKey === null ? plate : { ...plate, tip: `${plate.tip} ${AIM_HERE.mouse}` }} name={e.name} rect={plateAt} hung actionKey={key ?? sightKey} acts={phone === null && aims.size > 0 && sighted === f.uid ? true : undefined} style={phone !== null && key !== null ? PLATE_HELD_AT : PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
             </span>
             {hooked.length > 0 && <HookLoad names={hooked} kinds={hooked.map(kindNamed)} by={holdsFor(String(e.enemy))!} rect={hookLoadRect(phone === null && badge !== null ? { ...plateAt, x: plateAt.x + 2 * SIGHT, w: plateAt.w - 2 * SIGHT } : plateAt, hooked.length, phone === null ? undefined : PHONE.tap)} />}
           </div>
@@ -1207,7 +1183,7 @@ function Reminder(props: { readonly right: number; readonly bottom: number }) {
 }
 
 /** Where Daisy's health after the turn is written on her plate: at its right, under the bar on a desk, on its row on a phone. */
-const afterRect = (plate: Rect, phone: boolean): Rect => (phone ? { x: plate.x + plate.w - 42, y: plate.y + 8, w: 38, h: 26 } : { x: plate.x + plate.w - 46, y: plate.y + 32, w: 44, h: 26 });
+const afterRect = (row: Rect): Rect => ({ x: row.x + row.w - 46, y: row.y + 3, w: 42, h: row.h - 6 });
 
 type LessonAt = { readonly line: string; readonly rect: Rect; readonly points: Points };
 

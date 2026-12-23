@@ -39,15 +39,9 @@ export const GAUGE_W = 92;
 export const LEVER_K = { least: 0.6, most: 0.7 } as const;
 /** The piles' and the Cinders' counts at the ground's left corner over the band: a glyph and a number, a tap's size. */
 export const PILE = { w: 56, h: TAP, gap: 4 } as const;
-/** A plate on a phone: the shell's one-row plate (ui/plate/Plate.tsx), a tap tall; Daisy's and a foe's widths. */
-export const PLATE_H = TAP;
-/** A plate as tall as it is drawn with its second line: what the turn leaves it, or its statuses. */
-export const PLATE_FULL_H = 55;
-/**
- * Where a plate drawn `h` tall stands: one on the hand's edge takes its second line upward, over its foe's feet.
- * Regression (a player's look, 2026-12-22): with Block up the Hangman's Strength wrapped under the hand, which hid half of it.
- */
-export const plateOver = (plate: Rect, band: Rect, h: number): Rect => (plate.y + h > band.y ? { ...plate, y: plate.y + plate.h - h } : plate);
+/** A plate on a phone: its one row, and the room of the row and the chips that hang under it (layout.tsx `PLATE`); Daisy's and a foe's widths. */
+export const PLATE_ROW = 27;
+export const PLATE_H = PLATE_ROW + 3 + 21;
 export const HERO_PLATE = { most: 176, least: 120 } as const;
 export const FOE_PLATE = { most: 176, least: 96 } as const;
 /**
@@ -165,8 +159,8 @@ export function phoneRows(W: number, H: number) {
   const chipRow = BAR_H + CHIP.h + CHIP.gap;
   const engineMost = rail - chipRow;
   // Foes ahead stand on the ground's left where what the first means to do has a row of its own beside it, under Daisy's
-  // plate with its second line up. A lower phone draws the train by its height, not its width: there they stand on the rail.
-  const near = alongPlateY - (rail + PLATE_UNDER + PLATE_FULL_H) >= TAP;
+  // plate and its chips. A lower phone draws the train by its height, not its width: there they stand on the rail.
+  const near = alongPlateY - (rail + PLATE_UNDER + PLATE_H) >= TAP;
   return { tabH, bandY, groundFoot, alongPlateY, alongFeet, rail, foeH, engineMost, chipRow, near };
 }
 
@@ -434,13 +428,13 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     const top = f.feet.y - f.height;
     const p = f.plate;
     // The rows an intent may stand in, best first (each its point's y): before a foe ahead on the ground, under Daisy's
-    // plate with its second line up; over the head; over its plate; beside its plate, in the plate's own row; for a foe
+    // plate and its chips; over the head; over its plate; beside its plate, in the plate's own row; for a foe
     // of the rail's row, last, under its plate on the open ground.
     const headY = top - INTENT.gap;
     const underY = p.y + p.h + pad + INTENT.h + 1;
     const overY = p.y - pad - 1;
     const besideY = p.y + pad + INTENT.h;
-    const facedY = rowY + PLATE_FULL_H + INTENT.gap + INTENT.h;
+    const facedY = rowY + PLATE_H + INTENT.gap + INTENT.h;
     // In each row, the place nearest over the foe's middle in the stretches clear of everything pressed there.
     const before = f.box.x + f.box.w + INTENT.gap + w / 2;
     const faced = f.place.at === "ahead" && !f.row && before + w / 2 <= to && !placed.some((o) => o !== f && !o.row && o.box.x < before + w / 2 && o.box.x + o.box.w > before - w / 2);
@@ -591,7 +585,7 @@ export function captionNeed(lines: readonly Said[], w: number, px: number = PHON
 export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fittings = 0): CaptionRoom {
   const taken: Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, l.engine.box, l.caboose.box, l.phone.gauge, ...leverRows(l.phone.lever), ...l.phone.piles, ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]), ...l.cars.flatMap((c) => [c.chip, c.box])];
   // Every plate of the row under the rail stands at one height, Daisy's among them.
-  const top = l.hero.plate.y + PLATE_FULL_H + PHONE_CAPTION.gap;
+  const top = l.hero.plate.y + PLATE_H + PHONE_CAPTION.gap;
   const said = oneBreath(lines);
   for (const bottom of [l.phone.band.y - PHONE_CAPTION.gap, l.phone.piles[0].y - PHONE_CAPTION.gap]) {
     if (bottom - top < PHONE_CAPTION.high) continue;

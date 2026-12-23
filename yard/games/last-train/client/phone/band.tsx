@@ -77,7 +77,7 @@ export function Tab(props: CardState & { readonly card: Held; readonly spot: Han
       </svg>
       <span style={{ position: "absolute", inset: 0, display: "flex", clipPath: `path(evenodd, "${out}${holes}")` }}>
         <span style={{ flex: "1 1 0", minWidth: 0, boxSizing: "border-box", display: "grid", gridTemplate: over ? `"cost gives" ${TAB_COST}px "name name" auto / ${TAB_COST}px 1fr` : `"cost name" auto "cost gives" ${gives.length === 0 ? 0 : TAB_SIGN.h}px / ${TAB_COST}px 1fr`, columnGap: TAB_GAP, alignContent: "center", alignItems: "center", padding: `0 ${TAB_PAD}px 0 ${TAB_BORDER + TAB_PAD}px`, background: ground, color: ink }}>
-          <span className="display" aria-hidden="true" style={{ gridArea: "cost", position: "relative", width: TAB_COST, height: TAB_COST, boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", border: "1.5px solid var(--game-ink-bone)" }}>
+          <span className="display" data-tab-cost="" aria-hidden="true" style={{ gridArea: "cost", position: "relative", width: TAB_COST, height: TAB_COST, boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", border: "1.5px solid var(--game-ink-bone)" }}>
             {face.cost ?? ""}
             {no && card.answer === undefined && face.cost !== null && <span data-cant-play="" />}
           </span>
