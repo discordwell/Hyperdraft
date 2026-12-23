@@ -6,11 +6,12 @@ import type { Blow } from "./blows.ts";
 import { blowOf, foeBlow } from "./blows.ts";
 import { HORIZON } from "./night.ts";
 import type { Pen } from "./pen.ts";
+import { tint } from "./pen.ts";
 import type { Own } from "./rares.ts";
 import { OWNS } from "./rares.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
 import type { Cut, Gift, Look } from "./strikes.ts";
-import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
+import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, rnd, smoke, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
 
 /** The hero's id on the stage. */
 const HERO = "hero";
@@ -65,8 +66,20 @@ const givenBack: Gift = (c, ms) => {
     if (u > 0.8) c.pen.put("dot", x, HORIZON - 0.42, 0.13, 0.62, 0, C.warm, 0.5 * burns * (u - 0.8) * 5, 1, 0, -1.6);
   }
 };
+/** Grey Whiskers' fog goes off over the water both ways, thinner and thinner, and the harbour lies clear. */
+const LIFTS_MS = 3600, FOG = [tint("#7fa6c4"), tint("#557a99")] as const;
+const lifts: Gift = (c, ms) => {
+  gone(c, ms);
+  const { ground, half } = c.spots, size = c.to.size;
+  for (let i = 0; i < 18; i++) {
+    const p = clamp((ms - 60 - 30 * i) / (LIFTS_MS - 900 + 700 * rnd(i, 1))), side = i % 2 ? 1 : -1;
+    if (p <= 0 || p >= 1) continue;
+    const x = c.to.x + side * (size * 0.55 * rnd(i, 2) + half * (0.35 + 0.75 * rnd(i, 3)) * (1 - (1 - p) ** 1.8)), y = ground + size * (0.08 + 0.42 * rnd(i, 4)) * (1 - 0.55 * p);
+    smoke(c, x, y, size * (0.42 + 0.3 * rnd(i, 5)) * (1 + 1.3 * p), 0.6 * (1 - p) ** 1.3 * Math.min(1, p * 9), i, FOG[i % 3 ? 0 : 1]);
+  }
+};
 /** The ones who leave more behind them than their own light, and for how long it is seen. */
-const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_master": [givenBack, LAMPS_MS] };
+const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_master": [givenBack, LAMPS_MS], "enemy/moth_1_catfish": [lifts, LIFTS_MS] };
 /** The one whose Block is planks. */
 const PLANKED = "enemy/moth_1_wright";
 const arrive: Gift = (c, ms) => splash(c, c.to.x, ms, 0.8 * c.to.size, C.sea);
