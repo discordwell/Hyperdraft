@@ -41,10 +41,10 @@ to go for efficiency, like Doctor Weight (a xenosurgeon who has extremely precis
 become large and powerful for industrial deep space conditions with four large tentacles, perfectly suited for zero G. A lot of fashion: the bartender
 with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. Think true posthuman."
 
-- Somebody one would like to talk to, first. A real person with an age, a trade and a way of standing, who had the body changed as one learns a trade
+- Somebody you would know again, first: a head, a face, a bearing, and **one change, made beautifully**, that one looks at twice and half wants. A real person with an age, a trade and a way of standing, who had the body changed as one learns a trade
   or has a suit made, long ago, and wears it with complete ease. In clothes of their time, which are cut for the body they have.
 - **For the work:** one thing done very well, and thought through (ears, arms, eyes, fingers); the rest of the person quite ordinary.
-- **Terratos:** five metres and several tonnes, four great tentacles for limbs, a hide that stands vacuum; dockers, movers, anchors. Proud of it, and gentle, because they have to be.
+- **Terratos**, a few: a human head and torso, very large, and four great tentacles, at home in weightlessness and nowhere else, a hide that stands vacuum; dockers, movers, anchors. Proud of it, and gentle, because they have to be.
 - **Fashion:** a lot of it. Plumage, fur, skin that moves its own patterns, feet as clever as hands. Groomed, and in good taste or gloriously not.
 - Living and grown, never bolted on: no metal, no cables, nothing that glows for show. Not a costume, not an animal, not a monster, no joke.
 
