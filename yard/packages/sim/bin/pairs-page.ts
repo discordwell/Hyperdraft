@@ -81,10 +81,10 @@ export function page(o: PageOf): string {
   const where = (f: Found): string =>
     f.foes.length === f.tried.length ? `Half the time or more at all ${f.tried.length} foes tried.` : f.foes.length === 0 ? "At no one foe half the time." : `Half the time or more at ${f.foes.length} of ${f.tried.length} foes: ${f.foes.map((c) => place.get(c)).join(", ")}.`;
   const key = (p: readonly string[]): string => [...p].sort().join("+");
-  const again = (f: Found): string => {
+  const again = (...line: readonly Found[]): string => {
     if (o.beside === undefined || o.beside.length === 0) return "";
-    const n = o.beside.filter((r) => [...r.found, ...r.alone].some((x) => key(x.pair) === key(f.pair))).length;
-    return ` Found again on ${n} of ${o.beside.length} other shuffles.`;
+    const n = o.beside.filter((r) => [...r.found, ...r.alone].some((x) => line.some((f) => key(x.pair) === key(f.pair)))).length;
+    return ` Found again${line.length > 1 ? ", one of them at least," : ""} on ${n} of ${o.beside.length} other shuffles.`;
   };
   const text = (x: Line, i: number): string[] => {
     const { lead } = x;
@@ -92,7 +92,7 @@ export function page(o: PageOf): string {
     const others = x.also.map((f) => thing(f.pair.find((k) => k !== x.hub) ?? x.hub!));
     const title = x.hub === null ? nameOf(lead.pair) : `${thing(x.hub).name} + ${thing(lead.pair.find((k) => k !== x.hub) ?? x.hub).name}, or ${others.map((t) => t.name).join(", ")}`;
     return [
-      `${i + 1}. **${title}**: ${KIND[lead.kind]}. Both can be had from Act ${act}.${again(lead)}`,
+      `${i + 1}. **${title}**: ${KIND[lead.kind]}. Both can be had from Act ${act}.${again(lead, ...x.also)}`,
       ...[...new Set(lead.pair)].map((k) => `   - ${face(k)}`),
       `   - ${did(lead)}`,
       `   - ${decides(lead)} ${where(lead)}`,
