@@ -28,6 +28,6 @@ Your board looks wide and blocks badly. Against big attackers trade early, befor
 
 - Bull Run: a little worse for you. They attack wider than you can block. Zombie Company is your best card, and Dead Cat Bounce brings back whichever they feared most.
 - Bear Raid: a little better for you. They kill what owes, and yours that owe make them pay when they die: Zombie Company and Default are at their best.
-- Old Money: a little better for you. Hyena takes more from them than any other card. Play Short Sale early.
-- Quick Money: even. Pump and Dump costs you ten Capital a match, so kill the one that owes before it comes. Phoenix, Zombie Company and the Crash help most.
-- The Deep End: a little better for you. Phoenix and Zombie Company do not mind their traps.
+- Old Money: even. Hyena takes more from them than any other card. Play Short Sale early.
+- Quick Money: even. Pump and Dump costs you ten Capital a match, so kill the one that owes before it comes. The Crash and Zombie Company help most.
+- The Deep End: even. Zombie Company does not mind their traps, and Dead Cat Bounce brings back what they caught.

@@ -6,7 +6,7 @@ Unicorn is the engine: 5 Cash for a Trader with 8 Credit. On a day at Rate 0 it 
 
 ## What to keep
 
-Stag and Golden Calf before all others, then Bull Calf, Rocket Boots, Dove. Send back Groundhog, Merger and Golden Parachute: hands that kept them won fewer.
+Stag and Rocket Boots before all others, then Golden Calf, Bull Calf, Dove. Send back Groundhog and Merger: hands that kept them won fewer.
 
 ## Lines
 
@@ -30,8 +30,8 @@ A tape with 3 and 2 next to each other is no time to borrow for tempo. Hold the 
 
 ## Against the other decks
 
-- Bear Raid: hard. Watch for Black Swan at 5 Cash: where she came they won four of five. Until Too Big to Fail lies there with 8 Debt, what falls due for your dead costs as much as their attacks.
-- Old Money: a good match. Win before the Elephants: where one was played they won two of three. A Landlord makes your free days cost 1.
-- Vulture Fund: a good match. Swing wide and early, and let Unicorn pay for it. Zombie Company is how they come back: leave it unblocked only when you can stand 9.
-- Quick Money: a little better for you, and short. Unicorn and To the Moon win it, and Buyout takes the Trader they have built up.
-- The Deep End: hard. They lie in wait for borrowers. Borrow 1 on your least Trader first, to spring the Tripwire, kill the Loan Shark, and play a cheap Trader before a dear one.
+- Bear Raid: a little worse for you. They hold one Black Swan, at 5 Cash: where she came they won four of five. Until Too Big to Fail lies there with 8 Debt, what falls due for your dead costs as much as their attacks.
+- Old Money: even. Win before the Elephants: where one was played they won seven of ten. A Landlord makes your free days cost 1.
+- Vulture Fund: a little better for you. Swing wide and early, and take their best with Buyout. Zombie Company is how they come back: leave it unblocked only when you can stand 9.
+- Quick Money: a little better for you, and short. To the Moon wins it, and Buyout takes the Trader they have built up.
+- The Deep End: a little worse for you. They lie in wait for borrowers. Borrow 1 on your least Trader first, to spring the Tripwire, kill the Loan Shark, and play a cheap Trader before a dear one.
