@@ -31,6 +31,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
 
   // The arms grow out of the line of her back as it is painted.
   const line = Array.from({ length: F.w }, (_, X) => { for (let Y = 0; Y < F.h; Y++) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return Y; return null; });
+  herBack.from = () => (seen() ? ox + F.back[0]![0] * k + shift().x : -Infinity);
   herBack.at = (x) => { if (!seen()) return null; const o = shift(), X = (x - ox - o.x) / k, Y = line[Math.round(X)]; return Y == null ? null : oy + Y * k + o.y; };
 
   /** Rack 0 is by the stern, on the floor. */
