@@ -16,6 +16,7 @@ import { FALL, FALL_EV } from "../mechanics/types.ts";
 import { offeredAs } from "./deck.tsx";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
+import { LONGER, goesOf, heardAs } from "./ends.ts";
 import { isHunter, weightOf } from "./foes.ts";
 import { feltMs, heardComing, onMs, windMs } from "./blow.ts";
 import { blowOf, clashes } from "./strikes.ts";
@@ -85,7 +86,8 @@ const MS = {
   rests: { on: 360, off: 0 },
   ring: { on: 480, off: 200 },
   away: { on: 1900, off: 300 },
-  fell: { on: 1500, off: 200 },
+  // The hunter's end (ends.ts), from its last blow till it lies still on the bed.
+  fell: { on: 1650, off: 300 },
   into: { on: 0, off: 0 },
   wakes: { on: 620, off: 200 },
   swallow: { on: 1150, off: 260 },
@@ -145,16 +147,23 @@ export const readComes = (to: string | undefined): { readonly kind: string; read
 export const refOf = (to: string | undefined): StrikeRef => (/^\d+$/.test(to ?? "") ? Number(to) : (to ?? "h")) as StrikeRef;
 
 /**
- * A foe's weight, read where it stands: the step's first observation, then its last. A foe the step felled is gone
+ * Which foe one is, read where it stands: the step's first observation, then its last. A foe the step felled is gone
  * from the last (a boss felled by the blow that ends its fight would fall as a man).
  */
-function foeWeight(uid: number, at: At): Weight {
+function foeKey(uid: number, at: At): string | null {
   for (const o of [at.before, at.obs]) {
     const e = o?.screen.view === "encounter" ? o.screen.enemies.find((x) => (x.uid as number) === uid) : undefined;
-    if (e !== undefined) return weightOf(e.enemy as string);
+    if (e !== undefined) return e.enemy as string;
   }
-  return "medium";
+  return null;
 }
+function foeWeight(uid: number, at: At): Weight {
+  const key = foeKey(uid, at);
+  return key === null ? "medium" : weightOf(key);
+}
+
+/** The moves of a blow that may be a hunter's last. Its end begins with that blow (`last`), and not when it is over. */
+const BLOWS: readonly string[] = ["land", "bolt", "scald", "stung", "back", "hurt"];
 
 /**
  * Who acts in an `enemyAct` block: the foe its fall events name (a guard, an eating, a wait), else the k-th to act of the
@@ -427,7 +436,11 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.away) && mechOf(x)!.about?.foe === e.enemy)) return [own(lv, "away", who)];
         if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.air) && mechOf(x)!.about?.foe === e.enemy)) return [own(lv, "air", who)];
         if (e.how === "fled") return [{ beat: "defeat", who, how: "flee", weight: foeWeight(e.enemy as number, at) }];
-        return [own(lv, hunterOf(at) === e.enemy ? "fell" : "die", who)];
+        if (hunterOf(at) !== e.enemy) return [own(lv, "die", who)];
+        const goes = goesOf(foeKey(e.enemy as number, at) ?? "");
+        const weight = foeWeight(e.enemy as number, at);
+        const ms = MS.fell[lv === "off" ? "off" : "on"] * LONGER[weight];
+        return [{ beat: "own", move: "fell", who, ms: Math.round(ms) }, ...heardAs(goes, weight, ms).map((x): Beat => ({ beat: "sound", ...x }))];
       }
       case "cardMoved": {
         // A play goes through `resolving`: it flies once, from the hand to where it settles. A follower or a source
@@ -611,7 +624,16 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     if (start.some((x) => x.beat === "own" && x.move === "wind")) end.push(own(lv, "home", FIG.foe(actor)));
     else if (kids.some((x) => isEv(x, FALL_EV.huntEats))) end.push(own(lv, "over", FIG.foe(actor)));
   }
-  return { start, at: plan, end };
+  return { start, at: last(plan), end };
+}
+
+/** The blow that fells the hunter holds nothing of its own: its end begins as it lands. */
+function last(plan: Map<number, Beat[]>): Map<number, Beat[]> {
+  const row = [...plan].sort(([a], [b]) => a - b).flatMap(([i, beats]) => beats.map((b, j) => ({ i, j, b })));
+  const falls = row.findIndex(({ b }) => b.beat === "own" && b.move === "fell");
+  const blow = row.slice(0, Math.max(0, falls)).findLast(({ b }) => b.beat === "own" && BLOWS.includes(b.move));
+  if (blow !== undefined && blow.b.beat === "own") plan.get(blow.i)![blow.j] = { ...blow.b, ms: 0 };
+  return plan;
 }
 
 /** What a number of the stage's own is a number of, for a count (board/scene.ts `tick`). */
