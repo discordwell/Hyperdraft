@@ -132,8 +132,8 @@
 .yg-sweep[data-side=foe] { top: auto; bottom: calc(100% - var(--water)); background: linear-gradient(transparent 28%, rgb(44 22 84 / .82) 36%, rgb(74 44 120 / .56) 46%, rgb(74 44 120 / .34) 66%, transparent); }
 .t-table:has(.yg) .t-banner { place-items: start center; padding-top: var(--yg-water); animation: yg-called .95s both; }
 .t-table:has(.yg) .t-banner span {
-  translate: 0 -50%; padding: .32em .8em .22em; border-radius: 0; background: linear-gradient(#fbf6ea, #efe5d2); color: var(--t-accent);
-  font: 400 clamp(38px, calc(76 * var(--s)), 80px)/1 Nib, var(--t-display); text-transform: uppercase; letter-spacing: .03em; box-shadow: 0 .16em 0 #c4b8a2, 0 .4em .6em rgb(20 20 50 / .5);
+  translate: 0 -36%; padding: .3em .8em .2em; border-radius: 0; background: linear-gradient(#fbf6ea, #efe5d2); color: var(--t-accent);
+  font: 400 clamp(32px, calc(62 * var(--s)), 66px)/1 Nib, var(--t-display); text-transform: uppercase; letter-spacing: .03em; box-shadow: 0 .16em 0 #c4b8a2, 0 .4em .6em rgb(20 20 50 / .5);
 }
 
 /* ---- cracks */
