@@ -122,6 +122,8 @@ export const ramp: Room = {
   }`,
   lives({ patch, soft }) {
     const glow = patch({ x: LAMP.x - 420, y: -40, w: 840, h: 760 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    // The bulb burns: painted on the wall alone it was a white ball.
+    patch({ x: LAMP.x - 80, y: LAMP.y - 72, w: 160, h: 160 }, 1.1, new THREE.MeshBasicMaterial({ map: soft, color: "#fff6c8", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     return (time) => { glow.material.opacity = 0.15 + 0.02 * Math.sin(time * 1.6); };
   },
 };
