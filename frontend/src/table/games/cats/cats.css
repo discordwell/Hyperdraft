@@ -59,6 +59,7 @@
 .t-held-card.cats-thing[data-where=hand] > .cats-act { opacity: 1; } /* until it is painted hanging, it comes as it sat */
 .t-held-card.cats-thing[data-where=hand]:has(> .cats-dangle .cats-whole[data-ready]) > .cats-act { display: none; }
 .t-held-card.cats-thing:has(> .cats-dangle .cats-whole[data-ready]) > .cats-dangle { display: block; }
+.t-held-card .cats-whole[data-came] { animation: none; } /* it has come long ago: what is held is a copy, and would come once more */
 .t-held-card.cats-thing { scale: 1; background: none; }
 .t-held-card.cats-thing > .t-held-shadow { inset: auto; left: 50%; top: calc(50% + 118px * var(--k, 1)); width: calc(104px * var(--k, 1)); height: calc(30px * var(--k, 1)); margin-left: calc(-52px * var(--k, 1)); border-radius: 50%; background: radial-gradient(closest-side, rgb(35 15 60 / .5) 30%, transparent); box-shadow: none; } /* a cat's, on the floor under it */
 
@@ -92,7 +93,8 @@
 .cats-torn > .cats-ticket + .cats-ticket { border-radius: 0 var(--c) var(--c) 0; margin-left: -.07em; }
 .cats-torn > .cats-ticket + .cats-ticket::before { content: ''; position: absolute; left: 0; top: 8%; bottom: 8%; border-left: .1em dotted #fff; }
 .cats-tickets { position: absolute; left: calc(var(--h) * .72); top: calc(var(--h) * -.92); display: flex; gap: calc(var(--h) * .12); }
-.cats-sign[data-dim] .cats-tickets { opacity: .4; }
+.cats-sign[data-dim] .cats-tickets { opacity: 0; }
+.cats-tickets { transition: opacity .14s; }
 .cats-score .cats-ticket { font-size: calc(var(--h) * .44); }
 .cats-score > :is(.cats-ticket, .cats-torn) { position: absolute; right: calc(var(--h) * -1.36); bottom: calc(var(--h) * .44); }
 .cats-score[data-who=foe] > :is(.cats-ticket, .cats-torn) { bottom: calc(var(--h) * .38); }
@@ -158,7 +160,7 @@
 .cats-words em[data-wins] { color: var(--t-good); }
 .cats-margin { position: absolute; top: calc(-150px * var(--k)); font: 800 calc(34px * var(--k)) var(--t-display); color: #fff; -webkit-text-stroke: 6px #c93654; paint-order: stroke fill; scale: calc(.8 + .1 * var(--by, 1)); animation: cats-struck .34s cubic-bezier(.2, .8, .3, 1); }
 .cats[data-phone] .cats-margin { left: 0 !important; right: auto !important; top: calc(-128px * var(--k)); translate: -50% 0; }
-.cats-under > .cats-at { animation: cats-under .5s cubic-bezier(.3, 1.4, .5, 1); }
+.cats-under > .cats-at { animation: cats-under .56s cubic-bezier(.3, .3, .5, 1); }
 
 /* ---- behind the hedge */
 .cats-ears { position: absolute; fill: #3a3350; }
@@ -170,7 +172,11 @@
 .cats-wing { transform: scaleX(.42); }
 .cats-butterfly[data-stirs] .cats-wing { animation: cats-wing .16s ease-in-out 15 alternate; }
 .cats-ears[data-stirs] { animation: cats-peek 2.4s ease-in-out; }
+.cats[data-phone] .cats-ears[data-dares=true] { translate: 0 -14%; }
 .cats[data-phone] .cats-ears { clip-path: inset(0 0 25%); } /* the hedge there is lower than they are high */
+.cats-ears { transition: translate .22s cubic-bezier(.3, 1.6, .5, 1); }
+.cats-ears[data-dares=true] { translate: 0 -26%; }
+.cats-ears[data-dares=false] { translate: 0 30%; }
 .cats-ears .cats-ear-in { fill: #b9738a; }
 .cats-ears circle { fill: #ffe9a4; }
 
@@ -226,7 +232,13 @@
 .cats-flash { border-radius: 50%; background: radial-gradient(closest-side, rgb(255 253 240 / .98) 18%, rgb(255 232 160 / .8) 42%, rgb(255 205 120 / .28) 70%, transparent); }
 .cats-cloud { pointer-events: none; }
 .cats-thing[data-bout]:not([data-bout=lost]) { z-index: 14 !important; }
-@keyframes cats-under { from { transform: translateY(-60px) scale(.8); opacity: 0; } }
+@keyframes cats-under { 0% { transform: translate(var(--from-x), var(--from-y)) scale(.4, .2); opacity: 0; } 20% { opacity: 1; } 60% { transform: translate(calc(var(--from-x) * .4), calc(var(--from-y) - 30px * var(--k))) scale(.75, .9); } }
+/* while two fight the garden is theirs: what was said of them is put away, and who won, and why, is said when they part */
+@keyframes cats-gone { to { opacity: 0; } }
+@keyframes cats-aside { 7%, 74% { opacity: 0; } 86% { opacity: 1; } }
+.cats-stake[data-aside] { animation: cats-aside var(--ms) linear; }
+.cats-words[data-of=foe] { animation: t-in .2s .5s both; } /* once it sits */
+.cats-words[data-of=gone] { animation: cats-gone .12s forwards; }
 
 .cats-blow { position: absolute; width: 0; height: 0; display: grid; place-items: center; place-content: center; pointer-events: none; }
 .cats-blow > svg { grid-area: 1 / 1; filter: drop-shadow(0 2px 0 rgb(42 34 54 / .55)); }
