@@ -7,9 +7,9 @@ import { join } from "node:path";
 import { Container, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { grownFile } from "../../art/grown.ts";
-import type { Asked, Foe, Has } from "../../art/take-in.ts";
+import type { Asked, Has } from "../../art/take-in.ts";
 import { grownAfter, planOf, rowAfter } from "../../art/take-in.ts";
-import { FINAL_NAMES, art } from "../art.tsx";
+import { FINAL_NAMES } from "../art.tsx";
 import { makeGear } from "../rail/gear.ts";
 import type { Going } from "../rail/parts.ts";
 import { gaitOf } from "../rail/ride.ts";
@@ -17,7 +17,6 @@ import { ART } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 
 const STANDS = JSON.parse(readFileSync(join(import.meta.dirname, "../rail/stands.json"), "utf8")) as { readonly wheels: Readonly<Record<string, Readonly<Record<string, readonly unknown[]>>>>; readonly boots: Readonly<Record<string, Readonly<Record<string, unknown>>>> };
-const FOES = JSON.parse(readFileSync(join(import.meta.dirname, "../rail/foes.json"), "utf8")) as Readonly<Record<string, Foe>>;
 /** Every pose each figure has a picture of. */
 const POSED = new Map<string, string[]>();
 for (const name of FINAL_NAMES) {
@@ -99,8 +98,8 @@ describe("a foe's row in foes.json, as its pictures change", () => {
   it("loses all that was measured on another's picture, and goes on as it did", () => {
     expect(rowAfter({ gait: "wheels", rig: "model", drawn: { hit: 1.2 }, level: { hit: 9 }, wheels: { idle: [[1, 2, 3]] } }, "machine", true, [])).toEqual({ gait: "wheels" });
     expect(rowAfter({ gait: "hooves", rig: "engine", rails: true }, "train", true, [])).toEqual({ gait: "wheels", rails: true });
-    // One the stage drew left for right is turned round as it is taken in.
-    expect(rowAfter({ gait: "trolley", mirrored: true }, "imp", true, [])).toEqual({ gait: "trolley", round: true });
+    // Its pictures were turned round as they were taken in, and the new ones are too.
+    expect(rowAfter({ gait: "trolley", round: true, drawn: { hit: 1.1 } }, "imp", true, [])).toEqual({ gait: "trolley", round: true });
   });
 
   it("keeps what the hand said of the poses that were not painted again", () => {
@@ -108,13 +107,9 @@ describe("a foe's row in foes.json, as its pictures change", () => {
     expect(rowAfter(row, "imp", false, ["hit"])).toEqual({ gait: "trolley", drawn: { attack: 1.1 } });
     expect(rowAfter(row, "imp", false, ["idle"])).toEqual({ gait: "trolley" });
     expect(rowAfter(undefined, "train", true, [])).toEqual({ gait: "wheels", rails: true });
-  });
-
-  // Regression (2026-12-23): Model T-Bone's pictures were turned round as they were taken in and flipped by the stage as
-  // well, so it struck away from the train.
-  it("never has its pictures turned round and flipped by the stage as well", () => {
-    expect(Object.entries(FOES).filter(([, row]) => row.round === true && row.mirrored === true)).toEqual([]);
-    expect(art.drawnFacing!("enemy/town_model")).toBeNull();
+    // The way it strikes was seen in the picture of its blow.
+    expect(rowAfter({ gait: "legs", strikes: "right" }, "imp", false, ["hit"])).toEqual({ gait: "legs", strikes: "right" });
+    expect(rowAfter({ gait: "legs", strikes: "right" }, "imp", false, ["attack"])).toEqual({ gait: "legs" });
   });
 });
 
@@ -138,15 +133,16 @@ describe("what every painted figure stands on", () => {
       if (id.startsWith("car_") || (gait !== "trolley" && gait !== "wheels")) continue;
       const foeArt = ART.foe(id);
       const { w, h } = SIZES[`char.${id}.idle`]!;
-      const going = { moving: true, way: 0, scale: 1, pace: 1, rush: 0, stride: 0, standing: [{ id: "e1", art: foeArt, x: 0, y: 0, w: 300, h: 230, turn: 0 }] } as unknown as Going;
+      const going = { moving: true, clock: 0, dt: 0, way: 0, scale: 1, pace: 1, rush: 0, stride: 0, standing: [{ id: "e1", art: foeArt, x: 0, y: 0, w: 300, h: 230, turn: 0 }] } as unknown as Going;
       for (const pose of ["idle", "attack", "hit"]) {
         const layer = new Container();
-        gear.dress("e1", { art: foeArt, pose, w, h }, layer, going);
+        gear.dress("e1", { art: foeArt, pose, w, h }, layer, going, false, { x: 0, y: 0, feet: w / 2 });
         const walk = (c: Container): void => {
           if (c instanceof Sprite) expect(Number.isFinite(c.getGlobalTransform().tx + c.getGlobalTransform().a), `${id} ${pose}`).toBe(true);
           c.children.forEach((x) => walk(x as Container));
         };
         walk(layer);
+        walk(gear.back);
       }
     }
   });

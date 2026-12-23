@@ -86,6 +86,9 @@ export type Spot = { readonly x: number; readonly feetY: number; readonly chestY
 /** How far from a figure's middle toward its front a blow from over it lands (`Fx` `over`). Regression (a player's look, 2026-12-22): shot from the train above, the first of two foes standing close had the star burst on the second. */
 const ON_BODY = 0.3;
 
+/** How much larger than its number's own star a blow built up to its fullest bursts. */
+const BUILT_UP = 1.6;
+
 /** Passing marks over the figures, redrawn each frame from the director's data. */
 export class FxLayer {
   readonly root = new Container();
@@ -139,15 +142,17 @@ export class FxLayer {
           const full = 67;
           const grow = e < full ? 1 : Math.max(0, 1 - (e - full) / Math.max(1, f.t1 - f.t0 - full));
           const { x, y } = this.at(f, sp, spots) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
-          const r = f.size * k * grow;
+          // A blow the game built up to bursts as much larger, as it does on a stage of models (cinema/marks.ts).
+          const size = f.size * (1 + BUILT_UP * (f.force ?? 0));
+          const r = size * k * grow;
           if (r > 0.5) {
             L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
             L.poly(star(x, y, r * 0.42, 0.5, 7, e * 0.002 + 0.2)).fill({ color: INK });
           }
           const fly = Math.min(1, e / 140);
           if (fly < 1) {
-            const r0 = f.size * k * (1.1 + 0.9 * ease.out(fly));
-            const len = f.size * k * 0.7 * (1 - fly);
+            const r0 = size * k * (1.1 + 0.9 * ease.out(fly));
+            const len = size * k * 0.7 * (1 - fly);
             for (let i = 0; i < 8; i++) {
               const a = (i * Math.PI) / 4 + 0.39;
               L.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0).lineTo(x + Math.cos(a) * (r0 + len), y + Math.sin(a) * (r0 + len));

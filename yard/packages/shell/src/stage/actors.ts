@@ -58,7 +58,7 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
     cache = new Map();
     caches.set(art, cache);
   }
-  const mirrored = url !== null && turnsAbout(art, key, faces);
+  const mirrored = url !== null && turnsAbout(art, key, pose, faces);
   const id = url === null ? `${key}|stand-in` : `${key}|${pose}${mirrored ? "|mirrored" : ""}`;
   let p = cache.get(id);
   if (p === undefined) {
@@ -76,7 +76,7 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
 
 /** Loads every pose of the figures named, through the same table the stage draws from (`ShellParts.load`); one that may stand facing either way, both ways. */
 export function loadFigures(game: { readonly art: ArtTable; readonly stage: Pick<StageTable, "poses"> }, figures: readonly string[]): void {
-  for (const key of figures) for (const pose of game.stage.poses(key)) for (const faces of game.art.drawnFacing?.(key) == null ? (["left"] as const) : (["left", "right"] as const)) void loadPose(game.art, key, pose, faces);
+  for (const key of figures) for (const pose of game.stage.poses(key)) for (const faces of game.art.drawnFacing?.(key, pose) == null ? (["left"] as const) : (["left", "right"] as const)) void loadPose(game.art, key, pose, faces);
 }
 
 /** The outline's width round a figure, in the stage's pixels: thin. */
@@ -196,7 +196,7 @@ export class ActorView {
    * without it until it has.
    */
   load(art: ArtTable, key: string, poses: readonly string[], faces: StageFigure["faces"], track: (load: Promise<void>) => void): void {
-    const id = turnsAbout(art, key, faces) ? `${key}|mirrored` : key;
+    const id = poses.some((pose) => turnsAbout(art, key, pose, faces)) ? `${key}|mirrored` : key;
     if (this.loading === id) return;
     this.askNoMore();
     this.loading = id;

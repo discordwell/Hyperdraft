@@ -89,6 +89,9 @@ const BOARD_PAD = 8;
 /** His wins in a row on the title's board, beside the marks of his last runs: the size it is set at, and its longest line's width there. */
 export const PAST_LINE_PX = 13;
 const PAST_LINE_W = Math.ceil(textW("12 in a row on Regular. Best 12.".length, PAST_LINE_PX));
+/** Where the run he left stands, under CONTINUE's word in its button: its size, and the longest one's width (ran.ts `goesOn`). */
+export const STANDS_PX = 11;
+const STANDS_W = Math.ceil(textW("Act 3, day 12, 100 health".length, STANDS_PX));
 
 /** The top right corner is the shell's, for PLAN A RUN and RULES (ui/RunBar.tsx `PageRules`): 254 px wide as measured. */
 const CORNER_W = 260;
@@ -106,10 +109,11 @@ const BOARD_LEAST = 354;
  * The poster on a phone: the place covering the box from its top, its rail on row 0.39; the logo at the top left, beside
  * the shell's corner; the engine on the rail; the two marks along the foot, as on the desk, a tap tall (a tap reads whose
  * they are). Regression (2026-12-22): the marks stood in the top corners, and the shell's buttons covered CowTrans. Then
- * the board between the marks, under the rail, as wide as its buttons in one row and its line, the line at 14 px, the buttons in one row, and under them his
+ * the board between the marks, under the rail, as wide as its buttons in one row and its line, the line at 14 px, the buttons
+ * in one row (with where the run he left stands under CONTINUE's word: `stands`), and under them his
  * wins in a row beside the marks of his last runs (`marks` of them; none for a browser that finished no run).
  */
-export function phoneTitleLayout(size: Size, need: { readonly line: string; readonly rows: readonly (readonly string[])[]; readonly notes?: readonly string[]; readonly marks?: number; readonly link?: string }): Page & { readonly past: Rect | null; readonly link: Rect | null; readonly rail: number; readonly logo: Rect; readonly board: Rect; readonly pad: number; readonly buttons: readonly (readonly Rect[])[]; readonly lineBox: Rect; readonly noteBoxes: readonly Rect[] } {
+export function phoneTitleLayout(size: Size, need: { readonly line: string; readonly rows: readonly (readonly string[])[]; readonly notes?: readonly string[]; readonly marks?: number; readonly link?: string; readonly stands?: boolean }): Page & { readonly past: Rect | null; readonly link: Rect | null; readonly rail: number; readonly logo: Rect; readonly board: Rect; readonly pad: number; readonly buttons: readonly (readonly Rect[])[]; readonly lineBox: Rect; readonly noteBoxes: readonly Rect[] } {
   const { w: W, h: H } = size;
   const rail = Math.round(PLACE_PX.rail * PLACE_PX.h * Math.max(W / PLACE_PX.w, H / PLACE_PX.h));
   const markW = { railway: Math.round(TAP * LOGO_ASPECT.railway), authority: Math.round(TAP * LOGO_ASPECT.authority) };
@@ -122,7 +126,8 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
   const gap = 8;
   const most = W - 2 * (SIDE + MARK_LEAST + GAP);
   // A row too wide for that leaves less beside each of its words, so that none breaks over two lines (SEE THE ENDING at 712 by 300).
-  const rowOf = (r: readonly string[], pad: number): number => r.reduce((a, t) => a + wordsW(t, WAY_PX, pad), 0) + Math.max(0, r.length - 1) * gap;
+  const wide = (t: string, pad: number): number => Math.max(wordsW(t, WAY_PX, pad), need.stands === true && t === "CONTINUE" ? STANDS_W + 2 * pad : 0);
+  const rowOf = (r: readonly string[], pad: number): number => r.reduce((a, t) => a + wide(t, pad), 0) + Math.max(0, r.length - 1) * gap;
   const pad = Math.max(PAD_LEAST, Math.min(...need.rows.map((r) => BUTTON_PAD - Math.ceil(Math.max(0, rowOf(r, BUTTON_PAD) + 2 * BOARD_PAD - most) / (2 * r.length)))));
   const rowsW = need.rows.map((r) => rowOf(r, pad));
   const marks = need.marks ?? 0;
@@ -139,10 +144,10 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
     return { bw, inner, lineLines, noteLines, lineHgt, bh };
   };
   const narrow = laid(least);
-  const wide = laid(most);
+  const widest = laid(most);
   // A quiet line under the board stands in the marks' row, and the board keeps clear of it.
   const foot = need.link === undefined ? H - FOOT : H - FOOT - TAP - GAP;
-  const { bw, inner, lineLines, noteLines, lineHgt, bh } = under + narrow.bh <= foot || wide.bh >= narrow.bh ? narrow : wide;
+  const { bw, inner, lineLines, noteLines, lineHgt, bh } = under + narrow.bh <= foot || widest.bh >= narrow.bh ? narrow : widest;
   // Under the rail where the box has room; else as low as the box lets it stand.
   const by = Math.min(under, foot - bh);
   const board: Rect = { x: Math.round((W - bw) / 2), y: by, w: bw, h: bh };
@@ -167,7 +172,7 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
   const buttons = need.rows.map((row, ri) => {
     let x = board.x + (bw - rowsW[ri]!) / 2;
     const rects = row.map((t) => {
-      const r: Rect = { x, y, w: wordsW(t, WAY_PX, pad), h: TAP };
+      const r: Rect = { x, y, w: wide(t, pad), h: TAP };
       parts.push(part(`${t}`, "control", r, { in: "board", px: WAY_PX }));
       x += r.w + gap;
       return r;

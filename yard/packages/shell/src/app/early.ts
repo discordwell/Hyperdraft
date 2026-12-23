@@ -89,7 +89,7 @@ export const KEPT_PRESS = "data-kept-press";
 export const ANSWERS = "data-answers";
 /** On the root while the page is this file's: the script takes it off as it takes the page over. */
 export const STANDING = "data-early-title";
-/** On a sheet of the game's own that these pages need: it goes as the script takes them over, where the game has put its own in by then. */
+/** On a copy of a sheet of the game's own that these pages need, with the name the game gives its sheet: it goes as the script takes them over, and the game's own is there by then. */
 export const SHEET = "data-early-sheet";
 /** On the link that stands in the page for its script's own tag (node/early.ts): the script is fetched as before, and `startScript` starts it. */
 export const LATER = "data-early-script";
@@ -255,9 +255,12 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   } catch {
     // A browser that keeps nothing: the title of someone new.
   }
+  let goesOn: string | null = null;
   try {
     kept = keptNow(t, storage);
     ask = kept === null ? null : askedNow(t, storage, kept);
+    const slot = storage === null ? null : slotOf(t, storage);
+    goesOn = slot?.kind === "ok" ? (slot.envelope.at ?? null) : null;
   } catch {
     return;
   }
@@ -281,6 +284,12 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     const turns = !fit.ok || ask === null || pageFor(t, ask(), fit.box.form ?? "desk") === undefined ? [] : [NEW_RUN, BACK, REGULAR, HARD];
     for (const name of turns) button(name)?.setAttribute(ANSWERS, "");
     mark();
+    // Drawn for a run at its start: the save says where his stands.
+    const place = goesOn === null ? null : root.querySelector<HTMLElement>(`[${EARLY}] [data-region="goes-on"]`);
+    if (place !== null) {
+      place.textContent = goesOn;
+      place.style.visibility = "visible";
+    }
     button(on)?.focus({ preventScroll: true });
     if (again !== null) goOnMoving(again.moves);
     moved = { names: moving().map(([name]) => name).concat(again === null ? [] : [...again.moves.keys()]), at: again?.at ?? performance.now(), page: is };
@@ -346,10 +355,7 @@ export function takeEarly(root: HTMLElement): Left {
   const early = root.hasAttribute(STANDING) ? (globalThis as Leaves).yardEarly : undefined;
   const left = { presses: early?.presses() ?? [], on: focused(root), moves: early?.moves() ?? new Map<string, number>() };
   root.removeAttribute(STANDING);
-  for (const sheet of document.querySelectorAll(`style[${SHEET}]`)) {
-    // A game that looks for its sheet by name found this one, and has none of its own.
-    if (sheet.id === "" || document.querySelectorAll(`style[id="${sheet.id}"]`).length > 1) sheet.remove();
-  }
+  for (const sheet of document.querySelectorAll(`style[${SHEET}]`)) sheet.remove();
   return left;
 }
 

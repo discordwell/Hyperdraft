@@ -250,7 +250,8 @@ function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) 
   const store = useStore();
   const snap = useSnap();
   const send = useMemo(() => sendOf(store), [store]);
-  if (props.name === SETTINGS_DRAWER) return <Settings />;
+  const Own = store.game.views.settings;
+  if (props.name === SETTINGS_DRAWER) return Own === undefined ? <Settings /> : <Own box={props.box} model={snap.model} send={send} />;
   if (props.name === CREDITS_DRAWER) return <Credits />;
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
