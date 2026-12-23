@@ -188,7 +188,7 @@ export type Follower = {
   more: number;
   clear: boolean;
   wake: boolean;
-  /** Leaves as this turn of hers ends (a copy in the ink, what Firefly Squid raised). */
+  /** The turn of hers it leaves as it ends (a copy in the ink); null: none. */
   until: number | null;
 };
 
