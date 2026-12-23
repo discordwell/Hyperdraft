@@ -50,8 +50,6 @@ export function figureOf(foe: string): string {
 export const Said = (props: { readonly children: ReactNode }): ReactNode => <span className="m-said">{props.children}</span>;
 
 export const actNow = (m: Model): number => pageObs(m)?.run.act ?? 1;
-/** A page's picture in this act. */
-export const inAct = (page: string, m: Model): string => `page/${page}-${actNow(m)}`;
 /** A picture a page has, by its key. */
 export const pictureOf = (key: string): string | undefined => PLATES[key];
 

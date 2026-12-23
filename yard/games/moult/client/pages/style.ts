@@ -13,6 +13,8 @@ const PAGE = `
 .m-beside > .m-picture { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 100% 60%; user-select: none; }
 /* A painted one stands on the lower edge, with as much cut at either side. */
 .m-beside:not([data-drawn]) > .m-picture { object-position: 50% 100%; }
+/* She lies there all of her, from the sack to her feet. */
+.m-beside:not([data-drawn]) > [data-of="page/rest-1"] { object-fit: contain; }
 .m-beside > .m-there { display: grid; justify-items: center; align-items: end; padding-bottom: 14px; }
 .m-there > .m-standing { position: static; }
 .m-head { display: flex; flex-direction: column; gap: calc(8 * var(--u)); }

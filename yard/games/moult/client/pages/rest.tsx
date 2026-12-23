@@ -9,8 +9,7 @@ import { cardFace } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
 import { Pick, laidFor } from "./face.tsx";
 import type { Props } from "./page.tsx";
-import { painted } from "./figures.tsx";
-import { Beside, Heading, Page, Way, inAct, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Beside, Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 import { Spread } from "./spread.tsx";
 
 /** Whether the run stands at a rest stop with its choice open. */
@@ -25,7 +24,7 @@ export function Rest(props: Props) {
   const does = (what: string): ActionKey | null => keyOf(props.model.legal, (a) => a.t === "offDuty" && a.what === what);
   return (
     <Page {...props} region="rest" className="m-rest">
-      <Beside box={props.box} act={o.run.act} picture={inAct("rest", props.model)} figures={painted("her", "hero/idle")} from={600} fromPhone={256} />
+      <Beside box={props.box} act={o.run.act} picture="page/rest-1" from={600} fromPhone={256} />
       <Heading>Rest</Heading>
       <div className="m-doings">
         <Doing k={does("rest")} on="rest" glyph="health" name="Sleep" big={heals === 0 ? "Not hurt" : `+${heals}`} says={heals === 0 ? "" : `${hp} to ${hp + heals} of ${maxHp} health.`} />
