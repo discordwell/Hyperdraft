@@ -51,7 +51,8 @@ button.pid-white:not(:disabled):is(:active, [data-down]) { transform: translateY
 .pid-risen { position: absolute; bottom: 0; z-index: 1; border: none !important; padding: 0 !important; margin: 0; min-width: 0 !important; background: none !important; text-transform: none !important; opacity: 1 !important; transition: transform 90ms ease-out; }
 button.pid-risen:not(:disabled):hover { transform: translateY(9px); }
 button.pid-risen:not(:disabled):active { transform: translateY(18px); }
-button.pid-risen[data-down] { transform: translateY(46px); }
+/* Taken: it goes down as far as its front is high, and the page goes on (index.tsx SINKS_MS). It takes no press by then, and may still lie under the pointer. */
+button.pid-risen.pid-risen[data-down][data-down] { transform: translateY(46px); }
 .pid-stands { border: none !important; background: none !important; padding: 0 !important; min-width: 0 !important; min-height: 0 !important; text-transform: none !important; opacity: 1 !important; color: ${INK.lacquer} !important; letter-spacing: normal !important; transition: transform 90ms ease-out; }
 button.pid-stands:not(:disabled):hover { transform: translateY(-6px); }
 button.pid-stands:not(:disabled):is(:active, [data-down]) { transform: translateY(4px); }
