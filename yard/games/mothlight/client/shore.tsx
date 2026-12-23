@@ -78,6 +78,8 @@ export type ShoreProps = Pick<ViewProps<Shape>, "box" | "model"> & {
   readonly beacon?: boolean;
   /** It stands on the sea itself, where that is drawn. */
   readonly open?: boolean;
+  /** The page's own picture of the sea until that is drawn: it is laid out alike on both. */
+  readonly still?: ReactNode;
   /** Where what is chosen here goes, in the page's px; absent: into the deck, or among the relics. */
   readonly goes?: { readonly x: number; readonly y: number } | undefined;
   /** A picture of the page's own, in the coast's place. */
@@ -88,14 +90,15 @@ export function Shore(props: ShoreProps) {
   const { box, model } = props;
   const o = model.shown ?? model.obs;
   const act = props.act ?? o?.run.act ?? 1;
-  const sea = useSea() && props.open === true;
+  const drawn = useSea() && props.open === true, sea = drawn || props.still !== undefined;
   const left = props.left !== undefined ? props.left : o === null ? null : <LanternStand o={o} inHand={sea} />;
   useCalm(box.form === "phone");
   const still = levelOf(model.shell.settings.motion) === "off";
-  const pace = paceOf(model), page = useTurning(sea ? "open" : "covered", pace), all = windowIn(box);
+  const pace = paceOf(model), page = useTurning(drawn ? "open" : "covered", pace), all = windowIn(box);
   return (
     <ReadFirst box={box}>
     <div ref={page} className={`shore shore-${props.region}`} data-region={props.region} data-act={act} data-sea={sea ? "" : undefined} data-goes={props.goes === undefined ? undefined : `${props.goes.x} ${props.goes.y}`} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--window": `${all.y}px ${box.size.w - all.x - all.w}px ${box.size.h - all.y - all.h}px ${all.x}px`, "--pace": pace, "--side": `${sideOf(box)}px`, "--other": `${otherOf(box, props.right == null)}px`, "--feet": `${pipOn("reward", box).feet.y - (props.bar === undefined ? 0 : underLine(box))}px`, "--bar": props.bar === undefined ? "0px" : `${underLine(box)}px`, "--boat": props.bar === undefined ? "12px" : `${boatOn(box)}px`, ...scaled(box) } as CSSProperties}>
+      {props.still !== undefined && <div aria-hidden="true" style={{ ...overWindow(box), zIndex: -1 }}>{props.still}</div>}
       {props.ground ?? (sea ? null : <Coast box={box} act={act} beacon={props.beacon ?? beaconLit(o)} />)}
       {props.quiet === true && <div className="shore-quiet" style={overWindow(box)} />}
       <div className="shore-page" data-stand={props.stand ?? "water"} data-wide={props.wide === true ? "" : undefined} data-full={props.quiet === true ? "" : undefined} data-strip={props.quiet === true || props.strip === true ? "" : undefined}>

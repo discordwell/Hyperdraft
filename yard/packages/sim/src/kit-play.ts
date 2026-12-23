@@ -19,7 +19,7 @@ import { botOptions, makeBot } from "../src/task.ts";
 import { ActsRecord } from "./acts.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
-import { OpensLikeAPerson } from "./opening.ts";
+import { OpensLikeAPerson, OpensWith } from "./opening.ts";
 import type { AtFight } from "./given.ts";
 import type { Position } from "./position.ts";
 import { RoundTrip } from "./round-trip.ts";
@@ -30,7 +30,7 @@ import { signedFlags } from "./signed-table.ts";
 export class NoSuchPlayer extends Error {}
 
 /** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`. */
-export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string };
+export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly opens?: string };
 
 /** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), and with the deck chosen by them as well (deck-trials.ts). */
 const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions) => Promise<Bot>>> = {
@@ -138,6 +138,14 @@ const LAYS: readonly Lay[] = [
   {
     flag: "turned",
     on: turnedOf,
+  },
+  {
+    // Over every way to choose a card: the first choice of the run is what is tried.
+    flag: "opens",
+    on: async (game, inner, card) => {
+      if (!Object.hasOwn(game.content.cards, card)) throw new NoSuchPlayer(`--opens: this build has no card named ${card}. Its cards are named like ${Object.keys(game.content.cards).slice(0, 3).join(", ")}`);
+      return new OpensWith(inner, card);
+    },
   },
 ];
 
