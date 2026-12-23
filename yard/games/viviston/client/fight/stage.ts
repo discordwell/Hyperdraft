@@ -1439,6 +1439,12 @@ export class Stage {
   private readonly drawn = new Map<string, Reach>(); private readonly spent = new Map<string, { readonly last: Reach; readonly from: number }>(); private readonly due = new Map<string, number>();
   /** How far a new hand has come out of her, 0 to 1. */
   private come(id: string): number { const from = this.due.get(id); if (from === undefined) return 1; const how = (this.now - from) / COMES; if (how >= 1) this.due.delete(id); return Math.max(0, Math.min(1, how)); }
+  /** The free hand that rests nearest over this `x` sets something down there, on her own sheets (`look/brings.ts`), and is not seen here until it is given back. Null: her hands are not there yet, or none is free. */
+  lends(x: number): { readonly arm: readonly [seat: number, among: number]; readonly rests: Spot; readonly palm: number; readonly back: () => void } | null {
+    const all = this.open && !this.missing ? (this.view?.arms ?? []) : [], off = (a: Hand): number => Math.abs(this.p(a.id).x - x), a = all.filter((q) => q.on === null && this.pos.has(q.id)).toSorted((p, q) => off(p) - off(q))[0], seat = a === undefined ? undefined : this.seats.of(a.id);
+    if (a === undefined || seat === undefined || this.due.has(a.id)) return null;
+    this.due.set(a.id, Infinity); return { arm: [seat, this.seats.among], rests: this.p(a.id), palm: this.palm(a.id), back: () => { if (this.due.get(a.id) === Infinity) this.due.delete(a.id); } };
+  }
   /** Hands that draw back into her. */
   private goes(): readonly Reach[] {
     return [...this.spent].flatMap(([id, { last, from }]) => {
@@ -1561,18 +1567,12 @@ export class Stage {
   }
   /** The names over her resting hands: the middle of each, half as wide and half as high as it is. */
   private called: readonly (Mark & { readonly half: number })[] = [];
-  /** How far to the side a name stands of where its hand would have it. */
-  private readonly parted = new Map<string, number>();
   private callMarks(): Mark[] { return this.called.flatMap(({ x, y, half, r }) => [-0.8, -0.4, 0, 0.4, 0.8].map((q) => ({ x: x + q * half, y, r }))); }
   /** How much higher the words under a ship stand than they would, so that they lie on no name of her hands and not on what is said of a ship that clings to one: those of a large ship came down on them (asked for so, 2026-12-23). */
   private lifted: ReadonlyMap<string, number> = new Map();
   private calling(v: Fight): void {
     const { z } = this;
-    this.parted.clear();
-    const over = !this.trial ? [] : v.arms.flatMap((a) => { const slot = this.home.get(`slot${a.id}`); if (slot === undefined || a.on !== null || this.grab?.id === a.id || benched(a) || !this.isNamed(a)) return []; const { x, y, more, name } = this.label(a, slot); return [{ id: a.id, x, y: y - more / 2, half: this.widest(name) / 2, r: more / 2 + 0.6 * name.px }]; }).sort((a, b) => a.x - b.x);
-    // Hands that step aside for one that reaches do not all go equally far: two names that would touch part, each by half.
-    for (let n = 0; n < 6; n++) over.forEach((b, i) => { const a = over[i - 1]; if (a === undefined || Math.abs(a.y - b.y) >= a.r + b.r) return; const short = a.half + b.half + 12 * z - (b.x - a.x); if (short > 0.5) { a.x -= short / 2; b.x += short / 2; for (const [q, by] of [[a, -short / 2], [b, short / 2]] as const) this.parted.set(q.id, (this.parted.get(q.id) ?? 0) + by); } });
-    this.called = over;
+    this.called = !this.trial ? [] : v.arms.flatMap((a) => { const slot = this.home.get(`slot${a.id}`); if (slot === undefined || a.on !== null || this.grab?.id === a.id || benched(a) || !this.isNamed(a)) return []; const { x, y, more, name } = this.label(a, slot); return [{ id: a.id, x, y: y - more / 2, half: this.widest(name) / 2, r: more / 2 + 0.6 * name.px }]; });
     const words = [...this.called, ...(this.trial ? v.foes : []).flatMap((f) => { if ((this.inRow(f) && !v.arms.some((a) => a.stuck === f.id)) || this.o.rules.pull(v, f) === null) return []; const c = this.catchAt(f); return [{ id: f.id, /* it begins at the right of the ship's number, and so reaches further to the right */ x: c.x + 45 * z, y: c.y, half: 90 * z, r: 14 * z }]; })];
     this.lifted = new Map(v.foes.map((f) => { const p = this.p(f.id), low = p.y + this.radius(f.id) + (this.o.rules.reach(v, f) === null ? this.lowName() : 51) * z + 0.7 * fine(this.phone, z); return [f.id, Math.max(0, ...words.flatMap((q) => (Math.abs(q.x - p.x) < q.half + 62 * z && q.y > p.y && !("id" in q && q.id === f.id) ? [low - (q.y - q.r)] : [])))]; }));
   }
@@ -2536,15 +2536,17 @@ export class Stage {
   /** How high a free hand stands now, on its way up or down: a ship came down, and the names under it lay on the numbers of hands that had not ducked yet (asked for so, 2026-12-23). */
   private heightNow(a: Hand, slot: Spot, back: number): number { const p = this.pos.get(a.id); return a.on !== null || p === undefined || this.drags(a.id) || Math.abs(p.x - slot.x) > 40 * this.k ? 0 : Math.min(this.tallest(), back - p.y); }
   private isPointedAt(a: Hand): boolean { return this.hot === a.id || this.onto === a.id || this.grab?.id === a.id; }
+  /** Its name in so much room, as large as there is room for and never too small to be read. */
+  private name(a: Hand, room: number): ReturnType<typeof named> { return named(this.t, this.o.rules.name(a), room, this.phone ? NAMES_PHONE : NAMES.map(({ px, most }) => ({ px: fine(false, this.z, px), most })), 1); }
   private widest(name: ReturnType<typeof named>): number { const { t } = this; t.font = font(name.px); return Math.max(...name.lines.map((q) => t.measureText(q).width)); }
   /** A hand's name in its place: its lines, the middle of the last one, and where it begins. */
   private label(a: Hand, slot: Spot = this.home.get(`slot${a.id}`) as Spot) {
-    const { t, z } = this, text = this.o.rules.name(a), told = this.trial && this.isPointedAt(a), pitched = this.pitch(this.seats.among), room = told ? { ...pitched, name: SAYS * z } : this.trial ? { ...pitched, name: Math.max(58 * z, pitched.name) } : pitched, name = this.phone ? named(t, text, room.name, NAMES_PHONE, 1) : named(t, text, room.name, NAMES.map(({ px, most }) => ({ px: fine(false, z, px), most })), 1);
+    const { z } = this, told = this.trial && this.isPointedAt(a), pitched = this.pitch(this.seats.among), room = told ? { ...pitched, name: SAYS * z } : this.trial ? { ...pitched, name: Math.max(58 * z, pitched.name) } : pitched, name = this.name(a, room.name);
     const more = (name.lines.length - 1) * name.px, lies = this.trial ? this.o.her.under(slot.x) : null;
     const held = lies === null ? [] : (this.view as Fight).arms.flatMap((q) => (q.on === null ? [] : [this.p(q.id)])), over = lies === null ? slot : clearest((this.trial ? /* over the wrist of its arm, high or low, in the black (asked for so, 2026-12-23) */ [[NAMED.x + (this.raised.get(a.id)?.x ?? 0) / this.k, NAMED.y - /* the closer they stand, the more all names are at one height */ Math.max(Math.min(this.headroom(a.id, this.pos), this.stature(a) + (this.tallest() - this.stature(a)) * this.close()), lies?.y === undefined ? 0 : this.heightNow(a, slot, lies.y)) / this.k + (told ? (this.raised.get(a.id)?.y ?? 0) / this.k : 0)]] : [[0, -88], [84, -70], [-20, -122], [60, -122]]).map(([x = 0, y = 0]) => ({ x: slot.x + x * this.k, y: lies.y + y * this.k })), /* and off the numbers of the hands that hold something */ held.flatMap((q) => [q, { x: q.x - 40 * z, y: q.y }, { x: q.x + 40 * z, y: q.y }]), 40 * z), low = lies !== null ? over.y : slot.y + (this.phone ? 52 : 122 * this.k) + more * 0.5;
     /* one that is pointed at has it over the bend of its arm, and never on it (asked for so, 2026-12-23) */ const bend = told ? (this.arms.ends?.(a.id)?.elbow ?? null) : null, y = bend === null ? low : Math.min(low, bend.y - 26 * this.k - 0.9 * name.px);
     const sits = this.o.rules.arm(this.view as Fight, a), top = y - more - name.px * 0.5, px = sits === null ? 0 : this.fits(`in ${sits.name}`, fine(this.phone, z), room.name);
-    return { name, room, more, x: bend?.x ?? over.x + (this.parted.get(a.id) ?? 0), y, top: sits === null ? top : top - 1.4 * px, sits: sits === null ? null : { name: `in ${sits.name}`, px, y: top - 0.75 * px } };
+    return { name, room, more, x: bend?.x ?? over.x, y, top: sits === null ? top : top - 1.4 * px, sits: sits === null ? null : { name: `in ${sits.name}`, px, y: top - 0.75 * px } };
   }
   private hands(v: Fight, events: readonly Ev[] | null, about: ReadonlySet<string> | null): void {
     const { rules, calm } = this.o, t = this.t, z = this.z, slips = new Set(events?.filter((e) => e.t === "slip").map((e) => e.arm));
@@ -2627,9 +2629,11 @@ export class Stage {
     for (const a of atWork) this.namedAtWork(t, v, a, read);
   }
   private namedAtWork(t: CanvasRenderingContext2D, v: Fight, a: Hand, read: readonly Mark[]): void {
-    const { z } = this, s = this.palm(a.id), p = this.drags(a.id) ? (this.own ?? this.p(a.id)) : (this.onWrist(a) ?? this.p(a.id)), name = this.phone ? named(t, this.o.rules.name(a), SAYS, NAMES_PHONE, 1) : named(t, this.o.rules.name(a), SAYS * z, NAMES, z), high = (name.lines.length - 1) * name.px;
-    t.font = font(name.px); const half = Math.max(...name.lines.map((q) => t.measureText(q).width)) / 2, near = 0.62 * this.figure(s) + 0.5 * high + 0.9 * name.px, away = 0.6 * this.figure(s) + half + 0.5 * name.px;
-    const at = clearest([[0, near], [0, -near], [-away, 0], [away, 0], [0, 1.5 * near], [0, -1.6 * near], [-away, near], [away, near]].map(([x = 0, y = 0]) => ({ x: Math.max(half + 8, Math.min(this.w - half - 8, p.x + x)), y: p.y + y })), [...read.filter((q) => Math.hypot(q.x - p.x, q.y - p.y) > 6 * z), ...[...this.signs.values()].flatMap((q) => this.boards(q))], half * 0.8);
+    const { z } = this, s = this.palm(a.id), p = this.drags(a.id) ? (this.own ?? this.p(a.id)) : (this.onWrist(a) ?? this.p(a.id)), name = this.name(a, this.phone ? SAYS : SAYS * z), high = (name.lines.length - 1) * name.px;
+    const half = this.widest(name) / 2, near = 0.62 * this.figure(s) + 0.5 * high + 0.9 * name.px, away = 0.6 * this.figure(s) + half + 0.5 * name.px;
+    // Off every word that stands there already: the name of a hand over a ship lay on the ship's (asked for so, 2026-12-23).
+    const others = [...read.filter((q) => Math.hypot(q.x - p.x, q.y - p.y) > 6 * z), ...[...this.signs.values()].flatMap((q) => this.boards(q)), ...this.readable.filter((q) => Math.hypot(q.x - p.x, q.y - p.y) > 6 * z)], room = (q: Spot): number => Math.min(0.6 * name.px, ...others.map((n) => Math.hypot(Math.max(0, Math.abs(n.x - q.x) - half - 0.4 * name.px), Math.max(0, Math.abs(n.y - q.y) - high / 2)) - n.r - 0.4 * name.px));
+    const at = [[0, near], [0, -near], [-away, 0], [away, 0], [0, 1.5 * near], [0, -1.6 * near], [-away, near], [away, near], [-away, -near], [away, -near], [0, 2.2 * near], [0, -2.3 * near], [-away, 1.8 * near], [away, 1.8 * near]].map(([x = 0, y = 0]) => ({ x: Math.max(half + 8, Math.min(this.w - half - 8, p.x + x)), y: p.y + y })).reduce((a, b) => (room(b) > room(a) + 0.5 ? b : a));
     dark(t, name.lines, at.x, at.y, name.px); name.lines.forEach((q, n) => write(t, q, at.x, at.y - high / 2 + n * name.px, name.px, this.o.rules.grown(a) === null ? C.chalk : C.lamp));
   }
   /** The number of a hand: its grip, and while something is in the air what that makes of it, over what is aimed at and wherever else it holds. */

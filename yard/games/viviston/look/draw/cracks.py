@@ -1,9 +1,10 @@
-"""Her two wounds as cracks: a zigzag like lightning with branches, broken edges, no oval round it (asked for so, 2026-12-23).
+"""Her two wounds as cracks: a zigzag like lightning with branches, broken edges, no oval round it. Each twice: dark, for pale hide, and `-lit`, red from inside, for the dark strip (asked for so, 2026-12-23).
 Run: python -I cracks.py OUT_DIR"""
 import random, sys
 from PIL import Image, ImageDraw
 OUT, SS = sys.argv[1], 4
 DEEP, WALL, EDGE = (24, 8, 22, 255), (74, 26, 58, 255), (255, 206, 196, 255)
+LIT = (226, 34, 52, 255), (255, 176, 160, 255), (255, 214, 204, 255)
 
 def zigzag(a, b, turns, swing, rnd):
     """Points from a to b that swing to either side by turns, never evenly."""
@@ -29,15 +30,20 @@ def band(line, wide):
     return up + down[::-1]
 
 def paint(name, w, h, cracks):
+    draw(name, w, h, cracks, (DEEP, WALL, EDGE))
+    draw(name + '-lit', w, h, cracks, LIT)
+
+def draw(name, w, h, cracks, tones):
+    deep, wall, edge = tones
     img = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    for shift, colour in (((2.6, 3.4), EDGE), ((0, 0), WALL), ((1.8, 2.6), DEEP)):
+    for shift, colour in (((2.6, 3.4), edge), ((0, 0), wall), ((1.8, 2.6), deep)):
         layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
         ld = ImageDraw.Draw(layer)
         for line, wide in cracks:
             shape = band(line, wide)
             ld.polygon([((x + shift[0]) * SS, (y + shift[1]) * SS) for x, y in shape], fill=colour)
-        if colour == DEEP:  # the dark lies inside the wall only
+        if colour == deep:  # the dark lies inside the wall only
             mask = Image.new("L", img.size, 0)
             md = ImageDraw.Draw(mask)
             for line, wide in cracks:
