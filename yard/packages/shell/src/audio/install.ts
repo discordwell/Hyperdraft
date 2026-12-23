@@ -4,7 +4,7 @@
 
 import { pageKindOf } from "../app/App.tsx";
 import type { Store } from "../app/store.ts";
-import type { GameShape, PageKind } from "../game.ts";
+import type { GameShape, ModelOf, PageKind } from "../game.ts";
 import { playable } from "../game.ts";
 import { bedsSoon, bedsWanted, soundsOf } from "./pick.ts";
 import type { AudioWorld } from "./player.ts";
@@ -66,6 +66,7 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   });
   let on: PageKind | null = null;
   let under: string | null = null;
+  let shows: ModelOf<G> | null = null;
   const follow = () => {
     const s = store.getSnapshot();
     const page = pageNow(store);
@@ -74,9 +75,10 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     const obs = s.shell.screen === "game" ? s.shown : null;
     player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
     const over = overNow(store);
-    const turned = on === null ? null : on !== page ? (audio.page?.(on, page) ?? null) : over !== under ? (audio.over?.(under, over) ?? null) : null;
+    const turned = on === null ? null : on !== page ? (audio.page?.(on, page) ?? null) : over !== under ? (audio.over?.(under, over) ?? null) : shows !== null && shows !== s.model ? (audio.model?.(shows, s.model) ?? null) : null;
     on = page;
     under = over;
+    shows = s.model;
     if (turned !== null) player.onPage(turned);
   };
   store.subscribe(follow);

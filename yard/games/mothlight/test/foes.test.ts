@@ -455,10 +455,10 @@ describe("the Verger's locks", () => {
 });
 
 describe("what it takes from you", () => {
-  it("a thief has the last card left in your hand until it falls", () => {
-    const deck = [...FILL, "beam", "beam", "beam", "beam", "wake", "beam", "beam", "beam", "beam", "beam"];
+  it("a thief has the costliest card left in your hand until it falls, and a second thief the next one", () => {
+    const deck = [...FILL, "beam", "sweep", "flash", "beam", "soot", "beam", "beam", "beam", "beam", "beam"];
     const s = end(fight("1_mast", deck, { hp: 200 }));
-    const held = page(s).hand.at(-1)!.uid;
+    const held = page(s).hand.find((c) => c.name === "Sweep")!.uid;
     const gone = end(s);
     const cards = (state: GameState) => page(state).hand.length + page(state).discard.length + page(state).unseenCount;
     expect(marks(gone)).toEqual({ thief: 1 });
@@ -469,6 +469,9 @@ describe("what it takes from you", () => {
     gone.screen.enc.enemies[0]!.hp = 1;
     const back = play(gone, `play:${page(gone).hand[0]!.uid}:e1`);
     expect(page(back).hand.map((c) => c.uid)).toContain(held);
+    const two = end(end(fight("1_roost", deck, { hp: 200 })));
+    expect([marks(two), marks(two, 1)]).toEqual([{ thief: 1 }, { thief: 1 }]);
+    expect(cards(two)).toBe(deck.length - 2);
   });
 
   it("the Lamprey mends with each card that costs nothing, and with no other", () => {
@@ -907,6 +910,13 @@ describe("a second wave", () => {
       const move = plateOf(after)["answers"] ?? page(after).enemies[0]!.intent!.text;
       expect(told, room).toContain(move);
     }
+  });
+
+  // One, two or three cards a turn, always the number that left the Organist at Rest, held a fight still for fifty turns (2026-12-23).
+  it("strikes with every move of a foe whose move your cards choose", () => {
+    const chosen = Object.values(built.content.enemies).filter((e) => (e.mech?.["foes"] as readonly { is: string }[] | undefined)?.some((t) => t.is === "dial"));
+    expect(chosen.map((e) => e.name).sort()).toEqual(["Bottlecap", "Star Dial", "The Organist"]);
+    for (const e of chosen) for (const a of e.pattern.actions) expect(JSON.stringify(a), `${e.name}: ${a.name}`).toContain('"op":"attack"');
   });
 
   // Rest was told of the Organist, and a guest's Sea Wall felled the one before him as the turn ended: he came with Bass, for 37 (2026-12-22).

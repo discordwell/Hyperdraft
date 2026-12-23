@@ -77,12 +77,12 @@ type Fight = {
   free: number;
   last: "attack" | "other" | null;
   aimed: boolean;
-  /** What the turn ended with, for the blows that read it while the foes act: energy, cards in hand and the last of them. */
+  /** What the turn ended with, for the blows that read it while the foes act: energy, cards in hand, and what a thief would take of them. */
   light: number;
   left: number;
   /** Whether that energy counted as 1; none again once your next turn has begun. */
   spark?: boolean;
-  over: CardUid | null;
+  over: readonly CardUid[];
   foes: Record<string, Own>;
   took: Record<string, CardUid[]>;
   down: { enemy: EnemyId; hp: number }[];
@@ -177,7 +177,14 @@ const light = (es: EncSim, s: Fight): number => (yourTurn(es) ? es.enc.player.en
 const left = (es: EncSim, s: Fight): number => (!yourTurn(es) ? s.left : es.enc.piles.hand.length - (relicRules(es, "grate").length === 0 ? 0 : handAtEndOfTurn(es).thrown.length));
 /** A hit word (ops.ts AttackOp `flags`): this blow comes down with everything its foe has nailed on. */
 export const PLANKS = "planks";
-const lastInHand = (es: EncSim): CardUid | null => es.enc.piles.hand.at(-1)?.uid ?? null;
+/**
+ * The hand from the card a thief takes first: the one that costs most, and of two the later. It took the last one, which
+ * was a Soot or a Cocoon nobody missed (three guests, 2026-12-23).
+ */
+const dearestFirst = (es: EncSim): CardUid[] => {
+  const cost = (uid: CardUid): number => { const face = faceOf(es.game, es.run, uid); return face === null || face.keywords.includes("unplayable") ? -1 : face.cost; };
+  return es.enc.piles.hand.map((h) => h.uid).reverse().sort((a, b) => cost(b) - cost(a));
+};
 const cardName = (es: EncSim, uid: CardUid): string => cardDef(es.game.content, es.run.deck[uid]!.card).name;
 const nameOf = (es: EncSim, id: EnemyId): string => enemyDef(es.game.content, id).name;
 /** The names it has learned this turn, in order, for its plate and the text game; null for one that learns none. */
@@ -337,7 +344,9 @@ export const outOfReach = (es: EncSim, uid: EnemyUid): boolean => (mechState(es,
 function darken(es: EncSim, e: EnemyState): void {
   const { lit, waiting, dreads } = es.enc.mech?.[WICK] as unknown as { readonly lit: number; readonly waiting: readonly Waiting[]; readonly dreads: boolean };
   const dark = Math.max(0, (roomOf(es)?.dark ?? 0) - waiting.reduce((n, w) => n + (w.from === AMBUSH ? (w.foes?.flame ?? 0) : 0), 0));
-  const flame = (lit === 0 && dreads ? dark : 0) + (lightIsTaken(es.game) ? THEIRS : 0);
+  // Not at a beacon: the Harbour Master strikes eight times, and there the first act cost 24 health of 64 where it costs 8 (29 trial runs, 2026-12-23).
+  const theirs = lightIsTaken(es.game) && es.game.content.cases[es.enc.caseId]?.tier !== "boss" ? THEIRS : 0;
+  const flame = (lit === 0 && dreads ? dark : 0) + theirs;
   if (flame > 0) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", flame, { source: { src: "case" }, target: null, subject: null, paired: false });
 }
 
@@ -387,9 +396,10 @@ function opening(es: EncSim, s: Fight, next: Rise): string {
     const named = `${at.enc.enemies.some((x) => x !== e && x.enemy === e.enemy) ? "each" : "the"} ${nameOf(at, e.enemy).replace(/^The /, "")}`;
     const move = moveText(at, e, e.intent!.action);
     if (traitOf(at, e, "answers") !== undefined) return marksOf(at, then, e).find((m) => m.id === "answers")!.says;
-    if (traitOf(at, e, "dial") !== undefined) {
+    const turns = traitOf(at, e, "dial");
+    if (turns !== undefined) {
       const { at: late } = comes(s.plays), last = late.enc.enemies[i]!;
-      return `If your next card fells this, ${named} opens with ${move}. If you play no more cards: ${moveText(late, last, last.intent!.action)}.`;
+      return `If your next card fells this, ${named} opens with ${move}. If you play no more cards: ${moveText(late, last, last.intent!.action)}. ${traitDef(turns, "").says}`;
     }
     const drinks = traitOf(at, e, "drinks");
     return `${named[0]!.toUpperCase()}${named.slice(1)} opens with ${move}.${drinks === undefined ? "" : ` ${traitDef(drinks, "").says}`}`;
@@ -551,7 +561,7 @@ const mechanic: Mechanic<Fight & Json> = {
   init(es) {
     // Whoever stands here as the fight opens; the rest have it as they come in (`comeIn`).
     for (const e of es.enc.enemies) e.hp = Math.min(e.hp, healthOf(es, e.enemy));
-    return { plays: 0, free: 0, last: null, aimed: false, light: 0, left: 0, over: null, foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], hp: 0, locked: [], opens: 0 } as Fight & Json;
+    return { plays: 0, free: 0, last: null, aimed: false, light: 0, left: 0, over: [], foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], hp: 0, locked: [], opens: 0 } as Fight & Json;
   },
 
   canPlay: (es, s, card) => {
@@ -734,19 +744,19 @@ const mechanic: Mechanic<Fight & Json> = {
     apply(es, s, ev, _n, by) {
       // Told, so that the move it shows is one it makes: with nothing told it read "does nothing now: it would change nothing".
       if (ev === "sleep" && by !== null) emitMech(es, "foes", "sleeps", 1, () => `${nameOf(es, enemyByUid(es, by)!.enemy)} sleeps on.`, { foe: by });
-      const card = s.over;
-      if (ev !== "steal" || by === null || card === null) return;
+      const [card, ...rest] = s.over;
+      if (ev !== "steal" || by === null || card === undefined) return;
       const { piles } = es.enc;
       const from = piles.hand.some((h) => h.uid === card) ? "hand" as const : "discard" as const;
       if (from === "hand") piles.hand = piles.hand.filter((h) => h.uid !== card);
       else if (piles.discard.includes(card)) piles.discard = piles.discard.filter((c) => c !== card);
       else return;
-      s.over = null;
+      s.over = rest;
       (s.took[by] ??= []).push(card);
       es.log.emit({ e: "cardMoved", card, from, to: "gone", index: 0 });
       emitMech(es, "foes", "steals", 1, () => `${nameOf(es, enemyByUid(es, by)!.enemy)} takes ${cardName(es, card)}.`, { foe: by, card });
     },
-    text: (ev) => (ev === "steal" ? "takes the last card left in your hand" : "sleeps"),
+    text: (ev) => (ev === "steal" ? "takes the costliest card left in your hand" : "sleeps"),
   },
 
   hooks: {
@@ -756,7 +766,7 @@ const mechanic: Mechanic<Fight & Json> = {
       if (gone > 0) changeStacks(es, { unit: "player" }, "grit", -gone);
       if (es.enc.turn > 1) for (const n of es.enc.enemies.flatMap((e) => traitOf(es, e, "rings")?.n ?? []))
         for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", n, { source: { src: "case" }, target: null, subject: null, paired: false });
-      Object.assign(s, { plays: 0, free: 0, last: null, aimed: false, over: null, locked: [], opens: 0 });
+      Object.assign(s, { plays: 0, free: 0, last: null, aimed: false, over: [], locked: [], opens: 0 });
       // Two that slept on side by side gave every turn after for nothing.
       const still = es.enc.enemies.every((e) => traitOf(es, e, "asleep") !== undefined && own(es, s, e).n === 0);
       for (const e of es.enc.enemies) {
@@ -818,7 +828,7 @@ const mechanic: Mechanic<Fight & Json> = {
       s.light = es.enc.player.energy;
       s.left = es.enc.piles.hand.length;
       s.spark = countOf(es, "spark") > 0;
-      s.over = lastInHand(es);
+      s.over = dearestFirst(es);
       for (const mine of Object.values(s.foes)) if (mine.knows !== undefined) mine.knows = {};
       for (const twin of s.down.splice(0)) comeIn(es, twin.enemy, twin.hp);
       // One that is down and has lost its move has nothing left to stand for.

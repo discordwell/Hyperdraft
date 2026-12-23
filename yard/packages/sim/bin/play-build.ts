@@ -229,8 +229,8 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     console.error(`${game} ${build.commit.slice(0, 9)}: ${who} drafts by ${by}, by which it was measured to win more of this game, for about four times the seconds (--draft own: its own choice)`);
     return { game, pack, player: who, laid: { ...laid, draft: by } };
   }
-  console.error(`${game} ${build.commit.slice(0, 9)}: ${who} goes by the route ${route.name}, by which it was measured to win more on this build (--route own: its own way)`);
-  return { game, pack, player: who, laid: { ...laid, route: route.name, routeNumbers: route.numbers } };
+  console.error(`${game} ${build.commit.slice(0, 9)}: ${who} goes by the route ${route.name}, by which it was measured to win more ${route.numbers === undefined ? "of this game" : "on this build"} (--route own: its own way)`);
+  return { game, pack, player: who, laid: { ...laid, route: route.name, ...(route.numbers === undefined ? {} : { routeNumbers: route.numbers }) } };
 }
 
 /** The flags the game's strongest player takes up; none on a build whose sim does not take them. */

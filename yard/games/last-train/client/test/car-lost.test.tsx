@@ -12,10 +12,12 @@ import { TRAIN } from "../../mechanics/types.ts";
 import { aspectOf } from "../art.tsx";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { STRENGTH } from "../../content/foes.ts";
+import { RATTLED, STRENGTH } from "../../content/foes.ts";
+import { movesOf } from "../../../../packages/wiki/src/behaviour.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { hookLoadRect, lostLine } from "../fight.tsx";
-import { enemyPlate, hookedLine, trainLine } from "../table.tsx";
+import { glyphs } from "../glyphs.tsx";
+import { enemyPlate, holdsFor, hookedLine, trainLine } from "../table.tsx";
 import { trainLayout } from "../layout.tsx";
 import type { LtEvent, Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
@@ -37,6 +39,19 @@ describe("a carriage the last step took off", () => {
     expect(lostLine({ flatcar: 1, card: 7, how: "loose", by: "The Brand Inspector" }, "Headbutt")).toEqual({ title: "Carriage 1: carriage lost", line: "The Brand Inspector destroyed it: a hit got past your Block. Headbutt went to your discard pile." });
     expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace").line).toMatch(/^Hook Car hooked it off the back of the train\. Brace rides with the hook/);
   });
+
+  it("tipped, dropped into the canyon or kicked off, it is taken off the page's train and says so", () => {
+    const by = "Cow Tipper";
+    for (const [ev, line] of [
+      ["tip", "Cow Tipper tipped it off the rails."],
+      ["cut", "Cow Tipper dropped it into the canyon."],
+      ["kick", "Cow Tipper kicked it off the train."],
+    ] as const) {
+      const lost = lostBy([act(by, [mech(ev, 2, 7)])]);
+      expect(lost).toEqual([{ flatcar: 2, card: 7, how: ev, by }]);
+      expect(lostLine(lost[0]!, "Brace").line).toBe(`${line} Brace went to your discard pile.`);
+    }
+  });
 });
 
 // Regression (T7 r2 looker-rules 2, first-timer 4, looker-screen 10): the Hook Car's intent said only that it takes the
@@ -47,6 +62,14 @@ describe("the Hangman's hook", () => {
 
   it("says on its intent what the cards it holds do to the engine, by the train's tuning", () => {
     expect(trainLine("hook", 0, "hooks your back carriage")).toBe(`takes your back carriage off the train. The Hangman Express hits ${step} harder for each carriage it takes, until the Hook Car falls`);
+  });
+
+  // Regression: the plate had no picture for Rattled, and read its turns as damage: "deals that much less".
+  it("says of a Rattled foe that its hits deal a quarter less for that many turns, with a picture of its own", () => {
+    const heeler = { uid: 2, enemy: "heeler", name: "Heeler", hp: 20, maxHp: 20, block: 0, statuses: { [RATTLED]: 2 }, intent: null } as unknown as EnemyView;
+    const [chip, ...more] = enemyPlate(heeler, null, false, []).statuses;
+    expect([chip!.n, chip!.tip, more.length]).toEqual([2, "Each of its hits deals a quarter less, for that many turns.", 0]);
+    expect(glyphs[chip!.glyph as keyof typeof glyphs]?.title).toBe("Rattled");
   });
 
   it("says on the engine's Strength how much of it the hook gives", () => {
@@ -65,6 +88,17 @@ describe("the Hangman's hook", () => {
     expect(r.y + r.h).toBeLessThanOrEqual(plate.y);
     expect(r.x).toBeGreaterThanOrEqual(plate.x);
     expect(r.x + r.w).toBeLessThanOrEqual(plate.x + plate.w);
+  });
+
+  // Regression (found as the page was joined, 2026-12-22): the Widow's hook took a carriage, and no page showed whose it
+  // was or why she hit harder.
+  it("says the same of Her Hook, for the Hangman's Widow", () => {
+    const hers = holdsFor("her_hook")!;
+    expect(hookedLine(["Brace"], hers).line).toBe(`The Hangman's Widow hits ${step} harder for each carriage the hook has taken. Fell Her Hook, and the card drops into your discard pile.`);
+    expect(trainLine("hook", 0, "", hers)).toContain(`The Hangman's Widow hits ${step} harder for each carriage it takes, until Her Hook falls`);
+    const widow = { uid: 2, enemy: "hangmans_widow", name: "The Hangman's Widow", hp: 75, maxHp: 75, block: 0, statuses: { [STRENGTH]: step }, intent: null } as unknown as EnemyView;
+    expect(enemyPlate(widow, null, false, ["Brace"], null, hers).statuses.map((c) => c.tip)).toEqual([`Each of its hits deals that much more. ${step} of it is for the carriage its hook took.`]);
+    expect(holdsFor("rustler")).toBeNull();
   });
 
   it("marks a hooked carriage's card as dropped once the Hook Car has fallen", () => {
@@ -170,5 +204,77 @@ describe("a hit aimed at a carriage", () => {
     const onDaisy = intentOf({ name: "Snap", text: "", parts: [{ ...part, flags: undefined }] } as never, false)!.chips[0]!;
     expect(onDaisy.glyph).toBe("hit");
     expect(onDaisy.tip).toBe("Snap: 8 damage.");
+  });
+});
+
+describe("what a foe has of its own", () => {
+  // Regression: a foe in the air took half of every card's damage, and one that pricks cost her health at each hit, with
+  // nothing on the fight's page to say so.
+  it("is a badge on its plate for every foe that has any, each with a sign of its own and its rule", async () => {
+    const { badgeOf } = await import("../table.tsx");
+    const signs = new Map<string, string>();
+    for (const [kind, d] of Object.entries(game.content.enemies)) {
+      const { at: _at, role: _role, town: _town, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
+      const badge = badgeOf(kind);
+      expect([kind, badge?.signs.length ?? 0, badge?.rules.length ?? 0]).toEqual([kind, Object.keys(own).length, Object.keys(own).length]);
+      for (const s of badge?.signs ?? []) {
+        expect(Object.keys(glyphs), kind).toContain(s.glyph);
+        signs.set(s.glyph, s.title);
+      }
+    }
+    expect(new Set(signs.values()).size).toBe(signs.size);
+    expect(badgeOf("fence")!.rules.join(" ")).toContain("each time you hit it, with a card or a carriage, you lose 2 health");
+    expect(badgeOf("ramrod")!.rules.join(" ")).toContain("call in a Fence Rider");
+  });
+});
+
+describe("a foe that came in this turn", () => {
+  // Regression: the Devil, felled by a card, came back showing a hit that did not come till the turn after.
+  it("says its move is for next turn", () => {
+    const [name, foe] = Object.entries(game.content.enemies)[0]!;
+    const e = { uid: 1, enemy: name, name: foe.name, hp: 10, maxHp: 10, block: 0, statuses: {}, justIn: true, intent: { action: (foe.pattern.actions[0] as { id: unknown }).id, name: "Snap", text: "Snap: 8 damage.", parts: [{ part: "hit", how: "bite", hits: 1, perHit: 8, byThen: [] }] } } as unknown as EnemyView;
+    const plate = enemyPlate(e, null, false);
+    expect(plate.tip).toContain("It came in this turn and does nothing yet. Next turn: Snap");
+    expect(plate.intent!.chips[0]!.tip).toBe("Next turn. Snap: 8 damage.");
+    expect(enemyPlate({ ...e, justIn: false }, null, false).intent!.chips[0]!.tip).toBe("Snap: 8 damage.");
+  });
+});
+
+describe("a foe's word to the train", () => {
+  // Regression (played, 2026-12-22): one about to kick a carriage off showed the 48 it throws the brake for, which it does
+  // only from the front carriage, and eight different words showed the one plain sign.
+  it("has a sign of its own, the same on its plate, to the facts and on the wiki, and a number only where the word deals or takes it now", async () => {
+    const { intentOf } = await import("../table.tsx");
+    const { heldChip } = await import("../facts.tsx");
+    const { wikiData } = await import("../../wiki/index.ts");
+    const { glyphs } = await import("../glyphs.tsx");
+    const evs = [...new Set(Object.values(game.content.enemies).flatMap((d) => movesOf(d!.pattern).flatMap((m) => m.effect.flatMap((op) => (op.op === "mech" && op.id === TRAIN ? [op.ev] : [])))))];
+    expect(evs.length).toBeGreaterThan(15);
+    const drawn = new Map(evs.map((ev) => {
+      const part = { part: "mech", by: TRAIN, ev, n: 48, text: "does it" } as never;
+      const chip = intentOf({ name: "Move", text: "", parts: [part] } as never, false)!.chips[0]!;
+      expect(heldChip(part), ev).toEqual({ glyph: chip.glyph, n: chip.n, times: 1 });
+      expect(Object.keys(glyphs), ev).toContain(chip.glyph);
+      const [on] = wikiData.mechChips!({ op: "mech", id: TRAIN, ev, n: 48 } as never);
+      expect([on?.glyph, on?.n === ""], ev).toEqual([chip.glyph, chip.n === null]);
+      expect(wikiData.glyphs![chip.glyph], ev).toBeDefined();
+      return [ev.split(":")[0]!, { glyph: chip.glyph, n: chip.n }] as const;
+    }));
+    expect([...drawn.values()].filter((d) => d.glyph === "act")).toEqual([]);
+    expect([drawn.get("kick"), drawn.get("call")]).toEqual([{ glyph: "kick", n: null }, { glyph: "arrive", n: null }]);
+    // Those two deal the same thing: a hit for each of something.
+    const apart = [...drawn].filter(([w]) => w !== "bill" && w !== "pack").map(([, d]) => d.glyph);
+    expect(new Set(apart).size).toBe(apart.length);
+  });
+});
+
+// Regression (a player's look, 2026-12-22): the struck-out move of a foe about to fall read "0" and "0".
+describe("the move of a foe that falls before it can act", () => {
+  it("shows what it was with no number, and says its words", async () => {
+    const { intentOf } = await import("../table.tsx");
+    const parts = [{ part: "hit", how: "flame", hits: 0, perHit: 0, byThen: [] }, { part: "status", status: "grit", stacks: 0, on: "self" }];
+    const chips = intentOf({ name: "Splash", text: "Splash: 13 damage and gains 1 Strength", nothing: "falls", parts } as never, false)!.chips;
+    expect(chips.map((c) => [c.glyph, c.n])).toEqual([["hit", null], ["grit", null]]);
+    for (const c of chips) expect(c.tip).toBe("Splash: 13 damage and gains 1 Strength. It falls before it can act.");
   });
 });

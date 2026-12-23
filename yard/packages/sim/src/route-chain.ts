@@ -11,7 +11,7 @@
 
 import type { CaseId, CaseTier, Economy, EconomyField, EitherDoes, Game, LeadId, LeadPay, MapStopView, Observation, RelicId, StopDoes, StopKind } from "@yard/core";
 import * as core from "@yard/core";
-import { LAST_STOP, UNKNOWN_STOP, actionKey, caseDef, fightHeal, kindPools, leadDef, mulBps } from "@yard/core";
+import { LAST_STOP, UNKNOWN_STOP, actionKey, caseDef, kindPools, leadDef, mulBps } from "@yard/core";
 
 // ---------------------------------------------------------------------------
 // What a fight costs
@@ -214,6 +214,9 @@ export function routeChain(inputs: ChainInputs): RouteChain {
 
 // ---------------------------------------------------------------------------
 // Reading the run
+
+/** What a won fight of an act heals. An engine from before an act could state its own (23 December 2026) lacks the name, and there every act heals the economy's. */
+const fightHeal: typeof core.fightHeal = (core as { readonly fightHeal?: typeof core.fightHeal }).fightHeal ?? ((content) => content.economy.healAfterCase);
 
 /** The economy's numbers the chain reads, for the run the observation shows. */
 export function chainEconomy(game: Game, obs: Observation): Pick<ChainInputs, "maxHp" | "restHeal" | "healAfterFight"> {
