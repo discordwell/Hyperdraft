@@ -493,8 +493,8 @@ export const ART = {
   stop: (name: string) => `stop/${name}`,
   /** A fight's place, by depth and the skin's place kind (skin/places.ts `Place`): `bg.blue.fight`, `bg.bottom.ribs`. */
   backdrop: (depth: Depth, place: string) => `bg.${depth}.${place}`,
-  /** The run page's slope for an act. */
-  slope: (act: number) => `map/act${act}`,
+  /** The run page's slope for an act: `map/act2`, and by the boss at its foot where that is the act's other one: `map/act2_boss-2b`. */
+  slope: (act: number, foot?: string) => `map/act${act}${foot !== undefined && SECOND_BOSSES.includes(foot) ? `_${foot}` : ""}`,
 } as const;
 
 /** The story's three depths, one an act (skin/palette.ts `Act`): The Blue, The Sparks, The Bottom. */

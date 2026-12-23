@@ -1,9 +1,10 @@
 import { gradient, path } from '../sea.ts'
 import { p } from '../palette.ts'
+import { HOLD, YOLK } from '../pool/holdfast.ts'
 import { at, body, cord, flat, glint, ridge, ring, spot, stretch, trim, type Treasures } from './kit.ts'
 
 const light = '#e9f569'
-const halo = (x: number, y: number, r: number) => gradient('halo',[light+'cc',light+'55',light+'00'],true) + spot(x,y,r,'url(#halo)')
+const halo = (x: number, y: number, r: number, c = light) => gradient('halo',[c+'cc',c+'55',c+'00'],true) + spot(x,y,r,'url(#halo)')
 
 // The edge of the ink is lighter than the ink, so that it shows on dark water.
 const splash = 'M-12 -24C-10 -34 -20 -42 -11 -45C-1 -46 -4 -32 4 -27C12 -24 20 -38 30 -32C38 -24 22 -18 24 -8C27 1 44 -6 45 3C44 12 28 6 24 14C21 23 31 29 24 35C15 38 14 24 6 24C-1 24 0 34 -2 40C-5 47 -13 46 -13 38C-13 30 -14 24 -21 22C-29 21 -36 30 -41 23C-44 14 -30 14 -29 5C-29 -4 -44 -4 -42 -13C-39 -21 -29 -12 -23 -15Q-14 -18 -12 -24Z'
@@ -25,7 +26,36 @@ const suckers = [[21,46],[11,38],[0,34],[-11,27],[-20,18],[-25,8],[-27,-2]].map(
 const scrap = halo(6,-9,38) + at(6,-11,flat(rag,light) + stretch(path(rag,p.foam),.55,.55)) +
   body('M34 53C22 34 0 34 -12 22C-24 11 -26 -4 -18 -15Q-13 -23 -20 -27Q-28 -29 -33 -18C-46 4 -42 27 -24 38C-12 45 -4 46 2 53Z') + suckers + spot(-34,-37,3,light) + spot(40,-34,4,light) + spot(41,8,3,light)
 
+const { sin, cos, PI } = Math
+const r1 = (n: number) => Math.round(n*10)/10
+
+/** A male's own arm, kept rolled up in a pouch by his eye: two turns and a half of it, thick at the end that was his and a point in the middle. */
+const roll = (() => {
+  const from = -.35*PI, turns = 2.45*2*PI, n = 74
+  // `u` runs from the middle out; the turns lie against each other.
+  const mid = (u: number) => 4+31.5*u**1.1, half = (u: number) => 1.3+7.6*u**.8
+  const on = (u: number, off: number) => { const a = from+turns*u, r = mid(u)+off*half(u); return [r1(1+r*cos(a)),r1(1+r*sin(a))] as const }
+  const side = (off: number) => Array.from({ length: n+1 },(_,i) => on(i/n,off))
+  const [ex,ey] = on(1,0), arm = [...side(1),...side(-1).reverse()].map(([x,y],i) => `${i ? 'L' : 'M'}${x} ${y}`).join('')+'Z'
+  const cups = Array.from({ length: 21 },(_,i) => { const u = .13+.85*((i+.5)/21)**.62, [x,y] = on(u,-.42), k = .42*half(u); return flat(ring(x,y,r1(k)),HOLD.cup,1.6) + spot(x,y,r1(k*.42),HOLD.rim) }).join('')
+  const sheen = Array.from({ length: 30 },(_,i) => on(.6+.36*i/29,.5)).map(([x,y],i) => `${i ? 'L' : 'M'}${x} ${y}`).join('')
+  return flat(ring(1,1,35),HOLD.deep) + body(arm) + ridge(sheen,'#e9a5a0',2.6) + cups + at(ex,ey,flat(ring(0,0,9.4,5.6),HOLD.warm) + spot(0,0,3,HOLD.cup,1.8),(from+turns)*180/PI) + glint(-23,-14,2.8)
+})()
+
+/** The jelly out of Mother Holdfast's arms: its middle eaten, and its bell opening and closing all the same. */
+const yellow = (() => {
+  const frill = Array.from({ length: 11 },(_,i) => -36+7.2*i)
+  const threads = frill.map((x,i) => cord(`M${r1(x)} ${r1(9+7*cos(x/37*1.5))}q${r1(3*sin(i*2.1))} ${9+i%3*3} ${r1(-x*.1+4*sin(i*1.3))} ${17+i*5%11}`,i%2 ? YOLK.sting : YOLK.vein,2.6)).join('')
+  const dome = 'M-41 9C-43 -17 -25 -37 0 -38C25 -37 43 -17 41 9C38 17 32 11 28 17C24 22 19 14 14 19C9 24 5 16 0 20C-5 24 -9 16 -14 19C-19 22 -24 15 -28 17C-33 19 -38 16 -41 9Z'
+  const ribs = [-29,-19.5,-9.5,0,9.5,19.5,29].map(x => ridge(`M${r1(x*.42)} -31Q${r1(x*1.05)} -14 ${x} 11`,YOLK.vein,2)).join('')
+  // The yolk hangs in the middle with three bites out of it.
+  const middle = 'M-17 -8C-17 -20 -9 -26 0 -26C10 -26 17 -19 17 -9L10 -11Q8 -3 1 -5Q-1 4 -8 1Q-10 7 -13 3Q-17 -1 -17 -8Z'
+  return halo(0,-6,46,'#ffcf52') + threads + body(dome) + ribs + flat(middle,YOLK.yolk,2.6) + ridge('M10 -11Q8 -3 1 -5Q-1 4 -8 1',YOLK.heart,2.6) + spot(-6,-17,4.6,'#ffd873',3.4) + ridge('M-32 -9Q-28 -25 -13 -31',p.foam,4) + glint(-34,-1,2.4)
+})()
+
 export const living: Treasures = {
+  rolled_up_arm: { tint: '#c25a6c', shade: HOLD.hide, angle: -12, art: roll },
+  yellow_bell: { tint: YOLK.bell, shade: '#e8a83c', angle: 9, art: yellow },
   blot: { tint: '#8d5695', shade: '#5b3368', art: blot },
   squirt: { tint: p.pink, trim: p.grouper, art: squirt },
   glims_rod: { tint: p.rose, trim: p.pink, art: rod },

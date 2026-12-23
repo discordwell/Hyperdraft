@@ -76,7 +76,7 @@ export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; r
   { key: "boss-1", act: 1, tier: "boss", family: "teeth" },
   { key: "boss-1b", act: 1, tier: "boss", family: "teeth", undrawn: true },
   { key: "boss-2", act: 2, tier: "boss", family: "lure" },
-  { key: "boss-2b", act: 2, tier: "boss", family: "eye", undrawn: true },
+  { key: "boss-2b", act: 2, tier: "boss", family: "eye" },
   { key: "boss-3", act: 3, tier: "boss", family: "flashes" },
 ];
 

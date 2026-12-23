@@ -21,7 +21,11 @@ export type Body = {
  * Who lies there, the hunter first. Beside a hard one: where Maren stands, from the middle of the page; where the breath of
  * one that only sleeps goes up; and which of the act's grounds it is, any number for another.
  */
-export type Beaten = { readonly who?: readonly Body[], readonly maren?: number, readonly breath?: readonly [x: number, y: number], readonly ground?: number }
+export type Beaten = {
+  readonly who?: readonly Body[], readonly maren?: number, readonly breath?: readonly [x: number, y: number], readonly ground?: number
+  /** Whether Maren has left an arm with it. */
+  readonly arm?: true
+}
 
 /**
  * How each hunter lies once it is beaten, by the key of its hunt (content/keys.ts `FIGHTS`). This is the one place where a
@@ -32,6 +36,8 @@ export const beaten: Readonly<Record<string,Beaten>> = {
   'boss-1': { who: [{ w: 1240, x: -60, y: 170, angle: 13, lid: 'half' }] },
   // Her light is out.
   'boss-2': { who: [{ w: 820, x: -60, y: 226, angle: -13, lid: 'open', out: ['#150c26','#8d7cb4'] }] },
+  // She is curled round the arm Maren left her, asleep, and the yellow jelly drifts off. Whisk is out.
+  'boss-2b': { arm: true, who: [{ w: 860, x: -20, y: 176, angle: 0, held: { n: -1, turn: 1 } }, { id: 'egg_yolk', w: 170, x: 540, y: 400, angle: 14 }, { id: 'whisk', w: 150, x: -560, y: 330, angle: 12, lid: 'open' }] },
   // His fight ends the run: nobody comes back to where he lay.
   'boss-3': { who: [] },
 

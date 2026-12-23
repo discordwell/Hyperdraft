@@ -35,10 +35,10 @@ export function drawing(key: string): Drawn {
       return svg(size, w, h, body, "xMidYMid slice");
     };
   }
-  const map = /^map\/act([123])$/.exec(key);
+  const map = /^map\/act([123])(?:_(.+))?$/.exec(key);
   if (map) {
     const n = Number(map[1]);
-    return size => svg(size, 1024, 1400, slope(n, DEPTH_OF_ACT[n]!));
+    return size => svg(size, 1024, 1400, slope(n, DEPTH_OF_ACT[n]!, map[2]));
   }
   // A foe by its id, for who knows no figure's name (the wiki's pages).
   const figure = key.startsWith("enemy/") ? subjectOf(figureOf("foe", id)) : key.includes("/") ? null : subjectOf(key);

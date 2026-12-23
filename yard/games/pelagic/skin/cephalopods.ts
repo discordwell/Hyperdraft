@@ -3,7 +3,8 @@ import { p } from './palette.ts'
 import { eye, type Joint, type Knot } from './sculpt.ts'
 import type { Rig } from './poses.ts'
 
-function suckers(j: Joint, path: Knot[], spacing: number, side: number) {
+/** An arm of Maren's: its skin, its pale side and the cups along it. */
+export function suckers(j: Joint, path: Knot[], spacing: number, side: number) {
   const curve = j.tube(p.rose, path, 3, p.pink, 6)
   const count = Math.floor(curve.getLength() / spacing)
   for (let i = 1; i < count; i++) {

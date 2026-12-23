@@ -43,7 +43,7 @@ function lies(own: Animal, act: Act, across: number, m: number, ground: number, 
  */
 export function fallenArt(hunt: string, act: Act, w: number, h: number) {
   const c = grounds[act], boss = hunt.startsWith('boss-'), phone = h < 1000, m = w/2, k = phone ? .62 : 1, r = sequence(29)
-  const { who = [{}], maren = -430, breath, ground = [...hunt].reduce((n,c) => n*31+c.charCodeAt(0),7)%997 } = beaten[hunt] ?? {}
+  const { who = [{}], maren = -430, breath, arm = false, ground = [...hunt].reduce((n,c) => n*31+c.charCodeAt(0),7)%997 } = beaten[hunt] ?? {}
   return inked(act,() => {
     const puffs = (n: number, x: number, y: number, wide: number, a: number) => Array.from({ length: n },(_,i) => { const u = (i+.5)/n*2-1; return glow(round(x+u*wide*k),round(y-(18+34*r())*k*(1-u*u*.5)),(110+80*r())*k,(52+36*r())*k,c.dust,round(100*a*(.6+.4*r()))/100) }).join('')
     const edge = (y: number, up: readonly number[]): At[] => up.map((d,i) => [[-20,w*.2,w*.5,w*.8,w+20][i]!,y-d])
@@ -55,7 +55,7 @@ export function fallenArt(hunt: string, act: Act, w: number, h: number) {
       return lit(back(980,420,act === 'blue' ? .72 : act === 'sparks' ? .6 : .5,act === 'blue' ? .1 : .4) +
         ledge(act,edge(y0,[14,6,22,8,20])) + oval(m,y0+6,620*k,30*k,line(),.35) + puffs(11,m,y0-10,680,.7) + bodies(y0) + puffs(12,m,y0+16,680,.95) + c.grown(w,y0) + strewn +
         stroke(`M${round(m-560*k)} ${round(y0+34)}Q${round(m-820*k)} ${round(y0+30)} ${round(m-1100*k)} ${round(y0+4)}M${round(m-520*k)} ${round(y0+62)}Q${round(m-800*k)} ${round(y0+66)} ${round(m-1100*k)} ${round(y0+40)}`,line(),9,.3) +
-        octopus(act,wide ? round(m-690) : 128,round(y0-(phone ? 50 : 60)),wide && !phone ? 330 : phone ? 220 : 240))
+        octopus(act,wide ? round(m-690) : 128,round(y0-(phone ? 50 : 60)),wide && !phone ? 330 : phone ? 220 : 240,{ stump: arm }))
     }
     // The bank rises to the sides, no two the same.
     const s = sequence(ground), y0 = h*nearer(h), y1 = h*bank(h), rise = [130*s(),50*s(),0,50*s(),130*s()], x0 = (who[0]?.x ?? 0)*k+m, wide = (who[0]?.w ?? 560)*.55

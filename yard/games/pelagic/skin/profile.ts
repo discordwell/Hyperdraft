@@ -117,12 +117,14 @@ function projected(id: Animal, act: Act, fighting: boolean, held: Held) {
   const box = new T.Box3()
   root.traverseVisible(j => {
     if (!(j instanceof FlatJoint)) return
+    // A flat part is wholly over the next or wholly under it. What starts behind another and ends before it says itself how near it counts.
+    const near: unknown = j.userData['flat']
     for (const [i, part] of j.parts.entries()) {
       const path = part.path.map(v => v.applyMatrix4(j.matrixWorld))
       for (const v of path) box.expandByPoint(v)
       if (school.length && j !== school[0]) continue
       const z = path.reduce((n, v) => n + v.z, 0) / path.length
-      parts.push({ ...part, path, depth: z + part.depth, ring: irisOf(j.parts, i)?.path })
+      parts.push({ ...part, path, depth: typeof near === 'number' ? near + i*.001 : z + part.depth, ring: irisOf(j.parts, i)?.path })
     }
   })
   r.material.dispose()

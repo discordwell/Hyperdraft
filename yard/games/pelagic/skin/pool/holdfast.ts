@@ -3,6 +3,8 @@
 // five that are free, one shut round Whisk, and two round the jelly. What she takes hold of Maren with is gone from her body
 // here and is drawn across the water by the page (client/board/skin-holdfast.ts), so her arms can be counted.
 import * as T from 'three'
+import { suckers } from '../cephalopods.ts'
+import { p } from '../palette.ts'
 import type { Rig } from '../poses.ts'
 import { eye, type Joint, type Knot } from '../sculpt.ts'
 import type { Made } from './make.ts'
@@ -21,9 +23,13 @@ function show(j: Joint, on: boolean) {
   j.scale.setScalar(on ? 1 : 0)
 }
 
-/** An arm on a joint of its own at its root, its cups in one row along the side it holds with. */
-function limb(j: Joint, path: readonly Knot[], side: number) {
+/**
+ * An arm on a joint of its own at its root, its cups in one row along the side it holds with. `flat`: how near all of it
+ * counts in a flat drawing (profile.ts), for one that comes out from under her head and ends before it.
+ */
+function limb(j: Joint, path: readonly Knot[], side: number, flat?: number) {
   const [x, y, z] = path[0]!, arm = j.joint(x, y, z)
+  if (flat !== undefined) arm.userData['flat'] = flat
   const knots = path.map(([a, b, c, ...r]): Knot => [a - x, b - y, c - z, ...r])
   const line = arm.tube(HOLD.hide, knots, 0, HOLD.warm, 7)
   const count = Math.floor(line.getLength() / (j.detail ? 5.4 : 8))
@@ -61,6 +67,9 @@ export function yolk(j: Joint, r = 20) {
   for (const [x, y, s] of [[7.4, -5.6, 4.4], [2.6, -8.6, 3.4], [10.2, -.4, 3.2]] as const) bell.oval(YOLK.heart, x, y, 9, s, s, 2.2, 0, 1)
   return bell
 }
+
+/** Under her head and over her web, in a flat drawing. */
+const UNDER = 16
 
 /** Which way each of her arms leaves the web, in degrees from straight ahead, and how near to us. */
 const SHOULDERS: readonly (readonly [number, number])[] = [[-14, 6], [-44, 10], [-74, 8], [-104, 4], [-134, 0], [6, 0], [-60, 14], [-28, 12]]
@@ -121,7 +130,7 @@ function holdfast({ body, moves }: Rig) {
   const look = body.joint(20, 12, 21)
   look.detail = true
   look.oval(hide, -.4, .6, -.6, 15, 14, 8.6, .1)
-  look.oval(deep, .4, -.4, 3.4, 11.6, 10.8, 6)
+  look.oval(deep, .4, -.4, 3.4, 11.2, 10.8, 6)
   eye(look, .6, -.8, 5, 9.6, '#f0b657')
   const lid = look.joint(0, 5, 5)
   lid.oval(hide, -.6, 1.6, .2, 12.6, 5.8, 9.4, .42)
@@ -143,7 +152,7 @@ function holdfast({ body, moves }: Rig) {
     return [...turnOf(a), lerp(6.6, 3.4, (a + PI / 2) / (LAST + PI / 2))]
   })
   const tip: Knot[] = [[HIS.x - 20, HIS.y + 26, 27, 2.7], [HIS.x - 26, HIS.y + 31, 28, 1.6], [HIS.x - 31, HIS.y + 28, 28, .1]]
-  limb(keeps, [[20, 4, 12, 8.6], [33, 4, 20, 7.6], ...round(-PI / 2, LAST, body.detail ? 28 : 16), ...tip], 1)
+  limb(keeps, [[25, -2, 10, 8.6], [36, 3, 19, 7.6], ...round(-PI / 2, LAST, body.detail ? 28 : 16), ...tip], 1, UNDER)
   const maw = body.joint(HIS.x, HIS.y + 3, 25)
   maw.name = 'maw'
   // The half of that turn that is before him, once more, for the page to lay over him.
@@ -155,15 +164,26 @@ function holdfast({ body, moves }: Rig) {
   const lap = body.joint(27, -30, 30)
   body.joint(27, -30, 30).name = 'lap'
   const jelly = yolk(lap, 21)
+  // What she has there in the end: the arm Maren has left her, whole from the end of it that was Maren's.
+  const left = body.joint(30, -26, 30)
+  left.userData['flat'] = 32
+  suckers(left, [[17, 19, 0, 6.6], [9, 11, 2, 6.4], [-3, 4, 4, 5.8], [-13, -5, 4, 4.9], [-13, -17, 4, 3.8], [-2, -23, 4, 2.7], [8, -17, 4, 1.7], [4, -11, 4, .1]], left.detail ? 3.6 : 5, 1)
+  left.oval(p.pink, 18.2, 20.5, 0, 6.4, 3.9, 6, -.72)
+  left.oval('#b98ca4', 18.7, 21.1, 1, 4.4, 2.4, 5.4, -.72)
   const hugs = [
-    limb(body, [[-2, -10, 18, 8.6], [-9, -32, 28, 7.6], [4, -53, 38, 6.2], [25, -56, 46, 4.7], [36, -46, 48, 3.1], [31, -39, 49, 1.6], [27, -42, 49, .1]], 1),
-    limb(body, [[26, -6, 18, 8.4], [49, -12, 30, 7.2], [56, -31, 38, 5.6], [46, -45, 45, 4], [34, -36, 49, 2.6], [36, -28, 50, 1.3], [40, -30, 50, .1]], -1),
-  ]
+    { side: 1, path: [[-2, -10, 18, 8.6], [-9, -32, 28, 7.6], [4, -53, 38, 6.2], [25, -56, 46, 4.7], [36, -46, 48, 3.1], [31, -39, 49, 1.6], [27, -42, 49, .1]] },
+    { side: -1, path: [[26, -6, 18, 8.4], [49, -12, 30, 7.2], [56, -31, 38, 5.6], [46, -45, 45, 4], [34, -36, 49, 2.6], [36, -28, 50, 1.3], [40, -30, 50, .1]] },
+  ].map(({ side, path }) => {
+    const arm = limb(body, path as Knot[], side, UNDER)
+    // Its end lies over the jelly in a flat drawing too, which has it once more for that.
+    if (!body.detail) limb(arm, path.slice(2).map(([x, y, z, r]): Knot => [x! - path[0]![0]!, y! - path[0]![1]!, z! - path[0]![2]!, r!]), side)
+    return arm
+  })
   // The same three once they are empty: they come for Maren with the rest.
   const opened = [
-    limb(body, [[22, 4, 10, 8.6], [44, 17, 14, 7.4], [66, 22, 16, 6], [84, 12, 16, 4.4], [92, 20, 16, 2.8], [86, 27, 16, 1.4], [82, 23, 16, .1]], 1),
-    limb(body, [[4, -12, 16, 8.6], [16, -36, 22, 7.4], [38, -50, 24, 6], [56, -44, 24, 4.3], [60, -33, 24, 2.8], [53, -29, 24, 1.3], [50, -33, 24, .1]], 1),
-    limb(body, [[26, -6, 16, 8.4], [50, -12, 20, 7.2], [72, -4, 22, 5.8], [90, -12, 22, 4.1], [98, -5, 22, 2.6], [92, 1, 22, 1.3], [88, -3, 22, .1]], 1),
+    limb(body, [[22, 4, 10, 8.6], [44, 17, 14, 7.4], [66, 22, 16, 6], [84, 12, 16, 4.4], [92, 20, 16, 2.8], [86, 27, 16, 1.4], [82, 23, 16, .1]], 1, UNDER),
+    limb(body, [[4, -12, 16, 8.6], [16, -36, 22, 7.4], [38, -50, 24, 6], [56, -44, 24, 4.3], [60, -33, 24, 2.8], [53, -29, 24, 1.3], [50, -33, 24, .1]], 1, UNDER),
+    limb(body, [[26, -6, 16, 8.4], [50, -12, 20, 7.2], [72, -4, 22, 5.8], [90, -12, 22, 4.1], [98, -5, 22, 2.6], [92, 1, 22, 1.3], [88, -3, 22, .1]], 1, UNDER),
   ]
   const sway = (arm: Joint, i: number, { t, strike: a, recoil: h, coil: c, sink: s, breath: b }: Parameters<Rig['moves'][number]>[0], way: number) => {
     arm.rotation.z = way * (.07 * sin(1.3 * t + i * 1.9) + .16 * a - .3 * c + .42 * h + .5 * s) + .02 * b
@@ -172,16 +192,18 @@ function holdfast({ body, moves }: Rig) {
 
   moves.push((m) => {
     const { t, breath: b, strike: a, recoil: h, coil: c, sink: s, leave, n = 0, then = n, turn = n >= 5 ? 1 : 0 } = m
-    const open = turn > .5
+    // Beaten, she is as she began, with something else in her arms (`n` under nothing).
+    const after = n < 0, open = turn > .5
     // She hangs level, whatever the rest of the sea does: it is her arms that come.
     body.rotation.z = .02 * b - .1 * a + .1 * c + .26 * h - .5 * s + .07 * turn
     body.rotation.y = -.16 + .04 * b + .1 * a - .2 * h
-    bag.rotation.z = .035 * b + .2 * a - .24 * h - .3 * turn * (1 - s) + .42 * s
+    bag.rotation.z = .035 * b + .2 * a - .24 * h - .3 * turn * (1 - s) + .42 * s + (after ? .62 : 0)
     const swell = .07 * turn * (1 + .55 * sin(t * 2.6))
     bag.scale.set(1 + .03 * b - .08 * a + .12 * h + swell - .12 * s, 1 + .04 * b + .14 * a - .16 * h + swell - .2 * s, 1 + swell)
     siphon.scale.x = 1 + .2 * max(0, -b) + .3 * a
     // Sad before, wide open once her arms are empty, and shut at the end.
     const wide = max(turn, .5 * a, .8 * h)
+    show(left, after)
     lid.position.y = 5 + 4.4 * wide * (1 - s) - 7.5 * s
     lid.scale.set(1 - .12 * wide * (1 - s), 1 - .42 * wide * (1 - s), 1 - .1 * wide * (1 - s))
     lid.rotation.z = -.3 * wide * (1 - s)
@@ -189,6 +211,7 @@ function holdfast({ body, moves }: Rig) {
     free.forEach((arm, i) => {
       show(arm, n < i + .5)
       sway(arm, i, m, i < 3 ? 1 : -1)
+      if (after) arm.rotation.z += [-.3, -.12, 0, .1, .34][i]!
       // The next to take hold draws itself up for it.
       if (arm.visible && then > i + .5) arm.rotation.z += (i < 3 ? .2 : -.2) + .05 * sin(t * 4 + i)
     })
@@ -200,12 +223,13 @@ function holdfast({ body, moves }: Rig) {
     jelly.rotation.z = .1 * sin(.6 * t)
     lap.position.y = -30 - 5 * s
     hugs.forEach((arm, i) => {
-      show(arm, !open)
+      show(arm, !open || after)
       arm.rotation.z = (i ? -1 : 1) * (.02 * sin(1.7 * t + i) - .05 * a)
     })
     opened.forEach((arm, i) => {
-      show(arm, open && n < i + 5.5)
+      show(arm, open && n < i + 5.5 && (i === 0 || !after))
       sway(arm, i + 5, m, 1)
+      if (after) arm.rotation.z -= .5
     })
     web.scale.set(1 + .04 * b + .12 * a + .06 * turn, 1 + .05 * b - .1 * a, 1)
     body.position.x -= 40 * leave
