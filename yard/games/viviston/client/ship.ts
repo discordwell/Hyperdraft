@@ -25,6 +25,8 @@ export type Told = {
   readonly parts?: readonly Part[];
   /** How far these of her ribs stand open, 0 whole to 1. Rib 0 is by the bow, 4 by the stern. */
   readonly wounds?: Readonly<Record<number, number>>;
+  /** What of her is lit now, by id, and how brightly, 0 to 1: `rib:4` that what is held can stand before, `box:3` that a hand can take, and most of all the one that is meant. What is not named is not lit. For a body that rests its hands (`rests`). */
+  readonly lights?: Readonly<Record<string, number>>;
   /** Her own arms hang under her. False: they are at work, and are drawn as `Arms`. */
   readonly hang?: boolean;
   readonly view?: View;
