@@ -6,7 +6,7 @@
 // slides to its pair.
 
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CardFaceView, CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Settings, Size } from "../../../packages/shell/src/game.ts";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
@@ -28,7 +28,7 @@ export const becomes = (up: CardFaceView, uid: number): PgFace => faceOf(up, -ui
 const DRAWN = 1.25;
 const CARD_SHAPE = 152 / 212;
 /** The room of one on the stones at the least and the most, how high a row of them is, and one of them. */
-const PLACE = { least: 106, most: 150, high: 112, figure: 64 } as const;
+const PLACE = { least: 106, most: 150, high: 126, figure: 64 } as const;
 /** The two cards at the largest and the least, the hoop between them as a share of their height, and the water under them. */
 const PAIR = { most: 410, least: 268, hoop: 0.36, under: 22 } as const;
 /** How long a pointer rests on one before it comes up, once one is up: the way from it to its cards leads over others. */
@@ -50,7 +50,7 @@ const CSS = `
 [data-yard] [data-learner] [data-lifts] { display: block; transition: transform 170ms cubic-bezier(.3,1.5,.5,1); }
 [data-yard] [data-learner][data-up] [data-lifts] { transform: translateY(-9px) scale(1.22); }
 [data-yard] [data-learner] > button:active [data-lifts] { transform: translateY(-2px) scale(1.08); transition-duration: 60ms; }
-[data-yard] .yard-name { display: block; margin-top: 5px; font-family: var(--font-display); font-size: 17px; line-height: 1.05; text-align: center; text-wrap: balance; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+[data-yard] .yard-name { display: block; position: relative; margin-top: 20px; font-family: var(--font-display); font-size: 17px; line-height: 1.05; text-align: center; text-wrap: balance; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 [data-yard] [data-up] .yard-name { color: var(--game-lit); }
 [data-yard] [data-learner] > button:focus-visible .yard-name { text-decoration: underline 2px; text-underline-offset: 3px; }
 [data-yard] .yard-pair { cursor: pointer; }
@@ -87,7 +87,7 @@ function Two(props: { readonly of: Learner; readonly high: number; readonly zone
       <span data-was="" style={{ display: "block" }}><Face face={faceOf(of.was, of.was.uid)} high={high} zone={zone} drawn={drawn} /></span>
       <span aria-hidden="true" style={{ position: "relative", flex: "none", display: "grid", placeItems: "center", width: room, height: 2 * ry + 20 }}>
         {!phone && it !== null && <span data-hoop="" style={{ position: "absolute", left: "50%", top: "50%", width: 2 * rx + 20, height: 2 * ry + 20, marginLeft: -rx - 10, marginTop: -ry - 10 }} dangerouslySetInnerHTML={{ __html: it.hoopArt(props.act, rx * 2, ry * 2, false) + `<i style="position:absolute;inset:0">${it.hoopArt(props.act, rx * 2, ry * 2, true)}</i>` }} />}
-        <span className="display" style={{ position: "relative", fontSize: phone ? 20 : 34, WebkitTextStroke: "5px var(--ink)", paintOrder: "stroke fill" }}>→</span>
+        <span className="display" style={{ position: "relative", fontSize: phone ? 20 : 52, lineHeight: 1, WebkitTextStroke: "7px var(--ink)", paintOrder: "stroke fill" }}>→</span>
       </span>
       <span data-becomes="" style={{ position: "relative", display: "flex" }}>
         <StaysHome uid={of.was.uid} />
@@ -124,13 +124,16 @@ function Stones({ all, zone, act, room, settings }: YardProps) {
   const dy = lay.high / 2 + PAIR.under + (row + 0.3) * PLACE.high;
   // A finger points as it presses: its first touch on one shows it, and the next practises it.
   const finger = useRef(false);
+  const { it } = useLater(DEEP);
+  const lies = useMemo(() => it === null ? [] : Array.from({ length: Math.ceil(all.length / lay.across) }, (_, i) => it.stonesArt(act, Math.min(lay.across, all.length - i * lay.across), lay.every, i)), [it, act, all.length, lay.across, lay.every]);
   return (
     <div data-yard={pace === 0 ? "still" : "alive"} className="col" style={{ width: "100%", alignItems: "center", gap: PAIR.under, ...vars({ "--ms": `${Math.round(COMES * pace)}ms` }) }}>
       <style>{CSS}</style>
       <div key={up.was.uid} data-pair={up.was.uid} className="yard-pair row" onClick={() => gang.current?.querySelector<HTMLButtonElement>("[data-up] > button")?.click()} style={{ alignItems: "center", justifyContent: "center", gap: 0, flexWrap: "nowrap", ...vars({ "--dx": `${Math.round(dx)}px`, "--dy": `${Math.round(dy)}px` }) }}>
         <Two of={up} high={lay.high} zone={zone} act={act} phone={false} />
       </div>
-      <div ref={gang} data-zone={zone} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", width: lay.every * lay.across }}>
+      <div ref={gang} data-zone={zone} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", width: lay.every * lay.across, position: "relative" }}>
+        {lies.map((svg, i) => <span key={i} aria-hidden="true" style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", top: i * PLACE.high + PLACE.figure - 14, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: svg }} />)}
         {all.map((x) => {
           const uid = x.was.uid as number;
           return (
@@ -179,7 +182,7 @@ function Slides({ all, zone, act, room }: YardProps) {
         {all.map((x, i) => (
           <button key={x.was.uid} type="button" className="plain" aria-label={x.was.name} data-learner={x.was.uid} {...(i === at ? { "data-up": "" } : {})} onClick={() => pairs.current?.scrollTo({ left: i * pairs.current.clientWidth, behavior: "smooth" })} style={{ flex: `0 0 ${STRIP.every}px`, padding: 0, border: "none", background: "none", color: "var(--paper)", textTransform: "none", minHeight: STRIP.high }}>
             <Figure card={x.was.card} w={STRIP.every - 14} h={STRIP.figure} />
-            <span className="yard-name" style={{ fontSize: 12, marginTop: 2 }}>{x.was.name}</span>
+            <span className="yard-name" style={{ fontSize: 12, marginTop: 1 }}>{x.was.name}</span>
           </button>
         ))}
       </div>

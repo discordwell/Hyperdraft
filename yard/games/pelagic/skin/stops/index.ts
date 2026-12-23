@@ -6,7 +6,7 @@ import { fallenArt } from './fallen.ts'
 import { frame } from './frame.ts'
 import { restArt, restPieces, type Part } from './rest.ts'
 import { shopArt, shopPieces } from './shop.ts'
-import { bound, hoop } from './things.ts'
+import { bound, hoop, stones } from './things.ts'
 import { treasureArt, treasurePieces } from './treasure.ts'
 
 const acts: readonly Act[] = ['blue','sparks','bottom']
@@ -59,4 +59,13 @@ export function stopAlive(name: string, size: Size, level: 'light' | 'lively' = 
 export function hoopArt(act: number, rx: number, ry: number, near: boolean, room = 22): string {
   const depth = acts[act-1] ?? 'blue'
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-rx-room} ${-ry-room} ${2*(rx+room)} ${2*(ry+room)}">${inked(depth,() => hoop(0,0,rx,ry,near,bound[depth]))}</svg>`
+}
+
+/** The stones of each act's yard, back and belly. */
+const lies = { blue: [['#7c9a72','#c5d79a'],['#8aa35f','#d3dd98'],['#5f8a78','#a9cfa8']], sparks: [['#6f63a0','#b9aee0'],['#8a7ab4','#d3c8ee'],['#5a4f8e','#a094d0']], bottom: [['#8d8399','#d8d0dc'],['#a79db2','#efe8ee'],['#746a84','#bdb3c6']] } as const
+/** A row of flat stones `n` places of `every` across, one under each of those who lie on them, and small ones between (client/yard.tsx). */
+export function stonesArt(act: number, n: number, every: number, row = 0): string {
+  const depth = acts[act-1] ?? 'blue', w = n*every, h = 40
+  const at = (from: number, many: number, size: number, y: number, seed: number) => stones([[from,y],[from+(many-1)*every,y]],many,size,lies[depth],seed+row)
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="display:block;overflow:visible">${inked(depth,() => (n > 1 ? at(every,n-1,every*.42,24,3) : '') + at(every/2,Math.max(n,2),every*.86,18,11))}</svg>`
 }
