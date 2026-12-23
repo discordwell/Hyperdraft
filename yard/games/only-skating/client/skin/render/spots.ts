@@ -9,7 +9,8 @@
 //        [--bare]                   the set alone, nobody on it
 //        [--old]                    the act's own place, as a fight with no spot has it
 //
-// A picture each in /tmp/spots/<fight>.<size>.png, and what the set weighs beside the act's own place.
+// A picture each in /tmp/spots/<fight>.<size>.png; where each foe's feet and number stand, as shares; and what the set
+// weighs beside the act's own place.
 
 import { mkdirSync } from "node:fs";
 import { openStudio } from "./studio.ts";

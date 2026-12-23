@@ -999,7 +999,7 @@ function spotWorld(spot:SpotId, set:SpotSet, backdrop:string, step:Step) {
   else if(set.ground==='smoke') scene.add(smokeSea(soot(),clock,hour.sky));
   if(hour.falls!=='nothing') fallout(scene,clock,beyond,hour.falls);
   const {hero,floor:walk}=stand;
-  footlights(scene,1,beyond,{hour,at:[[hero.x,hero.y],[.56,walk],[.74,walk],[.92,walk]]});
+  footlights(scene,1,beyond,{hour,at:[[hero.x,hero.y],...(spotOf(spot).lit ?? [.56,.74,.92]).map(x=>[x,walk] as const)]});
   finish(scene,1,step,inside||front,{light:hour.far});
   onePiece(far);
   batches(scene,[root,far]);

@@ -25,13 +25,15 @@ import { POOL } from "../../mechanics/line/cards.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
 import { BELOW_IDS } from "../skin/below/names.ts";
 import { heights, panel } from "../skin/pictures.ts";
+import { HOURS } from "../skin/hours.ts";
 import { fetchSet, setHere } from "../skin/sets.ts";
 import { kit } from "../skin/spot.ts";
-import { SPOT_IDS, spotOf, spotOfFight } from "../spots.ts";
+import type { SpotId } from "../spots.ts";
+import { SPOTS, SPOT_IDS, spotOf, spotOfFight } from "../spots.ts";
 import { trickFor, plays } from "../skin/plays.ts";
 import { guardPoses, type Move, skaterPoses } from "../skin/poses.ts";
 import { trickOf } from "../skin/tricks.ts";
-import { PLATE, SET, heroArt } from "../shape.tsx";
+import { PLATE, SET, countryOf, heroArt } from "../shape.tsx";
 import { vigil, vigilBeyond } from "../skin/theatre.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { home, stash } from "../skin/home.ts";
@@ -1183,6 +1185,8 @@ describe("the look in the played game (T7 r5)", () => {
   // coping built for the composed frame (packet section 1: "She skates in the fight").
   it("stands her board on what she rides, and the foes on their floor and perches, at every aspect", () => {
     for (const place of Object.keys(SET) as (keyof typeof SET)[]) {
+      // A spot whose set is not drawn yet stands in its act's place, at its act's levels.
+      if (place in SPOTS && setHere(place as SpotId) === null && SET[place].floor === SET[countryOf(place)].floor && SET[place].hero === SET[countryOf(place)].hero) continue;
       const s = SET[place];
       const floorXs = [0.45, 0.6, 0.75, 0.9].filter((x) => s.perches.every((p) => Math.abs(p.x - x) > 0.13));
       const worldAt = worldFor(PLATE[place]);
@@ -1208,6 +1212,8 @@ describe("the look in the played game (T7 r5)", () => {
     const listed = SPOT_IDS.flatMap((id) => spotOf(id).fights);
     expect(listed.filter((f) => !cases.has(f)), "fights the story does not have").toEqual([]);
     expect(new Set(listed).size, "a fight in two places").toBe(listed.length);
+    // The Last Park keeps the place it was built with (world.ts `park`).
+    expect([...cases].filter((c) => !listed.includes(c)), "fights with no place of their own").toEqual(["a4-park"]);
     for (const country of new Set(SPOT_IDS.map((id) => spotOf(id).in))) {
       const rides = SPOT_IDS.filter((id) => spotOf(id).in === country && spotOf(id).set === undefined).map((id) => spotOf(id).rides);
       expect(new Set(rides).size, `${country}: two places with the same thing under her wheels`).toBe(rides.length);
@@ -1226,6 +1232,7 @@ describe("the look in the played game (T7 r5)", () => {
       const spot = spotOf(id), set = setHere(id);
       expect(spotOfFight(spot.fights[0]!), id).toBe(id);
       if (!set) continue;
+      expect(Object.keys(HOURS), `${id}: its hour (skin/hours.ts)`).toContain(spot.hour);
       const { k } = kit(new T.Group(), id, spot, 1), made = set.build(k);
       expect(Object.keys(made.play ?? {}).sort(), `${id}: what moves`).toEqual([...spot.moves].sort());
       for (const move of Object.values(made.play ?? {})) for (const t of [0, 0.5, 1, 0]) move(t);
