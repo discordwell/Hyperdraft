@@ -36,7 +36,6 @@ import { phoneHandSlots } from "../phone/fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { shutInOf } from "../offer.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneTitleLayout } from "../phone/pages.tsx";
-import { AIM_WHY } from "../phone/play.tsx";
 import { BAR_H, FOOT, PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
 import { RAISE_LINE_TOUCH, TOUCH_SAYS, sayFor } from "../phone/words.tsx";
@@ -346,7 +345,6 @@ describe("the words for the hand that plays", () => {
     expect(sayFor("mouse", RAISE_LINE)).toBe(RAISE_LINE);
     expect(sayFor("keys", PILE_OPENS)).toBe(PILE_OPENS);
     expect(sayFor("touch", PILE_OPENS)).toBe("Tap it to see its cards.");
-    expect(sayFor("touch", AIM_WHY)).toBe("Tap a loose thing to play it on. One in the cage can't be picked.");
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(MOUSE_WORDS);
     // No false hits: the Clicker trophy keeps its name, and no card's or trophy's words change, at any tier.
     expect(sayFor("touch", "Clicker: Cards that count heads in the cage count 2 more.")).toBe("Clicker: Cards that count heads in the cage count 2 more.");

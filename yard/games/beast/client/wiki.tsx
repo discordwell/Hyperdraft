@@ -77,7 +77,7 @@ export const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; read
  * Every thing and every number of the fight, the cage, and on a phone the card picked up: what the guide's words speak
  * about, and never stand on. Regression (played by finger, 2026-12-23): they lay over the words of the card picked up.
  */
-const FIGHT = '[data-band-words], [data-region="held-face"] > div, [data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count]';
+const FIGHT = '[data-card-read], [data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count]';
 export const CAGE = "[data-open-cage]";
 
 /**

@@ -92,11 +92,21 @@ it("plays the card on the thing it is aimed at though an explanation is open, an
   expect(free.filter((c) => c.includes("data-tip-through"))).toEqual([]);
 });
 
-it("keeps the first fight's words off the words and the face of the card picked up", () => {
-  const { page } = picked("surprise", false);
-  expect(page).toContain("data-band-words");
-  expect(page).toContain('data-region="held-face"');
-  for (const step of tutorial) for (const part of ["[data-band-words]", '[data-region="held-face"]']) expect(step.clear, step.id).toContain(part);
+it("keeps the first fight's words off the card picked up", () => {
+  expect(picked("surprise", false).page).toContain('data-card-read="picked"');
+  for (const step of tutorial) expect(step.clear, step.id).toContain("[data-card-read]");
+});
+
+// As asked (2026-12-23): a card picked stands once, over his side, and the corners, the captions and the stage stay in
+// sight; a strip over the whole top told it a second time.
+it("tells a card picked once, on its own face", () => {
+  for (const kind of ["surprise", "put_up_bars"] as const) {
+    const { s, uid, page } = picked(kind, false);
+    const name = game.content.cards[s.run.deck[uid]!.card]!.name;
+    expect(page.match(/data-card-read="/g), kind).toHaveLength(1);
+    expect(page.split('data-card-read="picked"')[1]!.split("data-card-name")[1]!.slice(0, 260), kind).toContain(`>${name}<`);
+    expect(page.match(new RegExp(`data-region="(?:held-face|sheet|read-band)"`, "g")), kind).toEqual(['data-region="held-face"']);
+  }
 });
 
 it("adds to a thing's own words only what stands past its nerve, and never its name and its rule again", () => {

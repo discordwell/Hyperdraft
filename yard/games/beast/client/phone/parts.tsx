@@ -15,7 +15,7 @@ import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { raisedOf } from "../raised.tsx";
 import { faceOf } from "../table.tsx";
-import { SHEET_BETWEEN, phoneCardSheet } from "./fight.tsx";
+import { SHEET_BETWEEN, phoneCardSheet, sheetNote } from "./fight.tsx";
 import { groundPress } from "./press.ts";
 import { TAP } from "./rect.tsx";
 
@@ -101,12 +101,12 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card down." } as con
 /**
  * A card read whole on a phone (`phoneCardSheet`): the card, and beside it the card made better where it has one, what is
  * new on it marked; the close mark at the top right where a right thumb reaches, the way to its wiki page under it, and
- * the page's action on it (`act`: TAKE, BUY, MAKE BETTER). A tap on the sheet's ground or the close mark shuts it. Both
+ * the page's action on it (`act`: TAKE, BUY, MAKE BETTER); in a fight, what it does now or why it can't be played (`note`). A tap on the sheet's ground or the close mark shuts it. Both
  * cards mark the game's keywords, and a tap on one opens what it means (rule 1). Regression (the beast-phone verifier,
  * r1): the sheet drew its face without its keywords' words, so no keyword's meaning (Frighten, Loud, bar, door...) could
  * be read on a phone at all.
  */
-export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFaceView; readonly uid: number; readonly o: Pick<Observation, "run"> | null; readonly close: () => void; readonly act?: ReactNode; readonly zIndex?: number | string }) {
+export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFaceView; readonly uid: number; readonly o: Pick<Observation, "run"> | null; readonly close: () => void; readonly act?: ReactNode; readonly note?: string | null; readonly zIndex?: number | string }) {
   const ground = useRef(groundPress()).current;
   const closeTip = useTip(SHEET_CLOSE);
   const face = faceOf(props.card, props.uid, props.o);
@@ -142,6 +142,11 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
             <Card face={raised.face} w={s.peek.w} h={s.peek.h} zone="peek" tips />
           </div>
         </>
+      )}
+      {props.note != null && (
+        <div data-sheet-note="" style={{ ...rel(sheetNote(s)), fontSize: 13, lineHeight: 1.3 }}>
+          <Words text={props.note} />
+        </div>
       )}
       {s.act !== null && props.act !== undefined && (
         <div data-sheet-act="" style={{ ...rel(s.act), display: "flex", alignItems: "stretch" }}>
