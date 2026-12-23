@@ -15,8 +15,8 @@ const OFF = { down: 420, up: -200 } as const;
 /** The light goes in to her over this long, ms at Normal. */
 const GOES_IN = 600;
 
-/** What goes, and how: the hand's band and every plate, and whatever bears `data-goes`. */
-const GOING = { down: ':is([data-region="band"], .plate, [data-goes=""])', up: '[data-region="spot-board"]', fades: '[data-goes="fades"] > *' } as const;
+/** What goes, and how: the hand's band and every plate, and whatever bears `data-goes`; what stands over a head (`out`), or on the place (`all-out`, whatever is in it), is too far up to leave by an edge, and goes out where it is. */
+const GOING = { down: ':is([data-region="band"], .plate, [data-goes=""])', up: '[data-region="spot-board"]', out: ':is([data-goes="out"], [data-goes="all-out"] > *)' } as const;
 
 export function FightEnds(props: { readonly ends: Ends | null; readonly hero: { readonly feet: Point; readonly height: number } }) {
   const { speed, motion } = useSnap().shell.settings;
@@ -28,9 +28,9 @@ export function FightEnds(props: { readonly ends: Ends | null; readonly hero: { 
     <>
       <style>{`@keyframes skate-goes-down { to { translate: 0 ${OFF.down}px; } }
 @keyframes skate-goes-up { to { translate: 0 ${OFF.up}px; } }
-@keyframes skate-goes-fades { to { opacity: 0; } }
+@keyframes skate-goes-out { to { opacity: 0; } }
 @keyframes skate-light-in { from { transform: scale(7); opacity: 0; } to { transform: none; opacity: 1; } }
-${(["down", "up", "fades"] as const).map(goes).join("\n")}`}</style>
+${(["down", "up", "out"] as const).map(goes).join("\n")}`}</style>
       {ends.how === "lost" && (
         <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
           <div style={{ position: "absolute", left: hero.feet.x - h * 0.75, top: hero.feet.y - h * 0.85, width: h * 1.5, height: h * 1.1, borderRadius: "50%", boxShadow: `0 0 ${h * 0.5}px 2400px rgb(4 5 12 / .82), inset 0 0 ${h * 0.4}px ${h * 0.12}px rgb(4 5 12 / .82)`, animation: `skate-light-in ${GOES_IN * k}ms ${CURVE.ride} both` }} />

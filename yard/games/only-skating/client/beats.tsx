@@ -76,8 +76,9 @@ export const HOLD = {
   line: 300,
   /** The spot's trick, done: the thing on the stage moves, and what it pays goes where it goes (spot-board.tsx). */
   trick: 950,
-  /** A trick that ends the fight on its own picture (a new number cut by her name): the picture stays a second and a half after it is made. */
+  /** A trick that ends the fight: what it did stays in view a second and a half after it is done; where they walk off for it, so long after the last of them. */
   stays: 2450,
+  gone: 900,
   /** The last man lifts her bag down, and he goes with it: until he has it (`GOES_WITH_IT`). */
   lifted: 1250,
   /** The place does something by itself, or its thing moves on. */
@@ -314,6 +315,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, { readonly sou
     "": { sounds: [{ sound: "foe.breech", rate: 0.7, after: 215 }, { sound: "foe.block", rate: 0.62, after: 480 }], ms: 780 },
     plate: { sounds: [{ sound: "foe.block", rate: 0.84 }], ms: 150 },
   },
+  // The next pot is pushed in along the road and set down on the fire.
+  "a2-boss": { "": { sounds: [{ sound: "foe.breech", rate: 0.55, gain: -4 }, { sound: "case.floor", rate: 0.55, after: 500 }], ms: 640 } },
   // His floor: the marks count as the turn ends, and a cart of sand goes over all of them.
   "a3-boss": {
     "": { sounds: [{ sound: "case.floor", rate: 0.72, gain: -3 }], ms: 420 },
@@ -351,6 +354,8 @@ const THUD = { sound: "case.floor", rate: 0.72, after: 300, dip: 16 } as const;
 /** The spot's trick done, as its thing gives way; and the place doing something by itself. */
 const TRICK = { sound: "case.floor", rate: 0.8, after: 60, dip: 8 } as const;
 const PLACE = { sound: "case.floor", rate: 1.1, gain: -5 } as const;
+/** A thing full of something goes over before what was in it comes down on them: how long until it is down, ms at Normal (skin/spots/camp.ts `LAND` of the trick's time). */
+const TIPS_MS = 530;
 const STAMP = { sound: "case.floor", rate: 0.86, after: 620, dip: 6 } as const;
 
 /**
@@ -719,13 +724,29 @@ function closesIn(cue: EventCue): boolean {
 /** How long his whole going takes with her bag in his hand, from the moment he lifts it down. */
 export const GOES_WITH_IT = 1700;
 
-/** A spot's trick is seen done before the fight goes on; where it ends the fight, its picture is what the fight ends on, till it has been looked at or pressed past. */
-function trickHold(e: Mech, at: At): Beat {
-  const thing = (e.about?.own as SpotDone | undefined)?.thing;
-  const over = at.obs !== null && at.obs.screen.view !== "encounter";
-  if (over && thing === "wall") return { beat: "hold", ms: HOLD.stays, press: "ends" };
-  if (over && thing === "bag" && at.level !== "off") return { beat: "hold", ms: HOLD.lifted, press: "ends" };
-  return hold(HOLD.trick, at.level);
+/** Whether the step leaves no fight behind. */
+const isOver = (at: At): boolean => at.obs !== null && at.obs.screen.view !== "encounter";
+const nobodyAfter = (cue: EventCue): boolean => {
+  const { list, i } = placeOf(cue);
+  return !list.slice(i + 1).some((x) => !isBlock(x) && x.e === "defeated");
+};
+const liftsHerBag = (e: Mech): boolean => (e.about?.own as SpotDone | undefined)?.thing === "bag";
+
+/** From a trick that ends the fight a press goes on to the page. */
+const DONE_LAST = { beat: "pace", rate: 1, press: "ends" } as const satisfies Beat;
+
+/** A spot's trick is seen done before the fight goes on; where it ends the fight, its picture is what the fight ends on, till it has been looked at or pressed past. Whoever goes home for it, and the man with her bag, have their way out still to go. */
+function trickHold(e: Mech, cue: EventCue, at: At): readonly Beat[] {
+  if (!isOver(at)) return [hold(HOLD.trick, at.level)];
+  if (at.level === "off") return [{ beat: "hold", ms: HOLD.stays, press: "ends" }];
+  return [DONE_LAST, liftsHerBag(e) ? { beat: "hold", ms: HOLD.lifted, press: "ends" } : nobodyAfter(cue) ? { beat: "hold", ms: HOLD.stays, press: "ends" } : hold(HOLD.trick, at.level)];
+}
+
+/** The last of those a trick sent home has gone: the place as they left it. */
+function trickStands(cue: EventCue, at: At): readonly Beat[] {
+  if (!isOver(at) || at.level === "off" || !nobodyAfter(cue)) return [];
+  const { list, i } = placeOf(cue);
+  return list.slice(0, i).some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.spotDone) && !liftsHerBag(x)) ? [{ beat: "hold", ms: HOLD.gone, press: "ends" }] : [];
 }
 
 function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
@@ -753,7 +774,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.enough:
       return [stamp(HERO, "closing"), hold(HOLD.bailiff, at.level)];
     case LINE_EV.spotDone:
-      return [{ beat: "sound", ...TRICK }, trickHold(e, at)];
+      return [{ beat: "sound", ...TRICK }, ...trickHold(e, cue, at)];
     case LINE_EV.spotMoved:
       return movedBeats((e.about?.own as SpotMoved | undefined)?.thing, at);
     case LINE_EV.held:
@@ -855,8 +876,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const from = own === null ? 0 : of.from + 1;
   if (own !== null && i === of.from) return landingBeats(of.entries, of.landed, at);
   const blow = list.findIndex((x, j) => j >= of.from && !isBlock(x) && isFoeHit(x));
-  if (i < blow) return [];
-  const before = i === blow ? list.slice(from, i).flatMap((x) => (isBlock(x) ? [] : ownBeats({ ...cue, event: x }, at))) : [];
+  // The place's trick done before the blow is what the blow comes out of: a pot that goes over has its own moment, and the rest waits.
+  const tips = (x: GameEvent): boolean => isMech(x, LINE, LINE_EV.spotDone);
+  if (i < blow) return tips(cue.event) ? [{ beat: "sound", ...TRICK }, hold(TIPS_MS, at.level)] : [];
+  const before = i === blow ? list.slice(from, i).flatMap((x) => (isBlock(x) || tips(x) ? [] : ownBeats({ ...cue, event: x }, at))) : [];
   return [...ownBeats(cue, at), ...before];
 }
 
@@ -917,7 +940,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       // cue with no beat at all is placed with the one before it, and took his plate and him away as he began to fall.
       if (goesOver(e.enemy, cue)) return [{ beat: "hold", ms: 0 }];
       // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
-      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at) }];
+      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at) }, ...(e.how === "fled" ? trickStands(cue, at) : [])];
     case "cardMoved":
       return cardBeats(e, cue, at);
     case "turnStarted":
