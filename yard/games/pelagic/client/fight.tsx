@@ -38,7 +38,7 @@ import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { homes, kinSize } from "./board/stand.ts";
-import { Water, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
+import { Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
@@ -276,6 +276,13 @@ function Said(props: { readonly l: FightLayout; readonly u: Measure; readonly ph
 const LOST = `[data-lost] [data-shore] { opacity: 0; transition: opacity .7s ease-in-out .2s; }
 [data-lost] > :not([data-region="band"], [data-region="run-bar"]), [data-lost] [data-region="water"] { opacity: 0 !important; transition: opacity .38s ease-in .3s; }`;
 
+/**
+ * As a hunt is won her hand goes down out of sight and every number and control goes out, while he falls: what stands then
+ * is what stands on the page after it (reward.tsx), which follows with no picture of this one (turns.ts `cleared`).
+ */
+const WON = `[data-won] > :not([data-region="band"], [data-region="run-bar"], [data-in-water]), [data-won] > [data-in-water] > :not([data-region="water"]), [data-won] [data-region="water"] > :not([data-plate-of="${FIG.hero}"]), [data-won] [data-region="piles"] { opacity: 0 !important; transition: opacity calc(.26s * var(--pace)) linear calc(.42s * var(--pace)) !important; }
+[data-won] > [data-hand] { translate: 0 var(--sinks); transition: translate calc(.38s * var(--pace)) cubic-bezier(.5, 0, .9, .6) calc(.3s * var(--pace)), opacity calc(.12s * var(--pace)) linear calc(.56s * var(--pace)) !important; }`;
+
 /** While a boss is on its way in there is nothing to press yet, and none of it stands lit under the dark: it all comes up with him (board/water.tsx `LOOMS`). */
 const ROUND = ':not([data-region="band"], [data-region="run-bar"])';
 const LOOMS = `[data-region="fight"][data-looms="in"] > ${ROUND} { transition: opacity .35s ease-out; }
@@ -300,6 +307,7 @@ export function Fight(props: Props) {
 
 function Hunt(props: Props) {
   const { model: m, send, box } = props;
+  const store = useStore();
   const card = useCardHeld(m);
   const held = useHeld();
   const looming = useLooming();
@@ -427,14 +435,14 @@ function Hunt(props: Props) {
   );
 
   return (
-    <div data-region="fight" data-looms={looming ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
-      <style>{LOST}</style>
+    <div data-region="fight" data-looms={looming ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
+      <style>{LOST + WON}</style>
       {looming !== null && <style>{LOOMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} {...(phone ? { middle: piles } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
-      <div inert={looking} style={{ display: "contents" }}>
+      <div data-in-water="" inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         {!phone && floorMarks(cornerSize, corner)}
