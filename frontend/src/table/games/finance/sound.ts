@@ -86,6 +86,8 @@ const voices: Record<string, Voice> = {
   bump: { ms: 230, level: -7, ...often, draw: (s) => { bonk(s, 0, s.vary(236, 0.07), 0.15, 1); squeak(s, 0.03, 0.09, s.vary(620, 0.12), 470, 0.4); } },
   thump: { ms: 270, level: -3, variants: 3, draw: (s) => { bonk(s, 0, s.vary(140, 0.05), 0.2, 1.1); thud(s, 0, 84, 0.16, 0.8); squeak(s, 0.045, 0.16, s.vary(430, 0.1), 300, 0.45); } },
   block: { ms: 230, level: -10, variants: 2, draw: (s) => { squeak(s, 0, 0.1, 240, 330, 0.6); thud(s, 0.06, 110, 0.1, 0.7); } },
+  // One steps forward to attack: the drum of the parade, a stroke for each.
+  drum: { ms: 300, level: -9, ...often, draw: (s) => { for (const [at, k] of [[0, 0.45], [0.075, 1]]) { s.tone({ type: 'sine', freq: s.vary(172, 0.03), to: 92, at, dur: 0.15, hold: 0.02, peak: k, attack: 0.002 }); s.burst({ at, dur: 0.02, type: 'bandpass', freq: 1500, q: 0.8, peak: k * 0.6 }); s.grains({ at: at + 0.004, span: 0.11, count: 16, dur: [0.004, 0.012], freq: [1700, 4600], q: 1, db: [-24 + 20 * Math.log10(k), -11 + 20 * Math.log10(k)] }); } } },
   blocked: { ms: 340, level: -6, variants: 2, draw: (s) => { bonk(s, 0, 190, 0.18, 1); thud(s, 0, 110, 0.12, 0.6); squeak(s, 0.02, 0.18, 700, 420, 0.5); } },
   fall: { ms: 480, level: -2, variants: 3, draw: (s) => { s.through([s.filter('lowpass', 8000)], () => s.burst({ at: 0, dur: 0.07, type: 'highpass', freq: 500, attack: 0.0005, peak: 1.4 })); s.burst({ at: 0, dur: 0.035, type: 'bandpass', freq: s.vary(1700, 0.15), q: 0.6, attack: 0.0005, peak: 1.3 }); s.tone({ type: 'sine', freq: 330, to: 92, at: 0, dur: 0.2, peak: 1.2, attack: 0.0008 }); s.burst({ at: 0.004, dur: 0.2, type: 'lowpass', freq: 620, to: 180, attack: 0.004, peak: 1.3 }); echo(s, 0, 1); for (const at of [0.06, 0.12, 0.21]) flap(s, at + s.between(0, 0.02), 0.16, 1500); } },
   // The day.
@@ -97,7 +99,8 @@ const voices: Record<string, Voice> = {
   airm: { ms: 620, level: -12, variants: 2, draw: (s) => { air(s, 0, 0.46, 1000, 2700, 0.9, 0.16); squeak(s, 0.2, 0.12, 300, 390, 0.35); squeak(s, 0.38, 0.12, 380, 560, 0.5); } },
   airl: { ms: 960, level: -10, draw: (s) => { air(s, 0, 0.72, 600, 2100, 1, 0.26); s.burst({ at: 0, dur: 0.7, type: 'lowpass', freq: 380, attack: 0.25, peak: 0.5 }); for (const [at, f] of [[0.24, 170], [0.44, 215], [0.62, 290]]) squeak(s, at, 0.15, f, f * 1.32, 0.6); } },
   // The pump, one stroke after another: the tighter the rubber, the higher.
-  coin: { ms: 280, level: -15, ...often, draw: (s) => clink(s, 0, 1) },
+  // Heard more than anything else: the shortest, and soft.
+  coin: { ms: 120, level: -20, ...often, draw: (s) => { const f = s.between(2350, 3300); s.modal(0, [{ f, decay: 0.07, amp: 0.5 }, { f: f * 1.52, decay: 0.09, amp: 0.3 }]); s.burst({ at: 0, dur: 0.005, type: 'highpass', freq: 5000, peak: 0.25 }); } },
   ...Object.fromEntries([1, 2, 3, 4, 5].map((k): [string, Voice] => [`pump${k}`, { ms: 330, level: -8, variants: 2, draw: (s) => {
     const f = 250 * 1.19 ** k;
     s.burst({ at: 0, dur: 0.02, type: 'bandpass', freq: 1900, q: 1.3, peak: 0.6 });
@@ -180,19 +183,20 @@ export default {
       if (step.kind === 'play' && card) return PLAYED[card.face_down ? 'hidden' : card.kind] ?? (step.by === 'you' ? null : [{ voice: 'play' }, { voice: 'line', after: 0.28, gain: -4 }]); // it hangs on its string
       if (!step.source && usual.some((cue) => cue.voice === 'play')) return [{ voice: 'envelope' }];
       if (step.kind === 'block') return [{ voice: 'block' }];
-      if (step.kind === 'send') return [{ voice: 'block' }]; // its rope is let out, and is taut again
+      if (step.kind === 'send') return [{ voice: 'drum' }];
       if (step.kind === 'back') return [{ voice: 'back' }];
-      if (step.kind === 'borrow' || step.kind === 'repay') return step.by === 'you' && performance.now() - pumped.at < 1500 ? null : [{ voice: step.kind === 'borrow' ? 'pump2' : 'vent', gain: step.by === 'you' ? 0 : -4 }]; // at the pump every stroke was heard
+      if (step.kind === 'borrow' || step.kind === 'repay') return step.by !== 'you' || performance.now() - pumped.at < 1500 ? null : [{ voice: step.kind === 'borrow' ? 'pump2' : 'vent' }]; // at the pump every stroke was heard; theirs is heard as the air goes in
       return usual;
     }
-    // What the pictures sound by themselves: a blow, a burst, Debt on its way (`Blows.tsx`).
+    // What the pictures sound by themselves: a blow, a burst, Capital that is lost, Debt on its way (`Blows.tsx`). An order that does something is heard by what it does.
     const own: Record<string, Cue[] | null> = {
-      blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: [{ voice: 'paid' }], throw: list(beat?.at).length ? [{ voice: 'stamp', after: 0.35 }] : [{ voice: 'slip' }], wear: null, air: [{ voice: beat && beat.good ? 'vent' : 'pump3' }],
+      blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: null, throw: beat?.alone !== true ? null : list(beat.at).length ? [{ voice: 'stamp', after: 0.35 }] : [{ voice: 'slip' }], wear: null,
+      air: beat?.good ? [{ voice: 'vent', gain: -2 }] : [{ voice: 'pump2', gain: -3 }, ...(Number(beat?.much) > 1 ? [{ voice: 'pump4', after: 0.17, gain: -3 }] : [])],
       grow: [{ voice: 'airs' }], home: [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }], join: [{ voice: 'take' }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
-      hurt: [{ voice: 'bump' }], come: null, burn: [{ voice: 'refuse' }],
+      hurt: beat?.flies === true ? null : [{ voice: 'bump' }], come: null, burn: [{ voice: 'refuse' }],
     };
     if (!beat) return usual.filter((cue) => cue.voice === 'draw' || cue.voice === 'deal');
-    if (beat.kind === 'capital') return [{ voice: beat.good ? 'coins' : 'graze' }];
+    if (beat.kind === 'capital') return beat.good ? [{ voice: 'coins' }] : null;
     return beat.kind in own ? own[beat.kind] : usual;
   },
 } satisfies Palette<FinanceBoard>;
