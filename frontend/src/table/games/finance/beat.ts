@@ -1,5 +1,6 @@
 /** What the server says happened inside a move (`beats` in `src/table/games/finance.py`), as the frame shows it. */
 import type { Beat, Step, Who } from '../../types';
+import { endsIt } from './blow';
 import { num, type Card, type FinanceBoard } from './types';
 
 type Raw = Record<string, unknown> & { what?: string; id?: string; seat?: Who; n?: number; by?: string };
@@ -37,7 +38,7 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
     }
     case 'clash': {
       const a = String(raw.attacker), b = String(raw.blocker);
-      return { kind: 'blow', striker: a, struck: b, back: Number(raw.back) > 0, says: line(`${named(a)} hits ${named(b)} for ${raw.there}${Number(raw.back) > 0 ? ` and takes ${raw.back}` : ''}`), set: { ...more(b, 'health', -Number(raw.there)), ...more(a, 'health', -Number(raw.back)) } };
+      return { kind: 'blow', striker: a, struck: b, dealt: Number(raw.there), back: Number(raw.back), says: line(`${named(a)} hits ${named(b)} for ${raw.there}${Number(raw.back) > 0 ? ` and takes ${raw.back}` : ''}`), set: { ...more(b, 'health', -Number(raw.there)), ...more(a, 'health', -Number(raw.back)) } };
     }
     case 'hurt': {
       // The two blows of a clash have been shown with it.
@@ -49,7 +50,7 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
     case 'capital': {
       const left = board[seat].capital_after_bill;
       const set = { [`${seat}.capital`]: Math.max(0, board[seat].capital + n), ...(raw.why === 'rate' ? { [`${seat}.bill`]: 0 } : { [`${seat}.capital_after_bill`]: left + n }) };
-      if (raw.why === 'attack') return { kind: 'blow', striker: raw.by, struck: seat, set, by: seat, says: `loses ${-n} Capital to ${named(raw.by)}` };
+      if (raw.why === 'attack') return { kind: 'blow', striker: raw.by, struck: seat, dealt: -n, ends: endsIt(board, seat, -n), set, by: seat, says: `loses ${-n} Capital to ${named(raw.by)}` };
       const it = board.cards[raw.by ?? ''] as Card | undefined;
       const card = raw.why && !/^(rate|due|dry|gain)$/.test(raw.why as string); // the card that does it: named, and seen to do it while it stands there
       const source = it && SIDES.some((s) => board[s].floor.includes(raw.by!)) ? raw.by! : null;

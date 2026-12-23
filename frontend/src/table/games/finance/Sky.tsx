@@ -3,14 +3,18 @@ import { useEffect, useRef, type MutableRefObject } from 'react';
 import { still } from '../../kit/motion';
 import { sprite } from './art';
 
+/** Where a balloon hung last, as it was drawn. */
 export interface Stood { x: number; y: number; w: number; h: number; draw: string; debt: number }
 interface Scrap { img: HTMLImageElement; at: Stood; from: number; to: number; dx: number; dy: number; spin: number; t0: number }
 
 const COLOURS = ['#ff7a5c', '#ffd23e', '#7fc4ff', '#ff9ad0', '#fff6e2'];
 const LIFE = 900;
+/** One that bursts swells and trembles for so long first. */
+export const SWELLS = 110;
+const PARTY = 150;
 
-/** `calm`: nothing falls while a card is held, or while the opening hand lies over the street. */
-export function Sky({ rate, burst, stood, calm }: { calm: boolean; rate: number; burst: { ids: string[]; n: number } | null; stood: MutableRefObject<Map<string, Stood>> }) {
+/** `calm`: nothing falls while a card is held, or while the opening hand lies over the street. `party`: you have won, and all the paper of the street is in the air. */
+export function Sky({ rate, burst, stood, calm, party }: { calm: boolean; party: boolean; rate: number; burst: { ids: string[]; n: number } | null; stood: MutableRefObject<Map<string, Stood>> }) {
   const own = useRef<HTMLCanvasElement>(null);
   const scraps = useRef<Scrap[]>([]);
   const wake = useRef<() => void>(() => {});
@@ -23,10 +27,10 @@ export function Sky({ rate, burst, stood, calm }: { calm: boolean; rate: number;
       if (!at) continue;
       const img = new Image();
       img.src = sprite(at.draw, at.debt).src;
-      const n = 11;
+      const n = 13, t0 = performance.now() + SWELLS;
       for (let i = 0; i < n; i++) {
         const a = (i + 0.5) / n * Math.PI * 2, v = 0.35 + ((i * 7) % 5) * 0.09;
-        scraps.current.push({ img, at, from: i / n * Math.PI * 2, to: (i + 1) / n * Math.PI * 2, dx: Math.cos(a) * v, dy: Math.sin(a) * v - 0.22, spin: ((i * 5) % 7 - 3) * 0.0011, t0: performance.now() });
+        scraps.current.push({ img, at, from: i / n * Math.PI * 2, to: (i + 1) / n * Math.PI * 2, dx: Math.cos(a) * v, dy: Math.sin(a) * v - 0.22, spin: ((i * 5) % 7 - 3) * 0.0013, t0 });
       }
     }
     wake.current();
@@ -37,8 +41,8 @@ export function Sky({ rate, burst, stood, calm }: { calm: boolean; rate: number;
     const g = c?.getContext?.('2d');
     if (!c || !g || still()) return;
     let frame = 0, last = 0;
-    const wet = rate >= 2, every = wet ? 66 : 90; // the whole street is drawn again each time, and a weak computer feels that
-    const bits = Array.from({ length: wet ? (rate >= 3 ? 130 : 70) : 16 }, () => ({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.6, k: Math.random() }));
+    const wet = rate >= 2 && !party, every = party ? 33 : wet ? 66 : 90; // the whole street is drawn again each time, and a weak computer feels that
+    const bits = Array.from({ length: party ? PARTY : wet ? (rate >= 3 ? 130 : 70) : 16 }, () => ({ x: Math.random(), y: party ? -0.1 - Math.random() * 1.3 : Math.random(), v: (0.6 + Math.random() * 0.6) * (party ? 7 : 1), k: Math.random() }));
     const draw = (now: number) => {
       const flying = scraps.current.length > 0;
       if (quiet.current && !flying) { frame = 0; return; }
@@ -71,19 +75,21 @@ export function Sky({ rate, burst, stood, calm }: { calm: boolean; rate: number;
           g.rotate(now / 700 * (b.k - 0.5) + i);
           g.fillStyle = COLOURS[i % COLOURS.length];
           g.globalAlpha = 0.8;
-          g.fillRect(-3, -5 * Math.abs(Math.cos(now / 500 + i)), 6, 10 * Math.abs(Math.cos(now / 500 + i)));
+          const wide = party && i % 3 === 0 ? 9 : 6, tall = (party ? 15 : 10) * Math.abs(Math.cos(now / (party ? 170 + b.k * 120 : 500) + i));
+          g.fillRect(-wide / 2, -tall / 2, wide, tall);
           g.restore();
         });
       }
       scraps.current = scraps.current.filter((s) => now - s.t0 < LIFE);
       for (const s of scraps.current) {
-        const t = Math.max(0, now - s.t0), k = t / LIFE, { x, y, w: sw, h: sh } = s.at;
+        const early = Math.max(0, s.t0 - now) / SWELLS, t = Math.max(0, now - s.t0), k = t / LIFE, { x, y, w: sw, h: sh } = s.at;
         if (!s.img.complete || !s.img.naturalWidth) continue;
-        const far = 1 - (1 - k) ** 3;
+        const far = 1 - (1 - k) ** 3, swell = t ? 1 : 1.16 - 0.16 * early, shiver = t ? 0 : Math.sin(now / 9) * 2.5;
         g.save();
         g.globalAlpha = 1 - k ** 3;
-        g.translate(x + sw / 2 + s.dx * far * 420, y + sh / 2 + s.dy * far * 420 + k * k * 220);
+        g.translate(x + sw / 2 + s.dx * far * 460 + shiver, y + sh / 2 + s.dy * far * 460 + k * k * 300);
         g.rotate(s.spin * t);
+        g.scale(swell, swell);
         g.beginPath();
         g.moveTo(0, 0);
         const mid = (s.from + s.to) / 2, r = Math.max(sw, sh) * 0.75;
@@ -104,6 +110,6 @@ export function Sky({ rate, burst, stood, calm }: { calm: boolean; rate: number;
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', start);
     };
-  }, [rate]);
+  }, [rate, party]);
   return <canvas ref={own} className="fi-sky" aria-hidden />;
 }

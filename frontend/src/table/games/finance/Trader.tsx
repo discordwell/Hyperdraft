@@ -1,12 +1,17 @@
 /** A Trader is a balloon on a rope: its Debt is the air in it. Under it stand its Attack, its Credit and its Health, and each can be touched. */
-import { useMemo, type CSSProperties } from 'react';
+import { useLayoutEffect, useMemo, useRef, type CSSProperties, type MutableRefObject } from 'react';
+import { say } from '../../audio';
 import { MoveButton, Stat, Thing, usePlay } from '../../kit';
+import { still } from '../../kit/motion';
 import { standing } from '../../Log';
 import { isUnsure, type Move } from '../../types';
 import { sprite } from './art';
+import { spray } from './bits';
+import { cheer, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
 import { slipWidth } from './layout';
 import { Drawn, Fitted, Sign, Slip, Star } from './signs';
+import type { Stood } from './Sky';
 import { drawn, list, num, type Card, type FinanceBoard } from './types';
 
 const mine = (moves: Move[], id: string, kind: string) => moves.filter((m) => m.kind === kind && m.source === id);
@@ -50,9 +55,45 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
   );
 }
 
-export function Trader({ id, ghost, spot, lay, z }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number }) {
+const LANDS = 170; // ms: its row of numbers, the weight on its rope, comes down on the street
+/** One that comes: limp and small on its way, its weight thumps down, and then the air goes in until the rope is taut. A dear one is
+ *  larger, takes longer and shakes the street. `stood`: who was there before. */
+function useComing(id: string, ghost: boolean, cost: number, u: number, stood: MutableRefObject<Map<string, Stood>>) {
+  const own = useRef<HTMLElement | null>(null);
+  const { table } = usePlay<FinanceBoard>();
+  useLayoutEffect(() => {
+    const it = own.current?.closest<HTMLElement>('.fi-trader'), street = it?.closest<HTMLElement>('.fi');
+    if (ghost || !it || !street || stood.current.has(id) || street.dataset.open === undefined || table.lookingBack) return;
+    const heavy = cost >= 5 ? 2 : cost >= 3 ? 1 : 0, ms = 430 + 60 * Math.min(7, cost), pan = it.offsetLeft / (street.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe';
+    say('ballast', { after: still() ? 0 : LANDS / 1000, gain: heavy * 3 - 3, pan, theirs });
+    say((['airs', 'airm', 'airl'] as const)[heavy], { after: still() ? 0.05 : (LANDS + 30) / 1000, pan, theirs });
+    if (still() || typeof it.animate !== 'function') return;
+    it.querySelector('.fi-air')?.animate([
+      { scale: '.62 .5', rotate: '-7deg' }, { scale: '.66 .46', rotate: '6deg', offset: LANDS / (LANDS + ms), easing: 'cubic-bezier(.3,.2,.4,1)' },
+      { scale: '1.12 1.02', rotate: '-2deg', offset: (LANDS + ms * 0.62) / (LANDS + ms), easing: 'ease-in-out' }, { scale: '.965 1.04', rotate: '1deg', offset: (LANDS + ms * 0.82) / (LANDS + ms), easing: 'ease-in-out' }, { scale: '1', rotate: '0deg' },
+    ], { duration: LANDS + ms });
+    it.querySelector('.fi-body')?.animate([
+      { translate: `0 ${20 * u}px` }, { translate: `0 ${26 * u}px`, offset: LANDS / (LANDS + ms), easing: 'cubic-bezier(.3,0,.3,1)' }, { translate: `0 ${-(8 + 5 * heavy) * u}px`, offset: (LANDS + ms * 0.68) / (LANDS + ms), easing: 'ease-in-out' }, { translate: '0 0' },
+    ], { duration: LANDS + ms });
+    it.querySelector('.fi-row')?.animate([
+      { translate: `0 ${-34 * u}px`, scale: '1.12', easing: 'cubic-bezier(.5,0,1,.6)' }, { translate: '0 0', scale: `1.1 ${heavy ? '.8' : '.88'}`, offset: 0.5, easing: 'cubic-bezier(.2,.8,.4,1)' }, { translate: `0 ${-4 * u}px`, scale: '.98 1.05', offset: 0.75 }, { translate: '0 0', scale: '1' },
+    ], { duration: LANDS * 2 });
+    it.querySelector('.fi-shade')?.animate([{ scale: '.3', opacity: 0 }, { scale: '.5', opacity: 0.6, offset: LANDS / (LANDS + ms) }, { scale: '1', opacity: 1 }], { duration: LANDS + ms });
+    const box = street.querySelector<HTMLElement>('.fi-coins'), foot = { x: it.offsetLeft + it.offsetWidth / 2, y: it.offsetTop + it.offsetHeight - 10 * u };
+    for (const side of [-1, 1]) spray(box, 'dust', { ...foot, dx: side, dy: -0.15, spread: 0.35, n: 2 + heavy * 2, size: (26 + heavy * 12) * u, speed: (190 + heavy * 110) * u, wait: LANDS, ms: 460 });
+    if (heavy === 2) {
+      shakes(street, 0, 1, 5 * u, LANDS);
+      cheer(street, LANDS + ms * 0.45, 1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, ghost]);
+  return own;
+}
+
+export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>> }) {
   const { board, table, preview, card: find } = usePlay<FinanceBoard>();
   const card = drawn(find(id));
+  const own = useComing(id, ghost || !card, card?.cost ?? 1, lay.u, stood);
   if (!card) return null;
   const { phone, u } = lay;
   const who = card.side === 'foe' ? 'foe' : 'you';
@@ -79,6 +120,7 @@ export function Trader({ id, ghost, spot, lay, z }: { id: string; ghost: boolean
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
       style={{ left: spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
     >
+      <i className="fi-shade" ref={own} />
       <i className="fi-rope" />
       <i className="fi-hit" />
       <span className="fi-body" style={{ '--sway': `${-0.25 * (Number(id.replace(/\D/g, '')) * 7 % 19)}s` } as CSSProperties}>
