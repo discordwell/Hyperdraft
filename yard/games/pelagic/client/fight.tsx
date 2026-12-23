@@ -14,6 +14,7 @@ import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { deckSaid } from "../mechanics/fall/words.ts";
 import type { ActionKey, Legal, Rect, Send, Views, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -41,16 +42,18 @@ import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { packOf } from "./gestures.tsx";
-import { GuideLook } from "./guide.tsx";
 import { Backs, PhoneLook, PressThrough, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
+import { LessonLook, useFirst } from "./lesson/look.tsx";
+import { hadItsTurn } from "./lesson/waters.ts";
 import { Looking } from "./looking.tsx";
 import { AskLook, paceOf, useAway } from "./offered.tsx";
+import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
 import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
-import { CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
+import { DROP, CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
 import { Stones } from "./stones.tsx";
@@ -254,16 +257,33 @@ function Said(props: { readonly l: FightLayout; readonly k: number; readonly pho
   );
 }
 
+/** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
 export function Fight(props: Props) {
+  useFirst(props.model);
+  const said = useStore().lesson();
+  const page = <Hunt {...props} />;
+  const kept = useRef(page);
+  if (said === null || !hadItsTurn(props.model)) kept.current = page;
+  return (
+    <>
+      {kept.current}
+      {said !== null && <LessonLook m={props.model} box={props.box} said={said} />}
+    </>
+  );
+}
+
+function Hunt(props: Props) {
   const { model: m, send, box } = props;
   const card = useCardHeld(m);
   const held = useHeld();
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutFor(m, box);
-  useEnterFrom(l?.stage ?? null, box.form === "phone");
+  useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card));
   const hands = presentedHand(m);
-  const board = boardOf(m, held);
+  const seen = boardOf(m, held);
+  const waiter = useWaiter(card, card === null ? null : (hands?.hand.find((x) => x.uid === card.now.uid)?.card ?? null), l?.stage ?? null, l === null ? 1 : measureOf(l.stage, box.form === "phone").k, m.shell.settings);
+  const board = seen === null ? null : withWaiter(seen, waiter);
   const riser = useRiser(m, board);
   const away = useAway();
   // A hand too long for its room scrolls to its end while one that may rise is held, and once its card has come: there it lies.
@@ -383,11 +403,13 @@ export function Fight(props: Props) {
         {!phone && floorMarks(cornerSize, corner)}
       </div>
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
-      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
+      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
       {l.math !== null && <MathToggle rect={l.math} />}
       <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length)} pool={l.sources} onDone={(key) => send({ kind: "act", key })} />
       <AskLook settings={m.shell.settings} />
+      <RingsCome settings={m.shell.settings} />
+      <Asked card={card} board={board} stage={l.stage} u={u} phone={phone} settings={m.shell.settings} onBack={() => send({ kind: "local", msg: { t: "drop" } })} />
       {spending && (
         <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ position: "absolute", ...back, minHeight: tap, minWidth: tap, zIndex: "var(--z-live)" }}>
           BACK
@@ -417,7 +439,6 @@ export function Fight(props: Props) {
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
       {card !== null && <PressThrough card={card} />}
-      <GuideLook />
       <Hand
         cards={cards}
         up={m.local.hand}

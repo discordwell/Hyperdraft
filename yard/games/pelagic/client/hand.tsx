@@ -55,13 +55,14 @@ export function useCardHeld(m: Model): CardHeld | null {
 }
 
 /** Where a card is let go over the water: the fish it brings swims from there. Heard on the window before the hand hears it, and plays the card. */
-export function useEnterFrom(stage: Rect | null, phone: boolean): void {
-  const latest = useRef({ stage, phone });
-  latest.current = { stage, phone };
+export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean): void {
+  const latest = useRef({ stage, phone, waits });
+  latest.current = { stage, phone, waits };
   useLayoutEffect(() => {
     const up = (e: PointerEvent): void => {
       const { stage: s, phone: small } = latest.current;
-      if (s === null || live.scene === null || (handNow.get()?.by ?? "read") === "read") return;
+      // One that waits in the water till it is told whom it means joins from there (naming.tsx).
+      if (s === null || live.scene === null || latest.current.waits || (handNow.get()?.by ?? "read") === "read") return;
       const [p, { k }] = [designPoint(e.clientX, e.clientY), measureOf(s, small)];
       live.letGo = p;
       live.scene.enterFrom = p.y < s.y || p.y > s.y + s.h ? null : { x: (p.x - s.x) / k, y: (p.y - s.y) / k };
@@ -142,7 +143,9 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
       ...(out > 0 ? {} : { shut: fall.ink.done ? "She has inked this turn" : `This ink takes ${fall.ink.takes} cards` }),
     };
   });
-  const both = held?.plays.at.has(DROP.way("whole")) === true ? wayRects(stage, u.phone, ["whole", "young"]) : null;
+  // The two ways in, or young alone beside those it would name whole.
+  const ways = (["whole", "young"] as const).filter((w) => held?.plays.at.has(DROP.way(w)) === true);
+  const wayAt = wayRects(stage, u.phone, ways);
   const named = new Set(view?.aims.followers ?? []);
   return [
     ...ink,
@@ -151,10 +154,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     // A guest's back is its host's too, but for a card that names the guest itself.
     ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)])),
     ...b.fish.flatMap((f) => f.riders.filter((g) => named.has(g.id)).flatMap((g) => swims(DROP.follower(g.id), g.name, [g.fig]))),
-    ...(both === null ? [] : [
-      { name: DROP.way("whole"), says: "whole", rect: both.whole, line: "It comes whole." },
-      { name: DROP.way("young"), says: "young", rect: both.young, line: `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and is whole once it has eaten ${view?.young?.food ?? 0} food.` },
-    ]),
+    ...ways.map((w): Place => ({ name: DROP.way(w), says: w, rect: wayAt[w], line: w === "whole" ? "It comes whole." : `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and is whole once it has eaten ${view?.young?.food ?? 0} food.` })),
     { name: DROP.pool, says: "your sources", rect: o.pool, exact: true },
     ...o.sources.map((s): Place => ({ name: DROP.source(s.uid), says: s.name, rect: s.rect })),
     ...o.spent.map((c): Place => ({ name: DROP.card(c.uid), says: c.name, rect: c.rect })),
@@ -166,6 +166,9 @@ function Shade(props: { readonly ink?: boolean }) {
   return <span data-shade={props.ink === true ? "ink" : ""} style={{ position: "absolute", inset: 0, borderRadius: 9, background: "var(--ink)", opacity: props.ink === true ? 0.2 : 0.42 }} />;
 }
 
+/** The rings come in under this name; without its keyframes (naming.tsx, none with motion off) they stand there at once. */
+export const RING_COMES = "pg-ring";
+
 /**
  * How the hand lights the places of the card held: a creature by a ring round it, a card by its own corners, the one the
  * card is over in lime. The open water has an edge, but while Maren would take the card; she, her pearls and the two ways in
@@ -175,7 +178,7 @@ export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): 
   if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, boxShadow: colourAt(card?.now.over ?? null) === undefined ? "inset 0 0 0 4px var(--game-glow), inset 0 0 70px var(--game-lit)" : "none" };
   if (colourAt(place) !== undefined || place.startsWith("way:")) return { borderStyle: "none", background: "none" };
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
-  return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : PLATE.open, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none" };
+  return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : PLATE.open, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none", animation: `${RING_COMES} var(--pg-ring) ease-out` };
 };
 
 /** A held card over what it may name: small, and over the pointer, so that no number of its own lies on the numbers it would make (the player of 2026-12-22: "4/4" through "4/4"). Over a way in, clear of its cost too. */
