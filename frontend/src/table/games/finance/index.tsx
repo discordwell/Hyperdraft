@@ -42,12 +42,12 @@ export default defineGame<FinanceBoard>({
   terms: TERMS,
   plain: ['Capital', 'Cash', 'Debt', 'Credit', 'Rate', 'Attack', 'Health', 'Spent'], // what the two pages before the first match are about, and what the table shows
   says: (card, where) => (where === 'table' ? [] : card.kind === 'trader' || card.kind === 'order' ? ['name', 'line', 'text'] : ['name', 'text']),
-  about: (card) => ({
+  about: (card, _, board) => ({
     line: card.kind && card.kind !== 'trader' && !card.face_down ? KINDS[card.kind] : undefined,
     text: card.face_down ? 'It springs by itself, in your turn, when what is written on it happens.' : card.text,
     now: card.face_down ? undefined : [
       card.due_if_it_dies ? `If it dies ${card.side === 'foe' ? 'they' : 'you'} pay ${card.due_if_it_dies}.` : null,
-      card.spent ? 'Spent: it cannot block until its side’s next turn.' : card.just_came && card.side === 'you' && !card.can_attack ? 'It came this turn and can attack from the next.' : null,
+      card.spent && !(board.phase === 'block' && card.side === 'you') ? 'Spent: it cannot block until its side’s next turn.' : card.just_came && card.side === 'you' && !card.can_attack ? 'It came this turn and can attack from the next.' : null,
       card.bet_against ? `Bet against ${card.bet_against}.` : null,
       ...(card.gear ?? []).map((g) => `Wears ${g.name}${g.text ? `: ${g.text}` : '.'}`),
     ].filter(Boolean).join('\n'),

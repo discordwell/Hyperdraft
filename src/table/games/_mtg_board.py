@@ -22,6 +22,7 @@ from src.engine.stack import StackItemType
 from src.engine.types import CardType, Event, EventType, ZoneType
 from src.engine.warp import is_warp_pending, parse_warp_cost
 from src.table.game import Happening
+from src.table.games._blows import blows
 from src.table.games._mtg_outcome import came_of
 from src.table.ids import Counter, counted
 
@@ -408,22 +409,5 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
         took = [f"{'you take' if pid == seat else 'they take'} {n}" for pid, n in hit.items() if n]
         targets = tuple(dict.fromkeys(to for _, to, _ in facts["strikes"]))
         label = ("First strike" if facts["first"] else "Combat damage") + (": " + ", ".join(took) if took else "")
-        beats = _blows(facts["strikes"], facts["sent"], {pid: state.players[pid].life for pid in (seat, foe)})
+        beats = blows(facts["strikes"], facts["sent"], {pid: state.players[pid].life for pid in (seat, foe)})
     return Happening(kind, label, board(game, seat), by, source, targets, beats)
-
-
-def _blows(strikes: list, sent: list[str], left: dict[str, int]) -> tuple[dict[str, Any], ...]:
-    """The blows of a combat, one attacker after another: whom it hits, and what the ones before it strike back.
-    ``left`` is each player's life after all of them: from the attacker on who is enough, everybody still to come goes at
-    once, and nobody strikes a dead player one by one."""
-    lanes: dict[str, list] = {a: [] for a in sent}
-    for source, target, amount in strikes:
-        lanes.setdefault(source if source in lanes else target, []).append([source, target, amount])
-    each = [blows for blows in lanes.values() if blows]
-    for nth in range(len(each)):
-        after = [hit for blows in each[nth + 1:] for hit in blows]
-        if any(life + sum(n for _, to, n in after if to == who) <= 0 for who, life in left.items()):
-            each[nth:] = [each[nth] + after]
-            break
-    return tuple({"kind": "blow", "source": blows[0][0], "targets": list(dict.fromkeys(to for _, to, _ in blows)), "blows": blows}
-                 for blows in each)

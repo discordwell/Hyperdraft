@@ -22,8 +22,8 @@ const WIDER = 1.3; // so much wider than the card its words may be
 const READABLE = 190; // px: a card with its words printed on it can be read from this width on
 
 const drawn = (at: HTMLElement) => !!at.querySelector('img, canvas, svg');
-/** A place or a sign on the board that has words but no picture of its own (a couch, a score) is a thing on the table, not one of a row. */
-const sign = (at: HTMLElement) => at.dataset.look !== undefined && !!at.closest('.t-board') && !at.closest('.t-choice, .t-sheet') && !drawn(at);
+/** A place on the board (a shadow on the wall), or a sign with words but no picture of its own (a score), is a thing on the table, not one of a row. */
+const sign = (at: HTMLElement) => at.dataset.look !== undefined && !!at.closest('.t-board') && !at.closest('.t-choice, .t-sheet') && (at.matches('.t-place') || !drawn(at));
 export const wayOf = (at: HTMLElement | null | undefined): Way => (at?.matches('.t-hand-card') ? 'hand' : at && !sign(at) && (at.dataset.look !== undefined || at.closest('.t-choice, .t-sheet')) ? 'row' : 'table');
 
 /** What of a card is told in words: whatever its face does not say itself. Nothing at all: null. */
@@ -103,7 +103,7 @@ function Reads() {
   const up = useMemo(() => {
     const r = at?.getBoundingClientRect();
     if (!at || !r?.width || way === 'hand') return true;
-    if (at.dataset.small === 'no' || sign(at)) return false;
+    if (at.dataset.small === 'no' || (sign(at) && !drawn(at))) return false;
     // One whose words are printed on it would be too small to read at that size: there they are told beside it.
     return (small(r) && !(way === 'table' && card && game.says!(card, 'hand').includes('text'))) || at.dataset.small !== undefined || (at.dataset.look !== undefined && !drawn(at)) || (way === 'row' && (pinned || (r.width < READABLE && !!card && game.says!(card, 'row').includes('text'))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,7 +115,8 @@ function Reads() {
   const told = useMemo((): Told | null => {
     if (!about || !card || id === null) return null;
     const said = (up ? undefined : at?.dataset.says?.split(' ')) ?? game.says!(card, up ? 'hand' : way), text = [said.includes('text') ? null : about.text, about.now].filter(Boolean).join('\n') || undefined;
-    const has = (about.terms ?? []).filter((t) => t in own), first = [...new Set([...has, ...termsIn([about.text, about.now].join('\n'), spoken)])].filter((t) => pinned || !game.plain?.includes(t));
+    const has = (about.terms ?? []).filter((t) => t in own), used = termsIn([about.text, about.now].join('\n'), spoken);
+    const first = [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))); // one that stands in the text can be touched there
     const say = pinned ? (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined;
     const wiki = game.wiki ? `/draft/${game.id}/wiki` : null;
     return {
@@ -146,7 +147,7 @@ function Reads() {
       fitted(it, up, room.height, room.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
       const to = way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one') ?? [], at), room)
-        : besideOf(was, own, boxes(page?.querySelectorAll('.t-board [data-thing]:not(.t-hand-card)') ?? [], at), room, touch ? pointer.current : undefined);
+        : besideOf(was, own, boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks])') ?? [], at), room, touch ? pointer.current : undefined);
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });
       it.dataset.side = to.side;
       return null;
