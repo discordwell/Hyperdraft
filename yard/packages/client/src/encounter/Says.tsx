@@ -18,11 +18,12 @@ import { thingsOf, waysListed } from "./pays.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
 
-/** The narrowest slip whose foot comes over nobody's face, short of the first man's intent; where none is clear, the one that covers least of them. */
-function slipWidth(m: EncounterModel, letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): number {
-  const { u, band, backdrop, augie, chips } = m.layout;
-  const x = band.x + SLIP.in * u;
-  const y = band.y + file.h;
+/** Where the slip lies, once out: under the file or, where that is over somebody's face, beside it; in the page's pixels from the file's corner. */
+type Lies = { readonly beside: boolean; readonly x: number; readonly y: number; readonly w: number };
+
+/** The narrowest slip under the file that comes over nobody's face, short of the first man's intent; else one beside it, as tall as the file; where none is clear, the one that covers least of them. */
+function lies(m: EncounterModel, letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): Lies {
+  const { u, band, backdrop, augie, chips, phone } = m.layout;
   const stands = (feet: { readonly x: number }, up: number, h: number): Rect => faceBox(feet.x, up, h);
   const him = speakerHead(m, { who: { by: "augie" } });
   const faces = [
@@ -33,14 +34,20 @@ function slipWidth(m: EncounterModel, letters: number, size: number, file: { rea
     ...m.layout.enemyFeet.map((f, i) => stands(f, m.layout.floor - m.layout.enemyDrawn[i]!, m.layout.enemyDrawn[i]!)),
     ...chips.map((c) => chipBox(c, u)),
   ];
-  const under = (w: number): number => {
-    const h = slipTall(letters, w, size, top);
-    return faces.reduce((n, f) => n + Math.max(0, Math.min(x + w, f.x + f.w) - Math.max(x, f.x)) * Math.max(0, Math.min(y + h, f.y + f.h) - Math.max(y, f.y)), 0);
+  const covers = (l: Lies): number => {
+    const [x, y] = [band.x + l.x, band.y + l.y];
+    const h = l.beside ? slipTall(letters, l.w, size, SLIP.foot * size) : slipTall(letters, l.w, size, top);
+    return faces.reduce((n, f) => n + Math.max(0, Math.min(x + l.w, f.x + f.w) - Math.max(x, f.x)) * Math.max(0, Math.min(y + h, f.y + f.h) - Math.max(y, f.y)), 0);
   };
-  const least = Math.min(SLIP.widths[0] * u, backdrop.w - 2 * x);
-  const from = Math.max(least, Math.min(file.w - 2 * SLIP.in * u, SLIP.widths[2] * u));
-  const widths = [from, ...SLIP.widths.map((w) => w * u).filter((w) => w > from && x + w < backdrop.w - x)];
-  return widths.reduce((best, w) => (under(w) < under(best) - 1 ? w : best));
+  const x = SLIP.in * u;
+  const least = Math.min(SLIP.widths[0] * u, backdrop.w - 2 * (band.x + x));
+  const from = Math.max(least, Math.min(file.w - 2 * x, SLIP.widths[2] * u));
+  const under = [from, ...SLIP.widths.map((w) => w * u).filter((w) => w > from && band.x + x + w < backdrop.w - band.x - x)].map((w): Lies => ({ beside: false, x, y: file.h, w }));
+  // As many rows as the file is tall.
+  const rows = Math.max(1, Math.floor((file.h - 2 * SLIP.foot * size) / (SLIP.row * size)));
+  const wide = (Math.ceil(letters / rows) * SLIP.wide + 2 * SLIP.side + 2) * size;
+  const beside: Lies[] = phone === true || band.x + file.w + wide > backdrop.w - band.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide }];
+  return [...under, ...beside].reduce((best, l) => (covers(l) < covers(best) - 1 ? l : best));
 }
 
 /** How long the slip takes to go back under the file, as styles.ts .enc-says has it. */
@@ -81,17 +88,18 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   const { u, phone, band } = m.layout;
   const size = phone === true ? SLIP.phone : SLIP.size * u;
   const top = (tabs ? PAYS.tabs * fit : 1.6 * PAYS.bare) * u;
-  const down = slip?.out === true && drawn !== null ? drawn.slip / fit : 0;
+  const at = slip === null ? null : lies(m, slip.line.length, size, drawn ?? band, top);
+  const down = slip?.out === true && drawn !== null && at?.beside === false ? drawn.slip / fit : 0;
   return (
     <>
-      {slip !== null && (
-        <div ref={el} data-region="says" className="enc-slip" data-out={slip.out ? "true" : undefined} style={{ left: (SLIP.in * u) / fit, width: slipWidth(m, slip.line.length, size, drawn ?? band, top), fontSize: size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
-          <span role="note" className="enc-says" style={{ paddingTop: top }}>
+      {slip !== null && at !== null && (
+        <div ref={el} data-region="says" className="enc-slip" data-beside={at.beside ? "true" : undefined} data-out={slip.out ? "true" : undefined} style={{ left: at.x / fit, top: at.beside ? 0 : "100%", width: at.w, fontSize: size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
+          <span role="note" className="enc-says" style={at.beside ? undefined : { paddingTop: top }}>
             {slip.line}
           </span>
         </div>
       )}
-      <PaysList m={m} under={tabs} down={down} />
+      <PaysList m={m} under={tabs} down={down} along={slip?.out === true && at?.beside === true ? at.w / fit : 0} />
     </>
   );
 }
@@ -210,7 +218,7 @@ function overHisFace(m: EncounterModel, list: Hung, top: number): boolean {
  * decides. Where a bystander stands at the left it hangs beside the steps, or it would lie over his head and his words over it;
  * and so where the detective's own face would be under it, if it ends short of whoever he faces there.
  */
-function PaysList(props: { readonly m: EncounterModel; readonly under: boolean; /** How far down the rule's slip pushes it. */ readonly down: number }) {
+function PaysList(props: { readonly m: EncounterModel; readonly under: boolean; /** How far down, and beside the file how far along, the rule's slip pushes it. */ readonly down: number; readonly along: number }) {
   const { m } = props;
   const el = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState<Hung | null>(null);
@@ -228,7 +236,7 @@ function PaysList(props: { readonly m: EncounterModel; readonly under: boolean; 
   const top = props.down + (props.under && props.down === 0 ? PAYS.tabs : PAYS.bare) * u;
   const beside = m.extras.some((e) => e.kind === "person" && e.feet.x < LIST_REACH * u) || (drawn !== null && overHisFace(m, drawn, top));
   return (
-    <div ref={el} data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ ...(beside ? { top: 0, left: `calc(100% + ${8 * u}px)` } : { top: `calc(100% + ${top}px)` }), fontSize: Math.max(13, 16 * u) }}>
+    <div ref={el} data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ ...(beside ? { top: 0, left: `calc(100% + ${props.along + 8 * u}px)` } : { top: `calc(100% + ${top}px)` }), fontSize: Math.max(13, 16 * u) }}>
       {lesson !== undefined && <span className="enc-pays" data-pays="open">{lesson}</span>}
       {things?.map((t) => (
         <span key={t.name} className="enc-pays" data-pays={t.inside ? "now" : "not"} aria-label={`${t.name}: ${t.says}, ${t.inside ? "still inside" : "carried out"}.`} style={t.inside ? undefined : { textDecoration: "line-through" }}>

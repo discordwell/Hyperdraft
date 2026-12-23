@@ -43,7 +43,7 @@ export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `si
   const { told, since, panel, room, fit, u } = props;
   // The right edge and height of what it comes out from under: the band, or the list of what the case pays where that hangs
   // beside it (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
-  const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number } | null>(null);
+  const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number; readonly ruled: boolean } | null>(null);
   const measure = () => {
     const el = panel.current;
     if (el === null) return;
@@ -51,8 +51,11 @@ export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `si
     const beside = pays !== null && pays.offsetLeft >= el.offsetWidth;
     const x = room.x + (beside ? pays.offsetLeft + pays.offsetWidth : el.offsetWidth) * fit;
     const h = (beside ? Math.min(el.offsetHeight, pays.offsetHeight) : el.offsetHeight) * fit;
-    const full = el.offsetHeight * fit;
-    if (edge === null || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5) setEdge({ x, h, full });
+    // The yellow slip with the fight's rule (Says.tsx), while it is out: this one keeps clear of it, under it or under the band.
+    const rule = el.querySelector<HTMLElement>("[data-region=says][data-out]");
+    const ruled = rule?.dataset["beside"] === "true";
+    const full = el.offsetHeight * fit + (rule === null || ruled ? 0 : rule.offsetHeight);
+    if (edge === null || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5 || edge.ruled !== ruled) setEdge({ x, h, full, ruled });
   };
   useLayoutEffect(measure);
   useEffect(measure);
@@ -72,7 +75,7 @@ export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `si
   const slip = leaving ? before : last;
   const shown = leaving ? Math.min(out(before.key), 1 - (stamping / GONE) ** 2) : out(last.key);
   const beside = Math.min(SLIP.wide * u, room.x + room.w - (edge.x - SLIP.under * u));
-  const down = beside < SLIP.least * u;
+  const down = edge.ruled || beside < SLIP.least * u;
   const box = down
     ? { left: room.x + SLIP.pad * u, top: room.y + edge.full - 2, width: SLIP.line * u, height: SLIP.tall * u }
     : { left: edge.x - SLIP.under * u, top: room.y, width: beside, height: edge.h };
