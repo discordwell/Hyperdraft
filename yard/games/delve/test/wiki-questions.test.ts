@@ -67,7 +67,10 @@ class Fight {
       waves: [],
       mech: { ...base.mech, [COURSE]: { place, ...(seam === undefined ? {} : { seam }) } },
     };
-    this.game = { ...game, content: { ...game.content, enemies: { ...game.content.enemies, ...Object.fromEntries(defs.map((d) => [d.id, d])) }, cases: { ...game.content.cases, [own.id]: own } } };
+    // It stands where the pack's first fight does, on every path, so it pays the ore dug in it and no more.
+    const map = game.content.map!;
+    const open = { ...map.kinds["open"]!, does: { does: "fight", tier: "normal", cases: [own.id] } } as const;
+    this.game = { ...game, content: { ...game.content, map: { ...map, kinds: { ...map.kinds, open } }, enemies: { ...game.content.enemies, ...Object.fromEntries(defs.map((d) => [d.id, d])) }, cases: { ...game.content.cases, [own.id]: own } } };
     const cards = deck.map((c) => (typeof c === "string" ? ([c, 1] as const) : c));
     this.s = encounterState(this.game, { caseId: own.id, difficulty: "regular", soured: false, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: [], flags: [], hp }, seed);
     if (ore !== undefined) this.s.run.mech = { ...this.s.run.mech, [COURSE]: { ore: { ...ore } } satisfies CourseRun };
@@ -587,6 +590,26 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const f = fight(deck).work("temper@1 temper2@2");
       expect(rings(f.work("pick@3"))).toBe(2);
       expect(rings(f.work())).toBe(0);
+    },
+  },
+  "two-folds": {
+    says: "yes",
+    shows: "a Brace beside a wall has it hit for more with two Folds standing than with one, by as much again, where the walls that are no Fold are the same; both ring; and a second Fold raises what the first gives by nothing, where a second Drystone does",
+    play: () => {
+      const deck: Card[] = ["fold", "fold", "wall", "wall", "brace"];
+      // The walls laid in one Work, and in the next a Brace beside the Drystone on block 1: what its wall hits the foe for.
+      const brace = (walls: string, at: number): number => {
+        const f = fight(deck, { alone: true }).work(walls), before = f.hurt();
+        return f.work(`brace@${at}`).hurt() - before;
+      };
+      const one = brace("wall@1 fold@3", 2);
+      const two = brace("wall@1 fold@3 fold2@4", 2);
+      const drystones = brace("wall@1 fold@3 wall2@4", 2);
+      expect(one).toBeGreaterThan(0);
+      expect(two).toBe(2 * one);
+      expect(drystones).toBeGreaterThan(2 * one);
+      const f = fight(deck, { alone: true }).work("wall@1 fold@3 fold2@4");
+      expect(f.events(COURSE).filter((e) => e === "rang")).toHaveLength(2);
     },
   },
   "drawn-edge": {
