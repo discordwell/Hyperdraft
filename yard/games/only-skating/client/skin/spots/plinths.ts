@@ -81,7 +81,8 @@ const set: SpotSet = {
     } else {
       // A long way down the hall, under the one lamp: her bag.
       const z = -7, spot = k.pin(.418, footAt(floor, z), z);
-      off = k.pin(.418, footAt(floor, z), z);
+      // The bag hangs near, on the point of the picture where its plinth stands: at the plinth's own depth the hall's floor hides it as it comes to him.
+      off = k.pin(.418, footAt(floor, z), 3.5);
       plinth(spot, 0, 58, 0, 176, 58, P.stone, P.pewter, false); hanger(spot, 0, 340, 0, 66, 260, P.shadow);
       shine(spot, 420, 340, [0, 172, 30], [1, .86, .58], CONE(.1, .6, .62), clock); shine(spot, 420, 60, [0, 6, 34], [1, .8, .5], 's=.42*max(0.,1.-dot(q,q));', clock);
       // It stands in front of its light, so that it keeps its own colour.
@@ -122,7 +123,7 @@ const set: SpotSet = {
         // The last of them (`where`) has it down off its plinth and into his hand, stands there with it, and is off with it, back the way he came.
         bag(t, where) {
           const g = bag!, to = where ?? { x: .85, y: .66 }, got = Math.min(1, t/.5), e = got*got*(3-2*got), goes = Math.max(0, (t-.76)/.24), z = -7, from = { x: .418, y: footAt(floor, z) };
-          k.move(off!, { x: from.x+(to.x-.035-from.x)*e+(1.1-to.x)*goes*goes, y: from.y+(to.y-.02-from.y)*e-.06*Math.sin(Math.PI*got) });
+          k.move(off!, { x: from.x+(to.x-.065-from.x)*e+(1.1-to.x)*goes*goes, y: from.y+(to.y-.06-from.y)*e-.06*Math.sin(Math.PI*got) });
           g.scale.setScalar(1.75-.85*e); g.position.y = 58*(1-e); g.rotation.z = .22*Math.sin(t*30)*(goes>0 ? 1 : 1-got); g.visible = t<1;
         },
       } : { case: drop },
