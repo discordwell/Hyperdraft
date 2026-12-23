@@ -64,6 +64,7 @@ export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean)
       // One that waits in the water till it is told whom it means joins from there (naming.tsx).
       if (s === null || live.scene === null || latest.current.waits || (handNow.get()?.by ?? "read") === "read") return;
       const [p, { k }] = [designPoint(e.clientX, e.clientY), measureOf(s, small)];
+      live.letGo = p;
       live.scene.enterFrom = p.y < s.y || p.y > s.y + s.h ? null : { x: (p.x - s.x) / k, y: (p.y - s.y) / k };
     };
     window.addEventListener("pointerup", up, true);

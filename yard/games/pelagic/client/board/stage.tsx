@@ -105,6 +105,7 @@ export function WaterStage(props: StageProps) {
       s.telling = telling;
       s.fore = animals.fore;
       s.spot = animals.spot;
+      s.slice = animals.slice;
       if (s.calm && level === "off") {
         s.step(Math.max(0, now - at) / 1000);
         if (replay.progress() === null) s.settle();

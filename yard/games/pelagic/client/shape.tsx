@@ -22,6 +22,7 @@
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { Brought } from "./homing.tsx";
 import type { Told as ToldSoFar } from "./told.ts";
+import type { Turned } from "./turned.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import { TABLE, cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
@@ -333,8 +334,8 @@ export type PgObs = Observation & {
   readonly beatBy: string | null;
 };
 
-/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts). */
-export type PgView = View & { readonly told?: ToldSoFar | undefined };
+/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */
+export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly turned?: Turned | undefined };
 
 // ---- the slice (slice.tsx) ----------------------------------------------------------------------------------------------
 

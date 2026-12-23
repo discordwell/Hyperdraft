@@ -11,7 +11,7 @@ import type { Pt, Step, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, reachX, smooth } from "./measure.ts";
 import type { Actor, Drop, LaneNow, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
-import type { Dot, Spot } from "./cast.ts";
+import type { Dot, Slice, Spot } from "./cast.ts";
 import { markOf } from "./skin-blows.ts";
 import { late } from "./skin-paint.ts";
 import { animal } from "./stand.ts";
@@ -80,10 +80,13 @@ function bodyAt(a: Actor, at: Pt, p: Pt, rot: number): Stand {
   const [x, y] = [at.x * a.h * (a.side === "hers" ? -1 : 1), at.y * a.h];
   return { x: p.x - (x * Math.cos(rot) - y * Math.sin(rot)), y: p.y - (x * Math.sin(rot) + y * Math.cos(rot)), rot };
 }
-/** Where the foremost of a body is. */
-export function frontOf(s: Scene, a: Actor): Pt {
-  const p = bodyAt(a, s.fore(a.art).at, { x: 0, y: 0 }, a.rot);
-  return { x: a.x - p.x, y: a.y - p.y };
+/** Where a body is as it is drawn now, a share `u` of it behind its front: one that lies under the foot of the water, or rears, is not where its place is. */
+export const bodyOf = (s: Scene, a: Actor, u: number): Slice => s.slice(a.id, u) ?? { x: a.x + a.f * a.w * (0.5 - u), y: a.y, foot: a.y + a.h * 0.26 };
+export const frontOf = (s: Scene, a: Actor): Pt => bodyOf(s, a, 0.08);
+/** The place on a body that `p` is now, which goes with that part of it. `from`: which way what finds it comes. */
+export function holdOf(s: Scene, a: Actor, p: Pt, from: Pick<Step, "dx" | "dy">): () => Pt {
+  const off = { x: p.x - a.x, y: p.y - a.y };
+  return s.spot(a.id, { ...p, ...from }, 12, []) ?? (() => ({ x: a.x + off.x, y: a.y + off.y }));
 }
 const between = (p: Stand, q: Stand, t: number): Stand => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), rot: lerp(p.rot, q.rot, t) });
 
@@ -308,17 +311,15 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
 export function burned(s: Scene, a: Actor, n: number, secs: number): void {
   const k = force(n);
   const hers = a.side === "hers";
-  if (n > 0) s.drops.push({ x: a.x + 14, y: a.y - Math.min(70, a.h * 0.36), s: `−${n}`, good: !hers, age: 0, hard: k });
+  const all = [0.24, 0.5, 0.76].map((u) => bodyOf(s, a, u));
+  if (n > 0) s.drops.push({ x: all[1]!.x + 14, y: all[1]!.y - Math.min(70, a.h * 0.36), s: `−${n}`, good: !hers, age: 0, hard: k });
   if (s.calm || secs <= 0) return;
   a.play = { ...(a.gone ? a.play : null), hit: 1, coil: 0.6 };
   a.shake = 1;
   a.swell = -0.16;
   a.flash = 0.4 + 0.4 * k;
-  const [c, i] = [Math.cos(a.rot), Math.sin(a.rot)];
-  for (const [j, [u, v]] of ([[-0.26, 0.16], [0.02, -0.1], [0.28, 0.14]] as const).entries()) s.after(secs * 0.14 * j, () => {
-    const [x, y] = [u * a.w, v * a.h];
-    const p = { x: a.x + x * c - y * i, y: a.y + x * i + y * c };
-    s.blows.contacts.push({ ...p, who: a.id, dx: u < 0 ? -0.5 : 0.5, dy: 0.86, at: s.clock, k: 0.08 + 0.26 * k, hold: secs * 0.1, hers, seed: s.dice() });
+  for (const [j, { x, y }] of all.entries()) s.after(secs * 0.14 * j, () => {
+    s.blows.contacts.push({ x, y, who: a.id, dx: j === 0 ? -0.5 : 0.5, dy: 0.86, at: s.clock, k: 0.08 + 0.26 * k, hold: secs * 0.1, hers, seed: s.dice() });
     a.swell = -0.12;
   });
   s.after(secs * 0.8, () => (a.play = a.gone ? a.play : null));

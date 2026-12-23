@@ -20,7 +20,7 @@ import { goesDown } from "../turns-won.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
 import { windMs } from "../blow.ts";
-import { burned, dashes, frontOf, glances, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
+import { bodyOf, burned, dashes, frontOf, glances, holdOf, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { WorksNow } from "./works.ts";
 import { newWorks, stepWorks, works } from "./works.ts";
@@ -196,7 +196,7 @@ export type Back = { readonly way: Way; readonly at: number };
 export type Mud = Pt & { readonly at: number; readonly big: number; readonly seed: number };
 /** A rope of slime thrown from one to another. */
 export type Glob = { readonly from: FigureId; readonly to: FigureId; readonly at: number; readonly secs: number };
-export type Glow = { readonly who: FigureId; readonly kind: "scald" | "blind" | "off"; readonly at: number };
+export type Glow = { readonly who: FigureId; readonly kind: "scald" | "blind" | "off"; readonly at: number; /** The middle of its body as that is drawn. */ readonly on?: () => Pt };
 
 type Timer = { readonly at: number; readonly run: () => void };
 
@@ -265,6 +265,8 @@ export class Scene {
   fore: (art: string) => Fore = () => FORE;
   /** Where on a body a blow is (cast.ts `spot`). */
   spot: Cast["spot"] = () => null;
+  /** What of a body the water shows (cast.ts `slice`). */
+  slice: Cast["slice"] = () => null;
   /** What moves of the rules of the Bottom's hunts (bottom.ts). */
   readonly bottom: BottomNow = newBottom();
   /** What the replay has told so far of what the hunter's rule counts and of her places; between replays the board's own. */
@@ -308,6 +310,8 @@ export class Scene {
   private key = "";
   /** Where a card was let go, so the fish it brings swims from there. */
   enterFrom: Pt | null = null;
+  /** A source sets out for its place over the cup, which is the page's to show (live.ts `lays`). */
+  lays: (to: string, secs: number) => void = () => {};
 
   constructor(board: Board, m: Measure, spots: Spots) {
     this.board = board;
@@ -680,7 +684,7 @@ export class Scene {
     this.glide(a, { x, y, rot }, secs, (t) => 1 - (1 - t) ** 3);
   }
 
-  /** The tide draws back: everyone in their places again, each from where the water before left it; who swims in anew (`dive`) does so. */
+  /** The tide draws back: everyone in their places again, each from where the water before left it; who swims in anew (`dive`, `meets`) does so. */
   ebb(was: Scene): void {
     this.mood.dusk = was.mood.dusk;
     if (this.calm) return;
@@ -935,15 +939,22 @@ export class Scene {
           p.gone = true;
           this.burst(p.x, p.y, WATER.hot, 7, 190);
           if (H === undefined || this.calm) return;
-          const at = frontOf(this, H);
+          const at = bodyOf(this, H, 0.3);
           const life = secs - wait * (0.3 + (0.7 * i) / going.length) - lag * (going.length - 1 - i) * 0.4;
-          this.bits.push({ kind: "ember", x: p.x, y: p.y, vx: 0, vy: 0, r: 17, life: Math.max(0.1, life), age: 0, to: { x: lerp(at.x, H.x, 0.25), y: lerp(at.y, H.y, 0.25) + 16 * ((i % 3) - 1) } });
+          this.bits.push({ kind: "ember", x: p.x, y: p.y, vx: 0, vy: 0, r: 17, life: Math.max(0.1, life), age: 0, to: { x: at.x, y: at.y + 16 * ((i % 3) - 1) } });
         });
         return;
       }
+      case "lays":
+        if (this.calm || secs <= 0) return;
+        if (this.enterFrom !== null) {
+          this.ring(this.enterFrom.x, this.enterFrom.y, 62);
+          this.fizz(this.enterFrom.x, this.enterFrom.y, 9);
+        }
+        return this.lays(b.to ?? "", secs);
       case "vented": {
         this.hit(a, n, m.food, secs);
-        this.glows.push({ who: a.id, kind: "scald", at: this.clock });
+        this.scalds(a);
         return;
       }
       case "shed":
@@ -1010,7 +1021,7 @@ export class Scene {
         if (at !== undefined) this.hit(at, n, a, secs);
         return;
       case "scald":
-        this.glows.push({ who: a.id, kind: "scald", at: this.clock });
+        this.scalds(a);
         this.hit(a, n, undefined, secs);
         return;
       case "hurt": {
@@ -2022,13 +2033,19 @@ export class Scene {
     this.fizz(a.x, a.y, 9);
   }
 
+  /** Hot water is on it. */
+  scalds(a: Actor): void {
+    this.glows.push({ who: a.id, kind: "scald", at: this.clock, on: holdOf(this, a, bodyOf(this, a, 0.5), { dx: 0, dy: 1 }) });
+  }
+
   /** A blow of a card's, a creature's or the ink's on a foe or on one of hers. */
   private hit(a: Actor, n: number, by: Pt | undefined, secs: number): void {
     if (n > 0) this.bleeds(a);
     const from = by ?? { x: a.x - a.f * 100, y: a.y - 40 };
-    const d = Math.hypot(a.x - from.x, a.y - from.y) || 1;
-    const [dx, dy] = [(a.x - from.x) / d, (a.y - from.y) / d];
-    lands(this, a, undefined, { x: a.x - dx * a.w * 0.24, y: a.y - dy * Math.min(a.h, a.w) * 0.24, dx, dy }, n, secs);
+    const q = bodyOf(this, a, 0.5);
+    const d = Math.hypot(q.x - from.x, q.y - from.y) || 1;
+    const [dx, dy] = [(q.x - from.x) / d, (q.y - from.y) / d];
+    lands(this, a, undefined, { x: q.x - dx * a.w * 0.24, y: q.y - dy * Math.min(a.h, a.w) * 0.24, dx, dy }, n, secs);
   }
 
   /** Something thrown across the water: a short current, as a strike is a long one. */

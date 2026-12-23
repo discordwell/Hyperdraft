@@ -23,8 +23,10 @@ type At = { readonly x: number; readonly y: number };
 /**
  * The sentence stands in the run bar's place, which is empty in the lesson, with SKIP and how far she is at the page's
  * corners, the same through all of it. What this turn has no use for is off the page: MATH, the piles and the hand's limit.
+ * Nor is a refusal given a reason before ink is taught: a source let go on Maren was told "She has inked this turn", to
+ * somebody who had never heard of ink. It goes home, and the bubbles show its way.
  */
-const css = (phone: boolean): string => `
+const css = (phone: boolean, over: string): string => `
 [data-region="lesson"] { inset: 0 0 auto; transform: none; width: auto; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 12px; padding: ${phone ? "4px 6px" : "8px 14px"}; background: none; border: none; box-shadow: none; pointer-events: none; }
 [data-region="lesson"] b, [data-region="lesson"] button:not([data-is="skip"]) { display: none; }
 [data-region="lesson"] small { color: var(--paper); font-size: ${phone ? PHONE.text : 18}px; }
@@ -33,6 +35,7 @@ const css = (phone: boolean): string => `
 [data-region="lesson"] button { min-height: ${PHONE.tap}px; font-size: ${phone ? 15 : 18}px; pointer-events: auto; }
 body:has([data-region="lesson-look"][data-plays]) [data-region="lesson"] p, [data-region="lesson"] p:empty { display: none; }
 body:has([data-region="lesson"]) :is([data-control="math"], [data-region="piles"] > *) { visibility: hidden; }
+${over === "Ink" ? "" : '[data-region="refused"] { visibility: hidden; }'}
 body:has([data-region="lesson"][data-waits="end"]) [data-control="end-turn"]:not(:disabled) { outline: none; }
 @keyframes pg-lesson-goes { 0%, 90%, 100% { opacity: 0; transform: scale(.4); } 25%, 55% { opacity: 1; transform: none; } }
 @keyframes pg-lesson-breathes { 50% { transform: scale(var(--breath)); opacity: .6; } }
@@ -133,7 +136,7 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
   const wide = phone ? 3 : 4;
   return (
     <>
-      <style>{css(phone)}</style>
+      <style>{css(phone, said.over)}</style>
       <svg data-region="lesson-look" data-plays={plays ? "" : undefined} aria-hidden="true" width={box.size.w} height={box.size.h} style={{ position: "absolute", inset: 0, zIndex: 12, pointerEvents: "none", overflow: "visible" }}>
         {at !== null && (
           <>
