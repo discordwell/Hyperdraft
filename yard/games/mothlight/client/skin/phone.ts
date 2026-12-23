@@ -23,13 +23,11 @@ const CSS = `
 .ph { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ph button { text-transform: none; }
 
-/* The strip */
-.ph-strip { position: absolute; left: 0; right: 0; top: 0; height: ${TAP}; padding: 0 4px; display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--paper); z-index: var(--z-live); pointer-events: none; ${RIM} }
-.ph-strip > * { pointer-events: auto; min-height: ${TAP} !important; min-width: ${TAP} !important; }
-.ph-strip svg { filter: drop-shadow(0 0 2px rgb(${NIGHT})); }
-.ph-strip > button, .ph-bare { background: none !important; border: none !important; padding: 0 8px; min-width: ${TAP}; min-height: ${TAP}; display: inline-grid; grid-auto-flow: column; place-content: center; place-items: center; gap: 5px; color: inherit; }
-.ph-strip > .ph-middle { flex: 1; min-width: 0 !important; min-height: 0 !important; padding-left: 8px; font-size: 14px; color: var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none !important; }
-.ph-says { color: rgb(${LAMP}); font-size: 16px; }
+/* What a page needs only now and then */
+.ph-bare { background: none !important; border: none !important; padding: 0 8px; min-width: ${TAP}; min-height: ${TAP}; display: inline-grid; grid-auto-flow: column; place-content: center; place-items: center; gap: 5px; color: inherit; }
+/* What the card held waits for, over the boat; on the lowest windows the boat's things are dim behind it. */
+.ph-says { z-index: calc(var(--z-live) + 2); display: flex; align-items: flex-start; justify-content: center; text-align: center; text-wrap: balance; color: rgb(${LAMP}); font-size: 16px; line-height: 1.12; pointer-events: none; ${RIM} }
+.ph:has(.ph-says) .boat > * { opacity: 0.45; }
 .ph-relics { display: inline-flex; align-items: center; gap: 3px; min-width: ${TAP}; height: ${TAP}; padding: 0 6px; justify-content: center; }
 .ph-relics > span { width: 26px; height: 26px; }
 .ph-relics b { font-weight: 400; font-size: 13px; }
@@ -90,10 +88,6 @@ const CSS = `
 .ph[data-dragging] [data-outcome] { z-index: calc(var(--z-flight) + 1) !important; }
 
 /* Under the left thumb */
-.ph-piles { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; column-gap: 6px; row-gap: 2px; font-size: 14px; line-height: 18px; color: var(--line); }
-.ph-piles > span { display: inline-flex; align-items: center; gap: 2px; }
-/* What is still to draw stands over what is spent, however many each is: no number changes its place. */
-.ph-piles > [data-zone="draw"] { flex: 0 0 100%; justify-content: center; }
 
 /* Under the right thumb */
 .ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${SMALL} !important; }
@@ -142,7 +136,7 @@ const CSS = `
 .ph-stop-word { position: absolute; top: calc(100% - 3px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-display); font-size: calc(13px * var(--k, 1)); line-height: 1; color: var(--paper); pointer-events: none; ${RIM} }
 .ph-stop-word[data-end] { top: 100%; width: 92px; white-space: normal; text-wrap: balance; text-align: center; }
 .ph-note { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 17px; color: rgb(${LAMP}); ${RIM} }
-.ph-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 6px 12px; ${RIM} }
+.ph-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 6px 12px 6px var(--boat); ${RIM} }
 .ph-foot::before { content: ""; position: absolute; pointer-events: none; z-index: -1; left: ${-PAST}px; right: ${-PAST}px; top: -14px; bottom: ${-PAST}px; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.82) 22px); }
 .ph-foot { isolation: isolate; }
 .ph-foot > :is(button.go, button.quiet) { flex: none; min-width: 116px; min-height: calc(48px * var(--k, 1)); border-radius: 999px; font-size: 19px; line-height: 1; }
@@ -158,17 +152,23 @@ const CSS = `
 .ph-says-stop > span { display: flex; flex-wrap: wrap; column-gap: 12px; }
 
 /* The road's pages */
-/* A phone's shop is one column that scrolls: its cards over their prices, then its relics. */
-.market { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-height: 100%; min-height: 0; overflow-y: auto; scrollbar-width: none; }
-.market > .deal { flex: none; max-height: none; }
-.tag { display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 4px; font-family: var(--font-display); font-size: 15px; line-height: 1; }
-[data-form="phone"] .market .things { flex: none; padding-bottom: 6px; }
-[data-form="phone"] .market .thing-picture { width: 84px; }
-[data-form="phone"] .market .thing-words { min-height: 0; }
-[data-form="phone"] .tag[data-short] { color: var(--line); opacity: 0.7; }
+/* The trading boat: she scrolls under the strip and the buttons, and is pressed past the page's empty middle. */
+.ph-aboard { overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.ph-aboard::-webkit-scrollbar { display: none; }
+.shore:has(> .ph-aboard) > .shore-page { pointer-events: none; }
+.shore:has(> .ph-aboard) .shore-foot > * { pointer-events: auto; }
+/* Dark under the buttons; and under the strip, once a card has gone behind it. */
+.ph-aboard-veils { position: absolute; left: ${-PAST}px; right: ${-PAST}px; top: 0; bottom: 0; pointer-events: none; }
+.ph-aboard-veils::before, .ph-aboard-veils::after { content: ""; position: absolute; left: 0; right: 0; }
+.ph-aboard-veils::before { bottom: ${-PAST}px; height: ${PAST + 70}px; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.8) 32px, rgba(${NIGHT}, 0.94) 70px); }
+.ph-aboard-veils::after { top: ${-PAST}px; height: calc(${PAST}px + var(--bar) + 22px); background: linear-gradient(to top, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.9) 26px); opacity: 0; transition: opacity 200ms; }
+.ph-aboard-veils[data-past]::after { opacity: 1; }
+[data-form="phone"] .shore .ph-aboard .trader-hangs .deal-card { filter: none; box-shadow: 0 3px 9px rgba(51, 32, 29, 0.55); }
+[data-form="phone"] .shore .trader-pick[data-picked] b { color: rgb(${LAMP}); }
+.ph-aboard .trader-pick { transition: opacity 140ms; }
+.ph-aboard:has([data-picked]) .trader-pick:not([data-picked]) { opacity: 0.55; }
 /* Clear of the moon. */
 [data-form="phone"] .shore[data-region="cove"] .shore-head { padding-right: 24%; }
-.ph-dear { font-size: 16px; color: rgb(${LAMP}); }
 [data-form="phone"] button.ph-answer { position: relative; display: grid; gap: 2px; width: 100%; min-height: ${TAP}; padding: 8px 14px; text-align: left; border: 1.5px solid rgba(${MOON}, 0.26); border-radius: 14px; background: rgba(${NIGHT}, 0.74); color: var(--paper); font-family: var(--font-body); font-weight: 500; font-size: 14px; line-height: 1.28; }
 .ph-answer b { font-weight: 400; font-size: 18px; line-height: 1.12; }
 .ph-answer small { display: block; font-size: 13px; color: var(--line); }
@@ -193,9 +193,10 @@ const CSS = `
 .ph-scrolls { position: relative; min-width: 0; min-height: 0; display: grid; }
 .ph-scrolls > [data-below] { -webkit-mask: linear-gradient(#000 calc(100% - 44px), rgba(0, 0, 0, 0.25)); mask: linear-gradient(#000 calc(100% - 44px), rgba(0, 0, 0, 0.25)); }
 [data-form="phone"] .shore button.ph-more { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: ${TAP}; min-width: 0; height: ${TAP}; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgba(${MOON}, 0.45); background: rgba(${NIGHT}, 0.92); color: var(--paper); }
-/* The shop's relics, under its cards and past the fold on most phones. */
-[data-form="phone"] .shore button.ph-finds { display: inline-flex; align-items: center; gap: 3px; padding: 0 12px; border-color: rgba(${LAMP}, 0.6); transition: opacity 140ms; }
-.ph-finds[data-seen] { opacity: 0; pointer-events: none; }
+/* The shop's relics, in the hold under its cards; and back up. */
+[data-form="phone"] .shore button.ph-finds { display: inline-flex; align-items: center; gap: 3px; padding: 0 12px; border-color: rgba(${LAMP}, 0.6); }
+.ph-finds > svg { transition: transform 200ms; }
+.ph-finds[data-seen] > svg { transform: rotate(180deg); }
 .ph-dark-asks { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; padding: 2px 12px 12px 0; }
 .ph-dark-asks > :first-child { margin-top: auto; }
 .ph-dark-asks > :last-child { margin-bottom: auto; }
@@ -223,11 +224,20 @@ const CSS = `
 .ph-lost-to > span { display: flex; gap: 6px; }
 .ph-last-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: ${TAP}; }
 
-/* The pages between fights. A page full of cards has its head in the strip over it, and so has a reward on the lowest windows. */
-[data-form="phone"] .shore-page[data-strip] .shore-head { position: absolute; z-index: calc(var(--z-live) + 1); pointer-events: none; left: 150px; right: 210px; top: calc(-1 * var(--bar)); height: var(--bar); padding: 0; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+/* The pages between fights. Pip's boat lies in the corner of each: what is pressed and read stands beside it. */
+[data-form="phone"] .shore:has(> [data-region="boat"]) .shore-foot { padding-left: var(--boat); }
+/* A page full of cards has its head beside its buttons, and so has a reward on the lowest windows. */
+[data-form="phone"] .shore-page[data-strip] .shore-head { grid-area: 1 / 1 / -1 / -1; position: absolute; pointer-events: none; left: var(--boat); bottom: 0; height: ${TAP}; padding: 0 0 8px 6px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+[data-form="phone"] .shore-page[data-strip] .shore-head h2 { font-size: 19px; }
 [data-form="phone"] .shore-page[data-strip] .shore-head p { margin: 0; }
-/* What it is asks for the strip's middle: what is carried is a page away. */
-[data-form="phone"] .shore:has(> [data-strip] > .shore-head) :is(.ph-relics, .ph-middle) { visibility: hidden; }
+[data-form="phone"] .shore-page[data-wide][data-strip]:has(> .shore-head) .shore-foot { justify-content: flex-end; padding-right: 12px; }
+[data-form="phone"] .shore:not([data-sea]):has(> [data-region="boat"]) .shore-side:not([data-at]) { padding-bottom: 60px; }
+/* What is said of the lantern stands beside the boat, not at Pip's feet over it; the head of a low window at the other end then. */
+[data-form="phone"] .shore[data-sea]:has(> [data-region="boat"]) .shore-side:not([data-at]) { left: calc(var(--boat) + 6px); width: min(250px, calc(50% - 160px)); top: auto; bottom: 7px; justify-content: flex-start; }
+[data-form="phone"] .shore[data-sea] .shore-side:not([data-at]) .stand { align-items: flex-start; text-align: left; }
+[data-form="phone"] .shore[data-sea] .shore-side:not([data-at]) .stand-words { min-height: 0; padding: 0; align-items: flex-start; gap: 0; }
+[data-form="phone"] .shore[data-sea] .shore-side:not([data-at]) .stand-words span { max-width: none; }
+[data-form="phone"] .shore[data-sea] .shore-page[data-strip]:not([data-wide]) .shore-head { left: auto; right: 0; padding-right: 14px; }
 [data-form="phone"] .shore-page[data-strip] .shore-main { padding-top: 6px; }
 /* What is offered on the quay: one line of pictures over one of words, the pictures as large as the longest words leave room for. */
 @supports (grid-template-rows: subgrid) {
@@ -239,14 +249,12 @@ const CSS = `
 [data-resting] :is(.shore, .road-moving) * { animation-play-state: paused !important; }
 [data-form="phone"] .shore-coast { overflow: hidden; }
 [data-form="phone"] .shore-page:not([data-wide]) { grid-template-columns: 118px minmax(0, 1fr) 118px; }
-[data-form="phone"] .shore [data-region="run-bar"] { background: none; }
-[data-form="phone"] .shore [data-region="run-bar"]::before { content: ""; position: absolute; z-index: -1; inset: ${-PAST}px ${-PAST}px 0; pointer-events: none; background: linear-gradient(0deg, transparent, rgba(${NIGHT}, 0.7) ${TAP}); }
 [data-form="phone"] [data-region="drawer-deck"] { width: 86% !important; }
 [data-form="phone"] .shore { overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 [data-form="phone"] .shore :is(button.go, button.quiet) { min-height: ${TAP}; padding: 0 20px; font-size: 16px; }
 [data-form="phone"] .shore .stand-words span, [data-form="phone"] .shore .thing-words .asks, [data-form="phone"] .shore .ways-notes, [data-form="phone"] .shore .way span { font-size: 13px; }
 /* More below: the row at the foot of what scrolls fades out. */
-[data-form="phone"] .shore :is(.deal, .market)[data-scrolls] { -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; overscroll-behavior: contain; }
+[data-form="phone"] .shore .deal[data-scrolls] { -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; overscroll-behavior: contain; }
 [data-form="phone"] .shore[data-region="ending"] h1 { font-size: 26px; line-height: 1.2; }
 [data-form="phone"] .shore .deal-card[data-gone] { filter: saturate(0.5) brightness(0.6); }
 [data-form="phone"] .shore .deal > [data-sold] { visibility: hidden; }
