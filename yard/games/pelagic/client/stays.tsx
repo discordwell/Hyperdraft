@@ -57,7 +57,7 @@ const LETTER = { name: 0.57, words: 0.5, end: 0.7, together: 12 } as const;
 const MOVES = { rises: 360, first: 260, comes: 420, each: 70, off: 760, back: 240, sinks: 320 } as const;
 
 const CSS = `
-[data-stays] button { display: block; width: 100%; padding: 0; border: none; background: none; min-height: 0; min-width: 0; color: var(--ink); text-transform: none; }
+[data-stays] button { display: block; width: 100%; padding: 0; border: none; background: none; min-height: 0; min-width: 0; color: var(--ink); text-transform: none; letter-spacing: 0; }
 [data-stays] [data-one] { position: absolute; top: 0; }
 /* A press is taken where one stands and never where it is seen to swim out from, which is on her cards; and not before it is there to be seen. */
 [data-stays] [data-comes] { pointer-events: none; }
@@ -163,10 +163,10 @@ function Came(props: { readonly card: CardView; readonly lay: Lay; readonly high
   const tip = useTip({ title: back, line: "" });
   const face = (
     <>
-      <span data-moves="" style={{ position: "relative" }}>
-        <Figure card={card.card} w={lay.ask - 24} h={lay.came} />
+      <span data-moves="" style={{ display: "flex", alignItems: "center", gap: 6 }}>
         {/* The same mark as on UNDO and under what she bought (2026-12-23, the lead). */}
-        {took !== undefined && <span data-comes-back="" style={{ position: "absolute", left: 4, top: 0, display: "grid", placeItems: "center", width: lay.back, height: lay.back, borderRadius: "50%", background: "var(--ink)", color: "var(--game-glow)" }}><Arrow size={lay.back * 0.68} /></span>}
+        {took !== undefined && <span data-comes-back="" style={{ display: "grid", placeItems: "center", width: lay.back, height: lay.back, borderRadius: "50%", background: "var(--ink)", color: "var(--game-glow)" }}><Arrow size={lay.back * 0.68} /></span>}
+        <Figure card={card.card} w={Math.round(lay.came * 1.5)} h={lay.came} />
       </span>
       <span style={{ fontWeight: 700 }}>{card.name}</span>
       <span>{DECK_WORDS.insteadOf}</span>

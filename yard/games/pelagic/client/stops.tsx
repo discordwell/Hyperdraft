@@ -416,7 +416,7 @@ function OfferedPlace({ c, zone, size }: { readonly c: Offer; readonly zone: str
   if (c.gone !== true) return <OfferedCard c={c} zone={zone} size={size} returned={returned} />;
   if (!c.back) return <span aria-hidden="true" data-empty="" style={{ width: size.w, height: size.h, flex: "none" }} />;
   return (
-    <Hung id={c.face.card} name={c.face.name} back={c.back} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, alignSelf: "flex-start" }}>
+    <Hung id={c.face.card} name={c.face.name} back={c.back} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, paddingBottom: 4, alignSelf: "flex-start" }}>
       <span aria-hidden="true" data-faint="">
         <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} tips={false} kindWord={false} {...readable(false, size.w)} />
       </span>
