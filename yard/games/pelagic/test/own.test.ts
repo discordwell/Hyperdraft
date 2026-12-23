@@ -6,7 +6,7 @@ import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { foeMark } from "../mechanics/fall/floor.ts";
-import { strikesOn } from "../mechanics/fall/block.ts";
+import { strikePower, strikesOn } from "../mechanics/fall/block.ts";
 import { endAhead, fallView } from "../mechanics/fall/observe.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import type { Order } from "../mechanics/types.ts";
@@ -522,12 +522,26 @@ describe("Auntie Glim", () => {
     expect([own(w).count, own(w).turned]).toMatchObject([{ n: 1, what: "health to go" }, null]);
     // The one whose strike puts it out comes home.
     const last = w.follower("rockfish").id;
-    expect(endAhead(w.es, `${last}:s`)).toMatchObject({ enters: [], own: { turned: 4, now: "Her light is out." } });
+    expect(endAhead(w.es, `${last}:s`)).toMatchObject({ enters: [], own: { turned: 4, now: "Her light is out, and nothing hurts her until your next turn." } });
     w.end([["rockfish", "s"]]);
     expect(w.floor).toEqual(["krill 1/1", "rockfish 5/5", "grouper 4/5"]);
     expect([w.kin, inside(w), fallView(w.es, w.s).arrivals, comes(w)]).toEqual([[], [["Whisk", true]], [], [8, 10, 4]]);
     w.end();
     expect(comes(w)).toEqual([14, 7, 5]);
+  });
+
+  it("nothing hurts her for the rest of the turn her light goes out in, and the orders the game sets send nobody after her; the next turn hurts", () => {
+    const w = alone(toGo(new Water({ hunt: "boss-2", floor: ["grouper^3", "moray^3", "rockfish^3"] }), 1));
+    const strikers = (text: string): number => parsed(text).filter((o) => o.kind === "s").length;
+    const all = (): string => w.s.followers.map((f) => `${f.id}:s`).join(",");
+    expect(fallEndTurn.menu(w.es).map(strikers)).toContain(1);
+    const before = w.es.enc.enemies[0]!.hp;
+    const first = strikePower(w.es, w.s, w.s.followers[0]!);
+    const heard = saidAs(w, () => w.take({ t: "endTurn", payload: all() }));
+    const left = w.es.enc.enemies[0]!.hp;
+    expect([heard.filter((x) => x.includes("does not find")).length, before - left]).toEqual([2, first]);
+    w.take({ t: "endTurn", payload: all() });
+    expect(w.es.enc.enemies[0]!.hp).toBeLessThan(left);
   });
 
   // Regression (who played her by hand, 2026-12-22): a fry that joins the strike was "one of yours 9" as she closed her mouth on it, and one that came out on to a full floor sank unsaid.

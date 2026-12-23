@@ -740,7 +740,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (b!.toughness <= x.power) sinks(b!);
     }
     if (first !== undefined) out.unshift(first);
+    // Nothing hurts her in the rest of the turn her light goes out.
+    const dims = (): boolean => own?.word === "mouth" && turned === null && hunter - hits <= a.hunter.dims;
     for (const b of out) {
+      if (dims()) break;
       const more = b === first ? lead : 0;
       if (!buried) hits += cap === Infinity ? Math.max(0, strikeOf(b) + more - off()) : Math.min(cap, b.power + more) * Math.max(1, Math.round(strikeOf(b) / Math.max(1, b.power)));
       gives(b.deeds.strikes, 1, b);
@@ -761,7 +764,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
 
     // The hunt's turn: its Sting first, then what no guard met, for as long as the hunter is likely to stand.
     if (own?.word === "curls" && hits > 0 && out.length > 0) shut = turn + 1;
-    hits = spared ? 0 : Math.min(most, hits + Math.min(cap, Math.max(0, sting)));
+    hits = spared ? 0 : Math.min(most, hits + (dims() ? 0 : Math.min(cap, Math.max(0, sting))));
     sting = Math.max(0, sting - 1);
     hunter -= hits;
     dealt += hits;

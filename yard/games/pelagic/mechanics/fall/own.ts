@@ -302,10 +302,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     takes: ({ s, own }, n) => Math.min(n, Math.max(0, own.most - (s.flags[TOOK] ?? 0))),
     hides: ({ s, own }) => (s.flags[TOOK] ?? 0) >= own.most,
     hurt: ({ s }, lost) => void (s.flags[TOOK] = (s.flags[TOOK] ?? 0) + lost),
-    sends: ({ es, s, own }, all) => {
-      let left = own.most - (s.flags[TOOK] ?? 0);
-      return all.filter((f) => left > 0 && ((left -= strikePower(es, s, f)), true));
-    },
+    sends: ({ es, s, own }, all) => enough(es, s, all, own.most - (s.flags[TOOK] ?? 0)),
   },
   tires: {
     // -1 before it has come; then 0 with all its strength, and up to 2 as that goes, a little further every turn.
@@ -360,10 +357,14 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   },
   mouth: {
     count: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? { n: Math.max(0, e.hp - onHealth(es, e, own.at)), of: e.maxHp - onHealth(es, e, own.at), what: "health to go" } : null),
-    later: (own, at) => `At ${at(own.at)} health it goes out: all who struck her swim out, and she frenzies.`,
-    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "Her light is out."),
+    later: (own, at) => `At ${at(own.at)} health it goes out: all who struck her swim out, nothing hurts her until your next turn, and then she frenzies.`,
+    now: ({ es, s }) => (s.flags[TURNED] === undefined ? null : `Her light is out${turning(es, s) ? ", and nothing hurts her until your next turn" : ""}.`),
     // How much of her light is left, of 5.
     figure: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? Math.ceil((5 * Math.max(0, e.hp - onHealth(es, e, own.at))) / (e.maxHp - onHealth(es, e, own.at))) : 0),
+    // Most sides would else fell her in the turn her light goes out, and never meet what comes after it.
+    takes: ({ es, s }, n) => (turning(es, s) ? 0 : n),
+    hides: ({ es, s }) => turning(es, s),
+    sends: ({ es, s, e, own }, all) => (turning(es, s) ? [] : s.flags[TURNED] !== undefined ? all : enough(es, s, all, e.hp - onHealth(es, e, own.at))),
     opens: ({ es, s, e, own }) => heldAtFirst(es, s, own.holds, { e: e.uid }),
     struck: ({ es, s, e }, f, lost) => {
       if (lost > 0 && s.flags[TURNED] === undefined) goesIn(es, s, f, { e: e.uid });
@@ -380,12 +381,9 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. Next turn his strikes are ${strikeNext(at, (f) => f === "heavy") > 0 ? "heavy" : "light"}.` : null),
     figure: ({ s, own }) => (s.risen ? own.risen + (s.flags[PACK] ?? 0) : 0),
     // A side that fells him with half its strikes would else fell him twice in a turn, and never meet what rose.
-    takes: ({ es, s }, n) => (rising(es, s) ? 0 : n),
-    hides: ({ es, s }) => rising(es, s),
-    sends: ({ es, s, e }, all) => {
-      let left = rising(es, s) ? 0 : s.risen ? Infinity : e.hp;
-      return all.filter((f) => left > 0 && ((left -= strikePower(es, s, f)), true));
-    },
+    takes: ({ es, s }, n) => (turning(es, s) ? 0 : n),
+    hides: ({ es, s }) => turning(es, s),
+    sends: ({ es, s, e }, all) => (turning(es, s) ? [] : s.risen ? all : enough(es, s, all, e.hp)),
     // What he will eat hangs on who strikes, who sinks of it and who joins as her turn ends.
     heeds: ({ es }) => es.enc.turn > 1,
     // What he ate is in the strikes of one turn.
@@ -423,8 +421,10 @@ const SWORD = "own.sword";
 /** The flags that keep how many kin he ate as he fell, and their power for the turn he fell in. */
 export const PACK = "own.pack";
 const PACK_NOW = "turn.pack";
-/** Whether he has fallen in this turn and is on his way up again. */
-const rising = (es: EncSim, s: FallState): boolean => s.risen && es.enc.turn < (s.flags[TURNED] ?? 0);
+/** Whether a boss's rule has turned the fight in this very turn: nothing hurts one that rises, or whose light goes out, until the next. */
+const turning = (es: EncSim, s: FallState): boolean => es.enc.turn < (s.flags[TURNED] ?? 0);
+/** As many of these, in their order, as it takes to bring `left` of its health away. */
+const enough = (es: EncSim, s: FallState, all: readonly Follower[], left: number): readonly Follower[] => all.filter((f) => left > 0 && ((left -= strikePower(es, s, f)), true));
 /** How many he eats as the hunt's turn begins. In the turn he falls his pack is his meal, where he had one. */
 function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest" }>>): number {
   const pack = s.flags[PACK] ?? 0;
