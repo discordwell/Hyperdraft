@@ -345,7 +345,8 @@ export function withBeasts(moult: Mechanic): Mechanic {
       const a = seen(es, s, e);
       return (m.hitBonus?.(es, s, uid, source) ?? 0) + total(a, (rule, r) => rule.more?.(a, r));
     },
-    hitWords: (game, flag, ...rest) => (flag === PAST || flag === FALL ? "past Shell" : flag === OVER ? "past your cast" : flag === BANG ? "as the bang" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
+    // A throw takes what she wears: outside a fight that has no number yet.
+    hitWords: (game, flag, ...rest) => (flag === FALL && rest[0] === undefined ? "as much as the Shell you wear" : flag === PAST || flag === FALL ? "past Shell" : flag === OVER ? "past your cast" : flag === BANG ? "as the bang" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
     beforeBlock: (es, s, hit: IncomingHit) => {
       const slips = s.slip, moults = s.moults, found = es.enc.player.block;
       // What stands before her is not there for a blow that goes over it.
