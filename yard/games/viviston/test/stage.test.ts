@@ -2319,7 +2319,7 @@ test("in the new look a ship that strikes many bays says so once, each bay says 
 
 // "The announced 7 lies half over the flying missile with its own 7" (asked for so, 2026-12-23).
 test("in the new look the missiles a ship is about to let go are one sign at it, nothing of them lies where others fly already, and their bays light up while it is pointed at", async () => {
-  rests = painted = whole = true; const lob = (rib: number): Act => ({ t: "lob", rib, n: 6, blunt: true }), ribs = [0, 2, 4], s = board({ hand: ["palm"], foes: [{ kind: "tagalong", hull: 90, acts: ribs.map(lob) }], things: ribs.map(() => ({ kind: "shell" as const, n: 7 })), blood: 50, turn: 2 }), see = s as unknown as Fight; s.things.forEach((q, i) => { Object.assign(q, { land: ribs[i], left: null }); });
+  rests = painted = whole = true; const lob = (rib: number): Act => ({ t: "lob", rib, n: 6, blunt: true }), ribs = [0, 2, 4], s = board({ hand: ["palm"], foes: [{ kind: "tagalong", hull: 90, acts: ribs.map(lob) }], things: ribs.map(() => ({ kind: "shell" as const, n: 7 })), blood: 50, turn: 2 }), see = s as unknown as Fight; s.things.forEach((q, i) => { Object.assign(q, { land: ribs[i], left: null, memo: { blunt: 1 } }); });
   const stage = up(1440, 800, false, false), its = stage as unknown as { icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[]; hot: string | null; ways: readonly unknown[] }; await lies(stage, s);
   const her = (stage as unknown as { o: { her: { tell: (what: { readonly lights?: Readonly<Record<string, number>> }) => void } } }).o.her, was = her.tell; let lit: readonly string[] = []; her.tell = (what) => { if (what.lights !== undefined) lit = Object.keys(what.lights).filter((q) => q.startsWith("rib:")).sort(); was(what); };
   expect([written.filter((q) => q.s === "6").length, written.filter((q) => q.s === "7").length], "one number of theirs, and one on each that flies").toEqual([1, 3]);
@@ -2332,7 +2332,7 @@ test("in the new look the missiles a ship is about to let go are one sign at it,
 
 // "One swing along her side that lands in each bay in turn, not one swing for the first. Strewn: each its own" (asked for so, 2026-12-23).
 test("blows on bays side by side are one swing along her, from the last to the first for a ship that runs bow first; strewn ones are each its own", () => {
-  const told = (ribs: readonly number[]): readonly Ev[] => ribs.map((rib) => ({ t: "wound", by: "f1", rib, n: 5 })), of = (ribs: readonly number[], back: boolean): readonly (readonly [number, boolean])[] => { const { events, sweeps } = gathered(told(ribs), (_, what) => Number(what === "back" && back)); return events.map((e) => [e.rib as number, sweeps.has(e)]); };
+  const told = (ribs: readonly number[]): readonly Ev[] => ribs.map((rib) => ({ t: "wound", by: "f1", rib, n: 5 })), of = (ribs: readonly number[], back: boolean): readonly (readonly [number, boolean])[] => { const { events, sweeps } = gathered(told(ribs), Object.assign(() => 0, { back: () => back })); return events.map((e) => [e.rib as number, sweeps.has(e)]); };
   expect(of([1, 2, 3], false)).toEqual([[1, false], [2, true], [3, true]]); expect(of([1, 2, 3], true)).toEqual([[3, false], [2, true], [1, true]]); expect(of([3, 0, 2], false)).toEqual([[0, false], [2, false], [3, false]]);
 });
 
@@ -2347,7 +2347,7 @@ test("in the new look a ship that comes later stands far back as an outline, say
   const next = step(K, far, "end").state; expect(next.comes?.[0]?.in).toBe(1); stage.show({ see: at(next), next: at(next), played: null, clock: () => null, legal: new Set(keys(K, next, true)) }); runs(1600);
   expect(late()!.r, "nearer").toBeGreaterThan(1.2 * small.r); const old = { ...its.home.get("f1")! };
   // It comes.
-  const done = step(K, next, "end"), last = done.state, id = last.foes[1]!.id; let clock = 0; stage.show({ see: at(next), next: at(last), played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => clock, legal: new Set() });
+  const done = step(K, next, "end"), last = done.state, id = last.foes[1]!.id, { list } = beats(done.events as readonly Ev[]), when = (...kinds: readonly string[]): number => Math.max(...list.filter((b) => kinds.includes(b.e.t)).map((b) => b.at)); expect(when("enter") - when("wound", "batter", "block"), "not under the last blow").toBeGreaterThanOrEqual(499); let clock = 0; stage.show({ see: at(next), next: at(last), played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => clock, legal: new Set() });
   let set: number | null = null, there: number | null = null; for (let ms = 0; ms < 9000 && there === null; ms += 16) { clock += 16; runs(16); const q = late(); if (q?.id === id) { set ??= ms; if (q.late === undefined || q.late.dark === 0) if (Math.hypot(q.at.x - its.home.get(id)!.x, q.at.y - its.home.get(id)!.y) < 8) there = ms; } }
   expect(there! - set!, "in its place, lit").toBeLessThan(600); for (; stage.busy && clock < 12000; clock += 16) runs(16); stage.show({ see: at(last), next: at(last), played: null, clock: () => null, legal: new Set(keys(K, last, true)) }); runs(1200);
   expect([late()!.late, Math.round(late()!.r)]).toEqual([undefined, Math.round(its.radius(id))]); expect(Math.abs(its.home.get("f1")!.x - old.x), "nobody gives way to it").toBeLessThan(6);

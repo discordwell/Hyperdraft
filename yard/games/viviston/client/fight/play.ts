@@ -65,6 +65,8 @@ const goesOff = (events: readonly Ev[]): ReadonlySet<Ev> => new Set(events.flatM
 
 /** Milliseconds: from one of the small blows of a ship to the next, for as long as the last of them has, and until the blood of a blunt blow is in the drop. */
 const RAINS = 105, RAINED = 200, POURS = 240;
+/** Milliseconds between the last blow of a turn and a ship that was known to come: its arrival is a thing of its own, for the eye and for the ear (asked for so, 2026-12-23). */
+const ARRIVES = 500;
 /** What somebody else does: with it the blows of one ship are over. */
 const OVER: ReadonlySet<string> = new Set(["act", "lob", "land", "blast", "seize", "stick", "cut", "call", "enter", "leave", "dark", "won", "lost", "break", "strike", "throw", "squeeze"]);
 /** `quick`: how long each of many blows of one ship has. `goesOn`: those with which a ship that struck already goes on to another bay; `sweeps`: and that bay is the next one, so that all of it is one swing. `blunt`: what goes off or comes down and leaves no wound. */
@@ -72,7 +74,7 @@ type Gathered = { readonly events: readonly Ev[]; readonly blunt: ReadonlySet<Ev
 const known = new WeakMap<readonly Ev[], Gathered>();
 /** The blows of one ship on several bays, blunt or not, fall along her in the order of the bays, and what they take leaves her blood once, after the last of them (asked for so, 2026-12-23). All else is as it was told. */
 export function gathered(told: readonly Ev[], longer: Longer = NOBODY): Gathered {
-  const backs = [...new Set(told.flatMap((e) => (HITS.has(e.t) && e.by != null && longer(e.by, "back") > 0 ? [e.by] : [])))], back = backs.join(), had = known.get(told); if (had !== undefined && had.back === back) return had;
+  const backs = [...new Set(told.flatMap((e) => (HITS.has(e.t) && e.by != null && longer.back?.(e.by) === true ? [e.by] : [])))], back = backs.join(), had = known.get(told); if (had !== undefined && had.back === back) return had;
   const events: Ev[] = [], quick = new Map<Ev, number>(), goesOn = new Set<Ev>(), sweeps = new Set<Ev>(), burns = (e: Ev): boolean => e.t === "bleed" && e.rib == null;
   for (let i = 0; i < told.length;) {
     const { by } = told[i]!, hits = (e: Ev): boolean => HITS.has(e.t) && e.by === by; let end = i;
@@ -94,7 +96,7 @@ export function gathered(told: readonly Ev[], longer: Longer = NOBODY): Gathered
 /** `takes`: milliseconds until what comes of it: what is thrown hits, a hull that is pressed gives. `struck`: it breaks in the grip or the hit itself. `last`: with it nobody is left. */
 type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; readonly struck?: true; /** What was struck did not hold. */ readonly shatters?: true; readonly last?: Leaves; /** A ship's blow: for so long before it lands it is wound up, and so long it stays there. */ readonly winds?: number; readonly rests?: number };
 /** So many ms longer than the others this ship is on its way to its first blow of a turn. The page, the board and what is said beside it are told the same. */
-export type Longer = (by: string, /** Not that, but how long it needs to tear itself out of her hands, or to end; and `back` is no time: more than 0 for one that runs along her from the last of its bays to the first. */ of?: "comes" | "tears" | "ends" | "back") => number;
+export type Longer = { (by: string, /** Not that, but how long it needs to tear itself out of her hands, or to end. */ of?: "comes" | "tears" | "ends"): number; /** Whether it runs along her from the last of its bays to the first. */ readonly back?: (by: string) => boolean };
 const NOBODY: Longer = () => 0;
 /** In the order they were told in; what burns her may come sooner than what was told before it. */
 export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief = false, longer: Longer = NOBODY): { readonly list: readonly Beat[]; readonly ms: number } {
@@ -116,10 +118,12 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
   const thrown = new Map<Ev, { readonly at: number; readonly pace: number }>();
   // Before the last ship breaks nothing moves. The page goes on no later for it.
   const last = leaves === null ? undefined : events.findLast((e) => e.t === "break"), still = leaves === null ? 0 : STILL[leaves] * 1000, more: Beat[] = [];
+  let struck = -Infinity;
   const list = events.map((e, i): Beat => {
     const soon = early.get(e), far = flies.get(e), pace = k * (first >= 0 && i >= first ? brisk : 1);
     if (soon !== undefined) return { at: soon, e, takes: 0 };
     if (i === first) at += waits;
+    if (e.t === "enter" && !brief && events[i - 1]?.t !== "call") at = Math.max(at, struck + ARRIVES);
     if (e === last) { more.push({ at, e: { t: "lull", n: still }, takes: 0 }); at += still; }
     // A great one has its own end, and only then what was won goes home.
     if (e.t === "won" && !brief) at += Math.max(0, ...events.flatMap((q) => (q.t === "break" ? [longer(q.id ?? "", "ends")] : [])));
@@ -134,6 +138,7 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
       if (stays > 0) more.push({ at: from + (then + CLENCH) * pace, e: { ...one, t: "gives" }, takes: stays * pace });
     }
     const was = events.slice(0, i).findLast((q) => q.t === "hurt" && q.id === e.id), b = { at: from, e, takes: (far ?? hands?.takes ?? own(e)) * pace, ...(e.t === "break" && (thrown.size > 0 || was?.by === "hands") ? { struck: true as const } : {}), ...(broken.has(e) ? { shatters: true as const } : {}), ...(e === last && leaves !== null ? { last: leaves } : {}) };
+    if (HITS.has(e.t) || e.t === "blast") struck = from;
     at += own(e) * pace + (slow(e) ? takes(e) : 0) + (tears_?.takes ?? 0);
     return b;
   }).map((b): Beat => { const with_ = along.get(b.e), t = with_ === undefined ? undefined : thrown.get(with_.of); return with_ === undefined || t === undefined ? b : { ...b, at: t.at + with_.after * t.pace }; });
