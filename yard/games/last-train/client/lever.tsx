@@ -374,30 +374,19 @@ function Price(props: { readonly x: number; readonly y: number; readonly size: n
   );
 }
 
-/**
- * What the Boiler burns Daisy for, hung on the notch whose end burns it, about (`x`, `y`): "burns you 12" in one row or
- * two, and on a phone, where the words are too small to read, a heart and what it loses.
- */
-function Burns(props: { readonly n: number; readonly x: number; readonly y: number; readonly size: number; readonly as: "row" | "rows" | "heart" }) {
-  const { n, x, y, size } = props;
-  const long = (text: string): number => text.length * size * 0.5;
-  const line = (text: string, dx: number, dy: number, w: number = long(text)) => (
-    <text x={x + dx} y={y + dy} fontSize={size} textLength={w} lengthAdjust="spacingAndGlyphs">
-      {text}
-    </text>
-  );
-  const loses = `\u2212${n}`;
-  const heart = size * 0.95;
-  const w = { row: long(`burns you ${n}`), rows: Math.max(long("burns"), long(`you ${n}`)), heart: heart + 2 + long(loses) }[props.as] + 10;
-  const h = props.as === "rows" ? size * 2.3 : size * 1.4;
+/** What the Boiler burns Daisy for, hung on the notch whose end burns it, about (`x`, `y`): a heart and what it loses. The notch's own words say it whole. */
+function Burns(props: { readonly n: number; readonly x: number; readonly y: number; readonly size: number }) {
+  const { x, y, size } = props;
+  const loses = `\u2212${props.n}`;
+  const [heart, long] = [size * 0.95, loses.length * size * 0.5];
+  const [w, h] = [heart + 2 + long + 10, size * 1.4];
   return (
-    <g className="tag" data-burns={n}>
+    <g className="tag" data-burns={props.n}>
       <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={6} />
-      {props.as === "row" && line(`burns you ${n}`, 0, size * 0.35)}
-      {props.as === "rows" && line("burns", 0, -size * 0.18)}
-      {props.as === "rows" && line(`you ${n}`, 0, size * 0.84)}
-      {props.as === "heart" && <Mark name="health" x={x - w / 2 + 5} y={y - heart / 2} size={heart} />}
-      {props.as === "heart" && line(loses, heart / 2 + 1, size * 0.35)}
+      <Mark name="health" x={x - w / 2 + 5} y={y - heart / 2} size={heart} />
+      <text x={x + heart / 2 + 1} y={y + size * 0.35} fontSize={size} textLength={long} lengthAdjust="spacingAndGlyphs">
+        {loses}
+      </text>
     </g>
   );
 }
@@ -426,7 +415,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
   // Where it burns her too, that is written in the heap's place, and the coal lies small beside the energy.
   const beside = f.burns > 0 && cinders > 0;
   const price = beside ? 15 : phone ? 19 : 16;
-  const small = phone ? 17 : 12.5;
+  const burns = phone ? 17 : 16;
   switch (props.notch) {
     // It shows no price: it is pressed every turn and costs nothing.
     case "end":
@@ -435,7 +424,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
           {f.burns > 0 ? (
             <>
               <Name x={-131} y={-29} size={23} w={82}>END TURN</Name>
-              <Burns n={f.burns} x={-137} y={-65} size={phone ? 17 : 13} as={phone ? "heart" : "row"} />
+              <Burns n={f.burns} x={-137} y={-65} size={burns} />
             </>
           ) : (
             <>
@@ -450,7 +439,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
         <>
           <Name x={-109} y={phone ? -121 : -122} size={phone ? 17.5 : 16.5} w={64}>HIGHBALL</Name>
           <Price x={beside ? -114 : -101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -83.5, foot: -100, size: 10.5 } : { x: -73, foot: -73.5, size: 14.5 }} />
-          {f.burns > 0 && <Burns n={f.burns} x={-71} y={phone ? -80 : -79} size={small} as={phone ? "heart" : "rows"} />}
+          {f.burns > 0 && <Burns n={f.burns} x={-71} y={-80} size={burns} />}
         </>
       );
     case "wide": {
@@ -461,7 +450,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
           <Name x={-41} y={(phone ? -169 : -170) - up} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
           <Name x={-38.5} y={(phone ? -149 : -150.5) - up} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
           <Price x={beside ? -50 : -41} y={-129 - up / 1.5} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -23.5, foot: -127, size: 8 } : { x: -31, foot: -103, size: 10.8 }} />
-          {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={small} as={phone ? "heart" : "rows"} />}
+          {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={burns} />}
         </>
       );
     }

@@ -64,6 +64,7 @@ export const T = {
   beside: "carriage-ahead",
   newest: "coupled-last",
   hardest: "hit-hardest",
+  blocker: "most-block",
   backCar: "carriage-short",
   model: "model",
   smoke: "smoke",

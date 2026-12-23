@@ -34,20 +34,23 @@ function page(s: LtState, box = boxes[0]!.box) {
   const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) })));
   type Tag = Readonly<Record<string, string>>;
   const tags = [...html.matchAll(/<[a-zA-Z][\w-]*([^>]*)>/g)].map((m): Tag => Object.fromEntries([...m[1]!.matchAll(/([\w:-]+)="([^"]*)"/g)].map((x) => [x[1]!, x[2]!])));
-  /** The chips after the tag that has `mark`, up to the next that has it or a plate. */
-  const chips = (mark: string): Record<string, string[]> => {
+  const sign = (t: Tag): string => `${t["data-chip-glyph"]}${t["data-chip-n"] === undefined ? "" : ` ${t["data-chip-times"] === "1" ? "" : `${t["data-chip-times"]}x`}${t["data-chip-n"]}`}`;
+  /** The chips after the tag that has `mark`, up to the next that has it or a plate: each as its sign, or as `said`. */
+  const chips = (mark: string, said: (t: Tag) => string = sign): Record<string, string[]> => {
     const out: Record<string, string[]> = {};
     let on: string[] | null = null;
     for (const t of tags) {
       if (t[mark] !== undefined) on = out[t[mark]] = [];
       else if (["data-plate-of", "data-intent-of", "data-struck", "data-card-uid", "data-then-act"].some((x) => t[x] !== undefined)) on = null;
-      else if (on !== null && t["data-chip-glyph"] !== undefined) on.push(`${t["data-chip-glyph"]}${t["data-chip-n"] === undefined ? "" : ` ${t["data-chip-times"] === "1" ? "" : `${t["data-chip-times"]}x`}${t["data-chip-n"]}`}`);
+      else if (on !== null && t["data-chip-glyph"] !== undefined) on.push(said(t));
     }
     return out;
   };
   return {
     /** By carriage, what is said there. */
     struck: chips("data-struck"),
+    /** By carriage, what each sign there says under the pointer. */
+    tips: chips("data-struck", (t) => t["data-tip-line"] ?? ""),
     /** By foe, its own signs. */
     means: chips("data-intent-of"),
     torn: [...new Set(tags.flatMap((t) => (t["data-torn"] === undefined ? [] : [Number(t["data-torn"])])))],
@@ -119,6 +122,34 @@ describe("the carriage that will be hit says so itself", () => {
     expect(p.torn).toEqual([uidOn(s, 2), uidOn(s, 3)]);
     const cars = trainOf(press(s, "endTurn:").inner)!.cars;
     expect(Object.keys(cars)).toEqual(["1"]);
+  });
+
+  it("a Vulture's bag stands on the carriage that gained the most Block in the last pass, its number under the pointer, and on the back one while none did", () => {
+    const birds = (gained: readonly number[]): LtState =>
+      at(edit(meaning(coupled(started("a3_birds", DECK), ["headbutt", "brace", "coal_shovel"]), ["Circle"]), (es, t) => {
+        t.lastBlock = Object.fromEntries([1, 2, 3].flatMap((f, i) => ((gained[i] ?? 0) > 0 ? [[String(t.cars[String(f) as never]), gained[i]!]] : [])));
+        const bag = game.content.enemies[es.enc.enemies[2]!.enemy]!.pattern.actions.find((x) => x.name === "Doggy Bag")!;
+        es.enc.enemies[2]!.intent = { ...es.enc.enemies[2]!.intent!, action: bag.id };
+        es.enc.player.block = 99;
+      }, game));
+    /** The carriage it stands on, what is under the pointer there, and the one that is gone once the turn has ended. */
+    const reads = (s: LtState) => {
+      const said = Object.entries(page(s).struck).filter(([, chips]) => chips.some((c) => c.startsWith("hook")));
+      expect(said).toHaveLength(1);
+      const [flatcar] = said[0]!;
+      const taken = uidOn(s, Number(flatcar));
+      expect(Object.values(trainOf(press(s, "endTurn:").inner)!.cars)).not.toContain(taken);
+      return [Number(flatcar), page(s).tips[flatcar]!.find((x) => x.startsWith("Doggy Bag"))];
+    };
+    const line = (which: string) => expect.stringContaining(`takes ${which} off the train.`);
+    expect(reads(birds([0, 6, 0]))).toEqual([2, line("the carriage that gained the most Block in your last pass (no. 2)")]);
+    expect(reads(birds([4, 6, 9]))).toEqual([3, line("the carriage that gained the most Block in your last pass (no. 3)")]);
+    // None did: the back one, and the one laid behind it as soon as it is.
+    const none = birds([]);
+    const said = line("your back carriage (none gained Block in your last pass)");
+    expect(reads(none)).toEqual([3, said]);
+    const laid = press(none, legal(none).find((k) => k.startsWith("lay:") && k.endsWith("@4"))!);
+    expect(Object.entries(page(laid).struck).filter(([, chips]) => chips.some((c) => c.startsWith("hook"))).map(([f]) => f)).toEqual(["4"]);
   });
 
   it("moves to a card the moment it is laid in the way, and stands over the foe, for her, while there is no carriage", () => {

@@ -6,6 +6,7 @@
 // foe said for how much. A card laid at the back as a buffer took nothing from one who goes for the hardest hitter, and
 // that was seen when the carriage in the middle was gone.
 
+import type { CSSProperties } from "react";
 import type { IntentView } from "../../../packages/core/src/index.ts";
 import type { IntentChip, Rect } from "../../../packages/shell/src/game.ts";
 import { IntentChipView } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
@@ -81,12 +82,21 @@ export function movedOff<C extends Pick<IntentChip, "glyph" | "n" | "times">>(ch
   });
 }
 
-/** A carriage's signs on its deck, side by side where several foes go for it. */
-export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly car: Rect; readonly u: number }) {
-  const { signs, car, u } = props;
+/**
+ * A carriage's signs at its foot, side by side where several foes go for it. `card`: on a phone, the small card of a
+ * carriage somebody stands on, which hangs under the rail; the signs stand on that then, one over the other, and a press
+ * there is the card's. Regression (a picture at 844 by 390, 2026-12-23): at the carriage's foot stands what the one aboard
+ * means to do, where the sky over him is too low for it, and the blow's sign lay over it.
+ */
+export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly car: Rect; readonly card: Rect | null; readonly u: number }) {
+  const { signs, car, card, u } = props;
   if (signs.length === 0) return null;
+  const stands: CSSProperties =
+    card === null
+      ? { left: car.x + car.w / 2, top: car.y + car.h, transform: "translate(-50%, -100%)", gap: 4 * u }
+      : { left: card.x, top: card.y, width: card.w, height: card.h, flexDirection: "column", alignItems: "flex-end", justifyContent: "flex-end", pointerEvents: "none" };
   return (
-    <span data-struck={signs[0]!.flatcar} data-tip-clear="" style={{ position: "absolute", left: car.x + car.w / 2, top: car.y + car.h, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", display: "flex", gap: 4 * u }}>
+    <span data-struck={signs[0]!.flatcar} data-tip-clear="" style={{ position: "absolute", zIndex: "var(--z-live)", display: "flex", ...stands }}>
       {signs.map((s, i) => <IntentChipView key={i} chip={s.chip} u={u} />)}
     </span>
   );

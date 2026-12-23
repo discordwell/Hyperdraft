@@ -11,9 +11,12 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 
-/** `lever` is told no more: a device that has it fought before the lesson was there. */
-export type Taught = "lever" | "sight" | "hurry" | "mark";
-const TAUGHT: readonly Taught[] = ["lever", "sight", "hurry", "mark"];
+/** `lever` is told no more: a device that has it fought before the lesson was there. `plays`: a fight has been fought here, and how a card is played and laid is known. */
+export type Taught = "lever" | "sight" | "hurry" | "mark" | "plays";
+const TAUGHT: readonly Taught[] = ["lever", "sight", "hurry", "mark", "plays"];
+
+/** The turn of a fight by which its player has played cards enough to be told no more how. */
+export const PLAYS_BY = 3;
 
 const keyOf = (ns: string): string => `${ns}.taught`;
 
@@ -47,10 +50,10 @@ export function useTaught(): { readonly told: readonly Taught[]; readonly tell: 
 
 /**
  * A turn that plays at least this `long` is worth hurrying (ms), which one with a carriage and a foe in it does. Its mark
- * comes on `after` that much of it, the arm home and the pull seen, and goes with `left` still to play. A press before
+ * comes on `after` that much of it, as soon as a press hurries (App.tsx `TWICE_MS`), and goes with `left` still to play. A press before
  * `meant` is the second half of a double click on the lever, and teaches nothing.
  */
-export const HURRY = { long: 1200, after: 420, left: 350, meant: 400 } as const;
+export const HURRY = { long: 1200, after: 500, left: 350, meant: 400 } as const;
 
 /** Whether the mark stands on the lever at `t` of a turn of `total` ms. */
 export const hurryShows = ({ t, total }: { readonly t: number; readonly total: number }): boolean => total >= HURRY.long && t >= HURRY.after && total - t >= HURRY.left;
