@@ -140,11 +140,12 @@ const LAYS: readonly Lay[] = [
     on: turnedOf,
   },
   {
-    // Over every way to choose a card: the first choice of the run is what is tried.
+    // Over every way to choose: the first choice of the run is what is tried.
     flag: "opens",
-    on: async (game, inner, card) => {
-      if (!Object.hasOwn(game.content.cards, card)) throw new NoSuchPlayer(`--opens: this build has no card named ${card}. Its cards are named like ${Object.keys(game.content.cards).slice(0, 3).join(", ")}`);
-      return new OpensWith(inner, card);
+    on: async (game, inner, thing) => {
+      const { cards, relics } = game.content;
+      if (!Object.hasOwn(cards, thing) && !Object.hasOwn(relics, thing)) throw new NoSuchPlayer(`--opens: this build has no card or relic named ${thing}. They are named like ${[cards, relics].flatMap((all) => Object.keys(all).slice(0, 3)).join(", ")}`);
+      return new OpensWith(inner, thing);
     },
   },
 ];
