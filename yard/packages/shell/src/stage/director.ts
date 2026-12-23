@@ -454,7 +454,7 @@ export type Rig = {
 /**
  * Transient marks the stage draws over the figures, as data. `impact`: where a blow lands, a starburst at the victim's
  * front `high` of its height up, `size` its radius at 1440 wide; a killing blow's throws flecks; `by`: the striker
- * whose pose's far end marks the spot; `over`: shot from another line than its victim's, over whose front no blow comes, so
+ * whose pose's far end marks the spot; `painted`: that pose has the star painted there, so only its lines fly out; `over`: shot from another line than its victim's, over whose front no blow comes, so
  * it lands on the body. `guard`: a blow Block stopped, an arc at the contact point. `muzzle`: a shot's
  * star at the shooter's front. `shot`: one whose beat has it fly (game.ts Beat "attack" `flies`), in place of those: it
  * leaves at `t0`, lands on `to` at `lands`, and its smoke hangs until `t1`. `throw`: a thing thrown, in flight from `who` to `to`; `tracer`: a shot's line at
@@ -463,7 +463,7 @@ export type Rig = {
  */
 export type Fx =
   | { readonly kind: "smear"; readonly who: FigureId; readonly t0: number; readonly t1: number }
-  | { readonly kind: "impact"; readonly who: FigureId; readonly t0: number; readonly t1: number; readonly high: number; readonly size: number; readonly kill: boolean; readonly toward: 1 | -1; readonly force?: number; readonly by?: FigureId; readonly over?: true }
+  | { readonly kind: "impact"; readonly who: FigureId; readonly t0: number; readonly t1: number; readonly high: number; readonly size: number; readonly kill: boolean; readonly toward: 1 | -1; readonly force?: number; readonly by?: FigureId; readonly painted?: true; readonly over?: true }
   | { readonly kind: "guard"; readonly who: FigureId; readonly t0: number; readonly t1: number; readonly high: number; readonly toward: 1 | -1; readonly by?: FigureId; readonly over?: true }
   | { readonly kind: "muzzle"; readonly who: FigureId; readonly t0: number; readonly t1: number }
   | { readonly kind: "shot"; readonly who: FigureId; readonly to: FigureId | null; readonly t0: number; readonly lands: number; readonly t1: number }
@@ -2037,11 +2037,17 @@ export class Director {
   }
 
   /**
-   * The striker whose blow at `t` is marked where its weapon ends (a raise struck in its contact pose), or undefined.
+   * The striker whose blow at `t` is marked where its weapon ends (a raise struck in its contact pose, a star
+   * painted there), or undefined.
    */
   private struckAt(a: Rig | undefined, v: Rig | undefined, t: number): FigureId | undefined {
     if (a === undefined) return undefined;
-    return (a.throws === "raise" && a.pose.at(t) === "contact") || this.overIt(a, v, a.pose.at(t)) !== null ? a.who : undefined;
+    return (a.throws === "raise" && a.pose.at(t) === "contact") || this.paintedAt(a, t) || this.overIt(a, v, a.pose.at(t)) !== null ? a.who : undefined;
+  }
+
+  /** Whether the drawing a figure strikes in at `t` has the star of its blow painted at its weapon's end (game.ts `star`). */
+  private paintedAt(a: Rig, t: number): boolean {
+    return a.looks.star === true && melee(a.throws) && a.pose.at(t) === this.strikePose(a);
   }
 
   /**
@@ -2458,7 +2464,8 @@ export class Director {
     // Radius 26 px at light, 34 at lively, held full for two frames at 30 a second.
     const size = (this.level === "lively" ? 34 : 26) * (0.8 + 0.4 * Math.min(1, h.amount / 12)) * (h.kill ? 1.4 : h.light === true ? 0.7 : 1);
     const force = h.force ?? 0;
-    this.fx.push({ kind: "impact", who: v.who, t0: t, t1: t + (h.kill ? 260 : 200) + 240 * force, high, size, kill: h.kill, toward: h.toward, force, ...by });
+    const striker = h.by === undefined ? undefined : this.rigs.get(h.by);
+    this.fx.push({ kind: "impact", who: v.who, t0: t, t1: t + (h.kill ? 260 : 200) + 240 * force, high, size, kill: h.kill, toward: h.toward, force, ...by, ...(striker !== undefined && this.paintedAt(striker, t) ? { painted: true as const } : {}) });
     if (h.heavy) this.dust(v, t, 1);
   }
 

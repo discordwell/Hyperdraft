@@ -1147,6 +1147,11 @@ export type StageTable = {
      */
     readonly bursts?: number;
     /**
+     * The burst in its attack picture (`bursts`) is a star at its far end, where the weapon lands: that one is seen, and of
+     * the stage's own only the lines that fly out, from there. Absent: the stage's star bursts on the victim.
+     */
+    readonly star?: true;
+    /**
      * Carried off as it falls (`slides`, `tumbles`), its plate stays where it stood this long after the blow, in ms at
      * Normal, so its health is seen to run out. Absent: the plate is gone as it starts to go.
      */
