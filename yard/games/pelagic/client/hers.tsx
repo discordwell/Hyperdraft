@@ -24,11 +24,11 @@ export const gangOfHers = (o: Pick<PgObs, "run">): readonly Own[] => o.run.deck.
 type Form = "desk" | "phone";
 /** How large one of hers is drawn and the room it keeps, how large she is, and how large who beat her is and how far off it hangs. */
 const SIZE = {
-  desk: { one: { w: 72, h: 54 }, room: { w: 72, h: 56 }, her: 172, beater: 250, off: 330 },
-  phone: { one: { w: 44, h: 34 }, room: { w: 45, h: 36 }, her: 100, beater: 132, off: 186 },
+  desk: { one: { w: 72, h: 54 }, room: { w: 72, h: 56 }, her: 186, beater: 250, off: 330 },
+  phone: { one: { w: 44, h: 34 }, room: { w: 45, h: 36 }, her: 108, beater: 132, off: 186 },
 } as const;
 /** The nearest of them to her, from her middle. */
-const NEAR = { desk: { x: 122, y: 92 }, phone: { x: 74, y: 58 } } as const;
+const NEAR = { desk: { x: 106, y: 82 }, phone: { x: 64, y: 50 } } as const;
 /** How long one swims: so much, and so much more for each leg of the way, to `most`; and when the last sets out after the first. */
 const SWIM = { least: 800, leg: 120, most: 2200 } as const;
 const LAST_AFTER = 1500;
@@ -36,21 +36,17 @@ const APART = 160;
 
 const inside = (r: Rect, p: Point): boolean => p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h;
 
-/** Places for `n` round `at`, ring by ring, the lowest of each ring first, none exactly on its ring; only such as are `free`. */
+/** Places for `n` round `at`, the nearest first and more of them under her than over her, as seeds lie in a head and not in rings; only such as are `free`. */
 export function placesRound(n: number, at: Point, form: Form, free: (p: Point) => boolean): readonly Point[] {
-  const { room } = SIZE[form];
+  const { room } = SIZE[form], near = NEAR[form];
   const out: Point[] = [];
-  for (let ring = 0; out.length < n && ring < 8; ring++) {
-    const rx = NEAR[form].x + ring * room.w * 0.92, ry = NEAR[form].y + ring * room.h;
-    const many = Math.floor((2 * Math.PI * Math.sqrt((rx * rx + ry * ry) / 2)) / room.w);
-    const spots = Array.from({ length: many }, (_, i): Point => {
-      const t = ((i + (ring % 2) / 2) / many) * 2 * Math.PI + 0.24;
-      const off = 1 + (((i * 5 + ring * 3) % 7) - 3) * 0.035;
-      return { x: Math.round(at.x + rx * off * Math.cos(t)), y: Math.round(at.y + ry * off * Math.sin(t)) };
-    });
-    out.push(...spots.filter(free).sort((p, q) => q.y - p.y));
+  for (let i = 1; out.length < n && i < 400; i++) {
+    const r = Math.sqrt(i / Math.PI), t = i * 2.39996 + 0.9;
+    const x = r * room.w * Math.cos(t), y = r * room.h * Math.sin(t) + near.y * 0.2;
+    const p = { x: Math.round(at.x + x), y: Math.round(at.y + y) };
+    if ((x / near.x) ** 2 + (y / near.y) ** 2 > 1 && free(p)) out.push(p);
   }
-  return out.slice(0, n);
+  return out;
 }
 
 const DRESS = `
@@ -155,18 +151,19 @@ export function Fell(props: { readonly by: Beater | null; readonly gang: readonl
   const roomy = (right: boolean): boolean => (right ? view.x + view.w - her.x : her.x - view.x) >= off + beater * 0.45;
   const away = was === undefined || Math.abs(was.x - her.x) < 12 ? her.x < view.x + view.w / 2 : was.x < her.x;
   const right = roomy(away) ? away : !away;
-  const hangs = { x: her.x + (right ? off : -off), y: Math.max(view.y + beater / 2 + 8, Math.min(view.y + view.h - beater * 0.8, her.y - beater * 0.16)) };
+  // Where it has to hang on the side the way came from, it hangs over the way.
+  const over = right === away ? 0.16 : 0.66;
+  const hangs = { x: her.x + (right ? off : -off), y: Math.max(view.y + beater / 2 + 8, Math.min(view.y + view.h - beater * 0.8, her.y - beater * over)) };
   const its: Rect = { x: hangs.x - beater * 0.5, y: hangs.y - beater * 0.36, w: beater, h: beater * 0.72 };
   const taken = [...(by === null ? [] : [its]), ...props.keep.map((r) => ({ ...r, x: view.x + r.x, y: view.y + r.y }))];
   const free = (p: Point): boolean =>
     p.x > view.x + one.w * 0.6 && p.x < view.x + view.w - one.w * 0.6 && p.y > view.y + one.h * 0.6 && p.y < view.y + view.h - one.h * 0.6 && !taken.some((r) => inside({ x: r.x - one.w / 2, y: r.y - one.h / 2, w: r.w + one.w, h: r.h + one.h }, p));
-  const high = Math.round((wide * 220) / 230);
   const first = road[0]!;
   return (
     <div data-fell={props.still ? "" : "alive"} style={{ position: "absolute", left: 0, top: 0, zIndex: 3, ["--comes" as string]: `${props.from + props.lights - 60}ms` }}>
-      <div aria-hidden="true" style={{ position: "absolute", left: her.x - wide / 2, top: her.y - high / 2, width: wide, height: high }}>
+      <div aria-hidden="true" style={{ position: "absolute", left: her.x - wide / 2, top: her.y - wide / 2, width: wide, height: wide }}>
         <div data-by="sway">
-          <Art artKey={ART.fell(props.act)} w={wide} h={high} fit="contain" />
+          <Art artKey={ART.fell(props.act)} w={wide} h={wide} fit="contain" />
         </div>
       </div>
       {by !== null && <BeatBy {...by} size={beater} at={hangs} right={right} />}

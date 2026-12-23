@@ -540,8 +540,8 @@ export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" |
   return out.length + back.length + grew.length > 0 ? { out, back, grew } : act === "travel" ? null : was;
 }
 
-/** Where the note stands on a desk: by her cards, at the foot of the line (line.tsx). */
-const NOTE_AT = { left: LINE_W + 6, bottom: 8 } as const;
+/** Where the note stands on a desk: by her cards at the foot of the line (line.tsx), over her plate where that is there too (plate.tsx). */
+const NOTE_AT = { left: LINE_W + 8, bottom: 56 } as const;
 /** How long a card taken is on its way to the deck, in ms (homing.tsx): the note comes after it. */
 const ON_ITS_WAY = 820;
 

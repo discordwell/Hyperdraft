@@ -7,6 +7,7 @@ import { renderPatch } from "../../../packages/client/tools/audio/render-sfx.ts"
 import type { SoundAsk } from "../../../packages/shell/src/game.ts";
 import { RATE } from "../../../packages/shell/src/audio/level.ts";
 import { LANDS_AT, heardComing, heardGoing, heardLanding, heardOnGuard, heardOnHer } from "../client/blow.ts";
+import { comingOf, loomsHeard } from "../client/looms.ts";
 import { WORKS, heardOf } from "../client/works.ts";
 import { conductor } from "./chain.ts";
 import type { PelagicSound } from "./cues.ts";
@@ -158,6 +159,24 @@ describe("a blow", () => {
       for (const [i, x] of hers.slice(1).entries()) expect(x.rate!).toBeGreaterThan(hers[i]!.rate! * 1.03);
     }
   });
+});
+
+// The critic, 2026-12-23: six games had one silence before a boss. Here something goes by over her, and is heard from the first of it.
+test("nothing is empty while a boss comes: the water it pushes, till it is there itself", async () => {
+  for (const foe of ["hunter_boss_1", "hunter_boss_1b", "hunter_boss_2", "hunter_boss_2b", "hunter_boss_3"]) {
+    const how = comingOf(foe);
+    const all = new Float32Array(Math.ceil(RATE * (how.comes + how.secs + 3)));
+    for (const { at, sound } of loomsHeard(how)) {
+      if (sound.endsWith("@ready")) continue;
+      const x = through(await take(sound as PelagicSound), ...EAR);
+      const from = Math.round(at * RATE);
+      for (let i = 0; i < x.length && from + i < all.length; i++) all[from + i]! += x[i]!;
+    }
+    for (let t = 0.1; t < how.comes + how.secs; t += 0.1) {
+      const now = strongest(all.subarray(Math.round(t * RATE), Math.round((t + 0.1) * RATE)), 100).db - 0.691 + 3.01 + MIX.gain.master;
+      expect(now, `${foe}, ${t.toFixed(1)} s`).toBeGreaterThan(-32);
+    }
+  }
 });
 
 test("twelve of anything small in one moment stay under one heavy blow", async () => {
