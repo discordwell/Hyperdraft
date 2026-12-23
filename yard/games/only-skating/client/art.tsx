@@ -173,6 +173,8 @@ export const art: ArtTable = {
     const none = FINALS[key.replaceAll("/", ".")] === undefined ? null : NOTHING;
     return (size) => sized(standIn(figure, "idle") ?? none ?? standInOrMissing(figure, "idle"), size);
   },
+  // A desk's window is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
+  middle: (key) => (key.startsWith("scene/") ? [0.5, 0.1] : null),
 };
 
 /**

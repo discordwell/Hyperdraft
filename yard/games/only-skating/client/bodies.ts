@@ -28,6 +28,8 @@ type ByItself = {
   readonly looks?: number;
   /** How far his front is turned to the side he goes off to, degrees: little for one whose file is guessed work from the side on. */
   readonly away?: number;
+  /** What hangs on him made larger than its file has it, by its joint's name: it is told from the far side of the stage. */
+  readonly grown?: Readonly<Record<string, number>>;
   /** He watches her and does her tricks after her, badly (the shell's cinema/figure/copies.ts). */
   readonly copies?: true;
   /** What he does once in a while as he only stands there (the shell's cinema/figure/idles.ts). */
@@ -60,7 +62,7 @@ export const BODIES = {
   // His hands stay on his rifle: the point of it, or the other end.
   trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
-  bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
+  bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, grown: { "hang-sign": 2.2 }, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
   attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", top: 1.09, strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
   // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
@@ -91,7 +93,7 @@ export type Wears = {
 };
 /** What hangs on a Bailiff's hook, one god's each, by its name in his file: he goes without the others, and the rails' own, who are no god's, with none. */
 const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", flip: "sign-flip" } as const;
-const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.31, right: 0.56 }, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
+const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.31, right: 0.6 }, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
 /** The Attendants of three acts are one man. His coat is a little cooler than in his file, for beside blue stone the grey of it looks brown. */
 const attendant: Wears = { body: "attendant", tall: 1, reach: { left: 0.32, right: 0.21 }, coat: 0xe6edf8 };
 /** Whose body each foe has, and she (`player`). */

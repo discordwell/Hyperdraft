@@ -803,7 +803,7 @@ function TrickTag(props: { readonly stop: string; readonly trick: string; readon
     <span aria-hidden="true" {...{ [TIP_SPARE]: "stops" }} data-trick-of={props.stop} data-trick={props.trick} {...(props.came ? { "data-came": "" } : {})} className="display" style={{ position: "absolute", left: props.x, top: props.y - h / 2, transform: "translateX(-50%)", height: h, padding: "0 4px", display: "flex", alignItems: "center", gap: 4, background: INK.tag, border: `var(--stroke-hair) solid ${edge}`, ...(props.came ? { boxShadow: `0 0 10px ${edge}` } : {}), borderRadius: h / 2, fontSize: props.px, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none" }}>
       {props.came ? <Struck px={props.px} /> : <Glyph name={thingGlyph(row?.thing ?? "")} size={props.px} />}
       {pays.map((p, i) => (
-        <PayMark key={i} pay={p} size={props.px} bare />
+        <PayMark key={i} pay={p} size={props.px} />
       ))}
     </span>
   );

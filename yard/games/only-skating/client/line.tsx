@@ -493,7 +493,7 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
 }
 
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer. */ readonly line?: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
 
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
@@ -1461,6 +1461,16 @@ export const LAND_TO_END = `Drag your line onto one of them, or press ${LAND} by
 /** The god trick a ride takes, by the line's lead (2.5; line/words.ts `GOD_TRICK_NAME`), named on the sticker's tooltip: spin's, the 720, is a landing's. */
 const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_NAME[GOD_TRICK_OF[k]]);
 
+/** Why she can't ride on: its picture over the button that is off, with the button's own words. */
+function OffSign(props: { readonly id: string; readonly glyph: GlyphName; readonly says: string; readonly size: number; readonly style: CSSProperties }) {
+  const tip = useTip({ title: "Not now", line: props.says }, { focusable: false });
+  return (
+    <span {...tip} id={props.id} data-off-sign={props.glyph} role="img" aria-label={props.says} style={props.style}>
+      <Glyph name={props.glyph} size={props.size} />
+    </span>
+  );
+}
+
 /**
  * The kicktail sticker: the end of the turn that is not a landing, riding on. It carries `turn.sticker` (the newest
  * turn's: the control is what is legal now), says "Ride on" and, in one number and the sign a landing's is in, all the
@@ -1541,9 +1551,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** Those who s
     <span style={{ position: "relative", display: "inline-flex" }}>
       {button}
       {props.offSign !== null && (
-        <span id={whyId} data-off-sign={props.offSign ?? "land"} role="img" aria-label={off} style={{ position: "absolute", ...(props.noteBeside === undefined ? { right: 0, bottom: "calc(100% + 8px)", padding: "2px 8px" } : { right: props.noteBeside.right, bottom: `calc(100% + ${props.noteBeside.gap}px)`, padding: "1px 5px" }), display: "inline-flex", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 6 }}>
-          <Glyph name={props.offSign ?? "land"} size={props.noteBeside === undefined ? 26 : 16} />
-        </span>
+        <OffSign id={whyId} glyph={props.offSign ?? "land"} says={off} size={props.noteBeside === undefined ? 26 : 16} style={{ position: "absolute", ...(props.noteBeside === undefined ? { right: 0, bottom: "calc(100% + 8px)", padding: "2px 8px" } : { right: props.noteBeside.right, bottom: `calc(100% + ${props.noteBeside.gap}px)`, padding: "1px 5px" }), display: "inline-flex", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 6 }} />
       )}
     </span>
   );
