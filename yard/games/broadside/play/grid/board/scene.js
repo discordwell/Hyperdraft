@@ -285,7 +285,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         await wait(lead); if (!live()) return; does(rest); await wait(rest)
       } else if (a.do === 'shot' && p) {
         const end = flat(a.at ?? a.cells.at(-1) ?? [0, 0]), hits = a.does.filter((d) => d.t === 'hit' && d.cell), more = list[list.indexOf(a) + 1]?.do === 'shot'
-        if (big) boats.send([p.at0.x, p.at0.z], end); else if (a.cells.length || a.at) go(p, p.boat ? 'fire' : FIRE[p.kind] ?? 'fire', { at: end, on: hits.length ? hits.map((d) => flat(d.cell)) : [end], deep: !hits.some((d) => d.to === 'me') }, p.boat ? -1 : null)
+        if (big) boats.send([p.at0.x, p.at0.z], end); else if (a.cells.length || a.at) go(p, p.boat ? 'fire' : FIRE[p.kind] ?? 'fire', { at: end, on: hits.length ? hits.map((d) => flat(d.cell)) : [end], deep: !hits.some((d) => d.to === 'me'), last: a.cells.slice(-2).map(flat) }, p.boat ? -1 : null)
         does(boats.FLY); await wait(more ? boats.NEXT : boats.FLY + 0.3)
       } else if (a.do === 'strike' && p) { go(p, 'strike', { at: flat(a.at) }, 1.3); does(0.4); await wait(0.75) }
       else if (a.do === 'push') { for (const w of a.with) carry(w.id, w.to, 0, 0.35); does(0.35); await wait(0.5) }
@@ -319,8 +319,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     cards: { ...cards, draw: (...a) => (guest?.apart ? guest.apart(() => cards.draw(...a)) : cards.draw(...a)) }, lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { eye.new = !!(B?.open || B?.turns) },
-    cast: (on) => { ship.cast?.(on); sea.water(on) }, lamps: (on) => ship.lamps?.(on), opens: (cells) => { const l = cells.map(flat); ship.opens?.(l, S); plates.opens(l, S) }, jolt, falls, chain, heaps, sound: (name) => sound(name, on.get('me')), field, open, hold, lean, get aside() { return aside }, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
+    cast: (on) => { ship.cast?.(on); sea.water(on) }, lamps: (on) => ship.lamps?.(on), opens: (cells, under = []) => { const l = cells.map(flat); ship.opens?.(l, S, under.map(flat)); plates.opens(l, S) }, jolt, falls, chain, heaps, sound: (name) => sound(name, on.get('me')), field, open, hold, lean, get aside() { return aside }, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
+    mood: (id, o) => { const p = on.get(id); if (p?.boat) boats.mood(p, o) }, // what of it changes besides its place: ../pieces/models.js, NAMES
     where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },
     info: () => R.info.render, TAU, get still() { return guest ? !!guest.still : !goes && eye.k === 1 && !blows.busy() && !boom.busy() && !ridges.busy() }, // the picture has come to where it is going

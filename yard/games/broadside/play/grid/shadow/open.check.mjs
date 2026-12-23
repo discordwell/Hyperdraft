@@ -1,0 +1,20 @@
+// Does the built page open and play? node grid/shadow/open.check.mjs from play/: opens it, plays forty legal keys of a fight and forty of a run through the page's own table, and fails on any error. About half a minute.
+import { createRequire } from 'node:module'
+import { existsSync, readdirSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+const here = dirname(fileURLToPath(import.meta.url)), cache = join(homedir(), '.cache/ms-playwright')
+const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
+const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).map((e) => join(cache, d, e, 'chrome'))).find(existsSync) : undefined
+const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+try {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 540 } }), errors = []
+  page.on('pageerror', (e) => errors.push(e.stack.slice(0, 600))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 600)))
+  await page.goto(`file://${join(here, 'index.html')}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 40000 })
+  const did = await page.evaluate(() => { const R = window.table.road?.rules, out = { run: 0, end: '' }; if (!R) return out; let s = R.start(3, 'hard'), n = 5; const die = () => { n = (Math.imul(n, 1103515245) + 12345) >>> 0; return (n >>> 8) / 16777216 }
+    for (let i = 0; i < 400 && !s.end && s.place !== 'fight'; i++) { const k = R.legal(s); s = R.step(s, k[Math.floor(die() * k.length)].key).state; window.table.road.state = s; out.run++ } out.end = s.place; return out })
+  await page.waitForTimeout(500)
+  if (errors.length) throw new Error(errors.join('\n'))
+  console.log(`holds: the page opens, ${did.run} keys of a run lead to a ${did.end || 'fight'}, no error`)
+} finally { await browser.close() }

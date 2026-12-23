@@ -37,7 +37,7 @@ function layout(p, load) {
   const old = p.parts, had = (k) => old?.find((q) => q.key === k); p.parts = []
   for (const [side, list] of Object.entries(load)) list.forEach((want, i) => { const key = `${side} ${i}`, n = list.length, f = FROM[side], c = (n - 1) / 2 - i, end = f ? 0 : side === 'bow' ? 1 : -1, x = f ? f[1] + c * S : end * 175, z = f ? f[0] * S : -c * S * end; p.parts.push({ key, side, i, n, s: f ? f[0] : 0, end, x, z, want, air: had(key)?.air ?? want, shot: had(key)?.shot ?? -99 }) })
   const near = (g) => { let best = null, d = 1e9; for (const q of p.parts) { const e = g.end || q.end ? (g.end === q.end ? Math.abs(g.u * 75 - q.z) : 1e9) : q.s === g.s ? Math.abs(q.x - g.x) : 1e9; if (e < d) { d = e; best = q } } return d < 1e8 ? best : null }
-  p.of = new Map(); for (const g of [...p.body.pipes, ...p.body.reeds]) p.of.set(g, near(g)); for (const g of [...p.body.guns, ...p.body.horns]) { const q = near(g); p.of.set(g, q && (g.end || Math.abs(q.x - g.x0) <= 25.1) ? q : null) } // the pipes past the last gun are that gun's too; the trumpets are only where a row begins
+  p.of = new Map(); for (const g of [...p.body.pipes, ...p.body.reeds]) p.of.set(g, near(g)); for (const g of [...p.body.guns, ...p.body.horns, ...p.body.greats]) { const q = near(g); p.of.set(g, q && (g.end || Math.abs(q.x - g.x0) <= 25.1) ? q : null) } // the pipes past the last gun are that gun's too; the trumpets are only where a row begins
   /* a notch between two parts, so that they can be counted: not between seven, for then they are one side and nobody counts */
   const notch = (g) => { const q = p.of.get(g); if (!q || q.n > 6) return 0; const c = g.end ? g.u * 75 : g.x, m = g.end ? q.z : q.x, d = Math.abs(c - m); return p.parts.some((o) => o !== q && o.end === q.end && o.s === q.s && Math.sign((g.end ? o.z : o.x) - m) === Math.sign(c - m)) && Math.abs(d - 25) < (g.gap ?? (g.end ? 2.6 : g.main ? g.R * 1.03 : g.R)) ? 0.62 : 0 }
   p.laid = (p.laid ?? 0) + 1; p.body.stand(p.down = (g) => (g.end && !p.of.get(g) ? 1 : Math.max(notch(g), ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0)))))
@@ -47,7 +47,7 @@ function fill(p, load, quiet) {
   if (shape !== p.shape) { p.shape = shape; layout(p, load) }
   for (const q of p.parts) { const w = load[q.side][q.i]; if (p.told && w > 0.9 && q.want < 0.1) p.fired = p.fired.map((e) => (e?.q === q ? null : e)) /* a shot taken back: the ice is whole again */; if (w > q.want + 0.01 && !quiet) voice.breath(part7(q), w, q.s); q.want = w }
 }
-export function arm(p, sides, { quiet = false } = {}) { p.told = true; fill(p, Object.fromEntries(Object.entries(sides).map(([k, l]) => [k, l.map((w) => AIR[w] ?? 0)])), quiet) }
+export function arm(p, sides, { quiet = false } = {}) { p.told = true; fill(p, Object.fromEntries(Object.entries(sides).map(([k, l]) => [k, l.map((w) => AIR[w.split(' ')[0]] ?? 0)])), quiet); for (const q of p.parts) q.iced = sides[q.side]?.[q.i]?.endsWith(' iced') ? 1 : 0 }
 /** which seventh of the chord a part of a side is */
 const part7 = (q) => (q.end ? (q.end > 0 ? q.i % 2 : 6 - q.i % 2) : Math.round(clamp((150 - q.x) / 300) * 6))
 
@@ -92,7 +92,7 @@ const DO = {
     const n = lines.length, all = clamp(n / 5); if (!p.fired.some((e) => e && clock - e.t0 < 14)) p.slot = 0
     const list = lines.map(([from, to, name = side], i) => {
       const [x, z] = own(p, from), over = of(name).some((q) => q.s && Math.abs(z) > 30 && Math.sign(z) !== q.s), mine = full(over ? p.parts.filter((q) => q.s === Math.sign(z)) : of(name)), q = mine.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).find((q) => !spoke.has(q) && Math.abs(q.x - x) < 26) ?? mine[0] ?? null // a gun of her other side may fire with these
-      const s = q ? q.s : Math.sign(z) || 1, end = q?.end ?? 0, guns = p.body.horns.filter((g) => g.lead && (end ? g.end === end && Math.abs(g.u * 43 - z) < 22 : g.s === s && Math.abs(g.x0 - x) <= 25.1)), again = !q || spoke.has(q); spoke.add(q)
+      const s = q ? q.s : Math.sign(z) || 1, end = q?.end ?? 0, guns = p.body.greats.filter((g) => (end ? g.end === end && Math.abs(g.u * 43 - z) < 22 : g.s === s && Math.abs(g.x0 - x) <= 25.1)), again = !q || spoke.has(q); spoke.add(q)
       if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 1) to = world(p, x + end * 30, z + s * 30)
       return { q, s, end, guns, again, x, l: [...from, ...to], k: (p.slot + i) % SHOTS, t: first + (i + 1) / n * span - 0.16 }
     }); p.slot = (p.slot + n) % SHOTS; voice.hush(first)
@@ -115,7 +115,7 @@ export function play(p, motion, o = {}) {
 /** Does she travel over this board, so that her lane grows behind her, or does it go by under her and the lane lie straight astern: ../her/ring.js */
 export const travels = (on) => lane.begins(on)
 /** which cells are open ice, for a toy in which that is a rule: [[x, z]] in the world, and how wide a cell is */
-export const opens = (cells, S) => lane.tells(cells, S)
+export const opens = (cells, S, under) => lane.tells(cells, S, under)
 /** On the ice there lies no shadow of the sun: for a toy in which her shadow is a rule, and drawn by it. */
 export function cast(on) { U.uCast.value = on ? 1 : 0 }
 /** Her own lights: the rooms of both sides. They go out and come back as softly as they do when she is hurt. */
@@ -178,8 +178,8 @@ function live(p, dt) {
   p.blows = p.blows.filter((b) => { const t = clock - b.t0; if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.updateMatrixWorld(true); U.uShip.value.copy(p.matrixWorld); U.uInv.value.copy(p.matrixWorld).invert()
   for (const i of [0, 1]) { const to = awake ? p.dims?.[i] ?? 1 : 0; p.house[i] += (to - p.house[i]) * (1 - Math.exp(-dt * (to < p.house[i] ? 9 : 3))) } U.uHouse.value.set(...p.house); U.uHush.value += (p.hush - U.uHush.value) * (1 - Math.exp(-dt * (p.hush ? 5 : 1.4))); if (p.close) U.uHush.value = 0.92 * p.close /* down there it is night: her own lamps are most of the light */
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? fails(clock - blow.t0 - after(blow.gone.indexOf(i)), i) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } if (p.dims) { p.woke = clock; p.deep = p.hush } if (!m) for (let i = 0; i < LIGHTS; i++) p.shown[i] = p.lit[i] * (p.dims ? 1 : lerp(1, smooth(0, 0.6, clock - p.woke - RANK[i] * 0.12), p.deep)); else p.shown.set(p.lit) /* after a side they come back one after the other, from her bow; a gun or two do not put them out: dark is what she has lost */; const few = U.uFew.value = m ? 0 : smooth(6.4, 2.4, p.lit.reduce((a, k) => a + Math.min(1, k), 0)); if (few) for (let i = 0; i < LIGHTS; i++) p.shown[i] *= 1 - few * 0.30 * (0.5 + 0.5 * Math.sin(clock * (2.1 + 0.37 * i) + i * 2)) ** 2 /* the last of them waver */; for (const b of p.blows) if (b.held) DISTRICTS.forEach((l, i) => { p.shown[i] *= 1 + 1.3 * bump((clock - b.t0 - 0.1 - Math.hypot(l.x - b.x, l.z - b.z) / 420) / 0.55) }) /* what is held all of her answers, from there to her ends */; U.uLit.value.set(p.shown); if (m) U.uLives.value.fill(1); else U.uLives.value.set(p.lit)
-  for (const q of p.parts) { if (!p.told && q.want < 1 && clock > q.back) { q.want = 1; voice.breath(part7(q), 1, q.s) } q.air += (q.want - q.air) * (1 - Math.exp(-dt * 2.4)) }
-  p.body.breathe((g) => { const q = p.of.get(g), air1 = q && (p.fill ? Math.min(q.air, p.fill(q, g.end ? 0.5 : clamp((q.x + 25 - g.x) / 50))) : q.air); if (m) return g.end || g.s > 0 ? [0, -1] : [m.guns, m.age(g.x)]; return q ? [air1 * (1 - 0.8 * (p.close ?? 0)), clock - q.shot > 6 ? -1 : clock - q.shot] : g.end ? null : [0, -1] })
+  for (const q of p.parts) { if (!p.told && q.want < 1 && clock > q.back) { q.want = 1; voice.breath(part7(q), 1, q.s) } q.air += (q.want - q.air) * (1 - Math.exp(-dt * 2.4)); const cold = q.iced ?? 0; q.rime ??= 0; q.rime = Math.abs(cold - q.rime) < 0.01 ? cold : q.rime + (cold - q.rime) * (1 - Math.exp(-dt * 1.8)) }
+  p.body.breathe((g) => { const q = p.of.get(g), air1 = q && (p.fill ? Math.min(q.air, p.fill(q, g.end ? 0.5 : clamp((q.x + 25 - g.x) / 50))) : q.air); if (m) return g.end || g.s > 0 ? [0, -1] : [m.guns, m.age(g.x)]; return q ? [air1 * (1 - 0.8 * (p.close ?? 0)), clock - q.shot > 6 ? -1 - (q.rime ?? 0) : clock - q.shot] : g.end ? null : [0, -1] })
   U.uRun.value += (p.run - U.uRun.value) * (1 - Math.exp(-dt * 3)); shine(p); air.tick(p, dt, light, U.uHush.value)
 }
 /** What is heavy goes on by itself: she leans out of a swing and comes back when it is long over, and her anchor swings when she has stopped. A side of hers is slower still: she lies furthest over when the last gun is long quiet, and takes seven seconds to come up again */
@@ -193,7 +193,7 @@ function shine(p) {
   const at = (x, y, z) => p.sway.localToWorld(V(x, y, z))
   if (p.wall) { const l = p.wall.shots; l.forEach(({ x, age }, k) => { U.uGun.value[k].set(x, -62); U.uShot.value[k] = age }); U.uShots.value = l.length; return }
   let used = 0; for (let k = 0; k < SHOTS; k++) { const e = p.fired[k], age = e ? clock - e.t0 : -1, on = age >= 0 && age < 14; U.uShot.value[k] = on ? age : -1; if (on) used = k + 1; if (!e || age > 0.9) continue
-    const a = V(e.l[0], 0, e.l[1]), b = V(e.l[2], 0, e.l[3]), d = b.clone().sub(a).normalize(); e.guns.forEach((g, i) => { const s = age - (i % 5) * 0.028; if (s < 0) return; const m = at(g.x + g.dir[0] * g.L * 0.5, g.y, g.z + g.dir[1] * g.L * 0.5), f = Math.max(0, 1 - s / 0.5) ** 2; m.addScaledVector(d, 6); light.streak(m.clone().addScaledVector(d, 8 + 30 * (1 - f)), m, 5, HOT, f * 1.3, 1.7); light.glow(m, 20, WARM, f * 0.8, { core: 0 }); light.glow(m, 8, '#fff0d8', f)
+    const a = V(e.l[0], 0, e.l[1]), b = V(e.l[2], 0, e.l[3]), d = b.clone().sub(a).normalize(); e.guns.forEach((g, i) => { const s = age - (i % 5) * 0.028; if (s < 0) return; const r = g.great ? g.L - g.back : g.L * 0.5, m = at(g.x + g.dir[0] * r, g.y + (g.great ? 0.15 * g.L : 0), g.z + g.dir[1] * r), f = Math.max(0, 1 - s / 0.5) ** 2; m.addScaledVector(d, 6); light.streak(m.clone().addScaledVector(d, 8 + 30 * (1 - f)), m, 5, HOT, f * 1.3, 1.7); light.glow(m, 20, WARM, f * 0.8, { core: 0 }); light.glow(m, 8, '#fff0d8', f)
       if (i % 2) return; const q = s / 0.24, off = m.clone().sub(a); off.addScaledVector(d, -off.dot(d)); if (q < 1.5) { const far = b.clone().addScaledVector(d, 20).add(off), from = m.clone().lerp(far, clamp(q - 0.45)), to = m.clone().lerp(far, clamp(q)); light.streak(from, to, 2.2, '#ffe0b0', 1, 0.2) } }) }
   U.uShots.value = used
 }

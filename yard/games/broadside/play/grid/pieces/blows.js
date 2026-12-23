@@ -2,19 +2,21 @@
 //   chain  two chains lie under the ice across her way. A turn later they stand out of it in arches, and in the last one they hang over broken ice from one end of the band to the other. Then they are hauled tight: she
 //          holds them, or they come up out of the ice all along with nobody in them
 //   ice    a berg, thrown: it stands higher and nearer over its place each turn, and its shadow under it. It breaks on her, or goes through the ice, comes up again and lies there
+//   slab   loose ice, which nobody sends: slabs of the ring that stand up and go over, topple.js
 //   shell  a gun ahead of her is run up, turn by turn brighter; what it fires goes over her from end to end
 // near: 0 told, 1 a turn later, 2 it is there. All of it is a function of that, of the seconds since it struck, and of a seed; nothing is remembered from picture to picture.
 import * as T from 'three'
 import { BLOT, clamp, COLD, CRACK, lerp, POOL, rnd, smooth, SUN } from './hulls.js'
 import { Quads } from './light.js'
 import { sound } from './sound.js'
+import * as topple from './topple.js'
 
 /** who sends it -> what it is. A toy may also name the blow itself */
-const OF = { ferry: 'chain', depot: 'ice', laden: 'ice', gunbarge: 'shell' }
+const OF = { ferry: 'chain', depot: 'ice', laden: 'ice', ice: 'slab', gunbarge: 'shell' }
 export const PITCH = 11.4
 const TAU = Math.PI * 2, APART = 27, REACH = 250, UP = 26 // units: from link to link, how far each chain lies from the middle of its band, how far from her it comes out of the ice, how high it lies on her
 /** seconds from the word until it strikes, and how long the turn waits after that */
-export const LEAD = 0.6, REST = { chain: 1.0, ice: 0.9, shell: 0.5 }
+export const LEAD = 0.6, REST = { chain: 1.0, ice: 0.9, shell: 0.5, slab: 0.6 }, FALLS = 0.9 // a slab of a mile takes longer to fall, and the turn waits so much less when it has
 const quick = (q) => 1 - (1 - clamp(q)) ** 3, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI)), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 
 // ---------------------------------------------------------------- what they are made of
@@ -50,7 +52,7 @@ const seams = (n) => new Quads(n, 'vec2 q = v*aA.zw; float c = cos(aB.x), s = si
     float a = rim*ends*vB.z; dark *= ends*vB.z; if(a + dark < 0.005) discard; gl_FragColor = vec4(vec3(0.70, 0.84, 1.0)*a + vec3(0.004, 0.012, 0.036)*dark, clamp(dark*0.90 + a*0.3, 0.0, 1.0)); }`, -9.5)
 
 let links, bergs, sprays, cracks, still = false, k = 1, all = new Map(), clock = 0, M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = V(), X = V(), Y = V(), Z = V(), SC = V()
-export function begin(space, { phone = false, calm = false } = {}) { still = calm; k = phone ? 1.35 : 1; all = new Map(); links = new Many(linkGeo(), stuff(IRON), 260, -4); bergs = new Many(bergGeo(), stuff(BERG), 90, 1); sprays = spray(140); cracks = seams(8); space.scene.add(cracks, links, bergs, sprays) }
+export function begin(space, { phone = false, calm = false } = {}) { still = calm; k = phone ? 1.35 : 1; all = new Map(); links = new Many(linkGeo(), stuff(IRON), 260, -4); bergs = new Many(bergGeo(), stuff(BERG), 90, 1); sprays = spray(140); cracks = seams(8); space.scene.add(cracks, links, bergs, sprays); topple.begin(space, { calm }) }
 
 // ---------------------------------------------------------------- what the board tells
 /** list: [{ id, by, kind, in: turns, 1 is this one, at: [x, z], pts: [[x, z]] the middles of its cells, from: [x, z] whoever sent it, or null }]. What is not in it any more has not struck: it sinks back. */
@@ -78,8 +80,8 @@ const lost = (e) => { if (!e.off && e.hit === undefined) e.off = clock }
 export const cut = (by) => { for (const e of all.values()) if (e.by === by) lost(e) }
 /** It strikes. on: she lies there. Gives the seconds until it does, how long to wait after that, and where it meets her, when that is one place (a shell meets her cell after cell: `over`) */
 export function strike(id, { on, at, she = null } = {}) { const e = all.get(id); if (!e) return null; e.hit = clock; e.on = on; e.she = she
-  if (on && she) { const c = Math.cos(she.rotation.y), n = Math.sin(she.rotation.y), lies = e.pts.filter(([x, z]) => { const a = x - she.position.x, b = z - she.position.z; return Math.abs(a * c - b * n) < 176 && Math.abs(a * n + b * c) < 76 }); if (lies.length) at = [0, 1].map((i) => lies.reduce((q, p) => q + p[i], 0) / lies.length) } // the middle of what of it she lies on
-  if (at) e.at = at; if (e.kind === 'chain') sound('chain'); return { lead: LEAD, rest: REST[e.kind], met: on && e.kind !== 'shell' ? e.at : null } }
+  if (on && she) { const c = Math.cos(she.rotation.y), n = Math.sin(she.rotation.y), lies = e.pts.filter(([x, z]) => { const a = x - she.position.x, b = z - she.position.z; return Math.abs(a * c - b * n) < 176 && Math.abs(a * n + b * c) < 76 && (e.kind !== 'slab' || !at || Math.hypot(x - at[0], z - at[1]) < 120) /* it comes down on both her ends, and is felt at one */ }); if (lies.length) at = [0, 1].map((i) => lies.reduce((q, p) => q + p[i], 0) / lies.length) } // the middle of what of it she lies on
+  if (at) e.at = at; if (e.kind === 'chain') sound('chain'); return { lead: e.kind === 'slab' ? FALLS : LEAD, rest: REST[e.kind], met: on && e.kind !== 'shell' ? e.at : null } }
 export const has = (id) => all.has(id) && all.get(id).hit === undefined
 export const clear = () => all.clear()
 /** somebody wanted to see the end: what has struck is over */
@@ -89,14 +91,15 @@ export const busy = () => [...all.values()].some((e) => (e.hit !== undefined && 
 // ---------------------------------------------------------------- one picture
 /** stage: { light, mark, plumes, flank, she } of boats.js, which draws all that floats and flies */
 export function frame(seconds, stage) {
-  clock = seconds; links.count = bergs.count = sprays.k = cracks.k = 0
+  clock = seconds; links.count = bergs.count = sprays.k = cracks.k = 0; topple.start()
   for (const e of all.values()) { const gone = e.off ? smooth(0, 1.8, clock - e.off) : 0, T = e.hit === undefined ? -1 : clock - e.hit; if (gone >= 1 || T > LAST) { all.delete(e.id); continue } DRAW[e.kind](e, real(e), 1 - gone, still && T >= 0 ? (T < 1.6 ? 1.2 : 5) : T, stage) }
-  links.end(); bergs.end(); sprays.end(clock); cracks.end(clock)
+  topple.end(); links.end(); bergs.end(); sprays.end(clock); cracks.end(clock)
 }
 const LAST = 11
 const set = (many, x, y, z, rx, ry, rz, s, a, b, c) => many.add(M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), SC.setScalar(s)), a, b, c)
 const puff = (x, y, z, wide, high, seed, age, much = 1, glow = [0, 0, 0]) => { if (age > 0 && !still) { const a = much * smooth(0, 0.08, age) * (1 - smooth(0.7, 1.7 + 0.8 * rnd(seed, 3), age)); if (a > 0.01) sprays.put([x, y + age * 2, z, wide * (0.6 + 0.5 * quick(age / 0.8))], [high * quick(age / 0.6) * (1 - 0.35 * smooth(0.8, 2.4, age)), a, rnd(seed, 1), age], [...glow, 0]) } }
 const DRAW = {
+  slab: (e, near, there, T, stage) => topple.draw(e, near, there, T, FALLS, stage, puff, clock),
   chain(e, near, there, T, { light, flank, she }) {
     const [ux, uz] = e.u, nx = -uz, nz = ux, hers = she ?? { position: e }, turn = Math.atan2(uz, ux), long = e.half + 40
     // where she lies on it, in units along it

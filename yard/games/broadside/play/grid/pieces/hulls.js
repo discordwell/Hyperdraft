@@ -6,6 +6,7 @@
 import * as T from 'three'
 import { Quads } from './light.js'
 import { shape } from './shape.js'
+import { fleet, shapes } from './fleet.js'
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 export const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return s - Math.floor(s) }
@@ -72,6 +73,20 @@ const SHAPES = {
   thrower(g) { g.sides((s) => hue(g, '#5c6d82', 0.15).prism([[-1.3, 1], [1.1, 1], [0.5, 1.35], [-0.9, 1.35]].map(([x, z]) => [x, z * s]), 0, 1.5, { bev: 0.05 })); hue(g, '#8b9db3', 0.25).pipe([[-0.9, 0.7, 0], [1.9, 3.3, 0]], 0.92, 0.92, 12); hue(g, '#11160a', 0).pipe([[1.8, 3.2, 0], [1.93, 3.33, 0]], 0.72, 0.72, 10); hue(g, '#b8e81a', 1.1).pipe([[1.2, 2.65, 0], [1.5, 2.93, 0]], 0.99, 0.99, 12) },
   /** one charge: a drum with two bands, and a lamp that says it is live */
   charge(g) { hue(g, '#e9f2f6', 0.7).spun(0, 0, 0, [[0, -1.7], [1.15, -1.7], [1.15, 1.7], [0, 1.7]], 10); for (const x of [-0.95, 0.95]) hue(g, '#7fa80c', 1).spun(0, 0, 0, [[1.2, x - 0.25], [1.2, x + 0.25]], 10) },
+  /** Its people go aboard others for a living. An office lies on it from end to end, two floors of lit windows round an open yard; its foredeck is chequered, so that everybody lets it through; and what they go across in, it keeps ready at its sides: `launch`, below */
+  inspector(g) {
+    const o = lines(25, 5, 0.22, 0.9); hull(g, o, 1.2, STEEL); mark(g, o, 1.2, 4.2, '#f6fbff'); g.rim = false; for (let i = 0; i < 4; i++) for (const s of [-1, 1]) if ((i + (s > 0 ? 1 : 0)) % 2) { const x = 4.3 + i * 2.05, w = [2.45, 2.3, 1.6, 0.85]; hue(g, '#0b2a78', 0.35).prism([[x, 0], [x + 2.05, 0], [x + 2.05, s * (w[i + 1] ?? 0.1)], [x, s * w[i]]], 1.3, 1.4, { bev: 0 }) } g.rim = g.thin
+    g.sides((s) => { hue(g, '#e6eef7', 0.45, 0.95).box(-4, 1.28, s * 1.55, 13.6, 1.5, 1.1, { bev: 0.06 }); hue(g, '#f6fbff', 0.6).box(-4, 2.8, s * 1.55, 13.2, 0.12, 0.9, { bev: 0 }) }); for (const x of [-10.4, 2.4]) hue(g, '#e6eef7', 0.45, 0.95).box(x, 1.28, 0, 1.3, 2, 4.2, { bev: 0.06 }); hue(g, '#0b2a78', 0.35).box(2.4, 3.3, 0, 0.9, 0.12, 3.4, { bev: 0 }); hue(g, '#8b9db3', 0.2).box(-10.4, 3.3, 0, 0.14, 1.7, 0.14, { bev: 0 }); g.sides((s) => { for (const x of [-7.6, -0.6]) g.at(x, 0, s * 4.7, 0, () => SHAPES.launch(g)) })
+  },
+  /** thirty people and a man at the tiller */
+  launch(g) { hull(g, lines(4.6, 1.5, 0.36, 0.8), 0.7, { paint: '#f6fbff', deck: '#f6fbff', win: 0 }); hue(g, '#0b2a78', 0.35).box(-0.5, 0.74, 0, 1.7, 0.45, 0.9, { bev: 0.05 }) },
+  /** What a town drinks, in four round tanks as high as houses; a pipe as wide as a street runs over them from the pump house to the bow, and there stands what throws it. Everything it has ever spilt hangs on it as ice */
+  waterboat(g) {
+    const o = lines(30, 6, 0.17, 0.88); hull(g, o, 1.1, STEEL); mark(g, o, 1.1, 9.6, '#cfe9fb'); house(g, -12.9, 1.18, 1.1, 1.7, 5.2)
+    for (let i = 0; i < 4; i++) { const x = -8.6 + i * 5.3; hue(g, '#27323f', 0.1).at(x, 1.12, 0, 0, () => g.lathe([[2.75, 0], [2.75, 0.5], [2.4, 0.5]], 18)); hue(g, '#29b3ff', 0.75).at(x, 1.5, 0, 0, () => g.lathe([[2.5, 0], [2.42, 0.8], [2.12, 1.45], [1.55, 1.95]], 18)); hue(g, '#eef8ff', 0.7).at(x, 1.5, 0, 0, () => g.lathe([[1.55, 1.95], [0.8, 2.22], [0, 2.3]], 18)) }
+    hue(g, '#3b4b60', 0.15).box(0.9, 3.85, 0, 21, 0.28, 0.42, { bev: 0 }); hue(g, '#5c6d82', 0.2).box(11.2, 1.2, 0, 0.9, 1.9, 0.9, { bev: 0.05 }); hue(g, '#eef8ff', 0.8).pipe([[11, 3, 0], [13.6, 4.1, 0]], 0.42, 0.34, 8)
+    g.sides((s) => { for (let i = 0; i < 15; i++) { const x = -13.6 + i * 1.62, l = 0.7 + 1.1 * rnd(i, s + 4); hue(g, '#d9eefc', 0.35).prism([[x, s * 2.75], [x + 1.7, s * 2.75], [x + 1.2, s * (3.05 + 0.5 * rnd(i, s + 9))], [x + 0.4, s * (3 + 0.35 * rnd(i, s + 2))]], 1.15 - l, 1.2, { bev: 0.05, both: true }) } })
+  },
   /** a raft that waits, with its feelers out */
   mine(g) { g.rim = false; hue(g, STEEL.paint, 0.15, 0.4).lathe([[2.1, -0.6], [2.1, 0.7], [1.8, 0.9], [0, 0.9]], 12); g.rim = g.thin; hue(g, '#b8e81a', 1.1).at(0, 0.9, 0, 0, () => g.lathe([[0.8, 0], [0.7, 0.5], [0, 0.8]], 10)); for (let i = 0; i < 6; i++) { const a = i * PI / 3; hue(g, STEEL.deck, 0.2).pipe([[Math.cos(a) * 2, 0.4, Math.sin(a) * 2], [Math.cos(a) * 3.1, 0.4, Math.sin(a) * 3.1]], 0.14, 0.14, 4) } },
   /** the same raft from her own yards: warm where theirs is green */
@@ -113,6 +128,9 @@ export const BOATS = {
   torpedoboat: { long: 23, wide: 4.4, light: VIOLET, lamps: [[-8.7, 3.4, 0, 0.8], ...rail(23, 4.4, 1.45, 4)], jets: [[-11.7, 0, 0.8]], wake: [44, 2.8] },
   minelayer: { long: 25, wide: 4.4, light: LEAF, lamps: [[5.3, 3.3, 0, 0.8], ...rail(25, 4.4, 1.35, 4)], jets: [[-12.8, 0, 0.7]], wake: [40, 2.8] },
   powderboat: { long: 24, wide: 4.8, light: LEAF, lamps: [[-10.3, 3.9, 0, 0.8], ...rail(24, 4.8, 1.35, 3, -0.47, -0.36), [2.6, 2, 2, 0.4], [2.6, 2, -2, 0.4]], jets: [[-12.2, 0, 0.7]], wake: [46, 3], holes: true },
+  inspector: { long: 25, wide: 5, light: { lamp: '#ffffff', drive: '#6f9cff', ice: '#8fb4ff' }, lamps: [[-10.4, 5.1, 0, 0.9, 1.6], ...rail(25, 5, 1.45, 4, -0.45, 0.1)], jets: [[-12.8, 0, 0.7]], wake: [42, 3] },
+  waterboat: { long: 30, wide: 6.4, light: { lamp: '#e0f6ff', drive: '#4cc0ff', ice: '#7fd0ff' }, lamps: [[-12.8, 4, 0, 0.8], [13.4, 4.4, 0, 0.6], ...rail(30, 6.2, 1.3, 4, -0.47, 0.3)], jets: [[-15.2, 0, 0.8]], wake: [50, 3.4] },
+  launch: { long: 4.6, wide: 1.5, light: COLD, lamps: [[1.4, 1.1, 0, 0.5]], jets: [], wake: null },
   mine: { long: 6, wide: 6, light: LEAF, lamps: [[0, 2, 0, 1.5, 2.2], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * PI / 3) * 3.1, 0.6, Math.sin(i * PI / 3) * 3.1, 0.5])], jets: [], wake: null, still: true },
   mineOurs: { long: 6, wide: 6, light: WARM, lamps: [[0, 2, 0, 1.5, 2.2], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * PI / 3) * 3.1, 0.6, Math.sin(i * PI / 3) * 3.1, 0.5])], jets: [], wake: null, still: true },
   torpedo: { long: 12, wide: 1.5, light: { lamp: '#ffffff', drive: '#8fe0ff', ice: '#6fc0f0' }, lamps: [[5.6, 0.4, 0, 1.3]], jets: [[-6.2, 0, 1]], wake: [86, 1] },
@@ -123,6 +141,10 @@ export const BOATS = {
   bombers: { long: 20, wide: 10.4, light: WARM, lamps: [[9.6, 1.3, 0, 0.8], [1.6, 1.3, -4.2, 0.8], [1.6, 1.3, 4.2, 0.8]], jets: [[-1.2, 0, 0.6], [-9, -4.2, 0.6], [-9, 4.2, 0.6]], wake: [30, 6] },
   hulk: { long: 31, wide: 4.4, light: COLD, lamps: [], jets: [], wake: null, still: true, dead: true },
 }
+
+/** the light of the ships of the whole game: fleet.js */
+const OURS = { lamp: '#fff3d6', drive: '#ffd27a', ice: '#e9dcc0' }, THEIRS = { lamp: '#cfe8ff', drive: '#3fa9ff', ice: '#5a94d8' }
+Object.assign(SHAPES, shapes(hue)); Object.assign(BOATS, fleet({ OURS, THEIRS }))
 
 // ---------------------------------------------------------------- what a hull is drawn with
 export const SUN = { value: new T.Vector3(0, 1, 0) }
@@ -154,8 +176,22 @@ const geo = (name, thin = false) => shape(`boat ${name}${thin ? ' rim' : ''}`, (
 const seen = (light) => new T.ShaderMaterial({ toneMapped: false, transparent: true, depthWrite: false, depthFunc: T.GreaterDepth, uniforms: { c: { value: new T.Color(light) } }, vertexShader: 'void main(){ vec4 v = modelViewMatrix*vec4(position, 1.0), a = projectionMatrix*v, b = projectionMatrix*vec4(v.xyz*(1.0 - 30.0/length(v.xyz)), 1.0); gl_Position = vec4(a.xy, b.z/b.w*a.w, a.w); }', fragmentShader: 'uniform vec3 c; void main(){ gl_FragColor = vec4(pow(c, vec3(1.0/2.2)), 0.85); }' })
 /** One ship, and its outline once more, a little wider and black, so that it stands off the light it lies in. */
 export function body(name) {
+  if (BOATS[name]?.swarm) return flock(name)
   const g = new T.Group(), a = new T.Mesh(geo(name), skin(false, BOATS[name]?.light.lamp)), b = new T.Mesh(geo(name, true), skin(true)); a.renderOrder = 1; g.add(b, a); if (BOATS[name] && !BOATS[name].dead) { g.through = new T.Mesh(a.geometry, seen(BOATS[name].light.drive)); g.through.renderOrder = 2.5; g.through.visible = false; g.add(g.through) } g.skins = [a.material, b.material]
-  g.dress = (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.setRGB(...o[k]); else if (u.value.isVector2 || u.value.isVector3) u.value.set(...o[k]); else u.value = o[k] } }; return g
+  g.dress = dressed(g); return g
+}
+const dressed = (g) => (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.setRGB(...o[k]); else if (u.value.isVector2 || u.value.isVector3) u.value.set(...o[k]); else u.value = o[k] } }
+/** Several of one shape that go together, each with a place and a mind of its own. fly(t, run, load): where each is now; where: their places then, [x, y, z, heading] */
+function flock(name) {
+  const it = BOATS[name], w = it.swarm, g = new T.Group(), n = w.at.length, lead = w.lead ? 1 : 0, set = []; g.skins = []; g.where = w.at.map(([x, z]) => [x, w.high, z, 0])
+  const crowd = (what, from, to, load) => { for (const thin of [true, false]) { const m = new T.InstancedMesh(geo(what, thin), skin(thin, it.light.lamp), to - from); m.frustumCulled = false; m.renderOrder = thin ? 0 : 1; g.add(m); g.skins.push(m.material); set.push({ m, from, load }) } }
+  if (lead) crowd(w.lead, 0, 1); crowd(w.of, lead, n); if (w.load) crowd(w.load, 0, n, true)
+  const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), P = new T.Vector3(), one = new T.Vector3(1, 1, 1)
+  g.fly = (t, run = 0, load = 1) => {
+    w.at.forEach(([x, z], i) => { const q = g.where[i], a = i * 2.4, s = w.loose * (1 - 0.5 * run); if (w.ring) { const r = Math.hypot(x, z), h = Math.atan2(z, x) + t * w.ring; q[0] = Math.cos(h) * r; q[2] = Math.sin(h) * r; q[3] = h } else { q[0] = x + s * Math.sin(t * 0.9 + a); q[2] = z + s * Math.sin(t * 0.7 + a * 1.7); q[3] = 0.16 * s * Math.cos(t * 0.7 + a * 1.7) } q[1] = w.high + (0.3 + 0.5 * w.loose) * Math.sin(t * 1.1 + a) })
+    for (const { m, from, load: l } of set) { m.visible = !l || load > 0.02; for (let i = 0; i < m.count; i++) { const [x, y, z, h] = g.where[i + from]; m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, -h, 0)), one)) } m.instanceMatrix.needsUpdate = true }
+  }
+  g.fly(0); g.dress = dressed(g); return g
 }
 /** What is left of a ship: plates, n at most. */
 export function chips(n) { const m = new T.InstancedMesh(shape('boat chip', (g) => hue(g, '#ffffff', 0.12).prism([[0.6, -0.35], [0.4, 0.45], [-0.5, 0.3], [-0.6, -0.4]], -0.14, 0.14, { bev: 0.05, both: true })), skin(false), n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.count = 0; return m }
@@ -176,7 +212,7 @@ export const ice = (n = 220) => new Quads(n, 'vec2 q = v*aA.zw; float c = cos(aB
     else if(kind == ${SLUSH}){ // the broken ice along its sides: the shape of a hull, a little wider, and torn at the edge
       float x = v.x, w = (x > 0.45 ? 1.0 - 0.92*pow((x - 0.45)/0.55, 1.7) : 1.0)*smoothstep(-1.0, -0.90, x), e = y - w*(0.74 + 0.40*(soft(p*vec2(2.2, 3.0)) - 0.5)); vec2 g = p*vec2(1.7, 1.9) + 1.6*vec2(soft(p*1.1), soft(p*1.1 + 9.0)), i = floor(g), f = fract(g); float one = 9.0, two = 9.0; for(int m = -1; m < 2; m++) for(int n = -1; n < 2; n++){ vec2 o = vec2(float(m), float(n)), q = o + 0.15 + 0.7*vec2(hash(i + o), hash(i + o + 31.0)) - f; float d = dot(q, q); if(d < one){ two = one; one = d; } else two = min(two, d); } a = smoothstep(0.10, -0.10, e)*(0.45 + 0.5*smoothstep(0.02, 0.16, sqrt(two) - sqrt(one))); c = vec3(0.66, 0.79, 0.92); }
     else if(kind == ${PLOUGH}){ float w = atan(v.y, v.x), n = soft(vec2(w*7.0 + seed, r*5.0 - uTime*2.2*more)), arc = exp(-pow((r - 0.74 - 0.14*n)/0.13, 2.0))*smoothstep(1.75, 0.5, abs(w)); a = arc*(0.5 + 0.9*n); c = mix(c, vec3(0.92, 0.97, 1.0), 0.75); }
-    else if(kind == ${FLOE}){ float w = atan(v.y, v.x), e = r - 0.72 - 0.22*(soft(vec2(w*2.2 + seed, seed)) - 0.5) - 0.08*soft(vec2(w*7.0, seed)); dark = smoothstep(0.05, -0.05, e); a = exp(-abs(e)*12.0)*0.5; vec2 g = v*3.6 + seed, i = floor(g), f = fract(g) - 0.5; a += step(0.72, hash(i))*smoothstep(0.40, 0.25, max(abs(f.x + f.y*0.5), abs(f.y)))*dark*0.35; }
+    else if(kind == ${FLOE}){ float w = atan(v.y, v.x), e = r - 0.72 - 0.22*(soft(vec2(w*2.2 + seed, seed)) - 0.5) - 0.08*soft(vec2(w*7.0, seed)); dark = smoothstep(0.05, -0.05, e); a = exp(-abs(e)*12.0)*0.5; vec2 g = v*3.6 + seed, i = floor(g), f = fract(g) - 0.5; a += step(0.72, hash(i))*smoothstep(0.40, 0.25, max(abs(f.x + f.y*0.5), abs(f.y)))*dark*0.35*(1.0 - more); } // more, 1: open water with nothing in it
     else if(kind == ${CRACK}){ // where she has gone over somebody: the ice breaks in a star, and one long swell goes out from there. more: how far it has come, 0 to 1
       float whole = floor(seed + 0.5) /* the same number at every point, or each point has cracks of its own */, w = atan(v.y, v.x), run1 = 1.0 - exp(-more*9.0), crack = 0.0, one = fwidth(r);
       for(int i = 0; i < 9; i++){ float k = float(i) + whole*9.0, h = hash(vec2(k, 1.0)), d = w - (float(i) + 0.8*(h - 0.5))*0.6981317; d = atan(sin(d), cos(d)); float far = (0.42 + 0.55*fract(h*7.3))*run1; if(r > far || abs(d) > 1.2) continue;
