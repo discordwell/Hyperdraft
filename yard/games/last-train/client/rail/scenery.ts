@@ -630,7 +630,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         plates.dress(on.plates, stage, moving);
       }
       lost.dress(who, at, on.load, stage, moving, travel.clock);
-      if (place(who) === null && man !== undefined) bearing.saw(who, man.x, man.y);
+      if (place(who) === null && man !== undefined) bearing.saw(who, man.x, man.y, travel.ahead * scaleNow());
       return whole;
     },
     camera: () => camera,

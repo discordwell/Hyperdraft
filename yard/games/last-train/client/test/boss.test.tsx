@@ -87,6 +87,7 @@ describe("an act's boss comes", () => {
         const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
         a.place(how, [{ id: "e1", art: ART.foe("hangman"), feet: { x: 900, y: 400 }, height: 200, comes: beside } as unknown as StageFigure], VIEW, 0, true);
         expect(a.carry(STANDS, board!.from + board!.ms).dx, `${how}, ${speed}`).toBe(a.carry(STANDS, 0).dx);
+        expect(a.carry(STANDS, 0).passes).toBe(true);
         // It says his name for a second at least.
         expect(board!.ms - board!.turns! - 440).toBeGreaterThan(800);
       }

@@ -47,6 +47,8 @@ export type Carry = {
   readonly lays?: number;
   /** How much of the way from where one that fell went down to where the scene has it lie (StageFigure.lies) the ground has brought it, 0 to 1, in place of the stage's own even way there. */
   readonly brought?: number;
+  /** The scenery has it on its way into the picture or out of it: the stage's edge, which holds the drawing of one in its place, does not hold it. */
+  readonly passes?: true;
 };
 
 /** What a scene is drawn through: `zoom` times as large, the stage's point (`x`, `y`) staying where it is. */

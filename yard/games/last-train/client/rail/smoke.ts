@@ -62,13 +62,13 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
   /** The last of her breath, at `u` of its way: a thread that thins from the foot as it rises, and leans the way the land goes. */
   function wisp(rolls: readonly Texture[], u: number, x: number, y: number, k: number) {
     if (u <= 0 || u >= 1) return;
-    for (let i = 0; i < 7; ++i) {
-      const v = u * 1.35 - i * 0.07;
+    for (let i = 0; i < 9; ++i) {
+      const v = u * 1.4 - i * 0.05;
       if (v <= 0 || v >= 1) continue;
       const rise = 1 - (1 - v) ** 1.8;
-      const sway = Math.sin(v * 7.5) * 7 * v + 26 * v * v;
-      const w = (13 + 25 * v) * k;
-      back.put(rolls[i % 3]!, x + sway * k, y - rise * WISP.high * k, w, (30 + 16 * v) * k, 0.9 * clamp(v * 12) * (1 - v) ** 1.1, 0.35 * Math.cos(v * 7.5));
+      const sway = Math.sin(v * 9 - 0.4) * 13 * v + 58 * v * v;
+      const w = (20 + 44 * v) * k * (1 - 0.055 * i);
+      back.put(rolls[i % 3]!, x + sway * k, y - rise * WISP.high * k, w, w * 0.86, 0.85 * clamp(v * 12) * (1 - v) ** 1.1, 0.6 * Math.cos(v * 9));
     }
   }
 

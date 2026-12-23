@@ -1946,9 +1946,12 @@ export class Director {
   /**
    * That edge for a figure that has its place at `t`, `shown` in this pose: what is done to it, and what it does, takes its
    * drawing no further (actors.ts `inside`). Null for one on its way in, along or out, for one that rides, and for the
-   * drawing of its stride (scenery.ts `Carry.pose`), which comes and goes at every bound.
+   * drawing of its stride (scenery.ts `Carry.pose`), which comes and goes at every bound. Nor for one the scenery has on its
+   * way (`Carry.passes`). Regression (films of Last Train, 2026-12-23): its bosses, who come up from behind the page's edge,
+   * stood inside it from the first, one on top of the other.
    */
   edgeBehind(r: Rig, t: number, shown: string): number | null {
+    if (this.env.sway?.(r.who)?.passes === true) return null;
     return r.kind === "fighter" && r.leaveAt === null && r.rides === null && r.pose.at(t) === shown && r.slot.at(t) === r.slot.final() ? this.edge(r) : null;
   }
 
