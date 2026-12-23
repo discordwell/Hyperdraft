@@ -1,6 +1,6 @@
 /** Your own card that does something: you have just read it, so it is not held up once more. It stays at the place it is for while it does
  *  it, and goes to its pile from there; into what it heats it burns. */
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { BoardProps } from '../../module';
 import { usePlay } from '../../kit';
 import { thing } from '../../kit/acting';
@@ -25,9 +25,14 @@ const BURNS_MS = 620;
 
 /** What is being spent, and until its fire is out. */
 export function useSpent(own: RefObject<HTMLElement | null>, s: Site, { coming, shows }: BoardProps<Scp>['table']): Spent | null {
-  const { by } = usePlay<Scp>(), grip = useRef(by);
+  const { by, sent, hold, landed } = usePlay<Scp>(), grip = useRef(by);
   if (by) grip.current = by;
+  useLayoutEffect(() => { // it goes on from where it was let go, not out of the hand once more
+    const held = sent ? document.querySelector('.t-held[data-card]:not([hidden]) .t-held-card')?.getBoundingClientRect() : undefined;
+    if (held?.width && hold?.source) landed.current = { id: hold.source, rect: held };
+  }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
   const id = coming?.by === 'you' && coming.kind === 'play' && coming.source !== null && shows?.id === coming.source && coming.board.you.graveyard.includes(coming.source) ? coming.source : null;
+  useEffect(() => { if (id && landed.current?.id === id) landed.current = null; }, [id, landed]); // held up from there now, and to its pile from where it is held
   const place = id && coming!.placement ? s.house.places[placeNumber(coming!.placement)] : undefined;
   const now: Spent | null = id ? {
     id, card: coming!.board.cards[id] as Card, at: place ? [(place[0] + place[2]) / 2, (place[1] + place[3]) / 2] : [s.house.size[0] * 0.5, s.house.size[1] * 0.58],
