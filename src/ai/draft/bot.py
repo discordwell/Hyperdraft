@@ -17,16 +17,14 @@ from src.engine import draft_core as D
 #: ``near``: it does not see what its attack leaves open, nor the other side's next attack at all.
 #: ``replies``: how many of the best lines are looked at again with the other side's next turn played out, in ``worlds``
 #: deals of its hand. ``certain`` and ``ahead``: how many positions ``sure`` looks at for a win this turn, and for theirs
-#: in the next.
+#: in the next. ``swaps``: after how many positions no ninja is swapped in any more. After each the next one may come, and
+#: the one sent home too: four of them and fourteen lands were a quarter of a million.
 LEVELS = {
     "hard": {"beam": 6, "depth": 7, "nodes": 900, "seconds": 2.5, "replies": 5, "worlds": 2, "plays": 0, "lines": 6, "trust": 6,
-             "surely": 9.0, "turns": 40, "certain": 450, "ahead": 400},
-    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0, "near": True, "certain": 40},
+             "surely": 9.0, "turns": 40, "certain": 450, "ahead": 400, "swaps": 15_000},
+    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0, "near": True, "certain": 40, "swaps": 15_000},
 }
-#: Swaps of an attacker for a ninja that one decision plays out. After each the next ninja may come, and the one sent home
-#: too: four of them and fourteen lands were a quarter of a million positions.
-SWAPS = 10_000
-REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0}
+REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0, "swaps": 1_500}
 PASS = D.PASS
 #: Questions about a card on top of the library, and what it has to be worth (``wanted``) to stay there.
 LOOKED = ("Scry", "Explore", "Which on top?")
@@ -50,7 +48,6 @@ class Mind:
             D.redeal(self.root, seat, dice)
         self.stop_at = clock() + level["seconds"]
         self.nodes = 0
-        self.swaps = 0
         self.lines: list[tuple[float, list[tuple], D.Game]] = []
         self.struck: dict[tuple, Any] = {}      # attacks worked out already: most lines come to the same ones
 
@@ -112,9 +109,9 @@ class Mind:
         return tuple(i for i in able if i in ids)
 
     def ninja(self, h: D.Game) -> tuple:
-        """Attackers nobody blocked, and ninjas in hand: the best swap, or none; none after ``SWAPS`` or out of time."""
+        """Attackers nobody blocked, and ninjas in hand: the best swap, or none. None either once it has looked enough."""
         seat, best = h.active, PASS
-        if self.swapped_enough():
+        if self.swapped():
             return PASS
         swaps: dict[str, tuple] = {}
         for move in D.priority_moves(h, seat, "blocks"):
@@ -126,16 +123,15 @@ class Mind:
             sign = 1 if seat == self.seat else -1
             best_v = sign * self.outcome(self.after(h, PASS))
             for move in swaps.values():
-                if self.swapped_enough():
+                if self.swapped():
                     break
-                self.swaps += 1
                 v = sign * self.outcome(self.after(h, move))
                 if v > best_v + 1e-6:
                     best, best_v = move, v
         return best
 
-    def swapped_enough(self) -> bool:
-        return self.swaps >= SWAPS or self.clock() > self.stop_at
+    def swapped(self) -> bool:
+        return self.nodes >= self.level["swaps"] or self.clock() > self.stop_at
 
     def block(self, h: D.Game) -> tuple[tuple[str, str], ...]:
         if not self.level.get("near"):
@@ -222,9 +218,8 @@ class Mind:
         h = D.clone(end)
         D.redeal(h, self.seat, random.Random(seed))
         foe = Mind(h, 1 - self.seat, REPLY, self.dice, self.clock, dealt=True)
-        foe.struck, foe.swaps = self.struck, self.swaps
+        foe.struck = self.struck
         foe.plan()
-        self.swaps = foe.swaps
         return self.leaf(max(foe.lines, key=lambda e: e[0])[2])
 
     # ---------------------------------------------------------------- my turn

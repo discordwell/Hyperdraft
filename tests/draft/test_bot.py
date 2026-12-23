@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import random
 
-from src.ai.draft.bot import SWAPS
+from src.ai.draft.bot import LEVELS
 from src.ai.draft.player import Player
 from src.engine import draft_core as D
 from tests.draft.scene import Scene
@@ -78,4 +78,4 @@ def test_a_handful_of_ninjas_takes_a_fixed_number_of_positions(monkeypatch):
     bot = Player(0, "regular", random.Random(3))
     bot.clock = lambda: 0.0         # nothing but the count holds it
     assert bot.move(s.g) in D.moves(s.g)
-    assert copies[0] < 3 * SWAPS
+    assert copies[0] < 3 * LEVELS["regular"]["swaps"]
