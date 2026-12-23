@@ -12,18 +12,20 @@ What had no honest reason when this page was begun has been changed: its name, i
 
 ## Her
 
+What she is for and why she works so. How her body is built is not said here: it waits for the picture of her that is chosen.
+
 | What | Why |
 |---|---|
 | She has hands | She was built to load herself where there is no dock and no crane, and in weightlessness a load has to be held by something that can also let go gently. |
 | She holds and does not shoot | A shield stops whatever comes fast, so only what is laid on slowly gets through, and a hand is the slowest and strongest thing there is. |
 | A ship can be caught | A ship can only strike if it can draw back and swing, and one that is held harder than its engines push cannot. |
 | A hand tires and slips | It is muscle: its grip is how strong it is and how many turns it lasts. |
-| Five hands out of a whole deck | Five shoulders have an artery large enough for a working arm; the other hands lie folded on her frame with their blood turned down, and the rested ones come up next. |
+| Five hands out of a whole deck | Five shoulders have an artery large enough for a working arm; the other hands lie folded with their blood turned down, and the rested ones come up next. |
 | An arm more after an act | The largest ship of an act holds enough iron and stores to grow one more shoulder, with its own artery. |
-| A rib | One of the five frames of her truss that carry the racks; a blow that gets between the containers lands on one of them. |
-| A rack | A clamp of bone on one of her bays, with a vessel and a nerve in it, so that she feels what she carries and holds it. |
-| A part takes a rack for good | It is plugged into that bay and lives on the vessel of its clamp, so no container can hang there. |
-| The parts she set out with take none | They were grown with her and have sockets of their own in the frame. |
+| A rib | One of the five places along her that carry the racks; a blow that gets between the containers lands on one of them. |
+| A rack | The place of one container, with a vessel and a nerve in it, so that she feels what she carries and holds it. |
+| A part takes a rack for good | It lives on the vessel and the nerve of that rack, so no container can hang there. |
+| The parts she set out with take none | They were grown with her and have vessels of their own. |
 | Blood | It cools her, feeds her and carries what four hundred people think, so without it she is not one body any more. |
 | A wound | A blow has cut a vessel at a rib, and it bleeds until a hand has pinched it shut long enough to clot. |
 | A container in front of a rib | It is a steel box full of dense stuff, and what hits it has spent that much of its push before it reaches her. |
@@ -32,7 +34,7 @@ What had no honest reason when this page was begun has been changed: its name, i
 | A thrown container | A hand throws slowly and with great mass, so it goes through a shield, and it weighs the same whoever threw it. |
 | A thing nobody holds is gone after two turns | Everything here falls, each on its own line, and what is let go falls away from us. |
 | What she holds at the end is hers | When the fight is over she falls on with what is in her hands, and turning round for the rest would cost more mass than it is worth. |
-| Grafting | A part of a wreck is plugged into one of her bays: cartilage grows round its base, muscle onto its drives and nerve into its cut cables, and it works from then on as one of her hands. |
+| Grafting | A part of a wreck is plugged into her: cartilage grows round its base, muscle onto its drives and nerve into its cut cables, and it works from then on as one of her hands. |
 | Eating | She has a gut that takes hull metal, and blood is made of iron. |
 | Stripping | A wreck, cut up for its stores and metal, fills one container. |
 | Growing further | An arm that has been worked hard is built out by surgery, one of two ways: more of her muscle, or more of the ship's steel. |
@@ -138,7 +140,7 @@ All of them want feedstock. The question is only why they have what they sell.
 | A Container Adrift | A container. |
 | A Stack of Containers | Four, still lashed together. |
 | A Cold Store | Blood: a ship's frozen food, enough for a body her size once. |
-| A Sound Frame | Two racks: a length of keel that did not break, set into her frame. |
+| A Sound Frame | Two racks: a length of keel that did not break, set into her. |
 | A Siege Code Book | The next ships do nothing on their first turn. We answer their call sign and they let us come close. |
 | An Operating Room | A part grows further: the tables and the instruments still work. |
 | A Blood Tank | She can hold more: it is joined to her own vessels. |
