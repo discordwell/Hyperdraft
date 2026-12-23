@@ -2,14 +2,19 @@
 // so that they come with the numbers they belong to and a skip stops them. The fight says its own (client/fight/voice.ts).
 
 import type { Beat, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import { GROUPS } from "../../content/groups.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { PageEvent } from "../engine.ts";
+import type { People } from "../peoples.ts";
+import { peopleOf } from "../peoples.ts";
 import type { Sound } from "./index.ts";
-import { met } from "./whose.ts";
 
 type Ask = SoundAsk & { readonly sound: Sound };
 /** Between two lights that go out together, and how many are heard one by one. */
 const LIGHT = 450, MOST = 6;
+
+/** Who one meets in a group: whose the first of them is. */
+export const met = (group: string): People => peopleOf(GROUPS[group]?.foes[0] ?? "") ?? "melk";
 
 function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
   const at = before === null ? null : "ask" in before.page ? before.page.ask : before.page.at;

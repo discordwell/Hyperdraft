@@ -7,7 +7,7 @@ import type { Drawn } from "./flesh.ts";
 import { closes, grains, gust, hit, inside, presses, some, stretch, strike, thud, wet } from "./flesh.ts";
 import type { Bench, Points } from "./kit.ts";
 import { BAR, PLATE, line, mix, struck } from "./kit.ts";
-import type { People } from "./whose.ts";
+import type { People } from "../peoples.ts";
 
 /** Where a line of points is at a moment. */
 function by(p: Points, t: number): number {

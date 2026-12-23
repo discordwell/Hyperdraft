@@ -1,9 +1,9 @@
 // What is heard of the fight: the sound for each thing that happens, said as it happens. Whoever is alongside is known by
 // ear, so a voice learns what every ship is, and what every wreck was.
 
+import type { People } from "../peoples.ts";
+import { peopleOf } from "../peoples.ts";
 import { sound } from "../sound/mouth.ts";
-import type { People } from "../sound/whose.ts";
-import { people } from "../sound/whose.ts";
 import type { Ev, Fight } from "./seam.ts";
 
 /** Between two lights that go out together. */
@@ -14,7 +14,7 @@ const ONE = 900;
 export type Voice = { readonly knows: (f: Fight) => void; readonly say: (e: Ev) => void };
 export function voice(): Voice {
   const kinds = new Map<string, string>();
-  const whose = (id: string | null | undefined): { readonly whose: People | undefined } => ({ whose: people(kinds.get(id ?? "") ?? "") });
+  const whose = (id: string | null | undefined): { readonly whose: People } => ({ whose: peopleOf(kinds.get(id ?? "") ?? "") ?? "melk" });
   let burnt = -ONE;
 
   /** A hand closes on something: on a wound, a container, a wreck; on a ship it goes through her shield first, slowly. */

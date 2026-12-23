@@ -46,7 +46,7 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.day()` | One light goes out: once for each, some 450 ms apart |
 | `sound.hush()` | The act was skipped |
 
-Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed sinks, speed. `whose` is `"melk"`, `"bitaxi"` or `"court"`: `people(kind)` in `whose.ts` knows it by the kind of a ship, `met(group)` by the group. `bell`, `clicks`, `chord`, `gun` and `dreadnought` are old names of `brace`, `holds`, `comes`, `shot` and `absolute`.
+Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed sinks, speed. `whose` is `"melk"`, `"bitaxi"` or `"court"`: `peopleOf(kind)` in `client/peoples.ts` knows it by the kind of a ship, `met(group)` in `heard.ts` by the group. `bell`, `clicks`, `chord`, `gun` and `dreadnought` are old names of `brace`, `holds`, `comes`, `shot` and `absolute`.
 
 ## Who it is, by ear
 

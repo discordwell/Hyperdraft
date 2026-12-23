@@ -11,7 +11,7 @@ import type { Shape } from "../engine.ts";
 import type { Sound } from "./index.ts";
 import { SAID, SOUND, begin, tell } from "./index.ts";
 import { mix } from "./kit.ts";
-import type { People } from "./whose.ts";
+import type { People } from "../peoples.ts";
 
 const settings = (): Settings => readSettings(localStorage, namespaceOf("viviston"));
 let mouth: AudioPlayer<Shape> | null = null;
@@ -39,8 +39,8 @@ if (typeof window !== "undefined") {
 
 /** When it starts, in ms from now, and how much louder or softer than drawn, in dB. */
 export type How = Pick<SoundAsk, "after" | "gain" | "dip" | "rate">;
-/** And whose ship it is that she feels (whose.ts); the Melk when it is not said. */
-export type Whose = How & { readonly whose?: People | undefined };
+/** And whose ship it is that she feels (client/peoples.ts); the Melk when it is not said. */
+export type Whose = How & { readonly whose?: People };
 /** Says it. */
 export function say(sound: Sound, how: How = {}): void {
   if (mouth === null || document.hidden) return;
