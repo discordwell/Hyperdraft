@@ -271,6 +271,11 @@ export function along(s, comes = false) { // comes: the other great ship goes in
 function follows(s, q, x0, y0) {
   for (const p of [...s.ships, ...s.him.ships]) if (p.on === q.id && p.bay === null) { const g = grid(s), a = p.x + q.x - x0, b = p.y + q.y - y0, at = IN(a, b) && room(g[b * W + a]) ? [a, b] : near(g, a, b, (x, y) => next1(q, x, y)); if (at && (at[0] !== p.x || at[1] !== p.y)) { [p.x, p.y] = at; say({ t: 'shove', id: sid(p), at: [...at], by: sid(q) }) } }
 }
+/** Those who hide in rubble that has moved go with it, the foremost first. was: where it lay. Where somebody lies in the way they stay behind. */
+export function carried(s, was) {
+  const [dx, dy] = s.drift, far = (p) => p.x * dx + p.y * dy
+  for (const p of s.ships.filter((q) => q.on === 'here' && q.bay === null && was.includes(q.y * W + q.x)).sort((a, b) => far(b) - far(a))) { const x = p.x + dx, y = p.y + dy; if (inRubble(s, x, y) && room(grid(s)[y * W + x])) { p.x = x; p.y = y; say({ t: 'shove', id: sid(p), at: [x, y], by: 'rubble' }) } }
+}
 /** Out of her way, over the edge of what she covers. */
 export function dodge(s, p, dark) { const at = near(grid(s), p.x, p.y, (x, y) => !dark[y * W + x]); if (at) { [p.x, p.y] = at; restand(s, p); say({ t: 'shove', id: sid(p), at: [...at], by: 'him' }) } }
 /** Out of the places she comes over. dark: everything she covers this turn. ahead: whoever keeps a place beside her goes with her anyway. */

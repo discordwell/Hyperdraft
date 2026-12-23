@@ -71,9 +71,10 @@
 
 ## Rubble
 
-Blocks of ice and rock on some cells, for a fight (`rubble: [[ahead of her, to her starboard], …]` in `road.mjs`) and for a match, there beside `captain`. The seed turns it about together with everybody who is there, the captain too.
+Blocks of ice and rock on some cells, for a fight (`rubble: [[ahead of her, to her starboard], …]` in `road.mjs`) and for a match, there beside `captain`. `drift`, one of `DRIFTS` in `ground.mjs`, makes it move. The seed turns it about together with everybody who is there, the captain too.
 
 - `see(state).rubble`: `[[x, y], …]`, the cells where it lies now. Broken, it is gone from the list.
+- `see(state).drift`: null, or in act 2 `[dx, dy]`: the space all of it moves at the end of every turn, after the great ships have gone and before the bays open. So everything this turn meets it where it lies now, and everything next turn a space further on. A ship that was sent into it goes along (`next` has it), a small foe before it is moved along, a torpedo it comes over is `gone` with `why: 'spent'`, at a great ship it breaks. Whoever goes along with a great ship lets it pass. The event is `{ t: 'drift', way: [dx, dy] }`; the `shove`s after it are `by: 'rubble'`. The page draws where it lies next turn (`drifting` in `page.js`), `../pieces/ridges.js` moves it (`slide`).
 - **What is shot ends at it**: guns, the great ships' too, torpedoes of both sides, shots of foes. So nobody can aim at a small ship that lies in it. Another ship can still be sent to it. Three guns of a full side break it.
 - **A small ship goes into it and out of it at half its pace**: each of these steps counts as two spaces. `legal` and `ships[].cells` have that in them. **Sent into it, a ship stays there** and does not go along with its great ship, until it is sent on. It works on whatever comes beside it. `ships[].cover`: it lies in rubble. `ships[].stays`: it stays there.
 - **A great ship breaks it** and feels nothing at the bow. A swing that sweeps bow or stern into it costs 2 past armor, in the bay that meets it: what lies there takes it, an empty one costs hull. `losses` says so with `by: 'rubble'`; the event is a `hit` with `by: 'rubble'`. A small ship that hides under her bow is crushed like any other.
