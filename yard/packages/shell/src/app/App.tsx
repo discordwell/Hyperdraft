@@ -488,9 +488,13 @@ export function App() {
   // the fight is something to read meanwhile, and is drawn as it is.
   const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
   const partComing = useComingPart(part);
+  const alone = useAlone(store.game, intro, s.screen === "game");
+  // A moment later: what he pressed before the script stood may turn the page on at once (early.ts `doLeft`).
   useEffect(() => {
-    if (s.screen !== "title") void part?.want();
-  }, [part, s.screen]);
+    if (s.screen === "title" || alone) return;
+    const at = setTimeout(() => void part?.want());
+    return () => clearTimeout(at);
+  }, [part, s.screen, alone]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
   const waiting = useRef(false);
   waiting.current = waits;
@@ -529,7 +533,6 @@ export function App() {
   }, [store]);
 
   const first = useFirstAlone(store, intro !== null);
-  const alone = useAlone(store.game, intro, s.screen === "game");
   /** Whether the stage stands already, its canvas with it. */
   const built = useRef(false);
   const began = useRef(false);

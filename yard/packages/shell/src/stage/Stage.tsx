@@ -90,8 +90,11 @@ export const loadFigures: NonNullable<ShellParts["load"]> = (game, figures) => {
 export function StandardStage(props: StageProps) {
   const [alone] = useState(inPage);
   const canvas = useLater(CANVAS);
+  // A moment later: the title may be left as it is drawn, for what he pressed before the script stood (app/early.ts).
   useEffect(() => {
-    if (!alone) void CANVAS.want();
+    if (alone) return;
+    const at = setTimeout(() => void CANVAS.want());
+    return () => clearTimeout(at);
   }, [alone]);
   if (alone || canvas.lost) return <StageInPage {...props} />;
   if (canvas.it !== null) return <canvas.it.CanvasStage {...props} />;

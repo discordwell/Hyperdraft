@@ -101,7 +101,7 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
   /** How far along the ticket it is torn: just past the stop she fell at. */
   const torn = ticket.w - punched * col + col * 0.06;
   const devil = at(desk ? 440 : 196);
-  const fresh: Rect = desk ? { x: W - d * 444, y: H - d * 192, w: d * 396, h: d * 160 } : { x: W - 204, y: H - 84, w: 188, h: 76 };
+  const fresh: Rect = desk ? { x: W - d * 444, y: H - d * 192, w: d * 396, h: d * 160 } : { x: W - 204, y: Math.max(H - 84, ticket.y + ticket.h + 4), w: 188, h: Math.min(76, H - 12 - ticket.y - ticket.h) };
   // He keeps clear of the fresh ticket, whose press he would stand behind.
   const x = Math.max(at(desk ? 150 : 74), Math.min(fresh.x - devil * 0.2, ticket.x + torn - at(desk ? 66 : 27)));
   const feet = ticket.y + at(desk ? 284 : 134);

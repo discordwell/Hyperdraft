@@ -166,7 +166,7 @@ describe("a fight he comes to before its stage", () => {
     vi.stubGlobal("Image", class {});
     const told = { ...tiny, art: { ...tiny.art, picture: (key: string) => `assets/${key}.webp` }, words: { ...tiny.words, intro: { who: "the courier", doing: "carrying the letter", draw: () => null, screens: [{ picture: "road", lines: ["He set out."] }, { picture: "door", lines: ["He came."] }] as const } } };
     const drawn = (then: (store: Store<GameShape>) => void = () => {}) => {
-      const html = page((store) => (store.newRun("regular", { seed: 1, mode: "fixture" }), then(store)), () => null, "?nowebgl", told);
+      const html = page((store) => (store.newRun("regular", { seed: 1 }), then(store)), () => null, "?nowebgl", told);
       return { page: html.includes('data-region="fight"'), story: html.includes('data-region="intro"') };
     };
     expect(drawn()).toEqual({ page: false, story: true });

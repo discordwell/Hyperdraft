@@ -203,10 +203,11 @@ const audio = installAudio(store, browserWorld(), windowPresses, pageShown, page
 const parts: readonly Later<unknown>[] = [stagePart(game.stage), PANEL].filter((p) => p !== null);
 if (hooks) installHooks(store, clock, () => Promise.all([ready, named, ...parts.map((p) => p.want())]).then(() => undefined), audio);
 
-/** He has gone on from the title: its pictures are waited for no more. */
+/** He has gone on from the title, and from the story a run opens with: their pictures are waited for no more. */
 const goneOn = new Promise<void>((on) => {
   const look = () => {
-    if (store.getSnapshot().shell.screen === "title") return;
+    const { screen, intro } = store.getSnapshot().shell;
+    if (screen === "title" || intro) return;
     stop();
     on();
   };
