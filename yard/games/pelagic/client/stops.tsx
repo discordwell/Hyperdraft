@@ -386,9 +386,10 @@ const OFFERED = `
 [data-zone="unknown"] > [data-offered]:nth-of-type(2) { animation-delay: 60ms; }
 [data-zone="unknown"] > [data-offered]:nth-of-type(n+3) { animation-delay: 120ms; }
 @keyframes pelagic-offered { from { opacity: 0; transform: translateY(70px) scale(.72); } }
-[data-hung] > span { opacity: .16; transition: opacity 140ms ease-out; }
-[data-hung]:is(:hover, :focus-visible) > span { opacity: .6; }
-@media (hover: none) { [data-hung] > span { opacity: .3; } }
+[data-hung] > span { opacity: .28; transition: opacity 140ms ease-out; }
+[data-hung]:is(:hover, :focus-visible) > span { opacity: .75; }
+[data-returned] { animation: pelagic-returned 340ms cubic-bezier(.2,.9,.3,1.1) backwards; }
+@keyframes pelagic-returned { from { opacity: 0; transform: translate(-26vw, 52vh) rotate(-14deg) scale(.22); } 35% { opacity: 1; } }
 [data-price] { transition: transform 140ms cubic-bezier(.2,.9,.3,1.4), color 140ms ease-out; }
 :is([data-offered], [data-tile]):has(button:enabled:is(:hover, :focus-visible)) [data-price] { transform: scale(1.22); color: var(--game-glow); }
 `;
@@ -396,20 +397,26 @@ export function Offered(props: { readonly cards: readonly Offer[]; readonly zone
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", alignItems: "flex-start", gap: props.gap, flexWrap: "wrap", width: "100%" }}>
       <style>{OFFERED}</style>
-      {props.cards.map((c) =>
-        c.gone !== true ? (
-          <OfferedCard key={c.uid} c={c} zone={props.zone} size={props.size} />
-        ) : c.back ? (
-          <span key={`${c.uid}:gone`} className="col" style={{ alignItems: "center", gap: 4 }}>
-            <Hung id={c.face.card} name={c.face.name} back={c.back}>
-              <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} tips={false} kindWord={false} {...readable(false, props.size.w)} />
-            </Hung>
-          </span>
-        ) : (
-          <span key={`${c.uid}:gone`} aria-hidden="true" data-empty="" style={{ width: props.size.w, height: props.size.h, flex: "none" }} />
-        ),
-      )}
+      {props.cards.map((c) => <OfferedPlace key={c.uid} c={c} zone={props.zone} size={props.size} />)}
     </div>
+  );
+}
+
+/** Whether what was `gone` from its place is there again: it is seen to come back to it. */
+export function useReturned(gone: boolean): boolean {
+  const went = useRef(false);
+  if (gone) went.current = true;
+  return went.current && !gone;
+}
+
+function OfferedPlace({ c, zone, size }: { readonly c: Offer; readonly zone: string; readonly size: Size }) {
+  const returned = useReturned(c.gone === true);
+  if (c.gone !== true) return <OfferedCard c={c} zone={zone} size={size} returned={returned} />;
+  if (!c.back) return <span aria-hidden="true" data-empty="" style={{ width: size.w, height: size.h, flex: "none" }} />;
+  return (
+    <Hung id={c.face.card} name={c.face.name} back={c.back}>
+      <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} tips={false} kindWord={false} {...readable(false, size.w)} />
+    </Hung>
   );
 }
 
@@ -423,14 +430,14 @@ export function Hung(props: { readonly id: string; readonly name: string; readon
   );
 }
 
-function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly size: Size }) {
+function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly size: Size; readonly returned: boolean }) {
   const c = props.c;
   const tip = useCardTip(c.face);
   // On a phone a tap on the card opens the card's own words, never a keyword's inside it (LN4012, the slice's fixer,
   // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
   const tips = useForm() !== "phone";
   return (
-    <span className="col" data-offered="" {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...(c.over === undefined ? {} : { "data-rises": "" })} style={{ alignItems: "center", gap: 4, ...c.over?.rises }}>
+    <span className="col" data-offered="" {...(props.returned ? { "data-returned": "" } : {})} {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...(c.over === undefined ? {} : { "data-rises": "" })} style={{ alignItems: "center", gap: 4, ...c.over?.rises }}>
       <ActionButton actionKey={c.key} tip={tip} style={{ padding: c.over === undefined ? 0 : `${c.over.high}px 0 0`, position: "relative", border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {c.over?.who}
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}

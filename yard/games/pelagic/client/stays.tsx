@@ -104,12 +104,13 @@ const rowHigh = (lay: Lay): number => lay.high - (lay === LAY.phone ? 8 : 16);
 function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay; readonly every: number; readonly style: CSSProperties; readonly phone: boolean; readonly points: (at: CardView | null) => void }) {
   const { kind, i, lay, every, phone, points } = props;
   const { card, n } = kind;
-  const w = Math.min(lay.one.w, Math.round(every * 0.3));
+  // Where they stand close, the words have the room and not the animal.
+  const w = every < 230 ? Math.min(48, lay.one.w) : lay.one.w;
   const tip = useCardTip(card);
   return (
     <span data-one={card.uid} style={{ left: i * every, width: every, ...props.style }} onPointerEnter={(e) => e.pointerType !== "touch" && points(card)} onPointerLeave={() => points(null)} onFocus={() => points(card)} onBlur={() => points(null)}>
       <ActionButton actionKey={moveKey(card.uid, "home")} tip={tip} label={DECK_WORDS.leave(card.name)} control="stays" style={{ height: rowHigh(lay), touchAction: phone ? "manipulation" : undefined }}>
-        <span data-comes="" style={{ display: "grid", gridTemplateColumns: `${w}px minmax(0, 1fr)`, columnGap: BESIDE, alignItems: "center", height: "100%", paddingRight: 2 * BESIDE, boxSizing: "border-box", textAlign: "left" }}>
+        <span data-comes="" style={{ display: "grid", gridTemplateColumns: `${w}px minmax(0, 1fr)`, columnGap: BESIDE, alignItems: "center", height: "100%", paddingRight: BESIDE, boxSizing: "border-box", textAlign: "left" }}>
           <span data-moves="">
             <span data-hangs="" style={{ display: "block", width: w, height: lay.one.h }}>
               <Figure card={card.card} w={w} h={lay.one.h} />

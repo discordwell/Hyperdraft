@@ -32,7 +32,7 @@ import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import { putBack } from "./shelf.ts";
 import type { StopLayout } from "./stops.tsx";
-import { Foot, Hung, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout } from "./stops.tsx";
+import { Foot, Hung, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout, useReturned } from "./stops.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -261,6 +261,7 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   const phone = props.box.form === "phone";
   // On a desk all of it stands on the tile, and only its marked words say more.
   const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic), hovers: phone });
+  const returned = useReturned(props.sold);
   const wide = isWide(props.box);
   const pic = phone ? 40 : wide ? 72 : 48;
   const lies: CSSProperties = { flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" };
@@ -288,7 +289,7 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   if (props.sold && props.back !== null) return <span style={place}><Hung id={props.relic} name={props.name} back={props.back} style={{ flex: "1 1 auto", display: "flex" }} inner={lies}>{inner}</Hung></span>;
   return (
     // Its own ground, so that one she cannot pay for, half seen through, has nothing of the picture under its words.
-    <span data-tile="" {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ ...place, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
+    <span data-tile="" {...(returned ? { "data-returned": "" } : {})} {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ ...place, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
       <ActionButton actionKey={props.k} control={CONTROL.keepsake(props.relic)} tip={tip} short={props.sold ? null : props.short} attrs={{ "data-keepsake": props.relic }} style={lies}>
         {inner}
       </ActionButton>

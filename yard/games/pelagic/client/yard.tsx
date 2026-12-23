@@ -22,7 +22,8 @@ import { paceOf } from "./pace.ts";
 import type { Model, PgFace, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 import { SLAB_CSS, SLAB_LEAST, Slab } from "./slab.tsx";
-import type { StepCard } from "./stops.tsx";
+import { footTaken } from "./stays.tsx";
+import type { StepCard, StopLayout } from "./stops.tsx";
 import { StopPage, stopLayout } from "./stops.tsx";
 
 /** One of hers who can be chosen: what it is, what it becomes where it is practised, and the key that makes it so, null where it cannot be pressed now. */
@@ -177,16 +178,21 @@ export function YardPage(props: YardPage) {
   const all = kindsOf(props.all, o.run.deck, (uid) => home.has(uid));
   const act = o.run.act;
   const page = { m, box, send, region, ...(behind === undefined ? {} : { behind }) };
-  const stones = (room: Size) => all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} settings={m.shell.settings} phone={box.form === "phone"} />;
+  // The sand at the page's foot, where she is asked who stays home, covers none of them.
+  const stones = (l: StopLayout, over: number) => {
+    const sand = Math.max(0, footTaken(m, box) - (box.size.h - l.body.y - l.body.h));
+    const room = { w: l.body.w - 2 * (l.pad + l.side), h: l.body.h - 2 * l.pad - over - sand };
+    return all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} settings={m.shell.settings} phone={box.form === "phone"} />;
+  };
   if (box.form !== "phone") {
     const l = stopLayout(box, o, foot !== null);
-    return <StopPage {...page} {...(met === undefined ? {} : { met })} head={title} foot={foot}>{stones({ w: l.body.w - 2 * (l.pad + l.side), h: l.body.h - 2 * l.pad - l.head - l.gap - under })}</StopPage>;
+    return <StopPage {...page} {...(met === undefined ? {} : { met })} head={title} foot={foot}>{stones(l, l.head + l.gap + under)}</StopPage>;
   }
   // A phone's title stands in the foot, as the cleaners' does, also where the page it is of has none (an Unknown's).
   const l = stopLayout(box, o, true);
   return (
     <StopPage {...page} {...(met === undefined ? {} : { met: { ...met, words: l.body } })} head={null} foot={<>{title}{foot}</>}>
-      {stones({ w: l.body.w - 2 * l.pad, h: l.body.h - 2 * l.pad })}
+      {stones(l, 0)}
     </StopPage>
   );
 }
