@@ -192,7 +192,7 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  * for a debt left unpaid; and the last fight's two turns, Velvet held up at 1 and the Receiver come out of her, which
  * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id, or the health cut).
  */
-export type Said = { readonly ev: "letGo" | "seen" | "away" | "bailiff" | "hangs" | "receiver" | "enough"; readonly n: number };
+export type Said = { readonly ev: "letGo" | "seen" | "away" | "bailiff" | "hangs" | "receiver" | "enough"; readonly n: number; /** The Bailiff of a debt let go, who is on his way out while it is said. */ readonly foe?: number };
 
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
@@ -742,8 +742,8 @@ export type FightLayout = {
  * (T7 r5: every caller passes it). On a phone box `sceneOf` and the phone's fight read `phoneLayoutOf`, of this type.
  */
 export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightPlace) => FightLayout;
-/** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for. */
-export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number };
+/** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for; `apart`: he stands well clear of the one before him (table.tsx `roomOf`). */
+export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true };
 
 /** The run bar's place on a page (bar.tsx). */
 export type RunBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect };
