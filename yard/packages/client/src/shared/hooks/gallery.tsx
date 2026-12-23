@@ -12,7 +12,7 @@ import type { GameState } from "@yard/core";
 import { newRun, observe, seed } from "@yard/core";
 import type { Store } from "../app/store.ts";
 import { StoreContext } from "../app/context.tsx";
-import { Card } from "../ui/card/Card.tsx";
+import { Card, WORDS_LEAST } from "../ui/card/Card.tsx";
 import { LeadCard } from "../../run/LeadCard.tsx";
 
 export type GallerySize = { readonly w: number; readonly h: number };
@@ -47,7 +47,7 @@ export async function mountGallery(store: Store, sizes: readonly GallerySize[], 
           {[false, true].flatMap((paired) =>
             faces.map((f) => (
               <div key={`${f.uid}${paired ? "p" : ""}`} data-gallery-card={`${f.card}${f.upgraded ? "+" : ""}`} data-gallery-paired={paired} style={{ position: "relative", width: s.w, height: s.h }}>
-                <Card face={f} act={1} w={s.w} h={s.h} paired={paired} />
+                <Card face={f} act={1} w={s.w} h={s.h} paired={paired} wordless={s.w < WORDS_LEAST} />
               </div>
             )),
           )}
