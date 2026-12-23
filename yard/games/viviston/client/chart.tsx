@@ -18,10 +18,11 @@ import type { Cost } from "../fight/cost.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
+import { linesOf } from "./face.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
-import { StopBadge } from "./marks.tsx";
+import { Face, StopBadge } from "./marks.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn, lay } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
@@ -33,8 +34,9 @@ import { grown, kept, placeOf } from "./place.ts";
 import { drawGround } from "./plot.ts";
 import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
+import { Said } from "./steps/said.tsx";
 import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
-import { CHART, SAID, STOPS, days } from "./words.ts";
+import { ABOARD, CHART, SAID, STOPS, days } from "./words.ts";
 
 /** How long she falls for each day, in ms. */
 export const DAY_MS = 330;
@@ -341,8 +343,25 @@ function Costs({ of }: { readonly of: Cost | "soon" }) {
   return <p>{says}{says !== "" && warns !== "" && " "}{warns !== "" && <span className="hf-bad">{warns}</span>}</p>;
 }
 
+/**
+ * Who is locked up there and asks to come aboard once the ship is beaten: the face, the name, what they do in their card's own words
+ * and what that costs. A hard fight is a wish too, and not only a danger. (Asked for by the lead, 2026-12-23: the portrait round as in
+ * the bar and larger, two lines at most; on the phone portrait and name only.)
+ */
+export function Locked({ id, size, whole }: { readonly id: string; readonly size: number; readonly whole: boolean }) {
+  const { gives, asks } = linesOf(id);
+  return (
+    <div className="pl-locked">
+      <Face id={id} size={size} />
+      <b>{nameOf(id)}</b>
+      {whole && <p><Said text={gives} /></p>}
+      {whole && asks !== null && <p className="hf-costs"><i>{ABOARD.costs}</i><span><Said text={asks} /></span></p>}
+    </div>
+  );
+}
+
 /** What stands at the stop that is pointed at, and what going there costs. */
-function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
+export function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
   const begins = obs.begins.map((b) => beginWords[b]).filter((x) => x !== undefined);
   const cost = useCost(stop?.meets ?? null);
   if (stop === null) {
@@ -361,22 +380,24 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
   const last = stop.kind === "boss" && obs.act === obs.acts;
   // Who stands there takes what room it needs, and what they carry has the rest.
   const foes = whoOf(stop.foes);
-  const crowd = foes.length > 3;
   const tight = !phone && box.size.w < 1600;
-  const who = crowd ? (foes.length > 4 ? (tight ? 3 * 104 + 12 : 3 * 111 + 20) : 2 * 111 + 10) : foes.length * (foes.length > 2 ? 104 : 130) + (foes.length - 1) * 14;
+  // Whoever is locked up there has room for two lines, and several ships stand one under the other for it.
+  const locked = pays?.person?.id ?? null, stacked = !phone && locked !== null && foes.length > 1;
+  const crowd = foes.length > 3 && !stacked;
+  const who = locked !== null && tight ? 104 : stacked ? 130 : crowd ? (foes.length > 4 ? (tight ? 3 * 104 + 12 : 3 * 111 + 20) : 2 * 111 + 10) : foes.length * (foes.length > 2 ? 104 : 130) + (foes.length - 1) * 14;
   // The one ship at the end of an act is named under the heading, and not again under its picture.
   const own = stop.kind === "boss" && stop.group !== null ? nameOf(stop.group) : null;
   const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
-  // A few stand as cards; more of them in two rows, small, their names whole under them.
-  const few = !phone && parts.length < 5;
   const bleeds = obs.blood - stop.after.blood;
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
   // What the next fight begins with; where a boss is thin is said of the boss alone.
   const starts = stop.group === null ? [] : obs.begins.filter((b) => b !== "weak" || stop.kind === "boss").flatMap((b) => beginWords[b] ?? []);
   const full = !phone && Number(bleeds > 0) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard" || cost !== null) + starts.length > 1;
   // What is left for a card of its own beside who stands there and what each wreck gives.
-  const room = partsRoom(box.size.w, tight, full, who);
+  const room = partsRoom(box.size.w, tight, full, who, locked !== null);
   const tile = partWide(room, parts.length);
+  // A few stand as cards; more of them in two rows, small, their names whole under them.
+  const few = !phone && parts.length < 5 && (locked === null || tile >= 62);
   const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
   const stamp = few ? tile : phone ? Math.floor(442 / cols) - 8 : partWide(room, cols);
   return (
@@ -395,7 +416,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
       </section>
       {stop.group !== null && (
         <>
-          <section className="pl-who" data-crowd={crowd} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft id={f.id} w={phone ? (crowd ? 34 : 46) : crowd ? 62 : foes.length > 2 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}</section>
+          <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}</section>
           {last && <section className="pl-last"><p>{CHART.hull(hullOf(stop.foes[0]?.id ?? ""))}</p><p>{CHART.with(stop.after.lights)}</p></section>}
           {pays !== null && (
             <section className="pl-may">
@@ -404,11 +425,11 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
             </section>
           )}
           {pays !== null && !phone && (
-            <section className="pl-pays">
+            <section className="pl-pays" data-locked={locked !== null}>
               <h3>{CHART.each}</h3>
-              <p>{CHART.shows(pays.shows)}<br />{CHART.eat(pays.eat)}<br />{CHART.strip(pays.strip, pays.feasts)}</p>
-              {pays.person && <p><b>{CHART.person}</b></p>}
+              <p>{CHART.shows(pays.shows)} <br />{CHART.eat(pays.eat)} <br />{CHART.strip(pays.strip, pays.feasts)}</p>
               {pays.arm && <p><b>{CHART.arm}</b></p>}
+              {locked !== null ? <Locked id={locked} size={tight ? 44 : 64} whole /> : pays.person !== null && <p><b>{CHART.person}</b></p>}
             </section>
           )}
         </>
