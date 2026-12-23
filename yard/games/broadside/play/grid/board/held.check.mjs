@@ -82,6 +82,13 @@ const CASES = {
     const { tags, end, list } = await page.evaluate(() => ({ tags: [...document.querySelectorAll('.tag.soon')].map((e) => e.textContent), end: document.querySelector('.tb-end').innerText, list: document.querySelector('.tb-left').innerText })), sum = (l) => l.reduce((k, t) => k + Number(t.match(/−(\d+)/)?.[1] ?? 0), 0)
     return sum(tags) !== n || !tags.some((t) => /lost/.test(t)) ? `the hull loses ${n}, and at her hull stands ${tags.join(' and ')}` : !end.includes(`next turn −${n}`) || !/lost/.test(list) ? `End turn says "${end}", the list "${list}"` : true
   },
+  // (The same stranger wanted either of two flights whose pictures lay over each other, and every grab took the same one.)
+  'of two flights whose pictures touch a second grab at the same spot takes the other one, and a grab on one of them always that one': async (page) => {
+    await page.setViewportSize({ width: 1280, height: 720 }); await page.evaluate((s) => window.table.begin(s), board([['gunboat', 13, 3, 2]], { ships: [['fighters', 11, 10], ['bombers', 12, 10]] })); await stands(page)
+    const [a, b, free] = await page.evaluate(() => { const { scene: sc, seen: V } = window.table; return [...V.ships.map((q) => q.cell), [8, 12]].map((c) => sc.px(sc.flat(c))) }), grab = async (at) => { await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(...free, { steps: 3 }); const held = await page.evaluate(() => window.table.held); await page.keyboard.press('Escape'); await page.mouse.up(); await page.waitForTimeout(80); return held }
+    const mid = [0, 1].map((i) => a[i] * 0.6 + b[i] * 0.4), [one, two] = await page.evaluate(() => window.table.seen.ships.map((q) => q.id)), took = []; for (const at of [mid, mid, mid, a, a, b, b]) took.push(await grab(at)); const [x, y, z, ...own] = took
+    return x && y && x !== y && z === x && String(own) === `${[one, one, two, two]}` || `it took ${took}`
+  },
   'a flight carried over a foe it cannot reach says so and how far it goes, and let go there it stays with a No': async (page) => {
     await page.setViewportSize({ width: 1280, height: 720 }); const at = await holds(page); await page.evaluate((s) => { window.table.begin(s); const v = window.table.scene, was = v.sound; window.nos = 0; v.sound = (...a) => { if (a[0] === 'dead') window.nos++; return was.apply(v, a) } }, board([['gunboat', 13, 3, 2]], { ships: [['fighters', 3, 10]] })); await stands(page)
     const [from, ...ends] = await page.evaluate(() => { const { scene: sc, seen: V } = window.table, f = V.foes[0]; return [V.ships[0].cell, f.at, ...f.cells].map((c) => sc.px(sc.flat(c))) }), was = await page.evaluate(() => window.table.state.ships[0])

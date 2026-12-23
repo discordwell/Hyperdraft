@@ -71,3 +71,4 @@ What is let go goes where it is seen to be let go (letter 41)
 - Who is no place for what is carried says why (`refuses` of the rules), and the lit space behind them does not take it, unless its middle is nearer.
 - A torpedo in hand leaves from where she lies then: that place is dashed. Whom it hits is ringed; one that hits nobody has a thin way that goes out, without a point.
 - A number at her hull is hull. What a thing in a bay takes for her is said by its name: "Gun lost".
+- Two of hers whose pictures touch: whoever is in front is taken first, the next grab at the same spot takes the other one (`behind`).
