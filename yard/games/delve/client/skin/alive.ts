@@ -104,8 +104,11 @@ function flames(world: Raster, box: Lives, seed: number): Thing {
   return { ...at, at: (step) => shape(noise(step >> 1, seed, 9)%SHAPES) };
 }
 
-/** So many cubes of smoke are over a chimney at once, and each climbs this long, in steps. */
-const SMOKE = { cubes: 5, climbs: 72 } as const;
+/**
+ * So many cubes of smoke are over a chimney at once, and each climbs this long, in steps. They are of two kinds by turns,
+ * so that the whole is the same again once two have come out: each picture of it is made and sent to the stage once.
+ */
+const SMOKE = { cubes: 6, climbs: 72, again: 24 } as const;
 /** Smoke out of a chimney `box`: cubes that come out small, grow, go off with the wind and are gone. */
 function smoke(world: Raster, box: Lives, seed: number): Thing {
   const k = Math.min(1, box.w/9), rises = Math.round(34*k)+6, goes = Math.round(18*k)+4;
@@ -114,15 +117,15 @@ function smoke(world: Raster, box: Lives, seed: number): Thing {
   const shown = kept((step: number) => {
     const r = new Raster(at.w, at.h, { x: 2, y: 1, cell: 0 });
     for (let i = 0; i < SMOKE.cubes; i++) {
-      const u = (step/SMOKE.climbs+i/SMOKE.cubes)%1, own = noise(i, seed, 3);
-      const n = Math.max(1, Math.round((1.5+4.5*Math.sin(Math.PI*u**.6))*k)), sway = Math.sin(u*6+own%6)*1.2*k;
-      r.box(Math.round(goes*u**1.4+sway), Math.round(rises*u+goes*u**1.4/4), 0, n, n, n, I.mist, "rock", -3-Math.round(u*3), i);
+      const u = (step/SMOKE.climbs+i/SMOKE.cubes)%1, kind = i%2;
+      const n = Math.max(1, Math.round((1.5+(4.5-kind)*Math.sin(Math.PI*u**.6))*k)), sway = Math.sin(u*6+kind*2.5)*1.4*k;
+      r.box(Math.round(goes*u**1.4+sway), Math.round(rises*u+goes*u**1.4/4), 0, n, n, n, I.mist, "rock", -3-Math.round(u*3), kind);
     }
     // Where the picture has nothing there is no smoke either.
     for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (inkOf(world, at.x+i, at.y+j) === "") r.pixels[j*r.w+i] = "";
     return r;
   });
-  return { ...at, at: (step) => shown((step+seed)%SMOKE.climbs) };
+  return { ...at, at: (step) => shown((step+seed)%SMOKE.again) };
 }
 
 /** A star goes out now and then, over a step each way, and comes back. */

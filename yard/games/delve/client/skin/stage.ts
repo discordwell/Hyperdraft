@@ -83,8 +83,8 @@ const GOES_WITH = .3;
 /** Two figures stand clear of one another this far apart, of both their pictures' widths. */
 const CLEAR = .46;
 
-/** The part of the stage that is a foe's own, with its intent over it, against its height: nothing in the room moves there. */
-const ABOUT = { wide: 1.4, tall: 1.6 } as const;
+/** The part of the stage that is a foe's own, with its intent over it, against its picture: nothing in the room moves there. What is said of those on their way stands higher over them. */
+const ABOUT = { wide: 1.1, tall: 1.35, waiting: 2.1 } as const;
 
 /** A Hall Miner climbs down onto her course in so long (ms). */
 const CLIMBS = 420;
@@ -651,7 +651,10 @@ export class FightStage {
     stamp(surface(this.background), 0, h-rh*unit, rw*unit, rh*unit);
     // What lives in it, but nothing near a foe, its intent and its plate.
     const lives = !reduced && !show.frozen, rests = lives && !this.moving();
-    aliveIn(this.background).draw(stamp, lives ? now : 0, unit, h-rh*unit, [...director.rigs.values()].filter(r => r.kind === "fighter" && r !== this.hero()).map(r => ({ x: r.slot.final()-r.height*ABOUT.wide/2, y: r.feetY-r.height*ABOUT.tall, w: r.height*ABOUT.wide, h: r.height*ABOUT.tall })));
+    aliveIn(this.background).draw(stamp, lives ? now : 0, unit, h-rh*unit, [...director.rigs.values()].filter(r => r.kind !== "down" && r !== this.hero()).map(r => {
+      const wide = r.height*figureAspect(r.art)*ABOUT.wide, tall = r.height*(r.kind === "waiting" ? ABOUT.waiting : ABOUT.tall);
+      return { x: r.slot.final()-wide/2, y: r.feetY-tall, w: wide, h: tall };
+    }));
     const flares = reduced || this.flares === null ? 0 : flareAt(now-this.flares);
     if (flares > 0) stamp(this.flare!(), 0, h-rh*unit, rw*unit, rh*unit, flares);
     director.level = reduced ? "light" : show.level;

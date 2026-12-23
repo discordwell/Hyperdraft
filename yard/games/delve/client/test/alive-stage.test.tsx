@@ -3,8 +3,12 @@
 // sleeps in the rock. None of it counts as the stage moving, and all of it stands with motion off.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { game as pack } from "../../content/index.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
 import { foeFight, type FoePut } from "../../test/helpers/foe-fight.ts";
 import { stage as table } from "../art.tsx";
 import { cues } from "../beats.tsx";
@@ -12,7 +16,7 @@ import { engine } from "../engine.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { EAR, SLEEPER, STEP, seedOf, sleeps, twitch } from "../skin/alive.ts";
 import { FightStage, type Showing } from "../skin/stage.ts";
-import { sceneOf } from "../table.tsx";
+import { layoutOfModel, sceneOf } from "../table.tsx";
 
 type Drawn = { readonly image: unknown; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 const LIVELY: Showing = { level: "lively", frozen: false };
@@ -23,16 +27,17 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+const resting = (foes: readonly FoePut[]) => standing({ inner: foeFight(foes, [null, null, null, null], { meadow: true }).s, row: [] });
 /** A fight that nobody touches: its stage once everybody has come in, drawn at any later time. */
-function resting(foes: readonly FoePut[]) {
-  const f = foeFight(foes, [null, null, null, null], { meadow: true }), s: DelveState = { inner: f.s, row: [] }, obs = engine.observe(s);
+function standing(s: DelveState) {
+  const obs = engine.observe(s);
   let now = 1000;
   const clock = { now: () => now, loop: () => {}, frozen: () => false } as never;
   const replay = createReplayer<Shape>({ clock, engine, cues, obs: () => obs, motion: () => "lively" } as never);
   replay.reset(engine.present(s));
   const fits = boxFor({ w: 1728, h: 934 }, "desk", true);
   if (!("box" in fits)) throw new Error("no box");
-  const scene = sceneOf({ obs, shown: obs, view: replay.view(), shell: { screen: "game" } } as unknown as Model, fits.box)!;
+  const model = { obs, shown: obs, view: replay.view(), shell: { screen: "game" } } as unknown as Model, scene = sceneOf(model, fits.box)!;
   const stage = new FightStage(clock, replay as never, table, scene);
   const draw = (t: number, show: Showing = LIVELY) => {
     now = t;
@@ -42,8 +47,8 @@ function resting(foes: readonly FoePut[]) {
     // The kept picture is first, what lives in it after that, and then the figures, whose shadows and bodies are the last.
     return { room: drawn.slice(0, 1), lives: drawn.slice(1, drawn.length - 2 * facts.figures.length), bodies: drawn.slice(-2 * facts.figures.length), facts, moving: stage.moving() };
   };
-  for (let t = 1000; t < 6000; t += 50) draw(t);
-  return { draw, scene };
+  for (let t = 1000; t < 6000; t += 200) draw(t);
+  return { draw, layout: layoutOfModel(model, fits.box) };
 }
 /** Twenty seconds of it, a drawing at every step. */
 const TIMES = Array.from({ length: 240 }, (_, i) => 6000 + Math.round(i * STEP));
@@ -56,20 +61,21 @@ describe("a fight nobody touches", () => {
     expect(all.some((d) => d.moving)).toBe(false);
   });
 
-  it("has nothing of the room change about a foe, where its intent hangs", () => {
-    const f = resting([{ key: "wolf" }, { key: "wolf" }]), changed = new Map<string, Set<unknown>>();
-    const all = TIMES.map((t) => f.draw(t));
-    for (const d of all) for (const o of d.lives) {
-      const at = `${o.x}:${o.y}:${o.w}:${o.h}`;
-      changed.set(at, (changed.get(at) ?? new Set()).add(o.image));
+  it("has nothing of the room change by an intent or a foe's plate, in any fight, nor by one on his way", () => {
+    let waits = 0;
+    for (const caseId of Object.keys(pack.content.cases) as CaseId[]) {
+      const deck = Array.from({ length: 8 }, () => ({ card: kindId("brace"), upgraded: false, tier: 0 }));
+      const f = standing({ inner: encounterState(pack, { caseId, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1), row: [] }), { stage, figures, told } = f.layout;
+      const kept = [...figures.slice(1), ...told].flatMap((o) => [{ x: o.intent.x - 40, y: o.intent.y - 14, w: 80, h: 28 }, o.plate]).map((r) => ({ ...r, x: r.x - stage.x, y: r.y - stage.y }));
+      waits += told.length;
+      const looks = new Map<string, Set<unknown>>();
+      for (let i = 0; i < 40; i++) for (const o of f.draw(6000 + i * 6 * STEP).lives) if (kept.some((b) => o.x < b.x + b.w && o.x + o.w > b.x && o.y < b.y + b.h && o.y + o.h > b.y)) {
+        const at = `${o.x}:${o.y}:${o.w}:${o.h}`;
+        looks.set(at, (looks.get(at) ?? new Set()).add(o.image));
+      }
+      for (const [at, images] of looks) expect(images.size, `${caseId} ${at}`).toBe(1);
     }
-    const foes = all[0]!.facts.figures.filter((o) => o.id !== "hero").map((o) => o.box);
-    expect(foes).toHaveLength(2);
-    for (const [at, images] of changed) {
-      const [x, y, w, h] = at.split(":").map(Number) as [number, number, number, number];
-      const near = foes.some((b) => x < b.x + b.w && x + w > b.x && y < b.y + b.h && y + h > b.y - b.h * 0.4);
-      if (near) expect(images.size, at).toBe(1);
-    }
+    expect(waits, "some of them have one on his way").toBeGreaterThan(0);
   });
 
   it("has each wolf turn an ear now and then, a small change of its picture, and not both together", () => {
