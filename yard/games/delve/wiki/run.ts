@@ -15,11 +15,11 @@ export const pct = (bps: number): string => `${Math.round(bps / 100)}%`;
  * from the map's kinds and the economy.
  */
 export const STOPS: readonly { readonly id: string; readonly name: string; readonly line: string; readonly said: readonly string[] }[] = [
-  { id: "fight", name: "Fight", line: "It holds a fight.", said: ["Fights"] },
+  { id: "fight", name: "Fight", line: "It holds a fight. Won, it pays ore beyond what you dig in it.", said: ["Fights"] },
   {
     id: "hard-fight",
     name: "Hard fight",
-    line: `It holds a harder fight. Won, it pays more gold and ore than a fight, and offers ${said(ECO.eliteRelicOffer ?? 0)} keepsake beside its cards.`,
+    line: `It holds a harder fight. Won, it pays more gold than a Fight, and offers ${said(ECO.eliteRelicOffer ?? 0)} keepsake beside its cards.`,
     said: ["Hard fights"],
   },
   { id: "event", name: "Event", line: "Something you come across: each choice there costs you something, or is a gamble, and you may always walk on.", said: ["Events"] },
