@@ -5026,3 +5026,25 @@ What it asks:
   seamless, bright). The ships are to be tried in another art style.
 - **A terrato is a humanoid ball of tentacles:** a person, deeply
   inhuman, and having a good time.
+
+### 5.108 Shields explain and change nothing; Moult to be completed, in one manner (2026-12-23)
+
+The owner, on HOLD FAST, word for word:
+
+> okay I'd like to play my current (original) hold fast with pictures. please put them back. Also shields don't actually change gameplay they just explain why TF spaceships are fighting with hands
+
+And later, on Moult:
+
+> I'm done with the original. Moult--go ahead and make it a completed thing. The hyper-realistic artstyle looks kinda ugly, though if you have a unified aesthetic that's fine.
+
+What it asks:
+
+- **HOLD FAST:** the shields are the reason for the fighting with hands
+  and no rule of the game.
+- **For every game:** a picture is taken out only when the one that
+  replaces it is in, and a page somebody has open is never replaced under
+  them.
+- **Moult** is finished whole. **One manner for everything on the
+  screen:** figures, cards, signs, map, buttons, letters. Realistic
+  figures on a flat modern page looked ugly to him although each picture
+  was good.

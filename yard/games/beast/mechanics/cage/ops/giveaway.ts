@@ -21,7 +21,7 @@
 // This file imports value.ts, which loads the registry (ops/index.ts): load the registry, rules.ts or the pack before it,
 // never this file first.
 
-import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
+import type { CardFace, CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
 import { blockWord, emitMech, faceOf, toDiscard, toExhausted, wordsOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, RuleCtx } from "../../types.ts";
 import { CAGE, POOL_WORDS } from "../../types.ts";
@@ -317,13 +317,16 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
   }
 }
 
+/** Whether playing a face uses a card up: itself, or others from the hand. */
+export const usesUp = (f: CardFace): boolean => f.keywords.includes("exhaust") || f.effect.some((o) => o.op === "exhaustFromHand" || (o.op === "mech" && o.id === CAGE && o.ev === "giveAll"));
+
 /** Cards of the fight's deck still to play that would use a card up: a used-up card, or one that gives cards away. */
 function feeders(es: EncSim): { readonly feed: number; readonly cards: number } {
   const p = es.enc.piles;
   const uids = [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard];
   const feed = uids.filter((uid) => {
     const f = faceOf(es.game, es.run, uid);
-    return f !== null && (f.keywords.includes("exhaust") || f.effect.some((o) => o.op === "exhaustFromHand" || (o.op === "mech" && o.id === CAGE && o.ev === "giveAll")));
+    return f !== null && usesUp(f);
   }).length;
   return { feed, cards: uids.length };
 }
