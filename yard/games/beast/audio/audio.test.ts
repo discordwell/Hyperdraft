@@ -175,6 +175,8 @@ describe("the cue table", () => {
     for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
     // The card held as it comes over a thing it can go to is the page's own (client/audio.ts `model`).
     played.add("card.over");
+    // His horn is on the contact of his scare (client/beats.tsx).
+    played.add("beast.honk");
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
 
@@ -196,7 +198,7 @@ describe("the cue table", () => {
 
 describe("the mechanic's own sounds", () => {
   test("a play's scare is his horn, a Fright lands as a jump, past its nerve as a string stab, and a caged thing rings the bell", () => {
-    expect(beat(attack(HERO))).toBe("beast.honk");
+    expect(beat(attack(HERO))).toBe("beast.leaps");
     expect(beat(attack("e2"))).toBe("thing.lunge");
     expect(beat({ beat: "pose", who: HERO, pose: "attack" })).toBeNull();
     expect(soundOf(ev({ e: "hp", unit: FOE, delta: -4, after: 4, cause: "bleeding" }))).toBe("fright.land");
@@ -239,7 +241,7 @@ describe("the mechanic's own sounds", () => {
   // a thing's turn on him; and the rooms between fights.
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
     "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.shut"],
-    "a scare": ["card.play", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
+    "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
     "the cage and its door": ["bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "cell.head", "thing.calms", "status.cornered"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],

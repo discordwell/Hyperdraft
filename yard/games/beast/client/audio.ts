@@ -4,7 +4,7 @@
 // seeds it (packages/client/tools/audio/render-sfx.ts `renderPatch`), so the page plays what the report measured. The
 // beds are the files tools/audio/build.ts builds from their pinned downloads into audio/built/, which git ignores: a
 // checkout that has not built them names no bed, and plays none. The rules are audio/cues.ts's: every engine event by its own
-// values, the two beats no event voices (his honk as a play's scare starts, a thing's lunge as its move does), and a bed
+// values, the two beats no event voices (his leap as a play's scare starts, a thing's lunge as its move does), and a bed
 // by the kind of page, the floor the run is on and whether the fight is a boss's.
 
 import type { AudioBed, AudioSound, BedAt, GameAudio } from "../../../packages/shell/src/game.ts";

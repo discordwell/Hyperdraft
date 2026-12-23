@@ -27,7 +27,7 @@ export const SOUNDS = [
   // The hand
   "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent", "card.lift", "card.over", "card.back",
   // His scare, and what it does to a thing
-  "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.lunge",
+  "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.lunge",
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
@@ -302,11 +302,11 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
 
 /**
  * The sound of a beat, for the cues no event voices (the shell plays a beat's sound only where the cue's event names
- * none): his wind-up as a play's scare starts, a clown's horn, and a thing's lunge as its move starts. `hero` is the
+ * none): his leap as a play's scare starts (his horn is on its contact, client/beats.tsx), and a thing's lunge as its move starts. `hero` is the
  * client's figure for him (client/shape.tsx `HERO`).
  */
 export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
-  return (b) => (b.beat === "attack" ? (b.who === hero ? "beast.honk" : "thing.lunge") : null);
+  return (b) => (b.beat === "attack" ? (b.who === hero ? "beast.leaps" : "thing.lunge") : null);
 }
 
 /**

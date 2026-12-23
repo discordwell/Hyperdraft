@@ -268,6 +268,12 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }),
 
   // ---- His scare, and what it does to a thing
+  // He sets out for it: big feet, and the air going with him up to where he crouches.
+  "beast.leaps": fx(300, -8, (s) => {
+    s.tone({ type: "sine", freq: s.vary(120, 0.05), to: 62, at: 0, dur: 0.09, attack: 0.002 });
+    s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 700, q: 0.9, attack: 0.001, peak: 0.6 });
+    s.burst({ at: 0.04, dur: 0.22, type: "bandpass", freq: s.vary(520, 0.06), to: 1500, q: 0.9, attack: 0.13, peak: 0.8 });
+  }),
   // He scares: a clown's squeeze horn, twice, as a host would.
   "beast.honk": fx(360, -3, (s) => {
     const f = s.vary(330, 0.04);
