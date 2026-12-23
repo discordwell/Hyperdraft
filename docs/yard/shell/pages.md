@@ -67,7 +67,11 @@ label and the order from it. The title before the script (`node/early.ts`) is dr
 A face shares its height between its picture and its words (`fitText` in `src/ui/card/Card.tsx`). In order: the words stand at
 their largest with the picture whole; the words get smaller; the picture gets lower, while it is still 22 px high; and only when
 nothing else holds the words does the picture go. A game whose player reads the hand from a distance sets `textLeast`, the size
-its words are kept at: they go under it, down to 12 px, only to keep the picture.
+its words are kept at: they go under it, down to 12 px, only to keep the picture. With `wordsFirst` as well the picture gives way
+to them altogether: it goes down to nothing before the words go under that size (`least` and `wordsFirst` on the shared hand).
+
+- A game that draws a strip across the foot of its cards (`band` in the skin's `card`) answers null for a card with nothing to
+  stand there, and that card's words and picture have the room.
 
 - A name that is too long for its face tries smaller letters on up to three lines before it breaks inside a word.
 - A card prints its rules in the letters of what it stands in, so inside a button (a reward, a shop) it takes the display face
@@ -102,6 +106,12 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
   without it the shell takes the card pointed at. Give your large card a `key` of the uid, or the last one cannot go back while
   the next one grows.
 - A card with a move of its own (`transition: left`, an animation of its `transform`) is left to it.
+- A card played goes from where it is seen to whom it acts on (140 ms), then on to its pile (200 ms). It goes to those its blow is
+  aimed at, or to whom its first effect names, or to whoever plays it. That effect lands as the card is there; a wind-up that
+  takes longer is not made longer. Nothing waits for the way to the pile, and the player's next action does not cut it short. A
+  card that lies in no pile fades into whom it acted on; one that comes back to the hand flies back.
+- Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is
+  your flight, and it sets out at the press. A game that draws such flights itself says `handMoves: { plays: 0 }`.
 - `GameClient.handMoves` gives other times, 0 for none of one, or `false`: each stands where the page puts it at once. Nothing
   moves with motion off or at Instant.
 
@@ -109,6 +119,20 @@ A card that flies (a `card` beat) is a copy of the card the page draws, as large
 the card, over it, flies with it when an element round both is marked `data-flies`; hide your own pieces while the card is away
 with `visibility: hidden` on a child of that element (`useFlying`). Cards that leave the hand one close behind another stand as
 they stood till their own time, and a card drawn turns to its place while the row still makes room.
+
+### How a number changes
+
+A whole number marked `data-value-of` counts to what a step made of it: 45 ms for each one it changes by, 300 ms at most, at
+the player's speed (`src/ui/numbers.ts`). Where the page turns meanwhile, the next page's number of the same field counts on
+from the last one. Nothing is asked for.
+
+- It counts only what has happened. A number that says what a held card would do changes at once, and so does every number after
+  an undo, with motion off and at Instant.
+- `data-value-waits` on an element holds the numbers inside it at what they said. Take it off and they count: money that comes in
+  coin by coin starts with the first coin. The page is not idle until it is off.
+- A number your page counts itself is left to it. `GameClient.counts` gives other times, or `false`.
+
+On a plate, what a blow took stands pale on the bar and then runs out, and Block's shield opens its own room beside the health.
 
 ## A thing offered
 

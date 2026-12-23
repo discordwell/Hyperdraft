@@ -9,8 +9,9 @@ import { lanternOf, wickOf } from "../../mechanics/wick.ts";
 import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { stakeOf } from "../lantern.tsx";
-import { outcomeOf, wonBy } from "../outcome.tsx";
-import { marksOf } from "../table.tsx";
+import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
+import { endingOf } from "../fight.tsx";
+import { encounterOf, marksOf } from "../table.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
 const frames = client.frames.scripted();
@@ -164,6 +165,50 @@ it("tells of a card held over a foe exactly what playing it does, in every fight
       }
     }
   }
+});
+
+// From film, 2026-12-23: End turn went back to what it said before the card was held, for the half second the card took to land.
+it("keeps saying on End turn what a card let go of leaves, while it is seen to land", () => {
+  const state = room(["fold", "fold", "salt"]), was = client.engine.observe(state), is = client.engine.observe(play(state, "play:1"));
+  const says = (m: object, goes: string[] = []) => endingOf(m as Parameters<typeof endingOf>[0], encounterOf((m as { shown: typeof was | null; obs: typeof was }).shown ?? is)!, goes);
+  const held = says({ shown: null, obs: was }, ["play:1"]), lands = says({ shown: was, obs: is }), stands = says({ shown: null, obs: is });
+  expect([held.would, lands.would, stands.would]).toEqual([true, false, false]);
+  expect([lands.cost.short, stands.cost.short]).toEqual([held.cost.short, held.cost.short]);
+  expect(says({ shown: was, obs: was }).cost.short).not.toBe(held.cost.short);
+});
+
+// From film, 2026-12-23: a Cocoon held over the sea showed nothing, and End turn still said what the turn would cost without it.
+it("tells of a card held what it gives, and what the turn's end then comes to, in every fight", () => {
+  const seen = { block: 0, status: 0, cheaper: 0, wick: 0 };
+  const hands = { drop: room(["salt", "fold", "salt+", "fold+", "fold"]), last: withEnergy(room(["salt", "fold", "fold", "salt", "fold"], { foes: [30, 9], lit: 1 }), 2) };
+  const all = [...frames.filter((x) => /^encounter-moth_\w+$/.test(x.id) && !x.id.includes("-blow")).map((f) => [f.id, f.save as GameState] as const), ...Object.entries(hands)];
+  for (const [id, state] of all) {
+    const obs = client.engine.observe(state), was = obs.screen;
+    if (was.view !== "encounter") throw new Error(id);
+    for (const { key } of obs.legal.filter((l) => l.action.t === "play")) {
+      const said = outcomeOf(obs, key)!, then = afterAll(obs, [key]), now = client.engine.observe(play(state, key)), is = now.screen;
+      if (is.view !== "encounter") { expect(then).toBeNull(); continue; }
+      const more = (a: number, b: number) => (b > a ? b - a : undefined), of = (gets: typeof said.gets, glyph: string) => gets.find((x) => x.glyph === glyph)?.n;
+      expect(of(said.gets, "guard"), `${id} ${key}`).toBe(more(was.block, is.block));
+      expect(of(said.gets, "grit"), `${id} ${key}`).toBe(more(was.statuses.grit, is.statuses.grit));
+      if (is.block > was.block) seen.block++;
+      for (const e of is.enemies) for (const s of ["bleeding", "exposed"] as const) {
+        const had = was.enemies.find((x) => x.uid === e.uid)?.statuses[s];
+        if (had === undefined) continue;
+        expect(of(said.foes[e.uid]?.gets ?? [], s), `${id} ${key} ${e.name} ${s}`).toBe(more(had, e.statuses[s]));
+        if (e.statuses[s] > had) seen.status++;
+      }
+      const drew = is.hand.some((c) => !was.hand.some((x) => x.uid === c.uid));
+      if (is.pending !== null) expect(then).toBeNull();
+      else if (!drew) {
+        expect(then?.turnEnd, `${id} ${key}`).toEqual(now.turnEnd);
+        expect([then?.enc.energy, then?.hp]).toEqual([is.energy, now.run.hp]);
+        if (now.turnEnd!.lost < obs.turnEnd!.lost) seen.cheaper++;
+        if (is.energy === 1 && was.energy !== 1) seen.wick++;
+      }
+    }
+  }
+  for (const [what, n] of Object.entries(seen)) expect(n, what).toBeGreaterThan(0);
 });
 
 it("tells what is left of the Shipwright's planks, for a card of several hits, one that shields you too, and one that happens twice", () => {
