@@ -10,11 +10,12 @@
  * owner 2026-12-09 (docs/yard/BRIEF.md 5.21): "a whole selection screen at the beginning (fine with multiple games but
  * I can't play block world yet)". Every Play starts its game; no screen stands between.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useShelf, type Roguelike } from '../roguelike/games';
 import { useRunsInProgress } from '../roguelike/visit';
 import { DOOR, DRAFT, OLDER, doorOf } from '../routes';
+import { listen } from '../table/audio';
 import { NOT_OPENED, useOpening } from '../table/opening';
 import { YourRecord } from '../table/YourRecord';
 import { sorted } from './cards';
@@ -38,6 +39,7 @@ export function CardShelfPage() {
 }
 
 function Page({ children, back = false }: { children: ReactNode; back?: boolean }) {
+  useEffect(listen, []);
   return (
     <div className="shelf">
       <header className="shelf-mast"><Link to={DOOR}>HYPERDRAFT</Link>{back && <Link to={DRAFT}>All card games</Link>}</header>
