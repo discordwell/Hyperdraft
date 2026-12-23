@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// What nobody can hear at a desk, measured: every sound of hers played on a loudspeaker that is only a row of numbers, its levels in a table, and whether they lie in the order they should, on a good loudspeaker and on a phone.
+//   node _bench/sound.mjs                            the table; it ends with an error when something is louder than what should be above it, or clips, or is lost on a phone
+//   node _bench/sound.mjs --wav <folder>             and each of them as a file to hear
+//   node _bench/sound.mjs --turn <state.json> <out.wav>   one End turn from that state on the built page (grid/shadow/index.html): what the page asks for, second by second, as one file. Where the clock of the page is stepped by hand, however slow the machine is
+// loud: the loudest 0.4 seconds in LUFS, as ears weigh it. small: the same with nothing under 200 Hz, which is a phone. lasts: until it is 35 dB under that. low, mid, high: what of it lies under 200, up to 1000, and above.
+import { createRequire } from 'node:module'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { browserPath } from './hand.mjs'
+const here = dirname(fileURLToPath(import.meta.url)), her = join(here, '../grid/her'), HZ = 48000, args = process.argv.slice(2), arg = (n) => { const i = args.indexOf(n); return i < 0 ? null : args[i + 1] }
+
+/** Each: how many seconds, and what is said to her voice and when. `less`: it has to be softer than the next one of these, in this order */
+const ORDER = ['the bed', 'End turn', 'a torpedo leaves', 'one gun', 'a full side', 'a torpedo goes in', 'the ram', 'his end']
+const SOUNDS = {
+  'the bed, going': [6, [0.1, 'is', 1, 0, 0]], 'the bed': [7, [0, 'is', 0, 0, 0]], 'a quarter gone': [6, [0, 'is', 0, 0, 0.3]], 'half gone': [6, [0, 'is', 0, 0, 0.55]], 'three quarters gone': [7, [0, 'is', 0, 0, 0.8]], 'the bed stops': [8, [0, 'is', 0, 0, 1]],
+  'far off': [0.6, [0, 'far', 0]], 'an order laid': [1.5, [0, 'laid']], 'taken back': [1.5, [0, 'taken']], 'refused': [1, [0, 'dead']], 'End turn': [2.5, [0, 'turn']],
+  'a gun loaded': [2.5, [0, 'breath', 0.4]], 'a bay shuts': [3, [0, 'lid', 1, 0.4]], 'a bay opens': [2.5, [0, 'lid', 0, 0.4]], 'a flight leaves': [2, [0, 'leaves', 'flight', 0.4]], 'a ship leaves': [2.5, [0, 'leaves', 'ship', 0.4]], 'a torpedo leaves': [3, [0, 'leaves', 'torpedo', 0.4]], 'one comes home': [2, [0, 'home', 0.4]],
+  'one gun': [3.5, [0, 'gun', 0.3, 0, 1, false], [0.26, 'gun', 0.3, 0, 1, true]], 'two guns': [3.5, [0, 'gun', 0.3, 0, 2, false], [0.24, 'gun', 0.3, 0, 2, true], [0.48, 'gun', 0, 1, 2, false], [0.72, 'gun', 0, 1, 2, true]],
+  'a full side': [5, [0, 'gun', 0.4, 0, 3, false], [0.24, 'gun', 0.4, 0, 3, true], [0.48, 'gun', 0, 1, 3, false], [0.72, 'gun', 0, 1, 3, true], [0.96, 'gun', 0, 1, 3, true], [1.2, 'gun', -0.4, 2, 3, false], [1.44, 'gun', -0.4, 2, 3, true]],
+  'shots, stopped': [1.5, [0, 'knock', 0.4, 'shots']], 'shots go in': [2.5, [0, 'out', 0.4, 1, 0.1, 0.21, 'shots']], 'a gun, stopped': [1.5, [0, 'knock', 0.4, 'gun']], 'a gun goes in': [3, [0, 'out', 0.4, 2, 0.1, 0.21, 'gun']], 'a torpedo, stopped': [2, [0, 'knock', 0.4, 'torpedo']], 'a torpedo goes in': [4.5, [0, 'out', 0.4, 3, 0.1, 0.21, 'torpedo']], 'a bay is lost': [3, [0, 'held', 0.4, 'gun', true]], 'she has little left': [5, [0, 'out', 0.4, 2, 0.1, 0.21, 'gun', true]],
+  'she swings into ice': [3, [0, 'out', 0.4, 2, 0.1, 0.21, 'ice']], 'ice at her bow': [2.5, [0, 'ice', 0.4], [0.2, 'ice', 0.4], [0.45, 'ice', 0.4]], 'a flight crushed': [2.5, [0, 'crush', 0.3, 0.2]], 'a ship crushed': [3.5, [0, 'crush', 0.3, 0.9]], 'boarded': [3, [0, 'board', 0.4]],
+  'a swing is ordered': [9, [0, 'loads', 2]], 'it comes next': [7, [0, 'loads', 1]], 'taken back again': [2.5, [0, 'loads', 0]], 'she swings': [7.5, [0, 'loads', 1], [1.5, 'groan', 3.4, -0.2, 0.3]],
+  'the ram': [5, [0, 'ram', true], [0, 'out', 0.5, 1, 0.1, 0.21, 'ram']], 'he rams her': [5.5, [0, 'ram', false], [0, 'out', 0.3, 5, 0.1, 0.21, 'ram']], 'his end': [6, [0, 'won']], 'her end': [7.5, [0, 'lost', 0.4]],
+  'a turn cut short': [3, [0, 'won'], [0.9, 'cut']],
+}
+
+// ---------------------------------------------------------------- the browser: one, with the two files of her voice in it
+const { chromium } = createRequire(join(here, '../../../../packages/shell/package.json'))('@playwright/test'), browser = await chromium.launch({ executablePath: browserPath(), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] })
+/** says: [[second, name, ...what]], in order. Gives the whole of it as 16-bit pairs, `from` to `to` in seconds */
+const SETUP = async ({ says, sec, HZ }) => {
+  let s = 20261223; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
+  const { build, tell, voice } = await import('http://her/voice.js'), ctx = new OfflineAudioContext(2, Math.ceil(sec * HZ), HZ); let t0 = performance.now(); build(ctx, { at: 0, work: (jobs) => jobs.forEach((j) => j()) }); const made = performance.now() - t0; t0 = performance.now()
+  for (const [t, name, ...what] of says) { tell(t); voice[name](...what) } const said = performance.now() - t0; t0 = performance.now(); window.heard = await ctx.startRendering(); return { made, said, drawn: performance.now() - t0 }
+}
+const CUT = ({ from, to, HZ }) => { const [a, b] = [0, 1].map((c) => window.heard.getChannelData(c)), n = Math.round((to - from) * HZ), i0 = Math.round(from * HZ), x = new Int16Array(n * 2); for (let i = 0; i < n; i++) { x[2 * i] = Math.max(-1, Math.min(1, a[i0 + i] ?? 0)) * 32767; x[2 * i + 1] = Math.max(-1, Math.min(1, b[i0 + i] ?? 0)) * 32767 } const u = new Uint8Array(x.buffer); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s) }
+async function hear(says, sec) { const page = await browser.newPage(); await page.route('http://her/**', (q) => { const f = new URL(q.request().url()).pathname.slice(1); return f ? q.fulfill({ contentType: 'text/javascript', body: readFileSync(join(her, f)) }) : q.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) }); await page.goto('http://her/'); const took = await page.evaluate(SETUP, { says, sec, HZ }); return { took, cut: async (from, to) => { const b = Buffer.from(await page.evaluate(CUT, { from, to, HZ }), 'base64'); return new Int16Array(b.buffer, b.byteOffset, b.length / 2) }, close: () => page.close() } }
+const wav = (file, x) => { const h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + x.byteLength, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(HZ, 24); h.writeUInt32LE(HZ * 4, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(x.byteLength, 40); writeFileSync(file, Buffer.concat([h, Buffer.from(x.buffer, x.byteOffset, x.byteLength)])) }
+
+// ---------------------------------------------------------------- the numbers
+const biquad = (x, [b0, b1, b2, a1, a2]) => { const y = new Float64Array(x.length); let p = 0, q = 0, u = 0, v = 0; for (let i = 0; i < x.length; i++) { const w = b0 * x[i] + b1 * p + b2 * q - a1 * u - a2 * v; q = p; p = x[i]; v = u; u = y[i] = w } return y }
+const pass = (f, high) => { const w = 2 * Math.PI * f / HZ, c = Math.cos(w), a = Math.sin(w) * Math.SQRT1_2, n = 1 + a, k = high ? 1 + c : 1 - c; return [k / 2 / n, (high ? -k : k) / n, k / 2 / n, -2 * c / n, (1 - a) / n] }
+const EAR = [[1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585], [1, -2, 1, -1.99004745483398, 0.99007225036621]], dB = (v) => 10 * Math.log10(v + 1e-12)
+/** the loudest `sec` seconds of both ears together, and when */
+const loudest = (ears, sec = 0.4) => { const n = Math.round(sec * HZ); let e = 0, best = 0, at = 0; for (let i = 0; i < ears[0].length; i++) { for (const x of ears) e += x[i] ** 2 - (i >= n ? x[i - n] ** 2 : 0); if (e > best) { best = e; at = i } } return [best / n, at / HZ] }
+function levels(x) {
+  const two = [0, 1].map((c) => Float64Array.from({ length: x.length / 2 }, (_, i) => x[2 * i + c] / 32768)), ear = (l) => l.map((q) => EAR.reduce(biquad, q)), thin = (l, f, high) => l.map((q) => biquad(biquad(q, pass(f, high)), pass(f, high)))
+  const all = ear(two), [e] = loudest(all), peak = Math.max(...two.map((q) => q.reduce((a, v) => Math.max(a, Math.abs(v)), 0))), [now] = loudest(all, 0.05), n = HZ / 20; let end = 0; for (let i = 0; i + n < all[0].length; i += n) { let s = 0; for (const q of all) for (let j = i; j < i + n; j++) s += q[j] ** 2; if (s / n > now * 10 ** -3.5) end = i + n }
+  const band = (l) => dB(loudest(l)[0]) - 3; return { loud: dB(e) - 0.7, small: dB(loudest(ear(thin(two, 200, true)))[0]) - 0.7, peak: 2 * dB(peak) / 1, lasts: end / HZ, low: band(thin(two, 200, false)), mid: band(thin(thin(two, 200, true), 1000, false)), high: band(thin(two, 1000, true)) }
+}
+const row = (name, l) => `${name.padEnd(22)}${['loud', 'small', 'peak', 'low', 'mid', 'high'].map((k) => l[k].toFixed(1).padStart(8)).join('')}${l.lasts.toFixed(2).padStart(8)}`, HEAD = `${''.padEnd(22)}${['loud', 'small', 'peak', 'low', 'mid', 'high', 'lasts'].map((s) => s.padStart(8)).join('')}`
+
+let wrong = []
+try {
+  if (args.includes('--turn')) {
+    const [state, out] = args.slice(args.indexOf('--turn') + 1), page = await browser.newPage({ viewport: { width: 640, height: 360 } }), errors = []; page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 400)))
+    await page.goto(`${pathToFileURL(join(here, '../grid/shadow/index.html')).href}#fight`); await page.waitForFunction(() => window.table?.scene)
+    const says = await page.evaluate(async (state) => {
+      const t = window.table, sc = t.scene, own = sc.tick, says = []; let clock = 0; sc.tick = () => false; const step = async (s) => { for (let i = 0; i < Math.round(s / 0.05); i++) { clock += 0.05; own(0.05, false); for (let j = 0; j < 12; j++) await null } await new Promise((r) => setTimeout(r, 0)) }
+      for (const [name, f] of Object.entries(sc.voice)) sc.voice[name] = (...what) => { const [a, b, c] = what, q = says.last; if (name === 'is' && q && Math.abs(q[0] - a) < 0.04 && Math.abs(q[1] - b) < 0.04 && q[2] === c) return; if (name === 'is') says.last = what; says.push([clock, name, ...what]); f(...what) }
+      t.begin(state); await step(3); for (let i = 0; i < 200 && t.busy; i++) { await new Promise((r) => setTimeout(r, 50)); await step(0.05) } const from = clock; t.press('end'); let quiet = 0; while (quiet < 60 && clock < from + 60) { await step(0.05); quiet = t.busy ? 0 : quiet + 1; if (clock > from + 20) await new Promise((r) => setTimeout(r, 20)) } return says.filter((q) => q[0] <= from && ['is', 'loads'].includes(q[1])).map((q) => [0, ...q.slice(1)]).concat(says.filter((q) => q[0] > from || q[1] === 'turn').map((q) => [q[0] - from + 1.5, ...q.slice(1)]))
+    }, JSON.parse(readFileSync(state, 'utf8'))); await page.close()
+    const sec = says.at(-1)[0] + 5, h = await hear(says, sec), x = await h.cut(0, sec); wav(out, x); for (const [t, name, ...what] of says) if (name !== 'is') console.log(t.toFixed(2).padStart(6), name, ...what.map((q) => (typeof q === 'number' ? +q.toFixed(2) : q))); console.log(`${HEAD}\n${row('the whole turn', levels(x))}`, errors.join('\n'))
+  } else {
+    const says = [], at = {}; let t = 0; for (const [name, [sec, ...what]] of Object.entries(SOUNDS)) { at[name] = [t, t + sec]; for (const [s, ...q] of what) says.push([t + s, ...q]); t += sec + 0.05; if (name !== 'a swing is ordered' && name !== 'it comes next' && !name.includes('gone') && !name.startsWith('the bed')) says.push([t - 0.05, 'cut']) }
+    const h = await hear(says, t), all = {}, dir = arg('--wav'); if (dir) mkdirSync(dir, { recursive: true }); console.log(HEAD)
+    for (const [name, [from, to]] of Object.entries(at)) { const x = await h.cut(from, to), l = all[name] = levels(x); if (dir) wav(join(dir, `${name.replace(/[^a-z]+/gi, '-').toLowerCase()}.wav`), x); console.log(row(name, l)); if (l.peak > -0.3) wrong.push(`${name} clips: ${l.peak.toFixed(1)}`) }
+    ORDER.forEach((name, i) => { const next = ORDER[i + 1]; for (const [on, gap] of [['loud', 1], ['small', 0.5]]) if (next && all[name][on] > all[next][on] - gap) wrong.push(`${name} (${on} ${all[name][on].toFixed(1)}) is not under ${next} (${all[next][on].toFixed(1)})`); if (all[name].small < all[name].loud - 14) wrong.push(`${name} is lost on a phone: ${all[name].small.toFixed(1)} of ${all[name].loud.toFixed(1)}`) })
+    console.log(`\nmade in ${h.took.made.toFixed(0)} ms, all of it said in ${h.took.said.toFixed(0)} ms, ${t.toFixed(0)} s played in ${(h.took.drawn / 1000).toFixed(1)} s\n${wrong.length ? wrong.join('\n') : `in order: ${ORDER.join(' < ')}`}`)
+  }
+} finally { await browser.close() }
+process.exitCode = wrong.length ? 1 : 0

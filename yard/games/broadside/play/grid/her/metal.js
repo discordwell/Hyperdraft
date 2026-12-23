@@ -1,0 +1,124 @@
+// metal.js: how her steel sounds, reckoned number by number. Nothing here knows of a page or of a loudspeaker; voice.js plays it.
+// One hull, one list of what in it rings (HULL). Whatever happens to her strikes that same list somewhere, harder or softer, so everything she hears belongs to one ship. It is another list each time the page is opened.
+// Each thing is made several times over, each time a little different (BANK). Nobody outside may know how: voice.js asks for a name.
+export const RATE = 24000
+const TAU = Math.PI * 2, r = Math.random, some = (sec) => new Float32Array(Math.round(sec * RATE)), mix = (a, b, q) => a + (b - a) * q, near = (v, by) => v * (1 + by * (2 * r() - 1))
+
+/** what rings in her, low to high, and for how long: the longer the lower */
+const HULL = Array.from({ length: 52 }, (_, k) => near(39 * (3400 / 39) ** (k / 51), 0.035)), rings = (f) => 2.3 * (60 / f) ** 0.6
+/** one of them, set going by x, and added to out. sec: until it is a thousandth */
+function ring(out, x, f, sec, k, till = out.length) {
+  const w = TAU * f / RATE, R = Math.exp(-6.9 / (sec * RATE)), a = 2 * R * Math.cos(w), b = -R * R, g = k * Math.sin(w), end = Math.min(till, x.length + Math.ceil(sec * 1.1 * RATE)); let y1 = 0, y2 = 0
+  for (let i = 0; i < end; i++) { const y = (i < x.length ? g * x[i] : 0) + a * y1 + b * y2; y2 = y1; y1 = y; out[i] += y }
+}
+/** two things touch for so many seconds: the shorter, the harder */
+const touch = (sec, x = some(sec + 1 / RATE), at = 0, k = 1) => { const n = Math.max(2, sec * RATE), i0 = Math.round(at * RATE), sum = n * 2 / Math.PI; for (let i = 0; i < n && i0 + i < x.length; i++) x[i0 + i] += k * Math.sin(Math.PI * (i + 0.5) / n) / sum; return x }
+/** x strikes her: what rings between lo and hi. dry: how much shorter than it could; tilt: above 0 the high of it is louder */
+const strikes = (out, x, { lo = 40, hi = 3400, dry = 1, tilt = 0, k = 1 } = {}) => { for (const f of HULL) if (f >= lo && f <= hi) ring(out, x, near(f, 0.012), rings(f) * dry, k * (f / 300) ** tilt * (0.25 + 0.75 * r()) * (r() < 0.5 ? -1 : 1)); return out }
+/** the weight behind a blow: it sinks from f0 to f1 and dies away. fall: how soon it is down, lasts: how long it is felt; drive: how much it is bent, which is what small loudspeakers have of it */
+function weight(out, { f0, f1, fall = 0.05, lasts = 0.3, k = 1, at = 0, up = 0.003, drive = 2 }) { let p = 0; const d = Math.tanh(drive); for (let i = Math.round(at * RATE), t = 0; i < out.length; i++, t += 1 / RATE) { p += TAU * (f1 + (f0 - f1) * Math.exp(-t / fall)) / RATE; const e = Math.min(1, t / up) * Math.exp(-t / lasts); if (t > lasts * 9) break; out[i] += k * e * Math.tanh(drive * Math.sin(p)) / d } return out }
+const pole = (f) => 1 - Math.exp(-TAU * f / RATE)
+/** what has no pitch: dust, torn plate, gas. Between lo and hi; hi may fall to `to`. env(t): how loud */
+function rush(out, { lo, hi, to = hi, over = 1, env, k = 1, at = 0 }) { let a = 0, b = 0, c = 0, d = 0; const h = pole(lo); for (let i = Math.round(at * RATE), t = 0; i < out.length; i++, t += 1 / RATE) { const l = pole(to + (hi - to) * Math.exp(-t / over)), x = 2 * r() - 1; a += l * (x - a); b += l * (a - b); c += h * (b - c); d += h * (b - c - d); out[i] += k * env(t) * (b - c - d) * 3 } return out }
+const dies = (lasts, up = 0.002) => (t) => Math.min(1, t / up) * Math.exp(-t / lasts)
+/** Steel that is bent gives in small jerks, so many in a second (path: from 0 to 1 of its time), none quite when it is due. Slow, each is heard; fast, they run together and it groans. */
+function bends(sec, { path, soft = 0.002, uneven = 0.09, lo = 40, hi = 1400, dry = 0.2, tilt = -0.2, env = (q) => Math.sin(Math.PI * q) ** 0.7 }) {
+  const x = some(sec), out = some(sec + 0.3); let t = 0.01, off = 0, sway = 0, to = 0
+  const at = (q) => { const i = path.findIndex(([u]) => u >= q); if (i <= 0) return path[Math.max(0, i)][1]; const [a, f] = path[i - 1], [b, g] = path[i]; return f * (g / f) ** ((q - a) / (b - a)) }
+  while (t < sec) { const q = t / sec; off = off * 0.86 + uneven * (r() - 0.5); if (r() < 0.12) to = r() - 0.5; sway += (to - sway) * 0.2; touch(soft * (0.8 + 0.5 * r()), x, t, env(q) * (0.45 + 0.55 * r()) * (1 + sway)); t += (1 + off + uneven * (r() - 0.5)) / at(q) }
+  return strikes(out, x, { lo, hi, dry, tilt })
+}
+/** many small pieces, each its own size: how many, and when (0 to 1 of sec) */
+function pieces(out, n, sec, { when = (u) => u, lo = 300, hi = 2600, soft = 0.0006, k = 1, big = 3, fades = 1, at = 0 }) {
+  for (let i = 0; i < n; i++) { const u = when(r()), t = at + u * sec, i0 = Math.round(t * RATE), s = near(soft, 0.5), one = touch(s), a = k * r() ** big * (1 - u * fades), f = mix(lo, hi, r() ** 1.8); if (i0 >= out.length || a < 0.01) continue; const o = out.subarray(i0); for (let j = 0; j < 4; j++) { const g = near(f * (1 + j * 0.47), 0.1); if (g < RATE * 0.4) ring(o, one, g, rings(g) * 0.16, a / (1 + j * 0.5) * (r() < 0.5 ? -1 : 1)) } } return out
+}
+/** What every one of them goes through at the end. It is what a small loudspeaker can carry: under 140 it is taken down, and what was there is bent until it says the same an octave and two higher up.
+ *  Then all are made equally loud: the loudest twentieth of a second of what is heard of it (above 90) is brought to one height, and what stands out farther than that is bent, not cut. turns: it runs round without a seam */
+function even(x, to = 0.3, turns = false) {
+  const N = x.length, before = turns ? Math.min(N, RATE) : 0, l = pole(140), h = pole(190), m = pole(700), h90 = pole(90), low = new Float32Array(N); let a = 0, b = 0, top = 0
+  for (let i = -before; i < N; i++) { a += l * (x[(i + N) % N] - a); b += l * (a - b); if (i >= 0) { low[i] = b; top = Math.max(top, Math.abs(b)) } }
+  const y = new Float32Array(N); let p = 0, q = 0, u = 0, v = 0; top = top * (turns ? 0.6 : 0.8) || 1
+  for (let i = -before; i < N; i++) { const j = (i + N) % N, w = low[j] / top, d = (Math.tanh(3 * w) * 0.6 + Math.abs(w) * 0.9) * top; p += h * (d - p); q += h * (d - p - q); const e = d - p - q; u += m * (e - u); v += m * (u - v); if (i >= 0) y[j] = x[j] - 0.6 * low[j] + 1.3 * v }
+  const n = Math.round(RATE * 0.05); let c = 0, e = 0, best = 0; const s = new Float32Array(N); for (let i = 0; i < N; i++) { c += h90 * (y[i] - c); s[i] = (y[i] - c) ** 2; e += s[i] - (i >= n ? s[i - n] : 0); if (e > best) best = e }
+  const k = to / Math.sqrt(best / n || 1), end = turns ? 0 : Math.round(RATE * 0.03); for (let i = 0; i < N; i++) { const g = y[i] * k; y[i] = Math.abs(g) < 0.7 ? g : Math.sign(g) * (0.7 + 0.3 * Math.tanh((Math.abs(g) - 0.7) / 0.3)) } for (let i = 0; i < end; i++) y[N - 1 - i] *= i / end; return y
+}
+
+// ---------------------------------------------------------------- blows
+/** One gun: the lock, the shock through forty decks, and the barrel coming back and home */
+const gun = () => { const o = some(1.6), home = near(0.34, 0.12), hit = touch(0.0022, some(home + 0.02)); touch(0.005, hit, 0.004, 1.2); touch(0.004, hit, home, 0.5); strikes(o, hit, { lo: 60, hi: 1500, dry: 0.42, tilt: -0.1, k: 1.0 }); weight(o, { f0: near(215, 0.08), f1: near(46, 0.06), fall: 0.05, lasts: 0.15, k: 0.8, drive: 2.6 }); rush(o, { lo: 170, hi: 2400, to: 300, over: 0.06, env: dies(0.095), k: 1.7 }); rush(o, { lo: 110, hi: 520, env: dies(0.28), k: 0.4 }); rush(o, { lo: 240, hi: 700, env: (t) => 0.05 * Math.sin(Math.PI * Math.min(1, t / (home - 0.1))), at: 0.1, k: 1 }); return o }
+/** What a whole side does to her: all of her gives way to it, long after the first blow */
+const shove = () => { const o = some(2.6); weight(o, { f0: 84, f1: 36, fall: 0.35, lasts: 0.55, up: 0.09, k: 0.6, drive: 4 }); rush(o, { lo: 110, hi: 520, to: 210, over: 0.5, env: (t) => Math.min(1, t / 0.1) * Math.exp(-t / 0.6), k: 1.1 }); const m = bends(1.7, { path: [[0, 31], [0.4, 44], [1, 17]], soft: 0.004, lo: 90, hi: 900, dry: 0.26, tilt: 0.4 }); for (let i = 0; i < m.length && i + 7000 < o.length; i++) o[i + 7000] += m[i] * 0.45; return o }
+/** A torpedo: it strikes, and goes off when it is in */
+const torpedo = () => { const o = some(2.6), hit = touch(0.0012, some(0.12)), in1 = near(0.055, 0.2); touch(0.004, hit, in1, 2.4); touch(0.009, hit, in1 + 0.02, 2); strikes(o, hit, { lo: 45, hi: 2000, dry: 0.6, tilt: -0.15 }); weight(o, { f0: near(190, 0.08), f1: near(35, 0.06), fall: 0.09, lasts: 0.3, at: in1, k: 1, drive: 3.4 }); rush(o, { lo: 150, hi: 3400, to: 270, over: 0.16, env: dies(0.26, 0.004), at: in1, k: 2 }); pieces(o, 46, 1.6, { at: 0.2, when: (u) => u ** 1.5, k: 0.5, lo: 220, hi: 1800 }); return o }
+/** Stopped at her plates: hard, short, and nothing behind it */
+const stopped = () => { const o = some(0.5), x = touch(0.0004, some(0.09)); touch(0.0006, x, near(0.034, 0.3), 0.35); strikes(o, x, { lo: 330, hi: 3400, dry: 0.3, tilt: 0.12 }); weight(o, { f0: 190, f1: 105, fall: 0.012, lasts: 0.035, k: 0.42 }); return o }
+/** A small shot on a plate of hers */
+const rap = () => { const o = some(0.2); strikes(o, touch(near(0.0005, 0.3)), { lo: near(480, 0.2), hi: 3000, dry: 0.18, tilt: 0 }); weight(o, { f0: 240, f1: 150, fall: 0.01, lasts: 0.018, k: 0.16 }); return o }
+/** A part of her that bursts, behind three walls */
+const inside = () => { const o = some(1.1), x = touch(0.006, some(0.03)); touch(0.009, x, 0.012, 0.8); strikes(o, x, { lo: 55, hi: 620, dry: 0.4, tilt: -0.1, k: 1.2 }); weight(o, { f0: near(150, 0.12), f1: near(48, 0.1), fall: 0.05, lasts: 0.12, k: 0.7, drive: 2.6 }); rush(o, { lo: 140, hi: 900, to: 260, over: 0.08, env: dies(0.14, 0.005), k: 1.5 }); pieces(o, 12, 0.7, { at: 0.12, k: 0.22, lo: 200, hi: 900, soft: 0.0015 }); return o }
+/** What has come loose in her and falls */
+const loose = () => { const o = some(1.5); pieces(o, 60, 1.3, { when: (u) => u ** 1.4, k: 1, big: 2.4, lo: 260, hi: 2300 }); return o }
+/** Plate torn out of its seams */
+const torn = () => { const sec = near(0.95, 0.15), o = bends(sec, { path: [[0, 38], [0.25, near(120, 0.2)], [0.6, near(84, 0.2)], [1, 26]], soft: 0.0011, uneven: 0.35, lo: 120, hi: 2400, dry: 0.14, tilt: 0.05, env: (q) => Math.min(1, q * 9) * (1 - q) ** 0.8 }); rush(o, { lo: 380, hi: 2400, to: 700, over: 0.4, env: (t) => 0.02 * Math.exp(-t / 0.3), k: 1 }); return o }
+/** Her bow, or his: the heaviest thing there is */
+const slam = () => { const o = some(3), x = touch(0.003, some(0.3)); touch(0.011, x, 0.008, 2.6); touch(0.014, x, near(0.2, 0.2), 0.9); strikes(o, x, { lo: 39, hi: 1300, dry: 0.85, tilt: -0.2, k: 1.1 }); weight(o, { f0: near(140, 0.06), f1: near(31, 0.05), fall: 0.15, lasts: 0.5, k: 1.1, drive: 4.2 }); rush(o, { lo: 130, hi: 2200, to: 230, over: 0.24, env: dies(0.38, 0.006), k: 2 }); return o }
+/** Something with walls and decks folds, one after the other */
+const crushed = () => { const o = some(1.7); let t = 0; while (t < 1.25) { const a = (1 - t / 1.5) * (0.35 + 0.65 * r()), i = Math.round(t * RATE), x = touch(near(0.0035, 0.5)); strikes(o.subarray(i), x, { lo: near(110, 0.3), hi: near(1500, 0.3), dry: 0.13, tilt: -0.1, k: a }); weight(o.subarray(i), { f0: near(110, 0.2), f1: 52, fall: 0.03, lasts: 0.06, k: a * 0.5 }); t += 0.03 + 0.13 * r() * r() + t * 0.05 } rush(o, { lo: 200, hi: 1500, to: 500, over: 0.6, env: (u) => 0.25 * Math.min(1, u / 0.03) * Math.exp(-u / 0.4), k: 1 }); pieces(o, 40, 1.3, { k: 0.35, lo: 300, hi: 2200 }); return o }
+/** Ice and rock that break under her: no ring in them at all */
+const ice = () => { const o = some(1.1); let t = 0; while (t < 0.75) { const a = (1 - t) * (0.3 + 0.7 * r()), i = Math.round(t * RATE), f = near(420, 0.7); rush(o.subarray(i, i + 3600), { lo: f * 0.4, hi: f * 3, to: f, over: 0.02, env: dies(0.012 + 0.03 * r(), 0.001), k: a }); weight(o.subarray(i), { f0: near(120, 0.3), f1: 60, fall: 0.02, lasts: 0.045, k: a * 0.55 }); t += 0.012 + 0.09 * r() * r() } return o }
+
+// ---------------------------------------------------------------- she bends
+/** Her length, bent. i: each has a depth of its own. The deep ones are jerks one can nearly count */
+const groan = (i) => { const f = [30, 37, 25, 43, 33, 28][i % 6]; return bends(near(1.75, 0.18), { path: [[0, f * 0.42], [0.22, f * near(0.95, 0.1)], [0.5, f * near(1.24, 0.08)], [0.78, f * near(0.96, 0.1)], [1, f * 0.38]], soft: near(0.0024, 0.2), uneven: 0.11, lo: 52, hi: 1300, dry: 0.24, tilt: 0.35 }) }
+/** and those that have run together: it gives way under them, faster and then slower, and never evenly */
+const moan = (i) => { const f = [71, 88, 63, 79][i % 4], b = (v) => f * near(v, 0.1), at = near(0.3, 0.3); return bends(near(1.9, 0.15), { path: [[0, b(0.74)], [at * 0.4, b(0.86)], [at, b(1.16)], [at + 0.09, b(0.97)], [at + 0.3, b(1.04)], [0.84, b(0.8)], [1, b(0.46)]], soft: near(0.0016, 0.2), uneven: 0.085, lo: 60, hi: 1500, dry: 0.11, tilt: 0.3, env: (q) => Math.sin(Math.PI * q ** 0.7) ** 1.1 }) }
+/** One seam that gives a little: a handful of jerks, and then it holds */
+const creak = () => bends(near(0.55, 0.4), { path: [[0, near(26, 0.3)], [0.5, near(17, 0.3)], [1, 7]], soft: 0.0024, uneven: 0.3, lo: 95, hi: 1300, dry: 0.16, tilt: -0.1, env: (q) => (1 - q) ** 0.6 * Math.min(1, q * 12 + 0.2) })
+
+// ---------------------------------------------------------------- what is small and exact
+const bolt = () => { const o = some(0.28), x = touch(0.0007, some(0.05)); touch(0.0009, x, near(0.021, 0.2), 0.6); strikes(o, x, { lo: 260, hi: 2300, dry: 0.13, tilt: -0.05 }); weight(o, { f0: 180, f1: 95, fall: 0.012, lasts: 0.028, k: 0.3 }); return o }
+/** It is shut, and one feels that in the deck */
+const shut = () => { const o = some(0.7), x = touch(0.0026, some(0.03)); touch(0.001, x, 0.013, 0.25); strikes(o, x, { lo: 90, hi: 1200, dry: 0.2, tilt: -0.1 }); weight(o, { f0: 115, f1: 52, fall: 0.03, lasts: 0.085, k: 0.75 }); return o }
+/** something heavy on rails */
+const slide = () => { const sec = near(0.62, 0.12), o = some(sec + 0.05), e = (t) => Math.sin(Math.PI * Math.min(1, t / sec)) ** 0.8; rush(o, { lo: 130, hi: 620, env: (t) => e(t) * (0.75 + 0.25 * Math.sin(t * TAU * 23 + 2 * Math.sin(t * 9))), k: 0.7 }); const b = bends(sec, { path: [[0, 24], [0.5, 58], [1, 30]], soft: 0.0016, lo: 160, hi: 1100, dry: 0.09, uneven: 0.14 }); for (let i = 0; i < o.length; i++) o[i] += (b[i] ?? 0) * 0.8; return o }
+/** A flight goes down its rail and is off her */
+const rail = () => { const o = some(0.6); strikes(o, touch(0.0018), { lo: 120, hi: 1500, dry: 0.12, k: 0.8 }); weight(o, { f0: 130, f1: 62, fall: 0.03, lasts: 0.06, k: 0.6 }); rush(o, { lo: 220, hi: 700, to: 1500, over: 0.14, env: (t) => (t < 0.25 ? 0.25 + t * 2.4 : Math.exp(-(t - 0.25) / 0.028)), k: 0.8 }); return o }
+/** A torpedo is pushed out, and what pushed it falls back */
+const pushed = () => { const o = some(1.2); strikes(o, touch(0.004), { lo: 70, hi: 700, dry: 0.2, k: 0.8 }); weight(o, { f0: 58, f1: 96, fall: 0.12, lasts: 0.2, up: 0.05, k: 0.9, drive: 2.2 }); rush(o, { lo: 110, hi: 380, to: 1100, over: 0.2, env: (t) => Math.min(1, t / 0.09) * Math.exp(-Math.max(0, t - 0.12) / 0.13), k: 1.3 }); strikes(o.subarray(Math.round(near(0.62, 0.06) * RATE)), touch(0.003), { lo: 120, hi: 900, dry: 0.16, k: 0.35 }); return o }
+/** Laid down, where it belongs */
+const laid = () => { const o = some(0.24), x = touch(0.0016, some(0.03)); touch(0.0008, x, 0.011, 0.3); strikes(o, x, { lo: 190, hi: 1500, dry: 0.09, tilt: -0.1 }); weight(o, { f0: 170, f1: 88, fall: 0.012, lasts: 0.03, k: 0.5 }); return o }
+/** and taken up again: the same, from the other end */
+const taken = () => { const o = some(0.24), x = touch(0.0008, some(0.06), 0, 0.5); touch(0.0014, x, 0.042, 0.8); strikes(o, x, { lo: 240, hi: 1700, dry: 0.08 }); weight(o, { f0: 105, f1: 150, fall: 0.02, lasts: 0.02, at: 0.042, k: 0.25 }); return o }
+/** What sets her going: it is thrown over, and then it is in */
+const thrown = () => { const o = some(0.9), in1 = near(0.13, 0.1), x = touch(0.0011, some(in1 + 0.02), 0, 0.45); touch(0.0034, x, in1, 1.1); strikes(o, x, { lo: 75, hi: 1400, dry: 0.24, tilt: -0.1 }); weight(o, { f0: 112, f1: 46, fall: 0.035, lasts: 0.12, at: in1, k: 0.85, drive: 2.4 }); return o }
+/** It does not go: there is nothing behind it that rings */
+const dead = () => { const o = some(0.16); weight(o, { f0: 210, f1: 128, fall: 0.012, lasts: 0.022, k: 0.8, drive: 2.5 }); rush(o, { lo: 180, hi: 620, env: dies(0.013), k: 0.8 }); return o }
+/** Far off: a grain on her skin */
+const grain = () => { const o = some(0.05), f = near(1250, 0.25); ring(o, touch(0.0005), f, 0.012, 1); ring(o, touch(0.0005), f * 1.62, 0.008, 0.5); return o }
+
+// ---------------------------------------------------------------- what never stops: rounds without a seam
+/** n seconds of a filtered hiss whose end runs into its beginning */
+function round(sec, bands, live = () => 1) { const n = Math.round(sec * RATE), out = new Float32Array(n), x = Float32Array.from({ length: n }, () => 2 * r() - 1); for (const [f, wide, k] of bands) { const w = TAU * f / RATE, R = Math.exp(-Math.PI * wide / RATE), a = 2 * R * Math.cos(w), b = -R * R, g = k * (1 - R) * Math.sqrt(1 / (Math.PI * wide / RATE)) * 0.9; let y1 = 0, y2 = 0; for (let i = -Math.min(n, RATE); i < n; i++) { const y = g * x[(i + n) % n] + a * y1 + b * y2; y2 = y1; y1 = y; if (i >= 0) out[i] += y } } for (let i = 0; i < n; i++) out[i] *= live(i / n); return out }
+/** a slow unevenness that comes round again: whole numbers of swings in one round */
+const swells = (by, ...n) => { const p = n.map(() => r() * TAU); return (u) => 1 + by * n.reduce((a, m, i) => a + Math.sin(TAU * m * u + p[i]), 0) / n.length }
+/** bends that come round again */
+const works = (sec, o) => { const x = bends(sec, { env: () => 1, ...o }), n = Math.round(sec * RATE), out = x.slice(0, n); for (let i = n; i < x.length; i++) out[i - n] += x[i]; return out }
+
+/** How each is made, how many of it there are, and how loud it is made. */
+const MAKE = {
+  dead: [2, dead], laid: [3, laid], taken: [2, taken], thrown: [2, thrown], bolt: [4, bolt], shut: [3, shut], grain: [4, grain],
+  low: [1, () => round(8.3, [[41, 7, 1], [55, 8, 0.85], [73, 11, 0.6], [98, 16, 0.34], [131, 24, 0.17]], swells(0.34, 4, 7)), 0.1], hum: [1, () => round(6.1, [[187, 14, 0.7], [243, 18, 1], [318, 24, 0.75], [437, 40, 0.4], [610, 80, 0.16]], swells(0.4, 3, 5, 8)), 0.1],
+  limp: [1, () => works(6.7, { path: [[0, 11], [0.2, 13], [0.34, 8], [0.5, 12], [0.7, 14], [0.84, 7], [1, 11]], soft: 0.0021, uneven: 0.5, lo: 110, hi: 1300, dry: 0.1, tilt: 0 }), 0.1], loads: [1, () => works(7.7, { path: [[0, 21], [0.3, 25], [0.6, 22], [0.8, 27], [1, 21]], soft: 0.006, uneven: 0.16, lo: 45, hi: 520, dry: 0.34, tilt: 0.15 }), 0.1], burn: [1, () => { const o = round(3.1, [[64, 30, 0.9], [120, 60, 0.8], [230, 130, 0.65], [430, 260, 0.42], [820, 600, 0.2]], swells(0.16, 19, 31)); return o }, 0.1],
+  gun: [4, gun], inside: [4, inside], stopped: [4, stopped], rap: [5, rap], slide: [2, slide], rail: [3, rail], pushed: [2, pushed], creak: [5, creak], groan: [6, groan], moan: [4, moan], ice: [4, ice], loose: [2, loose], shove: [2, shove], torpedo: [2, torpedo], torn: [3, torn], crushed: [3, crushed], slam: [2, slam],
+}
+/** Everything, one small piece of work after the other: [{ name, make() }] */
+export const BANK = Object.entries(MAKE).flatMap(([name, [n, make, loud]]) => Array.from({ length: n }, (_, i) => ({ name, make: () => even(make(i), loud, !!loud) })))
+
+/** What stays in the steel after a blow, for both ears: every wall of her gives some of it back, the last one from the far end, and each has less left of what is high. Pieces of work as above, and then `out` is there */
+export const TAIL = 2.4
+export function tail() {
+  const out = [some(TAIL), some(TAIL)], jobs = []
+  for (const o of out) { const x = some(1.25); touch(0.0007, x, 0.004, 1); for (const [at, soft, k] of [[0.05, 0.0012, 0.55], [0.11, 0.002, 0.5], [0.19, 0.003, 0.42], [0.33, 0.005, 0.36], [0.58, 0.009, 0.3], [1.12, 0.016, 0.3]]) touch(soft, x, near(at, 0.07), k * (r() < 0.5 ? -1 : 1))
+    const all = Array.from({ length: 120 }, (_, k) => near(52 * (2600 / 52) ** (k / 119), 0.03)); for (let j = 0; j < 6; j++) jobs.push(() => { for (let k = j; k < 120; k += 6) ring(o, x, all[k], 2.3 * (60 / all[k]) ** 0.5, (0.3 + 0.7 * r()) * (all[k] / 300) ** 0.7) }) }
+  jobs.push(() => { let e = 0; for (const o of out) for (let i = 0; i < o.length; i++) { o[i] *= Math.min(1, (o.length - i) / 4000); e += o[i] * o[i] } const k = 1 / Math.sqrt(e / 2); for (const o of out) for (let i = 0; i < o.length; i++) o[i] *= k }); return { jobs, out }
+}

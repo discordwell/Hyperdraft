@@ -110,7 +110,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function press(key, led = false) {
     const a = (led ? rules.legal(S) : legal).find((k) => k.key === key) ?? sending(key, led); if (!a) return
     if (gaze !== null) { look3(null); cool = true }
-    during = V.turn
+    during = V.turn; sc.sound(a.kind === 'end' ? 'turn' : 'laid')
     if (road && !road.plays(key)) return // who holds the run plays it first
     const end = a.kind === 'end', before = bodies(V), { state, events } = rules.step(S, key)
     if (end) { sc.falls(V.falls); past = []; losses.push(...lostTo(events, before, V.turn)); away = rules.why?.(state) === 'late' ? escaped(rules.see(state).foes, events) : [] } else past.push({ S, row, text: name(a), ship: a.ship })
@@ -154,7 +154,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function skip() { if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
   function undo() {
     if (!past.length || road && !road.undoes()) return
-    const p = past.pop(); S = p.S; if (!guide) tape.pop(); row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
+    sc.sound('taken'); const p = past.pop(); S = p.S; if (!guide) tape.pop(); row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
     guide?.changed?.(); const q = p.ship && ship(p.ship); if (q) fly(q.cell, 'taken back', 'held')
   }
   function land(what, d) {
@@ -319,7 +319,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let going = false // the picture moves, or something new stands in it
   let no = null; function tell(t) { const r = t?.why ? t : null; if (no?.here && !t) return; if (no?.why === r?.why && String(no?.at) === String(r?.at)) return; no = r; ghost.dataset.why = r?.why ?? ''; draw() }
   /** After the card went back it stands there a while longer. (A fresh player, 2026-12-22, saw no word of it while it rose and went in a second.) */
-  const stays = (t) => { no = t; setTimeout(() => { if (no === t) { no = null; draw() } }, 2600) }
+  const stays = (t) => { no = t; sc.sound('dead'); setTimeout(() => { if (no === t) { no = null; draw() } }, 2600) }
   function look(key) {
     if ((peek?.key ?? null) === (key ?? null)) return
     const t = key && D.length > 1 && spots().find((q) => q.key === key && q.deal > 0)

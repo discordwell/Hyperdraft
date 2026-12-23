@@ -1,79 +1,156 @@
-// voice.js: she is an instrument, and this is what the table hears of her. Everything is made here, out of ../../awe/organ/sound.js: silent until hear(true).
-// A side is one chord in seven parts, high at her bow and low at her stern. A part of a side sounds its own notes of it and no others.
-const HZ = (m) => 440 * 2 ** ((m - 69) / 12), CHORDS = [[2, 5, 9, 4], [10, 2, 5, 9], [7, 10, 2, 5], [9, 2, 4, 7], [2, 6, 9, 2]] // five sides, five chords; the last one is home
-const VOICES = 18, voicing = (pcs) => { const all = []; for (let m = 86; m > 24; m--) if (pcs.includes(m % 12)) all.push(m); const n = Array.from({ length: VOICES }, (_, i) => all[Math.round(i / (VOICES - 1) * (all.length - 1))]); n[VOICES - 1] = 24 + pcs[0] % 12; return n }
-let A, out, hall, white, waves = {}, chord = 0, notes = voicing(CHORDS[0]), last = -9, on = false
-/** the notes of part j of 7, counted from her bow */
-const share = (j) => Array.from({ length: VOICES }, (_, i) => i).filter((i) => Math.min(6, Math.floor(i / VOICES * 7)) === j)
-const gain = (v, to) => { const g = A.createGain(); g.gain.value = v; if (to) g.connect(to); return g }, filt = (type, f, q, to) => { const n = A.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; if (to) n.connect(to); return n }, pan = (p, to) => { const n = A.createStereoPanner(); n.pan.value = p; n.connect(to); return n }
-const noise = (sec, f) => { const b = A.createBuffer(2, A.sampleRate * sec, A.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = f(i / A.sampleRate, Math.random() * 2 - 1) } return b }
-/** the instrument, on any context: the test plays it on one without a loudspeaker */
-export function build(ctx) {
-  A = ctx; const press = A.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 5; press.attack.value = 0.004; press.release.value = 0.35; out = gain(0.78, press); press.connect(gain(0.80, A.destination)); white = noise(3, (t, r) => r)
-  const conv = A.createConvolver(); let l0 = 0; conv.buffer = noise(4.5, (t, r) => { const k = Math.exp(-6 * Math.min(1, t * 0.35 + 0.05)); l0 += (r - l0) * (0.12 + k * 0.6); return l0 * Math.exp(-t * 1.25) * (t < 0.03 ? t / 0.03 : 1) }); hall = gain(1); hall.connect(conv); conv.connect(gain(0.75, out))
-  for (const [name, h] of [['flute', [1, 0.22, 0.12, 0.03]], ['principal', [1, 0.62, 0.42, 0.28, 0.18, 0.12, 0.08, 0.05]], ['reed', [0.9, 1, 0.92, 0.85, 0.72, 0.62, 0.5, 0.42, 0.34, 0.27, 0.2, 0.16, 0.12, 0.09, 0.06, 0.05]]]) waves[name] = A.createPeriodicWave(new Float32Array(h.length + 1), new Float32Array([0, ...h])); on = true
+// voice.js: what she hears. It is space: nothing reaches her but what touches her, through her own steel. Her guns, her engines, her bays, what strikes her, what she runs over are near and heavy; what happens anywhere else is light,
+// and `far`, a dry grain, is the most that comes of it. Between two turns there is only the bed. How each thing sounds by itself is metal.js; here is what is heard when, how loud, and from where in her.
+// Silent, and not even begun, until hear(true).
+import { BANK, RATE, TAIL, tail } from './metal.js'
+
+let A = null, told = null, on = false, made = {}, last = {} // told: the second it is, where the clock of the context does not say so (play/_bench/sound.mjs)
+let master, bed, page, acts, act = 0 // acts: two of them, so that what is cut off dies in the one while the next begins in the other
+const now = () => told ?? A.currentTime, r = Math.random, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+const gain = (k, to) => { const g = A.createGain(); g.gain.value = k; if (to) g.connect(to); return g }
+
+// ---------------------------------------------------------------- the steel, and the one level of everything
+const LOUD = 0.9 // the master level
+/** How loud each thing is as a whole, in dB: the one place to make one of them louder or softer. In this order: bed < page < launch < gun < full side < torpedo in the hull < ram < the end; play/_bench/sound.mjs measures it */
+const LEVEL = {
+  bed: -3, loads: -6, groan: -5.7, far: 6.3,
+  laid: 2.4, taken: 2.1, dead: 2, turn: -5.8,
+  breath: -1.8, lid: -3.7, 'leaves flight': -0.9, 'leaves ship': -2.8, 'leaves torpedo': -6.1, home: 0.1,
+  'gun 1': -2.4, 'gun 2': -6.9, 'gun 3': -4.7,
+  'knock shots': 1, 'knock gun': 5.4, 'knock torpedo': -1.7, 'knock ice': -5.1, held: -1.6, 'out shots': -7.3, 'out gun': -6.8, 'out torpedo': -6.9, 'out ice': -5.1, 'out ram': -6.1,
+  ice: -3.1, crush: -3.9, board: 1.5, ram: -6.1, won: -0.3, lost: 0.3,
 }
-/** The instrument is built before anybody asks for it, or its first note would come late. It stays silent. */
-export function tune() { const C = globalThis.AudioContext ?? globalThis.webkitAudioContext; if (C && !A) { const was = on; build(new C()); on = was; out.gain.value = was ? 0.78 : 0 } }
-export function hear(yes) { on = yes; if (yes) tune(); if (A?.resume) { if (yes) A.resume(); out.gain.setTargetAtTime(yes ? 0.78 : 0, A.currentTime, 0.03); on = yes } }
-function pipe(m, at, dur, k, { w = 'principal', p = 0, attack = 0.05, bright = 2600, wet = 0.6, release = 0.5, air = 0.12 } = {}) {
-  const t = A.currentTime + at, f = HZ(m), o = gain(0, pan(p, out)), l = filt('lowpass', bright, 0.4, o); o.connect(gain(wet, hall)); o.gain.setValueAtTime(0, t); o.gain.linearRampToValueAtTime(k, t + attack); o.gain.setTargetAtTime(k * 0.72, t + attack, 0.5); o.gain.setTargetAtTime(0, t + dur, release)
-  for (const c of [-2.5, 2.5]) { const s = A.createOscillator(); s.setPeriodicWave(waves[w]); s.frequency.value = f; s.detune.value = c; s.connect(l); s.start(t); s.stop(t + dur + release * 7) }
-  if (air) { const n = A.createBufferSource(), g = gain(0, o); n.buffer = white; n.connect(filt('bandpass', Math.min(5000, f * 3), 2, g)); g.gain.setValueAtTime(air * 6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); n.start(t, Math.random() * 2); n.stop(t + 0.2) }
+/** what else decides which row it is */
+const ROW = { leaves: (what) => what, gun: (p, nth, of = 1) => Math.min(3, of), knock: (p, by = 'gun') => by, out: (p, n, first, step, by = 'gun') => by }
+const times = (dB) => 10 ** (dB / 20)
+let level = 1 // of what is being said
+/** on: a context, one without a loudspeaker too. at: then the second it is. work: how its pieces of work are done */
+export function build(ctx, { at = null, work = slowly } = {}) {
+  A = ctx; told = at; made = {}; last = {}; act = 0; far = broke = -9
+  // One limiter for everything, and behind it a wall: whatever still comes over 0.8 is bent, and nothing leaves above 0.95
+  const press = A.createDynamicsCompressor(), wall = A.createWaveShaper(), N = 2049; press.threshold.value = -5; press.knee.value = 3; press.ratio.value = 20; press.attack.value = 0.002; press.release.value = 0.16
+  wall.curve = Float32Array.from({ length: N }, (_, i) => { const v = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(v); return Math.sign(v) * (a < 0.8 ? a : 0.8 + 0.15 * Math.tanh((a - 0.8) / 0.15)) }); const deep = A.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 36; deep.Q.value = 0.7; deep.connect(press); master = gain(0, deep); press.connect(gain(0.5 * UNDO, wall)); wall.connect(A.destination)
+  acts = [0, 1].map(() => { const out = gain(1, master), room = A.createConvolver(), steel = A.createBiquadFilter(); steel.type = 'highpass'; steel.frequency.value = 95; steel.Q.value = 0.5; steel.connect(room); room.normalize = false; room.connect(gain(0.42, out)); return { out, into: gain(1, out), steel, room, live: new Set() } })
+  bed = gain(1, master); page = { into: gain(1, master), live: new Set(), get steel() { return acts[act].steel } }; if (told !== null) { on = true; master.gain.value = LOUD }
+  const t = tail(), jobs = BANK.map(({ name, make }) => () => { const x = make(), b = A.createBuffer(1, x.length, RATE); b.copyToChannel(x, 0); (made[name] ??= []).push(b); if (LAYERS[name]) begins(name, b) })
+  jobs.splice(20, 0, ...t.jobs, () => { const b = A.createBuffer(2, Math.round(TAIL * A.sampleRate), A.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), x = t.out[c], k = RATE / A.sampleRate; for (let i = 0; i < d.length; i++) { const u = i * k, j = Math.floor(u); d[i] = ((x[j] ?? 0) * (1 - u + j) + (x[j + 1] ?? 0) * (u - j)) * Math.sqrt(k) } } for (const a of acts) a.room.buffer = b })
+  work(jobs); return master
 }
-function boom(at, k, low, p) {
-  const t = A.currentTime + at, o = gain(k, pan(p, out)); o.connect(gain(0.7, hall)); const n = A.createBufferSource(), ng = gain(0, o), l = filt('lowpass', 1500, 0.7, ng); n.buffer = white; n.connect(l); l.frequency.setValueAtTime(1700, t); l.frequency.exponentialRampToValueAtTime(70, t + 0.9); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(0.9, t + 0.006); ng.gain.exponentialRampToValueAtTime(0.001, t + 1.3); n.start(t, Math.random()); n.stop(t + 1.4)
-  const s = A.createOscillator(), sg = gain(0), sh = A.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * 2.6); sh.curve = c; s.frequency.setValueAtTime(low * 3.2, t); s.frequency.exponentialRampToValueAtTime(low, t + 0.22); s.connect(sg); sg.connect(sh); sh.connect(gain(0.55, o)); sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(1, t + 0.008); sg.gain.exponentialRampToValueAtTime(0.001, t + 1.0); s.start(t); s.stop(t + 1.1)
+export const tell = (t) => { told = t }
+/** what the browsers' limiter adds of its own accord is taken off again */
+const UNDO = 10 ** (-4.75 * 0.6 / 20)
+/** a few milliseconds at a time, so that no picture waits for it */
+function slowly(jobs) { const stop = performance.now() + 5; while (jobs.length && performance.now() < stop) jobs.shift()(); if (jobs.length) setTimeout(slowly, 12, jobs) }
+export function hear(yes) {
+  const C = globalThis.AudioContext ?? globalThis.webkitAudioContext; on = !!yes && !!C; if (!A && on) { build(new C()); document.addEventListener('visibilitychange', wake) } if (!A) return
+  master.gain.setTargetAtTime(on ? LOUD : 0, now(), 0.03); wake()
 }
-/** wind: from f0 to f1 in `sec`, then gone at once */
-function wind(f0, f1, sec, k, p = 0) { const t = A.currentTime, g = gain(0, pan(p, out)), b = filt('bandpass', f0, 0.9, g), n = A.createBufferSource(); g.connect(gain(0.3, hall)); n.buffer = white; n.loop = true; n.connect(b); b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + sec * 0.8); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + sec * 0.7); g.gain.linearRampToValueAtTime(0, t + sec); n.start(t); n.stop(t + sec + 0.1) }
+/** A page nobody looks at is silent, and one that is switched off costs nothing */
+const wake = () => { if (on && !document.hidden) void A.resume?.(); else if (document.hidden) void A.suspend?.(); else setTimeout(() => { if (!on) void A.suspend?.() }, 200) }
+
+/** One thing is heard. at: in so many seconds; k: how loud; rate: larger or smaller than it was made; p: from the left (-1) to the right of the picture; wet: how much of it goes into the steel; low, high: only what is below or above. Never the same one twice in a row, and never quite as it was. */
+function play(name, { at = 0, k = 1, rate = 1, p = 0, wet = 0.5, low = 0, high = 0, onto = acts?.[act] } = {}) {
+  const all = made[name]; if (!on || !all) return null
+  let i = Math.floor(r() * all.length); if (i === last[name]) i = (i + 1) % all.length; last[name] = i
+  const t = now() + Math.max(0, at) + shift + 0.004, s = A.createBufferSource(), g = gain(k * level * (0.9 + 0.2 * r())); s.buffer = all[i]; s.playbackRate.value = rate * (0.95 + 0.1 * r()); let n = s
+  for (const [type, f] of [['lowpass', low], ['highpass', high]]) if (f) { const q = A.createBiquadFilter(); q.type = type; q.frequency.value = f; q.Q.value = 0.5; n = n.connect(q) }
+  n.connect(g); if (wet) g.connect(gain(wet, onto.steel)); if (p) { const q = A.createStereoPanner(); q.pan.value = clamp(p, -1, 1) * 0.6; g.connect(q); q.connect(onto.into) } else g.connect(onto.into)
+  onto.live.add(s); s.onended = () => onto.live.delete(s); s.start(t); return s
+}
+/** f is heard in so many seconds, whatever it plays */
+export function wait(sec, f) { shift = sec; f(); shift = 0 }
+let shift = 0
+const later = (n, f) => { for (let i = 0; i < n; i++) f(i) }
+
+// ---------------------------------------------------------------- the bed: her engines, always
+/** rounds that never stop, each with a level of its own and a ceiling over it */
+const LAYERS = { low: 900, hum: 900, limp: 1400, loads: 240 }, layers = {}
+let she = { run: 0, swing: 0, q: 0, dead: false }, loads = 0, creaks = null
+function begins(name, b) { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0, bed); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = LAYERS[name]; f.Q.value = 0.4; s.connect(f); f.connect(g); s.start(now(), r() * b.duration); layers[name] = { s, f, g }; stands(1.2); if (name === 'loads') { const turns = loads; loads = 0; voice.loads(turns) } }
+/** by the quarters of hull she has lost: how much is left of the low of her, how thin she is, how rough, how fast she runs */
+const LOST = [[1, 1, 0, 1], [0.8, 1.05, 0.28, 0.985], [0.58, 1.1, 0.6, 0.965], [0.36, 1.2, 1.1, 0.94]]
+function stands(sec = 0.12) {
+  const t = now(), [low, hum, limp, rate] = LOST[she.q], { run, swing, dead } = she, to = (name, k, rate, s = sec) => { const l = layers[name]; if (!l) return; l.g.gain.setTargetAtTime(dead ? 0 : k * times(LEVEL.bed), t, dead ? 0.9 : s); l.s.playbackRate.setTargetAtTime(dead ? 0.3 : rate, t, dead ? 1.3 : 0.5) }
+  to('low', 0.20 * low * (1 + 0.8 * run + 0.5 * swing), rate * (1 + 0.05 * run - 0.07 * swing)); to('hum', 0.10 * hum * (1 + 1.1 * run + 1.3 * swing), rate * (1 + 0.04 * run - 0.05 * swing)); to('limp', 0.10 * limp * (0.6 + 0.6 * run + swing), rate)
+}
+
+// ---------------------------------------------------------------- what the ship and the table say
 export const voice = {
-  /** a card is laid in part j: she draws breath for it. k: 0.5 it fills, 1 it is ready, and its notes are heard far off, as they will sound */
-  breath(j, k, p) { if (!on) return; if (A.currentTime - last > 0.12) { wind(200, k > 0.9 ? 900 : 520, k > 0.9 ? 1.1 : 0.8, 0.06, p * 0.4); last = A.currentTime } for (const i of share(j).slice(0, k > 0.9 ? 3 : 1)) pipe(notes[i], 0.25 + 0.05 * i / 3, k > 0.9 ? 0.7 : 0.25, k > 0.9 ? 0.015 : 0.016, { w: 'flute', p: p * 0.4, attack: 0.25, bright: 1100, wet: 1.4, release: 0.4, air: 0 }) },
-  /** the house lights go down and the chests fill; then nothing at all for a moment */
-  hush(sec) { if (!on) return; notes = voicing(CHORDS[chord++ % (CHORDS.length - 1)]); /* the last one, home, is kept for the wall */ wind(240, 1200, Math.max(0.12, sec - 0.18), 0.12) },
-  /** part j of 7 fires, `left` seconds before the last one has: they all end together. again: its notes stand already, and only the gun is heard */
-  gun(j, p, left, last1, again) {
-    if (!on) return; const q = j / 6, hold = left + 1.5; if (!again) for (const i of share(j)) { const u = i / (VOICES - 1); pipe(notes[i], 0.02, hold, 0.056 + 0.052 * u * u, { w: 'reed', p: p * 0.5, attack: 0.02, bright: 2700 - 1100 * u, release: 0.75, wet: 0.9, air: 0.2 }) }
-    boom(0, (0.16 + 0.24 * q * q) * (again ? 0.6 : 1), 72 - 32 * q, p * 0.5); if (last1) { if (j === 6) { boom(0.03, 0.50, 41, 0); pipe(notes[VOICES - 1] + 12, 0.02, 1.8, 0.085, { w: 'reed', attack: 0.05, bright: 1300, release: 1.0, air: 0 }) } const t = A.currentTime + 0.5, n = A.createBufferSource(), g = gain(0, out); n.buffer = white; n.loop = true; n.connect(filt('highpass', 3600, 0.3, g)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012, t + 0.9); g.gain.setTargetAtTime(0, t + 1.2, 1.3); n.start(t); n.stop(t + 8) }
+  /** How she is, at every picture. run: how fast she goes ahead, swing: how fast she comes round, 0 to 1; hurt: how much of her hull is gone. */
+  is(run, swing, hurt) { if (!on) return; const q = hurt >= 0.999 ? 3 : clamp(Math.floor(hurt * 4 + 1e-6), 0, 3), dead = hurt >= 0.999; if (Math.abs(run - she.run) < 0.04 && Math.abs(swing - she.swing) < 0.04 && q === she.q && dead === she.dead) return; const s = q !== she.q || dead !== she.dead ? 0.7 : 0.12; she = { run, swing, q, dead }; stands(s) },
+  /** A swing is ordered, and comes in so many turns; 0: none is. What will turn her begins to load far down in her, and stays until it does. Taken back, it lets go. */
+  loads(turns = 0) {
+    if (!on || turns === loads || !A) return; const was = loads, t = now(), l = layers.loads, up = turns === 1 ? 1 : 0.62; loads = turns; if (!l) return; l.g.gain.cancelScheduledValues(t); l.f.frequency.cancelScheduledValues(t); l.s.playbackRate.cancelScheduledValues(t)
+    if (turns) { if (!was) play('shut', { k: 0.09, rate: 0.62, low: 420, wet: 0.7, onto: page }); l.g.gain.setTargetAtTime(0.30 * up * level, t + (was ? 0 : 0.12), was ? 0.8 : 1.1); l.f.frequency.setTargetAtTime(200 + 260 * up, t, 1.4); l.s.playbackRate.setTargetAtTime(0.84 + 0.18 * up, t, 1.8) } else { l.g.gain.setTargetAtTime(0, t, 0.22); l.f.frequency.setTargetAtTime(120, t, 0.3); l.s.playbackRate.setTargetAtTime(0.6, t, 0.35) }
+    for (const s of creaks ?? []) s?.stop(t + 0.05); creaks = null
+    if (turns) { let at = 1.6 + r(); creaks = Array.from({ length: 14 }, () => { const s = play('creak', { at, k: 0.045 * (0.5 + r()) * (1 + up), rate: 0.7 + 0.3 * r(), p: r() * 1.6 - 0.8, low: 700, wet: 1, onto: page }); at += 2.6 + 4.5 * r() + at * 0.06; return s }) } else if (was) play('creak', { k: 0.07, rate: 0.6, low: 500, wet: 1 })
   },
-  /** The wall, all of it, from the press: when = the seconds of ../pieces/wall.js. Her chests fill as they do for no fight; her guns speak one after the other from her stern, each part of her with its notes of the home chord, until it stands; then all of them at once, and it stops. Nothing. It comes back up through her deck from very far down, the ice cracks from one end to the other, and what was a wall comes down. At the end the same chord, as quiet as she can. Gives a way to stop it. */
-  wall(when) {
-    if (!on) return () => {}; const N = voicing(CHORDS.at(-1)), T = A.currentTime, was = out, all = out = gain(1, was), end = when.stop, back = when.back, r = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v) }
-    /** noise through a filter that goes from f0 to f1; curve: [[seconds from the press, how loud], ...] */
-    const air = (type, q, f0, f1, curve, p = 0, wet = 0.4) => { const a = T + curve[0][0], b = T + curve.at(-1)[0], g = gain(0, pan(p, out)), l = filt(type, f0, q, g), n = A.createBufferSource(); g.connect(gain(wet, hall)); n.buffer = white; n.loop = true; n.connect(l); l.frequency.setValueAtTime(f0, a); l.frequency.exponentialRampToValueAtTime(f1, b); g.gain.setValueAtTime(curve[0][1], a); for (const [t, k] of curve) g.gain.linearRampToValueAtTime(k, T + t); n.start(a, r(a, 1) * 2); n.stop(b + 0.05) }
-    /** ice that cracks far off is heard from the top down: the high of it comes first */
-    const ping = (at, k, f, p) => { const t = T + at, o = gain(0, pan(p, out)), s = A.createOscillator(); o.connect(gain(1.1, hall)); s.connect(o); s.frequency.setValueAtTime(f, t); s.frequency.exponentialRampToValueAtTime(f * 0.13, t + 0.05); s.frequency.exponentialRampToValueAtTime(f * 0.05, t + 0.30); o.gain.setValueAtTime(0, t); o.gain.linearRampToValueAtTime(k, t + 0.002); o.gain.exponentialRampToValueAtTime(0.0005, t + 0.34); s.start(t); s.stop(t + 0.36); air('highpass', 0.5, 2200, 1400, [[at, k * 1.6], [at + 0.012, k * 1.2], [at + 0.09, 0]], p, 0.8) }
-    // every needle round to forty: a tick for each ten it passes, and the wind in her chests behind them
-    for (let i = 0; i < 96; i++) { const at = when.needles + 0.3 + (when.guns - when.needles - 0.9) * Math.sqrt(r(i, 1) * 0.96 + 0.04); air('bandpass', 9, 2300 + 2100 * r(i, 2), 2000, [[at, 0.34 + 0.24 * r(i, 3)], [at + 0.022, 0]], r(i, 4) * 1.4 - 0.7, 0.15) }
-    air('bandpass', 0.9, 130, 1700, [[0.1, 0], [when.guns - 0.5, 0.15], [when.guns - 0.12, 0]]); pipe(26, 0.4, when.guns - 0.6, 0.055, { w: 'principal', attack: 2.8, bright: 240, release: 0.05, air: 0 })
-    // from her stern to her bow, and each part holds what it has begun
-    for (let j = 6; j >= 0; j--) { const at = when.guns + (when.all - when.guns - 0.35) * (1 - (1 - (6 - j) / 7) ** 1.8); for (const i of share(j)) { const u = i / (VOICES - 1); pipe(N[i], at, end - at, 0.046 + 0.054 * u * u, { w: 'reed', p: 0.6 - 1.2 * j / 6, attack: 0.06, bright: 2300 - 900 * u, release: 0.12, wet: 0.45, air: 0.15 }) } }
-    for (let i = 0; i < 34; i++) { const u = i / 33, at = when.guns + (when.all - when.guns - 0.35) * (1 - (1 - u) ** 1.8), p = u * 1.2 - 0.6; boom(at, 0.21 - 0.06 * u, 34 + 22 * u + 3 * r(i, 5), p); if (i % 3 === 0) boom(at + 0.42 + 0.9 * r(i, 6) * 0.2, 0.05, 30, p * 0.5) }
-    // all of them at once, four times over, with the octaves above and under the chord
-    for (const [i, k] of [[0, 0.036], [2, 0.044], [4, 0.048], [6, 0.050], [9, 0.056], [12, 0.070], [17, 0.12]]) pipe(N[i] + (i > 8 ? 0 : 12), when.all, end - when.all, k, { w: 'reed', attack: 0.03, bright: 3600, release: 0.10, wet: 0.45, air: 0 })
-    pipe(26, when.all, end - when.all, 0.15, { w: 'reed', attack: 0.03, bright: 800, release: 0.12, air: 0 }); for (let n = 0; n < 4; n++) for (const [d, k, f] of [[0, 0.62, 31], [0.05, 0.34, 47], [0.11, 0.30, 26]]) boom(when.all + n * 0.33 + d, k, f, (n % 2 ? 0.3 : -0.3) * (d ? 1 : 0))
-    air('lowpass', 0.6, 900, 160, [[when.all, 0], [when.all + 0.05, 0.42], [end, 0.34], [end + 0.25, 0]])
-    all.gain.setValueAtTime(0.80, T); all.gain.setValueAtTime(0.80, T + when.all - 0.02); all.gain.linearRampToValueAtTime(1.35, T + when.all); all.gain.setValueAtTime(1.35, T + end + 0.3); all.gain.linearRampToValueAtTime(1, T + end + 1)
-    // nothing. And then, from the bottom of her
-    air('lowpass', 0.8, 42, 120, [[back - 0.35, 0], [back + 0.9, 1.5], [when.crack, 0.9], [when.opens, 1.2], [when.opens + 1.2, 0.8]]); boom(back + 0.25, 0.42, 24, 0)
-    { const t = T + back - 0.2, sec = when.crack - back + 0.9, o = gain(0, out), g = gain(0.6), s = A.createOscillator(); o.connect(gain(0.9, hall)); s.type = 'sawtooth'; s.frequency.setValueAtTime(3, t); s.frequency.linearRampToValueAtTime(9, t + sec * 0.7); s.frequency.linearRampToValueAtTime(5, t + sec); s.connect(g); for (const [f, q, v] of [[47, 20, 1.6], [71, 30, 1.2], [106, 40, 0.9], [159, 46, 0.5]]) g.connect(filt('bandpass', f, q, gain(v, o))); o.gain.setValueAtTime(0, t); o.gain.linearRampToValueAtTime(0.34, t + sec * 0.6); o.gain.linearRampToValueAtTime(0, t + sec); s.start(t); s.stop(t + sec + 0.05) }
-    // the crack: one shot, and then it runs from left to right
-    boom(when.crack, 0.30, 58, -0.8); ping(when.crack, 0.30, 5200, -0.8); for (let i = 1; i < 26; i++) { const u = (i / 26) ** 0.85; ping(when.crack + (when.opens - when.crack) * u + 0.03 * r(i, 7), 0.08 + 0.13 * r(i, 8), 2600 + 3800 * r(i, 9), u * 1.7 - 0.85) }
-    // it opens: what comes down lands late and one after the other, the smallest last
-    boom(when.opens, 0.5, 29, 0); ping(when.opens, 0.26, 3000, 0.1); air('lowpass', 0.7, 300, 95, [[when.opens, 0], [when.opens + 1.6, 0.55], [when.opens + 4.2, 1.0], [when.stands, 0.45], [when.stands + 4.5, 0]], 0, 0.6); air('bandpass', 0.6, 700, 2600, [[when.opens + 0.8, 0], [when.opens + 4.6, 0.10], [when.stands + 5, 0]], 0.1, 0.8)
-    for (let i = 0; i < 22; i++) { const u = Math.sqrt(r(i, 11)), at = when.opens + 1.7 + (when.stands - when.opens - 1.5) * u; boom(at, (0.34 - 0.20 * u) * (0.6 + 0.6 * r(i, 12)), 25 + 24 * r(i, 13), r(i, 14) * 1.2 - 0.6); if (i % 3 === 0) ping(at - 0.2, 0.05, 2200 + 1500 * r(i, 15), r(i, 16) * 1.4 - 0.7) }
-    // and as she goes in, her sides, one part after the other, as quietly as they can; and under them the deepest she has when the ring is seen
-    for (let j = 0; j < 7; j++) for (const i of share(j)) { const at = when.goes + 1.2 + (when.up + 3 - when.goes) * j / 7; pipe(N[i], at, when.end - at + 2, 0.012 + 0.007 * i / VOICES, { w: 'flute', p: 0.5 - j / 6, attack: 1.6, bright: 1300, wet: 1.2, release: 2.4, air: 0 }) }
-    pipe(26, when.up + 2.5, when.end - when.up - 0.5, 0.075, { w: 'principal', attack: 3, bright: 420, release: 2.6, air: 0 }); for (const [m, k] of [[62, 0.013], [69, 0.012], [74, 0.011], [78, 0.010], [81, 0.007]]) pipe(m, when.up + 5, when.end - when.up - 3, k, { w: 'principal', attack: 3.4, bright: 2400, wet: 1.3, release: 2.8, air: 0 })
-    out = was; return (soft = 0.4) => all.gain.setTargetAtTime(0, A.currentTime, soft)
+  /** She comes round, in so many seconds: the engines at one end of a flank, then those at the other end of the other, then her whole length, and near the end what burns against it; then it settles. a, b: where her bow and her stern lie in the picture */
+  groan(sec, a = 0, b = 0) {
+    if (!on) return; loads = 0; for (const s of creaks ?? []) s?.stop(now() + 0.3); creaks = null
+    const t = now(), l = layers.loads; if (l) { l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0.42 * level, t, 0.12); l.g.gain.setTargetAtTime(0, t + sec * 0.30, sec * 0.14); l.f.frequency.setTargetAtTime(620, t, 0.3); l.s.playbackRate.setTargetAtTime(1.12, t, 0.6) }
+    play('shut', { k: 0.26, rate: 0.6, p: a, wet: 1 }); burn(0.02, sec * 0.56, 0.30, a); burn(0.24, sec * 0.52, 0.24, b); burn(sec * 0.66, sec * 0.30, 0.20, -a)
+    const n = Math.max(3, Math.round(sec * 1.15)); later(n, (i) => { const u = i / (n - 1), mid = 1 - Math.abs(u - 0.5) * 0.9; play(i % 2 ? 'moan' : 'groan', { at: sec * (0.07 + 0.50 * u) + 0.12 * r(), k: 0.34 * mid, rate: (i % 2 ? 0.86 : 0.92) - 0.10 * u, p: a + (b - a) * u, wet: 0.7 }) })
+    play('shut', { at: sec * 0.97, k: 0.24, rate: 0.5, low: 600, wet: 1.2 }); let at = sec * 1.02; later(3, (i) => { play('creak', { at, k: 0.13 / (1 + i), rate: 0.8 - 0.08 * i, p: r() * 1.4 - 0.7, wet: 0.9 }); at += 0.24 + 0.22 * i + 0.15 * r() })
   },
-  /** iron that groans when so much of it comes round */
-  groan(sec, k = 1) { if (!on) return; const t = A.currentTime, o = gain(0, out), g = gain(0.6), s = A.createOscillator(); o.connect(gain(0.9, hall)); s.type = 'sawtooth'; s.frequency.setValueAtTime(4, t); s.frequency.linearRampToValueAtTime(10, t + sec * 0.55); s.frequency.linearRampToValueAtTime(4, t + sec); s.connect(g); for (const [f, q, v] of [[61, 22, 1.4], [92, 34, 1], [138, 40, 0.8], [207, 46, 0.5]]) g.connect(filt('bandpass', f, q, gain(v, o))); o.gain.setValueAtTime(0, t); o.gain.linearRampToValueAtTime(0.15 * k, t + sec * 0.45); o.gain.linearRampToValueAtTime(0, t + sec); s.start(t); s.stop(t + sec + 0.05); pipe(38, 0, sec * 0.8, 0.05 * k, { w: 'principal', attack: sec * 0.3, bright: 260, release: 0.6, air: 0 }) },
-  /** something lands on her and does no harm */
-  knock(p) { if (on) boom(0, 0.16, 84, p * 0.4) },
-  /** n districts go out, one every `step` seconds: a blow, and one low pipe that sinks by half a tone with each of them and stops */
-  out(p, n = 1, first = 0.1, step = 0.21) { if (!on) return; boom(0, Math.min(0.5, 0.24 + 0.05 * n), 58 - 3 * n, p * 0.4); for (let j = 0; j <= n; j++) { if (j) boom(first + step * (j - 1), 0.12, 78 - 5 * j, p * 0.4); pipe(50 - j, first + step * j, j < n ? step : 0.8, 0.05, { w: 'principal', p: p * 0.4, bright: 900 - 60 * j, release: j < n ? 0.12 : 0.5, air: 0 }) } },
-  /** a gun or a Tug has held it: struck iron, and three pipes that stand up from it */
-  held(p) { if (!on) return; boom(0, 0.22, 104, p * 0.4); for (const [i, m] of [62, 69, 74].entries()) pipe(m, 0.05 + 0.06 * i, 0.5 - 0.06 * i, 0.040, { w: 'principal', p: p * 0.4, bright: 2600, release: 0.7, wet: 1.0, air: 0 }) },
+  /** One gun of hers. nth of `of` bays that go off together, from the first; again: another barrel of the same bay. One gun is one blow. A side is all of her going off bay after bay, heavier each time, and she gives way to it */
+  gun(p, nth = 0, of = 1, again = false) {
+    if (!on) return; const deep = of > 1 ? nth / (of - 1) : 0.5; if (again) return void play('gun', { k: 0.20, rate: 0.80 - 0.08 * deep, p, low: 700, wet: 0.6 })
+    play('gun', { k: 0.50 + 0.10 * (of - 1) * (0.4 + 0.6 * deep), rate: 1.07 - 0.11 * deep, p, wet: 0.55 + 0.2 * (of - 1) }); if (of > 2 && nth === of - 1) { play('shove', { at: 0.05, k: 0.15, p: p * 0.5, wet: 0.6, high: 60 }); play('crushed', { at: 0.02, k: 0.42, rate: 0.95, high: 170, wet: 0.9 }); play('groan', { at: 0.42, k: 0.17, rate: 0.84, wet: 0.8 }); play('loose', { at: 0.5, k: 0.12, low: 2000 }) }
+  },
+  /** A gun is run into its bay and locked */
+  breath(p) { play('bolt', { k: 0.12, p, wet: 0.3 }); play('slide', { at: 0.07, k: 0.12, p, rate: 0.9, wet: 0.35 }); play('shut', { at: 0.66, k: 0.24, p, wet: 0.5 }); play('bolt', { at: 0.76, k: 0.09, p, rate: 0.85, wet: 0.3 }) },
+  /** The lid of a bay goes over it, or off it. nth: of several that go at once */
+  lid(shuts, p, nth = 0) { const at = 0.11 * nth + 0.05 * r(), k = 1 / (1 + nth * 0.5); if (shuts) { play('slide', { at, k: 0.09 * k, p, rate: 0.52, wet: 0.4 }); play('shut', { at: at + 1.16, k: 0.22 * k, p, rate: 0.86, wet: 0.6 }) } else { play('bolt', { at, k: 0.10 * k, p, wet: 0.35 }); play('slide', { at: at + 0.06, k: 0.09 * k, p, rate: 0.56, wet: 0.4 }) } },
+  /** Something leaves its bay: 'flight', 'torpedo' or a ship */
+  leaves(what, p) {
+    if (what === 'flight') later(3, (i) => play('rail', { at: 0.10 * i + 0.03 * r(), k: 0.24 - 0.03 * i, rate: 1.05 + 0.08 * i, p, wet: 0.35 }))
+    else if (what === 'torpedo') { play('bolt', { k: 0.14, p }); play('pushed', { at: 0.03, k: 0.36, p, wet: 0.5 }) }
+    else { play('bolt', { k: 0.16, p, rate: 0.8 }); play('shut', { at: 0.05, k: 0.26, rate: 0.8, p, wet: 0.6 }); play('slide', { at: 0.10, k: 0.14, rate: 0.75, p, wet: 0.5 }) }
+  },
+  /** One of hers is back: it touches, and is held */
+  home(p) { play('shut', { k: 0.22, rate: 1.05, p, wet: 0.5 }); play('bolt', { at: 0.15, k: 0.14, p, wet: 0.3 }); play('bolt', { at: 0.23, k: 0.11, rate: 0.9, p, wet: 0.3 }) },
+  /** Her armor stops it: hard and short. by: 'shots' of a flight, a 'gun', a 'torpedo', or 'ice' she swings into */
+  knock(p, by = 'gun') { blow(p, by, false) },
+  /** What lies in a bay takes it. lost: and is gone with it */
+  held(p, by = 'gun', lost = false) { blow(p, by, false); play('inside', { at: 0.05, k: lost ? 0.46 : 0.22, p, rate: 1.1, wet: 0.5 }); if (lost) { play('torn', { at: 0.10, k: 0.26, p, wet: 0.5 }); play('loose', { at: 0.4, k: 0.14, p, low: 1800 }) } },
+  /** It goes through, and goes on inside: n parts of her burst, one every `step` seconds, each deeper in. under: she has less than a quarter left, and one hears it */
+  out(p, n = 1, first = 0.1, step = 0.21, by = 'gun', under = false) {
+    blow(p, by, true); later(n, (i) => play('inside', { at: first + step * i + 0.05 * r(), k: 0.50 - 0.04 * i, rate: 1.04 - 0.07 * i, p: p * (1 - 0.3 * i), wet: 0.6 + 0.08 * i, low: Math.max(420, 1300 - 220 * i) }))
+    if (n > 1) play('loose', { at: first + step * n, k: 0.05 + 0.025 * n, p, low: 1500, wet: 0.7 }); if (under) { play('groan', { at: first + step * n + 0.1, k: 0.30, rate: 0.8, wet: 0.9 }); play('torn', { at: first + step * n + 0.5, k: 0.12, rate: 0.7, low: 900, wet: 0.8 }) }
+  },
+  /** A bow goes into a side, or into a bow. mine: hers is the one that goes in; p: where it meets her */
+  ram(mine, p) {
+    play('slam', { k: 0.9, p: p * 0.4, wet: 0.7 }); play('crushed', { at: 0.02, k: 0.80, rate: mine ? 0.86 : 0.76, p, wet: 0.6 }); play('torn', { at: 0.10, k: 0.52, rate: 0.8, p, wet: 0.6 }); play('torn', { at: 0.46, k: 0.22, rate: 0.66, p: -p, wet: 0.7 })
+    play('slam', { at: 0.42, k: 0.34, rate: 1.2, p, wet: 0.7 }); play('groan', { at: 0.5, k: 0.36, rate: 0.74, wet: 0.9 }); play('loose', { at: 0.8, k: 0.14, p, wet: 0.6 })
+  },
+  /** She goes over it. k: how large it is, 0 to 1 */
+  crush(p, k = 0.5) { play('crushed', { k: 0.24 + 0.34 * k, rate: 1.25 - 0.45 * k, p, wet: 0.5 }); if (k > 0.3) { play('slam', { k: 0.42 * k, rate: 1.15, p, wet: 0.6 }); play('torn', { at: 0.12, k: 0.26 * k, rate: 0.9, p, wet: 0.5 }) } },
+  /** Ice breaks at her bow */
+  ice(p) { if (!A || now() + shift - broke < 0.11) return; broke = now() + shift; play('ice', { k: 0.26, rate: 0.75 + 0.2 * r(), p, wet: 0.35, low: 2400 }) },
+  /** Somebody holds on to her and burns through a wall */
+  board(p) { play('shut', { k: 0.34, p, rate: 0.9, wet: 0.5 }); play('bolt', { at: 0.12, k: 0.18, p }); play('torn', { at: 0.26, k: 0.26, rate: 1.1, p, wet: 0.4 }); play('inside', { at: 0.86, k: 0.30, p, wet: 0.5 }) },
+  /** His end. First it is only light. Then what is left of him is there: it leans on all of her at once, and pieces of him are on her plates for a while */
+  won() { play('shove', { at: 0.30, k: 0.5, rate: 0.9, wet: 0.6, high: 45 }); play('slam', { at: 0.42, k: 1.2, rate: 0.82, wet: 0.8 }); play('crushed', { at: 0.44, k: 1, rate: 0.75, wet: 0.8, high: 120 }); play('torn', { at: 0.5, k: 0.5, rate: 0.75, wet: 0.7 }); play('groan', { at: 1.0, k: 0.26, rate: 0.7, wet: 0.9 }); play('moan', { at: 1.7, k: 0.15, rate: 0.72, wet: 1 }); later(26, (i) => { const u = i / 26; play(r() < 0.2 ? 'stopped' : 'rap', { at: 0.62 + 2.6 * u ** 1.4 + 0.1 * r(), k: 0.24 * (1 - u) ** 1.2 * (0.3 + r()) + 0.02, p: r() * 2 - 1, wet: 0.4 }) }) },
+  /** Hers: it runs through her from where she was struck, faster and faster, she gives, and the engines go out. After that there is nothing */
+  lost(p) { let at = 0.12; later(8, (i) => { play('inside', { at, k: 0.20 + 0.045 * i, rate: 1 - 0.05 * i, p: p + (-2 * p * i) / 7, wet: 0.6 }); at += 0.30 * 0.86 ** i }); play('slam', { at, k: 1.25, rate: 0.85, wet: 1 }); play('torn', { at: at + 0.05, k: 0.6, rate: 0.7, wet: 0.7 }); play('crushed', { at: at + 0.08, k: 0.8, rate: 0.62, wet: 0.8 }); play('shove', { at: at + 0.2, k: 0.4, rate: 0.7, wet: 0.7, high: 45 }); play('moan', { at: at + 0.7, k: 0.26, rate: 0.6, wet: 1 }); play('groan', { at: at + 1.3, k: 0.16, rate: 0.62, wet: 1 }); play('loose', { at: at + 1.0, k: 0.2, wet: 0.8, rate: 0.8 }) },
+  /** Anywhere but at her: next to nothing, and only so that the eye finds it */
+  far(p = 0) { if (!A || now() + shift - far < 0.09) return; far = now() + shift; play('grain', { k: 0.05, p, wet: 0 }) },
+  /** The page, of the same steel. laid: an order or a card; taken: it is taken back; turn: the turn ends; dead: it does not go */
+  laid() { play('laid', { k: 0.17, wet: 0.16, onto: page }) },
+  taken() { voice.cut(); play('taken', { k: 0.13, wet: 0.12, onto: page }) },
+  turn() { play('thrown', { k: 0.30, wet: 0.5, onto: page }) },
+  dead() { play('dead', { k: 0.15, wet: 0, onto: page }) },
+  /** Somebody wants to see the end: what still sounds of the turn is gone with it. The bed and the page stay */
+  cut() { if (!on) return; const t = now(), a = acts[act], b = acts[act = 1 - act]; a.out.gain.setTargetAtTime(0, t, 0.015); for (const s of a.live) s.stop(t + 0.1); a.live.clear(); b.out.gain.cancelScheduledValues(t); b.out.gain.setValueAtTime(1, t); if (layers.loads && !loads) { layers.loads.g.gain.cancelScheduledValues(t); layers.loads.g.gain.setTargetAtTime(0, t, 0.05) } },
 }
+for (const [name, say] of Object.entries(voice)) voice[name] = (...what) => { const was = level, row = ROW[name] ? `${name} ${ROW[name](...what)}` : name; level = times(LEVEL[row] ?? 0); say(...what); level = was }
+let far = -9, broke = -9 // when the last of these was heard: many at once are one
+/** something lands on her. through: it is not stopped */
+function blow(p, by, through) {
+  if (by === 'shots') later(5, (i) => play('rap', { at: 0.055 * i + 0.03 * r(), k: (through ? 0.34 : 0.28) * (1 - 0.1 * i), rate: through ? 0.8 : 1, p, wet: 0.25 }))
+  else if (by === 'torpedo') { if (through) { play('torpedo', { k: 0.92, p, wet: 0.65 }); play('crushed', { at: 0.02, k: 0.3, rate: 0.9, p, high: 150, wet: 0.7 }) } else { play('stopped', { k: 0.62, rate: 0.62, p, wet: 0.4 }); play('torpedo', { at: 0.03, k: 0.36, p, low: 500, wet: 0.4 }) } }
+  else if (by === 'ice') { play('ice', { k: 0.42, rate: 0.7, p, wet: 0.5 }); play('torn', { at: 0.05, k: 0.26, rate: 0.62, p, low: 1300, wet: 0.6 }) }
+  else if (by === 'gun') { play('stopped', { k: through ? 0.40 : 0.50, rate: through ? 0.7 : 0.84, p, wet: through ? 0.4 : 0.2 }); if (through) play('inside', { k: 0.62, rate: 0.95, p, wet: 0.6 }) }
+}
+/** Engines on a flank, felt through the wall they stand on */
+function burn(at, sec, k, p) { const b = made.burn?.[0]; if (!b) return; const t = now() + at, s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0), q = A.createStereoPanner(), to = acts[act]; s.buffer = b; s.loop = true; s.playbackRate.value = 0.92 + 0.12 * r(); f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(980, t + 0.35); q.pan.value = clamp(p, -1, 1) * 0.6; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(k * level, t, 0.09); g.gain.setTargetAtTime(0, t + sec, 0.13); s.connect(f); f.connect(g); g.connect(q); q.connect(to.into); g.connect(gain(0.25, to.steel)); to.live.add(s); s.onended = () => to.live.delete(s); s.start(t, r() * 3); s.stop(t + sec + 0.9) }

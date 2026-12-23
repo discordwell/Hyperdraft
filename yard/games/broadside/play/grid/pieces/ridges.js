@@ -56,7 +56,7 @@ function met(she) {
   const c = Math.cos(she.rotation.y), n = Math.sin(she.rotation.y)
   for (const k of doomed) { const h = cells.get(k); if (!h || Math.hypot(h.at[0] - she.position.x, h.at[1] - she.position.z) > LONG + 70) continue
     for (const s of h.list) { if (s.hit) continue; const x = s.x - she.position.x, z = s.z - she.position.z, a = x * c - z * n, b = x * n + z * c, wide = HALF * Math.min(1, 0.55 + Math.max(0, LONG - a) / 110) + s.s; if (Math.abs(a) > LONG + s.s || Math.abs(b) > wide) continue
-      const o = Math.sign(b) || 1, on = 0.45 + 0.5 * s.seed; burst(s, clock, n * o + c * on, c * o - n * on, wide + 34 + 50 * s.seed - Math.abs(b)); if (h.hit === null) { h.hit = clock; sound('deep') } } }
+      const o = Math.sign(b) || 1, on = 0.45 + 0.5 * s.seed; burst(s, clock, n * o + c * on, c * o - n * on, wide + 34 + 50 * s.seed - Math.abs(b)); if (h.hit === null) { h.hit = clock; if (she.kind === 'her') sound('ice', she) } } }
 }
 /** ships: the great ships that are there */
 export function frame(seconds, { she, ships = she ? [she] : [] }) {
