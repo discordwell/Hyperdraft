@@ -75,7 +75,7 @@ const PLATES = 3;
 const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
 
 /** What the board needs of her: what her body answers and is told (`../ship.ts`), her arms, and what is on her back. */
-export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint" | "canvas" | "arms" | "grasps" | "rests" | "shard" | "tool"> & {
+export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint" | "canvas" | "arms" | "grasps" | "rests" | "stacks" | "shard" | "tool"> & Partial<Pick<Answers, "pick">> & {
   tell(what: Pick<ToHer, "wounds" | "struck" | "dead" | "hang" | "golden" | "lights">): void;
   /** The containers on her back, as she is drawn: their part ids. */
   boxes(): readonly string[];
@@ -975,6 +975,8 @@ export class Stage {
     }
     // All of its hull takes a hand, from the bow to the stern.
     if (top === null || top.verb === "drop") { const f = met === null || foeOf(this.view as Fight, met) !== undefined ? this.hullAt(this.mouse, 10 * this.z) : null, m = f === null ? undefined : this.takesHold(f); if (m !== undefined) return m; }
+    // Whichever box of an open bay it is over, the top one is meant: nothing comes out from under another.
+    if (top === null || top.verb === "drop") { const m = this.topmost(all); if (m !== undefined) return m; }
     // Over another hand it is not let go of: that one takes it, or says why not.
     const other = met !== null && handOf(this.view as Fight, met) !== undefined;
     // The number of a shot may stand aside of its rib: what is brought to it is meant for that rib all the same.
@@ -989,6 +991,12 @@ export class Stage {
     const down = this.seat(grab.hand ?? "");
     return down !== undefined && grab.moved && this.mouse.y > down.y - 24 * this.k ? (this.legalFor(grab.by).find((m) => m.verb === "drop") ?? null) : null;
   }
+  /** Of these moves the one with the top box of the bay that is pointed at. */
+  private topmost(all: readonly Move[]): Move | undefined {
+    if (this.o.her.stacks !== true) return undefined;
+    const on = this.o.her.pick?.(this.mouse.x, this.mouse.y), v = this.view as Fight, home = on == null ? undefined : v.things.find((q) => this.berths.get(q.id) === on)?.home; if (home == null) return undefined;
+    const top = v.things.findLast((q) => q.home === home); return all.find((m) => m.to === top?.id);
+  }
   /** Brought back to where it was taken up: never mind, whatever lies there. A player only looked at what a throw would do, and the containers went to the hand beside them (2026-12-22; asked for so by the lead). */
   private nevermind(): boolean { const at = this.grab?.start; return at !== undefined && Math.hypot(this.mouse.x - at.x, this.mouse.y - at.y) < at.r; }
   /** A goal that hangs beside it keeps its middle: a caught ship is often a finger's width from the rib it can stand before. One that would cost what the hand holds takes less of it away. */
@@ -998,7 +1006,7 @@ export class Stage {
   /** Only the top one of a stack can be taken, and for the rules one container is as good as another: the one under the pointer becomes that one. What is dropped on is what is taken (asked for so by the lead, 2026-12-22). */
   private meant(): void {
     const { grab, view: v, mouse } = this;
-    if (grab === null || v === null || this.busy) return;
+    if (grab === null || v === null || this.busy || /* from an open bay the top one comes, and is seen to */ this.o.her.stacks === true) return;
     const far = (id: string): number => { const p = this.p(id); return Math.hypot(p.x - mouse.x, p.y - mouse.y); }, stowed = v.things.filter((q) => q.home !== null && this.berths.has(q.id));
     const q = stowed.reduce<Thing | null>((best, x) => (far(x.id) < (best === null ? this.radius(x.id) + 26 * this.z : far(best.id)) ? x : best), null), top = q === null ? undefined : v.things.findLast((x) => x.home === q.home);
     if (q === null || top === undefined || top.id === q.id || !this.berths.has(top.id) || top.n !== q.n || this.o.rules.pays(v, top.id) !== this.o.rules.pays(v, q.id) || !this.legalFor(grab.by).some((m) => m.to === top.id)) return;
