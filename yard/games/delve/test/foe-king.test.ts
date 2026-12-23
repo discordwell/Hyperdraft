@@ -164,6 +164,23 @@ describe("the King takes the card that hurt most, and its block", () => {
         expect([steps(turn), turn.hits.length]).toEqual([[5, 4], 2]);
       });
 
+      // 2026-12-23, as asked: "at the cap of three a man already standing steps down onto the course, so three notches at once cost the last three blocks that have not fired."
+      it("past three notches at once the last three blocks are taken, though two of his men stand already: the one called, then those in front of him from the back", () => {
+        const row: Row = ["chisel", null, "pick", "pick", "pick", "pick"];
+        const strikes = asShown(fight(row, { before: tough })).hits[0]![1];
+        // One blow of the Chisel, which finds the farthest, takes him past all three.
+        const f = fight(row, { before: (es) => {
+          tough(es);
+          const part = Math.floor((strikes - 1) / 2);
+          Object.assign(es.enc.enemies.at(-1)!, { hp: part * 3 + 1, maxHp: part * KING_PARTS });
+        } });
+        const turn = asShown(f);
+        expect([steps(turn), men(turn.next)]).toEqual([[5, 4, 3], 3]);
+        // He takes the Chisel and its block, so each of them is one further left, the one hits come to first the furthest.
+        expect(blocks(turn.next)).toEqual([2, 3, 4]);
+        expect(turn.hits.map(([foe]) => f.foes.indexOf(foe))).toEqual([2, 0]);
+      });
+
       it("called by the last card, or by Cracks in his own turn, he takes the last block for the next Work", () => {
         expect(steps(asShown(over([null, null, null, null, null, "pick"], 3, 1)))).toEqual([5]);
         const bitten = asShown(over([], 3, 5, [KING], (es) => void Object.assign(es.enc.enemies[0]!.statuses, { [CRACKS]: 40 })));

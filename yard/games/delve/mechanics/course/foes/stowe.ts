@@ -56,9 +56,13 @@ function call(x: FoeCtx): EnemyUid | null {
   return addEnemy(es, MINER, { origin: arrivalOrigin(es, MINER), cast: null, ownStep: null, from: null, opensOn: actionId("hallminer_2"), ...placeOf(es, MINER) });
 }
 
-/** He calls one in and sends him onto her course. */
+/**
+ * He calls one in and sends him onto her course, or with his cap standing, of those who stand in front of him the last a
+ * hit comes to (2026-12-23, as asked: "at the cap of three a man already standing steps down onto the course, so three
+ * notches at once cost the last three blocks that have not fired"). In the line he keeps his place.
+ */
 function send(x: FoeCtx): void {
-  const man = call(x), at = stepsTo(x.c);
+  const man = call(x) ?? rank(x).findLast((e) => x.c.foes?.[e.uid]?.at === undefined)?.uid ?? null, at = stepsTo(x.c);
   if (man === null || at === null) return;
   // One called in the foes' turn has his own state only as hers starts.
   (x.c.foes ??= {})[man] = { ...(x.c.foes[man] ?? { ask: "hallminer" }), at };
