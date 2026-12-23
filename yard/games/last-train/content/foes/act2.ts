@@ -99,17 +99,18 @@ export const ACT2_FOES = {
   // `townBuilds`), so its health is the length of its fight. A model's health goes by how many were built before it, never
   // by the turn, and so does how hard it hits (`harder`). The Town has no Strength of its own, as its one word says the
   // number it shells for.
+  // It has 420: at 500 it ended one run in five that met it, some that came in with all their health (players, whole runs on Hard, 2026-12-23).
   // grown: 285, shells of 11, and models of 28 and 7 more each that cost it nothing, 2 harder each. small: 300, shells of 8,
   // models of 23 and 10 more each, none harder
   company_town: {
-    name: "The Company Town", role: "boss", hp: 500, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 42, step: 10, shell: 14, harder: 3 } },
-    cycle: [move("Production Line", null, [word("town", 14)])],
+    name: "The Company Town", role: "boss", hp: 420, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 38, step: 9, shell: 13, harder: 3 } },
+    cycle: [move("Production Line", null, [word("town", 13)])],
   },
   // Its health is the Town's to set as it builds it. The Town's factory carriage, a Model T, with a cow pun; the story's
   // Town still calls each a model. It is `inWay`: a carriage's single hits land on it before the Town. It grows while it
   // stands. grown: 28; 6, 7. small: 23; 8, 8
   town_model: {
-    name: "Model T-Bone", role: "regular", hp: 42, data: { at: "ahead", role: "model", inWay: true },
-    cycle: [move("Stamp", "club", [hit(11)], 2), move("Crush the Back Carriage", "club", [onCar(11, "car:rear")], 2)],
+    name: "Model T-Bone", role: "regular", hp: 38, data: { at: "ahead", role: "model", inWay: true },
+    cycle: [move("Stamp", "club", [hit(10)], 2), move("Crush the Back Carriage", "club", [onCar(10, "car:rear")], 2)],
   },
 } as const satisfies FoeRows;

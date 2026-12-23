@@ -4,13 +4,17 @@
 //
 //   node games/last-train/players/whole.ts [--runs 40] [--from 0] [--bot greedy|t2] [--tuning core-ash] [--regular] [--threads 7]
 //        [--with 'tuning.mech.train.highball=1'] [--foes 2e:hp=120,hits=130] [--out rows.jsonl] [--shy] [--sign fire,rest] [--cards] [--fights]
+//   node games/last-train/players/whole.ts --keep openings/ [--runs 40] [--from 0]
+//   node games/last-train/players/whole.ts --openings openings/ --act 3 [--foes 3:hp=80,grow=200] [--runs 40] [--from 0]
 //   node games/last-train/players/whole.ts --read rows.jsonl [--read more.jsonl] [--cards] [--fights]
 //
+// --keep plays to Act 3 and writes how Acts 2 and 3 open for each run that comes so far; --openings plays on from those of
+// one act, so a change to that act's foes is read on the same trains again and again, without the acts before it.
 // One row a run goes to --out, and --read prints the same of rows already played. --cards and --fights add a line for each.
 // --shy goes round Act 1's hard fights where there is a way, and --sign takes those of the Devil's offers.
 // --foes plays an act's foes at a share of their numbers (scaled.ts). The nth run is the same start under every tuning.
 
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
@@ -38,7 +42,7 @@ const { values: o } = parseArgs({
   args: isMainThread ? process.argv.slice(2) : (workerData as { argv: string[] }).argv,
   options: {
     runs: { type: "string", default: "40" }, from: { type: "string", default: "0" }, bot: { type: "string", default: "greedy" }, tuning: { type: "string", default: "as-decided" }, regular: { type: "boolean", default: false },
-    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, sign: { type: "string", default: "" }, shy: { type: "boolean", default: false }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
+    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, sign: { type: "string", default: "" }, shy: { type: "boolean", default: false }, keep: { type: "string" }, openings: { type: "string" }, act: { type: "string", default: "3" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
   },
 });
 
@@ -58,16 +62,25 @@ function shyOf<L extends { readonly action: Action }>(game: Game, s: GameState, 
   return s.run.act === 1 && ways.some((l) => l.action.t === "travel") ? ways : legal;
 }
 
+/** Where a run's opening of an act is kept (--keep). */
+const openingOf = (dir: string, act: number | string, n: number): string => `${dir}/${act}-${n}.json`;
+
 function playNth(game: Game, n: number): Row {
   const bot = makeBot(game, { bot: o.bot as "greedy" | "t2" });
   const seat = { game, bot };
-  let s = newRun(game, { seed: seed(seedsOf("dev", 1, n)[0]!), difficulty: o.regular ? "regular" : "hard" });
+  let s = o.openings === undefined ? newRun(game, { seed: seed(seedsOf("dev", 1, n)[0]!), difficulty: o.regular ? "regular" : "hard" }) : (JSON.parse(readFileSync(openingOf(o.openings, o.act, n), "utf8")) as GameState);
+  let act = s.run.act;
   bot.reset();
   const fights: Fight[] = [];
   const offers: Offer[] = [];
   const choices: Choice[] = [];
   let [earned, spent] = [0, 0];
   for (let i = 0; i < 20_000 && s.screen.screen !== "over"; i++) {
+    if (o.keep !== undefined && s.run.act !== act) {
+      act = s.run.act;
+      writeFileSync(openingOf(o.keep, act, n), JSON.stringify(s));
+      if (act === 3) break;
+    }
     const money = s.run.gold;
     if (s.screen.screen === "encounter") {
       const { record: r, end } = playFight(seat, s, { tag: "whole", deck: o.tuning, player: o.bot, seed: n }, { probe: false });
@@ -152,10 +165,13 @@ if (isMainThread) {
   // The last line of a file still being written is not whole.
   if (o.read !== undefined) print(o.read.flatMap((f) => readFileSync(f, "utf8").split("\n").slice(0, -1).map((l) => JSON.parse(l) as Row)));
   else {
-    let at = Number(o.from);
-    const end = at + Number(o.runs);
+    if (o.keep !== undefined) mkdirSync(o.keep, { recursive: true });
+    const wanted = (n: number): boolean => n >= Number(o.from) && n < Number(o.from) + Number(o.runs);
+    const kept = o.openings === undefined ? null : readdirSync(o.openings).flatMap((f) => (f.startsWith(`${o.act}-`) ? [Number(f.slice(2, -".json".length))] : []));
+    const ns = (kept ?? Array.from({ length: Number(o.runs) }, (_, i) => Number(o.from) + i)).filter(wanted).sort((a, b) => a - b);
+    let at = 0;
     const rows: Row[] = [];
-    await Promise.all(Array.from({ length: Math.min(Number(o.runs), Number(o.threads)) }, () => new Promise<void>((done, fail) => {
+    await Promise.all(Array.from({ length: Math.min(ns.length, Number(o.threads)) }, () => new Promise<void>((done, fail) => {
       const w = new Worker(new URL(import.meta.url), { workerData: { argv: process.argv.slice(2) } });
       w.on("message", (r: Row | "ready") => {
         if (r !== "ready") {
@@ -163,7 +179,7 @@ if (isMainThread) {
           if (o.out === "-") console.log(JSON.stringify(r));
           else if (o.out !== undefined) appendFileSync(o.out, `${JSON.stringify(r)}\n`);
         }
-        w.postMessage(at < end ? at++ : null);
+        w.postMessage(ns[at++] ?? null);
       });
       w.on("error", fail);
       w.on("exit", () => done());
