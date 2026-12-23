@@ -211,7 +211,8 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-asked { position: absolute; left: 50%; transform: translateX(-50%); top: 12px; bottom: 84px; width: min(1480px, 93%); box-sizing: border-box; display: flex; flex-direction: column; padding: 22px 56px 26px; border-radius: 10px 18px 12px 20px; }
 .hf-asked > header { text-align: center; } .hf-asked h1 { font-size: 34px; } .hf-asked header p { font-size: 17px; margin-top: 5px; color: var(--game-faded); }
 .hf-askers { flex: 1; min-height: 0; margin-top: 6px; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 420px)); grid-template-rows: minmax(0, 1fr) repeat(4, auto); justify-content: center; column-gap: 56px; }
-/* One alone has a narrow column, so that the words stand under them. */
+/* One alone has a narrow column and a narrow paper, so that the words stand under them. */
+.hf-asked:has(.hf-askers > :only-child) { width: min(760px, 93%); }
 .hf-askers:has(> :only-child) { grid-template-columns: minmax(0, 340px); }
 .hf-askers > .hf-choice, .hf .hf-asker { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; min-width: 0; } .hf .hf-asker { width: 100%; text-align: left; font: 400 17px/1.34 var(--font-body); }
 .hf-whole { position: relative; min-height: 0; margin-bottom: 10px; transition: transform .25s; transform-origin: 50% 100%; } .hf-whole > * { position: absolute; inset: 0; } .hf-asker:is(:hover, :focus-visible) .hf-whole { transform: scale(1.03); }
