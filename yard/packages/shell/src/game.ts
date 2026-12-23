@@ -1499,13 +1499,13 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * boss's music is there as he is. Absent: each is drawn as it is wanted.
    */
   soon?(page: PageKind, at: BedAt): readonly string[];
-  /** The sound the page makes as it turns from one kind to another; null for none. */
-  page?(from: PageKind, to: PageKind): SoundAsk | null;
+  /** The sound the page makes as it turns from one kind to another, and what the page then shows of the run (null with none open); null for none. */
+  page?(from: PageKind, to: PageKind, obs: ObsOf<G> | null): SoundAsk | null;
   /**
    * The sound as what lies over the page turns, by its name (`Views.over`'s, or `intro:` and the introduction's screen);
    * null for nothing over it.
    */
-  over?(from: string | null, to: string | null): SoundAsk | null;
+  over?(from: string | null, to: string | null, obs: ObsOf<G> | null): SoundAsk | null;
   /**
    * The sound of a change of the page that no cue tells and no page turns with, by its model before and after: a control
    * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.

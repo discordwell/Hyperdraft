@@ -318,7 +318,7 @@ describe("the beds a page plays", () => {
 describe("a page that turns", () => {
   it("makes the sound its table gives the turn, and none before the first press", async () => {
     const turns: string[] = [];
-    const p = page(table({ page: (from, to) => (turns.push(`${from} ${to}`), { sound: "page" }) }));
+    const p = page(table({ page: (from, to, obs) => (turns.push(`${from} ${to}, ${obs === null ? "no run" : "a run"}`), { sound: "page" }) }));
     p.store.newRun("regular");
     await flush();
     expect(p.player.probe().log).toMatchObject([{ sound: "page", from: "page", outcome: "locked" }]);
@@ -326,14 +326,14 @@ describe("a page that turns", () => {
     await flush();
     p.store.toTitle();
     await flush();
-    expect(turns).toEqual(["title fight", "fight title"]);
+    expect(turns).toEqual(["title fight, a run", "fight title, no run"]);
     expect(takes(p.world, SOUNDS.page)).toHaveLength(1);
   });
 
   it("and so does what lies over it: a panel opened, turned and closed", async () => {
     const turns: string[] = [];
     let over: string | null = null;
-    const audio = table({ page: () => null, over: (from, to) => (turns.push(`${from} ${to}`), null) });
+    const audio = table({ page: () => null, over: (from, to, obs) => (turns.push(`${from} ${to}, ${obs === null ? "no run" : "a run"}`), null) });
     const world = new RecordingWorld();
     const { store } = testStore({ game: { ...tiny, audio, views: { ...tiny.views, over: () => (over === null ? null : { name: over, view: () => null }) } } as GameClient<TinyShape>, speed: "normal" });
     installAudio(store, world, () => () => undefined);
@@ -342,6 +342,6 @@ describe("a page that turns", () => {
       over = next;
       store.send({ kind: "drawer", drawer: null } as never);
     }
-    expect(turns).toEqual(["null scene:1", "scene:1 scene:2", "scene:2 null"]);
+    expect(turns).toEqual(["null scene:1, a run", "scene:1 scene:2, a run", "scene:2 null, a run"]);
   });
 });
