@@ -10,3 +10,5 @@ let hand: BedHand | null = null;
 /** The page's music, given once as its sound is installed (audio.ts `bedHand`); none where nothing is heard. */
 export const takeBeds = (given: BedHand): void => void (hand = given);
 export const bossIsDown = (): void => hand?.end(GOES);
+/** The same as she is: nothing is heard after her fall until the last page (2026-12-23, as asked: "let the music go down with the blow and nothing sound until the page"). */
+export const wrenIsDown = bossIsDown;

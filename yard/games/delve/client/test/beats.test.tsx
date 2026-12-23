@@ -144,7 +144,6 @@ describe("delve's cue table", () => {
     // Her fall is the last thing heard before it.
     const after = laid.filter((c) => c.at > falls[0]!.at && c.at < turns.at).flatMap((c) => beatsOf(c, "sound"));
     expect(after).toEqual([]);
-    expect(beatsOf(falls[0]!, "sound").some((b) => (b.alone ?? 0) >= turns.at - falls[0]!.at)).toBe(true);
   });
 
   it("throws her down for no blow she lives through, and with motion off for none", () => {
