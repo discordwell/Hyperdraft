@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
 import type { Hull } from "../client/fight/hulls-types.ts";
+import { fitsIn } from "../look/hull.ts";
 import { createHulls, inOrder } from "../ship-painted/hulls.ts";
 
 test("the last ship stays behind its windows while a hand is held over it", () => {
@@ -25,4 +26,11 @@ test("draws nothing for the first time when a ship strikes, a line parts or a sh
     hulls.draw([ship, { ...ship, id: "f1~", ghost: true }], 1.1, true); expect(hulls.shields?.()).toHaveLength(1); hulls.breaks("f1", null); hulls.draw([], 1.2, true);
     expect([opened > 1, met.size]).toEqual([true, opened]);
   } finally { vi.unstubAllGlobals(); }
+});
+
+// The Peregrine turned its point a little past straight down as it dived, and was only two thirds as large from then on: its steel stopped above her back (found on 2026-12-23).
+test("a ship is smaller where the next one stands close, and never for the way it points as it dives", () => {
+  expect(fitsIn(200, 300, 0)).toBe(0.7);
+  for (const turn of [-1.4, -Math.PI / 2, -1.65, -2.4]) expect(fitsIn(Infinity, 300, turn)).toBe(1);
+  expect(fitsIn(200, 300, -1.65)).toBe(1);
 });
