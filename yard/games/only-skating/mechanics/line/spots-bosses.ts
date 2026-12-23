@@ -74,7 +74,7 @@ const marksLeft = ({ es, now }: SpotAt, felled: readonly number[] = []): number 
 const standsYet = (at: SpotAt, end: SpotEnd): number => {
   const lord = enemyByUid(at.es, (lordOf(at) ?? 0) as EnemyUid);
   if (lord === null) return 0;
-  return lord.hp + lord.block - (end.t === "land" && end.foe === (lord.uid as number) ? end.landing.takes : 0);
+  return lord.hp + lord.block - (end.t === "ride" ? 0 : (end.landing.hurts[lord.uid] ?? 0));
 };
 /** How many marks the floor has on the stage at the most (client/skin/spots/pool.ts). */
 const FLOOR_HOLDS = 24;

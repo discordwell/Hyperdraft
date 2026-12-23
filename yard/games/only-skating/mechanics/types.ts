@@ -561,6 +561,8 @@ export type Landing = {
   readonly up: readonly number[];
   /** The health and Block it takes off the foes in all: what is past a foe's last health, or past Velvet's 1, takes nothing. */
   readonly takes: number;
+  /** What it takes, health and Block, off one who still stands after it, by uid: whoever it passes on to as well. */
+  readonly hurts: Readonly<Record<number, number>>;
   /** What Dead Hang holds that this landing pays: 0 when it ends the fight (promise 14). */
   readonly heldLands: number;
   /** It puts the Receiver down, or brings it out of her, and this many cards of the line are its for a turn. */

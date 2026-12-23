@@ -322,7 +322,7 @@ const CHALKED: Readonly<Record<string, readonly Share[]>> = {
   "a2-road": [{ x: 0.398, y: 0.4 }],
   "a3-oath": [{ x: 0.424, y: 0.443 }],
   "a3-private": [{ x: 0.428, y: 0.331 }],
-  "a3-boss": [{ x: 0.445, y: 0.72 }],
+  "a3-boss": [{ x: 0.398, y: 0.72 }],
 };
 
 /** The rule's own numbers, in chalk on the place, once its set is drawn. */
