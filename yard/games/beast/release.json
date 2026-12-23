@@ -1,14 +1,14 @@
 {
- "commit": "f057cabbceecdbd3fe53517d53ad140c2c77e643",
+ "commit": "8bbf89a62e5af7eadd0f5fe7b7448d533a46ccba",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T18:33:08Z",
+ "moved": "2026-12-23T19:48:26Z",
  "news": {
-  "said": "Act 1 gets rooms of its own",
-  "at": "2026-12-23T18:33:08Z"
+  "said": "Ten cards, all readable",
+  "at": "2026-12-23T19:48:26Z"
  }
 }

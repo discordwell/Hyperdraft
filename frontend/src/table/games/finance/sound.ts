@@ -99,6 +99,15 @@ const voices: Record<string, Voice> = {
   } }])),
   blocked: { ms: 340, level: -6, variants: 2, draw: (s) => { bonk(s, 0, 190, 0.18, 1); thud(s, 0, 110, 0.12, 0.6); squeak(s, 0.02, 0.18, 700, 420, 0.5); } },
   fall: { ms: 480, level: -2, variants: 3, draw: (s) => { s.through([s.filter('lowpass', 8000)], () => s.burst({ at: 0, dur: 0.07, type: 'highpass', freq: 500, attack: 0.0005, peak: 1.4 })); s.burst({ at: 0, dur: 0.035, type: 'bandpass', freq: s.vary(1700, 0.15), q: 0.6, attack: 0.0005, peak: 1.3 }); s.tone({ type: 'sine', freq: 330, to: 92, at: 0, dur: 0.2, peak: 1.2, attack: 0.0008 }); s.burst({ at: 0.004, dur: 0.2, type: 'lowpass', freq: 620, to: 180, attack: 0.004, peak: 1.3 }); echo(s, 0, 1); for (const at of [0.06, 0.12, 0.21]) flap(s, at + s.between(0, 0.02), 0.16, 1500); } },
+  /** The last of a whole string: the loudest thing in the street. It comes back from the houses, and the scraps come down after it. */
+  boom: { ms: 1300, level: 0, variants: 2, draw: (s) => s.hall(0.9, 1700, -9, () => {
+    s.through([s.filter('lowpass', 7000)], () => s.burst({ at: 0, dur: 0.1, type: 'highpass', freq: 420, attack: 0.0005, peak: 1.5 }));
+    s.tone({ type: 'sine', freq: 260, to: 54, at: 0, dur: 0.42, hold: 0.04, peak: 1.4, attack: 0.0008 });
+    s.tone({ type: 'triangle', freq: 410, to: 118, at: 0, dur: 0.22, peak: 0.7, attack: 0.0008 });
+    s.burst({ at: 0.004, dur: 0.38, type: 'lowpass', freq: 760, to: 150, attack: 0.003, peak: 1.5 });
+    echo(s, 0, 1.5);
+    for (const [i, at] of [0.1, 0.19, 0.31, 0.46, 0.63].entries()) flap(s, at + s.between(0, 0.02), 0.3 - i * 0.04, 1300 - i * 140);
+  }) },
   // The day.
   turn: { ms: 1500, level: -10, draw: (s) => { bell(s, 0, 1318, 0.7, 0.7); bell(s, 0.14, 1760, 1.2, 0.8); } },
   theirs: { ms: 1100, level: -17, draw: (s) => { bell(s, 0, 587, 0.9, 0.8); s.burst({ at: 0, dur: 0.5, type: 'lowpass', freq: 320, attack: 0.12, peak: 0.5 }); } },
@@ -201,8 +210,8 @@ export default {
     const own: Record<string, Cue[] | null> = {
       blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: null, throw: beat?.alone !== true ? null : list(beat.at).length ? [{ voice: 'stamp', after: 0.35 }] : [{ voice: 'slip' }], wear: null,
       air: beat?.good ? [{ voice: 'vent', gain: -2 }] : [{ voice: 'pump2', gain: -3 }, ...(Number(beat?.much) > 1 ? [{ voice: 'pump4', after: 0.17, gain: -3 }] : [])],
-      grow: [{ voice: beat?.joined ? 'airl' : 'airs' }], home: list(beat?.targets).length ? [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }] : null, join: [{ voice: 'vent', gain: -2 }, { voice: 'airm', after: 0.2 }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
-      turn: [{ voice: 'draw' }], hurt: beat?.flies === true ? null : [{ voice: 'bump' }], come: null, burn: [{ voice: 'refuse' }],
+      grow: [{ voice: beat?.joined || Number(beat?.ate) > 2 ? 'airl' : beat?.ate ? 'airm' : 'airs' }], home: list(beat?.targets).length ? [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }] : null, join: [{ voice: 'vent', gain: -2 }, { voice: 'airm', after: 0.2 }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
+      turn: [{ voice: 'draw' }], hurt: beat?.flies === true ? null : [{ voice: list(beat?.targets).length > 2 ? 'thump' : 'bump' }], come: null, burn: [{ voice: 'refuse' }],
     };
     if (!beat) return usual.filter((cue) => cue.voice === 'draw' || cue.voice === 'deal');
     if (beat.kind === 'capital') return beat.good ? [{ voice: 'coins' }] : null;

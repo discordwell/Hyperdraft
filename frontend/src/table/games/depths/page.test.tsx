@@ -10,7 +10,7 @@ import { forecast } from './Board';
 import type { DepthsBeat } from './beats';
 import type { Card, DepthsBoard } from './board';
 
-vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} foresee() {} berth() { return null; } where() { return null; } tipAt() { return null; } } }));
+vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } tipAt() { return null; } } }));
 beforeAll(async () => { await loadGame('depths'); }, 30_000);
 afterEach(() => vi.unstubAllGlobals());
 
@@ -96,12 +96,11 @@ const among = (more: Partial<DepthsBoard> = {}): DepthsBoard => ({
 
 // On 2026-12-23 a player with an enemy in sight ended a turn with three Drones unfired, and lost by one hull: a boat that may
 // fire at once looked like one launched that turn that must wait.
-it('tells a boat that can fire now from one that must wait and from one that has fired, and counts it by the end of the turn', async () => {
+it('tells a boat that can fire now from one that must wait and from one that has fired', async () => {
   open(among(), [move('end', null, 'End turn')]);
   await screen.findByLabelText('Drone');
   const looks = ['d1', 'w1', 's1', 'f0'].map((id) => document.querySelector(`[data-thing=${id}] [data-is=power]`)!.outerHTML);
   expect(new Set(looks).size).toBe(4);
-  expect(document.querySelector('.t-end')?.textContent).toMatch(/1 boat can still fire/i);
 });
 
 it('does not call their turn yours while you are asked who guards', async () => {

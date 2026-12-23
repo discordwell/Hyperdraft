@@ -15,7 +15,7 @@ import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
 import lesson from './lesson.json';
-import { Mon, Scan, abilityAimed, ready } from './Mon';
+import { Mon, Scan, abilityAimed } from './Mon';
 import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
 import { still } from './strikes';
@@ -259,17 +259,6 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   }
 }
 
-/** Over "End turn": what an attack would cut off, or what is still left undone. */
-function reminder(board: PokemonBoard): string | null {
-  const { you, cards } = board;
-  const active = you.active ? cards[you.active] : undefined;
-  const attacks = active?.attacks?.filter(ready) ?? [];
-  const energy = !you.energy_attached_this_turn && you.hand.some((id) => cards[id]?.kind === 'Energy');
-  if (attacks.some((a) => !a.nothing)) return energy ? 'Energy first, then attack' : 'Attack to end your turn';
-  if (energy) return 'No Energy attached yet';
-  return attacks[0]?.nothing ?? null;
-}
-
 const Show = ({ cards, children, place = '' }: { cards: [string, string][]; children?: ReactNode; place?: string }) => (
   <div className="pk-intro">
     <Scenery name={place} />
@@ -290,6 +279,7 @@ export default defineGame<PokemonBoard>({
   fonts: 'https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700;800;900&display=swap',
   Picture: () => <div className="pk-door"><Scenery name="" /></div>,
   Board: Table,
+  dealsItself: true,
   Face,
   terms: TERMS,
   plain: ['Energy', 'Bench', 'Active Pokémon', 'Prize card', 'Supporter', 'Stadium', 'Knocked Out', 'Knocks Out', 'Weakness', 'Ability'],
@@ -307,7 +297,6 @@ export default defineGame<PokemonBoard>({
     terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
   heavy: (card) => (card?.hp ? Math.min(1, card.hp / 330) : 0.15), // a grown Pokémon goes down harder than a small one, and a card of paper hardly
-  reminder,
   lesson,
   greets: true, // what is won stands under the Prize cards the first time, and the rest is said over the big button
   intro: [
@@ -333,7 +322,7 @@ export default defineGame<PokemonBoard>({
   // What their card or Ability asks them is one deed with it. Your blow has its time all the same.
   goesOn: (step, last) => (step.by === 'foe' && last.by === 'foe' && /^(pick|part|stop)$/.test(step.kind) && /^(play|ability|stadium|pick|part)$/.test(last.kind) ? true : undefined),
   // An evolution is seen to its end; who comes to the front has come there; and Energy lies on its Pokémon before that one attacks with it.
-  leaves: (step, before, next) => Math.max(growsFor(before, step.board, step), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
+  leaves: (step, before, next) => Math.max(growsFor(before, step.board, step, !next || next.kind === 'turn'), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
   turnName: (board) => (board.turn ? `Turn ${board.turn}` : 'Setting up'),
   whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),

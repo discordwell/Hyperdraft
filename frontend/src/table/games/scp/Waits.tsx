@@ -8,7 +8,7 @@ import type { Scp } from './types';
 
 /** `door`: it is tried; `cloth`: a hand lies on it; `steps`: they shift their feet; `leaves`: somebody has a hand on the lever. */
 type Stirs = 'door' | 'cloth' | 'steps' | 'leaves';
-const OF: Record<string, Stirs> = { break: 'door', way: 'door', open: 'cloth', take: 'steps' };
+const OF: Record<string, Stirs> = { break: 'door', way: 'door', open: 'cloth', take: 'steps', close: 'leaves', leave: 'steps' };
 const VOICE: Record<Stirs, string> = { door: 'tries', cloth: 'aim', steps: 'step', leaves: 'lever' };
 
 const AFTER_MS = 70, ROUND_MS = 520, LEAST_MS = 300;

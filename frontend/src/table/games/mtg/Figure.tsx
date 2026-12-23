@@ -3,6 +3,7 @@ import { memo, useId, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { Painting, Skull, Thing, usePlay } from '../../kit';
 import { Moon, SignOf, drawn, has, meaning, signsOf, withSigns, type Card, type MagicBoard } from '../../magic';
 import { useAir } from '../../magic/clock';
+import { useGift } from '../../magic/gift';
 import { useBaked, type Job } from './cloth/bake';
 import { CREAM, INK, LAND, mix, seedOf, type Dye } from './cloth/dye';
 import { HANG, PAD, SHEET_W, type Cut } from './cloth/weave';
@@ -61,7 +62,7 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
   const flies = !!card?.keywords?.includes('flying'), tapped = !!card?.tapped && !fights;
   return (
     <Thing
-      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-doom={doom ? '' : undefined}
+      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-doom={doom ? '' : undefined} data-gift={useGift(id) ? '' : undefined}
       style={{ width: u(w), height: u(h), zIndex: Math.round(spot.z * 10), '--k': spot.k, transform: `translate(${u(spot.x - w / 2)}, ${u(spot.y - h)}) scale(${spot.k.toFixed(3)})` } as CSSProperties}
     >
       <span className="ty-lift">

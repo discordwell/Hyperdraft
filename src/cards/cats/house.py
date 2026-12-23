@@ -1,7 +1,10 @@
 """The forty cats of the house, the six heads and the six decks (``DECKS``). The rules are ``src/engine/cat_house.py``.
 
-A cat is a number, a breed and one power. The power's text stands beside the code that does it, with a ``short`` one of
-a few words for under a cat in the hand, and each power is one cat's alone. A cat that is won lies in the winner's house, whoever played it, and what it does there it does for the
+A cat is a number, a breed and one power. What the power does is one sentence, ``says``, beside the code that does it. In
+it a sign stands before the words it stands for, ``{plate:+4}``: the signs alone, in their order, are the row under a cat
+in the hand, and the sentence comes to who points at it, so that the two cannot differ. ``text`` is the same without signs.
+WHEN comes first (it wins, loses, lies down, leads; no sign: always), then where, then what with its number. One sign is
+one thing in the whole game; ``paint/marks.ts`` of the client draws them and holds the list. Each power is one cat's alone. A cat that is won lies in the winner's house, whoever played it, and what it does there it does for the
 house it lies in.
 """
 from __future__ import annotations
@@ -11,12 +14,6 @@ from dataclasses import dataclass
 from src.engine.cat_house import (BOWL, COUCH, FLUFFY, FULL_SUN, PASS, SCRAPPY, SLEEK, SLEEK_LEADS, SNEAKY, SUN_POINTS,
                                   SUNBEAM, BOWL_HOLDS, Adds, Cat, Head, Power, cats_at, score)
 
-BREED_SHORT = {  # the same in a few words, beside the patch each cat wears
-    SLEEK: f"Leads: {SLEEK_LEADS} better",
-    FLUFFY: "Loses: goes home",
-    SCRAPPY: "Leads: smaller wins",
-    SNEAKY: "Leads unseen",
-}
 BREED_TEXT = {
     SLEEK: f"Leads {SLEEK_LEADS} better.",
     FLUFFY: "Too heavy to take: stays with its owner when it loses.",
@@ -29,41 +26,35 @@ BREED_TEXT = {
 
 
 class SleepsForAll(Power):
-    text = "When he wins, the next cat of your deck comes to lie down beside him."
-    short = "Wins: brings a friend"
+    says = "{rosette}When he wins, {friend}the next cat of your deck comes to lie down beside him."
 
     def brings(self, h, t, side):
         return h.visit(side, t.place)
 
 
 class Unimpressed(Power):
-    text = "The other cat's power does nothing in this trick."
-    short = "Ignores their power"
+    says = "{hushed}The other cat's power does nothing in this trick."
     quiets = True
 
 
 class Rent(Power):
     rent = 1
-    text = f"{rent} point for each cat on their couch."
-    short = f"{rent} point per cat on their couch"
+    says = f"{{sofa:theirs}}For each cat on their couch {{plate:+{rent} each}}you get {rent} point."
     adds = Adds(rent=rent)
 
 
 class HasOpinions(Power):
-    text = "When he wins, you pick the place."
-    short = "Wins: you pick the place"
+    says = "{rosette}When he wins, {signpost}you pick the place."
     picks = True
 
 
 class Encore(Power):
-    text = "When she wins, you lead the next round too."
-    short = "Wins: you lead again"
+    says = "{rosette}When she wins, {arrow}you lead the next round too."
     again = True
 
 
 class ShowsTheDoor(Power):
-    text = "When she wins, you may move one of your cats to another place."
-    short = "Wins: move one of your cats"
+    says = "{rosette}When she wins, you may move {head}one of your cats {signpost}to another place."
     offers = ("Move {cat} to the {to}", "Move nobody")
 
     def asks(self, h, t):
@@ -76,14 +67,12 @@ class ShowsTheDoor(Power):
 
 class HerCouch(Power):
     each = 2
-    text = f"While she is on the couch, every cat on it is worth {each} points."
-    short = f"Her couch: {each} points a cat"
+    says = f"{{sofa}}While she is on the couch, {{plate:{each} each}}every cat on it is worth {each} points."
     adds = Adds(on=COUCH, couch_each=each)
 
 
 class Sits(Power):
-    text = "Win or lose, she sits on your couch."
-    short = "Always sits on your couch"
+    says = "{sofa:to}Win or lose, she sits on your couch."
 
     def goes(self, h, t, side, place, won):
         return (t.winner if won else 1 - t.winner), COUCH
@@ -91,8 +80,7 @@ class Sits(Power):
 
 class Dignity(Power):
     consolation = 4
-    text = f"{consolation} points when he loses."
-    short = f"Loses: {consolation} points"
+    says = f"{{torn}}When he loses, {{plate:+{consolation}}}you get {consolation} points."
 
     def lost(self, h, t, side):
         h.score_more(side, self.consolation, t.other)
@@ -100,8 +88,7 @@ class Dignity(Power):
 
 class Treasure(Power):
     worth = 5
-    text = f"{worth} points to the house she lies in."
-    short = f"{worth} points where she lies"
+    says = f"{{plate:+{worth}}}{worth} points to the house she lies in."
     adds = Adds(points=worth)
 
 
@@ -109,8 +96,7 @@ class Treasure(Power):
 
 
 class Admired(Power):
-    text = "When she wins: 1 point for each cat already lying there."
-    short = "Wins: 1 point per cat there"
+    says = "{rosette}When she wins, {plate:+1 each}1 point for each cat already lying there."
 
     def won(self, h, t, side):
         h.score_more(side, h.totals[side][t.place], t.best, among=True)
@@ -118,15 +104,13 @@ class Admired(Power):
 
 class GuardsTheBowl(Power):
     room = 2
-    text = f"The bowl he eats at holds {room} more."
-    short = f"His bowl holds {room} more"
+    says = f"{{room:+{room}}}The bowl he eats at holds {room} more."
     adds = Adds(on=BOWL, room=room)
 
 
 class Kneads(Power):
     gift = 3
-    text = f"When he lies down, your next cat is {gift} better."
-    short = f"Lies down: your next cat +{gift}"
+    says = f"{{nap}}When he lies down, {{gift:+{gift}}}your next cat is {gift} better."
 
     def lands(self, h, side, place, cat):
         h.next[side] += self.gift
@@ -134,15 +118,13 @@ class Kneads(Power):
 
 class Furniture(Power):
     soft = 3
-    text = f"On the couch he makes your cats {soft} better, not 1."
-    short = f"On the couch: +{soft}, not +1"
+    says = f"{{sofa}}On the couch {{brass:+{soft}}}he makes your cats {soft} better, not 1."
     adds = Adds(on=COUCH, couch_better=soft - 1)
 
 
 class Wronged(Power):
     anger = 4
-    text = f"{anger} better while you are behind."
-    short = f"+{anger} while you are behind"
+    says = f"{{behind}}While you are behind, {{brass:+{anger}}}she is {anger} better."
 
     def better(self, h, cat, side, place, leads, other):
         return self.anger if score(h, side) < score(h, 1 - side) else 0
@@ -150,21 +132,18 @@ class Wronged(Power):
 
 class LongLoaf(Power):
     more = 1
-    text = f"The sunbeam he lies in is worth {SUN_POINTS + more} a cat, once {FULL_SUN} lie there."
-    short = f"{FULL_SUN} in his sun: {SUN_POINTS + more} each"
+    says = f"{{sun}}In his sunbeam, {{head:{FULL_SUN}}}once {FULL_SUN} cats lie there, {{plate:{SUN_POINTS + more} each}}each is worth {SUN_POINTS + more}."
     adds = Adds(on=SUNBEAM, sun_full=more)
 
 
 class Bun(Power):
     worth = 5
-    text = f"Worth {worth} at the bowl, sick or not."
-    short = f"{worth} at the bowl, sick or not"
+    says = f"{{dish}}At the bowl {{plate:{worth}}}he is worth {worth}, sick or not."
     adds = Adds(own_points=worth)
 
 
 class DoctorsOrders(Power):
-    text = "When he lies down, everyone at your bowl goes to the sunbeam."
-    short = "Lies down: your bowl moves to the sun"
+    says = "{nap}When he lies down, everyone at {dish}your bowl goes {sun:to}to the sunbeam."
 
     def lands(self, h, side, place, cat):
         for eater in h.lie[side][BOWL][:]:
@@ -173,16 +152,14 @@ class DoctorsOrders(Power):
 
 class Squishes(Power):
     each = 2
-    text = f"{each} better for each of your cats already lying there."
-    short = f"+{each} per cat of yours there"
+    says = f"{{brass:+{each} each}}{each} better for each of your cats already lying there."
 
     def better(self, h, cat, side, place, leads, other):
         return self.each * h.totals[side][place]
 
 
 class Large(Power):
-    text = "Counts as two cats."
-    short = "Counts as two"
+    says = "{head:2}Counts as two cats."
     adds = Adds(counts=2)
 
 
@@ -190,8 +167,7 @@ class Large(Power):
 
 
 class RuinsTheCouch(Power):
-    text = "Everyone else runs off the couch he lands on."
-    short = "Clears the couch he lands on"
+    says = "{nap}When he lands {sofa}on a couch, {off:all}everyone else runs off it."
 
     def lands(self, h, side, place, cat):
         if place == COUCH:
@@ -202,21 +178,18 @@ class RuinsTheCouch(Power):
 
 class Yowls(Power):
     worse = 3
-    text = f"Your cats are {worse} worse while he is in your house."
-    short = f"Where he lives, cats are {worse} worse"
+    says = f"{{quilt}}The cats of your hand are {{brass:-{worse}}}{worse} worse while he is in your house."
     adds = Adds(better=-worse)
 
 
 class BlocksTheSun(Power):
     less = 1
-    text = f"The sunbeam she lies in is worth {less} less a cat."
-    short = f"Her sunbeam pays {less} less"
+    says = f"{{sun}}The sunbeam she lies in is worth {{plate:-{less} each}}{less} less a cat."
     adds = Adds(on=SUNBEAM, sun_each=-less)
 
 
 class Loud(Power):
-    text = "When he lies down, the others there run on to the next place."
-    short = "Lies down: the others there move on"
+    says = "{nap}When he lies down, {on}the others there run on to the next place."
 
     def lands(self, h, side, place, cat):
         for other in h.lie[side][place][:]:
@@ -225,8 +198,7 @@ class Loud(Power):
 
 
 class EatsNextDoor(Power):
-    text = "When he wins, you may send both cats to eat at their bowl."
-    short = "Wins: send both to their bowl"
+    says = "{rosette}When he wins, you may send both cats to eat {dish:to theirs}at their bowl."
     offers = ("Send {both} to their bowl", "Take them home")
 
     def asks(self, h, t):
@@ -242,16 +214,14 @@ class EatsNextDoor(Power):
 
 class CloseEnough(Power):
     close = 3
-    text = f"Wins when it is close: {close} apart or less."
-    short = f"Wins if {close} apart or less"
+    says = f"{{brass:±{close}}}When it is close, {close} apart or less, {{rosette}}he wins."
 
     def claims(self, mine, theirs):
         return abs(mine - theirs) <= self.close
 
 
 class TradesPlaces(Power):
-    text = "When she wins, first trade every cat at that place with theirs."
-    short = "Wins: swaps that place with theirs"
+    says = "{rosette}When she wins, {swap}first trade every cat at that place with theirs."
 
     def won(self, h, t, side):
         place, mine, theirs = t.place, h.lie[side][t.place][:], h.lie[1 - side][t.place][:]
@@ -263,22 +233,19 @@ class TradesPlaces(Power):
 
 class SpoilsTheBowl(Power):
     fewer = 2
-    text = f"The bowl it lies at holds {fewer} fewer."
-    short = f"Its bowl holds {fewer} fewer"
+    says = f"{{room:-{fewer}}}The bowl it lies at holds {fewer} fewer."
     adds = Adds(on=BOWL, room=-fewer)
 
 
 class ComesBack(Power):
-    text = "Comes back to your hand when she loses."
-    short = "Loses: back to your hand"
+    says = "{torn}When she loses, {quilt:to}she comes back to your hand."
 
     def goes(self, h, t, side, place, won):
         return (side, place) if won else None
 
 
 class Watches(Power):
-    text = "While he is in your house, you see their hand."
-    short = "In your house: you see their hand"
+    says = "{peek}While he is in your house, you see their hand."
     adds = Adds(eyes=1)
 
 
@@ -286,15 +253,13 @@ class Watches(Power):
 
 
 class NotEvenThePlace(Power):
-    text = "When she leads, the place is a secret too."
-    short = "Leads: the place is secret too"
+    says = "{arrow}When she leads, {secret}the place is a secret too."
     hides_place = True
 
 
 class SacrificesWereMade(Power):
     price = 4
-    text = f"When she wins, you may send one of your cats away for {price} points."
-    short = f"Wins: a cat of yours for {price} points"
+    says = f"{{rosette}}When she wins, {{off}}you may send one of your cats away {{plate:+{price}}}for {price} points."
     offers = ("Send {cat} away", "Keep them all")
 
     def asks(self, h, t):
@@ -307,20 +272,17 @@ class SacrificesWereMade(Power):
 
 
 class BothWorlds(Power):
-    text = "Counts on your couch as well, wherever she lies."
-    short = "Counts on your couch as well"
+    says = "{sofa:also}Counts on your couch as well, wherever she lies."
     adds = Adds(couch_too=True)
 
 
 class DoNotPet(Power):
-    text = "When she loses, the cat that beat her runs off."
-    short = "Loses: the winner runs off"
+    says = "{torn}When she loses, {off:theirs}the cat that beat her runs off."
     leaves_with_winner = True
 
 
 class WakesSomebody(Power):
-    text = "When she wins, you may wake one of your cats: it goes to your hand."
-    short = "Wins: take one cat back"
+    says = "{rosette}When she wins, you may wake {head}one of your cats: {quilt:to}it goes to your hand."
     offers = ("Wake {cat}", "Let them sleep")
 
     def asks(self, h, t):
@@ -331,20 +293,17 @@ class WakesSomebody(Power):
 
 
 class TwoDinners(Power):
-    text = "Eats at both houses: counts at that place on both sides."
-    short = "Counts in both houses"
+    says = "{both}Eats at both houses: counts at that place on both sides."
     adds = Adds(both=True)
 
 
 class Jealous(Power):
-    text = "While she is in your house, their couch helps nobody."
-    short = "In your house: their couch is off"
+    says = "{sofa:theirs none}While she is in your house, their couch helps nobody."
     adds = Adds(hush=1)
 
 
 class Burgles(Power):
-    text = "When she wins, take one cat from their house."
-    short = "Wins: steal a cat"
+    says = "{rosette}When she wins, {steal}take one cat from their house."
     offers = ("Take {cat} from their {place}", "Take nobody")
 
     def asks(self, h, t):
@@ -357,8 +316,7 @@ class Burgles(Power):
 
 class LooksLikeNothing(Power):
     leading = 11
-    text = f"{leading} when she leads."
-    short = f"{leading} when she leads"
+    says = f"{{arrow}}When she leads, {{brass:{leading}}}she is {leading}."
 
     def better(self, h, cat, side, place, leads, other):
         return self.leading - h.cats[cat].number if leads else 0
@@ -366,8 +324,7 @@ class LooksLikeNothing(Power):
 
 class BestNotSteppedOn(Power):
     big = 8
-    text = f"Beats any cat that is {big} or better."
-    short = f"Beats {big} or more"
+    says = f"{{brass:{big}+ theirs}}Against a cat of {big} or better {{rosette}}she wins."
 
     def claims(self, mine, theirs):
         return theirs >= self.big
@@ -426,45 +383,39 @@ CATS: dict[str, Cat] = {c.key: c for c in (
 
 class Karen(Head):
     couch_gives = 2
-    text = f"Each cat on your couch makes the others {couch_gives} better, not 1."
-    theirs = f"Each cat on their couch makes the others {couch_gives} better, not 1."
-    short = f"Couch cats give {couch_gives}, not 1"
+    says = f"{{sofa}}Each cat on your couch {{brass:+{couch_gives} each}}makes the others {couch_gives} better, not 1."
+    theirs = f"{{sofa:theirs}}Each cat on their couch {{brass:+{couch_gives} each}}makes the others {couch_gives} better, not 1."
 
 
 class Reginald(Head):
     keeps = SUNBEAM
-    text = "Nothing goes wrong in the sunbeam: your cats lie down in yours even when they lose."
-    theirs = "Nothing goes wrong in the sunbeam: their cats lie down in theirs even when they lose."
-    short = "Losers keep the sunbeam"
+    says = "Nothing goes wrong in {sun}the sunbeam: {home}your cats lie down in yours even when they lose."
+    theirs = "Nothing goes wrong in {sun:theirs}the sunbeam: {home}their cats lie down in theirs even when they lose."
 
 
 class MayhemTheThird(Head):
     room = 3
-    text = f"Your bowl holds {BOWL_HOLDS + room}."
-    theirs = f"Their bowl holds {BOWL_HOLDS + room}."
-    short = f"The bowl holds {BOWL_HOLDS + room}"
+    says = f"{{room:{BOWL_HOLDS + room}}}Your bowl holds {BOWL_HOLDS + room}."
+    theirs = f"{{room:{BOWL_HOLDS + room} theirs}}Their bowl holds {BOWL_HOLDS + room}."
 
 
 class Gary(Head):
     eyes = True
-    text = "You always see their hand."
-    theirs = "They always see your hand."
-    short = "Sees the other hand"
+    says = "{peek}You always see their hand."
+    theirs = "{peek:quilt}They always see your hand."
 
 
 class Greg(Head):
     hits_back = True
     after_loss = 2
-    text = f"After you lose a trick you lead the next, and that cat is {after_loss} better."
-    theirs = f"After they lose a trick they lead the next, and that cat is {after_loss} better."
-    short = f"Loses: leads next, {after_loss} better"
+    says = f"{{torn}}After you lose a trick {{arrow}}you lead the next, {{gift:+{after_loss}}}and that cat is {after_loss} better."
+    theirs = f"{{torn}}After they lose a trick {{arrow}}they lead the next, {{gift:+{after_loss}}}and that cat is {after_loss} better."
 
 
 class Zoomies(Head):
     their_sun = -1
-    text = f"Nobody naps: their sunbeam is worth {SUN_POINTS + their_sun} a cat."
-    theirs = f"Nobody naps: your sunbeam is worth {SUN_POINTS + their_sun} a cat."
-    short = f"The other sunbeam pays {SUN_POINTS + their_sun}"
+    says = f"Nobody naps: {{sun:theirs}}their sunbeam is worth {{plate:{SUN_POINTS + their_sun} each}}{SUN_POINTS + their_sun} a cat."
+    theirs = f"Nobody naps: {{sun}}your sunbeam is worth {{plate:{SUN_POINTS + their_sun} each}}{SUN_POINTS + their_sun} a cat."
 
 
 HEADS: dict[str, Head] = {h.key: h for h in (

@@ -13,6 +13,7 @@ import { fatesOf, type Dies } from '../../kit/compare';
 import { still } from '../../kit/motion';
 import { Aims, Asked, Buried, Uses, drawn, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { InAir, clockOf, useFelt, useForetold } from '../../magic/clock';
+import { useHeldUp } from '../../magic/held';
 import { Blow, type Hit } from './Blow';
 import { upright } from './flights';
 import { doesOf } from './blows';
@@ -26,7 +27,8 @@ import { Bare, Grain, Ground, Ribs, Tree, u } from './Cloth';
 import type { Dye } from './cloth/dye';
 import { crownOf } from './cloth/plants';
 import { dyesOf, manaOf, sizeOf } from './cut';
-import { banners, abreast, outside, cluster, inTwo, layout, line, rows, type Body, type Layout, type Spot } from './layout';
+import { laidDown } from './returns';
+import { banners, abreast, outside, cluster, inTwo, layout, line, rows, under, type Body, type Layout, type Spot } from './layout';
 
 const SIDES = ['foe', 'you'] as const;
 const DESK = layout(1728, 894);
@@ -84,6 +86,8 @@ function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | nul
   for (const [, to, n] of struck) at(to).hurt = Math.max(0, at(to).hurt - n);
   for (const id of [...(fight?.result?.dies ?? []), ...fallen]) at(id).dies = true;
   if (then) for (const [id, fate] of fatesOf(board, then, dies)) if (fate.kind === 'dies') at(id).dies = true;
+  // A land that fights and is struck down is a land again; one that only lies down does that as the turn ends.
+  if (then?.turn === board.turn) for (const id of laidDown(board, then!)) at(id).dies = true;
   return falls;
 }
 
@@ -192,6 +196,16 @@ function useStands(l: Layout, fight: Combat | null, mode: Mode): { stands: Stand
     for (const [id, spot] of line(bodies(board, lane.blockers, l, !foeUp), row, 24, 4).spots) stands.push({ id, who: foeUp ? 'you' : 'foe', ghost: false, count: 1, fights: true, spot });
   });
   return { stands, lanes };
+}
+
+/** While they hold a card up nobody stands under it. */
+function useStandsClear(own: { current: HTMLElement | null }, l: Layout, fight: Combat | null, mode: Mode): ReturnType<typeof useStands> {
+  const { card } = usePlay<MagicBoard>(), over = useHeldUp(), box = over && own.current?.getBoundingClientRect(), stood = useStands(l, fight, mode);
+  const headsOf = (who: Who) => stood.stands.filter((s) => s.who === who).reduce((least, { id, spot: { x, y, k } }) => ({ left: Math.min(least.left, x - Math.max(44, (sizeOf(card(id)).w * k) / 2)), top: Math.min(least.top, y - sizeOf(card(id)).h * k) }), { left: Infinity, top: Infinity });
+  const at = (px: number, from: number) => (px - from) / l.u;
+  const room = over && box ? under(l, { left: at(over.left, box.left), right: at(over.left + over.width, box.left), top: at(over.top, box.top), foot: at(over.top + over.height, box.top) }, { you: headsOf('you'), foe: headsOf('foe') }) : l;
+  const clear = useStands(room, fight, mode);
+  return room === l ? stood : clear;
 }
 
 interface Scene {
@@ -496,7 +510,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   // While the blows fall, what they were foreseen to do stays until each is felt.
   const shown = striking ? fight : open(then?.combat) ?? (then ? null : fight);
   const now = !fight ? 'calm' : fight.stage === 'placing' && fight.by === 'you' ? 'short' : 'full';
-  const { stands, lanes, mode, fight: flown } = useScene(board, { ...useStands(l, fight, now), fight, mode: now }, lands ?? 0);
+  const { stands, lanes, mode, fight: flown } = useScene(board, { ...useStandsClear(own, l, fight, now), fight, mode: now }, lands ?? 0);
   // Where they block and nobody asks you, a creature comes undone by the blow, and nothing of it is told before.
   const told = useForetold(fight), hit = useFelt().struck, falls = fallsOf(board, striking && fight ? null : then, told ? shown : null, struck, game.dies!, told ? [] : (fight?.result?.dies ?? []).filter((id) => hit.has(id)));
   const deck = { you: page.decks.you.id, foe: page.decks.foe.id }, dyes = useMemo(() => ({ you: dyesOf(deck.you), foe: dyesOf(deck.foe) }), [deck.you, deck.foe]);

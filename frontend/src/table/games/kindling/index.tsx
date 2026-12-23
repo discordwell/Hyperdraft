@@ -32,7 +32,6 @@ export default defineGame<KinBoard>({
   Face: Slip,
   Picture: DoorPicture,
   DeckFace,
-  reminder: 'An attack ends your turn',
   intro: [
     { title: 'What you feed it is what it becomes', text: 'Burn any card at a creature and its light stays there. When all the cups in a shadow are full, the creature steps into it.', picture: <Shadows /> },
     { title: 'Six candles', text: 'When one of yours falls, one, two or three of your candles go out: the larger it was, the more. An attack on an empty front puts out one. The fallen stay as ghosts, and either side may feed on them.', picture: <Lights /> },
@@ -45,7 +44,7 @@ export default defineGame<KinBoard>({
   // A phone's strip has room for whose turn it is; the rest stands in the question.
   yourMove: (board) => (board.turn_of !== 'foe' ? 'Your turn' : !board.attack_may_come ? 'Their turn ends' : isNarrow() ? 'Their turn' : 'Their turn. They have not attacked yet'),
   whose: (board) => board.turn_of ?? (board.whose === 'over' ? null : board.whose),
-  banner: (board) => (board.turn_of === 'foe' ? null : 'Your turn'),
+  banner: (board) => (board.turn_of === 'foe' || board.deciding === 'open' || board.no_attack_yet ? null : 'Your turn'), // whoever begins is asked who stands in front, and needs no third word for it
   says: (_, where) => (where === 'hand' ? ['name'] : []),
   plain: ['feed', 'grow'], // what the first page is about
   about,

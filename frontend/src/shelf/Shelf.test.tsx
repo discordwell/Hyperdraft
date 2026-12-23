@@ -308,6 +308,7 @@ describe('which card games have a box', () => {
 
   it('leaves out one that is still being built', () => {
     expect(boxes((id) => ['cats', 'pokemon', 'kindling'].includes(id)).map((g) => g.id)).toEqual(['kindling', 'pokemon', 'cats']);
+    expect(CARD_GAMES.slice(0, 3).map((g) => g.id)).toEqual(['kindling', 'pokemon', 'cats']);
   });
 
   // The Mac session for the owner, 2026-12-23: Pokemon beside Kindling; the row moves when there are more than four.
