@@ -639,6 +639,14 @@ describe("what the second touch player left open (delve-merge)", () => {
       }
   });
 
+  // Fault (the first act by finger, 2026-12-23): a tap on a marked word under a pair took the pair, and the first fight began.
+  it("keeps the marked words under the first morning's pairs out of the buttons that take them", () => {
+    const { markup } = onPhone(frame(FRAME.opening), PHONE_SIZES[0]!);
+    const buttons = markup.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+    expect(tagsWith(markup, { "data-pair-says": null }).length).toBe(3);
+    expect(buttons.filter((b) => b.includes("data-pair-says")).length).toBe(0);
+  });
+
   // Fault (5d): at 800 and 750 the opening's two lines took the whole column, the forge drew nothing, and its line of
   // what a raise takes here was missing. A save of before the pairs (2026-12-22) offers each card alone; the pairs'
   // opening leaves out a forge that can raise nothing, as the desk's opening does.
