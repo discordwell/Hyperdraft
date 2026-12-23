@@ -30,8 +30,11 @@ export function answerOf(es: EncSim, e: EnemyState): Answer | null {
   if (e.intent === null || e.justIn) return null;
   const a = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty).answer;
   if (a === undefined || (e.intent.hesitate && !("does" in a && a.does !== undefined && a.does.once !== true))) return null;
-  return "gold" in a ? { ...a, gold: a.gold + a.more * (es.enc.paidOff?.[e.uid] ?? 0) } : a;
+  return priced(es, e.uid, a);
 }
+
+/** An answer at what it costs now: gold is dearer each time he has been paid. */
+export const priced = (es: EncSim, uid: EnemyUid, a: Answer): Answer => ("gold" in a ? { ...a, gold: a.gold + a.more * (es.enc.paidOff?.[uid] ?? 0) } : a);
 
 /** The cards of the hand that show the answer's symbol, a wild included (rule 27); for a price in gold, the one he takes in its place, if he does. */
 export function answeringCards(es: EncSim, a: Answer): CardUid[] {

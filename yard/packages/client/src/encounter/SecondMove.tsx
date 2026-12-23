@@ -10,8 +10,10 @@ import type { EncounterModel } from "./model.ts";
 
 const SCALE = 0.66;
 
-/** What makes him, as the tag says it; which step he guards is in its tooltip. */
+/** What you do that makes him; which step he guards is in the tag's tooltip. */
 const makesHim = (s: SecondView): string => (s.when === "hit" ? "Hit him" : s.when === "anyHit" ? "Hit anybody" : "Spend");
+/** The tag's own words, over what he then does. Regression (a player, 2026-12-23): "Hit him" over a fist and 10 was read as what stops him. */
+const TAG: Readonly<Record<SecondView["when"], string>> = { hit: "If you hit him", anyHit: "If you hit one", reach: "If you spend" };
 
 export function SecondMove(props: { readonly m: EncounterModel; readonly uid: number; readonly second: SecondView; readonly ctx: IntentContext; readonly reduced: boolean }) {
   const { m, second } = props;
@@ -21,7 +23,7 @@ export function SecondMove(props: { readonly m: EncounterModel; readonly uid: nu
   const tip = useTip({ title: second.name, line }, { reduced: props.reduced });
   return (
     <span {...tip} data-second-of={props.uid} data-second-when={second.when} aria-label={line} role="img" className="enc-second" style={{ padding: `${2 * u}px ${5 * u}px ${4 * u}px`, borderRadius: 6 * u, gap: 2 * u, marginLeft: 2 * u }}>
-      <span style={{ fontSize: Math.max(12, 16 * u) }}>{makesHim(second)}</span>
+      <span style={{ fontSize: Math.max(12, 16 * u) }}>{TAG[second.when]}</span>
       <span style={{ display: "inline-flex", gap: 4 * u }}>
         {chips.map((c, i) => (
           <IntentChip key={i} chip={c} u={u * SCALE} act={m.act} reduced={props.reduced} />

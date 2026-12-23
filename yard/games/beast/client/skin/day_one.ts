@@ -37,9 +37,14 @@ export function written(word: string, x: number, y: number, tall: number, ink: s
   return [...word].map((c, i) => { const from = at; at += c === "I" ? 5.6 : 8; return HAND[c] === undefined ? "" : `<path d="${HAND[c]}" transform="translate(${n(x + from * k)} ${n(y + Math.sin(i * 4) * 0.4 * k)}) rotate(${n(Math.sin(i * 2) * 3)}) scale(${(k).toFixed(3)})" fill="none" stroke="${ink}" stroke-width="${(w / k).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`; }).join("");
 }
 
-/** The warning taped to the room's door, as the fight's door has it (scp_3125.ts `door`), its middle at (`x`, `y`). */
-const warning = (x: number, y: number, k: number, turn: string): string =>
-  `<g transform="translate(${x} ${y}) ${turn} scale(${k})">${inked(box(-84, -52, 168, 104), PAPER, 5)}${written("DO", -58, -36, 30, PENCIL, 5)}${written("NOT", 2, -36, 30, PENCIL, 5)}${written("REMEMBER", -73, 6, 24, PENCIL, 5)}${stroke("M-70 42C-30 36 30 38 70 34", RED, 6)}${inked("M-22 -62L24 -60L23 -44L-23 -46Z", TAPE, 4)}</g>`;
+/** Where the warning is taped to the room's door, its middle and how it leans, by whether the door is open. */
+const TAPED = { open: { x: 1412, y: 350, k: 1.02, turn: "skewY(-9) rotate(-3)" }, shut: { x: 1198, y: 322, k: 0.98, turn: "rotate(-4)" } } as const;
+const WARNING = `${written("DO", -58, -36, 30, PENCIL, 5)}${written("NOT", 2, -36, 30, PENCIL, 5)}${written("REMEMBER", -73, 6, 24, PENCIL, 5)}${stroke("M-70 42C-30 36 30 38 70 34", RED, 6)}`;
+const taped = (door: keyof typeof TAPED, what: string): string => `<g transform="translate(${TAPED[door].x} ${TAPED[door].y}) ${TAPED[door].turn} scale(${TAPED[door].k})">${what}</g>`;
+/** The warning taped to the room's door, as the fight's door has it (scp_3125.ts `door`). */
+const warning = (door: keyof typeof TAPED): string => taped(door, `${inked(box(-84, -52, 168, 104), PAPER, 5)}${WARNING}${inked("M-22 -62L24 -60L23 -44L-23 -46Z", TAPE, 4)}`);
+/** Its words alone, for a painting whose paper is empty (../whole.ts). */
+export const warningWords = (door: keyof typeof TAPED): string => taped(door, WARNING);
 
 /** The gatehouse's wall across the yard's plate, near enough to see its one door, and that door's frame. */
 function gatehouse(): string {
@@ -88,7 +93,7 @@ export const roomLeftOpen: Drawn = (plate, size, him) => {
   out += leafed(poly([[1302, 206], [1522, 158], [1522, 742], [1302, 674]])) + flat(poly([[1310, 216], [1514, 170], [1514, 184], [1310, 229]]), STEEL_LIT) + inked(poly([[1522, 158], [1540, 162], [1540, 738], [1522, 742]]), STEEL_SHADE, 5);
   for (const [px, py] of [[1326, 236], [1500, 200], [1326, 640], [1500, 690]] as const) out += flat(ellipse(px, py, 5, 6), RIVET);
   out += inked(ellipse(1492, 470, 13, 15), RIVET, 4.6) + stroke("M1492 470L1462 474", INK, 15) + stroke("M1492 470L1462 474", RIVET, 7);
-  out += warning(1412, 350, 1.02, "skewY(-9) rotate(-3)");
+  out += warning("open");
   return out + under(470, 806, 210) + him("host", 470, 800, 610, true);
 };
 
@@ -99,7 +104,7 @@ function shutDoor(): string {
   for (const [px, py] of [[1112, 236], [1286, 236], [1112, 640], [1286, 640]] as const) out += flat(ellipse(px, py, 5, 6), RIVET);
   out += inked(ellipse(1270, 470, 13, 15), RIVET, 4.6) + stroke("M1270 470L1240 474", INK, 15) + stroke("M1270 470L1240 474", RIVET, 7);
   out += flat(poly([[x, 670], [x + w, 670], [x + w + 40, 700], [x - 60, 700]]), `${LIGHT}99`);
-  return out + warning(1198, 322, 0.98, "rotate(-4)") + chalk("M1172 412L1160 512", 12);
+  return out + warning("shut") + chalk("M1172 412L1160 512", 12);
 }
 
 /** He carried it there and shut it in ("It's small enough to carry now. I've shut it in the one room it's never been in."). */
@@ -204,8 +209,10 @@ const TRAY = "M336 532C352 520 372 520 392 524C410 528 420 534 424 538L418 556L4
 export const morning: Drawn = (painting, size) =>
   `${laid(painting, size)}${washed()}${holding()}<defs><clipPath id="tray"><path d="${TRAY}"/></clipPath></defs><g clip-path="url(#tray)">${laid(painting, size)}</g>`;
 
+/** His first mark, on the clean wall of the morning. */
+export const firstMark = (): string => chalk("M700 150L690 268", 13);
 /** Day one ("Day one."): the morning with his first mark on the clean wall. */
-export const dayOne: Drawn = (painting, size, him, others) => morning(painting, size, him, others) + chalk("M700 150L690 268", 13);
+export const dayOne: Drawn = (painting, size, him, others) => morning(painting, size, him, others) + firstMark();
 
 /** The block through the open door by night, where Ruth stands by day. */
 function blockByNight(): string {
@@ -245,6 +252,16 @@ const SHEET = "#fdfaf0", SHEET_SHADE = "#e9e2cc", COVER = "#f0e3bb", COVER_SHADE
 /** A word in the Site's print, plain and even. */
 const printed = (word: string, x: number, y: number, tall: number, w: number): string => [...word].map((c, i) => (HAND[c] === undefined ? "" : `<path d="${HAND[c]}" transform="translate(${n(x + (i * 7.6 * tall) / 10)} ${n(y)}) scale(${(tall / 10).toFixed(3)})" fill="none" stroke="${PRINT}" stroke-width="${((w * 10) / tall).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`)).join("");
 
+/** His class as it was printed, crossed out, and the word she has written under it. */
+const HIS_CLASS =
+  printed("OBJECT", 918, 204, 30, 5) + printed("CLASS", 1078, 204, 30, 5) + stroke("M918 256H1450", PRINT_PALE, 5) + printed("KETER", 922, 292, 62, 11) +
+  stroke("M902 334C980 318 1080 334 1172 312M908 344C1000 336 1090 330 1166 326", LEAD, 7) +
+  written("THAUMIEL", 914, 408, 88, LEAD, 12);
+/** How the binder lies on the tiles. */
+const lying = (book: string): string => `<g transform="translate(836 462) rotate(-2.4) scale(.94) translate(-836 -470)">${book}</g>`;
+/** His class alone, for a painting whose page is empty there (../whole.ts). */
+export const classWords = (): string => lying(HIS_CLASS);
+
 /**
  * Ruth's binder open at his page in the morning ("There's a word for the one that holds all the rest. I never thought I'd
  * write it."): his class as it was printed, crossed out since Act 1's close ("Keter means it gets out. You keep putting
@@ -263,14 +280,12 @@ export const hisPage: Drawn = (_, { w, h }, him) => {
   book += `<g transform="rotate(-2 470 440)">${flat(box(244, 208, 452, 486), "#d9d2bb")}${inked(box(236, 200, 452, 486), "#ffffff", 5)}${flat(box(258, 222, 408, 408), "#96cdaa")}${[262, 312, 362, 412, 462, 512].map((y, i) => stroke(`M258 ${y}H${i % 2 === 0 ? 318 : 292}`, "#5f9f80", 4)).join("")}${flat(box(258, 566, 408, 64), "#88a0c8")}${him("idle", 446, 616, 340)}${stroke(box(258, 222, 408, 408), INK, 4)}${stroke("M420 238V176C420 160 446 160 446 176V252C446 276 408 276 408 252V190", INK, 11)}${stroke("M420 238V176C420 160 446 160 446 176V252C446 276 408 276 408 252V190", "#b8c4c0", 5)}</g>`;
   book += stroke("M250 724H610M250 750H520", PRINT_PALE, 11);
   // His class.
-  book += printed("OBJECT", 918, 204, 30, 5) + printed("CLASS", 1078, 204, 30, 5) + stroke("M918 256H1450", PRINT_PALE, 5) + printed("KETER", 922, 292, 62, 11);
-  book += stroke("M902 334C980 318 1080 334 1172 312M908 344C1000 336 1090 330 1166 326", LEAD, 7);
-  book += written("THAUMIEL", 914, 408, 88, LEAD, 12);
+  book += HIS_CLASS;
   book += stroke("M918 566H1444M918 600H1410M918 634H1450M918 668H1240", PRINT_PALE, 11);
   // His chalk, from when he had a look himself.
   book += `<g opacity=".8">${flat("M1420 208C1412 188 1428 176 1446 180C1466 182 1474 202 1466 222C1456 242 1430 240 1420 208Z", PINK_LIT)}${stroke("M1430 208C1430 192 1450 190 1456 204M1434 220C1440 206 1450 208 1452 220", PINK, 4)}</g>`;
   // Her pencil, put down by it.
   const pencil = `${flat("M-60 -14H312V4H-60Z", "#cfc7ae")}${inked("M0 0H270V24H0Z", LEMON, 5)}${flat("M2 15H268V22H2Z", "#d9bf3e")}${inked("M-34 0H0V24H-34Z", "#b8c4c0", 5)}${inked("M-62 2C-70 6 -70 18 -62 22H-34V2Z", "#f0b9ae", 5)}${inked("M270 0L322 12L270 24Z", SHEET_SHADE, 5)}${flat("M304 8L322 12L304 16Z", LEAD)}`;
   book += `<g transform="translate(1482 742) rotate(196)">${pencil}</g>`;
-  return `${out}<g transform="translate(836 462) rotate(-2.4) scale(.94) translate(-836 -470)">${book}</g>`;
+  return out + lying(book);
 };

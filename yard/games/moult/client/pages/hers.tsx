@@ -84,7 +84,7 @@ function useSaidHere(list: RefObject<HTMLElement | null>, of: { readonly x: numb
     if (of === null || app == null) return;
     let x = of.x, y = of.row * of.pitch;
     for (let el = list.current; el !== null && el !== app; el = el.offsetParent as HTMLElement | null) { x += el.offsetLeft; y += el.offsetTop; }
-    saidAt(app, { x, y, w: of.w, h: of.pitch }, of.e);
+    saidAt(app, { x, y, w: of.w, h: of.pitch, e: of.e });
   });
 }
 

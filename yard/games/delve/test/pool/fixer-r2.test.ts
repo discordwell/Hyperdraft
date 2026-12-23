@@ -80,7 +80,7 @@ describe("F1: the turn search lays Temper and the Anvil together (LN90)", () => 
       if (laid.includes(kindId("anvil")) && laid.includes(kindId("temper"))) both.push(sd);
     }
     expect([met, missed, both.length >= 4]).toEqual([6, [], true]);
-  }, 120_000);
+  });
 });
 
 // ---- F3 (LN291): a foe the noise woke, left alone, grows to meet a wall --------------------------------------------------
@@ -251,7 +251,7 @@ describe("LN291 (F3): the turn search takes the win over an open state whose wor
     const after = taken(state, key).state;
     expect(after.screen.screen).not.toBe("encounter");
     expect(after.run.lastEncounter?.result).toBe("victory");
-  }, 120_000);
+  });
 
   it("a won leaf is worth more than the open leaf of the same turn with as much health", () => {
     const { state } = farm();

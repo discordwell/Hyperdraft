@@ -612,6 +612,13 @@ export const overFallen = (l: FightLayout, fallen: Fallen | null, up: number): {
 
 /** As the last blow lands the picture stands so long at least, ms of the stage's own time, then goes along with her and comes down so far `under` the kerb's edge, where that comes to stand (last.tsx). */
 export const TRAVELS = { after: 120, under: 4 } as const;
+/** How far down the picture's lower edge is once the kerb has come down by `falls`, from the stage's top. */
+const footOf = (l: FightLayout, falls: number): number => l.kerb.y + falls + TRAVELS.under - l.stage.y;
+/** Where her board stood, and how tall she is, in the picture come down (`StageScene.travels`: it grows from its top left corner). */
+export function herPlaceAtTheEnd(l: FightLayout, falls: number): { readonly feet: Point; readonly height: number } {
+  const nearer = Math.max(1, footOf(l, falls) / l.stage.h), { feet, height } = l.hero;
+  return { feet: { x: l.stage.x + (feet.x - l.stage.x) * nearer, y: l.stage.y + (feet.y - l.stage.y) * nearer }, height: height * nearer };
+}
 
 /** The gods whose blessings she holds, in `KINDS` order: each changes her body once (packet section 5; `heroArt`). */
 export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k) => gods.places.some((p) => p.blessing?.god === k));
@@ -645,7 +652,7 @@ export const sceneOf: SceneOf = (m, box) => {
     ],
     acting: null,
     bandTop: l.bandTop,
-    travels: { foot: l.kerb.y + kerbFalls(l.kerb, box.size.h, box.form ?? "desk") + TRAVELS.under - l.stage.y, after: TRAVELS.after },
+    travels: { foot: footOf(l, kerbFalls(l.kerb, box.size.h, box.form ?? "desk")), after: TRAVELS.after },
   };
 };
 
