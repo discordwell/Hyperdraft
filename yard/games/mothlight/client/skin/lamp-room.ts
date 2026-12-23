@@ -30,12 +30,12 @@ export const lampRoomStyle = `
 .room-group h3{position:absolute;left:0;right:0;text-align:center;font-size:var(--head);line-height:1.1;color:#ffd98f;white-space:nowrap}
 .room-note{position:absolute;margin:0;font-size:var(--small);line-height:1.35;color:rgba(220,235,242,.82);text-shadow:0 1px 2px ${night(0.95)}}
 .lamp-room .room-pick{position:absolute;padding:0;border:0;background:none;box-shadow:none;display:block;transition:translate .08s}
-.room-pick:focus{outline:none}
+.lamp-room .room-pick:is(:focus,:focus-visible){outline:none;box-shadow:none}
+.room-pick:focus-visible>i:not(.room-glow){filter:drop-shadow(0 0 5px #ffe2a0)}
 .room-pick>b{position:absolute;left:calc(50% - .8px);top:0;width:1.6px;background:#7f6049}
 .room-pick>i{position:absolute;display:block}
 .room-pick>.room-glow{border-radius:50%;background:radial-gradient(closest-side,var(--paper-lit),transparent);mix-blend-mode:screen;opacity:0;transition:opacity .2s}
 .room-pick>.room-lit{opacity:0;transition:opacity .2s}
-.room-pick>.room-swing{left:0;right:0;transform-origin:50% 0;transition:rotate .5s cubic-bezier(.3,1.9,.5,1)}
 .room-pick:is(:hover,:focus-visible) .room-glow{opacity:.3}
 .room-pick[aria-checked=true] .room-glow{opacity:.75}
 .room-pick[aria-checked=true] .room-lit{opacity:1}
