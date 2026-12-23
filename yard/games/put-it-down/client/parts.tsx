@@ -139,7 +139,7 @@ export function Pile(props: { readonly cards: readonly { readonly id: string; re
     <div className="row" data-zone={props.zone} style={{ gap: 8, marginTop: 8 }}>
       {each.map(({ face, n }) => (
         <span key={face.title} style={{ position: "relative", display: "inline-flex" }}>
-          <Key face={face} w={190} h={272} zone={props.zone} tips />
+          <Key face={face} w={172} h={330} zone={props.zone} tips />
           {n > 1 && <b className="display" style={{ position: "absolute", right: 4, bottom: 4, padding: "0 6px", borderRadius: 6, background: "var(--ink)", color: "var(--paper)" }}>x{n}</b>}
         </span>
       ))}
