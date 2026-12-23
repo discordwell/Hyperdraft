@@ -10,6 +10,7 @@ import { lettersIn } from '../client/fit.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { highOf } from '../client/hold-hand.ts';
 import { her, under } from '../client/her-layer.tsx';
+import type { Stand } from '../client/her-layer.tsx';
 import type { AskOf, Props } from '../client/parts.tsx';
 import { Choice, Page, isPhone } from '../client/parts.tsx';
 import { joins } from '../client/pages.tsx';
@@ -22,19 +23,20 @@ import { EMPTY } from './holds.ts';
 import { partIn } from './parts.ts';
 import type { Pulled } from './pull.ts';
 import { usePull } from './pull.ts';
-import type { InRow } from './row.ts';
+import type { InRow, Sized } from './row.ts';
 import { rowOf } from './row.ts';
 import { Dust, full } from './drift.tsx';
 import { standsOf } from './stand.ts';
 import { picturesOf, useThere } from './there.ts';
 
 /** How large a hand is before it is pulled out, and then; the empty one; and how far that goes back in behind her, in its own heights. */
-const GROWS = { desk: [0.64, 1], phone: [0.6, 0.84] } as const, NONE = 0.56, IN = 1.05;
+const GROWS = { desk: [0.64, 1], phone: [0.6, 0.84] } as const, NONE = 0.56;
+export const IN = 1.05;
 /** All of them are smaller by as much as the longest words over one need. */
 export const SMALLER = [1, 0.92, 0.84, 0.76, 0.68, 0.6] as const;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 /** So long, in ms, until a hand that was pulled out lies along her back. */
-const LIES = 950, OUT = 380;
+export const LIES = 950, OUT = 380;
 
 export function GrowPage(props: Props) {
   const { box, model, send } = props, { obs } = model, page = obs !== null && 'ask' in obs.page && obs.page.ask === 'parts' ? (obs.page as AskOf<'parts'>) : null;
@@ -48,8 +50,8 @@ export function GrowPage(props: Props) {
   const hands: readonly InHand[] = [...cards, null].map((c, i): InHand => {
     const id = c?.id ?? 'none', { thing, arm } = row[i]!, whole = c === null ? EMPTY : handOf(c), away = taken !== null && taken !== id, grows = c === null ? NONE : mix(small, large, far(id)), by = c === null || whole !== null ? null : pictureOf(c);
     // Out it lies down over her back, with the others; what is not taken goes back in.
-    const at = lies && taken === id ? { ...thing, x: thing.x + 0.04 * stand.w, y: back - 0.02 * stand.w } : away || c === null ? { ...thing, y: thing.y + IN * thing.h * (away ? 1.4 : far(id)) } : thing;
-    return { id, thing: at, arm, whole, looks: by === null ? null : <img src={by.src} alt="" draggable={false} data-round={by.round} />, find: c?.id ?? null, grows, ...(c === null || taken !== null ? {} : { becomes: large / grows }), ...(lies && taken === id ? { waits: true } : {}) };
+    const at = lies && taken === id ? laidBy(whole, thing, stand, back).thing : away || c === null ? { ...thing, y: thing.y + IN * thing.h * (away ? 1.4 : far(id)) } : thing;
+    return { id, thing: at, arm, whole, looks: by === null ? null : <img src={by.src} alt="" draggable={false} data-round={by.round} />, find: c?.id ?? null, grows, ...(c === null || taken !== null ? {} : { becomes: large / grows }), ...(lies && taken === id ? laidBy(whole, thing, stand, back) : {}) };
   });
   const tip = (c: CardOffer | null): number => tipOf(at0, c === null ? EMPTY : handOf(c), c === null ? NONE : large) - 4;
   return (
@@ -79,6 +81,8 @@ export function GrowPage(props: Props) {
     </Page>
   );
 }
+/** One that was taken lies down over her back, with the others; what is as wide as it is high, as an arm that is bent, would lie across her and her engines, and goes in behind her. */
+export const laidBy = (whole: InHand['whole'], thing: Sized, stand: Stand, back: number): Pick<InHand, 'thing' | 'waits'> => (whole !== null && whole.hand.w > 0.95 * whole.hand.h ? { thing: { ...thing, y: thing.y + 1.4 * IN * thing.h } } : { waits: true, thing: { ...thing, x: thing.x + 0.04 * stand.w, y: back - 0.02 * stand.w } });
 /** Her hand with this very part, or that is this part: a hand of her own that is not painted yet is a plain one. Null: it is held between the fingers of one. */
 export const handOf = (c: CardOffer): InHand['whole'] => partIn(c.id) ?? (faceOf(c).family === 'taken' ? null : EMPTY);
 /** Its grip, beside the hand. */

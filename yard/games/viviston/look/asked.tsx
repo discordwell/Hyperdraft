@@ -2,8 +2,8 @@
 // is done to them: one is pulled to her heart to grow, off into the black behind her to be gone, and to a side for one of two ways (asked for so, 2026-12-23). What can be had, and what it costs, is the old pages' (`client/pages.tsx`).
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import type { CardInDeck } from '../rules/types.ts';
-import { Does } from '../client/card.tsx';
+import type { CardInDeck, CardOffer } from '../rules/types.ts';
+import { Does, Grip } from '../client/card.tsx';
 import { nameOf } from '../client/engine.ts';
 import { faceOf, piles, waysOf } from '../client/face.ts';
 import { lettersIn } from '../client/fit.ts';
@@ -16,14 +16,14 @@ import { Choice, Page, barOf, bodyOf, isPhone } from '../client/parts.tsx';
 import type { Pointing, Will } from '../client/point.ts';
 import { FURTHER, HOME, PAIR, ROOM, SEAM } from '../client/words.ts';
 import { Dust } from './drift.tsx';
-import { ASKS, Asking, GripAt, LETTERS, LINE, Over, SMALLER, handOf, tipOf } from './grow.tsx';
+import { ASKS, Asking, IN, LIES, OUT, Over, SMALLER, laidBy, tipOf, useLater } from './grow.tsx';
+import type { InHand } from './hands.tsx';
 import { Hands } from './hands.tsx';
 import type { Column, Item } from './list.tsx';
 import { Place, Rows, Title, chosenFirst, inHand, raises, useListed } from './list.tsx';
 import { usePull } from './pull.ts';
 import type { InRow } from './row.ts';
 import { rowOf } from './row.ts';
-import { pictureOf } from './station.tsx';
 import { standsOf } from './stand.ts';
 import { useThere } from './there.ts';
 
@@ -105,47 +105,42 @@ const GOES = 'cut loose';
 /** Over the one that is to have the rack: this very word (asked for so, 2026-12-23). */
 const NEEDS = 'waiting';
 
-/** Which way: her hand with the part in the middle, and at either side, faintly, what it becomes. It is pulled to one of them. */
+/** Which way. What it is now stands between the two that it can become, and is quieter than they: those are what can be had. One of them is pulled up out of her, and as it comes, what it was goes back in. Their names stand on one line and the words under them, as in a list, and in large letters, for there is nothing else to read here (asked for so, 2026-12-23). */
 function Fork({ props, page, card, pays }: { readonly props: Props; readonly page: AskOf<'further'>; readonly card: CardInDeck; readonly pays: string }) {
-  const { box, model, send } = props, obs = model.obs!, root = useRef<HTMLDivElement>(null), phone = isPhone(box), stand = standsOf(box), row = rowOf(box, 3, 3), [left, mid, right] = row as readonly [InRow, InRow, InRow];
-  const will: Will = { ...(page.days > 0 ? { day: obs.day + page.days, lights: Math.max(0, obs.lights - page.days) } : {}), ...(page.price > 0 ? { containers: obs.containers - page.price } : {}) };
-  const sides = [{ way: 'own', at: left, tag: FURTHER.own }, { way: 'metal', at: right, tag: FURTHER.metal }] as const, whole = handOf(card), has = inHand({ is: 'part', id: card.uid, n: 1, card }), there = useThere(has.pictures)(has.pictures);
-  const pulled = usePull(props, root, Object.fromEntries(sides.map(({ way, at }) => [way, { open: true, skin: true, way: () => ({ x: (at.thing.x - mid.thing.x) * box.scale, y: 0 }), tells: { will } }])), { takes: () => 700 }), { held, near, far } = pulled;
-  const to = held === null ? null : (sides.find((s) => s.way === held.id) ?? null), share = to === null ? 0 : far(to.way), back = stand.y - 0.026 * stand.w;
-  const thing = { ...mid.thing, x: mid.thing.x + (to === null ? 0 : (to.at.thing.x - mid.thing.x) * share) };
-  // The question is in one line over them, and each has its way over its name: the hands are smaller by as much as the longest words need under that, in the smallest window too.
-  const faces = [faceOf(card), ...sides.map(({ way }) => faceOf({ id: card.id, way }))], [least, most] = LETTERS[phone ? 'phone' : 'desk'], from = mid.all.y - mid.all.h / 2 + (phone ? LINE : 44) + 1.12 * most, sized = (fits: number): number => Math.min(...faces.map((f) => lettersIn(f, mid.all.w - 6, tipOf(mid, whole, LARGER * SIZE * fits) - from, least, most, true, 1.4)));
-  const fits = SMALLER.find((k) => sized(k) > 0) ?? 0.6, letters = sized(fits) || least, size = SIZE * fits, grown = LARGER * size, tip = tipOf(mid, whole, size), tops = tipOf(mid, whole, grown);
+  const { box, model, send } = props, obs = model.obs!, root = useRef<HTMLDivElement>(null), phone = isPhone(box), { wide, low, under, pull, letters: [least, most] } = FORK[phone ? 'phone' : 'desk'], down = low * box.size.h, stand = { ...standsOf(box), y: standsOf(box).y + down }, back = stand.y - 0.026 * stand.w;
+  const row = rowOf(box, 3, 3, wide), will: Will = { ...(page.days > 0 ? { day: obs.day + page.days, lights: Math.max(0, obs.lights - page.days) } : {}), ...(page.price > 0 ? { containers: obs.containers - page.price } : {}) };
+  const ways = waysOf(card.id), all = ([['own', FURTHER.own], ['now', PAIR.now], ['metal', FURTHER.metal]] as const).map(([way, tag], arm) => { const one: CardOffer = ways.find((c) => c.way === way) ?? card, at = row[arm]!; return { way, tag, arm, one, face: faceOf(one), has: inHand({ is: 'part', id: way, n: 1, card: one }), at: { ...at, thing: { ...at.thing, y: at.thing.y + down } } }; });
+  const pulled = usePull(props, root, Object.fromEntries((['own', 'metal'] as const).map((way) => [way, { open: true, skin: true, way: () => ({ x: 0, y: -pull * box.scale }), tells: { will } }])), { takes: () => LIES }), { held, near, far } = pulled;
+  const there = useThere(all.flatMap((a) => a.has.pictures)), taken = held?.is === 'done' ? held.id : null, laid = useLater(taken !== null, OUT), share = held === null ? 0 : far(held.id);
+  // They are smaller by as much as the longest words need over the one that is pulled up.
+  const top = row[0]!.all.y - row[0]!.all.h / 2, from = top + under, tip = (fits: number): number => Math.min(...all.map((a) => tipOf(a.at, a.has.whole, fits) - leansUp(a.at, a.has.whole, fits))), sized = (fits: number): number => Math.min(...all.map((a) => lettersIn(a.face, a.at.all.w - 6, tip(fits) - from - 1.15 * most - 12, least, most, true, 1.4)));
+  const fits = SMALLER.find((k) => sized(k) > 0) ?? 0.6, letters = sized(fits) || least;
+  const hands = all.map(({ way, arm, has, at: { thing } }): InHand => {
+    const out = way === 'now' ? share : taken !== null && taken !== way ? 1 : 0;
+    return { ...has, arm, grows: fits * (way === 'now' ? LESS : LESS + (1 - LESS) * far(way)), ...(way === 'now' ? { quiet: true } : {}), ...(laid && taken === way ? laidBy(has.whole, thing, stand, back) : { thing: { ...thing, y: thing.y + 1.4 * IN * thing.h * out } }) };
+  });
   return (
     <Page {...props} at="further" made="rise" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={page.back ? <Choice k="back" className="hf-plain" control="back">Back</Choice> : undefined}>
       <Dust obs={obs} />
-      <Hands things={!there ? [] : [{ ...has, id: 'it', thing, arm: 0, grows: size + (grown - size) * share }]} arms={1} box={box} root={root} />
+      <Hands things={hands.filter((_, i) => there(all[i]!.has.pictures))} arms={3} box={box} root={root} near={near} />
       <Asking title={ASKS.further} under={`${FURTHER.ways} ${pays}`} line />
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
-        {there && sides.map(({ way, at, tag }, i) => { const face = faces[i + 1]!; return (
-          <Over key={way} id={way} at={at} over={tops} down={back} open is={held?.id === way ? held.is : null} grips={pulled.grips(way)}>
-            <Choice k={`way:${way}`} className="hf-part" control={`way-${way}`} will={will} send={send} style={{ height: '100%' }}>
-              <Ghost at={at} card={card} way={way} grows={grown} top={at.all.y - at.all.h / 2} shown={(held?.id === way ? 1 - far(way) : 1) * (near === way ? 1 : 0.8)} />
-              <GripAt face={face} at={at} grows={grown} phone={phone} tip={tops} right={way === 'metal'} />
-              <span className="hf-hold-told" style={{ fontSize: letters, bottom: back - tops }}><i className="lk-way" data-way={way}>{tag}</i><b>{face.name}</b>{face.way !== null && <i className="lk-named">{face.way}</i>}<span><Does face={face} /></span></span>
-            </Choice>
-          </Over>
-        ); })}
-        {/* What it is now goes both ways from here. */}
-        {there && <span className="hf-thing-at lk-mid" data-solid="" style={{ left: mid.all.x - mid.all.w / 2, top: mid.all.y - mid.all.h / 2, width: mid.all.w, height: back - (mid.all.y - mid.all.h / 2) }} onPointerDown={pulled.grips('own', 'metal')} onDragStart={(e) => e.preventDefault()}>
-          {held === null && <GripAt face={faces[0]!} at={mid} grows={size} phone={phone} tip={tip} />}
-          <span className="hf-hold-told" style={{ fontSize: letters, bottom: back - tip, opacity: 1 - 0.75 * share }}><b>{faces[0]!.name}</b><span><Does face={faces[0]!} /></span></span>
-        </span>}
+        {all.map(({ way, tag, face, at, has }) => {
+          if (!there(has.pictures)) return null;
+          const told = (
+            <span className="hf-hold-told" style={{ fontSize: letters, top: under, bottom: 'auto' }}><i className="lk-way" data-way={way}>{tag}</i><b><span className="lk-grip" data-by=""><Grip face={face} size={phone ? 17 : 30} /></span>{face.name}</b>{face.way !== null && <i className="lk-named">{face.way}</i>}<span><Does face={face} /></span></span>
+          );
+          return way === 'now'
+            ? <span key={way} className="hf-thing-at lk-now" data-solid="" style={{ left: at.all.x - at.all.w / 2, top, width: at.all.w, height: back - top, opacity: 1 - share }}>{told}</span>
+            : <Over key={way} id={way} at={at} over={from} down={back} open is={held?.id === way ? held.is : null} grips={pulled.grips(way)}><Choice k={`way:${way}`} className="hf-part" control={`way-${way}`} will={will} send={send} style={{ height: '100%' }}>{told}</Choice></Over>;
+        })}
       </div>
     </Page>
   );
 }
-/** So large the hand is, where the words have room enough; and what has grown further is so much larger. */
-const SIZE = 0.88, LARGER = 1.12;
-/** What it becomes, as large as it is then and where it stands then. */
-function Ghost({ at, card, way, grows, top, shown }: { readonly at: InRow; readonly card: CardInDeck; readonly way: 'own' | 'metal'; readonly grows: number; readonly top: number; readonly shown: number }) {
-  const whole = handOf(card), { thing, all } = at, el = useRef<HTMLImageElement>(null); useEffect(() => { void el.current?.decode?.().catch(() => undefined); }, []);
-  if (whole === null) { const by = pictureOf({ id: card.id, way }), h = thing.h * grows; return by === null ? null : <img ref={el} className="lk-becomes" data-way={way} src={by.src} alt="" draggable={false} style={{ left: all.w / 2 - thing.w * grows / 2, top: thing.y - top - h / 2, width: thing.w * grows, height: h, objectFit: 'contain', opacity: 0.42 * shown }} />; }
-  const { hand, src } = whole, s = ((thing.h * 1.5) / highOf(hand)) * grows, tip = tipOf(at, whole, grows);
-  return <img ref={el} className="lk-becomes" data-way={way} src={src} alt="" draggable={false} style={{ left: all.w / 2 - hand.pinch.x * s, top: tip - top, width: hand.w * s, height: hand.h * s, opacity: 0.42 * shown }} />;
-}
+/** An arm that comes from the side leans, and what is long to either side in its picture then stands higher. */
+function leansUp({ thing }: InRow, whole: InHand['whole'], grows: number): number { if (whole === null) return 0; const { hand } = whole; return 0.26 * Math.max(0, (Math.max(hand.pinch.x, hand.w - hand.pinch.x) * thing.h * 1.5 * grows) / highOf(hand) - 0.45 * thing.h); }
+/** How wide the place of each is, how much lower than elsewhere she lies, how far under the bar its words begin, how far one is pulled, and the least and the largest letters. */
+const FORK = { desk: { wide: 400, low: 0, under: 48, pull: 90, letters: [17.4, 19.2] }, phone: { wide: 238, low: 0.1, under: 17, pull: 56, letters: [12, 14] } } as const;
+/** So large they are before one is pulled out. */
+const LESS = 0.86;
