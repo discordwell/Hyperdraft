@@ -1,5 +1,5 @@
-// What her hands do on a quiet page: each is pulled to what it becomes (asked for so, 2026-12-23). A click and a key do the same in two steps: the first lifts it a little, and nothing is
-// paid by that; the second does it. A press anywhere else puts it back.
+// What her hands do on a quiet page: each is pulled to what it becomes, or a press does it. What the mouse or a key is on is picked already, and its name is the button (`client/picked.tsx`); a finger picks it
+// with its first press, which lifts it a little, and does it with the second. So does the mouse where the page came under it as it stood still, and where Undo cannot bring back what it does. A press anywhere else puts it back (asked for so, 2026-12-23).
 import type { MouseEvent, PointerEvent as Pointed, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { ActionKey } from '../../../packages/shell/src/game.ts';
@@ -16,7 +16,7 @@ import { clamp } from './art.ts';
 /** `far`: how far it is on its way, 0 to 1. `by`: while it is pulled, how far the pointer has gone with it on the screen. */
 export type Held = { readonly id: string; readonly far: number; readonly is: 'pulled' | 'lifted' | 'done'; readonly by?: Spot };
 /** One that can be pulled: how far and which way on the screen until it is what it becomes, and what is told of it while it is pulled. */
-export type Pulled = { readonly open: boolean; /** Nothing is paid by it and it can be taken back: one click does it. */ readonly free?: boolean; /** She becomes more by it: her skin is heard to give. */ readonly skin?: boolean; readonly way: () => Spot; readonly tells: Partial<Pointing> };
+export type Pulled = { readonly open: boolean; /** Undo cannot bring back what it does: one press only picks it, a mouse's too. */ readonly kept?: boolean; /** She becomes more by it: her skin is heard to give. */ readonly skin?: boolean; readonly way: () => Spot; readonly tells: Partial<Pointing> };
 
 /** From where on a pull is meant; how far a press lifts it; and how long, in ms, it takes from there until it is done, and it stays as it became if the page does. */
 const MEANT = 0.66, LIFTS = 0.34, DONE = 320, STAYS = 1700;
@@ -42,7 +42,7 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
     const t = setTimeout(goes, ms); addEventListener('pointerdown', goes, true); addEventListener('keydown', goes, true);
     later.current.push(t, setTimeout(() => hold((was) => (was?.is === 'done' ? null : was)), calm() ? 0 : ms + STAYS));
   };
-  const lifts = (id: string): void => { if (held?.is === 'done') return; if (all[id]?.free === true || (held?.is === 'lifted' && held.id === id)) return does(id); taken(); gives(id, LIFTS); hold({ id, far: LIFTS, is: 'lifted' }); tells(id); };
+  const press = (id: string, key: boolean): void => { if (held?.is === 'done') return; const seen = point.get().el?.closest<HTMLElement>('[data-deed]')?.dataset['deed'] === id; if ((held?.is === 'lifted' && held.id === id) || (all[id]?.kept !== true && (key || seen))) return does(id); taken(); gives(id, LIFTS); hold({ id, far: LIFTS, is: 'lifted' }); tells(id); };
   return {
     held, near, far,
     /** For the element of one: it is pulled from there. Where one hand can go two ways it is the one it is pulled to. */
@@ -65,7 +65,8 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
       };
       const ENDS = [['pointermove', move], ['pointerup', end], ['pointercancel', end]] as const; for (const [name, f] of ENDS) addEventListener(name, f);
     },
-    /** For the page's own element: a click on one lifts it, or does it. */
-    catches: (e: MouseEvent): void => { const id = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-deed]')?.dataset['deed'] : undefined; if (id === undefined || all[id]?.open !== true) return; e.preventDefault(); e.stopPropagation(); lifts(id); },
+    /** One is pointed at at another place than its own: her hand that has it. */ points: tells,
+    /** For the page's own element, and whatever else stands for one: a click on it picks it, or does it. The second click of a double one would fall on what comes next. */
+    catches: (e: MouseEvent): void => { const id = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-deed]')?.dataset['deed'] : undefined; if (id === undefined || all[id]?.open !== true) return; e.preventDefault(); e.stopPropagation(); if (e.detail < 2) press(id, e.detail === 0); },
   };
 }

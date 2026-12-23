@@ -165,6 +165,12 @@ export const ARM = {
   /** `more`: each of them brings a hand more every turn; those of the second boss have their own rules for that, on their cards. */
   under: (arms: number, more: boolean): string => { const nth = ["fifth", "sixth", "seventh", "eighth"][arms - 5] ?? `${arms}th`; return more ? `A ${nth} arm, and a hand more each turn.` : `A ${nth} arm: an empty hand moves into it for nothing, if it fits.`; },
 } as const;
+/** What the next press does, on the name of what is picked (asked for so, 2026-12-23): alone, and with what it is done to. */
+const low = (name: string): string => name.replace(/^(A|An|The|Our) /, (a) => a.toLowerCase()), pick = (does: string, deed: (name: string) => string) => (name: string): { readonly does: string; readonly deed: string } => ({ does, deed: deed(low(name)) });
+export const PICKS = {
+  take: pick("Take", (name) => `Take ${name}`), back: pick("Put back", (name) => `Put ${name} back`), hire: pick("Hire", (name) => `Hire ${name}`), grow: pick("Grow", (name) => `Grow ${name}`),
+  home: pick("Send home", (name) => `Send ${name} home`), loose: pick("Cut loose", (name) => `Cut ${name} loose`), eat: "Eat", strip: "Strip",
+} as const;
 export const PARTS = { grow: "What shall we grow?", signal: "Take one", none: "None of them" } as const;
 export const FURTHER = {
   title: "What grows further?", ways: "Which way?", own: "Our own way", metal: "The metal's way",

@@ -5,7 +5,7 @@ import { baysOf, besideOf, cradleAt, type Place, type Room, seatAt, standsAt } f
 import { FLANK } from "../look/flank.ts";
 import { machineOf } from "../look/pieces.ts";
 import { footAt, palmOf } from "../look/stand.ts";
-import { BAYS, cargoIn, cradlesOf, cubiclesOf, IN_BAY } from "../rules/cubicles.ts";
+import { BAYS, cargoIn, cradlesOf, cubiclesOf, IN_BAY, nextOf } from "../rules/cubicles.ts";
 
 /** A body made up for a test: her columns from the bow on, a rib to the left of each, two cubicles above and two below. */
 const at = (x: number, y: number, wide: number, high: number): Room => ({ x, y, wide, high });
@@ -20,6 +20,11 @@ const apart = (a: Room, b: Room): readonly [number, number] => [Math.abs(a.x - b
 
 test("nine containers stand two, two, one, two, two, and sixteen fill every cubicle that is hers", () => {
   for (const [n, there] of [[9, [2, 2, 1, 2, 2]], [16, [4, 3, 3, 3, 3]]] as const) for (const on of [bays, her]) expect(inBay(boxes(n, on), on).map((q) => q.length)).toEqual(there);
+});
+
+// The page where she grows a hand lit the last free cubicle, and the part grew in at her tail (2026-12-23).
+test("the cubicle a part is said to take is the one it takes", () => {
+  for (const racks of [12, 16, 19]) for (const parts of first(racks)) expect(cubiclesOf(racks, parts + 1)[nextOf(racks, parts)!], `${parts} of ${racks}`).toEqual({ is: "part", part: parts });
 });
 
 test("a container stands on the floor of its cubicle and inside its walls, and in the cradle that is its own", () => {
