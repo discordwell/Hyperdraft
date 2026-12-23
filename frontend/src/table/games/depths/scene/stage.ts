@@ -6,6 +6,7 @@
 import { DEPTH_NAMES, type Card } from '../board';
 import type { Who } from '../../../types';
 import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
+import { Shoal } from './shoal';
 import torpedoUrl from '../paint/torpedo.webp?url';
 import { Dresses, SOFT, picture, type Hull } from './hulls';
 import { lightEdge, type Berth, type Metrics } from './layout';
@@ -165,6 +166,8 @@ export class Stage {
   private bodies = new Map<string, Body>();
   private torpedoes: Torpedo[] = [];
   private specks: Speck[] = [];
+  private shoal = new Shoal();
+  private afloat = false;
   private rings: Ring[] = [];
   private blasts = new Blasts();
   /** Air that leaks from a hull that is badly hurt. */
@@ -374,6 +377,14 @@ export class Stage {
     this.rock({ x: b.x, y }, 40 + 110 * w, b.id);
   }
 
+  /** It may not: a shudder, and it stays. */
+  no(id: string): void {
+    const b = this.bodies.get(id);
+    if (!b || this.still) return;
+    b.shake = Math.max(b.shake, 0.42);
+    this.rests = false;
+  }
+
   /** The water that is pushed aside moves whatever lies in it, less the farther off. */
   private rock(at: XY, force: number, but: string): void {
     const { m } = this.view!;
@@ -550,15 +561,16 @@ export class Stage {
     this.splash(at.x, at.y, clamp(0.2 + n * 0.09, 0.3, 1), true);
     this.flash = Math.max(this.flash, last ? 1.2 : clamp(0.1 + n * 0.07, 0.15, 0.7));
     const own = b?.who === 'you';
-    if (b) {
+    if (b) this.fresh.set(id, this.T);
+    if (b && !this.still) {
       const light = 1.3 - this.weight(b.card) * 0.6;
       b.shake = Math.min(1.4, 0.4 + n * 0.13);
       b.vx += dir.x * (150 + 96 * n) * light * z;
       b.vy += (dir.y * (60 + 44 * n) + 20) * light * z;
       b.reel = clamp(0.06 + n * 0.045, 0, 0.36) * light * (dir.x < 0 ? 1 : -1) * (b.who === 'you' ? 1 : -1);
-      this.fresh.set(id, this.T);
     }
     this.rock(at, 30 + 26 * n, id);
+    this.shoal.fright(at, 2.2 * r);
     if (!this.still) {
       this.held = last ? 0.15 : HELD_S + Math.min(n, 6) * 0.005;
       this.jolt = Math.max(this.jolt, clamp((own ? 0.3 : 0.16) + n * (own && b?.card.flagship ? 0.15 : 0.1), 0, last ? 1.6 : 1.1));
@@ -1046,6 +1058,7 @@ export class Stage {
       this.band(g, m, w.depth, w.colour, ...w.x);
     }
     g.globalAlpha = 1;
+    if (!this.still) this.shoal.draw(g, dt, m);
     this.leadLine(g, m);
     if (view.held && view.held.depth !== null) this.band(g, m, view.held.depth, 'rgba(226,246,214,.34)', 0, m.middle);
 
@@ -1074,6 +1087,11 @@ export class Stage {
         this.marks(g, b, m);
         this.wreck(g, b, view);
       } else this.boat(g, b, lightOf(b), view);
+    }
+    if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale))))) {
+      this.afloat = true;
+      delete this.live.dataset.arriving;
+      if (!this.still) for (const b of order) b.born = 0; // all of them at once, out of the dark
     }
     this.waves(g, m);
     for (const p of this.leaks) {
@@ -1189,6 +1207,7 @@ export class Stage {
     const pose = view.poses.get(b.id);
     const px = b.long * this.scale;
     const dress = this.dresses.get(b.hull, px);
+    if (!this.afloat) return;
     const high = this.high(b);
     const an = this.anchor(b);
     const c = this.centre(b);

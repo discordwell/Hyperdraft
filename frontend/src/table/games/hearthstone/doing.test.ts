@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { BLOW, doingOf } from './doing';
+import { BLOW, doingOf, inTime } from './doing';
+import { HIT_MS } from './paint/blow';
 import sound, { cuesOf } from './sound';
 import type { Hearthstone } from './types';
 
@@ -46,4 +47,10 @@ it('is heard as it is seen: the blow on the contact, the glass after it, and onl
   const all = [...heard.keys(), ...['play', 'power', 'burn', 'trap', 'end', 'stone', 'tired'].flatMap((kind) => cuesOf(doingOf(board(side('you', ['bear'], { face_down: [] }), side('foe', []), cards), turned, { kind, source: 'bear', targets: ['you-hero'], by: 'you' }, null, false, true, 1)).map((c) => c.voice))];
   expect(all.length).toBeGreaterThan(20);
   expect(all.filter((voice) => !(voice in sound.voices))).toEqual([]);
+});
+
+it('gives the browser no moment before a movement begins: a hero that struck on Fast did not move', () => {
+  const back = BLOW.back + BLOW.drive, whole = 400, frames = [{}, { offset: (back * 0.62 - HIT_MS) / whole }, { offset: 0.2 }, { offset: 0.1 }, { offset: 1.2 }, {}];
+  expect(frames[1].offset).toBeLessThan(0);
+  expect(inTime(frames).map((f) => f.offset)).toEqual([undefined, 0, 0.2, 0.2, 1, undefined]);
 });
