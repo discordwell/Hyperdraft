@@ -121,7 +121,7 @@ export function makeStage(style:Cinema) {
     }
     update.current = () => {
       const current = latest.current;
-      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under);
+      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears);
       // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
       if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();
       draw();
@@ -171,7 +171,7 @@ export function makeStage(style:Cinema) {
       scene.destroy();
     };
   },[failed,backdrop]);
-  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under]);
+  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears]);
   if (failed) return <StandardStage {...props} />;
   return <div data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h,overflow:"hidden"}}>
     <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{display:"block",width:"100%",height:"100%"}} />

@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { Director } from "../../src/stage/director.ts";
 import { StageDriver } from "../../src/stage/driver.ts";
+import { CLEARS } from "../../src/stage/timing.ts";
 import { HERO, scene, tableEnv } from "./fixture.ts";
 
 const fight = () => scene([{ id: "e1" }, { id: "e2" }]);
@@ -57,6 +58,24 @@ describe("a fight's start on the stage", () => {
     now = 10000;
     s.place(fight(), false, false);
     expect(d.present(s.time.now())).toEqual(["e1", "e2", "hero"]);
+  });
+
+  // As the first lesson ends (StageProps.clears): its foes run off in 300 ms, and only the hero, who stays, is there.
+  it("runs whoever leaves off its edge as the lesson's things clear, and he stands", () => {
+    let now = 0;
+    const clock = { now: () => now } as unknown as ConstructorParameters<typeof StageDriver>[0];
+    const s = new StageDriver(clock, { progress: () => null }, tableEnv()), d = s.director;
+    s.place(fight(), false, false);
+    now = 5000;
+    const alone = scene([]);
+    s.place(alone, false, false, false, true);
+    now += CLEARS.offMs - 1;
+    expect(xAt(d, "e1", now)).toBeGreaterThan(1400);
+    expect(d.rigs.get("e1")!.alpha.at(now)).toBeLessThan(0.1);
+    now += 2;
+    s.place(alone, false, false, false, true);
+    expect([...d.rigs.keys()]).toEqual(["hero"]);
+    expect(xAt(d, "hero", now)).toBe(HERO.x);
   });
 
   // Regression (ask T7-presence-walk, the second game's slice, 2026-12-09): a figure stayed present through a walk to a

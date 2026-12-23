@@ -583,6 +583,8 @@ export type Replay<G extends GameShape> = {
   readonly panels: readonly string[];
   /** The step's first observation (Committed.before), or none (a replay no step made): the cue table's `at.before`. */
   readonly before?: ObsOf<G> | null;
+  /** Its first cue comes this long after its start (ms at Normal), on a stage that stands already: no cut of it is made (a run whose first fight waited under the lesson). */
+  readonly after?: number;
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -1044,6 +1046,8 @@ export type StageProps = {
    * closes, and its figures come in then (stage/driver.ts `place`).
    */
   readonly under?: boolean;
+  /** The first lesson is over, and its things run off the stage: the run's first fight comes in once they have (stage/driver.ts `place`). */
+  readonly clears?: boolean;
   /** Told the stage's api once it draws, and null when it goes (or WebGL is missing and the fallback draws). */
   readonly onApi: (api: StageApi | null) => void;
   /**
