@@ -42,7 +42,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     news: { said: 'Polish: cats crouch, strike and send each other flying', at: '2026-12-23T07:00:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Gold marks who can fire now', at: '2026-12-23T01:30:00Z' } },
+    news: { said: 'Polish: hear the torpedo leave, and feel it land', at: '2026-12-23T07:05:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'See which lies it could be', at: '2026-12-23T03:20:00Z' } },

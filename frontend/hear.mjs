@@ -43,6 +43,7 @@ const { outputFiles: [{ text: script }] } = await build({
       globalThis.sound = { own, common, drawVoice, drawRoom, gainOf, loudness, TOP, FRAME };`,
     resolveDir: table, loader: 'ts',
   },
+  resolveExtensions: ['.ts', '.tsx', '.js', '.json'], // a game may have a board.ts beside its Board.tsx
   bundle: true, write: false, format: 'iife', logLevel: 'error', jsx: 'automatic',
   loader: { '.css': 'empty', '.png': 'empty', '.jpg': 'empty', '.webp': 'empty', '.svg': 'empty', '.woff2': 'empty', '.mp3': 'empty' },
 });
