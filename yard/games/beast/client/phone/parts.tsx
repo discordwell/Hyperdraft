@@ -66,6 +66,14 @@ export function listedWords(words: Pick<TipWords, "title" | "line">, rows: reado
 /** A part drawn with words of its own: what they say, and where it stands (page px of the app's box). */
 export type Drawn = { readonly row: Listed; readonly at: Rect };
 
+/** Where a part stands: its own box, or one round its children where it is only the point they hang from (the cage's fan of cards). */
+function drawnAt(el: HTMLElement): Rect {
+  const own = designRect(el);
+  if (own.w >= 1 && own.h >= 1) return own;
+  const all = [...el.children].map(designRect), x = Math.min(...all.map((r) => r.x)), y = Math.min(...all.map((r) => r.y));
+  return all.length === 0 ? own : { x, y, w: Math.max(...all.map((r) => r.x + r.w)) - x, h: Math.max(...all.map((r) => r.y + r.h)) - y };
+}
+
 /**
  * Every part drawn in `r` (page px of the app's box, `host` the page's own root) that has words (`data-tip`,
  * `data-tip-line`): a figure's intent, its line or plate and its chips, the counts over his head. Read when a finger
@@ -78,7 +86,7 @@ export function drawnIn(host: Element | null, r: Rect, skip: Element | null): re
     // The folded signs' own mark is a press of its own.
     if (skip?.contains(el) === true || el.matches("[data-more-signs]") || el.closest("[data-column-of]") !== null || el.closest('[data-zone="hand"]') !== null || el.closest('[data-region="run-bar"]') !== null) continue;
     const title = el.getAttribute("data-tip") ?? "";
-    const at = designRect(el);
+    const at = drawnAt(el);
     if (title === "" || at.w < 1 || at.h < 1) continue;
     const cx = at.x + at.w / 2, cy = at.y + at.h / 2;
     if (cx < r.x || cx > r.x + r.w || cy < r.y || cy > r.y + r.h) continue;

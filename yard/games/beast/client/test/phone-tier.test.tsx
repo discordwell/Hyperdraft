@@ -104,7 +104,7 @@ describe("the phone's pay row, by how many cells paid", () => {
   it("leaves the sum its own place beside the cells and what else paid", () => {
     for (const [heads, row] of [[[3], "3×3=9"], [[2, 1], "4+1=5"], [[4, 3, 3], "16+9+9=34"], [[3, 2, 1, 1], "×4=15"]] as const) {
       expect(said("eyes", heads, PHONE_SIZES[0]!)).toBe(row);
-      const marks = 14 + 2 * (heads.length + 2) + 4 * (heads.length - 1), sum = 6 + textW(3, 22, "digits");
+      const marks = 14 + 2 * (heads.length + 2) + 2 * (heads.length - 1), sum = 6 + textW(3, 22, "digits");
       expect(marks + textW(row.length, 13, "digits") + sum, row).toBeLessThanOrEqual(COL_W);
     }
   });

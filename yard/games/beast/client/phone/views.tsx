@@ -458,7 +458,7 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
       {n > most.pays && <span data-paid-cells={n}>×{n}</span>}
       {(n > most.pays ? [] : p.cells).map((c, i) => (
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-          {i > 0 && <span style={{ marginRight: short ? 2 : 4 }}>+</span>}
+          {i > 0 && <span style={{ marginRight: short ? 0 : 4 }}>+</span>}
           {!short && <Glyph name="shut" size={14} />}
           <span>{short ? c.pays : `${c.heads}×${c.heads}${c.pays > c.heads * c.heads ? "×2" : ""}`}</span>
         </span>
