@@ -10,11 +10,12 @@ import { cardKey } from "./cards.ts";
 export const enemies: EnemyDef[] = [];
 
 type Role = "regular" | "elite" | "boss";
-/** How much harder the foes of an act hit, and how much more they stand, than they were first written: a foe that stands must be felt, and one hand must not settle a hard fight. */
+/** How much harder the foes of an act hit than they were first written: a foe that stands must be felt, and one hand must not settle a hard fight. */
 const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.4 }, 2: { regular: 1.1, elite: 1.25, boss: 1.3 }, 3: { regular: 1.25, elite: 1.35, boss: 1.45 } };
 /** And on Hard again: people who had never seen the game won five of six Hard runs, and half of their fights cost them nothing (22 December). */
-const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1.2, elite: 1.15, boss: 1.15 }, 2: { regular: 1.1, elite: 1, boss: 1.1 }, 3: { regular: 1.13, elite: 1.07, boss: 1.13 } };
-const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.25 }, 2: { regular: 1, elite: 1.15, boss: 1.1 }, 3: { regular: 1, elite: 1.15, boss: 1.1 } };
+const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1.2, elite: 1.15, boss: 1.15 }, 2: { regular: 1.1, elite: 1, boss: 1.1 }, 3: { regular: 1.2, elite: 1.1, boss: 1.2 } };
+/** How much more they stand. Three first players of three won on Hard and were hardly touched in Act 3, where a hand felled 270 to 400 health (2026-12-23). */
+const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.25 }, 2: { regular: 1.05, elite: 1.15, boss: 1.1 }, 3: { regular: 1.25, elite: 1.4, boss: 1.2 } };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 /** A blow with all it has nailed on behind it. */
 const planks = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [PLANKS] });
@@ -108,7 +109,7 @@ const harbour = {
 
 const choir = {
   barnacle: foe(2, "crab", "Barnacle", "regular", 72, [{ is: "crust", n: 6 }], ["Pincer", hit(12)], ["Tuck in", block(8), hit(7)], ["Scuttle", hit(7, 2)]),
-  chime: foe(2, "jelly", "Blue Chime", "regular", 58, [], ["Peal", hit(7), shield(11)], ["Sting", on("bleeding"), hit(7)]),
+  chime: foe(2, "jelly", "Blue Chime", "regular", 58, [{ is: "rings", n: 2 }], ["Peal", hit(7), shield(11)], ["Sting", on("bleeding"), hit(7)]),
   gull: foe(2, "gull", "Choir Gull", "regular", 112, [{ is: "answers" }],
     { after: ["Updraft", flame(3), block(8)], attack: ["Dive", hit(18)] }, { after: ["Screech", on("exposed"), hit(6)], attack: ["Dive", hit(18)] }),
   acolyte: foe(2, "wax", "Wax Acolyte", "regular", 84, [{ is: "fears" }], ["Snuff", hit(16)], ["Drip", hit(7, 2)]),
@@ -116,7 +117,8 @@ const choir = {
   beadle: foe(2, "beadle", "Beadle", "regular", 80, [{ is: "counts", every: 5, hit: 6 }], ["Tut", on("shaken", 1), hit(6)], ["Rap", hit(10)]),
   gargoyle: foe(2, "stone", "Gargoyle", "regular", 78, [{ is: "hide", n: 4 }], ["Grind", hit(14)], ["Perch", block(9), hit(6)]),
   effigy: foe(2, "effigy", "Effigy", "regular", 105, [{ is: "asleep" }], ["Topple", hit(18)], ["Grope", hit(8, 2)]),
-  chorister: foe(2, "chorister", "Chorister", "regular", 38, [{ is: "shoal", n: 2 }], ["Sing", hit(4)], ["Descant", hit(3), on("exposed", 1)]),
+  // Louder each time round: with the Great Bell to come at once after the last of them, one alone was let sing for a hundred turns (a test player, 2026-12-23).
+  chorister: foe(2, "chorister", "Chorister", "regular", 38, [{ is: "shoal", n: 2 }], ["Sing", hit(4)], ["Descant", hit(3), on("exposed", 1), flame(1)]),
   ray: foe(2, "ray", "Organ Ray", "elite", 165, [{ is: "tolls", n: 2 }], ["Undertow", hit(11), on("shaken")], ["Breach", hit(12)], ["Bass note", on("exposed"), block(12)]),
   pane: foe(2, "pane", "Pane", "regular", 75, [], ["Shard", hit(13)], ["Glint", hit(9), on("bleeding")]),
   precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(9)], ["Beat time", hit(20)]),
@@ -128,12 +130,12 @@ const bell = foe(2, "bell", "The Great Bell", "boss", 190, [{ is: "swells", n: 2
 // A keeper who comes back grows while you wait, or fills your deck: felling the first shape is your choice, and Flame comes
 // to you every quiet turn, so without it the safe way was to sit still for good (a reading, 2026-12-22: a hundred turns).
 const mother = foe(2, "boss", "Mother of Bells", "boss", 140, [
-  { is: "answers" }, returns("When it falls, 3 Choristers rise and sing at once. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
+  { is: "answers" }, returns("When it falls, 3 Choristers rise. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
   { after: ["Refrain", hit(7, 2)], attack: ["Toll", hit(17)] }, { after: ["Undersong", block(12), flame(1), hit(9)], attack: ["Final chord", hit(22)] });
 const organist = foe(2, "organist", "The Organist", "boss", 185, [{ is: "dial" }], ["Bass", hit(24)], ["Rest", block(14)], ["Trill", hit(6, 3)]);
 const eel = foe(2, "pipe", "Pipe Eel", "boss", 38, [{ is: "shoal", n: 2 }], ["Blast", hit(5)], ["Wheeze", hit(3), on("shaken", 1)]);
 const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
-  { is: "counts", every: 5, hit: 8 }, returns("When it falls, 3 Pipe Eels swim free and strike at once. When they fall, the Organist.", [eel, eel, eel], [organist])],
+  { is: "counts", every: 5, hit: 8 }, returns("When it falls, 3 Pipe Eels swim free. When they fall, the Organist.", [eel, eel, eel], [organist])],
   ["Prelude", hit(16)], ["Stops out", hit(7, 2)], ["Swell", block(10), flame(2), hit(12)]);
 
 // ---- Act 3, Midnight Sound: the same questions with more at stake ----
@@ -143,14 +145,14 @@ const sound = {
   pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
   angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "drinks", n: 5 }], ["Lure", hit(11)], ["Bite", hit(16)]),
-  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "fears" }], ["Close in", hit(26)], ["Smother", on("bleeding"), hit(18)]),
+  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Close in", hit(26)], ["Smother", on("bleeding"), hit(18)]),
   urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(16)], ["Bristle", block(12), hit(9)]),
   // Two of three guests struck 200 to 300 with a dozen small hits and never met its blow (2026-12-22): here a few great ones count.
   weight: foe(3, "weight", "Deadweight", "regular", 180, [{ is: "heavy", n: 5 }], ["Haul up", block(14), hit(8)], ["Drop", hit(30)]),
-  lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends" }], ["Latch", hit(16)], ["Gnaw", hit(6, 3)]),
+  lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends", n: 8 }], ["Latch", hit(16)], ["Gnaw", hit(6, 3)]),
   ray: foe(3, "ray", "Noon Eater", "elite", 262, [{ is: "eats", n: 3 }], ["Undertow", hit(28), on("shaken")], ["Breach", hit(15, 2)], ["Swallow the sun", flame(3), hit(21)]),
   dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(44)], ["East", block(18), hit(20)], ["South", hit(11, 3)], ["West", on("exposed"), shadow, hit(15)]),
-  mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
+  mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "last" }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
   // A thin deck of one good blow has to find another: many copies of a small one do half after the first.
   nautilus: foe(3, "nautilus", "The Nautilus", "elite", 280, [{ is: "learns" }], ["Jet", hit(25), on("shaken")], ["Ninety arms", hit(6, 5)], ["Hood", block(22), flame(1), hit(18)], ["Beak", hit(42)]),
 };

@@ -17,7 +17,7 @@
 //   intent cancelled, a foe felled) is an answer to that fight. The probe reads every game's cards the same way, a
 //   module's as well as the chassis's, by what they do when played.
 //
-// Every number is a measure, never a verdict: the checks that read them (harness/checks/fights/) hold the lines.
+// Every number is a measure, never a verdict.
 
 import type { Action, CardId, CardInstance, CardUid, CaseId, CaseTier, Difficulty, Game, GameState, LogEntry } from "@yard/core";
 import { caseDef, legalAction, newRun, observe, seed, step } from "@yard/core";
