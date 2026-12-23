@@ -3,7 +3,7 @@
  * on. Whoever struck the last blow comes out of the land and stands beside the sign (`Stage.front`); who fell lies where they fell
  * (`Stage.fell`), the land goes down until the words stand over every head, and nothing else is laid over it.
  */
-import { Fragment, createElement, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, createElement, isValidElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import type { EndingProps } from '../../module';
@@ -38,15 +38,18 @@ function headsOf(but: string | null): number {
   return Math.min(Infinity, ...tops);
 }
 
-/** The words in blocks, as large as there is room for: smaller where they would come lower than `most`. `onHigh`: where they end. */
-function Words({ text, mood, night, phone, room, seen, most, onHigh }: { text: string; mood: Mood; night: boolean; phone: boolean; room: number; seen: boolean; most: number; onHigh: (bottom: number) => void }) {
-  const own = useRef<HTMLCanvasElement>(null), built = builtOf(text, phone), sharp = Math.min(3, window.devicePixelRatio || 1);
-  const step = phone && sharp < 2 ? 4 : 8, sized = (most: number) => (built ? Math.max(step, Math.floor((Math.min(most, room / built.wide) * sharp) / step) * step) : 0); // whole squares: eight to a block
+/** The words in blocks, as large as there is room for: smaller where they would reach lower than `most`. `b`: pixels of a block. */
+function lettersOf(text: string, phone: boolean, room: number, most: number) {
+  const line = builtOf(text, false), built = phone && line && room / line.wide < 7.5 ? builtOf(text, true) : line, sharp = Math.min(3, window.devicePixelRatio || 1);
+  const step = phone && sharp < 2 ? 4 : 8, sized = (large: number) => (built ? Math.max(step, Math.floor((Math.min(large, room / built.wide) * sharp) / step) * step) : 0); // whole squares: eight to a block
   const highOf = (b: number) => (built ? (built.high * b + (b * 5) / 8) / sharp : 0);
-  let b = sized(phone ? 13 : 32), top = phone ? 16 : 30;
+  let b = sized(phone ? 13 : 32), top = phone ? 24 : 30;
   if (!phone && top + highOf(b) > most) [b, top] = [sized(24), 14];
-  const w = built ? (built.wide * b + b / 4) / sharp : 0, h = highOf(b);
-  useLayoutEffect(() => onHigh(top + h), [onHigh, top, h]);
+  return { built, sharp, b, top, w: built ? (built.wide * b + b / 4) / sharp : 0, h: highOf(b) };
+}
+
+function Words({ text, mood, night, seen, letters: { built, sharp, b, top, w, h } }: { text: string; mood: Mood; night: boolean; seen: boolean; letters: ReturnType<typeof lettersOf> }) {
+  const own = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const el = own.current, g = el?.getContext?.('2d');
     if (!el || !g || !built) return;
@@ -75,16 +78,23 @@ function Words({ text, mood, night, phone, room, seen, most, onHigh }: { text: s
 
 function Stands({ w, h, ...all }: EndingProps<McBoard> & { w: number; h: number }) {
   const { won, words, cause, told, record, again, decks, back, seen, board } = all, phone = isPhone(w), mood: Mood = won === null ? 'none' : won ? 'won' : 'lost';
-  const night = board.clock.now === 'night', winner = winnerOf(all), spot = useRef<HTMLElement>(null);
+  const night = board.clock.now === 'night', winner = winnerOf(all), spot = useRef<HTMLElement>(null), sign = useRef<HTMLDivElement>(null), [tall, setTall] = useState(0);
   const [heads, setHeads] = useState(() => headsOf(winner)), most = h * (phone ? 0.05 : 0.11); // so far down the land may go
   useEffect(() => { // the board measures itself anew a moment after the page
     const timer = setTimeout(() => setHeads(headsOf(winner)), 80);
     return () => clearTimeout(timer);
   }, [winner, w, h]);
-  const onHigh = useCallback((bottom: number) => {
+  const letters = lettersOf(words, phone, phone ? w - 34 : Math.min(w * 0.74, 1300), heads + most), down = Math.round(Math.max(0, Math.min(most, letters.top + letters.h + 10 - heads)));
+  useEffect(() => { // the record comes later, and on a phone whoever stands on the sign goes up with it
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => setTall(sign.current?.offsetHeight ?? 0));
+    watch.observe(sign.current!);
+    return () => watch.disconnect();
+  }, []);
+  useLayoutEffect(() => {
     const own = spot.current?.getBoundingClientRect(), over = document.querySelector('.mc')?.getBoundingClientRect();
-    if (winner && own && over) toFront({ id: winner, x: own.left + own.width / 2 - over.left, y: own.bottom - over.top, high: own.height, down: Math.round(Math.max(0, Math.min(most, bottom + 10 - heads))), there: seen });
-  }, [winner, most, heads, seen]);
+    if (winner && own && over) toFront({ id: winner, x: own.left + own.width / 2 - over.left, y: own.bottom - over.top, high: own.height, down, there: seen });
+  }, [winner, down, seen, w, h, tall]);
   useEffect(() => () => toFront(null), []);
   useLayoutEffect(() => {
     if (seen) return;
@@ -100,10 +110,10 @@ function Stands({ w, h, ...all }: EndingProps<McBoard> & { w: number; h: number 
   }, []);
   return (
     <div className="mc-end" data-mood={mood} data-time={night ? 'night' : 'day'} data-phone={phone ? '' : undefined} style={{ '--h': `${h / 100}px` } as CSSProperties}>
-      <Words text={words} mood={mood} night={night} phone={phone} room={phone ? w - 34 : Math.min(w * 0.74, 1300)} seen={seen} most={heads + most} onHigh={onHigh} />
+      <Words text={words} mood={mood} night={night} seen={seen} letters={letters} />
       <div className="mc-end-foot">
         {winner && <i ref={spot} className="mc-end-spot" aria-hidden />}
-        <div className="mc-end-sign">
+        <div ref={sign} className="mc-end-sign">
           <p className="mc-end-board">{cause}</p>
           {told && <p className="mc-end-board">{short(told)}</p>}
           {record && <div className="mc-end-board">{record}</div>}

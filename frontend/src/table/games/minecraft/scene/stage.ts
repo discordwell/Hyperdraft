@@ -617,7 +617,7 @@ export class Stage {
     const l = who && this.live.get(who.id);
     if (l && this.places) {
       const { a } = l, { cam } = this.places, { eye } = cam, ray = cam.ray(who.x, who.y), tall = extentOf(a.fig).high / U;
-      const d = (Math.hypot(eye[0] - a.at[0], eye[1] - a.at[1], eye[2] - a.at[2]) * 0.6) / Math.hypot(...ray);
+      const d = (Math.hypot(...eye.map((v, i) => v - cam.target[i])) * (this.places.phone ? 0.7 : 0.6)) / Math.hypot(...ray); // nearer than any of the land
       const at: P3 = [eye[0] + ray[0] * d, eye[1] + ray[1] * d, eye[2] + ray[2] * d];
       const large = Math.max(0.84, Math.min(1.24, (tall * a.size) / 1.6)); // the largest stand over a player still, and the smallest are seen
       l.front = { at, size: (who.high * large) / (tall * cam.scaleAt(at)), yaw: this.places.yaw('foe') * (this.places.phone ? 1 : 0) + (who.x < this.places.w / 2 ? 24 : -24), t: l.front?.t ?? (who.there || calm() ? -1e6 : now() + FRONT.after) };

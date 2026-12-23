@@ -20,6 +20,8 @@
 /* and on the last page all of the land is seen again, as far down as the words need */
 .mc[data-over] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, 0, .2, 1); }
 .mc[data-over] .mc-sky { transform: none; }
+/* under the land of a phone there is nothing: the hand lay there */
+.mc[data-phone][data-over] .mc-world { box-shadow: 0 60px #000; }
 .mc-body[data-out] .mc-plate { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .mc[data-over] :is(.mc-world, .mc-banks, .mc-over-world) { transition: none; } }
 .mc-over-world { position: absolute; inset: 0; opacity: 0; transition: opacity .3s .3s; }
