@@ -17,7 +17,6 @@
 // so in the bar's middle, never over the hand, and DONE takes the kicktail's place (L100).
 
 import { capitalize } from "../../../../packages/core/src/index.ts";
-import { Yours } from "../yours.tsx";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
@@ -41,10 +40,11 @@ import { Chipper, feedOf, mealOf } from "../chipper.tsx";
 import { BoardSign, NotYet } from "../board-sign.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
 import { AIMED_LOOK, FEED_LINE, FallsMark, LosesTurn, OWN_LAYER, OnceOff, RideAsked, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, notYet, openingLines, stageDropLook, stoppedBy, wholeLine } from "../fight.tsx";
-import { PartPops, SentMark } from "../pops.tsx";
+import { OwesMark, PartPops } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { spineFace } from "../hand-face.tsx";
 import { TurnedUp } from "../trace.tsx";
+import { LiftFlight } from "../lifted.tsx";
 import { PayFlight, SpotBoard, SpotMoves, SpotThing, wakes, wouldDo } from "../spot-board.tsx";
 import { FallenWords, FoePlate } from "../fallen.tsx";
 import { BlowMarks, LandingCount, chestIn } from "../sum.tsx";
@@ -412,7 +412,6 @@ export function PhoneFight(props: Props) {
       <PhoneBar {...props} fight {...(choice === null ? {} : { middle: <ChoicePrompt choice={choice} /> })} />
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none", boxSizing: "border-box", ...stageDropLook(stageLit, false) }} />
       <Plate plate={heroPlate(o, enc, v, mech, o.gods, true)} name={game.words?.hero ?? "You"} rect={l.hero.plate} u={PHONE.u} style={{ ...OWN_LAYER, ...onFoot(l.hero.plate, box) }} />
-      {mech !== null && <Yours yours={mech.debt.yours} layout={l} small />}
       {foes.map((e) => {
         const uid = e.uid as number;
         const f = l.foes.find((x) => x.uid === uid);
@@ -430,7 +429,7 @@ export function PhoneFight(props: Props) {
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
             {/* What he meant to do is over on the frame that fells him. */}
             {plate.hp > 0 && <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} falls={fallsWith(would, uid)} stopped={stopped.has(uid)} />}
-            {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={{ x: joined ? f.intent.x - 12 : f.plate.x, y: f.intent.y + (joined ? JOINED_DROP : 0) }} size={24} />}
+            {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} at={{ x: joined ? f.intent.x - 12 : f.plate.x, y: f.intent.y + (joined ? JOINED_DROP : 0) }} size={24} />}
             <FootStack rect={f.plate} box={box} ring={mech !== null && notYet(mech.line) && m.shell.replayKind !== "other" ? <NotYet rect={phoneLandRect(f)} phone /> : end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} then={then === undefined ? undefined : then.then} rect={phoneLandRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone />}>
               <FoePlate fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} u={f.plate.w < NARROW_PLATE ? PHONE.u * 0.76 : PHONE.u} actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
             </FootStack>
@@ -452,6 +451,7 @@ export function PhoneFight(props: Props) {
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} on={(uid) => chestIn(l, uid)} wide={box.size.w} unit={PHONE_UNIT} />
       <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} phone />
+      <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={20} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}

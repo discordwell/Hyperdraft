@@ -439,13 +439,7 @@ describe("the stage on a phone", () => {
         const l: FightLayout = phoneLayoutFor(m, box)!;
         expect(l, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc!)));
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
-        // The Bailiffs she has paid stand behind her, on no foe's plate (client/yours.tsx).
-        const hers = new Set((enc!.mech as unknown as FightMech).debt.yours.map((b) => FIG.yours(b.id)));
         for (const fig of scene.figures) {
-          if (hers.has(fig.id)) {
-            expect(fig.feet.x + l.stage.x, `${fig.id} at ${w}x${h}`).toBeLessThan(l.hero.feet.x);
-            continue;
-          }
           const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;
           expect({ x: fig.feet.x + l.stage.x, y: fig.feet.y + l.stage.y }, `${fig.id} at ${w}x${h}`).toEqual(want.feet);
           expect(fig.height, `${fig.id} at ${w}x${h}`).toBe(want.height);

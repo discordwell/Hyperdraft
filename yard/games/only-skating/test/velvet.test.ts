@@ -147,7 +147,7 @@ describe("Skate with her", () => {
     const both = endTurn(G, edit(G, s0, (es) => void (es.enc.player.block = 999)), "ride").state;
     const down = endTurn(G, plant(G, both, 120, all(8)), `land:${velvet}`);
     expect(foeOf(G, down.state, "velvet")!.hp).toBe(lineTuning(G).velvetFloor);
-    expect(evs(down.events, DEBT_EV.turned, DEBT).sort(), "the 8x4 brought the last two over as it landed").toEqual([7, 8]);
+    expect(evs(down.events, DEBT_EV.letGo, DEBT).sort(), "the 8x4 let the last two go as it landed").toEqual([7, 8]);
     expect(listed(G, down.state)).toContain(`skate:${velvet}`);
     expect(evs(endTurn(G, down.state, `skate:${velvet}`).events, "skated")).toEqual([velvet]);
     const small = endTurn(G, plant(G, parkWith(G, gods(8, 0)), 120, all(4)), `land:${velvet}`).state;
@@ -175,14 +175,5 @@ describe("Skate with her", () => {
     const r = endTurn(G, open, `skate:${velvet}`);
     expect(evs(r.events, DEBT_EV.letGo, DEBT).sort(), "both owed debts go").toEqual([7, 8]);
     expect(evs(r.events, "skated")).toEqual([velvet]);
-  });
-
-  it("no Bailiff on her side takes Velvet's last health: at 1 she still stands, and the Receiver stays where he is", () => {
-    const s0 = parkWith(G, gods(8, 0));
-    const velvet = foeOf(G, s0, "velvet")!.uid as number;
-    const down = endTurn(G, plant(G, s0, 200, all(8)), `land:${velvet}`);
-    expect(evs(down.events, DEBT_EV.helps, DEBT).length, "they hit").toBeGreaterThan(0);
-    expect(foeOf(G, down.state, "velvet")!.hp).toBe(lineTuning(G).velvetFloor);
-    expect(foeOf(G, down.state, "receiver")).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 // The only element that sends an action (SPEC §6.13, §14.1): a real <button> carrying the legal action's key and its
-// name, enabled exactly when the key is legal now. A press sends the key through the one input path (game.ts `Input`
+// name, enabled exactly while the page that stands offers the key (app/store.ts `offers`). A press sends the key through the one input path (game.ts `Input`
 // act), which reads it again against the state.
 
 import type { ButtonHTMLAttributes, CSSProperties, MouseEvent, ReactNode, Ref } from "react";
@@ -37,10 +37,10 @@ export function ActionButton(props: {
   readonly attrs?: Readonly<Record<string, string>> | undefined;
 }) {
   const store = useStore();
-  // Read through the snapshot, so the button draws again when the legal actions change.
-  const legalNow = useSnap().legal;
+  // Read through the snapshot, so the button draws again when what the page offers changes.
+  const { offers } = useSnap();
   const key = props.actionKey;
-  const legal = key !== null && legalNow.some((l) => l.key === key);
+  const legal = key !== null && offers.some((l) => l.key === key);
   const name = key !== null && legal ? store.nameOf(key) : undefined;
   const said = useTip({ title: name ?? props.reason ?? "", line: "" });
   const own = props.tip === null ? undefined : (props.tip ?? (name !== undefined || props.reason !== undefined ? said : undefined));
