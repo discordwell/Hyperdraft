@@ -30,15 +30,15 @@ export const BARE: Flank = {
   eye: [1188, 168],
   skin: [0.80, 0.64, 0.62],
 };
-/** Her hold open to us, to the sky behind her and at the top: five bays of two storeys. Cut out of the painting of her whole body, until that comes empty. */
-const HOLD = { floors: [328, 162], tops: [188, 22], box: { wide: 166, high: 70 } } as const, BAYS = [[1258, 180], [1030, 199], [798, 188], [555, 213], [304, 206]] as const;
+/** Her hold open to us, to the sky behind her and at the top: five bays of two storeys, and between them uprights that end in a saddle, where an arm stands. */
+const HOLD = { floors: [292, 128], tops: [172, 8], box: { wide: 146, high: 60 } } as const, BAYS = [[1252, 152], [1028, 172], [796, 164], [553, 186], [299, 178]] as const;
 export const OPEN: Flank = {
-  picture: 'bays-frame', w: 1736, h: 474,
-  lanes: [[1258, 394], [1030, 398], [798, 398], [555, 398], [304, 392]],
-  back: [[130, 45], [180, 30], [205, 21], [427, 21], [911, 21], [1345, 21], [1400, 12], [1500, 18], [1560, 25]],
-  hold: { x: 202, floor: 328, across: 5, up: 4, w: HOLD.box.wide, h: 78 },
+  picture: 'bays-frame', w: 1736, h: 446,
+  lanes: [[1252, 362], [1028, 366], [796, 366], [553, 366], [304, 360]],
+  back: [[150, 12], [180, 8], [210, 6], [1326, 6], [1366, 1], [1450, 0], [1500, 1], [1600, 9]],
+  hold: { x: 210, floor: 292, across: 5, up: 4, w: HOLD.box.wide, h: 67 },
   skin: [0.32, 0.21, 0.36],
-  bays: { at: BAYS.map(([x, wide]) => bay({ x, wide, ...HOLD })), uprights: [[187, 24], [427, 21], [686, 21], [911, 21], [1138, 21], [1366, 21]].map(([x = 0, y = 0]) => ({ x, y })) },
+  bays: { at: BAYS.map(([x, wide]) => bay({ x, wide, ...HOLD })), uprights: [[184, 8], [424, 6], [672, 6], [908, 6], [1146, 6], [1368, 1]].map(([x = 0, y = 0]) => ({ x, y })) },
 };
 /** A window as low as a phone's: there she still lies in the body she had (asked for so, 2026-12-23). */
 const phone = typeof innerHeight === 'number' && innerHeight < 500;
