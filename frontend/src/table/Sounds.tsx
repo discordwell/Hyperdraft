@@ -1,6 +1,6 @@
 /** Lets the match be heard: it watches what is shown and what the hand does, and draws nothing. */
 import { useEffect, useRef } from 'react';
-import { enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
+import { ahead, enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
 import type { Lands } from './kit/motion';
@@ -63,9 +63,12 @@ export function Sounds({ covered = false, opens = false, ends = false }: { cover
   }, [step, coming, board, beat, lookingBack, game]);
 
   useEffect(() => {
-    if (!over || !ends || ended.current) return;
+    if (!over || ended.current) return;
+    const voice = over.won === null ? null : over.won ? 'win' : 'loss';
+    if (voice && !ends) ahead(voice);
+    if (!ends) return;
     ended.current = true;
-    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: WITH_ITS_PICTURE });
+    if (voice) say(voice, { after: WITH_ITS_PICTURE });
   }, [over, ends]);
 
   useHandHeard();

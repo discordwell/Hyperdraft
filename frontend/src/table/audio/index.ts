@@ -144,6 +144,11 @@ export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, 
   else fromItsPicture(cue.after!, (after) => player?.play({ voice, ...cue, after }, theirs));
 }
 
+/** It will be said in a moment: it is drawn by then, however short the person has been here. */
+export function ahead(voice: FrameVoice): void {
+  if (soundOn()) player?.ahead(voice);
+}
+
 /** What is to be heard sooner than this is not worth waiting for a picture, s. */
 const SOON = 0.06;
 const FRAME_MS = 17;
