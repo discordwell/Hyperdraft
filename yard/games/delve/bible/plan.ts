@@ -71,9 +71,9 @@ export const PROMISES = [
   // T5 r10 (2026-12-11, the fixer; LN111): the Fold that does not count rings nothing, as a second Temper does not.
   "While Raise the Fold stands, each card laid just left of a wall mends it w(w+1)/2 times the Fold's size, and never less than once, at each fire, w the other walls standing, and each card laid just right of a wall has it strike the front foe for as much, and for nothing the wall gains; every Fold standing counts, what each gives adds up, and each rings.",
   // A3 r2 (bold R1; LN297, LN301): a card works an edge and no metal does. A4 r2 (2026-12-18; LN449, LN456): no card
-  // marks an edge; Temper counts every edge to its right, 2 tiers for each (`temperBar` "every", `temperShape` "flat").
-  // 2026-12-23: that much for each Work it has stood, and one tier in its first (`temperGrows`).
-  "Temper stands on its block for the fight; at every Work every edge to its right fires 1 + 2kw tiers higher, k the edges to its right, whatever their metal, and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
+  // marks an edge; Temper counts every edge to its right (`temperBar` "every", `temperShape` "flat").
+  // 2026-12-23: a tier in its first Work, and 4 for each edge once more for each Work it has stood (`temperGrows`).
+  "Temper stands on its block for the fight; at every Work every edge to its right fires 1 + 4kw tiers higher, k the edges to its right, whatever their metal, and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
   "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
   // A3 r2 (2026-12-17; LN334, LN362, ask A3-seeds): three of the six roads' scalers, drawn by the run.
   // 2026-12-22 (BRIEF 5.95): each with a card that feeds it.

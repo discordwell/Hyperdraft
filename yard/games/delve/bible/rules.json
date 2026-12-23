@@ -71,7 +71,7 @@
     {
       "id": "course.spike",
       "by": "course",
-      "text": "A spike stands and fires at every Work with no further act. It adds to its own number each time it fires, as Struck Lode does, or reads a count, as Light the Room, Raise the Fold and Temper do; never both, and neither has a top. It rings, and its noise goes on to the act's count.",
+      "text": "A spike stands and fires at every Work with no further act. It adds to its own number each time it fires, as Struck Lode does, or reads a count, as Light the Room, Raise the Fold and Temper do; neither has a top. It rings, and its noise goes on to the act's count.",
       "kind": "stacks",
       "examples": [
         "spike-grows",
@@ -105,7 +105,7 @@
     {
       "id": "course.temper-row",
       "by": "course",
-      "text": "Temper stands on its block for the fight. At every Work, every edge to its right fires 2 tiers higher for each edge there: 2 tiers with one edge, 4 with two, 6 with three. One laid on the seam's face to dig counts. Every Temper standing lifts, and their lifts add up. It rings as it is laid and in each Work it lifts an edge.",
+      "text": "Temper stands on its block for the fight. In the Work it is laid it lifts every edge to its right a tier. Each Work it has stood adds 4 tiers for each edge there: in its second Work 5 tiers with one edge, 9 with two, 13 with three; in its third 9, 17 and 25. One laid on the seam's face to dig counts. Every Temper standing lifts, and their lifts add up. It rings as it is laid and in each Work it lifts an edge.",
       "kind": "exact",
       "examples": [
         "temper-row",
@@ -570,7 +570,7 @@
     },
     {
       "n": 12,
-      "text": "A spike stands or is set beside the course, rings, and has no top. Struck Lode fires at every Work with no further act and adds one to its number. Raise the Fold, Temper and Light the Room read a count and never grow with the Works that pass.",
+      "text": "A spike stands or is set beside the course, rings, and has no top. Struck Lode fires at every Work with no further act and adds one to its number. Raise the Fold and Light the Room read a count and never grow with the Works that pass; Temper reads one, and lifts more by it each Work it has stood.",
       "rules": [
         "course.spike",
         "course.fold-strike",
@@ -761,7 +761,7 @@
     },
     {
       "n": 29,
-      "text": "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires 2k tiers higher, k the edges to its right, whatever their metal; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
+      "text": "Temper stands on its block for the fight; at every Work every edge to its right fires 1 + 4kw tiers higher, k the edges to its right, whatever their metal, and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
       "rules": [
         "course.temper-row"
       ],
