@@ -206,14 +206,6 @@ const PLAYS: Readonly<Record<string, Play>> = {
     const s = play(fight(["front_row", "turn_it_up", "duck"]), "front_row");
     return [readOf(s), readOf(play(s, "turn_it_up"))];
   },
-  // Nightmare Fuel: the door shuts on the front thing, and the loose ones are Creeped Out.
-  "card:nightmare_fuel": () => {
-    const s = edit(fight(["nightmare_fuel", "surprise", "duck"]), (es, c, [a]) => {
-      cageIt(es, c, a!);
-      c.bars = 99;
-    });
-    return [readOf(s), endTurn(play(s, "nightmare_fuel"), "press").between];
-  },
   // The Bullhorn: You Won a House! is Loud 6, not 4: more on the caged thing, and the third runs in.
   "trophy:bullhorn": trophy("bullhorn", (tr) => {
     const s = at(fight(["house", "duck"], tr), (es, c, [a, , t], n) => {

@@ -106,6 +106,8 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     const read_ = playKind(handOf(packFight([...STARTER, "reaction_shot", "unboxing"]), ["reaction_shot"]), "reaction_shot");
     expect(read_.lines).toContain("You gain 2 Hype, to 2.");
     expect(cageLines(read_.state)).toContain("  Hype: 2.");
+    // Teleprompter reads it with no card that does.
+    expect(playKind(handOf(packFight([...STARTER, "reaction_shot"], { relics: ["teleprompter"] }), ["reaction_shot"]), "reaction_shot").lines).toContain("You gain 2 Hype, to 2.");
     const log = createLog(true);
     packFight(STARTER, { relics: ["biscuit"], log });
     expect(flat(log.take()).flatMap((e) => (e.e === "mech" && e.by === CAGE ? [`${e.ev}:${e.n}`] : []))).toContain(`tinHype:${CAGE_TUNING.tin}`);

@@ -10,14 +10,14 @@
 // own; the plans of the acts a run has left ride its save (`kept`, history.tsx `plansAfter`), and the device keeps its
 // past videos and the Site's book (`device`, history.tsx `historyAfter`), written once a run ends.
 
-import type { GameEvent } from "../../../packages/core/src/index.ts";
+import type { GameEvent, View } from "../../../packages/core/src/index.ts";
 import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
 import { seamAt, seamOf } from "./seam.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { HERO, isMade } from "./shape.tsx";
-import type { BeastEvent, BeastObs, CageTold, Healed, Local, PastVideo, Shape, WasCut } from "./shape.tsx";
+import type { BeastEvent, BeastObs, CageTold, Healed, Local, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
 
@@ -115,6 +115,21 @@ export function healedOf(step: Pick<Committed<Shape>, "key" | "action" | "before
   return { heal, by: bonus === undefined ? "other" : { bonus: bonus.name } };
 }
 
+/** The pages a won fight's room stands behind: what it pays, and a card made better for it. */
+const OVER_THE_ROOM: ReadonlySet<BeastObs["screen"]["view"]> = new Set(["reward", "study"]);
+
+/**
+ * The room just won, as a step leaves it (`Local.won`): the one this step wins, its last picture still to be told
+ * (`onCue`); the same one while what it pays is taken; none once the run is anywhere else.
+ */
+export function wonAfter(step: Pick<Committed<Shape>, "before" | "after">, won: WonRoom | undefined): WonRoom | undefined {
+  if (!OVER_THE_ROOM.has(step.after.screen.view)) return undefined;
+  return step.before.screen.view === "encounter" ? { shown: step.before, obs: step.after, view: null, told: null } : won;
+}
+
+/** The room being won as a cue of the winning step lands: as the page shows it then, until the fight's end takes it off the page. */
+const wonTold = (won: WonRoom, view: View | undefined, told: CageTold | null): WonRoom => (view === undefined || view.encounter === null ? won : { ...won, view, told });
+
 export const slice: Slice<Shape> = {
   init: () => NONE,
   model: (i) => ({
@@ -133,6 +148,7 @@ export const slice: Slice<Shape> = {
     history: i.local.history ?? NO_HISTORY,
     video: i.local.video ?? null,
     removing: i.local.removing ?? false,
+    won: i.local.won ?? null,
   }),
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -171,7 +187,8 @@ export const slice: Slice<Shape> = {
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
     // His deck shuts over Nan's hatch with any step: a card taken out, or a buy, leaves her page as it now is (LN539).
-    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, ...kept } = local;
+    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, ...kept } = local;
+    const won = wonAfter(step, before);
     return {
       ...kept,
       aim: null,
@@ -181,13 +198,15 @@ export const slice: Slice<Shape> = {
       ...(seam === null ? {} : { seam }),
       ...(plans.length === 0 ? {} : { plans }),
       ...(local.history === undefined && history === NO_HISTORY ? {} : { history }),
+      ...(won === undefined ? {} : { won }),
     };
   },
-  onCue: (d, local) => {
+  onCue: (d, local, view) => {
     const told = toldAfter(local.told, d);
     const was = local.cuts ?? [];
     const cuts = cutsAfter(was, d);
-    return told === local.told && cuts === was ? local : { ...local, told, ...(cuts === was ? {} : { cuts }) };
+    const won = local.won === undefined ? undefined : wonTold(local.won, view, told);
+    return told === local.told && cuts === was && won === local.won ? local : { ...local, told, ...(cuts === was ? {} : { cuts }), ...(won === undefined ? {} : { won }) };
   },
   // The page draws the newest observation from here, which holds who is in the cage.
   onSettle: (obs, local) => ({ ...local, told: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),

@@ -302,8 +302,8 @@ export type Slice<G extends GameShape> = {
   update(local: LocalOf<G>, msg: MsgOf<G>, obs: ObsOf<G> | null): LocalOf<G>;
   /** After an accepted step, before its replay: clear a pick the step used, open a panel. */
   onStep?(step: Committed<G>, local: LocalOf<G>): LocalOf<G>;
-  /** As each cue lands: cut to the next page, open a card between acts. */
-  onCue?(cue: Delivered<EventOf<G>>, local: LocalOf<G>): LocalOf<G>;
+  /** As each cue lands: cut to the next page, open a card between acts. `view`: the presented view with the cue folded in, which the store always hands on. */
+  onCue?(cue: Delivered<EventOf<G>>, local: LocalOf<G>, view?: ViewOf<G>): LocalOf<G>;
   /** Once the replay has ended and the player can act. */
   onSettle?(obs: ObsOf<G>, local: LocalOf<G>): LocalOf<G>;
   /**
@@ -796,6 +796,11 @@ export type StageScene = {
    * whose stage stands on more pages than the fight, `StageTable.pages`, on one that has no room for it).
    */
   readonly hidden?: true;
+  /**
+   * The picture stands quiet behind a page (a room just won, under what it paid): the figures and the place hold still as
+   * they were, but for those named, which go on slowly (breathing) on a stage of the game's own. Absent: it is played on.
+   */
+  readonly quiet?: { readonly alive: readonly FigureId[] };
 };
 
 /**
