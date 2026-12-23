@@ -1,60 +1,87 @@
-// The station and what hangs in it, in clean planes with the light from the upper left. Until its painting is there it is a stand-in: a pale spine, its necks and its open collars.
-import type { ReactNode } from 'react';
+// The station and its people: out of each of its collars comes a hand that holds a thing out, large, with its forearm from below (asked for so, 2026-12-23).
+// All of it is laid out from the wrist of that hand, in the page's own pixels, y down, and as high as the page has room for.
+import type { CSSProperties, ReactNode } from 'react';
+import { useState } from 'react';
 import type { CardOffer } from '../rules/types.ts';
 import { painted, partPicture } from '../client/art.ts';
 import { HEADS } from '../client/heads.ts';
-import { has, url } from './art.ts';
+import { HANDS, handPicture, takenBy } from '../client/hold-hand.ts';
+import { url } from './art.ts';
+import { partIn } from './parts.ts';
+import { paintedFace } from './people.ts';
+import type { Skin } from './skins.tsx';
+import { InSkin } from './skins.tsx';
 
-/** Where a thing hangs in the square of its collar, in parts of that; and half the opening of the collar. */
-export const HANGS = { top: 0.11, side: 0.09, foot: 0.15 } as const;
-export const RING = 0.4;
+const PALE = '#d3c6c8', LIT = '#f4e9e2', SHADE = '#8a7484', DEEP = '#2a1328';
 
-const PALE = '#d3c6c8', LIT = '#f4e9e2', SHADE = '#8a7484', DEEP = '#4b3448';
-
-/** One long pale spine behind all of the collars of a row, from one edge of the page to the other. */
+/** One long pale spine, from one edge of the page to behind the last collar. */
 export const Spine = () => <span className="lk-spine" aria-hidden="true"><i /></span>;
-
-/** A place on a circle of this size, clockwise from the top in degrees. */
-const on = (r: number, deg: number): string => { const a = ((deg - 90) * Math.PI) / 180; return `${(100 + r * Math.cos(a)).toFixed(2)} ${(100 + r * Math.sin(a)).toFixed(2)}`; };
-/** A piece of a ring between two radii, from one angle to another. */
-const piece = (r0: number, r1: number, from: number, to: number): string => { const far = to - from > 180 ? 1 : 0; return `M${on(r1, from)}A${r1} ${r1} 0 ${far} 1 ${on(r1, to)}L${on(r0, to)}A${r0} ${r0} 0 ${far} 0 ${on(r0, from)}Z`; };
-/** An open collar: a round one with its jaws apart at the foot, where a container is laid in. */
-export const Collar = () => (
-  <svg className="lk-ring" viewBox="0 0 200 200" aria-hidden="true">
-    <path className="lk-hollow" d="M100 14A86 86 0 1 1 100 186A86 86 0 1 1 100 14Z" />
-    <path d={piece(80, 97, -146, 146)} fill={PALE} />
-    <path d={piece(80, 97, 62, 146)} fill={SHADE} />
-    <path d={piece(91, 97, -128, 40)} fill={LIT} />
-    <path d={piece(80, 84.5, -146, 146)} fill={DEEP} />
-    <path d="M78 -6H122V12H78Z" fill={PALE} /><path d="M78 -6H100V12H78Z" fill={LIT} />
+/** The collar a hand comes out of: a ring that lies on the station. What of it is behind the forearm, and what before it. */
+export const Collar = ({ front }: { readonly front: boolean }) => (
+  <svg className="lk-collar" data-front={front} viewBox="0 0 100 30" aria-hidden="true">
+    {front ? <><path d="M5 9C5 15 25 19 50 19S95 15 95 9L100 22C100 27 78 30 50 30S0 27 0 22Z" fill={PALE} /><path d="M5 9C5 13 14 16 26 17.600L22 28.400C8 27 0 25 0 22Z" fill={LIT} /><path d="M95 9C95 13 86 16 74 17.600L78 28.400C92 27 100 25 100 22Z" fill={SHADE} /><path d="M5 9C5 15 25 19 50 19S95 15 95 9L95.800 11C94 17 74 21 50 21S6 17 4.200 11Z" fill={LIT} /></>
+      : <><ellipse cx="50" cy="9" rx="45" ry="9" fill={SHADE} /><ellipse cx="50" cy="9.600" rx="40" ry="6.800" fill={DEEP} /></>}
   </svg>
 );
-
-/** A part as it is painted. The pictures of before have a ground of their own: it is taken out of them by its colour. */
-export const CutOut = ({ card, children }: { readonly card: CardOffer; readonly children: ReactNode }) => <span className="lk-cut" data-ground={partPicture(card)?.shows === true}>{children}</span>;
-/** For `CutOut`: what is bluer than it is red is ground, and is not there. */
+/** For a picture that has a ground of its own: what is bluer than it is red is ground, and is not there. */
 export const Knife = () => <svg className="lk-unseen" aria-hidden="true"><filter id="lk-knife" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  9 0 -5 0 -1.1" /></filter></svg>;
 
-/** Somebody's head and shoulders, or, until they are painted anew, those out of the picture of all of them. */
-export function Somebody({ id }: { readonly id: string }) {
-  const own = `face-${id}`;
-  if (has(own)) return <span className="lk-face"><img className="lk-own" src={url(own)} alt="" draggable={false} /></span>;
-  const whole = painted(`whole/${id}`), head = HEADS[id];
-  if (whole === null || head === undefined) return <span className="lk-face" />;
-  const [x, y, wide] = head, w = 1 / (wide * 1.65);
-  return <span className="lk-face"><img src={whole} alt="" draggable={false} style={{ width: `${w * 100}%`, left: `${50 - x * w * 100}%`, top: `${40 - y * w * 100}%` }} /></span>;
+/** Where a thing hangs when it is carried away: its place and its size from the wrist, and the point of it that hangs, from its own corner. */
+type Lies = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly ox: number; readonly oy: number };
+/** `pinch`: where something is laid into this hand. */
+const Held = ({ pinch, children }: { readonly pinch: readonly [number, number]; readonly children: ReactNode }) => <span className="lk-held" data-pinch={pinch.map(Math.round).join()}>{children}</span>;
+const Thing = ({ lies, look, children }: { readonly lies: Lies; readonly look?: CSSProperties; readonly children: ReactNode }) => <span className="lk-thing" data-lies={[lies.x, lies.y, lies.w, lies.h, lies.ox, lies.oy].map(Math.round).join()} style={{ left: lies.x, top: lies.y, width: lies.w, height: lies.h, ...look }}>{children}</span>;
+
+/** The hand of the station leans a little, so that what it holds is over its wrist. For a page `high` it is so large, and its wrist is so far over the collar. */
+const LEANS = (-22 * Math.PI) / 180, large = (high: number): number => 0.00155 * high, lifted = (high: number): number => 0.1 * high;
+const UP = HANDS.up;
+const pinched = (high: number): readonly [number, number] => { const x = (UP.pinch.x - UP.wrist.x) * large(high), y = (UP.pinch.y - UP.wrist.y) * large(high), c = Math.cos(LEANS), s = Math.sin(LEANS); return [x * c - y * s, x * s + y * c - lifted(high)]; };
+/** How high it is drawn, and whose hand it is. */
+type Of = { readonly high: number; readonly skin: Skin };
+const Fingers = ({ high, skin, front }: Of & { readonly front: boolean }) => <InSkin src={handPicture('up', front)} skin={skin} style={{ left: -UP.wrist.x, top: -UP.wrist.y, width: UP.w, height: UP.h, transformOrigin: `${UP.wrist.x}px ${UP.wrist.y}px`, transform: `translateY(${-lifted(high)}px) rotate(${LEANS}rad) scale(${large(high)})` }} />;
+/** A thing of its own between the thumb and the fingers of a hand. */
+function Holds({ high, skin, id, src, round = false }: Of & { readonly id: string; readonly src: string; /** It has a ground of its own, that is taken away. */ readonly round?: boolean }) {
+  const [im, setIm] = useState<HTMLImageElement | null>(null), at = pinched(high), wide = im === null ? 1 : im.naturalWidth / Math.max(1, im.naturalHeight), h = Math.min(0.62 * high, (0.72 * high) / wide), w = h * wide, [edge, ty] = im === null ? [0.2, 0.64] : takenBy(id, im, false), /* it lies before the fingers, and only the thumb before it */ tx = Math.max(0.52, edge);
+  return <Held pinch={at}><Fingers high={high} skin={skin} front={false} /><Thing lies={{ x: at[0] - tx * w, y: at[1] - ty * h, w, h, ox: w / 2, oy: 0 }} look={{ opacity: im === null ? 0 : 1 }}><img src={src} data-round={round} alt="" draggable={false} onLoad={(e) => setIm(e.currentTarget)} /></Thing><Fingers high={high} skin={skin} front /></Held>;
 }
-/** Blood, as the fight counts it: one large drop. */
-export const Blood = () => (
-  <svg className="lk-blood" viewBox="0 0 100 130" aria-hidden="true">
-    <path d="M50 4C66 32 90 56 90 84A40 40 0 0 1 10 84C10 56 34 32 50 4Z" fill="#a8122e" />
-    <path d="M50 4C66 32 90 56 90 84A40 40 0 0 1 50 124C70 112 76 92 72 72C68 50 56 30 50 4Z" fill="#74102c" />
-    <path d="M50 4C48 34 24 58 22 84C21 96 25 104 30 110C18 103 10 95 10 84C10 56 34 32 50 4Z" fill="#d8344a" />
-    <path d="M29 74C31 64 37 55 42 49C40 60 36 70 34 82C32 84 28 80 29 74Z" fill="#f58e8c" />
-  </svg>
-);
-const hand = (className: string): ReactNode => <img className={className} src={url('hand-open')} alt="" draggable={false} />;
+/** A part that is held out: painted hand and all, or its own picture in a hand. */
+export function PartHeld({ card, high, skin }: Of & { readonly card: CardOffer }) {
+  const own = partIn(card.id); if (own === null) { const cut = painted(`find/${card.id}`), old = partPicture(card); return cut === null && old === null ? <Held pinch={pinched(high)}><Fingers high={high} skin={skin} front={false} /></Held> : <Holds high={high} skin={skin} id={card.id} src={cut ?? old!.url} round={cut === null && old!.shows} />; }
+  const { hand, src } = own, s = high / (hand.wrist.y + 8), reach = 176 * s;
+  return (
+    <Held pinch={pinched(high)}>
+      <Thing lies={{ x: -hand.wrist.x * s, y: -hand.wrist.y * s, w: hand.w * s, h: hand.h * s, ox: hand.pinch.x * s, oy: Math.max(0, (hand.pinch.y - 130) * s) }} look={{ '--round': `radial-gradient(circle at ${hand.pinch.x * s}px ${hand.pinch.y * s}px, #000 ${reach * 0.9}px, transparent ${reach}px)` } as CSSProperties}><InSkin src={src} skin={skin} style={{ clipPath: `inset(0 0 ${(hand.h - hand.wrist.y - 12) * s}px 0)` }} /></Thing>
+      <span className="lk-empty"><Fingers high={high} skin={skin} front={false} /></span>
+    </Held>
+  );
+}
+/** The picture of a part of hers, as she hands it over. */
+export const pictureOf = (card: Pick<CardOffer, 'id' | 'way'>): string | null => painted(`find/${card.id}`) ?? partPicture(card)?.url ?? null;
+
+/** Somebody who comes up out of the station, as far as the chest. */
+export function Comes({ id, high }: { readonly id: string; readonly high: number }) {
+  // A painted one is so large that the shoulders fill the room, and goes over into the dark at both sides.
+  const own = paintedFace(id), src = own?.src ?? painted(`whole/${id}`), [x, y, wide] = own?.head ?? HEADS[id] ?? [0.5, 0.2, 0.5], w = (own === null ? 0.82 : 0.92) * high, scale = ((own === null ? 0.44 : 0.5) * high) / wide, top = own === null ? 0.33 * high - y * scale * 1.35 : 0.36 * high - y * scale;
+  return <Held pinch={[0, -0.24 * high]}><Thing lies={{ x: -w / 2, y: -high, w, h: high, ox: w / 2, oy: 0.06 * high }} look={{ overflow: 'hidden' }}>{src !== null && <img src={src} alt="" draggable={false} data-who={own === null ? '' : 'painted'} style={{ width: scale, left: w / 2 - x * scale, top }} />}</Thing></Held>;
+}
+/** Blood, as the fight counts it, a large drop. */
+export function Drop({ high, skin }: Of) {
+  const at = pinched(high), h = 0.56 * high, w = h / 1.3;
+  return (
+    <Held pinch={at}><Fingers high={high} skin={skin} front={false} />
+      <Thing lies={{ x: at[0] - 0.42 * w, y: at[1] - 0.66 * h, w, h, ox: w / 2, oy: 0 }}>
+        <svg viewBox="0 0 100 130" aria-hidden="true">
+          <path d="M50 4C66 32 90 56 90 84A40 40 0 0 1 10 84C10 56 34 32 50 4Z" fill="#a8122e" /><path d="M50 4C66 32 90 56 90 84A40 40 0 0 1 50 124C70 112 76 92 72 72C68 50 56 30 50 4Z" fill="#74102c" />
+          <path d="M50 4C48 34 24 58 22 84C21 96 25 104 30 110C18 103 10 95 10 84C10 56 34 32 50 4Z" fill="#d8344a" /><path d="M29 74C31 64 37 55 42 49C40 60 36 70 34 82C32 84 28 80 29 74Z" fill="#f58e8c" />
+        </svg>
+      </Thing><Fingers high={high} skin={skin} front />
+    </Held>
+  );
+}
+/** `hand-open`, its forearm from below: its size, its wrist, and how far its palm is from that. */
+const OPEN = { w: 700, h: 520, wrist: { x: 78, y: 256 }, palm: 200 };
+const Open = ({ high, skin, size, lean = 0, other = false, ghost = false }: Of & { readonly size: number; readonly lean?: number; readonly other?: boolean; readonly ghost?: boolean }) => <InSkin src={url('hand-open')} skin={skin} data-ghost={ghost} style={{ left: -OPEN.wrist.x, top: -OPEN.wrist.y, width: OPEN.w, height: OPEN.h, transformOrigin: `${OPEN.wrist.x}px ${OPEN.wrist.y}px`, transform: `translateY(${-0.1 * high}px) rotate(${lean - 90}deg) scale(${(size * high) / 600}, ${((other ? -size : size) * high) / 600})` }} />;
 /** A hand, and the larger one it becomes. */
-export const Growing = () => <span className="lk-hands" data-of="grows">{hand('lk-then')}{hand('lk-now')}</span>;
-/** A hand that is on its way out of here. */
-export const Leaving = () => <span className="lk-hands" data-of="goes">{hand('lk-now')}</span>;
+export const Grows = ({ high, skin }: Of) => <Held pinch={[0, -0.42 * high]}><Open high={high} skin={skin} size={0.96} ghost /><Open high={high} skin={skin} size={0.64} /></Held>;
+/** An empty hand that is held out for what may stay here. */
+export const Asks = ({ high, skin }: Of) => <Held pinch={[-0.12 * high, -0.42 * high]}><Open high={high} skin={skin} size={0.88} lean={-20} other /></Held>;
