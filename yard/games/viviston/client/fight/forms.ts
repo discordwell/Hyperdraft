@@ -18,13 +18,13 @@ const where = (pts: Shape, is: (x: number, y: number) => boolean): readonly P[] 
 const rib = (at: number, wide: number, high = 1.6): number => high * Math.max(0, 1 - Math.abs(at / wide) ** 4);
 type Parts = Readonly<Record<string, Part>>;
 
-/** Lies as it strikes, its pivot at 0: a forged head with a face to strike with and a horn on its back, on a bent haft. */
-const HEAD = path("M-131 47 Q-97 54 -62 47 L-64 37 Q-75 24 -74 8 Q-73 -8 -66 -17 L-68 -33 Q-78 -44 -84 -62 Q-96 -50 -112 -45 Q-126 -40 -128 -30 L-125 -16 Q-117 -6 -117 8 Q-117 24 -129 37");
+/** Lies as it strikes, its pivot at 0: a round head with a flat face and a ball at its back, on a bent haft. No side of it flares or is hollow: so it was read as an axe. */
+const HEAD = path("M-129 47 L-64 47 L-58 41 L-58 20 L-63 14 L-66 9 Q-66 2 -62 -4 L-62 -18 Q-64 -28 -76 -33 Q-72 -42 -75 -51 Q-82 -64 -96 -65 Q-111 -64 -118 -51 Q-121 -42 -117 -33 Q-129 -28 -131 -18 L-131 -4 Q-127 2 -127 9 L-130 14 L-135 20 L-135 41");
 export const HAMMER = {
   foot: { pts: path("M-13 -6 Q-2 -40 34 -66 L62 -82 L82 -60 L70 -36 Q42 -20 12 14 L-6 12"), holes: [path("M16 -22 Q28 -42 52 -56 L58 -44 Q38 -30 22 -14")], worn: 0.3, bevel: 3.5 },
   haft: { pts: path("M-80 -15 Q-44 -25 -2 -17 Q34 -11 74 -10 L78 12 Q36 13 -2 17 Q-44 14 -80 13"), holes: [path("M-60 -6 Q-42 -11 -22 -8 L-24 6 Q-42 6 -60 5")], bevel: 3.5 },
   heavy: { pts: path("M58 -20 Q70 -40 94 -36 Q120 -26 118 2 Q116 30 92 37 Q72 38 58 20 L66 0"), bevel: 6, relief: (x, y) => rib(Math.hypot(x - 62, y) - 30, 3) + rib(Math.hypot(x - 62, y) - 42, 3) },
-  head: { pts: HEAD, keen: where(HEAD, (_x, y) => y > 45), ground: 8, bevel: 5, relief: (_x, y) => rib(y - 31, 3.4, 2) + rib(y + 24, 3, 1.8) },
+  head: { pts: HEAD, keen: where(HEAD, (_x, y) => y > 45), ground: 4, bevel: 6, relief: (_x, y) => rib(y - 20, 3, 1.8) + rib(y + 31, 3, 1.6) },
   cheek: { pts: path("M-112 -13 Q-96 -19 -80 -13 L-74 -4 Q-77 8 -74 20 L-82 27 Q-96 31 -110 27 L-117 18 Q-113 6 -116 -4"), holes: [round(5.5, -96, 6, 5.5, 14)], bevel: 3 },
   hub: { pts: round(22), bevel: 4, relief: (x, y) => rib(Math.hypot(x, y) - 14, 2.6) }, pin: { pts: round(7.5, 0, 0, 7.5, 18), bevel: 2.6 },
 } as const satisfies Parts;
