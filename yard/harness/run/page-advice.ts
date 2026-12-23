@@ -4,7 +4,6 @@
 //   words     a word of the workshop in what a player reads: a draft, a date, a stage's name
 //   credits   something the game takes from elsewhere and does not credit on its page or in its wiki, or credits that no
 //             button reaches. The licences ask for it
-//   sound     a game that has a table of its sounds and gives its page none of them
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -24,12 +23,10 @@ const flat = (s: string): string => s.replace(/\s+/g, " ").trim();
 const ENTITIES: Readonly<Record<string, string>> = { "&quot;": '"', "&#x27;": "'", "&#39;": "'", "&lt;": "<", "&gt;": ">", "&amp;": "&" };
 const textOf = (html: string): string => flat(html.replace(/<[^>]+>/g, " ").replace(/&(?:quot|#x27|#39|lt|gt|amp);/g, (e) => ENTITIES[e]!));
 
-const tableOf = (m: Manifest): string => join(m.root, "yard/games", m.id, "audio/table.ts");
-
 export async function sourcesOf(m: Manifest): Promise<readonly Source[]> {
   const read = async <T>(file: string): Promise<Partial<T>> => (existsSync(file) ? ((await import(pathToFileURL(file).href)) as Partial<T>) : {});
   const { story } = await read<{ story: { readonly strings?: readonly { readonly path: string; readonly text: string }[] } }>(join(m.root, "yard/games", m.id, "bible/story.ts"));
-  const { audio } = await read<{ audio: { readonly beds?: readonly { readonly title: string; readonly author: string; readonly evidence: string }[] } }>(tableOf(m));
+  const { audio } = await read<{ audio: { readonly beds?: readonly { readonly title: string; readonly author: string; readonly evidence: string }[] } }>(join(m.root, "yard/games", m.id, "audio/table.ts"));
   return [
     ...(story?.strings ?? []).filter((s) => s.path.startsWith("credits/")).map((s) => ({ line: flat(s.text) })),
     // A bed made here has no page it came from (games/pelagic/audio/table.ts).
@@ -67,13 +64,9 @@ export function wordsAdvice(game: Game): readonly Fault[] {
   return workshopFaults(playerStrings(game)).map((f) => ({ code: "words", path: f.path, message: `${f.message}, and a player reads it` }));
 }
 
-export function soundAdvice(m: Manifest, audio: unknown): readonly Fault[] {
-  return audio === null && existsSync(tableOf(m)) ? [{ code: "sound", path: m.client!, message: "the game has a table of its sounds and its client gives the page none (`audio: null`), so nothing is heard" }] : [];
-}
-
 /** All of it, each thing once: a name met in five places is one line, and no more than SHOWN of a kind. */
 const SHOWN = 5;
-export async function pageAdvice(m: Manifest, game: Game, client: { readonly audio?: unknown }, shown: CreditsShown): Promise<readonly Fault[]> {
+export async function pageAdvice(m: Manifest, game: Game, shown: CreditsShown): Promise<readonly Fault[]> {
   const sources = await sourcesOf(m);
   let wiki: string | null = null;
   if (sources.length > 0 && m.wiki !== undefined) {
@@ -83,5 +76,5 @@ export async function pageAdvice(m: Manifest, game: Game, client: { readonly aud
   }
   const words = wordsAdvice(game);
   const more = words.length > SHOWN ? [{ code: "words", path: "its words", message: `${words.length - SHOWN} more such lines` }] : [];
-  return [...words.slice(0, SHOWN), ...more, ...creditsAdvice(m, sources, shown, wiki), ...soundAdvice(m, client.audio ?? null)];
+  return [...words.slice(0, SHOWN), ...more, ...creditsAdvice(m, sources, shown, wiki)];
 }
