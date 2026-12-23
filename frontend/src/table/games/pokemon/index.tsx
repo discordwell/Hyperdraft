@@ -24,6 +24,7 @@ import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
 import { TERMS } from './terms';
 import './pokemon.css';
 import './meadow.css';
+import './read.css';
 
 const PRIZES = 6;
 const BENCH = 5;
@@ -267,14 +268,15 @@ export default defineGame<PokemonBoard>({
   Board: Table,
   Face,
   terms: TERMS,
+  plain: ['Energy', 'Bench', 'Active Pokémon', 'Prize card', 'Supporter', 'Stadium', 'Knocked Out', 'Knocks Out', 'Weakness', 'Ability'],
+  says: (_, where) => (where === 'hand' ? ['name'] : []),
   wiki: true,
   emptyDeck: 'Who cannot draw a card at the start of a turn loses the match.',
   about: (card) => ({
     line: [card.stage, card.type && card.kind === 'Pokémon' ? card.type : null, card.kind === 'Pokémon' ? null : card.kind].filter(Boolean).join(' · '),
     text: [
       card.ability && `${card.ability.name}: ${card.ability.text}`, ...(card.attacks ?? []).filter((a) => a.text).map((a) => `${a.name}: ${a.text}`), card.kind === 'Pokémon' ? null : card.text,
-      card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`,
-      card.kind === 'Pokémon' && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.'),
+      [card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`, card.kind === 'Pokémon' && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.')].filter(Boolean).join(' '),
     ].filter(Boolean).join('\n'),
     announced: card.kind === 'Pokémon' || card.kind === 'Energy' ? null : undefined, // it goes onto the table, with its words
     wiki: `card-src-cards-pokemon-printed-cards-${slug(card.name)}`,
@@ -300,6 +302,8 @@ export default defineGame<PokemonBoard>({
   ],
   tell,
   beat,
+  // Their Energy is a bead that flies to its Pokémon: it says itself what it is, no card is held up for it.
+  reads: (step) => (step.kind === 'energy' ? null : true),
   leaves: (step, before) => growsFor(before, step.board, step) / COMMON_MS,
   turnName: (board) => (board.turn ? `Turn ${board.turn}` : 'Setting up'),
   whose: (board) => (board.turn ? board.whose_turn : null),

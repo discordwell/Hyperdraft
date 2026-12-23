@@ -72,6 +72,8 @@ export interface About {
   /** Words under the name: the kind of card, its class. */
   line?: string;
   flavour?: string;
+  /** What it is made of now, drawn by the game under its words (the parts of a robot). */
+  made?: ReactNode;
   /** Terms this card has that its text does not say; each is explained from `terms`. */
   terms?: string[];
   /** Its page in the wiki, when it has one: an anchor there. */
@@ -137,6 +139,8 @@ export interface GameModule<B extends Board = Board> {
   /** The words a card's text is read for, with what each means there, where that is not `terms`: in a game whose keywords
    * are everyday verbs, a card that says "it burns the first thing" does not have Burns. */
   spoken?: Readonly<Record<string, string>>;
+  /** Those of them that say what the table shows anyway ("Bench"): told only where a card is held open to be read. */
+  plain?: readonly string[];
   about?: (card: CardOf<B>, id: string, board: B) => About;
   /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
   signs?: (text: string) => ReactNode;
@@ -161,8 +165,11 @@ export interface GameModule<B extends Board = Board> {
    * Null: it shows none. Default: for a beat or step of kind attack, strike or fight, when the frame's own blow lands. */
   lands?: (of: Beat | Step<B>, has: number) => number | null;
   /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
-   * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
-  reads?: (step: Step<B>) => boolean;
+   * discarded, pays for something; it is held up just long enough to be known. Null: not even that, the board shows it going where it goes. Default: yes. */
+  reads?: (step: Step<B>) => boolean | null;
+  /** Whether this step of theirs only goes on with what their `last` one began (the card says "throw two away", and this throws them): the two are
+   * told as one movement, with nothing waited for between them. Default: what is picked or chosen (`ANSWERS` in pace.ts). */
+  goesOn?: (step: Step<B>, last: Step<B>) => boolean;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
    * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
   leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
