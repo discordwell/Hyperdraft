@@ -16,6 +16,12 @@ change the thing.
 - **A lead goes cold** because the trouble does not wait: the fire burns out, the body is buried, the money is spent.
 - **An act has twelve days** because the man behind it finishes what he is doing on the twelfth.
 
+- **A step that asks something is answered as it fills** because that is what he came to the room for: one fact, as he
+  would write it in his notebook. A step that is a deed has no answer.
+- **Everybody who brings him work has a name on the card** because he would ask who is calling.
+- **Mayor Hale ends under the lake however he was met** because every way he has of holding the city leads him back to
+  Number Nine, and the gate there is open.
+
 ## What he is given
 
 - **A card after a case** is something he learned to do there, from the people he met or fought.

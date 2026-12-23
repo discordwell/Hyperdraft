@@ -84,7 +84,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a1.big-sal": {
     opening: { by: "narrator", text: "Big Sal's Back Office" },
     lines: [],
-    close: { by: "sal", text: "" },
+    close: { by: "sal", text: "There's your Pruitt. Look who witnessed it." },
   },
   "a1.peacoat": {
     opening: { by: "feld", text: "A fellow in a peacoat beat up a reporter for it, under the Viaduct." },
@@ -184,7 +184,7 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "nell", text: "" },
   },
   "a2.plates": {
-    opening: { by: "narrator", text: "Glass Plates" },
+    opening: { by: "ostrow", text: "Walt Pacek left his pictures with me, and somebody broke my window." },
     lines: [
       { by: "ostrow", text: "That's the mayor's grandfather, at the flood in 1889. Spitting image, isn't he?", dates: [{ event: "first-flood", year: 1889 }] },
     ],
@@ -221,12 +221,12 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "benny", text: "" },
   },
   "a2.policy-writer": {
-    opening: { by: "narrator", text: "The Numbers Man" },
+    opening: { by: "vendor", text: "He takes nickel bets off the whole street, and nobody's ever won." },
     lines: [],
     close: { by: "sal", text: "That take belongs to the Ashworth Trust, Sloane. I collect for them now that the Ragman's dead." },
   },
   "a2.pit-mouth": {
-    opening: { by: "narrator", text: "The Pit Mouth" },
+    opening: { by: "pit_miner", text: "They bring crates up at night, and won't say what's in them." },
     lines: [],
     close: { by: "pit_miner", text: "Those are company divers. They work the old flooded tunnels." },
   },
