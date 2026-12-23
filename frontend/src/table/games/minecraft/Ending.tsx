@@ -8,7 +8,7 @@ import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import type { EndingProps } from '../../module';
 import { BUILT, builder, builtOf, type Mood } from './blocks';
-import type { McBoard } from './board';
+import { MOBS, type McBoard } from './board';
 import { toFront } from './front';
 import { isPhone } from './scene/places';
 import { FRONT } from './scene/stage';
@@ -21,11 +21,12 @@ function short(told: ReactNode): ReactNode {
   return Array.isArray(inside) ? createElement(Fragment, null, ...inside.map(short)) : told;
 }
 
-/** Who comes to the front, beside the sign: the mob that struck last, if it still stands in a lane, or the player who has won. */
+/** Who comes to the front, beside the sign: the mob that struck last, if it still stands, in a lane or in the loser's own base, or the player who has won. */
 function winnerOf({ did, won, board }: EndingProps<McBoard>): string | null {
   if (won === null) return null;
   const who = won ? 'you' : 'foe';
-  return did && board.lanes.some((lane) => lane[who].mobs.includes(did.id)) ? did.id : board[who].id;
+  const mob = did ? board.cards[did.id] : undefined; // who has fallen is on no side any more
+  return mob?.side === who && MOBS.has(mob.kind) ? did!.id : board[who].id;
 }
 
 /** How far down the board the highest head of those begins who stay where they are, whatever the world is doing just now. */
