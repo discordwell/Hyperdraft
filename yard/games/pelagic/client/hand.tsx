@@ -280,8 +280,8 @@ ${prices}`}</style>
   );
 }
 
-/** The narrowest card of a phone's hand whose name stands on one line, the narrowest with room for a price of three rows, for a second price beside its numbers, and for two colours beside them (nine cards), and the narrowest that has it with smaller marks (ten). */
-const [ONE_LINE, THREE_ROWS, TWO_PRICES, TWO_COLOURS, TWO_SMALL] = [100, 80, 70, 60, 53];
+/** The narrowest card of a phone's hand whose name stands on one line, the narrowest with room for a price of three rows, for a second price beside its numbers, and for two colours and their plus beside them (seven cards), the narrowest that has it with smaller marks (eight), and the narrowest whose longest names need no more than the shell's last step drawn closer (nine). */
+const [ONE_LINE, THREE_ROWS, TWO_PRICES, TWO_COLOURS, TWO_SMALL, LONG_NAMES] = [100, 80, 70, 66, 58, 53];
 /**
  * A phone's prices where more than five cards make each narrower: a name of two lines came up under them, and two colours'
  * marks ran into a follower's numbers (test/faces.browser.ts --phone, 2026-12-23). The marks are smaller there, and a second
@@ -300,7 +300,7 @@ export function PhoneFaces(props: { readonly w: number }) {
 [data-hand-card] [data-body] { ${body} }
 [data-hand-card] [data-cost-young] { gap: 2px !important; padding-right: 0 !important; }
 ${closer(4, 1.18)}
-${closer(5, props.w < TWO_SMALL ? 1.7 : 1.4)}
+${closer(5, props.w < LONG_NAMES ? 1.7 : 1.4)}
 ${props.w < THREE_ROWS ? `[data-hand-card] ${props.w < TWO_PRICES ? "" : "[data-rows='3'] "}[data-cost-young] { display: none !important; }` : ""}`}</style>
   );
 }
