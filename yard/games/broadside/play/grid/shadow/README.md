@@ -65,7 +65,19 @@
 
 ### For the foes' hand
 
-`state.ships`: `[{ id, kind, card, x, y, face, hull, fuel, sent, on, bay, keep, ... }]`. In `grid(s)` she is 1, a ridge 2, foe i is 10 + i, ship i of hers 40 + i, torpedo i 70 + i. A shot that meets a ship: `hurt(s, s.ships[v - 40], n, by)` from `ships.mjs`. A shot at her: `hitHer`, which gives it to what lies in that bay. A foe that is shoved has so many spaces less to go this turn (`f.slow`), one that is held cannot go. A foe goes only where a way is free: ships can box it in.
+`state.ships`: `[{ id, kind, card, x, y, face, hull, fuel, sent, on, bay, keep, ... }]`. In `grid(s)` she is 1, rubble with nobody in it 2, foe i is 10 + i, ship i of hers 40 + i, torpedo i 70 + i. A shot that meets a ship: `hurt(s, s.ships[v - 40], n, by)` from `ships.mjs`. A shot at her: `hitHer`, which gives it to what lies in that bay. A foe that is shoved has so many spaces less to go this turn (`f.slow`), one that is held cannot go. A foe goes only where a way is free: ships can box it in.
+
+## Rubble
+
+Blocks of ice and rock on some cells, for a fight (`rubble: [[ahead of her, to her starboard], …]` in `road.mjs`) and for a match, there beside `captain`. The seed turns it about together with everybody who is there, the captain too.
+
+- `see(state).rubble`: `[[x, y], …]`, the cells where it lies now. Broken, it is gone from the list.
+- **What is shot ends at it**: guns, the great ships' too, torpedoes of both sides, shots of foes. So nobody can aim at a small ship that lies in it. Another ship can still be sent to it. Three guns of a full side break it.
+- **A small ship goes into it and out of it at half its pace**: each of these steps counts as two spaces. `legal` and `ships[].cells` have that in them. **Sent into it, a ship stays there** and does not go along with its great ship, until it is sent on. It works on whatever comes beside it. `ships[].cover`: it lies in rubble. `ships[].stays`: it stays there.
+- **A great ship breaks it** and feels nothing at the bow. A swing that sweeps bow or stern into it costs 2 past armor, in the bay that meets it: what lies there takes it, an empty one costs hull. `losses` says so with `by: 'rubble'`; the event is a `hit` with `by: 'rubble'`. A small ship that hides under her bow is crushed like any other.
+- Small foes go round it.
+
+`losses(state)[i].sides[j].bays`: the bays that are hit, 0 to 5, and not only the side.
 
 ## The match: the door for the second chair
 
