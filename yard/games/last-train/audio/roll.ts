@@ -5,7 +5,7 @@
 // thing that can be told from the rest is counted when it comes round.
 //
 // The joints come at the pace of the land in the picture (client/rail/ride.ts `JOINT`, parts.ts `CRUISE`; held together
-// by client/test/sound.test.ts), and all the music of a fight keeps to them (score.ts).
+// by client/test/heard.test.tsx), and all the music of a fight keeps to them (score.ts).
 
 import type { AudioBed } from "../../../packages/shell/src/game.ts";
 import type { Mode, Stroke } from "./tape.ts";
