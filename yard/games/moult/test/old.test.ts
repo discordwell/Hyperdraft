@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../packages/core/src/index.ts";
 import { createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { narrate } from "../../../packages/protocol/src/index.ts";
 import type { MoultView } from "../mechanics/moult.ts";
 
 type Enc = Extract<GameState["screen"], { readonly screen: "encounter" }>["enc"];
@@ -43,9 +44,11 @@ const wearing = (s: GameState, shell: number): GameState => {
 /** What the button says, and what she then has more. */
 const pays = (s: GameState): readonly number[] => [view(s).moult.might, might(go(s, "mech")) - might(s)];
 
-it("counts what she walks in with once, a full Cuirass too", () => {
+it("counts what she walks in with once, and what the Borrowed Cuirass adds to it not at all on turn 1", () => {
   expect([view(begin("cut")).shell, view(begin("cut")).old, ...pays(begin("cut"))]).toEqual([15, 0, 3, 3]);
-  expect([view(begin("cut", ["cuirass"])).shell, ...pays(begin("cut", ["cuirass"]))]).toEqual([30, 6, 6]);
+  expect([view(begin("cut", ["cuirass"])).shell, view(begin("cut", ["cuirass"])).idle, ...pays(begin("cut", ["cuirass"]))]).toEqual([30, 15, 3, 3]);
+  const kept = go(begin("cut", ["cuirass"]), "endTurn");
+  expect([view(kept).shell, view(kept).idle, ...pays(kept)]).toEqual([30, 0, 12, 12]);
 });
 
 it("counts what is on her before her first turn once, whatever put it there", () => {
@@ -97,6 +100,40 @@ it("does not count new Shell as old in place of what came off as her turn began"
   expect([view(next).shell, view(next).old]).toEqual([17, 17]);
   const more = go(next, "play");
   expect([view(more).shell, view(more).old, ...pays(more)]).toEqual([30, 17, 9, 9]);
+});
+
+// Skin and All+ kept 38 Shell on, and a moult after it made Might of the same 38 again, on turn 1 to 3 (by hand, 2026-12-23).
+it("pays once in a turn for the Shell that Skin and All keeps on her, and double again in her next", () => {
+  const worn = go(wearing(begin("skin"), 20), "endTurn"), skinned = go(worn, "play");
+  expect([might(skinned) - might(worn), view(skinned).shell, view(skinned).idle, ...pays(skinned)]).toEqual([8, 20, 20, 0, 0]);
+  const next = go(skinned, "endTurn");
+  // Somebody smelt it and hit her: 10 of the 20 are left.
+  expect([view(next).old, view(next).idle, ...pays(next)]).toEqual([10, 0, 4, 4]);
+});
+
+it("pays the Trophy Cord only for a first moult with Shell still on from last turn", () => {
+  const corded = begin("cut", ["cord"]);
+  corded.run.mech = { ...corded.run.mech, moult: { ...(corded.run.mech?.["moult" as never] as object | undefined), trophies: 2 } } as never;
+  expect(pays(corded)).toEqual([3, 3]);
+  expect(pays(go(corded, "endTurn"))).toEqual([6 + 4, 6 + 4]);
+  // Haste loses it for the rest of the fight.
+  const hasty = go(go(corded, "mech"), "endTurn");
+  const late = go(wearing(hasty, 30), "endTurn");
+  expect([view(late).shell, view(late).old, ...pays(late)]).toEqual([20, 20, 8, 8]);
+});
+
+it("says what took health for a second moult and what had waited since last turn: it is not Leaking", () => {
+  // "You lose 3 to Leaking", with nothing Leaking (by hand, 2026-12-23).
+  const told = (s: GameState, t: "mech" | "endTurn"): string => {
+    const r = step(game, s, legalActions(game, s).find((l) => l.action.t === t)!.action);
+    if (!r.ok) throw new Error(`refused to ${t}`);
+    return narrate(r.events, observe(game, s), observe(game, r.state)).join(" ");
+  };
+  expect(told(wearing(go(begin("already"), "mech"), 20), "mech")).toContain("You lose 3 health to Already Split.");
+  expect(told(wearing(go(begin("paper"), "play", "mech"), 20), "mech")).toContain("You lose 3 health to Papershell.");
+  const later = go(begin("tomorrow"), "play");
+  Object.assign((encOf(later).mech as unknown as { moult: object }).moult, { due: 5 });
+  expect(told(later, "endTurn")).toContain("You lose 5 health to Feel It Tomorrow.");
 });
 
 it("reads a fight saved before it as one with nothing old", () => {

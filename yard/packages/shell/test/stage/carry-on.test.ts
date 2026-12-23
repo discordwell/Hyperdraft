@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { StageFigure, StageScene } from "../../src/game.ts";
-import { Director } from "../../src/stage/director.ts";
+import { Director, beat } from "../../src/stage/director.ts";
 import type { DirectorEnv } from "../../src/stage/director.ts";
 import { scene, tableEnv } from "./fixture.ts";
 
@@ -94,5 +94,59 @@ describe("one who goes a long way up the floor", () => {
     expect(tall(half)).toBeLessThan(0.95 * height);
     expect(tall(half)).toBeGreaterThan(0.55 * height);
     expect(tall(6000)).toBeCloseTo(height / 2, 3);
+  });
+});
+
+// Regression (one game's film, 2026-12-23): as three foes closed up to two after a fall, those who stayed were drawn at
+// their new height in one frame, 300 ms before they set out for their new places.
+describe("one who stays as a row closes up", () => {
+  /** e1 falls at 3000 and is gone from the scene; the two behind it are drawn larger, `e3` in its own place. */
+  const three = (): Director => {
+    const d = new Director(tableEnv());
+    d.place(scene([{ id: "e1", x: 800, height: 300 }, { id: "e2", x: 960, height: 300 }, { id: "e3", x: 1120, height: 300 }]), 0);
+    for (let t = 0; t <= 3000; t += 16) d.present(t);
+    d.defeat("e1", "fall", 3000);
+    d.place(scene([{ id: "e2", x: 840, height: 360, y: 610 }, { id: "e3", x: 1120, height: 360, y: 610 }]), 3016, true);
+    return d;
+  };
+  const tall = (d: Director, who: string, t: number): number => d.whereIs(who, t)!.height;
+
+  it("comes to its new size and its new ground on the way there, and to neither before its first step", () => {
+    const d = three(), e2 = d.rigs.get("e2")!;
+    const sets = Array.from({ length: 200 }, (_, i) => 3016 + 16 * i).find((t) => Math.abs(e2.slot.at(t) - 960) > 0.5)!;
+    expect(sets, "it waits for the one who fell").toBeGreaterThan(3200);
+    for (let t = 3016; t < 6000; t += 16) {
+      const share = (960 - e2.slot.at(t)) / 120;
+      expect(tall(d, "e2", t), `its height at ${t} ms`).toBeCloseTo(300 + 60 * share, 6);
+      expect(d.whereIs("e2", t)!.y, `its ground at ${t} ms`).toBeCloseTo(590 + 20 * share, 6);
+    }
+    expect(e2.slot.at(6000)).toBe(840);
+  });
+
+  it("takes the parts of one that keeps its place along as it grows, and the page does not rest before", () => {
+    const d = three();
+    expect([tall(d, "e3", 3016), d.away(3016).get("e3")]).toEqual([300, { x: 0, y: -20, left: 1 }]);
+    let left = 1, came = -1;
+    for (let t = 3016; t < 6000 && came < 0; t += 16) {
+      const away = d.away(t).get("e3");
+      if (away === undefined) came = t;
+      else {
+        expect(away.left).toBeCloseTo((360 - tall(d, "e3", t)) / 60, 6);
+        expect(away.left).toBeLessThanOrEqual(left);
+        left = away.left;
+        expect(d.present(t), "its parts are there all along").toContain("e3");
+        expect(d.placed(t)).toBe(false);
+      }
+    }
+    expect([came > 3300, tall(d, "e3", came)]).toEqual([true, 360]);
+  });
+
+  it("is what it is to be in one frame where a cut hides it, and at motion off", () => {
+    const d = new Director(tableEnv());
+    d.place(scene([{ id: "e1", x: 960, height: 300 }]), 0);
+    d.beat({ beat: "cut" }, 1000, 0, []);
+    d.place(scene([{ id: "e1", x: 840, height: 360, y: 610 }]), 1000);
+    expect(d.whereIs("e1", 1100)).toEqual({ x: 960, y: 590, height: 300 });
+    expect(d.whereIs("e1", 1100 + beat.dipHold)).toEqual({ x: 840, y: 610, height: 360 });
   });
 });
