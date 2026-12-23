@@ -1,7 +1,9 @@
 // Her own No (2026-12-23, as asked of every game: "Find your own length and your own refusal", and no price shakes): what the
 // stone won't take, her pick bounces off, and one chip flies; what her purse can't pay, the purse is turned out, and one coin
-// rolls out of it. Each is over in `NO_MS`, one at a time, over the page and under no press. Why is said where it always was.
+// rolls out of it. Each is over in `NO_MS`, one at a time, over the page and under no press. Where the shell says why at the
+// press (ui/Refused.tsx), it stands on those words and hides none of them.
 
+import { REFUSES } from "../../../packages/shell/src/ui/refused.ts";
 import { INK } from "./skin.tsx";
 
 export type No = "stone" | "purse";
@@ -46,16 +48,24 @@ let last: { readonly no: No; readonly at: number } | null = null;
 /** The No said just now, or about to be seen: what is heard with it (audio.ts). */
 export const saidNow = (): No => (last !== null && performance.now() - last.at < 400 ? last.no : "stone");
 
-/** Says No over the top of `el`, and on a tall one in its upper half: where a finger on it leaves it to be seen. `seen`: whether things may move. */
-export function sayNo(no: No, el: Element | null, seen = true): void {
+/** Where the sign stands: on `words`, else over the top of `el`, and on a tall one in its upper half, where a finger on it leaves it to be seen. */
+function place(no: No, el: DOMRect, words: DOMRect | null, cell: number): { readonly x: number; readonly y: number } {
+  const side = 10 * cell, on = words ?? el;
+  // The coin rolls this far under the purse's middle.
+  const y = words !== null ? words.top - (no === "purse" ? 17 - 0.5 * cell : 0) : el.top + (el.height > 100 ? el.height * 0.4 : 4);
+  return { x: Math.max(side, Math.min(window.innerWidth - side - 40, on.left + on.width / 2)), y: Math.max(side + 4, y) };
+}
+
+/** Says No at `el`. `seen`: whether things may move; `words`: where why is said, if it is said at the press. */
+export function sayNo(no: No, el: Element | null, seen = true, words: DOMRect | null = null): void {
   last = { no, at: performance.now() };
   up?.remove();
   up = null;
   if (el === null || !seen) return;
-  const r = el.getBoundingClientRect(), box = document.createElement("div"), cell = window.innerHeight < 500 ? 3 : 4, side = 10 * cell;
+  const box = document.createElement("div"), cell = window.innerHeight < 500 ? 3 : 4, side = 10 * cell, at = place(no, el.getBoundingClientRect(), words, cell);
   box.dataset["no"] = no;
-  box.style.left = `${Math.round(Math.max(side, Math.min(window.innerWidth - side - 40, r.left + r.width / 2)))}px`;
-  box.style.top = `${Math.round(Math.max(side + 4, r.top + (r.height > 100 ? r.height * 0.4 : 4)))}px`;
+  box.style.left = `${Math.round(at.x)}px`;
+  box.style.top = `${Math.round(at.y)}px`;
   const part = (name: string, art: readonly string[], left: number, top: number): string => `<span data-no-part="${name}" style="left:${left}px;top:${top}px">${drawn(art, cell)}</span>`;
   box.innerHTML = no === "stone" ? part("pick", PICK, 0, -side) + part("chip", CHIP, 0, -side * 0.7) : part("coin", COIN, -2.5 * cell, -side * 0.55) + part("purse", PURSE, -side / 2, -side * 1.1);
   document.body.append(box);
@@ -66,14 +76,14 @@ export function sayNo(no: No, el: Element | null, seen = true): void {
   }, NO_MS);
 }
 
-/** Every control that takes no press now says No, as the shell marks it (ui/refused.ts). Which one is known as the pointer comes down, before it is heard. */
+/** Every thing that takes no press now says No, as the shell finds and marks it (ui/refused.ts): which one is known before it is heard. */
 export function watchNo(): void {
-  window.addEventListener("pointerdown", (e) => {
-    const control = document.elementFromPoint(e.clientX, e.clientY)?.closest("button:disabled, [aria-disabled=true]") ?? null;
-    if (control !== null) last = { no: noOf(control), at: performance.now() };
-  }, { capture: true, passive: true });
+  window.addEventListener(REFUSES, (e) => void (last = { no: noOf(e.target as Element), at: performance.now() }), { capture: true, passive: true });
   document.addEventListener("animationstart", (e) => {
-    // A press while a replay plays goes on to its end: nothing was refused.
-    if (e.animationName === "yard-refused" && document.querySelector("[data-busy=\"true\"]") === null) sayNo(noOf(e.target as Element), e.target as Element);
+    const thing = e.target as Element;
+    // The shell marks a refusal so only where things may move. A press while a replay plays goes on to its end: nothing was refused.
+    if (e.animationName !== "yard-refused" || document.querySelector('[data-busy="true"]') !== null) return;
+    // The words are drawn after the press is over.
+    requestAnimationFrame(() => sayNo(noOf(thing), thing, true, document.querySelector('[data-region="refused"] > span')?.getBoundingClientRect() ?? null));
   }, { capture: true });
 }

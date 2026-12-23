@@ -4,6 +4,7 @@
 // trader draw their cards at the room's read face; at the trader's, Wren's pack stands in the column, a tab a card, each
 // dragged onto one of hers (2026-12-22).
 
+import { shortOf } from "../../../../packages/shell/src/ui/refused.ts";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Rect, Size, ViewProps } from "../../../../packages/shell/src/game.ts";
@@ -466,7 +467,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
   const ink = wareInk(stock === "short" ? "short" : "open");
   return (
     <>
-      <ActionButton actionKey={props.k} tip={tip} label={r.sold ? r.name : undefined} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", ...ink.button }}>
+      <ActionButton actionKey={props.k} short={stock === "short" ? shortOf(r.price, props.gold) : null} tip={tip} label={r.sold ? r.name : undefined} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", ...ink.button }}>
         {r.sold ? (
           <EmptyPlace w={props.r.w} h={props.r.h} />
         ) : (
@@ -635,7 +636,7 @@ function PhoneChoice(props: { readonly c: EventChoiceView; readonly k: ActionKey
   const line = phoneChoiceLine(c);
   const tip = useTip({ title: c.label, line: line ?? choiceLine(c), ...namedIn(line ?? "", props.held) });
   return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }} style={{ flex: "none", width: "100%", minHeight: choiceH({ label: c.label, line }, props.w), padding: `${CHOICE.padY}px ${CHOICE.padX}px`, boxSizing: "border-box", textTransform: "none", letterSpacing: "normal", textAlign: "left", justifyContent: "flex-start" }}>
+    <ActionButton actionKey={props.k} reason={c.short ?? undefined} short={c.lacks} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }} style={{ flex: "none", width: "100%", minHeight: choiceH({ label: c.label, line }, props.w), padding: `${CHOICE.padY}px ${CHOICE.padX}px`, boxSizing: "border-box", textTransform: "none", letterSpacing: "normal", textAlign: "left", justifyContent: "flex-start" }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 0, textAlign: "left" }}>
         <span style={{ fontSize: CHOICE.label, lineHeight: 1.32 }}>{c.label}</span>
         {line !== null && (

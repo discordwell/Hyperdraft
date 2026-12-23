@@ -2,6 +2,7 @@
 // stands at on the board between fights (mechanics/course/events.ts), its choices with their prices and what each
 // gives, and once one is taken, what it did. The page itself is views.tsx `EventPage`; this file reads the state.
 
+import { shortOf as purseLacks } from "../../../packages/shell/src/ui/refused.ts";
 import type { Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import type { Find, Hears } from "../content/digs.ts";
 import type { Amount, Change as Gets, EventChoice } from "../content/events.ts";
@@ -44,6 +45,8 @@ export type EventChoiceView = {
   readonly gives: string | null;
   /** Why the run cannot take it now (null: it can). */
   readonly short: string | null;
+  /** The same in a word or two, said where it is pressed: the gold it lacks, else `short`. */
+  readonly lacks: string | null;
   readonly walk: boolean;
   /** A gamble: `gives` names its every way. */
   readonly bet: boolean;
@@ -183,6 +186,9 @@ function shortOf(run: RunState, short: ReturnType<typeof shortfall>): string | n
   }
 }
 
+/** What a choice lacks, as it is said where it is pressed. */
+const lacksOf = (run: RunState, short: ReturnType<typeof shortfall>): string | null => (short?.change.k === "gold" ? purseLacks(-short.change.n, run.gold) : null) ?? shortOf(run, short);
+
 /** The cards a choice of an event makes, and those of the deck it takes (`Change` card, picked). */
 function deckOf(game: Game, run: RunState, c: EventChoice): { readonly deck?: Change } {
   const adds = givesOf(c).flatMap((x) => (x.k === "card" ? [kindId(x.kind) as string] : []));
@@ -231,8 +237,8 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
     name: d.name,
     opening: d.opening ?? null,
     choices: d.choices.map((c, i) => {
-      const price = priceWords(game, run, c);
-      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c, here.stop), short: shortOf(run, shortfall(game, run, r, c)), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(game, run, c) };
+      const price = priceWords(game, run, c), short = shortfall(game, run, r, c);
+      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c, here.stop), short: shortOf(run, short), lacks: lacksOf(run, short), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(game, run, c) };
     }),
     chose: here.met?.choice ?? null,
     said: saidAt(here),

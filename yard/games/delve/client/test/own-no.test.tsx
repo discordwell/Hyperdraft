@@ -34,6 +34,16 @@ describe("her own No", () => {
     expect(NO_MS).toBeLessThan(350);
     vi.advanceTimersByTime(NO_MS);
     expect(signs()).toEqual([]);
+    // On the words that say why (ui/Refused.tsx), not over them: the coin, its lowest part, rolls along their edge.
+    const words = { left: 90, top: 190, width: 60, height: 32 } as DOMRect;
+    for (const no of ["stone", "purse"] as const) {
+      sayNo(no, block, true, words);
+      const at = there[0]! as unknown as { style: { left: string; top: string }; innerHTML: string };
+      expect(at.style.left).toBe("120px");
+      const lowest = Math.max(...[...at.innerHTML.matchAll(/top:([-\d.]+)px"><svg width="\d+" height="(\d+)"/g)].map((m) => Number(m[1]) + Number(m[2]))) + (no === "purse" ? 17 : 0);
+      expect(Math.abs(parseFloat(at.style.top) + lowest - words.top), no).toBeLessThanOrEqual(4);
+      vi.advanceTimersByTime(NO_MS);
+    }
     // With nothing moving it is heard and not seen.
     sayNo("stone", block, false);
     expect([signs(), saidNow()]).toEqual([[], "stone"]);
