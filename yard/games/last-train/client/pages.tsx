@@ -29,7 +29,8 @@ import { startPage } from "./start.tsx";
 import type { Staging } from "./staged.tsx";
 import type { StoryPicture } from "./scenes.tsx";
 import { WholeScene } from "./scenes.tsx";
-import { Front, painted } from "./staged.tsx";
+import { opensOn, whenHere } from "./arrive.ts";
+import { Front, filesIn, painted } from "./staged.tsx";
 import { collecting, stopOf, stopPicture } from "./stop.tsx";
 import { phoneDrawerFace } from "./phone/pages.tsx";
 
@@ -145,7 +146,7 @@ export function picturedOf(panel: string, lines: readonly Said[]): StoryPicture 
 const COLLECTS = "scene/a3-open";
 /** A picture's lines, each by who says it. */
 const saidOn = (p: EndingPanel): readonly Said[] => p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }));
-const stagedAs = (s: Staging, lines: readonly Said[]): StoryPicture => ({ picture: s.picture, lines, front: <Front s={s} />, ...(s.low === undefined ? {} : { low: s.low }) });
+const stagedAs = (s: Staging, lines: readonly Said[]): StoryPicture => ({ picture: s.picture, lines, front: <Front s={s} />, files: filesIn(s), ...(s.low === undefined ? {} : { low: s.low }) });
 
 /** How a card's worth stands among the deck's, for the carriages of the last page: the rarest first. */
 const RANK: Readonly<Record<string, number>> = { rare: 0, uncommon: 1, common: 2 };
@@ -272,12 +273,14 @@ export function seamPictures(o: LtObs | null): readonly StoryPicture[] {
  */
 export const picturesOver = (m: Model): readonly StoryPicture[] => (m.before !== undefined && pageObs(m) === m.before ? [] : seamPictures(pageObs(m)));
 
-/** The seam's picture drawn now, over the page under the bar; CONTINUE goes on, and after the last the page is the player's. */
+/** The seam's picture drawn now, over the page under the bar; CONTINUE goes on once what comes is here (arrive.ts), and after the last the page is the player's. */
 export function SeamOver(props: Props) {
   const m = props.model;
   const pictures = picturesOver(m);
   if (pictures.length === 0) return null;
-  return <WholeScene model={m} box={props.box} pictures={pictures} n={Math.min(m.seamAt, pictures.length - 1)} onGo={() => props.send({ kind: "local", msg: { t: "seam" } })} />;
+  const n = Math.min(m.seamAt, pictures.length - 1);
+  const o = pageObs(m);
+  return <WholeScene model={m} box={props.box} pictures={pictures} n={n} onGo={() => whenHere(o === null ? [] : opensOn(o, n + 1), () => props.send({ kind: "local", msg: { t: "seam" } }))} />;
 }
 
 /**

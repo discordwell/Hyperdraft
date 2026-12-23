@@ -18,6 +18,7 @@ import type { GameTerms } from "../../wiki/src/registry.ts";
 import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
+import type { Small } from "./art/small.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
@@ -494,8 +495,8 @@ export type Views<G extends GameShape> = {
    */
   over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true; readonly says?: readonly string[] } | null;
   /**
-   * Whether a step's replay waits for the scene now: a fight that opens only once its foes are seen (`Waiting`). Absent:
-   * it never does.
+   * Whether a step's replay waits for the scene now: a fight that opens only once its foes are seen, a page only once its
+   * picture is here (`Waiting`). Absent: it never does.
    */
   waits?(model: ModelOf<G>, at: Waiting): boolean;
   /** The figures (art keys) the pages just ahead may stand on their stage: their pictures are loaded now. Absent: none. */
@@ -512,6 +513,8 @@ export type Waiting = {
   stood(id: FigureId): number | null;
   /** The player pressed to go on since the wait began: what only takes time is over, what is not yet there is not. */
   readonly hurried: boolean;
+  /** The replay has played what it has up to its next cue, whose hour has come: what waits for the page that cue may bring waits from here, and what the page she is on plays is not cut short. */
+  readonly due: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -693,9 +696,9 @@ export type ReplayerDeps<G extends GameShape> = {
   /**
    * Whether the replay waits where it stands: the page is not to go on yet (`Views.over` with `holds`, `Views.waits`).
    * Read after each cue and on every frame; while it is true no cue lands and `progress` is null, so the stage goes on
-   * by the page's own clock. Absent: it never waits.
+   * by the page's own clock. `due`: the next cue's hour has come. Absent: it never waits.
    */
-  readonly held?: () => boolean;
+  readonly held?: (due: boolean) => boolean;
   /** Development and tests throw on a fold that does not end on the expected view. */
   readonly strict: boolean;
 };
@@ -1495,6 +1498,8 @@ export type ArtTable = {
   figure(art: string, pose: string): string | null;
   /** The drawing made in code that stands in for a picture, the same for a key every time. */
   standIn(key: string): Drawn;
+  /** Every painting's own very small copy (art/small.ts): it stands in a picture's place until that is here, and no drawing made in code does. Absent: the drawings do. */
+  readonly small?: Small;
   /** What those drawings are made with, where that comes behind the title (app/later.ts): a frame stands bare until it is here. */
   readonly part?: Later<unknown>;
   /** The art run's id of the figure drawn as `hero` (its finals are `char.<hero>.<pose>`); absent while it has none. */

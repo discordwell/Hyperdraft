@@ -9,10 +9,11 @@ import { useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, ViewProps } from "../../../packages/shell/src/game.ts";
+import { smallAddress } from "../../../packages/shell/src/art/small.ts";
 import { Picture } from "../../../packages/shell/src/ui/Art.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { aspectOf } from "./art.tsx";
+import { aspectOf, pagePicture } from "./art.tsx";
 import type { Laid } from "./bench.tsx";
 import { Bench, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { TrainBar } from "./chart.tsx";
@@ -21,15 +22,12 @@ import { breathes, comeTo, placed, useArrives } from "./near.tsx";
 import { TakenOut, takesOut } from "./outs.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ART, ZONE, faceOf, pageObs } from "./shape.tsx";
-import { Filled, aspectDrawn } from "./staged.tsx";
+import { Late } from "./iris.tsx";
+import { Filled, Moving, aspectDrawn, moves } from "./staged.tsx";
 
 type Props = ViewProps<Shape>;
 
 const W = wordsOf(game);
-
-/** The pictures drawn for one page alone, by name (`shed`): a checkout without the art run has none, and the page its own ground. */
-const files = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/page/*.webp", { eager: true, query: "?url", import: "default" });
-export const pagePicture = (name: string): string | undefined => Object.entries(files).find(([path]) => path.endsWith(`/${name}.webp`))?.[1];
 
 /** The shed's inside: its size, and how far down it the top of its one rail is. Its three arches are cut open. */
 const INSIDE = { w: 1672, h: 941, rail: 561 / 941 } as const;
@@ -76,7 +74,11 @@ function Inside(props: { readonly model: Model; readonly box: DesignBox }) {
       <div data-wall="" style={{ position: "absolute", left: -left, right: -right, top, bottom: 0, overflow: "hidden", ...(url === undefined ? { background: "var(--game-ink-plum-deep)" } : {}) }}>
         {url !== undefined && (
           <>
-            <Picture url={url} style={{ position: "absolute", left: 0, top: rail - top - INSIDE.rail * tall, width: wide, height: tall }} />
+            <Moving.Provider value={moves(props.model)}>
+              <Late url={url} under={() => smallAddress(url)} style={{ inset: "auto", left: 0, top: rail - top - INSIDE.rail * tall, width: wide, height: tall }}>
+                <Picture url={url} style={{ position: "absolute", left: 0, top: 0, width: wide, height: tall }} />
+              </Late>
+            </Moving.Provider>
             {/* Under the picture's foot, behind the bench, the floor goes on. */}
             <span style={{ position: "absolute", left: 0, right: 0, top: rail - top + (1 - INSIDE.rail) * tall - 1, bottom: 0, background: "var(--game-ink-plum-deep)" }} />
           </>
