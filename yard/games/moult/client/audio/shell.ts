@@ -4,6 +4,7 @@
 
 import { fx, ground, hollow, horn, plate, swell, timber } from "./matter.ts";
 import type { Take } from "./matter.ts";
+import { HARDENS } from "../stage/told.ts";
 
 /** A plate finding its place: a latch of horn, then the seat. */
 function seat(t: Take, at: number, f: number, peak: number): void {
@@ -28,6 +29,13 @@ export const SHELL = {
   "shell.on": fx(210, -5, 4, (t) => seat(t, 0, t.vary(430, 0.05), 1)),
   /** What she walks into a fight with: plate after plate from her feet up, the small ones last (company.ts, 420 ms). */
   "shell.climbs": fx(620, -7, 3, (t) => [300, 342, 390, 446, 520, 610].forEach((f, i) => seat(t, Math.max(0, 0.072 * i + t.between(-0.006, 0.006)), t.vary(f, 0.03), 0.95 - 0.09 * i))),
+  /** What she has put on since her last turn dries on her, from the feet up, and the gold along its edges last (stage/told.ts HARDENS). Heard at every turn: small. */
+  "shell.dries": fx(430, -15, 5, (t) => {
+    const all = HARDENS.ms / 1000, blue = HARDENS.blue / 1000;
+    t.creak(0, blue, { slips: [44, 120], body: plate(t.vary(560, 0.05), 0.016), peak: 0.45, rise: 0.3, fall: 0.5, loose: 0.5 });
+    for (let k = 0; k < 6; k++) t.strike(blue * ((k + t.between(0.1, 0.9)) / 6), horn(t.vary(1150 + 210 * k, 0.06), 0.012), 0.55 - 0.05 * k, 0.0003, 0.5);
+    t.strike(all - 0.03, plate(t.vary(1720, 0.04), 0.026), 0.42, 0.0004, 0.4);
+  }),
   /** More than she can wear: it slides off and is gone. */
   "shell.over": fx(260, -15, 2, (t) => {
     t.creak(0, 0.12, { slips: [300, 170], body: plate(900, 0.014), peak: 0.7 });

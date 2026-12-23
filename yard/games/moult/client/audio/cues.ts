@@ -405,7 +405,8 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     if (gone(e, cue.within, at)) return [];
     const ends = seen.some((b) => b.beat === "own" && b.move === "dies"), told = ofEvent(e, cue.within, at);
     // The blow that ends her is the worst there is, however little she had left.
-    const asks: readonly Ask[] = [...(ends ? [...told.filter((a) => !a.sound.startsWith("hurt.")), { sound: "hurt.3", dip: 9 } as const, goesDown(at)] : told), ...gold];
+    const dries: readonly Ask[] = seen.some((b) => b.beat === "own" && b.move === "hardens") ? [{ sound: "shell.dries", rate: semitones(held(3 - (fightOf(at.obs)?.block ?? 0) / 8, -3, 3)) }] : [];
+    const asks: readonly Ask[] = [...dries, ...(ends ? [...told.filter((a) => !a.sound.startsWith("hurt.")), { sound: "hurt.3", dip: 9 } as const, goesDown(at)] : told), ...gold];
     // Cards that come back all at once, and are not dealt, are heard one after another all the same.
     return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
   }
