@@ -1664,11 +1664,11 @@ export class Stage {
     const { move, from } = this.lesson, q = (this.now - from) / 2.6, a = this.p(move.who), b = this.spot(move), z = this.z;
     if (q >= 2 || b === null) { learnt("move"); this.lesson = null; return; }
     const at = ease(((q % 1) - 0.15) / 0.6), x = a.x + (b.x - a.x) * at, y = a.y + (b.y + 26 * z - a.y) * at - 60 * z * Math.sin(at * Math.PI), fade = Math.min(1, (q % 1) * 8, (1 - (q % 1)) * 6);
-    t.save(); t.globalAlpha = fade; t.strokeStyle = C.lamp; t.lineWidth = 5 * z; t.lineCap = "round"; t.setLineDash([3 * z, 12 * z]);
+    t.save(); t.globalAlpha = fade; t.strokeStyle = "#fff9ee"; t.lineWidth = 3 * z; t.lineCap = "round"; t.setLineDash([1 * z, 9 * z]);
     t.beginPath(); for (let i = 0; i <= 20; i++) { const u = (at * i) / 20; t.lineTo(a.x + (b.x - a.x) * u, a.y + (b.y + 26 * z - a.y) * u - 60 * z * Math.sin(u * Math.PI)); } t.stroke(); t.setLineDash([]);
-    // A pointing hand, plain, as pointers are drawn.
-    t.translate(x, y); t.scale(1.7 * z, 1.7 * z); t.fillStyle = "#fff9ee"; t.strokeStyle = "#1c1710"; t.lineWidth = 1.6;
-    t.beginPath(); t.moveTo(0, 0); t.bezierCurveTo(3, -2, 5, 0, 5, 3); t.lineTo(5, 11); t.bezierCurveTo(9, 9, 11, 11, 11, 13); t.bezierCurveTo(14, 12, 16, 14, 16, 16); t.bezierCurveTo(19, 15, 21, 17, 21, 20); t.lineTo(20, 28); t.bezierCurveTo(19, 34, 5, 35, 1, 30); t.lineTo(-7, 20); t.bezierCurveTo(-8, 17, -5, 16, -3, 18); t.lineTo(-1, 20); t.lineTo(-2, 3); t.bezierCurveTo(-2, 1, -1, 0, 0, 0); t.closePath(); t.fill(); t.stroke();
+    // Where one would press: a bright point in a ring. No hand is drawn there: the only ones there are, are hers.
+    t.translate(x, y); t.fillStyle = "#fff9ee"; t.strokeStyle = "#fff9ee"; t.lineWidth = 2.4 * z;
+    t.beginPath(); t.arc(0, 0, 5.5 * z, 0, 7); t.fill(); t.beginPath(); t.arc(0, 0, 17 * z, 0, 7); t.stroke();
     t.restore();
   }
   /** What is in her hands, and would be hers if the fight ended so. */

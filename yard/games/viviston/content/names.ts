@@ -33,7 +33,7 @@ export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
 };
 
 export const TRADER_NAMES: Record<keyof typeof TRADERS, string> = {
-  retiredGunner: "A Retired Gunner", dockWidow: "The Dock Widow", twoBrothersCrane: "Two Brothers with a Crane", pawnbroker: "A Parts Broker", shipPieces: "A Ship in Pieces", collector: "The Collector",
+  retiredGunner: "A Retired Lancer", dockWidow: "The Dock Widow", twoBrothersCrane: "Two Brothers with a Crane", pawnbroker: "A Parts Broker", shipPieces: "A Ship in Pieces", collector: "The Collector",
   deserter: "A Deserter", riggingSchool: "The Splicers", honestSmuggler: "An Honest Smuggler", understudy: "A Relief Rigger", manKey: "A Man with a Key", lateShift: "The Late Shift",
   someonesUncle: "An Old Salvager", lostPropertyOffice: "Unclaimed Cargo", choirTour: "A Crew Paid Off", nightPorter: "The Night Loader", bankrupt: "A Bankrupt", secondMate: "A Second Pilot",
   orphanage: "The Orphanage", prisonBarge: "A Prison Transport", lodgingHouse: "The Long Berths", familyTooMany: "A Family of Nine", hiringHall: "The Hiring Hall", hospitalShip: "A Hospital Ship",
