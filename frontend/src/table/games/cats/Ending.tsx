@@ -9,18 +9,19 @@ const HOP_MS = 45; // from one letter to the next
 
 function Laid({ at, won, words, cause, told, story, record, again, decks, back }: EndingProps<CatsBoard> & { at: Layout }) {
   const { win, hedge, sill, lap, W, H, s, phone } = at;
-  const garden = { x: win.x, y: hedge.y + hedge.h * (phone ? 0.75 : 0.5), w: win.w, h: sill.y - hedge.y - hedge.h * (phone ? 0.75 : 0.5) };
-  const size = Math.min((phone ? 52 : 104) * s, (garden.w * (phone ? 0.94 : 0.72)) / (words.length * 0.5));
+  const top = hedge.y + hedge.h * (phone ? 0.75 : 0.5), garden = { x: win.x, y: top, w: win.w, h: sill.y - top };
+  const flat = !phone || garden.h < 84 * s; // the score beside the words, not under them
+  const size = Math.min((phone ? 52 : 104) * s, garden.h * 1.2, (garden.w * 0.94) / (words.length * 0.5 + (flat ? cause.length * 0.22 + 0.4 : 0)));
   let n = 0;
   return (
     <div className="cats-end" data-won={won === null ? 'none' : String(won)} data-phone={phone ? '' : undefined} style={{ '--s': s } as CSSProperties}>
-      <div className="cats-end-garden" style={areaOf(garden)}>
+      <div className="cats-end-garden" data-flat={flat ? '' : undefined} style={areaOf(garden)}>
         <h2 aria-label={words} style={{ fontSize: size }}>
           {words.split(' ').map((word, i) => <span key={i} aria-hidden>{[...word].map((c, k) => <i key={k} style={{ '--at': `${HOP_MS * n++}ms` } as CSSProperties}>{c}</i>)}</span>)}
         </h2>
-        <p>{cause}</p>
+        <p style={{ fontSize: size * 0.43 }}>{cause}</p>
       </div>
-      <div className="cats-end-lap" style={areaOf({ x: 0, y: lap.y, w: W, h: H - lap.y })}>
+      <div className="cats-end-lap" style={{ width: W, minHeight: H - lap.y }}>
         {record && <div className="cats-end-record">{record}</div>}
         {(story ?? told) && <div className="cats-end-patch">{story ?? <p>{told}</p>}</div>}
         <div className="cats-end-ways">{again}{decks}{back}</div>

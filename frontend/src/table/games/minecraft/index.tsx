@@ -4,6 +4,7 @@ import { defineGame } from '../../module';
 import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
 import { beat, tell } from './beats';
 import { STUFFS, type Kind, type McBoard } from './board';
+import { Ending } from './Ending';
 import { Face } from './Face';
 import { isPhone } from './scene/places';
 import { SKY, paintSky } from './scene/sky.js';
@@ -96,6 +97,7 @@ export default defineGame<McBoard>({
   },
   Board: World,
   Face,
+  Ending,
   Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
   terms: words.keywords,

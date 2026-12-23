@@ -11,22 +11,24 @@ import { Field, useFight } from './Field';
 import { Fight } from './Fight';
 import { Guessed } from './Guessed';
 import { fetchPaintings } from './paintings';
+import { Passing } from './Passing';
 import { courtOf, type Court } from './layout';
 import { Ruin } from './Ruin';
 import { Shards } from './Shards';
 import { Felt, Life, Piles, Theirs } from './Sides';
 import { Place3 } from './Slab';
+import { thrown } from './thrown';
 import { Turns, Water } from './Turns';
 import noon from './court.webp';
 import low from './court-phone.webp';
-import grain from './stone.webp';
+import grain from './grain.webp';
 import type { Table as Shown } from '../../useTable';
 import type { DuelBoard } from './types';
 
 const FLOORS = { court: noon, 'court-phone': low };
 
 function Scene({ board, court }: { board: DuelBoard; court: Court }) {
-  const { table, hold, sent, looking, zone } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
+  const { table, hold, sent, looking, zone, landed } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
   const asked = answers.length > 0;
   // While an answer does its work it stands in the middle, turned up, with the light behind it.
   const turned = !!board.chain.length && table.beats.some((b) => (b as { what?: string }).what === 'answer') ? board.chain[board.chain.length - 1].by : undefined;
@@ -35,7 +37,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
   const picks = (!!hold && !sent) || board.asks?.asked === 'you', over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk';
   return (
     <div
-      className="yg-court" data-own-blow="" data-own-light="" data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
+      className="yg-court" data-own-blow="" data-own-light="" data-own-spent={board.chain.length ? '' : undefined} data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
       data-turned={turned} data-over={over ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
@@ -62,6 +64,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
         </>
       )}
       <Sinks asked={asked} />
+      <Passing board={board} landed={landed} />
       <Tray />
       <Felt />
       <div className="yg-grit" data-of="chips" aria-hidden />
@@ -93,15 +96,6 @@ class Sinks extends Component<{ asked: boolean }> {
   render() {
     return null;
   }
-}
-
-type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
-
-/** How far and how much larger a card starts that goes from one box to another, by what moves it already; nothing for a box that is not seen. */
-export function thrown(at: Box | null, to: Box, own = { x: 0, y: 0 }): { x: number; y: number; k: number } | null {
-  if (!at?.width || !to.width) return null;
-  const k = at.width / to.width, way = (now: number, then: number, was: number) => was - now + then * (1 - k);
-  return { x: way(to.left + to.width / 2, own.x, at.left + at.width / 2), y: way(to.top + to.height / 2, own.y, at.top + at.height / 2), k };
 }
 
 /** A card you play goes from where you let it go to where it lies while it works; one that lay on the court has not left its hollow. */
@@ -136,12 +130,12 @@ function HandCard({ id }: { id: string }) {
   return <span className="yg-held" data-able={able ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></span>;
 }
 
-/** Whether what the frame would hold up is no news: a card you put down yourself, which lies where you let it go, and one more that
- *  is laid face-down. That is held up the first time, with the rule. */
+/** Whether what the frame would hold up is no news: a card you put down yourself, which lies where you let it go, and the back of a
+ *  card of theirs, which goes straight to its place (`Passing`). */
 export function isDull({ shows, coming, page }: Pick<Shown<DuelBoard>, 'shows' | 'coming' | 'page'>): boolean {
   if (!shows || !coming) return false;
   if (coming.by === 'you' && !page?.watch && ['set', 'summon'].includes(coming.kind)) return true;
-  return !shows.fresh && !!(coming.board.cards[shows.id] as { hidden?: true } | undefined)?.hidden;
+  return !!(coming.board.cards[shows.id] as { hidden?: true } | undefined)?.hidden;
 }
 
 export function Table({ board }: BoardProps<DuelBoard>) {
