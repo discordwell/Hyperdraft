@@ -226,7 +226,9 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
     const goer = find(`data-goer="${b.uid}"`), box = goer?.querySelector("[data-box]"), shade = goer?.querySelector("[data-shade]");
     if (goer == null || box == null || shade == null) continue;
     const [body, under] = [box.cloneNode(true) as HTMLElement, shade.cloneNode(true) as HTMLElement];
-    air.append(under, body);
+    // Whoever goes down with the lift stands behind its doors as they shut.
+    if (ev.t === "lift") for (const el of [under, body]) el.style.zIndex = "2", root.append(el);
+    else air.append(under, body);
     const home = ev.t === "go" ? goesHome(l, was, b, ev.uids.indexOf(b.uid), ev.last === true) : { ms, pose: (t: number) => moves.body(b, t) };
     carry(b, home.ms, true, body, under, home.pose);
     for (const el of [body, under]) for (const a of el.getAnimations()) a.onfinish = () => el.remove();

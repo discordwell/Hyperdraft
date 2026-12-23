@@ -1,4 +1,4 @@
-// The lift as it is drawn: a shaft behind her end and to the right of it, a cabin as high as a door in it, whoever stands in the cabin
+// The lift as it stands on the landing: a tower of iron behind her end and to the right of it, a cabin as high as a door in it, whoever stands in the cabin
 // (board.tsx draws them, between the two layers here), its doors, and over them the sign that says how full it is. How it moves is
 // ../client/moving.ts.
 
@@ -18,27 +18,31 @@ const place = (l: Lay, f: Fight) => {
   return { position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign, transform: cabinAt(l, away ? 0 : f.floor[1], away ? 1 : 0) } as const;
 };
 
-/** The shaft, and the inside of the cabin: behind the people. */
+/** A part of it as it is painted (../art/lift.py). */
+const part = (name: string): string => `url("${whole(name) ?? ""}")`;
+/** How high the wheel it hangs from stands over its sign. */
+const ROOF = 34;
+
+/** The tower it runs in, and the inside of the cabin: behind the people. */
 export function Cabin({ l, f }: { readonly l: Lay; readonly f: Fight }) {
-  const { w } = cabinIn(l), url = whole("lift.cabin");
+  const { x, w } = cabinIn(l), wide = w + 2 * FRAME;
   return (
-    <div aria-hidden="true" style={shaft(l)}>
-      <div style={{ position: "absolute", inset: 0, background: INK.lacquer, opacity: 0.72 }} />
-      {[7, w + 2 * FRAME - 12].map((x) => <div key={x} style={{ position: "absolute", left: x, top: 0, bottom: 0, width: 5, background: INK.slate, opacity: 0.8 }} />)}
-      <div data-cabin="" style={place(l, f)}>
-        <div style={{ position: "absolute", left: w / 2 - 2, bottom: CABIN.h + CABIN.sign - 14, width: 4, height: 900, background: INK.dust }} />
-        {url !== null ? <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h }} /> : (
-          <svg width={w} height={CABIN.h} viewBox={`0 0 ${w} ${CABIN.h}`} style={{ position: "absolute", left: 0, bottom: 0 }}>
-            <rect width={w} height={CABIN.h} fill={INK.brass} />
-            <path d={`M0 0H${w}L${w - 26} 22H26Z`} fill={INK.ivory} />
-            <path d={`M26 22H${w - 26}V${CABIN.h - 22}H26Z`} fill={INK.lamp} />
-            <path d={`M0 ${CABIN.h}L26 ${CABIN.h - 22}H${w - 26}L${w} ${CABIN.h}Z`} fill={INK.stone} />
-            <path d={`M26 ${CABIN.h * 0.56}H${w - 26}`} stroke={INK.rust} strokeWidth={6} />
-            {[0.33, 0.66].map((t) => <path key={t} d={`M${26 + (w - 52) * t} 22V${CABIN.h - 22}`} stroke={INK.brass} strokeWidth={2} />)}
+    <>
+      <div aria-hidden="true" style={shaft(l)}>
+        <div style={{ position: "absolute", inset: 0, background: `${part("lift.shaft")} left bottom / ${wide}px auto repeat-y` }} />
+        <div data-cabin="" style={place(l, f)}>
+          {/* What it hangs by, and what it hung by. */}
+          <svg width={w} height={1} style={{ position: "absolute", left: 0, bottom: CABIN.h + CABIN.sign + ROOF - 14, overflow: "visible" }}>
+            <path d={`M${w / 2 - 3} 0V-900M${w / 2 + 4} 0V-900`} stroke={INK.lacquer} strokeWidth={4} />
+            <path d={`M${w / 2 - 4} 0V-900M${w / 2 + 3} 0V-900`} stroke={INK.slate} strokeWidth={1.6} />
+            <path d={`M${w / 2 + 34} 8q26 -10 22 -34q-5 -22 14 -26M${w / 2 + 70} -52l9 -7M${w / 2 + 70} -52l11 1M${w / 2 + 70} -52l5 -11`} fill="none" stroke={INK.lacquer} strokeWidth={3.4} strokeLinecap="round" />
           </svg>
-        )}
+          <img src={whole("lift.cabin") ?? undefined} alt="" draggable={false} style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h }} />
+        </div>
       </div>
-    </div>
+      {/* Its light falls out over the landing. */}
+      {f.lift?.here === true && <div aria-hidden="true" style={{ position: "absolute", left: x - 150, top: l.floor - f.floor[1] * l.u - 30, width: w + 220, height: 120, borderRadius: "50%", background: `radial-gradient(closest-side, ${INK.lamp}, transparent)`, opacity: 0.5, mixBlendMode: "soft-light", pointerEvents: "none" }} />}
+    </>
   );
 }
 
@@ -61,20 +65,18 @@ export function Doors({ l, f, now, end, was, ev }: { readonly l: Lay; readonly f
         <div data-cabin="" style={place(l, f)}>
           <div style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h, overflow: "hidden" }}>
             {([0, 1] as const).map((side) => (
-              <div key={side} data-door={side} style={{ position: "absolute", top: 0, bottom: 0, left: side === 0 ? 0 : w / 2, width: w / 2, boxSizing: "border-box", background: `linear-gradient(90deg, ${INK.slate}, ${INK.haze} 46%, ${INK.slate})`, borderLeft: side === 1 ? `2px solid ${INK.lacquer}` : undefined, transform: doorAt(side, lift.here ? 0 : 1) }}>
-                <div style={{ position: "absolute", left: "34%", right: "34%", top: 36, height: 84, borderRadius: 4, background: INK.lamp, border: `3px solid ${INK.lacquer}` }} />
-              </div>
+              <div key={side} data-door={side} style={{ position: "absolute", top: 0, bottom: 0, left: side === 0 ? 0 : w / 2, width: w / 2, transform: doorAt(side, lift.here ? 0 : 1) }}><div style={{ height: "100%", background: `${part("lift.gate")} center / 100% 100%`, transform: side === 1 ? "scaleX(-1)" : undefined }} /></div>
             ))}
           </div>
-          <div style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h, boxSizing: "border-box", border: `9px solid ${INK.lacquer}`, borderBottom: "none" }} />
-          <div {...tip} data-lift={`${on}/${n}`} data-tip-clear="" role="img" aria-label={`The lift: ${on} of ${n} squares lit, ${trips(shows.lift!).toLowerCase()}`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", borderRadius: "10px 10px 0 0", background: INK.lacquer, color: full || then ? INK.lacquer : INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, pointerEvents: "auto" }}>
-            <span className="display" style={{ fontSize: 18, lineHeight: 1, padding: "3px 12px", borderRadius: 6, whiteSpace: "nowrap", background: full || then ? INK.lamp : "transparent" }}>{full ? "FULL: IT GOES DOWN" : then ? "GOES AT THE TURN'S END" : trips(shows.lift!)}</span>
+          <div aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
+          <div {...tip} data-lift={`${on}/${n}`} data-tip-clear="" role="img" aria-label={`The lift: ${on} of ${n} squares lit, ${trips(shows.lift!).toLowerCase()}`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: full || then ? INK.lacquer : INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, pointerEvents: "auto" }}>
+            <span className="display" style={{ fontSize: 18, lineHeight: 1, padding: "3px 6px", borderRadius: 5, whiteSpace: "nowrap", background: full || then ? INK.lamp : "transparent" }}>{full ? "FULL: IT GOES DOWN" : then ? "GOES AT THE TURN'S END" : trips(shows.lift!)}</span>
             <span style={{ display: "flex", gap: 4 }}>{Array.from({ length: n }, (_, i) => <span key={i} data-square={i < on ? "lit" : ""} style={{ width: squares, height: squares, boxSizing: "border-box", borderRadius: 4, background: i < on ? INK.lamp : INK.seam, border: `2px solid ${i < on ? INK.ivory : INK.dust}`, boxShadow: i < on ? `0 0 9px ${INK.lamp}` : undefined }} />)}</span>
           </div>
         </div>
       </div>
       {!lift.here && !goes && ev === null && (
-        <div data-lift="away" className="display" style={{ position: "absolute", left: x, width: w, top: l.floor - CABIN.h - CABIN.sign, boxSizing: "border-box", padding: "8px 4px", borderRadius: 8, background: INK.ivory, color: INK.lacquer, textAlign: "center", fontSize: 18, lineHeight: 1.25, zIndex: 3 }}>
+        <div data-lift="away" className="display" style={{ position: "absolute", left: x, width: w, top: l.floor - CABIN.h - CABIN.sign, boxSizing: "border-box", padding: "8px 4px", borderRadius: 3, background: INK.ivory, color: INK.lacquer, textAlign: "center", fontSize: 18, lineHeight: 1.25, zIndex: 3, transform: "rotate(-2deg)", boxShadow: `0 4px 10px ${INK.lacquer}` }}>
           <div>{trips(lift)}</div>
           <div style={{ fontSize: 16, whiteSpace: "nowrap" }}>{end.lift!.here ? "BACK AT THE TURN'S END" : "BACK A TURN LATER"}</div>
         </div>

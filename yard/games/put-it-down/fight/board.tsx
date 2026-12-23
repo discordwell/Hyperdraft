@@ -319,7 +319,7 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly left: n
         {!isThing(w) && props.inside && (
           <span className="display" data-number={w.uid} style={{ ...CHIP, position: "relative", alignSelf: "flex-end", marginBottom: -34, padding: "1px 7px", fontSize: 21, textAlign: "center", boxShadow: `0 2px 0 ${INK.shade}` }}>
             {w.want}
-            {props.left < w.want && <span style={{ display: "block", color: "var(--hot)", fontSize: 18 }}>{"→"} {props.left === 0 ? "home" : props.left}</span>}
+            {props.left < w.want && <span style={{ display: "block", color: "var(--hot)", fontSize: 18 }}>{props.left === 0 ? "home" : `→ ${props.left}`}</span>}
             <span aria-hidden="true" data-was={w.uid} style={{ ...CHIP, position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", fontSize: 21, opacity: 0 }} />
           </span>
         )}
@@ -450,7 +450,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {whole("bg.fight") === null && <div aria-hidden="true" style={at({ x: props.rect.x - 40, y: l.floor, w: props.rect.w + 80, h: FOOT + 500 }, { background: INK.slab, borderTop: `4px solid ${INK.shade}` })} />}
       {f.lift !== null && <Cabin l={l} f={f} />}
       {hasRope(f) && <Pipes l={l} />}
-      {ENDS.map((e) => (f.floor[e] > 0 || (was !== null && was.floor[e] > 0)) && <div key={e} aria-hidden="true" data-floor={e} style={at({ x: e === 0 ? l.x[0] - 300 : l.x[1] - 60, y: l.floor - TOP * l.u, w: f.lift === null ? 360 : cabinIn(l).x + cabinIn(l).w + 12 - l.x[1] + 60, h: TOP * l.u }, { clipPath: `inset(0 0 0 0)`, overflow: "hidden", pointerEvents: "none" })}><div style={{ height: "100%", background: INK.seam, borderTop: `6px solid ${INK.brass}`, transform: `translateY(${(TOP - f.floor[e]) * l.u}px)` }} /></div>)}
+      {ENDS.map((e) => (f.floor[e] > 0 || (was !== null && was.floor[e] > 0)) && <div key={e} aria-hidden="true" data-floor={e} style={at({ x: e === 0 ? l.x[0] - 300 : l.x[1] - 60, y: l.floor - TOP * l.u, w: f.lift === null ? 360 : cabinIn(l).x + cabinIn(l).w + 12 - l.x[1] + 60, h: TOP * l.u }, { clipPath: `inset(0 0 0 0)`, overflow: "hidden", pointerEvents: "none" })}><div style={{ height: "100%", /* A course of stone for each rung. */ background: `url("${whole("lift.step") ?? ""}") left top / auto ${l.u}px`, boxShadow: `inset 14px 0 14px -10px ${INK.shade}`, transform: `translateY(${(TOP - f.floor[e]) * l.u}px)` }} /></div>)}
       {then !== null && now === f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       {then !== null && inHand(f, "back") && (f.began[0] !== now.h[0] || f.began[1] !== now.h[1]) && <svg aria-hidden="true" data-began="" width="1" height="1" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}><path d={`M${l.x[0] - 20} ${yOf(l, f.began[0])}L${l.x[1] + 20} ${yOf(l, f.began[1])}`} stroke={INK.ochre} strokeWidth={4} strokeDasharray="3 9" strokeLinecap="round" /></svg>}
       {ENDS.map((e) => f.prop[e] > 0 && <Prop key={e} l={l} e={e} h={now.h[e]} goes={then !== null && end.prop[e] === 0} glide={glide} />)}
