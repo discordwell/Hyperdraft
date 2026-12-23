@@ -4,7 +4,7 @@
 
 import { fx, ground, hollow, horn, plate, swell, timber } from "./matter.ts";
 import type { Body, Take } from "./matter.ts";
-import { COMES, HARD, LANDS } from "../stage/told.ts";
+import { COMES, HARD, LANDS } from "../stage/times.ts";
 import { CUTS } from "../pages/times.ts";
 
 /** What a bowed string stands on (desk.ts `box`). */
