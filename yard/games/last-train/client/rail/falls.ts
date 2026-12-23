@@ -471,7 +471,7 @@ export class Falls {
         c.rotation = (valueAt(p.turn, now) * Math.PI) / 180;
         const size = valueAt(p.size, now, 1);
         c.scale.set(size, size * valueAt(p.tall, now, 1));
-        c.visible = now >= (p.from ?? Number.NEGATIVE_INFINITY) && now < (p.until ?? Number.POSITIVE_INFINITY) && !(p.name === "rider" && thrown);
+        c.visible = (p.from === undefined || now >= p.from) && (p.until === undefined || now < p.until) && !(p.name === "rider" && thrown);
       }
       if (u.way === HORSE && now < 330) this.saddle = this.at(u, "horse", [0.62, 0.42]);
       if (u.way === LAST) this.night(g, g.moving ? over(now, DARK.from, DARK.by - DARK.from) : 1);
