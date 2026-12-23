@@ -144,6 +144,8 @@ export interface GameModule<B extends Board = Board> {
   /** Whether a card that goes from one zone to another (null: nowhere to be seen) has died. Zones are paths in the
    * board, "you.minions". Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
   dies?: (from: string, to: string | null) => boolean;
+  /** Whether a step's own line says already that a card of this name is gone: the record does not say it again under it. */
+  saysGone?: (step: Step<B>, name: string) => boolean;
 }
 
 /** What is told of a card beside its face: by the game, or the text it was sent with. */

@@ -22,10 +22,10 @@ export interface CardGame {
 export const CARD_GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'Last Rites may hurt nobody now', at: '2026-12-22T23:32:00Z' } },
+    news: { said: 'See what their fire can deal', at: '2026-12-23T01:35:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Quantum Riddler draws one more', at: '2026-12-22T22:27:00Z' } },
+    news: { said: 'Full graveyards are all in view', at: '2026-12-23T01:47:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'A scry shows both cards at once', at: '2026-12-22T23:13:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
@@ -39,7 +39,7 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'A Skinwalker may stay as it is', at: '2026-12-22T23:47:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
-    news: { said: 'A patch shows each cat’s kind', at: '2026-12-22T15:20:00Z' } },
+    news: { said: 'You see what a loss brings too', at: '2026-12-23T01:58:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'Gold marks who can fire now', at: '2026-12-23T01:30:00Z' } },
