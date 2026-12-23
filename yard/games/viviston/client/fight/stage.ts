@@ -123,6 +123,8 @@ const off = (p: Spot, a: Spot, b: Spot): number => {
 /** Where the i-th of n hands stands round what they hold: an angle, spread out under it. */
 /** Whose shield it is. Whoever is nobody's rides with the Melk. */
 const peopleOf = (kind: string): People => knownOf(kind) ?? "melk";
+/** So much larger is what bleeds next turn when it is half of what she has or more. */
+const GRAVE = 26 / 21;
 /** Seconds a turn may wait to begin its playing. */
 const LONGEST = 2.5;
 /** Seconds the board stands still as a ship breaks. */
@@ -400,7 +402,8 @@ export class Stage {
     }
     for (let r = 0; r < RIBS; r++) { const p = this.rib(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
     // Her hands: the empty ones hang under her, the others are at what they hold.
-    const across = (seat: number, among: number): number => this.w * (this.phone ? 0.47 : 0.48) + (seat - (among - 1) / 2) * pitch(this.w, this.z, among, this.phone).step, low = this.h - (this.phone ? 74 : 210 * this.k);
+    // The first of them has its fingertips clear of the lines over her blood.
+    const across = (seat: number, among: number): number => { const { step } = pitch(this.w, this.z, among, this.phone), mid = this.w * (this.phone ? 0.47 : 0.48), first = mid - ((among - 1) / 2) * step; return (this.phone ? first : Math.max(first, 352 * this.z)) + seat * step; }, low = this.h - (this.phone ? 74 : 210 * this.k);
     const row = this.seats.lay(v.arms.map((a) => a.id), v.turn, (seat, among) => across(seat, among) + pitch(this.w, this.z, among, this.phone).name / 2 < this.pile(true).x - 40 * this.z, (seat, among) => across(seat, among) + pitch(this.w, this.z, among, this.phone).name / 2 < this.ends());
     for (const a of v.arms) at.set(`slot${a.id}`, { x: across(row.seat(a.id), row.among), y: low });
     // A ship that clings to a hand is where that hand hangs.
@@ -1850,29 +1853,20 @@ export class Stage {
     if (told) this.then(t, `→${after}`, was, after, true, x + 34 * z, y - 52 * z, 38 * z, after < v.blood ? "#ff9384" : C.good, "left");
     const none = [0, 0] as const, [least, more] = this.busy || v.over !== null ? none : (this.o.rules.next(then)?.bleeds ?? none), [low, high] = this.rest === null ? [least, more] : (this.o.rules.next(v)?.bleeds ?? none);
     this.later = [];
-    const small = this.phone ? 12 : 21 * z, big = 38 * z;
-    // The next line over what is written here.
-    let up = told ? y - 74 * z : y - 36 * z;
+    // Each line has its own place, whether the one under it is there or not, and her first hand stands clear of all of them (`across`): they changed places with every hand (asked for so, 2026-12-23).
+    const small = this.phone ? 12 : 21 * z, left = x + 34 * z, next = y - 74 * z - 0.9 * small;
     if (more > 0 || high > 0) {
-      const grave = 2 * more >= after, px = grave ? small * (this.phone ? 1 : 26 / 21) : small;
-      // It comes after what this turn leaves, and is read after it: beside that, not over it (a tester stumbled over the order, 2026-12-22).
-      // Where the first of her hands hangs there, as on a phone or with nine of them, it stands over it.
-      const word = `${more > 0 ? "−" : ""}${least < more ? `${least} to ${more}` : more} next turn`;
-      t.save(); t.font = font(big); let from = x + 34 * z + t.measureText(`→${after}`).width + 0.9 * px; t.font = font(px); const till = from + 0.6 * px + t.measureText(word).width; t.restore();
-      const beside = told && v.arms.every((a) => a.on !== null || this.p(a.id).x - 2.4 * this.palm(a.id) > till), at = beside ? y - 52 * z : up - 0.9 * px;
-      if (!beside) { from = x + 42 * z; up = at - 0.5 * px; }
-      drop(t, from, at, 0.34 * px); this.then(t, word, (low + high) / 2, (least + more) / 2, false, from + 0.6 * px, at, px, grave ? C.hurt : "#ff9384", "left");
-      this.later = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: from + i * px, y: at, r: 0.75 * px }));
+      const grave = 2 * more >= after, px = grave && !this.phone ? small * GRAVE : small, word = `${more > 0 ? "−" : ""}${least < more ? `${least} to ${more}` : more} next turn`;
+      drop(t, left - 0.75 * px, next, 0.34 * px); this.then(t, word, (low + high) / 2, (least + more) / 2, false, left, next, px, grave ? C.hurt : "#ff9384", "left");
+      this.later = [0, 1, 2, 3, 4, 5].map((i) => ({ x: left + i * px, y: next, r: 0.75 * px }));
     }
     // One a turn from each ship looks like nothing: what they take together is said (asked for so by the lead, 2026-12-22). Of a single ship its own word says it.
     const rakes = v.foes.map((f) => this.rakes(f, end)).filter((n) => n > 0);
     if (rakes.length > 1 && v.over === null) {
-      const px = 0.86 * small, at = up - 0.9 * px, from = x + 34 * z, says = `${rakes.length} ships burn us for ${rakes.reduce((n, k) => n + k, 0)} a turn`;
-      // On two lines where the first of her hands hangs there: it went through the number of that hand.
-      t.save(); t.font = font(px); const wide = t.measureText(says).width; t.restore();
-      const lines = v.arms.some((a) => a.on === null && this.p(a.id).x - 1.2 * this.palm(a.id) < from + wide) ? fold(t, says, 0.62 * wide, px, "serif", 700) : [says];
-      lines.forEach((line, n) => write(t, line, from, at - (lines.length - 1 - n) * 1.15 * px, px, "#ff9384", "left"));
-      this.later = [...this.later, ...lines.flatMap((_, n) => Array.from({ length: Math.ceil(12 / lines.length) }, (_, i) => ({ x: from + i * px, y: at - n * 1.15 * px, r: 0.75 * px })))];
+      const px = 0.86 * small, at = next - 1.45 * small, says = `${rakes.length} ships burn us for ${rakes.reduce((n, k) => n + k, 0)} a turn`;
+      t.save(); t.font = font(px); const lines = fold(t, says, 0.62 * t.measureText(says).width, px, "serif", 700); t.restore();
+      lines.forEach((line, n) => write(t, line, left, at - (lines.length - 1 - n) * 1.15 * px, px, "#ff9384", "left"));
+      this.later = [...this.later, ...lines.flatMap((_, n) => Array.from({ length: 7 }, (_, i) => ({ x: left + i * px, y: at - n * 1.15 * px, r: 0.75 * px })))];
     }
   }
   /** How many hands are still to come and how many are spent, and who aboard can do something. */
