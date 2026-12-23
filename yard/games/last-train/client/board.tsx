@@ -35,16 +35,18 @@ export const boardStyle = (u: number): CSSProperties => ({
   boxShadow: `0 0 0 ${u * BOARD.line}px ${INK.plumDeep}, 0 ${u * BOARD.foot}px 0 ${u * 0.06}px ${INK.plumDeep}`,
 });
 
+/** The seam across a dark flap, behind what is on it: a pale line over the letters reads as one struck through them. */
+export const SEAM = `linear-gradient(color-mix(in srgb, ${INK.slate} 55%, transparent) 0 0) 50% / 100% 2px no-repeat`;
+
 const CSS = `@keyframes lt-flap { from { transform: none } 50% { transform: scaleY(.06) } to { transform: none } }
 @keyframes lt-flap-says { from { opacity: 0 } to { opacity: 1 } }
 @keyframes lt-flap-said { from { opacity: 1 } to { opacity: 0 } }
 @keyframes lt-board-by { from { transform: translateX(var(--from)) } to { transform: translateX(var(--to)) } }
-.lt-flaps { display: flex; gap: calc(var(--u) * ${FLAP.gap}) }
-.lt-flap { position: relative; display: grid; place-items: center; flex: none; box-sizing: border-box; width: var(--u); height: calc(var(--u) * ${FLAP.h}); border: 1.5px solid ${INK.plum}; border-radius: calc(var(--u) * ${FLAP.round}); background: linear-gradient(color-mix(in srgb, ${INK.white} 5.5%, ${INK.plumDeep}) 50%, ${INK.plumDeep} 50%); color: ${INK.bone}; font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: calc(var(--u) * ${FLAP.font}); line-height: 1; overflow: hidden }
+.lt-flaps { display: flex; gap: calc(var(--u) * ${FLAP.gap}); contain-intrinsic-size: calc(var(--u) * (var(--n) * ${1 + FLAP.gap} - ${FLAP.gap})) calc(var(--u) * ${FLAP.h}) }
+.lt-flap { position: relative; display: grid; place-items: center; flex: none; box-sizing: border-box; width: var(--u); height: calc(var(--u) * ${FLAP.h}); border: 1.5px solid ${INK.plum}; border-radius: calc(var(--u) * ${FLAP.round}); background: ${SEAM}, linear-gradient(color-mix(in srgb, ${INK.white} 5.5%, ${INK.plumDeep}) 50%, ${INK.plumDeep} 50%); color: ${INK.bone}; font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: calc(var(--u) * ${FLAP.font}); line-height: 1; overflow: hidden }
 .lt-flap:not([data-c], :has(*)) { opacity: .55 }
 .lt-flap > i { grid-area: 1 / 1; font-style: inherit }
-.lt-flap[data-c]::before, .lt-flap > i::before { content: attr(data-c) }
-.lt-flap::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: color-mix(in srgb, ${INK.slate} 55%, transparent) }`;
+.lt-flap[data-c]::before, .lt-flap > i::before { content: attr(data-c) }`;
 
 /** One flap turning from one letter to another: neither is seen as it stands on its edge. */
 function Turning(props: { readonly was: string; readonly says: string; readonly at: number; readonly ms: number }) {
@@ -74,7 +76,7 @@ export function Flaps(props: { readonly text: string; readonly u?: number; reado
   const letters = [...text.padEnd(props.cells ?? 0)];
   const step = runs / Math.max(1, letters.length - 1);
   return (
-    <span aria-hidden="true" className="lt-flaps" style={props.u === undefined ? undefined : { ["--u" as string]: `${props.u}px` }}>
+    <span aria-hidden="true" className="lt-flaps" style={{ ["--n" as string]: letters.length, ...(props.u === undefined ? {} : { ["--u" as string]: `${props.u}px` }) }}>
       {letters.map((c, i) => {
         const was = said.was[i] ?? " ";
         if (turns !== null && was !== c) return <Turning key={`${i}${was}>${c}`} was={was} says={c} at={((said.later ? 0 : turns) + i * step) * rate} ms={TURN_MS * rate} />;

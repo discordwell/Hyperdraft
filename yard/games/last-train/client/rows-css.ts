@@ -4,14 +4,15 @@
 // (board.tsx). The sizes are for the page's own px, a desk's of 1440 by 900: 16 px in the window he plays in is 15.5 here.
 
 import { INK } from "./skin.tsx";
-import { TURN_MS } from "./board.tsx";
+import { SEAM, TURN_MS } from "./board.tsx";
 import { WORDS_HEAVY, WORDS_WIDE } from "./letters.ts";
 
 const mix = (a: string, share: number, b: string): string => `color-mix(in srgb, ${a} ${share}%, ${b})`;
 /** What stands behind a flap: the board, cut. */
 const CUT = mix(INK.slateDeep, 72, INK.plumDeep);
 /** A line cut into the board: dark, with its lower edge lit. */
-const LINE = `border-top: 2px solid ${mix(INK.plumDeep, 80, INK.slate)}; box-shadow: inset 0 1px 0 ${mix(INK.steel, 42, INK.slate)};`;
+const [CUT_IN, ITS_EDGE] = [mix(INK.plumDeep, 80, INK.slate), mix(INK.steel, 42, INK.slate)];
+const LINE = `border-top: 2px solid ${CUT_IN}; box-shadow: inset 0 1px 0 ${ITS_EDGE};`;
 const face = (upper: string, lower: string): string => `linear-gradient(${upper} calc(50% - 1px), ${lower} calc(50% - 1px))`;
 const DARK = face(mix(INK.white, 6, INK.plumDeep), INK.plumDeep);
 const LIT = face(mix(INK.white, 50, INK.bone), INK.bone);
@@ -30,20 +31,23 @@ export const ROWS_CSS = `
 /* The flap that is chosen and the one that was each open anew: two names, so that a change of side is a change of animation. */
 @keyframes lt-turns-on { from { transform: scaleY(.42); } }
 @keyframes lt-turns-off { from { transform: scaleY(.42); } }
+/* Up on its posts, which stand where they are. */
+@keyframes lt-comes { from { translate: 0 6%; } }
 .lt-post { position: absolute; z-index: var(--z-dialog); width: 25px; box-sizing: border-box; background: ${INK.slate}; border: 3px solid ${INK.plumDeep}; }
 [data-form="phone"] .lt-post { width: 12px; border-width: 2px; }
 .lt-rows { --edge: 23px; --press: 48px; --pad: calc(var(--s) * 17px); --says: calc(6px + var(--s) * 16px); position: absolute; z-index: var(--z-dialog); display: flex; flex-direction: column; color: ${INK.bone}; font-family: var(--font-body); font-weight: ${WORDS_HEAVY.plain}; font-stretch: ${WORDS_WIDE.most}; font-size: 17.5px; line-height: 1.18; letter-spacing: normal; text-transform: none; outline: none !important; }
 [data-form="phone"] .lt-rows { --edge: 8px; --press: 46px; --pad: 9px; --says: 14px; font-size: 12px; line-height: 1.15; }
 .lt-rows > header { position: relative; flex: none; display: flex; align-items: center; gap: 10px; height: 88px; padding: 0 var(--edge); }
 [data-form="phone"] .lt-rows > header { height: 50px; gap: 6px; padding-right: 3px; }
-.lt-rows > header::after { content: ""; position: absolute; left: var(--edge); right: var(--edge); bottom: 0; ${LINE} height: 1px; }
+.lt-rows > header::after { content: ""; position: absolute; left: var(--edge); right: var(--edge); bottom: 0; height: 3px; background: linear-gradient(${CUT_IN} 2px, ${ITS_EDGE} 2px); }
 .lt-rows h2, .lt-rows h3 { position: relative; margin: 0; flex: none; }
 .lt-rows > header > h2 { margin-right: 14px; }
 [data-form="phone"] .lt-rows > header > h2 { margin-right: 6px; }
 ${flap(".lt-rows .lt-pick")}
-.lt-rows .lt-pick[aria-checked="false"] { background: ${DARK}; box-shadow: inset 0 0 0 1.5px ${INK.plum}, 0 2px 0 ${CUT}; color: ${INK.boneDim}; }
-.lt-rows .lt-pick[aria-checked="false"]::after { background: ${mix(INK.slate, 55, "transparent")}; }
-@media (hover: hover) { .lt-rows .lt-pick[aria-checked="false"]:hover { background: ${face(mix(INK.white, 12, INK.plumLight), INK.plumLight)}; color: ${INK.white}; } }
+/* One that is not taken is dark, and its seam is behind its letters. */
+.lt-rows .lt-pick[aria-checked="false"] { background: ${SEAM}, ${DARK}; box-shadow: inset 0 0 0 1.5px ${INK.plum}, 0 2px 0 ${CUT}; color: ${INK.boneDim}; }
+.lt-rows .lt-pick[aria-checked="false"]::after { content: none; }
+@media (hover: hover) { .lt-rows .lt-pick[aria-checked="false"]:hover { background: ${SEAM}, ${face(mix(INK.white, 12, INK.plumLight), INK.plumLight)}; color: ${INK.white}; } }
 .lt-rows[data-turns] .lt-pick[aria-checked="true"], .lt-rows[data-turns] .lt-volume > i[data-on="true"] { animation: lt-turns-on ${TURN_MS * 0.7}ms ease-out; }
 .lt-rows[data-turns] .lt-pick[aria-checked="false"], .lt-rows[data-turns] .lt-volume > i[data-on="false"] { animation: lt-turns-off ${TURN_MS * 0.7}ms ease-out; }
 .lt-back { width: 13px; height: 13px; margin-left: 6px; border: solid currentColor; border-width: 0 0 4px 4px; transform: rotate(45deg); }
@@ -87,8 +91,8 @@ ${flap(".lt-rows .lt-pick")}
 [data-form="phone"] .lt-volume { flex: 0 1 210px; min-width: 0; height: 30px; margin-right: 13px; gap: 1.5px; --grip: 24px; }
 .lt-volume > i { border-radius: 2px; background: ${DARK}; box-shadow: inset 0 0 0 1px ${INK.plum}, 0 2px 0 ${CUT}; }
 .lt-volume > i[data-on="true"] { background: ${LIT}; box-shadow: inset 0 0 0 1px ${INK.boneDim}, 0 2px 0 ${CUT}; }
-.lt-volume > b { position: absolute; top: -5px; bottom: -6px; width: var(--grip); margin-left: calc(var(--grip) / -2); border-radius: 5px; background: repeating-linear-gradient(90deg, ${INK.plumDeep} 0 2px, transparent 2px 5px) 50% 50% / 12px 45% no-repeat, linear-gradient(${INK.white}, ${INK.steel}); box-shadow: 0 0 0 2.5px ${INK.plumDeep}, 0 4px 0 1.5px ${INK.plumDeep}; pointer-events: none; }
-.lt-volume:has(.lt-slider:active) > b { background: repeating-linear-gradient(90deg, ${INK.plumDeep} 0 2px, transparent 2px 5px) 50% 50% / 12px 45% no-repeat, ${INK.white}; }
+.lt-grip { position: absolute; top: -5px; bottom: -6px; width: var(--grip); margin-left: calc(var(--grip) / -2); border-radius: 5px; background: repeating-linear-gradient(90deg, ${INK.plumDeep} 0 2px, transparent 2px 5px) 50% 50% / 12px 45% no-repeat, linear-gradient(${INK.white}, ${INK.steel}); box-shadow: 0 0 0 2.5px ${INK.plumDeep}, 0 4px 0 1.5px ${INK.plumDeep}; pointer-events: none; }
+.lt-volume:has(.lt-slider:active) > .lt-grip { background: repeating-linear-gradient(90deg, ${INK.plumDeep} 0 2px, transparent 2px 5px) 50% 50% / 12px 45% no-repeat, ${INK.white}; }
 /* The shell's own slider lies over them unseen, its thumb where the grip is: what is dragged, stepped by a key and read out is that. */
 .lt-rows .lt-slider { appearance: none; position: absolute !important; left: calc(var(--grip) / -2); top: calc(50% - 24px); width: calc(100% + var(--grip)) !important; height: 48px !important; opacity: 0; }
 .lt-slider::-webkit-slider-runnable-track { height: 100%; }
@@ -123,14 +127,16 @@ ${PLAIN} { padding: 0 var(--pad) !important; min-height: var(--press) !important
 .lt-lettered { display: flex; flex-wrap: wrap; gap: 3px calc(var(--u) * .62); vertical-align: top; --u: 20px; }
 .lt-lettered[data-at="page"] { --u: 27px; }
 .lt-lettered[data-at="row"] { --u: 16.4px; }
+/* Seventy names on some five hundred flaps: those out of sight keep their room and are drawn as they come to be seen. */
+.lt-lettered[data-at="row"] > .lt-flaps { content-visibility: auto; }
 [data-form="phone"] .lt-lettered { --u: 12px; }
 [data-form="phone"] .lt-lettered[data-at="page"] { --u: 15px; }
 [data-form="phone"] .lt-lettered[data-at="row"] { --u: 10.4px; }
 .lt-rows :is([data-wiki-page="index"], [data-wiki-typed]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
 [data-form="phone"] .lt-rows :is([data-wiki-page="index"], [data-wiki-typed]) { column-gap: 12px; }
-.lt-rows [data-wiki-page="index"] > h3 { grid-column: 1 / -1; margin: 2px 0 10px !important; }
+.lt-rows [data-wiki-page="index"] > h3 { grid-column: 1 / -1; margin: 0 0 8px !important; }
 [data-form="phone"] .lt-rows [data-wiki-page="index"] > h3 { margin: 0 0 6px !important; }
-.lt-rows .wiki-row { display: grid; grid-template-columns: 196px minmax(0, 1fr); column-gap: 8px; align-content: start; padding: 9px 26px 9px 4px; border-top: 0; ${LINE} color: ${INK.bone}; }
+.lt-rows .wiki-row { display: grid; grid-template-columns: 196px minmax(0, 1fr); column-gap: 8px; align-content: start; padding: 8px 26px 8px 4px; border-top: 0; ${LINE} color: ${INK.bone}; }
 [data-form="phone"] .lt-rows .wiki-row { grid-template-columns: 116px minmax(0, 1fr); column-gap: 6px; padding: 5px 17px 5px 3px; }
 @media (hover: hover) { .lt-rows .wiki-row:hover { background: ${mix(INK.plumDeep, 26, "transparent")}; } }
 .lt-rows .wiki-row > .kw { margin: 0; font-size: inherit; }
