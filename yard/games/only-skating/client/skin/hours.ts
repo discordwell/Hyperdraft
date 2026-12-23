@@ -52,6 +52,12 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'cold-behind': { sky: [.42, 1.02, 1.02], far: .55, rim: [.55, .86, 1], haze: { her: [.22, .42, .52], them: [.15, .3, .4] }, falls: 'nothing' },
   // One bulb on a wire.
   'bare-bulb': { sky: [.4, .4, .4], far: .4, rim: [1, .78, .4], haze: { her: [.44, .36, .2], them: [.3, .25, .17] }, falls: 'nothing' },
+  // Candles overhead, and a room the colour of the wine.
+  'chandelier': { sky: [.5, .36, .3], far: .4, rim: [1, .68, .32], haze: { her: [.48, .33, .19], them: [.35, .21, .15] }, falls: 'nothing' },
+  // Dark, but for the lamps of whoever came to take its picture.
+  'flashbulb': { sky: [.34, .4, .56], far: .4, rim: [.86, .94, 1], haze: { her: [.34, .42, .52], them: [.17, .22, .32] }, falls: 'nothing' },
+  // Sand in the air, and the day coming through it.
+  'sand-dust': { sky: [1.75, 1.5, .78], far: .8, rim: [1, .84, .5], haze: { her: [.46, .4, .3], them: [.19, .26, .34] }, falls: 'ash' },
   // Act 1, the city. The stair, at three hours: cold rain and no light yet; the first of it, thin and pink; and the last.
   'rain-before-day': { sky: [.4, .52, .86], far: .6, rim: [.62, .6, 1], haze: { her: [.2, .32, .52], them: [.16, .24, .42] }, falls: 'rain' },
   'first-light': { sky: [1.12, 1.02, .94], far: 1, rim: [1, .7, .5], haze: { her: [.36, .4, .54], them: [.36, .33, .46] }, falls: 'nothing' },
