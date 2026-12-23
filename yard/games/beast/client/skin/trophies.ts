@@ -71,8 +71,7 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   biscuit: [(p) => {
     turned(p, blue, [[0, 0], [38, 0], [40, 2], [40, 7], [38.4, 8.6], [38.4, 10], [40, 11.6], [40, 36], [38.4, 37.6], [38.4, 39], [40, 40.6], [40, 48]]);
     for (const [up, wide, thick] of [[1.6, 40, 1.8], [9.3, 39, 1.1], [38.3, 39, 1.1]] as const) p.ring(gold, 0, up, 0, wide, thick, PI / 2);
-    for (let k = 0; k < 26; k++) { const a = k * TAU / 26; if (cos(a) < .86) for (const [up, r] of [[23.8, 3.4], [16.4, 1.7], [31.2, 1.7]] as const) p.shape(k % 2 === 0 || up !== 23.8 ? gold : pale, new THREE.SphereGeometry(1, 14, 8).scale(r * .8, r * 1.3, 1.4).translate(0, 0, 39.8).rotateY(a), 0, up, 0); }
-    p.ball(gold, 0, 23.8, 30, 22, 14.4, 11.4); p.ball(cream, 0, 23.8, 30.6, 20, 12.6, 11.8); baked(p, 9.6, 3, new THREE.Matrix4().makeTranslation(0, 23.8, 42.4));
+    for (let k = 0; k < 26; k++) { const a = k * TAU / 26; for (const [up, r] of [[23.8, 3.4], [16.4, 1.7], [31.2, 1.7]] as const) p.shape(k % 2 === 0 || up !== 23.8 ? gold : pale, new THREE.SphereGeometry(1, 14, 8).scale(r * .8, r * 1.3, 1.4).translate(0, 0, 39.8).rotateY(a), 0, up, 0); }
     // The lid: its skirt over the tin's neck, a rolled edge, a step up to its pressed top.
     turned(p, blue, [[41.4, 0], [42.4, .8], [42.4, 11], [41.4, 13], [38, 14.4], [34.6, 14.6], [33.4, 17], [30.6, 18.4], [0, 20]], 45);
     p.ring(gold, 0, 46, 0, 42.2, 1.8, PI / 2); p.ring(gold, 0, 60, 0, 35.4, 1.5, PI / 2);

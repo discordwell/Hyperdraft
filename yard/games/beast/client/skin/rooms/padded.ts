@@ -75,6 +75,23 @@ function pressed(pen: Pen, deep: number): void {
   }
 }
 
+/**
+ * The dark the figures stand before (asked for, 2026-12-23): a pale thing, a plate and his words stand out here as they do in
+ * the hall, so the one lamp is left to the hand and the wall falls away from it, most of all where heads and plates are.
+ */
+function dusk(pen: Pen): void {
+  const step = 6, wide = 48;
+  for (let y = 0; y < FLOOR + step; y += step) {
+    const strip = pen.createLinearGradient(-1920, 0, 1920, 0), down = Math.min(1, Math.max(0, (y - 60) / 370)), low = down * down * (3 - 2 * down);
+    for (let x = -1920; x <= 1920; x += wide) {
+      const lamp = Math.exp(-((((x - HAND.x) / 450) ** 2 + ((y - 230) / 330) ** 2) ** 1.4)), side = Math.min(1, Math.max(0, (Math.abs(x) - 900) / 900));
+      strip.addColorStop((x + 1920) / 3840, `rgb(26 14 7 / ${((1 - lamp) * Math.min(0.82, 0.14 + 0.6 * low + 0.3 * side)).toFixed(3)})`);
+    }
+    pen.fillStyle = strip;
+    pen.fillRect(-1920, y, 3840, step);
+  }
+}
+
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.padded), random = randomSource(9), { w, h } = PAD;
   b.rect(-1920, 0, 3840, 1080, "#8a6940");
@@ -100,9 +117,7 @@ function wall(pen: Pen): void {
   // One lamp, let into the ceiling, over all of it; the foot of the wall and its corners stand in shade.
   b.glow(-150, -80, 1650, 470, `${light}38`);
   pressed(pen, 0.95);
-  b.rect(-1920, 350, 3840, 370, b.shade(350, FLOOR, "#7a553000", "#76512c8c", "#5e3f24c8"));
-  for (const side of [-1, 1]) b.rect(side < 0 ? -1920 : 900, 0, 1020, 1080, side < 0 ? b.across(-1920, -900, `${deep}e0`, `${deep}00`) : b.across(900, 1920, `${deep}00`, `${deep}e0`));
-  b.rect(-1920, 0, 3840, 46, b.shade(0, 46, "#5e4329", "#8a694000"));
+  dusk(pen);
   b.rect(-1920, 676, 3840, 40, b.shade(676, 716, `${steel}00`, "#3d2816a0"));
 }
 
@@ -117,8 +132,8 @@ export const padded: Room = {
     float lit = dot(normalize(vec3(cell*vec2(1.,-1.6)*(1.1-full),.55)), normalize(vec3(-.35,.5,.8)));
     vec3 color = mix(seam, felt, full) * (.34+.72*lit);
     color = mix(color, seam*.5, .7*(1.-smoothstep(0.,1.6,min(edge.x/f.x,edge.y/f.y))));
-    float over = length(vec2(pos.x+1.,(pos.y+2.6)*1.5));
-    color *= .5 + .75*exp(-over*over*.022);
+    float over = length(vec2(pos.x+4.2,(pos.y+3.6)*1.5));
+    color *= .15 + .3*exp(-over*over*.03);
     color += shine(pos, vec2(.05,.12)) * .05;
     return color * (.96+.08*grit) * (1. - .62*smoothstep(-.8,2.,pos.y));
   }`,

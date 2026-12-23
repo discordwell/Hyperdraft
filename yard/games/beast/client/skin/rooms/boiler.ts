@@ -2,16 +2,17 @@ import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
 import { FLOOR, type Room } from "../room.ts";
 
-// The boiler room (2026-12-23): the boiler has a face. Two gauges look out over a grate full of fire, which grins, and the
-// fire throws the grate's bars across the floor. Two night guards have barricaded themselves in with it.
+// The boiler room (2026-12-23): one great fire behind bars, and the bars lie across the floor in its light. Two night
+// guards have barricaded themselves in with it. Asked for so (2026-12-23): nothing on a wall has a face, in any room, or
+// somebody new tries to frighten it: one arched grate, the gauges at different heights along the pipes, a wheel on a pipe.
 
 const { deep, steel, light, signal } = ROOM_INKS.boiler;
 const TAU = Math.PI * 2;
 
-/** The boiler's middle, across; its gauges; and its grate, with the box a patch lays over it. */
-const AT = -345, EYES = [-137, 137] as const, EYE = { y: 206, r: 74 } as const;
-const GRIN = { x: AT - 300, y: 330, w: 600, h: 250 } as const;
-const grin = (grow = 0): string => `M${AT - 278 - grow} ${352 - grow}Q${AT} ${446 - grow} ${AT + 278 + grow} ${352 - grow}Q${AT + 262 + grow} ${560 + grow} ${AT} ${566 + grow}Q${AT - 262 - grow} ${560 + grow} ${AT - 278 - grow} ${352 - grow}Z`;
+/** The boiler's middle, across, where nothing of the fight stands before it; and its grate, with the box a patch lays over it. */
+const AT = -560;
+const GRATE = { x: AT - 230, y: 190, w: 460, h: 420 } as const;
+const arch = (grow = 0): string => `M${AT - 200 - grow} ${586 + grow}V${410}A${200 + grow} ${200 + grow} 0 0 1 ${AT + 200 + grow} ${410}V${586 + grow}Z`;
 
 const disc = (pen: Pen, x: number, y: number, r: number, fill: string | CanvasGradient): void => { pen.fillStyle = fill; pen.beginPath(); pen.arc(x, y, r, 0, TAU); pen.fill(); };
 function ball(pen: Pen, x: number, y: number, r: number, ...colors: readonly string[]): CanvasGradient {
@@ -56,8 +57,8 @@ function wheel(pen: Pen, x: number, y: number, r: number, ink = "#a8321f"): void
   disc(pen, x, y, r * 0.24, ball(pen, x, y, r * 0.24, "#ffc08a", "#8c2c1b"));
 }
 
-/** A gauge's face without its needle. */
-function gauge(pen: Pen, x: number, y: number, r: number): void {
+/** A gauge, its needle `turn` from straight up. */
+function gauge(pen: Pen, x: number, y: number, r: number, turn: number): void {
   disc(pen, x + 6, y + 12, r * 1.18, "#0d060799");
   disc(pen, x, y, r * 1.16, ball(pen, x, y, r * 1.16, ...COPPER));
   disc(pen, x, y, r, "#3a1c12");
@@ -71,33 +72,31 @@ function gauge(pen: Pen, x: number, y: number, r: number): void {
     pen.lineTo(x + Math.cos(a) * r * 0.84, y + Math.sin(a) * r * 0.84);
     pen.stroke();
   }
-}
-/** Its needle, pointing up from the middle of a picture `r` each way. */
-function needle(pen: Pen, r: number): void {
-  pen.fillStyle = "#241310";
+  pen.save();
+  pen.translate(x, y);
+  pen.rotate(turn);
+  pen.fillStyle = "#6b2416";
   pen.beginPath();
-  pen.moveTo(-r * 0.1, r * 0.24);
-  pen.lineTo(0, -r * 0.7);
-  pen.lineTo(r * 0.1, r * 0.24);
+  pen.moveTo(-r * 0.07, r * 0.26);
+  pen.lineTo(0, -r * 0.74);
+  pen.lineTo(r * 0.07, r * 0.26);
   pen.fill();
-  disc(pen, 0, 0, r * 0.3, "#241310");
-  disc(pen, -r * 0.09, -r * 0.1, r * 0.09, "#fff2d0");
+  pen.restore();
+  disc(pen, x, y, r * 0.11, "#b9773f");
 }
-/** Where the two needles rest, in turns from straight up: a little inward, both on whoever stands before it. */
-const REST = [2.05, 1.72] as const;
 
 /** The grate's bars and its lip, over the fire. */
 function bars(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.boiler);
-  b.within(new Path2D(grin()), () => {
-    for (let x = AT - 268; x < AT + 280; x += 54) b.rect(x - 9, 330, 19, 250, b.across(x - 9, x + 10, "#120a0c", "#2b1a1a", "#120a0c"));
-    b.rect(AT - 300, 466, 600, 15, b.shade(466, 481, "#3a211c", "#120a0c"));
+  b.within(new Path2D(arch()), () => {
+    for (let x = AT - 171; x < AT + 200; x += 57) b.rect(x - 11, 200, 22, 400, b.across(x - 11, x + 11, "#120a0c", "#3a2422", "#120a0c"));
+    for (const y of [404, 520]) b.rect(AT - 210, y, 420, 18, b.shade(y, y + 18, "#4a2a22", "#120a0c"));
   });
   pen.lineJoin = "round";
-  for (const [width, color] of [[34, "#170d10"], [24, "#4b2f2c"], [8, "#9a5f45"]] as const) {
+  for (const [width, color] of [[46, "#150c0f"], [34, "#4b2f2c"], [22, "#61403a"], [6, "#a8684a"]] as const) {
     pen.strokeStyle = color;
     pen.lineWidth = width;
-    pen.stroke(new Path2D(grin(12)));
+    pen.stroke(new Path2D(arch(17)));
   }
 }
 
@@ -113,19 +112,20 @@ function boiler(pen: Pen): void {
     disc(pen, x, y, 9, "#1a1116");
     disc(pen, x - 1.5, y - 2, 6.5, ball(pen, x - 1.5, y - 2, 6.5, "#d99871", "#5b3a36"));
   }
-  for (const side of EYES) {
-    gauge(pen, AT + side, EYE.y, EYE.r);
-  }
-  wheel(pen, AT, 312, 38, "#8a4a31");
+  // A band round its shoulders, the hinges the grate hangs on and the latch that keeps it shut.
+  b.rect(left + 22, 128, wide - 44, 34, b.shade(128, 162, "#8a5b4e", "#4d3134", "#2a1b20"));
+  for (let x = left + 52; x < left + wide - 30; x += 63) { disc(pen, x, 145, 8, "#1a1116"); disc(pen, x - 1, 143, 6, ball(pen, x - 1, 143, 6, "#d99871", "#5b3a36")); }
+  for (const y of [400, 520]) b.round(AT - 330, y, 128, 40, 10, b.shade(y, y + 40, "#93604f", "#5b3a36", "#241619"));
+  b.round(AT + 206, 440, 92, 56, 12, b.shade(440, 496, "#93604f", "#5b3a36", "#241619"));
 }
 
 function fire(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.boiler), random = randomSource(7);
-  b.within(new Path2D(grin()), () => {
-    b.rect(AT - 300, 330, 600, 250, b.shade(340, 570, "#7a1a0a", "#d9481a", "#f58a2c", "#ffd074"));
-    for (let k = 0; k < 13; k++) {
-      const x = AT - 290 + k * 48, tall = 90 + random() * 100, w = 44 + random() * 26;
-      b.form(k % 2 === 0 ? "#f9812a" : "#ffc658", `M${-w} 0C${-w} ${-tall * 0.5} ${-w * 0.1} ${-tall * 0.5} ${w * 0.1} ${-tall}C${w * 0.3} ${-tall * 0.6} ${w} ${-tall * 0.5} ${w} 0Z`, x, 572, 1);
+  b.within(new Path2D(arch()), () => {
+    b.rect(AT - 220, 190, 440, 420, b.shade(230, 586, "#3d0d07", "#7a1a0a", "#d9481a", "#f58a2c", "#ffd074"));
+    for (let k = 0; k < 11; k++) {
+      const x = AT - 215 + k * 43, tall = 130 + random() * 150, w = 46 + random() * 26;
+      b.form(k % 2 === 0 ? "#f9812a" : "#ffc658", `M${-w} 0C${-w} ${-tall * 0.5} ${-w * 0.1} ${-tall * 0.5} ${w * 0.1} ${-tall}C${w * 0.3} ${-tall * 0.6} ${w} ${-tall * 0.5} ${w} 0Z`, x, 592, 1);
     }
   });
 }
@@ -144,31 +144,22 @@ function wall(pen: Pen): void {
   b.glow(AT, 440, 1250, 560, "#ff7a2c4a");
   // The pipes: a copper pair to the right, a fat iron one under the ceiling, one that comes down at each side.
   pipe(b, -1920, 34, 3840, 92, IRON);
-  pipe(b, AT + 300, 206, 1700, 50, COPPER);
-  pipe(b, AT + 300, 286, 1165, 50, COPPER);
+  pipe(b, AT + 300, 206, 2200, 50, COPPER);
+  pipe(b, AT + 300, 286, 840 - AT, 50, COPPER);
   pipe(b, 1090, 300, FLOOR - 300, 50, ["#c97a45", "#96502f", "#5e2c1d", "#2a120d"], true);
   pipe(b, -1920, 236, 1300, 58, COPPER);
   pipe(b, 1420, 110, FLOOR - 110, 96, IRON, true);
   pipe(b, -1240, 110, FLOOR - 110, 80, IRON, true);
-  wheel(pen, 430, 232, 54);
-  wheel(pen, -1010, 262, 46);
-  gauge(pen, 800, 226, 58);
-  pen.save();
-  pen.translate(800, 226);
-  pen.rotate(-0.7);
-  needle(pen, 58);
-  pen.restore();
+  b.round(1086, 284, 60, 74, 22, b.across(1086, 1146, "#d98a50", "#96502f", "#4a2116"));
+  wheel(pen, 640, 232, 56);
+  b.rect(171, 150, 18, 60, b.across(171, 189, ...COPPER));
+  gauge(pen, 180, 128, 44, -0.9);
+  gauge(pen, 1000, 314, 34, 1.2);
+  gauge(pen, -1430, 266, 40, 0.4);
   boiler(pen);
   fire(pen);
   bars(pen);
-  for (const [i, side] of EYES.entries()) {
-    pen.save();
-    pen.translate(AT + side, EYE.y);
-    pen.rotate(REST[i]!);
-    needle(pen, EYE.r);
-    pen.restore();
-  }
-  b.glow(AT, 470, 520, 250, `${light}70`);
+  b.glow(AT, 440, 470, 380, `${light}70`);
   b.glow(AT, 700, 900, 120, `${signal}40`);
   // What the guards have piled against the door: a desk on its end, chairs, a crate, dark before the wall.
   for (const [x, y, w, h, a] of [[1290, 470, 210, 236, 0], [1330, 372, 260, 34, -0.12], [1480, 420, 60, 300, 0.2], [1180, 610, 150, 96, 0], [1380, 300, 26, 130, 0.35]] as const) {
@@ -188,8 +179,8 @@ const flames = `
   uniform sampler2D mouth;
   uniform float clock;
   void main(){
-    float x = tex.x * 6., y = tex.y, t = clock;
-    float high = .44 + .13*sin(x*2.3+t*2.1) + .1*sin(x*5.1-t*3.3) + .06*sin(x*11.+t*5.7);
+    float x = tex.x * 4.6, y = tex.y * 1.15 - .08, t = clock;
+    float high = .5 + .13*sin(x*2.3+t*2.1) + .1*sin(x*5.1-t*3.3) + .06*sin(x*11.+t*5.7);
     float heat = 1. - smoothstep(high-.42, high+.12, y + .05*sin(x*9.+y*14.-t*6.));
     vec3 color = mix(vec3(.24,.012,.004), vec3(.95,.13,.012), smoothstep(0.,.45,heat));
     color = mix(color, vec3(1.,.46,.05), smoothstep(.35,.75,heat));
@@ -211,18 +202,18 @@ export const boiler_room: Room = {
     color *= 1. + .35 * (1. - smoothstep(.12,.3,length(stud*vec2(1.,1.7)))) * (.3+.7*near);
     color = mix(edge*.6, color, .35+.65*smoothstep(.4,1.8,min(seam.x,seam.y)));
     color += shine(pos, vec2(.004,.05)) * (.12+.16*near);
-    float down = pos.y + 7.4, slope = (pos.x + 3.45) / down;
-    float reach = (1. - smoothstep(1.05,1.75,abs(slope))) * exp(-.17*(down-1.4));
+    float down = pos.y + 7.4, slope = (pos.x + ${-AT / 100}) / down;
+    float reach = (1. - smoothstep(.85,1.6,abs(slope))) * exp(-.17*(down-1.4));
     float gap = .5 + .5*cos(slope*21.);
     color += blaze * reach * (.1 + .5*smoothstep(.12,.7,gap)) * (.9+.1*sin(clock*5.1)*sin(clock*2.3));
     return color * (.92+.16*grit) * (1. - .6*smoothstep(-.4,2.,pos.y));
   }`,
   lives({ patch, picture, soft }) {
     const clock = { value: 0 };
-    const over = (paint: (pen: Pen) => void) => picture(GRIN.w, GRIN.h, (pen) => { pen.translate(-GRIN.x, -GRIN.y); paint(pen); });
-    const mouth = over((pen) => { pen.fillStyle = "#fff"; pen.fill(new Path2D(grin())); });
-    patch(GRIN, 1, new THREE.ShaderMaterial({ uniforms: { clock, mouth: { value: mouth } }, vertexShader: plain, fragmentShader: flames, transparent: true, depthWrite: false }));
-    patch(GRIN, 2, new THREE.MeshBasicMaterial({ map: over(bars), transparent: true, depthWrite: false }));
+    const over = (paint: (pen: Pen) => void) => picture(GRATE.w, GRATE.h, (pen) => { pen.translate(-GRATE.x, -GRATE.y); paint(pen); });
+    const mouth = over((pen) => { pen.fillStyle = "#fff"; pen.fill(new Path2D(arch())); });
+    patch(GRATE, 1, new THREE.ShaderMaterial({ uniforms: { clock, mouth: { value: mouth } }, vertexShader: plain, fragmentShader: flames, transparent: true, depthWrite: false }));
+    patch(GRATE, 2, new THREE.MeshBasicMaterial({ map: over(bars), transparent: true, depthWrite: false }));
     const glow = patch({ x: AT - 760, y: 150, w: 1520, h: 660 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     // Steam at a joint of the fat pipe, now and then.
     const steam = patch({ x: 170, y: 40, w: 300, h: 200 }, 4, new THREE.MeshBasicMaterial({ map: soft, color: "#ffd9b8", transparent: true, depthWrite: false }));

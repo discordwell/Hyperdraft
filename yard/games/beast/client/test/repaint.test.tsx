@@ -10,9 +10,10 @@ import { act, createElement } from "react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { look } from "../art.tsx";
+import { ROOMS, look } from "../art.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { Corridor } from "../skin/corridor.tsx";
+import { roomNamed } from "../skin/brush.ts";
 import { CONTAINMENT } from "../skin/drawn-room.ts";
 import { Painted } from "../skin/painted.tsx";
 import { makeWorld } from "../skin/world.ts";
@@ -97,7 +98,7 @@ describe("a canvas the browser took and gave back empty", () => {
         made = [];
         const world = makeWorld(place, title);
         world.animate(1, {}, { sign: "LOW SECURITY" });
-        expect(made.length, place).toBeGreaterThan(place === CONTAINMENT ? 0 : 4);
+        expect(made.length, place).toBeGreaterThan(place === CONTAINMENT || roomNamed(place) !== null ? 0 : 4);
         for (const { canvas, done, lose } of made) {
           const first = [...done], textures = texturesOf(world.root, canvas), before = textures.map((x) => x.version);
           expect(first, place).not.toEqual([]);
@@ -151,5 +152,25 @@ describe("a canvas the browser took and gave back empty", () => {
     corridor.lose();
     expect(corridor.done).toEqual(first);
     await act(async () => root.unmount());
+  });
+});
+
+// Regression (somebody who had never seen the game played it for 25 minutes, 2026-12-23: "Eleven floors in one blue hall"):
+// the rooms had their names, and the 3D stage built the hall for every one of them, with DEEP CELLS over its door.
+describe("a fight's own room", () => {
+  const wallOf = (place: string): string => {
+    made = [];
+    makeWorld(place, false);
+    return made.find(({ canvas }) => canvas.width > 2000)!.done.join("\n");
+  };
+  it("is a place of its own for every fight told in one, each with a wall like no other's", () => {
+    const hall = wallOf(look.backdrop("beast_moths" as CaseId));
+    expect(hall).toContain("DEEP CELLS");
+    // The rest of the rooms are still to be built.
+    const built = Object.keys(ROOMS).filter((c) => roomNamed(look.backdrop(c as CaseId)) !== null);
+    expect(built).toEqual(expect.arrayContaining(["beast_laundry", "beast_barricade", "beast_padded"]));
+    const walls = new Map(built.map((c) => [ROOMS[c]!, wallOf(look.backdrop(c as CaseId))] as const));
+    for (const [room, wall] of walls) expect(wall, room).not.toContain("DEEP CELLS");
+    expect(new Set(walls.values()).size).toBe(walls.size);
   });
 });

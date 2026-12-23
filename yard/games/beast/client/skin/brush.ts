@@ -23,7 +23,7 @@ export const PLACES = [
 export const ROOM_INKS = {
   laundry: { deep: "#16303a", steel: "#7fb0b4", light: "#d8fff2", signal: "#ffb35c" },
   boiler: { deep: "#1c0d0c", steel: "#6b3a2c", light: "#ff8a3c", signal: "#ffd05a" },
-  padded: { deep: "#4a3b30", steel: "#cbb389", light: "#fff0cf", signal: "#ff9f6e" },
+  padded: { deep: "#2c2017", steel: "#cbb389", light: "#fff0cf", signal: "#ff9f6e" },
 } as const satisfies Readonly<Record<string, Inks>>;
 export type RoomName = keyof typeof ROOM_INKS;
 
