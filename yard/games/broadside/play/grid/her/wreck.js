@@ -37,15 +37,30 @@ const none = new T.BufferGeometry(); none.setAttribute('position', new T.BufferA
 export const ready = () => { const m = new T.Mesh(none, inside({ uBreak: { value: V(1e5, 1e5, 0) } }, 'you')); m.frustumCulled = false; return m }
 const CHIPS = 22, chips = {}, chip = (side) => (chips[side] ??= bake((g) => { const [a, b] = side === 'you' ? [INK.her, INK.herToo] : [INK.him, INK.himToo]; hue(g, a).prism([[-5, -3], [4, -4], [6, 1], [0, 4], [-4, 3]], 0, 1.6); hue(g, b).prism([[-3, -2], [2, -2], [3, 2], [-2, 2]], -1.2, 0) }))
 
+/** A hull that was struck there, broken: its pieces from the bow on, each with its middle, where it goes from there and how it turns. */
+function broken(hull, at, way = [0, 0]) {
+  const list = breaks(at.x), s = Math.sign(at.z) || 1; if (!hull.boundingBox) hull.computeBoundingBox(); const { max, min } = hull.boundingBox, limits = [max.x, ...list, min.x]
+  return limits.slice(1).map((from, k) => {
+    const to = limits[k], bow = k === 0, stern = k === list.length, geo = between(hull, stern ? null : torn(from, 1), bow ? null : torn(to, -1), stern ? -1e5 : from, bow ? 1e5 : to)
+    // its broken end is pushed away from the blow, and the rest of it comes after
+    const end = bow ? 1 : stern ? -1 : 0, r = (n) => rnd(n + k * 7, 61 + Math.abs(Math.round(at.x))) - 0.5
+    return { from, to, geo, middle: V((from + to) / 2, 0, 0), goes: V(end * (list.length > 1 ? 50 : 42) + way[0], r(1) * 14, -s * (end ? 14 : 34) + way[1]), turns: [end * 0.24 + r(2) * 0.30, -s * end * (0.20 + 0.10 * r(3)) + (end ? 0 : 0.16 * s), end * 0.07 + r(4) * 0.06] }
+  })
+}
+/** The same as one shape, as it lies in the end: for the map, where whoever she has beaten lies at his stop. */
+export function lain(hull, { x, z, way }) {
+  const all = broken(hull, { x, z }, way).map(({ geo, middle, goes, turns }) => geo.applyMatrix4(new T.Matrix4().compose(middle.clone().add(goes), new T.Quaternion().setFromEuler(new T.Euler(...turns)), V(1, 1, 1)).multiply(new T.Matrix4().makeTranslation(-middle.x, 0, 0)))), g = new T.BufferGeometry()
+  for (const [k, { array, itemSize, normalized }] of Object.entries(all[0].attributes)) { const out = new array.constructor(all.reduce((n, q) => n + q.attributes[k].array.length, 0)); let n = 0; for (const q of all) { out.set(q.attributes[k].array, n); n += q.attributes[k].array.length } g.setAttribute(k, new T.BufferAttribute(out, itemSize, normalized)) }
+  for (const q of all) q.dispose(); return g
+}
+
 /** p, a great ship, ends. at: where it was struck, in its own frame; t0: when; way: [x, z] how far what is left of it goes on in the end, in its own frame */
 export function ends(p, at, t0, way = [0, 0]) {
-  const list = breaks(at.x), b = p.build, box = p.hull.geometry.boundingBox ?? (p.hull.geometry.computeBoundingBox(), p.hull.geometry.boundingBox), s = Math.sign(at.z) || 1, fire = p.uni.uBreak.value.set(list[0], list[1] ?? 1e5, 0), stuff = inside({ uBreak: p.uni.uBreak }, p.side), part = steel(p.uni, b, 'PART', p.side), limits = [box.max.x, ...list, box.min.x]
-  const pieces = limits.slice(1).map((from, k) => {
-    const to = limits[k], bow = k === 0, stern = k === list.length, c = V((from + to) / 2, 0, 0), geo = between(p.hull.geometry, stern ? null : torn(from, 1), bow ? null : torn(to, -1), stern ? -1e5 : from, bow ? 1e5 : to), g = new T.Group(), hull = new T.Group(); g.add(hull); hull.position.copy(c).negate(); g.pivot = c
+  const list = breaks(at.x), b = p.build, s = Math.sign(at.z) || 1, fire = p.uni.uBreak.value.set(list[0], list[1] ?? 1e5, 0), stuff = inside({ uBreak: p.uni.uBreak }, p.side), part = steel(p.uni, b, 'PART', p.side)
+  const pieces = broken(p.hull.geometry, at, way).map(({ from, to, geo, middle, goes, turns }) => {
+    const g = new T.Group(), hull = new T.Group(); g.add(hull); hull.position.copy(middle).negate(); g.pivot = middle; g.to = goes; g.turns = turns
     const skin = new T.Mesh(geo, p.hull.material), in1 = new T.Mesh(geo, stuff); skin.castShadow = skin.receiveShadow = true; skin.frustumCulled = in1.frustumCulled = false; hull.add(skin, in1)
-    g.parts = Object.entries(p.moves).map(([, m]) => { const q = new T.InstancedMesh(m.geometry, m.material, 6); q.from = m; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; hull.add(q); return q }); g.has = (i) => p.bays[i].x > from && p.bays[i].x < to
-    // its broken end is pushed away from the blow, and the rest of it comes after
-    const end = bow ? 1 : stern ? -1 : 0, r = (n) => rnd(n + k * 7, 61 + Math.abs(Math.round(at.x))) - 0.5; g.to = V(end * (list.length > 1 ? 50 : 42) + way[0], r(1) * 14, -s * (end ? 14 : 34) + way[1]); g.turns = [end * 0.24 + r(2) * 0.30, -s * end * (0.20 + 0.10 * r(3)) + (end ? 0 : 0.16 * s), end * 0.07 + r(4) * 0.06]; return g
+    g.parts = Object.entries(p.moves).map(([, m]) => { const q = new T.InstancedMesh(m.geometry, m.material, 6); q.from = m; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; hull.add(q); return q }); g.has = (i) => p.bays[i].x > from && p.bays[i].x < to; return g
   })
   const bits = new T.InstancedMesh(chip(p.side).clone(), part, CHIPS * list.length); bits.geometry.setAttribute('now', new T.InstancedBufferAttribute(new Float32Array(bits.count * 4), 4)); bits.castShadow = bits.receiveShadow = true; bits.frustumCulled = false
   const all = new T.Group(); all.visible = false; all.add(...pieces, bits); p.sway.add(all); p.end = { at, t0, way, list, pieces, bits, all, stuff, part, fire, s }; p.uni.uEnd.value.set(at.x, 0); return p.end

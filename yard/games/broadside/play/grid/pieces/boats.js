@@ -32,7 +32,7 @@ export function make(kind, { side = 'them', square = S, seed = all.size } = {}) 
   Object.assign(p, { kind, own, it, side, load: 1, boat: true, square, k: it.big ? 1 : it.burns ? 56 / 27 : Math.min(size, CELL / Math.max(it.long, it.wide)), seed: rnd(seed + 1, kind.length) * 50, queue: Promise.resolve(), run: 0, going: 0, warm: 0, dark: 0, bare: true }); p.rotation.order = 'YXZ'; p.sway.rotation.order = 'YXZ'
   p.at0 = { x: 0, y: 0, z: 0, turn: 0, hurt: 0, lean: 0, sunk: false }; all.add(p); return put(p)
 }
-export function pose(p, o = {}) { if (o.sunk === false) p.out = null, p.over = p.burst = p.under = p.force = false; Object.assign(p.at0, o); return put(p) }
+export function pose(p, o = {}) { if (o.sunk === false) p.out = null, p.waits = p.slow = false, p.over = p.burst = p.under = p.force = false; Object.assign(p.at0, o); return put(p) }
 /** It is called to the next thing before it is there: it ends where it was going, and falls in from where it is. (Before 2026-12-23 it began again where the last thing had begun: his torpedo came, was back at its start, and came once more.) */
 export function leave(p) { const a = p.act; if (!a || a.pass) return; const { x, z } = p.position, turn = -p.rotation.y; Object.assign(p.at0, a.end); p.out = [x - p.at0.x, z - p.at0.z, wrap(turn - p.at0.turn)] }
 /** What is to be seen of it besides its place: { load: 0 when it carries nothing } */
@@ -62,6 +62,12 @@ const DO = {
     on.forEach((q, i) => { for (let j = 0; j < k.n; j++) shots.push({ fly: near ? NEAR : FLY, p, t0: clock + (near ? AIM : 0) + (i * 0.05 + j * 0.06) * (on.length > 3 ? 0.6 : 1), a: at(p, ...aimed(from(j))), b: V(q[0] + (rnd(i, j) - 0.5) * 9, deep ? 1 : 18, q[1] + (rnd(i, j + 5) - 0.5) * 9), k, light: p.it.light }) })
     const kick = (t) => bump((near ? t - AIM : t) / 0.5)
     return { len: near ? 0.95 : 0.7, end: {}, f: (t) => put(p, { turn: a.turn + turns * smooth(0, AIM, t) * (1 - smooth(0.55, 0.95, t)), x: a.x - dx / d * 3 * kick(t), z: a.z - dz / d * 3 * kick(t), roll: 0.08 * kick(t) }) }
+  },
+  /** The mass takes a torpedo that comes by: it has stayed a little short of its place (`comes`), and now the last of its way and the quarter it turns are one curve, the engine full on, and what it leaves behind it shows it for as long as three breaths */
+  comes(p, { to } = {}) { const a = { ...p.at0 }, dx = to[0] - a.x, dz = to[1] - a.z, d = Math.hypot(dx, dz) || 1, r = Math.min(BENDS, d), T1 = 0.24 + 0.1 * d / S; p.last = LAST * 3.4; return { pass: true, len: T1, end: { x: to[0], z: to[1] }, f: (t) => { const q = clamp(t / T1), e = q * (1.6 - 0.6 * q) * (1 - r / d), left = 1 - e; p.at0.x = to[0]; p.at0.z = to[1]; p.out = [-dx * left, -dz * left, 0]; p.waits = true; put(p, { run: 1 }) } } },
+  bend(p, { turn = p.at0.turn } = {}) {
+    const a = p.at0, by = wrap(turn - a.turn), h = a.turn, c = Math.cos(h), n = Math.sin(h), s = Math.sign(by) || 1, [ox, oz] = p.out ?? [0, 0], r = Math.max(8, -(ox * c + oz * n)), side = 21, T1 = 0.7; p.last = LAST * 3.4; sound('dart', p)
+    return { pass: true, len: T1, end: { turn: wrap(turn) }, f: (t) => { const q = clamp(t / T1), u = Math.PI / 2 * q, x = -r + r * Math.sin(u), z = s * side * (1 - Math.cos(u)), head = Math.atan2(side * Math.sin(u) * s, r * Math.cos(u) + 1e-6); if (q >= 1) { p.out = [x * c - z * n, x * n + z * c, 0]; p.slow = true; return put(p, { turn: a.turn + by }) } p.out = [x * c - z * n, x * n + z * c, 0]; put(p, { turn: a.turn + head * Math.abs(by) / (Math.PI / 2), run: 1, roll: s * 0.45 * bump(q) }) } }
   },
   /** A flight takes a torpedo out: it turns onto it, all of it shoots while it closes, at PASS the thing breaks, and they are through where it was and round again to their place. A second. (The lead, 2026-12-23.) */
   pass(p, { at: end } = {}) {
@@ -133,8 +139,8 @@ const GUN = {
   torpedoBoat: { n: 2, from: [10, 1, 5.2], high: 0, w: 2 }, gunboat: { n: 2, high: 0, w: 2.4 }, chaser: { n: 2, from: [6, 1.8, 0.7], high: 0, w: 1.4 }, monitor: { n: 1, from: [14.6, 1.4, 0], high: 0, w: 5 }, breaker: { n: 2, from: [13, 3, 2], high: 0, w: 2.4 }, flight: { n: 5, from: [3, 4, 4], high: 0, w: 1.1 }, carrier: { n: 2, from: [0, 4, 3], high: 0, w: 1.6 }, screen: { n: 2, from: [6, 3, 5], high: 0, w: 1.6 }, minelayer: { n: 1, from: [12, 1, 0], high: 0, w: 1.6 }, boarder: { n: 2, from: [12, 1, 2], high: 0, w: 1.6 },
   fighters: { n: 4, from: [4, 5, 5], high: 0, w: 1.3 }, leadFlight: { n: 4, from: [4, 5, 5], high: 0, w: 1.5 }, guardFlight: { n: 5, from: [0, 5, 8], high: 0, w: 1.3 }, drones: { n: 4, from: [6, 4, 3], high: 0, w: 1.2 }, bombers: { n: 3, from: [4, 4, 6], high: 0, w: 3.4 }, corvette: { n: 2, from: [6, 1.6, 6.6], high: 0, w: 1.8 }, frigate: { n: 4, from: [14.4, 3.1, 3.2], high: 0, w: 2.6 }, destroyer: { n: 2, from: [6, 1, 5.8], high: 0, w: 1.8 },
 }
-export function play(p, motion, o = {}) { if (!DO[motion]) return Promise.resolve(); return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...DO[motion](p, o), t0: null, done } })) }
-function step(p, dt) { const a = p.act; if (p.out && !a?.pass) p.out = Math.hypot(p.out[0], p.out[1]) < 0.3 && Math.abs(p.out[2]) < 0.02 ? null : p.out.map((v) => v * Math.exp(-dt * 7)); /* called away out of a pass: it falls in from where it is */ if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len && !a.over) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
+export function play(p, motion, o = {}) { if (!DO[motion]) return Promise.resolve(); p.waits = p.slow = false; return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...DO[motion](p, o), t0: null, done } })) }
+function step(p, dt) { const a = p.act; if (p.out && !a?.pass && !p.waits) p.out = Math.hypot(p.out[0], p.out[1]) < 0.3 && Math.abs(p.out[2]) < 0.02 ? null : p.out.map((v) => v * Math.exp(-dt * (p.slow ? 1.1 : 7))); /* called away out of a pass: it falls in from where it is */ if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len && !a.over) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 
 // ---------------------------------------------------------------- what is left
 const KEEP = 9, chip = new T.Object3D(), ink = new T.Color(), plate = (x, y, z, r, s, tilt, c, as = null) => { if (bits.count >= 600 || s < 0.02) return; chip.position.set(x, y, z); chip.rotation.set(tilt, r, tilt * 0.7); if (as) chip.scale.set(s * as[0], s * as[1], s * as[2]); else chip.scale.setScalar(s); chip.updateMatrix(); bits.setMatrixAt(bits.count, chip.matrix); bits.setColorAt(bits.count++, c) }
@@ -187,12 +193,12 @@ const hidden = ({ x, z }) => greats.some((g) => { const [u, v] = local(g, x, z),
 /** one flame out of a bell: at rest it only glimmers */
 const burn = (p, X, Y, Z, r, run, h = 0) => { const { k } = p, l = p.it.light, on = (1 - p.dark) * (1 - p.gone), a = at(p, X, Y, Z), long = r * (0.8 + 9 * run) * (0.92 + 0.08 * Math.sin(clock * 37 + Z * 3 + p.seed)), b = at(p, X - Math.cos(h) * long, Y, Z - Math.sin(h) * long); if (!p.it.burns) light.glow(a, r * (1.5 + 0.9 * run) * k, l.drive, (0.35 + 0.6 * run) * on, { core: 0.25 }); if (run > 0.03) { light.streak(b, a, r * 1.3 * k, l.drive, run * on, 0.25); light.streak(a.clone().lerp(b, 0.5), a, r * 0.6 * k, l.lamp, run * on, 0.3) } }
 /** Where it has been a moment ago: one thin pale line behind each of its engines, or behind each of a flight. It is made only while it goes, and is gone a breath later */
-const LAST = 1.1
+const LAST = 1.1, BENDS = 46
 function trail(p) {
   const { it, k } = p, w = it.swarm, from = p.dark || p.gone ? [] : w ? (p.hull.where ?? []).map(([X, Y, Z]) => [X, Y, Z]) : it.jets.map(([X, Z]) => [X, 0.3, Z]), way = p.way ??= [], q = way.at(-1)
   if (p.run > 0.12 && !p.act?.still && (!q || Math.hypot(p.position.x - q.x, p.position.z - q.z) > 5)) { if (q && Math.hypot(p.position.x - q.x, p.position.z - q.z) > 120) way.length = 0; way.push({ x: p.position.x, z: p.position.z, t: clock, at: from.map((a) => at(p, ...a)) }) }
-  while (way.length && clock - way[0].t > LAST) way.shift()
-  for (let i = 1; i < way.length; i++) { const a = way[i - 1], b = way[i], f = 1 - (clock - b.t) / LAST; b.at.forEach((e, j) => a.at[j] && light.streak(a.at[j], e, (w ? 0.9 : 1.3) * k * Math.max(0, f), it.light.drive, 1, 0.85)) }
+  const last = p.last ?? LAST; if (!way.length) p.last = undefined; while (way.length && clock - way[0].t > last) way.shift()
+  for (let i = 1; i < way.length; i++) { const a = way[i - 1], b = way[i], f = 1 - (clock - b.t) / last; b.at.forEach((e, j) => a.at[j] && light.streak(a.at[j], e, (w ? 0.9 : p.last ? 3 : 1.3) * k * Math.max(0, f) ** (p.last ? 1.5 : 1), it.light.drive, 1, 0.85)) }
 }
 /** Its marks: a dark slot for every hit it takes, and a light in each that is left. One that goes out flares once */
 const bar = (p, x, y, z, w, h, d, c) => { if (marks.count >= 160) return; marks.setMatrixAt(marks.count, tile.makeScale(w, h, d).setPosition(x, y, z).premultiply(p.sway.matrixWorld)); marks.setColorAt(marks.count++, ink.set(c)) }, tile = new T.Matrix4()

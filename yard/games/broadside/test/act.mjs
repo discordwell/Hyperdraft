@@ -31,7 +31,7 @@ function hand({ page, phone, T, shot }) {
     if (phone) await page.touchscreen.tap(q.x, q.y); else await page.mouse.click(q.x, q.y)
   }
   const until = async (f, a, why, ms = 30000) => { for (const end = Date.now() + ms; ;) { if (await T(f, a)) return; if (Date.now() > end) { await shot('stood still'); throw new Error(`${why}: the page stands still, ${JSON.stringify(await T(() => ({ road: document.querySelector('.road')?.className, hidden: document.querySelector('.road')?.hidden, panel: !document.querySelector('.tb-panel').hidden, busy: window.table.busy, place: window.table.road.state.place, at: window.table.road.state.at })))}`) } await page.waitForTimeout(60) } }
-  const stopped = () => { const r = document.querySelector('.road'); return !r.hidden && !r.matches('.sailing,.coming,.unseen') }
+  const stopped = () => { const r = document.querySelector('.road'); return !r.hidden && !r.matches('.sailing,.coming,.unseen') && !document.querySelector('.tb.flies') } // flies: the eye is still on its way here from the first page, and a press only ends that
   return { press, until, stopped }
 }
 /** Sails from stop `from` of the act to stop `to`, or over its end. begun: on from where the run stands. visits(s): at every place she comes to. */
@@ -67,7 +67,9 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
   /** The page of a match that is over: Go on leads on. The first of them is looked back over, and then the run goes on by itself. */
   async function ended(name) {
     const at = `the end of the match, ${name}`, stands = () => !!document.querySelector('.tb-panel:not([hidden]) [data-do=on]'); await until(stands, null, at); const text = await T(() => document.querySelector('.tb-panel').innerText); must(!/undefined|NaN|\[object/.test(text), `${at} says ${text}`)
-    if (!done.page) { done.page = true; await page.waitForTimeout(300); await shot('end of a match'); await looksBack(at, () => { const r = document.querySelector('.road'); return (!r.hidden && !r.matches('.unseen')) || !!document.querySelector('.tb-panel:not([hidden]) [data-road=new]') }) } else await press('.tb-panel [data-do=on]', `${at}, Go on`)
+    const q = await saved(), next = q.at === 0 && !q.end; if (!done.page && !next) { done.page = true; await page.waitForTimeout(300); await shot('end of a match'); await looksBack(at, () => { const r = document.querySelector('.road'); return (!r.hidden && !r.matches('.unseen')) || !!document.querySelector('.tb-panel:not([hidden]) [data-road=new]') }) } else await press('.tb-panel [data-do=on]', `${at}, Go on`)
+    // (23 December: the press on Go on that began the way into the next act was taken for one that ends it, and the map stood there with a cut.)
+    if (next) await until(() => document.querySelector('.road').matches('.coming'), null, `${at}, the way into act ${q.act + 1}`, 1500)
   }
   /** Turn by turn to its end. Gives how it ended. */
   async function fights(s) {
@@ -93,8 +95,8 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
     await visits(s); if (s.place === 'stop') { await stop(s); s = await saved(); continue }
     if (s.fight.captain) sunk = s; const q = await fights(s); if (q.end !== 'lost') { if (!q.end) await until(stopped, null, `${where(s)}, after the fight`, 15000); await agree('after a fight'); s = q; continue }
     if (!done.last && s.fight.captain) await last() // she goes on as if she had won it, with half her hull
-    // The last match of all is not taken as won, for the page of a run that is won comes after it: it is fought again, and he has 1 hull.
-    s = s.act === 2 && s.at > R.rows(s) ? { ...sunk, hull: s.of, fight: { ...sunk.fight, lights: s.of, him: { ...sunk.fight.him, lights: 1 } } } : easy.stands(s, { ...s.fight, lights: Math.ceil(s.of / 2), over: 'won' }, true); await again(s)
+    // The last match of an act is not taken as won, for the way into the next act comes after it, or the page of a run that is won: it is fought again, and he has 1 hull.
+    s = s.at > R.rows(s) ? { ...sunk, hull: s.of, fight: { ...sunk.fight, lights: s.of, him: { ...sunk.fight.him, lights: 1 } } } : easy.stands(s, { ...s.fight, lights: Math.ceil(s.of / 2), over: 'won' }, true); await again(s)
   }
   const s = await saved(); if (s.end === 'won') await last(); else if (!done.last && sunk && !begun) { await again({ ...sunk, hull: 1, fight: { ...sunk.fight, lights: 1 } }); await rest(); for (let i = 0; i < 40 && (await saved()).place === 'fight' && !(await saved()).end; i++) { await press('[data-do=end]', 'End turn'); await page.waitForTimeout(80); await T(() => void window.table.skip()); await rest() } if ((await saved()).end) await last() }
   const over = s.act > act || s.end === 'won'; fine('at the end')

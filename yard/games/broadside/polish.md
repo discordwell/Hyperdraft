@@ -25,20 +25,20 @@ Shared by all: what is under the pointer answers within 0.1 s; nothing jumps tha
 
 Done, and stays (23 December): all twelve once. 1 her side fires (bay after bay, shells that cross, bays that go up and stay black; it plays in 3.2 s with three guns), 2 his guns, and the hull bar goes mark by mark, 3 no dead second (a quiet turn 3 s), 4 the hand, 5 the card under the pointer, 6 a card goes into a bay, 7 small ships are hit and lost, 8 the way over the map and into a fight, one shot, 9 what one takes, 10 the first page, 11 every press answers, 12 she waits. Besides: the whole sound, the end of a great ship, the swing, her pane on the ground, a plate that tears off a bow, the dark mass of act 3.
 
-In hand, in this order (23 December, 08:10):
+Done since, 08:45: what will cost her hull burns, and whoever points sees what can still stop it; Fighters take a torpedo out in a moment of their own; one way of the eye from the first page into the run and between the acts; the page a run ends on; the ram is prepared by silence; the end of a match by its turns is said while it counts; no guess in hull on the map; both fall and she holds is heard.
 
-1. **What will cost her hull burns, and what can still stop it is lit when one points** (page): stands. Next: a card that is taken up shows from which bays it stops something; LOST says what does it; the captain's sentence stands on turn one.
-2. **Flights take a torpedo out** (look): a moment of its own, a second at most. His torpedo is the most dangerous small thing on the board and looks it.
-3. **From the first page into the run by one way of the eye**, the page a run ends on, decks as cards, loudness and speed in the menu (folder).
-4. **The ram** (sound): everything falls away before the two touch.
-5. **When a match ends by its turns** (page): said where one looks, while it counts.
-6. **The map with four lanes** (run): no name over another; what a captain costs is no guess in hull any more.
-7. **Both fall and she holds** (page, sound): his end first, then her last mark of hull, alone.
+In hand, in this order (23 December, 08:45):
+
+1. **The end of a run** (folder): its words are there within a second, Menu answers at any moment, also while she breaks up.
+2. **A torpedo is stopped** (sound): the small sound that decides the first act. And a captain who turns to come for her is heard, once.
+3. **What must be read stands on quiet ground** (page): no stones behind the hull and the orders; a box that comes by itself lies over nothing that matters.
+4. **Acts 2 and 3 are fought beside her too** (fights): strong ships that stay out, two passes, and four captains who end up at her side, so that a broadside is worth its deck there.
+5. **Hold Fire, and a ship that comes home** (rules): both are in the game and nobody does them.
+6. **What the new rules leave behind is seen** (look): a flight without fuel becomes rubble, a torpedo breaks the block it ends in, a ship works twice and rests, a Pod holds a bay shut.
 
 Seen on the way, small, each with the hand that has the moment:
 
 - 2: his bay is torn open and still fires a moment later; both fire at once by the rules, so both barrels go off in the same breath (look).
 - 5: Deck Guard and Close Gun show the same gun on their cards (look, with the fourteen parts).
-- 7: his Decoy is a hollow outline and is taken for a real ship (look).
+- 7: (done) his Decoy is a cage with holes in it now.
 - 9: an offer opens before its pictures are there; the hull marks after a match stand in two rows; "about −0" (run).
-- The end of a match by its twelfth turn is told nowhere: "turn 2 of 12", a notch at half on his hull bar, one line in the last three turns (page).
