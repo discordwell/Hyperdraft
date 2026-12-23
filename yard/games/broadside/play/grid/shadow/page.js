@@ -524,9 +524,9 @@ function fires(t, v) {
   const b = root.querySelector('[data-key="fire"]'); if (!b) return
   const say = (text, cls = '') => { const k = b.querySelector('kbd'); b.className = `fire ${cls}`; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: text }), k) }
   const turn = firing(t, v); if (!turn) return say(`Fire<small>${v.me.silent ?? ''}</small>`)
-  const all = struck(turn), by = new Set([...barred(t).values()].flat()), own = by.size ? inWay(v.ships.filter((q) => by.has(q.id))) : ''
+  const all = struck(turn), ward = !all.length && turn.events.find((e) => e.t === 'work' && e.how === 'guard' && e.his && e.by === 'me') /* they go off, and his flight takes it: that is worth an order, for it stops one a turn. The button said that a ship of hers was in the way, and refused (act 1 by hand, 2026-12-23) */, by = new Set([...barred(t).values()].flat()), own = by.size ? inWay(v.ships.filter((q) => by.has(q.id))) : ''
   // the lead's words, 2026-12-23, letter 42: "Gunship breaks", "The captain −3", "nobody in reach", "at End turn"
-  say(`Fire${v.me.fires ? ' at End turn' : ''}<small>${all.length ? all.slice(0, 2).map((q) => q.text).join(', ') + (all.length > 2 ? `, ${all.length - 2} more` : '') : early(t).size ? `lost before ${early(t).size > 1 ? 'they fire' : 'it fires'}` : own || (unblocked(t, v) ? 'rubble in the way' : 'nobody in reach')}</small>`, v.me.fires ? 'told' : all.some((q) => q.good) ? 'good' : all.length ? '' : 'early') // early: a press is a No and no order (press.js)
+  say(`Fire${v.me.fires ? ' at End turn' : ''}<small>${all.length ? all.slice(0, 2).map((q) => q.text).join(', ') + (all.length > 2 ? `, ${all.length - 2} more` : '') : ward ? `his ${cards.guard.name} stops it` : early(t).size ? `lost before ${early(t).size > 1 ? 'they fire' : 'it fires'}` : own || (unblocked(t, v) ? 'rubble in the way' : 'nobody in reach')}</small>`, v.me.fires ? 'told' : all.some((q) => q.good) ? 'good' : all.length || ward ? '' : 'early') // early: a press is a No and no order (press.js)
 }
 
 // ---------------------------------------------------------------- while a turn plays

@@ -409,6 +409,12 @@ const CASES = {
     }
     return !wrong.length || wrong.join('; ')
   },
+  // (Act 1 by hand, 23 December: the button said "Boarding Pod is in the way" and refused, where three guns would have gone off and worn his flight out.)
+  'where his Guard Flight stops the shot Fire says so, and it can be ordered': async (page) => {
+    const s = duel.now(duel.step(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] }), 'his:').state); Object.assign(s, { rubble: [], torps: [], ships: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 5); Object.assign(s.him, { face: s.face, hand: [], still: 1 }); s.bays[4] = { card: 'gun', what: 'gun', hull: 1 }; shipIn(s, 'guard', cell(s, 2, 7)); s.him.ships = [Object.assign(s.ships.pop(), { on: 'him' })]
+    await page.evaluate((s) => window.table.begin(s), s); await stands(page); const says = await page.evaluate(() => document.querySelector('[data-key=fire] small').innerText); await page.keyboard.press('f'); await page.waitForTimeout(300); const on = await page.evaluate(() => !!window.table.seen.me.fires)
+    return (/Guard Flight/.test(says) && on) || `it says "${says}" and is ${on ? '' : 'not '}ordered`
+  },
   // (The lead, 23 December, letter 44: the space three out that one had just chosen was bare until End turn.)
   'a mine that is laid stands on the space one chose until End turn, and so when one looks back': async (page) => {
     const s = duel.now(duel.step(duel.start(1, 'match.headlong', 'hard', { deck: ['mine'] }), 'his:').state); const [x, y] = cell(s, -1, -4); Object.assign(s, { rubble: [], ships: [], lights: 1, still: 1, torps: [{ id: 90, kind: 'torpedo', card: 'torpedo', mine: 0, x, y, face: (s.face + 1) % 4, n: 4, run: 3, hull: 1 }] /* a match of one turn: only a whole one is looked back on */ }); [s.him.x, s.him.y] = cell(s, 0, 12); Object.assign(s.him, { ships: [], hand: [] }); s.hand = [{ uid: '1.1', id: 'mine' }]; const to = duel.legal(s).find((k) => k.key === 'card:1.1:4:3').to.cell
